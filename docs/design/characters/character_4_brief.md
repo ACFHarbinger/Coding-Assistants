@@ -69,6 +69,8 @@ The source brief has no six-state table. The recommended IDs, matching Charlotte
 >
 > See also the playable-squad brief-audit `proposed-fills.md` note O5.
 
+**Guideline for that later state pass (preferences, t547s4175):** do not invent faces or outfits here. When the six states are designed from AF3-a, `teasing` and `climax_adjacent` should carry the gloat of a correct reading and the duel-excitement; `confident` can be the composed scholar who already knows; the avenger register stays for Rose, not for the preference. No new lock in this pass.
+
 ---
 
 ## 6. Outfit specs [Tier: T1]
@@ -90,7 +92,7 @@ Owner lock, 2026-11-19. Path, size, and hash are in the header.
 
 ## 7. Expression sheet (six states — visual only) [Tier: T1]
 
-Not yet written. The six-state design remains open: the owner chose (t542s4141) to design them together later, from AF3-a. When those states are locked, this sheet should list brows and eyes, mouth, blush, and head and hands for each, the way Charlotte's §7 does.
+Not yet written. The six-state design remains open: the owner chose (t542s4141) to design them together later, from AF3-a. When those states are locked, this sheet should list brows and eyes, mouth, blush, and head and hands for each, the way Charlotte's §7 does. Carry the preference guideline in §5 into that pass: the tease and climax-adjacent faces should read as a duellist's excitement and a correct reading, not as Nyxara's mind-breaking or Scarlett's full-volume performance.
 
 ---
 
@@ -124,7 +126,7 @@ None of these shots exist yet, except the AF3-a concept itself. A later pass sho
 **Personality** (source §3, moved in full):
 
 - Day to day: a composed, polite, precise scholar.
-- In combat: a smug, teasing duellist who gloats when she exposes weaknesses.
+- In combat: a smug, teasing duellist who gloats when she exposes weaknesses. The gloat, and the excitement of the duel, are also her named preferences (§9.2, t547s4175).
 - When Rose comes up: a cold, clinical avenger.
 
 **Voice.**
@@ -137,15 +139,17 @@ None of these shots exist yet, except the AF3-a concept itself. A later pass sho
 >
 > See also the playable-squad brief-audit `proposed-fills.md` note O9.
 
-**Preferences.**
+**Preferences.** (guideline, not a rule; owner, t547s4175)
 
-> **OPEN (TODO(owner) — preferences).** No named kink is locked for Seraphine. Options, grounded only in what is already on file; do not invent a new one:
->
-> 1. **No named kink.** Personality stays scholar / teasing duellist / avenger.
-> 2. **Intellectual exposure:** she likes catching people out and gloating when a weakness is named, which is already her combat personality (source §3). Keep it verbal and tactical unless the owner extends it.
-> 3. **The owner names a different preference.**
->
-> See also the playable-squad brief-audit `proposed-fills.md` note O6.
+Two named preferences, held together:
+
+- **Intellectual exposure.** She likes catching someone out, and having them know they have been read. This is already her combat personality — she gloats when she exposes a weakness — and her kit (Expose, Ledger, Verdict). The consensual version is not humiliation for its own sake: it is the pleasure of a correct reading, offered to someone who can stand being seen, or who wants to be.
+
+- **Sadistic, which is why she gets excited during duels.** The heat is the duel itself: the point landing, the tell named, the smug breath when the exchange is hers. Adult, consensual framing only.
+
+**How this stays distinct from Nyxara and from Scarlett.** Nyxara is a playful sadist who breaks captives' minds, is incredibly rough with pets who betray her, and surprisingly gentle with the loyal (`boss_3_brief.md` §1, §9.1). Seraphine does not break minds, does not keep pets, and does not use betrayal or loyalty as a pain rule. Scarlett holds the dominatrix lane: sado-masochist, glove and touch rule, a candle framed as discipline, sex performed at full volume (`character_2_brief.md` §9.2). Seraphine's sadism is a duellist's excitement — verbal, tactical, and precise — not a touch-rule, not a discipline kit, and not a performance of sex. The avenger register when Rose comes up stays clinical and story-bound; it is not this preference, and it is not Michiko's cold domination (`elite_3_brief.md` §9.1). The choker in AF3-a is jewelry, not a collar.
+
+Annotation (the quill, Marginalia, a washable note) may colour a parlour scene, especially with Sabine; it is texture under exposure, not a third kink.
 
 ### 9.3 Combat kit
 
@@ -162,9 +166,9 @@ A `defeated` recovery is not in the source brief. `TODO(owner)` at playtest, in 
 
 ### 9.4 Relationships, foils, and pair gates
 
-- **With Sabine — "Marginalia"** (source §5; `character_3_brief.md` §10.3): Seraphine bestows stolen stats on Sabine three times, each right after Sabine intercepts a hit. After the Thalassa fight, she writes Thalassa's name in the margin of Sabine's list. Romance is optional after both. Declining leaves rivals who trust each other.
-- **Charlotte and Seraphine**: `TBD` (not designed; listed in [`lore_bible.md`](../bibles/lore_bible.md) §7 as completing Squad 1's six pairs, proposed, applied on the owner's blanket approval 2026-11-24).
-- **Scarlett and Seraphine**: `TBD`, same note.
+- **With Sabine — "Marginalia"** (source §5; `character_3_brief.md` §10.3): Seraphine bestows stolen stats on Sabine three times, each right after Sabine intercepts a hit. After the Thalassa fight, she writes Thalassa's name in the margin of Sabine's list. Romance is optional after both. Declining leaves rivals who trust each other. The margin note is intellectual exposure as a record: she names the missing name, in Sabine's own list, after an apology that is finally not polite. The duel-excitement stays in combat; Marginalia is the reading, not a pain scene.
+- **Charlotte and Seraphine**: `TBD` (not designed; listed in [`lore_bible.md`](../bibles/lore_bible.md) §7 as completing Squad 1's six pairs, proposed, applied on the owner's blanket approval 2026-11-24). If this pair is designed later, a natural beat is Seraphine naming the second self Charlotte will not name, and stopping if Charlotte stops her; do not invent the gate here.
+- **Scarlett and Seraphine**: `TBD`, same note. If designed later, this pair should not become "Seraphine exposes the virginity"; Scarlett's hidden first-time is Scarlett's to reveal. Seraphine's duel-excitement and Scarlett's dominatrix lane stay distinct, as in §9.2.
 - **Rose Halo**: former idol and star-student bond; Seraphine proved Rose acted alone and is a cold avenger whenever Rose comes up.
 - **Thalassa**: Seraphine knew she was alive before the squad did, from the Nyx tattoos.
 
@@ -187,7 +191,6 @@ Standard pipeline. The locked look is AF3-a, in the header and §6.1. Do not inv
 - The six-state table, expression sheet, and turnaround shots (§5, §7, §8). Owner chose (t542s4141) to design the six states together later, from AF3-a; this stays open.
 - The allure image (§6.2).
 - Voice lines and a voice table (§9.2).
-- Preferences / a named kink, if any (§9.2).
 - Card list and numbers, and a `defeated` recovery (§9.3).
 - Pair gates with Charlotte and with Scarlett (§9.4).
 
@@ -199,3 +202,4 @@ Standard pipeline. The locked look is AF3-a, in the header and §6.1. Do not inv
 - Personality registers: composed scholar; smug teasing duellist; cold avenger when Rose comes up.
 - Kit shape: Ledger, Expose, Siphon, Bestow, Verdict, and the line about the pen and the sword. Numbers stay for playtest.
 - Marginalia with Sabine, including the turning point after the Thalassa fight and optional romance after the gate and the margin note (owner, 19–20 Nov 2026).
+- Named preferences (owner, t547s4175): **intellectual exposure** and **sadistic, which is why she gets excited during duels**. Distinct from Nyxara's mind-breaking sadism and from Scarlett's dominatrix lane, as in §9.2. Adult, consensual framing only.

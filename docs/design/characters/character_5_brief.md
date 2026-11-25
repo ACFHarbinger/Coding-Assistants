@@ -100,6 +100,8 @@ Her expression, pose, outfit, and hair presentation shift with her **form** (Aur
 
 Saturated can overlay any of the above: violet eyes, and wine hair shifting toward violet if she is in Aurora. Gold clips stay when the wine hair is showing. Wine/madder ears and tail stay. No real horns. Heart pupils follow the current stance: on in `teasing` and `climax_adjacent`, off in the others.
 
+**Guideline (preferences, t547s4175):** chosen display shows as the blush when she is seen in the yard kit she did not put on as a show (`flustered`, and everyday Aurora), and as the performed look once she has chosen the costume (`teasing` as Rory's natural home, heart pupils in `teasing` and `climax_adjacent`). The mark that does not wash out may show as a washable dye smear, a clip, or Stain in a fight — Conservatory craft and colour, not a written name and not a brand. Saturated is the edge of both: the look becomes hunger, and it should frighten her a little. This is a presentation guideline, not a new lock.
+
 ---
 
 ## 6. Outfit Specs [Tier: T1, with a T2-only exception in §6.3]
@@ -216,6 +218,8 @@ Produce these on the Aurora everyday face and, as a second row, on the Rory face
 | `climax_adjacent` | Heavy, softly furrowed brows; half-closed misty eyes with heart-shaped pupils (violet if Saturated, otherwise teal). | Parted lips, warmer exhaled expression — seductive, not explicit. | Deep rose flush on cheeks, collarbone, and shoulders; a light exertion sheen. | Head tilted; a looser line through the neck and shoulders; same T1 clothes as the current form. |
 | `defeated` | Lowered, tired brows; eyes downcast or half-shut. | Soft, rueful line; composure lost without losing dignity. | Residual flush; hair or wig slightly disheveled; outfit remains intact and non-nude. | Chin toward the chest; shoulders slumped forward. |
 
+Chosen display (t547s4175) already sits in this sheet: she takes colour easily in `flustered`; `teasing` and `climax_adjacent` carry the heart pupils and, on Rory, the revue energy. A later pass may add a washable dye tell or a clip as a mark, without treating it as Seraphine's ink-record or as a brand. No new lock.
+
 ---
 
 ## 8. Turnaround & Colour-Key Shot List [Tier: T1]
@@ -267,15 +271,17 @@ Sample lines and audio remain open.
 > See also the playable-squad brief-audit `proposed-fills.md` note O9.
 
 
-**Preferences.**
+**Preferences.** (guideline, not a rule; owner, t547s4175)
 
-> **OPEN (TODO(owner) — preferences).** No named kink is locked for Aurora. Options, grounded only in what is already on file; do not invent a new one:
->
-> 1. **No named kink in the first locked brief.** Rory is a performed stage persona; Saturated is the overdrive. That is already enough of a lane.
-> 2. **A mild blushing / being-seen streak as Aurora, and a performed allure as Rory**, without a heavier label. This follows the pending draft’s bearing (§1, §9.2) but is not an owner lock.
-> 3. **The owner names a preference, or none.**
->
-> See also the playable-squad brief-audit `proposed-fills.md` note O6.
+Two named preferences, held together:
+
+- **Chosen display.** She likes being looked at when she has chosen the costume. As Aurora, being seen in the yard kit makes her blush, because she did not put on a show. As Rory, the look is the point, and it is on her terms. This is exhibition as craft, not as confession, and not as Scarlett's full-volume performance. She also *dresses* (§9.1). Heart pupils in `teasing` and `climax_adjacent` are the tell that the performance is also desire.
+
+- **Leaving a mark that does not wash out.** Grounded in the concept line in §9.1, and in Stain, Flask, Set the Dye, and Ignite. A preference for leaving a visible trace, or for wearing one that she chose — dye, a stain, a clip, a heart-pupil tell.
+
+**How this stays distinct from Seraphine's record and from Nyxara's brand.** Seraphine's record is ink and a name on a page (a margin, a washable note, evidence). Aurora's mark is Conservatory craft and colour on the body — dye, Stain, a clip — not a written name and not ownership. Nyxara's brand ("Master NYX") is a mark of devotion and possession (`boss_1_brief.md` §9.1; `boss_3_brief.md`). Aurora's mark is not a brand, not a claim of ownership, and never a non-consensual staining. Under default Direction A the dye is Conservatory craft; Direction B would darken this lane and is not assumed here.
+
+Saturated is the edge of both: the look becomes hunger (the violet shift), and it should frighten her a little. Being met in both forms remains a pair-scene guideline, especially on "By Choice," not a third kink.
 
 
 ### 9.3 Intent in play
@@ -364,10 +370,10 @@ Triggered by low HP, not by a meter. Meters and residual keep running. Default, 
 These hooks are proposals with recommended defaults, not locked triggers. Exact gate numbers stay open for playtest.
 
 - **With herself.** Stain is the thread. Aurora applies it, Rory ignites it, `Yard Line` keeps Fixative alive through a short encore, `Costume Change` at 3+ gives a free card to start the new form cleanly.
-- **Charlotte (primary foil). Default gate title: “By Choice.”** When Aurora switches at 3+ on a turn Charlotte is in overdrive, Charlotte’s lock (or her finisher) rides the Stain and lasts +1. Camp beat: the clips and the wig, not a cap. Two second selves, one chosen, one feared. Romance is not assumed.
+- **Charlotte (primary foil). Default gate title: “By Choice.”** When Aurora switches at 3+ on a turn Charlotte is in overdrive, Charlotte’s lock (or her finisher) rides the Stain and lasts +1. Camp beat: the clips and the wig, not a cap. Two second selves, one chosen, one feared. Romance is not assumed. Chosen display is the preference behind that foil (§9.2, t547s4175). A camp beat may include a clip or a smear of dye; it is still not a cap, and it is not a brand.
 - **Scarlett.** Rory’s damage on a target Scarlett has Invited can fill a little Heart, or `Ignite` on an In-her-hands enemy can count as a Quiet assist. Do not let Rory steal Invitation or Soiled. No love-triangle. Scarlett may comment on the wig; Aurora keeps the last word.
-- **Sabine.** `Rinse` into Close the Wound; a Stain that Set the Seam can close for a bigger stitch; Sabine can, once a fight, prevent an Aurora overstay (she holds the dye). They share a species; visuals stay apart through wine/madder versus pink fur, and through Aurora’s heart pupils being stance-specific (`teasing` and `climax_adjacent` only) rather than a constant.
-- **Seraphine.** Bestow on a Stained target writes two Ledger entries. Expose plus `Spotlight` at Encore 3+ is a clean pair beat (Marginalia-adjacent, not a copy of it). Scholar versus staff.
+- **Sabine.** `Rinse` into Close the Wound; a Stain that Set the Seam can close for a bigger stitch; Sabine can, once a fight, prevent an Aurora overstay (she holds the dye). They share a species; visuals stay apart through wine/madder versus pink fur, and through Aurora’s heart pupils being stance-specific (`teasing` and `climax_adjacent` only) rather than a constant. The mark is craft, not pain; they do not share Sabine’s masochist lane.
+- **Seraphine.** Bestow on a Stained target writes two Ledger entries. Expose plus `Spotlight` at Encore 3+ is a clean pair beat (Marginalia-adjacent, not a copy of it). Scholar versus staff. Her ink-record and Aurora’s dye-mark should stay distinct: one is a name on a page, the other is craft and colour.
 - **Thalassa.** Empathy over a change she did not ask for (the dye), not over the wig, which is a choice. Romance not by default. Stronger if Direction B is ever chosen.
 - **Aster.** After stage 2 they can share a scene. Barks use Aurora or Rory, and Aster or Aster Kensington, never two overlapping A-names. No hair-joke that calls the wig orange.
 - **Nyxara / the Flesh-Smiths.** Only if Direction B is chosen.
@@ -410,6 +416,7 @@ Template fields that still need owner input are listed here. Locked items are in
 - Age (proposed, owner t541u): **23**.
 - Visual canon (proposed, owner t537s4089 and t539u): fair skin; gold double-bar clips on the viewer’s right of the bangs; messy shoulder-length wine hair; teal / sea-green eyes in both personas; heart pupils in the `teasing` and `climax_adjacent` stances only; a4-g3 canon bust; a5-g5 body base.
 - Locked outfits (proposed, owner t537s4089): e4-g2, x2b, m1, m3, x1, a5-g5 (read from the pick “g5”), b2, and d2. Details, tiers, and quirks are in §6.1.
+- Named preferences (owner, t547s4175): **chosen display** and **leaving a mark that does not wash out**. Distinct from Seraphine’s ink-record and from Nyxara’s brand, as in §9.2.
 
 **Still open, with defaults**
 
@@ -420,7 +427,6 @@ Template fields that still need owner input are listed here. Locked items are in
 5. **Shared jewelry tell.** Default: gold clips stay Aurora-only (they disappear under the wig). Rory’s tells are the sunglasses and the arrow earrings. A small gold pin on the kit bag or at the choker can be added later if a shared object-tell is wanted.
 6. **Navel piercing and chest mole.** Default: keep both on the Rory sheet, as in the locked T1 full-body. Default for Aurora everyday: no visible navel piercing, so the yard kit stays cleaner. The mole may stay as a quiet identity mark in both forms.
 7. **Voice and sample lines.** Defaults as in §9.2. Lines, audio, and delivery still to write.
-7a. **Preferences / a named kink, if any.** See the OPEN block in §9.2.
 8. **Weapon.** Default: no dedicated martial weapon; kit bag and flask for Aurora, pom-poms as Rory’s prop.
 9. **Card numbers.** The lists in §9.3.4–§9.3.5 are the starting kit; energy, damage, and block values need playtest.
 10. **Pair-gate titles and triggers.** Defaults as in §9.4, including “By Choice” with Charlotte. Exact numbers and romance flags stay open. Romance is not assumed with anyone.
@@ -429,4 +435,4 @@ Template fields that still need owner input are listed here. Locked items are in
 13. **Opaque-brief Rory variant.** Optional later if a cleaner everyday Rory sheet is wanted. Not the lock; the locked T1 full-body is the thong kit with hair and fluid omitted in prompts.
 14. **Visual passes still to do**: both-form expression sheet, turnarounds in §8, a defeated look, and a Saturated callout. The Aurora generated looks are already proposed as locks in §6.1; this draft does not start new gens.
 
-The names, the dropped cap, the wig colour, Mapping 1, the stance mechanics, the Rory T1/T2 full-body refs, and the t525u species lock are already locked. This live unified brief keeps age **23** (t541u), the visual canon, the stance-specific heart pupils, and the eight locked outfits in §6.1. Preferences remain an OPEN question. The earlier pending draft at `/workspace/rogue-play-design/character-5/aurora-snowden-brief.proposed.md` was a source for this pass and was not edited.
+The names, the dropped cap, the wig colour, Mapping 1, the stance mechanics, the Rory T1/T2 full-body refs, and the t525u species lock are already locked. This live unified brief keeps age **23** (t541u), the visual canon, the stance-specific heart pupils, and the eight locked outfits in §6.1. Named preferences (owner, t547s4175): **chosen display** and **leaving a mark that does not wash out**, distinct from Seraphine’s ink-record and from Nyxara’s brand, as in §9.2. The earlier pending draft at `/workspace/rogue-play-design/character-5/aurora-snowden-brief.proposed.md` was a source for the unify pass and was not edited.

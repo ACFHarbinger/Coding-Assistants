@@ -71,6 +71,8 @@ Her expression, pose, and outfit shift with her condition. Identity (face, hair 
 
 **Guideline (hair reveal, 2026-11-23):** Her hair is an unruly, choppy navy-indigo bob with longer layered rockstar-style strands down the back. In `neutral`, `flustered`, and other guarded states she tucks those long back strands up inside her cap, so the silhouette reads shyer and more contained. In `confident`, `teasing`, and other alluring states the cap is tipped or loosened and the full length is revealed. This follows her personality arc. It is a presentation guideline, not a locked shot.
 
+**Guideline (command switch, t547s4175):** `neutral` and `flustered` are the shy, guarded side. `confident`, `teasing`, and `climax_adjacent` are the lead — she has taken control. Overdrive is the lead at full cost; when it ends she drops to `neutral`, which is the fear written as a mechanic. This does not change the locked stills or the hair-reveal guideline above.
+
 | State ID | Pose & Expression Direction | Outfit Direction |
 | :--- | :--- | :--- |
 | `teasing` | Canonical. Right hand behind her head, left hand on the mini-pants zipper (almost completely closed; gold zipper rails down the front; navel chain lining up with the open notch), weight in one hip, chin slightly dipped, half-lidded smile aimed at the viewer. | Canonical lingerie-military look described in §6.1, locked to [`teasing-locked.jpg`](../../../game/art/concepts/character-1/teasing-locked.jpg) (teasing HQ v8b). |
@@ -152,6 +154,8 @@ The approved neutral visual is [`neutral-locked.jpg`](../../../game/art/concepts
 | `climax_adjacent` | Heavy, softly furrowed brows; half-closed misty eyes. | Parted lips, warmer exhaled expression — seductive, not explicit. | Deep rose flush on cheeks, collarbone, and shoulders; a light exertion sheen. | Head tilted back or toward the viewer; back arched or hip pushed further; same clothes as teasing. |
 | `defeated` | Lowered, tired brows; eyes downcast or half-shut. | Soft, rueful line; composure lost without losing dignity. | Residual flush; hair or coat slightly disheveled; outfit remains intact and non-nude. | Chin toward the chest; shoulders slumped forward. |
 
+The command switch (t547s4175) shows in the existing contrast: tucked chin and collected hands in `neutral` / `flustered`, planted open stance and unblinking contact in `confident` / `teasing`. `climax_adjacent` is the lead with less control in the face, not less authority in the body. No new lock.
+
 ---
 
 ## 8. Turnaround & Colour-Key Shot List [Tier: T1]
@@ -188,7 +192,7 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
 
 ### 9.2 Personality, voice, and preferences
 
-**Personality / lane.** She is the officer. Cold formality holds in a second self she does not fully trust. She reads as shy and guarded until danger or winning momentum brings the other side out; then she takes control. Scarlett holds the dominatrix lane; Sabine is the stitcher; Charlotte does not take those lanes (`character_3_brief.md` §9).
+**Personality / lane.** She is the officer. Cold formality holds in a second self she does not fully trust. She reads as shy and guarded until danger or winning momentum brings the other side out; then she takes control. That lead is also her named preference (§9.2, t547s4175); it does not move her into Scarlett's dominatrix lane. Scarlett holds the dominatrix lane; Sabine is the stitcher; Charlotte does not take those lanes (`character_3_brief.md` §9).
 
 **Voice** (draft table, already in the source brief; sample audio still to record):
 
@@ -200,15 +204,11 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
 | Overdrive / `climax_adjacent` | Same smooth voice, breathier, less controlled. |
 | `defeated` | Back to clipped, quieter, formality cracking. |
 
-**Preferences.**
+**Preferences.** (guideline, not a rule; owner, t547s4175)
 
-> **OPEN (TODO(owner) — preferences).** No named kink is locked for Charlotte. Options, grounded only in what is already on file; do not invent a new one:
->
-> 1. **No named kink.** Her lane stays "the officer." The second self is confidence and allure, not a kink label.
-> 2. **She enjoys being wanted once she trusts someone**, and is lightly exhibition-shy rather than exhibitionist: she partially allows Scarlett in public and stops her when it goes a little too far, and "deep down Charlotte enjoys it" (`character_2_brief.md` §2.3, owner). Write that as a guideline, not as a rule, and keep it tied to the relationship meter. Charlotte's stop is still a stop.
-> 3. **The owner names a different preference, or none.**
->
-> See also the playable-squad brief-audit `proposed-fills.md` note O6.
+**Command switch.** She reads as shy and guarded until danger or winning momentum brings the other side out; then she takes control. That lead is her named preference, not only her bearing. It is officer command — the pleasure of having the situation, and the person, in her hands once she has stepped forward — not Scarlett's dominatrix lane. She is afraid of how natural the lead feels (§9.1). The origin is the wrist-catch: she held Scarlett's bare hand long enough to make the point, and did not kill her (`character_2_brief.md` §9.1). In play, the whip's locks and Command filling from her own hits are the kit version of the same lead.
+
+Keep distinct from Scarlett: Scarlett dominates as theatre and as a rule about touch; Charlotte leads because the situation requires it, and then does not fully trust the pleasure of having led. Scarlett already lets Charlotte do whatever she wants to her; Charlotte giving ground slowly, and eventually accepting that she may lead, is the arc. A stop is still a stop (`character_2_brief.md` §9.4). The public comedy already written there (proposals, partial allowance, and that she enjoys being wanted because it means faith after she lost faith in herself) stays relationship writing; it is not a second named kink.
 
 ### 9.3 Combat kit
 
@@ -256,7 +256,7 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
 ### 9.4 Relationships, foils, and pair gates
 
 - **Thalassa**: mentor, then the stage-1 boss. The foil and the guilt are in §9.1.
-- **Scarlett**: the assassin she caught and kept. The pair meter, the Thalassa side-quest gate, Duet, and platonic parity (Comrades or Dating) are specified in `character_2_brief.md` §9.4. Scarlett picked Charlotte's teasing and climax-adjacent outfits; the guarded neutral coat is Charlotte's own choice (`character_2_brief.md`, "The comedy").
+- **Scarlett**: the assassin she caught and kept. The pair meter, the Thalassa side-quest gate, Duet, and platonic parity (Comrades or Dating) are specified in `character_2_brief.md` §9.4. Scarlett picked Charlotte's teasing and climax-adjacent outfits; the guarded neutral coat is Charlotte's own choice (`character_2_brief.md`, "The comedy"). Her named preference is the command switch (§9.2, t547s4175): Scarlett already lets Charlotte do whatever she wants to her; Charlotte accepting that she may lead is the unfinished half of that hook. The public comedy and the stop stay as already written in that brief.
 - **Sabine**: optional pair gate "Field notes"; romance optional after the gate (`character_3_brief.md`).
 - **Others**: `TODO(owner)` — relationships to other duelists beyond Scarlett and Thalassa.
 
@@ -276,7 +276,6 @@ Standard pipeline. Locked stills are in the header and §6. Do not use the retir
 
 **Still open.**
 
-- Preferences / a named kink, if any (§9.2).
 - Which actions speed up Strain decay.
 - Damage thresholds and teammate-assist counting for the Overdrive-from-`defeated` test (§9.3).
 - Exact Strain cap, Command gain numbers, and crash details (playtest tuning).
@@ -289,4 +288,5 @@ Standard pipeline. Locked stills are in the header and §6. Do not use the retir
 - Visual identity: navy-indigo bob, peaked cap in every state, warm fair white skin, grey-blue to violet-grey eyes, gold and blue sapphires as ornaments on fabric, not piercings. Hair-reveal guideline (2026-11-23): long back strands tucked in guarded states, revealed in confident and alluring states.
 - Teasing lock: `teasing-locked.jpg` (HQ v8b). Neutral lock: `neutral-locked.jpg` (v40a). Tier T1 for everyday sheets.
 - Kit shape: Arc Whip, plasma pistol, sapphire charges, Strain and Command, Overdrive and Resonance, Duet with Scarlett when that pair meter is full. Numbers stay for playtest.
+- Named preference (owner, t547s4175): **command switch** — shy and guarded until she takes control. Officer command, not Scarlett's dominatrix lane. A stop is still a stop.
 - The retired "Starlit Weaver-Duelist" fiction stays retired.
