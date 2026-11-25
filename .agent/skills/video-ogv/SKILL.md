@@ -5,7 +5,7 @@ description: Convert generator output or frame sequences to Godot-loadable Ogg T
 # Video for the game: `.ogv` only
 
 Godot 4.7.2 loads Ogg Theora only. Use Mistral's pinned step (`ogv_encode.py` in
-`game/tools/art/comfyui/`) rather than re-deriving flags. The underlying command:
+`pipeline/src/assets/videos/`) rather than re-deriving flags. The underlying command:
 ```bash
 ffmpeg -y -i take.mp4 -c:v libtheora -q:v 8 -an take.ogv          # clip
 ffmpeg -y -framerate 12 -i frame_%04d.png -c:v libtheora -q:v 8 -an out.ogv   # PNG sequence

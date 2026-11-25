@@ -129,18 +129,18 @@ Two frames do the daily work.
 
 5:8 is width:height = 0.625. 3:4 is 0.75. A hosted tool that only offers `2:3` (0.667) or `9:16` (0.5625) is closer to a standing draft at `2:3` than at `9:16`. Generate tall, then letterbox or crop to the exact frame with `pipeline/src/assets/images/hitl/frame_norm.py` ([§14](#14-scripts-for-framing-zoom-crops-and-provenance)). Do not leave a round at "about 5:8".
 
-The ground is near-black. The repo contact sheet uses RGB `(11, 11, 16)`. Prompts say a deep indigo night, which is the style block in `game/tools/art/comfyui/prompts/_style.json`. Letterbox pads in the helper scripts use `(11, 11, 16)` so a pad does not become a grey bar. `ground_check.py` fails a frame whose outer band is not near-black.
+The ground is near-black. The repo contact sheet uses RGB `(11, 11, 16)`. Prompts say a deep indigo night, which is the style block in `pipeline/data/comfyui/prompts/_style.json`. Letterbox pads in the helper scripts use `(11, 11, 16)` so a pad does not become a grey bar. `ground_check.py` fails a frame whose outer band is not near-black.
 
 Headroom is a standing failure. The generator crowds the top edge. The clothing and pose guides already give the line to paste: *Zoomed-out, whole head inside the frame with a dark margin* and *Camera pulled back, top of her head well below the upper edge.*
 
 **What is already built, so this guide does not invent a second runner**
 
-- `game/tools/art/comfyui/run_batch.py` validates prompt files, submits one ComfyUI job at a time, and appends `provenance.jsonl`.
-- Workflows live in `game/tools/art/comfyui/workflows/`. Prompts are JSON, one asset per file, with `_style.json` prepended.
+- `pipeline/src/assets/images/run_batch.py` validates prompt files, submits one ComfyUI job at a time, and appends `provenance.jsonl`.
+- Workflows live in `pipeline/data/comfyui/workflows/`. Prompts are JSON, one asset per file, with `_style.json` prepended.
 - Weights are pinned by path, sha256, size, and licence in `models.lock.json`. A dry run checks the hashes when you pass `--models-root`.
 - The shared model store on the owner's machine is `~/ComfyUI-Installs/Hyperion/ComfyUI/models/`.
 - LoRA training is `pipeline/src/train/lora/`: `train_lora.sh` calls the pinned kohya-ss `sd-scripts` checkout (`sd_scripts.lock.json`). A `check_dataset.py` gate is referenced in older docs but is not in the tracked tree as of commit `b745cd8`; dataset-level banned-tag screening now happens in the pipeline's folder import ([§11.1](#111-the-banned-tag-mechanism-as-wired-in-the-repo)).
-- Pose skeletons are drawn by `game/tools/art/comfyui/pose_maps.py` (Pillow, 832×1344, COCO-18 colours). That is deliberate: the CMU OpenPose body-model weights are non-commercial, so this repo does not use them.
+- Pose skeletons are drawn by `pipeline/src/assets/images/pose_maps.py` (Pillow, 832×1344, COCO-18 colours). That is deliberate: the CMU OpenPose body-model weights are non-commercial, so this repo does not use them.
 - Concept locks live under `game/art/concepts/`. They are logged in `game/art/ai-register.csv`. They are not rows in `provenance.jsonl`, and they are not rewritten onto `game/assets/` placeholders. The art bible §3.4 is the rule.
 - The review desk (`just art-serve`, see art pipeline v0) lists workflows and stores keeps outside `game/` until a person accepts them. Generation on that desk stays the owner's run. The desk does not start ComfyUI.
 
@@ -739,7 +739,7 @@ Krita's AI Diffusion plugin can point at that same local ComfyUI, so the paint-o
 
 ## 12. ComfyUI graphs for this game
 
-ComfyUI is a graph of nodes. The UI saves two JSON shapes. The browser file is the UI format (nodes with positions). The API format is a map of node id to `{class_type, inputs}` and is what `POST /prompt` accepts. Save (API Format) from the menu when a workflow is meant to be rerun by a script. Store that JSON in `game/tools/art/comfyui/workflows/` if it is a project workflow, or next to the round log if it is an experiment. `pipeline/src/assets/images/hitl/comfy_api_example.py --dry-run` rejects a UI-format file so the mix-up fails before a job is sent.
+ComfyUI is a graph of nodes. The UI saves two JSON shapes. The browser file is the UI format (nodes with positions). The API format is a map of node id to `{class_type, inputs}` and is what `POST /prompt` accepts. Save (API Format) from the menu when a workflow is meant to be rerun by a script. Store that JSON in `pipeline/data/comfyui/workflows/` if it is a project workflow, or next to the round log if it is an experiment. `pipeline/src/assets/images/hitl/comfy_api_example.py --dry-run` rejects a UI-format file so the mix-up fails before a job is sent.
 
 The pinned runner already assembles a graph from segments. The stage order in art pipeline v0 is the one to keep:
 
@@ -904,7 +904,7 @@ Between "one reference image on an adapter" and "train a LoRA" sit two families 
 
 ## 14. Scripts for framing, zoom crops, and provenance
 
-The helpers under `pipeline/src/assets/images/hitl/` are standard-library Python. They do not start a model. Tests live in `pipeline/test/test_hitl_art_tools.py`. The contact-sheet tools (`contact_sheet.py` here, and `game/tools/art/comfyui/contact_sheet.py` for blind packs) stay in the repo, unchanged, until per-image review with `zoom_crops.py` has replaced them. They are not the review surface: every image is still reviewed full size, one at a time.
+The helpers under `pipeline/src/assets/images/hitl/` are standard-library Python. They do not start a model. Tests live in `pipeline/test/test_hitl_art_tools.py`. The contact-sheet tools (`contact_sheet.py` here, and `pipeline/src/assets/images/contact_sheet.py` for blind packs) stay in the repo, unchanged, until per-image review with `zoom_crops.py` has replaced them. They are not the review surface: every image is still reviewed full size, one at a time.
 
 | Script | Job |
 | --- | --- |
@@ -1027,7 +1027,7 @@ flowchart LR
   F --> L["Owner says lock; sha256 matches"]
 ```
 
-Concept files that are approved go to `game/art/concepts/` and `game/art/ai-register.csv`, with `unknown` where the tool was silent. They do not get appended to `game/tools/art/comfyui/provenance.jsonl`. Pipeline outputs that `run_batch.py` produced do get that JSONL row. The HITL helpers' own JSONL is for rounds that were not `run_batch.py`: hosted drafts and edits, paint-overs, frame normalisation. Three logs, three jobs. Do not merge them by copying bytes and hoping the hash still means what the old row said.
+Concept files that are approved go to `game/art/concepts/` and `game/art/ai-register.csv`, with `unknown` where the tool was silent. They do not get appended to `pipeline/data/comfyui/provenance.jsonl`. Pipeline outputs that `run_batch.py` produced do get that JSONL row. The HITL helpers' own JSONL is for rounds that were not `run_batch.py`: hosted drafts and edits, paint-overs, frame normalisation. Three logs, three jobs. Do not merge them by copying bytes and hoping the hash still means what the old row said.
 
 ---
 
@@ -1325,7 +1325,7 @@ For this game that means: AI-assisted art may ship only as pre-generated, human-
 
 **Provenance, in the form this repo keeps**
 
-- Pipeline generations: `game/tools/art/comfyui/provenance.jsonl` (prompt hash, workflow hash, model hashes, seed, paths), written by `run_batch.py`.
+- Pipeline generations: `pipeline/data/comfyui/provenance.jsonl` (prompt hash, workflow hash, model hashes, seed, paths), written by `run_batch.py`.
 - Conversation concepts: `game/art/ai-register.csv`, with `unknown` where the tool was silent. Not the JSONL above.
 - Hosted rounds, paint-overs, and frame fixes: a round JSONL from `pipeline/src/assets/images/hitl/`, plus `provenance.py` for byte size and sha256.
 - Training sets: `dataset_manifest.json` with `adult_only: true` per image; tags screened by the pipeline import gate ([§11.1](#111-the-banned-tag-mechanism-as-wired-in-the-repo)).

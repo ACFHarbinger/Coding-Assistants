@@ -1,5 +1,5 @@
 # Model-family abstraction (§6.6). Every family names a checkpoint key that
-# must exist in game/tools/art/comfyui/models.lock.json. Do not mix bases in
+# must exist in pipeline/data/comfyui/models.lock.json. Do not mix bases in
 # one adapter. Switching the active family never reuses an adapter across
 # families.
 version: 1

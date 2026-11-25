@@ -59,7 +59,7 @@ def main(argv=None):
     except ImportError:
         print(
             "diffusers is not installed. The pinned runner is "
-            "game/tools/art/comfyui/run_batch.py.",
+            "pipeline/src/assets/images/run_batch.py.",
             file=sys.stderr,
         )
         return 2

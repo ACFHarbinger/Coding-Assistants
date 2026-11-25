@@ -68,7 +68,7 @@ python3 pipeline/src/assets/effects/fx_over_idle_roster.py
 
 ## 4. T197 Localized Shield-Raise & Cloak/Sword Warp Variant (`--warp`)
 
-For the moving-limb/prop variant applying `gemini-1` T195's localized C¹ cosine-feathered inverse warp to `block` (shield raise + brace) and `advance` (billowing cloak lift + sword surge), see [`docs/planning/roster-arm-warp.md`](roster-arm-warp.md), the per-character OpenPose-18 lock joint files (`game/tools/art/comfyui/clips/motions/{block,advance}-locked.joints.json`), and the committed 100% native crop sheets (`game/art/concepts/cards/{block,advance}-warp-over-idle.crops.png`). Reproduce both warped `.ogv` clips with `python3 pipeline/src/assets/effects/fx_over_idle_roster.py --warp`.
+For the moving-limb/prop variant applying `gemini-1` T195's localized C¹ cosine-feathered inverse warp to `block` (shield raise + brace) and `advance` (billowing cloak lift + sword surge), see [`docs/planning/roster-arm-warp.md`](roster-arm-warp.md), the per-character OpenPose-18 lock joint files (`pipeline/data/comfyui/clips/motions/{block,advance}-locked.joints.json`), and the committed 100% native crop sheets (`game/art/concepts/cards/{block,advance}-warp-over-idle.crops.png`). Reproduce both warped `.ogv` clips with `python3 pipeline/src/assets/effects/fx_over_idle_roster.py --warp`.
 
 ---
 

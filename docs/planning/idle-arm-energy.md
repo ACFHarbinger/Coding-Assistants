@@ -3,7 +3,7 @@
 **Date:** 2026-11-24
 **Author:** `kimi` (`agent/kimi`)
 **Scope:** CPU arm/torso-region motion energy for the **24 idle-roster takes** under `temp/renders/clips/{strike,block,advance}/`, feeding the two-sided idle-gate hints recorded by T173 (`clip_lessons.py` floor/ceiling).
-**Tool:** `game/tools/art/comfyui/clip_arm_energy.py` (new, T201); pure synthetic-frame tests in `game/test/tools/test_clip_arm_energy.py` (9 tests).
+**Tool:** `pipeline/src/assets/videos/clip_arm_energy.py` (new, T201); pure synthetic-frame tests in `pipeline/test/assets/test_clip_arm_energy.py` (9 tests).
 
 > **Advisory only.** Boxes come from eyeballed lock joints (see §2); absolute values are **not** comparable across subjects. Relative ranking within a subject is the deliverable, plus one quantitative cross-check of T177's flags (§4).
 
@@ -25,8 +25,8 @@ For every take, `ffmpeg` decodes all `65` frames (`16 fps`) and the tool reports
 Reproduce (block/advance joints land with T197; strike joints are committed here):
 
 ```bash
-python3 game/tools/art/comfyui/clip_arm_energy.py temp/renders/clips --subject strike \
-    --joints game/tools/art/comfyui/clips/motions/strike-locked.joints.json \
+python3 pipeline/src/assets/videos/clip_arm_energy.py temp/renders/clips --subject strike \
+    --joints pipeline/data/comfyui/clips/motions/strike-locked.joints.json \
     --json temp/renders/clips/arm-energy-strike.json
 ```
 

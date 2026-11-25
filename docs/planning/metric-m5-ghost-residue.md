@@ -5,9 +5,9 @@ Own code, CPU only (numpy, Pillow, ffmpeg). Design source: Q12 section 3 (C2),
 Run:
 
 ```
-python3 game/tools/art/comfyui/clip_ghost.py CLIP.ogv \
-  --joints game/tools/art/comfyui/clips/motions/<char>-locked.joints.json \
-  [--track game/tools/art/comfyui/clips/motions/arm-tracks/<char>.arm-track.json] \
+python3 pipeline/src/assets/videos/clip_ghost.py CLIP.ogv \
+  --joints pipeline/data/comfyui/clips/motions/<char>-locked.joints.json \
+  [--track pipeline/data/comfyui/clips/motions/arm-tracks/<char>.arm-track.json] \
   [--json out.json] [--debug-strip out.png]
 ```
 

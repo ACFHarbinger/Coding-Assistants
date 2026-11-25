@@ -5,7 +5,7 @@ Cells are letterboxed on the near-black ground. The sheet has no filenames.
 The CSV next to it maps the cell index to path and sha256, so a reviewer can
 pick "3" and the log still has the file.
 
-Blind owner packs stay on game/tools/art/comfyui/contact_sheet.py. This
+Blind owner packs stay on pipeline/src/assets/images/contact_sheet.py. This
 helper is the round sheet for a HITL pass, not a replacement.
 
     python3 pipeline/src/assets/images/hitl/contact_sheet.py \\

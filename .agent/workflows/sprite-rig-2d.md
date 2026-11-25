@@ -9,9 +9,9 @@ Cut-outs must keep the locked identity; do not repaint faces. Owner reviews ever
 
 Every rendered rig clip under `temp/renders/rigs/<stem>/` (frames/, strip.png, `<stem>.ogv`,
 from `pipeline/src/assets/sprites/rig_preview.py` reading `rp-rig-parts@1` + `rp-rig-keys@1`) carries a
-`<stem>.rig.json` record (`rp-rig-clip-record@1`, schema `game/tools/art/comfyui/rigs/_rig.schema.json`):
+`<stem>.rig.json` record (`rp-rig-clip-record@1`, schema `pipeline/data/comfyui/rigs/_rig.schema.json`):
 source still path + sha256, parts.json path + sha256 (part-set row in
-`game/tools/art/comfyui/rigs/rig-parts.jsonl`), keys file + sha256, tool name + version,
+`pipeline/data/comfyui/rigs/rig-parts.jsonl`), keys file + sha256, tool name + version,
 resolution/frames/fps, output hashes, metrics. A rig clip is therefore traceable like a Wan
 take. The part set itself is registered in `rigs/rig-parts.jsonl` — `measured-cut-rig` points at
 `game/art/concepts/cards/measured_cut-rig/parts.json` (T136, Kimi) cut from
@@ -20,13 +20,13 @@ take. The part set itself is registered in `rigs/rig-parts.jsonl` — `measured-
 
 Gate and review plumbing (all CPU, all wired into `just comfy-check`):
 
-- `python3 game/tools/art/comfyui/rig_record.py --check` — validates the register (source-still
+- `python3 pipeline/src/assets/sprites/rig_record.py --check` — validates the register (source-still
   sha256 always; parts.json sha256 when approved/present) and every rig record (parts row match,
   keys/strip/ogv hashes on disk).
-- `python3 game/tools/art/comfyui/verdict_export.py [--check]` — also folds owner verdicts with
+- `python3 pipeline/src/assets/registry/verdict_export.py [--check]` — also folds owner verdicts with
   log root `"rigs"` (path `<stem>/<stem>.ogv`) into the rig record's `owner_verdict`
   (advisory reason tags, incl. `distortion`).
-- `python3 game/tools/art/comfyui/clip_lessons.py [--check]` — renders a "Rig clips" section into
+- `python3 pipeline/src/assets/videos/clip_lessons.py [--check]` — renders a "Rig clips" section into
   `docs/planning/clip-lessons.md`.
 
 Lesson recorded in the ledger (sprint 25): a full-body Wan 2.2 swing is rejected even on the

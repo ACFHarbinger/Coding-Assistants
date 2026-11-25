@@ -57,7 +57,7 @@ Inspecting `Wan22FunControlToVideo` in our local install (`/home/pkhunter/ComfyU
 
 ### Workflow Slot Mapping (for Cursor T108 / future `wan22_fun_control.api.json`)
 
-When the owner approves downloading the Fun Control weights, exporting `video_wan2_2_14B_fun_control` to `game/tools/art/comfyui/clips/workflows/wan22_fun_control.api.json` maps cleanly onto our existing `clip_run.py` pattern:
+When the owner approves downloading the Fun Control weights, exporting `video_wan2_2_14B_fun_control` to `pipeline/data/comfyui/clips/workflows/wan22_fun_control.api.json` maps cleanly onto our existing `clip_run.py` pattern:
 - `LoadImage` (template node `145`) → `measured_cut-locked.jpg` → `Wan22FunControlToVideo.ref_image`
 - `LoadVideo` (template node `158`, or `LoadImage` batch) → T107 procedural pose video (`"control_video": path`) → `Wan22FunControlToVideo.control_video`
 - `UNETLoader` high/low (template nodes `101`, `102`) → `wan2.2_fun_control_{high,low}_noise_14B_fp8_scaled.safetensors`
@@ -78,7 +78,7 @@ To enable **Wan 2.2 14B Fun Control** locally, the owner needs to approve **only
    - Size: **~14.3 GB**
    - License: **Apache-2.0** (commercial use permitted)
 
-**Total new disk space:** `~28.6 GB` (pin both sha256s in `game/tools/art/comfyui/models.lock.json` after download).
+**Total new disk space:** `~28.6 GB` (pin both sha256s in `pipeline/data/comfyui/models.lock.json` after download).
 **Custom nodes to install:** **None** (0 packs).
 **ComfyUI core update:** **Not required** (`v0.43.2` already passes `get_template` `local_check` for all nodes in `video_wan2_2_14B_fun_control` — the only 2 errors reported were the 2 missing safetensors files above).
 **Pre-generation gate:** Owner approves T107's procedural `upright-slash` / `upright-thrust` motion preview strips first, then gives `--owner-go` for the first 1-seed Fun Control test take.

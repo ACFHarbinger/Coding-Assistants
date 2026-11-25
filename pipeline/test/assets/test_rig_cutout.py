@@ -14,6 +14,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from PIL import Image  # noqa: E402
+
 from pipeline.src.assets.sprites import rig_cutout  # noqa: E402
 
 

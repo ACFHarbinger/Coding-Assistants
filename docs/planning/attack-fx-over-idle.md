@@ -62,7 +62,7 @@ Owner rejected the static-hand FX-over-idle clip (`"her hand doesn't move with t
 
 ### 4.1 Joint-Derived Capsule Mask & Eased Motion (`fx_over_idle.py --warp-arm`)
 
-- **Joint mask (`load_arm_geometry`):** reads `Rsho`, `Relb`, `Rwr` fractions from `game/tools/art/comfyui/clips/motions/measured_cut-locked.joints.json`, derives `(elbow_pivot, wrist, blade_tip)` in frame pixels (`480×640`), and evaluates a two-segment capsule `(elbow → wrist → blade_tip)` with:
+- **Joint mask (`load_arm_geometry`):** reads `Rsho`, `Relb`, `Rwr` fractions from `pipeline/data/comfyui/clips/motions/measured_cut-locked.joints.json`, derives `(elbow_pivot, wrist, blade_tip)` in frame pixels (`480×640`), and evaluates a two-segment capsule `(elbow → wrist → blade_tip)` with:
   - **Rigid core (`r_core = 18 px`, `w = 1.0`):** encloses the hand, wrist, and full steel dagger so the blade moves rigidly with zero bending, zero holes, and zero duplicate ghost dagger.
   - **Smooth C¹ cosine feather (`r_core..r_outer = 18..44 px`):** ramps `w` smoothly from `1.0 → 0.0`.
   - **Shoulder pin (`x ∈ [elbow_x - 10, elbow_x + 14]`):** forces `w = 0.0` rightward of the shoulder so the bust, torso, face, skirt, and left arm remain pixel-identical to the idle take.

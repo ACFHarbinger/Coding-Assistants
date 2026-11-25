@@ -1,7 +1,7 @@
 name: ComfyUI sheet tools
 
-# GPU-less checks for game/tools/art/comfyui: the sheet schema test, lint, format,
-# type checks, the offline tools suite, and a dry run of run_batch.py.
+# GPU-less checks for pipeline/src/assets & pipeline/data/comfyui: the sheet
+# schema test, lint, format, type checks, the offline tools suite, and dry runs.
 # Python tool versions come from the root uv.lock (uv sync --frozen); no new deps.
 
 on:
@@ -9,19 +9,25 @@ on:
   push:
     branches: [main]
     paths:
-      - "game/tools/art/comfyui/**"
       - "game/test/tools/**"
       - "pipeline/src/assets/**"
+      - "pipeline/data/comfyui/**"
       - "pipeline/test/assets/**"
+      - "pipeline/ruff.assets.toml"
+      - "pipeline/mypy.ini"
+      - "pipeline/pyrightconfig.json"
       - "justfile"
       - ".github/workflows/comfyui-sheets.yml"
   pull_request:
     branches: [main]
     paths:
-      - "game/tools/art/comfyui/**"
       - "game/test/tools/**"
       - "pipeline/src/assets/**"
+      - "pipeline/data/comfyui/**"
       - "pipeline/test/assets/**"
+      - "pipeline/ruff.assets.toml"
+      - "pipeline/mypy.ini"
+      - "pipeline/pyrightconfig.json"
       - "justfile"
       - ".github/workflows/comfyui-sheets.yml"
 
@@ -48,46 +54,43 @@ jobs:
 
       # Same file lists as `just comfy-check` (justfile).
       - name: ruff check
-        working-directory: game/tools/art/comfyui
-        run: uv run --frozen ruff check --config ruff.toml character_sheet.py frame_metrics.py clip_run.py run_batch.py pose_maps.py bg_pass.py contact_sheet.py sweep_batch.py regress.py sheet_status.py asset_rows_check.py verdict_export.py motion_sources.py clip_lessons.py guide_checks.py rig_record.py icon_check.py take_record.py ogv_encode.py asset_manifest.py ../../../../pipeline/src/assets/_paths.py ../../../../pipeline/src/assets/sprites/rig_preview.py ../../../../pipeline/src/train/lora/train/__init__.py ../../../../pipeline/src/train/lora/train/metrics.py ../../../../pipeline/src/train/lora/train/run_record.py ../../../test/tools/test_character_sheet.py ../../../test/tools/test_frame_metrics.py ../../../test/tools/test_clip_run.py ../../../test/tools/test_character_lock_workflow.py ../../../test/tools/test_character_sheet_schema.py ../../../test/tools/test_sweep_batch.py ../../../test/tools/test_character_sheet_cli.py ../../../test/tools/test_regress.py ../../../test/tools/test_regress_skip_seeds.py ../../../test/tools/test_sheet_status.py ../../../test/tools/test_skin_lock.py ../../../test/tools/test_asset_rows_check.py ../../../test/tools/test_take_record.py ../../../test/tools/test_ogv_encode.py ../../../test/tools/test_asset_manifest.py ../../../test/tools/test_verdict_export.py ../../../test/tools/test_motion_sources.py ../../../test/tools/test_clip_lessons.py ../../../test/tools/test_guide_checks.py ../../../test/tools/test_rig_record.py ../../../test/tools/test_icon_check.py ../../../../pipeline/test/assets/test_rig_preview.py
+        run: uv run --frozen ruff check --config pipeline/ruff.assets.toml pipeline/src/assets/_paths.py pipeline/src/assets/images/bg_pass.py pipeline/src/assets/images/character_sheet.py pipeline/src/assets/images/contact_sheet.py pipeline/src/assets/images/frame_metrics.py pipeline/src/assets/images/pose_maps.py pipeline/src/assets/images/regress.py pipeline/src/assets/images/run_batch.py pipeline/src/assets/images/sheet_status.py pipeline/src/assets/images/skin_lock.py pipeline/src/assets/images/sweep_batch.py pipeline/src/assets/videos/ pipeline/src/assets/animation/idle_loops.py pipeline/src/assets/animation/loop_seam.py pipeline/src/assets/animation/pose_from_bvh.py pipeline/src/assets/animation/pose_guide_preview.py pipeline/src/assets/animation/pose_motion.py pipeline/src/assets/animation/roster_montage.py pipeline/src/assets/registry/ pipeline/src/assets/icons/icon_check.py pipeline/src/assets/sprites/ pipeline/src/train/lora/train/ pipeline/test/assets/_synthetic_clips.py pipeline/test/assets/mocap_fixture.py pipeline/test/assets/test_asset_manifest.py pipeline/test/assets/test_asset_rows_check.py pipeline/test/assets/test_character_lock_workflow.py pipeline/test/assets/test_character_sheet.py pipeline/test/assets/test_character_sheet_cli.py pipeline/test/assets/test_character_sheet_schema.py pipeline/test/assets/test_clip_arm_energy.py pipeline/test/assets/test_clip_compare.py pipeline/test/assets/test_clip_duplication.py pipeline/test/assets/test_clip_effect_travel.py pipeline/test/assets/test_clip_ghost.py pipeline/test/assets/test_clip_identity.py pipeline/test/assets/test_clip_lessons.py pipeline/test/assets/test_clip_limb.py pipeline/test/assets/test_clip_metrics.py pipeline/test/assets/test_clip_run.py pipeline/test/assets/test_clip_sheet.py pipeline/test/assets/test_frame_metrics.py pipeline/test/assets/test_guide_checks.py pipeline/test/assets/test_icon_check.py pipeline/test/assets/test_idle_loops.py pipeline/test/assets/test_loop_seam.py pipeline/test/assets/test_motion_sources.py pipeline/test/assets/test_ogv_encode.py pipeline/test/assets/test_pose_from_bvh.py pipeline/test/assets/test_pose_guide_preview.py pipeline/test/assets/test_pose_motion.py pipeline/test/assets/test_regress.py pipeline/test/assets/test_regress_skip_seeds.py pipeline/test/assets/test_rig_cutout.py pipeline/test/assets/test_rig_preview.py pipeline/test/assets/test_rig_record.py pipeline/test/assets/test_roster_montage.py pipeline/test/assets/test_sheet_status.py pipeline/test/assets/test_skin_lock.py pipeline/test/assets/test_sweep_batch.py pipeline/test/assets/test_take_record.py pipeline/test/assets/test_verdict_export.py
 
       - name: ruff format check
-        working-directory: game/tools/art/comfyui
-        run: uv run --frozen ruff format --config ruff.toml --check character_sheet.py frame_metrics.py clip_run.py run_batch.py pose_maps.py bg_pass.py contact_sheet.py sweep_batch.py regress.py sheet_status.py asset_rows_check.py verdict_export.py motion_sources.py clip_lessons.py guide_checks.py rig_record.py icon_check.py take_record.py ogv_encode.py asset_manifest.py ../../../../pipeline/src/assets/_paths.py ../../../../pipeline/src/assets/sprites/rig_preview.py ../../../../pipeline/src/train/lora/train/__init__.py ../../../../pipeline/src/train/lora/train/metrics.py ../../../../pipeline/src/train/lora/train/run_record.py ../../../test/tools/test_character_sheet.py ../../../test/tools/test_frame_metrics.py ../../../test/tools/test_clip_run.py ../../../test/tools/test_character_lock_workflow.py ../../../test/tools/test_character_sheet_schema.py ../../../test/tools/test_sweep_batch.py ../../../test/tools/test_character_sheet_cli.py ../../../test/tools/test_regress.py ../../../test/tools/test_regress_skip_seeds.py ../../../test/tools/test_sheet_status.py ../../../test/tools/test_skin_lock.py ../../../test/tools/test_asset_rows_check.py ../../../test/tools/test_take_record.py ../../../test/tools/test_ogv_encode.py ../../../test/tools/test_asset_manifest.py ../../../test/tools/test_verdict_export.py ../../../test/tools/test_motion_sources.py ../../../test/tools/test_clip_lessons.py ../../../test/tools/test_guide_checks.py ../../../test/tools/test_rig_record.py ../../../test/tools/test_icon_check.py ../../../../pipeline/test/assets/test_rig_preview.py
+        run: uv run --frozen ruff format --config pipeline/ruff.assets.toml --check pipeline/src/assets/_paths.py pipeline/src/assets/images/bg_pass.py pipeline/src/assets/images/character_sheet.py pipeline/src/assets/images/contact_sheet.py pipeline/src/assets/images/frame_metrics.py pipeline/src/assets/images/pose_maps.py pipeline/src/assets/images/regress.py pipeline/src/assets/images/run_batch.py pipeline/src/assets/images/sheet_status.py pipeline/src/assets/images/skin_lock.py pipeline/src/assets/images/sweep_batch.py pipeline/src/assets/videos/ pipeline/src/assets/animation/idle_loops.py pipeline/src/assets/animation/loop_seam.py pipeline/src/assets/animation/pose_from_bvh.py pipeline/src/assets/animation/pose_guide_preview.py pipeline/src/assets/animation/pose_motion.py pipeline/src/assets/animation/roster_montage.py pipeline/src/assets/registry/ pipeline/src/assets/icons/icon_check.py pipeline/src/assets/sprites/ pipeline/src/train/lora/train/ pipeline/test/assets/_synthetic_clips.py pipeline/test/assets/mocap_fixture.py pipeline/test/assets/test_asset_manifest.py pipeline/test/assets/test_asset_rows_check.py pipeline/test/assets/test_character_lock_workflow.py pipeline/test/assets/test_character_sheet.py pipeline/test/assets/test_character_sheet_cli.py pipeline/test/assets/test_character_sheet_schema.py pipeline/test/assets/test_clip_arm_energy.py pipeline/test/assets/test_clip_compare.py pipeline/test/assets/test_clip_duplication.py pipeline/test/assets/test_clip_effect_travel.py pipeline/test/assets/test_clip_ghost.py pipeline/test/assets/test_clip_identity.py pipeline/test/assets/test_clip_lessons.py pipeline/test/assets/test_clip_limb.py pipeline/test/assets/test_clip_metrics.py pipeline/test/assets/test_clip_run.py pipeline/test/assets/test_clip_sheet.py pipeline/test/assets/test_frame_metrics.py pipeline/test/assets/test_guide_checks.py pipeline/test/assets/test_icon_check.py pipeline/test/assets/test_idle_loops.py pipeline/test/assets/test_loop_seam.py pipeline/test/assets/test_motion_sources.py pipeline/test/assets/test_ogv_encode.py pipeline/test/assets/test_pose_from_bvh.py pipeline/test/assets/test_pose_guide_preview.py pipeline/test/assets/test_pose_motion.py pipeline/test/assets/test_regress.py pipeline/test/assets/test_regress_skip_seeds.py pipeline/test/assets/test_rig_cutout.py pipeline/test/assets/test_rig_preview.py pipeline/test/assets/test_rig_record.py pipeline/test/assets/test_roster_montage.py pipeline/test/assets/test_sheet_status.py pipeline/test/assets/test_skin_lock.py pipeline/test/assets/test_sweep_batch.py pipeline/test/assets/test_take_record.py pipeline/test/assets/test_verdict_export.py
 
       - name: mypy
-        working-directory: game/tools/art/comfyui
-        run: uv run --frozen mypy
+        run: uv run --frozen mypy --config-file pipeline/mypy.ini
 
       - name: pyright
-        working-directory: game/tools/art/comfyui
-        run: uv run --frozen pyright
+        run: uv run --frozen pyright --project pipeline/pyrightconfig.json
 
       - name: Offline tooling regressions (incl. the sheet schema test)
         run: uv run --frozen python -m unittest discover -s game/test/tools -v
 
-      - name: Non-ComfyUI asset tool regressions (pipeline/test/assets)
+      - name: Asset pipeline tool regressions (pipeline/test/assets)
         run: uv run --frozen python -m unittest discover -s pipeline/test/assets -v
 
       - name: run_batch dry run (compiles every prompt and sheet)
-        run: uv run --frozen python game/tools/art/comfyui/run_batch.py --dry-run
+        run: uv run --frozen python pipeline/src/assets/images/run_batch.py --dry-run
 
       - name: regress planner dry run (GPU-free; lists jobs, no ComfyUI contact)
-        run: uv run --frozen python game/tools/art/comfyui/regress.py --dry-run
+        run: uv run --frozen python pipeline/src/assets/images/regress.py --dry-run
 
       - name: clip runner dry run (GPU-free; no submit, no lock)
-        run: uv run --frozen python game/tools/art/comfyui/clip_run.py --sheet measured-cut --dry-run
+        run: uv run --frozen python pipeline/src/assets/videos/clip_run.py --sheet measured-cut --dry-run
 
       - name: clip sweep dry run (GPU-free; plan and estimate, no submit)
-        run: uv run --frozen python game/tools/art/comfyui/clip_run.py --sweep game/tools/art/comfyui/clips/sweeps/measured-cut-variants.json --dry-run
+        run: uv run --frozen python pipeline/src/assets/videos/clip_run.py --sweep pipeline/data/comfyui/clips/sweeps/measured-cut-variants.json --dry-run
 
-      - name: roster status (GPU-free; markdown table, --json checked by tests)
-        run: uv run --frozen python game/tools/art/comfyui/sheet_status.py > /dev/null
-        run: uv run --frozen python game/tools/art/comfyui/asset_rows_check.py
-        run: uv run --frozen python game/tools/art/comfyui/asset_manifest.py --check
-        run: uv run --frozen python game/tools/art/comfyui/verdict_export.py --check
-        run: uv run --frozen python game/tools/art/comfyui/motion_sources.py --check
-        run: uv run --frozen python game/tools/art/comfyui/clip_lessons.py --check
-        run: uv run --frozen python game/tools/art/comfyui/rig_record.py --check
-        run: uv run --frozen python game/tools/art/comfyui/icon_check.py --check
-        run: uv run --frozen python game/tools/art/comfyui/clip_run.py --unjudged
+      - name: roster status & registry checks (GPU-free)
+        run: |
+          uv run --frozen python pipeline/src/assets/images/sheet_status.py > /dev/null
+          uv run --frozen python pipeline/src/assets/registry/asset_rows_check.py
+          uv run --frozen python pipeline/src/assets/registry/asset_manifest.py --check
+          uv run --frozen python pipeline/src/assets/registry/verdict_export.py --check
+          uv run --frozen python pipeline/src/assets/videos/motion_sources.py --check
+          uv run --frozen python pipeline/src/assets/videos/clip_lessons.py --check
+          uv run --frozen python pipeline/src/assets/sprites/rig_record.py --check
+          uv run --frozen python pipeline/src/assets/icons/icon_check.py --check
+          uv run --frozen python pipeline/src/assets/videos/clip_run.py --unjudged

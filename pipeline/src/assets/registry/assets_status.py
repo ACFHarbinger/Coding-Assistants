@@ -37,8 +37,16 @@ def render(assets: list[dict[str, object]], *, drafts: bool = False) -> str:
     for kind in sorted(table):
         c = table[kind]
         totals.update(c)
-        lines.append(kind.ljust(18) + "".join(str(c.get(s, 0)).rjust(13) for s in states) + str(sum(c.values())).rjust(8))
-    lines.append("all".ljust(18) + "".join(str(totals.get(s, 0)).rjust(13) for s in states) + str(sum(totals.values())).rjust(8))
+        lines.append(
+            kind.ljust(18)
+            + "".join(str(c.get(s, 0)).rjust(13) for s in states)
+            + str(sum(c.values())).rjust(8)
+        )
+    lines.append(
+        "all".ljust(18)
+        + "".join(str(totals.get(s, 0)).rjust(13) for s in states)
+        + str(sum(totals.values())).rjust(8)
+    )
     waiting = [r for r in assets if r.get("status") == "draft"]
     lines.append("")
     lines.append(f"{len(waiting)} draft row(s) await an owner keep before they can be locked.")

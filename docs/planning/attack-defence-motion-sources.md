@@ -39,7 +39,7 @@ Per `.agent/skills/blender/SKILL.md`, run Blender 5.3.0 headless with factory st
 
 ```bash
 B=$(.agent/tools/find-tool.sh blender)
-"$B" -b --factory-startup --python game/tools/art/comfyui/pose_from_bvh.py -- \
+"$B" -b --factory-startup --python pipeline/src/assets/animation/pose_from_bvh.py -- \
   --bvh path/to/clip.bvh --start 40 --end 104 --fps 16 --out-dir temp/renders/clips/motions/<id>
 ```
 

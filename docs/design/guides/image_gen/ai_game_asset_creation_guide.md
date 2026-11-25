@@ -144,7 +144,7 @@ Once an asset or character exists, most new work is conditioned on it. The image
 
 **Chaining and re-anchoring.** Each approved output can become the next reference, but long chains drift. Re-anchor on the original locked image every few steps, as the image guide recommends for FLUX Kontext-style editors ([image guide §7](image_generation_and_hitl_art_pipeline_guide.md#7-reference-image-editing-workflows)).
 
-**Style consistency across an asset set.** Carry the same style block (`game/tools/art/comfyui/prompts/_style.json`), the same checkpoint and LoRA hashes from `models.lock.json`, and the same post-process (upscale, grade) across a set. A grade applied as a saved preset (a Krita filter layer, a Lightroom Classic preset, a darktable style) is easier to repeat exactly than asking each generation to land the same palette.
+**Style consistency across an asset set.** Carry the same style block (`pipeline/data/comfyui/prompts/_style.json`), the same checkpoint and LoRA hashes from `models.lock.json`, and the same post-process (upscale, grade) across a set. A grade applied as a saved preset (a Krita filter layer, a Lightroom Classic preset, a darktable style) is easier to repeat exactly than asking each generation to land the same palette.
 
 ---
 

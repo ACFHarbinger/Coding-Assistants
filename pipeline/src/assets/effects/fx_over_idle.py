@@ -32,17 +32,11 @@ _REPO_ROOT = Path(__file__).resolve().parents[4]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from pipeline.src.assets import _paths  # noqa: E402
-
-COMFY_DIR = _paths.COMFY_DATA_DIR
-if str(COMFY_DIR) not in sys.path:
-    sys.path.insert(0, str(COMFY_DIR))
-
-import ogv_encode  # noqa: E402
+from pipeline.src.assets.videos import ogv_encode  # noqa: E402
 
 DEFAULT_IDLE = Path("game/assets/clips/measured-cut_idle-alert_seed7_fast.ogv")
 DEFAULT_FX_DIR = Path("game/art/concepts/cards/measured_cut-rig/fx")
-DEFAULT_JOINTS = Path("game/tools/art/comfyui/clips/motions/measured_cut-locked.joints.json")
+DEFAULT_JOINTS = Path("pipeline/data/comfyui/clips/motions/measured_cut-locked.joints.json")
 DEFAULT_OUT = Path("temp/renders/clips/measured-cut/measured-cut_attack-fx_idle-alert_seed7.ogv")
 DEFAULT_WARP_OUT = Path(
     "temp/renders/clips/measured-cut/measured-cut_attack-warp_idle-alert_seed7.ogv"

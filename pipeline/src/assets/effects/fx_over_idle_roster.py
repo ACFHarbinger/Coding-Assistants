@@ -36,20 +36,15 @@ if str(_REPO_ROOT) not in sys.path:
 
 from pipeline.src.assets import _paths  # noqa: E402
 from pipeline.src.assets.effects import fx_over_idle  # noqa: E402
-
-COMFY_DIR = _paths.COMFY_DATA_DIR
-if str(COMFY_DIR) not in sys.path:
-    sys.path.insert(0, str(COMFY_DIR))
-
-import ogv_encode  # noqa: E402
+from pipeline.src.assets.videos import ogv_encode  # noqa: E402
 
 REPO_ROOT = _paths.REPO_ROOT
 DEFAULT_BLOCK_IDLE = Path("temp/renders/clips/block/block_shield-guard_idle-breeze_seed42_fast.ogv")
 DEFAULT_ADVANCE_IDLE = Path(
     "temp/renders/clips/advance/advance_cloak-guard_idle-breeze_seed11_fast.ogv"
 )
-DEFAULT_BLOCK_JOINTS = Path("game/tools/art/comfyui/clips/motions/block-locked.joints.json")
-DEFAULT_ADVANCE_JOINTS = Path("game/tools/art/comfyui/clips/motions/advance-locked.joints.json")
+DEFAULT_BLOCK_JOINTS = Path("pipeline/data/comfyui/clips/motions/block-locked.joints.json")
+DEFAULT_ADVANCE_JOINTS = Path("pipeline/data/comfyui/clips/motions/advance-locked.joints.json")
 
 DEFAULT_BLOCK_OUT = Path("temp/renders/clips/block/block_fx_idle-breeze_seed42.ogv")
 DEFAULT_ADVANCE_OUT = Path("temp/renders/clips/advance/advance_fx_idle-breeze_seed11.ogv")

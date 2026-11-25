@@ -1,0 +1,362 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ACFHarbinger/Project-Rogue-Play/blob/main/pipeline/data/comfyui/clips/_take.schema.json",
+  "title": "rp-take-record@1",
+  "description": "One rendered clip take's record (<stem>.take.json next to the mp4/ogv; gitignored draft). Extends the provenance habit: workflow + prompt + model pins + output hashes + the exact ffmpeg command. T90 / #111, #123. T103: first_last_frame takes additionally carry end_still + end_still_sha256 + end_still_provenance (cross-checked against the sheet's source.end_still by take_record.flf_failures), and owner_verdict carries advisory reason_tags derived from the note. T109/T113: pose-guided (fun_control) takes additionally carry control_video + sha256 + control_generator + motion_source (a row in clips/motion-sources.jsonl), checked by take_record.guide_failures; end_still_provenance gains optional tool/tool_version/source_still_sha256 per the Krita spec in docs/planning/measured-cut-beat-storyboard.md. Validated by game/test/tools/test_take_record.py with the hand-rolled validator in clip_sheet.py (bare CI has no jsonschema package).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "sheet_id",
+    "beat",
+    "seed",
+    "route",
+    "branch",
+    "workflow",
+    "workflow_sha256",
+    "models",
+    "prompt_file",
+    "prompt_sha256",
+    "width",
+    "height",
+    "frames",
+    "fps",
+    "mp4_sha256",
+    "ogv_sha256",
+    "ffmpeg",
+    "metrics"
+  ],
+  "properties": {
+    "format": {
+      "const": "rp-take-record@1"
+    },
+    "sheet_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "beat": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "route": {
+      "type": "string",
+      "minLength": 1
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "fast",
+        "20step"
+      ]
+    },
+    "workflow": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workflow_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "sha256"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          }
+        }
+      }
+    },
+    "prompt_file": {
+      "type": "string",
+      "minLength": 1
+    },
+    "prompt_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "fps": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "comfy_prompt_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mp4_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "ogv_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "ffmpeg": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "metrics": {
+      "type": "object"
+    },
+    "reconstructed": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Fields reconstructed after the fact rather than recorded at render time (the scratch patcher was not committed); each string names one."
+    },
+    "end_still": {
+      "type": "string",
+      "pattern": "^art/concepts/.+\\.(jpg|jpeg|png)$",
+      "description": "Approved end still for a first_last_frame take, relative to game/. Must match the sheet's source.end_still."
+    },
+    "end_still_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "owner_verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "ts",
+        "source"
+      ],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "keep",
+            "maybe",
+            "reject"
+          ]
+        },
+        "ts": {
+          "type": "integer"
+        },
+        "note": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "aimless",
+              "awkward",
+              "floating-prop",
+              "clipping",
+              "identity",
+              "loop-seam",
+              "point-cloud",
+              "texture-noise",
+              "distortion",
+              "too-still"
+            ]
+          },
+          "description": "Advisory one-line reject reasons derived from the verdict note by keyword rules (verdict_export.derive_reason_tags). Never feeds the filter files."
+        }
+      },
+      "description": "Latest owner verdict from the dashboard log (media/verdicts.jsonl), folded in read-only by verdict_export.py. Never changes tier or lock state."
+    },
+    "end_still_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "register_file"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "krita_paintover",
+            "generated"
+          ],
+          "description": "How the end still was made: hand-made Krita paint-over, or generated."
+        },
+        "register_file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The ai-register.csv row (file column) for the end still."
+        },
+        "tool": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tool_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_still_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "description": "Provenance of the end still (T103b). kind + register_file required; for krita_paintover the Krita spec (docs/planning/measured-cut-beat-storyboard.md) also names tool, tool_version and the source still's sha256. A take made with an end still must name it; the manifest check refuses a locked clip row while the end still is unregistered."
+    },
+    "control_video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Pose/guide video (or PNG sequence dir) fed to a fun_control take, repo-relative. Requires route fun_control."
+    },
+    "control_video_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "control_generator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Generator tool, e.g. pose_motion.py or pose_from_bvh.py."
+        },
+        "keyframes_file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "rp-motion@1 keyframe file for hand-authored motions."
+        },
+        "keyframes_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "description": "How the guide motion was produced (T109)."
+    },
+    "motion_source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "id of the clips/motion-sources.jsonl row the guide traces to (T113c). Required for fun_control takes."
+    },
+    "gpu_wall_s": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Seconds this take held the GPU, from submit until the mp4 came back (T124). Absent on records written before the clock was added."
+    },
+    "loop_crossfade": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Last N frames of the mp4 were blended into frame 0 before the ogv encode (T129). Absent when the take was not loop-closed."
+    },
+    "post": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "ogv", "ogv_sha256", "ffmpeg"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "enum": ["hqdn3d", "nlmeans"]
+        },
+        "ogv": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Sibling file name, <stem>.post.ogv. The raw ogv stays the engine file."
+        },
+        "ogv_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "ffmpeg": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "Optional CPU denoise written beside the raw ogv (T134). Absent when --post is off. denoise on the CLI is hqdn3d."
+    },
+    "owner_waives_keep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "date"
+      ],
+      "properties": {
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Date the owner waived the guide-preview keep gate for this take (--owner-waives-keep)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Free text, e.g. which sprint/decision waived it."
+        }
+      },
+      "description": "T128: records that a take was made under --owner-waives-keep. The motion-source gate accepts this instead of an approved preview; without it, an unapproved preview fails the check."
+    },
+    "guide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source_file",
+        "window",
+        "sha256"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Guide preview id, e.g. cmu-02_07-strike."
+        },
+        "source_file": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Licensed source file the guide was cut from."
+        },
+        "window": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer"
+          },
+          "description": "Inclusive source-frame window [start, end]."
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "sha256 of the source file."
+        }
+      },
+      "description": "The motion guide this take was driven by (T119). Present on fun_control takes that have a guide.json next to the control frames."
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

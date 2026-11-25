@@ -1,6 +1,6 @@
 """Validate and summarise ``rp-arm-track@1`` files; optionally draw a stick-figure contact strip.
 
-  python3 pipeline/src/assets/animation/arm_track_check.py game/tools/art/comfyui/clips/motions/arm-tracks/*.json
+  python3 pipeline/src/assets/animation/arm_track_check.py pipeline/data/comfyui/clips/motions/arm-tracks/*.json
   python3 pipeline/src/assets/animation/arm_track_check.py TRACK.json --strip OUT.png [--still IMAGE]
 
 Checks: format tag, 16 frames, joint keys, finite numbers, frame 15 within 6 px of rest for every

@@ -5,7 +5,7 @@
 - **Seed 7:** `temp/renders/clips/measured-cut/measured-cut_blade-ready_fun-slash_cmu-02_07-strike-easein_fun_seed7_fast.ogv` (`gpu_wall_s: 165.1 s`)
 - **Seed 23:** `temp/renders/clips/measured-cut/measured-cut_blade-ready_fun-slash_cmu-02_07-strike-easein_fun_seed23_fast.ogv` (`gpu_wall_s: 105.7 s`)
 - **Guide:** `cmu-02_07-strike-easein` (`02_07.bvh` `f1686–2045`, `yaw 0°`, `ease_in 6`)
-- **Prompt:** `game/tools/art/comfyui/clips/prompts/measured-cut-fun-slash.json` (T122 Rank-1 text)
+- **Prompt:** `pipeline/data/comfyui/clips/prompts/measured-cut-fun-slash.json` (T122 Rank-1 text)
 
 **Inspection method:** CPU-only `ffmpeg` extraction of **every 4th frame** (`f00, f04, f08, ..., f64` = 17 frames per take) plus 1:1 upper-body/face/hand crops (`f00, f12, f16, f20, f28, f32, f36, f44, f64`) and `sweeps/measured-cut-fun-slash/compare.png`. **Docs only; GPU-free; no generation.**
 

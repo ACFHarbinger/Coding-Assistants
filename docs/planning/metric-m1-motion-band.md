@@ -1,6 +1,6 @@
 # Metric M1 — Arm-Region Motion Band + Smoothness (Q12 row 1, recalibration)
 
-**Date:** 2026-11-24 · **Author:** Kimi (Fernandes's) · **Code:** `game/tools/art/comfyui/clip_arm_energy.py` (T201), tests `test_clip_arm_energy.py`
+**Date:** 2026-11-24 · **Author:** Kimi (Fernandes's) · **Code:** `pipeline/src/assets/videos/clip_arm_energy.py` (T201), tests `test_clip_arm_energy.py`
 
 **Advisory only.** Recalibrate on every owner keep/reject with a 0–4 score; the owner's verdict is authority.
 

@@ -10,8 +10,8 @@ The 2D hand warp moves the blade tip about 34 px; a 3D swing moves it about 225 
 
 ```bash
 CUDA_VISIBLE_DEVICES= blender -b --python pipeline/src/assets/animation/blender/arm_track.py -- --character all \
-  --out-dir game/tools/art/comfyui/clips/motions/arm-tracks
-python3 pipeline/src/assets/animation/arm_track_check.py game/tools/art/comfyui/clips/motions/arm-tracks/*.json \
+  --out-dir pipeline/data/comfyui/clips/motions/arm-tracks
+python3 pipeline/src/assets/animation/arm_track_check.py pipeline/data/comfyui/clips/motions/arm-tracks/*.json \
   --strip game/art/concepts/cards/arm-track-strips/<character>.png     # one track per --strip run
 cd game/test/tools && python3 -m unittest discover -s . -p 'test_arm_track.py'
 ```
@@ -29,7 +29,7 @@ cd game/test/tools && python3 -m unittest discover -s . -p 'test_arm_track.py'
 - block (480x640): lock joints; tip = shield outer-face centre eyeballed (0.080, 0.500). Lengths 71.1 / 64.4 / 110.0.
 
 ## Format
-`rp-arm-track@1`, exactly as specified: `character, fps, size, rest{sho,elb,wr,tip}, frames[16]{sho,elb,wr,tip,depth{...}}`, pixels with y down. Files: `game/tools/art/comfyui/clips/motions/arm-tracks/<character>.arm-track.json`.
+`rp-arm-track@1`, exactly as specified: `character, fps, size, rest{sho,elb,wr,tip}, frames[16]{sho,elb,wr,tip,depth{...}}`, pixels with y down. Files: `pipeline/data/comfyui/clips/motions/arm-tracks/<character>.arm-track.json`.
 
 ## Numbers (px, idle-frame space)
 | character | tip travel from rest | tip path (16 f) | tip extent x,y | max tip speed /frame | wrist travel | min foreshortening (segment) |

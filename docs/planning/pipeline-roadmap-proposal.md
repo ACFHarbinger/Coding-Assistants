@@ -135,7 +135,7 @@ A single character LoRA is usually minutes to a couple of hours on a 24 GB card,
 **Guidelines**
 
 - Licence-check the base checkpoint and every training image before a run. Game-shippable adapters need a shippable base.
-- Pin trainer version, base hash, captions, and hyperparameters next to the adapter, in the same spirit as `game/tools/art/comfyui/models.lock.json`.
+- Pin trainer version, base hash, captions, and hyperparameters next to the adapter, in the same spirit as `pipeline/data/comfyui/models.lock.json`.
 - Start with one character (the one with the tightest lock and the worst drift), not the whole roster.
 - Do not train on T2 or blocked images, and do not scrape random web art into a character set.
 

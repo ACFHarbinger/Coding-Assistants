@@ -96,7 +96,7 @@ class JobTests(unittest.TestCase):
         self.assertTrue(recorded["comfy"]["reachable"])
         self.assertEqual(
             recorded["comfy"]["batch_command"],
-            "python3 game/tools/art/comfyui/run_batch.py --only background.fight_arena.art",
+            "python3 pipeline/src/assets/images/run_batch.py --only background.fight_arena.art",
         )
         with self.assertRaises(jobs.JobError):
             jobs.record_comfy(job["id"], url="http://example.com")

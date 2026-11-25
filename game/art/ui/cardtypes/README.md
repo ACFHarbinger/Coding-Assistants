@@ -8,7 +8,7 @@ Card-type emblems sit on the card frame (top-left corner, beside/below the cost 
 
 ## 1. Grounding (honest)
 
-**No `type` field exists in `game/data/cards/` today** — a card is `{id, name, cost, text, effects[]}` (`game/tools/art/comfyui/clips/_schema.json`-validated), and all 13 live `effects[].type` values already map 1:1 onto the keyword icon kit (T196 audit). Card *types* are therefore **forward vocabulary**: the rules core will need a type discriminator as soon as effects that care about card class land (e.g. "your next Attack deals +3", "Skills cost 0 this turn"). Anchors:
+**No `type` field exists in `game/data/cards/` today** — a card is `{id, name, cost, text, effects[]}` (`pipeline/data/comfyui/clips/_schema.json`-validated), and all 13 live `effects[].type` values already map 1:1 onto the keyword icon kit (T196 audit). Card *types* are therefore **forward vocabulary**: the rules core will need a type discriminator as soon as effects that care about card class land (e.g. "your next Attack deals +3", "Skills cost 0 this turn"). Anchors:
 
 - `attack` — the locked shared primitive Strike/damage family (`rules-v0.md` Q20; `damage` effect in 28/28 cards that deal damage);
 - `skill` — the Block/Draw/utility family (`block`, `draw`, retain Q3, stance flips Q18);

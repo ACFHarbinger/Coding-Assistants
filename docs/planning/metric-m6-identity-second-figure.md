@@ -1,6 +1,6 @@
 # Metric M6 — Identity + Second-Figure Check (Q12 row 6, issue #136)
 
-**Date:** 2026-11-24 · **Author:** Kimi (Fernandes's) · **Code:** `game/tools/art/comfyui/clip_identity.py` (+ `clip_identity_mutation.py`, `game/test/tools/test_clip_identity.py`)
+**Date:** 2026-11-24 · **Author:** Kimi (Fernandes's) · **Code:** `pipeline/src/assets/videos/clip_identity.py` (+ `clip_identity_mutation.py`, `pipeline/test/assets/test_clip_identity.py`)
 
 **Advisory only.** Flags; never gates. The owner reviews every frame before a keeper.
 
@@ -41,8 +41,8 @@ Recalibrate on every owner keep/reject with a 0–4 score (Q12 protocol).
 ## 6. CLI
 
 ```bash
-python3 game/tools/art/comfyui/clip_identity.py CLIP.ogv \
+python3 pipeline/src/assets/videos/clip_identity.py CLIP.ogv \
     --still game/art/concepts/cards/measured_cut-locked.jpg \
-    --joints game/tools/art/comfyui/clips/motions/measured_cut-locked.joints.json \
+    --joints pipeline/data/comfyui/clips/motions/measured_cut-locked.joints.json \
     --json out.json
 ```

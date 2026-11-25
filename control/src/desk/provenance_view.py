@@ -11,7 +11,7 @@ def provenance(limit: int = 40) -> dict:
     if isinstance(limit, bool) or not isinstance(limit, int):
         limit = 40
     limit = min(max(limit, 1), 200)
-    path = repo_root() / "game" / "tools" / "art" / "comfyui" / "provenance.jsonl"
+    path = repo_root() / "pipeline" / "data" / "comfyui" / "provenance.jsonl"
     if not path.is_file():
         return {"rows": [], "path": str(path), "missing": True}
     rows = []

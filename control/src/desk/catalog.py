@@ -11,7 +11,7 @@ _FORMAT = "rp-comfy-segments@1"
 
 
 def _art() -> Path:
-    return repo_root() / "game" / "tools" / "art" / "comfyui"
+    return repo_root() / "pipeline" / "data" / "comfyui"
 
 
 def _read(path: Path) -> dict:
