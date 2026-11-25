@@ -107,7 +107,8 @@ class SupervisorTests(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual([r["name"] for r in db.execute("PRAGMA table_info(jobs)")],
                              ["id", "kind", "payload", "state", "priority", "created", "started",
-                              "finished", "error", "gpu_request", "gpu_lease", "suspect"])
+                              "finished", "error", "gpu_request", "gpu_lease", "suspect",
+                              "result", "progress", "status_text"])
             self.assertEqual(
                 [r["name"] for r in db.execute("PRAGMA table_info(worker_processes)")],
                 ["job_id", "pid", "identity", "token_hash"],

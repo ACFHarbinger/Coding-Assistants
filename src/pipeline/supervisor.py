@@ -58,11 +58,90 @@ def _signal_group(pgid: int, sig: int) -> None:
         pass
 
 
+STDOUT_KEEP = 64 * 1024
+STDERR_KEEP = 8 * 1024
+ERROR_KEEP = 2000
+
+
+class _Drain:
+    """Drains a worker's stdout/stderr in threads so a chatty worker cannot block.
+
+    Only the tails are kept; the last progress line is tracked for the job row.
+    """
+
+    def __init__(self, process: subprocess.Popen):
+        self.out = bytearray()
+        self.err = bytearray()
+        self.progress: tuple[float, str | None] | None = None
+        self._threads = []
+        for stream, buf, keep, watch in ((process.stdout, self.out, STDOUT_KEEP, True),
+                                         (process.stderr, self.err, STDERR_KEEP, False)):
+            if stream is not None:
+                thread = threading.Thread(target=self._pump, args=(stream, buf, keep, watch), daemon=True)
+                thread.start()
+                self._threads.append(thread)
+
+    def _pump(self, stream, buf: bytearray, keep: int, watch: bool) -> None:
+        pending = b""
+        try:
+            for chunk in iter(lambda: stream.read1(65536) if hasattr(stream, "read1") else stream.read(65536), b""):
+                buf += chunk
+                if len(buf) > keep:
+                    del buf[:len(buf) - keep]
+                if watch:
+                    pending = (pending + chunk)[-8192:]
+                    lines = pending.split(b"\n")
+                    pending = lines.pop()
+                    for line in lines:
+                        self._note(line)
+        except (OSError, ValueError):
+            pass
+        finally:
+            try:
+                stream.close()
+            except OSError:
+                pass
+
+    def _note(self, line: bytes) -> None:
+        if b'"progress"' not in line:
+            return
+        data = _parse_json_object(line)
+        value = data.get("progress") if data else None
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            status = data.get("status")
+            self.progress = (float(value), status if isinstance(status, str) else None)
+
+    def finish(self, timeout: float = 2.0) -> None:
+        for thread in self._threads:
+            thread.join(timeout)
+
+    def result_line(self) -> dict | None:
+        for line in reversed(bytes(self.out).splitlines()):
+            if line.strip():
+                data = _parse_json_object(line)
+                if data is not None:
+                    return data
+        return None
+
+    def stderr_tail(self) -> str:
+        return bytes(self.err).decode("utf-8", "replace").strip()[-ERROR_KEEP:]
+
+
+def _parse_json_object(line: bytes) -> dict | None:
+    try:
+        data = json.loads(line)
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
 @dataclass
 class Running:
     process: subprocess.Popen
     lease: dict | None
     cancel_at: float | None = None
+    drain: _Drain | None = None
+    progress: tuple[float, str | None] | None = None
 
 
 class Supervisor:
@@ -172,7 +251,7 @@ class Supervisor:
         return subprocess.Popen(
             [*pipeline_command(), row["kind"], "--job", row["id"]],
             env=env, cwd=repo_root() / "pipeline", start_new_session=True,
-            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         )
 
     def start(self) -> None:
@@ -204,9 +283,23 @@ class Supervisor:
                 code = running.process.poll()
                 if running.cancel_at is not None and time.monotonic() - running.cancel_at >= self.cancel_grace:
                     _signal_group(running.process.pid, signal.SIGKILL)
+                if running.drain is not None and running.drain.progress != running.progress:
+                    running.progress = running.drain.progress
+                    self.store.update(job_id, progress=running.progress[0], status_text=running.progress[1])
                 if code is None or _group_alive(running.process.pid):
                     continue
                 error = None if code == 0 else f"worker exited with status {code}"
+                result = None
+                if running.drain is not None:
+                    running.drain.finish()
+                    line = running.drain.result_line()
+                    if code == 0 and line is not None:
+                        result = line["result"] if "result" in line else line
+                    elif code != 0:
+                        detail = line.get("error") if line else None
+                        detail = detail if isinstance(detail, str) and detail else running.drain.stderr_tail()
+                        if detail:
+                            error = detail[-ERROR_KEEP:]
                 if running.lease:
                     try:
                         self.broker.call("process_exited", lease_id=running.lease["lease_id"])
@@ -214,7 +307,10 @@ class Supervisor:
                     except BrokerError as exc:
                         error = str(exc)
                 state = "cancelled" if running.cancel_at is not None else ("failed" if error else "succeeded")
-                self.store.update(job_id, state=state, finished=timestamp(), error=error)
+                fields = {"result": result} if result is not None and state == "succeeded" else {}
+                if state == "succeeded":
+                    fields["progress"] = 1.0
+                self.store.update(job_id, state=state, finished=timestamp(), error=error, **fields)
                 self._forget(job_id)
                 del self._running[job_id]
             stale_cards = self._mark_stale_leases()
@@ -273,7 +369,10 @@ class Supervisor:
                     self.store.update(row["id"], state="failed", finished=timestamp(), error=error)
                     self._forget(row["id"])
                     continue
-                self._running[row["id"]] = Running(process, lease)
+                self._running[row["id"]] = Running(
+                    process, lease,
+                    drain=_Drain(process) if getattr(process, "stdout", None) or getattr(process, "stderr", None) else None,
+                )
                 info = _process_info(process.pid)
                 with self.store.connect() as db:
                     db.execute(
