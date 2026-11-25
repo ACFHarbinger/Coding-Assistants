@@ -107,6 +107,12 @@ int effective_power_bonus_pct(const ProfileState &profile, const CappedPowerConf
 /// is empty. Entries are sorted by strictly increasing wins.
 const AscensionEntry *ascension_entry_for_wins(std::int64_t wins, const AscensionConfig &config);
 
+/// #194: the Command Table dial picks a ladder level by its wins threshold;
+/// the choice is clamped to the highest level unlocked by the profile's career
+/// wins. `chosen_wins < 0` means "highest unlocked".
+const AscensionEntry *ascension_entry_for_choice(std::int64_t chosen_wins, std::int64_t profile_wins,
+		const AscensionConfig &config);
+
 /// Loads capped_power.json and ascension.json (required) plus annex_wings.json
 /// and payouts.json (optional) from a hub directory. Used by rp_sim --hub.
 struct HubLoadResult {

@@ -20,6 +20,8 @@ const DEFAULT_TELEMETRY := false
 const DEFAULT_AGE_CONFIRMED := false
 const DEFAULT_REDUCED_MOTION := false
 const DEFAULT_CONFIRM_END_TURN := true
+## #194: Command Table ascension dial; -1 = highest level unlocked by profile wins.
+const DEFAULT_ASCENSION_WINS := -1
 const AGE_SECTION := "first_run"
 const AGE_KEY := "age_confirmed"
 const PROTO_PA := "p_a"
@@ -37,11 +39,13 @@ static var telemetry_enabled: bool = DEFAULT_TELEMETRY
 static var age_confirmed: bool = DEFAULT_AGE_CONFIRMED
 static var reduced_motion: bool = DEFAULT_REDUCED_MOTION
 static var confirm_end_turn: bool = DEFAULT_CONFIRM_END_TURN
+static var ascension_wins: int = DEFAULT_ASCENSION_WINS
 static var _stance_passives: Dictionary = {}
 static var _telemetry_loaded := false
 static var _age_loaded := false
 static var _reduced_motion_loaded := false
 static var _confirm_end_turn_loaded := false
+static var _ascension_wins_loaded := false
 
 
 static func _static_init() -> void:
@@ -146,6 +150,18 @@ static func is_confirm_end_turn() -> bool:
 	return confirm_end_turn
 
 
+static func get_ascension_wins() -> int:
+	if not _ascension_wins_loaded:
+		load_persisted()
+	return ascension_wins
+
+
+static func set_ascension_wins(wins: int) -> void:
+	ascension_wins = wins
+	_ascension_wins_loaded = true
+	_save_ascension_wins()
+
+
 static func set_confirm_end_turn(enabled: bool) -> void:
 	confirm_end_turn = enabled
 	_confirm_end_turn_loaded = true
@@ -161,6 +177,8 @@ static func load_persisted() -> void:
 	reduced_motion = DEFAULT_REDUCED_MOTION
 	_confirm_end_turn_loaded = true
 	confirm_end_turn = DEFAULT_CONFIRM_END_TURN
+	_ascension_wins_loaded = true
+	ascension_wins = DEFAULT_ASCENSION_WINS
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) != OK:
 		return
@@ -180,6 +198,11 @@ static func load_persisted() -> void:
 	)
 	if typeof(confirm_value) == TYPE_BOOL:
 		confirm_end_turn = confirm_value
+	var ascension_value: Variant = cfg.get_value(
+		"gameplay", "ascension_wins", DEFAULT_ASCENSION_WINS
+	)
+	if typeof(ascension_value) == TYPE_INT:
+		ascension_wins = int(ascension_value)
 
 
 static func restore_defaults() -> void:
@@ -194,6 +217,7 @@ static func restore_defaults() -> void:
 	set_telemetry_enabled(DEFAULT_TELEMETRY)
 	set_reduced_motion(DEFAULT_REDUCED_MOTION)
 	set_confirm_end_turn(DEFAULT_CONFIRM_END_TURN)
+	set_ascension_wins(DEFAULT_ASCENSION_WINS)
 	apply()
 
 
@@ -256,4 +280,11 @@ static func _save_confirm_end_turn() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS_PATH)
 	cfg.set_value("gameplay", "confirm_end_turn", confirm_end_turn)
+	cfg.save(SETTINGS_PATH)
+
+
+static func _save_ascension_wins() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value("gameplay", "ascension_wins", ascension_wins)
 	cfg.save(SETTINGS_PATH)

@@ -99,6 +99,13 @@ public:
 	/// finished, no run is loaded, or payouts.json was not attached.
 	Dictionary apply_run_payout(const String &profile_json) const;
 
+	/// #194: the Annex Command Table ascension dial. `wins` is the chosen
+	/// ladder threshold (a ladder entry's `wins`); clamped to the highest level
+	/// unlocked by the attached profile's career wins, `wins < 0` = highest
+	/// unlocked. Returns `{ok, wins, ascension_id, difficulty_step,
+	/// enemy_stat_pct}`; `{ok: false, error}` when no profile+hub is attached.
+	Dictionary set_ascension_wins(int64_t wins);
+
 private:
 	Dictionary evaluate_step(const Dictionary &state, const Dictionary &action, bool commit);
 	Dictionary attach_run_fields(Dictionary snapshot) const;
@@ -122,6 +129,9 @@ private:
 	/// #189: optional payouts.json from the hub dir attached with the profile.
 	bool has_payouts_ = false;
 	rp::PayoutConfig payouts_;
+	/// #194: Command Table dial choice in wins; -1 = highest unlocked by the
+	/// attached profile. Reset on every apply_profile.
+	std::int64_t ascension_wins_override_ = -1;
 	/// Bytes of every content file read so far (cards, deck, hub, run,
 	/// encounters); hashed into the replay header's content_version.
 	mutable std::string content_material_;

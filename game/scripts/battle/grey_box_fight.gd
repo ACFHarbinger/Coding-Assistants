@@ -27,6 +27,8 @@ var _any_playable := false
 var _exhausted: Array = []
 ## #189: run-end payout is applied exactly once per run, from the replay log.
 var _payout_done := false
+## #194: last applied run-end payout {won, scrip, seals} for the result panel.
+var _last_payout: Dictionary = {}
 
 
 func _ready() -> void:
@@ -98,6 +100,7 @@ func start_fight(fight_seed: int) -> void:
 	_fight_seed = fight_seed
 	_armed_index = -1
 	_payout_done = false
+	_last_payout = {}
 	_reset_fight_presentation()
 	_release_rules()
 	if not ClassDB.class_exists("RulesCore"):
@@ -120,6 +123,15 @@ func start_fight(fight_seed: int) -> void:
 		applied = _rules.call("apply_profile", ProfileStore.serialize_profile(ProfileStore.default_profile()), HUB_DIR)
 		if typeof(applied) != TYPE_DICTIONARY or not bool(applied.get("ok", false)):
 			push_warning("grey_box_fight: hub content unavailable; running without profile effects")
+	# #194: feed the Annex Command Table ascension dial into the run start
+	# through the same core call; the bridge clamps it to the unlocked levels.
+	if typeof(applied) == TYPE_DICTIONARY and bool(applied.get("ok", false)):
+		var dial: Variant = _rules.call("set_ascension_wins", SessionSettings.get_ascension_wins())
+		if typeof(dial) == TYPE_DICTIONARY and bool(dial.get("ok", false)):
+			print(
+				"ascension_dial: wins=%d entry=%s enemy_stat_pct=%d"
+				% [int(dial.get("wins", 0)), str(dial.get("ascension_id", "")), int(dial.get("enemy_stat_pct", 100))]
+			)
 	var loaded: Variant = _rules.call("load_run", run_path, fight_seed)
 	if typeof(loaded) != TYPE_DICTIONARY:
 		$Root/Readout.text = tr("battle.error")
@@ -138,6 +150,11 @@ func start_fight(fight_seed: int) -> void:
 
 func snapshot() -> Dictionary:
 	return _state.duplicate(true)
+
+
+## #194: the last run-end payout applied through ProfileStore ({} while running).
+func last_payout() -> Dictionary:
+	return _last_payout.duplicate(true)
 
 
 func replace_snapshot(state: Dictionary) -> void:
@@ -242,6 +259,11 @@ func _maybe_pay_run_end() -> void:
 	if ProfileStore.save_profile(updated) != OK:
 		push_warning("grey_box_fight: could not persist the run payout")
 		return
+	_last_payout = {
+		"won": bool(paid.get("won", false)),
+		"scrip": int(paid.get("scrip", 0)),
+		"seals": int(paid.get("seals", 0)),
+	}
 	print(
 		"run_payout: won=%s scrip=%d seals=%d points=%d wins=%d"
 		% [

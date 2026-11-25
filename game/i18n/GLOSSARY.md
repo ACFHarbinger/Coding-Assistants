@@ -144,6 +144,8 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.annex.slot.rest_hours | Rest hours | |
 | ui.annex.slot.duet | Duet | |
 | ui.annex.wings | Annex Wings | |
+| ui.annex.ascension | Ascension dial | |
+| ui.annex.ascension.entry | Level %d · %d%% enemy stats | |
 | ui.annex.wing.locked | Locked | |
 | ui.annex.wing.level | Level %d / %d | |
 | ui.annex.wing.residents | Residents: %s | |
@@ -370,6 +372,8 @@ Fight screen labels: HUD, outcomes, intents, Allure, and Stance. These are the `
 | battle.restart | Restart | |
 | battle.result.turns | Turns elapsed: %d | |
 | battle.result.allure | Final Allure: %d | |
+| battle.result.payout_win | Run complete: +%d Annex Scrip, +%d Exam Seals | |
+| battle.result.payout_loss | Run over: +%d Annex Scrip | |
 | battle.stance | Stance | |
 | battle.stance.composure | Composure | |
 | battle.stance.abandon | Abandon | |

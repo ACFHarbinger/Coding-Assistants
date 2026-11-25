@@ -32,8 +32,10 @@ const GALLERY_SLOTS: Array[Dictionary] = [
 
 var profile_path: String = DEFAULT_PROFILE_PATH
 var wings_path: String = DEFAULT_WINGS_PATH
+var ascension_path: String = AnnexWingsHelper.DEFAULT_ASCENSION_PATH
 var _profile: Dictionary = {}
 var _wings_data: Dictionary = {}
+var _ascension_data: Dictionary = {}
 var _wing_states: Array[Dictionary] = []
 var _first_run_gated: bool = false
 var _return_action: Callable = func() -> void:
@@ -103,6 +105,8 @@ func show_profile(profile: Dictionary) -> void:
 	_profile = profile
 	if _wings_data.is_empty():
 		_wings_data = AnnexWingsHelper.load_wings_data(wings_path)
+	if _ascension_data.is_empty():
+		_ascension_data = AnnexWingsHelper.load_ascension_data(ascension_path)
 	var level := pair_level(profile)
 	var scrip := maxi(0, int(profile.get("points", 0)))
 	var seals := maxi(0, int(profile.get("wins", 0)))
@@ -212,6 +216,27 @@ func _create_wing_card(wid: String) -> PanelContainer:
 	svc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(svc_label)
 
+	# #194: the Command Table wing carries the ascension dial. Hidden on every
+	# other wing; the choice is persisted via SessionSettings and feeds the next
+	# run start through the core call in grey_box_fight.
+	var ascension := HBoxContainer.new()
+	ascension.name = "Ascension"
+	ascension.add_theme_constant_override("separation", 8)
+	body.add_child(ascension)
+
+	var asc_label := Label.new()
+	asc_label.name = "AscensionLabel"
+	asc_label.text = tr("ui.annex.ascension")
+	ascension.add_child(asc_label)
+
+	var dial := OptionButton.new()
+	dial.name = "AscensionDial"
+	dial.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dial.set_meta("tier", "T0")
+	dial.set_meta("wing_id", wid)
+	dial.item_selected.connect(_on_ascension_selected.bind(wid))
+	ascension.add_child(dial)
+
 	var actions := VBoxContainer.new()
 	actions.name = "Actions"
 	actions.add_theme_constant_override("separation", 4)
@@ -290,6 +315,7 @@ func _update_wing_card(
 		tr("ui.annex.wing.services")
 		% _format_services(entry["display_services"] as PackedStringArray)
 	)
+	_update_ascension_dial(card, wid, unlocked)
 	var upgrade_btn := card.get_node("Body/Actions/Upgrade") as Button
 	upgrade_btn.text = _format_upgrade_button(cur_level, next_level, cost_points, cost_wins)
 	upgrade_btn.disabled = _first_run_gated or not can_purchase
@@ -302,6 +328,58 @@ func _update_wing_card(
 	var reason_text := _format_purchase_reason(purchase_reason, missing_points, missing_wins)
 	reason_label.text = reason_text
 	reason_label.visible = not reason_text.is_empty()
+
+
+## #194: populate the Command Table ascension dial with the ladder levels
+## unlocked by the profile's career wins (Exam Seals). The persisted choice is
+## re-selected when still unlocked, otherwise the highest unlocked level.
+func _update_ascension_dial(card: PanelContainer, wid: String, unlocked: bool) -> void:
+	var asc_row := card.get_node("Body/Ascension") as HBoxContainer
+	if wid != "command":
+		asc_row.visible = false
+		return
+	asc_row.visible = true
+	var dial := asc_row.get_node("AscensionDial") as OptionButton
+	var wins := maxi(0, int(_profile.get("wins", 0)))
+	var levels := AnnexWingsHelper.unlocked_ascension_levels(_ascension_data, wins)
+	dial.clear()
+	for entry in levels:
+		dial.add_item(
+			tr("ui.annex.ascension.entry") % [int(entry["difficulty_step"]), int(entry["enemy_stat_pct"])]
+		)
+		dial.set_item_metadata(dial.item_count - 1, int(entry["wins"]))
+	if dial.item_count == 0:
+		dial.disabled = true
+		card.set_meta("ascension_wins", -1)
+		return
+	var chosen := SessionSettings.get_ascension_wins()
+	var sel := dial.item_count - 1
+	if chosen >= 0:
+		for i in dial.item_count:
+			var entry_wins := int(dial.get_item_metadata(i))
+			var next_wins := (
+				int(dial.get_item_metadata(i + 1)) if i + 1 < dial.item_count else 1 << 60
+			)
+			if entry_wins <= chosen and chosen < next_wins:
+				sel = i
+				break
+	dial.select(sel)
+	dial.disabled = _first_run_gated or not unlocked
+	card.set_meta("ascension_wins", int(dial.get_item_metadata(sel)))
+
+
+func _on_ascension_selected(index: int, wing_id: String) -> void:
+	if wing_id != "command" or _first_run_gated:
+		return
+	var card := get_node_or_null("Root/WingsScroll/Wings/Wing_command") as PanelContainer
+	if card == null:
+		return
+	var dial := card.get_node("Body/Ascension/AscensionDial") as OptionButton
+	if index < 0 or index >= dial.item_count:
+		return
+	var wins := int(dial.get_item_metadata(index))
+	SessionSettings.set_ascension_wins(wins)
+	card.set_meta("ascension_wins", wins)
 
 
 func purchase_wing(wing_id: String) -> Dictionary:

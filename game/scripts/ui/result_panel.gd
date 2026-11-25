@@ -17,6 +17,8 @@ func bind(state: Dictionary) -> void:
 	mouse_filter = MOUSE_FILTER_STOP if visible else MOUSE_FILTER_IGNORE
 	if not visible:
 		$Encounter.text = ""
+		$Payout.text = ""
+		$Payout.visible = false
 		$Outcome.remove_theme_color_override("font_color")
 		return
 	var fight_index := int(state.get("fight_index", 0))
@@ -37,6 +39,19 @@ func bind(state: Dictionary) -> void:
 	$Encounter.text = tr(_encounter_name_key(encounter_id, fight_index))
 	$Turns.text = tr("battle.result.turns") % int(state.get("turn", 0))
 	$Allure.text = tr("battle.result.allure") % int(state.get("allure", 0))
+	# #194: run-end summary — the payout computed from the replay log by the
+	# core (never a client report), shown only when the run is finished.
+	if bool(state.get("run_finished", false)) and state.has("payout_scrip"):
+		var scrip := int(state.get("payout_scrip", 0))
+		var seals := int(state.get("payout_seals", 0))
+		if bool(state.get("run_won", false)):
+			$Payout.text = tr("battle.result.payout_win") % [scrip, seals]
+		else:
+			$Payout.text = tr("battle.result.payout_loss") % scrip
+		$Payout.visible = true
+	else:
+		$Payout.text = ""
+		$Payout.visible = false
 	$NextFight.visible = outcome == "win" and not last_fight
 	$NextFight.text = tr("battle.next_fight")
 	$Restart.text = tr("battle.restart")

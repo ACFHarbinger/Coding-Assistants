@@ -88,6 +88,20 @@ offset_right = 200.0
 offset_bottom = 4.0
 horizontal_alignment = 1
 
+[node name="Payout" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = 8.0
+offset_right = 200.0
+offset_bottom = 32.0
+horizontal_alignment = 1
+
 [node name="NextFight" type="Button" parent="."]
 visible = false
 layout_mode = 1
@@ -97,9 +111,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -120.0
-offset_top = 8.0
+offset_top = 40.0
 offset_right = 120.0
-offset_bottom = 48.0
+offset_bottom = 80.0
 
 [node name="Restart" type="Button" parent="."]
 layout_mode = 1
@@ -109,9 +123,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -120.0
-offset_top = 56.0
+offset_top = 88.0
 offset_right = 120.0
-offset_bottom = 96.0
+offset_bottom = 128.0
 
 [node name="ReturnMenu" type="Button" parent="."]
 layout_mode = 1
@@ -121,6 +135,6 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -120.0
-offset_top = 104.0
+offset_top = 136.0
 offset_right = 120.0
-offset_bottom = 144.0
+offset_bottom = 176.0
