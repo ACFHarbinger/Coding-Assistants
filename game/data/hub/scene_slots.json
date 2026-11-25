@@ -1,0 +1,572 @@
+{
+	"schema": "rp-scene-slots@1",
+	"schema_version": 1,
+	"slots": [
+		{
+			"id": "scene:command_table:briefing_checkin",
+			"kind": "character",
+			"participants": [
+				"charlotte"
+			],
+			"adult_only": true,
+			"venue": "command_table",
+			"unlock": {
+				"wing_id": "command",
+				"min_wing_level": 1,
+				"pair_meters": [],
+				"required_unlocks": [
+					"room:command:l1"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.command_briefing_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": false,
+				"gates_unlock": false,
+				"manifest_id": "",
+				"depot": ""
+			},
+			"variants": {
+				"comrades": "variant:command_briefing:comrades",
+				"romance": "",
+				"gameplay_parity": true
+			}
+		},
+		{
+			"id": "scene:charlotte_scarlett:t2_touch",
+			"kind": "pair",
+			"participants": [
+				"charlotte",
+				"scarlett"
+			],
+			"adult_only": true,
+			"venue": "parlour",
+			"unlock": {
+				"wing_id": "parlour",
+				"min_wing_level": 1,
+				"pair_meters": [
+					{
+						"pair_id": "charlotte_scarlett",
+						"min_level": 2
+					}
+				],
+				"required_unlocks": [
+					"room:parlour:l1"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.c_s_t2_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": false,
+				"gates_unlock": false,
+				"manifest_id": "",
+				"depot": ""
+			},
+			"variants": {
+				"comrades": "variant:c_s_t2:comrades",
+				"romance": "variant:c_s_t2:romance",
+				"gameplay_parity": true
+			}
+		},
+		{
+			"id": "scene:charlotte_scarlett:t3_guilt",
+			"kind": "pair",
+			"participants": [
+				"charlotte",
+				"scarlett"
+			],
+			"adult_only": true,
+			"venue": "parlour",
+			"unlock": {
+				"wing_id": "parlour",
+				"min_wing_level": 1,
+				"pair_meters": [
+					{
+						"pair_id": "charlotte_scarlett",
+						"min_level": 3
+					}
+				],
+				"required_unlocks": [
+					"room:parlour:l1"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.c_s_t3_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": false,
+				"gates_unlock": false,
+				"manifest_id": "",
+				"depot": ""
+			},
+			"variants": {
+				"comrades": "variant:c_s_t3:comrades",
+				"romance": "variant:c_s_t3:romance",
+				"gameplay_parity": true
+			}
+		},
+		{
+			"id": "scene:charlotte_scarlett:t4_duet",
+			"kind": "pair",
+			"participants": [
+				"charlotte",
+				"scarlett"
+			],
+			"adult_only": true,
+			"venue": "private_suite",
+			"unlock": {
+				"wing_id": "parlour",
+				"min_wing_level": 3,
+				"pair_meters": [
+					{
+						"pair_id": "charlotte_scarlett",
+						"min_level": 4
+					}
+				],
+				"required_unlocks": [
+					"room:parlour:l3",
+					"quest:thalassa_duo"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.c_s_t4_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": true,
+				"gates_unlock": false,
+				"manifest_id": "annex.scene.c_s_t4_t2",
+				"depot": "dlc_t2"
+			},
+			"variants": {
+				"comrades": "variant:c_s_t4:comrades",
+				"romance": "variant:c_s_t4:romance",
+				"gameplay_parity": true
+			}
+		},
+		{
+			"id": "scene:charlotte_scarlett:aftercare",
+			"kind": "pair",
+			"participants": [
+				"charlotte",
+				"scarlett"
+			],
+			"adult_only": true,
+			"venue": "bathhouse",
+			"unlock": {
+				"wing_id": "infirmary",
+				"min_wing_level": 3,
+				"pair_meters": [
+					{
+						"pair_id": "charlotte_scarlett",
+						"min_level": 4
+					}
+				],
+				"required_unlocks": [
+					"room:infirmary:l3",
+					"quest:thalassa_duo"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.c_s_aftercare_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": true,
+				"gates_unlock": false,
+				"manifest_id": "annex.scene.c_s_aftercare_t2",
+				"depot": "dlc_t2"
+			},
+			"variants": {
+				"comrades": "variant:c_s_aftercare:comrades",
+				"romance": "variant:c_s_aftercare:romance",
+				"gameplay_parity": true
+			}
+		},
+		{
+			"id": "scene:charlotte_sabine:t4_book",
+			"kind": "pair",
+			"participants": [
+				"charlotte",
+				"sabine"
+			],
+			"adult_only": true,
+			"venue": "infirmary",
+			"unlock": {
+				"wing_id": "infirmary",
+				"min_wing_level": 1,
+				"pair_meters": [
+					{
+						"pair_id": "charlotte_sabine",
+						"min_level": 4
+					}
+				],
+				"required_unlocks": [
+					"room:infirmary:l1",
+					"quest:field_notes"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.c_sab_t4_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": true,
+				"gates_unlock": false,
+				"manifest_id": "annex.scene.c_sab_t4_t2",
+				"depot": "dlc_t2"
+			},
+			"variants": {
+				"comrades": "variant:c_sab_t4:comrades",
+				"romance": "variant:c_sab_t4:romance",
+				"gameplay_parity": true
+			}
+		},
+		{
+			"id": "scene:scarlett_sabine:t4_hand",
+			"kind": "pair",
+			"participants": [
+				"scarlett",
+				"sabine"
+			],
+			"adult_only": true,
+			"venue": "fixer_alcove",
+			"unlock": {
+				"wing_id": "fixer",
+				"min_wing_level": 1,
+				"pair_meters": [
+					{
+						"pair_id": "scarlett_sabine",
+						"min_level": 4
+					}
+				],
+				"required_unlocks": [
+					"room:fixer:l1",
+					"room:infirmary:l1",
+					"quest:sterile_field"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.s_sab_t4_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": true,
+				"gates_unlock": false,
+				"manifest_id": "annex.scene.s_sab_t4_t2",
+				"depot": "dlc_t2"
+			},
+			"variants": {
+				"comrades": "variant:s_sab_t4:comrades",
+				"romance": "variant:s_sab_t4:romance",
+				"gameplay_parity": true
+			}
+		},
+		{
+			"id": "scene:sabine_seraphine:t4_margin",
+			"kind": "pair",
+			"participants": [
+				"sabine",
+				"seraphine"
+			],
+			"adult_only": true,
+			"venue": "archive",
+			"unlock": {
+				"wing_id": "archive",
+				"min_wing_level": 1,
+				"pair_meters": [
+					{
+						"pair_id": "sabine_seraphine",
+						"min_level": 4
+					}
+				],
+				"required_unlocks": [
+					"room:archive:l1",
+					"quest:marginalia"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.sab_ser_t4_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": true,
+				"gates_unlock": false,
+				"manifest_id": "annex.scene.sab_ser_t4_t2",
+				"depot": "dlc_t2"
+			},
+			"variants": {
+				"comrades": "variant:sab_ser_t4:comrades",
+				"romance": "variant:sab_ser_t4:romance",
+				"gameplay_parity": true
+			}
+		},
+		{
+			"id": "scene:triad_c_s_sab:consent",
+			"kind": "group",
+			"participants": [
+				"charlotte",
+				"scarlett",
+				"sabine"
+			],
+			"adult_only": true,
+			"venue": "group_table",
+			"unlock": {
+				"wing_id": "parlour",
+				"min_wing_level": 3,
+				"pair_meters": [
+					{
+						"pair_id": "charlotte_scarlett",
+						"min_level": 3
+					},
+					{
+						"pair_id": "charlotte_sabine",
+						"min_level": 3
+					},
+					{
+						"pair_id": "scarlett_sabine",
+						"min_level": 3
+					}
+				],
+				"required_unlocks": [
+					"room:parlour:l3",
+					"decor:hearth_table"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.triad_cssab_talk_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": false,
+				"gates_unlock": false,
+				"manifest_id": "",
+				"depot": ""
+			},
+			"variants": {
+				"comrades": "variant:triad_cssab_consent:comrades",
+				"romance": "variant:triad_cssab_consent:romance",
+				"gameplay_parity": true
+			}
+		},
+		{
+			"id": "scene:triad_c_s_sab:night",
+			"kind": "group",
+			"participants": [
+				"charlotte",
+				"scarlett",
+				"sabine"
+			],
+			"adult_only": true,
+			"venue": "private_suite",
+			"unlock": {
+				"wing_id": "parlour",
+				"min_wing_level": 3,
+				"pair_meters": [
+					{
+						"pair_id": "charlotte_scarlett",
+						"min_level": 4
+					},
+					{
+						"pair_id": "charlotte_sabine",
+						"min_level": 4
+					},
+					{
+						"pair_id": "scarlett_sabine",
+						"min_level": 4
+					}
+				],
+				"required_unlocks": [
+					"room:parlour:l3",
+					"decor:hearth_table",
+					"group:c_s_sab:consented"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.triad_cssab_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": true,
+				"gates_unlock": false,
+				"manifest_id": "annex.scene.triad_cssab_t2",
+				"depot": "dlc_t2"
+			},
+			"variants": {
+				"comrades": "variant:triad_cssab_night:comrades",
+				"romance": "variant:triad_cssab_night:romance",
+				"gameplay_parity": true
+			}
+		},
+		{
+			"id": "scene:triad_c_s_sab:aftercare",
+			"kind": "group",
+			"participants": [
+				"charlotte",
+				"scarlett",
+				"sabine"
+			],
+			"adult_only": true,
+			"venue": "private_suite",
+			"unlock": {
+				"wing_id": "parlour",
+				"min_wing_level": 3,
+				"pair_meters": [
+					{
+						"pair_id": "charlotte_scarlett",
+						"min_level": 4
+					},
+					{
+						"pair_id": "charlotte_sabine",
+						"min_level": 4
+					},
+					{
+						"pair_id": "scarlett_sabine",
+						"min_level": 4
+					}
+				],
+				"required_unlocks": [
+					"room:parlour:l3",
+					"decor:hearth_table",
+					"scene:triad_c_s_sab:night"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.triad_cssab_after_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": true,
+				"gates_unlock": false,
+				"manifest_id": "annex.scene.triad_cssab_after_t2",
+				"depot": "dlc_t2"
+			},
+			"variants": {
+				"comrades": "variant:triad_cssab_aftercare:comrades",
+				"romance": "variant:triad_cssab_aftercare:romance",
+				"gameplay_parity": true
+			}
+		},
+		{
+			"id": "scene:verity:apothecary_tea",
+			"kind": "pair",
+			"participants": [
+				"charlotte",
+				"verity"
+			],
+			"adult_only": true,
+			"venue": "apothecary",
+			"unlock": {
+				"wing_id": "apothecary",
+				"min_wing_level": 1,
+				"pair_meters": [
+					{
+						"pair_id": "charlotte_verity",
+						"min_level": 2
+					}
+				],
+				"required_unlocks": [
+					"room:apothecary:l1"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.verity_tea_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": false,
+				"gates_unlock": false,
+				"manifest_id": "",
+				"depot": ""
+			},
+			"variants": {
+				"comrades": "variant:verity_tea:comrades",
+				"romance": "variant:verity_tea:romance",
+				"gameplay_parity": true
+			}
+		},
+		{
+			"id": "scene:aster:workshop_bench",
+			"kind": "pair",
+			"participants": [
+				"charlotte",
+				"aster"
+			],
+			"adult_only": true,
+			"venue": "workshop",
+			"unlock": {
+				"wing_id": "workshop",
+				"min_wing_level": 1,
+				"pair_meters": [
+					{
+						"pair_id": "charlotte_aster",
+						"min_level": 2
+					}
+				],
+				"required_unlocks": [
+					"room:workshop:l1"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.aster_bench_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": false,
+				"gates_unlock": false,
+				"manifest_id": "",
+				"depot": ""
+			},
+			"variants": {
+				"comrades": "variant:aster_bench:comrades",
+				"romance": "variant:aster_bench:romance",
+				"gameplay_parity": true
+			}
+		},
+		{
+			"id": "scene:circlet_guard:sparring_bout",
+			"kind": "pair",
+			"participants": [
+				"charlotte",
+				"louise"
+			],
+			"adult_only": true,
+			"venue": "sparring_hall",
+			"unlock": {
+				"wing_id": "sparring",
+				"min_wing_level": 1,
+				"pair_meters": [
+					{
+						"pair_id": "charlotte_louise",
+						"min_level": 2
+					}
+				],
+				"required_unlocks": [
+					"room:sparring:l1"
+				]
+			},
+			"t1_fallback": {
+				"manifest_id": "annex.scene.guard_sparring_t1",
+				"tier": "T1"
+			},
+			"t2_optional": {
+				"available": false,
+				"gates_unlock": false,
+				"manifest_id": "",
+				"depot": ""
+			},
+			"variants": {
+				"comrades": "variant:guard_sparring:comrades",
+				"romance": "variant:guard_sparring:romance",
+				"gameplay_parity": true
+			}
+		}
+	],
+	"placeholder": true,
+	"notes": "Issue #197 draft (rp-scene-slots@1): covers all 11 canonical scene_venues in game/data/hub/annex_wings.json under Romance Option 3 (Annex & Courtship). Strictly adult-coded residents (18-60). Unlocks use fight-filled pair meters, Annex wing levels, and side-quest/decor flags; t1_fallback is mandatory on every slot; t2_optional.gates_unlock is strictly false so missing DLC or T2-off toggles never block unlocks; variants.gameplay_parity is strictly true for Comrades/Romance parity. All meter thresholds are [H] placeholders. No scene writing and no Stage 4 final-boss references."
+}
