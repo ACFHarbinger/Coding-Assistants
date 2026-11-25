@@ -1,30 +1,155 @@
 # Character 4 Design Brief — Seraphine — DRAFT
 
-> **Who she is**: **Seraphine**, an original character, 25. Rose Halo's former star student and the investigator who proved Rose acted alone. Locked look: `game/art/concepts/character-4/character_4-concept.jpg` (AF3-a, owner, 2026-11-19).
+> **Format**: unified playable-squad brief (25 Nov 2026, Europe/Lisbon; owner-approved, t542s4148). Existing content was moved, not dropped.
+> **Status**: working draft, not locked. Look, lore, personality, kit, and the Marginalia gate are the owner's existing text (19–20 Nov 2026). Visual §§1–8 beyond the four-line look are still thin; open fields are in marked **OPEN** blocks, not invented as canon.
+> **Content tier**: **T1** for everyday sheets, matching the rest of the playable squad, until an allure image is locked. Written as guidelines, not rules. The allure image itself is still a TODO in the source brief.
+> **Who she is**: **Seraphine**, an original character, **25**, one year older than Sabine. Rose Halo's former star student and the investigator who proved Rose acted alone. A composed scholar day to day, a smug teasing duellist in combat, and a cold clinical avenger when Rose comes up.
+> **Working visual references**:
+> - Locked look: [`game/art/concepts/character-4/character_4-concept.jpg`](../../../game/art/concepts/character-4/character_4-concept.jpg) (AF3-a, owner, 2026-11-19; sha256 `07c698c31de55aeace629dda272eeb9f5c7de59f9845e1d201c01748e9319561`, 446276 bytes, 864×1152 RGB JPEG). Hash and size were read from the file in this pass; they were not in the source brief.
+> **Scope**: This file holds both visual canon and non-visual material.
 
 ---
 
-## 1. Look
+## 1. Identity card, proportions & bearing
 
-- **Hair**: long, dark, with a braid.
-- **Eyes**: blue.
+- **Display name**: **Seraphine**. Short form **Seraphine**. The game and the barks use the full given name. Playable Character 4.
+- **Stated age**: **25 years old**, one year older than Sabine (`character_4_brief.md` header; [`lore_bible.md`](../bibles/lore_bible.md) §5.4). Confirmed in this pass. Shared ages are fine (owner, t540s4124); 25 is also Maelis's age, and that is not a conflict.
+- **Species**: **Human**. No ears, tail, or grafts. (Explicit species line added in this pass; it was implied by the existing look.)
+- **Anatomical canon**: the AF3-a concept is the current proportion reference. **Height / build** (owner, t542s4141): **tall, close to Charlotte**, a formal duelling silhouette.
+
+- **Bearing**: Day to day, a composed, polite, precise scholar. In combat, a smug, teasing duellist who gloats when she exposes weaknesses. When Rose comes up, a cold, clinical avenger. (From the source §3 personality, moved here as bearing as well as kept in §9.2.)
+
+---
+
+## 2. Hair, face & constant signature features [Tier: T1]
+
+These stay the same in every condition unless a later state pass says otherwise. Outfit, pose, and expression change; identity does not.
+
+- **Hair**: long, dark, with a braid. (Source §1 Look.)
+- **Eyes**: blue. No heart-pupil motif is on file. Ordinary pupils unless the owner later adds a state-specific mark.
+- **Skin**: **Fair** (owner, t542s4141), in line with Sabine, her former classmate.
+
+- **Ears, tail, grafts**: none.
 - **Jewelry constant**: a choker.
+- **Carries**: a rapier and a quill.
+- **Facial structure**: not separately specified. The AF3-a concept is the face reference until a later pass writes one. Adult, mature face, in line with the rest of the roster.
+
+---
+
+## 3. Canonical colour palette (named colours only — no hex) [Tier: T1]
+
+From the source look, named colours only:
+
+- **Outfit**: **Hot pink**, **white**, and **pale pink**.
+- **Hair**: **Dark** (no more specific colour word is on file).
+- **Eyes**: **Blue**.
+- **Skin**: **Fair** (owner, t542s4141).
+
+Royal blue, navy, and gold stay Charlotte's and are never an enemy's dominant colour; Seraphine is playable, and her dominant is already hot pink.
+
+---
+
+## 4. Silhouette & sprite readability (`360×576`) [Tier: T1]
+
+Target combat read is `360×576`, full body, in line with the rest of the squad. Tells that should read at sprite size, from the existing look:
+
+1. The **hot pink cropped jacket** as the upper mass.
+2. The **rapier and quill**.
+3. The **long dark braid** and the **choker**.
+
+A later pass should confirm these against AF3-a at sprite size. A more detailed mass breakdown can wait on the six-state design pass (§5).
+
+---
+
+## 5. State-dependent presentation [Tier: T1]
+
+The source brief has no six-state table. The recommended IDs, matching Charlotte, Sabine, and Aurora, are `neutral`, `flustered`, `confident`, `teasing`, `climax_adjacent`, and `defeated`. Outfit family is the AF3-a look until a later pass splits states.
+
+> **OPEN (TODO(owner) — six states).** No expressions or state outfits are written yet. **Owner, t542s4141:** design the six states together later, from AF3-a. The recommended IDs remain `neutral`, `flustered`, `confident`, `teasing`, `climax_adjacent`, and `defeated`, with the AF3-a outfit family for everyday sheets until that pass. This stays open; faces and state outfits are not invented in this draft.
+>
+> See also the playable-squad brief-audit `proposed-fills.md` note O5.
+
+---
+
+## 6. Outfit specs [Tier: T1]
+
+### 6.1 Everyday / combat look — locked to `character_4-concept.jpg` (AF3-a)
+
+Owner lock, 2026-11-19. Path, size, and hash are in the header.
+
 - **Outfit**: hot pink cropped jacket and corset, white lace bra, pale pink thong, white cutout leggings. Carries a rapier and a quill.
 - **Palette**: hot pink, white, pale pink.
+- **Coverage**: as AF3-a shows. Do not invent a more revealing cut in this pass.
+- Official tier for this concept is not separately tagged in the source brief; treat everyday sheets as **T1** until the owner says otherwise.
 
-## 2. Lore
+### 6.2 Allure
 
-- Studied on the Conservatory's duelling and investigation track. Idolized Rose and stayed loyal to the academy after Rose burned part of it.
-- Proved Rose acted alone, through Thalassa's Nyx tattoos.
-- Sabine was her classmate (surgery track) and rival for top student. On the day of Rose's courtyard fire, Sabine treated her wounds and they grew closer. The relationship can progress to romance.
+> **OPEN.** The source brief lists "the allure image" as still to do. No allure still is locked. Do not invent one here.
 
-## 3. Personality
+---
+
+## 7. Expression sheet (six states — visual only) [Tier: T1]
+
+Not yet written. The six-state design remains open: the owner chose (t542s4141) to design them together later, from AF3-a. When those states are locked, this sheet should list brows and eyes, mouth, blush, and head and hands for each, the way Charlotte's §7 does.
+
+---
+
+## 8. Turnaround & colour-key shot list [Tier: T1]
+
+None of these shots exist yet, except the AF3-a concept itself. A later pass should cover, at minimum:
+
+1. Front full-body in the AF3-a look.
+2. Three-quarter combat stance, rapier and quill readable.
+3. Side profile.
+4. Rear full-body, braid and jacket readable.
+5. Guarded or `neutral` full-body, once that state is designed.
+6. `flustered` full-body, once that state is designed.
+7. Allure or `climax_adjacent`, once locked.
+8. Upper-body portrait: face, blue eyes, choker, braid.
+
+---
+
+## 9. Non-visual material — DRAFT
+
+### 9.1 Identity and backstory
+
+- **Name**: **Seraphine**, 25, one year older than Sabine.
+- **Role**: Rose Halo's former star student. She idolized Rose and stayed loyal to the Conservatory after Rose burned part of it. She was the investigator who proved Rose acted alone, through Thalassa's Nyx tattoos (`character_4_brief.md` §2; [`lore_bible.md`](../bibles/lore_bible.md) §5.4).
+- **Before the squad**: she studied on the Conservatory's duelling and investigation track. Sabine was her classmate on the surgery track, and the two were rivals for top student. On the day of Rose's courtyard fire, Sabine treated her wounds and they grew closer. The relationship can progress to romance (`character_3_brief.md`, Marginalia).
+- **Ties already on file**: she knew Thalassa was alive before the squad did, from examining Thalassa's Nyx tattoos to prove Rose acted alone. At the Thalassa fight this comes out, and she writes Thalassa's name in the margin of Sabine's list.
+- Longer lore form: [`lore_bible.md`](../bibles/lore_bible.md) §5.4.
+
+### 9.2 Personality, voice, and preferences
+
+**Personality** (source §3, moved in full):
 
 - Day to day: a composed, polite, precise scholar.
 - In combat: a smug, teasing duellist who gloats when she exposes weaknesses.
 - When Rose comes up: a cold, clinical avenger.
 
-## 4. Kit
+**Voice.**
+
+> **OPEN (TODO(owner) — voice).** The source brief says "Voice stays a TODO." No table and no lines are on file.
+>
+> 1. Write a per-state voice table in a later voice pass, in the style of Charlotte's §9.2, using the three personality registers above (scholar / teasing duellist / avenger).
+> 2. Keep only those three bearings in the brief for now, and write lines later in a shared voice pass.
+> 3. Priority: do her table with the rest of the playable squad (Scarlett, then Sabine and Aurora lines).
+>
+> See also the playable-squad brief-audit `proposed-fills.md` note O9.
+
+**Preferences.**
+
+> **OPEN (TODO(owner) — preferences).** No named kink is locked for Seraphine. Options, grounded only in what is already on file; do not invent a new one:
+>
+> 1. **No named kink.** Personality stays scholar / teasing duellist / avenger.
+> 2. **Intellectual exposure:** she likes catching people out and gloating when a weakness is named, which is already her combat personality (source §3). Keep it verbal and tactical unless the owner extends it.
+> 3. **The owner names a different preference.**
+>
+> See also the playable-squad brief-audit `proposed-fills.md` note O6.
+
+### 9.3 Combat kit
+
+Moved in full from the source §4. Card list and numbers stay open, as that brief already said.
 
 - **Ledger**, her meter. It holds 5 entries, and each entry is a buff or stat she has stolen.
 - **Expose**, 1 energy. Mark an enemy for 2 turns. Its next intent is revealed, and every hit on it deals 3 extra damage. Gain 1 Ledger.
@@ -33,12 +158,44 @@
 - **Verdict**, her overdrive. It needs a full Ledger and costs 0. Strip every mark and every buff from all enemies, and steal 2 attack from each of them. Then give it all to every ally at once, and each type of stolen effect also grants a distinct power-up: attack gives a free strike, armor gives Block that carries over, and max HP gives a heal. It also deals 6 damage to every enemy. The Ledger empties.
 - **Weapon:** a rapier with a quill, and her line "The pen is mightier than the sword, but why not use both?"
 
-Voice stays a TODO.
+A `defeated` recovery is not in the source brief. `TODO(owner)` at playtest, in line with the other playables.
 
-## 5. Pair gates
+### 9.4 Relationships, foils, and pair gates
 
-- **With Sabine — "Marginalia"**: Seraphine bestows stolen stats on Sabine three times, each right after Sabine intercepts a hit. After the Thalassa fight, she writes Thalassa's name in the margin of Sabine's list. Romance is optional after both. See [`character_3_brief.md`](character_3_brief.md) §10.3.
+- **With Sabine — "Marginalia"** (source §5; `character_3_brief.md` §10.3): Seraphine bestows stolen stats on Sabine three times, each right after Sabine intercepts a hit. After the Thalassa fight, she writes Thalassa's name in the margin of Sabine's list. Romance is optional after both. Declining leaves rivals who trust each other.
+- **Charlotte and Seraphine**: `TBD` (not designed; listed in [`lore_bible.md`](../bibles/lore_bible.md) §7 as completing Squad 1's six pairs, proposed, applied on the owner's blanket approval 2026-11-24).
+- **Scarlett and Seraphine**: `TBD`, same note.
+- **Rose Halo**: former idol and star-student bond; Seraphine proved Rose acted alone and is a cold avenger whenever Rose comes up.
+- **Thalassa**: Seraphine knew she was alive before the squad did, from the Nyx tattoos.
 
-## 6. Open decisions
+### 9.5 What this needs from the rules core
 
-- Card list, numbers, voice lines, and the allure image.
+A Ledger of stolen buffs or stats, an Exposed mark that reveals intent, theft into the Ledger, a Bestow to an ally, and Verdict as a full-Ledger overdrive. Numbers in §9.3 are the starting kit and stay open for playtest. Pair-gate tracking for Marginalia (Bestow on Sabine immediately after an intercept, three times, plus the margin-note beat after Thalassa).
+
+---
+
+## 10. Reference policy
+
+Standard pipeline. The locked look is AF3-a, in the header and §6.1. Do not invent allure coverage past that still. Skin is **fair** and height is **tall, close to Charlotte** (owner, t542s4141). When the six states are locked, update §§5, 7, and 8 from that pass and from AF3-a, not from a new invented design.
+
+---
+
+## 11. Open decisions, and what is not open
+
+**Still open.**
+
+- The six-state table, expression sheet, and turnaround shots (§5, §7, §8). Owner chose (t542s4141) to design the six states together later, from AF3-a; this stays open.
+- The allure image (§6.2).
+- Voice lines and a voice table (§9.2).
+- Preferences / a named kink, if any (§9.2).
+- Card list and numbers, and a `defeated` recovery (§9.3).
+- Pair gates with Charlotte and with Scarlett (§9.4).
+
+**Decided, and not open.**
+
+- Name: Seraphine. Age **25**, one year older than Sabine. Human, no ears, tail, or grafts.
+- Skin **fair**; height and build **tall, close to Charlotte** (owner, t542s4141).
+- Locked look: AF3-a (`character_4-concept.jpg`). Hair long and dark with a braid; blue eyes; fair skin; choker; hot pink cropped jacket and corset, white lace bra, pale pink thong, white cutout leggings; rapier and quill; palette hot pink, white, pale pink.
+- Personality registers: composed scholar; smug teasing duellist; cold avenger when Rose comes up.
+- Kit shape: Ledger, Expose, Siphon, Bestow, Verdict, and the line about the pen and the sword. Numbers stay for playtest.
+- Marginalia with Sabine, including the turning point after the Thalassa fight and optional romance after the gate and the margin note (owner, 19–20 Nov 2026).

@@ -1,19 +1,25 @@
-# Character 1 Design Brief — Visual Canon
+# Character 1 Design Brief — Lieutenant Commander Charlotte — VISUAL CANON
 
-> **Scope**: Visual canon for Playable Character 1. This file now holds appearance, silhouette, palette, outfits, expressions, and production shots only. Non-visual material (name, personality, combat role, meters) lives in the draft §9 at the end; it is a working draft, not locked.
-> **Content Tier Tag**: **T1 (Suggestive, M-Rated Base Game)** across all sections, outfits, expressions, and turnaround views ([`docs/design/art_pipeline_v0.md`](../art_pipeline_v0.md) §5.2).
-> **Who she is**: a **28-year-old woman** of statuesque proportions (1:7.5 to 1:8 head-to-body ratio). Outfits are glamorous, alluring and revealing, with opaque coverage over the bust and lower intimates.
-> **Working visual reference**: The teasing-state pose and outfit are locked to [`game/art/concepts/character-1/teasing-locked.jpg`](../../../game/art/concepts/character-1/teasing-locked.jpg) (approved conversation take teasing HQ v8b, sha256 `96c0c753b1d7a30509aa148ced44bf1fe1bc800a9fe2fe6ba56a15f318957693`, 324510 bytes, 864×1152 RGB JPEG). It replaces the previous v122b lock (sha256 `b379c8a3de2b6961ea75a5b6f3e39c330596951a05413035a027273c9c06fbaf`, 412998 bytes). HQ v8b is a full-body palace-corridor regeneration of the locked teasing outfit, with hat and shoes fully in frame. Decorative blue sapphires remain on the bust wrap; piercing hardware through the breasts does not. The neutral-state pose and outfit are locked to [`game/art/concepts/character-1/neutral-locked.jpg`](../../../game/art/concepts/character-1/neutral-locked.jpg) (approved conversation sketch v40a, sha256 `fb36f3bb048060fd3e577a2084dfcba4033b65d5e0522c9c033d1403d6d96fee`, 219202 bytes, 864×1152 RGB JPEG).
+> **Format**: unified playable-squad brief (25 Nov 2026, Europe/Lisbon; owner-approved, t542s4148). Existing content was moved, not dropped.
+> **Status**: Visual canon for Playable Character 1 in §§1–8 (locked stills and the hair-reveal guideline). Non-visual material in §9 is a working draft from the owner's brainstorm, not locked. Items marked *(open)* or in an **OPEN** block still need a decision or playtest tuning.
+> **Content tier**: **T1 (Suggestive, M-Rated Base Game)** across everyday sheets, outfits, expressions, and turnaround views ([`docs/design/art_pipeline_v0.md`](../art_pipeline_v0.md) §5.2). Written as guidelines, not rules.
+> **Who she is**: a **28-year-old woman**, **Lieutenant Commander Charlotte**, of statuesque proportions (1:7.5 to 1:8 head-to-body ratio). A disciplined officer whose cold formality holds in a second self she does not fully trust. Outfits are glamorous, alluring and revealing, with opaque coverage over the bust and lower intimates, except where a later owner ruling on the neutral coat is noted in §6.3.
+> **Working visual references**:
+> - Teasing lock: [`game/art/concepts/character-1/teasing-locked.jpg`](../../../game/art/concepts/character-1/teasing-locked.jpg) (approved conversation take teasing HQ v8b, sha256 `96c0c753b1d7a30509aa148ced44bf1fe1bc800a9fe2fe6ba56a15f318957693`, 324510 bytes, 864×1152 RGB JPEG). It replaces the previous v122b lock (sha256 `b379c8a3de2b6961ea75a5b6f3e39c330596951a05413035a027273c9c06fbaf`, 412998 bytes). HQ v8b is a full-body palace-corridor regeneration of the locked teasing outfit, with hat and shoes fully in frame. Decorative blue sapphires remain on the bust wrap; piercing hardware through the breasts does not.
+> - Neutral lock: [`game/art/concepts/character-1/neutral-locked.jpg`](../../../game/art/concepts/character-1/neutral-locked.jpg) (approved conversation sketch v40a, sha256 `fb36f3bb048060fd3e577a2084dfcba4033b65d5e0522c9c033d1403d6d96fee`, 219202 bytes, 864×1152 RGB JPEG).
+> **Scope**: This file holds both visual canon and non-visual material.
 
 This visual recast replaces the earlier “Starlit Weaver-Duelist” appearance (bronze-tan skin, waist-length crimson-garnet hair, three couture outfit directions A/B/C). Locked card art elsewhere in the catalog is unchanged and may continue to depict other duelists.
 
 ---
 
-## 1. Proportions & Bearing
+## 1. Identity card, proportions & bearing
 
-- **Stated Age**: **28 years old**.
+- **Display name / rank**: **Lieutenant Commander Charlotte**. Short form **Charlotte**. Playable Character 1.
+- **Stated age**: **28 years old**.
+- **Species**: **Human**. No ears, tail, or grafts. (Explicit species line added in this pass; it was implied by every visual section and by the contrast with Sabine and Aurora.)
 - **Anatomical Canon**: Tall, statuesque 7.5-to-8-head anime figure. Broad, poised shoulders; a very full, sculpted bust; a defined waist and ribcage taper; long legs; and generous hip-to-thigh curvature with a fuller backside.
-- **Bearing**: Changes with her condition (see §6). At rest she reads as self-possessed. Even in shy or flustered states, her facial structure and body proportions stay constant.
+- **Bearing**: Changes with her condition (see §5 and §6). At rest she reads as self-possessed. Even in shy or flustered states, her facial structure and body proportions stay constant.
 
 ---
 
@@ -163,11 +169,11 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
 
 ---
 
-## 9. Non-Visual Material — DRAFT (owner brainstorm, not locked)
+## 9. Non-visual material — DRAFT (owner brainstorm, not locked)
 
 > **Status**: Draft from the owner's brainstorm session. Names, numbers and rules below are working proposals, not final. Items marked *(open)* still need a decision or playtest tuning.
 
-### 9.1 Identity
+### 9.1 Identity and backstory
 
 - **Name / rank**: **Lieutenant Commander Charlotte**, 28.
 - **Concept**: A disciplined officer whose cold formality holds in a second self she does not fully trust. She reads as a shy, guarded professional until danger or winning momentum brings the other side out; then she takes control of the situation.
@@ -178,8 +184,13 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
   - **Thalassa and Nyxara (owner)**: Thalassa did not return to that squad once she recovered. She is willing and devoted to Nyxara, one of the Twin Sovereigns. Nyxara tended her, branded her, and showed a loyalty Thalassa does not believe the squad ever gave her. **Thalassa's Reward**, after that devotion and before the red glow, is the candlelit nights she asked for and then wanted every time she earned them ([`lore_bible.md`](../bibles/lore_bible.md) §6.1). Phase appearance: [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1, **Phases, appearance**. Story: [`boss_1_brief.md`](boss_1_brief.md) §9.8 and [`boss_3_brief.md`](boss_3_brief.md) §9.8. Charlotte's guilt over the leaving stays. Thalassa's staying is devotion, not coercion.
   - **The uniform is the compromise**: the formal coat is the cold officer holding the line; the loosened pieces (sheer glove, hearts, zippers, hanging sleeves) are the other self leaking through. The outfit asymmetry is the two sides of her.
 - **Cap habit** (visual and animation tell): adjusts it when nervous; tips it with practised ease when confident or teasing; lets it slip when in Overdrive; holds it or reaches for it when defeated.
+- Longer lore form: [`lore_bible.md`](../bibles/lore_bible.md) §5.1.
 
-### 9.2 Voice
+### 9.2 Personality, voice, and preferences
+
+**Personality / lane.** She is the officer. Cold formality holds in a second self she does not fully trust. She reads as shy and guarded until danger or winning momentum brings the other side out; then she takes control. Scarlett holds the dominatrix lane; Sabine is the stitcher; Charlotte does not take those lanes (`character_3_brief.md` §9).
+
+**Voice** (draft table, already in the source brief; sample audio still to record):
 
 | State | Voice |
 | :--- | :--- |
@@ -189,13 +200,23 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
 | Overdrive / `climax_adjacent` | Same smooth voice, breathier, less controlled. |
 | `defeated` | Back to clipped, quieter, formality cracking. |
 
+**Preferences.**
+
+> **OPEN (TODO(owner) — preferences).** No named kink is locked for Charlotte. Options, grounded only in what is already on file; do not invent a new one:
+>
+> 1. **No named kink.** Her lane stays "the officer." The second self is confidence and allure, not a kink label.
+> 2. **She enjoys being wanted once she trusts someone**, and is lightly exhibition-shy rather than exhibitionist: she partially allows Scarlett in public and stops her when it goes a little too far, and "deep down Charlotte enjoys it" (`character_2_brief.md` §2.3, owner). Write that as a guideline, not as a rule, and keep it tied to the relationship meter. Charlotte's stop is still a stop.
+> 3. **The owner names a different preference, or none.**
+>
+> See also the playable-squad brief-audit `proposed-fills.md` note O6.
+
 ### 9.3 Combat kit
 
 - **Arc Whip** (main weapon): high-tech electric whip with gold chain links and a heart-clasp handle. Control weapon: multi-hit, chain, and a "lock" status that binds an enemy action or card.
 - **Plasma pistol** (sidearm): cheap, reliable ranged damage; usable in every state so she is never helpless when guarded.
 - **Sapphire charges**: the bust-wrap and midriff sapphires act as charge cells. They fill with her meters and change colour/glow when they "turn", unlocking explosive burst cards (cluster charge, whip-delivered detonator, area burst). Expensive, burst-heavy, consumed on use.
 
-### 9.4 Two meters
+**Two meters.**
 
 - **Strain** (danger/stress side). Fills from damage taken by her *or her teammates*.
   - Decays **slower** than Command; specific actions speed the decay *(open: which actions)*.
@@ -204,7 +225,7 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
   - Rises at a much faster rate when she deals **combo damage** or **kills an enemy**, enough to overtake Strain.
   - Decays at end of turn if she has not dealt damage.
 
-### 9.5 States from the meters
+**States from the meters.**
 
 | Condition | State | Gameplay feel |
 | :--- | :--- | :--- |
@@ -214,7 +235,7 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
 | **Both full** | **Overdrive** (shown as `climax_adjacent`) | High risk, high reward: sapphire charges cheaper or free, whip attacks chain, defences drop. |
 | Low HP | `defeated` | Overrides the other state labels. Weak attacks, recovery effects. |
 
-### 9.6 Overdrive and Resonance
+**Overdrive and Resonance.**
 
 - **Entry**: both meters full. Allowed while `defeated` (a dramatic comeback; show Overdrive visuals if she reaches it).
 - **Exit**: only two ways: **Resonance** or **running out of meter**. No turn timer.
@@ -222,21 +243,50 @@ When generating Character 1 reference sheets in ComfyUI (`character_card` workfl
 - **Always drops to `neutral`** when Overdrive ends, including when the meter runs dry.
 - **After Resonance**: a short recovery "crash" where Command resets and Strain halves *(open: tune)*.
 - **HP floor during Overdrive**: she takes much more damage in this state, but the HP she can lose is capped so that she never falls below **1 HP above the HP that would make her `defeated`**. She can therefore only become `defeated` by an attack that lands immediately **after** Overdrive ends. **Exception**: an attack with enough damage to kill her kills her regardless of Overdrive.
-- **Duet with Scarlett (owner)**: when the Charlotte and Scarlett relationship meter is full and both are in their overdrive on the same turn, their combos gain extra effects and a joint Resonance finisher becomes playable. The meter and the pairing are specified in `character_2_brief.md` §2.3; presentation stays `climax_adjacent` per §6.2.
+- **Duet with Scarlett (owner)**: when the Charlotte and Scarlett relationship meter is full and both are in their overdrive on the same turn, their combos gain extra effects and a joint Resonance finisher becomes playable. The meter and the pairing are specified in `character_2_brief.md` §9.4 (was §2.3 in the source brief); presentation stays `climax_adjacent` per §6.2.
 - **Entering Overdrive while `defeated`**: for the duration she temporarily has **1 HP above the defeated threshold** (the same as the floor above). When Overdrive ends, how she performed decides the result: either she **keeps that HP permanently** and exits to `neutral`, or she **drops straight back to `defeated`**.
   - **Performance test**: she keeps the HP if, during that Overdrive, she **kills an enemy**, performs a **"wombo combo" that deals a lot of damage**, or **helps her teammates deal a lot of damage**. Otherwise she drops back to `defeated`. *(open: the damage thresholds and how "helping teammates" is counted, for playtest tuning.)*
 
-### 9.7 `defeated` recovery
+**`defeated` recovery.**
 
 - Triggered by low HP, not by a meter.
 - Meters keep running; she can recover by dealing damage.
 - Good states (`confident`, `teasing`, Overdrive) are harder to reach while `defeated`; reaching one **restores HP**.
 
-### 9.8 Still open
+### 9.4 Relationships, foils, and pair gates
 
+- **Thalassa**: mentor, then the stage-1 boss. The foil and the guilt are in §9.1.
+- **Scarlett**: the assassin she caught and kept. The pair meter, the Thalassa side-quest gate, Duet, and platonic parity (Comrades or Dating) are specified in `character_2_brief.md` §9.4. Scarlett picked Charlotte's teasing and climax-adjacent outfits; the guarded neutral coat is Charlotte's own choice (`character_2_brief.md`, "The comedy").
+- **Sabine**: optional pair gate "Field notes"; romance optional after the gate (`character_3_brief.md`).
+- **Others**: `TODO(owner)` — relationships to other duelists beyond Scarlett and Thalassa.
+
+### 9.5 What this needs from the rules core
+
+Strain and Command as two meters that pick her state, a lock status, sapphire-charge burst cards, an Overdrive/Resonance hook, a defeated HP threshold, and a pair-meter hook that can unlock Duet with Scarlett. Playtest numbers stay open.
+
+---
+
+## 10. Reference policy
+
+Standard pipeline. Locked stills are in the header and §6. Do not use the retired “Starlit Weaver-Duelist” appearance (bronze-tan skin, waist-length crimson-garnet hair, three couture directions A/B/C, longsword-and-lattice-shield) as a generation reference for her. T2 references, if any are added later, may be used only as inputs for T2 targets.
+
+---
+
+## 11. Open decisions, and what is not open
+
+**Still open.**
+
+- Preferences / a named kink, if any (§9.2).
 - Which actions speed up Strain decay.
-- Damage thresholds and teammate-assist counting for the Overdrive-from-`defeated` test (§9.6).
+- Damage thresholds and teammate-assist counting for the Overdrive-from-`defeated` test (§9.3).
 - Exact Strain cap, Command gain numbers, and crash details (playtest tuning).
-- Visual passes still to do: `neutral` and `flustered` coat outfits (§6.3), `defeated`, and an Overdrive look.
-- Relationships to other duelists beyond Scarlett (`character_2_brief.md` §2.3) and Thalassa (§9.1), audio, and any systems detail beyond this draft.
-- The retired "Starlit Weaver-Duelist" fiction (three couture directions, crimson/sapphire hair, bronze-tan skin, longsword-and-lattice-shield) stays retired.
+- Visual passes still to do: `neutral` and `flustered` coat outfits (§6.3), `defeated`, and an Overdrive look. Where the neutral lock and the later glove/star decisions still differ (white gloves and no star on the lock, versus royal blue gloves and a star), the owner has not yet ruled on which wins (§6.3.1).
+- Relationships to other duelists beyond Scarlett and Thalassa (§9.4), audio, and any systems detail beyond this draft.
+
+**Decided, and not open.**
+
+- Name and rank: Lieutenant Commander Charlotte. Age **28**. Human, no ears, tail, or grafts.
+- Visual identity: navy-indigo bob, peaked cap in every state, warm fair white skin, grey-blue to violet-grey eyes, gold and blue sapphires as ornaments on fabric, not piercings. Hair-reveal guideline (2026-11-23): long back strands tucked in guarded states, revealed in confident and alluring states.
+- Teasing lock: `teasing-locked.jpg` (HQ v8b). Neutral lock: `neutral-locked.jpg` (v40a). Tier T1 for everyday sheets.
+- Kit shape: Arc Whip, plasma pistol, sapphire charges, Strain and Command, Overdrive and Resonance, Duet with Scarlett when that pair meter is full. Numbers stay for playtest.
+- The retired "Starlit Weaver-Duelist" fiction stays retired.
