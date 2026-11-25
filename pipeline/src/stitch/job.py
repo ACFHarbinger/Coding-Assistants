@@ -40,6 +40,8 @@ from .layouts import (
     render_stitch,
 )
 from .naming import (
+    adjustments_sidecar_path,
+    match_graph_sidecar_path,
     next_stitch_path,
     poses_sidecar_path,
     resolve_output_dir,
@@ -249,6 +251,7 @@ def run(
         canvas_background=str(params.get("canvas_background") or "transparent"),
         opencv_mode=int(params.get("opencv_mode", 1)),
         registration_resol=float(params.get("registration_resol", 0.6)),
+        stem=stem,
         emit=emit,
     )
 
@@ -257,6 +260,22 @@ def run(
         poses_path = poses_sidecar_path(output_path)
         poses_path.write_text(
             json.dumps(render_res.poses_payload, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+    match_graph_path: Path | None = None
+    if render_res.match_graph_payload is not None:
+        match_graph_path = match_graph_sidecar_path(output_path)
+        match_graph_path.write_text(
+            json.dumps(render_res.match_graph_payload, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+    adjustments_path: Path | None = None
+    if render_res.adjustments_payload is not None:
+        adjustments_path = adjustments_sidecar_path(output_path)
+        adjustments_path.write_text(
+            json.dumps(render_res.adjustments_payload, indent=2) + "\n",
             encoding="utf-8",
         )
 
@@ -284,6 +303,8 @@ def run(
         "output_path": str(output_path),
         "n": n,
         "poses_path": str(poses_path) if poses_path is not None else None,
+        "match_graph_path": str(match_graph_path) if match_graph_path is not None else None,
+        "adjustments_path": str(adjustments_path) if adjustments_path is not None else None,
         "catalog_row": catalog_row,
         "engine_used": render_res.engine_used,
         "mode": mode,

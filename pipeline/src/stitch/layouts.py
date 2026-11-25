@@ -32,7 +32,9 @@ import numpy as np
 from PIL import Image as PilImage
 from pipeline.src import config as pipeline_config
 
+from .asp_sidecars import build_adjustments_payload, build_match_graph_payload
 from .fft_align import rgb_to_luma
+from .naming import adjustments_sidecar_path, match_graph_sidecar_path, poses_sidecar_path
 from .runner import StitchOutput, stitch_frames
 
 STITCH_MODES: tuple[str, ...] = (
@@ -70,6 +72,8 @@ class LayoutRenderResult:
     height: int
     engine_used: str | None = None
     poses_payload: dict[str, Any] | None = None
+    match_graph_payload: dict[str, Any] | None = None
+    adjustments_payload: dict[str, Any] | None = None
 
 
 def _emit(emit: Callable[[float, str], None] | None, progress: float, status: str) -> None:
@@ -616,6 +620,7 @@ def _render_panorama_asp(
     *,
     pan_mode: str = "skip",
     max_skip: int = 4,
+    stem: str | None = None,
     emit: Callable[[float, str], None] | None = None,
 ) -> LayoutRenderResult:
     if pan_mode not in PAN_MODES:
@@ -633,14 +638,38 @@ def _render_panorama_asp(
     _emit(emit, 0.50, f"Running ASP stitcher v0 ({pan_mode})")
     out = stitch_frames(frames_rgb, mode=pan_mode, max_skip=max_skip)
 
-    _emit(emit, 0.80, "Saving ASP panorama and poses sidecar")
+    _emit(emit, 0.80, "Saving ASP panorama and sidecars")
     pano_img = PilImage.fromarray(out.panorama_rgb, mode="RGB")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     pano_img.save(output_path, format="PNG")
+
+    p_path = poses_sidecar_path(output_path)
+    mg_path = match_graph_sidecar_path(output_path)
+    adj_path = adjustments_sidecar_path(output_path)
+    eff_stem = stem or output_path.stem.rsplit("_stitch", 1)[0] or output_path.stem
+
     poses_payload = build_asp_poses_payload(
         out,
         input_paths=image_paths,
         output_path=output_path,
+    )
+    poses_payload["match_graph_path"] = str(mg_path)
+    poses_payload["adjustments_path"] = str(adj_path)
+
+    match_graph_payload = build_match_graph_payload(
+        out,
+        input_paths=image_paths,
+        output_path=output_path,
+        poses_path=p_path,
+    )
+    adjustments_payload = build_adjustments_payload(
+        out,
+        input_paths=image_paths,
+        output_path=output_path,
+        stem=eff_stem,
+        poses_path=p_path,
+        match_graph_path=mg_path,
+        adjustments_path=adj_path,
     )
     return LayoutRenderResult(
         mode="panorama",
@@ -648,6 +677,8 @@ def _render_panorama_asp(
         height=pano_img.height,
         engine_used="asp",
         poses_payload=poses_payload,
+        match_graph_payload=match_graph_payload,
+        adjustments_payload=adjustments_payload,
     )
 
 
@@ -747,6 +778,7 @@ def render_panorama(
     max_skip: int = 4,
     opencv_mode: int = 1,
     registration_resol: float = 0.6,
+    stem: str | None = None,
     emit: Callable[[float, str], None] | None = None,
 ) -> LayoutRenderResult:
     """Dispatch panorama stitching to the owner-approved engine: ``'asp'`` or ``'opencv'``."""
@@ -762,6 +794,7 @@ def render_panorama(
             output_path,
             pan_mode=pan_mode,
             max_skip=max_skip,
+            stem=stem,
             emit=emit,
         )
     # pan_mode is ASP-only and ignored for opencv per contract.
@@ -793,6 +826,7 @@ def render_stitch(
     canvas_background: str = "transparent",
     opencv_mode: int = 1,
     registration_resol: float = 0.6,
+    stem: str | None = None,
     emit: Callable[[float, str], None] | None = None,
 ) -> LayoutRenderResult:
     """Validate arguments and dispatch one of the seven Merge-tab modes."""
@@ -843,6 +877,7 @@ def render_stitch(
         max_skip=max_skip,
         opencv_mode=opencv_mode,
         registration_resol=registration_resol,
+        stem=stem,
         emit=emit,
     )
 

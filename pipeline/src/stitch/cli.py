@@ -9,6 +9,11 @@ from pathlib import Path
 
 from PIL import Image as PilImage
 
+from .asp_sidecars import (
+    build_adjustments_payload,
+    build_match_graph_payload,
+    rerun_from_adjustments,
+)
 from .blind_ab import record_blind_rating, reveal_blind_ab_session
 from .job import run as run_stitch_job
 from .layouts import ALIGNMENT_MODES, PAN_ENGINES, PAN_MODES, STITCH_MODES
@@ -61,6 +66,15 @@ def _build_parser() -> argparse.ArgumentParser:
     p_merge.add_argument("--stem", required=True)
     p_merge.add_argument("--no-catalog", action="store_true")
 
+    p_adj = sub.add_parser(
+        "apply-adjustments",
+        help="Re-run ASP compositing from an edited adjustments.json file (#205)",
+    )
+    p_adj.add_argument("adjustments", type=Path, help="Path to rp-stitch-adjustments@1 JSON")
+    p_adj.add_argument("--out-dir", type=Path, default=None, help="Output directory (defaults to adjustments parent)")
+    p_adj.add_argument("--stem", default=None, help="Override output stem (defaults to adjustments stem)")
+    p_adj.add_argument("--catalog", action="store_true", help="Insert resulting stitch into the catalog")
+
     return parser
 
 
@@ -104,23 +118,53 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if (result["all_passed"] and result["all_beat_baseline"]) else 1
 
     if args.command == "run":
+        frame_paths = sorted(
+            p
+            for p in args.frames_dir.iterdir()
+            if p.is_file() and p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
+        )
         frames = load_frame_dir(args.frames_dir)
         out = stitch_frames(frames, mode=args.mode, max_skip=args.max_skip)
         args.out.mkdir(parents=True, exist_ok=True)
+        pano_path = args.out / "panorama.png"
+        poses_path = args.out / "poses.json"
+        mg_path = args.out / "match_graph.json"
+        adj_path = args.out / "adjustments.json"
         PilImage.fromarray(out.anchor_rgb, mode="RGB").save(args.out / "anchor_composite.png")
-        PilImage.fromarray(out.panorama_rgb, mode="RGB").save(args.out / "panorama.png")
+        PilImage.fromarray(out.panorama_rgb, mode="RGB").save(pano_path)
         meta = {
+            "schema": "rp-stitch-poses@1",
+            "engine": "asp",
             "method": out.method,
             "mode": out.mode,
+            "pan_mode": out.mode,
             "anchor": out.poses.anchor,
             "used_edges": out.poses.used_edges,
             "inlier_edges": out.poses.inlier_edges,
             "mean_residual_px": out.poses.mean_residual_px,
             "panorama_origin": list(out.panorama_origin),
+            "match_graph_path": str(mg_path),
+            "adjustments_path": str(adj_path),
             "poses": [{"tx": p.tx, "ty": p.ty, "scale": p.scale} for p in out.poses.poses],
         }
-        (args.out / "poses.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-        print(f"Wrote {args.out / 'panorama.png'} and {args.out / 'poses.json'} ({len(frames)} frames)")
+        poses_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        mg_payload = build_match_graph_payload(
+            out, input_paths=frame_paths, output_path=pano_path, poses_path=poses_path
+        )
+        mg_path.write_text(json.dumps(mg_payload, indent=2) + "\n", encoding="utf-8")
+        adj_payload = build_adjustments_payload(
+            out,
+            input_paths=frame_paths,
+            output_path=pano_path,
+            stem=args.frames_dir.name or "panorama",
+            poses_path=poses_path,
+            match_graph_path=mg_path,
+            adjustments_path=adj_path,
+        )
+        adj_path.write_text(json.dumps(adj_payload, indent=2) + "\n", encoding="utf-8")
+        print(
+            f"Wrote {pano_path}, {poses_path}, {mg_path}, and {adj_path} ({len(frames)} frames)"
+        )
         return 0
 
     if args.command == "rate":
@@ -158,6 +202,16 @@ def main(argv: list[str] | None = None) -> int:
                 "stem": args.stem,
                 "catalog": not args.no_catalog,
             }
+        )
+        print(json.dumps(res, indent=2))
+        return 0
+
+    if args.command == "apply-adjustments":
+        res = rerun_from_adjustments(
+            args.adjustments,
+            out_dir=args.out_dir,
+            stem=args.stem,
+            catalog=bool(args.catalog),
         )
         print(json.dumps(res, indent=2))
         return 0

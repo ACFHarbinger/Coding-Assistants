@@ -153,7 +153,21 @@ def poses_sidecar_path(output_path: Path | str) -> Path:
     return out.with_name(f"{out.stem}_poses.json")
 
 
+def match_graph_sidecar_path(output_path: Path | str) -> Path:
+    """Return the non-overwriting ``match_graph.json`` sidecar path next to ``poses.json``."""
+    out = Path(output_path)
+    return out.with_name(f"{out.stem}_match_graph.json")
+
+
+def adjustments_sidecar_path(output_path: Path | str) -> Path:
+    """Return the non-overwriting ``adjustments.json`` sidecar path next to ``poses.json``."""
+    out = Path(output_path)
+    return out.with_name(f"{out.stem}_adjustments.json")
+
+
 __all__ = [
+    "adjustments_sidecar_path",
+    "match_graph_sidecar_path",
     "next_stitch_path",
     "normalize_extension",
     "poses_sidecar_path",

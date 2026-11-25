@@ -23,12 +23,26 @@ class SolvedPose:
 
 
 @dataclasses.dataclass(frozen=True)
+class EdgeDiagnostic:
+    src_index: int
+    dst_index: int
+    span: int
+    source: str
+    valid: bool
+    inlier: bool
+    residual_px: float | None
+    weight_x: float
+    weight_y: float
+
+
+@dataclasses.dataclass(frozen=True)
 class PoseGraphResult:
     poses: tuple[SolvedPose, ...]
     anchor: int
     used_edges: int
     inlier_edges: int
     mean_residual_px: float
+    edge_diagnostics: tuple[EdgeDiagnostic, ...] = ()
 
 
 def _solve_scalar_graph_irls(
@@ -120,12 +134,27 @@ def solve_pose_graph(
 
     usable = [a for a in alignments if a.valid]
     if not usable:
+        invalid_diags = tuple(
+            EdgeDiagnostic(
+                src_index=a.src_index,
+                dst_index=a.dst_index,
+                span=abs(a.dst_index - a.src_index),
+                source="adjacent" if abs(a.dst_index - a.src_index) == 1 else "skip",
+                valid=False,
+                inlier=False,
+                residual_px=None,
+                weight_x=0.0,
+                weight_y=0.0,
+            )
+            for a in alignments
+        )
         return PoseGraphResult(
             poses=tuple(SolvedPose(0.0, 0.0, 1.0) for _ in range(n_frames)),
             anchor=anchor,
             used_edges=0,
             inlier_edges=0,
             mean_residual_px=0.0,
+            edge_diagnostics=invalid_diags,
         )
 
     def _edge_weight(a: PairAlignment) -> float:
@@ -177,6 +206,43 @@ def solve_pose_graph(
     ]
     inliers = sum(1 for k in range(len(usable)) if min(wx[k], wy[k]) >= 0.25)
 
+    usable_pos = {id(a): k for k, a in enumerate(usable)}
+    diagnostics: list[EdgeDiagnostic] = []
+    for a in alignments:
+        span = abs(a.dst_index - a.src_index)
+        edge_src = "adjacent" if span == 1 else "skip"
+        k = usable_pos.get(id(a))
+        if k is None:
+            diagnostics.append(
+                EdgeDiagnostic(
+                    src_index=a.src_index,
+                    dst_index=a.dst_index,
+                    span=span,
+                    source=edge_src,
+                    valid=False,
+                    inlier=False,
+                    residual_px=None,
+                    weight_x=0.0,
+                    weight_y=0.0,
+                )
+            )
+        else:
+            w_x = float(wx[k])
+            w_y = float(wy[k])
+            diagnostics.append(
+                EdgeDiagnostic(
+                    src_index=a.src_index,
+                    dst_index=a.dst_index,
+                    span=span,
+                    source=edge_src,
+                    valid=True,
+                    inlier=min(w_x, w_y) >= 0.25,
+                    residual_px=float(residuals[k]),
+                    weight_x=w_x,
+                    weight_y=w_y,
+                )
+            )
+
     poses = tuple(
         SolvedPose(
             tx=0.0 if i == anchor else float(tx[i]),
@@ -191,4 +257,5 @@ def solve_pose_graph(
         used_edges=len(usable),
         inlier_edges=inliers,
         mean_residual_px=float(np.mean(residuals)) if residuals else 0.0,
+        edge_diagnostics=tuple(diagnostics),
     )
