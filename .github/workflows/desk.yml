@@ -33,13 +33,23 @@ jobs:
       - name: Install build prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config
+          sudo apt-get install -y just qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config
 
       - name: Build desk
         run: just desk-build
 
       - name: Test desk (ctest, offscreen GUI smoke)
         run: just desk-test
+
+      # #225: package the release build and keep the tarball as an artifact.
+      - name: Pack desk (release tarball)
+        run: just desk-pack
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rogue-play-desk-${{ github.sha }}
+          path: desk/build/dist/*.tar.gz
+          if-no-files-found: error
 
   # Bare runner, no prerequisites: proves the Qt-free desk_core path still
   # configures, builds and passes ctest when Qt6/ninja are absent.
