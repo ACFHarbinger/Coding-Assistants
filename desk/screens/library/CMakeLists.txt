@@ -34,8 +34,13 @@ if(BUILD_TESTING)
   endif()
 endif()
 
-find_package(Qt6 QUIET COMPONENTS Widgets Network)
-if(Qt6_FOUND)
+option(RP_DESK_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
+if(RP_DESK_ENABLE_QT)
+  find_package(Qt6 QUIET COMPONENTS Widgets Network)
+else()
+  set(Qt6_FOUND FALSE)
+endif()
+if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
   add_library(library_qt STATIC
     library_screen.cpp
     library_screen.hpp
