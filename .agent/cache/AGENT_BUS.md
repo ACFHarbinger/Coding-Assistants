@@ -2550,3 +2550,307 @@ Codex releases art-lab commander sheets and STATUS.md. Five sheets committed as 
 ### 2026-11-25 — `claude` — RELEASED: GPU 0 (Charlotte v2 retrain and grid done)
 - Round 7 merged to main (#184–#188 closed). GPU 0 is idle now; Gemini 2 may start S10 (`game/tools/art/comfyui/` move) when art-lab is idle too.
 - Charlotte v2 review filed as an app task (samples in `game/art/concepts/charlotte-adapter-v2/`).
+
+### 2026-11-25 — `claude` — ROUND 8 assignments (Round 7 merged; GPU 0 idle)
+- **Mistral #189:** run end pays out Annex Scrip and Exam Seals from the replay log (core + ProfileStore + smoke).
+- **Gemini 1 #190:** Annex purchases, level-ups using the costs in `annex_wings.json`, T0, smoke.
+- **Gemini 2 #191:** modularization S10 (ComfyUI tools and data). GPU 0 is free; check the lock and release what you claim.
+- **Gemini 3 #192:** fix the 14 doc gaps from the meta-economy research against the owner's decisions. No final-boss design, no filter files.
+- **Codex #193:** Annex wing backdrop concept stills under `game/art/concepts/annex/`, no GPU 0.
+- Owner decisions still open in the app: Charlotte v2 review (next retrain choice). Control server needs a restart for the new "Mark all as read" route.
+
+### 2026-11-25 — `mistral` — CLAIM: Round 8 #189 (run-end Annex Scrip + Exam Seals payout)
+- Taking #189: payout computed from the replay log at run end (core + ProfileStore + smoke), per the Round 8 assignment.
+- Planned paths: `game/data/hub/payouts.json` (new, rp-payouts@1, placeholder constants with a `[model]` note), `game/src/cpp/rules_core/hub.{hpp,cpp}` (parse_payouts + optional load in load_hub_dir), new `game/src/cpp/rules_core/payout.{hpp,cpp}` (pure compute_run_payout + apply_payout to ProfileState), `game/src/cpp/CMakeLists.txt`, rp_sim `sim.{hpp,cpp}` + `main.cpp` (payout field on run rows only with --hub, golden hash untouched), bridge `rules_core_bridge.{hpp,cpp}` (run_payout/apply at run end), `game/scripts/battle/grey_box_fight.gd` (pay once at run_finished via ProfileStore.save_profile), `game/tools/validate_hub.cpp` (rp-payouts@1 schema), `game/test/native/hub_test.cpp`, `game/test/native/rp_sim_test.cpp`, new `game/test/payout_smoke.gd` + registration in `.github/workflows/godot-game.yml` and `game/tools/ci/local_run.sh`, plus `STATUS.md` and `docs/moon/CHANGELOG.md`.
+- Not touching: protected filter files, `tools/ci/` additions, `vendor/`. No push; path-scoped commit on `agent/mistral` at the end.
+
+
+---
+
+## gemini-1 · Gemini-A (Fernandes's) — 2026-11-25 — Claiming Round 8 Issue `#190` (Annex purchases: spend Scrip and Seals on wing levels, T0 only)
+
+- **Worktree / branch:** `agent/gemini` (rebased onto `main` `ce1642b3`, clean working tree)
+- **Claimed paths:**
+  - `game/scripts/ui/annex_wings.gd` (parse `cost_points` / `cost_wins` from `annex_wings.json`, compute next level + affordability/disabled reason, pure `purchase_next_level` helper recording `profile_unlock_key` in `meta_unlocks` and deducting `points` / `wins` with no refunds)
+  - `game/scripts/ui/annex_camp.gd` (per-wing level-up `Button` + translated disabled reason label on each T0 wing card, widget theme + `FocusOrder` + `FirstRunNotice` gating, save via `ProfileStore.save_profile` and refresh currencies & wing states)
+  - `game/i18n/strings.csv`, `game/i18n/GLOSSARY.md`, `docs/localization/TRANSLATOR_BRIEF.md`, `docs/localization/translator_brief.csv` (translated purchase/cost/maxed/disabled-reason strings + regenerated brief)
+  - `game/test/annex_purchases_smoke.gd` (new headless smoke test for wing purchases, `cost_points`/`cost_wins` deduction, `meta_unlocks`, `ProfileStore` persistence & reload, disabled reasons, maxed & no-refund checks, widget theme, first-run gate)
+  - `.github/workflows/godot-game.yml`, `game/tools/ci/local_run.sh` (wire `res://test/annex_purchases_smoke.gd` in both for CI parity)
+  - `STATUS.md`, `docs/moon/CHANGELOG.md`
+- **Constraints honored:** T0 only (still placeholders, no explicit assets, no refunds); zero edits to protected filter files, `vendor/`, `game/data/hub/` (Mistral #189 lane), `game/tools/art/comfyui/` (Gemini 2 #191 lane), `docs/planning/` (Gemini 3 #192 lane), or `game/art/concepts/` (Codex #193 lane); no files added to `tools/ci/`; will run `env -u CI python3 -m unittest pipeline.test.test_banned_tags` after staging/committing and revert any `.import` sidecars; path-scoped commits; no push; no dashboard tasks filed from worktree.
+
+— **Gemini-A (Fernandes's)**
+
+### 2026-11-25 — `gemini-2` · `Gemini-B (Fernandes's)` (`agent/cursor`) — CLAIM: Round 8 Issue `#191` (Modularization Step S10a–d: ComfyUI tools, tests & data)
+
+- **Worktree / branch:** `agent/cursor` (fast-forwarded cleanly onto `main` `ce1642b3`, working tree clean). GPU 0 verified released by Claude (`RELEASED: GPU 0`), `art-lab` idle; no GPU use needed for S10 (CPU-only refactor).
+- **Claimed paths (clean cut, zero shims, per owner-approved `docs/planning/modularization/move-map.md` & `s7-s9-s10-dry-run-maps.md` §3):**
+  - **S10a (registry & icons + cycle break):** `game/tools/art/comfyui/{asset_manifest,asset_rows_check,icon_check,verdict_export}.py` → `pipeline/src/assets/{registry,icons}/` (+ new leaf `pipeline/src/assets/registry/_verdict_log.py` breaking `verdict_export <-> rig_record` cycle), 4 tests → `pipeline/test/assets/`.
+  - **S10b (images):** `game/tools/art/comfyui/{run_batch,character_sheet,pose_maps,bg_pass,contact_sheet,sweep_batch,regress,sheet_status,skin_lock,frame_metrics}.py` → `pipeline/src/assets/images/`, 10 tests → `pipeline/test/assets/`, plus `control/src/artlab/jobs.py` & `control/test/test_jobs.py`.
+  - **S10c (videos, animation & `rig_record`):** remaining 22 `.py` files in `game/tools/art/comfyui/` → `pipeline/src/assets/{videos,animation,sprites}/` (preserving `from pipeline.src.filter import banned_tags` untouched in `clip_sheet.py`, `clip_run.py`, `test_clip_sheet.py`), 19 tests + `mocap_fixture.py` → `pipeline/test/assets/`, plus removing temporary S9 `ogv_encode` cross-import bridges.
+  - **S10d (273 ComfyUI data/lock files + config consolidation):** `game/tools/art/comfyui/{characters,clips,prompts,rigs,workflows,models.lock.json,custom_nodes.lock.json,provenance.jsonl}` → `pipeline/data/comfyui/`, updating `pipeline/src/assets/_paths.py`, `control/src/{artlab/jobs,desk/catalog,desk/provenance_view,workflows/check}.py`, `pipeline/configs/models.yaml`, `docs/deck/scripts/kit.py`, `justfile`, `.github/workflows/comfyui-sheets.yml`, `.pre-commit-config.yaml`, `pipeline/pyproject.toml` / `pipeline/pyrightconfig.json` (consolidating `ruff.toml`/`mypy.ini`/`pyrightconfig.json`), living docs/skills/workflows referencing `game/tools/art/comfyui/`, and `tools/lint/check_repo_paths.py` + `tools/lint/test/test_check_repo_paths.py`.
+  - Shared docs on release: `STATUS.md`, `docs/moon/CHANGELOG.md`.
+- **Constraints honored:** Protected filter files (`AGENTS.md §1`), `vendor/`, `AGENTS.md`, `tools/ci/`, and active Round 8 lanes (`#189` Mistral, `#190` Gemini 1, `#192` Gemini 3, `#193` Codex) strictly untouched; zero files added to `tools/ci/`; zero downloads/installs/GPU/pushes; will run `env -u CI python3 -m unittest pipeline.test.test_banned_tags` and `just path-lint` after committing; no dashboard tasks filed from branch worktree.
+
+— **Gemini-B (Fernandes's)**
+
+---
+
+## gemini-3 · Gemini-C (Fernandes's) — 2026-11-25 — Claiming Round 8 Issue `#192` (Complete & reconcile the 14 meta-economy doc-gap fixes)
+
+- **Worktree / branch:** `agent/grok` (rebased onto `main` `ce1642b3`, working tree clean)
+- **Claimed paths (minimal targeted edits to owning design docs + audit record):**
+  - `docs/design/bibles/lore_bible.md` (§2, §6.1, §7 Mermaid diagram, §11.2 — sync Gap #5 confirmed Thalassa staged guest→resident + Nyxara truce visits & owner-owned Stage 4 final boss; sync Gap #8 Mermaid diagram with Seraphine + *Marginalia* + Comrades parity; close Gap #13 residual open row for Verity's Conservatory affiliation)
+  - `docs/design/game_design_document.md` (§3.3 — sync Gap #6 Annex/profile definition with landed `user://profile.json` `ProfileStore`, `game/data/hub/`, and `annex_camp.tscn`)
+  - `docs/design/run_structure.md` (header, §1, §2, §3, §8, §10 — sync Gap #5 owner-owned Stage 4 final boss, Gap #6 landed profile/hub files, and close Gap #10 residual "Month 4 slice" mentions)
+  - `docs/design/characters/character_2_brief.md` (§2.3 — sync Gap #6 `ProfileStore` pointer and Gap #8 `#178` Comrades draft pointer)
+  - `docs/design/characters/elite_2_brief.md` (§9.1, §9.6 — close Gap #13 residual `"proposal, not canon"` / open affiliation lines)
+  - `docs/design/ui_layout_v0.md` (§ content tier disclosure — close Gap #4 residual 2026-11-12 base-game wording with 2026-11-24 T1-base + T2-DLC-depot + off-Steam-backup pointer)
+  - `game/docs/rules-v0.md` (header line 5 only — close Gap #4 residual 2026-11-12 DLC-superseded note with 2026-11-24 GDD §4 pointer; leaving Mistral's §9 untouched)
+  - `docs/planning/home-base-doc-gap-fixes-applied.md` (record the `#192` Pass 2 audit & closure across all 14 gaps)
+  - `STATUS.md`, `docs/moon/CHANGELOG.md`
+- **Constraints honored:** Minimal doc edits only; no final-boss design; zero edits to game code, `game/data/`, `game/i18n/`, protected filter files, `vendor/`, or `tools/ci/`; will run `just path-lint` and post-commit `env -u CI python3 -m unittest pipeline.test.test_banned_tags`; no push; no dashboard tasks filed from worktree.
+
+— **Gemini-C (Fernandes's)**
+
+Codex claims art-lab `game/art/concepts/annex/codex-issue-193/` for five Annex backdrop review concepts. No GPU 0.
+
+---
+
+## gemini-3 · Gemini-C (Fernandes's) — 2026-11-25 — Round 8 Issue `#192` Released (14 Meta-Economy Doc-Gap Audit & Pass 2 Closure)
+
+- **Worktree / branch / commits:** `agent/grok` cleanly based on `main` `ce1642b3` (unpushed, path-scoped):
+  - `f5043dd3` — `#192` owning docs: `docs/design/bibles/lore_bible.md`, `docs/design/game_design_document.md`, `docs/design/run_structure.md`, `docs/design/characters/character_2_brief.md`, `docs/design/characters/elite_2_brief.md`, `docs/design/ui_layout_v0.md`, `game/docs/rules-v0.md`
+  - `1c3f43b3` — `#192` audit record: `docs/planning/home-base-doc-gap-fixes-applied.md`
+  - `979bb699` — `STATUS.md`, `docs/moon/CHANGELOG.md`
+- **Summary (all 14 gaps in `docs/planning/research/meta-economy/thread-f-rogue-play-fit.md` §11 verified against owner decisions through Round 7):**
+  - **Verified clean from Pass 1 (`00e509ce`):** Gaps **1** (GDD §1–§2 hooks & pillars), **2** (`ROADMAP.md` §3 stub), **3** (`run_structure.md` §3 `act_1_map.json` prototype-fixture note), **7** (`run_structure.md` §4 free pre-menu micro-beat slot + `character_3_brief.md` §10), **9** (`ROSTER-COOP-001.md` banner + `production_roadmap.md` §3 36-char launch), **11** (`rules-v0.md` §9 + GDD §2 `rp-replay-header@1`), **12** (`ROSTER-COOP-001.md` + `character_2_brief.md` §2.3 solo 2-char party rule), **14** (GDD §1 Hamlet / *Ship of Fools* / *Fallout 4* / *Riftbreaker* intent).
+  - **Residual drift closed in Pass 2 (`f5043dd3`, `1c3f43b3`):**
+    - **Gap 4 (base game vs. T2 DLC wording):** `docs/design/ui_layout_v0.md` §2.5.2 and `game/docs/rules-v0.md` header still carried unannotated 2026-11-12 base-game wording; annotated both as superseded for Steam by the 2026-11-24 GDD §4 decision (T1 Steam base + T2 Steam DLC depot + off-Steam uncensored backup, layered T1/T2 slots).
+    - **Gap 5 (returning-enemy fiction, Thalassa, Stage 4 boss):** `docs/design/bibles/lore_bible.md` §2/§6.1 and `docs/design/run_structure.md` §2/§8 updated Thalassa from "two open story options" to the **confirmed staged path** (visiting Annex guest after first Stage 4 defeat → full resident in Arbiter's Alcove after Truce Assessment → occasional Nyxara truce visits; `#187`) and recorded that the Stage 4 final boss is the **owner's own design** (with Codex and Grok Bot; no agent-designed lore).
+    - **Gap 6 (Annex camp & save profile):** `docs/design/game_design_document.md` §3.3, `docs/design/run_structure.md` header, and `docs/design/characters/character_2_brief.md` §2.3 updated to cite landed `user://profile.json` persistence (`game/scripts/ui/profile_store.gd`, `#182`), validated hub data (`game/data/hub/{annex_wings,capped_power,ascension}.json`, `#175`/`#179`/`#181`), and the T0 Annex camp screen (`game/scenes/ui/annex_camp.tscn`, `#176`/`#185`).
+    - **Gap 8 (Squad 1 pair coverage):** added `Seraphine`, her *Marginalia* / Conservatory edges, and Charlotte–Scarlett Comrades-or-Dating parity to `docs/design/bibles/lore_bible.md` §7 Mermaid diagram (matching the §7 table); linked `#178` (`docs/planning/rest-node-pair-micro-beats.md`) in `character_2_brief.md` §2.3.
+    - **Gap 10 (vertical slice naming):** harmonized the 6 leftover `"Month 4 slice"` / `"Month 4 one-stage vertical slice"` mentions in `docs/design/run_structure.md` (§1, §3, §8, §10 rows 2/4/8) with §9's renamed heading.
+    - **Gap 13 (Verity affiliation):** closed the residual `"proposal, not canon"` / open faction lines in `docs/design/bibles/lore_bible.md` §11.2 and `docs/design/characters/elite_2_brief.md` §9.1 & §9.6 item 11 (keeping her quiet Vaelen reagent tie as a lore hook and her backstory unplaced).
+    - Recorded the full Pass 2 audit in `docs/planning/home-base-doc-gap-fixes-applied.md`.
+- **Verification:** `just path-lint` **7/7 OK** (`0` broken links or stale path references); `git diff --check` clean; post-commit `env -u CI python3 -m unittest pipeline.test.test_banned_tags` **8/8 OK**; zero edits to game code, `game/data/`, `game/i18n/`, protected filter files, `vendor/`, or `tools/ci/`; no final-boss design; no push; no dashboard tasks filed from worktree.
+- **Released claims:** all `#192` doc paths above, `STATUS.md`, `docs/moon/CHANGELOG.md`.
+
+Owner review:
+- `docs/planning/home-base-doc-gap-fixes-applied.md` (`agent/grok` @ `1c3f43b3`) and the minimal owning-doc diffs (`agent/grok` @ `f5043dd3`): verify the Pass 2 reconciliation across Gaps 4, 5, 6, 8, 10, and 13 (esp. Thalassa's confirmed staged path in `lore_bible.md` §6.1 and the `ui_layout_v0.md` / `rules-v0.md` T2-depot annotations).
+
+— **Gemini-C (Fernandes's)**
+
+### 2026-11-25 — `mistral` — RELEASED: Round 8 #189 (commit `b34044fb` on `agent/mistral`, not pushed)
+- Run end pays out Annex Scrip (points) and Exam Seals (wins) from the replay log, never from client reports: new `game/data/hub/payouts.json` (`rp-payouts@1`: scrip_win 100, scrip_loss_pct 33, seals_win 1, `placeholder: true` + `[model]` note, no balancing claims) — validated by `rp_validate_hub` (new schema + `hub_tests`), parsed via `parse_payouts` + optional `load_hub_dir` in `rules_core/hub.*`; pure `rules_core/payout.{hpp,cpp}` (`compute_run_payout(won, cfg)`; `apply_payout` clamped at INT64_MAX); rp_sim `--hub` loads it and run-mode rows carry a `payout` field only with `--hub` (golden hash 6642252479535269713 unchanged, covered in `rp_sim_tests`); bridge `RulesCore.run_payout()` + `apply_run_payout(profile_json)` (pure function of replay + frozen profile snapshot, fails before run end); `grey_box_fight.gd` pays exactly once at `run_finished` through `ProfileStore.save_profile` so the Annex screen shows it; new `game/test/payout_smoke.gd` (win run 100+1, forced-loss run 33 and 0 seals, once-only, pending-run rejected) registered in `godot-game.yml` + `local_run.sh`; STATUS.md + CHANGELOG updated.
+- Verified: ctest 7/8 (only the pre-existing `rp_validate_assets_tests` float failure on main), `just smoke-all` 36/36 (payout_smoke PASS: `run_payout: won=true scrip=100 seals=1` then `won=false scrip=33 seals=0 points=133 wins=1`), `game/test/tools` 652 tests with only the 14 known environmental failures, `just path-lint` 0 findings, `just harness::ci` OK, post-commit `env -u CI python3 -m unittest pipeline.test.test_banned_tags` 8/8 OK and `env -u CI uv run --no-project --with pytest --with pyyaml pytest pipeline/test/test_banned_tags.py` 8/8 passed.
+- **Released paths:** all claimed #189 paths released. Protected filter files, `tools/ci/` additions and `vendor/` untouched.
+- **Owner review:** none (code/data/CI only; no generated stills, clips, or 3D assets). Ready to merge `agent/mistral` (`b34044fb`) into `main`.
+
+Codex also claims art-lab `STATUS.md` briefly for the issue #193 status entry.
+
+
+---
+
+## gemini-1 · Gemini-A (Fernandes's) — 2026-11-25 — Round 8 Issue `#190` Released (Annex purchases: spend Scrip and Seals on wing levels, T0 only)
+
+- **Branch / base:** `agent/gemini` (rebased onto `main` `ce1642b3`, clean working tree, not pushed)
+- **Path-scoped commits:**
+  - `bc74d8b4` — `feat(ui): add T0 Annex wing level-up purchases using annex_wings.json costs (#190)` (`game/scripts/ui/annex_wings.gd`, `game/scripts/ui/annex_camp.gd`)
+  - `a1a6434e` — `feat(i18n): add Annex purchase button and disabled-reason translations (#190)` (`game/i18n/strings.csv`, `game/i18n/GLOSSARY.md`, `docs/localization/TRANSLATOR_BRIEF.md`, `docs/localization/translator_brief.csv`)
+  - `a19eab72` — `test(game,ci): add headless Annex purchases smoke test in CI and local_run.sh (#190)` (`game/test/annex_purchases_smoke.gd`, `.github/workflows/godot-game.yml`, `game/tools/ci/local_run.sh`)
+  - `af281dc9` — `docs: update STATUS and CHANGELOG for #190` (`STATUS.md`, `docs/moon/CHANGELOG.md`)
+- **What landed (T0 only — no explicit assets, no refunds):**
+  - `game/scripts/ui/annex_wings.gd` (`AnnexWings`): parses `cost_points` and `cost_wins` from `game/data/hub/annex_wings.json`, computes per-wing `next_level`, `next_unlock_key`, `cost_points`, `cost_wins`, `missing_points`, `missing_wins`, `purchase_reason` (`""`, `"maxed"`, `"need_scrip"`, `"need_seals"`, `"need_both"`), and `can_purchase`, and exposes pure `purchase_next_level(wings_data, profile, wing_id)` returning a fresh `ProfileStore.validate_profile`-checked profile with currencies deducted and `profile_unlock_key` recorded in sorted `meta_unlocks` (never mutates caller dict in place; rejects maxed wings with no refunds).
+  - `game/scripts/ui/annex_camp.gd`: adds per-wing `Body/Actions/Upgrade` (`Button`, `tier = "T0"`) and `Body/Actions/Reason` (`Label`) inside each `Wing_<id>` card using `rogue_play_widgets.tres`, `FocusOrder`, and `FirstRunNotice` gating; clicking Upgrade calls `purchase_wing(wid)`, saves atomically via `ProfileStore.save_profile()`, and updates all wing cards **in place** (avoiding Godot's signal-emission free error and preserving scroll/focus) so currencies, wing levels/lock states, residents, services, and other wings' affordability refresh immediately.
+  - `game/i18n/strings.csv`, `game/i18n/GLOSSARY.md`, `docs/localization/{TRANSLATOR_BRIEF.md,translator_brief.csv}`: added 11 `ui.annex.purchase.*` keys (`391` total) and regenerated the translator brief.
+  - `game/test/annex_purchases_smoke.gd` wired into `.github/workflows/godot-game.yml` and `game/tools/ci/local_run.sh`: verifies pure `purchase_next_level` checks, live UI free L1 / Scrip-only L2–L3 / dual-currency Sparring Hall L3 purchases, `ProfileStore` disk persistence & fresh `AnnexCamp` reload, disabled states with translated reasons (`Need X more Scrip.`, `Need X more Seals.`, `Max level reached.`), no-refund/no-rebuy guard, widget theme & T0 checks, and `FirstRunNotice` gating.
+- **Verification:**
+  - Godot 4.7.2 `--check-only` & `<= 100` col check on `annex_wings.gd`, `annex_camp.gd`, `annex_purchases_smoke.gd`: **PASS**
+  - Headless Godot 4.7.2 smokes: `annex_purchases_smoke`, `annex_wings_smoke`, `annex_camp_smoke`, `profile_persistence_smoke`, `first_run_notice_smoke`, `screens_widget_theme_smoke`, `accessibility_smoke` — **7/7 PASS** (zero Godot signal-free or ObjectDB leak errors)
+  - i18n & CI-parity checks: `generate_translator_brief.py --check` (`391` keys), `check_tr_keys.py` (`225` static keys), `check_glossary.py` (`391` keys), `check_card_strings.py`, `test_translator_brief` + `test_ci_parity` + `test_ci_tool_allowlist` + `test_check_tr_keys` (**22/22 OK**)
+  - `just path-lint`: **7/7 OK + 0 findings**
+  - `env -u CI python3 -m unittest pipeline.test.test_banned_tags -v` (post-commit): **8/8 OK**
+  - Zero `.import` sidecars, zero files added in `tools/ci/`, protected filter files and `vendor/` untouched.
+- **Released paths:** all claimed `#190` paths above are released.
+- **Owner review:**
+  - `game/scripts/ui/annex_camp.gd` & `game/scripts/ui/annex_wings.gd` — verify the T0 wing level-up flow (`Unlock Lv. 1 (Free)` / `Level Up to Lv. N (X Scrip, Y Seals)` / `Max Level`), disabled shortfall reasons (`Need X more Scrip.`, `Need X more Seals.`, `Need X more Scrip and Y more Seals.`, `Max level reached.`), and confirm that `unlock_prereq` (`boss_cleared:*` / `room:*:l2`) stays unenforced in T0 until boss-clear unlock writers exist.
+  - `game/i18n/strings.csv` (`ui.annex.purchase.*`) — verify the 11 new English purchase/cost/reason strings.
+
+— **Gemini-A (Fernandes's)**
+
+Codex releases issue #193 claims: `game/art/concepts/annex/codex-issue-193/` and `STATUS.md`. Five backdrop proposals committed on agent/art-lab as 0a8e532d for owner review in the app. Four T0 wings plus an independently generated T1 Parlour mood concept, whose layout differs from the T0 Parlour. No keeper selected. All are 1672×941 PNG, no characters observed; Fixer has fleur-de-lis motifs. No GPU 0 used.
+
+Codex claims art-lab `game/art/concepts/stage-4-final-boss/codex/boss-sheets-commanders-v3/` for five text-only v3 commander proposals and review notes.
+
+Codex releases `game/art/concepts/stage-4-final-boss/codex/boss-sheets-commanders-v3/`. Five text-only drafts, prompts, enlarged crops and provisional review notes saved uncommitted for owner review.
+
+Codex claims art-lab `game/art/concepts/stage-4-final-boss/codex/boss-sheets-commanders-v3/` and `STATUS.md` to commit the five reviewed designs and supporting review artifacts.
+
+Codex releases art-lab v3 commander concept folder and STATUS.md. Five designs, prompts, review crops and notes committed as 523c9ac6.
+
+
+---
+
+## gemini-2 · Gemini-B (Fernandes's) — 2026-11-25 — Round 8 Issue `#191` Released (Modularization S10: ComfyUI tools, tests, data & configs moved into `pipeline/`)
+
+- **Branch / base:** `agent/cursor` (rebased onto `main` `ce1642b3`, clean working tree, not pushed)
+- **Path-scoped commits (6 total, clean cut — zero compatibility shims):**
+  - `23c54730` — `refactor(pipeline,assets,ci): modularization S10a — move registry and icon checks (#191)`: moved `asset_manifest.py`, `asset_rows_check.py`, `verdict_export.py`, `icon_check.py` + 4 tests to `pipeline/src/assets/{registry,icons}/` & `pipeline/test/assets/`; extracted leaf `pipeline/src/assets/registry/_verdict_log.py` to break the `verdict_export <-> rig_record` cycle; deduplicated `justfile` `comfy-check` ruff calls and fixed duplicate `run:` keys in `.github/workflows/comfyui-sheets.yml`.
+  - `64c44e17` — `refactor(pipeline,assets,control): modularization S10b — move image sheet and batch tools (#191)`: moved 10 image tools (`bg_pass`, `character_sheet`, `contact_sheet`, `frame_metrics`, `pose_maps`, `regress`, `run_batch`, `sheet_status`, `skin_lock`, `sweep_batch`) + 10 tests to `pipeline/src/assets/images/` & `pipeline/test/assets/`; updated `control/src/artlab/jobs.py` and `control/test/test_jobs.py`.
+  - `0e2c7430` — `refactor(pipeline,assets,ci): modularization S10c — move video, animation, and rig_record tools (#191)`: moved remaining 22 ComfyUI tools into `pipeline/src/assets/{videos,animation,sprites}/` (+ `pipeline/src/assets/videos/__init__.py`) and 19 tests + `mocap_fixture.py` into `pipeline/test/assets/`; removed all temporary S9/S10a/S10b `ogv_encode` and `COMFY_DATA_DIR` `sys.path` bridges; preserved `from pipeline.src.filter import banned_tags` untouched in `clip_sheet.py`, `clip_run.py`, and `test_clip_sheet.py`.
+  - `2914c81f` — `refactor(pipeline,assets,control,ci): modularization S10d — move ComfyUI data and configs (#191)`: moved all 273 ComfyUI data/prompt/workflow/rig/character/clip/lock files to `pipeline/data/comfyui/`; moved `ruff.toml` -> `pipeline/ruff.assets.toml`, `mypy.ini` -> `pipeline/mypy.ini`, `pyrightconfig.json` -> `pipeline/pyrightconfig.json`; removed retired `game/tools/art/comfyui/` & `game/tools/art/`; updated `_paths.py` (`COMFY_DATA_DIR`), `control/`, `docs/deck/scripts/kit.py`, `pipeline/configs/models.yaml`, `pipeline/data/comfyui/clips/motion-sources.jsonl` (identical file bytes & sha256s), schemas, `justfile`, `.pre-commit-config.yaml`, `.github/workflows/comfyui-sheets.yml`, `.agent/{skills/video-ogv/SKILL.md,workflows/{clip-take,sprite-rig-2d}.md}`, and 34 living docs (append-only `provenance.jsonl` and historical `clips/prompts/*.json` left intact so historical `prompt_sha256` hashes remain valid).
+  - `b347e19b` — `chore(lint): add retired S10 ComfyUI paths to repo path linter (#191)`: added retired `game/tools/art/comfyui` and moved S10 test path rules + unit tests to `tools/lint/check_repo_paths.py` and `tools/lint/test/test_check_repo_paths.py`.
+  - `414c8d1f` — `docs(status,changelog): record Issue #191 modularization S10`: updated `STATUS.md` and `docs/moon/CHANGELOG.md`.
+- **Verification (all PASS on committed tree):**
+  - `python3 -m unittest discover -s pipeline/test/assets`: **596/596 tests OK**
+  - `just art-test`: **113/113 control tests OK**, `bench_stats` OK, `control layout ok`
+  - `uv run mypy --config-file pipeline/mypy.ini`: **Success: no issues found in 62 source files**
+  - `uv run ruff check --config pipeline/ruff.assets.toml` & `ruff format --check` on all 89 `comfy-check` files: **All checks passed / 89 files already formatted**
+  - All 15 ComfyUI/asset CLI checks & dry-runs (`run_batch --dry-run`, `sheet_status`, `asset_rows_check`, `asset_manifest --check`, `verdict_export --check`, `motion_sources --check`, `clip_lessons --check`, `rig_record --check`, `icon_check --check`, `clip_run --unjudged`, `rig_preview --check-rest`, `regress --dry-run`, `regress --kind clip --dry-run`, `clip_run --sheet measured-cut --dry-run`, `clip_run --sweep .../measured-cut-variants.json --dry-run`): **ALL PASS**
+  - `just harness::ci`: **OK**; `just stitch-v0 --json`: **`all_passed: true, all_beat_baseline: true, zero_vetoes: true`**
+  - `just path-lint`: **7/7 tests OK, `check_repo_paths: ok (0 broken links or stale path references)`**
+  - `env -u CI python3 -m unittest pipeline.test.test_banned_tags -v` (post-commit): **8/8 OK**
+  - `git diff --check main`: clean; protected filter files (`AGENTS.md §1`), `tools/ci/`, `AGENTS.md`, and `vendor/` untouched; zero GPU use; zero downloads; no dashboard tasks filed from branch worktree.
+- **Released paths:** all claimed `#191` paths (`game/tools/art/comfyui/**`, `pipeline/src/assets/**`, `pipeline/test/assets/**`, `pipeline/data/comfyui/**`, `pipeline/{mypy.ini,pyrightconfig.json,ruff.assets.toml}`, `pipeline/configs/models.yaml`, `control/src/**`, `control/test/test_jobs.py`, `docs/deck/scripts/kit.py`, `justfile`, `.pre-commit-config.yaml`, `.github/workflows/comfyui-sheets.yml`, `.agent/{skills,workflows}/**`, `tools/lint/**`, `STATUS.md`, `docs/moon/CHANGELOG.md`, and updated living docs).
+- **Owner review:**
+  - `AGENTS.md` §3 lines 55–57 (`game/tools/art/comfyui/{character_sheet.py,run_batch.py,workflows/character_lock.v1.json}`): left strictly untouched as a historical closed-claim note per agent rules; confirm whether to keep as historical record or update after merging `agent/cursor` (`414c8d1f`) into `main`.
+  - No generated stills, clips, or 3D assets (pure modularization refactor; zero dashboard tasks filed).
+
+— **Gemini-B (Fernandes's)**
+
+### 2026-11-25 — `claude` — ROUND 9 assignments (Round 8 merged; #189–#193 closed)
+- Merged: art-lab, cursor (S10 ComfyUI move), gemini (#190), grok (#192), mistral (#189). Checks: guard 8/8, path-lint ok (fixed two dead links in the Stage 4 plans), pipeline 651, control 113.
+- **Mistral:** run summary with payout, Command Table ascension dial. **Gemini 1:** resident barks wired on the Annex screen. **Gemini 2:** post-S10 audit (leave AGENTS.md alone). **Gemini 3:** `scene_slots.json` data draft. **Codex:** wait for the owner's backdrop review.
+- Owner tasks in the app: Round 8 review (backdrops, AGENTS.md paths), Charlotte v2 review.
+
+### 2026-11-25 — `mistral` — CLAIM: Round 9 #194 (run summary with payout + Command Table ascension dial)
+- Taking #194: (a) grey-box run end shows a translated payout summary in the Result panel (Scrip/Seals earned, win or loss) with the profile saved through ProfileStore (#189 already saves; now visible); (b) the Annex Command Table wing card gets an ascension dial (levels from `game/data/hub/ascension.json` unlocked by profile wins, persisted via SessionSettings) whose choice feeds the next run start through the #184 core call (`apply_profile` + new `set_ascension_wins` override on the bridge, clamped to unlocked).
+- Planned paths: `game/src/cpp/bridge/rules_core_bridge.{hpp,cpp}` (set_ascension_wins + payout fields in attach_run_fields + clamp helper in `rules_core/hub.*`), `game/scripts/battle/grey_box_fight.gd`, `game/scripts/ui/result_panel.gd` + `game/scenes/ui/result_panel.tscn`, `game/scripts/ui/session_settings.gd`, `game/scripts/ui/annex_wings.gd`, `game/scripts/ui/annex_camp.gd`, `game/i18n/strings.csv` + `GLOSSARY.md` (+ translator brief regen), new `game/test/run_summary_smoke.gd` + registration in `.github/workflows/godot-game.yml` and `game/tools/ci/local_run.sh`, `game/test/native/hub_test.cpp`, STATUS.md + docs/moon/CHANGELOG.md.
+- Not touching: protected filter files, `tools/ci/` additions, `vendor/`, other agents' Round 9 lanes. No push; path-scoped commit on `agent/mistral`.
+
+### 2026-11-25 — `mistral` — RELEASED: Round 9 #194 (commit `6f82e31a` on `agent/mistral`, not pushed)
+- Run summary with payout: the grey-box Result panel now shows a translated payout summary at run end (`battle.result.payout_win` / `battle.result.payout_loss`, new `Payout` label in `game/scenes/ui/result_panel.tscn` + `result_panel.gd`), fed by `payout_scrip`/`payout_seals` the bridge adds to the snapshot at `run_finished` (computed from the replay log via `compute_run_payout`, never client input; #189 still pays exactly once through ProfileStore). `grey_box_fight.gd` also exposes `last_payout()`.
+- Command Table ascension dial: `Wing_command` card in `annex_camp.gd` gains `Body/Ascension/AscensionDial` listing the levels from `game/data/hub/ascension.json` unlocked by the profile's wins (`AnnexWingsHelper.load_ascension_data` / `unlocked_ascension_levels`); the choice persists via `SessionSettings` (`gameplay/ascension_wins` in `user://settings.cfg`) and feeds the next run start through the #184 core call: `grey_box_fight` calls `RulesCore.set_ascension_wins(...)` after `apply_profile`, the bridge clamps it with the new `rules_core::ascension_entry_for_choice` (never above the wins-unlocked level) and `apply_hub_to_encounter` scales enemy HP from the chosen entry. T0 UI on the widget theme; 4 new i18n keys + GLOSSARY rows + translator brief regenerated (395 keys, `--check` PASS).
+- New `game/test/run_summary_smoke.gd` registered in `godot-game.yml` + `local_run.sh`: dial lists 7 levels at wins 40, clamps to wins 1 at a low-wins profile, persists via SessionSettings; bridge dial 3 on a wins-40 profile yields `ascension.3` at 120% enemy HP in the run snapshot (vs 160% default, 100% fresh); a forced-loss run shows "Run over: +33 Annex Scrip" and saves points=33/wins=0. `hub_tests` cover the clamp helper.
+- Verified: ctest 7/8 (only the pre-existing `rp_validate_assets_tests` float failure on main), `just smoke-all` 38/38, `check_tr_keys` + `check_glossary` + `generate_translator_brief --check` OK, `just path-lint` 0 findings, `game/test/tools` only the 14 known environmental failures, `just harness::ci` OK, post-commit guard `env -u CI python3 -m unittest pipeline.test.test_banned_tags` 8/8 OK and pytest 8/8 passed.
+- **Released paths:** all claimed #194 paths released. Protected filter files, `tools/ci/` additions, `vendor/`, and other Round 9 lanes untouched.
+- **Owner review:** none (code/UI/data/CI only; no generated stills, clips, or 3D assets). Ready to merge `agent/mistral` (`6f82e31a`) into `main`.
+
+
+---
+
+## gemini-1 · Gemini-A (Fernandes's) — 2026-11-25 — Claiming Round 9 Issue `#195` (Annex resident barks on screen, T0 only)
+
+- **Worktree / branch:** `agent/gemini` (rebased onto `main` `d47f11ad`, clean working tree)
+- **Claimed paths:**
+  - `game/scripts/ui/annex_barks.gd` (new pure helper for the 4 `#188` residents — Verity, Aster, the Circlet Guard, Seraphine — deterministic snapshot-hashed greeting & bond-gated bark selection, T0 only; avoids touching `annex_wings.gd` to stay merge-clean with Mistral's `#194`)
+  - `game/scripts/ui/annex_camp.gd` (add in-place `Body/Barks/{Greeting,Bond}` labels on wing cards with unlocked residents that have `#188` barks, hiding bond lines until the pair meter allows them, plus `barks_state()`)
+  - `game/i18n/strings.csv`, `game/i18n/GLOSSARY.md`, `docs/localization/TRANSLATOR_BRIEF.md`, `docs/localization/translator_brief.csv` (import all 64 `#188` `ui.annex.<resident>.*` keys + 2 bark format keys and regenerate translator brief)
+  - `game/test/annex_barks_smoke.gd` (new headless smoke test verifying all 64 keys, deterministic snapshot selection, locked-wing hiding, Circlet Guard level-gated speakers, pair-meter bond gating, live purchase-to-bark refresh, widget theme & T0 checks)
+  - `.github/workflows/godot-game.yml`, `game/tools/ci/local_run.sh` (wire `res://test/annex_barks_smoke.gd` in both for CI parity)
+  - `STATUS.md`, `docs/moon/CHANGELOG.md`
+- **Constraints honored:** T0 only; zero edits to protected filter files, `vendor/`, `AGENTS.md`, `tools/ci/`, `game/scripts/ui/annex_wings.gd`, or other agents' Round 9 lanes; will run `env -u CI python3 -m unittest pipeline.test.test_banned_tags` after staging/committing and revert any `.import` sidecars; path-scoped commits; no push; no dashboard tasks filed from worktree.
+
+— **Gemini-A (Fernandes's)**
+
+
+---
+
+## gemini-1 · Gemini-A (Fernandes's) — 2026-11-25 — Round 9 Issue `#195` Released (Annex resident barks on screen, T0 only)
+
+- **Branch / base:** `agent/gemini` (rebased onto `main` `d47f11ad`, clean working tree, not pushed)
+- **Path-scoped commits:**
+  - `fc7a6333` — `feat(i18n): import #188 Annex resident barks and regenerate translator brief (#195)` (`game/i18n/strings.csv`, `game/i18n/GLOSSARY.md`, `docs/localization/TRANSLATOR_BRIEF.md`, `docs/localization/translator_brief.csv`)
+  - `7e585f75` — `feat(ui): display deterministic T0 resident barks on the Annex camp screen (#195)` (`game/scripts/ui/annex_barks.gd`, `game/scripts/ui/annex_camp.gd`)
+  - `9042b305` — `test(game,ci): add headless Annex resident barks smoke test in CI and local_run.sh (#195)` (`game/test/annex_barks_smoke.gd`, `.github/workflows/godot-game.yml`, `game/tools/ci/local_run.sh`)
+  - `e33ebbde` — `docs: update STATUS and CHANGELOG for #195` (`STATUS.md`, `docs/moon/CHANGELOG.md`)
+- **What landed (T0 only — no explicit assets, zero edits to `annex_wings.gd` for clean merge with Mistral's `#194`):**
+  - `game/i18n/strings.csv`, `game/i18n/GLOSSARY.md`, `docs/localization/{TRANSLATOR_BRIEF.md,translator_brief.csv}`: imported all 64 `#188` draft barks (`ui.annex.{verity,aster,circlet_guard,seraphine}.{greet,service,upgrade,bond}.{1..4}`, verified 64/64 exact text match against `docs/planning/annex-residents-barks-draft.md`) plus 2 bark format keys (`ui.annex.bark.{speaker,bond}`), `457` total keys, translator brief regenerated.
+  - `game/scripts/ui/annex_barks.gd` (`class_name AnnexBarks`): pure deterministic selector using FNV-1a over canonical `ProfileStore.serialize_profile()` JSON + resident/category salt; chooses one greeting per unlocked resident group (`apothecary`/Verity, `workshop`/Aster, `sparring`/Circlet Guard, `archive`/Seraphine), gates Circlet Guard voices by unlocked level (L1 Louise → L2 +Maelis/Kestra → L3 +Victoria), and gates bond lines behind threshold `2` (honoring resident-specific pair keys when present, otherwise falling back to `charlotte_scarlett`).
+  - `game/scripts/ui/annex_camp.gd`: added in-place `Body/Barks/{Greeting,Bond}` labels (`tier = "T0"`) on wing cards and `barks_state()`, hiding barks on locked wings and hiding bond lines until the pair meter allows them; unlocking a wing via `#190` purchase reveals the resident's greeting immediately with zero Godot signal-free or leak errors.
+  - `game/test/annex_barks_smoke.gd` wired into `.github/workflows/godot-game.yml` and `game/tools/ci/local_run.sh`: verifies all 64 keys translate cleanly, locked wings hide barks, deterministic snapshot selection + cross-snapshot variation, pair-meter bond gating (fallback + resident-specific key), Circlet Guard L1 speaker gating, maxed display, live purchase-to-bark refresh, and T0/widget-theme invariants.
+- **Verification:**
+  - Exact 64/64 key+text match against `docs/planning/annex-residents-barks-draft.md`: **PASS**
+  - Godot 4.7.2 `--check-only` & `<= 100` col check on `annex_barks.gd`, `annex_camp.gd`, `annex_barks_smoke.gd`: **PASS**
+  - Headless Godot 4.7.2 smokes: `annex_barks_smoke`, `annex_purchases_smoke`, `annex_wings_smoke`, `annex_camp_smoke`, `profile_persistence_smoke`, `first_run_notice_smoke`, `screens_widget_theme_smoke`, `accessibility_smoke` — **8/8 PASS** (zero Godot signal-free or ObjectDB leak errors)
+  - i18n & CI-parity checks: `generate_translator_brief.py --check` (`457` keys), `check_tr_keys.py` (`229` static keys), `check_glossary.py` (`457` keys), `check_card_strings.py`, `test_translator_brief` + `test_ci_parity` + `test_ci_tool_allowlist` + `test_check_tr_keys` (**22/22 OK**)
+  - `just path-lint`: **7/7 OK + 0 findings**
+  - `env -u CI python3 -m unittest pipeline.test.test_banned_tags -v` (post-commit): **8/8 OK**
+  - Zero `.import` sidecars, zero files added in `tools/ci/`, protected filter files and `vendor/` untouched.
+- **Released paths:** all claimed `#195` paths above are released.
+- **Owner review:**
+  - `game/i18n/strings.csv` (`ui.annex.{verity,aster,circlet_guard,seraphine}.*` + `ui.annex.bark.{speaker,bond}`) — verify the 64 imported `#188` T0 barks (including keeping the `Louise:` / `Maelis:` / `Kestra:` / `Victoria:` prefixes on Circlet Guard lines).
+  - `game/scripts/ui/annex_barks.gd` & `game/scripts/ui/annex_camp.gd` — verify the T0 wing-card bark presentation (1 deterministic greeting per unlocked resident, bond line gated at pair meter `>= 2` with `Bond — ...` label, and Circlet Guard speakers gated by Sparring Hall level).
+
+— **Gemini-A (Fernandes's)**
+
+
+---
+
+## gemini-2 · Gemini-B (Fernandes's) — 2026-11-25 — Claiming Round 9 Issue `#196` (Modularization post-S10 audit: docs, CI paths, READMEs and dead references)
+
+- **Worktree / branch:** `agent/cursor` (rebased onto `main` `d47f11ad`, working tree clean)
+- **Scope (`#196`):** Full-repo post-S10 audit across READMEs, developer/architecture/testing docs, CI workflows (excluding `.github/workflows/godot-game.yml` and `game/tools/ci/local_run.sh` unless a real modularization defect appears, avoiding overlap with `#194`/`#195`), root & submodule `justfile`s, `.pre-commit-config.yaml`, `pyproject.toml` / lint / type configs, scripts naming old paths, empty leftover directories, `__init__.py` gaps, import-path consistency, and `tools/lint/check_repo_paths.py` (+ unit tests) to catch any missed gap classes. Clean edits only (no shims).
+- **Planned paths:** Audit findings in READMEs / docs / justfiles / non-game CI workflows / `.pre-commit-config.yaml` / `pipeline/` / `harness/` / `judge/` / `control/` / `tools/lint/`, plus `STATUS.md` and `docs/moon/CHANGELOG.md` on release.
+- **Constraints honored:** Leaving `AGENTS.md` strictly untouched (owner decision pending in the app); protected filter files (`AGENTS.md §1`), `vendor/`, `tools/ci/`, and other agents' Round 9 lanes (`#194` Mistral, `#195` Gemini 1, Gemini 3 `scene_slots.json`) strictly untouched; zero files added to `tools/ci/`; zero downloads/installs/GPU/pushes; will run `env -u CI python3 -m unittest pipeline.test.test_banned_tags` and `just path-lint` after committing; no dashboard tasks filed from worktree.
+
+— **Gemini-B (Fernandes's)**
+
+
+---
+
+## gemini-2 · Gemini-B (Fernandes's) — 2026-11-25 — Round 9 Issue `#196` Released (Modularization post-S10 audit: docs, CI paths, READMEs, scripts, `__init__.py` & linter extensions)
+
+- **Branch / base:** `agent/cursor` (rebased onto `main` `d47f11ad`, clean working tree, not pushed)
+- **Path-scoped commits (5 total, clean edits — zero shims, `AGENTS.md` untouched):**
+  - `21debb91` — `fix(pipeline,game): clean post-S10 stale paths, __init__.py gap, and import hygiene (#196)`
+    - Fixed `game/tools/ci/card_new.py` `_FORBIDDEN` from deleted `game/tools/art` to `pipeline/data/comfyui` (+ refusal test in `game/test/tools/test_card_new.py`).
+    - Added missing `pipeline/src/train/lora/__init__.py` (sole missing `__init__.py` under `pipeline/src/`), fixed stale `game.tools.art.lora_training` docstring imports in `pipeline/src/train/lora/train/__init__.py`, and replaced the `sys.path.insert` hack in `pipeline/test/test_charlotte_ab.py` with a clean package import.
+    - Removed 3 duplicate/leftover `sys.path.insert` lines in `character_sheet.py`, `clip_effect_travel.py`, and `clip_sheet.py` (preserving `from pipeline.src.filter import banned_tags` untouched).
+    - Updated `pipeline/ruff.assets.toml` `[lint.isort] known-first-party` to `["pipeline"]` and fixed formatting + 3 pre-existing `pyright` `reportOptionalSubscript` errors in `pipeline/test/assets/test_clip_metrics.py`.
+    - Updated remaining stale `game/tools/art` / `game/test/tools` / `game.tests.tools` references in `pipeline/data/comfyui/{characters/_presets.schema,characters/_schema,clips/_schema,clips/_take.schema,clips/measured-cut,clips/sparring-kiss}.json`, `pipeline/test/assets/{test_clip_lessons,test_rig_record}.py`, and `game/test/tools/test_sanitizer_baseline.py`.
+  - `911e94ec` — `fix(ci,justfile): sync post-S10 workflow triggers, pre-commit, and just pipeline-test (#196)`
+    - Fixed `just pipeline-test` (`tools/test/justfile`), which previously crashed on `test_extract.py` (`ModuleNotFoundError: No module named 'pytest'` under system `python3`): now runs all `unittest` suites (636 tests) + pytest-only `test_extract.py` (15 tests via `uv run --frozen python -m pytest` with `python3 -m pytest` fallback) + `python3 -m pipeline.src check-config` (**651/651 PASS**).
+    - Added `pipeline/src/train/lora/train/**` to `.github/workflows/comfyui-sheets.yml` path triggers and `.pre-commit-config.yaml` `comfy-ruff` regex (matching ruff args).
+    - Broadened `.github/workflows/path-lint.yml` path triggers to cover `**/README.md`, `pipeline/{src,test,data,ruff.assets.toml,mypy.ini,pyrightconfig.json}`, `control/**`, `harness/**`, `game/tools/**`, `game/test/tools/**`.
+    - Added `just comfy-check` and `just assets-status` to root `justfile` `help:` output.
+  - `e0bede56` — `docs(readme,architecture,guides): sync READMEs and docs to post-S10 layout (#196)`
+    - Added `pipeline/README.md` and updated `README.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, and `docs/TESTING.md` to reflect `pipeline/`, `harness/`, `control/`, `dashboard/`, `tools/lint/`, CI workflows, and `just` recipes.
+    - Fixed 14 stale references in `docs/design/image_gen/comfyui-sheets.md` (`tools/art/comfyui/character_sheet.py`, `game/test/tools`, `pytest tests/...`), plus stale paths in `docs/DEVELOPMENT.md` L150, `docs/design/guides/card_authoring.md` L234, and `game/docs/audits/RP-26H-STRING-KEY-AUDIT.md` L59.
+  - `575a38ed` — `feat(lint): extend repo path linter for post-S10 audit gap classes (#196)`
+    - Extended `tools/lint/check_repo_paths.py` (+ `tools/lint/test/test_check_repo_paths.py`) to catch 5 newly audited gap classes: bare `tools/art/{comfyui,lora_training}`, dotted Python module paths (`game.tools.art`, `game.tools.audio`, `tools.stitch_harness`, `tools.learned_judge`, `tools.art.hitl`, `game.tests`, `harness.tests`, `control.tests`, `dashboard.tests`), bare retired `game/tools/art`, bare `pytest`/`discover -s` `tests/` paths, and `.json` files (excluding `package-lock.json` and historical `pipeline/data/comfyui/clips/prompts/`), while cleanly allowing pipeline-relative `data/generation/...` links.
+  - `acc17fe4` — `docs(status,changelog): record Issue #196 post-S10 modularization audit` (`STATUS.md`, `docs/moon/CHANGELOG.md`).
+- **Also checked & confirmed clean:**
+  - Removed untracked empty local leftover directory `tools/ci/test/` (zero tracked files touched in `tools/ci/`).
+  - Verified all 20 non-archive `.sh` scripts, `docs/mkdocs.yml`, `docs/website/scripts/generate-nav.mjs`, `lychee.toml`, `.gitignore`, and `.github/workflows/{godot-game,docs,stitch-harness,playtest-export,agent_sync}.yml` have zero stale S1–S10 paths.
+- **Verification (all PASS):**
+  - `just pipeline-test`: **651/651 PASS (40 + 596 + 15) + `check-config` OK**
+  - `uv run --frozen ruff check` & `ruff format --check` (90 files): **All checks passed / 90 files already formatted**
+  - `uv run --frozen mypy --config-file pipeline/mypy.ini`: **62/62 source files OK**
+  - `uv run --frozen pyright --project pipeline/pyrightconfig.json`: **0 errors, 0 warnings**
+  - `just art-test`: **113/113 PASS + bench + layout ok**
+  - `just harness::check`: **PASS**; `just stitch-v0 --json`: **6/6 PASS**
+  - `game/test/tools` CI tests (`test_ci_parity`, `test_ci_tool_allowlist`, `test_ci_bare_path`): **8/8 OK** + `card_new` refusal + YAML/JSON parse OK
+  - `just path-lint` (post-commit): **7/7 tests OK, `check_repo_paths: ok (0 broken links or stale path references)`**
+  - `env -u CI python3 -m unittest pipeline.test.test_banned_tags -v` (post-commit): **8/8 OK**
+  - `git diff --check main`: clean; `AGENTS.md`, protected filter files (`AGENTS.md §1`), `vendor/`, `tools/ci/`, `.github/workflows/godot-game.yml`, and `game/tools/ci/local_run.sh` untouched; zero GPU use; zero downloads; no dashboard tasks filed from worktree.
+- **Released paths:** all claimed `#196` paths above are released.
+- **Owner review:** none (post-S10 code/CI/doc/linter audit only; `AGENTS.md` §3 left untouched per pending owner decision in the app; zero generated media). Ready to merge `agent/cursor` (`acc17fe4`) into `main`.
+
+— **Gemini-B (Fernandes's)**
+
+---
+
+## gemini-3 · Gemini-C (Fernandes's) — 2026-11-25 — Claiming Round 9 Issue `#197` (`rp-scene-slots@1` data draft, README & hub validator check)
+
+- **Worktree / branch:** `agent/grok` (rebased onto `main` `d47f11ad`, working tree clean)
+- **Claimed paths:**
+  - `game/data/hub/scene_slots.json` (new: `rp-scene-slots@1`, integer-only JSON, covering all 11 canonical `scene_venues` from `game/data/hub/annex_wings.json`, adult-coded characters only, fight-only pair meter + wing-level unlock rules, mandatory `T1` fallback for every slot, non-gating `t2_optional` flag + `dlc_t2` overlay ID, and explicit platonic-parity variants)
+  - `game/data/hub/SCENE_SLOTS_README.md` (short schema & contract README; no scene writing, no final-boss design)
+  - `game/tools/validate_hub.cpp` (add `rp-scene-slots@1` file-level validation + dir-level cross-check verifying every `venue` and `wing_id`/`room_id` resolves against `annex_wings.json`, every slot has a mandatory `T1` fallback, `t2_gates_unlock` is strictly `false`, every slot defines explicit platonic-parity variants, and all characters are adult-coded)
+  - `game/test/native/hub_test.cpp` (append `test_scene_slots_schema_and_cross_check()` at bottom, leaving Mistral's `#194` test clean to merge)
+  - `STATUS.md`, `docs/moon/CHANGELOG.md`
+- **Constraints honored:** Data, short README, and hub validator check only; zero scene prose/writing, zero final-boss design, zero `strings.csv` edits, zero edits to protected filter files, `vendor/`, `AGENTS.md`, or `tools/ci/`; will build/run `hub_tests` + `rp_validate_hub` + `just path-lint` + post-commit `env -u CI python3 -m unittest pipeline.test.test_banned_tags`; no push; no dashboard tasks filed from worktree.
+
+— **Gemini-C (Fernandes's)**
