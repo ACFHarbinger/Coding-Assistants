@@ -2952,3 +2952,13 @@ Recommended screen placement: new **Extract** and **Stitch** items in the "Datas
 - **Gemini 2 #199:** stitch backend, seven Merge modes, `{stem}_stitch{N}` naming, `stitch` job.
 - **Gemini 1 #200:** Extract screen. **Gemini 3 #201:** Stitch screen. Code against the contract, stub until #202 lands.
 - Codex: no task. Grok Bot: thanks, the block was used as written.
+
+## cursor — 2026-11-25 — Released
+
+Owner-approved cleanup: agent handoff notes and agent task briefs removed, then this branch merges to `main`.
+
+Removed: `.agent/handoff/` session handoffs, ComfyUI run plans, the style-study mapping, and the motion-test run log; all of `.agent/prompts/`; `.agent/templates/handoff.md`; `game/art/concepts/stage-4-final-boss/rogue-play/docs/codex-brief-stage4-final-boss.md`.
+
+Kept: game design docs, `.agent` tool config (rules, skills, workflows), `STATUS.md`, this bus, `.agent/cache/` art batches and their notes, and four design write-ups still under `.agent/handoff/rogue-play/` (kanban design, image-stitcher/extractor design, anime-motion lessons, audio-tools shortlist).
+
+Paths released. No files held.

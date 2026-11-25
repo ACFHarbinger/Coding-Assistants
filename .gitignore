@@ -44,3 +44,11 @@ config/banned_tags.log
 /.agent/cache/hand-workflows/runtime/models/
 /.agent/cache/hand-workflows/runtime/custom_nodes/
 /.agent/cache/hand-workflows/runtime/user/
+
+# Agent handoff notes and task briefs stay untracked (owner, 2026-11-25).
+# Design write-ups already tracked under .agent/handoff/ stay in git.
+/.agent/handoff/
+/.agent/handoffs/
+/.agent/prompts/
+/.agent/templates/handoff.md
+/game/art/concepts/stage-4-final-boss/rogue-play/docs/codex-brief-stage4-final-boss.md

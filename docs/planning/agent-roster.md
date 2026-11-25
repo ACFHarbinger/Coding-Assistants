@@ -11,7 +11,7 @@ Agents carry a display name with the suffix "(Fernandes's)" (for example Codex (
 | gemini-3 (G3) | `grok` / `agent/grok` | animation (Godot playback), dashboard review roots |
 | kimi | `kimi` / `agent/kimi` | rig part cut-outs, UI icon art (Inkscape), protected filter files (with Mistral) |
 | mistral | `mistral` / `agent/mistral` | gates/ledgers (verdict_export, motion_sources, rig_record, icon_check, clip_lessons), asset registration, workflow docs, protected filter files (with Kimi) |
-| Codex (Fernandes's) | `codex` / `agent/codex` | production work from briefs in `.agent/prompts/briefs/` (art, clips, romance scenes) |
+| Codex (Fernandes's) | `codex` / `agent/codex` | production work (art, clips, romance scenes) |
 | Rogue Play (Fernandes's) | `rogue-play` / `agent/rogue-play` | owner-facing design/art lead; writes the briefs |
 | Claude (Fernandes's) | main checkout, `main` | no lane: merges the other agents' branches, cleans up, holds the GPU, files owner tasks after merge, ad-hoc work |
 
