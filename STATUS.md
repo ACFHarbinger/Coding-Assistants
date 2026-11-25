@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Codex art-lab review concepts (2026-11-25): five Stage 4 commander sheets with women soldiers under `game/art/concepts/stage-4-final-boss/codex/women-soldiers/`. These are design proposals for review, with no shipping selection. No files held after handoff.
+
 - 2026-11-24, Claude (Fernandes's), `main`: Review screen right-click "Mark all as read" (owner request). Right-click a subfolder button, a breadcrumb segment, or the thumbnail grid (current folder) in any Review root except packs to mark every file in that folder and its subfolders as read, or only that folder. New `POST /media/seen/dir` (`media.mark_dir_seen`, `seen.mark_many`: one locked write, idempotent, all worktrees' copies when no worktree is given, bad paths rejected, never writes a verdict). Dashboard tests 74/74, control tests pass; restart the control server to pick up the new route.
 - Codex art-lab review concepts (2026-11-24): five Stage 4 boss design sheets under `game/art/concepts/stage-4-final-boss/codex/`, unselected and not wired into game assets. Selene/Cassia use the ages specified for this art batch. Artwork uses right-side design insets, and some hero figures are cropped at the feet. No files held after handoff.
 
