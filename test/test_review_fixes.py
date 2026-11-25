@@ -170,7 +170,8 @@ class PreviewTests(ServerCase):
         self.assertLess(cmd.index("-ss"), cmd.index("-i"))  # input seeking
         self.assertEqual(cmd[cmd.index("-ss") + 1], "5.000")
         self.assertEqual(cmd[cmd.index("-t") + 1], "60.000")
-        self.assertIn("libtheora", cmd)
+        self.assertIn("libx264", cmd)
+        self.assertIn("+faststart", cmd)
         self.assertIn("-nostdin", seen["cmd"])
         self.assertIs(seen["kwargs"]["stdin"], subprocess.DEVNULL)
         self.assertEqual(extract_desk._preview_jobs[pid]["state"], "ready")
