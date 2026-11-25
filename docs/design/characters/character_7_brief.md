@@ -37,7 +37,6 @@
 - **Identity (owner)**: **hot pink** for lingerie, scrunchie and stockings; **deep purple** for the collar, back bows, garter belt and one-pieces; **ivory** for the blouse, apron, robe and stripes; **copper** for the mirror, clasps, anklet and pendant.
 - **Overdrive glow**: warm **rose-gold light** with copper flecks. This is light.
 - **Extras in her scenes**: teal and ivory. They should have different hair, in their own outfits.
-- **Open note (owner chose this palette, flagged)**: **hot pink overlaps Seraphine** (hot pink / white / pale pink) and **pink + purple overlaps Sabine**. Mitigations proposed in §2. `TODO(owner)`: confirm the overlap is accepted, or move one tone (for example plum instead of deep purple, or raspberry instead of hot pink).
 
 ## 4. Silhouette & sprite readability (`360×576`)
 
@@ -188,15 +187,12 @@ All ; romance stays optional. All characters are adult women.
 
 **Still open**
 
-1. **Palette overlap** with Seraphine and Sabine: accept it, or move a tone (§3).
-2. **Bronze finals**: locked 25 Nov 2026 (n1–n4); in `game/art/concepts/character-7/bronze/`.
-3. **Fourth final**: crate/harbour or rope-ladder, and its committed path (§6 note).
-4. **Backstory details**: the mirror-priestess order and the ship's-healer years (§9.1).
-5. **Preference lane**: aftercare-as-ritual and body worship (§9.2).
-6. **Kit numbers and names**: Radiance, Sunlit, Glare, Zenith, sample cards (§9.3).
-7. **Pair-gate titles** with Tsubaki and Aurora (§9.4).
-8. **Voice**: sample lines and audio (§9.2).
-9. Short-name use ("Mel").
+1. **Backstory details**: the mirror-priestess order and the ship's-healer years (§9.1).
+2. **Preference lane**: aftercare-as-ritual and body worship (§9.2).
+3. **Kit numbers and names**: Radiance, Sunlit, Glare, Zenith, sample cards (§9.3).
+4. **Pair-gate titles** with Tsubaki and Aurora (§9.4).
+5. **Voice**: sample lines and audio (§9.2).
+6. Short-name use ("Mel").
 
 **Decided (owner, 25 Nov 2026)**
 
