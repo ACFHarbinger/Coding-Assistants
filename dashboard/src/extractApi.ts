@@ -397,12 +397,14 @@ export interface PreviewResult {
   id: string;
   state: PreviewBuildState;
   url: string | null;
+  /** Short-lived signed URL for the <video> tag; preferred over `url` when present. */
+  signed_url?: string | null;
   error: string | null;
 }
 
 function normalizePreview(raw: Partial<PreviewResult> & { state?: string }): PreviewResult {
   const state: PreviewBuildState = raw.state === "ready" || raw.state === "failed" ? raw.state : "building";
-  return { id: String(raw.id ?? ""), state, url: raw.url ?? null, error: raw.error ?? null };
+  return { id: String(raw.id ?? ""), state, url: raw.url ?? null, signed_url: raw.signed_url ?? null, error: raw.error ?? null };
 }
 
 /** Ask the control server to build (or reuse) an H.264 proxy for in-browser playback. */
