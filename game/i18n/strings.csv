@@ -379,3 +379,14 @@ ui.annex.service.roster_batch_courtesan_3,Salon Roster III
 ui.annex.service.roster_batch_occult_1,Sanctum Roster I
 ui.annex.service.roster_batch_occult_2,Sanctum Roster II
 ui.annex.service.roster_batch_occult_3,Sanctum Roster III
+ui.annex.purchase.unlock,"Unlock Lv. %d (%s)"
+ui.annex.purchase.level_up,"Level Up to Lv. %d (%s)"
+ui.annex.purchase.max_button,Max Level
+ui.annex.purchase.cost_free,Free
+ui.annex.purchase.cost_scrip,"%d Scrip"
+ui.annex.purchase.cost_seals,"%d Seals"
+ui.annex.purchase.cost_both,"%d Scrip, %d Seals"
+ui.annex.purchase.maxed,Max level reached.
+ui.annex.purchase.need_scrip,"Need %d more Scrip."
+ui.annex.purchase.need_seals,"Need %d more Seals."
+ui.annex.purchase.need_both,"Need %d more Scrip and %d more Seals."
