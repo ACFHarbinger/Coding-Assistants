@@ -2,6 +2,7 @@
 #include "review_screen.hpp"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QKeyEvent>
@@ -17,6 +18,7 @@
 #include <QScrollArea>
 #include <QSlider>
 #include <QSplitter>
+#include <QStackedWidget>
 #include <QStyle>
 #include <QTextEdit>
 #include <QToolButton>
@@ -32,6 +34,15 @@
 #define RP_REVIEW_HAS_API_CLIENT 1
 #else
 #define RP_REVIEW_HAS_API_CLIENT 0
+#endif
+
+#include "meta_panel_widget.hpp"
+
+#if defined(RP_REVIEW_WITH_PLAYER) && RP_REVIEW_WITH_PLAYER
+#include "clip_player_widget.hpp"
+#define RP_REVIEW_CLIP_PLAYERS 1
+#else
+#define RP_REVIEW_CLIP_PLAYERS 0
 #endif
 
 namespace rp::desk::review {
@@ -219,6 +230,27 @@ void ReviewWidget::build_ui() {
   viewer_image_->setMinimumHeight(280);
   viewer_image_->setAlignment(Qt::AlignCenter);
   viewer_image_->setStyleSheet(QStringLiteral("background: #090605; color: #b0a090;"));
+  // #224: page 0 = image/model label, page 1 = embedded clips + blind compare.
+  viewer_stack_ = new QStackedWidget(viewer_);
+  viewer_stack_->addWidget(viewer_image_);
+  clip_players_host_ = new QWidget(viewer_);
+  auto* clip_page_layout = new QVBoxLayout(clip_players_host_);
+  clip_page_layout->setContentsMargins(0, 0, 0, 0);
+  auto* compare_bar = new QHBoxLayout();
+  compare_bar->addWidget(new QLabel(QStringLiteral("Compare with"), clip_players_host_));
+  compare_combo_ = new QComboBox(clip_players_host_);
+  compare_bar->addWidget(compare_combo_);
+  play_both_btn_ = new QPushButton(QStringLiteral("Play both"), clip_players_host_);
+  pause_both_btn_ = new QPushButton(QStringLiteral("Pause both"), clip_players_host_);
+  step_back_btn_ = new QPushButton(QStringLiteral("Step both back"), clip_players_host_);
+  step_fwd_btn_ = new QPushButton(QStringLiteral("Step both forward"), clip_players_host_);
+  compare_bar->addWidget(play_both_btn_);
+  compare_bar->addWidget(pause_both_btn_);
+  compare_bar->addWidget(step_back_btn_);
+  compare_bar->addWidget(step_fwd_btn_);
+  compare_bar->addStretch(1);
+  clip_page_layout->addLayout(compare_bar);
+  viewer_stack_->addWidget(clip_players_host_);
   auto* verdict_row = new QHBoxLayout();
   verdict_row->addWidget(new QLabel(QStringLiteral("Verdict note:"), viewer_));
   watched_check_ = new QCheckBox(QStringLiteral("I watched every frame"), viewer_);
@@ -250,13 +282,39 @@ void ReviewWidget::build_ui() {
   auto* viewer_layout_all = new QVBoxLayout(viewer_);
   viewer_layout_all->addWidget(viewer_title_);
   viewer_layout_all->addLayout(viewer_toolbar);
-  viewer_layout_all->addWidget(viewer_image_);
+  viewer_layout_all->addWidget(viewer_stack_);
   viewer_layout_all->addLayout(verdict_row);
   viewer_layout_all->addWidget(note_edit_);
   viewer_layout_all->addLayout(score_row);
   viewer_layout_all->addLayout(submit_row);
   viewer_layout_all->addWidget(last_verdict_label_);
   viewer_layout_all->addWidget(record_view_);
+  // #224: owner metadata editor (images) under the verdict form.
+  meta_panel_ = new MetaPanelWidget(nam_, viewer_);
+  meta_panel_->setObjectName(QStringLiteral("meta_panel"));
+  meta_panel_->set_base_url(base_url_);
+  QObject::connect(meta_panel_, &MetaPanelWidget::status_message, this,
+                   [this](const QString& msg) { emit status_message(msg); });
+  QObject::connect(meta_panel_, &MetaPanelWidget::saved, this, [this] { refresh_listing(); });
+  viewer_layout_all->addWidget(meta_panel_);
+  // #224: blind-compare verdict form (web: "Verdict · <compare file>").
+  compare_note_edit_ = new QPlainTextEdit(viewer_);
+  compare_note_edit_->setMaximumHeight(56);
+  compare_note_edit_->setPlaceholderText(QStringLiteral("What you saw on this take"));
+  compare_watched_check_ = new QCheckBox(QStringLiteral("I watched every frame of the compare clip"), viewer_);
+  auto* compare_submit_row = new QHBoxLayout();
+  auto* compare_keep = new QPushButton(QStringLiteral("Keep compare"), viewer_);
+  auto* compare_maybe = new QPushButton(QStringLiteral("Maybe compare"), viewer_);
+  auto* compare_reject = new QPushButton(QStringLiteral("Reject compare"), viewer_);
+  compare_submit_row->addWidget(compare_keep);
+  compare_submit_row->addWidget(compare_maybe);
+  compare_submit_row->addWidget(compare_reject);
+  compare_submit_row->addStretch(1);
+  viewer_layout_all->addWidget(compare_watched_check_);
+  viewer_layout_all->addWidget(compare_note_edit_);
+  viewer_layout_all->addLayout(compare_submit_row);
+  compare_watched_check_->setVisible(false);
+  compare_note_edit_->setVisible(false);
   viewer_->setVisible(false);
   right_layout->addWidget(viewer_);
   splitter->addWidget(right);
@@ -358,6 +416,32 @@ void ReviewWidget::build_ui() {
   connect(keep, &QPushButton::clicked, this, [this] { submit_verdict("keep"); });
   connect(maybe, &QPushButton::clicked, this, [this] { submit_verdict("maybe"); });
   connect(reject, &QPushButton::clicked, this, [this] { submit_verdict("reject"); });
+  connect(compare_keep, &QPushButton::clicked, this, [this] { submit_compare_verdict("keep"); });
+  connect(compare_maybe, &QPushButton::clicked, this, [this] { submit_compare_verdict("maybe"); });
+  connect(compare_reject, &QPushButton::clicked, this, [this] { submit_compare_verdict("reject"); });
+  // #224 blind compare transport.
+  connect(compare_combo_, &QComboBox::currentIndexChanged, this, [this](int index) {
+    compare_key_ = index > 0 ? stdstr(compare_combo_->itemData(index).toString()) : "";
+    rebuild_viewer();
+  });
+  connect(play_both_btn_, &QPushButton::clicked, this, [this] {
+    sync_group_.set_time(0, primary_clip_ ? primary_clip_->time_s() : 0.0);
+    sync_group_.set_time(1, compare_clip_ ? compare_clip_->time_s() : 0.0);
+    const std::vector<double> targets = sync_group_.play_both_targets();
+#if RP_REVIEW_CLIP_PLAYERS
+    if (primary_clip_) primary_clip_->restart_play();
+    if (compare_clip_) compare_clip_->restart_play();
+#endif
+    (void)targets;
+  });
+  connect(pause_both_btn_, &QPushButton::clicked, this, [this] {
+#if RP_REVIEW_CLIP_PLAYERS
+    if (primary_clip_) primary_clip_->pause_playback();
+    if (compare_clip_) compare_clip_->pause_playback();
+#endif
+  });
+  connect(step_back_btn_, &QPushButton::clicked, this, [this] { sync_group_step(-1); });
+  connect(step_fwd_btn_, &QPushButton::clicked, this, [this] { sync_group_step(1); });
   for (size_t i = 0; i < score_buttons_.size(); ++i) {
     connect(score_buttons_[i], &QPushButton::clicked, this, [this, i] {
       const bool was = score_buttons_[i]->isChecked();
@@ -829,6 +913,8 @@ const GridItem* find_by_key(const std::vector<GridItem>& items, const std::strin
 
 void ReviewWidget::open_item(const std::string& key) {
   open_key_ = key;
+  compare_key_.clear();
+  if (compare_combo_) compare_combo_->setCurrentIndex(0);
   apply_filter_and_rebuild();  // updates highlight + viewer
   const GridItem* item = find_by_key(filtered_, key);
   if (!item) item = find_by_key(items_, key);
@@ -837,6 +923,11 @@ void ReviewWidget::open_item(const std::string& key) {
 
 void ReviewWidget::close_item() {
   open_key_.clear();
+#if RP_REVIEW_CLIP_PLAYERS
+  if (primary_clip_) primary_clip_->pause_playback();
+  if (compare_clip_) compare_clip_->pause_playback();
+#endif
+  if (meta_panel_) meta_panel_->clear();
   if (viewer_) viewer_->setVisible(false);
 }
 
@@ -916,6 +1007,12 @@ void ReviewWidget::rebuild_viewer() {
             ? gallery_image_url(item_rel(*item, ""), item->worktree, tick_)
             : media_file_url(item->library, item_rel(*item, ""), item->worktree);
     if (item->kind == Kind::Image) {
+      viewer_stack_->setCurrentIndex(0);
+      if (is_pack_root(item->library)) {
+        meta_panel_->clear();
+      } else {
+        meta_panel_->load(library_id(item->library), item_rel(*item, ""), item->worktree);
+      }
       QNetworkRequest request{QUrl(base_url_ + qstr(url))};
       QNetworkReply* reply = nam_->get(request);
       connect(reply, &QNetworkReply::finished, this, [this, reply] {
@@ -933,8 +1030,23 @@ void ReviewWidget::rebuild_viewer() {
         }
       });
     } else if (item->kind == Kind::Video) {
-      viewer_image_->setText(QStringLiteral("Video clip — watch it in the Extract player (mpv), lane #217."));
+      meta_panel_->clear();
+      // Blind-compare dropdown: every other video in the filtered grid.
+      compare_combo_->clear();
+      compare_combo_->addItem(QStringLiteral("(none)"), QString());
+      for (const GridItem& candidate : compare_candidates(filtered_, open_key_)) {
+        QString label = qstr(candidate.name);
+        if (candidate.worktree) label += QStringLiteral(" · ") + qstr(*candidate.worktree);
+        compare_combo_->addItem(label, qstr(item_key(candidate)));
+      }
+      const int wanted = compare_key_.empty()
+                             ? 0
+                             : compare_combo_->findData(qstr(compare_key_));
+      compare_combo_->setCurrentIndex(std::max(0, wanted));
+      rebuild_clip_area();
     } else {
+      viewer_stack_->setCurrentIndex(0);
+      meta_panel_->clear();
       viewer_image_->setText(QStringLiteral("3D model preview is a follow-up (web GlbViewer); the file stays listed here."));
     }
     // Verdict form pre-fill, like the web useEffect on openRel.
@@ -964,9 +1076,15 @@ void ReviewWidget::rebuild_viewer() {
                  if (media_info_from_json(stdstr(body), size, record) && !record.is_null()) {
                    record_view_->setPlainText(pretty_json(record));
                    record_view_->setVisible(true);
+                   clip_fps_ = frame_rate_from_record(record);
                  } else {
                    record_view_->setVisible(false);
+                   clip_fps_ = 16.0;
                  }
+#if RP_REVIEW_CLIP_PLAYERS
+                 if (primary_clip_) primary_clip_->set_take_fps(clip_fps_);
+                 if (compare_clip_) compare_clip_->set_take_fps(clip_fps_);
+#endif
                });
     } else {
       record_view_->setVisible(false);
@@ -974,6 +1092,96 @@ void ReviewWidget::rebuild_viewer() {
   } else {
     viewer_->setVisible(false);
   }
+}
+
+void ReviewWidget::rebuild_clip_area() {
+#if RP_REVIEW_CLIP_PLAYERS
+  const GridItem* item = find_by_key(filtered_, open_key_);
+  if (!item || item->kind != Kind::Video) return;
+  viewer_stack_->setCurrentIndex(1);
+  const std::string rel = item_rel(*item, "");
+  const std::string url = base_url_.toStdString() + media_file_url(item->library, rel, item->worktree);
+
+  sync_group_.clear();
+  if (!primary_clip_) {
+    primary_clip_ = new ClipPlayerWidget(clip_players_host_);
+    QObject::connect(primary_clip_, &ClipPlayerWidget::watched, this, [this] {
+      watched_check_->setChecked(true);  // web onWatched -> watched_all
+    });
+    qobject_cast<QVBoxLayout*>(clip_players_host_->layout())->addWidget(primary_clip_);
+  }
+  primary_clip_->set_take_fps(clip_fps_);
+  primary_clip_->open(qstr(url));
+  sync_group_.add_player(0.0);
+
+  const std::optional<GridItem> target = compare_target(filtered_, compare_key_);
+  const bool compare_active =
+      target.has_value() && !is_pack_root(target->library) && item_key(*target) != open_key_;
+  if (compare_active) {
+    if (!compare_clip_) {
+      compare_clip_ = new ClipPlayerWidget(clip_players_host_);
+      qobject_cast<QVBoxLayout*>(clip_players_host_->layout())->addWidget(compare_clip_);
+    }
+    const std::string target_rel = item_rel(*target, "");
+    const std::string target_url =
+        base_url_.toStdString() + media_file_url(target->library, target_rel, target->worktree);
+    compare_clip_->set_take_fps(clip_fps_);
+    compare_clip_->open(qstr(target_url));
+    compare_clip_->setVisible(true);
+    sync_group_.add_player(0.0);
+    // Compare verdict pre-fill from the prior verdict, like the web effect.
+    auto it = verdicts_.find(verdict_key(target_rel, target->worktree));
+    if (it == verdicts_.end()) it = verdicts_.find(target_rel);
+    compare_note_edit_->blockSignals(true);
+    compare_note_edit_->setPlainText(it != verdicts_.end() ? qstr(it->second.note) : QString());
+    compare_note_edit_->blockSignals(false);
+    compare_watched_check_->setChecked(it != verdicts_.end() && it->second.watched_all);
+  } else if (compare_clip_) {
+    compare_clip_->pause_playback();
+    compare_clip_->setVisible(false);
+  }
+  const bool has_compare = compare_clip_ && compare_clip_->isVisibleTo(clip_players_host_);
+  play_both_btn_->setVisible(has_compare);
+  pause_both_btn_->setVisible(has_compare);
+  step_back_btn_->setVisible(has_compare);
+  step_fwd_btn_->setVisible(has_compare);
+  compare_note_edit_->setVisible(has_compare);
+  compare_watched_check_->setVisible(has_compare);
+#else
+  viewer_stack_->setCurrentIndex(0);
+  viewer_image_->setText(QStringLiteral("Embedded clip playback needs the #217 Extract player target; watch clips in Extract."));
+#endif
+}
+
+void ReviewWidget::sync_group_step(int delta_frames) {
+#if RP_REVIEW_CLIP_PLAYERS
+  if (primary_clip_) {
+    sync_group_.set_time(0, primary_clip_->time_s());
+    sync_group_.set_duration(0, primary_clip_->duration_s());
+  }
+  if (compare_clip_ && compare_clip_->isVisibleTo(clip_players_host_)) {
+    sync_group_.set_time(1, compare_clip_->time_s());
+    sync_group_.set_duration(1, compare_clip_->duration_s());
+  }
+  const std::vector<double> targets = sync_group_.step_both_targets(delta_frames, clip_fps_);
+  if (primary_clip_ && targets.size() > 0) primary_clip_->seek_to_s(targets[0]);
+  if (compare_clip_ && compare_clip_->isVisibleTo(clip_players_host_) && targets.size() > 1)
+    compare_clip_->seek_to_s(targets[1]);
+#endif
+}
+
+void ReviewWidget::submit_compare_verdict(const std::string& verdict) {
+  const std::optional<GridItem> target = compare_target(filtered_, compare_key_);
+  if (!target || is_pack_root(target->library)) return;
+  const std::string rel = item_rel(*target, "");
+  post_json(QStringLiteral("/media/verdict"),
+            verdict_request_json(target->library, rel, verdict, stdstr(compare_note_edit_->toPlainText()),
+                                 compare_watched_check_->isChecked(), target->worktree, std::nullopt),
+            [this](const QString&) {
+              emit status_message(QStringLiteral("Compare verdict saved"));
+              set_notice(QStringLiteral("Compare verdict saved."));
+              refresh_listing();
+            });
 }
 
 void ReviewWidget::submit_verdict(const std::string& verdict) {

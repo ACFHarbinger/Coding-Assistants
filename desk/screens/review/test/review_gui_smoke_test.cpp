@@ -12,6 +12,10 @@
 #include <cassert>
 #include <iostream>
 
+#if defined(RP_REVIEW_WITH_PLAYER) && RP_REVIEW_WITH_PLAYER
+#include "clip_player_widget.hpp"
+#endif
+
 using namespace rp::desk::review;
 
 int main(int argc, char** argv) {
@@ -46,6 +50,24 @@ int main(int argc, char** argv) {
   QKeyEvent esc(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
   QApplication::sendEvent(&widget, &esc);
   assert(widget.open_key().empty());
+
+  // #224: MetaPanel starts hidden; no clip player exists until a video item is
+  // actually opened; compare selection starts empty.
+  auto* meta_panel = widget.findChild<QWidget*>(QStringLiteral("meta_panel"));
+  assert(meta_panel == nullptr || !meta_panel->isVisible());
+  assert(!widget.has_clip_player());
+  assert(widget.compare_key().empty());
+
+#if defined(RP_REVIEW_WITH_PLAYER) && RP_REVIEW_WITH_PLAYER
+  // The embedded clip player constructs offscreen, honours the take fps and
+  // keeps its transport controls.
+  ClipPlayerWidget player;
+  player.set_take_fps(24);
+  player.show();
+  assert(player.take_fps() == 24.0);
+  player.set_take_fps(0);  // invalid -> web default 16
+  assert(player.take_fps() == 16.0);
+#endif
 
   std::cout << "review_gui_smoke_test OK (offscreen)\n";
   return 0;

@@ -241,6 +241,47 @@ enum class ReviewAction { Prev, Next, Close, ToggleZoom, ZoomIn, ZoomOut, ZoomFi
 std::optional<ReviewAction> review_action_for_key(const std::string& key_text, bool item_open);
 
 // ---------------------------------------------------------------------------
+// Blind compare ("Compare with" + Play both / step both, Review.tsx ClipPlayer)
+
+// Playback speeds the web clip player offers.
+const std::vector<double>& clip_speeds();  // {0.1, 0.25, 0.5, 1, 2}
+// Port of frameRate(): fps from the take record in (0, 120], default 16.
+double frame_rate_from_record(const JsonValue& record);
+// Port of nextSharedTime: advance `delta_frames` at `fps`, clamped to
+// [0, duration] (duration <= 0 means "no duration yet", clamp to 0).
+double next_shared_time(double current_s, int delta_frames, double fps, double duration_s);
+
+// The "Compare with" dropdown lists every video except the open item.
+std::vector<GridItem> compare_candidates(const std::vector<GridItem>& items, const std::string& open_key);
+std::optional<GridItem> compare_target(const std::vector<GridItem>& items, const std::string& key);
+
+// Ports the web `sync` ref group: one slot per mounted clip player. The widget
+// layer owns the actual mpv surfaces; this core only computes per-player
+// targets so Play both / Step both stay aligned (same delta, same clamp).
+class SyncedClipGroup {
+ public:
+  void clear();
+  std::size_t add_player(double duration_s);
+  void set_time(std::size_t index, double time_s);
+  void set_duration(std::size_t index, double duration_s);
+  double time_at(std::size_t index) const;
+  std::size_t size() const { return players_.size(); }
+
+  // syncPlay(): every player restarts from the beginning.
+  std::vector<double> play_both_targets() const;
+  // stepBoth(delta): pause each player and step it by the same frame delta,
+  // clamped against its own duration.
+  std::vector<double> step_both_targets(int delta_frames, double fps) const;
+
+ private:
+  struct Player {
+    double time_s = 0.0;
+    double duration_s = 0.0;
+  };
+  std::vector<Player> players_;
+};
+
+// ---------------------------------------------------------------------------
 // Small display helpers
 
 std::string size_text(long long bytes);        // "1.5 MB" | "42 kB"

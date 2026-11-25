@@ -12,6 +12,7 @@
 #include <QWidget>
 
 class QCheckBox;
+class QComboBox;
 class QGridLayout;
 class QKeyEvent;
 class QLabel;
@@ -22,6 +23,7 @@ class QPlainTextEdit;
 class QPushButton;
 class QScrollArea;
 class QSlider;
+class QStackedWidget;
 class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -34,6 +36,9 @@ class QTreeWidgetItem;
 #endif
 
 namespace rp::desk::review {
+
+class MetaPanelWidget;
+class ClipPlayerWidget;
 
 // Ports dashboard/src/screens/Review.tsx: library tabs, folder tree with lazy
 // subfolder expansion, thumbnails grid, mark read / mark all read (buttons and
@@ -60,6 +65,8 @@ class ReviewWidget : public QWidget {
   int thumb_px() const { return thumb_px_; }
   const std::vector<GridItem>& filtered_items() const { return filtered_; }
   std::string open_key() const { return open_key_; }
+  bool has_clip_player() const { return primary_clip_ != nullptr; }
+  const std::string& compare_key() const { return compare_key_; }
 
  signals:
   void status_message(const QString& msg);
@@ -82,11 +89,14 @@ class ReviewWidget : public QWidget {
   void rebuild_folder_tree_with(const std::vector<std::string>& dirs);
   void rebuild_grid();
   void rebuild_viewer();
+  void rebuild_clip_area();       // embedded clip playback + blind compare (#224)
   void apply_filter_and_rebuild();
   void open_item(const std::string& key);
   void close_item();
   void step_open(int delta);
   void submit_verdict(const std::string& verdict);
+  void submit_compare_verdict(const std::string& verdict);
+  void sync_group_step(int delta_frames);
   void mark_seen_local(const GridItem& item);
   void post_seen(const GridItem& item);
   void post_mark_dir(const std::string& dir_rel, bool recursive, Library root);
@@ -139,11 +149,29 @@ class ReviewWidget : public QWidget {
   QWidget* viewer_ = nullptr;
   QLabel* viewer_title_ = nullptr;
   QLabel* viewer_image_ = nullptr;
+  QStackedWidget* viewer_stack_ = nullptr;  // page 0 image/model, page 1 clips
   QPlainTextEdit* note_edit_ = nullptr;
   QCheckBox* watched_check_ = nullptr;
   QLabel* last_verdict_label_ = nullptr;
   QPlainTextEdit* record_view_ = nullptr;
   std::vector<QPushButton*> score_buttons_;
+
+  // #224: MetaPanel tag editor under the image viewer.
+  MetaPanelWidget* meta_panel_ = nullptr;
+  // #224: embedded clip playback + blind compare (page 1 of viewer_stack_).
+  QComboBox* compare_combo_ = nullptr;
+  QPushButton* play_both_btn_ = nullptr;
+  QPushButton* pause_both_btn_ = nullptr;
+  QPushButton* step_back_btn_ = nullptr;
+  QPushButton* step_fwd_btn_ = nullptr;
+  QWidget* clip_players_host_ = nullptr;
+  ClipPlayerWidget* primary_clip_ = nullptr;
+  ClipPlayerWidget* compare_clip_ = nullptr;
+  QPlainTextEdit* compare_note_edit_ = nullptr;
+  QCheckBox* compare_watched_check_ = nullptr;
+  double clip_fps_ = 16.0;
+  std::string compare_key_;
+  SyncedClipGroup sync_group_;
 };
 
 #if RP_DESK_HAS_CORE_SCREEN

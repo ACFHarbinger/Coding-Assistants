@@ -12,6 +12,7 @@ option(RP_DESK_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
 # Qt-free C++17 core: all Review decision logic + minimal JSON.
 add_library(review_core STATIC
     review_model.cpp
+    meta/meta_model.cpp
 )
 target_include_directories(review_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
@@ -26,6 +27,20 @@ if(BUILD_TESTING)
     target_compile_options(review_core_tests PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME review_core_tests COMMAND review_core_tests)
 endif()
+
+add_executable(meta_core_tests
+    test/meta_core_test.cpp
+)
+target_link_libraries(meta_core_tests PRIVATE review_core)
+target_compile_options(meta_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME meta_core_tests COMMAND meta_core_tests)
+
+add_executable(compare_core_tests
+    test/compare_core_test.cpp
+)
+target_link_libraries(compare_core_tests PRIVATE review_core)
+target_compile_options(compare_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME compare_core_tests COMMAND compare_core_tests)
 
 # Live POSIX loopback HTTP integration test (driven against a real local
 # control server; see README.md). Registered with ctest only when the runner
@@ -48,9 +63,30 @@ else()
     set(Qt6_FOUND FALSE)
 endif()
 if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
-    add_library(review_qt STATIC
+    set(CMAKE_AUTOMOC ON)
+
+    # Embedded clip playback (#224) reuses the #217 libmpv player. In the
+    # integrated desk build extract_player_qt already exists; standalone we
+    # pull the subproject in ourselves (same "if not already a target" guard
+    # pattern the other lanes use).
+    set(RP_REVIEW_WITH_PLAYER 0)
+    if(NOT TARGET extract_player_qt AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../extract/player/CMakeLists.txt")
+        add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../extract/player" "${CMAKE_BINARY_DIR}/extract_player")
+    endif()
+    if(TARGET extract_player_qt)
+        set(RP_REVIEW_WITH_PLAYER 1)
+    endif()
+
+    set(RP_REVIEW_QT_SOURCES
         review_screen.cpp
-        review_screen.hpp
+        meta_panel_widget.cpp
+    )
+    if(RP_REVIEW_WITH_PLAYER)
+        list(APPEND RP_REVIEW_QT_SOURCES clip_player_widget.cpp)
+    endif()
+
+    add_library(review_qt STATIC
+        ${RP_REVIEW_QT_SOURCES}
     )
     set_target_properties(review_qt PROPERTIES AUTOMOC ON)
     target_link_libraries(review_qt PUBLIC
@@ -58,6 +94,10 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
         Qt6::Widgets
         Qt6::Network
     )
+    if(RP_REVIEW_WITH_PLAYER)
+        target_link_libraries(review_qt PUBLIC extract_player_qt)
+        target_compile_definitions(review_qt PRIVATE RP_REVIEW_WITH_PLAYER=1)
+    endif()
     # Desk icon resources (#219): compiled into the widget layer via AUTORCC.
     set(RP_DESK_ICONS_QRC ${CMAKE_CURRENT_SOURCE_DIR}/../../resources/icons/desk_icons.qrc)
     if(EXISTS ${RP_DESK_ICONS_QRC})
@@ -76,6 +116,9 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
             test/review_gui_smoke_test.cpp
         )
         target_link_libraries(review_gui_smoke_test PRIVATE review_qt)
+        if(RP_REVIEW_WITH_PLAYER)
+            target_compile_definitions(review_gui_smoke_test PRIVATE RP_REVIEW_WITH_PLAYER=1)
+        endif()
         target_compile_options(review_gui_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
         add_test(NAME review_gui_smoke_test COMMAND review_gui_smoke_test)
         set_tests_properties(review_gui_smoke_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
