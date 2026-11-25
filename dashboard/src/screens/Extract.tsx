@@ -2,13 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildStitchHash,
   cancelExtractJob,
+  DEFAULT_EXPORT_OUT_DIR,
+  DEFAULT_SNAPSHOT_OUT_DIR,
   describeActiveMode,
   enqueueExtractJob,
   exportMediaRange,
   EXTRACT_SIZES,
+  ExtractApiError,
   fetchRunFrames,
+  formatProbeStreamSummary,
   formatTimeMs,
   frameImageUrl,
+  isTerminalJobState,
   listExtractJobs,
   loadRecentConfigs,
   probeSource,
@@ -30,11 +35,13 @@ import {
   type SceneThreshold,
 } from "../extractApi";
 
+const POLL_INTERVAL_MS = 1500;
+
 function jobStateBadge(state: string): string {
   const s = state.toLowerCase();
   if (s === "succeeded") return "badge badge-ok";
   if (s === "failed" || s === "cancelled" || s === "interrupted") return "badge badge-error";
-  if (s === "running") return "badge badge-accent";
+  if (s === "running" || s === "cancelling") return "badge badge-accent";
   return "badge badge-warn";
 }
 
@@ -67,12 +74,14 @@ export function Extract() {
   const [recentConfigs, setRecentConfigs] = useState<RecentExtractConfig[]>(() => loadRecentConfigs());
   const [selectedRecentId, setSelectedRecentId] = useState("");
   const [queueJobs, setQueueJobs] = useState<ExtractQueueJob[]>([]);
-  const [stubNotice, setStubNotice] = useState(false);
+  const [serverError, setServerError] = useState<{ kind: "old_server" | "unreachable"; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [statusLine, setStatusLine] = useState("Pick a local video file or episode folder to begin.");
   const [error, setError] = useState("");
 
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
+  const [activeRunMode, setActiveRunMode] = useState<string | null>(null);
+  const [watchedJobId, setWatchedJobId] = useState<string | null>(null);
   const [galleryFrames, setGalleryFrames] = useState<ExtractedFrame[]>([]);
   const [selectedFrameIds, setSelectedFrameIds] = useState<string[]>([]);
 
@@ -87,21 +96,98 @@ export function Extract() {
     };
   }, []);
 
-  const refreshQueue = useCallback(async () => {
-    const res = await listExtractJobs();
-    if (res.stubbed) {
-      setStubNotice(true);
+  const reportError = useCallback((reason: unknown, fallback: string) => {
+    if (reason instanceof ExtractApiError) {
+      if (reason.kind === "old_server" || reason.kind === "unreachable") {
+        setServerError({ kind: reason.kind, message: reason.message });
+        setError("");
+        return;
+      }
+      setServerError(null);
+      setError(reason.message);
       return;
     }
-    setQueueJobs((prev) => {
-      const localStubs = prev.filter((item) => item.stubbed);
-      return [...res.jobs, ...localStubs];
-    });
+    setError(reason instanceof Error ? reason.message : fallback);
   }, []);
+
+  const openRunFrames = useCallback(
+    async (jobId: string, fallbackMode?: string) => {
+      setError("");
+      try {
+        const res = await fetchRunFrames(jobId);
+        setServerError(null);
+        setActiveRunId(res.job_id);
+        setActiveRunMode(res.mode_used || fallbackMode || null);
+        setSelectedFrameIds([]);
+        setGalleryFrames(res.frames);
+        if (res.mode_used) {
+          setQueueJobs((prev) =>
+            prev.map((item) => (item.id === jobId ? { ...item, mode_used: res.mode_used } : item))
+          );
+        }
+        const modeNote = res.mode_used || fallbackMode || "extract";
+        if (res.frames.length === 0) {
+          setStatusLine(
+            `Run ${res.job_id} (${modeNote}) returned 0 kept frames from GET /extract/runs/${res.job_id}/frames.`
+          );
+        } else {
+          setStatusLine(
+            `Loaded ${res.frames.length} kept ${res.frames.length === 1 ? "frame" : "frames"} for run ${res.job_id} (${modeNote}).`
+          );
+        }
+      } catch (reason: unknown) {
+        reportError(reason, "Failed to load extracted frames");
+      }
+    },
+    [reportError]
+  );
+
+  const refreshQueue = useCallback(async () => {
+    try {
+      const jobs = await listExtractJobs();
+      setServerError(null);
+      setQueueJobs(jobs);
+      return jobs;
+    } catch (reason: unknown) {
+      reportError(reason, "Failed to list extract jobs");
+      return null;
+    }
+  }, [reportError]);
 
   useEffect(() => {
     void refreshQueue();
   }, [refreshQueue]);
+
+  const hasActiveJobs = useMemo(
+    () => queueJobs.some((job) => !isTerminalJobState(job.state)),
+    [queueJobs]
+  );
+
+  useEffect(() => {
+    if (!hasActiveJobs) return;
+    const timer = window.setInterval(() => {
+      void refreshQueue();
+    }, POLL_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [hasActiveJobs, refreshQueue]);
+
+  // Automatically load kept frames when the newly submitted job succeeds.
+  useEffect(() => {
+    if (!watchedJobId) return;
+    const job = queueJobs.find((item) => item.id === watchedJobId);
+    if (!job) return;
+    if (job.state === "succeeded") {
+      setWatchedJobId(null);
+      void openRunFrames(job.id, job.mode_used || job.payload.mode);
+    } else if (job.state === "failed" || job.state === "cancelled" || job.state === "interrupted") {
+      setWatchedJobId(null);
+      if (job.error) {
+        setError(`Extract job ${job.id} ${job.state}: ${job.error}`);
+      } else {
+        setStatusLine(`Extract job ${job.id} ${job.state}.`);
+      }
+    }
+  }, [queueJobs, watchedJobId, openRunFrames]);
 
   const durationMs = probe?.duration_ms ?? 60_000;
   const smartExtractOn = mode === "mpdecimate" || mode === "scene";
@@ -125,9 +211,10 @@ export function Extract() {
     const hasRange = startMs !== null || endMs !== null;
     const effectiveStart = startMs ?? 0;
     const effectiveEnd = endMs ?? durationMs;
-    const range = hasRange
-      ? { start_ms: Math.min(effectiveStart, effectiveEnd), end_ms: Math.max(effectiveStart, effectiveEnd) }
-      : null;
+    const range =
+      hasRange && effectiveEnd > effectiveStart
+        ? { start_ms: effectiveStart, end_ms: effectiveEnd }
+        : null;
     return {
       source: sourcePath.trim(),
       out_dir: outDir.trim() || null,
@@ -142,7 +229,22 @@ export function Extract() {
       content_tier: contentTier,
       catalog,
     };
-  }, [sourcePath, outDir, startMs, endMs, durationMs, mode, interval, sceneThreshold, size, vertical, bitDepth, parsedMaxFrames, contentTier, catalog]);
+  }, [
+    sourcePath,
+    outDir,
+    startMs,
+    endMs,
+    durationMs,
+    mode,
+    interval,
+    sceneThreshold,
+    size,
+    vertical,
+    bitDepth,
+    parsedMaxFrames,
+    contentTier,
+    catalog,
+  ]);
 
   const handleLocalFilePick = (file: File | null) => {
     if (!file) return;
@@ -178,13 +280,13 @@ export function Extract() {
     setBusy(true);
     try {
       const info = await probeSource(trimmed);
+      setServerError(null);
       setProbe(info);
-      if (info.stubbed) setStubNotice(true);
-      setStatusLine(
-        `Probed ${stemFromPath(trimmed)}: ${formatTimeMs(info.duration_ms)} · ${info.width}×${info.height} @ ${info.fps} fps`
-      );
+      const durText = info.duration_ms !== null ? formatTimeMs(info.duration_ms) : "unknown duration";
+      const fpsText = info.fps !== null ? `${info.fps} fps` : "unknown fps";
+      setStatusLine(`Probed ${stemFromPath(trimmed)}: ${durText} · ${info.width}×${info.height} @ ${fpsText}`);
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "Probe failed");
+      reportError(reason, "Probe failed");
     } finally {
       setBusy(false);
     }
@@ -210,14 +312,24 @@ export function Extract() {
         vertical,
         out_dir: outDir.trim() || null,
       });
-      if (snap.stubbed) setStubNotice(true);
-      setStatusLine(`Snapshot saved: ${snap.path}`);
-      const snapId = `snap_${Math.round(snap.t_ms)}`;
-      const snapFrame: ExtractedFrame = { id: snapId, path: snap.path, t_ms: snap.t_ms };
-      if (!activeRunId) setActiveRunId(`snap-${stemFromPath(trimmed)}`);
-      setGalleryFrames((prev) => [snapFrame, ...prev.filter((item) => item.path !== snap.path)]);
+      setServerError(null);
+      setStatusLine(`Snapshot saved: ${snap.output_path}`);
+      const snapName = snap.output_path.split(/[\\/]/).pop() || `snap_${Math.round(snap.t_ms)}`;
+      const snapFrame: ExtractedFrame = {
+        id: snapName,
+        path: snap.output_path,
+        t_ms: snap.t_ms,
+        width: snap.width,
+        height: snap.height,
+      };
+      // Standalone snapshots are not backed by a jobs.sqlite3 extract run; clear activeRunId
+      // if no extract run is open so Send to stitcher uses direct paths cleanly.
+      if (!activeRunId) {
+        setActiveRunMode("snapshot");
+      }
+      setGalleryFrames((prev) => [snapFrame, ...prev.filter((item) => item.path !== snap.output_path)]);
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "Snapshot failed");
+      reportError(reason, "Snapshot failed");
     } finally {
       setBusy(false);
     }
@@ -252,25 +364,14 @@ export function Extract() {
         vertical,
         out_dir: outDir.trim() || null,
       });
-      if (res.stubbed) setStubNotice(true);
-      setStatusLine(`Muted ${format.toUpperCase()} exported: ${res.path}`);
+      setServerError(null);
+      setStatusLine(`Muted ${format.toUpperCase()} exported: ${res.output_path}`);
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : `Export ${format.toUpperCase()} failed`);
+      reportError(reason, `Export ${format.toUpperCase()} failed`);
     } finally {
       setBusy(false);
     }
   };
-
-  const openRunFrames = useCallback(async (job: ExtractQueueJob) => {
-    setActiveRunId(job.id);
-    setSelectedFrameIds([]);
-    const res = await fetchRunFrames(job.id, job.frames);
-    if (res.stubbed) setStubNotice(true);
-    setGalleryFrames(res.frames);
-    setStatusLine(
-      `Showing ${res.frames.length} kept ${res.frames.length === 1 ? "frame" : "frames"} for run ${job.id} (${job.mode_used || job.payload.mode || "v0"}).`
-    );
-  }, []);
 
   const submitExtract = async (params: ExtractJobParams, kindLabel = sourceKind, fpsForRecent = gifFps) => {
     if (!params.source) {
@@ -286,7 +387,7 @@ export function Extract() {
     setBusy(true);
     try {
       const job = await enqueueExtractJob(params);
-      if (job.stubbed) setStubNotice(true);
+      setServerError(null);
       setQueueJobs((prev) => [job, ...prev.filter((item) => item.id !== job.id)]);
 
       const recent: RecentExtractConfig = {
@@ -301,14 +402,14 @@ export function Extract() {
       setRecentConfigs(updatedRecent);
       setSelectedRecentId(recent.id);
 
-      setStatusLine(
-        `Queued ${job.id} · mode: ${job.mode_used || params.mode} · ${job.status_text}`
-      );
+      setStatusLine(`Queued ${job.id} · mode: ${job.mode_used || params.mode} · ${job.status_text}`);
       if (job.state === "succeeded") {
-        await openRunFrames(job);
+        await openRunFrames(job.id, job.mode_used || params.mode);
+      } else {
+        setWatchedJobId(job.id);
       }
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "Extract enqueue failed");
+      reportError(reason, "Extract enqueue failed");
     } finally {
       setBusy(false);
     }
@@ -345,16 +446,16 @@ export function Extract() {
   const handleCancelJob = async (jobId: string) => {
     setError("");
     try {
-      const res = await cancelExtractJob(jobId);
-      if (res.stubbed) setStubNotice(true);
+      const updated = await cancelExtractJob(jobId);
+      setServerError(null);
       setQueueJobs((prev) =>
         prev.map((item) =>
-          item.id === jobId ? { ...item, state: "cancelled", status_text: "Cancelled" } : item
+          item.id === jobId ? { ...item, state: updated.state, status_text: updated.status_text } : item
         )
       );
-      setStatusLine(`Cancelled extract job ${jobId}.`);
+      setStatusLine(`Cancel requested for extract job ${jobId} (${updated.state}).`);
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "Cancel failed");
+      reportError(reason, "Cancel failed");
     }
   };
 
@@ -364,27 +465,39 @@ export function Extract() {
     );
   };
 
+  const selectedFrames = useMemo(
+    () => galleryFrames.filter((f) => selectedFrameIds.includes(f.id)),
+    [galleryFrames, selectedFrameIds]
+  );
+
   const stitchHref = useMemo(
-    () => (activeRunId ? buildStitchHash(activeRunId, selectedFrameIds) : "#/stitch"),
-    [activeRunId, selectedFrameIds]
+    () => buildStitchHash(activeRunId, selectedFrames),
+    [activeRunId, selectedFrames]
   );
 
   const handleSendToStitcher = () => {
-    if (!activeRunId || selectedFrameIds.length === 0) return;
-    const target = buildStitchHash(activeRunId, selectedFrameIds);
+    if (selectedFrames.length === 0) return;
+    const target = buildStitchHash(activeRunId, selectedFrames);
     window.location.hash = target;
-    setStatusLine(`Sent ${selectedFrameIds.length} frames from ${activeRunId} to Stitch.`);
+    setStatusLine(
+      `Sent ${selectedFrames.length} ${selectedFrames.length === 1 ? "frame" : "frames"} to Stitch (${target}).`
+    );
   };
+
+  const probeStreamSummary = probe ? formatProbeStreamSummary(probe) : "";
 
   return (
     <div className="grid">
-      {stubNotice && (
-        <section className="card grid-wide" role="status" aria-live="polite">
+      {serverError && (
+        <section className="card grid-wide" role="alert" data-testid="control-server-error">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
-            <span className="badge badge-warn">Contract stub active</span>
-            <span className="muted">
-              Control routes for <code>/extract/*</code> and <code>extract</code> jobs are not wired yet (#202); requests fall back to deterministic local stub responses.
+            <span className="badge badge-error">
+              {serverError.kind === "old_server" ? "Control server outdated" : "Control server offline"}
             </span>
+            <span className="error" style={{ flex: "1 1 320px" }}>{serverError.message}</span>
+            <button type="button" className="quiet sm" onClick={() => void refreshQueue()}>
+              Retry
+            </button>
           </div>
         </section>
       )}
@@ -423,7 +536,9 @@ export function Extract() {
           </div>
 
           <label style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-            <span className="muted">{sourceKind === "video" ? "Video path (read-only)" : "Episode folder path (read-only)"}</span>
+            <span className="muted">
+              {sourceKind === "video" ? "Video path (read-only)" : "Episode folder path (read-only)"}
+            </span>
             <input
               aria-label="Source path"
               value={sourcePath}
@@ -444,7 +559,13 @@ export function Extract() {
             </label>
           )}
 
-          <button type="button" className="quiet" disabled={busy || !sourcePath.trim()} onClick={() => void handleProbe()}>
+          <button
+            type="button"
+            className="quiet"
+            disabled={busy || !sourcePath.trim() || sourceKind === "folder"}
+            title={sourceKind === "folder" ? "Probe expects a single video file" : "Probe video stream with ffprobe"}
+            onClick={() => void handleProbe()}
+          >
             Probe source
           </button>
         </div>
@@ -477,10 +598,10 @@ export function Extract() {
                 <strong>{sourcePath.trim() ? stemFromPath(sourcePath) : "No video loaded"}</strong>
                 <span className="muted">
                   {probe
-                    ? `${probe.width}×${probe.height} · ${probe.fps} fps · ${formatTimeMs(probe.duration_ms)}`
+                    ? `${probe.width}×${probe.height} · ${probe.fps ?? "?"} fps · ${probe.duration_ms !== null ? formatTimeMs(probe.duration_ms) : "unknown duration"}`
                     : "Enter a local path and click Probe source, or pick a local video for in-browser playback."}
                 </span>
-                {probe?.stream_info && <span className="muted" style={{ fontSize: "0.8rem" }}>{probe.stream_info}</span>}
+                {probeStreamSummary && <span className="muted" style={{ fontSize: "0.8rem" }}>{probeStreamSummary}</span>}
               </div>
             )}
 
@@ -564,7 +685,7 @@ export function Extract() {
               <button
                 type="button"
                 className="quiet"
-                disabled={busy || !sourcePath.trim() || Boolean(outDirError)}
+                disabled={busy || !sourcePath.trim() || sourceKind === "folder" || Boolean(outDirError)}
                 onClick={() => void handleSnapshot()}
               >
                 Snapshot Frame
@@ -579,7 +700,7 @@ export function Extract() {
               <button
                 type="button"
                 className="quiet"
-                disabled={busy || !sourcePath.trim() || Boolean(outDirError)}
+                disabled={busy || !sourcePath.trim() || sourceKind === "folder" || Boolean(outDirError)}
                 onClick={() => void handleExportRange("gif")}
               >
                 Export Muted GIF
@@ -587,12 +708,18 @@ export function Extract() {
               <button
                 type="button"
                 className="quiet"
-                disabled={busy || !sourcePath.trim() || Boolean(outDirError)}
+                disabled={busy || !sourcePath.trim() || sourceKind === "folder" || Boolean(outDirError)}
                 onClick={() => void handleExportRange("mp4")}
               >
                 Export Muted MP4
               </button>
             </div>
+
+            {mode === "v0" && (startMs !== null || endMs !== null || size !== "native" || vertical) && (
+              <p className="muted" style={{ fontSize: "0.82rem" }}>
+                Note: Extractor v0 currently runs on the full video at native size; switch to Frame Interval or Smart Extract to apply range, output size, or Vertical Output.
+              </p>
+            )}
 
             <p className="ok" role="status" aria-live="polite" data-testid="extract-status-line" style={{ fontSize: "0.88rem" }}>
               {statusLine}
@@ -787,7 +914,9 @@ export function Extract() {
           </label>
 
           <label style={{ display: "flex", flexDirection: "column", gap: "0.25rem", gridColumn: "1 / -1" }}>
-            <span className="muted">Output Folder (defaults to $ROGUE_PLAY_DATA/extract/&lt;stem&gt;/&lt;run-id&gt;)</span>
+            <span className="muted">
+              Output Folder (jobs default to $ROGUE_PLAY_DATA/extract/&lt;stem&gt;/&lt;run-id&gt;; snapshots → {DEFAULT_SNAPSHOT_OUT_DIR}, exports → {DEFAULT_EXPORT_OUT_DIR})
+            </span>
             <input
               aria-label="Output folder"
               value={outDir}
@@ -805,6 +934,7 @@ export function Extract() {
           <span>3. Extract Queue</span>
           <span style={{ display: "inline-flex", gap: "0.4rem", alignItems: "center" }}>
             <span className="badge">{queueJobs.length} runs</span>
+            {hasActiveJobs && <span className="badge badge-accent">Polling</span>}
             <button type="button" className="quiet sm" onClick={() => void refreshQueue()}>
               Refresh
             </button>
@@ -817,8 +947,10 @@ export function Extract() {
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
             {queueJobs.map((job) => {
-              const pct = Math.round(Math.max(0, Math.min(1, job.progress)) * 100);
-              const isActive = job.state === "queued" || job.state === "running";
+              const hasNumericProgress = job.progress !== null;
+              const pct = hasNumericProgress ? Math.round((job.progress as number) * 100) : null;
+              const barPct = pct !== null ? pct : job.state === "running" || job.state === "cancelling" ? 50 : 0;
+              const isActive = !isTerminalJobState(job.state);
               return (
                 <article key={job.id} className="card" style={{ marginTop: 0, padding: "0.75rem" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
@@ -832,18 +964,23 @@ export function Extract() {
                     <div
                       role="progressbar"
                       aria-label={`Progress for ${job.id}`}
-                      aria-valuenow={pct}
+                      aria-valuenow={pct ?? undefined}
                       aria-valuemin={0}
                       aria-valuemax={100}
-                      style={{ width: `${pct}%`, height: "100%", background: "var(--accent)" }}
+                      style={{ width: `${barPct}%`, height: "100%", background: "var(--accent)" }}
                     />
                   </div>
                   <p className="muted" style={{ fontSize: "0.84rem", margin: "0.2rem 0 0.45rem" }}>
-                    {pct}% · {job.status_text}
-                    {job.error ? ` · ${job.error}` : ""}
+                    {pct !== null ? `${pct}% · ` : ""}
+                    {job.status_text}
+                    {job.error && !job.status_text.includes(job.error) ? ` · ${job.error}` : ""}
                   </p>
                   <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
-                    <button type="button" className="quiet sm" onClick={() => void openRunFrames(job)}>
+                    <button
+                      type="button"
+                      className="quiet sm"
+                      onClick={() => void openRunFrames(job.id, job.mode_used || job.payload.mode)}
+                    >
                       View Frames
                     </button>
                     {isActive && (
@@ -868,7 +1005,8 @@ export function Extract() {
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
           <span className="muted" style={{ fontSize: "0.86rem" }}>
-            {activeRunId ? `Run ${activeRunId} · ` : ""}
+            {activeRunId ? `Run ${activeRunId}` : activeRunMode === "snapshot" ? "Snapshots" : "No run open"}
+            {activeRunMode && activeRunId ? ` (${activeRunMode})` : ""} ·{" "}
             <strong>{selectedFrameIds.length}</strong> of {galleryFrames.length} selected
           </span>
           <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
@@ -891,7 +1029,7 @@ export function Extract() {
             <button
               type="button"
               className="sm"
-              disabled={!activeRunId || selectedFrameIds.length === 0}
+              disabled={selectedFrames.length === 0}
               onClick={handleSendToStitcher}
               data-stitch-href={stitchHref}
             >
@@ -902,7 +1040,7 @@ export function Extract() {
 
         {galleryFrames.length === 0 ? (
           <p className="muted">
-            No kept frames loaded yet. Run an extraction, take a snapshot, or select a completed run from the Extract Queue.
+            No kept frames loaded yet. Run an extraction, take a snapshot, or click View Frames on a completed run.
           </p>
         ) : (
           <div style={{ display: "grid", gap: "0.6rem", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
@@ -911,7 +1049,7 @@ export function Extract() {
               const imgSrc = frameImageUrl(frame);
               return (
                 <label
-                  key={frame.id}
+                  key={frame.path || frame.id}
                   style={{
                     display: "flex",
                     flexDirection: "column",
@@ -943,15 +1081,18 @@ export function Extract() {
                       style={{
                         height: "72px",
                         display: "flex",
+                        flexDirection: "column",
                         alignItems: "center",
                         justifyContent: "center",
                         background: "var(--ink)",
                         borderRadius: "4px",
                         fontSize: "0.8rem",
+                        gap: "0.15rem",
                       }}
                       className="muted"
                     >
-                      {frame.id}
+                      <strong>#{frame.id}</strong>
+                      {frame.mode && <span style={{ fontSize: "0.7rem" }}>{frame.mode}</span>}
                     </div>
                   )}
                   <span style={{ fontSize: "0.75rem", wordBreak: "break-all" }} className="muted" title={frame.path}>

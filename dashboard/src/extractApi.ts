@@ -1,13 +1,10 @@
 /**
- * Contract client for the Desk Extract screen (#200).
- * Matches `docs/planning/extract-stitch-desk-contract.md`.
- *
- * Calls the control routes (`/extract/probe`, `/extract/snapshot`,
- * `/extract/export`, `/jobs/pipeline`, `/extract/runs/{id}/frames`) and falls
- * back to an explicit local contract stub when `#202` routes are not yet live.
+ * Live control client for the Desk Extract screen (#200, #203).
+ * Wired directly to the `#202` routes (`control/src/desk/extract.py` and
+ * `control/src/pipeline/store.py`) with zero stub fallbacks.
  */
 
-import { controlBase, getJson, postJson } from "./api";
+import { controlBase } from "./api";
 
 export type ExtractMode = "v0" | "interval" | "mpdecimate" | "scene";
 export type SceneThreshold = 0.1 | 0.2 | 0.4 | 0.6;
@@ -15,6 +12,9 @@ export type ExtractSize = "native" | "player" | "480p" | "720p" | "1080p" | "144
 export type BitDepth = 8 | 16;
 export type ContentTier = "T0" | "T1" | "T2";
 export type ExportFormat = "gif" | "mp4";
+
+export const DEFAULT_SNAPSHOT_OUT_DIR = "~/RoguePlay-Data/extract/snapshots";
+export const DEFAULT_EXPORT_OUT_DIR = "~/RoguePlay-Data/extract/exports";
 
 export interface ExtractRange {
   start_ms: number;
@@ -37,36 +37,65 @@ export interface ExtractJobParams {
 }
 
 export interface ProbeResult {
-  duration_ms: number;
-  fps: number;
+  available?: boolean;
+  path?: string;
+  duration_ms: number | null;
+  duration_seconds?: number | null;
+  fps: number | null;
+  r_frame_rate?: number | null;
   width: number;
   height: number;
+  codec?: string | null;
+  pix_fmt?: string | null;
+  color_space?: string | null;
+  field_order?: string | null;
+  nb_frames?: number | null;
+  is_folder?: boolean;
   stream_info?: string;
-  stubbed?: boolean;
 }
 
 export interface SnapshotResult {
-  path: string;
+  written?: boolean;
+  output_path: string;
   t_ms: number;
-  stubbed?: boolean;
+  size?: string;
+  vertical?: boolean;
+  width?: number;
+  height?: number;
 }
 
 export interface ExportRangeResult {
-  path: string;
+  written?: boolean;
+  output_path: string;
   format: ExportFormat;
   start_ms: number;
   end_ms: number;
+  fps?: number;
+  size?: string;
+  vertical?: boolean;
   muted: boolean;
-  stubbed?: boolean;
 }
 
 export interface ExtractedFrame {
+  /** Token matching Stitch's `selectFramesByIds` (real `index` string from frames.jsonl, or filename). */
   id: string;
+  index?: number;
   path: string;
   t_ms: number;
+  mode?: string;
   width?: number;
   height?: number;
   url?: string;
+}
+
+export interface RunFramesResponse {
+  job_id: string;
+  kind: string;
+  state: string;
+  source: string | null;
+  out_dir: string;
+  frames: ExtractedFrame[];
+  mode_used?: string;
 }
 
 export interface ExtractQueueJob {
@@ -74,14 +103,13 @@ export interface ExtractQueueJob {
   kind: string;
   state: string;
   created: string;
-  progress: number;
+  started?: string | null;
+  finished?: string | null;
+  progress: number | null;
   status_text: string;
   mode_used?: string;
   payload: Partial<ExtractJobParams>;
   error?: string | null;
-  frames?: ExtractedFrame[];
-  report_path?: string | null;
-  stubbed?: boolean;
 }
 
 export interface RecentExtractConfig {
@@ -91,6 +119,22 @@ export interface RecentExtractConfig {
   source_kind: "video" | "folder";
   gif_fps: number;
   params: ExtractJobParams;
+}
+
+export type ExtractErrorKind = "old_server" | "unreachable" | "forbidden" | "request";
+
+export class ExtractApiError extends Error {
+  readonly status: number;
+  readonly kind: ExtractErrorKind;
+  readonly endpoint: string;
+
+  constructor(message: string, status: number, kind: ExtractErrorKind, endpoint: string) {
+    super(message);
+    this.name = "ExtractApiError";
+    this.status = status;
+    this.kind = kind;
+    this.endpoint = endpoint;
+  }
 }
 
 export const EXTRACT_SIZES: { value: ExtractSize; label: string }[] = [
@@ -105,7 +149,12 @@ export const EXTRACT_SIZES: { value: ExtractSize; label: string }[] = [
 
 export const SCENE_THRESHOLDS: SceneThreshold[] = [0.1, 0.2, 0.4, 0.6];
 
-export const SMART_METHODS: { id: string; label: string; mode: "mpdecimate" | "scene"; threshold?: SceneThreshold }[] = [
+export const SMART_METHODS: {
+  id: string;
+  label: string;
+  mode: "mpdecimate" | "scene";
+  threshold?: SceneThreshold;
+}[] = [
   { id: "mpdecimate", label: "mpdecimate (De-duplicate)", mode: "mpdecimate" },
   { id: "scene:0.1", label: "scene (0.1)", mode: "scene", threshold: 0.1 },
   { id: "scene:0.2", label: "scene (0.2)", mode: "scene", threshold: 0.2 },
@@ -116,6 +165,11 @@ export const SMART_METHODS: { id: string; label: string; mode: "mpdecimate" | "s
 const RECENT_STORAGE_KEY = "rp.desk.extract.recent";
 const MAX_RECENT = 20;
 let memoryRecentConfigs: RecentExtractConfig[] = [];
+
+export function isTerminalJobState(state: string): boolean {
+  const s = state.toLowerCase();
+  return s === "succeeded" || s === "failed" || s === "cancelled" || s === "interrupted";
+}
 
 export function stemFromPath(rawPath: string): string {
   const clean = rawPath.trim().replace(/[\\/]+$/, "");
@@ -134,6 +188,16 @@ export function formatTimeMs(ms: number): string {
   const remMs = clamped % 1000;
   const base = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   return remMs > 0 ? `${base}.${String(remMs).padStart(3, "0")}` : base;
+}
+
+export function formatProbeStreamSummary(probe: ProbeResult): string {
+  if (probe.stream_info) return probe.stream_info;
+  const parts: string[] = [];
+  if (probe.pix_fmt) parts.push(probe.pix_fmt);
+  if (probe.color_space) parts.push(probe.color_space);
+  if (probe.field_order) parts.push(probe.field_order);
+  if (typeof probe.nb_frames === "number" && probe.nb_frames > 0) parts.push(`${probe.nb_frames} frames`);
+  return parts.join(" · ");
 }
 
 export function describeActiveMode(params: Pick<ExtractJobParams, "mode" | "interval" | "scene_threshold">): string {
@@ -160,8 +224,8 @@ export function validateOutputDir(outDir: string): string | null {
   if (normalized.includes("/downloads/data") || normalized.startsWith("~/downloads/data")) {
     return "Output folder cannot be under ~/Downloads/Data (use $ROGUE_PLAY_DATA or another folder).";
   }
-  if (normalized.includes("rogue-play-datasets/outfits")) {
-    return "Output folder cannot be under Rogue-Play-Datasets/Outfits (read-only dataset root).";
+  if (normalized.includes("rogue-play-datasets")) {
+    return "Output folder cannot be under Rogue-Play-Datasets (read-only dataset root).";
   }
   if (/(^|\/)game(\/|$)/.test(normalized)) {
     return "Desk extract outputs must not be written into game/.";
@@ -169,50 +233,137 @@ export function validateOutputDir(outDir: string): string | null {
   return null;
 }
 
-export function buildStitchHash(runId: string, frameIds: string[]): string {
-  const cleanRun = runId.trim();
-  const cleanFrames = frameIds.map((id) => id.trim()).filter(Boolean);
-  if (!cleanRun || cleanFrames.length === 0) return "#/stitch";
-  return `#/stitch?inputs=${cleanRun}:${cleanFrames.join(",")}`;
+/**
+ * Builds the Stitch handoff hash:
+ * - For an extract run in `jobs.sqlite3`: `#/stitch?inputs=<run-id>:<frame-indices>`
+ *   matching `dashboard/src/stitch/stitchContract.ts` `selectFramesByIds`.
+ * - For standalone snapshots (no run id): `#/stitch?inputs=<path1>,<path2>`.
+ */
+export function buildStitchHash(runId: string | null, frames: ExtractedFrame[]): string {
+  if (frames.length === 0) return "#/stitch";
+  const cleanRun = (runId || "").trim();
+  if (cleanRun) {
+    const tokens = frames.map((f) => f.id.trim()).filter(Boolean);
+    if (tokens.length > 0) {
+      return `#/stitch?inputs=${cleanRun}:${tokens.join(",")}`;
+    }
+  }
+  const paths = frames.map((f) => f.path.trim()).filter(Boolean);
+  if (paths.length === 0) return "#/stitch";
+  return `#/stitch?inputs=${paths.join(",")}`;
 }
 
 export function frameImageUrl(frame: ExtractedFrame): string | null {
   if (!frame.url) return null;
-  if (frame.url.startsWith("http://") || frame.url.startsWith("https://") || frame.url.startsWith("data:") || frame.url.startsWith("blob:")) {
+  if (
+    frame.url.startsWith("http://") ||
+    frame.url.startsWith("https://") ||
+    frame.url.startsWith("data:") ||
+    frame.url.startsWith("blob:")
+  ) {
     return frame.url;
   }
   return `${controlBase()}${frame.url.startsWith("/") ? "" : "/"}${frame.url}`;
 }
 
-function isRouteUnavailable(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  const msg = error.message.toLowerCase();
-  return (
-    msg.includes("404") ||
-    msg.includes("405") ||
-    msg.includes("501") ||
-    msg.includes("not found") ||
-    msg.includes("unknown kind") ||
-    msg.includes("invalid kind") ||
-    msg.includes("failed to fetch") ||
-    msg.includes("networkerror")
-  );
+function classifyHttpError(status: number, message: string, endpoint: string): ExtractErrorKind {
+  const lower = message.toLowerCase();
+  if (status === 403) return "forbidden";
+  if (
+    status === 405 ||
+    status === 501 ||
+    (status === 400 && (lower.includes("invalid pipeline job kind") || lower.includes("unknown kind")))
+  ) {
+    return "old_server";
+  }
+  if (status === 404) {
+    // Distinguish real domain 404s from an older control server missing #202 routes.
+    if (
+      lower.includes("source does not exist") ||
+      lower.includes("job is not an extract run") ||
+      lower.includes("pipeline job not found")
+    ) {
+      return "request";
+    }
+    if (endpoint.startsWith("/extract/") || endpoint === "/jobs/pipeline") {
+      return "old_server";
+    }
+  }
+  return "request";
+}
+
+function formatErrorForUser(status: number, rawMessage: string, kind: ExtractErrorKind, endpoint: string): string {
+  if (kind === "old_server") {
+    return (
+      `Control server does not support ${endpoint} (${rawMessage || `HTTP ${status}`}). ` +
+      "This looks like an older control server build predating #202 — restart the local control server from latest main and retry."
+    );
+  }
+  if (kind === "forbidden") {
+    return `Owner permission required for ${endpoint}: ${rawMessage || "403 Forbidden"}`;
+  }
+  return rawMessage || `Request failed (${status})`;
+}
+
+async function requestJson<T>(method: "GET" | "POST", path: string, payload?: unknown): Promise<T> {
+  const headers = new Headers();
+  let body: BodyInit | undefined;
+  if (payload !== undefined) {
+    headers.set("content-type", "application/json");
+    body = JSON.stringify(payload);
+  }
+  let response: Response;
+  try {
+    response = await fetch(`${controlBase()}${path}`, {
+      method,
+      body,
+      headers,
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store",
+      referrerPolicy: "no-referrer",
+    });
+  } catch (error: unknown) {
+    const detail = error instanceof Error ? error.message : "network error";
+    throw new ExtractApiError(
+      `Control server is unreachable at ${controlBase()} (${detail}). Start or restart the local control server and retry.`,
+      0,
+      "unreachable",
+      path
+    );
+  }
+
+  const text = await response.text();
+  let parsed: unknown = {};
+  if (text) {
+    try {
+      parsed = JSON.parse(text) as unknown;
+    } catch {
+      parsed = { error: text.slice(0, 160) };
+    }
+  }
+
+  if (!response.ok) {
+    const rawMsg =
+      parsed && typeof parsed === "object" && "error" in parsed
+        ? String((parsed as { error: unknown }).error)
+        : `Request failed (${response.status})`;
+    const kind = classifyHttpError(response.status, rawMsg, path);
+    throw new ExtractApiError(formatErrorForUser(response.status, rawMsg, kind, path), response.status, kind, path);
+  }
+
+  return parsed as T;
 }
 
 export async function probeSource(source: string): Promise<ProbeResult> {
-  try {
-    return await postJson<ProbeResult>("/extract/probe", { source });
-  } catch (error: unknown) {
-    if (!isRouteUnavailable(error)) throw error;
-    return {
-      duration_ms: 120_000,
-      fps: 23.976,
-      width: 1920,
-      height: 1080,
-      stream_info: "Stub probe (waiting for #202 control routes) · 1920x1080 @ 23.976 fps",
-      stubbed: true,
-    };
-  }
+  const raw = await requestJson<ProbeResult>("POST", "/extract/probe", { source });
+  return {
+    ...raw,
+    duration_ms: typeof raw.duration_ms === "number" ? raw.duration_ms : null,
+    fps: typeof raw.fps === "number" ? raw.fps : null,
+    width: typeof raw.width === "number" ? raw.width : 0,
+    height: typeof raw.height === "number" ? raw.height : 0,
+  };
 }
 
 export async function takeSnapshot(args: {
@@ -222,19 +373,19 @@ export async function takeSnapshot(args: {
   vertical: boolean;
   out_dir: string | null;
 }): Promise<SnapshotResult> {
-  try {
-    return await postJson<SnapshotResult>("/extract/snapshot", args);
-  } catch (error: unknown) {
-    if (!isRouteUnavailable(error)) throw error;
-    const stem = stemFromPath(args.source);
-    const t = Math.max(0, Math.round(args.t_ms));
-    const root = args.out_dir?.trim() || `$ROGUE_PLAY_DATA/extract/${stem}`;
-    return {
-      path: `${root.replace(/\/$/, "")}/${stem}_snap_${t}ms.png`,
-      t_ms: t,
-      stubbed: true,
-    };
-  }
+  const out = args.out_dir?.trim() || DEFAULT_SNAPSHOT_OUT_DIR;
+  const raw = await requestJson<SnapshotResult & { path?: string }>("POST", "/extract/snapshot", {
+    source: args.source,
+    t_ms: Math.max(0, Math.round(args.t_ms)),
+    out,
+    size: args.size,
+    vertical: args.vertical,
+  });
+  return {
+    ...raw,
+    output_path: raw.output_path || raw.path || "",
+    t_ms: typeof raw.t_ms === "number" ? raw.t_ms : Math.round(args.t_ms),
+  };
 }
 
 export async function exportMediaRange(args: {
@@ -247,23 +398,22 @@ export async function exportMediaRange(args: {
   vertical: boolean;
   out_dir: string | null;
 }): Promise<ExportRangeResult> {
-  try {
-    return await postJson<ExportRangeResult>("/extract/export", args);
-  } catch (error: unknown) {
-    if (!isRouteUnavailable(error)) throw error;
-    const stem = stemFromPath(args.source);
-    const s = Math.max(0, Math.round(args.start_ms));
-    const e = Math.max(s, Math.round(args.end_ms));
-    const root = args.out_dir?.trim() || `$ROGUE_PLAY_DATA/extract/${stem}`;
-    return {
-      path: `${root.replace(/\/$/, "")}/${stem}_${s}ms_${e}ms.${args.format}`,
-      format: args.format,
-      start_ms: s,
-      end_ms: e,
-      muted: true,
-      stubbed: true,
-    };
-  }
+  const out = args.out_dir?.trim() || DEFAULT_EXPORT_OUT_DIR;
+  const raw = await requestJson<ExportRangeResult & { path?: string }>("POST", "/extract/export", {
+    source: args.source,
+    start_ms: Math.max(0, Math.round(args.start_ms)),
+    end_ms: Math.max(0, Math.round(args.end_ms)),
+    format: args.format,
+    fps: Math.min(60, Math.max(1, Math.round(args.fps))),
+    out,
+    size: args.size,
+    vertical: args.vertical,
+  });
+  return {
+    ...raw,
+    output_path: raw.output_path || raw.path || "",
+    muted: raw.muted ?? true,
+  };
 }
 
 interface RawPipelineJob {
@@ -271,136 +421,139 @@ interface RawPipelineJob {
   kind?: string;
   state?: string;
   created?: string;
-  progress?: number;
-  status_text?: string;
+  started?: string | null;
+  finished?: string | null;
+  progress?: number | null;
+  status_text?: string | null;
   error?: string | null;
   payload?: Partial<ExtractJobParams>;
   result?: {
     mode_used?: string;
-    frames?: Array<{ id?: string; path: string; t_ms: number; width?: number; height?: number; url?: string }>;
-    report_path?: string;
   };
+}
+
+function defaultStatusForState(raw: RawPipelineJob): string {
+  const state = (raw.state || "queued").toLowerCase();
+  if (raw.status_text) return raw.status_text;
+  switch (state) {
+    case "queued":
+      return "Queued (waiting for worker)";
+    case "running":
+      return raw.started ? "Running (worker active)" : "Running";
+    case "cancelling":
+      return "Cancelling…";
+    case "succeeded":
+      return "Succeeded";
+    case "cancelled":
+      return "Cancelled";
+    case "failed":
+      return raw.error || "Failed";
+    case "interrupted":
+      return raw.error || "Interrupted";
+    default:
+      return state;
+  }
 }
 
 function normalizeQueueJob(raw: RawPipelineJob): ExtractQueueJob {
   const state = raw.state || "queued";
-  const progress =
-    typeof raw.progress === "number"
-      ? raw.progress
-      : state === "succeeded"
-        ? 1
-        : state === "running"
-          ? 0.5
-          : 0;
-  const frames = (raw.result?.frames || []).map((f, idx) => ({
-    id: f.id || `f${String(idx + 1).padStart(4, "0")}`,
-    path: f.path,
-    t_ms: f.t_ms,
-    width: f.width,
-    height: f.height,
-    url: f.url,
-  }));
+  let progress: number | null = null;
+  if (typeof raw.progress === "number" && Number.isFinite(raw.progress)) {
+    progress = Math.max(0, Math.min(1, raw.progress));
+  } else if (state === "succeeded") {
+    progress = 1;
+  } else if (state === "queued") {
+    progress = 0;
+  }
   return {
     id: raw.id,
     kind: raw.kind || "extract",
     state,
-    created: raw.created || new Date().toISOString(),
+    created: raw.created || "",
+    started: raw.started ?? null,
+    finished: raw.finished ?? null,
     progress,
-    status_text: raw.status_text || (state === "succeeded" ? "Complete" : state),
+    status_text: defaultStatusForState(raw),
     mode_used: raw.result?.mode_used || raw.payload?.mode,
     payload: raw.payload || {},
     error: raw.error ?? null,
-    frames: frames.length > 0 ? frames : undefined,
-    report_path: raw.result?.report_path ?? null,
   };
 }
 
 export async function enqueueExtractJob(params: ExtractJobParams): Promise<ExtractQueueJob> {
-  try {
-    const body = await postJson<RawPipelineJob>("/jobs/pipeline", {
-      kind: "extract",
-      payload: params,
-    });
-    return normalizeQueueJob({ ...body, payload: body.payload || params });
-  } catch (error: unknown) {
-    if (!isRouteUnavailable(error)) throw error;
-    const stem = stemFromPath(params.source);
-    const runId = `stub-${Date.now().toString(36)}`;
-    const baseDir = (params.out_dir?.trim() || `$ROGUE_PLAY_DATA/extract/${stem}/${runId}`).replace(/\/$/, "");
-    const startMs = params.range ? params.range.start_ms : 0;
-    const endMs = params.range && params.range.end_ms > startMs ? params.range.end_ms : startMs + 4000;
-    const count = Math.min(params.max_frames ?? 4, 4);
-    const step = count > 1 ? Math.round((endMs - startMs) / (count - 1)) : 0;
-    const frames: ExtractedFrame[] = Array.from({ length: Math.max(1, count) }, (_, i) => {
-      const t = startMs + i * step;
-      const fid = `f${String(i + 1).padStart(4, "0")}`;
+  const body = await requestJson<RawPipelineJob>("POST", "/jobs/pipeline", {
+    kind: "extract",
+    payload: params,
+  });
+  return normalizeQueueJob({ ...body, payload: body.payload || params });
+}
+
+export async function listExtractJobs(): Promise<ExtractQueueJob[]> {
+  const body = await requestJson<{ jobs?: RawPipelineJob[] } | RawPipelineJob[]>("GET", "/jobs/pipeline");
+  const rows = Array.isArray(body) ? body : body.jobs || [];
+  return rows.filter((j) => j.kind === "extract" || j.kind === "frames").map(normalizeQueueJob);
+}
+
+export async function cancelExtractJob(jobId: string): Promise<ExtractQueueJob> {
+  const body = await requestJson<RawPipelineJob>("POST", `/jobs/pipeline/${encodeURIComponent(jobId)}/cancel`, {});
+  return normalizeQueueJob(body.id ? body : { id: jobId, state: "cancelling" });
+}
+
+interface RawRunFrame {
+  id?: string | number;
+  index?: number;
+  path?: string;
+  blob_path?: string;
+  t_ms?: number;
+  mode?: string;
+  width?: number;
+  height?: number;
+  url?: string;
+}
+
+interface RawRunFramesResponse {
+  job_id?: string;
+  kind?: string;
+  state?: string;
+  source?: string | null;
+  out_dir?: string;
+  frames?: RawRunFrame[];
+}
+
+export async function fetchRunFrames(runId: string): Promise<RunFramesResponse> {
+  const body = await requestJson<RawRunFramesResponse>("GET", `/extract/runs/${encodeURIComponent(runId)}/frames`);
+  const rawFrames = Array.isArray(body.frames) ? body.frames : [];
+  const frames: ExtractedFrame[] = rawFrames
+    .map((f, idx) => {
+      const path = (f.path || f.blob_path || "").trim();
+      const index = typeof f.index === "number" ? f.index : idx;
+      const id =
+        f.id !== undefined && String(f.id).trim() !== ""
+          ? String(f.id)
+          : String(index);
       return {
-        id: fid,
-        path: `${baseDir}/${stem}_${fid}_${t}ms.png`,
-        t_ms: t,
-        width: params.vertical ? 1080 : 1920,
-        height: params.vertical ? 1920 : 1080,
+        id,
+        index,
+        path,
+        t_ms: typeof f.t_ms === "number" ? f.t_ms : 0,
+        mode: f.mode,
+        width: f.width,
+        height: f.height,
+        url: f.url,
       };
-    });
-    return {
-      id: runId,
-      kind: "extract",
-      state: "succeeded",
-      created: new Date().toISOString(),
-      progress: 1,
-      status_text: `Stub complete (${frames.length} kept frames · waiting for #202 control routes)`,
-      mode_used: params.mode,
-      payload: params,
-      frames,
-      report_path: `${baseDir}/extractor_report.json`,
-      stubbed: true,
-    };
-  }
-}
+    })
+    .filter((f) => Boolean(f.path));
 
-export async function listExtractJobs(): Promise<{ jobs: ExtractQueueJob[]; stubbed: boolean }> {
-  try {
-    const body = await getJson<{ jobs?: RawPipelineJob[] } | RawPipelineJob[]>("/jobs/pipeline");
-    const rows = Array.isArray(body) ? body : body.jobs || [];
-    const extractRows = rows.filter((j) => j.kind === "extract" || j.kind === "frames");
-    return { jobs: extractRows.map(normalizeQueueJob), stubbed: false };
-  } catch (error: unknown) {
-    if (!isRouteUnavailable(error)) throw error;
-    return { jobs: [], stubbed: true };
-  }
-}
-
-export async function cancelExtractJob(jobId: string): Promise<{ ok: boolean; stubbed?: boolean }> {
-  try {
-    await postJson(`/jobs/pipeline/${encodeURIComponent(jobId)}/cancel`, {});
-    return { ok: true };
-  } catch (error: unknown) {
-    if (!isRouteUnavailable(error)) throw error;
-    return { ok: true, stubbed: true };
-  }
-}
-
-export async function fetchRunFrames(
-  runId: string,
-  fallbackFrames?: ExtractedFrame[]
-): Promise<{ frames: ExtractedFrame[]; stubbed: boolean }> {
-  try {
-    const body = await getJson<{ frames?: Array<{ id?: string; path: string; t_ms: number; width?: number; height?: number; url?: string }> }>(
-      `/extract/runs/${encodeURIComponent(runId)}/frames`
-    );
-    const frames = (body.frames || []).map((f, idx) => ({
-      id: f.id || `f${String(idx + 1).padStart(4, "0")}`,
-      path: f.path,
-      t_ms: f.t_ms,
-      width: f.width,
-      height: f.height,
-      url: f.url,
-    }));
-    return { frames, stubbed: false };
-  } catch (error: unknown) {
-    if (!isRouteUnavailable(error)) throw error;
-    return { frames: fallbackFrames || [], stubbed: true };
-  }
+  const modeUsed = frames.find((f) => Boolean(f.mode))?.mode;
+  return {
+    job_id: body.job_id || runId,
+    kind: body.kind || "extract",
+    state: body.state || "succeeded",
+    source: body.source ?? null,
+    out_dir: body.out_dir || "",
+    frames,
+    mode_used: modeUsed,
+  };
 }
 
 export function loadRecentConfigs(): RecentExtractConfig[] {
