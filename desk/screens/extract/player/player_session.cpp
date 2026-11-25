@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <cmath>
 #include <cstdlib>
+#include <locale>
 #include <sstream>
 
 #include "shortcuts.hpp"
@@ -232,9 +234,11 @@ class JsonParser {
       ++pos_;
     }
     std::string token(src_.substr(start, pos_ - start));
-    char* end = nullptr;
-    double v = std::strtod(token.c_str(), &end);
-    if (end != token.c_str() + token.size() || !std::isfinite(v)) return false;
+    double v = 0.0;
+    const auto res = std::from_chars(token.data(), token.data() + token.size(), v);
+    if (res.ec != std::errc{} || res.ptr != token.data() + token.size() || !std::isfinite(v)) {
+      return false;
+    }
     out.type = JsonValue::Type::Number;
     out.num_val = v;
     return true;
@@ -701,6 +705,7 @@ void PlayerSession::clear_ab_loop() {
 
 std::string PlayerSession::to_json() const {
   std::ostringstream os;
+  os.imbue(std::locale::classic());
   os << "{\"version\":1,"
      << "\"active_index\":" << active_index_ << ","
      << "\"prefs\":{"
