@@ -24,6 +24,7 @@ import { Training } from "./screens/Training";
 import { Crawl } from "./screens/Crawl";
 import { Search } from "./screens/Search";
 import { Dataset } from "./screens/Dataset";
+import { Extract } from "./screens/Extract";
 
 export type ThemeId = "velvet" | "obsidian" | "parchment";
 
@@ -75,6 +76,7 @@ export const LINKS: NavLinkItem[] = [
   { id: "crawl", label: "Crawl", group: "Dataset & Models", summary: "Transient tag crawl jobs with §6.1.1 effective query and dry-run default" },
   { id: "search", label: "Search", group: "Dataset & Models", summary: "Catalog SQL search sharing the crawl query builder and compile preview" },
   { id: "dataset", label: "Dataset", group: "Dataset & Models", summary: "Catalog stats histograms, and gate pass rate" },
+  { id: "extract", label: "Extract", group: "Dataset & Models", summary: "Video and folder frame extraction, snapshots, muted GIF/MP4 export, and Send to stitcher" },
 ];
 
 const GROUPS = ["Command & Telemetry", "Art Review", "Creation & Pipeline", "Dataset & Models"];
@@ -402,6 +404,7 @@ export function App() {
         {route === "crawl" && <Crawl />}
         {route === "search" && <Search />}
         {route === "dataset" && <Dataset />}
+        {route === "extract" && <Extract />}
       </main>
     </div>
   );
