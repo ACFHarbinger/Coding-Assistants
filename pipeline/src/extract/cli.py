@@ -87,6 +87,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p_desk.add_argument("--max-frames", type=int, default=None)
     p_desk.add_argument("--content-tier", default="T1", choices=("T0", "T1", "T2"))
     p_desk.add_argument("--catalog", type=Path, default=None)
+    p_desk.add_argument("--no-resume", action="store_true",
+                        help="#206: re-extract even when a complete run dir exists")
     return p
 
 
@@ -166,7 +168,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         }
         if args.start_ms is not None and args.end_ms is not None:
             params["range"] = {"start_ms": args.start_ms, "end_ms": args.end_ms}
-        result = desk_job.run(params, lambda p, s: print(f"[{p:.0%}] {s}", file=sys.stderr))
+        params["resume"] = not args.no_resume
+        try:
+            result = desk_job.run(params, lambda p, s: print(f"[{p:.0%}] {s}", file=sys.stderr))
+        except desk_job._Cancelled:
+            print(json.dumps({"ok": False, "state": "cancelled"}), file=sys.stderr)
+            return 130
         print(json.dumps({k: v for k, v in result.items() if k != "catalog_rows"}, indent=2))
         return 0
 

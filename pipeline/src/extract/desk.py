@@ -71,7 +71,7 @@ def data_root(env: Mapping[str, str] | None = None) -> Path:
     return Path(environ.get(DATA_ROOT_ENV, DEFAULT_DATA_ROOT)).expanduser()
 
 
-def _check_out_dir(out_dir: Path) -> Path:
+def _check_out_dir(out_dir: Path, *, source: Path | None = None) -> Path:
     resolved = out_dir.expanduser().resolve()
     parts = resolved.parts
     for i, part in enumerate(parts):
@@ -82,6 +82,14 @@ def _check_out_dir(out_dir: Path) -> Path:
     if resolved.name == "game":
         # The desk never writes into the repo's game/ tree.
         raise DeskExtractError("out_dir may not be the repo game/ directory")
+    if source is not None:
+        # #206 read-only sources: never write inside the source (or read the
+        # source out of an output tree that contains it).
+        src = source.expanduser().resolve()
+        if resolved == src or src in resolved.parents:
+            raise DeskExtractError("out_dir may not be inside the source (sources are read-only)")
+        if resolved in src.parents:
+            raise DeskExtractError("out_dir may not contain the source (sources are read-only)")
     return resolved
 
 
@@ -123,13 +131,12 @@ def _range_args(range_ms: Mapping[str, Any] | None, duration_s: float | None) ->
     return ["-ss", f"{start_ms / 1000:.3f}", "-t", f"{(end_ms - start_ms) / 1000:.3f}"], (start_ms, end_ms)
 
 
-def probe_source(source: Path | str) -> dict[str, Any]:
-    """``probe(source)``: duration_ms, fps, width, height, stream info."""
-    src = _check_source(Path(source))
+def _probe_file(src: Path) -> dict[str, Any]:
     vp = probe_video(src)
     return {
         "available": True,
         "path": str(src),
+        "name": src.name,
         "width": vp.width,
         "height": vp.height,
         "fps": vp.avg_frame_rate or vp.r_frame_rate,
@@ -141,8 +148,30 @@ def probe_source(source: Path | str) -> dict[str, Any]:
         "color_space": vp.color_space,
         "field_order": vp.field_order,
         "nb_frames": vp.nb_frames,
-        "is_folder": src.is_dir(),
+        "is_folder": False,
     }
+
+
+def probe_source(source: Path | str) -> dict[str, Any]:
+    """``probe(source)``: duration_ms, fps, width, height, stream info.
+
+    #206: an episode folder probes as the folder plus one entry per video
+    (``videos``), with ``video_count`` and ``total_duration_ms`` aggregated;
+    single files keep the flat shape with ``is_folder: false``.
+    """
+    src = _check_source(Path(source))
+    if src.is_dir():
+        videos = [_probe_file(v) for v in _video_files(src)]
+        durations = [v["duration_ms"] for v in videos if v["duration_ms"]]
+        return {
+            "available": True,
+            "path": str(src),
+            "is_folder": True,
+            "video_count": len(videos),
+            "total_duration_ms": sum(durations) if durations else None,
+            "videos": videos,
+        }
+    return _probe_file(src)
 
 
 def _video_files(folder: Path) -> list[Path]:
@@ -167,7 +196,7 @@ def snapshot_frame(
         raise DeskExtractError("t_ms must be >= 0")
     vp = probe_video(src)
     scale = scale_filter_for(size, vertical)
-    out = _check_out_dir(Path(out_dir)) if out_dir is not None else data_root() / "extract" / "snapshots"
+    out = _check_out_dir(Path(out_dir), source=src) if out_dir is not None else data_root() / "extract" / "snapshots"
     out.mkdir(parents=True, exist_ok=True)
     out_path = out / f"{src.stem}_snap_{int(t_ms)}ms.png"
     vf = ",".join(p for p in (scale, build_color_filter(vp, bit_depth=8)) if p)
@@ -219,7 +248,7 @@ def export_range(
         if end_ms <= start_ms:
             raise DeskExtractError("range is outside the video duration")
     scale = scale_filter_for(size, vertical)
-    out = _check_out_dir(Path(out_dir)) if out_dir is not None else data_root() / "extract" / "exports"
+    out = _check_out_dir(Path(out_dir), source=src) if out_dir is not None else data_root() / "extract" / "exports"
     out.mkdir(parents=True, exist_ok=True)
     out_path = out / f"{src.stem}_{int(start_ms)}ms_{int(end_ms)}ms.{format}"
     ffmpeg = _require_bin("ffmpeg")
@@ -317,7 +346,7 @@ def extract_frames_smart(
         raise DeskExtractError(f"content_tier must be one of {CONTENT_TIERS}")
 
     vpath = _check_source(Path(video_path))
-    odir = _check_out_dir(Path(out_dir))
+    odir = _check_out_dir(Path(out_dir), source=vpath)
     frames_dir = odir / "frames"
     frames_dir.mkdir(parents=True, exist_ok=True)
     pvid = _default_parent_video_id(vpath)

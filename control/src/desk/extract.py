@@ -38,9 +38,10 @@ def _job_store() -> JobStore:
     return store
 
 
-def _check_out_arg(value: object) -> Path:
+def _check_out_arg(value: object, *, source: object = None) -> Path:
     """Reject forbidden output roots before any subprocess runs (mirrors the
-    pipeline-side check in pipeline.src.extract.desk._check_out_dir)."""
+    pipeline-side check in pipeline.src.extract.desk._check_out_dir). #206:
+    sources are read-only — out may not be inside the source or contain it."""
     raw = str(value or "").strip()
     if not raw:
         raise JobError("out is required")
@@ -53,6 +54,12 @@ def _check_out_arg(value: object) -> Path:
             raise JobError("out may not be under ~/Downloads/Data")
     if resolved.name == "game":
         raise JobError("out may not be the repo game/ directory")
+    if source:
+        src = Path(str(source)).expanduser().resolve()
+        if resolved == src or src in resolved.parents:
+            raise JobError("out may not be inside the source (sources are read-only)")
+        if resolved in src.parents:
+            raise JobError("out may not contain the source (sources are read-only)")
     return resolved
 
 
@@ -100,8 +107,9 @@ def snapshot(body: dict) -> dict:
     t_ms = body.get("t_ms")
     if isinstance(t_ms, bool) or not isinstance(t_ms, int) or t_ms < 0:
         raise JobError("t_ms must be a non-negative integer")
-    args = ["snapshot", _check_source(body.get("source")), "--t-ms", str(t_ms),
-            "--out", str(_check_out_arg(body.get("out")))]
+    src = _check_source(body.get("source"))
+    args = ["snapshot", src, "--t-ms", str(t_ms),
+            "--out", str(_check_out_arg(body.get("out"), source=src))]
     size = str(body.get("size") or "native")
     if size not in {"native", "player", "480p", "720p", "1080p", "1440p", "4k"}:
         raise JobError("size must be native|player|480p|720p|1080p|1440p|4k")
@@ -124,10 +132,11 @@ def export_range(body: dict) -> dict:
     fps = body.get("fps", 24)
     if isinstance(fps, bool) or not isinstance(fps, int) or not 1 <= fps <= 60:
         raise JobError("fps must be an integer in 1..60")
-    args = ["export", _check_source(body.get("source")),
+    src = _check_source(body.get("source"))
+    args = ["export", src,
             "--start-ms", str(start_ms), "--end-ms", str(end_ms),
             "--format", fmt, "--fps", str(fps),
-            "--out", str(_check_out_arg(body.get("out")))]
+            "--out", str(_check_out_arg(body.get("out"), source=src))]
     size = str(body.get("size") or "native")
     if size not in {"native", "player", "480p", "720p", "1080p", "1440p", "4k"}:
         raise JobError("size must be native|player|480p|720p|1080p|1440p|4k")
@@ -154,9 +163,15 @@ def run_frames(job_id: str) -> dict:
         data_root = Path(os.environ.get("ROGUE_PLAY_DATA") or "~/RoguePlay-Data").expanduser()
         out_dir = str(data_root / "extract" / stem / job_id)
     run_dir = Path(str(out_dir)).expanduser()
-    frames_path = run_dir / "frames.jsonl"
+    # #206 real episodes: a multi-video run writes per-video subdirs plus an
+    # aggregate top-level frames.jsonl; accept either shape.
+    frames_paths = [run_dir / "frames.jsonl"]
+    if not frames_paths[0].is_file() and run_dir.is_dir():
+        frames_paths = sorted(run_dir.glob("*/frames.jsonl"))
     frames: list[dict[str, Any]] = []
-    if frames_path.is_file():
+    for frames_path in frames_paths:
+        if not frames_path.is_file():
+            continue
         for line in frames_path.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if not line:
@@ -168,6 +183,7 @@ def run_frames(job_id: str) -> dict:
                     "path": row.get("blob_path"),
                     "t_ms": row.get("t_ms"),
                     "mode": row.get("mode"),
+                    "episode": row.get("episode"),
                 })
     return {
         "job_id": job_id,
