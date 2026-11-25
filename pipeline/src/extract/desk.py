@@ -34,7 +34,7 @@ from .ffmpeg_decode import (
     ffmpeg_has_filter,
     probe_video,
 )
-from .image_ops import decode_png_rgb
+from .image_ops import decode_png_analysis
 from .runner import SCHEMA_EXTRACTOR, _build_catalog_row, _default_parent_video_id
 
 DATA_ROOT_ENV = "ROGUE_PLAY_DATA"
@@ -297,19 +297,24 @@ def export_range(
 
 
 def _smart_vf(mode: str, *, interval: int, scene_threshold: float) -> tuple[str, str]:
-    """Return (video_filter, mode_used) for the Smart Extract / interval modes."""
+    """Return (video_filter, mode_used) for the Smart Extract / interval modes.
+
+    ``showinfo`` sits between the selector and ``setpts`` so it logs the real
+    source ``pts_time`` of each kept frame; ``setpts`` then renumbers frames
+    so the image2 muxer does not duplicate to fill the gaps.
+    """
     if mode == "interval":
-        return f"select='not(mod(n\\,{interval}))',setpts=N/FRAME_RATE/TB", "interval"
+        return f"select='not(mod(n\\,{interval}))',showinfo,setpts=N/FRAME_RATE/TB", "interval"
     if mode == "scene":
         return (
-            f"select='gt(scene\\,{scene_threshold})',setpts=N/FRAME_RATE/TB",
+            f"select='gt(scene\\,{scene_threshold})',showinfo,setpts=N/FRAME_RATE/TB",
             "scene",
         )
     if mode == "mpdecimate":
         if ffmpeg_has_filter("mpdecimate"):
-            return "mpdecimate,setpts=N/FRAME_RATE/TB", "mpdecimate"
+            return "mpdecimate,showinfo,setpts=N/FRAME_RATE/TB", "mpdecimate"
         # mpdecimate is GPL-2.0+; LGPL-only ffmpeg builds fall back to decimate.
-        return "decimate,setpts=N/FRAME_RATE/TB", "mpdecimate:decimate-fallback"
+        return "decimate,showinfo,setpts=N/FRAME_RATE/TB", "mpdecimate:decimate-fallback"
     raise DeskExtractError(f"unknown mode {mode!r}")
 
 
@@ -354,8 +359,11 @@ def extract_frames_smart(
     vp = probe_video(vpath)
     vf_smart, mode_used = _smart_vf(mode, interval=interval, scene_threshold=scene_threshold)
     scale = scale_filter_for(size, vertical)
-    vf = ",".join(p for p in (vf_smart, scale, build_color_filter(vp, bit_depth=bit_depth), "showinfo") if p)
-    seek, _clamped = _range_args(range_ms, vp.duration)
+    vf = ",".join(p for p in (vf_smart, scale, build_color_filter(vp, bit_depth=bit_depth)) if p)
+    seek, clamped = _range_args(range_ms, vp.duration)
+    # Input-side -ss resets timestamps to 0, so showinfo reports range-relative
+    # times; add the range start back to get source times.
+    t_offset = (clamped[0] / 1000.0) if clamped else 0.0
 
     cmd = [
         _require_bin("ffmpeg"), "-hide_banner", "-y", *seek, "-i", str(vpath),
@@ -366,14 +374,15 @@ def extract_frames_smart(
         cmd += ["-frames:v", str(max_frames)]
     cmd += ["-compression_level", "3", str(frames_dir / "frame_%06d.png")]
     _, _, stderr_text = _run_capture_stderr(cmd, check=True)
-    pts_times = [float(m.group(1)) for m in _SHOWINFO_PTS_RE.finditer(stderr_text)]
+    pts_times = [t_offset + float(m.group(1)) for m in _SHOWINFO_PTS_RE.finditer(stderr_text)]
     png_files = sorted(frames_dir.glob("frame_*.png"))
     if not png_files:
         raise DeskExtractError(f"ffmpeg kept no frames for {vpath} (mode={mode})")
+    pts_times = pts_times[: len(png_files)]
     if len(pts_times) < len(png_files):
         # showinfo lines can be truncated by loglevel; fall back to fps spacing.
         fps = vp.avg_frame_rate or vp.r_frame_rate or 24.0
-        base = pts_times[0] if pts_times else 0.0
+        base = pts_times[0] if pts_times else t_offset
         while len(pts_times) < len(png_files):
             pts_times.append(base + len(pts_times) / fps)
 
@@ -415,7 +424,7 @@ def extract_frames_smart(
                 "flags": [],
             }
         )
-        analysis = decode_png_rgb(png.read_bytes())
+        analysis = decode_png_analysis(png.read_bytes())
         catalog_rows.append(
             _build_catalog_row(
                 png_path=png,

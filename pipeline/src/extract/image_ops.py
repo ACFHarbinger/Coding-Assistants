@@ -163,6 +163,30 @@ def decode_png_rgb(data: bytes) -> RgbFrame:
     return RgbFrame(width=width, height=height, rgb=bytes(rgb))
 
 
+def decode_png_analysis(data: bytes, max_width: int = 480) -> RgbFrame:
+    """Decode a PNG of any depth to an 8-bit RGB raster at most ``max_width`` wide.
+
+    Used for catalog dHash analysis only. Prefers Pillow (fast, handles 16-bit
+    PNGs and any filter type) with a box-filter downscale, because the pure
+    Python :func:`decode_png_rgb` costs ~2 s per 1080p frame and rejects 16-bit
+    PNGs. Falls back to the pure decoder when Pillow is unavailable.
+    """
+    try:
+        import io
+
+        from PIL import Image  # type: ignore[import-not-found]
+    except ImportError:
+        return decode_png_rgb(data)
+    with Image.open(io.BytesIO(data)) as im:
+        if im.mode in ("I;16", "I;16B", "I;16L", "I"):
+            im = im.point(lambda v: v / 257.0).convert("L") if im.mode != "I" else im.convert("L")
+        im = im.convert("RGB")
+        if im.width > max_width:
+            h = max(1, round(im.height * max_width / im.width))
+            im = im.resize((max_width, h), Image.BOX)
+        return RgbFrame(width=im.width, height=im.height, rgb=im.tobytes())
+
+
 def compute_dhash_from_luma(luma: Sequence[int], width: int, height: int) -> str:
     """64-bit difference hash matching ``pipeline.src.datasets.import_folder._dhash``."""
     grid: list[list[int]] = []

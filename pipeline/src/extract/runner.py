@@ -6,7 +6,7 @@ import hashlib
 import json
 import sys
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -168,6 +168,7 @@ def extract_video(
     job_id: str | None = None,
     catalog: catalog_db.Catalog | None = None,
     keep_only_in_catalog: bool = False,
+    range_ms: Mapping[str, Any] | None = None,
 ) -> ExtractResult:
     """Extract frames, shot segments, quality flags, hold labels, and catalog rows from one video."""
     vpath = Path(video_path)
@@ -177,6 +178,14 @@ def extract_video(
 
     probe = probe_video(vpath)
     cadence = detect_cadence(vpath, probe)
+    start_s = duration_s = None
+    if range_ms is not None:
+        start_ms, end_ms = int(range_ms.get("start_ms", 0)), int(range_ms.get("end_ms", 0))
+        if probe.duration:
+            end_ms = min(end_ms, int(probe.duration * 1000))
+        if start_ms < 0 or end_ms <= start_ms:
+            raise ValueError("range needs 0 <= start_ms < end_ms inside the video")
+        start_s, duration_s = start_ms / 1000.0, (end_ms - start_ms) / 1000.0
     decoded = decode_video_frames(
         vpath,
         odir / "frames",
@@ -184,12 +193,17 @@ def extract_video(
         cadence=cadence,
         bit_depth=bit_depth,
         max_frames=max_frames,
+        start_s=start_s,
+        duration_s=duration_s,
     )
     analysis_frames = [d.analysis_frame for d in decoded]
     shots = detect_shots(
         analysis_frames,
         video_path=vpath,
-        prefer_scenedetect=prefer_scenedetect,
+        # PySceneDetect scans the WHOLE file and reports absolute frame numbers,
+        # which neither match a range/max_frames subset nor come cheap (minutes
+        # on a full 1080p episode); use the stdlib detector on the decoded frames.
+        prefer_scenedetect=prefer_scenedetect and range_ms is None and not max_frames,
     )
 
     per_frame_qa: list[QualityAssessment | None] = [None] * len(decoded)

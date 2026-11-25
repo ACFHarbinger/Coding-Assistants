@@ -459,6 +459,8 @@ def decode_video_frames(
     bit_depth: int = 8,
     max_frames: int | None = None,
     analysis_max_width: int = 192,
+    start_s: float | None = None,
+    duration_s: float | None = None,
 ) -> list[DecodedFrameMeta]:
     """Decode ``video_path`` to PNG frames + fast analysis rasters with exact PTS spans.
 
@@ -472,6 +474,14 @@ def decode_video_frames(
     out_dir = Path(frames_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     ffmpeg = _require_bin("ffmpeg")
+    # Optional range: input-side -ss/-t on both passes (identical frames); the
+    # decoder restarts timestamps at 0, so start_s is added back to the PTS.
+    seek: list[str] = []
+    if start_s is not None and start_s > 0:
+        seek += ["-ss", f"{start_s:.3f}"]
+    if duration_s is not None and duration_s > 0:
+        seek += ["-t", f"{duration_s:.3f}"]
+    t_offset = float(start_s) if start_s and start_s > 0 else 0.0
 
     color_vf = build_color_filter(vp, bit_depth=bit_depth)
     prefix = f"{cad.filter_chain}," if cad.filter_chain else ""
@@ -482,6 +492,7 @@ def decode_video_frames(
         ffmpeg,
         "-hide_banner",
         "-y",
+        *seek,
         "-i",
         str(vp.path),
         "-map",
@@ -499,7 +510,7 @@ def decode_video_frames(
     cmd_png += ["-compression_level", "3", png_pattern]
 
     _, _, stderr_text = _run_capture_stderr(cmd_png, check=True)
-    pts_times = [float(m.group(1)) for m in _SHOWINFO_PTS_RE.finditer(stderr_text)]
+    pts_times = [t_offset + float(m.group(1)) for m in _SHOWINFO_PTS_RE.finditer(stderr_text)]
     png_files = sorted(out_dir.glob("frame_*.png"))
     if not png_files:
         raise DecodeError(f"ffmpeg produced no PNG frames for {vp.path}")
@@ -517,6 +528,7 @@ def decode_video_frames(
         "-hide_banner",
         "-v",
         "error",
+        *seek,
         "-i",
         str(vp.path),
         "-map",

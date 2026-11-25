@@ -286,6 +286,7 @@ def run(params: Mapping[str, Any], emit: Emit | None = None) -> dict[str, Any]:
                         content_tier=p["content_tier"],
                         job_id=str(p["job_id"]) if p["job_id"] else None,
                         catalog=catalog,
+                        range_ms=p["range"],
                     )
                     mode_used = "v0"
                     records = [
