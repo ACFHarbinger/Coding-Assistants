@@ -323,7 +323,7 @@ export function Extract() {
         const res = await previewStatus(previewId);
         if (cancelled) return;
         if (res.state === "ready" && res.url) {
-          setProxyUrl(previewMediaUrl(res.url));
+          setProxyUrl(previewMediaUrl(res.signed_url || res.url));
           setPreviewState("ready");
           setPreviewMessage("");
           return;
@@ -362,7 +362,7 @@ export function Extract() {
       const res = await requestPreview(source);
       if (res.state === "ready" && res.url) {
         setPreviewId(res.id);
-        setProxyUrl(previewMediaUrl(res.url));
+        setProxyUrl(previewMediaUrl(res.signed_url || res.url));
         setPreviewState("ready");
       } else if (res.state === "failed") {
         setPreviewState("failed");
