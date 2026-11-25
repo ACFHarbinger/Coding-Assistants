@@ -5,6 +5,7 @@
 //
 // Spawn first (see README.md), then: curate_live_test --host 127.0.0.1 --port 18879
 #include "../curate_model.hpp"
+#include "../json.hpp"
 
 #include <sys/socket.h>
 #include <netinet/in.h>
