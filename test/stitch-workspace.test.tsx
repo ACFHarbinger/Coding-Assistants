@@ -180,6 +180,70 @@ describe("StitchWorkspace", () => {
     await screen.findByTestId("match-graph");
     expect(calls[0].url).toContain(encodeURIComponent(OUT));
   });
+
+  it("sizes MatchGraph viewBox dynamically for long skip edges (span >= 4) without negative label y (#215)", async () => {
+    const sixFrames = [0, 1, 2, 3, 4, 5].map(frame);
+    mockFetch({
+      "GET /stitch/workspace": () =>
+        json({
+          ...WORKSPACE,
+          adjustments: { frames: sixFrames },
+          match_graph: {
+            summary: { total_edges: 2, valid_edges: 1, inlier_edges: 1, outlier_edges: 0, mean_residual_px: 0.2 },
+            edges: [
+              { src_index: 0, dst_index: 5, ncc_peak: 0.12, valid: false, inlier: false },
+              { src_index: 0, dst_index: 1, ncc_peak: 0.99, valid: true, inlier: true },
+            ],
+          },
+        }),
+    });
+    render(<StitchWorkspace />);
+    await loadIt();
+    const svg = screen.getByTestId("match-graph");
+    const vb = (svg.getAttribute("viewBox") || "").split(" ").map(Number);
+    expect(vb[3]).toBeGreaterThanOrEqual(260);
+    const labelYs = Array.from(svg.querySelectorAll("g[data-testid^='edge-'] text")).map((t) =>
+      Number(t.getAttribute("y"))
+    );
+    expect(labelYs.every((y) => y >= 16)).toBe(true);
+  });
+
+  it("blocks Re-run with inline error on invalid numeric edit, out-of-range scale, or 0 enabled frames (#215)", async () => {
+    render(<StitchWorkspace />);
+    await loadIt();
+    const rerun = screen.getByRole("button", { name: "Re-run" }) as HTMLButtonElement;
+
+    fireEvent.change(screen.getByLabelText("dtx frame 0"), { target: { value: "not-a-number" } });
+    expect(screen.getByTestId("ws-validation-error").textContent).toMatch(/valid number/i);
+    expect(rerun.disabled).toBe(true);
+
+    fireEvent.click(screen.getByLabelText("Reset frame 0"));
+    expect(screen.queryByTestId("ws-validation-error")).toBeNull();
+
+    // Disable all 3 frames -> blocked
+    fireEvent.click(screen.getByLabelText("enabled frame 0"));
+    fireEvent.click(screen.getByLabelText("enabled frame 1"));
+    fireEvent.click(screen.getByLabelText("enabled frame 2"));
+    expect(screen.getByTestId("ws-validation-error").textContent).toMatch(/at least one frame/i);
+    expect(rerun.disabled).toBe(true);
+  });
+
+  it("renders a Browse button that opens the server-side FileBrowser (#215)", async () => {
+    mockFetch({
+      "GET /fs/roots": () => json({ roots: [{ label: "Data", path: "/data/stitch" }] }),
+      "GET /fs/list": () =>
+        json({
+          path: "/data/stitch",
+          parent: "/data",
+          dirs: [],
+          files: [{ name: "pan_stitch1.png", size: 1024, mtime: 1, kind: "image" }],
+          truncated: false,
+        }),
+    });
+    render(<StitchWorkspace />);
+    fireEvent.click(screen.getByLabelText("Browse for stitched output"));
+    expect(await screen.findByText("Choose a stitched panorama (.png)")).toBeTruthy();
+  });
 });
 
 describe("workspace helpers", () => {

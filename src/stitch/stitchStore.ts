@@ -69,6 +69,12 @@ export function defaultStitchState(): StitchStoreState {
 
 function readStorage(): string | null {
   try {
+    const local = window.localStorage.getItem(STITCH_STORAGE_KEY);
+    if (local !== null) return local;
+  } catch {
+    // fall back to sessionStorage
+  }
+  try {
     return window.sessionStorage.getItem(STITCH_STORAGE_KEY);
   } catch {
     return null;
@@ -76,6 +82,11 @@ function readStorage(): string | null {
 }
 
 function writeStorage(value: string): void {
+  try {
+    window.localStorage.setItem(STITCH_STORAGE_KEY, value);
+  } catch {
+    // storage blocked or full: keep working in memory
+  }
   try {
     window.sessionStorage.setItem(STITCH_STORAGE_KEY, value);
   } catch {
@@ -173,6 +184,11 @@ export function rehydrateStitchStore(): void {
 /** Clears memory and storage. Used by tests. */
 export function resetStitchStore(): void {
   state = defaultStitchState();
+  try {
+    window.localStorage.removeItem(STITCH_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
   try {
     window.sessionStorage.removeItem(STITCH_STORAGE_KEY);
   } catch {

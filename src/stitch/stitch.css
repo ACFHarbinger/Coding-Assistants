@@ -256,3 +256,17 @@
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+.stitch-pan-panel .stitch-form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.stitch-graph-scroll {
+  overflow-x: auto;
+  padding: 0.35rem 0.25rem;
+}
+
+.stitch-ws-input-invalid {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 2px var(--danger-soft);
+}
