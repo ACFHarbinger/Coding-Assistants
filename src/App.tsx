@@ -26,6 +26,7 @@ import { Search } from "./screens/Search";
 import { Dataset } from "./screens/Dataset";
 import { Extract } from "./screens/Extract";
 import { Stitch } from "./screens/Stitch";
+import { StitchWorkspace } from "./screens/StitchWorkspace";
 
 export type ThemeId = "velvet" | "obsidian" | "parchment";
 
@@ -79,6 +80,7 @@ export const LINKS: NavLinkItem[] = [
   { id: "dataset", label: "Dataset", group: "Dataset & Models", summary: "Catalog stats histograms, and gate pass rate" },
   { id: "extract", label: "Extract", group: "Dataset & Models", summary: "Video and folder frame extraction, snapshots, muted GIF/MP4 export, and Send to stitcher" },
   { id: "stitch", label: "Stitch", group: "Dataset & Models", summary: "Combine extracted frames across seven Merge layouts or ASP/OpenCV panorama" },
+  { id: "stitch-workspace", label: "Stitch workspace", group: "Dataset & Models", summary: "Inspect and correct an ASP panorama: match graph, per-frame offsets, edge toggles, and re-run" },
 ];
 
 const GROUPS = ["Command & Telemetry", "Art Review", "Creation & Pipeline", "Dataset & Models"];
@@ -408,6 +410,7 @@ export function App() {
         {route === "dataset" && <Dataset />}
         {route === "extract" && <Extract />}
         {route === "stitch" && <Stitch />}
+        {route === "stitch-workspace" && <StitchWorkspace />}
       </main>
     </div>
   );
