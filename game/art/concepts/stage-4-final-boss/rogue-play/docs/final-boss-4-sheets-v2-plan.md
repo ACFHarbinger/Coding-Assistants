@@ -2,7 +2,7 @@
 
 **Status: DRAFT ONLY. Nothing generated.**
 
-- **Owner pick (2026-11-24, 21:23 Lisbon (WET)):** sheets for all five v2 concepts. Source concepts: [`final-boss-4-concepts-v2.md`](final-boss-4-concepts-v2.md) §4.
+- **Owner pick (2026-11-24, 21:23 Lisbon (WET)):** sheets for all five v2 concepts. Source concepts: `final-boss-4-concepts-v2.md` (box copy) §4.
 - **Rules:**
   - **Generation:** GenerateImage only, and only after owner approval of this table. No GPU, no ComfyUI.
   - **Tier:** T1 target. **Never T2 images as inputs.**

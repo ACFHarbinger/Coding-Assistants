@@ -3,7 +3,7 @@
 **Status: PLAN ONLY. Nothing generated.** Owner direction 2026-11-24, 23:46 Lisbon (WET): retry all 5 commanders. The soldiers/minions must **also be anime women** (adult, alluring, in line with the game's theme), not faceless creatures.
 
 - **Supersedes** the minion line, the minion exclusions and the accent sentence of [`final-boss-4-commander-sheets-plan.md`](final-boss-4-commander-sheets-plan.md). It also supersedes the non-human minion idea in `final-boss-4-council-brainstorm.md` §0.3 and in the concepts C6–C10, as far as their art goes. The Muster mechanics (§1.0) are unchanged.
-- **Results it responds to:** [`boss-sheets-commanders/_review.md`](boss-sheets-commanders/_review.md).
+- **Results it responds to:** [`boss-sheets-commanders/_review.md`](../boss-sheets-commanders/_review.md).
 - **Rules:**
   - GenerateImage only, **text-only**, 4:3, after approval. No GPU, no ComfyUI.
   - **T1 target for every figure.** No T2 inputs.
