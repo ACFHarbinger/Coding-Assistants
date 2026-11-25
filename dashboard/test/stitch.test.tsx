@@ -4,6 +4,7 @@ import { App } from "../src/App";
 import { Stitch } from "../src/screens/Stitch";
 import {
   buildStitchJobPayload,
+  canOpenInWorkspace,
   computeLowestUnusedN,
   DEFAULT_GIF_MS,
   DEFAULT_STITCH_OUT_DIR_LABEL,
@@ -177,6 +178,31 @@ describe("stitchContract pure helpers", () => {
     expect(outcome?.result.output_path).toBe("/home/user/RoguePlay-Data/stitch/ep01_stitch2.png");
     expect(outcome?.result.n).toBe(2);
     expect(outcome?.expectedPosesPath).toBe("/home/user/RoguePlay-Data/stitch/ep01_stitch2_poses.json");
+  });
+
+  it("hides workspace entry for OpenCV-only poses_path and allows it for ASP sidecars (#215)", () => {
+    expect(
+      canOpenInWorkspace({
+        output_path: "/data/stitch/pan_stitch7.png",
+        n: 7,
+        engine_used: "opencv",
+        poses_path: "/data/stitch/pan_stitch7_poses.json",
+        match_graph_path: null,
+        adjustments_path: null,
+        catalog_row: null,
+      })
+    ).toBe(false);
+    expect(
+      canOpenInWorkspace({
+        output_path: "/data/stitch/pan_stitch6.png",
+        n: 6,
+        engine_used: "asp",
+        poses_path: "/data/stitch/pan_stitch6_poses.json",
+        match_graph_path: "/data/stitch/pan_stitch6_match_graph.json",
+        adjustments_path: "/data/stitch/pan_stitch6_adjustments.json",
+        catalog_row: null,
+      })
+    ).toBe(true);
   });
 });
 
@@ -784,5 +810,25 @@ describe("Stitch request shape against the real control API", () => {
       catalog: true,
     });
     expect(typeof payload.stem).toBe("string");
+  });
+
+  it("dedupes repeated paths on Add path and resets stem on Clear all (#215)", () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/jobs/pipeline")) return jsonResponse({ jobs: [] });
+      if (url.includes("/catalog/images")) return jsonResponse({ images: [] });
+      return jsonResponse({ error: "not found" }, 404);
+    });
+    render(<Stitch />);
+    const input = screen.getByLabelText("Add image path");
+    fireEvent.change(input, { target: { value: "/tmp/scene_frame_01.png, /tmp/scene_frame_02.png" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add path" }));
+    fireEvent.change(input, { target: { value: "/tmp/scene_frame_01.png" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add path" }));
+    expect(screen.getByRole("list", { name: "Ordered input frames" }).querySelectorAll("li").length).toBe(2);
+    expect((screen.getByLabelText("Output stem") as HTMLInputElement).value).toBe("scene");
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    expect((screen.getByLabelText("Output stem") as HTMLInputElement).value).toBe("stitch");
   });
 });

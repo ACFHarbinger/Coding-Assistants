@@ -121,6 +121,64 @@ export function isEdited(frame: WsFrame, edit: FrameEdit | undefined): boolean {
   );
 }
 
+export const MAX_OFFSET_PX = 100_000;
+export const MIN_EFFECTIVE_SCALE = 0.05;
+export const MAX_EFFECTIVE_SCALE = 20.0;
+
+export function isInvalidNumericEdit(raw: string | undefined): boolean {
+  if (raw === undefined) return false;
+  const trimmed = raw.trim();
+  if (trimmed === "") return false;
+  const n = Number(trimmed);
+  return !Number.isFinite(n);
+}
+
+/** Validates per-frame edits against the control/pipeline bounds before submitting Re-run. */
+export function validateFrameEdits(
+  frames: readonly WsFrame[],
+  edits: FrameEdits
+): { errors: string[]; invalidCells: Set<string> } {
+  const errors: string[] = [];
+  const invalidCells = new Set<string>();
+  if (frames.length === 0) return { errors, invalidCells };
+
+  let enabledCount = 0;
+  for (const frame of frames) {
+    const edit = edits[frame.index];
+    if (effectiveEnabled(frame, edit)) enabledCount += 1;
+
+    for (const field of ["dtx", "dty", "dscale"] as const) {
+      const raw = edit?.[field];
+      if (isInvalidNumericEdit(raw)) {
+        invalidCells.add(`${frame.index}:${field}`);
+        errors.push(`Frame ${frame.index}: ${field} must be a valid number.`);
+        continue;
+      }
+      const val = effective(frame, edit, field);
+      if ((field === "dtx" || field === "dty") && Math.abs(val) > MAX_OFFSET_PX) {
+        invalidCells.add(`${frame.index}:${field}`);
+        errors.push(`Frame ${frame.index}: ${field} must stay within ±${MAX_OFFSET_PX} px.`);
+      }
+    }
+
+    if (!invalidCells.has(`${frame.index}:dscale`)) {
+      const totalScale = frame.base_scale + effective(frame, edit, "dscale");
+      if (totalScale < MIN_EFFECTIVE_SCALE || totalScale > MAX_EFFECTIVE_SCALE) {
+        invalidCells.add(`${frame.index}:dscale`);
+        errors.push(
+          `Frame ${frame.index}: effective scale (${totalScale.toFixed(3)}) must stay within ${MIN_EFFECTIVE_SCALE}..${MAX_EFFECTIVE_SCALE}.`
+        );
+      }
+    }
+  }
+
+  if (enabledCount === 0) {
+    errors.push("At least one frame must remain enabled.");
+  }
+
+  return { errors, invalidCells };
+}
+
 /** Review media roots (control/src/desk/media.py) -> Inspect `root:relative/path` ref, or null. */
 const ROOT_MARKERS: Array<[string, string]> = [
   ["/game/art/concepts/", "concepts"],
