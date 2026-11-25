@@ -477,8 +477,10 @@ def align_pair(
     h, w = src_luma.shape
     span = max(1, abs(dst_index - src_index))
     if max_shift_px is None:
-        max_shift_x = min(w // 3, max(12, 4 * span + 8))
-        max_shift_y = min(h // 3, max(10, 4 * span + 6))
+        rel_x = int(w * min(0.33, 0.15 * span))
+        rel_y = int(h * min(0.33, 0.15 * span))
+        max_shift_x = min(w // 3, max(12, 4 * span + 8, rel_x))
+        max_shift_y = min(h // 3, max(10, 4 * span + 6, rel_y))
     else:
         max_shift_x = min(w // 2, max_shift_px)
         max_shift_y = min(h // 2, max_shift_px)
