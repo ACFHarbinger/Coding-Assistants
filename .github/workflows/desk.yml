@@ -1,0 +1,57 @@
+name: Native desk
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "desk/**"
+      - "justfile"
+      - "tools/build/justfile"
+      - "tools/test/justfile"
+      - ".github/workflows/desk.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "desk/**"
+      - "justfile"
+      - "tools/build/justfile"
+      - "tools/test/justfile"
+      - ".github/workflows/desk.yml"
+
+concurrency:
+  group: desk-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Full Qt 6 app: build + ctest incl. the offscreen GUI smoke (#220).
+  full:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config
+
+      - name: Build desk
+        run: just desk-build
+
+      - name: Test desk (ctest, offscreen GUI smoke)
+        run: just desk-test
+
+  # Bare runner, no prerequisites: proves the Qt-free desk_core path still
+  # configures, builds and passes ctest when Qt6/ninja are absent.
+  core-only:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install just
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y just
+
+      - name: Test desk (Qt-free core-only fallback)
+        run: just desk-test

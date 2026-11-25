@@ -75,3 +75,20 @@ smoke-all:
     done
     echo "smoke-all: $pass passed, $fail failed"
     test "$fail" -eq 0
+
+# Run the native desk tests (desk/, issue #220): builds via build::desk-build,
+# then ctest over the configured tree. desk_gui_smoke runs with
+# QT_QPA_PLATFORM=offscreen (set in desk/CMakeLists.txt) when Qt6 is present;
+# on a bare machine only the Qt-free desk_core_tests run.
+desk-test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just build::desk-build
+    cd desk
+    if [ -f build/debug/CMakeCache.txt ]; then
+        echo -e "{{cyan}}Running ctest (desk/build/debug, incl. offscreen GUI smoke)...{{reset}}"
+        ctest --test-dir build/debug --output-on-failure
+    else
+        echo -e "{{cyan}}Running ctest (desk/build/core-only, Qt-free)...{{reset}}"
+        ctest --test-dir build/core-only --output-on-failure
+    fi

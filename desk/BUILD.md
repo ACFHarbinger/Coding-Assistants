@@ -1,0 +1,63 @@
+# Building and testing the native desk (`desk/`) — #220
+
+Build/CI glue for the native desk planned in
+[docs/planning/native-desk-plan.md](../docs/planning/native-desk-plan.md).
+The app code lives in `desk/` (scaffold `#216`, screens `#217`–`#219`); this
+file documents only how it is built, tested, linted and gated in CI.
+
+## Prerequisites (owner action, needs sudo)
+
+```bash
+sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config
+```
+
+Already present on the owner PCs: cmake, libmpv2 (runtime), qt6-base-dev-tools, ffmpeg.
+
+## just recipes
+
+```bash
+just desk-build    # configure + build desk/ (delegates to build::desk-build)
+just desk-test     # build + ctest, incl. offscreen GUI smoke (test::desk-test)
+```
+
+Both detect the toolchain:
+
+- **ninja + Qt6 Widgets/Network present** → CMake `debug` preset (Ninja,
+  `RP_DESK_REQUIRE_QT=ON`, tree `desk/build/debug`): full app `rogue_play_desk`,
+  `desk_api`, `desk_shell`, plus `desk_gui_smoke` run by ctest with
+  `QT_QPA_PLATFORM=offscreen`.
+- **Qt6 present, ninja missing** → same full build with the default generator
+  into `desk/build/debug`.
+- **Qt6 missing** → Qt-free fallback into `desk/build/core-only`
+  (`RP_DESK_REQUIRE_QT=OFF`): builds `desk_core` + `desk_core_tests` only, so
+  `just desk-test` still runs the Qt-free ctest on a bare machine. A warning
+  prints the apt line for the full app.
+
+`JOBS=n` overrides the parallel build jobs (default 2, same as the game core).
+`desk/build/` is gitignored (`desk/.gitignore`); never commit build trees.
+
+Raw CMake (no just) works too — see `desk/README.md` for the preset commands.
+
+## CI
+
+`.github/workflows/desk.yml` runs on `desk/**`, the root `justfile`,
+`tools/build/justfile`, `tools/test/justfile` and itself:
+
+- job `full` — installs the prerequisites via apt, then `just desk-build` and
+  `just desk-test` (offscreen smoke included).
+- job `core-only` — bare runner, no prerequisites; proves the Qt-free fallback
+  still configures, builds and passes ctest.
+
+## Lint
+
+`desk/` tracked files are covered by the repo path-reference linter
+(`just path-lint`, triggered on `desk/**` in `.github/workflows/path-lint.yml`);
+`desk/build/` is untracked and therefore never scanned.
+
+## Rule
+
+Never claim a UI fix without running the app in the real window
+(`docs/planning/native-desk-plan.md` §Rules). Report what was and was not
+verified — on a machine without `qt6-base-dev` only the Qt-free `desk_core`
+tests and the configure fallback are verified locally; the full Qt build and
+the offscreen smoke are verified in the `desk.yml` `full` job.

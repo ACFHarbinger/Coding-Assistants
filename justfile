@@ -53,6 +53,8 @@ help: helper::_print_header
     @echo "  just playtest-pack           Headless pack-only Linux playtest export, no templates needed (#149)"
     @echo "  just pre-commit              Run pre-commit hooks against all files"
     @echo "  just path-lint               Offline repo path-reference & dead-link linter (#177)"
+    @echo "  just desk-build              Build the native desk (desk/; Qt-free core-only without qt6-base-dev) (#220)"
+    @echo "  just desk-test               ctest for desk/ (desk_gui_smoke runs offscreen when Qt6 is present) (#220)"
     @echo "  just clean                   Remove game/build and game/bin"
     @echo ""
     @echo -e "\033[1mDocs\033[0m"
@@ -194,6 +196,14 @@ pre-commit: helper::_print_header
 # Offline repo path-reference and dead-link linter (#177)
 path-lint: helper::_print_header
     just ci::path-lint
+
+# Build the native desk app (desk/, C++17/Qt6/libmpv) — #220
+desk-build: helper::_print_header
+    just build::desk-build
+
+# Run the native desk tests (ctest; offscreen GUI smoke when Qt6 is present) — #220
+desk-test: helper::_print_header
+    just test::desk-test
 
 # Remove game/build and game/bin
 clean: helper::_print_header
