@@ -18,6 +18,9 @@ The **Project Rogue Play** testing strategy is tiered across native C++ unit tes
 | **Local Full PR Gate** | Workspace | `justfile` pipeline | `just check` (lint -> native-test -> smoke) |
 | **Local CI Replay** | Workspace | `./game/tools/ci/local_run.sh` | `just ci-local` (replays `godot-game.yml`) |
 | **Art Desk & Control Tests** | `control/test/`, `control/benchmark/` | Python `unittest` | `just art-test` |
+| **Pipeline & Asset Tests** | `pipeline/test/`, `pipeline/test/assets/` | Python `unittest` + `pytest` + `mypy` / `pyright` / `ruff` | `just pipeline-test`<br>`just comfy-check` |
+| **Stitch & Extractor Harness** | `harness/test/` | Python `unittest` (stdlib only) | `just stitch-harness`<br>`just stitch-v0` |
+| **Repo Path & Link Linter** | `tools/lint/test/` | Python `unittest` (stdlib only) | `just path-lint` |
 | **Deck Tooling Validation** | `docs/deck/scripts/` | `validate.py` (strict provenance) | `uv run --project docs/deck python docs/deck/scripts/validate.py` |
 
 ---
@@ -136,7 +139,10 @@ uv run --project docs/deck python docs/deck/scripts/validate.py
   5. Performs headless syntax checking via `godot --check-only`.
   6. Executes headless Godot smoke tests against Godot 4.7.2.
   7. Validates generated telemetry JSONL logs with `check_telemetry.py`.
-- **`docs.yml` (Active)**: Builds the MkDocs documentation site and validates Markdown link integrity.
+- **`docs.yml` (Active)**: Builds the MkDocs documentation site and the React docs portal (`docs/website/`).
+- **`comfyui-sheets.yml` (Active)**: Runs ruff, format check, mypy, pyright, `game/test/tools/`, `pipeline/test/assets/`, and GPU-free asset-pipeline dry-runs on changes under `pipeline/src/assets/`, `pipeline/src/train/lora/train/`, `pipeline/data/comfyui/`, and `pipeline/test/assets/`.
+- **`stitch-harness.yml` (Active)**: Runs `harness/test/` and `python3 -m stitch_harness ci` (stdlib only, GPU-free).
+- **`path-lint.yml` (Active)**: Runs `tools/lint/test/` and `tools/lint/check_repo_paths.py` to block dead Markdown links, missing `mkdocs.yml` nav entries, and retired/broken repo paths.
 
 ---
 
