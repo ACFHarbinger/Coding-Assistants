@@ -1,7 +1,9 @@
 /**
  * Module-level store for the Desk Extract screen so its state survives tab
- * switches (the screen unmounts) and page reloads (mirrored to sessionStorage).
- * Blob URLs are never persisted. Storage failures are tolerated.
+ * switches (the screen unmounts), page reloads and app restarts (mirrored to
+ * localStorage under a versioned envelope; the old sessionStorage v1 blob is
+ * migrated on first load). Blob URLs and proxy-window URLs are never restored.
+ * Storage failures are tolerated.
  */
 
 import type {
@@ -14,8 +16,13 @@ import type {
   ProbeResult,
   SceneThreshold,
 } from "./extractApi";
+import type { TimeFormat } from "./extract/TimeInput";
+import { migrateSession, SESSION_VERSION, stripVolatile, type VideoTab } from "./extract/extractSession";
 
+/** Legacy (v1, sessionStorage) key; only read for migration. */
 export const EXTRACT_STORE_KEY = "rp.desk.extract.state.v1";
+/** Current persistent key (localStorage, `{version, state}`). */
+export const EXTRACT_SESSION_KEY = "rp.desk.extract.session";
 
 export type PreviewState = "idle" | "building" | "ready" | "failed";
 
@@ -52,6 +59,22 @@ export interface ExtractPersisted {
   previewOffsetMs: number;
   previewDurationMs: number;
   previewProgress: number;
+  // WP-C: tabs, cuts/tags, player prefs, remembered folders.
+  videos: VideoTab[];
+  activeVideoId: string;
+  cutStartMs: number | null;
+  cutEndMs: number | null;
+  cutsMs: [number, number][];
+  tags: { label: string; t_ms: number }[];
+  lastSourceDir: string;
+  lastOutDir: string;
+  skipValue: number;
+  skipUnit: "ms" | "s" | "m";
+  wheelSeekMs: number;
+  speed: number;
+  volume: number;
+  muted: boolean;
+  timeFormat: TimeFormat;
 }
 
 export const DEFAULT_STATUS_LINE = "Pick a local video file or episode folder to begin.";
@@ -89,18 +112,55 @@ export function defaultExtractState(): ExtractPersisted {
     previewOffsetMs: 0,
     previewDurationMs: 0,
     previewProgress: 0,
+    videos: [],
+    activeVideoId: "",
+    cutStartMs: null,
+    cutEndMs: null,
+    cutsMs: [],
+    tags: [],
+    lastSourceDir: "",
+    lastOutDir: "",
+    skipValue: 5,
+    skipUnit: "s",
+    wheelSeekMs: 100,
+    speed: 1,
+    volume: 0.5,
+    muted: true,
+    timeFormat: "hms",
   };
 }
 
-function readStorage(): Partial<ExtractPersisted> {
+/** localStorage, or sessionStorage where localStorage is missing (some embedded webviews and test runners). */
+function persistent(): Storage {
+  return window.localStorage ?? window.sessionStorage;
+}
+
+function parse(raw: string | null): unknown {
+  if (!raw) return undefined;
   try {
-    const raw = window.sessionStorage.getItem(EXTRACT_STORE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Partial<ExtractPersisted>) : {};
+    return JSON.parse(raw) as unknown;
   } catch {
-    return {};
+    return undefined;
   }
+}
+
+/** Read the persisted session: localStorage v2 first, then the legacy sessionStorage v1 blob. */
+function readStorage(): Partial<ExtractPersisted> {
+  let raw: unknown;
+  try {
+    raw = parse(persistent().getItem(EXTRACT_SESSION_KEY));
+  } catch {
+    raw = undefined;
+  }
+  if (raw === undefined) {
+    try {
+      raw = parse(window.sessionStorage.getItem(EXTRACT_STORE_KEY));
+    } catch {
+      raw = undefined;
+    }
+  }
+  const migrated = migrateSession(raw);
+  return Object.keys(migrated).length > 0 ? (stripVolatile(migrated) as Partial<ExtractPersisted>) : {};
 }
 
 let state: ExtractPersisted = { ...defaultExtractState(), ...readStorage() };
@@ -112,10 +172,17 @@ export function loadExtractState(): ExtractPersisted {
 
 export function saveExtractState(next: ExtractPersisted): void {
   state = next;
+  const write = (value: ExtractPersisted) =>
+    persistent().setItem(EXTRACT_SESSION_KEY, JSON.stringify({ version: SESSION_VERSION, state: value }));
   try {
-    window.sessionStorage.setItem(EXTRACT_STORE_KEY, JSON.stringify(next));
+    write(next);
   } catch {
-    // Storage unavailable or full: the in-memory store still survives tab switches.
+    try {
+      // Quota: keep the session itself, drop the bulky regenerable lists.
+      write({ ...next, galleryFrames: [], queueJobs: [] });
+    } catch {
+      // Storage unavailable or full: the in-memory store still survives tab switches.
+    }
   }
 }
 
@@ -124,12 +191,13 @@ export function resetExtractState(): void {
   state = defaultExtractState();
   try {
     window.sessionStorage.removeItem(EXTRACT_STORE_KEY);
+    persistent().removeItem(EXTRACT_SESSION_KEY);
   } catch {
     // ignore
   }
 }
 
-/** Test helper: re-seed from sessionStorage, simulating a page reload. */
+/** Test helper: re-seed from storage, simulating a page reload / app restart. */
 export function reloadExtractStateFromStorage(): void {
   state = { ...defaultExtractState(), ...readStorage() };
 }

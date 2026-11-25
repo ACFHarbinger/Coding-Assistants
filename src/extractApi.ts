@@ -4,7 +4,7 @@
  * `control/src/pipeline/store.py`) with zero stub fallbacks.
  */
 
-import { controlBase } from "./api";
+import { controlBase, getJson } from "./api";
 
 export type ExtractMode = "v0" | "interval" | "mpdecimate" | "scene";
 export type SceneThreshold = 0.1 | 0.2 | 0.4 | 0.6;
@@ -22,6 +22,8 @@ export interface ExtractRange {
 }
 
 export interface ExtractJobParams {
+  /** Set to "export" on jobs created by `POST /extract/export-job`. */
+  action?: string;
   source: string;
   out_dir: string | null;
   range: ExtractRange | null;
@@ -660,4 +662,113 @@ export function clearRecentConfigs(): void {
   } catch {
     // Ignore storage errors.
   }
+}
+
+// ---- Extractor parity (WP-C): scrub stills, output folders, export jobs, folder listing ----
+
+export interface StillResult {
+  path: string;
+  url: string;
+  t_ms: number;
+  width: number;
+  height: number | null;
+}
+
+/** `POST /extract/still`: one JPEG frame for instant scrubbing. Resolves null when the server answers without a url. */
+export async function requestStill(source: string, t_ms: number, width = 640): Promise<StillResult | null> {
+  const raw = await requestJson<Partial<StillResult>>("POST", "/extract/still", {
+    source,
+    t_ms: Math.max(0, Math.round(t_ms)),
+    width,
+  });
+  if (!raw || typeof raw.url !== "string" || !raw.url) return null;
+  return {
+    path: String(raw.path ?? ""),
+    url: raw.url,
+    t_ms: typeof raw.t_ms === "number" ? raw.t_ms : Math.round(t_ms),
+    width: typeof raw.width === "number" ? raw.width : width,
+    height: typeof raw.height === "number" ? raw.height : null,
+  };
+}
+
+export interface OutputItem {
+  name: string;
+  path: string;
+  url: string;
+  thumb_url?: string | null;
+  size: number;
+  mtime: number;
+  kind: string;
+  t_ms?: number;
+}
+
+/** `GET /extract/outputs?dir=`: media in an output folder. */
+export async function listOutputs(dir: string): Promise<{ dir: string; items: OutputItem[] }> {
+  const raw = await requestJson<{ dir?: string; items?: OutputItem[] }>("GET", `/extract/outputs?dir=${encodeURIComponent(dir)}`);
+  return { dir: raw.dir ?? dir, items: Array.isArray(raw.items) ? raw.items : [] };
+}
+
+export interface ExportJobArgs {
+  source: string;
+  start_ms: number;
+  end_ms: number;
+  format: ExportFormat;
+  fps: number;
+  size: ExtractSize;
+  vertical: boolean;
+  out_dir: string | null;
+  cuts_ms?: [number, number][];
+  audio?: boolean;
+  speed?: number;
+  colors?: number;
+}
+
+/** `POST /extract/export-job`: asynchronous export (progress in the queue), supports `cuts_ms`. */
+export async function enqueueExportJob(args: ExportJobArgs): Promise<ExtractQueueJob> {
+  const payload: Record<string, unknown> = {
+    source: args.source,
+    start_ms: Math.max(0, Math.round(args.start_ms)),
+    end_ms: Math.max(0, Math.round(args.end_ms)),
+    format: args.format,
+    fps: Math.min(60, Math.max(1, Math.round(args.fps))),
+    size: args.size,
+    vertical: args.vertical,
+    out_dir: args.out_dir?.trim() || null,
+  };
+  if (args.cuts_ms && args.cuts_ms.length > 0) payload.cuts_ms = args.cuts_ms;
+  if (args.audio !== undefined) payload.audio = args.audio;
+  if (args.speed !== undefined) payload.speed = args.speed;
+  if (args.colors !== undefined) payload.colors = args.colors;
+  const body = await requestJson<RawPipelineJob>("POST", "/extract/export-job", payload);
+  return normalizeQueueJob({ ...body, payload: (body.payload || payload) as Partial<ExtractJobParams> });
+}
+
+export interface FolderVideo {
+  name: string;
+  path: string;
+  size: number;
+}
+
+/** Videos directly inside `dir` via the owner file browser listing (`GET /fs/list`). */
+export async function listFolderVideos(dir: string): Promise<FolderVideo[]> {
+  const q = new URLSearchParams({ path: dir, kinds: "video" });
+  const res = await getJson<{ path?: string; files?: { name: string; size: number; kind: string }[] }>(`/fs/list?${q}`);
+  const base = (res.path ?? dir).replace(/\/+$/, "");
+  return (res.files ?? [])
+    .filter((f) => !f.kind || f.kind === "video")
+    .map((f) => ({ name: f.name, path: `${base}/${f.name}`, size: f.size }));
+}
+
+/** Parent directory of a path ("/a/b/c.mkv" -> "/a/b"); "" when there is none. */
+export function dirnameOf(path: string): string {
+  const trimmed = path.trim().replace(/[\\/]+$/, "");
+  const i = Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\"));
+  return i > 0 ? trimmed.slice(0, i) : "";
+}
+
+/** Snap a time to the frame grid (`idx / fps * 1000`, integer ms), as Image-Toolkit's snapshots do. */
+export function snapToFrameMs(ms: number, fps: number | null | undefined): number {
+  const t = Math.max(0, ms);
+  if (!fps || fps <= 0) return Math.round(t);
+  return Math.round((Math.round((t / 1000) * fps) / fps) * 1000);
 }
