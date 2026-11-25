@@ -129,6 +129,13 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             authorization = self.headers.get("Authorization", "")
             preview_file = method == "GET" and _PREVIEW_FILE.fullmatch(path)
             signed = False
+            frame_req = method == "GET" and path == "/extract/frame"
+            if frame_req and not authorization:
+                from src.desk import extract as extract_desk
+                query = query_map(parsed.query)
+                # <img> cannot send a bearer: accept the short-lived HMAC minted with the row's url.
+                signed = extract_desk.verify_frame((query.get("path") or [""])[0],
+                                                   (query.get("sig") or [""])[0], (query.get("exp") or [""])[0])
             if preview_file and not authorization:
                 from src.desk import extract as extract_desk
                 query = query_map(parsed.query)
@@ -172,6 +179,15 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if training_handle(self, method, path):
                 return
             if self._pipeline(method, path):
+                return
+            if frame_req:
+                from src.desk import extract as extract_desk
+                served, ctype = extract_desk.frame_file(query_map(parsed.query))
+                self._send_ranged(served, ctype, cache="private, max-age=3600")
+                return
+            if method == "POST" and path == "/extract/export-job":
+                from src.desk import extract as extract_desk
+                self._send(201, extract_desk.export_job(self._read_json(), self.server.supervisor))
                 return
             if desk_claims(method, path):
                 query = query_map(parsed.query)
@@ -231,7 +247,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         path, ctype = media.file_info((query.get("root") or [""])[0], (query.get("path") or [""])[0], tree)
         self._send_ranged(path, ctype)
 
-    def _send_ranged(self, path, ctype: str) -> None:
+    def _send_ranged(self, path, ctype: str, cache: str = "no-store") -> None:
         size = path.stat().st_size
         start, end, status = 0, size - 1, 200
         spec = self.headers.get("Range", "")
@@ -261,7 +277,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         self.send_header("Accept-Ranges", "bytes")
         if status == 206:
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         self.send_header("X-Content-Type-Options", "nosniff")
         self._cors()
         self.end_headers()
@@ -290,7 +306,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             return False
         return (path in {"/filters", "/settings", "/sources", "/training", "/comfy", "/worktree", "/tasks", "/tasks/read"}
                 or path.startswith(("/filters/", "/settings/", "/sources/", "/training/", "/comfy/", "/tasks/"))
-                or path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview"}  # #202: owner-only
+                or path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview",
+                            "/extract/still", "/extract/export-job", "/extract/delete"}  # #202: owner-only
                 or path.endswith(("/promote", "/adult-confirm")))
 
     def _admin(self, method: str, path: str) -> bool:
