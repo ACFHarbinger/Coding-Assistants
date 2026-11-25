@@ -1,0 +1,100 @@
+#pragma once
+
+#include "../options/json_util.hpp"
+#include "../options/options_model.hpp"
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace rp::desk::extract {
+
+enum class HoldKind {
+    Extract,
+    ExportGif,
+    ExportMp4,
+};
+
+struct HoldItem {
+    std::string id;
+    std::string label;
+    HoldKind kind{HoldKind::Extract};
+    ExtractOptionsState options;
+    int64_t video_duration_ms{0};
+    std::string created_at;
+
+    JsonValue to_json() const;
+    static HoldItem from_json(const JsonValue& v);
+};
+
+struct ServerJobEntry {
+    std::string id;
+    std::string kind;        // "extract"
+    std::string action;      // "" (extract) or "export"
+    std::string state;       // "queued", "running", "succeeded", "failed", "cancelled", "interrupted"
+    std::string created;
+    std::string started;
+    std::string finished;
+    double progress{-1.0};   // 0..1 or <0 when unknown
+    std::string status_text;
+    std::string error;
+    std::string result_output_path;
+    int frames_extracted{0};
+    double rate_fps{0.0};    // computed from frames_extracted / elapsed_s
+    ExtractOptionsState payload_options;
+
+    bool is_terminal() const;
+    bool is_active() const { return !is_terminal(); }
+
+    static ServerJobEntry from_server_json(const JsonValue& v, double now_epoch_s = 0.0);
+};
+
+class ExtractQueueModel {
+  public:
+    // On Hold queue
+    const std::vector<HoldItem>& hold_items() const { return hold_; }
+    HoldItem& add_hold(const ExtractOptionsState& options,
+                       HoldKind kind = HoldKind::Extract,
+                       int64_t video_duration_ms = 0,
+                       const std::string& created_at = "");
+    bool move_hold(size_t from_index, int delta);
+    bool remove_hold(const std::string& id);
+    void clear_hold();
+
+    // Parity row 68: retargets all held items' output folder when the user changes out_dir.
+    size_t retarget_hold_out_dir(const std::string& new_out_dir);
+
+    std::optional<HoldItem> take_hold(const std::string& id);
+    std::vector<HoldItem> take_all_hold();
+
+    // Server jobs (In Process / Finished)
+    void sync_server_jobs(const JsonValue& jobs_response, double now_epoch_s = 0.0);
+    std::vector<ServerJobEntry> active_jobs() const;
+    std::vector<ServerJobEntry> finished_jobs() const;
+    std::optional<ServerJobEntry> find_job(const std::string& id) const;
+    bool dismiss_finished_job(const std::string& id);
+    size_t clear_finished_jobs();
+
+    // Extracts an ExtractOptionsState + optional seek position from a server job's payload.
+    std::optional<ExtractOptionsState> load_config_from_job(const std::string& id) const;
+
+    // Persistence for On Hold queue + dismissed server job IDs
+    JsonValue save_state_json() const;
+    void load_state_json(const JsonValue& v);
+
+  private:
+    std::vector<HoldItem> hold_;
+    std::vector<ServerJobEntry> server_jobs_;
+    std::vector<std::string> dismissed_ids_;
+    uint64_t next_hold_seq_{1};
+
+    bool is_dismissed(const std::string& id) const;
+};
+
+std::string to_string(HoldKind kind);
+HoldKind parse_hold_kind(const std::string& raw);
+bool is_terminal_job_state(const std::string& state);
+double parse_iso8601_epoch_seconds(const std::string& iso);
+
+}  // namespace rp::desk::extract
