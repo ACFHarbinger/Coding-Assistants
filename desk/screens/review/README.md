@@ -17,9 +17,20 @@ same JSON routes the web screen used; nothing new was needed server-side.
   (library tabs with unreviewed badges and a right-click "Mark whole library read",
   lazy folder tree with per-folder mark-read menus, thumbnails grid with live
   thumbs from `/media/file` / `/gallery/image`, viewer with zoom + verdict form,
+  `#224` MetaPanel tag editor, embedded clip playback with blind compare,
   keyboard flow ←/→/Esc/`f`/`+`/`-`/`0`), plus `ReviewScreen`, an
   `rp::desk::Screen` adapter compiled only when `desk/core/screen.h` (`#216`) is
   present — same `__has_include` pattern as `#218`.
+- `meta/meta_model.{hpp,cpp}` — Qt-free MetaPanel core (`#224`): field model,
+  manual-vs-auto overrides, chip editing, draft round-trip, `/media/meta*`
+  builders and response parsing. Unit-tested in `test/meta_core_test.cpp`.
+- `meta_panel_widget.{hpp,cpp}` — the tag editor widget (chips, completers,
+  tier select, QSettings drafts, sync status).
+- `clip_player_widget.{hpp,cpp}` — embedded libmpv clip player (`#224`) built
+  when the `#217` player target is present; wraps `MpvWidget` with the web
+  ClipPlayer transport row.
+- `test/compare_core_test.cpp` — blind-compare core tests (`SyncedClipGroup`,
+  `nextSharedTime`, candidates).
 - `test/review_live_test.cpp` — POSIX loopback HTTP against a real isolated control
   server (all Review routes; see below).
 - `test/review_gui_smoke_test.cpp` — offscreen widget smoke.
@@ -38,8 +49,11 @@ ctest --test-dir /tmp/rp-review-build --output-on-failure   # core tests (+ live
 
 Qt 6 Widgets/Network targets build automatically when `qt6-base-dev` is installed;
 without it the Qt-free core and its tests still build and run (verified state on
-2026-11-25: core compiled and tested, Qt layer pending the apt packages, same
-blocker as `#216`/`#217`/`#218`).
+2026-11-25: both the Qt-free cores and the full Qt 6 + libmpv layers compile
+with `-Wall -Wextra -Wpedantic` and pass ctest on a host with qt6-base-dev and
+libmpv-dev; embedded clip playback additionally needs the `#217` player
+target, which the integrated desk build provides and standalone builds pull in
+automatically).
 
 ### Live test
 
@@ -74,18 +88,29 @@ Or with ctest: `RP_REVIEW_LIVE_PORT=18879 ctest --test-dir /tmp/rp-review-build`
 
 ## Parity notes (honest gaps vs the web screen)
 
-Deferred deliberately, listed for the parity audit (`#220`/Claude):
+Closed in `#224`:
 
-- **MetaPanel tag editing** (tier/school/manual overrides via `/media/meta*`) — the
-  web edits tags from the viewer; the native screen shows tier badges in captions
-  but has no editor yet.
-- **3D model preview** (`GlbViewer`) — models list and take verdicts, but there is
-  no native GLB preview widget.
-- **Embedded clip playback** — clips show a placeholder pointing at the Extract
-  player (`#217`, libmpv). The web played clips inline; the native desk routes
-  watching to Extract by design.
-- **Blind-compare "Play both / step both"** — compare mode is not ported.
-- **Include-subfolders BFS** runs only for single-worktree listings (the web drove
-  expansion off the first tree URL for merged listings; the merged no-worktree
-  server list cannot be expanded per-subfolder, so the native screen shows the
-  folder as-is there).
+- **MetaPanel tag editing** — `meta/meta_model.{hpp,cpp}` (Qt-free core,
+  `meta_core_tests`) + `meta_panel_widget.{hpp,cpp}` (chips with autocomplete,
+  tier select, yours/auto badges with Reset, QSettings draft autosave, sync
+  status text). Shown under the image viewer for non-pack libraries.
+- **Embedded clip playback** — `clip_player_widget.{hpp,cpp}` wraps the `#217`
+  `MpvWidget`: play/pause, frame step at the take fps, speed presets
+  (0.1/0.25/0.5/1/2×), loop switch, frame counter, "played to the end once"
+  auto-ticks watched-all. Enabled when the `extract_player_qt` target is
+  available (integrated desk build or standalone via the player's
+  `add_subdirectory` guard).
+- **Blind compare "Play both / step both"** — `SyncedClipGroup` +
+  `next_shared_time` in `review_model` (`compare_core_tests`), a "Compare
+  with" dropdown over the other videos, Play both / Pause both / Step both
+  back/forward, and the compare verdict form (note + watched + keep/maybe/
+  reject) posting `/media/verdict`.
+
+Still deferred:
+
+- **3D model preview** (`GlbViewer`) — models list and take verdicts, but
+  there is no native GLB preview widget.
+- **Include-subfolders BFS** runs only for single-worktree listings (the web
+  drove expansion off the first tree URL for merged listings; the merged
+  no-worktree server list cannot be expanded per-subfolder, so the native
+  screen shows the folder as-is there).

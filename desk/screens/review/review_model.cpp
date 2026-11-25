@@ -740,4 +740,75 @@ bool media_info_from_json(const std::string& body, long long& size, JsonValue& r
   return true;
 }
 
+// ---------------------------------------------------------------------------
+// Blind compare (ClipPlayer sync group)
+
+const std::vector<double>& clip_speeds() {
+  static const std::vector<double> speeds = {0.1, 0.25, 0.5, 1.0, 2.0};
+  return speeds;
+}
+
+double frame_rate_from_record(const JsonValue& record) {
+  const double fps = record.is_object() ? record.at("fps").as_number() : 0.0;
+  return fps > 0.0 && fps <= 120.0 ? fps : 16.0;
+}
+
+double next_shared_time(double current_s, int delta_frames, double fps, double duration_s) {
+  const double span = duration_s > 0.0 ? duration_s : 0.0;
+  const double step = fps > 0.0 ? static_cast<double>(delta_frames) / fps : 0.0;
+  const double next = current_s + step;
+  if (next < 0.0) return 0.0;
+  if (next > span) return span;
+  return next;
+}
+
+std::vector<GridItem> compare_candidates(const std::vector<GridItem>& items, const std::string& open_key) {
+  std::vector<GridItem> out;
+  for (const GridItem& item : items) {
+    if (item.kind == Kind::Video && item_key(item) != open_key) out.push_back(item);
+  }
+  return out;
+}
+
+std::optional<GridItem> compare_target(const std::vector<GridItem>& items, const std::string& key) {
+  if (key.empty()) return std::nullopt;
+  for (const GridItem& item : items) {
+    if (item.kind == Kind::Video && item_key(item) == key) return item;
+  }
+  return std::nullopt;
+}
+
+void SyncedClipGroup::clear() { players_.clear(); }
+
+std::size_t SyncedClipGroup::add_player(double duration_s) {
+  players_.push_back(Player{0.0, duration_s});
+  return players_.size() - 1;
+}
+
+void SyncedClipGroup::set_time(std::size_t index, double time_s) {
+  if (index < players_.size()) players_[index].time_s = time_s;
+}
+
+void SyncedClipGroup::set_duration(std::size_t index, double duration_s) {
+  if (index < players_.size()) players_[index].duration_s = duration_s;
+}
+
+double SyncedClipGroup::time_at(std::size_t index) const {
+  return index < players_.size() ? players_[index].time_s : 0.0;
+}
+
+std::vector<double> SyncedClipGroup::play_both_targets() const {
+  // syncPlay(): v.currentTime = 0; v.play() for every registered player.
+  return std::vector<double>(players_.size(), 0.0);
+}
+
+std::vector<double> SyncedClipGroup::step_both_targets(int delta_frames, double fps) const {
+  std::vector<double> out;
+  out.reserve(players_.size());
+  for (const Player& player : players_) {
+    out.push_back(next_shared_time(player.time_s, delta_frames, fps, player.duration_s));
+  }
+  return out;
+}
+
 }  // namespace rp::desk::review
