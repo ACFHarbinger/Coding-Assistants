@@ -18,6 +18,7 @@ import {
   STITCH_MODES,
   validateOutputDir,
 } from "../src/stitch/stitchContract";
+import { rehydrateStitchStore, resetStitchStore } from "../src/stitch/stitchStore";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -181,6 +182,7 @@ describe("stitchContract pure helpers", () => {
 
 describe("Stitch screen (real wiring, no stubs)", () => {
   beforeEach(() => {
+    resetStitchStore();
     window.location.hash = "#/stitch";
   });
 
@@ -345,6 +347,8 @@ describe("Stitch screen (real wiring, no stubs)", () => {
             output_path: "/home/user/RoguePlay-Data/stitch/frame_stitch3.png",
             n: 3,
             poses_path: "/home/user/RoguePlay-Data/stitch/frame_stitch3_poses.json",
+            match_graph_path: "/home/user/RoguePlay-Data/stitch/frame_stitch3_match_graph.json",
+            adjustments_path: "/home/user/RoguePlay-Data/stitch/frame_stitch3_adjustments.json",
             engine_used: "asp",
             mode: "panorama",
             width: 2400,
@@ -396,10 +400,91 @@ describe("Stitch screen (real wiring, no stubs)", () => {
     expect(pollCalls).toBeGreaterThanOrEqual(1);
     expect(screen.getByTestId("result-engine-used").textContent).toBe("asp");
     expect(screen.getByTestId("result-poses-path").textContent).toContain("frame_stitch3_poses.json");
-    expect(screen.getByRole("link", { name: "Open in Review" }).getAttribute("href")).toBe("#/review");
-    expect(screen.getByRole("link", { name: "Compare in Inspect (A/B)" }).getAttribute("href")).toBe("#/inspect");
+    expect(screen.getByTestId("result-match-graph-path").textContent).toContain("frame_stitch3_match_graph.json");
+    expect(screen.getByTestId("result-adjustments-path").textContent).toContain("frame_stitch3_adjustments.json");
+    expect(screen.getByText("2400 × 1080")).toBeTruthy();
+    // Output is under $ROGUE_PLAY_DATA/stitch, not a Review media root: plain path + copy, no dead Review/Inspect links.
+    expect(screen.getByRole("button", { name: /Copy path/ })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open in Review" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Compare in Inspect (A/B)" })).toBeNull();
+    expect(screen.getByText(/not a Review media root/)).toBeTruthy();
+    expect(screen.queryByText(/older server/)).toBeNull();
     expect(screen.getByRole("link", { name: "Open Catalog / Search" }).getAttribute("href")).toBe("#/search");
     expect(screen.getByRole("link", { name: "View Job Queue" }).getAttribute("href")).toBe("#/jobs");
+  });
+
+  function mockSingleJob(jobId: string, job: Record<string, unknown>) {
+    return vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/jobs/pipeline") && init?.method === "POST") {
+        const body = JSON.parse(String(init.body));
+        return jsonResponse({ id: jobId, kind: "stitch", payload: body.payload, ...job }, 201);
+      }
+      if (url.endsWith("/jobs/pipeline")) return jsonResponse({ jobs: [] });
+      if (url.includes("/catalog/images")) return jsonResponse({ images: [] });
+      return jsonResponse({ error: "not found" }, 404);
+    });
+  }
+
+  it("keeps Review/Inspect links when job.result.output_path is inside a Review media root", async () => {
+    window.location.hash = "#/stitch?inputs=/tmp/a.png,/tmp/b.png&mode=horizontal";
+    mockSingleJob("d".repeat(32), {
+      state: "succeeded",
+      progress: 1,
+      result: {
+        output_path: "/repo/temp/renders/clips/a_stitch1.png",
+        n: 1,
+        poses_path: null,
+        catalog_row: null,
+        mode: "horizontal",
+      },
+    });
+    render(<Stitch />);
+    fireEvent.click(screen.getByRole("button", { name: /Run Horizontal stitch/ }));
+    await waitFor(() => expect(screen.getByTestId("result-output-path").textContent).toContain("a_stitch1.png"));
+    expect(screen.getByRole("link", { name: "Open in Review" }).getAttribute("href")).toContain("#/review?paths=");
+    expect(screen.getByRole("link", { name: "Compare in Inspect (A/B)" })).toBeTruthy();
+    expect(screen.queryByText(/not a Review media root/)).toBeNull();
+  });
+
+  it("shows progress and status_text while running and the worker's real error text on failure", async () => {
+    window.location.hash = "#/stitch?inputs=/tmp/a.png,/tmp/b.png&mode=horizontal";
+    const jobId = "e".repeat(32);
+    let polls = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/jobs/pipeline") && init?.method === "POST") {
+        const body = JSON.parse(String(init.body));
+        return jsonResponse(
+          { id: jobId, kind: "stitch", state: "running", progress: 0.4, status_text: "Matching features", payload: body.payload, result: null },
+          201
+        );
+      }
+      if (url.endsWith(`/jobs/pipeline/${jobId}`)) {
+        polls += 1;
+        return jsonResponse({
+          id: jobId,
+          kind: "stitch",
+          state: "failed",
+          progress: null,
+          error: "ASP: not enough overlap between frame 2 and 3",
+          result: null,
+        });
+      }
+      if (url.endsWith("/jobs/pipeline")) return jsonResponse({ jobs: [] });
+      if (url.includes("/catalog/images")) return jsonResponse({ images: [] });
+      return jsonResponse({ error: "not found" }, 404);
+    });
+    render(<Stitch />);
+    fireEvent.click(screen.getByRole("button", { name: /Run Horizontal stitch/ }));
+    await waitFor(() => expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("40"));
+    expect(screen.getByText(/40% — Matching features/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("job-error").textContent).toBe("ASP: not enough overlap between frame 2 and 3"), {
+      timeout: 3000,
+    });
+    expect(polls).toBeGreaterThanOrEqual(1);
+    expect(screen.getByTestId("job-state").textContent).toBe("failed");
+    expect(screen.queryByTestId("result-output-path")).toBeNull();
   });
 
   it("handles real #202 succeeded job without job.result via catalog lookup and shows honest error on old server", async () => {
@@ -450,6 +535,8 @@ describe("Stitch screen (real wiring, no stubs)", () => {
       expect(screen.getByTestId("result-output-path").textContent).toContain("a_stitch1.png")
     );
     expect(screen.getByTestId("result-catalog").textContent).toContain("Registered");
+    // Fallback is labelled as inferred, not as the worker's report.
+    expect(screen.getByText(/older server/)).toBeTruthy();
   });
 
   it("shows a real error without stubbing when control server rejects kind='stitch' or job fails", async () => {
@@ -527,5 +614,175 @@ describe("Stitch screen (real wiring, no stubs)", () => {
     expect(navLink.getAttribute("href")).toBe("#/stitch");
     expect(navLink.getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("heading", { name: /Merge & Stitch settings/ })).toBeTruthy();
+  });
+});
+
+describe("Stitch state persistence across tab switches and reloads", () => {
+  beforeEach(() => {
+    resetStitchStore();
+    window.location.hash = "#/stitch";
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.location.hash = "#/";
+  });
+
+  function mockEmptyServer() {
+    return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/jobs/pipeline")) return jsonResponse({ jobs: [] });
+      if (url.includes("/catalog/images")) return jsonResponse({ images: [] });
+      return jsonResponse({ error: "not found" }, 404);
+    });
+  }
+
+  function setUp() {
+    const input = screen.getByLabelText("Add image path");
+    fireEvent.change(input, { target: { value: "/tmp/a.png, /tmp/b.png" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add path" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move b.png up" }));
+    fireEvent.change(screen.getByLabelText("Mode"), { target: { value: "gif" } });
+    fireEvent.change(screen.getByLabelText("GIF duration (ms/frame)"), { target: { value: "250" } });
+    fireEvent.change(screen.getByLabelText("Output folder (blank = default)"), {
+      target: { value: "/tmp/out" },
+    });
+    fireEvent.change(screen.getByLabelText("Output stem"), { target: { value: "myscene" } });
+  }
+
+  function expectRestored() {
+    expect((screen.getByLabelText("Mode") as HTMLSelectElement).value).toBe("gif");
+    expect((screen.getByLabelText("GIF duration (ms/frame)") as HTMLInputElement).value).toBe("250");
+    expect((screen.getByLabelText("Output folder (blank = default)") as HTMLInputElement).value).toBe(
+      "/tmp/out"
+    );
+    expect((screen.getByLabelText("Output stem") as HTMLInputElement).value).toBe("myscene");
+    const names = screen.getAllByRole("listitem").map((li) => li.textContent ?? "");
+    expect(names[0]).toContain("b.png");
+    expect(names[1]).toContain("a.png");
+  }
+
+  it("restores inputs, order, mode, gif ms, folder and stem after unmount + remount", () => {
+    mockEmptyServer();
+    const first = render(<Stitch />);
+    setUp();
+    first.unmount();
+    render(<Stitch />);
+    expectRestored();
+  });
+
+  it("restores the same state after a simulated page reload (re-read from sessionStorage)", () => {
+    mockEmptyServer();
+    const first = render(<Stitch />);
+    setUp();
+    first.unmount();
+    rehydrateStitchStore();
+    render(<Stitch />);
+    expectRestored();
+  });
+
+  it("merges #/stitch?inputs= paths into persisted inputs without duplicates", () => {
+    mockEmptyServer();
+    const first = render(<Stitch />);
+    fireEvent.change(screen.getByLabelText("Add image path"), { target: { value: "/tmp/a.png" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add path" }));
+    first.unmount();
+    window.location.hash = "#/stitch?inputs=/tmp/a.png,/tmp/c.png";
+    render(<Stitch />);
+    const paths = screen.getAllByRole("listitem").map((li) => li.textContent ?? "");
+    expect(paths).toHaveLength(2);
+    expect(paths[0]).toContain("a.png");
+    expect(paths[1]).toContain("c.png");
+  });
+
+  it("keeps working in memory when sessionStorage throws", () => {
+    mockEmptyServer();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const first = render(<Stitch />);
+    setUp();
+    first.unmount();
+    render(<Stitch />);
+    expectRestored();
+  });
+
+  it("resumes polling a running job after remount and shows the final state", async () => {
+    const jobId = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4";
+    window.location.hash = "#/stitch?inputs=/tmp/f1.png,/tmp/f2.png";
+    let state = "queued";
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      const base = { id: jobId, kind: "stitch", payload: { mode: "panorama", stem: "f" }, created: "2026-11-25T05:10:00Z" };
+      if (url.endsWith("/jobs/pipeline") && init?.method === "POST") return jsonResponse({ ...base, state }, 201);
+      if (url.endsWith(`/jobs/pipeline/${jobId}`)) return jsonResponse({ ...base, state });
+      if (url.endsWith("/jobs/pipeline")) return jsonResponse({ jobs: [] });
+      if (url.includes("/catalog/images")) return jsonResponse({ images: [] });
+      return jsonResponse({ error: "not found" }, 404);
+    });
+    const first = render(<Stitch />);
+    fireEvent.click(screen.getByRole("button", { name: /Run Panorama stitch/ }));
+    await waitFor(() => expect(screen.getByTestId("job-state").textContent).toBe("queued"));
+    first.unmount();
+    rehydrateStitchStore();
+    state = "succeeded";
+    render(<Stitch />);
+    expect(screen.getByTestId("job-state").textContent).toBe("queued");
+    await waitFor(() => expect(screen.getByTestId("job-state").textContent).toBe("succeeded"), {
+      timeout: 4000,
+    });
+    expect(fetchSpy).toHaveBeenCalled();
+  });
+});
+
+describe("Stitch request shape against the real control API", () => {
+  beforeEach(() => {
+    resetStitchStore();
+    window.location.hash = "#/stitch";
+  });
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    window.location.hash = "#/";
+  });
+
+  it("POSTs /jobs/pipeline with {kind:'stitch', payload:{...}} (never `params`) using worker param names", async () => {
+    window.location.hash = "#/stitch?inputs=/tmp/f1.png,/tmp/f2.png";
+    let body: Record<string, unknown> | null = null;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/jobs/pipeline") && init?.method === "POST") {
+        body = JSON.parse(String(init.body));
+        return jsonResponse({ id: "a".repeat(32), kind: "stitch", state: "queued", payload: {} }, 201);
+      }
+      if (url.endsWith("/jobs/pipeline")) return jsonResponse({ jobs: [] });
+      if (url.includes("/catalog/images")) return jsonResponse({ images: [] });
+      return jsonResponse({ id: "a".repeat(32), kind: "stitch", state: "queued" });
+    });
+    render(<Stitch />);
+    fireEvent.change(screen.getByLabelText("Mode"), { target: { value: "gif" } });
+    fireEvent.change(screen.getByLabelText("GIF duration (ms/frame)"), { target: { value: "120" } });
+    fireEvent.click(screen.getByRole("button", { name: /Run GIF stitch/ }));
+    await waitFor(() => expect(body).not.toBeNull());
+    const sent = body as unknown as Record<string, unknown>;
+    expect(Object.keys(sent).sort()).toEqual(["kind", "payload"]);
+    expect(sent.kind).toBe("stitch");
+    const payload = sent.payload as Record<string, unknown>;
+    expect(payload).toMatchObject({
+      inputs: ["/tmp/f1.png", "/tmp/f2.png"],
+      mode: "gif",
+      spacing: 0,
+      alignment: "default",
+      gif_ms: 120,
+      pan_engine: "asp",
+      pan_mode: "skip",
+      out_dir: null,
+      catalog: true,
+    });
+    expect(typeof payload.stem).toBe("string");
   });
 });

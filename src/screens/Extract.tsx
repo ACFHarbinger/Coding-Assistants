@@ -16,7 +16,10 @@ import {
   isTerminalJobState,
   listExtractJobs,
   loadRecentConfigs,
+  previewMediaUrl,
+  previewStatus,
   probeSource,
+  requestPreview,
   saveRecentConfig,
   SMART_METHODS,
   stemFromPath,
@@ -32,10 +35,14 @@ import {
   type ExtractSize,
   type ProbeResult,
   type RecentExtractConfig,
+  type RunFramesResponse,
   type SceneThreshold,
 } from "../extractApi";
+import { loadExtractState, saveExtractState, type PreviewState } from "../extractStore";
 
 const POLL_INTERVAL_MS = 1500;
+const PREVIEW_POLL_MS = 1000;
+const PREVIEW_POLL_CAP = 300;
 
 function jobStateBadge(state: string): string {
   const s = state.toLowerCase();
@@ -51,39 +58,85 @@ function smartMethodIdFor(mode: ExtractMode, threshold: SceneThreshold): string 
 }
 
 export function Extract() {
-  const [sourceKind, setSourceKind] = useState<"video" | "folder">("video");
-  const [sourcePath, setSourcePath] = useState("");
-  const [outDir, setOutDir] = useState("");
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [probe, setProbe] = useState<ProbeResult | null>(null);
-  const [currentMs, setCurrentMs] = useState(0);
-  const [startMs, setStartMs] = useState<number | null>(null);
-  const [endMs, setEndMs] = useState<number | null>(null);
+  const init = useMemo(() => loadExtractState(), []);
+  const [sourceKind, setSourceKind] = useState(init.sourceKind);
+  const [sourcePath, setSourcePath] = useState(init.sourcePath);
+  const [outDir, setOutDir] = useState(init.outDir);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null); // local blob, never persisted
+  const [proxyUrl, setProxyUrl] = useState<string | null>(init.previewUrl);
+  const [previewId, setPreviewId] = useState<string | null>(init.previewId);
+  const [previewState, setPreviewState] = useState<PreviewState>(
+    init.previewState === "building" && !init.previewId ? "idle" : init.previewState
+  );
+  const [previewMessage, setPreviewMessage] = useState(init.previewMessage);
+  const [probe, setProbe] = useState<ProbeResult | null>(init.probe);
+  const [currentMs, setCurrentMs] = useState(init.currentMs);
+  const [startMs, setStartMs] = useState<number | null>(init.startMs);
+  const [endMs, setEndMs] = useState<number | null>(init.endMs);
 
-  const [mode, setMode] = useState<ExtractMode>("v0");
-  const [interval, setIntervalFrames] = useState(1);
-  const [sceneThreshold, setSceneThreshold] = useState<SceneThreshold>(0.2);
-  const [size, setSize] = useState<ExtractSize>("native");
-  const [vertical, setVertical] = useState(false);
-  const [bitDepth, setBitDepth] = useState<BitDepth>(8);
-  const [maxFramesText, setMaxFramesText] = useState("");
-  const [contentTier, setContentTier] = useState<ContentTier>("T0");
-  const [catalog, setCatalog] = useState(true);
-  const [gifFps, setGifFps] = useState(24);
+  const [mode, setMode] = useState<ExtractMode>(init.mode);
+  const [interval, setIntervalFrames] = useState(init.interval);
+  const [sceneThreshold, setSceneThreshold] = useState<SceneThreshold>(init.sceneThreshold);
+  const [size, setSize] = useState<ExtractSize>(init.size);
+  const [vertical, setVertical] = useState(init.vertical);
+  const [bitDepth, setBitDepth] = useState<BitDepth>(init.bitDepth);
+  const [maxFramesText, setMaxFramesText] = useState(init.maxFramesText);
+  const [contentTier, setContentTier] = useState<ContentTier>(init.contentTier);
+  const [catalog, setCatalog] = useState(init.catalog);
+  const [gifFps, setGifFps] = useState(init.gifFps);
 
   const [recentConfigs, setRecentConfigs] = useState<RecentExtractConfig[]>(() => loadRecentConfigs());
   const [selectedRecentId, setSelectedRecentId] = useState("");
-  const [queueJobs, setQueueJobs] = useState<ExtractQueueJob[]>([]);
+  const [queueJobs, setQueueJobs] = useState<ExtractQueueJob[]>(init.queueJobs);
   const [serverError, setServerError] = useState<{ kind: "old_server" | "unreachable"; message: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [statusLine, setStatusLine] = useState("Pick a local video file or episode folder to begin.");
+  const [statusLine, setStatusLine] = useState(init.statusLine);
   const [error, setError] = useState("");
 
-  const [activeRunId, setActiveRunId] = useState<string | null>(null);
-  const [activeRunMode, setActiveRunMode] = useState<string | null>(null);
-  const [watchedJobId, setWatchedJobId] = useState<string | null>(null);
-  const [galleryFrames, setGalleryFrames] = useState<ExtractedFrame[]>([]);
-  const [selectedFrameIds, setSelectedFrameIds] = useState<string[]>([]);
+  const [activeRunId, setActiveRunId] = useState<string | null>(init.activeRunId);
+  const [activeRunMode, setActiveRunMode] = useState<string | null>(init.activeRunMode);
+  const [watchedJobId, setWatchedJobId] = useState<string | null>(init.watchedJobId);
+  const [galleryFrames, setGalleryFrames] = useState<ExtractedFrame[]>(init.galleryFrames);
+  const [selectedFrameIds, setSelectedFrameIds] = useState<string[]>(init.selectedFrameIds);
+
+  // Mirror all persisted state into the module store (and sessionStorage).
+  useEffect(() => {
+    saveExtractState({
+      sourceKind,
+      sourcePath,
+      outDir,
+      probe,
+      currentMs,
+      startMs,
+      endMs,
+      mode,
+      interval,
+      sceneThreshold,
+      size,
+      vertical,
+      bitDepth,
+      maxFramesText,
+      contentTier,
+      catalog,
+      gifFps,
+      queueJobs,
+      galleryFrames,
+      selectedFrameIds,
+      activeRunId,
+      activeRunMode,
+      watchedJobId,
+      statusLine,
+      previewId,
+      previewState,
+      previewUrl: proxyUrl,
+      previewMessage,
+    });
+  }, [
+    sourceKind, sourcePath, outDir, probe, currentMs, startMs, endMs, mode, interval, sceneThreshold, size,
+    vertical, bitDepth, maxFramesText, contentTier, catalog, gifFps, queueJobs, galleryFrames,
+    selectedFrameIds, activeRunId, activeRunMode, watchedJobId, statusLine, previewId, previewState,
+    proxyUrl, previewMessage,
+  ]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -111,10 +164,22 @@ export function Extract() {
   }, []);
 
   const openRunFrames = useCallback(
-    async (jobId: string, fallbackMode?: string) => {
+    async (jobId: string, fallbackMode?: string, known?: ExtractQueueJob) => {
       setError("");
       try {
-        const res = await fetchRunFrames(jobId);
+        // Prefer the worker's own job.result.frames; fall back to GET /extract/runs/<id>/frames (older server).
+        const res: RunFramesResponse =
+          known?.result_frames && known.result_frames.length > 0
+            ? {
+                job_id: jobId,
+                kind: known.kind,
+                state: known.state,
+                source: known.payload.source ?? null,
+                out_dir: known.payload.out_dir ?? "",
+                frames: known.result_frames,
+                mode_used: known.mode_used,
+              }
+            : await fetchRunFrames(jobId);
         setServerError(null);
         setActiveRunId(res.job_id);
         setActiveRunMode(res.mode_used || fallbackMode || null);
@@ -178,7 +243,7 @@ export function Extract() {
     if (!job) return;
     if (job.state === "succeeded") {
       setWatchedJobId(null);
-      void openRunFrames(job.id, job.mode_used || job.payload.mode);
+      void openRunFrames(job.id, job.mode_used || job.payload.mode, job);
     } else if (job.state === "failed" || job.state === "cancelled" || job.state === "interrupted") {
       setWatchedJobId(null);
       if (job.error) {
@@ -246,6 +311,76 @@ export function Extract() {
     catalog,
   ]);
 
+  // Poll the proxy build until ready/failed; cleaned up on unmount or id change.
+  useEffect(() => {
+    if (previewState !== "building" || !previewId) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    let polls = 0;
+    const tick = async () => {
+      polls += 1;
+      try {
+        const res = await previewStatus(previewId);
+        if (cancelled) return;
+        if (res.state === "ready" && res.url) {
+          setProxyUrl(previewMediaUrl(res.url));
+          setPreviewState("ready");
+          setPreviewMessage("");
+          return;
+        }
+        if (res.state === "failed") {
+          setPreviewState("failed");
+          setPreviewMessage(res.error || "Preview build failed.");
+          return;
+        }
+      } catch (reason: unknown) {
+        if (cancelled) return;
+        setPreviewState("failed");
+        setPreviewMessage(reason instanceof Error ? reason.message : "Preview status check failed.");
+        return;
+      }
+      if (polls >= PREVIEW_POLL_CAP) {
+        setPreviewState("failed");
+        setPreviewMessage("Preview build timed out.");
+        return;
+      }
+      timer = window.setTimeout(() => void tick(), PREVIEW_POLL_MS);
+    };
+    timer = window.setTimeout(() => void tick(), PREVIEW_POLL_MS);
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [previewId, previewState]);
+
+  const startPreview = async (source: string) => {
+    setProxyUrl(null);
+    setPreviewId(null);
+    setPreviewState("building");
+    setPreviewMessage("");
+    try {
+      const res = await requestPreview(source);
+      if (res.state === "ready" && res.url) {
+        setPreviewId(res.id);
+        setProxyUrl(previewMediaUrl(res.url));
+        setPreviewState("ready");
+      } else if (res.state === "failed") {
+        setPreviewState("failed");
+        setPreviewMessage(res.error || "Preview build failed.");
+      } else {
+        setPreviewId(res.id);
+      }
+    } catch (reason: unknown) {
+      setPreviewState("failed");
+      const msg = reason instanceof Error ? reason.message : "Preview request failed.";
+      setPreviewMessage(
+        reason instanceof ExtractApiError && reason.kind === "old_server"
+          ? "Control server has no preview proxy (older build); using fallback."
+          : msg
+      );
+    }
+  };
+
   const handleLocalFilePick = (file: File | null) => {
     if (!file) return;
     if (previewUrlRef.current && previewUrlRef.current.startsWith("blob:")) {
@@ -285,6 +420,7 @@ export function Extract() {
       const durText = info.duration_ms !== null ? formatTimeMs(info.duration_ms) : "unknown duration";
       const fpsText = info.fps !== null ? `${info.fps} fps` : "unknown fps";
       setStatusLine(`Probed ${stemFromPath(trimmed)}: ${durText} · ${info.width}×${info.height} @ ${fpsText}`);
+      if (sourceKind === "video") void startPreview(trimmed);
     } catch (reason: unknown) {
       reportError(reason, "Probe failed");
     } finally {
@@ -404,7 +540,7 @@ export function Extract() {
 
       setStatusLine(`Queued ${job.id} · mode: ${job.mode_used || params.mode} · ${job.status_text}`);
       if (job.state === "succeeded") {
-        await openRunFrames(job.id, job.mode_used || params.mode);
+        await openRunFrames(job.id, job.mode_used || params.mode, job);
       } else {
         setWatchedJobId(job.id);
       }
@@ -549,7 +685,7 @@ export function Extract() {
 
           {sourceKind === "video" && (
             <label style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-              <span className="muted">Local preview file</span>
+              <span className="muted">Optional local preview file (a typed path is still needed for extraction)</span>
               <input
                 type="file"
                 aria-label="Pick local video file"
@@ -572,10 +708,26 @@ export function Extract() {
 
         <div style={{ marginTop: "0.85rem", display: "grid", gap: "0.75rem", gridTemplateColumns: "minmax(260px, 1.2fr) minmax(240px, 1fr)", alignItems: "start" }}>
           <div style={{ background: "var(--ink)", border: "1px solid var(--line)", borderRadius: "var(--radius)", padding: "0.65rem" }}>
-            {previewUrl ? (
+            {previewState === "building" && <p role="status" className="muted">Building preview…</p>}
+            {previewState === "failed" && (
+              <p role="alert" className="error">
+                Preview unavailable: {previewMessage}{" "}
+                {previewUrl
+                  ? "Showing the local file preview instead."
+                  : "Use the timeline and Snapshot Frame to scrub server-rendered frames."}
+              </p>
+            )}
+            {proxyUrl || previewUrl ? (
               <video
                 ref={videoRef}
-                src={previewUrl}
+                src={proxyUrl ?? previewUrl ?? undefined}
+                onError={() => {
+                  if (proxyUrl) {
+                    setProxyUrl(null);
+                    setPreviewState("failed");
+                    setPreviewMessage("Browser could not play the preview proxy.");
+                  }
+                }}
                 controls
                 muted
                 style={{ width: "100%", maxHeight: "280px", background: "#000", borderRadius: "var(--radius)" }}
@@ -599,7 +751,7 @@ export function Extract() {
                 <span className="muted">
                   {probe
                     ? `${probe.width}×${probe.height} · ${probe.fps ?? "?"} fps · ${probe.duration_ms !== null ? formatTimeMs(probe.duration_ms) : "unknown duration"}`
-                    : "Enter a local path and click Probe source, or pick a local video for in-browser playback."}
+                    : "Type or paste the server-side path and click Probe source to build a playable preview."}
                 </span>
                 {probeStreamSummary && <span className="muted" style={{ fontSize: "0.8rem" }}>{probeStreamSummary}</span>}
               </div>
@@ -979,7 +1131,7 @@ export function Extract() {
                     <button
                       type="button"
                       className="quiet sm"
-                      onClick={() => void openRunFrames(job.id, job.mode_used || job.payload.mode)}
+                      onClick={() => void openRunFrames(job.id, job.mode_used || job.payload.mode, job)}
                     >
                       View Frames
                     </button>

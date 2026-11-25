@@ -172,6 +172,8 @@ export interface StitchResult {
   output_path: string;
   n: number;
   poses_path: string | null;
+  match_graph_path?: string | null;
+  adjustments_path?: string | null;
   catalog_row: StitchCatalogRow | null;
   engine_used?: PanEngine | string | null;
   mode?: StitchMode | string;

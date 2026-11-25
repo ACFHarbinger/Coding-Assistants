@@ -110,6 +110,9 @@ export interface ExtractQueueJob {
   mode_used?: string;
   payload: Partial<ExtractJobParams>;
   error?: string | null;
+  /** Kept frames reported by the worker in `job.result.frames` (null when the server returned no result). */
+  result_frames?: ExtractedFrame[] | null;
+  report_path?: string | null;
 }
 
 export interface RecentExtractConfig {
@@ -388,6 +391,35 @@ export async function takeSnapshot(args: {
   };
 }
 
+export type PreviewBuildState = "building" | "ready" | "failed";
+
+export interface PreviewResult {
+  id: string;
+  state: PreviewBuildState;
+  url: string | null;
+  error: string | null;
+}
+
+function normalizePreview(raw: Partial<PreviewResult> & { state?: string }): PreviewResult {
+  const state: PreviewBuildState = raw.state === "ready" || raw.state === "failed" ? raw.state : "building";
+  return { id: String(raw.id ?? ""), state, url: raw.url ?? null, error: raw.error ?? null };
+}
+
+/** Ask the control server to build (or reuse) an H.264 proxy for in-browser playback. */
+export async function requestPreview(source: string): Promise<PreviewResult> {
+  return normalizePreview(await requestJson<PreviewResult>("POST", "/extract/preview", { source }));
+}
+
+export async function previewStatus(id: string): Promise<PreviewResult> {
+  return normalizePreview(await requestJson<PreviewResult>("GET", `/extract/preview/${encodeURIComponent(id)}/status`));
+}
+
+/** Turn a server-served preview path into a full URL for the video element. */
+export function previewMediaUrl(url: string): string {
+  if (/^(https?:|blob:|data:)/.test(url)) return url;
+  return `${controlBase()}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 export async function exportMediaRange(args: {
   source: string;
   start_ms: number;
@@ -429,7 +461,9 @@ interface RawPipelineJob {
   payload?: Partial<ExtractJobParams>;
   result?: {
     mode_used?: string;
-  };
+    frames?: RawRunFrame[];
+    report_path?: string | null;
+  } | null;
 }
 
 function defaultStatusForState(raw: RawPipelineJob): string {
@@ -462,8 +496,6 @@ function normalizeQueueJob(raw: RawPipelineJob): ExtractQueueJob {
     progress = Math.max(0, Math.min(1, raw.progress));
   } else if (state === "succeeded") {
     progress = 1;
-  } else if (state === "queued") {
-    progress = 0;
   }
   return {
     id: raw.id,
@@ -474,9 +506,12 @@ function normalizeQueueJob(raw: RawPipelineJob): ExtractQueueJob {
     finished: raw.finished ?? null,
     progress,
     status_text: defaultStatusForState(raw),
+    // Only the worker's own mode_used counts; with no result yet, fall back to the requested mode.
     mode_used: raw.result?.mode_used || raw.payload?.mode,
     payload: raw.payload || {},
     error: raw.error ?? null,
+    result_frames: Array.isArray(raw.result?.frames) ? mapRunFrames(raw.result.frames, raw.result?.mode_used) : null,
+    report_path: raw.result?.report_path ?? null,
   };
 }
 
@@ -520,29 +555,30 @@ interface RawRunFramesResponse {
   frames?: RawRunFrame[];
 }
 
-export async function fetchRunFrames(runId: string): Promise<RunFramesResponse> {
-  const body = await requestJson<RawRunFramesResponse>("GET", `/extract/runs/${encodeURIComponent(runId)}/frames`);
-  const rawFrames = Array.isArray(body.frames) ? body.frames : [];
-  const frames: ExtractedFrame[] = rawFrames
+function mapRunFrames(rawFrames: RawRunFrame[], modeUsed?: string): ExtractedFrame[] {
+  return rawFrames
     .map((f, idx) => {
       const path = (f.path || f.blob_path || "").trim();
       const index = typeof f.index === "number" ? f.index : idx;
-      const id =
-        f.id !== undefined && String(f.id).trim() !== ""
-          ? String(f.id)
-          : String(index);
+      const id = f.id !== undefined && String(f.id).trim() !== "" ? String(f.id) : String(index);
       return {
         id,
         index,
         path,
         t_ms: typeof f.t_ms === "number" ? f.t_ms : 0,
-        mode: f.mode,
+        mode: f.mode || modeUsed,
         width: f.width,
         height: f.height,
         url: f.url,
       };
     })
     .filter((f) => Boolean(f.path));
+}
+
+export async function fetchRunFrames(runId: string): Promise<RunFramesResponse> {
+  const body = await requestJson<RawRunFramesResponse>("GET", `/extract/runs/${encodeURIComponent(runId)}/frames`);
+  const rawFrames = Array.isArray(body.frames) ? body.frames : [];
+  const frames = mapRunFrames(rawFrames);
 
   const modeUsed = frames.find((f) => Boolean(f.mode))?.mode;
   return {

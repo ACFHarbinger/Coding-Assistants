@@ -6,7 +6,6 @@ import {
   computeLowestUnusedN,
   CONTENT_TIERS,
   DEFAULT_GIF_MS,
-  DEFAULT_SPACING,
   DEFAULT_STITCH_OUT_DIR_LABEL,
   deriveStemFromInputs,
   describeStitchApiError,
@@ -16,6 +15,7 @@ import {
   formatPlannedOutputName,
   formatTimeMs,
   isInReviewMediaRoot,
+  isStitchMode as isStitchModeValue,
   isTerminalJobState,
   joinOutputPath,
   listCatalogStitches,
@@ -34,10 +34,10 @@ import {
   type PanMode,
   type StitchAlignment,
   type StitchCatalogRow,
-  type StitchInputItem,
   type StitchJobRecord,
   type StitchMode,
 } from "../stitch/stitchContract";
+import { getStitchState, mergeInputs, useStitchField } from "../stitch/stitchStore";
 import "../stitch/stitch.css";
 
 const POLL_MS = 1000;
@@ -55,30 +55,27 @@ function parseOptionalPositiveInt(raw: string): number | null {
 
 export function Stitch() {
   const initialHash = useMemo(() => parseStitchHash(window.location.hash), []);
-  const [inputs, setInputs] = useState<StitchInputItem[]>(() =>
-    initialHash.directPaths.map((path) => ({ path }))
-  );
-  const [pathDraft, setPathDraft] = useState("");
-  const [mode, setMode] = useState<StitchMode>(initialHash.mode ?? "panorama");
-  const [spacing, setSpacing] = useState<number>(DEFAULT_SPACING);
-  const [alignment, setAlignment] = useState<StitchAlignment>("default");
-  const [gifMs, setGifMs] = useState<number>(DEFAULT_GIF_MS);
-  const [gridRowsRaw, setGridRowsRaw] = useState<string>("");
-  const [gridColsRaw, setGridColsRaw] = useState<string>("");
-  const [panEngine, setPanEngine] = useState<PanEngine>("asp");
-  const [panMode, setPanMode] = useState<PanMode>("skip");
-  const [outDir, setOutDir] = useState<string>("");
-  const [stem, setStem] = useState<string>(() =>
-    deriveStemFromInputs(initialHash.directPaths, initialHash.extractRun?.runId)
-  );
-  const [stemTouched, setStemTouched] = useState(false);
-  const [catalog, setCatalog] = useState<boolean>(true);
-  const [contentTier, setContentTier] = useState<ContentTier>("T1");
-  const [importNotice, setImportNotice] = useState<string>("");
+  const [inputs, setInputs] = useStitchField("inputs");
+  const [pathDraft, setPathDraft] = useStitchField("pathDraft");
+  const [mode, setMode] = useStitchField("mode");
+  const [spacing, setSpacing] = useStitchField("spacing");
+  const [alignment, setAlignment] = useStitchField("alignment");
+  const [gifMs, setGifMs] = useStitchField("gifMs");
+  const [gridRowsRaw, setGridRowsRaw] = useStitchField("gridRowsRaw");
+  const [gridColsRaw, setGridColsRaw] = useStitchField("gridColsRaw");
+  const [panEngine, setPanEngine] = useStitchField("panEngine");
+  const [panMode, setPanMode] = useStitchField("panMode");
+  const [outDir, setOutDir] = useStitchField("outDir");
+  const [stem, setStem] = useStitchField("stem");
+  const [, setStemTouched] = useStitchField("stemTouched");
+  const [catalog, setCatalog] = useStitchField("catalog");
+  const [contentTier, setContentTier] = useStitchField("contentTier");
+  const [importNotice, setImportNotice] = useStitchField("importNotice");
+  const [activeJob, setActiveJob] = useStitchField("activeJob");
+  const [lastOutcome, setLastOutcome] = useStitchField("lastOutcome");
   const [error, setError] = useState<string>("");
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [loadingExtract, setLoadingExtract] = useState<boolean>(false);
-  const [activeJob, setActiveJob] = useState<StitchJobRecord | null>(null);
   const [recentJobs, setRecentJobs] = useState<StitchJobRecord[]>([]);
   const [catalogRows, setCatalogRows] = useState<StitchCatalogRow[]>([]);
   const [copiedPath, setCopiedPath] = useState<boolean>(false);
@@ -111,9 +108,10 @@ export function Stitch() {
         setLoadingExtract(true);
         try {
           const loaded = await fetchExtractRunFrames(runId, frameIds);
-          setInputs(loaded.items);
+          const hadInputs = getStitchState().inputs.length > 0;
+          setInputs((prev) => mergeInputs(prev, loaded.items));
           setImportNotice(loaded.notice);
-          if (!stemTouched) {
+          if (!getStitchState().stemTouched && !hadInputs) {
             setStem(
               deriveStemFromInputs(
                 loaded.items.map((item) => item.path),
@@ -135,20 +133,25 @@ export function Stitch() {
         return;
       }
       if (parsed.directPaths.length > 0) {
-        setInputs(parsed.directPaths.map((path) => ({ path })));
+        const hadInputs = getStitchState().inputs.length > 0;
+        setInputs((prev) => mergeInputs(prev, parsed.directPaths.map((path) => ({ path }))));
         setImportNotice(
-          `Loaded ${parsed.directPaths.length} input path${parsed.directPaths.length === 1 ? "" : "s"} from link.`
+          `Merged ${parsed.directPaths.length} input path${parsed.directPaths.length === 1 ? "" : "s"} from link.`
         );
-        if (!stemTouched) {
+        if (!getStitchState().stemTouched && !hadInputs) {
           setStem(deriveStemFromInputs(parsed.directPaths));
         }
       }
     },
-    [stemTouched]
+    [setInputs, setMode, setImportNotice, setStem]
   );
 
   useEffect(() => {
-    if (initialHash.extractRun) {
+    // Merge anything the hash carries into the persisted inputs (deduped), once per mount.
+    if (
+      window.location.hash.startsWith("#/stitch") &&
+      (initialHash.extractRun || initialHash.directPaths.length > 0 || initialHash.mode)
+    ) {
       void loadFromHash(window.location.hash);
     }
     const onHash = () => {
@@ -158,7 +161,7 @@ export function Stitch() {
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, [initialHash.extractRun, loadFromHash]);
+  }, [initialHash, loadFromHash]);
 
   // Poll the active stitch job on the real control server until it hits a terminal state.
   useEffect(() => {
@@ -238,13 +241,13 @@ export function Stitch() {
       if (cleaned.length === 0) return;
       setInputs((prev) => {
         const next = [...prev, ...cleaned.map((path) => ({ path }))];
-        if (!stemTouched && prev.length === 0) {
+        if (!getStitchState().stemTouched && prev.length === 0) {
           setStem(deriveStemFromInputs(next.map((item) => item.path)));
         }
         return next;
       });
     },
-    [stemTouched]
+    [setInputs, setStem]
   );
 
   const handleAddDraft = () => {
@@ -344,10 +347,23 @@ export function Stitch() {
     }
   };
 
-  const outcome = useMemo(
+  const resolvedOutcome = useMemo(
     () => (activeJob ? resolveStitchOutcome(activeJob, catalogRows) : null),
     [activeJob, catalogRows]
   );
+  // Prefer a fresh resolution; fall back to the persisted last result for this same job.
+  const outcome =
+    resolvedOutcome ??
+    (activeJob && lastOutcome && lastOutcome.jobId === activeJob.id ? lastOutcome : null);
+
+  useEffect(() => {
+    if (activeJob && resolvedOutcome) {
+      const prev = getStitchState().lastOutcome;
+      if (!prev || prev.jobId !== activeJob.id || prev.result.output_path !== resolvedOutcome.result.output_path) {
+        setLastOutcome({ ...resolvedOutcome, jobId: activeJob.id });
+      }
+    }
+  }, [activeJob, resolvedOutcome, setLastOutcome]);
 
   const result = outcome?.result ?? null;
   const resultLinks = buildResultLinks(result?.output_path ?? null);
@@ -809,9 +825,9 @@ export function Stitch() {
             <>
               {outcome?.source === "catalog" && (
                 <p className="stitch-info">
-                  Resolved output path from the pipeline catalog (<code>GET /catalog/images?media_type=stitch</code>)
-                  because <code>GET /jobs/pipeline/{activeJob.id.slice(0, 8)}</code> does not persist worker{" "}
-                  <code>result</code> payloads yet.
+                  Best-effort match from the pipeline catalog (<code>GET /catalog/images?media_type=stitch</code>): the
+                  control server returned no <code>result</code> for this job (older server), so this path is inferred,
+                  not reported by the worker.
                 </p>
               )}
 
@@ -872,6 +888,22 @@ export function Stitch() {
                     </>
                   )
                 )}
+                {result.match_graph_path && (
+                  <>
+                    <dt>Match graph</dt>
+                    <dd data-testid="result-match-graph-path">
+                      <code>{result.match_graph_path}</code>
+                    </dd>
+                  </>
+                )}
+                {result.adjustments_path && (
+                  <>
+                    <dt>Adjustments</dt>
+                    <dd data-testid="result-adjustments-path">
+                      <code>{result.adjustments_path}</code>
+                    </dd>
+                  </>
+                )}
                 <dt>Catalog</dt>
                 <dd data-testid="result-catalog">
                   {result.catalog_row
@@ -884,18 +916,22 @@ export function Stitch() {
 
               {outputOutsideReviewRoots && (
                 <p className="stitch-info">
-                  Note: Review and Inspect currently serve the 6 repo/outfits media roots; files under{" "}
-                  <code>$ROGUE_PLAY_DATA/stitch</code> are not mounted in <code>/media</code> yet.
+                  This output folder is not a Review media root, so Review and Inspect cannot open it. Use the path above
+                  (Copy path) to find the file on disk.
                 </p>
               )}
 
               <div className="stitch-result-links">
-                <a className="stitch-link-btn" href={resultLinks.review}>
-                  Open in Review
-                </a>
-                <a className="stitch-link-btn" href={resultLinks.inspect}>
-                  Compare in Inspect (A/B)
-                </a>
+                {!outputOutsideReviewRoots && (
+                  <>
+                    <a className="stitch-link-btn" href={resultLinks.review}>
+                      Open in Review
+                    </a>
+                    <a className="stitch-link-btn" href={resultLinks.inspect}>
+                      Compare in Inspect (A/B)
+                    </a>
+                  </>
+                )}
                 <a className="stitch-link-btn" href={resultLinks.catalog}>
                   Open Catalog / Search
                 </a>
@@ -912,7 +948,7 @@ export function Stitch() {
               <>
                 <p className="stitch-notice" data-testid="result-missing-notice">
                   Stitch job succeeded on the worker, but <code>GET /jobs/pipeline/{activeJob.id.slice(0, 8)}</code>{" "}
-                  does not return a <code>result</code> object yet
+                  did not return a <code>result</code> object (older server)
                   {activeJob.payload?.catalog === false
                     ? " and catalog ingest was disabled for this run."
                     : " and no matching stitch row was returned by GET /catalog/images."}
@@ -932,6 +968,20 @@ export function Stitch() {
                   </dd>
                   <dt>Stem</dt>
                   <dd>{activeJob.payload?.stem || "—"}</dd>
+                  <dt>Expected file</dt>
+                  <dd data-testid="result-expected-file">
+                    <code>
+                      {joinOutputPath(
+                        activeJob.payload?.out_dir || "",
+                        `${activeJob.payload?.stem || "stitch"}_stitch{N}.${outputExtensionForMode(
+                          isStitchModeValue(activeJob.payload?.mode) ? activeJob.payload.mode : "panorama"
+                        )}`
+                      )}
+                    </code>{" "}
+                    <span className="muted">
+                      (N = lowest unused counter at run time; the job API does not return the exact path)
+                    </span>
+                  </dd>
                   {activeJob.finished && (
                     <>
                       <dt>Finished</dt>
