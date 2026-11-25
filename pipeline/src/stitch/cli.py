@@ -10,6 +10,8 @@ from pathlib import Path
 from PIL import Image as PilImage
 
 from .blind_ab import record_blind_rating, reveal_blind_ab_session
+from .job import run as run_stitch_job
+from .layouts import ALIGNMENT_MODES, PAN_ENGINES, PAN_MODES, STITCH_MODES
 from .runner import load_frame_dir, run_benchmark, stitch_frames
 
 
@@ -46,6 +48,18 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_rev = sub.add_parser("reveal", help="Unblind and summarize a rated A/B session")
     p_rev.add_argument("session_dir", type=Path, help="Blind A/B session directory")
+
+    p_merge = sub.add_parser("merge", help="Run a Merge-tab stitch job (all 7 modes, #199)")
+    p_merge.add_argument("inputs", nargs="+", help="Ordered input image paths")
+    p_merge.add_argument("--mode", choices=STITCH_MODES, default="horizontal")
+    p_merge.add_argument("--spacing", type=int, default=0)
+    p_merge.add_argument("--alignment", choices=ALIGNMENT_MODES, default="default")
+    p_merge.add_argument("--gif-ms", type=int, default=100)
+    p_merge.add_argument("--pan-engine", choices=PAN_ENGINES, default="asp")
+    p_merge.add_argument("--pan-mode", choices=PAN_MODES, default="skip")
+    p_merge.add_argument("--out-dir", default=None)
+    p_merge.add_argument("--stem", required=True)
+    p_merge.add_argument("--no-catalog", action="store_true")
 
     return parser
 
@@ -128,6 +142,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "reveal":
         summary = reveal_blind_ab_session(args.session_dir)
         print(json.dumps(summary, indent=2))
+        return 0
+
+    if args.command == "merge":
+        res = run_stitch_job(
+            {
+                "inputs": list(args.inputs),
+                "mode": args.mode,
+                "spacing": args.spacing,
+                "alignment": args.alignment,
+                "gif_ms": args.gif_ms,
+                "pan_engine": args.pan_engine,
+                "pan_mode": args.pan_mode,
+                "out_dir": args.out_dir,
+                "stem": args.stem,
+                "catalog": not args.no_catalog,
+            }
+        )
+        print(json.dumps(res, indent=2))
         return 0
 
     return 2

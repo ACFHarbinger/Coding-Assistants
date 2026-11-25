@@ -113,6 +113,17 @@
       "license_version": "3-Clause",
       "license_url": "https://github.com/BreakingTheLoops/PySceneDetect/blob/master/LICENSE",
       "notes": "Scene detection library for video/frame analysis. sha256 pending: PyPI sdist hash not retrieved."
+    },
+    "opencv-python-headless": {
+      "type": "library",
+      "source": "https://github.com/opencv/opencv-python",
+      "version": "4.10.0.84",
+      "sha256": null,
+      "sha256_pending": true,
+      "license": "Apache-2.0",
+      "license_version": "2.0",
+      "license_url": "https://github.com/opencv/opencv/blob/4.x/LICENSE",
+      "notes": "Headless OpenCV Python bindings for optional cv2.Stitcher panorama engine (pan_engine='opencv'). Imported lazily; not installed by default. sha256 pending: PyPI wheel hash varies by platform."
     }
   }
 }
