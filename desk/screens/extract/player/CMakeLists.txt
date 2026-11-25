@@ -11,6 +11,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
 endif()
 
 option(RP_EXTRACT_PLAYER_REQUIRE_QT "Fail configure if Qt6 Widgets/OpenGLWidgets are missing" OFF)
+option(RP_DESK_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
 
 find_package(PkgConfig QUIET)
 if(PkgConfig_FOUND)
@@ -64,13 +65,17 @@ endif()
 # 2. Qt 6 Widgets + OpenGL libmpv player (`extract_player_qt`, `extract_player_demo`)
 #    Requires: sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config
 # ---------------------------------------------------------------------------
-if(RP_EXTRACT_PLAYER_REQUIRE_QT)
-  find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGLWidgets)
+if(RP_DESK_ENABLE_QT)
+  if(RP_EXTRACT_PLAYER_REQUIRE_QT)
+    find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGLWidgets)
+  else()
+    find_package(Qt6 QUIET COMPONENTS Widgets OpenGLWidgets)
+  endif()
 else()
-  find_package(Qt6 QUIET COMPONENTS Widgets OpenGLWidgets)
+  set(Qt6_FOUND FALSE)
 endif()
 
-if(Qt6_FOUND)
+if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
   add_library(extract_player_qt STATIC
     extract_player_widget.cpp
     extract_player_widget.hpp
