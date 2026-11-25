@@ -2,66 +2,188 @@
 
 #include <QPointer>
 #include <QString>
+#include <QStringList>
 #include <QWidget>
+
+#include <string>
 
 #include "desk/core/screen.h"
 #include "desk/screens/extract/export/export_panel.hpp"
+#include "desk/screens/extract/extract_screen_session.hpp"
 #include "desk/screens/extract/gallery/gallery_panel.hpp"
 #include "desk/screens/extract/options/options_panel.hpp"
 #include "desk/screens/extract/player/extract_player_widget.hpp"
 #include "desk/screens/extract/queue/queue_panel.hpp"
 #include "desk/screens/extract/recents/recents_panel.hpp"
 
+class QDragEnterEvent;
+class QDropEvent;
+class QLabel;
 class QLineEdit;
+class QSplitter;
 class QTabWidget;
+class QTimer;
 
 namespace rp::desk {
 
-// Integrated native Extract screen (#221) implementing `rp::desk::Screen`:
-// pairs `#217` ExtractPlayerWidget (libmpv OpenGL, multi-video tabs, scrub bar,
-// frame step, A/B loop, shortcuts) on the left with `#218` Extract side panels
-// (Options, Export, Queue, Recents, Gallery + Lightbox) on the right.
-// Keeps loaded video and tab state alive across screen switches.
+class ApiClient;
+
+// Unified native Extract screen widget (#227) merging #217's ExtractPlayerWidget
+// (left: libmpv OpenGL, multi-video tabs, scrub bar, frame step, A/B, shortcuts)
+// with #218's Options/Settings, Export, Queue, Recents, and Gallery/Lightbox
+// side panels (right), drag-and-drop file/folder open, Probe, live job polling,
+// and full ExtractScreenSession persistence across screen switches & restarts.
+class ExtractScreenWidget : public QWidget {
+  Q_OBJECT
+
+ public:
+  explicit ExtractScreenWidget(QWidget* parent = nullptr);
+  ~ExtractScreenWidget() override;
+
+  extract::ExtractPlayerWidget* player() const { return player_; }
+  extract::ExtractOptionsPanel* options_panel() const { return options_panel_; }
+  extract::ExtractExportPanel* export_panel() const { return export_panel_; }
+  extract::ExtractQueuePanel* queue_panel() const { return queue_panel_; }
+  extract::ExtractRecentsPanel* recents_panel() const { return recents_panel_; }
+  extract::ExtractGalleryPanel* gallery_panel() const { return gallery_panel_; }
+  QTabWidget* side_tabs() const { return side_tabs_; }
+  QLabel* probe_label() const { return probe_label_; }
+
+  // Opens local video(s) or an episode folder directly. Never resets other tabs.
+  void open_video_file(const QString& path, bool start_paused = true);
+  void open_episode_folder(const QString& folder_path);
+  void open_dropped_paths(const QStringList& local_paths);
+  void probe_active_source();
+
+  // Captures and restores the full shared session (selected video, tabs,
+  // range, cuts, options, settings, queue hold, recents, right tab, splitter).
+  extract::ExtractScreenSession capture_session() const;
+  void restore_session(const extract::ExtractScreenSession& session);
+
+  QString active_source_path() const;
+  bool active_source_is_folder() const { return active_is_folder_; }
+
+  void set_api_client(ApiClient* api);
+  void poll_server_jobs();
+
+  // Triggers the same code paths as clicking the corresponding UI actions.
+  void submit_snapshot_now();
+  void submit_extract_now();
+  void submit_export_now(extract::ExportFormat format);
+  void load_run_frames(const QString& job_id);
+
+  std::string last_extract_job_id() const { return last_extract_job_id_; }
+  std::string last_export_job_id() const { return last_export_job_id_; }
+  std::string last_snapshot_path() const { return last_snapshot_path_; }
+  std::string last_export_output_path() const { return last_export_output_path_; }
+
+ signals:
+  void send_to_stitch_requested(const QString& inputs_param);
+  void status_message(const QString& msg);
+  void session_dirty();
+
+ protected:
+  void dragEnterEvent(QDragEnterEvent* event) override;
+  void dropEvent(QDropEvent* event) override;
+
+ private slots:
+  void on_browse_video();
+  void on_browse_folder();
+  void on_load_path_clicked();
+  void on_probe_clicked();
+  void on_player_video_changed(const QString& path);
+  void on_player_range_changed(qint64 start_ms, qint64 end_ms, bool valid, qint64 effective_ms);
+  void on_player_cuts_changed();
+  void on_options_changed(const rp::desk::extract::ExtractOptionsState& opts);
+  void on_settings_applied(const rp::desk::extract::ExtractSettings& settings);
+  void on_snapshot_requested(const QString& json_payload);
+  void on_extract_requested(const QString& json_body);
+  void on_export_job_requested(const QString& format, const QString& json_payload);
+  void on_hold_current_requested(rp::desk::extract::HoldKind kind);
+  void on_start_hold_item(const rp::desk::extract::HoldItem& item);
+  void on_cancel_server_job(const QString& job_id);
+  void on_load_job_config(const rp::desk::extract::ExtractOptionsState& opts);
+  void on_view_job_frames(const QString& job_id);
+  void on_load_recent_config(const rp::desk::extract::LoadedRecentConfig& cfg);
+  void on_add_recent_to_queue(const rp::desk::extract::RecentEntry& entry);
+  void on_delete_paths_requested(const QString& json_payload);
+  void on_hover_thumbnail_requested(qint64 ts_ms, int width);
+
+ private:
+  void build_ui();
+  void wire_signals();
+  static std::string current_iso_utc();
+  void sync_cuts_from_player();
+  void set_status(const QString& msg);
+
+  QSplitter* splitter_ = nullptr;
+  QLineEdit* source_edit_ = nullptr;
+  QLabel* probe_label_ = nullptr;
+  extract::ExtractPlayerWidget* player_ = nullptr;
+
+  QTabWidget* side_tabs_ = nullptr;
+  extract::ExtractOptionsPanel* options_panel_ = nullptr;
+  extract::ExtractExportPanel* export_panel_ = nullptr;
+  extract::ExtractQueuePanel* queue_panel_ = nullptr;
+  extract::ExtractRecentsPanel* recents_panel_ = nullptr;
+  extract::ExtractGalleryPanel* gallery_panel_ = nullptr;
+
+  QTimer* job_poll_timer_ = nullptr;
+  std::string active_run_id_;
+  std::string active_export_id_;
+  std::string last_extract_job_id_;
+  std::string last_export_job_id_;
+  std::string last_snapshot_path_;
+  std::string last_export_output_path_;
+  std::string active_folder_path_;
+  bool active_is_folder_ = false;
+  bool restoring_session_ = false;
+
+  ApiClient* api_ = nullptr;
+};
+
+// `rp::desk::Screen` adapter registered with MainWindow under id `"extract"`.
 class ExtractScreen final : public Screen {
  public:
   explicit ExtractScreen(QWidget* parent = nullptr);
   ~ExtractScreen() override;
 
   ScreenDescriptor descriptor() const override;
-  QWidget* widget() override { return root_.data(); }
+  QWidget* widget() override { return widget_.data(); }
   void attach(const ScreenContext& ctx) override;
   void on_activated(const NavigationRequest& request) override;
   void on_deactivated() override;
+  bool can_close() override;
 
   void open_video(const QString& path, bool start_paused = true);
   void open_folder(const QString& dir_path);
+  void open_dropped_paths(const QStringList& local_paths);
 
-  extract::ExtractPlayerWidget* player() const { return player_; }
-  extract::ExtractOptionsPanel* options_panel() const { return options_; }
-  extract::ExtractExportPanel* export_panel() const { return export_; }
-  extract::ExtractQueuePanel* queue_panel() const { return queue_; }
-  extract::ExtractRecentsPanel* recents_panel() const { return recents_; }
-  extract::ExtractGalleryPanel* gallery_panel() const { return gallery_; }
+  ExtractScreenWidget* extract_widget() const { return widget_.data(); }
+  extract::ExtractPlayerWidget* player() const { return widget_ ? widget_->player() : nullptr; }
+  extract::ExtractOptionsPanel* options_panel() const {
+    return widget_ ? widget_->options_panel() : nullptr;
+  }
+  extract::ExtractExportPanel* export_panel() const {
+    return widget_ ? widget_->export_panel() : nullptr;
+  }
+  extract::ExtractQueuePanel* queue_panel() const {
+    return widget_ ? widget_->queue_panel() : nullptr;
+  }
+  extract::ExtractRecentsPanel* recents_panel() const {
+    return widget_ ? widget_->recents_panel() : nullptr;
+  }
+  extract::ExtractGalleryPanel* gallery_panel() const {
+    return widget_ ? widget_->gallery_panel() : nullptr;
+  }
 
  private:
-  void wire_panels();
-  void sync_range_and_cuts_to_side();
-  void post_json_raw(const QString& path,
-                     const QString& raw_json,
-                     const QString& ok_prefix,
-                     std::function<void(const QByteArray&)> on_ok = {});
+  void persist_session();
+  void load_persisted_session_once();
 
-  QPointer<QWidget> root_;
+  QPointer<ExtractScreenWidget> widget_;
   ScreenContext ctx_{};
-
-  QLineEdit* source_edit_ = nullptr;
-  QTabWidget* side_tabs_ = nullptr;
-  extract::ExtractPlayerWidget* player_ = nullptr;
-  extract::ExtractOptionsPanel* options_ = nullptr;
-  extract::ExtractExportPanel* export_ = nullptr;
-  extract::ExtractQueuePanel* queue_ = nullptr;
-  extract::ExtractRecentsPanel* recents_ = nullptr;
-  extract::ExtractGalleryPanel* gallery_ = nullptr;
+  bool session_loaded_ = false;
 };
 
 }  // namespace rp::desk
