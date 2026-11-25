@@ -32,6 +32,8 @@ from __future__ import annotations
 
 import json
 import os
+import signal
+import threading
 import time
 import uuid
 from collections.abc import Callable, Mapping
@@ -58,6 +60,38 @@ Emit = Callable[[float, str], None]
 
 class ExtractJobError(DeskExtractError):
     """An ``extract`` job payload cannot run."""
+
+
+class _Cancelled(BaseException):
+    """Desk cancel (SIGTERM/SIGINT) arrived mid-run; the partial run is on disk."""
+
+
+def _video_complete(vid_out: Path) -> tuple[bool, list[dict[str, Any]], list[dict[str, Any]]]:
+    """#206 resume check: a per-video run dir is complete when ``frames.jsonl``
+    and a non-empty ``extractor_report.json`` both exist. Returns
+    ``(complete, frame_records, catalog_rows)``; catalog rows are loaded from
+    ``catalog_rows.jsonl`` so a resumed run never re-inserts them."""
+    fj, rj = vid_out / "frames.jsonl", vid_out / "extractor_report.json"
+    if not fj.is_file() or not rj.is_file():
+        return False, [], []
+    try:
+        report = json.loads(rj.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return False, [], []
+    if not report.get("frames"):
+        return False, [], []
+
+    def _lines(path: Path) -> list[dict[str, Any]]:
+        rows = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line:
+                rows.append(json.loads(line))
+        return rows
+
+    cj = vid_out / "catalog_rows.jsonl"
+    catalog_rows = _lines(cj) if cj.is_file() else []
+    return True, _lines(fj), catalog_rows
 
 
 def _noop_emit(_progress: float, _status: str) -> None:
@@ -119,7 +153,9 @@ def _validate(params: Mapping[str, Any]) -> dict[str, Any]:
     out_dir = params.get("out_dir")
     if out_dir:
         try:
-            out_dir = desk._check_out_dir(Path(str(out_dir)).expanduser())
+            # #206 read-only sources: out_dir may not be inside the source or
+            # contain it.
+            out_dir = desk._check_out_dir(Path(str(out_dir)).expanduser(), source=source)
         except DeskExtractError as exc:
             raise ExtractJobError(str(exc)) from exc
     return {
@@ -135,24 +171,76 @@ def _validate(params: Mapping[str, Any]) -> dict[str, Any]:
         "max_frames": max_frames,
         "content_tier": content_tier,
         "catalog": bool(params.get("catalog", True)),
+        "resume": bool(params.get("resume", True)),
         "job_id": params.get("job_id"),
     }
 
 
+def _install_cancel_handlers(event: threading.Event) -> list:
+    """SIGTERM/SIGINT (desk cancel) -> raise _Cancelled in the main thread.
+
+    Returns the previous handlers so the caller can restore them; installs
+    nothing off the main thread (tests pass their own event instead).
+    """
+    if threading.current_thread() is not threading.main_thread():
+        return []
+
+    def _on_signal(signum: int, frame: Any) -> None:
+        event.set()
+        raise _Cancelled()
+
+    installed = []
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            installed.append((sig, signal.signal(sig, _on_signal)))
+        except (ValueError, OSError):
+            pass
+    return installed
+
+
+def _restore_handlers(installed: list) -> None:
+    for sig, previous in installed:
+        try:
+            signal.signal(sig, previous)
+        except (ValueError, OSError):
+            pass
+
+
+def _write_summary(out_dir: Path, summary: dict[str, Any]) -> None:
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+
+
 def run(params: Mapping[str, Any], emit: Emit | None = None) -> dict[str, Any]:
-    """Run one ``extract`` job. Returns the result dict; never raises on bad
-    payloads — it raises :class:`ExtractJobError` (a ValueError) instead."""
+    """Run one ``extract`` job. Returns the result dict; raises
+    :class:`ExtractJobError` (a ValueError) on bad payloads and
+    :class:`_Cancelled` (a BaseException) when the desk cancels mid-run —
+    in that case a partial ``summary.json`` (``state: "cancelled"``) is
+    already on disk and a later run with the same out_dir resumes (#206).
+
+    #206 hardening: a folder source is a queue of videos processed in sorted
+    order with per-video progress; ``resume`` (default true) skips videos
+    whose per-video ``frames.jsonl`` + ``extractor_report.json`` are complete;
+    multi-video runs also write an aggregate top-level ``frames.jsonl`` (rows
+    carry ``episode``) and always write ``summary.json``. Sources stay
+    read-only: out_dir may not be inside the source or contain it.
+    """
     emit = emit or _noop_emit
     p = _validate(params)
     emit(0.02, "probing source")
     source: Path = p["source"]
     out_dir = p["out_dir"] or _default_out_dir(source, os.environ, str(p["job_id"]) if p["job_id"] else None)
-    out_dir = desk._check_out_dir(out_dir)
+    out_dir = desk._check_out_dir(out_dir, source=source)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     videos = [source] if source.is_file() else desk._video_files(source)
     if not videos:
         raise ExtractJobError(f"params: source has no video files: {source}")
+    multi = len(videos) > 1
+
+    event = params.get("_cancel_event")
+    if not isinstance(event, threading.Event):
+        event = threading.Event()
+    installed = _install_cancel_handlers(event)
 
     catalog = None
     if p["catalog"]:
@@ -167,71 +255,143 @@ def run(params: Mapping[str, Any], emit: Emit | None = None) -> dict[str, Any]:
 
     all_frames: list[dict[str, Any]] = []
     all_catalog_rows: list[dict[str, Any]] = []
+    agg_records: list[dict[str, Any]] = []  # aggregate rows for multi-video runs
     mode_used = p["mode"]
     reports: list[str] = []
+    video_states: list[dict[str, Any]] = []
     try:
         for vi, video in enumerate(videos):
-            vid_out = out_dir if len(videos) == 1 else out_dir / video.stem
-            frac = 0.05 + 0.85 * vi / len(videos)
-            emit(frac, f"extracting {video.name} ({p['mode']})")
-            if p["mode"] == "v0":
-                res = extract_video(
-                    video,
-                    vid_out,
-                    bit_depth=p["bit_depth"],
-                    max_frames=p["max_frames"],
-                    prefer_scenedetect=True,
-                    content_tier=p["content_tier"],
-                    job_id=str(p["job_id"]) if p["job_id"] else None,
-                    catalog=catalog,
-                )
-                mode_used = "v0"
-                records = [
-                    json.loads(line)
-                    for line in res.frames_jsonl.read_text(encoding="utf-8").splitlines()
-                    if line.strip()
-                ]
-                for rec in records:
-                    if rec.get("keep", True):
-                        all_frames.append(
-                            {
-                                "path": rec["blob_path"],
-                                "t_ms": round(rec["t_start"] * 1000, 3),
-                                "index": rec["index"],
-                            }
-                        )
-                all_catalog_rows.extend(res.catalog_rows)
-                reports.append(str(res.report_json))
+            if event.is_set():
+                raise _Cancelled()
+            vid_out = out_dir if not multi else out_dir / video.stem
+            emit(0.05 + 0.85 * vi / len(videos),
+                 f"queue {vi + 1}/{len(videos)}: {video.name} ({p['mode']})")
+            done, records, cat_rows = (
+                _video_complete(vid_out) if p["resume"] else (False, [], [])
+            )
+            if done:
+                state = "resumed"
+                mode_used = p["mode"]
+                reports.append(str(vid_out / "extractor_report.json"))
+                all_catalog_rows.extend(cat_rows)  # already inserted on the first run
             else:
-                res = desk.extract_frames_smart(
-                    video,
-                    vid_out,
-                    range_ms=p["range"],
-                    mode=p["mode"],
-                    interval=p["interval"],
-                    scene_threshold=p["scene_threshold"],
-                    size=p["size"],
-                    vertical=p["vertical"],
-                    bit_depth=p["bit_depth"],
-                    max_frames=p["max_frames"],
-                    content_tier=p["content_tier"],
-                    job_id=str(p["job_id"]) if p["job_id"] else None,
+                state = "done"
+                if p["mode"] == "v0":
+                    res = extract_video(
+                        video,
+                        vid_out,
+                        bit_depth=p["bit_depth"],
+                        max_frames=p["max_frames"],
+                        prefer_scenedetect=True,
+                        content_tier=p["content_tier"],
+                        job_id=str(p["job_id"]) if p["job_id"] else None,
+                        catalog=catalog,
+                    )
+                    mode_used = "v0"
+                    records = [
+                        json.loads(line)
+                        for line in res.frames_jsonl.read_text(encoding="utf-8").splitlines()
+                        if line.strip()
+                    ]
+                    cat_rows = list(res.catalog_rows)
+                    reports.append(str(res.report_json))
+                else:
+                    res = desk.extract_frames_smart(
+                        video,
+                        vid_out,
+                        range_ms=p["range"],
+                        mode=p["mode"],
+                        interval=p["interval"],
+                        scene_threshold=p["scene_threshold"],
+                        size=p["size"],
+                        vertical=p["vertical"],
+                        bit_depth=p["bit_depth"],
+                        max_frames=p["max_frames"],
+                        content_tier=p["content_tier"],
+                        job_id=str(p["job_id"]) if p["job_id"] else None,
+                    )
+                    mode_used = res["mode_used"]
+                    records = [
+                        {
+                            "index": f["index"],
+                            "blob_path": f["path"],
+                            "t_start": f["t_ms"] / 1000.0,
+                            "t_ms": f["t_ms"],
+                            "mode": mode_used,
+                            "keep": True,
+                        }
+                        for f in res["frames"]
+                    ]
+                    cat_rows = list(res["catalog_rows"])
+                    reports.append(res["report_path"])
+                    if catalog is not None:
+                        for row in cat_rows:
+                            catalog.insert_image(row)
+            for rec in records:
+                if rec.get("keep", True):
+                    all_frames.append(
+                        {
+                            "path": rec["blob_path"],
+                            "t_ms": rec.get("t_ms", round(rec.get("t_start", 0.0) * 1000, 3)),
+                            "index": rec["index"],
+                            **({"episode": video.stem} if multi else {}),
+                        }
+                    )
+                if multi:
+                    agg_records.append({**rec, "episode": video.stem})
+            all_catalog_rows.extend(cat_rows)
+            video_states.append({
+                "video": video.name,
+                "state": state,
+                "frames": sum(1 for r in records if r.get("keep", True)),
+                "out_dir": str(vid_out),
+                "report_path": reports[-1],
+            })
+            if multi:
+                # Crash-safe-ish aggregate: rewritten after every finished video.
+                (out_dir / "frames.jsonl").write_text(
+                    "\n".join(json.dumps(r, separators=(",", ":")) for r in agg_records) + "\n",
+                    encoding="utf-8",
                 )
-                mode_used = res["mode_used"]
-                all_frames.extend(res["frames"])
-                all_catalog_rows.extend(res["catalog_rows"])
-                reports.append(res["report_path"])
-                if catalog is not None:
-                    for row in res["catalog_rows"]:
-                        catalog.insert_image(row)
-            emit(0.05 + 0.85 * (vi + 1) / len(videos), f"extracted {video.name}")
+            emit(0.05 + 0.85 * (vi + 1) / len(videos),
+                 f"{state} {video.name} ({video_states[-1]['frames']} frames)")
+    except _Cancelled:
+        video_states.append({
+            "video": video.name,
+            "state": "cancelled",
+            "frames": 0,
+            "out_dir": str(out_dir if not multi else out_dir / video.stem),
+            "report_path": None,
+        })
+        if multi and agg_records:
+            (out_dir / "frames.jsonl").write_text(
+                "\n".join(json.dumps(r, separators=(",", ":")) for r in agg_records) + "\n",
+                encoding="utf-8",
+            )
+        summary = {
+            "ok": False,
+            "state": "cancelled",
+            "mode_used": mode_used,
+            "source": str(source),
+            "out_dir": str(out_dir),
+            "frames": all_frames,
+            "frame_count": len(all_frames),
+            "report_paths": reports,
+            "videos": video_states,
+            "catalog": p["catalog"],
+            "resume": p["resume"],
+        }
+        _write_summary(out_dir, summary)
+        raise
     finally:
+        _restore_handlers(installed)
         if catalog is not None:
             catalog.close()
 
     emit(0.95, "writing provenance")
     summary = {
         "ok": True,
+        "state": "ok",
         "mode_used": mode_used,
         "source": str(source),
         "out_dir": str(out_dir),
@@ -239,10 +399,11 @@ def run(params: Mapping[str, Any], emit: Emit | None = None) -> dict[str, Any]:
         "frame_count": len(all_frames),
         "report_path": reports[0] if len(reports) == 1 else str(out_dir / "summary.json"),
         "report_paths": reports,
+        "videos": video_states,
         "catalog_rows": all_catalog_rows,
         "catalog": p["catalog"],
+        "resume": p["resume"],
     }
-    if len(reports) > 1:
-        (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    _write_summary(out_dir, summary)  # #206: always, so runs are resumable/inspectable
     emit(1.0, f"done: {len(all_frames)} frames ({mode_used})")
     return summary

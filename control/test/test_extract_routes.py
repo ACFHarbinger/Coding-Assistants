@@ -198,6 +198,39 @@ class ExtractRouteTests(unittest.TestCase):
         other = self.supervisor.enqueue("crawl", {})
         self.assertEqual(self.call("GET", f"/extract/runs/{other['id']}/frames")[0], 404)
 
+    def test_run_frames_aggregates_episode_subdirs(self):
+        # #206: multi-video runs write <out_dir>/<episode>/frames.jsonl plus an
+        # aggregate top-level file; when only the subdirs exist the route still
+        # returns every kept frame with its episode.
+        run_dir = self.root / "ep-run"
+        for stem, t0 in (("ep1", 0.0), ("ep2", 41.7)):
+            ep = run_dir / stem
+            ep.mkdir(parents=True)
+            (ep / "frames.jsonl").write_text(
+                json.dumps({"index": 0, "blob_path": str(ep / "frames/frame_000001.png"),
+                            "t_ms": t0, "mode": "interval", "keep": True, "episode": stem}) + "\n",
+                encoding="utf-8",
+            )
+        job = self.supervisor.enqueue("extract", {"source": "/tmp/ep-folder", "out_dir": str(run_dir)})
+        status, payload = self.call("GET", f"/extract/runs/{job['id']}/frames")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(payload["frames"]), 2)
+        self.assertEqual({f["episode"] for f in payload["frames"]}, {"ep1", "ep2"})
+
+    def test_out_inside_source_rejected_read_only(self):
+        # #206: sources are read-only; out may not be inside the source.
+        src_dir = self.root / "episode"
+        src_dir.mkdir()
+        clip = src_dir / "clip.mp4"
+        clip.write_bytes(b"x")
+        status, body = self.call(
+            "POST", "/extract/snapshot",
+            {"source": str(src_dir), "t_ms": 0, "out": str(src_dir / "out")},
+            token=self.owner,
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("read-only", body["error"])
+
     # -- end-to-end over HTTP with the real worker ----------------------------
 
     def test_extract_job_end_to_end_over_http(self):
