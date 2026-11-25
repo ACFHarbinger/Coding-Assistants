@@ -3,6 +3,7 @@ import {
   buildResultLinks,
   buildStitchJobPayload,
   cancelStitchJob,
+  canOpenInWorkspace,
   computeLowestUnusedN,
   CONTENT_TIERS,
   DEFAULT_GIF_MS,
@@ -243,7 +244,7 @@ export function Stitch() {
       const cleaned = incoming.map((p) => p.trim()).filter(Boolean);
       if (cleaned.length === 0) return;
       setInputs((prev) => {
-        const next = [...prev, ...cleaned.map((path) => ({ path }))];
+        const next = mergeInputs(prev, cleaned.map((path) => ({ path })));
         if (!getStitchState().stemTouched && prev.length === 0) {
           setStem(deriveStemFromInputs(next.map((item) => item.path)));
         }
@@ -285,6 +286,8 @@ export function Stitch() {
   const clearInputs = () => {
     setInputs([]);
     setImportNotice("");
+    setStem("stitch");
+    setStemTouched(false);
   };
 
   const minInputs = mode === "canvas" ? 1 : 2;
@@ -703,16 +706,23 @@ export function Stitch() {
           <div className="stitch-form-grid">
             <div className="stitch-field">
               <label htmlFor="stitch-out-dir">Output folder (blank = default)</label>
-              <input
-                id="stitch-out-dir"
-                type="text"
-                value={outDir}
-                placeholder={`Default: ${DEFAULT_STITCH_OUT_DIR_LABEL}`}
-                onChange={(e) => setOutDir(e.target.value)}
-              />
-              <button type="button" className="quiet sm" aria-label="Browse for output folder" onClick={() => setBrowsing("outdir")}>
-                Browse…
-              </button>
+              <div className="stitch-input-add" style={{ marginBottom: 0 }}>
+                <input
+                  id="stitch-out-dir"
+                  type="text"
+                  value={outDir}
+                  placeholder={`Default: ${DEFAULT_STITCH_OUT_DIR_LABEL}`}
+                  onChange={(e) => setOutDir(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="quiet sm"
+                  aria-label="Browse for output folder"
+                  onClick={() => setBrowsing("outdir")}
+                >
+                  Browse…
+                </button>
+              </div>
               {outDirError && (
                 <span className="error" role="alert" style={{ fontSize: "0.82rem" }}>
                   {outDirError}
@@ -931,7 +941,7 @@ export function Stitch() {
               )}
 
               <div className="stitch-result-links">
-                {result.engine_used === "asp" || result.poses_path ? (
+                {canOpenInWorkspace(result) ? (
                   <a className="stitch-link-btn" href={workspaceHref(result.output_path)}>
                     Open in workspace
                   </a>
@@ -1004,14 +1014,21 @@ export function Stitch() {
                   )}
                 </dl>
                 <div className="stitch-result-links">
-                  <a className="stitch-link-btn" href={resultLinks.review}>
-                    Open in Review
-                  </a>
-                  <a className="stitch-link-btn" href={resultLinks.inspect}>
-                    Compare in Inspect (A/B)
-                  </a>
+                  {isInReviewMediaRoot(activeJob.payload?.out_dir) && (
+                    <>
+                      <a className="stitch-link-btn" href={resultLinks.review}>
+                        Open in Review
+                      </a>
+                      <a className="stitch-link-btn" href={resultLinks.inspect}>
+                        Compare in Inspect (A/B)
+                      </a>
+                    </>
+                  )}
                   <a className="stitch-link-btn" href={resultLinks.catalog}>
                     Open Catalog / Search
+                  </a>
+                  <a className="stitch-link-btn" href={resultLinks.dataset}>
+                    Dataset Stats
                   </a>
                   <a className="stitch-link-btn" href={resultLinks.jobs}>
                     View Job Queue

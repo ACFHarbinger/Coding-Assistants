@@ -28,7 +28,15 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 function load(): WorkspaceState {
   const out = defaultWorkspaceState();
   try {
-    const text = window.sessionStorage.getItem(WORKSPACE_STORAGE_KEY);
+    let text: string | null = null;
+    try {
+      text = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
+    } catch {
+      // fall back to sessionStorage
+    }
+    if (text === null) {
+      text = window.sessionStorage.getItem(WORKSPACE_STORAGE_KEY);
+    }
     if (!text) return out;
     const raw: unknown = JSON.parse(text);
     if (!isRecord(raw)) return out;
@@ -53,8 +61,14 @@ export function getWorkspaceState(): WorkspaceState {
 
 export function setWorkspaceState(patch: Partial<WorkspaceState>): void {
   state = { ...state, ...patch };
+  const serialized = JSON.stringify(state);
   try {
-    window.sessionStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(WORKSPACE_STORAGE_KEY, serialized);
+  } catch {
+    // keep working in memory
+  }
+  try {
+    window.sessionStorage.setItem(WORKSPACE_STORAGE_KEY, serialized);
   } catch {
     // keep working in memory
   }
@@ -70,6 +84,11 @@ export function subscribeWorkspaceStore(listener: () => void): () => void {
 
 export function resetWorkspaceStore(): void {
   state = defaultWorkspaceState();
+  try {
+    window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
   try {
     window.sessionStorage.removeItem(WORKSPACE_STORAGE_KEY);
   } catch {
