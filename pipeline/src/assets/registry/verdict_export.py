@@ -17,27 +17,52 @@ cluster rejects.
 
 GPU-free. Run from the repo root:
 
-    python3 game/tools/art/comfyui/verdict_export.py                 # fold, write records
-    python3 game/tools/art/comfyui/verdict_export.py --check         # report only, exit 1 if stale
-    python3 game/tools/art/comfyui/verdict_export.py --group         # group takes by reason tag
+    python3 pipeline/src/assets/registry/verdict_export.py           # fold, write records
+    python3 pipeline/src/assets/registry/verdict_export.py --check   # report only, exit 1 if stale
+    python3 pipeline/src/assets/registry/verdict_export.py --group   # group takes by reason tag
 """
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
-from typing import Any
 
-TOOLS = Path(__file__).resolve().parent
-sys.path.insert(0, str(TOOLS))
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from pipeline.src.assets import _paths  # noqa: E402
+from pipeline.src.assets.registry._verdict_log import (  # noqa: E402
+    PREVIEW_STRIP,
+    default_log,
+    guide_preview_paths,
+    guide_verdict,
+    latest_per_ogv,
+    latest_per_path,
+    load_rig_verdicts,
+    load_verdicts,
+)
+
+__all__ = [
+    "PREVIEW_STRIP",
+    "default_log",
+    "guide_preview_paths",
+    "guide_verdict",
+    "latest_per_ogv",
+    "latest_per_path",
+    "load_rig_verdicts",
+    "load_verdicts",
+]
+
+if str(_paths.COMFY_DATA_DIR) not in sys.path:
+    sys.path.insert(0, str(_paths.COMFY_DATA_DIR))
 
 import rig_record  # noqa: E402  (rig-clip records, T139)
-import take_record  # noqa: E402  (needs TOOLS on the path)
+import take_record  # noqa: E402  (moves in S10c)
 
-REPO_ROOT = TOOLS.parents[3]
-CLIPS_ROOT = REPO_ROOT / "temp" / "renders" / "clips"
-RIGS_ROOT = REPO_ROOT / "temp" / "renders" / "rigs"
+REPO_ROOT = _paths.REPO_ROOT
+CLIPS_ROOT = _paths.CLIPS_ROOT
+RIGS_ROOT = _paths.RIGS_ROOT
 VERDICT_SOURCE = "media/verdicts.jsonl"
 
 # Advisory reject-reason tag set (T103c), in report order. Derived from the owner's
@@ -121,76 +146,6 @@ def group_by_reason(clips_root: Path) -> tuple[dict[str, list[str]], list[str]]:
         for tag in tags:
             groups[tag].append(label)
     return groups, untagged
-
-
-def default_log() -> Path:
-    raw = os.environ.get("ROGUE_PLAY_DATA", "").strip()
-    root = Path(raw).expanduser() if raw else Path.home() / "RoguePlay-Data"
-    return root / "media" / "verdicts.jsonl"
-
-
-def load_verdicts(log: Path, root: str = "clips") -> list[dict[str, Any]]:
-    if not log.is_file():
-        return []
-    rows = []
-    for line in log.read_text(encoding="utf-8").splitlines():
-        try:
-            row = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(row, dict) and row.get("root") == root:
-            rows.append(row)
-    return rows
-
-
-def load_rig_verdicts(log: Path) -> list[dict[str, Any]]:
-    """Dashboard verdict rows for rig clips (log root "rigs", T139)."""
-    return load_verdicts(log, root="rigs")
-
-
-def latest_per_path(
-    rows: list[dict[str, Any]], suffix: str | None = None
-) -> dict[str, dict[str, Any]]:
-    """clips-relative path -> newest verdict row (by ts, then log order).
-
-    With ``suffix`` (e.g. ".ogv") only paths ending in it are indexed.
-    """
-    latest: dict[str, dict[str, Any]] = {}
-    for row in rows:
-        rel = str(row.get("path", ""))
-        if suffix is not None and not rel.endswith(suffix):
-            continue
-        current = latest.get(rel)
-        if current is None or int(row.get("ts", 0)) >= int(current.get("ts", 0)):
-            latest[rel] = row
-    return latest
-
-
-def latest_per_ogv(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """ogv path relative to the clips root -> newest verdict row (by ts, then log order)."""
-    return latest_per_path(rows, suffix=".ogv")
-
-
-# T123: a guide preview is approved by a `keep` on its composite.png OR its
-# strip_skeleton.png (same guide directory) — both are review surfaces of one guide.
-PREVIEW_STRIP = "strip_skeleton.png"
-
-
-def guide_preview_paths(preview: str) -> list[str]:
-    """All clips-relative paths whose verdict speaks for one guide preview."""
-    directory = preview.rsplit("/", 1)[0] if "/" in preview else "."
-    return [preview, f"{directory}/{PREVIEW_STRIP}"]
-
-
-def guide_verdict(preview: str, log: Path) -> dict[str, Any] | None:
-    """Newest verdict row across a guide's preview surfaces (composite + strip), or None."""
-    latest = latest_per_path(load_verdicts(log))
-    best: dict[str, Any] | None = None
-    for path in guide_preview_paths(preview):
-        row = latest.get(path)
-        if row is not None and (best is None or int(row.get("ts", 0)) >= int(best.get("ts", 0))):
-            best = row
-    return best
 
 
 def fold_rigs(log: Path, rigs_root: Path, write: bool) -> list[str]:

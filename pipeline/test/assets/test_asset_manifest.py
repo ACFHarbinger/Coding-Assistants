@@ -6,10 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
-sys.path.insert(0, str(TOOLS))
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-import asset_manifest  # noqa: E402  (needs TOOLS on the path)
+from pipeline.src.assets.registry import asset_manifest  # noqa: E402
 
 
 def _write(path: Path, data: object) -> None:
@@ -22,10 +23,21 @@ class AssetManifestTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.game = Path(self._tmp.name) / "game"
         self.central = self.game / "data" / "assets" / "manifest.json"
-        _write(self.central, {"schema_version": 1, "assets": [
-            {"id": "card.sample.art", "path": "res://assets/placeholders/sample_card.svg",
-             "kind": "card_art", "status": "placeholder", "tier": "T1"},
-        ]})
+        _write(
+            self.central,
+            {
+                "schema_version": 1,
+                "assets": [
+                    {
+                        "id": "card.sample.art",
+                        "path": "res://assets/placeholders/sample_card.svg",
+                        "kind": "card_art",
+                        "status": "placeholder",
+                        "tier": "T1",
+                    },
+                ],
+            },
+        )
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
@@ -37,15 +49,27 @@ class AssetManifestTests(unittest.TestCase):
         self.assertEqual(rendered, json.loads(self.central.read_text(encoding="utf-8")))
 
     def test_per_directory_wins_and_central_only_entries_are_preserved(self) -> None:
-        _write(self.game / "art" / "concepts" / "cards" / "manifest.json", {
-            "schema_version": 2,
-            "assets": [
-                {"id": "clip.measured-cut", "kind": "clip", "status": "draft",
-                 "path": "res://art/clips/x.ogv"},
-                {"id": "card.sample.art", "kind": "card_art", "status": "locked",
-                 "path": "res://assets/cards/sample.png", "sha256": "a" * 64},
-            ],
-        })
+        _write(
+            self.game / "art" / "concepts" / "cards" / "manifest.json",
+            {
+                "schema_version": 2,
+                "assets": [
+                    {
+                        "id": "clip.measured-cut",
+                        "kind": "clip",
+                        "status": "draft",
+                        "path": "res://art/clips/x.ogv",
+                    },
+                    {
+                        "id": "card.sample.art",
+                        "kind": "card_art",
+                        "status": "locked",
+                        "path": "res://assets/cards/sample.png",
+                        "sha256": "a" * 64,
+                    },
+                ],
+            },
+        )
         per_dir = asset_manifest.collect_per_directory(self.game, self.central)
         self.assertEqual(set(per_dir), {"clip.measured-cut", "card.sample.art"})
         rendered = asset_manifest.render_central(self.central, per_dir)
@@ -61,7 +85,9 @@ class AssetManifestTests(unittest.TestCase):
         self.assertNotIn(self.central, found)
 
     def test_real_repo_central_is_up_to_date(self) -> None:
-        per_dir = asset_manifest.collect_per_directory(asset_manifest.GAME_DIR, asset_manifest.CENTRAL_PATH)
+        per_dir = asset_manifest.collect_per_directory(
+            asset_manifest.GAME_DIR, asset_manifest.CENTRAL_PATH
+        )
         rendered = asset_manifest.render_central(asset_manifest.CENTRAL_PATH, per_dir)
         current = json.loads(asset_manifest.CENTRAL_PATH.read_text(encoding="utf-8"))
         self.assertEqual(current, rendered)

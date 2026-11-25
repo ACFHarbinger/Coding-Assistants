@@ -43,11 +43,13 @@ from pathlib import Path
 from typing import Any
 
 TOOLS_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(TOOLS_DIR))
+REPO_ROOT = TOOLS_DIR.parents[3]
+for _p in (TOOLS_DIR, REPO_ROOT):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 import ogv_encode  # noqa: E402  (T90: the one pinned mp4-to-ogv step)
 
-REPO_ROOT = TOOLS_DIR.parents[3]
 GAME_DIR = REPO_ROOT / "game"
 WORKFLOW_PATH = TOOLS_DIR / "clips" / "workflows" / "wan22_i2v.api.json"
 FLF_WORKFLOW_PATH = TOOLS_DIR / "clips" / "workflows" / "wan22_flf2v.api.json"
@@ -716,8 +718,9 @@ def guide_is_approved(guide_id: str, rows: Sequence[dict[str, Any]], log: Path) 
     A keep on the composite or on ``strip_skeleton.png`` counts. A guide with
     no register row is not approved.
     """
+    from pipeline.src.assets.registry import verdict_export
+
     import motion_sources
-    import verdict_export
 
     latest = verdict_export.latest_per_path(verdict_export.load_verdicts(log))
     for row in rows:
@@ -921,7 +924,7 @@ def verdict_words(log: Path | None = None) -> dict[str, str]:
 
     A missing log yields an empty map. The summary prints ``-`` for those rows.
     """
-    import verdict_export
+    from pipeline.src.assets.registry import verdict_export
 
     path = verdict_export.default_log() if log is None else log
     rows = verdict_export.latest_per_ogv(verdict_export.load_verdicts(path))
@@ -1790,7 +1793,7 @@ def _main_sweep(args: argparse.Namespace) -> int:
             seeds=parse_seed_list(args.seed_list),
         )
         plan = narrow_sweep(plan, only_guide=args.only_guide, fast_only=args.fast_only)
-        import verdict_export
+        from pipeline.src.assets.registry import verdict_export
 
         log = args.verdict_log if args.verdict_log is not None else verdict_export.default_log()
         if not args.owner_waives_keep:

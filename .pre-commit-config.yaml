@@ -72,19 +72,19 @@ repos:
         name: ruff check + format --check (ComfyUI sheet tools)
         language: system
         entry: bash -c 'c=game/tools/art/comfyui/ruff.toml; uv run ruff check --config $c "$@" && uv run ruff format --config $c --check "$@"' --
-        files: ^(game/(tools/art/comfyui/(character_sheet|run_batch|pose_maps|bg_pass|contact_sheet|sweep_batch|regress|sheet_status|asset_rows_check|verdict_export|motion_sources|clip_lessons|guide_checks|rig_record|icon_check|take_record|ogv_encode|asset_manifest|clip_run|clip_sheet)\.py|test/tools/test_character_(sheet|lock_workflow|sheet_cli)\.py|test/tools/test_skin_lock\.py|test/tools/test_sweep_batch\.py|test/tools/test_regress\.py|test/tools/test_regress_skip_seeds\.py|test/tools/test_sheet_status\.py|test/tools/test_asset_rows_check\.py|test/tools/test_take_record\.py|test/tools/test_ogv_encode\.py|test/tools/test_asset_manifest\.py|test/tools/test_verdict_export\.py|test/tools/test_motion_sources\.py|test/tools/test_clip_lessons\.py|test/tools/test_guide_checks\.py|test/tools/test_rig_record\.py|test/tools/test_icon_check\.py|test/tools/test_clip_run\.py|test/tools/test_clip_sheet\.py)|pipeline/(src/assets/_paths|src/assets/sprites/rig_preview|test/assets/test_rig_preview)\.py)$
+        files: ^(game/(tools/art/comfyui/(character_sheet|run_batch|pose_maps|bg_pass|contact_sheet|sweep_batch|regress|sheet_status|motion_sources|clip_lessons|guide_checks|rig_record|take_record|ogv_encode|clip_run|clip_sheet)\.py|test/tools/test_character_(sheet|lock_workflow|sheet_cli)\.py|test/tools/test_skin_lock\.py|test/tools/test_sweep_batch\.py|test/tools/test_regress\.py|test/tools/test_regress_skip_seeds\.py|test/tools/test_sheet_status\.py|test/tools/test_take_record\.py|test/tools/test_ogv_encode\.py|test/tools/test_motion_sources\.py|test/tools/test_clip_lessons\.py|test/tools/test_guide_checks\.py|test/tools/test_rig_record\.py|test/tools/test_clip_run\.py|test/tools/test_clip_sheet\.py)|pipeline/(src/assets/(_paths|registry/(_verdict_log|asset_manifest|asset_rows_check|verdict_export)|icons/icon_check|sprites/rig_preview)|test/assets/test_(asset_manifest|asset_rows_check|verdict_export|icon_check|rig_preview))\.py)$
       - id: comfy-mypy
         name: mypy (ComfyUI tools)
         language: system
         entry: bash -c 'cd game/tools/art/comfyui && uv run mypy'
         pass_filenames: false
-        files: ^(game/tools/art/comfyui/.*\.(py|ini)|pipeline/(src/assets/_paths|src/assets/sprites/(rig_preview|rig_cutout)|test/assets/test_(rig_preview|rig_cutout))\.py)$
+        files: ^(game/tools/art/comfyui/.*\.(py|ini)|pipeline/(src/assets/(_paths|registry/(_verdict_log|asset_manifest|asset_rows_check|verdict_export)|icons/icon_check|sprites/(rig_preview|rig_cutout))|test/assets/test_(asset_manifest|asset_rows_check|verdict_export|icon_check|rig_preview|rig_cutout))\.py)$
       - id: comfy-pyright
         name: pyright (ComfyUI tools)
         language: system
         entry: bash -c 'cd game/tools/art/comfyui && uv run pyright'
         pass_filenames: false
-        files: ^(game/(tools/art/comfyui/.*\.(py|json)|test/tools/test_character_.*\.py)|pipeline/(src/assets/_paths|src/assets/sprites/(rig_preview|rig_cutout)|test/assets/test_(rig_preview|rig_cutout))\.py)$
+        files: ^(game/(tools/art/comfyui/.*\.(py|json)|test/tools/test_character_.*\.py)|pipeline/(src/assets/(_paths|registry/(_verdict_log|asset_manifest|asset_rows_check|verdict_export)|icons/icon_check|sprites/(rig_preview|rig_cutout))|test/assets/test_(asset_manifest|asset_rows_check|verdict_export|icon_check|rig_preview|rig_cutout))\.py)$
 
   # ── GDScript: gdlint and gdformat (game/) ────────────────────────────────
   # Same tools and versions as .github/workflows/godot-game.yml (gdtoolkit 4.5.0).

@@ -23,7 +23,7 @@ Gate and review plumbing (all CPU, all wired into `just comfy-check`):
 - `python3 game/tools/art/comfyui/rig_record.py --check` — validates the register (source-still
   sha256 always; parts.json sha256 when approved/present) and every rig record (parts row match,
   keys/strip/ogv hashes on disk).
-- `python3 game/tools/art/comfyui/verdict_export.py [--check]` — also folds owner verdicts with
+- `python3 pipeline/src/assets/registry/verdict_export.py [--check]` — also folds owner verdicts with
   log root `"rigs"` (path `<stem>/<stem>.ogv`) into the rig record's `owner_verdict`
   (advisory reason tags, incl. `distortion`).
 - `python3 game/tools/art/comfyui/clip_lessons.py [--check]` — renders a "Rig clips" section into

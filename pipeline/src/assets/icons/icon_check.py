@@ -31,7 +31,7 @@ rows land together with the SVG files. With no `ui.icon.*` rows this prints
 
 GPU-free. Run from the repo root:
 
-    python3 game/tools/art/comfyui/icon_check.py --check    # gate; exit 1 on any problem
+    python3 pipeline/src/assets/icons/icon_check.py --check    # gate; exit 1 on any problem
 """
 
 import argparse
@@ -42,9 +42,15 @@ import sys
 from pathlib import Path
 from typing import Any, cast
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
-GAME_DIR = REPO_ROOT / "game"
-MANIFEST_PATH = GAME_DIR / "data" / "assets" / "manifest.json"
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from pipeline.src.assets import _paths  # noqa: E402
+
+REPO_ROOT = _paths.REPO_ROOT
+GAME_DIR = _paths.GAME_DIR
+MANIFEST_PATH = _paths.MANIFEST_PATH
 
 ICON_PREFIX = "ui.icon."
 FRAME_PREFIX = "ui.frame.card_"

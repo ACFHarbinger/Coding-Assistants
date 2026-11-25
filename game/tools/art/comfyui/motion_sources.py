@@ -46,12 +46,15 @@ from pathlib import Path
 from typing import Any
 
 TOOLS = Path(__file__).resolve().parent
-sys.path.insert(0, str(TOOLS))
+REPO_ROOT = TOOLS.parents[3]
+for _p in (TOOLS, REPO_ROOT):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from pipeline.src.assets.registry import verdict_export  # noqa: E402
 
 import take_record  # noqa: E402  (needs TOOLS on the path)
-import verdict_export  # noqa: E402  (verdict log reader, read-only)
 
-REPO_ROOT = TOOLS.parents[3]
 CLIPS_ROOT = REPO_ROOT / "temp" / "renders" / "clips"
 REGISTER_PATH = TOOLS / "clips" / "motion-sources.jsonl"
 

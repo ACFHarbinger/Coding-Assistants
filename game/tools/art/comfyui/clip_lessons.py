@@ -27,13 +27,16 @@ from pathlib import Path
 from typing import Any
 
 TOOLS = Path(__file__).resolve().parent
-sys.path.insert(0, str(TOOLS))
+REPO_ROOT = TOOLS.parents[3]
+for _p in (TOOLS, REPO_ROOT):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from pipeline.src.assets.registry import verdict_export  # noqa: E402
 
 import motion_sources  # noqa: E402  (register rows for the guide section)
 import rig_record  # noqa: E402  (rig-clip records, T139)
-import verdict_export  # noqa: E402  (reuses the verdict log reader; read-only here)
 
-REPO_ROOT = TOOLS.parents[3]
 CLIPS_ROOT = REPO_ROOT / "temp" / "renders" / "clips"
 RIGS_ROOT = REPO_ROOT / "temp" / "renders" / "rigs"
 DOC_PATH = REPO_ROOT / "docs" / "planning" / "clip-lessons.md"

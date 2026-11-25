@@ -11,8 +11,8 @@ until the P2-6 migration).
 
 GPU-free. Run from the repo root:
 
-    python3 game/tools/art/comfyui/asset_manifest.py --check   # CI: exit 1 when stale
-    python3 game/tools/art/comfyui/asset_manifest.py --write   # regenerate the central file
+    python3 pipeline/src/assets/registry/asset_manifest.py --check   # CI: exit 1 when stale
+    python3 pipeline/src/assets/registry/asset_manifest.py --write   # regenerate the central file
 """
 
 import argparse
@@ -21,16 +21,20 @@ import sys
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
-GAME_DIR = REPO_ROOT / "game"
-CENTRAL_PATH = GAME_DIR / "data" / "assets" / "manifest.json"
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from pipeline.src.assets import _paths  # noqa: E402
+
+REPO_ROOT = _paths.REPO_ROOT
+GAME_DIR = _paths.GAME_DIR
+CENTRAL_PATH = _paths.MANIFEST_PATH
 
 
 def per_directory_manifests(game_root: Path, central: Path) -> list[Path]:
     """Every manifest.json under game/ except the central file, sorted."""
-    return sorted(
-        p for p in game_root.rglob("manifest.json") if p.is_file() and p != central
-    )
+    return sorted(p for p in game_root.rglob("manifest.json") if p.is_file() and p != central)
 
 
 def collect_per_directory(game_root: Path, central: Path) -> dict[str, tuple[Path, dict[str, Any]]]:
@@ -45,7 +49,9 @@ def collect_per_directory(game_root: Path, central: Path) -> dict[str, tuple[Pat
     return collected
 
 
-def render_central(central_path: Path, per_dir: dict[str, tuple[Path, dict[str, Any]]]) -> dict[str, Any]:
+def render_central(
+    central_path: Path, per_dir: dict[str, tuple[Path, dict[str, Any]]]
+) -> dict[str, Any]:
     """The central manifest: existing root fields and entry order preserved;
     per-directory entries override same-id entries in place and new ids append sorted."""
     existing = json.loads(central_path.read_text(encoding="utf-8"))
@@ -74,18 +80,24 @@ def main(argv: list[str] | None = None) -> int:
     current = json.loads(CENTRAL_PATH.read_text(encoding="utf-8"))
     if args.write:
         CENTRAL_PATH.write_text(json.dumps(rendered, indent=2) + "\n", encoding="utf-8")
-        print(f"asset-manifest: wrote {CENTRAL_PATH} ({len(rendered['assets'])} entries, "
-              f"{len(per_dir)} from per-directory manifests)")
+        print(
+            f"asset-manifest: wrote {CENTRAL_PATH} ({len(rendered['assets'])} entries, "
+            f"{len(per_dir)} from per-directory manifests)"
+        )
         return 0
     if args.check:
         if current == rendered:
-            print(f"asset-manifest: ok ({len(rendered['assets'])} entries, "
-                  f"{len(per_dir)} per-directory)")
+            print(
+                f"asset-manifest: ok ({len(rendered['assets'])} entries, "
+                f"{len(per_dir)} per-directory)"
+            )
             return 0
         print("asset-manifest: central manifest is stale; run --write", file=sys.stderr)
         return 1
-    print(f"asset-manifest: {len(per_dir)} per-directory entries, "
-          f"{len(rendered['assets'])} central entries total; use --check or --write")
+    print(
+        f"asset-manifest: {len(per_dir)} per-directory entries, "
+        f"{len(rendered['assets'])} central entries total; use --check or --write"
+    )
     return 0
 
 

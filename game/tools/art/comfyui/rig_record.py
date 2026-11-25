@@ -387,9 +387,12 @@ def clip_report(rigs_root: Path, log: Path | None = None) -> list[str]:
     lines: list[str] = []
     latest: dict[str, dict[str, Any]] = {}
     if log is not None:
-        import verdict_export  # lazy: verdict_export imports this module
+        repo_root = Path(__file__).resolve().parents[4]
+        if str(repo_root) not in sys.path:
+            sys.path.insert(0, str(repo_root))
+        from pipeline.src.assets.registry import _verdict_log
 
-        latest = verdict_export.latest_per_ogv(verdict_export.load_rig_verdicts(log))
+        latest = _verdict_log.latest_per_ogv(_verdict_log.load_rig_verdicts(log))
     registered: set[str] = set()
     for record_path in find_records(rigs_root):
         try:

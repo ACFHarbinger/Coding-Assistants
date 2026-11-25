@@ -7,10 +7,14 @@ import unittest
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
-sys.path.insert(0, str(TOOLS))
+REPO_ROOT = Path(__file__).resolve().parents[3]
+for _p in (TOOLS, REPO_ROOT):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from pipeline.src.assets.registry import verdict_export  # noqa: E402
 
 import rig_record  # noqa: E402
-import verdict_export  # noqa: E402
 
 
 def _sha(data: bytes) -> str:

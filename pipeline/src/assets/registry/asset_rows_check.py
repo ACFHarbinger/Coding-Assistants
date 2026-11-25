@@ -21,7 +21,7 @@ Also checked for every entry: ids are unique and every `path`/`import_path`
 is a `res://` path that exists. `placeholder` and `draft` entries are exempt
 from the three-rows rule. Any disagreement is printed and exits 1.
 
-Run from the repo root: `python3 game/tools/art/comfyui/asset_rows_check.py`
+Run from the repo root: `python3 pipeline/src/assets/registry/asset_rows_check.py`
 """
 
 import argparse
@@ -33,11 +33,17 @@ import sys
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
-GAME_DIR = REPO_ROOT / "game"
-MANIFEST_PATH = GAME_DIR / "data" / "assets" / "manifest.json"
-PROVENANCE_PATH = GAME_DIR / "tools" / "art" / "comfyui" / "provenance.jsonl"
-REGISTER_PATH = GAME_DIR / "art" / "ai-register.csv"
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from pipeline.src.assets import _paths  # noqa: E402
+
+REPO_ROOT = _paths.REPO_ROOT
+GAME_DIR = _paths.GAME_DIR
+MANIFEST_PATH = _paths.MANIFEST_PATH
+PROVENANCE_PATH = _paths.PROVENANCE_PATH
+REGISTER_PATH = _paths.REGISTER_PATH
 
 CLIP_KINDS = ("clip", "sprite_frames")
 
