@@ -45,12 +45,16 @@ mode: "canvas"|"horizontal"|"vertical"|"grid"|"panorama"|"sequential"|"gif"
 spacing: int = 0                  # px
 alignment: "default"|"top_left"|"bottom_right"|"center"|"scaled_grow"|"squish_shrink"
 gif_ms: int = 100                 # ms per frame, mode=gif
-pan_mode: "skip"|"adjacent" = "skip"   # mode=panorama, calls stitcher v0
+pan_engine: "asp"|"opencv" = "asp"   # mode=panorama: our ASP (stitcher v0 lineage) or OpenCV's Stitcher
+pan_mode: "skip"|"adjacent" = "skip"   # ASP only; ignored for opencv
 out_dir: str | null               # default $ROGUE_PLAY_DATA/stitch
 stem: str                         # output stem
 catalog: bool = true
 ```
 Output name: `{stem}_stitch{N}.png` (`.gif` for mode gif), N the lowest unused integer in the folder (if 1-5 and 7-12 exist the next is 6), never overwrite. Panorama also writes the v0 `poses.json` sidecar. Result: `{output_path, n, poses_path|null, catalog_row}`.
+
+## Pan stitch engines (owner decision 2026-11-25)
+Exactly two: **ASP**, our own anime stitcher (today `pipeline/src/stitch`, stitcher v0), which we keep improving, and **OpenCV's `cv2.Stitcher`**. Nothing else ships in the app: no Overmix-style or third-party engines, and no extra engine picker entries. The other v0 extras (Match Graph, Hybrid HITL, Animation Clusters) stay out of the desk for now; the blind A/B `rate`/`reveal` tools stay as CLI only. The seven layout modes are unchanged; only `panorama` uses an engine. OpenCV needs a `pipeline/configs/pipeline.lock.json` entry (licence and sha256) before it is imported; import it lazily so the rest of the stitcher works without it. Result adds `engine_used`.
 
 ## Output root
 `$ROGUE_PLAY_DATA` (default `~/RoguePlay-Data`) or a folder picked in the desk. Never `~/Downloads/Data`, never `Rogue-Play-Datasets/Outfits`, never `game/`. Source folders are read-only.
