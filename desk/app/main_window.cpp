@@ -16,9 +16,14 @@
 #include "desk/app/placeholder_screen.hpp"
 #include "desk/core/nav_registry.hpp"
 #include "desk/core/url_policy.hpp"
+#include "desk/screens/drafts/drafts_screen.hpp"
+#include "desk/screens/presets/presets_screen.hpp"
+#include "desk/screens/provenance/provenance_screen.hpp"
 #include "desk/screens/review/review_screen.hpp"
+#include "desk/screens/search/search_screen.hpp"
 #include "desk/screens/stitch/stitch_screen.hpp"
 #include "desk/screens/stitch/workspace_screen.hpp"
+#include "desk/screens/training/training_screen.hpp"
 
 namespace rp::desk {
 
@@ -78,6 +83,13 @@ MainWindow::MainWindow(ApiClient* api,
   register_screen(std::make_unique<review::ReviewScreen>());
   register_screen(std::make_unique<stitch::StitchScreen>());
   register_screen(std::make_unique<stitch::StitchWorkspaceScreen>());
+  // #229: Training, Drafts, Presets, Provenance and Search as real native
+  // screens (Qt-free cores + Qt widgets), replacing their placeholders.
+  register_screen(std::make_unique<training::TrainingScreen>(stack_));
+  register_screen(std::make_unique<drafts::DraftsScreen>(stack_));
+  register_screen(std::make_unique<presets::PresetsScreen>(stack_));
+  register_screen(std::make_unique<provenance::ProvenanceScreen>(stack_));
+  register_screen(std::make_unique<search::SearchScreen>(stack_));
 
   const std::string saved_theme =
       settings_ ? settings_->get_string("ui.theme", "velvet") : "velvet";
