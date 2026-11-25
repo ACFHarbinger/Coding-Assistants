@@ -71,8 +71,8 @@ class ExtractPreviewTests(unittest.TestCase):
     def test_build_ready_cache_reuse_and_range(self):
         body = self.build()
         pid = body["id"]
-        self.assertEqual(body["url"], f"/extract/preview/{pid}.mp4")
-        cached = self.root / "extract" / "_preview" / f"{pid}.mp4"
+        self.assertEqual(body["url"], f"/extract/preview/{pid}.ogv")
+        cached = self.root / "extract" / "_preview" / f"{pid}.ogv"
         self.assertTrue(cached.is_file())
         self.assertEqual(list(self.clip.parent.iterdir()), [self.clip])  # nothing beside the source
         self.assertFalse(list(cached.parent.glob("*.part")))
@@ -82,7 +82,7 @@ class ExtractPreviewTests(unittest.TestCase):
         self.assertEqual(cached.stat().st_mtime_ns, mtime)
         data = cached.read_bytes()
         status, headers, got = self.req("GET", body["url"])
-        self.assertEqual((status, headers["Content-Type"], headers["Accept-Ranges"]), (200, "video/mp4", "bytes"))
+        self.assertEqual((status, headers["Content-Type"], headers["Accept-Ranges"]), (200, "video/ogg", "bytes"))
         self.assertEqual(got, data)
         status, headers, got = self.req("GET", body["url"], headers={"Range": "bytes=10-99"})
         self.assertEqual(status, 206)
@@ -95,6 +95,35 @@ class ExtractPreviewTests(unittest.TestCase):
         with urllib.request.urlopen(request) as r:
             self.assertEqual((r.status, r.read()), (206, data[:4]))
 
+    def test_window_ids_and_progress(self):
+        a = self.build()
+        for key in ("progress", "start_ms", "duration_ms", "state", "url", "signed_url", "error"):
+            self.assertIn(key, a)
+        self.assertEqual((a["start_ms"], a["duration_ms"], a["progress"]), (0, 180000, 1.0))
+        status, _, raw = self.req("POST", "/extract/preview",
+                                  {"source": str(self.clip), "start_ms": 1000, "duration_ms": 1000})
+        b = json.loads(raw)
+        self.assertEqual(status, 200)
+        self.assertRegex(b["id"], r"^[a-f0-9]{32}$")
+        self.assertNotEqual(b["id"], a["id"])
+        for _ in range(200):
+            if b["state"] != "building":
+                break
+            time.sleep(0.1)
+            b = json.loads(self.req("GET", f"/extract/preview/{b['id']}/status")[2])
+        self.assertEqual((b["state"], b["start_ms"], b["duration_ms"]), ("ready", 1000, 1000))
+        self.assertIsNotNone(b["progress"])
+        probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                "-of", "csv=p=0", str(self.root / "extract" / "_preview" / f"{b['id']}.ogv")],
+                               capture_output=True, text=True)
+        if probe.returncode == 0 and probe.stdout.strip():
+            self.assertLess(float(probe.stdout), 1.6)
+
+    def test_window_validation(self):
+        for bad in ({"start_ms": -1}, {"duration_ms": 600001}, {"duration_ms": "x"}, {"start_ms": True}):
+            status, _, _ = self.req("POST", "/extract/preview", {"source": str(self.clip), **bad})
+            self.assertEqual(status, 400, bad)
+
     def test_rejections(self):
         self.assertEqual(self.post(self.root / "nope.mkv")[0], 404)
         self.assertEqual(self.post(self.clip.parent)[0], 400)
@@ -102,8 +131,8 @@ class ExtractPreviewTests(unittest.TestCase):
         self.assertEqual(self.req("GET", "/extract/preview/..%2f..%2fx/status")[0], 404)
         self.assertEqual(self.req("GET", "/extract/preview/XYZ/status")[0], 404)
         self.assertEqual(self.req("GET", "/extract/preview/" + "a" * 32 + "/status")[0], 404)
-        self.assertEqual(self.req("GET", "/extract/preview/" + "a" * 32 + ".mp4")[0], 404)
-        self.assertEqual(self.req("GET", "/extract/preview/../../etc/passwd.mp4")[0], 404)
+        self.assertEqual(self.req("GET", "/extract/preview/" + "a" * 32 + ".ogv")[0], 404)
+        self.assertEqual(self.req("GET", "/extract/preview/../../etc/passwd.ogv")[0], 404)
 
     def test_owner_only(self):
         self.assertEqual(self.post(self.clip, token=self.partner)[0], 403)

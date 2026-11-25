@@ -115,6 +115,25 @@ class OutDirTests(ServerCase):
         self.assertEqual([f["index"] for f in extract_desk.run_frames(job["id"])["frames"]], [0, 1])
 
 
+class _FakeProc:
+    """Stand-in for the ffmpeg Popen: emits one progress block, exits 0."""
+    returncode = 0
+
+    def __init__(self):
+        import io
+        self.stdout = io.StringIO("out_time_us=1000000\nprogress=end\n")
+        self.stderr = io.StringIO("")
+
+    def wait(self, timeout=None):
+        return 0
+
+    def poll(self):
+        return 0
+
+    def kill(self):
+        pass
+
+
 class PreviewTests(ServerCase):
     def _clip(self):
         clip = self.root / "clip.mkv"
@@ -139,14 +158,19 @@ class PreviewTests(ServerCase):
         extract_desk._preview_jobs[pid] = {"state": "building", "error": None}
         seen = {}
 
-        def fake_run(cmd, **kwargs):
+        def fake_popen(cmd, **kwargs):
             seen["cmd"], seen["kwargs"] = cmd, kwargs
-            Path(cmd[-1]).write_bytes(b"mp4")
-            return subprocess.CompletedProcess(cmd, 0, "", "")
+            Path(cmd[-1]).write_bytes(b"ogg")
+            return _FakeProc()
 
         with mock.patch.object(extract_desk.shutil, "which", return_value="/usr/bin/ffmpeg"), \
-                mock.patch.object(extract_desk.subprocess, "run", fake_run):
-            extract_desk._preview_build(pid, str(clip))
+                mock.patch.object(extract_desk.subprocess, "Popen", fake_popen):
+            extract_desk._preview_build(pid, str(clip), 5000, 60000)
+        cmd = seen["cmd"]
+        self.assertLess(cmd.index("-ss"), cmd.index("-i"))  # input seeking
+        self.assertEqual(cmd[cmd.index("-ss") + 1], "5.000")
+        self.assertEqual(cmd[cmd.index("-t") + 1], "60.000")
+        self.assertIn("libtheora", cmd)
         self.assertIn("-nostdin", seen["cmd"])
         self.assertIs(seen["kwargs"]["stdin"], subprocess.DEVNULL)
         self.assertEqual(extract_desk._preview_jobs[pid]["state"], "ready")
@@ -155,7 +179,7 @@ class PreviewTests(ServerCase):
         active = peak = 0
         lock = threading.Lock()
 
-        def fake_run(cmd, **kwargs):
+        def fake_popen(cmd, **kwargs):
             nonlocal active, peak
             with lock:
                 active += 1
@@ -164,11 +188,11 @@ class PreviewTests(ServerCase):
             with lock:
                 active -= 1
             Path(cmd[-1]).write_bytes(b"x")
-            return subprocess.CompletedProcess(cmd, 0, "", "")
+            return _FakeProc()
 
         threads = []
         with mock.patch.object(extract_desk.shutil, "which", return_value="/usr/bin/ffmpeg"), \
-                mock.patch.object(extract_desk.subprocess, "run", fake_run):
+                mock.patch.object(extract_desk.subprocess, "Popen", fake_popen):
             for i in range(6):
                 pid = f"{i:032x}"
                 extract_desk._preview_jobs[pid] = {"state": "building", "error": None}
@@ -184,19 +208,19 @@ class PreviewTests(ServerCase):
         d.mkdir(parents=True)
         files = []
         for i in range(8):
-            p = d / f"{i:032x}.mp4"
+            p = d / f"{i:032x}.ogv"
             p.write_bytes(b"x" * 10)
             os.utime(p, (1000 + i, 1000 + i))
             files.append(p)
         with mock.patch.object(extract_desk, "_PREVIEW_KEEP", 3):
             extract_desk._evict_previews(files[0])  # oldest is the one being built
-        left = sorted(p.name for p in d.glob("*.mp4"))
+        left = sorted(p.name for p in d.glob("*.ogv"))
         self.assertIn(files[0].name, left)
         self.assertEqual({p.name for p in files[5:]} - set(left), set())
         self.assertLessEqual(len(left), 4)
         with mock.patch.object(extract_desk, "_PREVIEW_MAX_BYTES", 25):
             extract_desk._evict_previews(files[7])
-        self.assertLessEqual(sum(p.stat().st_size for p in d.glob("*.mp4")), 30)
+        self.assertLessEqual(sum(p.stat().st_size for p in d.glob("*.ogv")), 30)
         self.assertTrue(files[7].exists())
 
     def test_signed_url_roundtrip_expiry_and_binding(self):
@@ -224,9 +248,9 @@ class PreviewTests(ServerCase):
         extract_desk.preview_path(other).write_bytes(b"zzz")
         bad = state["signed_url"].replace(pid, other)
         self.assertEqual(self.call("GET", bad)[0], 401)
-        self.assertEqual(self.call("GET", f"/extract/preview/{pid}.mp4")[0], 401)
-        self.assertEqual(self.call("GET", f"/extract/preview/{pid}.mp4?token={self.owner}")[0], 200)  # legacy
-        self.assertEqual(self.call("GET", f"/extract/preview/{pid}.mp4?token={self.partner}")[0], 403)
+        self.assertEqual(self.call("GET", f"/extract/preview/{pid}.ogv")[0], 401)
+        self.assertEqual(self.call("GET", f"/extract/preview/{pid}.ogv?token={self.owner}")[0], 200)  # legacy
+        self.assertEqual(self.call("GET", f"/extract/preview/{pid}.ogv?token={self.partner}")[0], 403)
 
 
 class DrainTests(unittest.TestCase):

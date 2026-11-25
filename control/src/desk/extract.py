@@ -224,14 +224,16 @@ def run_frames(job_id: str) -> dict:
     }
 
 
-# -- #207: H.264 proxy for the in-browser player ------------------------------
+# -- #207: Ogg Theora proxy for the in-browser player (the desk webview plays .ogv clips; H.264 is not reliable there) ------------------------------
 # Any local video (mkv/AV1/...) is transcoded once into a cache under
 # $ROGUE_PLAY_DATA/extract/_preview/ (never next to the source) and served with
-# Range support by artlab/server.py (GET /extract/preview/<id>.mp4).
+# Range support by artlab/server.py (GET /extract/preview/<id>.ogv).
 
 PREVIEW_ID = re.compile(r"^[a-f0-9]{32}$")
 _PREVIEW_TIMEOUT = 3600
-_PREVIEW_VF = ("scale=trunc(iw*min(1\\,720/ih)/2)*2:trunc(ih*min(1\\,720/ih)/2)*2,format=yuv420p")
+_PREVIEW_VF = "scale=-2:'min(480,ih)',format=yuv420p"
+_PREVIEW_DEFAULT_MS = 180_000
+_PREVIEW_MAX_MS = 600_000
 _PREVIEW_KEEP = 20
 _PREVIEW_MAX_BYTES = 5 * 1024 ** 3
 _PREVIEW_URL_TTL = 3600
@@ -246,9 +248,9 @@ def _preview_dir() -> Path:
     return root / "extract" / "_preview"
 
 
-def preview_id(source: str) -> str:
+def preview_id(source: str, start_ms: int = 0, duration_ms: int = _PREVIEW_DEFAULT_MS) -> str:
     st = os.stat(source)
-    key = f"{source}\0{st.st_mtime_ns}\0{st.st_size}"
+    key = f"{source}\0{st.st_mtime_ns}\0{st.st_size}\0{start_ms}\0{duration_ms}"
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
 
 
@@ -256,7 +258,7 @@ def preview_path(pid: str) -> Path:
     """Final cache file for a validated id (raises 404 for anything else)."""
     if not PREVIEW_ID.fullmatch(pid or ""):
         raise JobError("not found", 404)
-    return _preview_dir() / f"{pid}.mp4"
+    return _preview_dir() / f"{pid}.ogv"
 
 
 def _preview_sig(pid: str, exp: int) -> str:
@@ -283,24 +285,25 @@ def _preview_state(pid: str) -> dict:
     final = preview_path(pid)
     with _preview_lock:
         job = _preview_jobs.get(pid)
+        meta = {"start_ms": (job or {}).get("start_ms"), "duration_ms": (job or {}).get("duration_ms")}
         if final.is_file():
             sig, exp = sign_preview(pid)
-            url = f"/extract/preview/{pid}.mp4"
-            return {"id": pid, "state": "ready", "url": url,
-                    "signed_url": f"{url}?sig={sig}&exp={exp}", "error": None}
+            url = f"/extract/preview/{pid}.ogv"
+            return {"id": pid, "state": "ready", "progress": 1.0, "url": url,
+                    "signed_url": f"{url}?sig={sig}&exp={exp}", "error": None, **meta}
         if job is None:
             raise JobError("preview not found", 404)
         if job["state"] == "ready":  # cache file vanished after the build
-            return {"id": pid, "state": "failed", "url": None, "signed_url": None,
-                    "error": "preview file is missing; start it again"}
-        return {"id": pid, "state": job["state"], "url": None, "signed_url": None,
-                "error": job.get("error")}
+            return {"id": pid, "state": "failed", "progress": 0.0, "url": None, "signed_url": None,
+                    "error": "preview file is missing; start it again", **meta}
+        return {"id": pid, "state": job["state"], "progress": float(job.get("progress") or 0.0),
+                "url": None, "signed_url": None, "error": job.get("error"), **meta}
 
 
 def _evict_previews(keep: Path) -> None:
     """Keep the newest ``_PREVIEW_KEEP`` files and stay under the byte cap; never ``keep``."""
     try:
-        files = [(p.stat(), p) for p in keep.parent.glob("*.mp4")]
+        files = [(p.stat(), p) for p in keep.parent.glob("*.ogv")]
     except OSError:
         return
     files.sort(key=lambda item: item[0].st_mtime, reverse=True)  # newest first
@@ -317,7 +320,42 @@ def _evict_previews(keep: Path) -> None:
                 pass
 
 
-def _preview_build(pid: str, source: str) -> None:
+def _set_progress(pid: str, value: float) -> None:
+    with _preview_lock:
+        job = _preview_jobs.get(pid)
+        if job is not None and job["state"] == "building":
+            job["progress"] = max(0.0, min(0.99, value))
+
+
+def _run_ffmpeg(cmd: list[str], pid: str, duration_ms: int) -> None:
+    """Run ffmpeg with ``-progress pipe:1``; update the job's progress (0..1)."""
+    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True)
+    errors: list[str] = []
+    drain = threading.Thread(target=lambda: errors.extend((proc.stderr.read() or "").splitlines()[-20:]),
+                             daemon=True)
+    drain.start()
+    deadline = time.monotonic() + _PREVIEW_TIMEOUT
+    timer = threading.Timer(_PREVIEW_TIMEOUT, proc.kill)
+    timer.start()
+    try:
+        for line in proc.stdout:  # type: ignore[union-attr]
+            key, _, val = line.strip().partition("=")
+            if key in {"out_time_us", "out_time_ms"} and val.lstrip("-").isdigit() and duration_ms > 0:
+                _set_progress(pid, int(val) / 1000.0 / duration_ms)  # both keys are microseconds
+        proc.wait()
+    finally:
+        timer.cancel()
+        if proc.poll() is None:
+            proc.kill()
+        drain.join(timeout=2)
+    if time.monotonic() >= deadline:
+        raise subprocess.TimeoutExpired(cmd, _PREVIEW_TIMEOUT)
+    if proc.returncode != 0:
+        raise RuntimeError((errors[-1] if errors else "ffmpeg failed")[:300])
+
+
+def _preview_build(pid: str, source: str, start_ms: int = 0, duration_ms: int = _PREVIEW_DEFAULT_MS) -> None:
     final = preview_path(pid)
     part = final.with_name(final.name + ".part")
     error: str | None = None
@@ -326,16 +364,14 @@ def _preview_build(pid: str, source: str) -> None:
         if not ffmpeg:
             raise RuntimeError("ffmpeg not found")
         final.parent.mkdir(parents=True, exist_ok=True)
-        cmd = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", source,
+        cmd = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+               "-progress", "pipe:1", "-nostats",
+               "-ss", f"{start_ms / 1000:.3f}", "-i", source, "-t", f"{duration_ms / 1000:.3f}",
                "-map", "0:v:0", "-map", "0:a:0?", "-vf", _PREVIEW_VF,
-               "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
-               "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-f", "mp4", str(part)]
+               "-c:v", "libtheora", "-q:v", "5", "-pix_fmt", "yuv420p",
+               "-c:a", "libvorbis", "-q:a", "3", "-f", "ogg", str(part)]
         with _preview_slots:  # at most 2 concurrent encodes
-            proc = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                                  timeout=_PREVIEW_TIMEOUT, check=False)
-            if proc.returncode != 0:
-                tail = (proc.stderr.strip().splitlines() or ["ffmpeg failed"])[-1]
-                raise RuntimeError(tail[:300])
+            _run_ffmpeg(cmd, pid, duration_ms)
             os.replace(part, final)
         _evict_previews(final)
     except subprocess.TimeoutExpired:
@@ -352,24 +388,37 @@ def _preview_build(pid: str, source: str) -> None:
         if job is not None:
             job["state"] = "failed" if error else "ready"
             job["error"] = error
+            job["progress"] = 0.0 if error else 1.0
+
+
+def _window_arg(body: dict, key: str, default: int, lo: int, hi: int) -> int:
+    value = body.get(key, default)
+    if value is None:
+        value = default
+    if isinstance(value, bool) or not isinstance(value, int) or not lo <= value <= hi:
+        raise JobError(f"{key} must be an integer in {lo}..{hi}")
+    return value
 
 
 def preview_start(body: dict) -> dict:
-    """``POST /extract/preview``: start or reuse the proxy build for a source."""
+    """``POST /extract/preview``: start or reuse a proxy build for a window of a source."""
     raw = str(body.get("source") or "").strip()
     src = _check_source(raw)
     if not Path(src).is_file():
         raise JobError("source must be a file", 400)
-    pid = preview_id(src)
+    start_ms = _window_arg(body, "start_ms", 0, 0, 10 ** 9)
+    duration_ms = _window_arg(body, "duration_ms", _PREVIEW_DEFAULT_MS, 1000, _PREVIEW_MAX_MS)
+    pid = preview_id(src, start_ms, duration_ms)
+    meta = {"start_ms": start_ms, "duration_ms": duration_ms}
     if preview_path(pid).is_file():
         with _preview_lock:
-            _preview_jobs[pid] = {"state": "ready", "error": None}
+            _preview_jobs[pid] = {"state": "ready", "error": None, "progress": 1.0, **meta}
         return _preview_state(pid)
     with _preview_lock:
         job = _preview_jobs.get(pid)
         if job is None or job["state"] in {"failed", "ready"}:  # ready here means the file is gone
-            _preview_jobs[pid] = {"state": "building", "error": None}
-            threading.Thread(target=_preview_build, args=(pid, src), daemon=True,
+            _preview_jobs[pid] = {"state": "building", "error": None, "progress": 0.0, **meta}
+            threading.Thread(target=_preview_build, args=(pid, src, start_ms, duration_ms), daemon=True,
                              name=f"preview-{pid[:8]}").start()
     return _preview_state(pid)
 
