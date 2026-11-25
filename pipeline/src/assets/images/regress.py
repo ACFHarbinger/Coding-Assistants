@@ -53,9 +53,6 @@ SKIN_BOXES: tuple[tuple[str, tuple[int, int, int, int]], ...] = (
     ("belly", (400, 560, 520, 640)),
 )
 
-if str(TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(TOOLS_DIR))
-
 VerdictKey = tuple[str, str, int]  # sheet, state, requested seed
 
 
@@ -770,7 +767,7 @@ def main(argv: Sequence[str] | None = None) -> int:  # noqa: PLR0911
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     if args.kind == "clip":
-        import clip_sheet
+        from pipeline.src.assets.videos import clip_sheet
 
         return clip_sheet.run_from_regress(args, argv)
 

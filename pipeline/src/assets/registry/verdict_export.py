@@ -54,11 +54,8 @@ __all__ = [
     "load_verdicts",
 ]
 
-if str(_paths.COMFY_DATA_DIR) not in sys.path:
-    sys.path.insert(0, str(_paths.COMFY_DATA_DIR))
-
-import rig_record  # noqa: E402  (rig-clip records, T139)
-import take_record  # noqa: E402  (moves in S10c)
+from pipeline.src.assets.sprites import rig_record  # noqa: E402
+from pipeline.src.assets.videos import take_record  # noqa: E402
 
 REPO_ROOT = _paths.REPO_ROOT
 CLIPS_ROOT = _paths.CLIPS_ROOT

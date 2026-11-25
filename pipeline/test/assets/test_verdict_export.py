@@ -7,14 +7,11 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-COMFY_TOOLS = REPO_ROOT / "game" / "tools" / "art" / "comfyui"
-for _p in (REPO_ROOT, COMFY_TOOLS):
-    if str(_p) not in sys.path:
-        sys.path.insert(0, str(_p))
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 from pipeline.src.assets.registry import verdict_export  # noqa: E402
-
-import take_record  # noqa: E402
+from pipeline.src.assets.videos import take_record  # noqa: E402
 
 SHA = "b" * 64
 OG = "measured-cut/measured-cut_blade-ready_seed7_fast.ogv"

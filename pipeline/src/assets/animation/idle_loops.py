@@ -19,13 +19,9 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from PIL import Image  # noqa: E402
-from pipeline.src.assets import _paths  # noqa: E402
+
 from pipeline.src.assets.animation import loop_seam  # noqa: E402
-
-if str(_paths.COMFY_DATA_DIR) not in sys.path:
-    sys.path.insert(0, str(_paths.COMFY_DATA_DIR))
-
-import ogv_encode  # noqa: E402
+from pipeline.src.assets.videos import ogv_encode  # noqa: E402
 
 
 def make_loop(ogv: Path, n: int, fps: float = 16.0) -> Path:

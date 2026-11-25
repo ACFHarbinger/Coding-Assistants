@@ -57,12 +57,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from pipeline.src.assets import _paths  # noqa: E402
-
-COMFY_DIR = _paths.COMFY_DATA_DIR
-if str(COMFY_DIR) not in sys.path:
-    sys.path.insert(0, str(COMFY_DIR))
-
-import ogv_encode  # noqa: E402
+from pipeline.src.assets.videos import ogv_encode  # noqa: E402
 
 PLATE = (32, 32, 36)
 STRIP_COUNT = 8

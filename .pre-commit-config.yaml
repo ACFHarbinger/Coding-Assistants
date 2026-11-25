@@ -72,19 +72,19 @@ repos:
         name: ruff check + format --check (ComfyUI sheet tools)
         language: system
         entry: bash -c 'c=game/tools/art/comfyui/ruff.toml; uv run ruff check --config $c "$@" && uv run ruff format --config $c --check "$@"' --
-        files: ^(game/(tools/art/comfyui/(motion_sources|clip_lessons|guide_checks|rig_record|take_record|ogv_encode|clip_run|clip_sheet)\.py|test/tools/test_take_record\.py|test/tools/test_ogv_encode\.py|test/tools/test_motion_sources\.py|test/tools/test_clip_lessons\.py|test/tools/test_guide_checks\.py|test/tools/test_rig_record\.py|test/tools/test_clip_run\.py|test/tools/test_clip_sheet\.py)|pipeline/(src/assets/(_paths|images/(character_sheet|frame_metrics|run_batch|pose_maps|bg_pass|contact_sheet|sweep_batch|regress|sheet_status|skin_lock)|registry/(_verdict_log|asset_manifest|asset_rows_check|verdict_export)|icons/icon_check|sprites/rig_preview)|test/assets/test_(character_(sheet|lock_workflow|sheet_cli|sheet_schema)|frame_metrics|skin_lock|sweep_batch|regress|regress_skip_seeds|sheet_status|asset_manifest|asset_rows_check|verdict_export|icon_check|rig_preview))\.py)$
+        files: ^pipeline/(src/assets/(_paths|images/(character_sheet|frame_metrics|run_batch|pose_maps|bg_pass|contact_sheet|sweep_batch|regress|sheet_status|skin_lock)|videos/.*|animation/(idle_loops|loop_seam|pose_from_bvh|pose_guide_preview|pose_motion|roster_montage)|registry/.*|icons/icon_check|sprites/.*)|test/assets/(mocap_fixture|_synthetic_clips|test_(asset_manifest|asset_rows_check|character_(sheet|lock_workflow|sheet_cli|sheet_schema)|clip_.*|frame_metrics|guide_checks|icon_check|idle_loops|loop_seam|motion_sources|ogv_encode|pose_.*|regress|regress_skip_seeds|rig_.*|roster_montage|sheet_status|skin_lock|sweep_batch|take_record|verdict_export)))\.py$
       - id: comfy-mypy
         name: mypy (ComfyUI tools)
         language: system
         entry: bash -c 'cd game/tools/art/comfyui && uv run mypy'
         pass_filenames: false
-        files: ^(game/tools/art/comfyui/.*\.(py|ini)|pipeline/(src/assets/(_paths|images/(character_sheet|frame_metrics|run_batch|pose_maps|bg_pass|contact_sheet|sweep_batch|regress|sheet_status|skin_lock)|registry/(_verdict_log|asset_manifest|asset_rows_check|verdict_export)|icons/icon_check|sprites/(rig_preview|rig_cutout))|test/assets/test_(character_sheet_cli|character_sheet_schema|frame_metrics|skin_lock|sweep_batch|regress|regress_skip_seeds|sheet_status|asset_manifest|asset_rows_check|verdict_export|icon_check|rig_preview|rig_cutout))\.py)$
+        files: ^(game/tools/art/comfyui/mypy\.ini|pipeline/(src/assets/.*|test/assets/.*)\.py)$
       - id: comfy-pyright
         name: pyright (ComfyUI tools)
         language: system
         entry: bash -c 'cd game/tools/art/comfyui && uv run pyright'
         pass_filenames: false
-        files: ^(game/tools/art/comfyui/.*\.(py|json)|pipeline/(src/assets/(_paths|images/(character_sheet|frame_metrics|run_batch|pose_maps|bg_pass|contact_sheet|sweep_batch|regress|sheet_status|skin_lock)|registry/(_verdict_log|asset_manifest|asset_rows_check|verdict_export)|icons/icon_check|sprites/(rig_preview|rig_cutout))|test/assets/test_(character_.*|frame_metrics|skin_lock|sweep_batch|regress|regress_skip_seeds|sheet_status|asset_manifest|asset_rows_check|verdict_export|icon_check|rig_preview|rig_cutout))\.py)$
+        files: ^(game/tools/art/comfyui/pyrightconfig\.json|pipeline/(src/assets/.*|test/assets/.*)\.py)$
 
   # ── GDScript: gdlint and gdformat (game/) ────────────────────────────────
   # Same tools and versions as .github/workflows/godot-game.yml (gdtoolkit 4.5.0).
