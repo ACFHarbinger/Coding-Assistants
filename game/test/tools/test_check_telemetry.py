@@ -26,6 +26,8 @@ def run_start(**overrides):
         "deck_id": "p_a_full",
         "rules_build": "test",
         "started_at": "2026-10-30T00:00:00Z",
+        # #184: rp-replay-header@1 JSON line from the run-start snapshot.
+        "replay_header": "",
     }
     row.update(overrides)
     return row

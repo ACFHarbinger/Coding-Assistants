@@ -1,12 +1,17 @@
 #include "bridge/rules_core_bridge.hpp"
 
+#include "rules_core/hub.hpp"
+#include "rules_core/profile.hpp"
+
 #include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/array.hpp>
 
+#include <algorithm>
 #include <climits>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <string>
 #include <string_view>
@@ -64,7 +69,8 @@ bool collect_res_json_dir(const String &dir_path, bool required, std::vector<rp:
 		if (file.is_null() || !file->is_open()) {
 			return false;
 		}
-		out.push_back(rp::CatalogText{to_utf8(name), to_utf8(file->get_as_text())});
+		const std::string bytes = to_utf8(file->get_as_text());
+		out.push_back(rp::CatalogText{to_utf8(name), bytes});
 	}
 	return true;
 }
@@ -608,6 +614,8 @@ void RulesCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("next_fight"), &RulesCore::next_fight);
 	ClassDB::bind_method(D_METHOD("preview_step", "state", "action"), &RulesCore::preview_step);
 	ClassDB::bind_method(D_METHOD("step", "state", "action"), &RulesCore::step);
+	ClassDB::bind_method(D_METHOD("apply_profile", "profile_json", "hub_dir"), &RulesCore::apply_profile);
+	ClassDB::bind_method(D_METHOD("replay_header", "seed"), &RulesCore::replay_header);
 }
 
 String RulesCore::version() const {
@@ -621,11 +629,12 @@ bool RulesCore::load_catalog(const String &path) {
 	}
 	const String text = file->get_as_text();
 	const CharString utf8 = text.utf8();
-	const rp::CatalogLoadResult loaded =
-			rp::load_catalog(std::string_view(utf8.get_data(), static_cast<std::size_t>(utf8.length())));
+	const std::string bytes(utf8.get_data(), static_cast<std::size_t>(utf8.length()));
+	const rp::CatalogLoadResult loaded = rp::load_catalog(bytes);
 	if (!loaded.ok) {
 		return false;
 	}
+	append_content(to_utf8(path.get_file()), bytes);
 	catalog_ = std::move(loaded.catalog);
 	catalog_loaded_ = true;
 	return true;
@@ -647,11 +656,13 @@ bool RulesCore::load_catalog_dir(const String &cards_dir, const String &deck_pat
 	if (deck_file.is_null() || !deck_file->is_open()) {
 		return false;
 	}
+	const std::string deck_bytes = to_utf8(deck_file->get_as_text());
 	const rp::CatalogLoadResult loaded =
-			rp::assemble_catalog(std::move(cards), std::move(sibling), to_utf8(deck_file->get_as_text()));
+			rp::assemble_catalog(std::move(cards), std::move(sibling), deck_bytes);
 	if (!loaded.ok) {
 		return false;
 	}
+	append_content(to_utf8(deck_path.get_file()), deck_bytes);
 	catalog_ = std::move(loaded.catalog);
 	catalog_loaded_ = true;
 	return true;
@@ -668,20 +679,26 @@ Dictionary RulesCore::load_encounter(const String &path, int64_t seed) const {
 	}
 	const String text = file->get_as_text();
 	const CharString utf8 = text.utf8();
+	const std::string bytes(utf8.get_data(), static_cast<std::size_t>(utf8.length()));
 	const rp::EncounterLoadResult loaded =
-			rp::load_encounter(std::string_view(utf8.get_data(), static_cast<std::size_t>(utf8.length())));
+			rp::load_encounter(bytes);
 	if (!loaded.ok) {
 		Dictionary out;
 		out["ok"] = false;
 		out["error"] = String(loaded.error.c_str());
 		return out;
 	}
+	append_content(to_utf8(path.get_file()), bytes);
 	std::uint64_t seed_bits = 0;
 	static_assert(sizeof(seed_bits) == sizeof(seed), "int64 and uint64 must match");
 	std::memcpy(&seed_bits, &seed, sizeof(seed_bits));
-	const rp::RulesState state = rp::make_encounter(seed_bits, catalog_, loaded.encounter);
+	rp::EncounterDef encounter = loaded.encounter;
+	apply_hub_to_encounter(encounter); // #184: no-op without an attached profile+hub
+	const rp::RulesState state = rp::make_encounter(seed_bits, catalog_, encounter);
 	rp::ReplayLog log;
-	return write_state(state, log);
+	Dictionary snapshot = write_state(state, log);
+	snapshot["replay_header"] = replay_header(seed);
+	return snapshot;
 }
 
 Dictionary RulesCore::attach_run_fields(Dictionary snapshot) const {
@@ -709,14 +726,16 @@ Dictionary RulesCore::load_run(const String &path, int64_t seed) {
 	}
 	const String text = file->get_as_text();
 	const CharString utf8 = text.utf8();
+	const std::string run_bytes(utf8.get_data(), static_cast<std::size_t>(utf8.length()));
 	const rp::RunLoadResult loaded =
-			rp::load_run_json(std::string_view(utf8.get_data(), static_cast<std::size_t>(utf8.length())));
+			rp::load_run_json(run_bytes);
 	if (!loaded.ok) {
 		Dictionary out;
 		out["ok"] = false;
 		out["error"] = String(loaded.error.c_str());
 		return out;
 	}
+	append_content(to_utf8(path.get_file()), run_bytes);
 	rp::RunSession session;
 	session.def = loaded.def;
 	std::uint64_t seed_bits = 0;
@@ -734,22 +753,139 @@ Dictionary RulesCore::load_run(const String &path, int64_t seed) {
 		}
 		const String encounter_text = encounter_file->get_as_text();
 		const CharString encounter_utf8 = encounter_text.utf8();
-		const rp::EncounterLoadResult encounter = rp::load_encounter(
-				std::string_view(encounter_utf8.get_data(), static_cast<std::size_t>(encounter_utf8.length())));
+		const std::string encounter_bytes(encounter_utf8.get_data(), static_cast<std::size_t>(encounter_utf8.length()));
+		const rp::EncounterLoadResult encounter = rp::load_encounter(encounter_bytes);
 		if (!encounter.ok) {
 			Dictionary out;
 			out["ok"] = false;
 			out["error"] = String(encounter.error.c_str());
 			return out;
 		}
-		session.encounters.push_back(encounter.encounter);
+		append_content(to_utf8(encounter_path), encounter_bytes);
+		rp::EncounterDef encounter_def = encounter.encounter;
+		apply_hub_to_encounter(encounter_def); // #184: capped power + ascension ladder
+		session.encounters.push_back(std::move(encounter_def));
 	}
 	run_ = std::move(session);
 	run_loaded_ = true;
 	fight_ = rp::make_run_fight(run_, catalog_);
 	fight_loaded_ = true;
 	rp::ReplayLog log;
-	return attach_run_fields(write_state(fight_, log));
+	Dictionary snapshot = attach_run_fields(write_state(fight_, log));
+	snapshot["replay_header"] = replay_header(seed);
+	return snapshot;
+}
+
+void RulesCore::append_content(const std::string &name, const std::string &bytes) const {
+	content_material_ += name;
+	content_material_.push_back('\0');
+	content_material_ += bytes;
+}
+
+std::string RulesCore::content_version_hex() const {
+	char hex[17];
+	std::snprintf(hex, sizeof(hex), "%016llx",
+			static_cast<unsigned long long>(rp::fnv1a64(content_material_)));
+	return hex;
+}
+
+void RulesCore::apply_hub_to_encounter(rp::EncounterDef &encounter) const {
+	// #184: the clamped percent ceiling on player HP (percent of the starting
+	// loadout) and the wins-keyed ascension enemy_stat_pct on enemy HP.
+	// No-op when no profile+hub was attached. All numbers are placeholders.
+	if (!has_hub_ || !has_profile_) {
+		return;
+	}
+	const int bonus_pct = rp::effective_power_bonus_pct(profile_, capped_power_);
+	const rp::AscensionEntry *ascension = rp::ascension_entry_for_wins(profile_.wins, ascension_);
+	const int enemy_pct = ascension != nullptr ? ascension->enemy_stat_pct : 100;
+	const std::int64_t hp = static_cast<std::int64_t>(encounter.player_hp) +
+			static_cast<std::int64_t>(encounter.player_hp) * bonus_pct / 100;
+	encounter.player_hp = static_cast<int>(std::min<std::int64_t>(hp, INT_MAX));
+	for (rp::EncounterEnemy &enemy : encounter.enemies) {
+		enemy.hp = static_cast<int>(std::min<std::int64_t>(
+				static_cast<std::int64_t>(enemy.hp) * enemy_pct / 100, INT_MAX));
+	}
+}
+
+Dictionary RulesCore::apply_profile(const String &profile_json, const String &hub_dir) {
+	const rp::ProfileParseResult profile = rp::parse_profile(to_utf8(profile_json));
+	if (!profile.ok) {
+		return error_dictionary(profile.error.c_str());
+	}
+	// Hub files are read through Godot FileAccess (res:// paths), then parsed
+	// with the shared rules_core parsers.
+	auto read_hub_file = [&](const String &name, std::string &bytes, bool required) -> const char * {
+		Ref<FileAccess> file = FileAccess::open(hub_dir.path_join(name), FileAccess::READ);
+		if (file.is_null() || !file->is_open()) {
+			return required ? "hub file did not open" : nullptr;
+		}
+		bytes = to_utf8(file->get_as_text());
+		append_content(to_utf8(hub_dir.path_join(name)), bytes);
+		return nullptr;
+	};
+	std::string capped_text;
+	if (const char *err = read_hub_file("capped_power.json", capped_text, true)) {
+		return error_dictionary(err);
+	}
+	const rp::CappedPowerParseResult capped = rp::parse_capped_power(capped_text);
+	if (!capped.ok) {
+		return error_dictionary(capped.error.c_str());
+	}
+	std::string ascension_text;
+	if (const char *err = read_hub_file("ascension.json", ascension_text, true)) {
+		return error_dictionary(err);
+	}
+	const rp::AscensionParseResult ascension = rp::parse_ascension(ascension_text);
+	if (!ascension.ok) {
+		return error_dictionary(ascension.error.c_str());
+	}
+	std::string wings_text;
+	if (const char *err = read_hub_file("annex_wings.json", wings_text, false)) {
+		return error_dictionary(err);
+	}
+	if (!wings_text.empty()) {
+		const rp::AnnexWingsParseResult wings = rp::parse_annex_wings(wings_text);
+		if (!wings.ok) {
+			return error_dictionary(wings.error.c_str());
+		}
+	}
+
+	profile_ = profile.profile;
+	has_profile_ = true;
+	capped_power_ = capped.config;
+	ascension_ = ascension.config;
+	has_hub_ = true;
+
+	const int raw_pct = rp::raw_power_bonus_pct(profile_, capped_power_);
+	const int bonus_pct = rp::effective_power_bonus_pct(profile_, capped_power_);
+	const rp::AscensionEntry *entry = rp::ascension_entry_for_wins(profile_.wins, ascension_);
+	char hash_hex[17];
+	std::snprintf(hash_hex, sizeof(hash_hex), "%016llx",
+			static_cast<unsigned long long>(rp::profile_snapshot_hash(profile_)));
+	Dictionary out;
+	out["ok"] = true;
+	out["ceiling_pct"] = capped_power_.ceiling_pct;
+	out["raw_power_pct"] = raw_pct;
+	out["power_bonus_pct"] = bonus_pct;
+	out["ascension_id"] = String(entry != nullptr ? entry->id.c_str() : "");
+	out["ascension_wins"] = static_cast<int64_t>(entry != nullptr ? entry->wins : 0);
+	out["difficulty_step"] = entry != nullptr ? entry->difficulty_step : 0;
+	out["enemy_stat_pct"] = entry != nullptr ? entry->enemy_stat_pct : 100;
+	out["snapshot_hash"] = String(hash_hex);
+	out["profile_json"] = String(rp::serialize_profile(profile_).c_str());
+	return out;
+}
+
+String RulesCore::replay_header(int64_t seed) const {
+	std::uint64_t seed_bits = 0;
+	static_assert(sizeof(seed_bits) == sizeof(seed), "int64 and uint64 must match");
+	std::memcpy(&seed_bits, &seed, sizeof(seed_bits));
+	std::string line = rp::make_replay_header_line(seed_bits, rp::kVersion, content_version_hex(), profile_);
+	if (!line.empty() && line.back() == '\n') {
+		line.pop_back();
+	}
+	return String(line.c_str());
 }
 
 Dictionary RulesCore::run_state() const {

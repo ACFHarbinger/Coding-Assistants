@@ -29,6 +29,7 @@ The logger copies values. It does not apply combat rules. `fight_seed` comes fro
 | `deck_id` | string | file stem of the deck path passed to `load_catalog_dir` |
 | `rules_build` | string | `RulesCore.version()` |
 | `started_at` | string | UTC `YYYY-MM-DDTHH:MM:SSZ` |
+| `replay_header` | string | snapshot `replay_header`: the `rp-replay-header@1` JSON line (seed, `rules_version`, `content_version`, `snapshot_hash`, frozen `rp-profile@1`) written at run start (#184); empty when no profile was attached |
 
 The deck JSON has no id field. The stem of `p_a_full.json` is `p_a_full`.
 
