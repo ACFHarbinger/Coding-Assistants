@@ -1,8 +1,8 @@
 # Character 4 Design Brief — Seraphine — DRAFT
 
-> **Format**: unified playable-squad brief (25 Nov 2026, Europe/Lisbon; owner-approved, t542s4148). Existing content was moved, not dropped.
-> **Status**: working draft, not locked. Look, lore, personality, kit, and the Marginalia gate are the owner's existing text (19–20 Nov 2026). Visual §§1–8 beyond the four-line look are still thin; open fields are in marked **OPEN** blocks, not invented as canon.
-> **Content tier**: **T1** for everyday sheets, matching the rest of the playable squad, until an allure image is locked. Written as guidelines, not rules. The allure image itself is still a TODO in the source brief.
+> **Format**: unified playable-squad brief (25 Nov 2026, Europe/Lisbon; owner-approved, t542s4148). Existing content was moved into this format.
+> **Status**: working draft. Look, lore, personality, kit, and the Marginalia gate are the owner's existing text (19–20 Nov 2026). Visual §§1–8 beyond the four-line look are still thin; open fields are in marked **OPEN** blocks, not invented as canon.
+> **Content tier**: **T1** for everyday sheets, matching the rest of the playable squad, until an allure image is locked. Written as guidelines. The allure image itself is still a TODO in the source brief.
 > **Who she is**: **Seraphine**, an original character, **25**, one year older than Sabine. Rose Halo's former star student and the investigator who proved Rose acted alone. A composed scholar day to day, a smug teasing duellist in combat, and a cold clinical avenger when Rose comes up.
 > **Working visual references**:
 > - Locked look: [`game/art/concepts/character-4/character_4-concept.jpg`](../../../game/art/concepts/character-4/character_4-concept.jpg) (AF3-a, owner, 2026-11-19; sha256 `07c698c31de55aeace629dda272eeb9f5c7de59f9845e1d201c01748e9319561`, 446276 bytes, 864×1152 RGB JPEG). Hash and size were read from the file in this pass; they were not in the source brief.
@@ -14,7 +14,7 @@
 
 - **Display name**: **Seraphine**. Short form **Seraphine**. The game and the barks use the full given name. Playable Character 4.
 - **Stated age**: **25 years old**, one year older than Sabine (`character_4_brief.md` header; [`lore_bible.md`](../bibles/lore_bible.md) §5.4). Confirmed in this pass. Shared ages are fine (owner, t540s4124); 25 is also Maelis's age, and that is not a conflict.
-- **Species**: **Human**. No ears, tail, or grafts. (Explicit species line added in this pass; it was implied by the existing look.)
+- **Species**: **Human**. (Explicit species line added in this pass; it was implied by the existing look.)
 - **Anatomical canon**: the AF3-a concept is the current proportion reference. **Height / build** (owner, t542s4141): **tall, close to Charlotte**, a formal duelling silhouette.
 
 - **Bearing**: Day to day, a composed, polite, precise scholar. In combat, a smug, teasing duellist who gloats when she exposes weaknesses. When Rose comes up, a cold, clinical avenger. (From the source §3 personality, moved here as bearing as well as kept in §9.2.)
@@ -36,7 +36,7 @@ These stay the same in every condition unless a later state pass says otherwise.
 
 ---
 
-## 3. Canonical colour palette (named colours only — no hex) [Tier: T1]
+## 3. Canonical colour palette (named colours only) [Tier: T1]
 
 From the source look, named colours only:
 
@@ -45,7 +45,7 @@ From the source look, named colours only:
 - **Eyes**: **Blue**.
 - **Skin**: **Fair** (owner, t542s4141).
 
-Royal blue, navy, and gold stay Charlotte's and are never an enemy's dominant colour; Seraphine is playable, and her dominant is already hot pink.
+Royal blue, navy, and gold stay Charlotte's. Seraphine is playable, and her dominant is already hot pink.
 
 ---
 
@@ -69,7 +69,7 @@ The source brief has no six-state table. The recommended IDs, matching Charlotte
 >
 > See also the playable-squad brief-audit `proposed-fills.md` note O5.
 
-**Guideline for that later state pass (preferences, t547s4175):** do not invent faces or outfits here. When the six states are designed from AF3-a, `teasing` and `climax_adjacent` should carry the gloat of a correct reading and the duel-excitement; `confident` can be the composed scholar who already knows; the avenger register stays for Rose, not for the preference. No new lock in this pass.
+**Guideline for that later state pass (preferences, t547s4175):** faces and outfits wait for the later six-state pass from AF3-a. When the six states are designed from AF3-a, `teasing` and `climax_adjacent` should carry the gloat of a correct reading and the duel-excitement; `confident` can be the composed scholar who already knows; the avenger register stays for Rose, not for the preference. The existing locks stand.
 
 ---
 
@@ -81,12 +81,12 @@ Owner lock, 2026-11-19. Path, size, and hash are in the header.
 
 - **Outfit**: hot pink cropped jacket and corset, white lace bra, pale pink thong, white cutout leggings. Carries a rapier and a quill.
 - **Palette**: hot pink, white, pale pink.
-- **Coverage**: as AF3-a shows. Do not invent a more revealing cut in this pass.
+- **Coverage**: as AF3-a shows.
 - Official tier for this concept is not separately tagged in the source brief; treat everyday sheets as **T1** until the owner says otherwise.
 
 ### 6.2 Allure
 
-> **OPEN.** The source brief lists "the allure image" as still to do. No allure still is locked. Do not invent one here.
+> **OPEN.** The source brief lists "the allure image" as still to do. The allure still remains to be locked.
 
 ---
 
@@ -131,7 +131,7 @@ None of these shots exist yet, except the AF3-a concept itself. A later pass sho
 
 **Voice.**
 
-> **OPEN (TODO(owner) — voice).** The source brief says "Voice stays a TODO." No table and no lines are on file.
+> **OPEN (TODO(owner) — voice).** The source brief says "Voice stays a TODO." A table and lines are still to write.
 >
 > 1. Write a per-state voice table in a later voice pass, in the style of Charlotte's §9.2, using the three personality registers above (scholar / teasing duellist / avenger).
 > 2. Keep only those three bearings in the brief for now, and write lines later in a shared voice pass.
@@ -139,7 +139,7 @@ None of these shots exist yet, except the AF3-a concept itself. A later pass sho
 >
 > See also the playable-squad brief-audit `proposed-fills.md` note O9.
 
-**Preferences.** (guideline, not a rule; owner, t547s4175)
+**Preferences.** (guideline; owner, t547s4175)
 
 Two named preferences, held together:
 
@@ -147,7 +147,7 @@ Two named preferences, held together:
 
 - **Sadistic, which is why she gets excited during duels.** The heat is the duel itself: the point landing, the tell named, the smug breath when the exchange is hers. Adult, consensual framing only.
 
-**How this stays distinct from Nyxara and from Scarlett.** Nyxara is a playful sadist who breaks captives' minds, is incredibly rough with pets who betray her, and surprisingly gentle with the loyal (`boss_3_brief.md` §1, §9.1). Seraphine does not break minds, does not keep pets, and does not use betrayal or loyalty as a pain rule. Scarlett holds the dominatrix lane: sado-masochist, glove and touch rule, a candle framed as discipline, sex performed at full volume (`character_2_brief.md` §9.2). Seraphine's sadism is a duellist's excitement — verbal, tactical, and precise — not a touch-rule, not a discipline kit, and not a performance of sex. The avenger register when Rose comes up stays clinical and story-bound; it is not this preference, and it is not Michiko's cold domination (`elite_3_brief.md` §9.1). The choker in AF3-a is jewelry, not a collar.
+**How this stays distinct from Nyxara and from Scarlett.** Nyxara is a playful sadist who breaks captives' minds, is incredibly rough with pets who betray her, and surprisingly gentle with the loyal (`boss_3_brief.md` §1, §9.1). Scarlett holds the dominatrix lane: sado-masochist, glove and touch rule, a candle framed as discipline, sex performed at full volume (`character_2_brief.md` §9.2). Seraphine's sadism is a duellist's excitement — verbal, tactical, and precise. The avenger register when Rose comes up stays clinical and story-bound, and stays distinct from this preference and from Michiko's cold domination (`elite_3_brief.md` §9.1). The choker in AF3-a is jewelry.
 
 Annotation (the quill, Marginalia, a washable note) may colour a parlour scene, especially with Sabine; it is texture under exposure, not a third kink.
 
@@ -167,8 +167,8 @@ A `defeated` recovery is not in the source brief. `TODO(owner)` at playtest, in 
 ### 9.4 Relationships, foils, and pair gates
 
 - **With Sabine — "Marginalia"** (source §5; `character_3_brief.md` §10.3): Seraphine bestows stolen stats on Sabine three times, each right after Sabine intercepts a hit. After the Thalassa fight, she writes Thalassa's name in the margin of Sabine's list. Romance is optional after both. Declining leaves rivals who trust each other. The margin note is intellectual exposure as a record: she names the missing name, in Sabine's own list, after an apology that is finally not polite. The duel-excitement stays in combat; Marginalia is the reading, not a pain scene.
-- **Charlotte and Seraphine**: `TBD` (not designed; listed in [`lore_bible.md`](../bibles/lore_bible.md) §7 as completing Squad 1's six pairs, proposed, applied on the owner's blanket approval 2026-11-24). If this pair is designed later, a natural beat is Seraphine naming the second self Charlotte will not name, and stopping if Charlotte stops her; do not invent the gate here.
-- **Scarlett and Seraphine**: `TBD`, same note. If designed later, this pair should not become "Seraphine exposes the virginity"; Scarlett's hidden first-time is Scarlett's to reveal. Seraphine's duel-excitement and Scarlett's dominatrix lane stay distinct, as in §9.2.
+- **Charlotte and Seraphine**: `TBD` (not designed; listed in [`lore_bible.md`](../bibles/lore_bible.md) §7 as completing Squad 1's six pairs, proposed, applied on the owner's blanket approval 2026-11-24). If this pair is designed later, a natural beat is Seraphine naming the second self Charlotte will not name, and stopping if Charlotte stops her; the gate stays TBD.
+- **Scarlett and Seraphine**: `TBD`, same note. If designed later, Scarlett's hidden first-time is Scarlett's to reveal. Seraphine's duel-excitement and Scarlett's dominatrix lane stay distinct, as in §9.2.
 - **Rose Halo**: former idol and star-student bond; Seraphine proved Rose acted alone and is a cold avenger whenever Rose comes up.
 - **Thalassa**: Seraphine knew she was alive before the squad did, from the Nyx tattoos.
 
@@ -180,7 +180,7 @@ A Ledger of stolen buffs or stats, an Exposed mark that reveals intent, theft in
 
 ## 10. Reference policy
 
-Standard pipeline. The locked look is AF3-a, in the header and §6.1. Do not invent allure coverage past that still. Skin is **fair** and height is **tall, close to Charlotte** (owner, t542s4141). When the six states are locked, update §§5, 7, and 8 from that pass and from AF3-a, not from a new invented design.
+Standard pipeline. The locked look is AF3-a, in the header and §6.1. Allure coverage stays as AF3-a. Skin is **fair** and height is **tall, close to Charlotte** (owner, t542s4141). When the six states are locked, update §§5, 7, and 8 from that pass and from AF3-a.
 
 ---
 
@@ -196,7 +196,7 @@ Standard pipeline. The locked look is AF3-a, in the header and §6.1. Do not inv
 
 **Decided, and not open.**
 
-- Name: Seraphine. Age **25**, one year older than Sabine. Human, no ears, tail, or grafts.
+- Name: Seraphine. Age **25**, one year older than Sabine. Human.
 - Skin **fair**; height and build **tall, close to Charlotte** (owner, t542s4141).
 - Locked look: AF3-a (`character_4-concept.jpg`). Hair long and dark with a braid; blue eyes; fair skin; choker; hot pink cropped jacket and corset, white lace bra, pale pink thong, white cutout leggings; rapier and quill; palette hot pink, white, pale pink.
 - Personality registers: composed scholar; smug teasing duellist; cold avenger when Rose comes up.

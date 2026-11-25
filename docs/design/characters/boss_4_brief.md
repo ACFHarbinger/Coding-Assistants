@@ -1,6 +1,6 @@
 # Boss 4 Design Brief — The Circlet Guard (Rogue Knight-Commander Louise Chevallier and her lieutenants) — DRAFT
 
-> **Status**: in the repo as a working draft, not locked. Open items are marked `TODO(owner)`. Section order follows [`boss_3_brief.md`](boss_3_brief.md) (a multi-body boss) and [`elite_2_brief.md`](elite_2_brief.md). Built from `/workspace/briefs/circlet_guard_brief.md`, which came from the 2026-11-14 conversation draft and the later art locks. Anything not decided is a `TODO(owner)`. Lines marked **Conversation** come from the owner's design sessions and are not yet in any bible.
+> **Status**: in the repo as a working draft. Open items are marked `TODO(owner)`. Section order follows [`boss_3_brief.md`](boss_3_brief.md) (a multi-body boss) and [`elite_2_brief.md`](elite_2_brief.md). Built from `/workspace/briefs/circlet_guard_brief.md`, which came from the 2026-11-14 conversation draft and the later art locks. Anything not decided is a `TODO(owner)`. Lines marked **Conversation** come from the owner's design sessions and are not yet in any bible.
 > **Content**: Steam/PC base game. Tiers per [`game_design_document.md`](../game_design_document.md) §4. The three key-art scenes are covered, highly suggestive pin-ups, which reads as T1; their file names carry no tier. `TODO(owner): confirm T1 for the scenes.` A T2 set is planned; the shots are still to be designed (§8).
 > **Visual reference** (approved key art on `main`, [PR #84](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/84), commit `691a588`, merge `5d610e6`, 2026-11-17 02:00 Lisbon):
 > - [`circlet-guard-part-1-rivals.jpg`](../../../game/art/concepts/boss-2/circlet-guard/scenes/circlet-guard-part-1-rivals.jpg) — 1248×832, 353273 bytes, sha256 `f563b2c5839478e40a2f3829b213ee641d67198c6fd88bee2a0e79e137e168a9`. Throne-room rivals scene (locked).
@@ -39,7 +39,7 @@ This file is `boss_4_brief.md` because the owner numbered the Circlet Guard **Bo
 
 ---
 
-## 3. Canonical Colour Palette (Named Colours Only — No Hex) [Tier: Steam base]
+## 3. Canonical Colour Palette (Named Colours Only) [Tier: Steam base]
 
 From the 2026-11-14 draft and the approved art. The owner treats the bible's colour reservations as guidelines that matter mostly between similarly themed characters (**Conversation, 2026-11-14**), so the approved palette stands.
 
@@ -69,9 +69,9 @@ The horns, the trident, the twin blades and the whip are four distinct weapon ma
 
 ## 5. Phase-Dependent Presentation [Tier: T1]
 
-No phases are decided. The 2026-11-14 session noted that downing lieutenants or breaking sigils changes Louise's state, and that her death breaks any remaining sigils.
+Phases are still to decide. The 2026-11-14 session noted that downing lieutenants or breaking sigils changes Louise's state, and that her death breaks any remaining sigils.
 
-> **Proposal (not canon, from the 2026-11-14 draft).** Phase 1, "Command": every planted body stands, Louise at the back. Phase 2, "Commander": when the last lieutenant falls or every sigil breaks, Louise steps forward alone and one silhouette mass opens (the hammer raised off the shoulder, the sigil lit). Nothing is summoned. With fewer than four bodies planted, the phase starts from whoever is there. **Recommended:** keep it, since a phase changes one mass and one accent (`enemy_bible.md` §8).
+> **Proposal (from the 2026-11-14 draft).** Phase 1, "Command": every planted body stands, Louise at the back. Phase 2, "Commander": when the last lieutenant falls or every sigil breaks, Louise steps forward alone and one silhouette mass opens (the hammer raised off the shoulder, the sigil lit). Nothing is summoned. With fewer than four bodies planted, the phase starts from whoever is there. **Recommended:** keep it, since a phase changes one mass and one accent (`enemy_bible.md` §8).
 
 `TODO(owner)`: phases, Louise's commander-phase look, a defeated presentation.
 
@@ -131,7 +131,7 @@ Bosses get two portrait expressions, collected then provoked (`enemy_bible.md` �
 - **Lieutenants**: the owner calls the three women lieutenants; "Thrall" is already the stage-1 mob name. They are both willing and bound (owner).
 - **Story on file**: rivals who became lovers (§6.2). Louise loves Maelis, Kestra, and Victoria equally. Kestra saved Victoria's life. The throne, night, and morning-after scenes are that arc. Chains off read as trust.
 - **Employer** (owner): they are Quicksilver Gallery officers. The 2026-11-14 independent-unit option is not the decision. That post is the job. It is separate from the offshoot below, and it is not a story tie to Aster, Thalassa, Nyx, or the Flesh-Smiths.
-- **Sigils** (owner): Louise's crimson command sigils came from an experiment by a zealot offshoot of the Conservatory, more extremist than the Conservatory, which the Conservatory banished. The offshoot is named **The Anointed Hand**. The Conservatory took its tools and resources back and otherwise mostly ignores the offshoot, so long as the zealots do not directly interfere with Conservatory actions. The zealots kept experimenting. The experiment was meant to control Louise and to boost her powers. It instead left her able to control and empower others. She rebelled against that offshoot. Because of what was done to her, she does not put the sigil on anyone who has not chosen it. Maelis, Kestra, and Victoria chose to be branded, out of extreme loyalty and affection. Louise partly blames the Conservatory, finds the neglect appalling, and believes it is the Conservatory's responsibility to deal with its own offshoots. Whether a fight uses the sigils as a command link stays open (§9.3).
+- **Sigils** (owner): Louise's crimson command sigils came from an experiment by a zealot offshoot of the Conservatory, more extremist than the Conservatory, which the Conservatory banished. The offshoot is named **The Anointed Hand**. The Conservatory took its tools and resources back and otherwise mostly ignores the offshoot, except when the zealots interfere with Conservatory actions. The zealots kept experimenting. The experiment was meant to control Louise and to boost her powers. It instead left her able to control and empower others. She rebelled against that offshoot. Because of what was done to her, she puts the sigil only on people who have chosen it. Maelis, Kestra, and Victoria chose to be branded, out of extreme loyalty and affection. Louise partly blames the Conservatory, finds the neglect appalling, and believes it is the Conservatory's responsibility to deal with its own offshoots. Whether a fight uses the sigils as a command link stays open (§9.3).
 - **The run** (owner): meeting the run is both a hunt and a rivalry.
 - **Lore still open**: `TODO(owner)` — any tie to Aster, Thalassa, Nyx, the Flesh-Smiths, Charlotte, or Scarlett. The Conservatory offshoot, The Anointed Hand, is the relationship on file. None of the other ties is decided.
 
@@ -143,7 +143,7 @@ Only the four bearings are decided (§1). `TODO(owner)`: a voice table in the st
 
 Decided: a stage boss; 1–4 bodies per encounter, from a commander and three lieutenants with distinct roles (support and zone caster; aggressive melee; mid-range control). Not decided: HP, cycles, Brace, the sigil link, rewards, music, Allure hooks.
 
-> **Proposal (not canon, from the 2026-11-14 draft).** The lieutenants' sigils link to the hammer sigil; downing a lieutenant breaks her sigil and drops her chain, changing Louise's state. This is a command link, kept separate from the twins' damage-hop tether so the two fights teach different things. Boss bands in `enemy_bible.md` §4 apply **[H]**: 8–12 turns, ratio 2.2–3.0, summed across every planted body. One Brace per fight (`enemy_bible.md` §12), owned by Louise. Sigil placement is decided (§2). Whether the link exists is still open.
+> **Proposal (from the 2026-11-14 draft).** The lieutenants' sigils link to the hammer sigil; downing a lieutenant breaks her sigil and drops her chain, changing Louise's state. This is a command link, kept separate from the twins' damage-hop tether so the two fights teach different things. Boss bands in `enemy_bible.md` §4 apply **[H]**: 8–12 turns, ratio 2.2–3.0, summed across every planted body. One Brace per fight (`enemy_bible.md` §12), owned by Louise. Sigil placement is decided (§2). Whether the link exists is still open.
 
 ### 9.4 Foil and relationships
 

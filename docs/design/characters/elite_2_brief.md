@@ -1,8 +1,8 @@
 # Elite 2 Design Brief — Dr. Verity Nightshade — DRAFT
 
-> **Status**: working draft, not locked. Visual sections follow the order of [`boss_1_brief.md`](boss_1_brief.md) / [`character_1_brief.md`](character_1_brief.md), adapted for an elite (no phases, no Brace). Fight numbers are **[H]**. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** she is a **random elite encounter**. **Owner, 2026-11-13:** she is **40**; the kit shape is drink to self-buff, throw a damage-over-time poison and a debuff, and let the brew build over a few turns (rush or cleanse before it lands); **her hair is her only green**. The Conservatory / Vaelen lore, HP and cycle amounts, Toxin, Draught, cleanse, and the lime-green retint stay proposals or `TODO(owner)`.
+> **Status**: working draft. Visual sections follow the order of [`boss_1_brief.md`](boss_1_brief.md) / [`character_1_brief.md`](character_1_brief.md), adapted for an elite (a single presentation). Fight numbers are **[H]**. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** she is a **random elite encounter**. **Owner, 2026-11-13:** she is **40**; the kit shape is drink to self-buff, throw a damage-over-time poison and a debuff, and let the brew build over a few turns (rush or cleanse before it lands); **her hair is her only green**. The Conservatory / Vaelen lore, HP and cycle amounts, Toxin, Draught, cleanse, and the lime-green retint stay proposals or `TODO(owner)`.
 > **Content**: Steam-only.
-> **Owner, 2026-11-24 (fix 13):** her Conservatory affiliation and Annex Apothecary role are **canon** (the owner chose Verity as an initial base resident); see [`lore_bible.md`](../bibles/lore_bible.md) §6.4. Her reagent tie to Vaelen stays a lore hook; the "proposal, not canon" notes below apply to her backstory and exact place in the halls only. After she is defeated, later runs show her as a sparring examiner ([`run_structure.md`](../run_structure.md) §2).
+> **Owner, 2026-11-24 (fix 13):** her Conservatory affiliation and Annex Apothecary role are **canon** (the owner chose Verity as an initial base resident); see [`lore_bible.md`](../bibles/lore_bible.md) §6.4. Her reagent tie to Vaelen stays a lore hook; the proposal notes below apply to her backstory and exact place in the halls only. After she is defeated, later runs show her as a sparring examiner ([`run_structure.md`](../run_structure.md) §2).
 > **Visual reference**: [`game/art/concepts/elite-2/nightshade-draft.jpg`](../../../game/art/concepts/elite-2/nightshade-draft.jpg) (conversation draft; 864×1152 RGB JPEG, 253304 bytes, sha256 `af7f28101b4f21d76d68618c1b22c44140ef4142571ffd8edab396f960aba169`). Design draft, not a final lock. The written note is in [`art_bible.md`](../bibles/art_bible.md) §3.10. The fight write-up is [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0.
 > **Who she is**: a random stage elite, planned alongside the Rose-Halo Prelate. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. An established, senior alchemist who drinks her own draughts and throws toxin. Design lore, not a lock, places her as Conservatory-affiliated and as a quiet reagent supplier to the Flesh-Smiths, without membership.
 
@@ -18,7 +18,7 @@ This file is `elite_2_brief.md` because she is the second documented stage elite
 
 ---
 
-## 3. Canonical Colour Palette (Named Colours Only — No Hex) [Tier: Steam base]
+## 3. Canonical Colour Palette (Named Colours Only) [Tier: Steam base]
 
 - **Skin tone:** Fair with warm peach.
 - **Hair:** Dark forest green. Identity colour only. Not a power colour.
@@ -27,9 +27,9 @@ This file is `elite_2_brief.md` because she is the second documented stage elite
 - **Cloth:** White lab coat; black lace, black garter harness, black platform boots.
 - **Power / reagent colours:** **Cobalt-violet** for draughts she drinks (the round flask in the draft's raised hand). **Amber-orange** for toxins she throws (the round flask in the lowered hand). Hip vials may be cyan, magenta, gold, orange, and red. **No green reagents, no green glow, no green flame.**
 - **Ground:** Near-black, as in the draft and the stage-1 family.
-- **Dominant-colour rule:** The white coat and the dark hair are the silhouette colours. Royal blue, navy, and gold stay Charlotte's. Green stays Thalassa's power colour. Do not let Verity's hair-plus-stains read as a green-flame accent at 360×576.
+- **Dominant-colour rule:** The white coat and the dark hair are the silhouette colours. Royal blue, navy, and gold stay Charlotte's. Green stays Thalassa's power colour. At 360×576, her hair and stains stay in her own palette, separate from Thalassa's green flame.
 
-> **Proposal (not canon) — conflict with the concept draft.** The elite-2 image has lime-green drips on the chest and a lime-green drip on the right stocking, beside violet and cyan stains. That breaks the "hair is her only green" rule if it ships.
+> **Proposal — conflict with the concept draft.** The elite-2 image has lime-green drips on the chest and a lime-green drip on the right stocking, beside violet and cyan stains. That breaks the "hair is her only green" rule if it ships.
 >
 > 1. **Retint those drips to violet, cobalt, or amber.** Keep the stain pattern and the wet-reagent read. Hair stays the only green.
 > 2. **Keep the lime stains as spilled hair-dye / pigment, not as a power colour.** Risk: at sprite size it will still read as a green accent, next to Thalassa's flame.
@@ -48,17 +48,17 @@ Readable masses on the draft body:
 
 1. **Head:** Long wavy dark-forest-green hair; amber-copper glasses; smirk.
 2. **Torso:** Open white lab coat, worn off the shoulders, long triangular drape. Bare chest and midriff with retinted reagent stains.
-3. **Hips (unique mass):** A garter harness holding a row of stoppered vials on each hip, some dripping. This is her ring-equivalent: the shape that must not disappear at ship size.
+3. **Hips (unique mass):** A garter harness holding a row of stoppered vials on each hip, some dripping. This is her ring-equivalent: the shape that stays readable at ship size.
 4. **Hands:** Two round flasks, one raised and pouring, one held at her side. Charge / Brew should show as a glow building in the amber flask, then a drink glow in the violet flask.
 5. **Legs and feet:** Black lace-top stockings, slight platform combat boots, a solid standing base.
 
-Full-body framing: hair, both flasks, hip vials, and boots in frame. Beside the Prelate, the coat-and-vials shape must not collapse into a second instructor in dark cloth. Beside Aster, the dark hair, glasses (not goggles), hip racks, and absence of drones and orange braids must be the first things named.
+Full-body framing: hair, both flasks, hip vials, and boots in frame. Beside the Prelate, the coat-and-vials shape stays distinct. Beside Aster, the first things named are the dark hair, glasses, and hip racks.
 
 ---
 
 ## 5. Presentation [Tier: Steam base]
 
-No phases. The coat, vials, and flasks stay. Presentation changes are one silhouette mass and one accent, never a new wardrobe (`enemy_bible.md` §8).
+A single presentation. The coat, vials, and flasks stay. Presentation changes are one silhouette mass and one accent (`enemy_bible.md` §8).
 
 | State | What is decided | What is open |
 | :--- | :--- | :--- |
@@ -131,14 +131,14 @@ The elite-2 file is one full-body front draft. It is not a turnaround and not a 
 - **Role:** Random elite encounter, planned alongside the Rose-Halo Prelate. Not a fixed step in Sparring Mannequin → Chime-Heart Bell → the Sabreur Pair → Scissor-Glaive Dancer → Cord-Bound Bailiff → Ember-Retort Still → optional Prelate → Boss 1. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. Not a boss, not a mob, not a Flesh-Smith.
 - **Lore (canon affiliation, owner 2026-11-24; Vaelen tie stays a lore hook).** An established, senior Conservatory-affiliated alchemist who runs the Annex's Apothecary once defeated ([`lore_bible.md`](../bibles/lore_bible.md) §6.4; fix 13). Her quiet reagent supply tie to **Vaelen's grafts** stays a lore hook without membership in the Flesh-Smiths; her earlier backstory placement remains unplaced.
 
-> **Proposal (not canon) — her place in the halls.**
+> **Proposal — her place in the halls.**
 >
 > 1. **A Conservatory laboratory affiliate**, a senior alchemist on the exam circuit as a practical test: can the candidate interrupt a procedure? The duel is a field trial. She is employed by, or contracted to, the Conservatory, like Aster, but she is the established colleague, not a peer of Aster's recommended 26, and she does not share Aster's Vaelen collaboration. Vaelen is a private client for reagents only.
 > 2. **An independent apothecary** who works *in* the Conservatory but is not on its staff. Weaker Conservatory tie; easier to keep her off the official exam list, which fits a random elite, but weaker reason for her to be in the halls at all.
 >
-> **Recommended:** option 1, with how a later-stage (or stage-1 random) roll is made still decided in `run_structure.md` §3 (recommended there: a second optional elite branch, also available on later stages; omit-able from the Month 4 slice). That she and the Prelate *may* appear after stage 1 is already decided (owner).
+> **Recommended:** option 1, with how a later-stage (or stage-1 random) roll is made still decided in `run_structure.md` §3 (recommended there: a second optional elite branch, also available on later stages; optional in the Month 4 slice). That she and the Prelate *may* appear after stage 1 is already decided (owner).
 
-- **Ties:** No personal foil with Charlotte is decided. No membership in the Flesh-Smiths. `TODO(owner): whether Verity and Aster know each other.` Proposal, not canon: professional awareness only — a senior Conservatory alchemist and a younger Conservatory scientist who do not share a lab, a paper, or a boss fight. The Vaelen–Aster collaboration stays that pair's. Verity is the quiet supply line, not the co-author.
+- **Ties:** No personal foil with Charlotte is decided. No membership in the Flesh-Smiths. `TODO(owner): whether Verity and Aster know each other.` Proposal: professional awareness only — a senior Conservatory alchemist and a younger Conservatory scientist, each in their own lab and paper. The Vaelen–Aster collaboration stays that pair's. Verity is the quiet supply line, not the co-author.
 - **Scarlett:** Poison is dishonourable in the salon; guns are fair play (`character_2_brief.md` §5; `lore_bible.md` §4.2). The duellists hate her for the poison, not for a pistol. Verity throws toxin in the open, as procedure. If Scarlett is in the party, one optional bark may note the difference (an assassin's drop versus a measured dose). That bark is extra, not a gate.
 
 ---
@@ -147,7 +147,7 @@ The elite-2 file is one full-body front draft. It is not a turnaround and not a 
 
 Bearing: clinical, amused, unhurried, a little condescending. Lab and recipe metaphors.
 
-Draft lines, changeable, not canon:
+Draft lines, changeable:
 
 | Moment | Draft line |
 | :--- | :--- |
@@ -162,7 +162,7 @@ Draft lines, changeable, not canon:
 | With Scarlett in the party | "An assassin's drop is so crude. Mine is measured." |
 | Defeat | `TODO(owner).` Proposal: "Note the dosage. I'll adjust." |
 
-`TODO(owner): a per-step voice table, and whether any line is locked.` Draft lines, changeable, also sit in [`boss_voice_lines.md`](../boss_voice_lines.md) §8. That file's heading now covers elites as well as bosses. Do not drop these lines into Thalassa's table.
+`TODO(owner): a per-step voice table, and whether any line is locked.` Draft lines, changeable, also sit in [`boss_voice_lines.md`](../boss_voice_lines.md) §8. That file's heading now covers elites as well as bosses. These lines belong in Verity's table.
 
 ---
 
@@ -171,7 +171,7 @@ Draft lines, changeable, not canon:
 The session direction leaves exact HP and amounts open. The **[H]** cycle is recorded so the brief matches [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0. It is not an owner lock. It is balanced against the Prelate (solo HP 45–50, provisional until playtesting; encounter data currently uses 45; Attack 9, Block 10 + Attack 6, Charge, Attack 16; about 31 immediate damage per four-step cycle).
 
 - **Tier:** elite. Fight length target 5–7 turns. Pressure band 1.0–1.4 if the ticks land.
-- **Solo HP [H]:** 52. No phases, no Brace, no turn ceiling.
+- **Solo HP [H]:** 52. A single presentation.
 - **Cycle [H]:**
   1. **Brew (1/2).** Empty. Badge: "Brew (1/2). Next: Brew (2/2)".
   2. **Brew (2/2) + Block 8.** Badge: "Brew ready. Next: Attack 6 + Toxin 5 (3 turns) + Weak 1".
@@ -181,7 +181,7 @@ The session direction leaves exact HP and amounts open. The **[H]** cycle is rec
 - **Toxin [H]:** a tick of 5 at the start of each of the next 3 of the player's turns, after player block expires. It bypasses Block (it is already in the blood). It remains if she dies, until the fight ends or a cleanse removes it. A second Throw while Toxin is up **refreshes** duration to 3 and sets the tick to the higher of the two amounts. It does not stack additively in this version, because no cleanse card exists yet.
 - **Draught [H]:** a self-applied outgoing damage buff, flat +4, for 2 of her turns. It is not a percent, and it is not Weak inverted by accident of data (Weak is −25%). If Drink is skipped, Draught is not applied.
 - **Weak:** the existing status, −25% for 1 of the player's turns, on the Throw.
-- **Counterplay:** (1) **Rush** — kill her during Brew (1/2) or (2/2); the Throw never happens; that is a success. (2) **Climax** the Throw or the buffed Attack, not a Brew. (3) **Cleanse** Toxin, once a cleanse effect exists; until then, Recover only heals through the ticks, and rush is the prototype answer. (4) Burst her before Drink so the Attack 10 never becomes 14.
+- **Counterplay:** (1) **Rush** — kill her during Brew (1/2) or (2/2); that is a success, and the Throw is skipped. (2) **Climax** the Throw or the buffed Attack, not a Brew. (3) **Cleanse** Toxin, once a cleanse effect exists; until then, Recover only heals through the ticks, and rush is the prototype answer. (4) Burst her before Drink while the Attack is still 10.
 - **Exposure [H]:** see [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0. About 35 over a five-step cycle when ticks land (6 + 14 + 15).
 - **Co-op [H]:** see [`enemy_bible.md`](../bibles/enemy_bible.md) §5.0. HP 88; `all` hits at 65% floored; Toxin 3 to each player; one Draught; no Brace.
 - `TODO(owner): lock or replace every [H] number, the Toxin stacking rule, whether Toxin bypasses Block, and whether Toxin survives her death.`
@@ -210,9 +210,9 @@ Nothing in this list is already a live intent. `TODO(owner)` on each before data
 3. **Brew as a telegraph.** May be two `charge`-like steps in the cycle, using the existing following-step line (`enemy_bible.md` §3.2–§3.3). `TODO(owner): whether Brew (1/2) may show the step after next ("Then: Toxin…") on the badge, or only the immediate next step.` If only one following step is legal, testers will need the §5.0 drop-test badge revision more often.
 4. **A generic apply-status intent**, with `target` `player` or `self` and a status id, rather than one-off `toxin` and `draught` verbs, if the parser should stay small. Until the party model exists, `target` on throws is `player` (or `all` only in co-op data that is not shipped yet).
 5. **Cleanse / dispel.** Not in `rules-v0.md`. Recover heals and does not remove status. A cleanse is the second branch of the stated lesson ("rush or cleanse") and can wait on a card, a potion, or a rest action. The elite can ship with rush-only counterplay. `TODO(owner): when a cleanse exists, and what it removes (Toxin only, or Toxin and Weak).`
-6. **Vulnerable, Bleed, bind / lock.** Listed as unbuilt needs in the superseded `enemy_design.md` §4. **Not required for this elite.** Weak covers the thrown debuff in v1. Do not invent Vulnerable to make the Throw busier.
+6. **Vulnerable, Bleed, bind / lock.** Listed as unbuilt needs in the superseded `enemy_design.md` §4. **Not required for this elite.** Weak covers the thrown debuff in v1. Weak covers the thrown debuff in v1.
 
-Validator work, when rows exist: reject `phases` or `brace` on this elite; require `turns` on Toxin, Draught, and Weak; do not reuse the id `elite_rival_adept`.
+Validator work, when rows exist: reject `phases` or `brace` on this elite; require `turns` on Toxin, Draught, and Weak; the id stays unique to this elite.
 
 ---
 
@@ -222,7 +222,7 @@ Validator work, when rows exist: reject `phases` or `brace` on this elite; requi
 2. Height and build beyond "average height, curvy" (§1).
 3. Eye colour confirmation (§2).
 4. Reagent palette lock and the lime-green retint (§3).
-5. How a later-stage (or stage-1 random) elite roll is made (`run_structure.md` §3). That she and the Prelate may appear after stage 1 is decided (owner). Recommendation already on file: a second optional branch, also available on later stages; omit her from the Month 4 slice if wanted.
+5. How a later-stage (or stage-1 random) elite roll is made (`run_structure.md` §3). That she and the Prelate may appear after stage 1 is decided (owner). Recommendation already on file: a second optional branch, also available on later stages; she is optional in the Month 4 slice.
 6. Exact HP, cycle amounts, Toxin rules, and Draught rules (§9.3).
 7. Whether she and Aster know each other (§9.1).
 8. An epithet, defeat line, card rewards, and music (§9.1–§9.3).

@@ -1,6 +1,6 @@
 # Elite 1 Design Brief — Rose Halo, the Rose-Halo Prelate — DRAFT
 
-> **Status**: in the repo as a working draft, not locked. Open items are marked `TODO(owner)`. Section order follows [`elite_2_brief.md`](elite_2_brief.md) (an elite: no phases, no Brace), which in turn follows [`boss_1_brief.md`](boss_1_brief.md). Built from `/workspace/briefs/elite_1_brief.md`. Fight numbers are **[H]** from [`enemy_bible.md`](../bibles/enemy_bible.md) §4 and §5.0. Anything not decided is a `TODO(owner)`. Lines marked **Owner, 2026-11-16/17** come from the owner's design sessions and are not yet written into the bibles.
+> **Status**: in the repo as a working draft. Open items are marked `TODO(owner)`. Section order follows [`elite_2_brief.md`](elite_2_brief.md) (an elite: a single presentation), which in turn follows [`boss_1_brief.md`](boss_1_brief.md). Built from `/workspace/briefs/elite_1_brief.md`. Fight numbers are **[H]** from [`enemy_bible.md`](../bibles/enemy_bible.md) §4 and §5.0. Anything not decided is a `TODO(owner)`. Lines marked **Owner, 2026-11-16/17** come from the owner's design sessions and are not yet written into the bibles.
 > **Content**: Steam/PC base game. Tiers per [`game_design_document.md`](../game_design_document.md) §4: the three approved images are tagged T1 by file name. Enemies are at least T1 (`enemy_bible.md` §1). A T2 set is planned; the shots are still to be designed (§8).
 > **Visual reference** (approved key art on `main`, [PR #86](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/86), commit `e0200f0`, merge `03c7c86`, 2026-11-17 02:01 Lisbon):
 > - [`game/art/concepts/elite-1/prelate/prelate-combat.jpg`](../../../game/art/concepts/elite-1/prelate/prelate-combat.jpg) — 1280×720, 403961 bytes, sha256 `1be981e017a859c22948d121a87347de417a02425e9b95e98b8e90383cf6f8bc`. Combat art, conversation lock H3-b (edit chain A4-b → G12 → H3-b).
@@ -37,7 +37,7 @@ This file is `elite_1_brief.md` because the Prelate is the first documented stag
 
 ---
 
-## 3. Canonical Colour Palette (Named Colours Only — No Hex) [Tier: Steam base]
+## 3. Canonical Colour Palette (Named Colours Only) [Tier: Steam base]
 
 - **Bible colours**: oxblood crimson and blackened steel (`enemy_bible.md` §5.0), inside the stage-1 family of ash rose, cold iron and ember amber on near-black (`enemy_bible.md` §1).
 - **Hair**: dark rose-red. **Eyes**: ash-rose.
@@ -46,7 +46,7 @@ This file is `elite_1_brief.md` because the Prelate is the first documented stag
 - **Cloth and armour**: oxblood-crimson leotard and detached sleeves, blackened-steel clasp, chest plate and knee guards, sheer ash-rose sash panels, black thigh-highs and heels.
 - **Ground**: near-black; a ruined academy courtyard with scorched columns, a broken fountain, burning towers and dark roses (combat image); Nyx's candlelit dungeon (allure pair).
 
-> **Proposal (not canon)** — dominant colour for the 360×576 read. **Recommended:** oxblood crimson, as the bible states, with violet as the power accent.
+> **Proposal** — dominant colour for the 360×576 read. **Recommended:** oxblood crimson, as the bible states, with violet as the power accent.
 
 ---
 
@@ -65,7 +65,7 @@ The combat image is 16:9 key art seen from behind, so it is the reference, not t
 
 ## 5. Presentation [Tier: T1]
 
-No phases. Presentation changes are one mass and one accent, not a new wardrobe (`enemy_bible.md` §8).
+A single presentation. Presentation changes are one mass and one accent (`enemy_bible.md` §8).
 
 | State | What is decided | What is open |
 | :--- | :--- | :--- |
@@ -131,9 +131,9 @@ Practically no clothing: a black leather collar and leash, a thin black strap at
 
 ### 9.2 Voice
 
-Draft barks are on file in [`boss_voice_lines.md`](../boss_voice_lines.md) §7 (intro, Charge, low HP, defeat, player Climax, player death). They predate the betrayal lore and do not mention Nyx.
+Draft barks are on file in [`boss_voice_lines.md`](../boss_voice_lines.md) §7 (intro, Charge, low HP, defeat, player Climax, player death). They predate the betrayal lore, and they predate the Nyx mentions.
 
-> **Proposal (not canon)** — let one or two barks carry the grievance (seniority, the post she earned) while the rest keep the instructor's order and form. **Recommended:** the low-HP and defeat lines, where the mask of the lesson can slip. Wording `TODO(owner)`.
+> **Proposal** — let one or two barks carry the grievance (seniority, the post she earned) while the rest keep the instructor's order and form. **Recommended:** the low-HP and defeat lines, where the mask of the lesson can slip. Wording `TODO(owner)`.
 
 ### 9.3 Kit, intents, and numbers
 
@@ -142,7 +142,7 @@ From `enemy_bible.md` §4 and §5.0, all **[H]**. Her HP and every other number 
 - **HP solo**: 45–50, provisional until playtesting; encounter data currently uses 45 (§9.5). **Co-op**: 85 [H], provisional with that range; the Attack 16 becomes `all` at 10 each.
 - **Cycle**: Attack 9; Block 10 + Attack 6 (one compound step); Charge; Attack 16.
 - **Teaches**: the compound step and Charge, the stage-1 mob lessons in one cycle. A well-timed Climax that eats the whole Block 10 + Attack 6 step is a success.
-- **Allure**: human elite; she baits and does not Brace. No phases, no Brace.
+- **Allure**: human elite; she baits. A single presentation.
 - **Drop tests**: if she falls in under 4 turns with the Attack 16 unseen in more than half of runs, raise the tested HP above the provisional 45–50 band (encounter data currently uses 45) before any cycle change; if she is confused with Boss 1 at ship size, restyle the ring first.
 
 ### 9.4 Foil and relationships

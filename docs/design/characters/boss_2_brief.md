@@ -1,6 +1,6 @@
 # Boss 2 Design Brief — Aster Kensington, PhD — DRAFT
 
-> **Status**: working draft, not locked. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design session of 2026-11-12 and from `enemy_bible.md` v1.3. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** her employer is the Conservatory. She has a canon scientific collaboration with Vaelen, and they are an additional duo-boss pairing (§9.1).
+> **Status**: working draft. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents follow the order of the non-visual draft in that file and of [`character_2_brief.md`](character_2_brief.md), adapted for a boss. Owner decisions are from the design session of 2026-11-12 and from `enemy_bible.md` v1.3. Anything not decided is a `TODO(owner)`. **Owner, 2026-11-12:** her employer is the Conservatory. She has a canon scientific collaboration with Vaelen, and they are an additional duo-boss pairing (§9.1).
 > **Content**: Steam-only.
 > **Visual reference**: [`game/art/concepts/boss-2/boss_2-draft.jpg`](../../../game/art/concepts/boss-2/boss_2-draft.jpg) (owner-approved conversation sketch v18a, sha256 `886532abec4c06c0d36deffc263fdbf70d976ab34bfa78dbb07b201de28e257d`, 362712 bytes, 864×1152 RGB JPEG). Design draft, not a final lock. The written v18a note is in [`art_bible.md`](../bibles/art_bible.md) §3.9. The fight write-up is [`enemy_bible.md`](../bibles/enemy_bible.md) §6.1.
 > **Who she is**: Boss 2, stage 2, The Quicksilver Gallery. Display name **Aster Kensington, PhD**. Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. A mad-scientist/engineer woman, the machine boss. She fights with technology: blue electricity, ground drones, and aerial drones. Cute-plus-hot: freckles and a big grin, plus a curvy figure. This replaces the silver-haired mirror virtuoso and that personality. The slot number stays.
@@ -18,9 +18,9 @@ These stay the person. Phase art may change the machines. It does not change the
 - **Hair**: Orange, in twin braids.
 - **Eyes**: Blue.
 - **Face**: Freckles. A big confident grin.
-- **Skin**: `TODO(owner): a named skin colour. The session notes do not give one.`
+- **Skin**: `TODO(owner): a named skin colour. A named colour is still to write.`
 
-> **Proposal (not canon).** Freckles are already on file (v18a). Charlotte is warm fair white. Thalassa and Sabine are tan.
+> **Proposal.** Freckles are already on file (v18a). Charlotte is warm fair white. Thalassa and Sabine are tan.
 >
 > 1. **Fair with warm peach and visible freckles.** Matches the cute-plus-hot, freckled v18a read. Distinct from Thalassa's tan and from Charlotte's rose-flushed warm fair white by the peach and the freckles.
 > 2. **Light olive / warm light tan**, with freckles. More contrast against the white lab coat. Distinct from Charlotte. Closer to Thalassa and Sabine, but lighter.
@@ -31,7 +31,7 @@ These stay the person. Phase art may change the machines. It does not change the
 
 ---
 
-## 3. Canonical Colour Palette (Named Colours Only — No Hex) [Tier: Steam base]
+## 3. Canonical Colour Palette (Named Colours Only) [Tier: Steam base]
 
 Named colours only, as in `character_1_brief.md` §3. These are the colours the session named on v18a. They replace liquid silver, smoked amethyst, and alabaster.
 
@@ -42,16 +42,16 @@ Named colours only, as in `character_1_brief.md` §3. These are the colours the 
 - **Shorts**: **Denim**. `TODO(owner): a named dye, if "denim" is not the colour word.`
 - **Electricity**: **Blue**, crackling on the control gauntlet.
 - **Sticker**: **Yellow**, a small high-voltage warning triangle.
-- **Dominant-colour rule**: Royal blue, navy and gold stay Charlotte's and are never an enemy's dominant colour (`enemy_bible.md` §1). `TODO(owner): her dominant named colour. The session does not name one. Whether the blue electricity may read as that dominant colour is open.`
-- `TODO(owner): named colours for skin, the fishnet, the X-tape, the goggle frames, the gauntlet, the battery cell, the cable, the drones, and the ground. The session notes do not give them.`
+- **Dominant-colour rule**: Royal blue, navy and gold stay Charlotte's (`enemy_bible.md` §1). `TODO(owner): her dominant named colour. A named colour is still to write. Whether the blue electricity may read as that dominant colour is open.`
+- `TODO(owner): named colours for skin, the fishnet, the X-tape, the goggle frames, the gauntlet, the battery cell, the cable, the drones, and the ground. Named colours are still to write.`
 - `TODO(owner): a power colour, if one is wanted apart from the blue electricity.`
 
-> **Proposal (not canon) — palette, as a set.** These are named colours only, not hex. They do not lock v18a.
+> **Proposal — palette, as a set.** These are named colours only. They leave v18a as the current still.
 >
-> 1. **Orange as the identity dominant; electric blue as the power colour, not the cloth dominant.** The hair is the signature. The blue electricity is an accent, the way green flame is Thalassa's power colour, so it does not break the "royal blue is never an enemy's dominant colour" rule. **Denim stays the colour word** for the shorts (no separate dye name). The rest of the unnamed set: black fishnet; black X-tape; dark gunmetal goggle frames and gauntlet; dark steel battery with an amber charge window; black cable; white-and-steel drones with blue electric edges; a near-black Gallery ground with a cold quicksilver hint (the stage name, not the retired mirror personality). Skin as in the §2 proposal.
+> 1. **Orange as the identity dominant; electric blue as the power colour, an accent.** The hair is the signature. The blue electricity is an accent, the way green flame is Thalassa's power colour, **Denim stays the colour word** for the shorts. The rest of the unnamed set: black fishnet; black X-tape; dark gunmetal goggle frames and gauntlet; dark steel battery with an amber charge window; black cable; white-and-steel drones with blue electric edges; a near-black Gallery ground with a cold quicksilver hint (the stage name, not the retired mirror personality). Skin as in the §2 proposal.
 > 2. **White (the lab coat) as the cloth dominant; orange hair as the signature; electric blue as the power colour only.** Same unnamed set as option 1, except the shorts may be named **medium-wash indigo denim** if "denim" is not enough.
 >
-> **Recommended:** option 1, including "denim" as the colour word. Do not make the electricity the dominant colour.
+> **Recommended:** option 1, including "denim" as the colour word. The hair stays the identity dominant; the electricity stays an accent.
 
 ---
 
@@ -68,7 +68,7 @@ Readable masses on the v18a body:
 5. **Feet**: Red combat boots.
 6. **Machines**: Ground drones and aerial drones. The drone design in v18a is settled.
 
-`TODO(owner): which hand wears the gauntlet, and which thigh carries the battery. The notes do not name a side.`
+`TODO(owner): which hand wears the gauntlet, and which thigh carries the battery. A side is still to name.`
 
 `TODO(owner): the 360×576 read, including how the ground drones and the aerial drones separate from her body at that size.`
 
@@ -88,7 +88,7 @@ Player-state rows in `character_1_brief.md` §5 become phases here. The phase ru
 | `teasing` | The appeal is cute-plus-hot. The v18a face is a big confident grin. | `TODO(owner): a teasing state separate from the draft, if one is wanted.` |
 | `defeated` | Not decided. | `TODO(owner): whether a defeated presentation exists, and what it shows.` |
 
-`TODO(owner): climax-adjacent, flustered, neutral and confident rows. The notes name the grin. They do not name a state table.`
+`TODO(owner): climax-adjacent, flustered, neutral and confident rows. The notes name the grin. A state table is still to write.`
 
 ---
 
@@ -169,7 +169,7 @@ v18a is one full-body front draft. It is not a turnaround and not a lock. The bi
 - **Contrast**: Technology, against Thalassa's living kraken tentacles (Boss 1, [`boss_1_brief.md`](boss_1_brief.md)) and the Twin Sovereigns' flesh-grafting (Boss 3, [`boss_3_brief.md`](boss_3_brief.md)).
 - **Story (owner):** Her employer is the **Conservatory**. She has a canon scientific collaboration with **Vaelen**. Vaelen, in her work as a less-than-reputable medical doctor, feeds Aster interesting and useful knowledge. They are an additional duo-boss pairing. Nyxara with Thalassa remains the other example. Which stage or tier uses the pair, and any move list, stay open. The fight note is [`enemy_bible.md`](../bibles/enemy_bible.md) §6.1 and §6.3. Story context is in [`lore_bible.md`](../bibles/lore_bible.md). `TODO(owner): how she meets the run, and any tie to Thalassa, Charlotte, or Scarlett.` No foil with Charlotte is decided (§9.4). The earlier Scarlett note that she taught Scarlett, or that Scarlett refuses to become her, belonged to the mirror personality (`character_2_brief.md` §5). It is not carried forward as fact. Her Conservatory post, and the Vaelen collaboration, are the precedent for the already-entangled halls (owner, 2026-11-13; [`lore_bible.md`](../bibles/lore_bible.md) §4.2).
 
-> **Proposal (not canon) — how she meets the run, and a Scarlett–Aster tie.** Who hired Scarlett stays an intentional mystery.
+> **Proposal — how she meets the run, and a Scarlett–Aster tie.** Who hired Scarlett stays an intentional mystery.
 >
 > 1. **She is the stage-2 exam; professional friction with Scarlett, no personal history.** The player meets her as the Gallery boss, employed by the Conservatory. The Conservatory's honour custom already makes Scarlett's poison dishonourable; guns are fair play (`character_2_brief.md` §5). Aster treats her as a sloppy data point or a contaminated sample. Barks only. No shared past. A short rest-node paper about the Vaelen collaboration may sit before the fight ([`run_structure.md`](../run_structure.md)); it is not required to meet her.
 > 2. **A prior contract or lab encounter, not a mentorship.** Scarlett once stole, sold, or sat for something Aster was studying (a sample, a toxin, a tool). They recognize each other. The Thalassa-contract client is not named. The exam meeting is the same as option 1.
@@ -190,7 +190,7 @@ The look and the personality are replaced. The slot's Reflection table is not. T
 
 - **Phase count**: 3, on file. Ceilings at 66% and 33% **[H]**.
 - **Solo HP [H]**: 95.
-- **Phase 1**: Composure → Block 10 + Weak 1 turn. Abandon → Attack 9 ×2. The stance is the one the player ended their last turn in. The shown step never moves during the player's turn. **Owner, 2026-11-13:** the following-step line shows both branches whenever the player can still switch stance.
+- **Phase 1**: Composure → Block 10 + Weak 1 turn. Abandon → Attack 9 ×2. The stance is the one the player ended their last turn in. The shown step stays fixed during the player's turn. **Owner, 2026-11-13:** the following-step line shows both branches whenever the player can still switch stance.
 - **Phase 2 [H]**: adds one Charge before the Abandon row's attack.
 - **Phase 3 [H]**: at or under 33%. §6.1 puts **one Brace** on its first step, not on every step. §3.5 puts that same one Brace on the first step of phase 2. `TODO(owner): which sentence is the Brace step.`
 - **What she fights with, on the body**: technology. Ground drones and aerial drones. Blue electricity on the gauntlet. `TODO(owner): whether a drone is a weapon on her body, a separate body, or a summon, and which Reflection row it shows.`
@@ -209,7 +209,7 @@ No foil between Aster and Charlotte is decided. The decided contrast is the thre
 - Thalassa's foil to Charlotte stays in `enemy_bible.md` §5.1, [`boss_1_brief.md`](boss_1_brief.md) §9.4, and [`character_1_brief.md`](character_1_brief.md) §9.1. This brief does not rewrite it.
 - `TODO(owner): any direct foil, bark, or relationship meter with Charlotte, Scarlett, or Thalassa. None is in the notes.` The scientific collaboration with Vaelen, and the duo pairing, are canon (§9.1). They are not a foil and not a move list.
 
-> **Proposal (not canon) — an Aster–Charlotte foil.**
+> **Proposal — an Aster–Charlotte foil.**
 >
 > 1. **No personal foil.** The decided contrast is already the three boss bodies: Aster's technology, Thalassa's living tentacles, the twins' flesh-grafting. That is enough.
 > 2. **A method foil, not a personal history.** Charlotte holds a line and is afraid of her second self. Aster will do anything for knowledge and is not afraid of what her machines become. Duty against intellectual recklessness. Barks only.
@@ -220,14 +220,14 @@ No foil between Aster and Charlotte is decided. The decided contrast is the thre
 
 The on-file shape is the stance table, phases, and one Brace (`enemy_bible.md` §6.1 and §11). §11 names `stance_table` for this boss and for the two exception hallway mobs. **Owner, 2026-11-13:** the following-step preview shows both stance branches whenever the player can still switch. It is not in game data yet.
 
-`TODO(owner): any boss rule that is not already in that list. Do not add one here. A drone body, if the owner wants one, waits on the summons rule in §9.3.`
+`TODO(owner): any further boss rule waits on a later pass. The list above is the rule set on file. A drone body, if the owner wants one, waits on the summons rule in §9.3.`
 
 ### 9.6 Still open
 
-1. The old 30 is not carried forward (§1, §9.7). Proposals, not canon, are in §1 and in [`lore_bible.md`](../bibles/lore_bible.md) §11.1.
-2. Height, and any proportion callout beyond the curvy figure (§1). Proposals, not canon, are in §1.
-3. Named skin colour, and the other unnamed colours in §3 (§2, §3). Proposals, not canon, are in §2 and §3.
-4. Dominant colour, and whether the blue electricity may be that colour (§3). Proposals, not canon, are in §3: electric blue as the power colour, not the cloth dominant.
+1. The old 30 is not carried forward (§1, §9.7). Proposals are in §1 and in [`lore_bible.md`](../bibles/lore_bible.md) §11.1.
+2. Height, and any proportion callout beyond the curvy figure (§1). Proposals are in §1.
+3. Named skin colour, and the other unnamed colours in §3 (§2, §3). Proposals are in §2 and §3.
+4. Dominant colour, and whether the blue electricity may be that colour (§3). Proposals are in §3: electric blue as the power colour, an accent.
 5. Which hand wears the gauntlet, and which thigh carries the battery (§4, §6.1).
 6. Pieces visible in v18a that the session list does not name (§6.1).
 7. What v15e showed (§6.1).
@@ -237,13 +237,13 @@ The on-file shape is the stance table, phases, and one Brace (`enemy_bible.md` �
 11. How the drones and the blue electricity show the Reflection rows, and how that meets the summons rule (§9.3, §9.5).
 12. Lock or replace every [H] number (§9.3).
 13. Voice lines beyond the badge (§9.2).
-15. Story still open: how she meets the run, and any tie to Thalassa, Charlotte, or Scarlett (§9.1, §9.4). Her employer is the Conservatory. The Vaelen collaboration is canon, and is the precedent for the already-entangled halls (owner). Proposals, not canon, are in §9.1 and §9.4.
+15. Story still open: how she meets the run, and any tie to Thalassa, Charlotte, or Scarlett (§9.1, §9.4). Her employer is the Conservatory. The Vaelen collaboration is canon, and is the precedent for the already-entangled halls (owner). Proposals are in §9.1 and §9.4.
 16. Expression-sheet rows and the turnaround shots (§7, §8).
 17. The 360×576 read of the body and both drone kinds (§4).
 18. Manifest tier tag for her sprites, if T1 and T2 stay as separate tags. The base game may include both (§ header).
 19. A stage theme word, if "stance reading" is not the whole Gallery theme now that vanity is retired (`enemy_bible.md` §1).
 
-> **Proposal (not canon) — a stage-2 theme word.** Vanity is retired with the mirror personality. The lesson stays the stance exam. The stage name The Quicksilver Gallery stays.
+> **Proposal — a stage-2 theme word.** Vanity is retired with the mirror personality. The lesson stays the stance exam. The stage name The Quicksilver Gallery stays.
 >
 > 1. **Experiment.** The Gallery is a testing floor. Stance reading is how she runs the exam; the theme is that the player is the subject of her experiment. Fits the wild PhD, her Conservatory post, and the Vaelen collaboration.
 > 2. **Calibration.** She is tuning a reading — the player's stance — rather than inventing one. Quieter, still scientific, and does not collide with Charge as a combat telegraph.

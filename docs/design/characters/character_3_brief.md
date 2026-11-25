@@ -1,9 +1,9 @@
 # Character 3 Design Brief — Sabine — DRAFT
 
-> **Format**: unified playable-squad brief (25 Nov 2026, Europe/Lisbon; owner-approved, t542s4148). Existing content was moved, not dropped.
+> **Format**: unified playable-squad brief (25 Nov 2026, Europe/Lisbon; owner-approved, t542s4148). Existing content was moved into this format.
 > **Status**: working draft. Owner sessions of 2026-11-11, 2026-11-12, 2026-11-19, and 2026-11-20. The decisions below are the owner's. The v37j JPEG is still a design draft, not a final picture lock; AH29-7 is the owner-locked concept. Items still marked `TODO(owner)` or in an **OPEN** block are not decided.
-> **Content tier**: **T1**. v37j's coverage is the ceiling: pasties, panties, coat, stockings. Anything past that coverage stays out of this brief. Written as guidelines, not rules.
-> **Who she is**: **Sabine**, an original character, **24**. A literal masochist: she deliberately invites pain. Scarlett is the dominatrix. Charlotte is the officer. Sabine is the stitcher. She is not Thalassa. The cat ears and the tail do not change how the age is said.
+> **Content tier**: **T1**. v37j's coverage is the ceiling: pasties, panties, coat, stockings. Anything past that coverage stays out of this brief. Written as guidelines.
+> **Who she is**: **Sabine**, an original character, **24**. A literal masochist: she deliberately invites pain. Scarlett is the dominatrix. Charlotte is the officer. Sabine is the stitcher. The cat ears and the tail stay; the age is said the same way as for the rest of the roster.
 > **Working visual references**:
 > - Owner-locked concept: [`game/art/concepts/character-3/character_3-concept.jpg`](../../../game/art/concepts/character-3/character_3-concept.jpg) (AH29-7, 2026-11-20; sha256 `36c69db6e5fef8b3c049526f3ed45b343b0bdbab193407b85ab5ddac359aaa64`, 864×1152 RGB JPEG, origin `conversation_concept`, tool `Cursor GenerateImage`, `pipeline_output` false). It shows her current look: pink twintails, a larger bust, heart nipple shields, potion vials and a brown leather pouch on her left hip, an open-front black pleated skirt over blue panties, navel jewellery, and a pink heart charm on her skin below the panties with a small silver ball above it and no chain. It is not a card, not a shipping asset, not a ComfyUI or Illustrious render, and not in `provenance.jsonl`.
 > - Earlier sketch v37j, superseded as the concept lock, stays at [`character_3-draft.jpg`](../../../game/art/concepts/character-3/character_3-draft.jpg) as a draft for the teasing recline and coverage ceiling.
@@ -14,10 +14,10 @@
 
 ## 1. Identity card, proportions & bearing
 
-- **Display name**: **Sabine**. The game and the barks use **Sabine**. They do not use a short form. Playable Character 3. Original character, required.
-- **Stated age**: **24**. Younger than Charlotte, who is 28, and still her peer. The cat ears and the tail do not change how the age is said.
+- **Display name**: **Sabine**. The game and the barks use **Sabine**, the full given name. Playable Character 3. Original character, required.
+- **Stated age**: **24**. Younger than Charlotte, who is 28, and still her peer. The age is said the same way as for the rest of the roster.
 - **Species**: the same **cat species** as Aurora. Pink cat ears and a pink cat tail. No further non-human trait. (Aurora's fur is wine/madder, not magenta-pink; Aurora's heart pupils are stance-specific, Sabine's are a constant motif.)
-- **Anatomical canon**: the v37j draft is the proportion reference. No separate head-to-body ratio is named. The study frame's "very large bust" is not a spec (§2.1). Anime cel-shaded finish, the same family as Thalassa and Scarlett. Never chibi. Never cutesy.
+- **Anatomical canon**: the v37j draft is the proportion reference. No separate head-to-body ratio is named. The study frame's "very large bust" is not a spec (§2.1). Anime cel-shaded finish, the same family as Thalassa and Scarlett.
 - **Bearing**:
   - **Neutral and flustered**: coat worn, crop at her side, small closed smile, stitches quiet. Clinical.
   - **Confident**: coat off the shoulders, crop at her side, she thanks the enemy for the hit.
@@ -28,26 +28,26 @@
 
 ## 2. Hair, Face & Constant Signature Features [Tier: T1]
 
-These stay in every state. Outfit, pose, and expression change. These do not.
+These stay in every state. Outfit, pose, and expression change; identity stays.
 
-- **Eyes**: pink, with **heart pupils**. The approved picture shows them. At `360×576` they do not have to resolve. They do on a portrait and on a face callout.
+- **Eyes**: pink, with **heart pupils**. The approved picture shows them. At `360×576` they may be implied; they resolve on a portrait and on a face callout.
 - **Hair**: long, voluminous, curly, magenta-pink, with two braids. Pink cat ears. A pink cat tail.
-- **Skin**: white, fair. Owner, 2026-11-19: she is fair, not tan. The v37j draft reads as tan because its colours are washed out; it will be redone.
-- **Marks**: stitched scar lines in every state. They are a zoom feature. They do not have to read at `360×576`. A little blood is allowed on guard-down (`teasing`, `climax_adjacent`) and on `defeated` only. Glowing pink cracks stay out. The thrown-up arm from v6d stays out.
+- **Skin**: white, fair. Owner, 2026-11-19: she is fair. The v37j draft reads as tan because its colours are washed out; it will be redone.
+- **Marks**: stitched scar lines in every state. They are a zoom feature. They may be implied at `360×576`. A little blood is allowed on guard-down (`teasing`, `climax_adjacent`) and on `defeated` only.
 - **Signature headwear**: none. The ears are the crown.
 - **Jewelry constant**: the black choker with silver heart rings. The pasties, the navel heart, and the charm on the laces are the teasing outfit, not identity.
 
-### 2.1 Study reference (not canon, never a generation ref)
+### 2.1 Study reference (copyrighted frames, for study only)
 
-Owner, 2026-11-11. Copyrighted frames, for study only. Do not use them as generation references, locked references, prompt images, or a description of her.
+Owner, 2026-11-11. Copyrighted frames, for study only. v37j is the draft of her look.
 
 The study was a fair-skinned woman, long wavy pink hair in loose curls, side ponytails tied with dark purple ribbons plus a small side braid, pinkish-violet eyes, a scornful half-lidded glare, a black choker, a very large bust, and a cream ribbed sleeveless turtleneck.
 
-Where that list disagrees with v37j, v37j is the draft (except skin: fair, per the owner on 2026-11-19); two braids in voluminous curls, not side ponytails with purple ribbons; pink eyes with heart pupils, a heavy blush, and tongue out on the teasing pose, not a scornful glare; no cream turtleneck. The bust size and the ribbon details stay in the study. They are not canon.
+Where that list disagrees with v37j, v37j is the draft (except skin: fair, per the owner on 2026-11-19): two braids in voluminous curls; pink eyes with heart pupils, a heavy blush, and tongue out on the teasing pose. The bust size and the ribbon details stay in the study.
 
 ---
 
-## 3. Canonical Colour Palette (Named Colours Only — No Hex) [Tier: T1]
+## 3. Canonical Colour Palette (Named Colours Only) [Tier: T1]
 
 Named colours only. These are the lock for the draft.
 
@@ -77,7 +77,7 @@ Target combat read is `360×576`, full body. Stitch lines and heart pupils are z
 
 **Confident**, the combat state read:
 
-1. Both ears break the curl crown. If they do not, she is one magenta puff.
+1. Both ears break the curl crown, so she reads as two ears plus hair at sprite size.
 2. The coat is one magenta trapezoid held off the shoulders by the elbows.
 3. The belt cluster, pouch, two vial dots, and hanging chain, is the light accent on the black core.
 4. Two skin-tone feet split the black stockings. The crop is one thin diagonal and also the facing cue. The tail is the S-curve behind the legs.
@@ -121,7 +121,7 @@ Same pieces as §6.1. Stitches faintly pink. Crop between the teeth. In a fight,
 
 ### 6.5 `defeated`
 
-No wardrobe change. Crop dropped. A little blood on one stitch.
+The outfit stays the same. A little blood on one stitch.
 
 ---
 
@@ -230,7 +230,7 @@ She does not use Strain, Command, Invitation, or Quiet.
 
 §9.1 is the arc. Each pair has a relationship meter that fills while they fight together, on the same shape as Charlotte and Scarlett: the full fighting benefit needs the meter full and the side-quest done. Romance is a separate yes after that gate.
 
-> **Where pair scenes play (fix 7, owner decision 2026-11-24).** Any "at the next rest" beat is a **free pre-menu micro-beat** of 3–6 lines at a rest node (it never costs the Heal / Smith / Train pick; [`run_structure.md`](../run_structure.md) §4). Full threshold and date scenes play in the Annex hub (Parlour and venues, [`docs/planning/home-base-and-romance-spec-v0.md`](../../planning/home-base-and-romance-spec-v0.md) §5.1). Every unlock is identical for Comrades and for romance (platonic parity, owner decision 2026-11-24).
+> **Where pair scenes play (fix 7, owner decision 2026-11-24).** Any "at the next rest" beat is a **free pre-menu micro-beat** of 3–6 lines at a rest node (the Heal / Smith / Train pick stays available; [`run_structure.md`](../run_structure.md) §4). Full threshold and date scenes play in the Annex hub (Parlour and venues, [`docs/planning/home-base-and-romance-spec-v0.md`](../../planning/home-base-and-romance-spec-v0.md) §5.1). Every unlock is identical for Comrades and for romance (platonic parity, owner decision 2026-11-24).
 
 **With Charlotte — "Field notes."** From Cursor's proposal, under the name Sabine. Owner, 2026-11-12, after the shared pass.
 
@@ -272,7 +272,7 @@ One Stitch meter that fills from damage she takes, including damage she pulls of
 
 ## 10. Reference policy
 
-Standard pipeline. Locked and draft stills are in the header and §6. **Study reference (§2.1):** copyrighted frames, for study only. Do not use them as generation references, locked references, prompt images, or a description of her. Where that study list disagrees with v37j, v37j is the draft, except skin: fair, per the owner on 2026-11-19. The bust size and the ribbon details stay in the study. They are not canon.
+Standard pipeline. Locked and draft stills are in the header and §6. **Study reference (§2.1):** copyrighted frames, for study only. v37j is the draft of her look. Where that study list disagrees with v37j, v37j is the draft, except skin: fair, per the owner on 2026-11-19. The bust size and the ribbon details stay in the study.
 
 ---
 
@@ -287,7 +287,7 @@ Standard pipeline. Locked and draft stills are in the header and §6. **Study re
 
 **Decided, and not open.**
 
-- Name: Sabine. Age **24**. Same cat species as Aurora: pink ears and a pink tail. Fair skin (owner, 2026-11-19), not tan. Pink eyes with **heart pupils in every state** (constant motif; not stance-only). Black choker with silver heart rings. Magenta-pink hair in two braids of voluminous curls.
+- Name: Sabine. Age **24**. Same cat species as Aurora: pink ears and a pink tail. Fair skin (owner, 2026-11-19). Pink eyes with **heart pupils in every state** (constant motif). Black choker with silver heart rings. Magenta-pink hair in two braids of voluminous curls.
 - Tier T1; v37j coverage is the ceiling. Meter is Stitch. Cards are Offer, Close the Wound, and Set the Seam. Overdrive is Open and uses the v37j recline in a fight (owner, 2026-11-12).
 - Pair gates: Field notes, Sterile field, and Marginalia, with romance optional on each after the gate (Marginalia also needs the margin note). Stitch amounts stay for playtest.
 - She is a literal masochist. She does not replace Thalassa or date Charlotte on Scarlett's clock.

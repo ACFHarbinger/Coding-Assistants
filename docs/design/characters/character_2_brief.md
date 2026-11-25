@@ -1,8 +1,8 @@
 # Character 2 Design Brief — Scarlett — DRAFT
 
-> **Format**: unified playable-squad brief (25 Nov 2026, Europe/Lisbon; owner-approved, t542s4148). Existing content was moved, not dropped.
-> **Status**: working draft, not locked. The owner's concept and hook (§9.1, from source §1 and §2) are owner decisions (10–12 Nov 2026). Visual identity is now written into this brief from the art bible and the locks; v82a remains a reclining teasing draft, not a standing everyday lock. Kit numbers in §9.3 are still placeholders. Who hired Scarlett is an intentional mystery, deliberately withheld, not a TODO.
-> **Content tier**: **T1** in the Steam base game, like Charlotte ([`art_pipeline_v0.md`](../art_pipeline_v0.md) §5.2). **Owner, 2026-11-24 (supersedes the 2026-11-12 base-game wording):** on Steam, T1 is the base game and T2 is a separate Steam DLC depot plus an off-Steam uncensored backup; every scene is a layered slot (mandatory T1 layer, optional T2 overlay), see [`game_design_document.md`](../game_design_document.md) §4. Written as guidelines, not rules. **Owner, 2026-11-12:** explicit content may be in the base game and may affect play.
+> **Format**: unified playable-squad brief (25 Nov 2026, Europe/Lisbon; owner-approved, t542s4148). Existing content was moved into this format.
+> **Status**: working draft. The owner's concept and hook (§9.1, from source §1 and §2) are owner decisions (10–12 Nov 2026). Visual identity is now written into this brief from the art bible and the locks; v82a remains a reclining teasing draft, not a standing everyday lock. Kit numbers in §9.3 are still placeholders. Who hired Scarlett is an intentional mystery, deliberately withheld, not a TODO.
+> **Content tier**: **T1** in the Steam base game, like Charlotte ([`art_pipeline_v0.md`](../art_pipeline_v0.md) §5.2). **Owner, 2026-11-24 (supersedes the 2026-11-12 base-game wording):** on Steam, T1 is the base game and T2 is a separate Steam DLC depot plus an off-Steam uncensored backup; every scene is a layered slot (mandatory T1 layer, optional T2 overlay), see [`game_design_document.md`](../game_design_document.md) §4. Written as guidelines. **Owner, 2026-11-12:** explicit content may be in the base game and may affect play.
 > **Who she is**: **Scarlett**, a **27-year-old woman**, a narcissistic, manipulative femme fatale. She seduces people to get them close and kills them before they can touch her. Playable Character 2. She gets different core mechanics from Charlotte (ROADMAP D6, O16 follow-up).
 > **Working visual references**:
 > - Teasing draft (reclining, not a standing everyday lock): [`game/art/concepts/character-2/character_2-draft.jpg`](../../../game/art/concepts/character-2/character_2-draft.jpg) (owner-approved conversation sketch v82a; sha256 `546ce438bd77caa5faf9fbf8978649912a204916fc16aa3122526330b0f3c255`, 390988 bytes, 864×1152 RGB JPEG). The written description is in [`art_bible.md`](../bibles/art_bible.md) §3.5.
@@ -15,7 +15,7 @@
 
 - **Display name**: **Scarlett**. Short form **Scarlett**. Playable Character 2.
 - **Stated age**: **27 years old** (owner, t542u, 25 Nov 2026). Shared ages are fine; this number is also used by Verdigris Sabreur, and that is not a conflict.
-- **Species**: **Human**. No ears, tail, or grafts. (Explicit species line added in this pass; it was implied by the source concept and by the art bible description.)
+- **Species**: **Human**. (Explicit species line added in this pass; it was implied by the source concept and by the art bible description.)
 - **Anatomical canon**: no named height or build is in the source brief or in art bible §3.5. The approved stills (v82a and `p-c3a`) are the proportion reference until a later pass names one. Same 1:7.5–1:8 roster ratio as the other playables, as a guideline. Full adult anatomy, mature face.
 - **Bearing**: haughty, bored, and in control when she is performing. Eyes stay cold even when the mouth is open. The source teasing draft has the tongue out and no blush (`art_bible.md` §3.5). Confidence is the `p-c3a` lock. A standing guarded neutral is still to do (§5, §11).
 
@@ -23,24 +23,23 @@
 
 ## 2. Hair, face & constant signature features [Tier: T1]
 
-Stay-the-same identity, seeded from `art_bible.md` §3.5 and from source §1. Outfit, pose, and expression change; these do not.
+Stay-the-same identity, seeded from `art_bible.md` §3.5 and from source §1. Outfit, pose, and expression change; identity stays.
 
-- **Facial structure**: not written as a separate spec. The v82a and `p-c3a` stills are the face reference. Adult, mature face; a haughty blonde, not a rounded neotenous default.
+- **Facial structure**: not written as a separate spec. The v82a and `p-c3a` stills are the face reference. Adult, mature face; a haughty blonde.
 - **Eyes**: teal-blue (`art_bible.md` §3.5). No heart-pupil motif is on file. Ordinary pupils unless the owner later adds a state-specific mark. In the teasing draft the eyes stay cold and bored, with no blush, even when the tongue is out.
 - **Hair**: bright golden blonde, long, and wavy (`art_bible.md` §3.5).
 - **Skin**: fairer warm skin (`art_bible.md` §3.5). Distinct from Charlotte's rose-flushed warm fair white by the "fairer warm" read, and from Thalassa's tan.
 - **Mouth**: plum-violet lipstick (`art_bible.md` §3.5).
 - **Ears, tail, grafts**: none.
 - **Signature tells, identity not outfit**:
-  - The **single long black opera glove**. She is somewhat germophobic; the glove exists so she never has to touch people she sees as inferior, which is almost everyone. A very few exceptions may touch her (source §1). The other hand is bare. In the v82a draft, the gloved hand can read as stained (glossy dark red paint that reads as blood) while the bare hand stays spotless and clean.
+  - The **single long black opera glove**. She is somewhat germophobic; the glove is how she meets people she sees as inferior, which is almost everyone. A very few exceptions may touch her (source §1). The other hand is bare. In the v82a draft, the gloved hand can read as stained (glossy dark red paint that reads as blood) while the bare hand stays spotless and clean.
   - The **red heart tattoo** (heart crest) on her lower belly, which glows when she gains power, the way Charlotte's sapphires do (source §1).
   - **Lipstick marks on her bust** are her own. Her only sexual experience is with herself (source §1).
   - A **spiked black choker**, with a chain that, in the v82a draft, runs to a gold-cased ruby barbell piercing on one breast, the other breast in a black lace cup. The chain is kept as a kit piece (source §3, owner).
-- **Do not include**: a second opera glove; dropping the heart tattoo; treating the lipstick marks as someone else's; using Charlotte's royal blue / navy / gold as a dominant colour; calling her hair orange (that word is Aster's).
 
 ---
 
-## 3. Canonical colour palette (named colours only — no hex) [Tier: T1]
+## 3. Canonical colour palette (named colours only) [Tier: T1]
 
 Named from art bible §3.5 and from the source outfit line ("flashy red CEO suit crossed with BDSM wear and luxury lingerie"):
 
@@ -52,7 +51,6 @@ Named from art bible §3.5 and from the source outfit line ("flashy red CEO suit
 - **Black**: choker, lace cup, opera glove, hip strap, sheer pants, cane shaft, spike details.
 - **Metal and gems**: **Gold** (O-rings, clasp, barbell casing) and **ruby**.
 - **Glow**: **Red**, on the lower-belly heart tattoo as the Heart fills.
-- **Do not make royal indigo, navy, or gold her cloth dominant**; those stay Charlotte's.
 
 ---
 
@@ -64,7 +62,7 @@ Target combat read is `360×576`, full body. A standing suit-on silhouette at th
 2. The **single opaque opera glove** as the odd-arm tell (the mirror of Charlotte's sheer left glove).
 3. The **cane** as the weapon mass, and the **lower-belly heart** as the glow tell when it is lit.
 
-The pearl-strand crotch strap, the choker chain, and the heart tattoo are zoom or mid-shot features if they fail at sprite size. Do not drop them from portraits.
+The pearl-strand crotch strap, the choker chain, and the heart tattoo are zoom or mid-shot features if they fail at sprite size. They stay in portraits.
 
 ---
 
@@ -76,7 +74,7 @@ The six playable IDs, matching the rest of the squad. Only two looks are locked 
 | :--- | :--- | :--- |
 | `teasing` | The v82a reclining draft: tongue out, eyes cold and bored, no blush, candle in the gloved hand, bare hand holding the choker chain. This is a reclining teasing shot, not a standing everyday lock. | The draft lingerie-and-open-crimson-coat look described in §6.1 and in `art_bible.md` §3.5. |
 | `confident` | Locked to `scarlett-confident-p-c3a-lock.jpg` (23 Nov 2026). The pearl strand is a crotch strap, not hanging loose. | Same outfit family as the draft, standing; follow the lock. |
-| `climax_adjacent` | For Duet, both she and Charlotte are shown in `climax_adjacent`; the outfits are the same T1 pieces, and the pose and lighting do the work (source §2.3). | Same T1 pieces as teasing / confident. Do not undress her further. |
+| `climax_adjacent` | For Duet, both she and Charlotte are shown in `climax_adjacent`; the outfits are the same T1 pieces, and the pose and lighting do the work (source §2.3). | Same T1 pieces as teasing / confident. |
 | `neutral` | **Not yet designed.** Source §6 item 4 asks for a standing neutral look. | TODO(owner): a standing, more-covered or suit-on read at `360×576`. |
 | `flustered` | **Not yet designed.** | TODO(owner). Default, until then: the same outfit family as `neutral`, with the face doing the work, in line with Charlotte's guarded pair. |
 | `defeated` | **Not yet designed.** | Outfit stays intact and non-nude. TODO(owner). |
@@ -92,7 +90,7 @@ Owner-approved conversation sketch, not a standing everyday lock. Description mo
 
 She is shown reclining on a crimson bed against a dim crimson wall. Wax droplets with short drips, from a candle, cross her collarbone and the top of her bust. She wears a spiked black choker with a chain held in her bare hand that runs to a gold-cased ruby barbell piercing on one breast, a black lace cup on the other breast, self-kiss marks on both breasts, and a single matte red diagonal welt on her left breast, a crimson lace-up underbust corset, an open crimson coat, one long black opera glove, small ruby drop earrings, and a thin crimson belt with gold O-rings above her hips. The gloved hand holds a lit red candle raised beside her face, and that glove's fingers and palm are covered in glossy dark red paint that reads as blood, while her bare hand stays spotless and clean. Below that are a glowing red heart crest on her lower belly, a thin black hip strap with a gold clasp and a single pearl strand down the middle, garter straps, a grid of red spike-dot marks on her inner thigh, sheer black pants with the bottom-up zippers opened to her thighs, crimson stiletto heels, and a black cane with a ruby head lying on the bed.
 
-Source §1 outfit line, kept: a flashy red CEO suit crossed with BDSM wear and luxury lingerie. The standing suit-on silhouette is still to do; do not treat the recline as that silhouette.
+Source §1 outfit line, kept: a flashy red CEO suit crossed with BDSM wear and luxury lingerie. The standing suit-on silhouette is still to do; the recline stays the teasing draft.
 
 ### 6.2 Confident — locked to `scarlett-confident-p-c3a-lock.jpg`
 
@@ -143,25 +141,25 @@ Source §1 and §2 are the owner's concept and decisions (2026-11-10 and 2026-11
 - **Name**: **Scarlett**, 27.
 - **Who she is**: a narcissistic, manipulative femme fatale. She seduces people to get them close and kills them before they can touch her.
 - **The heart**: the red heart tattoo on her lower belly glows when she gains power, the way Charlotte's sapphires do.
-- **The glove and the rule**: she is somewhat germophobic. The single opera glove exists so she never has to touch people she sees as inferior, which is almost everyone. A very few exceptions may touch her.
-- **Arc**: formerly something of a villain. She comes to respect and trust her teammates, begrudgingly, and ends as an anti-hero: she protects her teammates from anything, does not care about other people, and would let civilians die if her comrades did not tell her not to. She never becomes a goody two-shoes.
+- **The glove and the rule**: she is somewhat germophobic. The single opera glove is how she meets people she sees as inferior, which is almost everyone. A very few exceptions may touch her.
+- **Arc**: formerly something of a villain. She comes to respect and trust her teammates, begrudgingly, and ends as an anti-hero: she protects her teammates from anything, is indifferent to everyone else, and would let civilians die unless her comrades told her otherwise. She stays an anti-hero.
 - **The hook, three beats** (owner, 2026-11-10). Each one is a reason to stay that the last one did not have.
   1. **The defeat.** Scarlett had a contract on one of Charlotte's teammates: **Thalassa, Charlotte's mentor** (the stage-1 boss, [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1). Thalassa went missing in action on the previous mission, after saving Charlotte and being left for dead by a team that did not know she was alive, which Scarlett does not know. She finds Charlotte and demands to be told where the target is. Charlotte, in grief and guilt over the loss, freezes, and a fight starts. Scarlett works it the way she works everything: get close, be wanted, strike first. It fails for the first time, because Charlotte's other self comes out in the moment of danger, catches Scarlett's **bare** hand at the wrist, the hand nobody touches, holds it long enough to make clear she could end it, and does not. By Scarlett's own code, someone who could have killed her and chose not to is an equal. That is the start of respect, and the first exception to her rule.
   2. **The stand-in.** The attack on Charlotte would put her in jail. The deal: she surrenders her talents to the team as the replacement for the missing teammate instead. She calls it **temporary**: until the missing one comes back, and not a day longer. This is the selfish, deniable reason, and it is the only one she will say out loud.
   3. **The obsession.** Over the time she stands in, Scarlett lets Charlotte do whatever she wants to her. Almost no one had been allowed to touch her even once. Scarlett has no frame for that except the one she has for herself, so she falls for Charlotte, hard, and it turns into an obsession. The stated reason for staying changes: not the deal, not the seat, Charlotte. She is on the team to be at Charlotte's side. The anti-hero ending (protects the team, lets civilians burn unless told otherwise) is the same woman with two exceptions instead of none.
 - **Charlotte's side of it.** At first Charlotte is adamant that Scarlett will not be a bother, and says so in clipped sentences. With time she understands that the "temporary" placement is permanent, and that it is permanent solely because of Scarlett's infatuation with her. She humours Scarlett more and more, and becomes more lenient about Scarlett wanting to touch *her* as well. Both directions of the touch rule move over the arc: Scarlett gives Charlotte everything at once; Charlotte gives ground slowly. (Owner, 2026-11-12: explicit content may be in the base game and may affect play. The earlier DLC-only limit is superseded.)
 - What this gives the design:
-  - Scarlett's rule about touch is the whole arc. The team never works around it; it is the thing that moves.
+  - Scarlett's rule about touch is the whole arc. It is the thing that moves.
   - Charlotte's bold self has a consequence in the world: the one time she acted without hesitating, she caught an assassin and then kept her.
   - The missing teammate is Thalassa, and she does come back: captured, remade into the woman-and-kraken hybrid, and turned against the team by the betrayal she believes happened. She reads that leaving as a failure of loyalty. She does not come back to the squad, once she has recovered, because she is willing and devoted to Nyxara ([`boss_1_brief.md`](boss_1_brief.md) §9.8; [`boss_3_brief.md`](boss_3_brief.md) §9.8). Phase appearance: [`enemy_bible.md`](../bibles/enemy_bible.md) §5.1, **Phases, appearance**. She is the demo's boss. So Scarlett's "until she comes back" is answered at the end of stage 1, in the worst way, and the seat is Scarlett's for good. Scarlett also finally meets her contract, now standing between the target and Charlotte.
-  - Character 3 is therefore still an open seat, not Thalassa.
+  - Character 3 is therefore still an open seat.
 - **Delivery in a roguelike.** Beat 1 is one recruitment screen in Scarlett's voice (she does not say who hired her). Beat 2 is the standing reason she gives in barks ("Temporary." / "The chair is still warm, I'm told."). Beat 3 is paced by the **relationship meter** (§9.4): each threshold unlocks a short scene, one step in who is allowed to touch whom, so the obsession reads as time passing instead of a switch flipping. The full meter is the end of the arc, and the epilogue line, where the stated reason has changed and she pretends it has not, comes after it.
 - **Who hired her** is an intentional mystery (owner). Deliberately withheld, not a TODO. The client stays unnamed in every bark.
 - Longer lore form: [`lore_bible.md`](../bibles/lore_bible.md) §5.2.
 
 ### 9.2 Personality, voice, and preferences
 
-**Personality / lane.** Narcissistic, manipulative femme fatale. She performs sex at full volume and hides that no one has ever touched her. She holds the **dominatrix** lane; Sabine is the stitcher, Charlotte is the officer (`character_3_brief.md` §9). She comes to respect and trust her teammates, begrudgingly, and never becomes a goody two-shoes.
+**Personality / lane.** Narcissistic, manipulative femme fatale. She performs sex at full volume and hides that no one has ever touched her. She holds the **dominatrix** lane; Sabine is the stitcher, Charlotte is the officer (`character_3_brief.md` §9). She comes to respect and trust her teammates, begrudgingly, and stays an anti-hero.
 
 **Voice.**
 
@@ -188,8 +186,8 @@ Some barks are already on file ("Temporary." / "The chair is still warm, I'm tol
 
 - **Cane with hidden blade** (main weapon). At range it is a walking stick: tap, feint, parry. Up close the blade comes out, and that is her only execution tool. The reveal is the pay-off of every fight.
 - **Suppressed pocket pistol** (sidearm, garter-holstered). Low damage, always available, and **Quiet**: it does not break the lure (see below). Charlotte's plasma pistol is loud. That one word is the difference between the two sidearms.
-- **Poison lipstick**. Her kiss marks are her own; her poison is her own too, and she is the only one immune. Applies **Venom** (damage over time that enemy block does not stop). Delivered by the blade and the needle, never by touch.
-- **Hatpin or ring needle**. A one-card Quiet poke that applies Venom at any distance. Cheap, never kills on its own.
+- **Poison lipstick**. Her kiss marks are her own; her poison is her own too, and she is the only one immune. Applies **Venom** (damage over time that enemy block does not stop). Delivered by the blade and the needle.
+- **Hatpin or ring needle**. A one-card Quiet poke that applies Venom at any distance. Cheap; it applies Venom, and the kill comes later.
 - **The chain** (choker to barbell, in the draft). **Kept (owner).** A short leash: at contact distance it holds one enemy in place for a turn. It differs from Charlotte's Arc Whip lock by range: the whip locks from across the room, the chain only holds what is already In her hands.
 - **The candle**. Hot wax as a self-inflicted cost: a card that hurts her a little to charge the Heart. It is the sado-masochist part of the kit, framed as discipline, not as a scene.
 - **Perfume**. One card that lures every enemy one step at once. Powerful and dangerous, which is the point.
@@ -204,17 +202,17 @@ Charlotte's kit is two meters on herself that pick her state. Scarlett's kit sho
 
 The risk: an enemy that is **In her hands** and acts before she finishes it hits her for bonus damage and applies **Soiled** (she was touched on their terms, not hers). Soiled makes her lure cards cost more until she spends a card or an end-of-turn tax to clean up. That is the germophobia as a rule, and it is why she wants to kill first.
 
-**Quiet.** Attacks are **Loud** or **Quiet**. A Loud attack on an enemy resets its Invitation to Across the room. Quiet attacks (pistol, needle, Venom ticks) do not. So the whole lure-and-strike loop is: pull with lure cards, chip with Quiet, execute with the blade. Loud cards exist in her deck as the panic button, and the cost of pressing it is losing the setup.
+**Quiet.** Attacks are **Loud** or **Quiet**. A Loud attack on an enemy resets its Invitation to Across the room. Quiet attacks (pistol, needle, Venom ticks) leave Invitation in place. So the whole lure-and-strike loop is: pull with lure cards, chip with Quiet, execute with the blade. Loud cards exist in her deck as the panic button, and the cost of pressing it is losing the setup.
 
 **The Heart (one meter).** The tattoo glows as the Heart fills. It fills from **pain on her terms**: finishing an Invited enemy at contact, and damage she takes from an enemy she Invited (she chose that). It does not fill from damage by an un-Invited enemy; that only Soils her. The candle card converts her own HP into Heart directly.
 
 Spending the Heart: a full Heart lets the execute card ignore its threshold once (the glow at full is the tell), or powers the perfume. Thresholds along the way cheapen Quiet cards. One meter, one glow, no state table of her own from the meters (her six visual states are presentation, not a meter machine like Charlotte's).
 
-**Co-op role.** Charlotte is control and burst. Scarlett is **intercept and execute**. Her protection cards never heal; they redirect an enemy's next attack from a teammate onto her (and that damage is "on her terms", so it feeds the Heart). "Nobody touches them but me" is the whole support kit. Enemies that are In her hands cannot target the other player at all.
+**Co-op role.** Charlotte is control and burst. Scarlett is **intercept and execute**. Her protection cards redirect an enemy's next attack from a teammate onto her (and that damage is "on her terms", so it feeds the Heart). "Nobody touches them but me" is the whole support kit. Enemies that are In her hands cannot target the other player at all.
 
 ### 9.4 Relationships, foils, and pair gates
 
-**Mirror pair with Charlotte.** Charlotte hides a bold self under a uniform and is afraid of it. Scarlett performs sex at full volume and hides that no one has ever touched her. Each wears one odd arm (Charlotte's sheer left glove, Scarlett's single opaque opera glove). Worth keeping as a deliberate team language rather than a coincidence, especially now that Scarlett dressed Charlotte (below). Touch is the axis: Charlotte's whip binds and locks at range; Scarlett wants contact on her terms only. The two kits never argue over the same card space, and the combos sit exactly where they meet.
+**Mirror pair with Charlotte.** Charlotte hides a bold self under a uniform and is afraid of it. Scarlett performs sex at full volume and hides that no one has ever touched her. Each wears one odd arm (Charlotte's sheer left glove, Scarlett's single opaque opera glove). Worth keeping as a deliberate team language rather than a coincidence, especially now that Scarlett dressed Charlotte (below). Touch is the axis: Charlotte's whip binds and locks at range; Scarlett wants contact on her terms only. The two kits occupy different card space, and the combos sit exactly where they meet.
 
 **Scarlett and Charlotte in play.** She works best paired with Charlotte, by design. Combo candidates against the §9.3 mechanic and Charlotte's kit:
 
@@ -225,7 +223,7 @@ Spending the Heart: a full Heart lets the execute card ignore its threshold once
 
 **The comedy.** Scarlett keeps proposing things, and Charlotte keeps saying no. That is the running bit. Scarlett wants to involve Charlotte in her BDSM interests; Charlotte is not happy about it, says so, and humours her a little anyway, and a little more as the arc goes on. The one concession that sticks: **Scarlett picked Charlotte's teasing and climax-adjacent outfits**, the far riskier ones, and Charlotte wears them because they work (and, Scarlett would say, because she wanted to). The guarded neutral coat is Charlotte's own choice; the lingerie-military look is Scarlett's. That retroactively explains the outfit split in [`character_1_brief.md`](character_1_brief.md) §6.
 
-Rules for the bit: Charlotte's no is always a no, and Scarlett respects it, loudly. The humour is Scarlett's persistence and Charlotte's clipped refusals, never Charlotte being pushed. Base game stays T1: the jokes are about proposals and outfits, not scenes.
+Rules for the bit: Charlotte's no is always a no, and Scarlett respects it, loudly. The humour is Scarlett's persistence and Charlotte's clipped refusals, with Scarlett respecting the stop. Base game stays T1: the jokes are about proposals and outfits, not scenes.
 
 **The relationship meter** (owner decision 2026-11-10; shape is claude's proposal).
 
@@ -233,13 +231,13 @@ Rules for the bit: Charlotte's no is always a no, and Scarlett respects it, loud
 
 **Proposed shape.**
 
-- **Scope:** one meter per pair of characters, persistent across runs (meta-progression), never reset by a lost run. Scarlett's touch scenes are its thresholds.
-- **Fill:** fights won with both in the party, plus a small bonus for each combo above actually performed and for each hit Scarlett intercepts for Charlotte. A strict 1-character solo run fills nothing; a single-player run with a 2-character party or relay fills it exactly as local co-op does (fix 12, proposed, applied on the owner's blanket approval 2026-11-24). A capped `1/run` hub gift or hangout in the Annex may add a small bonus but never bypasses the Threshold 4 side-quest lock (owner decision 2026-11-24).
+- **Scope:** one meter per pair of characters, persistent across runs (meta-progression), including after a lost run. Scarlett's touch scenes are its thresholds.
+- **Fill:** fights won with both in the party, plus a small bonus for each combo above actually performed and for each hit Scarlett intercepts for Charlotte. A strict 1-character solo run fills nothing; a single-player run with a 2-character party or relay fills it exactly as local co-op does (fix 12, proposed, applied on the owner's blanket approval 2026-11-24). A capped `1/run` hub gift or hangout in the Annex may add a small bonus; the Threshold 4 side-quest lock still stands (owner decision 2026-11-24).
 - **Thresholds and what they unlock:**
   1. *Acquainted.* The tier-1 combos (Bound is close enough; Nobody touches her but me). Scarlett: "Temporary." barks.
   2. *Tolerated.* The finisher-is-a-gift combo. First touch scene: Scarlett gives Charlotte everything at once. Charlotte's clipped refusals start to soften.
   3. *Leaned on.* Perfume and the whip. Second touch scene: Charlotte gives ground. The guilt comes up for the first time, by name.
-  4. **Full, gated.** The meter can reach full at any time, but the fourth unlock needs the side-quest too: **Thalassa defeated in a run with both in the party** (owner, 2026-11-10; a kill with only one of them present does not count), so the scene is theirs. Until then the UI shows the full meter with a locked mark and a one-line hint. When both conditions hold, the guilt scene plays: Scarlett, who has never once cared whether anyone deserved what happened to them, is the one person who can tell Charlotte that Thalassa's fall, and now her defeat, were not hers to carry, and be believed, because she has no reason to be kind. Charlotte decides to start dating her. Unlocks **Duet**.
+  4. **Full, gated.** The meter can reach full at any time, but the fourth unlock needs the side-quest too: **Thalassa defeated in a run with both in the party** (owner, 2026-11-10; the kill counts when both are in the party), so the scene is theirs. Until then the UI shows the full meter with a locked mark and a one-line hint. When both conditions hold, the guilt scene plays: Scarlett, who has always been indifferent to whether anyone deserved what happened to them, is the one person who can tell Charlotte that Thalassa's fall, and now her defeat, were not hers to carry, and be believed, because she has no reason to be kind. Charlotte decides to start dating her. Unlocks **Duet**.
 - **Duet (full meter only).** Scarlett's full-Heart glow is her overdrive. When Charlotte is in Overdrive and Scarlett's Heart is full on the same turn, Duet is live: their combo cards gain a second effect, Scarlett's execute ignores its threshold against any enemy Charlotte has locked, and a **joint Resonance** card becomes playable: both spend their meters at once for a two-character finisher. Both are shown in `climax_adjacent`; the outfits are the same T1 pieces, the pose and lighting do the work, as Charlotte's §6.2 already rules. Scarlett's presentation at full Heart needs its own state in her visual pass (§5, §6.3).
 - **Platonic parity (owner decision 2026-11-24).** The fourth unlock offers an explicit choice, **Comrades or Dating**, and every gameplay unlock (Duet, Strain immunity, duo trial) is identical either way. The Comrades branch for Charlotte and Scarlett is a deep, committed partnership (rest-node micro-beat drafts for owner review live in [`docs/planning/rest-node-pair-micro-beats.md`](../../planning/rest-node-pair-micro-beats.md), `#178`). The scene order above is unchanged.
 - **One mechanical consequence of the guilt scene (proposal):** after it, damage Scarlett takes no longer feeds Charlotte's Strain at all (she trusts her to take it), which makes the intercept kit the backbone of the pair.
@@ -268,7 +266,7 @@ A per-enemy Invitation value (new), a Loud/Quiet flag on attack cards, Venom and
 
 ## 10. Reference policy
 
-Standard pipeline. Locked and draft stills are in the header and §6. Use v82a as the reclining teasing draft and `p-c3a` as the confident lock. Do not treat v82a as the standing everyday lock. Do not use the retired Quicksilver Mirror / Lady Séraphine personality as a description of her. T2 references, if any are added later, may be used only as inputs for T2 targets.
+Standard pipeline. Locked and draft stills are in the header and §6. Use v82a as the reclining teasing draft and `p-c3a` as the confident lock. The standing everyday lock is still to do. T2 references, if any are added later, are inputs for T2 targets.
 
 ---
 
@@ -285,7 +283,7 @@ Standard pipeline. Locked and draft stills are in the header and §6. Use v82a a
 
 **Decided, and not open.**
 
-- Name: Scarlett. Age **27** (owner, t542u). Human, no ears, tail, or grafts.
+- Name: Scarlett. Age **27** (owner, t542u). Human.
 - Concept, glove rule, heart tattoo, lipstick marks, sado-masochist-and-virgin sexuality, and the anti-hero arc (owner, 10–12 Nov 2026).
 - Visual identity from art bible §3.5 and the locks: fairer warm skin, bright golden-blonde long wavy hair, teal-blue eyes, plum-violet lipstick, single opera glove, crimson-and-black lingerie/suit family. Confident lock: `p-c3a`, pearl strand as a crotch strap (23 Nov 2026). v82a remains the reclining teasing draft.
 - Mechanic: Invitation / Quiet / Heart (owner, 10 Nov 2026). The chain stays. The reason she was there is the contract on the missing teammate. Platonic parity on the Charlotte pair meter (24 Nov 2026).
