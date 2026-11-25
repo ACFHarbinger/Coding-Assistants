@@ -7,6 +7,7 @@ Open the Review root `concepts`, folder `charlotte-adapter-v2/`. One sheet per p
 My own read, for you to confirm or overrule:
 - **Bleed is not fixed.** On `compare-p6-bleed-control.jpg` (no trigger word in the prompt) and `compare-p1-recall.jpg`, v2 still produces the blonde character in the second and third seed, about the same count as v1. Recaptioning the multi-character images was not enough on its own.
 - Charlotte (short dark-blue hair) is still recognisable in seed 11 for both.
+- **Numbers (DINOv2 similarity to the held-out Charlotte images, best of 29, advisory):** no-trigger bleed probe p6: base 0.52, v1 0.73, v2 0.77 (higher means more Charlotte-like without the trigger, so v2 is slightly worse). Recall p1: v1 0.74, v2 0.73. Close-up p4 dropped from 0.68 to 0.38 in v2. Seeds are few, so read these as directions only.
 - Likely next causes: the blonde character is still strongly present in the single-character images too, or the trigger is too weak against the base look. Options below.
 
 ```ask
