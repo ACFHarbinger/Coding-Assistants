@@ -259,6 +259,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             return False
         return (path in {"/filters", "/settings", "/sources", "/training", "/comfy", "/worktree", "/tasks", "/tasks/read"}
                 or path.startswith(("/filters/", "/settings/", "/sources/", "/training/", "/comfy/", "/tasks/"))
+                or path in {"/extract/probe", "/extract/snapshot", "/extract/export"}  # #202: owner-only
                 or path.endswith(("/promote", "/adult-confirm")))
 
     def _admin(self, method: str, path: str) -> bool:

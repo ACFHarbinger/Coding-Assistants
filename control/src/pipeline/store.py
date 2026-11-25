@@ -14,7 +14,10 @@ from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root
 
-KINDS = frozenset({"crawl", "frames", "enrich", "embed", "train", "eval", "sweep", "asset", "retain"})
+# #202: "extract" and "stitch" are the Round 10 desk job kinds; "frames" stays
+# as a legacy alias for "extract" (normalized in Supervisor.enqueue).
+KINDS = frozenset({"crawl", "frames", "extract", "stitch", "enrich", "embed", "train", "eval", "sweep", "asset", "retain"})
+KIND_ALIASES = {"frames": "extract"}
 OWNER_KINDS = frozenset({"train", "eval", "sweep", "asset", "retain"})
 # Kinds whose payload gets dry_run=True unless the caller sends a boolean.
 DRY_RUN_KINDS = frozenset({"crawl", "retain"})

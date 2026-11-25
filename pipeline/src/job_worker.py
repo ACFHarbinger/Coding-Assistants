@@ -18,7 +18,9 @@ from pipeline.src.storage import StorageError, retention
 from pipeline.src.train import runner as train_runner
 from pipeline.src.train.runner import run_dry_train
 
-JOB_KINDS = ("crawl", "frames", "enrich", "embed", "train", "eval", "sweep", "asset", "retain")
+# #202: "extract"/"stitch" run the Round 10 desk job modules; "frames" stays
+# as a legacy alias routed to the extract job.
+JOB_KINDS = ("crawl", "frames", "extract", "stitch", "enrich", "embed", "train", "eval", "sweep", "asset", "retain")
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 # Captured per-rank keys become metrics JSONL rows for GET /training/runs/{id}/metrics.
@@ -70,6 +72,9 @@ def run(kind: str, argv: list[str]) -> int:
         return _run_train(args.job, payload)
     if kind == "retain":
         return _run_retain(args.job, payload)
+    # #202: the Round 10 desk job kinds run their pipeline job modules.
+    if kind in ("extract", "frames", "stitch"):
+        return _run_desk_job(kind, args.job, payload)
 
     try:
         send_heartbeat(args.job)
@@ -77,6 +82,45 @@ def run(kind: str, argv: list[str]) -> int:
         pass
     print(json.dumps({"id": row["id"], "kind": kind, "stub": True,
                       "dry_run": payload.get("dry_run", True)}))
+    return 0
+
+
+def _run_desk_job(kind: str, job_id: str, payload: dict) -> int:
+    """Run an ``extract``/``stitch`` desk job via its pipeline job module (#202).
+
+    ``emit`` reports progress on stdout (dev runs) and as a heartbeat (the
+    supervisor discards worker stdout, so the heartbeat is the progress line).
+    The job result is printed as JSON and the outputs land on disk under the
+    payload's out_dir, which is what the desk routes read back.
+    """
+    try:
+        send_heartbeat(job_id)
+    except (OSError, urllib.error.URLError, TimeoutError, ValueError):
+        pass
+
+    def emit(progress: float, status: str) -> None:
+        try:
+            send_heartbeat(job_id)
+        except (OSError, urllib.error.URLError, TimeoutError, ValueError):
+            pass
+        print(json.dumps({"id": job_id, "kind": kind, "progress": progress, "status": status}),
+              flush=True)
+
+    try:
+        if kind in ("extract", "frames"):
+            from pipeline.src.extract import job as extract_job
+
+            payload = dict(payload)
+            payload.setdefault("job_id", job_id)
+            result = extract_job.run(payload, emit)
+        else:
+            from pipeline.src.stitch import job as stitch_job
+
+            result = stitch_job.run(dict(payload), emit)
+    except (ValueError, TypeError, OSError) as exc:
+        print(json.dumps({"id": job_id, "kind": kind, "error": str(exc)}))
+        return 1
+    print(json.dumps({"id": job_id, "kind": kind, "ok": True, "result": result}))
     return 0
 
 
