@@ -1,6 +1,7 @@
 #include "bridge/rules_core_bridge.hpp"
 
 #include "rules_core/hub.hpp"
+#include "rules_core/payout.hpp"
 #include "rules_core/profile.hpp"
 
 #include <godot_cpp/classes/dir_access.hpp>
@@ -615,6 +616,8 @@ void RulesCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("preview_step", "state", "action"), &RulesCore::preview_step);
 	ClassDB::bind_method(D_METHOD("step", "state", "action"), &RulesCore::step);
 	ClassDB::bind_method(D_METHOD("apply_profile", "profile_json", "hub_dir"), &RulesCore::apply_profile);
+	ClassDB::bind_method(D_METHOD("run_payout"), &RulesCore::run_payout);
+	ClassDB::bind_method(D_METHOD("apply_run_payout", "profile_json"), &RulesCore::apply_run_payout);
 	ClassDB::bind_method(D_METHOD("replay_header", "seed"), &RulesCore::replay_header);
 }
 
@@ -850,12 +853,30 @@ Dictionary RulesCore::apply_profile(const String &profile_json, const String &hu
 			return error_dictionary(wings.error.c_str());
 		}
 	}
+	// #189: payouts.json is optional; when present the run-end payout constants
+	// are available to run_payout/apply_run_payout.
+	std::string payouts_text;
+	if (const char *err = read_hub_file("payouts.json", payouts_text, false)) {
+		return error_dictionary(err);
+	}
+	rp::PayoutConfig payouts;
+	bool has_payouts = false;
+	if (!payouts_text.empty()) {
+		const rp::PayoutParseResult parsed = rp::parse_payouts(payouts_text);
+		if (!parsed.ok) {
+			return error_dictionary(parsed.error.c_str());
+		}
+		payouts = parsed.config;
+		has_payouts = true;
+	}
 
 	profile_ = profile.profile;
 	has_profile_ = true;
 	capped_power_ = capped.config;
 	ascension_ = ascension.config;
 	has_hub_ = true;
+	payouts_ = payouts;
+	has_payouts_ = has_payouts;
 
 	const int raw_pct = rp::raw_power_bonus_pct(profile_, capped_power_);
 	const int bonus_pct = rp::effective_power_bonus_pct(profile_, capped_power_);
@@ -874,6 +895,66 @@ Dictionary RulesCore::apply_profile(const String &profile_json, const String &hu
 	out["enemy_stat_pct"] = entry != nullptr ? entry->enemy_stat_pct : 100;
 	out["snapshot_hash"] = String(hash_hex);
 	out["profile_json"] = String(rp::serialize_profile(profile_).c_str());
+	out["has_payouts"] = has_payouts;
+	return out;
+}
+
+Dictionary RulesCore::run_payout() const {
+	Dictionary out;
+	if (!run_loaded_) {
+		out["ok"] = false;
+		out["error"] = "run is not loaded";
+		return out;
+	}
+	if (!has_payouts_) {
+		out["ok"] = false;
+		out["error"] = "payouts.json was not attached";
+		return out;
+	}
+	const rp::Payout payout = run_.finished ? rp::compute_run_payout(run_.won, payouts_)
+											 : rp::Payout{};
+	out["ok"] = true;
+	out["finished"] = run_.finished;
+	out["won"] = run_.won;
+	out["scrip"] = payout.scrip;
+	out["seals"] = payout.seals;
+	return out;
+}
+
+Dictionary RulesCore::apply_run_payout(const String &profile_json) const {
+	Dictionary out;
+	if (!run_loaded_) {
+		out["ok"] = false;
+		out["error"] = "run is not loaded";
+		return out;
+	}
+	if (!run_.finished) {
+		out["ok"] = false;
+		out["error"] = "run is not finished";
+		return out;
+	}
+	if (!has_payouts_) {
+		out["ok"] = false;
+		out["error"] = "payouts.json was not attached";
+		return out;
+	}
+	const rp::ProfileParseResult parsed = rp::parse_profile(to_utf8(profile_json));
+	if (!parsed.ok) {
+		out["ok"] = false;
+		out["error"] = String(parsed.error.c_str());
+		return out;
+	}
+	// #189: payout comes from the replay log state (run_), never from a client
+	// report; the result is a pure function of replay + frozen profile snapshot.
+	const rp::Payout payout = rp::compute_run_payout(run_.won, payouts_);
+	rp::ProfileState updated = parsed.profile;
+	rp::apply_payout(updated, payout);
+	out["ok"] = true;
+	out["finished"] = run_.finished;
+	out["won"] = run_.won;
+	out["scrip"] = payout.scrip;
+	out["seals"] = payout.seals;
+	out["profile_json"] = String(rp::serialize_profile(updated).c_str());
 	return out;
 }
 

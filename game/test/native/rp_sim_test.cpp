@@ -6,6 +6,7 @@
 #include "rules_core/encounter.hpp"
 #include "rules_core/hub.hpp"
 #include "rules_core/json.hpp"
+#include "rules_core/payout.hpp"
 #include "rules_core/rng.hpp"
 #include "rules_core/run.hpp"
 #include "rules_core/profile.hpp"
@@ -15,6 +16,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <sstream>
 #include <string>
 #include <sys/wait.h>
@@ -1271,6 +1273,86 @@ void test_fuzz_property_runs() {
 	}
 }
 
+// #189: the run-end payout is a pure function of the replay outcome and the
+// payouts.json constants — Annex Scrip on win AND loss (loss ~1/3), Exam
+// Seals on wins only.
+void test_payout_pure_function() {
+	const rp::PayoutParseResult parsed = rp::parse_payouts(
+			"{\"schema\":\"rp-payouts@1\",\"schema_version\":1,\"scrip_win\":100,"
+			"\"scrip_loss_pct\":33,\"seals_win\":1,\"placeholder\":true,\"notes\":\"[model] x\"}");
+	CHECK(parsed.ok);
+	const rp::Payout win = rp::compute_run_payout(true, parsed.config);
+	CHECK(win.scrip == 100);
+	CHECK(win.seals == 1);
+	const rp::Payout loss = rp::compute_run_payout(false, parsed.config);
+	CHECK(loss.scrip == 33); // 100 * 33 / 100, the owner's Hamlet loss rate
+	CHECK(loss.seals == 0);
+	// apply_payout adds to the two profile currencies and clamps at INT64_MAX.
+	rp::ProfileState profile = rp::default_profile();
+	profile.points = 10;
+	profile.wins = 2;
+	rp::apply_payout(profile, win);
+	CHECK(profile.points == 110);
+	CHECK(profile.wins == 3);
+	rp::apply_payout(profile, loss);
+	CHECK(profile.points == 143);
+	CHECK(profile.wins == 3);
+	profile.points = std::numeric_limits<std::int64_t>::max() - 1;
+	rp::apply_payout(profile, win);
+	CHECK(profile.points == std::numeric_limits<std::int64_t>::max());
+	// The shipped payouts.json loads through the hub dir.
+	const rp::HubLoadResult hub = rp::load_hub_dir(hub_dir_path());
+	CHECK(hub.ok);
+	CHECK(hub.has_payouts);
+	CHECK(rp::compute_run_payout(true, hub.payouts).scrip == 100);
+	CHECK(rp::compute_run_payout(false, hub.payouts).scrip == 33);
+}
+
+// #189: with --hub, run-mode rows carry the payout computed from the replay
+// outcome; without --hub they stay byte-identical (no payout field).
+void test_run_rows_carry_payout() {
+	const std::filesystem::path data_dir =
+			std::filesystem::path(RP_SAMPLE_CARDS).parent_path().parent_path();
+	const std::string base = std::string("--seed 9 --games 6 --policy greedy --cards \"") +
+			(data_dir / "cards" / "p_a").string() + "\" --deck \"" +
+			(data_dir / "decks" / "p_a_full.json").string() + "\" --run \"" +
+			(data_dir / "runs" / "p_a_run.json").string() + "\"";
+
+	const auto [exit_plain, out_plain] = run_binary(base);
+	CHECK(exit_plain == 0);
+	for (const std::string &row : game_lines(out_plain)) {
+		CHECK(row.find("\"payout\"") == std::string::npos);
+	}
+
+	const auto [exit_hub, out_hub] = run_binary(base + " --hub \"" + hub_dir_path().string() + "\"");
+	CHECK(exit_hub == 0);
+	const std::vector<std::string> rows = game_lines(out_hub);
+	CHECK(rows.size() == 6);
+	for (const std::string &row : rows) {
+		const rp::JsonParseResult parsed = rp::parse_json(row);
+		CHECK(parsed.ok);
+		const rp::JsonValue *payout = rp::json_field(parsed.value, "payout");
+		CHECK(payout != nullptr && payout->type == rp::JsonValue::Type::Object);
+		if (payout == nullptr) {
+			continue;
+		}
+		const rp::JsonValue *scrip = rp::json_field(*payout, "scrip");
+		const rp::JsonValue *seals = rp::json_field(*payout, "seals");
+		const rp::JsonValue *outcome = rp::json_field(parsed.value, "outcome");
+		CHECK(scrip != nullptr && scrip->type == rp::JsonValue::Type::Number);
+		CHECK(seals != nullptr && seals->type == rp::JsonValue::Type::Number);
+		CHECK(outcome != nullptr && outcome->type == rp::JsonValue::Type::String);
+		const bool won = outcome != nullptr && outcome->string == "win";
+		// Win pays 100 scrip + 1 seal; loss/timeout pays 33 scrip, no seals.
+		CHECK(scrip->number == (won ? 100 : 33));
+		CHECK(seals->number == (won ? 1 : 0));
+	}
+	// Same seed + hub is deterministic, and the payout rides on it.
+	const auto [exit_hub2, out_hub2] = run_binary(base + " --hub \"" + hub_dir_path().string() + "\"");
+	CHECK(exit_hub2 == 0);
+	CHECK(out_hub == out_hub2);
+}
+
 } // namespace
 
 void test_hook001_catalog_and_policies() {
@@ -1414,6 +1496,8 @@ int main() {
 	test_hub_flag_pins_content_version();
 	test_hub_power_math();
 	test_hub_applies_in_sim();
+	test_payout_pure_function();
+	test_run_rows_carry_payout();
 	test_balance_report_binary();
 	test_policy(rp::SimPolicy::Random);
 	test_policy(rp::SimPolicy::Greedy);

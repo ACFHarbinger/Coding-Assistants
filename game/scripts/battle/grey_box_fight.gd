@@ -25,6 +25,8 @@ var _hovered_enemy := -1
 var _enemy_hover_locked := false
 var _any_playable := false
 var _exhausted: Array = []
+## #189: run-end payout is applied exactly once per run, from the replay log.
+var _payout_done := false
 
 
 func _ready() -> void:
@@ -95,6 +97,7 @@ func _return_to_menu() -> void:
 func start_fight(fight_seed: int) -> void:
 	_fight_seed = fight_seed
 	_armed_index = -1
+	_payout_done = false
 	_reset_fight_presentation()
 	_release_rules()
 	if not ClassDB.class_exists("RulesCore"):
@@ -208,12 +211,47 @@ func _commit(result: Variant, action: Dictionary = {}) -> bool:
 	# live snapshot across commits.
 	if str(before.get("replay_header", "")) != "":
 		_state["replay_header"] = before["replay_header"]
+	_maybe_pay_run_end()
 	TelemetryLog.observe(before, _state, action)
 	_refresh()
 	if has_node("Feedback"):
 		$Feedback.present(before, _state)
 	record_presentation(before, _state)
 	return true
+
+
+## #189: when the replay log says the run is finished, pay Annex Scrip and
+## Exam Seals exactly once. The payout is computed in the core from the replay
+## (never from a client report) plus the frozen profile snapshot, and is
+## persisted through ProfileStore so the Annex screen shows it.
+func _maybe_pay_run_end() -> void:
+	if _payout_done or _rules == null:
+		return
+	if not bool(_state.get("run_finished", false)):
+		return
+	_payout_done = true
+	var profile := ProfileStore.load_profile()
+	var paid: Variant = _rules.call("apply_run_payout", ProfileStore.serialize_profile(profile))
+	if typeof(paid) != TYPE_DICTIONARY or not bool(paid.get("ok", false)):
+		push_warning("grey_box_fight: run payout failed; profile not updated")
+		return
+	var updated := ProfileStore.parse_profile(str(paid.get("profile_json", "")))
+	if updated.is_empty():
+		push_warning("grey_box_fight: payout returned an unparsable profile; not saving")
+		return
+	if ProfileStore.save_profile(updated) != OK:
+		push_warning("grey_box_fight: could not persist the run payout")
+		return
+	print(
+		"run_payout: won=%s scrip=%d seals=%d points=%d wins=%d"
+		% [
+			str(paid.get("won", false)),
+			int(paid.get("scrip", 0)),
+			int(paid.get("seals", 0)),
+			int(updated.get("points", 0)),
+			int(updated.get("wins", 0)),
+		]
+	)
 
 
 func _bridge_says_playable(hand_index: int) -> bool:

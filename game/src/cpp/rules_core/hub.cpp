@@ -292,6 +292,44 @@ AnnexWingsParseResult parse_annex_wings(std::string_view text) {
 	return result;
 }
 
+PayoutParseResult parse_payouts(std::string_view text) {
+	PayoutParseResult result;
+	const JsonParseResult parsed = parse_json(text);
+	if (!parsed.ok) {
+		result.error = parsed.error;
+		return result;
+	}
+	if (parsed.value.type != JsonValue::Type::Object) {
+		result.error = "payouts JSON must be an object";
+		return result;
+	}
+	if (!require_schema(parsed.value, kPayoutsSchema, result.error)) {
+		return result;
+	}
+	PayoutConfig config;
+	if (!read_placeholder_notes(parsed.value, config.placeholder, result.error)) {
+		return result;
+	}
+	std::int64_t scrip_win = 0;
+	if (!require_int(parsed.value, "scrip_win", 0, 1000000000, scrip_win, result.error)) {
+		return result;
+	}
+	config.scrip_win = scrip_win;
+	std::int64_t loss_pct = 0;
+	if (!require_int(parsed.value, "scrip_loss_pct", 0, 100, loss_pct, result.error)) {
+		return result;
+	}
+	config.scrip_loss_pct = static_cast<int>(loss_pct);
+	std::int64_t seals_win = 0;
+	if (!require_int(parsed.value, "seals_win", 0, 1000000000, seals_win, result.error)) {
+		return result;
+	}
+	config.seals_win = seals_win;
+	result.ok = true;
+	result.config = std::move(config);
+	return result;
+}
+
 int raw_power_bonus_pct(const ProfileState &profile, const CappedPowerConfig &config) {
 	int total = 0;
 	for (const auto &[group_name, group] : config.sources) {
@@ -371,6 +409,23 @@ HubLoadResult load_hub_dir(const std::filesystem::path &dir) {
 		}
 		result.wings = wings.wings;
 		result.has_wings = true;
+	}
+	// #189: payouts.json is optional; when present the run-end payout
+	// constants are available to rp_sim --hub and the game bridge.
+	const std::filesystem::path payouts_path = dir / "payouts.json";
+	if (std::filesystem::is_regular_file(payouts_path, ec)) {
+		const std::string payouts_text = read_file_text(payouts_path, opened);
+		if (!opened) {
+			result.error = "cannot open " + payouts_path.string();
+			return result;
+		}
+		const PayoutParseResult payouts = parse_payouts(payouts_text);
+		if (!payouts.ok) {
+			result.error = "payouts.json: " + payouts.error;
+			return result;
+		}
+		result.payouts = payouts.config;
+		result.has_payouts = true;
 	}
 	result.ok = true;
 	return result;

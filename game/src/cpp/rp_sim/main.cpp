@@ -55,9 +55,9 @@ void usage(std::ostream &err) {
 	   "--profile freezes an rp-profile@1 meta snapshot into the replay header (#170);\n"
 	   "without it the empty profile is frozen. The snapshot is pinned by snapshot_hash\n"
 	   "and the profile JSON, not folded into content_version.\n"
-	   "--hub folds every file under the hub dir (rp-capped-power@1, rp-ascension@1)\n"
-	   "into content_version, pinning hub content in the replay header (#175).\n"
-	   "Without --hub the content hash is unchanged.\n"
+	   "--hub folds every file under the hub dir (rp-capped-power@1, rp-ascension@1,\n"
+	   "rp-annex-wings@1, rp-payouts@1) into content_version, pinning hub content in\n"
+	   "the replay header (#175). Without --hub the content hash is unchanged.\n"
 	   "With --hub the sim also applies hub content (#181): the clamped percent\n"
 	   "ceiling to player HP and the wins-keyed ascension enemy_stat_pct to enemy HP.\n"
 	   "--balance-report prints one rp-balance-report@1 line per preset profile;\n"
@@ -368,6 +368,10 @@ int main(int argc, char **argv) {
 		cfg.has_hub = true;
 		cfg.capped_power = hub.capped_power;
 		cfg.ascension = hub.ascension;
+		// #189: optional payouts.json; run-mode rows then carry the run-end
+		// payout computed from the replay outcome.
+		cfg.has_payouts = hub.has_payouts;
+		cfg.payouts = hub.payouts;
 	}
 
 	std::ofstream decisions_file;

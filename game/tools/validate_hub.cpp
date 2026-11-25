@@ -16,6 +16,7 @@ namespace {
 constexpr std::string_view kCappedPowerSchema = "rp-capped-power@1";
 constexpr std::string_view kAscensionSchema = "rp-ascension@1";
 constexpr std::string_view kAnnexWingsSchema = "rp-annex-wings@1";
+constexpr std::string_view kPayoutsSchema = "rp-payouts@1";
 
 void add_issue(HubReport &report, const std::filesystem::path &file, const std::string &id,
 		const std::string &message) {
@@ -540,6 +541,36 @@ void cross_check_room_ids(const std::filesystem::path &dir, HubReport &report) {
 	}
 }
 
+/// rp-payouts@1: run-end payout constants (#189). A won run pays scrip_win
+/// Annex Scrip plus seals_win Exam Seals; a lost run pays
+/// scrip_win * scrip_loss_pct / 100 Annex Scrip and no seals. Placeholder
+/// numbers, flagged in-file.
+void validate_payouts(const JsonValue &root, const std::filesystem::path &file, HubReport &report) {
+	check_top_level_fields(root, file, {"scrip_win", "scrip_loss_pct", "seals_win"}, report);
+	{
+		const JsonValue *field = json_field(root, "schema_version");
+		std::int64_t v = 0;
+		if (field == nullptr || !read_int(*field, 1, 1, v)) {
+			add_issue(report, file, "-", "schema_version must be 1");
+		}
+	}
+	std::int64_t scrip_win = 0;
+	std::string scrip_error;
+	if (!require_int(root, "scrip_win", 0, 1000000000, scrip_win, scrip_error)) {
+		add_issue(report, file, "scrip_win", scrip_error);
+	}
+	std::int64_t loss_pct = 0;
+	std::string loss_error;
+	if (!require_int(root, "scrip_loss_pct", 0, 100, loss_pct, loss_error)) {
+		add_issue(report, file, "scrip_loss_pct", loss_error);
+	}
+	std::int64_t seals_win = 0;
+	std::string seals_error;
+	if (!require_int(root, "seals_win", 0, 1000000000, seals_win, seals_error)) {
+		add_issue(report, file, "seals_win", seals_error);
+	}
+}
+
 } // namespace
 
 HubReport validate_hub_file(const std::filesystem::path &path) {
@@ -570,6 +601,8 @@ HubReport validate_hub_file(const std::filesystem::path &path) {
 		validate_ascension(parsed.value, path, report);
 	} else if (schema == kAnnexWingsSchema) {
 		validate_annex_wings(parsed.value, path, report, nullptr);
+	} else if (schema == kPayoutsSchema) {
+		validate_payouts(parsed.value, path, report);
 	} else {
 		add_issue(report, path, "-", "unknown schema '" + schema + "'");
 	}

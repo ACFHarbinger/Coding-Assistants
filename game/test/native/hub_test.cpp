@@ -1,5 +1,8 @@
-// Hub content validators: rp-capped-power@1 and rp-ascension@1 (#175).
+// Hub content validators: rp-capped-power@1, rp-ascension@1 (#175),
+// rp-annex-wings@1 (#181) and rp-payouts@1 (#189).
 #include "validate_hub.hpp"
+
+#include "rules_core/hub.hpp"
 
 #include <cstdio>
 #include <filesystem>
@@ -237,6 +240,47 @@ void test_annex_wings_schema_and_cross_check() {
 	CHECK(has_message(report, "does not resolve to any annex_wings.json profile_unlock_key"));
 }
 
+void test_payouts_schema() {
+	// #189: rp-payouts@1 validates clean when in range.
+	const std::string good =
+			"{\"schema\":\"rp-payouts@1\",\"schema_version\":1,\"scrip_win\":100,"
+			"\"scrip_loss_pct\":33,\"seals_win\":1,\"placeholder\":true,\"notes\":\"[model] placeholder\"}";
+	CHECK(rp::validate_hub_file(write_temp("hub_payouts_good.json", good)).ok);
+	// Loss percent above 100 is rejected.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_payouts_loss.json",
+			std::string("{\"schema\":\"rp-payouts@1\",\"schema_version\":1,\"scrip_win\":100,"
+			"\"scrip_loss_pct\":101,\"seals_win\":1}"))),
+			"scrip_loss_pct"));
+	// Negative scrip is rejected.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_payouts_neg.json",
+			std::string("{\"schema\":\"rp-payouts@1\",\"schema_version\":1,\"scrip_win\":-5,"
+			"\"scrip_loss_pct\":33,\"seals_win\":1}"))),
+			"scrip_win"));
+	// Missing seals_win is rejected.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_payouts_missing.json",
+			std::string("{\"schema\":\"rp-payouts@1\",\"schema_version\":1,\"scrip_win\":100,"
+			"\"scrip_loss_pct\":33}"))),
+			"seals_win"));
+	// Wrong schema is rejected.
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_payouts_schema.json",
+			std::string("{\"schema\":\"rp-payouts@2\",\"schema_version\":1,\"scrip_win\":100,"
+			"\"scrip_loss_pct\":33,\"seals_win\":1}"))),
+			"unknown schema"));
+	// The core parser agrees with the validator on the shipped file.
+	const std::filesystem::path hub = std::filesystem::path(RP_GAME_DIR) / "data" / "hub";
+	const rp::HubLoadResult loaded = rp::load_hub_dir(hub);
+	CHECK(loaded.ok);
+	CHECK(loaded.has_payouts);
+	CHECK(loaded.payouts.scrip_win == 100);
+	CHECK(loaded.payouts.scrip_loss_pct == 33);
+	CHECK(loaded.payouts.seals_win == 1);
+	CHECK(loaded.payouts.placeholder);
+	// And rejects an out-of-range file.
+	const rp::PayoutParseResult bad = rp::parse_payouts(
+			"{\"schema\":\"rp-payouts@1\",\"schema_version\":1,\"scrip_win\":100,\"scrip_loss_pct\":140,\"seals_win\":1}");
+	CHECK(!bad.ok);
+}
+
 } // namespace
 
 int main() {
@@ -245,6 +289,7 @@ int main() {
 	test_ascension_valid_and_invalid();
 	test_hub_dir_and_binary();
 	test_annex_wings_schema_and_cross_check();
+	test_payouts_schema();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "hub_tests: %d failed\n", g_failures);
