@@ -24,11 +24,18 @@ export interface ExtractPlayerProps {
   previewDurationMs: number;
   windowStart: number;
   playError: boolean;
+  playing: boolean;
+  videoKey: number;
+  playbackNote: string;
   videoRef: RefObject<HTMLVideoElement | null>;
   pendingSeekRef: MutableRefObject<number | null>;
   playAfterLoadRef: MutableRefObject<boolean>;
   inWindow: (ms: number) => boolean;
   onPlayError: () => void;
+  onPlayingChange: (playing: boolean) => void;
+  onWindowEnded: () => void;
+  onSafePlay: (el: HTMLVideoElement | null) => void;
+  onClearStill: () => void;
   /** Non-proxy playback only: the element reported its own metadata. */
   onNativeMetadata: (el: HTMLVideoElement) => void;
   onCurrentMsChange: (ms: number) => void;
@@ -65,8 +72,9 @@ export interface ExtractPlayerProps {
 
 export default function ExtractPlayer({
   sourcePath, probe, currentMs, durationMs, proxyUrl, proxyActive, previewState, previewMessage,
-  previewProgress, previewOffsetMs, previewDurationMs, windowStart, playError, videoRef, pendingSeekRef,
-  playAfterLoadRef, inWindow, onPlayError, onNativeMetadata, onCurrentMsChange, onSeek,
+  previewProgress, previewOffsetMs, previewDurationMs, windowStart, playError, playing, videoKey, playbackNote,
+  videoRef, pendingSeekRef, playAfterLoadRef, inWindow, onPlayError, onPlayingChange, onWindowEnded,
+  onSafePlay, onClearStill, onNativeMetadata, onCurrentMsChange, onSeek,
   boxRef, fps, timeFormat, speed, volume, muted, skipValue, skipUnit, wheelSeekMs, stillUrl, tags,
   onTimeFormatChange, onWheelSeekChange, onSpeedChange, onVolumeChange, onMutedChange, onSkipChange, onTogglePlay, onFullscreen,
   onSeekBy, onStepFrame, onScrub, onAddTag, onSetStart, onSetEnd, onExtractRange,
@@ -74,15 +82,29 @@ export default function ExtractPlayer({
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const applyMedia = (el: HTMLVideoElement | null) => {
     if (!el) return;
-    el.muted = muted;
-    el.volume = Math.max(0, Math.min(1, volume));
-    el.playbackRate = speed;
-    el.defaultPlaybackRate = speed;
+    if (el.muted !== muted) el.muted = muted;
+    const clampedVol = Math.max(0, Math.min(1, volume));
+    if (Math.abs(el.volume - clampedVol) > 0.001) el.volume = clampedVol;
+    // Avoid redundant playbackRate writes: WebKitGTK/GStreamer triggers an internal seek on rate assignment
+    // and can spuriously flip el.muted to false + pause the element during audio-sink renegotiation.
+    if (el.playbackRate !== speed || el.defaultPlaybackRate !== speed) {
+      const wasPlaying = !el.paused;
+      el.defaultPlaybackRate = speed;
+      el.playbackRate = speed;
+      if (el.muted !== muted) el.muted = muted;
+      if (wasPlaying) {
+        window.setTimeout(() => {
+          const cur = videoRef.current;
+          if (!cur) return;
+          if (cur.muted !== muted) cur.muted = muted;
+          if (cur.paused) onSafePlay(cur);
+        }, 60);
+      }
+    }
   };
   useEffect(() => {
     applyMedia(videoRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [muted, volume, speed, proxyUrl, proxyActive]);
+  }, [muted, volume, speed, proxyUrl, proxyActive, videoKey]);
 
   // Mouse wheel over the player seeks by the wheel step (non-passive so the page does not scroll).
   useEffect(() => {
@@ -144,24 +166,48 @@ export default function ExtractPlayer({
           <a href={proxyUrl} target="_blank" rel="noreferrer">open the proxy file</a> in another browser.
         </p>
       )}
+      {playbackNote && (
+        <p role="status" className="muted" data-testid="playback-note" style={{ fontSize: "0.82rem" }}>
+          {playbackNote}
+        </p>
+      )}
       {showStill && (
         <img
           src={stillUrl ?? undefined}
           alt="Scrub preview frame"
           data-testid="scrub-still"
           onClick={onTogglePlay}
-          style={{ width: "100%", maxHeight: "280px", objectFit: "contain", background: "#000", borderRadius: "var(--radius)", display: "block" }}
+          style={{ width: "100%", maxHeight: "280px", objectFit: "contain", background: "#000", borderRadius: "var(--radius)", display: "block", cursor: "pointer" }}
         />
       )}
       {proxyActive || previewUrl ? (
         <video
+          key={videoKey}
           ref={videoRef}
           src={(proxyActive ? proxyUrl : previewUrl) ?? undefined}
+          preload="auto"
+          playsInline
           onError={() => {
+            onPlayingChange(false);
             if (proxyActive) onPlayError();
           }}
-          muted
+          muted={muted}
           onClick={onTogglePlay}
+          onPlay={() => {
+            onPlayingChange(true);
+            if (proxyReady) onClearStill();
+          }}
+          onPlaying={() => {
+            onPlayingChange(true);
+            if (proxyReady) onClearStill();
+          }}
+          onPause={() => onPlayingChange(false)}
+          onVolumeChange={(e) => {
+            // WebKitGTK 2.52/GStreamer can spuriously flip el.muted=false during rate-change seek; enforce state.
+            const el = e.currentTarget;
+            if (muted && !el.muted) el.muted = true;
+          }}
+          onEnded={() => onWindowEnded()}
           style={{
             width: "100%", maxHeight: "280px", background: "#000", borderRadius: "var(--radius)", cursor: "pointer",
             display: showStill ? "none" : "block",
@@ -173,12 +219,13 @@ export default function ExtractPlayer({
               // Window proxy: video.duration is the window, not the episode; keep the probed duration.
               const target = pendingSeekRef.current;
               if (target !== null) {
-                el.currentTime = Math.max(0, target - previewOffsetMs) / 1000;
+                const rel = Math.max(0, target - previewOffsetMs) / 1000;
+                el.currentTime = Number.isFinite(el.duration) && el.duration > 0 ? Math.min(el.duration, rel) : rel;
                 pendingSeekRef.current = null;
               }
               if (playAfterLoadRef.current) {
                 playAfterLoadRef.current = false;
-                void el.play?.()?.catch?.(() => undefined);
+                onSafePlay(el);
               }
             } else if (Number.isFinite(el.duration) && el.duration > 0) {
               onNativeMetadata(el);
@@ -234,6 +281,7 @@ export default function ExtractPlayer({
         )}
         <p className="muted" style={{ fontSize: "0.75rem" }} data-testid="preview-diagnostics">
           Preview diagnostics: state={previewState}
+          {` · playing=${playing}`}
           {previewDurationMs > 0 ? ` · window=${previewOffsetMs}–${previewOffsetMs + previewDurationMs}ms` : ""}
           {` · url=${proxyUrl ?? "none"}`}
           {playError ? " · video element error" : ""}
@@ -246,8 +294,9 @@ export default function ExtractPlayer({
           step={100}
           value={Math.min(currentMs, Math.max(1000, durationMs))}
           onChange={(e) => {
-            onSeek(Number(e.target.value));
-            onScrub(Number(e.target.value));
+            const nextMs = Number(e.target.value);
+            onSeek(nextMs);
+            if (!proxyReady) onScrub(nextMs);
           }}
           style={{ width: "100%", padding: 0 }}
         />
@@ -264,19 +313,28 @@ export default function ExtractPlayer({
         )}
 
         <div role="toolbar" aria-label="Player controls" style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", alignItems: "center" }}>
-          <button type="button" className="quiet sm" aria-label="Play or pause" title="Play / pause (Space)" disabled={!sourcePath.trim()} onClick={onTogglePlay}>
-            Play/Pause
+          <button
+            type="button"
+            className="quiet sm"
+            aria-label="Play or pause"
+            aria-pressed={playing}
+            title="Play / pause (Space)"
+            disabled={!sourcePath.trim()}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={onTogglePlay}
+          >
+            {playing ? "Pause" : "Play"}
           </button>
-          <button type="button" className="quiet sm" aria-label="Previous frame" title="One frame back (Shift+Left or ,)" disabled={!sourcePath.trim()} onClick={() => onStepFrame(-1)}>
+          <button type="button" className="quiet sm" aria-label="Previous frame" title="One frame back (Shift+Left or ,)" disabled={!sourcePath.trim()} onMouseDown={(e) => e.preventDefault()} onClick={() => onStepFrame(-1)}>
             ◀|
           </button>
-          <button type="button" className="quiet sm" aria-label="Next frame" title="One frame forward (Shift+Right or .)" disabled={!sourcePath.trim()} onClick={() => onStepFrame(1)}>
+          <button type="button" className="quiet sm" aria-label="Next frame" title="One frame forward (Shift+Right or .)" disabled={!sourcePath.trim()} onMouseDown={(e) => e.preventDefault()} onClick={() => onStepFrame(1)}>
             |▶
           </button>
-          <button type="button" className="quiet sm" aria-label="Jump back" title="Jump back by the skip step (Left)" disabled={!sourcePath.trim()} onClick={() => onSeekBy(-skipMs)}>
+          <button type="button" className="quiet sm" aria-label="Jump back" title="Jump back by the skip step (Left)" disabled={!sourcePath.trim()} onMouseDown={(e) => e.preventDefault()} onClick={() => onSeekBy(-skipMs)}>
             « Back
           </button>
-          <button type="button" className="quiet sm" aria-label="Skip ahead" title="Skip ahead by the skip step (Right)" disabled={!sourcePath.trim()} onClick={() => onSeekBy(skipMs)}>
+          <button type="button" className="quiet sm" aria-label="Skip ahead" title="Skip ahead by the skip step (Right)" disabled={!sourcePath.trim()} onMouseDown={(e) => e.preventDefault()} onClick={() => onSeekBy(skipMs)}>
             Skip »
           </button>
           <input
@@ -301,7 +359,7 @@ export default function ExtractPlayer({
               ))}
             </select>
           </label>
-          <button type="button" className="quiet sm" aria-label={muted ? "Unmute" : "Mute"} aria-pressed={muted} title="Mute (M)" onClick={() => onMutedChange(!muted)}>
+          <button type="button" className="quiet sm" aria-label={muted ? "Unmute" : "Mute"} aria-pressed={muted} title="Mute (M)" onMouseDown={(e) => e.preventDefault()} onClick={() => onMutedChange(!muted)}>
             {muted ? "Muted" : "Sound"}
           </button>
           <input
@@ -318,7 +376,7 @@ export default function ExtractPlayer({
               if (v > 0 && muted) onMutedChange(false);
             }}
           />
-          <button type="button" className="quiet sm" aria-label="Fullscreen" title="Fullscreen (F)" onClick={onFullscreen}>
+          <button type="button" className="quiet sm" aria-label="Fullscreen" title="Fullscreen (F)" onMouseDown={(e) => e.preventDefault()} onClick={onFullscreen}>
             Fullscreen
           </button>
           <label style={{ display: "inline-flex", gap: "0.25rem", alignItems: "center" }}>

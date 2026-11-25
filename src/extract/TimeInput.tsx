@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 /** Image-Toolkit "Extractor Time Display Format": h:m:s, m:s:ms, microseconds, milliseconds. */
 export type TimeFormat = "hms" | "msms" | "us" | "ms";
@@ -97,16 +97,14 @@ export default function TimeInput({ label, valueMs, format = "hms", disabled, nu
   const [text, setText] = useState(shown);
   const [editing, setEditing] = useState(false);
   const [invalid, setInvalid] = useState(false);
-
-  useEffect(() => {
-    if (!editing) setText(shown);
-  }, [shown, editing]);
+  const displayValue = editing || invalid ? text : shown;
 
   const commit = () => {
     setEditing(false);
     if (!text.trim()) {
       if (nullable) {
         setInvalid(false);
+        setText("");
         onCommit(null);
       } else {
         setInvalid(false);
@@ -131,10 +129,11 @@ export default function TimeInput({ label, valueMs, format = "hms", disabled, nu
       aria-invalid={invalid || undefined}
       title={invalid ? `Not a valid time. ${TIME_HINT}` : TIME_HINT}
       disabled={disabled}
-      value={text}
+      value={displayValue}
       placeholder={nullable ? "none" : undefined}
       style={{ width, fontVariantNumeric: "tabular-nums", ...(invalid ? { borderColor: "var(--bad, #c0392b)" } : {}) }}
       onFocus={(e) => {
+        setText(shown);
         setEditing(true);
         e.currentTarget.select();
       }}

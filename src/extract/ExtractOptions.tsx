@@ -26,6 +26,8 @@ export interface ExtractOptionsProps {
   contentTier: ContentTier;
   catalog: boolean;
   gifFps: number;
+  exportSpeed?: number;
+  keepAudio?: boolean;
   outDir: string;
   outDirError: string | null;
   onModeChange: (mode: ExtractMode) => void;
@@ -38,14 +40,20 @@ export interface ExtractOptionsProps {
   onContentTierChange: (tier: ContentTier) => void;
   onCatalogChange: (catalog: boolean) => void;
   onGifFpsChange: (fps: number) => void;
+  onExportSpeedChange?: (speed: number) => void;
+  onKeepAudioChange?: (keep: boolean) => void;
   onOutDirChange: (dir: string) => void;
   onBrowseOutDir: () => void;
 }
 
+const EXPORT_SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+
 export default function ExtractOptions({
   mode, interval, sceneThreshold, size, vertical, bitDepth, maxFramesText, contentTier, catalog, gifFps,
+  exportSpeed = 1, keepAudio = false,
   outDir, outDirError, onModeChange, onIntervalChange, onSceneThresholdChange, onSizeChange, onVerticalChange,
   onBitDepthChange, onMaxFramesTextChange, onContentTierChange, onCatalogChange, onGifFpsChange,
+  onExportSpeedChange, onKeepAudioChange,
   onOutDirChange, onBrowseOutDir,
 }: ExtractOptionsProps) {
   const smartExtractOn = mode === "mpdecimate" || mode === "scene";
@@ -67,7 +75,7 @@ export default function ExtractOptions({
           </label>
 
           <label style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-            <span className="muted">Frame Interval (1–1000 frames)</span>
+            <span className="muted">Frame Interval (1–1000 frames; stacks with Smart Extract)</span>
             <input
               aria-label="Frame Interval"
               type="number"
@@ -77,7 +85,8 @@ export default function ExtractOptions({
               onChange={(e) => {
                 const v = Math.min(1000, Math.max(1, Number(e.target.value) || 1));
                 onIntervalChange(v);
-                onModeChange("interval");
+                // Keep Smart Extract (mpdecimate/scene) active so interval stacks before it; only switch off v0.
+                if (mode === "v0") onModeChange("interval");
               }}
             />
           </label>
@@ -159,6 +168,35 @@ export default function ExtractOptions({
               onChange={(e) => onGifFpsChange(Math.min(60, Math.max(1, Number(e.target.value) || 24)))}
             />
           </label>
+
+          {onExportSpeedChange && (
+            <label style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
+              <span className="muted">Export Speed (GIF/MP4)</span>
+              <select
+                aria-label="Export Speed"
+                value={exportSpeed}
+                onChange={(e) => onExportSpeedChange(Number(e.target.value) || 1)}
+              >
+                {EXPORT_SPEEDS.map((s) => (
+                  <option key={s} value={s}>{s}x</option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {onKeepAudioChange && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", justifyContent: "center" }}>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem" }}>
+                <input
+                  type="checkbox"
+                  aria-label="Keep audio in MP4 export"
+                  checked={keepAudio}
+                  onChange={(e) => onKeepAudioChange(e.target.checked)}
+                />
+                <span>Keep audio in MP4 export</span>
+              </label>
+            </div>
+          )}
 
           <label style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
             <span className="muted">Bit Depth</span>
