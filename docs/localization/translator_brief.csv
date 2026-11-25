@@ -297,3 +297,85 @@ ui.annex.slot.field_notes,Field notes,unreferenced (dynamic),-,Standard UI label
 ui.annex.slot.marginalia,Marginalia,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
 ui.annex.slot.rest_hours,Rest hours,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
 ui.annex.slot.duet,Duet,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wings,Annex Wings,game/scripts/ui/annex_camp.gd,-,Standard UI label (≤30 chars),-
+ui.annex.wing.locked,Locked,game/scripts/ui/annex_camp.gd,-,Standard UI label (≤30 chars),-
+ui.annex.wing.level,Level %d / %d,game/scripts/ui/annex_camp.gd,"%d, %d",Standard UI label (≤30 chars),-
+ui.annex.wing.residents,Residents: %s,game/scripts/ui/annex_camp.gd,%s,Standard UI label (≤30 chars),-
+ui.annex.wing.services,Services: %s,game/scripts/ui/annex_camp.gd,%s,Standard UI label (≤30 chars),-
+ui.annex.wing.none,None,game/scripts/ui/annex_camp.gd,-,Standard UI label (≤30 chars),-
+ui.annex.wing.category.core,Core,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wing.category.recruited,Recruited,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wing.category.roster,Roster,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wing.command,Command Table,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wing.parlour,Parlour and Quarters,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wing.fixer,Fixer Alcove,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wing.infirmary,Infirmary and Bathhouse,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wing.archive,The Archive,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wing.apothecary,The Apothecary,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wing.workshop,The Workshop,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wing.sparring,The Sparring Hall,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wing.wing_barracks,Barracks Wing,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wing.wing_salon,Salon Wing,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.wing.wing_sanctum,Sanctum Wing,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.resident.charlotte,Charlotte,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.resident.scarlett,Scarlett,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.resident.sabine,Sabine,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.resident.seraphine,Seraphine,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.resident.verity,Dr. Verity Nightshade,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.resident.aster,"Aster Kensington, PhD",unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.resident.louise,Louise Chevallier,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.resident.maelis,Maelis,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.resident.kestra,Kestra,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.resident.victoria,Lady Victoria,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.resident.bailiff,Cord-Bound Bailiff,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.run_launch,Run Launch,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.ascension_dial,Ascension Dial,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.stage_intel_pinboard,Stage Intel Pinboard,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.squad_2_briefing,Squad 2 Briefing,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.relay_presets,Relay Presets,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.scene_gallery,Scene Gallery,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.relationship_log,Relationship Log,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.preferred_decor_slots,Preferred Decor Slots,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.gift_shelf,Gift Shelf,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.private_suites,Private Suites,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.polycule_group_table,Polycule Group Table,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.scrip_exchange,Scrip Exchange,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.loadout_rack,Loadout Rack,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.contraband_relics,Contraband Relics,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.bond_outfits_rack,Bond Outfits Rack,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.starter_relic_slot,Starter Relic Slot,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.recovery_ledger,Recovery Ledger,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.potion_slot_1,Potion Slot 1,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.potion_slot_2,Potion Slot 2,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.rest_heal_upgrade,Rest Heal Upgrade,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.bathhouse_annex,Bathhouse Annex,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.aftercare_station,Aftercare Station,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.field_note_codex,Field Note Codex,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.enemy_intent_index,Enemy Intent Index,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.card_pool_curations,Card Pool Curations,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.pair_card_library,Pair Card Library,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.storylet_dm_archive,Storylet Archive,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.card_reward_choice_bonus,Card Reward Choice Bonus,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.base_potion_pool,Base Potion Pool,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.expanded_potion_pool,Expanded Potion Pool,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.allure_delta_vial,Allure Delta Vial,unreferenced (dynamic),-,Standard UI label (≤30 chars),Allure
+ui.annex.service.starter_common_potion,Starter Common Potion,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.scented_hub_gifts,Scented Hub Gifts,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.energy_bank_relic_pool,Energy Bank Relic Pool,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.horizontal_relic_tuning,Horizontal Relic Tuning,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.sparring_fixtures,Sparring Fixtures,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.overclock_reroll_once,Overclock Reroll,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.turn_1_energy_rig,Turn 1 Energy Rig,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.practice_fights,Practice Fights,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.train_card_preview,Train Card Preview,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.duo_challenge_trials,Duo Challenge Trials,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.ascension_exam_board,Ascension Exam Board,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.roster_batch_military_1,Military Roster I,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.roster_batch_military_2,Military Roster II,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.roster_batch_military_3,Military Roster III,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.roster_batch_courtesan_1,Salon Roster I,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.roster_batch_courtesan_2,Salon Roster II,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.roster_batch_courtesan_3,Salon Roster III,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.roster_batch_occult_1,Sanctum Roster I,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.roster_batch_occult_2,Sanctum Roster II,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.service.roster_batch_occult_3,Sanctum Roster III,unreferenced (dynamic),-,Standard UI label (≤30 chars),-

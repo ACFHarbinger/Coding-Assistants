@@ -63,6 +63,21 @@ layout_mode = 2
 layout_mode = 2
 columns = 2
 
+[node name="WingsLabel" type="Label" parent="Root"]
+layout_mode = 2
+
+[node name="WingsScroll" type="ScrollContainer" parent="Root"]
+custom_minimum_size = Vector2(0, 180)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Wings" type="GridContainer" parent="Root/WingsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 10
+columns = 2
+
 [node name="Back" type="Button" parent="Root"]
 custom_minimum_size = Vector2(140, 40)
 layout_mode = 2

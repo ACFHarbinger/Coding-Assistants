@@ -347,5 +347,7 @@ run_step "Screens widget theme headless smoke" \
 	"$GODOT" --path game --headless --script res://test/screens_widget_theme_smoke.gd
 run_step "Card browser clip headless smoke" \
 	"$GODOT" --path game --headless --script res://test/card_browser_clip_smoke.gd
+run_step "Annex wings headless smoke" \
+	"$GODOT" --path game --headless --script res://test/annex_wings_smoke.gd
 run_step "Check telemetry JSONL" \
 	python3 game/tools/telemetry/check_telemetry.py /tmp/rp_telemetry_smoke.jsonl

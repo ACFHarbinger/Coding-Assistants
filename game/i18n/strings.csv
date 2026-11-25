@@ -297,3 +297,85 @@ ui.annex.slot.field_notes,Field notes
 ui.annex.slot.marginalia,Marginalia
 ui.annex.slot.rest_hours,Rest hours
 ui.annex.slot.duet,Duet
+ui.annex.wings,Annex Wings
+ui.annex.wing.locked,Locked
+ui.annex.wing.level,"Level %d / %d"
+ui.annex.wing.residents,"Residents: %s"
+ui.annex.wing.services,"Services: %s"
+ui.annex.wing.none,None
+ui.annex.wing.category.core,Core
+ui.annex.wing.category.recruited,Recruited
+ui.annex.wing.category.roster,Roster
+ui.annex.wing.command,Command Table
+ui.annex.wing.parlour,Parlour and Quarters
+ui.annex.wing.fixer,Fixer Alcove
+ui.annex.wing.infirmary,Infirmary and Bathhouse
+ui.annex.wing.archive,The Archive
+ui.annex.wing.apothecary,The Apothecary
+ui.annex.wing.workshop,The Workshop
+ui.annex.wing.sparring,The Sparring Hall
+ui.annex.wing.wing_barracks,Barracks Wing
+ui.annex.wing.wing_salon,Salon Wing
+ui.annex.wing.wing_sanctum,Sanctum Wing
+ui.annex.resident.charlotte,Charlotte
+ui.annex.resident.scarlett,Scarlett
+ui.annex.resident.sabine,Sabine
+ui.annex.resident.seraphine,Seraphine
+ui.annex.resident.verity,Dr. Verity Nightshade
+ui.annex.resident.aster,"Aster Kensington, PhD"
+ui.annex.resident.louise,Louise Chevallier
+ui.annex.resident.maelis,Maelis
+ui.annex.resident.kestra,Kestra
+ui.annex.resident.victoria,Lady Victoria
+ui.annex.resident.bailiff,Cord-Bound Bailiff
+ui.annex.service.run_launch,Run Launch
+ui.annex.service.ascension_dial,Ascension Dial
+ui.annex.service.stage_intel_pinboard,Stage Intel Pinboard
+ui.annex.service.squad_2_briefing,Squad 2 Briefing
+ui.annex.service.relay_presets,Relay Presets
+ui.annex.service.scene_gallery,Scene Gallery
+ui.annex.service.relationship_log,Relationship Log
+ui.annex.service.preferred_decor_slots,Preferred Decor Slots
+ui.annex.service.gift_shelf,Gift Shelf
+ui.annex.service.private_suites,Private Suites
+ui.annex.service.polycule_group_table,Polycule Group Table
+ui.annex.service.scrip_exchange,Scrip Exchange
+ui.annex.service.loadout_rack,Loadout Rack
+ui.annex.service.contraband_relics,Contraband Relics
+ui.annex.service.bond_outfits_rack,Bond Outfits Rack
+ui.annex.service.starter_relic_slot,Starter Relic Slot
+ui.annex.service.recovery_ledger,Recovery Ledger
+ui.annex.service.potion_slot_1,Potion Slot 1
+ui.annex.service.potion_slot_2,Potion Slot 2
+ui.annex.service.rest_heal_upgrade,Rest Heal Upgrade
+ui.annex.service.bathhouse_annex,Bathhouse Annex
+ui.annex.service.aftercare_station,Aftercare Station
+ui.annex.service.field_note_codex,Field Note Codex
+ui.annex.service.enemy_intent_index,Enemy Intent Index
+ui.annex.service.card_pool_curations,Card Pool Curations
+ui.annex.service.pair_card_library,Pair Card Library
+ui.annex.service.storylet_dm_archive,Storylet Archive
+ui.annex.service.card_reward_choice_bonus,Card Reward Choice Bonus
+ui.annex.service.base_potion_pool,Base Potion Pool
+ui.annex.service.expanded_potion_pool,Expanded Potion Pool
+ui.annex.service.allure_delta_vial,Allure Delta Vial
+ui.annex.service.starter_common_potion,Starter Common Potion
+ui.annex.service.scented_hub_gifts,Scented Hub Gifts
+ui.annex.service.energy_bank_relic_pool,Energy Bank Relic Pool
+ui.annex.service.horizontal_relic_tuning,Horizontal Relic Tuning
+ui.annex.service.sparring_fixtures,Sparring Fixtures
+ui.annex.service.overclock_reroll_once,Overclock Reroll
+ui.annex.service.turn_1_energy_rig,Turn 1 Energy Rig
+ui.annex.service.practice_fights,Practice Fights
+ui.annex.service.train_card_preview,Train Card Preview
+ui.annex.service.duo_challenge_trials,Duo Challenge Trials
+ui.annex.service.ascension_exam_board,Ascension Exam Board
+ui.annex.service.roster_batch_military_1,Military Roster I
+ui.annex.service.roster_batch_military_2,Military Roster II
+ui.annex.service.roster_batch_military_3,Military Roster III
+ui.annex.service.roster_batch_courtesan_1,Salon Roster I
+ui.annex.service.roster_batch_courtesan_2,Salon Roster II
+ui.annex.service.roster_batch_courtesan_3,Salon Roster III
+ui.annex.service.roster_batch_occult_1,Sanctum Roster I
+ui.annex.service.roster_batch_occult_2,Sanctum Roster II
+ui.annex.service.roster_batch_occult_3,Sanctum Roster III
