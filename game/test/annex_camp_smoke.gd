@@ -74,15 +74,50 @@ func _assert_screen(
 		if not bool(returned[0]):
 			failures.append("%s Back button did not fire return action" % preset)
 	var state: Dictionary = screen.gallery_state()
-	if state.size() != 4:
-		failures.append("%s gallery should have 4 slots, got %d" % [preset, state.size()])
-	for slot in CampScript.GALLERY_SLOTS:
-		var want: bool = level >= int(slot["unlock_at"])
-		if state.get("Slot_%s" % slot["id"], not want) != want:
-			failures.append("%s slot %s unlocked should be %s" % [preset, slot["id"], want])
-	for button in screen.get_node("Root/Gallery").get_children():
-		if str(button.get_meta("tier")) != "T1":
-			failures.append("%s slot %s is not a T1 fallback slot" % [preset, button.name])
+	var slots: Array = (
+		JSON.parse_string(FileAccess.get_file_as_string(CampScript.SLOT_DATA_PATH))["slots"]
+	)
+	if slots.is_empty() or state.size() != slots.size():
+		failures.append("Expected one tile per data slot")
+	var grid := screen.get_node("Root/GalleryScroll/Gallery")
+	for slot in slots:
+		var id := str(slot["id"])
+		var tile := grid.get_node_or_null(id.replace(":", "_")) as Button
+		if tile == null:
+			failures.append("Missing tile " + id)
+			continue
+		if tile.get_meta("fallback_manifest_id") != slot["t1_fallback"]["manifest_id"]:
+			failures.append("Wrong fallback for " + id)
+		if not tile.text.contains(tr("ui.annex.slot_fallback")) or tile.text.contains("ui.annex."):
+			failures.append("Missing translated tile or fallback for " + id)
+	if state.get("scene:charlotte_scarlett:t2_touch") != (level >= 2):
+		failures.append("Unexpected pair/room lock for " + preset)
+	if state.get("scene:charlotte_scarlett:t4_duet") != false:
+		failures.append("Missing quest should lock the duet")
+	if preset == "maxed":
+		var earned := profile.duplicate(true)
+		earned["meta_unlocks"].append("quest:thalassa_duo")
+		screen.show_profile(earned)
+		if not screen.gallery_state()["scene:charlotte_scarlett:t4_duet"]:
+			failures.append("Duet should unlock with its quest, room and pair level")
+		var triad: Dictionary = (
+			slots
+			. filter(
+				func(slot: Dictionary) -> bool: return slot["id"] == "scene:triad_c_s_sab:consent"
+			)[0]
+			. duplicate(true)
+		)
+		var keys := ["room:parlour:l3", "decor:hearth_table"]
+		var bonds := {"charlotte_scarlett": 3, "scarlett_sabine": 3, "charlotte_sabine": 2}
+		if CampScript.slot_unlocked(triad, {"parlour": 3}, keys, bonds):
+			failures.append("Triad should require every pair")
+		bonds["charlotte_sabine"] = 3
+		if CampScript.slot_unlocked(triad, {"parlour": 2}, keys, bonds):
+			failures.append("Triad should require wing level 3")
+		for available in [false, true]:
+			triad["t2_optional"]["available"] = available
+			if not CampScript.slot_unlocked(triad, {"parlour": 3}, keys, bonds):
+				failures.append("Optional overlay availability affected unlock")
 	screen.free()
 
 

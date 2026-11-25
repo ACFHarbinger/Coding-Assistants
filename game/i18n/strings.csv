@@ -294,6 +294,21 @@ ui.annex.meter_hint,"Fight together to reach level %d."
 ui.annex.meter_full,Bond complete for now.
 ui.annex.gallery,Scenes
 ui.annex.slot_locked,"Locked: bond level %d"
+ui.annex.slot_available,Unlocked
+ui.annex.scene.command_table.briefing_checkin,Briefing check-in
+ui.annex.scene.charlotte_scarlett.t2_touch,First touch
+ui.annex.scene.charlotte_scarlett.t3_guilt,Unspoken guilt
+ui.annex.scene.charlotte_scarlett.t4_duet,Duet
+ui.annex.scene.charlotte_scarlett.aftercare,Quiet recovery
+ui.annex.scene.charlotte_sabine.t4_book,Field notebook
+ui.annex.scene.scarlett_sabine.t4_hand,A steady hand
+ui.annex.scene.sabine_seraphine.t4_margin,In the margins
+ui.annex.scene.triad_c_s_sab.consent,An agreement
+ui.annex.scene.triad_c_s_sab.night,Night at the hearth
+ui.annex.scene.triad_c_s_sab.aftercare,Morning at the hearth
+ui.annex.scene.verity.apothecary_tea,Apothecary tea
+ui.annex.scene.aster.workshop_bench,At the workbench
+ui.annex.scene.circlet_guard.sparring_bout,Practice bout
 ui.annex.slot_fallback,Still pending (T1 slot)
 ui.annex.slot.field_notes,Field notes
 ui.annex.slot.marginalia,Marginalia

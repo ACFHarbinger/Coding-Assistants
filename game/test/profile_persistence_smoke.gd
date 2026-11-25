@@ -48,16 +48,26 @@ func _assert_store_validation(failures: Array[String]) -> void:
 		'{"schema":"wrong@1","schema_version":1,' + base + "}",
 		'{"schema":"rp-profile@1","schema_version":2,' + base + "}",
 		'{"schema":"rp-profile@1","schema_version":1.5,' + base + "}",
-		'{"schema":"rp-profile@1","schema_version":1,"relationships":[],'
-		+ '"meta_unlocks":[],"points":0,"wins":0}',
-		'{"schema":"rp-profile@1","schema_version":1,"relationships":{"a":1.5},'
-		+ '"meta_unlocks":[],"points":0,"wins":0}',
-		'{"schema":"rp-profile@1","schema_version":1,"relationships":{},'
-		+ '"meta_unlocks":[1],"points":0,"wins":0}',
-		'{"schema":"rp-profile@1","schema_version":1,"relationships":{},'
-		+ '"meta_unlocks":[],"points":-1,"wins":0}',
-		'{"schema":"rp-profile@1","schema_version":1,"relationships":{},'
-		+ '"meta_unlocks":[],"points":0,"wins":2.5}',
+		(
+			'{"schema":"rp-profile@1","schema_version":1,"relationships":[],'
+			+ '"meta_unlocks":[],"points":0,"wins":0}'
+		),
+		(
+			'{"schema":"rp-profile@1","schema_version":1,"relationships":{"a":1.5},'
+			+ '"meta_unlocks":[],"points":0,"wins":0}'
+		),
+		(
+			'{"schema":"rp-profile@1","schema_version":1,"relationships":{},'
+			+ '"meta_unlocks":[1],"points":0,"wins":0}'
+		),
+		(
+			'{"schema":"rp-profile@1","schema_version":1,"relationships":{},'
+			+ '"meta_unlocks":[],"points":-1,"wins":0}'
+		),
+		(
+			'{"schema":"rp-profile@1","schema_version":1,"relationships":{},'
+			+ '"meta_unlocks":[],"points":0,"wins":2.5}'
+		),
 	]
 	for bad in bad_cases:
 		if not ProfileStore.parse_profile(bad).is_empty():
@@ -154,7 +164,10 @@ func _assert_annex_reads_real_profile(failures: Array[String]) -> void:
 			"annex did not read real user:// bond: %s" % screen.get_node("Root/MeterHint").text
 		)
 	var state: Dictionary = screen.gallery_state()
-	if not bool(state.get("Slot_rest_hours", false)) or bool(state.get("Slot_duet", true)):
+	if (
+		not bool(state.get("scene:command_table:briefing_checkin", false))
+		or bool(state.get("scene:charlotte_scarlett:t3_guilt", true))
+	):
 		failures.append("annex gallery state did not match level 3: %s" % str(state))
 	screen.free()
 
@@ -164,8 +177,10 @@ func _assert_annex_reads_real_profile(failures: Array[String]) -> void:
 	root.add_child(fallback_screen)
 	if fallback_screen.get_node("Root/Currencies/Scrip").text != "Annex Scrip: 0":
 		failures.append(
-			"annex missing-profile fallback wrong: %s"
-			% fallback_screen.get_node("Root/Currencies/Scrip").text
+			(
+				"annex missing-profile fallback wrong: %s"
+				% fallback_screen.get_node("Root/Currencies/Scrip").text
+			)
 		)
 	if fallback_screen.get_node("Root/MeterHint").text != "Fight together to reach level 1.":
 		failures.append(
@@ -214,8 +229,10 @@ func _assert_menu_annex_navigation(failures: Array[String]) -> void:
 		return
 	if current_scene.get_node("Root/Currencies/Scrip").text != "Annex Scrip: 321":
 		failures.append(
-			"AnnexCamp from menu did not show user:// scrip: %s"
-			% current_scene.get_node("Root/Currencies/Scrip").text
+			(
+				"AnnexCamp from menu did not show user:// scrip: %s"
+				% current_scene.get_node("Root/Currencies/Scrip").text
+			)
 		)
 
 	var back_btn := current_scene.get_node_or_null("Root/Back") as Button

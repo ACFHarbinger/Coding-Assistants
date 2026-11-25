@@ -24,18 +24,12 @@ const PAIR_KEY := "charlotte_scarlett"
 const LOCKED_WING_MODULATE := Color(0.72, 0.74, 0.80, 0.88)
 ## Placeholder meter thresholds (the spec names four thresholds, values not decided).
 const PAIR_THRESHOLDS: Array[int] = [1, 2, 3, 4]
-## Gallery stub: each slot opens at a pair-meter threshold. T1 fallback text stands in
-## until a still exists; a T2 overlay is never required to open a slot.
-const GALLERY_SLOTS: Array[Dictionary] = [
-	{"id": "field_notes", "unlock_at": 1},
-	{"id": "marginalia", "unlock_at": 2},
-	{"id": "rest_hours", "unlock_at": 3},
-	{"id": "duet", "unlock_at": 4},
-]
+const SLOT_DATA_PATH := "res://data/hub/scene_slots.json"
 
 var profile_path: String = DEFAULT_PROFILE_PATH
 var wings_path: String = DEFAULT_WINGS_PATH
 var ascension_path: String = AnnexWingsHelper.DEFAULT_ASCENSION_PATH
+var _scene_slots: Array = []
 var _profile: Dictionary = {}
 var _wings_data: Dictionary = {}
 var _ascension_data: Dictionary = {}
@@ -67,8 +61,19 @@ static func next_threshold(level: int) -> int:
 	return -1
 
 
-static func slot_unlocked(slot: Dictionary, level: int) -> bool:
-	return level >= int(slot.get("unlock_at", 99))
+static func slot_unlocked(
+	slot: Dictionary, wing_levels: Dictionary, unlocks: Array, relationships: Dictionary
+) -> bool:
+	var rule: Dictionary = slot["unlock"]
+	if int(wing_levels.get(rule["wing_id"], 0)) < int(rule["min_wing_level"]):
+		return false
+	for key in rule["required_unlocks"]:
+		if not unlocks.has(key):
+			return false
+	for meter in rule["pair_meters"]:
+		if int(relationships.get(meter["pair_id"], 0)) < int(meter["min_level"]):
+			return false
+	return true
 
 
 func _ready() -> void:
@@ -78,6 +83,13 @@ func _ready() -> void:
 		$Root/Back.text = tr("ui.back")
 		$Root/Back.pressed.connect(_back)
 	_wings_data = AnnexWingsHelper.load_wings_data(wings_path)
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SLOT_DATA_PATH))
+	if (
+		data is Dictionary
+		and data.get("schema") == "rp-scene-slots@1"
+		and data.get("slots") is Array
+	):
+		_scene_slots = data["slots"]
 	reload_profile()
 	_gate_first_run_notice()
 	if not _first_run_gated and has_node("Root/Back"):
@@ -126,32 +138,43 @@ func show_profile(profile: Dictionary) -> void:
 	else:
 		$Root/MeterHint.text = tr("ui.annex.meter_hint") % nxt
 	$Root/GalleryLabel.text = tr("ui.annex.gallery")
-	_rebuild_gallery(level)
 	if has_node("Root/WingsLabel"):
 		$Root/WingsLabel.text = tr("ui.annex.wings")
 	_rebuild_wings(profile)
+	_rebuild_gallery(profile)
 	if _first_run_gated:
 		_set_annex_usable(false)
 	_wire_focus()
 
 
-func _rebuild_gallery(level: int) -> void:
-	var grid := $Root/Gallery as GridContainer
+func _rebuild_gallery(profile: Dictionary) -> void:
+	var grid := $Root/GalleryScroll/Gallery as GridContainer
 	for child in grid.get_children():
 		grid.remove_child(child)
 		child.free()
-	for slot in GALLERY_SLOTS:
-		var unlocked := slot_unlocked(slot, level)
+	var wing_levels := {}
+	for wing in _wing_states:
+		wing_levels[wing["id"]] = wing["level"]
+	var unlocks: Array = profile.get("meta_unlocks", []).duplicate()
+	# Older presets may only store the highest purchased level of each wing.
+	for wing in _wings_data.get("wings", []):
+		for level in wing["levels"]:
+			if int(level["level"]) <= int(wing_levels.get(wing["id"], 0)):
+				unlocks.append(level["profile_unlock_key"])
+	for slot in _scene_slots:
+		var unlocked := slot_unlocked(slot, wing_levels, unlocks, profile.get("relationships", {}))
+		var id := str(slot["id"])
 		var button := Button.new()
-		button.name = "Slot_%s" % slot["id"]
+		button.name = id.replace(":", "_")
 		button.custom_minimum_size = Vector2(220, 72)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.disabled = _first_run_gated or not unlocked
-		var title := tr("ui.annex.slot.%s" % slot["id"])
-		if unlocked:
-			button.text = "%s\n%s" % [title, tr("ui.annex.slot_fallback")]
-		else:
-			button.text = "%s\n%s" % [title, tr("ui.annex.slot_locked") % int(slot["unlock_at"])]
-		button.set_meta("tier", "T1")
+		var title := tr("ui.annex." + id.replace(":", "."))
+		var status := tr("ui.annex.slot_available") if unlocked else tr("ui.annex.wing.locked")
+		button.text = "%s · %s\n%s" % [title, status, tr("ui.annex.slot_fallback")]
+		button.set_meta("slot_id", id)
+		button.set_meta("tier", slot["t1_fallback"]["tier"])
+		button.set_meta("fallback_manifest_id", slot["t1_fallback"]["manifest_id"])
 		button.set_meta("unlocked", unlocked)
 		grid.add_child(button)
 
@@ -369,7 +392,10 @@ func _update_ascension_dial(card: PanelContainer, wid: String, unlocked: bool) -
 	dial.clear()
 	for entry in levels:
 		dial.add_item(
-			tr("ui.annex.ascension.entry") % [int(entry["difficulty_step"]), int(entry["enemy_stat_pct"])]
+			(
+				tr("ui.annex.ascension.entry")
+				% [int(entry["difficulty_step"]), int(entry["enemy_stat_pct"])]
+			)
 		)
 		dial.set_item_metadata(dial.item_count - 1, int(entry["wins"]))
 	if dial.item_count == 0:
@@ -581,8 +607,8 @@ func _on_first_run_released() -> void:
 func _set_annex_usable(usable: bool) -> void:
 	if has_node("Root/Back"):
 		($Root/Back as Button).disabled = not usable
-	if has_node("Root/Gallery"):
-		for child in $Root/Gallery.get_children():
+	if has_node("Root/GalleryScroll/Gallery"):
+		for child in $Root/GalleryScroll/Gallery.get_children():
 			if child is Button:
 				var btn := child as Button
 				var unlocked := bool(btn.get_meta("unlocked", false))
@@ -599,7 +625,7 @@ func _wire_focus() -> void:
 	var chain: Array[Control] = []
 	if has_node("Root/Back"):
 		FocusOrder.collect($Root/Back as Control, chain)
-	for child in $Root/Gallery.get_children():
+	for child in $Root/GalleryScroll/Gallery.get_children():
 		if child is Control:
 			FocusOrder.collect(child as Control, chain)
 	if has_node("Root/WingsScroll/Wings"):
@@ -616,8 +642,8 @@ func _back() -> void:
 
 func gallery_state() -> Dictionary:
 	var out := {}
-	for child in $Root/Gallery.get_children():
-		out[str(child.name)] = bool(child.get_meta("unlocked", false))
+	for child in $Root/GalleryScroll/Gallery.get_children():
+		out[str(child.get_meta("slot_id"))] = bool(child.get_meta("unlocked", false))
 	return out
 
 

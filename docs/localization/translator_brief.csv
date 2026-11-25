@@ -293,8 +293,23 @@ ui.annex.meter,Charlotte and Scarlett: bond,game/scripts/ui/annex_camp.gd,-,Stan
 ui.annex.meter_hint,Fight together to reach level %d.,game/scripts/ui/annex_camp.gd,%d,Standard UI label (≤30 chars),-
 ui.annex.meter_full,Bond complete for now.,game/scripts/ui/annex_camp.gd,-,Standard UI label (≤30 chars),-
 ui.annex.gallery,Scenes,game/scripts/ui/annex_camp.gd,-,Standard UI label (≤30 chars),-
-ui.annex.slot_locked,Locked: bond level %d,game/scripts/ui/annex_camp.gd,%d,Standard UI label (≤30 chars),-
-ui.annex.slot_fallback,Still pending (T1 slot),game/scripts/ui/annex_camp.gd,-,Standard UI label (≤30 chars),Content Tiers (T0 / T1 / T2)
+ui.annex.slot_locked,Locked: bond level %d,unreferenced (dynamic),%d,Standard UI label (≤30 chars),-
+ui.annex.slot_available,Unlocked,game/scripts/ui/annex_camp.gd,-,Standard UI label (≤30 chars),-
+ui.annex.scene.command_table.briefing_checkin,Briefing check-in,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.scene.charlotte_scarlett.t2_touch,First touch,unreferenced (dynamic),-,Standard UI label (≤30 chars),Content Tiers (T0 / T1 / T2)
+ui.annex.scene.charlotte_scarlett.t3_guilt,Unspoken guilt,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.scene.charlotte_scarlett.t4_duet,Duet,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.scene.charlotte_scarlett.aftercare,Quiet recovery,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.scene.charlotte_sabine.t4_book,Field notebook,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.scene.scarlett_sabine.t4_hand,A steady hand,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.scene.sabine_seraphine.t4_margin,In the margins,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.scene.triad_c_s_sab.consent,An agreement,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.scene.triad_c_s_sab.night,Night at the hearth,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.scene.triad_c_s_sab.aftercare,Morning at the hearth,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.scene.verity.apothecary_tea,Apothecary tea,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.scene.aster.workshop_bench,At the workbench,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.scene.circlet_guard.sparring_bout,Practice bout,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
+ui.annex.slot_fallback,Still pending (T1 slot),game/scripts/ui/annex_camp.gd; game/test/annex_camp_smoke.gd,-,Standard UI label (≤30 chars),Content Tiers (T0 / T1 / T2)
 ui.annex.slot.field_notes,Field notes,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
 ui.annex.slot.marginalia,Marginalia,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
 ui.annex.slot.rest_hours,Rest hours,unreferenced (dynamic),-,Standard UI label (≤30 chars),-
