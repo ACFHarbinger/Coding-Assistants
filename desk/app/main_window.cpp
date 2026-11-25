@@ -348,8 +348,16 @@ void MainWindow::check_control_health() {
     if (res.ok && res.json.isObject() && res.json.object().value("ok").toBool()) {
       const QString svc = res.json.object().value("service").toString("rogue-play-desk");
       health_pill_->setText("Control: online (" + svc + ")");
+      // The initial activation usually fired before the control server finished
+      // booting (autostart is async), which leaves the screen empty until the
+      // user re-navigates. Re-activate the active screen once per online spell.
+      if (!reactivated_online_ && !active_screen_id_.empty()) {
+        reactivated_online_ = true;
+        navigate_to(active_screen_id_);
+      }
     } else {
       health_pill_->setText("Control: offline");
+      reactivated_online_ = false;
       if (!res.error.isEmpty()) {
         footer_status_->setText(res.error);
       }
