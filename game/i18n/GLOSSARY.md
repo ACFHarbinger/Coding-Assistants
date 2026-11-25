@@ -4,7 +4,7 @@
 
 Each row copies one key and its English text from `game/i18n/strings.csv`. The note column is blank. English cells use one padding space on each side; additional spaces belong to the value. This file does not add card names, mechanics, or other player-facing strings, and it does not translate any of them.
 
-Prefixes present: `ui.` (212), `card.` (89), `battle.` (79). Total keys: 380.
+Prefixes present: `ui.` (223), `card.` (89), `battle.` (79). Total keys: 391.
 
 ## ui.
 
@@ -225,6 +225,17 @@ Menus, the card browser, and settings. These are the `ui.` keys already in `stri
 | ui.annex.service.roster_batch_occult_1 | Sanctum Roster I | |
 | ui.annex.service.roster_batch_occult_2 | Sanctum Roster II | |
 | ui.annex.service.roster_batch_occult_3 | Sanctum Roster III | |
+| ui.annex.purchase.unlock | Unlock Lv. %d (%s) | |
+| ui.annex.purchase.level_up | Level Up to Lv. %d (%s) | |
+| ui.annex.purchase.max_button | Max Level | |
+| ui.annex.purchase.cost_free | Free | |
+| ui.annex.purchase.cost_scrip | %d Scrip | |
+| ui.annex.purchase.cost_seals | %d Seals | |
+| ui.annex.purchase.cost_both | %d Scrip, %d Seals | |
+| ui.annex.purchase.maxed | Max level reached. | |
+| ui.annex.purchase.need_scrip | Need %d more Scrip. | |
+| ui.annex.purchase.need_seals | Need %d more Seals. | |
+| ui.annex.purchase.need_both | Need %d more Scrip and %d more Seals. | |
 
 ## card.
 

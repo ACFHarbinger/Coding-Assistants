@@ -1,12 +1,13 @@
 extends Control
 
-## T0 Annex camp screen (issues #176, #182, #185; slice-sized hub piece).
+## T0 Annex camp screen (issues #176, #182, #185, #190; slice-sized hub piece).
 ## Reads the persisted `rp-profile@1` under `user://` (safe default when missing
 ## or invalid), shows the two persistent currencies, the Charlotte-Scarlett pair
 ## meter with its locked hint, a still-based gallery stub, the wings, residents
 ## and services from `game/data/hub/annex_wings.json` with lock states derived
-## from `meta_unlocks`, a Back button, and the first-run age gate.
-## T0 only: still placeholders for scenes, no shop, no building, no purchases.
+## from `meta_unlocks`, per-wing level-up purchases spending Scrip and Seals via
+## `ProfileStore` (no refunds), a Back button, and the first-run age gate.
+## T0 only: still placeholders for scenes, no explicit assets, no refunds.
 
 const AnnexWingsHelper := preload("res://scripts/ui/annex_wings.gd")
 const FocusOrder := preload("res://scripts/ui/focus_order.gd")
@@ -153,85 +154,220 @@ func _rebuild_wings(profile: Dictionary) -> void:
 		_wing_states = []
 		return
 	var grid := $Root/WingsScroll/Wings as GridContainer
-	for child in grid.get_children():
-		grid.remove_child(child)
-		child.free()
 	_wing_states = AnnexWingsHelper.evaluate_wings(_wings_data, profile)
 	var residents_map := _wings_data.get("residents", {}) as Dictionary
+	var expected_names := {}
 	for entry in _wing_states:
 		var wid := str(entry["id"])
-		var category := str(entry["category"])
-		var unlocked := bool(entry["unlocked"])
-		var cur_level := int(entry["level"])
-		var max_level := int(entry["max_level"])
+		var card_name := "Wing_%s" % wid
+		expected_names[card_name] = true
+		var card := grid.get_node_or_null(card_name) as PanelContainer
+		if card == null:
+			card = _create_wing_card(wid)
+			grid.add_child(card)
+		_update_wing_card(card, entry, residents_map)
+	for child in grid.get_children():
+		if not expected_names.has(str(child.name)):
+			grid.remove_child(child)
+			child.queue_free()
 
-		var card := PanelContainer.new()
-		card.name = "Wing_%s" % wid
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.modulate = Color.WHITE if unlocked else LOCKED_WING_MODULATE
-		card.set_meta("tier", "T0")
-		card.set_meta("wing_id", wid)
-		card.set_meta("category", category)
-		card.set_meta("unlocked", unlocked)
-		card.set_meta("level", cur_level)
-		card.set_meta("max_level", max_level)
-		card.set_meta("residents", entry["display_residents"])
-		card.set_meta("active_residents", entry["active_residents"])
-		card.set_meta("services", entry["display_services"])
-		card.set_meta("active_services", entry["active_services"])
 
-		var body := VBoxContainer.new()
-		body.name = "Body"
-		body.add_theme_constant_override("separation", 4)
-		card.add_child(body)
+func _create_wing_card(wid: String) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.name = "Wing_%s" % wid
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.set_meta("tier", "T0")
+	card.set_meta("wing_id", wid)
 
-		var header := HBoxContainer.new()
-		header.name = "Header"
-		header.add_theme_constant_override("separation", 8)
-		body.add_child(header)
+	var body := VBoxContainer.new()
+	body.name = "Body"
+	body.add_theme_constant_override("separation", 4)
+	card.add_child(body)
 
-		var name_label := Label.new()
-		name_label.name = "Name"
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_label.text = AnnexWingsHelper.translate_or_fallback(
-			AnnexWingsHelper.wing_name_key(wid), str(entry["name"])
-		)
-		header.add_child(name_label)
+	var header := HBoxContainer.new()
+	header.name = "Header"
+	header.add_theme_constant_override("separation", 8)
+	body.add_child(header)
 
-		var cat_label := Label.new()
-		cat_label.name = "Category"
-		cat_label.text = AnnexWingsHelper.translate_or_fallback(
-			AnnexWingsHelper.category_key(category), category.capitalize()
-		)
-		header.add_child(cat_label)
+	var name_label := Label.new()
+	name_label.name = "Name"
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(name_label)
 
-		var status_label := Label.new()
-		status_label.name = "Status"
-		if unlocked:
-			status_label.text = tr("ui.annex.wing.level") % [cur_level, max_level]
-		else:
-			status_label.text = tr("ui.annex.wing.locked")
-		header.add_child(status_label)
+	var cat_label := Label.new()
+	cat_label.name = "Category"
+	header.add_child(cat_label)
 
-		var res_label := Label.new()
-		res_label.name = "Residents"
-		res_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		res_label.text = (
-			tr("ui.annex.wing.residents")
-			% _format_residents(entry["display_residents"] as PackedStringArray, residents_map)
-		)
-		body.add_child(res_label)
+	var status_label := Label.new()
+	status_label.name = "Status"
+	header.add_child(status_label)
 
-		var svc_label := Label.new()
-		svc_label.name = "Services"
-		svc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		svc_label.text = (
-			tr("ui.annex.wing.services")
-			% _format_services(entry["display_services"] as PackedStringArray)
-		)
-		body.add_child(svc_label)
+	var res_label := Label.new()
+	res_label.name = "Residents"
+	res_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(res_label)
 
-		grid.add_child(card)
+	var svc_label := Label.new()
+	svc_label.name = "Services"
+	svc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(svc_label)
+
+	var actions := VBoxContainer.new()
+	actions.name = "Actions"
+	actions.add_theme_constant_override("separation", 4)
+	body.add_child(actions)
+
+	var upgrade_btn := Button.new()
+	upgrade_btn.name = "Upgrade"
+	upgrade_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	upgrade_btn.custom_minimum_size = Vector2(0, 36)
+	upgrade_btn.set_meta("tier", "T0")
+	upgrade_btn.set_meta("wing_id", wid)
+	upgrade_btn.pressed.connect(_on_upgrade_pressed.bind(wid))
+	actions.add_child(upgrade_btn)
+
+	var reason_label := Label.new()
+	reason_label.name = "Reason"
+	reason_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	actions.add_child(reason_label)
+
+	return card
+
+
+func _update_wing_card(
+	card: PanelContainer, entry: Dictionary, residents_map: Dictionary
+) -> void:
+	var wid := str(entry["id"])
+	var category := str(entry["category"])
+	var unlocked := bool(entry["unlocked"])
+	var cur_level := int(entry["level"])
+	var max_level := int(entry["max_level"])
+	var next_level := int(entry["next_level"])
+	var cost_points := int(entry["cost_points"])
+	var cost_wins := int(entry["cost_wins"])
+	var missing_points := int(entry["missing_points"])
+	var missing_wins := int(entry["missing_wins"])
+	var purchase_reason := str(entry["purchase_reason"])
+	var can_purchase := bool(entry["can_purchase"])
+
+	card.modulate = Color.WHITE if unlocked else LOCKED_WING_MODULATE
+	card.set_meta("category", category)
+	card.set_meta("unlocked", unlocked)
+	card.set_meta("level", cur_level)
+	card.set_meta("max_level", max_level)
+	card.set_meta("next_level", next_level)
+	card.set_meta("cost_points", cost_points)
+	card.set_meta("cost_wins", cost_wins)
+	card.set_meta("missing_points", missing_points)
+	card.set_meta("missing_wins", missing_wins)
+	card.set_meta("purchase_reason", purchase_reason)
+	card.set_meta("can_purchase", can_purchase)
+	card.set_meta("residents", entry["display_residents"])
+	card.set_meta("active_residents", entry["active_residents"])
+	card.set_meta("services", entry["display_services"])
+	card.set_meta("active_services", entry["active_services"])
+
+	var name_label := card.get_node("Body/Header/Name") as Label
+	name_label.text = AnnexWingsHelper.translate_or_fallback(
+		AnnexWingsHelper.wing_name_key(wid), str(entry["name"])
+	)
+	var cat_label := card.get_node("Body/Header/Category") as Label
+	cat_label.text = AnnexWingsHelper.translate_or_fallback(
+		AnnexWingsHelper.category_key(category), category.capitalize()
+	)
+	var status_label := card.get_node("Body/Header/Status") as Label
+	if unlocked:
+		status_label.text = tr("ui.annex.wing.level") % [cur_level, max_level]
+	else:
+		status_label.text = tr("ui.annex.wing.locked")
+	var res_label := card.get_node("Body/Residents") as Label
+	res_label.text = (
+		tr("ui.annex.wing.residents")
+		% _format_residents(entry["display_residents"] as PackedStringArray, residents_map)
+	)
+	var svc_label := card.get_node("Body/Services") as Label
+	svc_label.text = (
+		tr("ui.annex.wing.services")
+		% _format_services(entry["display_services"] as PackedStringArray)
+	)
+	var upgrade_btn := card.get_node("Body/Actions/Upgrade") as Button
+	upgrade_btn.text = _format_upgrade_button(cur_level, next_level, cost_points, cost_wins)
+	upgrade_btn.disabled = _first_run_gated or not can_purchase
+	upgrade_btn.set_meta("can_purchase", can_purchase)
+	upgrade_btn.set_meta("purchase_reason", purchase_reason)
+	upgrade_btn.set_meta("next_level", next_level)
+	upgrade_btn.set_meta("cost_points", cost_points)
+	upgrade_btn.set_meta("cost_wins", cost_wins)
+	var reason_label := card.get_node("Body/Actions/Reason") as Label
+	var reason_text := _format_purchase_reason(purchase_reason, missing_points, missing_wins)
+	reason_label.text = reason_text
+	reason_label.visible = not reason_text.is_empty()
+
+
+func purchase_wing(wing_id: String) -> Dictionary:
+	if _first_run_gated:
+		return {"ok": false, "reason": "first_run_gated", "wing_id": wing_id}
+	var result := AnnexWingsHelper.purchase_next_level(_wings_data, _profile, wing_id)
+	if not bool(result.get("ok", false)):
+		return result
+	var updated := result["profile"] as Dictionary
+	var save_err := ProfileStore.save_profile(updated, profile_path)
+	if save_err != OK:
+		return {"ok": false, "reason": "save_failed", "wing_id": wing_id, "error": save_err}
+	show_profile(updated)
+	_focus_after_purchase(wing_id)
+	return result
+
+
+func _on_upgrade_pressed(wing_id: String) -> void:
+	purchase_wing(wing_id)
+
+
+func _focus_after_purchase(wing_id: String) -> void:
+	if _first_run_gated:
+		return
+	var btn_path := "Root/WingsScroll/Wings/Wing_%s/Body/Actions/Upgrade" % wing_id
+	var btn := get_node_or_null(btn_path) as Button
+	if btn != null and not btn.disabled:
+		btn.grab_focus()
+		return
+	if has_node("Root/Back"):
+		($Root/Back as Control).grab_focus()
+
+
+func _format_upgrade_cost(cost_points: int, cost_wins: int) -> String:
+	if cost_points > 0 and cost_wins > 0:
+		return tr("ui.annex.purchase.cost_both") % [cost_points, cost_wins]
+	if cost_points > 0:
+		return tr("ui.annex.purchase.cost_scrip") % cost_points
+	if cost_wins > 0:
+		return tr("ui.annex.purchase.cost_seals") % cost_wins
+	return tr("ui.annex.purchase.cost_free")
+
+
+func _format_upgrade_button(
+	cur_level: int, next_level: int, cost_points: int, cost_wins: int
+) -> String:
+	if next_level <= 0:
+		return tr("ui.annex.purchase.max_button")
+	var cost_text := _format_upgrade_cost(cost_points, cost_wins)
+	if cur_level <= 0:
+		return tr("ui.annex.purchase.unlock") % [next_level, cost_text]
+	return tr("ui.annex.purchase.level_up") % [next_level, cost_text]
+
+
+func _format_purchase_reason(reason: String, missing_points: int, missing_wins: int) -> String:
+	match reason:
+		"maxed":
+			return tr("ui.annex.purchase.maxed")
+		"need_both":
+			return tr("ui.annex.purchase.need_both") % [missing_points, missing_wins]
+		"need_scrip":
+			return tr("ui.annex.purchase.need_scrip") % missing_points
+		"need_seals":
+			return tr("ui.annex.purchase.need_seals") % missing_wins
+		_:
+			return ""
 
 
 func _format_residents(resident_ids: PackedStringArray, residents_map: Dictionary) -> String:
@@ -293,6 +429,12 @@ func _set_annex_usable(usable: bool) -> void:
 				var btn := child as Button
 				var unlocked := bool(btn.get_meta("unlocked", false))
 				btn.disabled = (not usable) or (not unlocked)
+	if has_node("Root/WingsScroll/Wings"):
+		for card in $Root/WingsScroll/Wings.get_children():
+			var upgrade := card.get_node_or_null("Body/Actions/Upgrade") as Button
+			if upgrade != null:
+				var can_buy := bool(upgrade.get_meta("can_purchase", false))
+				upgrade.disabled = (not usable) or (not can_buy)
 
 
 func _wire_focus() -> void:
@@ -302,6 +444,11 @@ func _wire_focus() -> void:
 	for child in $Root/Gallery.get_children():
 		if child is Control:
 			FocusOrder.collect(child as Control, chain)
+	if has_node("Root/WingsScroll/Wings"):
+		for card in $Root/WingsScroll/Wings.get_children():
+			var upgrade := card.get_node_or_null("Body/Actions/Upgrade")
+			if upgrade is Control:
+				FocusOrder.collect(upgrade as Control, chain)
 	FocusOrder.link(chain)
 
 
@@ -328,6 +475,13 @@ func wings_state() -> Dictionary:
 			"unlocked": bool(child.get_meta("unlocked", false)),
 			"level": int(child.get_meta("level", 0)),
 			"max_level": int(child.get_meta("max_level", 0)),
+			"next_level": int(child.get_meta("next_level", 0)),
+			"cost_points": int(child.get_meta("cost_points", 0)),
+			"cost_wins": int(child.get_meta("cost_wins", 0)),
+			"missing_points": int(child.get_meta("missing_points", 0)),
+			"missing_wins": int(child.get_meta("missing_wins", 0)),
+			"purchase_reason": str(child.get_meta("purchase_reason", "")),
+			"can_purchase": bool(child.get_meta("can_purchase", false)),
 			"category": str(child.get_meta("category", "")),
 			"residents": child.get_meta("residents", PackedStringArray()),
 			"active_residents": child.get_meta("active_residents", PackedStringArray()),
