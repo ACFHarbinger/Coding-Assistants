@@ -1,0 +1,591 @@
+#include "jobs_screen.hpp"
+
+#include <QFile>
+#include <QFileDialog>
+#include <QFormLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QPixmap>
+#include <QRandomGenerator>
+#include <QScrollArea>
+#include <QSplitter>
+#include <QUrl>
+#include <QVBoxLayout>
+
+#include "json_lite.hpp"
+
+#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#include "desk/core/api/api_client.hpp"
+#endif
+
+namespace rp::desk::jobs {
+
+namespace {
+
+QNetworkRequest make_req(const QString& base_url,
+                         const QString& path,
+                         const QString& auth_header,
+                         const QByteArray& content_type = {}) {
+  QString base = base_url;
+  while (base.endsWith('/')) base.chop(1);
+  const QString clean = path.startsWith('/') ? path : ("/" + path);
+  QNetworkRequest req(QUrl(base + clean));
+  req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                   QNetworkRequest::ManualRedirectPolicy);
+  req.setRawHeader("Cache-Control", "no-store");
+  if (!content_type.isEmpty()) {
+    req.setHeader(QNetworkRequest::ContentTypeHeader, content_type);
+  }
+  if (!auth_header.isEmpty()) {
+    req.setRawHeader("Authorization", auth_header.toUtf8());
+  }
+  return req;
+}
+
+QString reply_error(QNetworkReply* reply, const QByteArray& body) {
+  json_lite::Value v;
+  if (!body.isEmpty() && json_lite::parse(std::string_view(body.constData(), body.size()), v) &&
+      v.is_object()) {
+    const std::string err = v.string_or("error");
+    if (!err.empty()) return QString::fromStdString(err);
+  }
+  const int st = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+  return st > 0 ? QString("HTTP %1: %2").arg(st).arg(reply->errorString()) : reply->errorString();
+}
+
+}  // namespace
+
+JobQueueWidget::JobQueueWidget(QWidget* parent) : QWidget(parent) {
+  build_ui();
+  refresh_list();
+  refresh_selected_panel();
+}
+
+void JobQueueWidget::build_ui() {
+  auto* outer = new QVBoxLayout(this);
+  outer->setContentsMargins(8, 8, 8, 8);
+  outer->setSpacing(6);
+
+  auto* top = new QHBoxLayout();
+  top->addWidget(new QLabel("<b>Job Queue</b>", this));
+  top->addStretch(1);
+  auto* reload_btn = new QPushButton("Reload", this);
+  top->addWidget(reload_btn);
+  outer->addLayout(top);
+
+  feedback_label_ = new QLabel(this);
+  feedback_label_->setWordWrap(true);
+  feedback_label_->hide();
+  outer->addWidget(feedback_label_);
+
+  auto* split = new QSplitter(Qt::Horizontal, this);
+
+  // 1. Left column: Queue new job.
+  auto* left_box = new QGroupBox("Queue job", split);
+  auto* lf = new QVBoxLayout(left_box);
+  auto* form = new QFormLayout();
+  workflow_combo_ = new QComboBox(left_box);
+  asset_edit_ = new QLineEdit(left_box);
+  asset_edit_->setPlaceholderText("card.advance.art");
+
+  auto* seed_row = new QHBoxLayout();
+  seed_spin_ = new QSpinBox(left_box);
+  seed_spin_->setRange(0, 2147483647);
+  seed_spin_->setValue(1);
+  auto* rand_btn = new QPushButton("Randomize", left_box);
+  seed_row->addWidget(seed_spin_, 1);
+  seed_row->addWidget(rand_btn);
+
+  prompt_edit_ = new QPlainTextEdit(left_box);
+  prompt_edit_->setPlaceholderText("masterpiece, anime style, cel shaded…");
+  prompt_edit_->setMaximumHeight(120);
+
+  form->addRow("Workflow", workflow_combo_);
+  form->addRow("Asset id", asset_edit_);
+  form->addRow("Seed", seed_row);
+  form->addRow("Prompt", prompt_edit_);
+  lf->addLayout(form);
+
+  queue_btn_ = new QPushButton("Queue job", left_box);
+  lf->addWidget(queue_btn_);
+  lf->addStretch(1);
+
+  // 2. Middle column: Jobs list + filters.
+  auto* mid_box = new QGroupBox("Jobs", split);
+  auto* ml = new QVBoxLayout(mid_box);
+  auto* filter_row = new QHBoxLayout();
+  jobs_count_label_ = new QLabel("0 / 0", mid_box);
+  filter_combo_ = new QComboBox(mid_box);
+  filter_combo_->addItem("All", static_cast<int>(JobFilter::All));
+  filter_combo_->addItem("Pending", static_cast<int>(JobFilter::Pending));
+  filter_combo_->addItem("Kept", static_cast<int>(JobFilter::Kept));
+  filter_combo_->addItem("Rejected", static_cast<int>(JobFilter::Rejected));
+  filter_row->addWidget(filter_combo_);
+  filter_row->addStretch(1);
+  filter_row->addWidget(jobs_count_label_);
+  ml->addLayout(filter_row);
+
+  search_edit_ = new QLineEdit(mid_box);
+  search_edit_->setPlaceholderText("Filter jobs by asset id, workflow, or hash…");
+  ml->addWidget(search_edit_);
+
+  jobs_list_ = new QListWidget(mid_box);
+  ml->addWidget(jobs_list_, 1);
+
+  // 3. Right column: Selected job detail & actions.
+  auto* right_scroll = new QScrollArea(split);
+  right_scroll->setWidgetResizable(true);
+  auto* right_box = new QGroupBox("Selected", right_scroll);
+  auto* rl = new QVBoxLayout(right_box);
+
+  empty_detail_label_ = new QLabel(
+      "Select a job from the list to attach a PNG, crop, rate, or record a decision.", right_box);
+  empty_detail_label_->setWordWrap(true);
+  empty_detail_label_->setStyleSheet("color: #8f9bb3;");
+  rl->addWidget(empty_detail_label_);
+
+  detail_panel_ = new QWidget(right_box);
+  auto* dl = new QVBoxLayout(detail_panel_);
+  dl->setContentsMargins(0, 0, 0, 0);
+  dl->setSpacing(6);
+
+  selected_header_ = new QLabel(detail_panel_);
+  selected_header_->setWordWrap(true);
+  selected_meta_ = new QLabel(detail_panel_);
+  selected_meta_->setStyleSheet("color: #8f9bb3; font-size: 11px;");
+  preview_label_ = new QLabel(detail_panel_);
+  preview_label_->setAlignment(Qt::AlignCenter);
+  preview_label_->setMinimumHeight(140);
+  preview_label_->setStyleSheet("background: #0d1017; border: 1px solid #2c3446;");
+  preview_label_->hide();
+
+  upload_btn_ = new QPushButton("Attach PNG…", detail_panel_);
+
+  auto* crop_row = new QHBoxLayout();
+  crop_x_ = new QLineEdit(detail_panel_); crop_x_->setPlaceholderText("x");
+  crop_y_ = new QLineEdit(detail_panel_); crop_y_->setPlaceholderText("y");
+  crop_w_ = new QLineEdit(detail_panel_); crop_w_->setPlaceholderText("w");
+  crop_h_ = new QLineEdit(detail_panel_); crop_h_->setPlaceholderText("h");
+  crop_row->addWidget(crop_x_);
+  crop_row->addWidget(crop_y_);
+  crop_row->addWidget(crop_w_);
+  crop_row->addWidget(crop_h_);
+
+  rotate_combo_ = new QComboBox(detail_panel_);
+  rotate_combo_->addItem("No rotation", -1);
+  rotate_combo_->addItem("0", 0);
+  rotate_combo_->addItem("90", 90);
+  rotate_combo_->addItem("180", 180);
+  rotate_combo_->addItem("270", 270);
+
+  auto* edit_row = new QHBoxLayout();
+  auto* apply_edit_btn = new QPushButton("Apply edit", detail_panel_);
+  auto* undo_btn = new QPushButton("Undo", detail_panel_);
+  edit_row->addWidget(apply_edit_btn);
+  edit_row->addWidget(undo_btn);
+
+  auto* rate_row = new QHBoxLayout();
+  rate_row->addWidget(new QLabel("Owner rating (1-5):", detail_panel_));
+  rating_spin_ = new QSpinBox(detail_panel_);
+  rating_spin_->setRange(1, 5);
+  rating_spin_->setValue(3);
+  rate_row->addWidget(rating_spin_);
+  rate_row->addStretch(1);
+
+  note_edit_ = new QPlainTextEdit(detail_panel_);
+  note_edit_->setPlaceholderText("Note");
+  note_edit_->setMaximumHeight(72);
+
+  auto* decision_row = new QHBoxLayout();
+  keep_btn_ = new QPushButton("Keep", detail_panel_);
+  reject_btn_ = new QPushButton("Reject", detail_panel_);
+  probe_btn_ = new QPushButton("Probe ComfyUI", detail_panel_);
+  decision_row->addWidget(keep_btn_);
+  decision_row->addWidget(reject_btn_);
+  decision_row->addWidget(probe_btn_);
+
+  comfy_output_ = new QLabel(detail_panel_);
+  comfy_output_->setWordWrap(true);
+  comfy_output_->setStyleSheet("font-family: monospace; color: #9aa7bd;");
+
+  dl->addWidget(selected_header_);
+  dl->addWidget(selected_meta_);
+  dl->addWidget(preview_label_);
+  dl->addWidget(upload_btn_);
+  dl->addLayout(crop_row);
+  dl->addWidget(rotate_combo_);
+  dl->addLayout(edit_row);
+  dl->addLayout(rate_row);
+  dl->addWidget(note_edit_);
+  dl->addLayout(decision_row);
+  dl->addWidget(comfy_output_);
+  dl->addStretch(1);
+
+  rl->addWidget(detail_panel_);
+  right_scroll->setWidget(right_box);
+
+  split->setStretchFactor(0, 1);
+  split->setStretchFactor(1, 1);
+  split->setStretchFactor(2, 2);
+  outer->addWidget(split, 1);
+
+  // Wiring.
+  connect(reload_btn, &QPushButton::clicked, this, &JobQueueWidget::reload);
+  connect(rand_btn, &QPushButton::clicked, this, [this]() {
+    seed_spin_->setValue(static_cast<int>(QRandomGenerator::global()->bounded(100000000, 999999999)));
+  });
+  connect(queue_btn_, &QPushButton::clicked, this, &JobQueueWidget::queue_job);
+  connect(filter_combo_, &QComboBox::currentIndexChanged, this, [this](int idx) {
+    filter_ = static_cast<JobFilter>(filter_combo_->itemData(idx).toInt());
+    refresh_list();
+  });
+  connect(search_edit_, &QLineEdit::textChanged, this, [this](const QString&) { refresh_list(); });
+  connect(jobs_list_, &QListWidget::currentRowChanged, this, [this](int row) {
+    if (row < 0) return;
+    QListWidgetItem* item = jobs_list_->item(row);
+    if (!item) return;
+    select_job(item->data(Qt::UserRole).toString().toStdString());
+  });
+  connect(upload_btn_, &QPushButton::clicked, this, &JobQueueWidget::upload_png_file);
+  connect(apply_edit_btn, &QPushButton::clicked, this, &JobQueueWidget::apply_edit);
+  connect(undo_btn, &QPushButton::clicked, this, &JobQueueWidget::undo_edit);
+  connect(keep_btn_, &QPushButton::clicked, this, &JobQueueWidget::keep_selected);
+  connect(reject_btn_, &QPushButton::clicked, this, &JobQueueWidget::reject_selected);
+  connect(probe_btn_, &QPushButton::clicked, this, &JobQueueWidget::probe_comfy);
+}
+
+void JobQueueWidget::set_control_endpoint(const QString& base_url, const QString& auth_header) {
+  base_url_ = base_url;
+  auth_header_ = auth_header;
+}
+
+void JobQueueWidget::set_status_callback(std::function<void(const std::string&)> cb) {
+  status_cb_ = std::move(cb);
+}
+
+void JobQueueWidget::set_feedback(const QString& msg, bool is_error) {
+  feedback_label_->setText(msg);
+  feedback_label_->setStyleSheet(is_error ? "color: #eb3b5a;" : "color: #26de81;");
+  feedback_label_->setVisible(!msg.isEmpty());
+  if (is_error) emit error_occurred(msg);
+  else if (status_cb_ && !msg.isEmpty()) status_cb_(msg.toStdString());
+}
+
+void JobQueueWidget::set_workflows(const std::vector<std::string>& workflows) {
+  workflows_ = workflows;
+  const QString prev = workflow_combo_->currentText();
+  workflow_combo_->clear();
+  for (const auto& wf : workflows_) {
+    workflow_combo_->addItem(QString::fromStdString(wf));
+  }
+  const int idx = workflow_combo_->findText(prev);
+  if (idx >= 0) workflow_combo_->setCurrentIndex(idx);
+  emit workflows_loaded(static_cast<int>(workflows_.size()));
+}
+
+void JobQueueWidget::set_jobs(const std::vector<JobRecord>& jobs) {
+  jobs_ = jobs;
+  refresh_list();
+  refresh_selected_panel();
+  emit jobs_loaded(static_cast<int>(jobs_.size()));
+}
+
+void JobQueueWidget::select_job(const std::string& job_id) {
+  selected_id_ = job_id;
+  refresh_selected_panel();
+  load_selected_image();
+}
+
+const JobRecord* JobQueueWidget::find_selected() const {
+  for (const auto& j : jobs_) {
+    if (j.id == selected_id_) return &j;
+  }
+  return nullptr;
+}
+
+void JobQueueWidget::reload() {
+  QNetworkReply* wf_rep = nam_.get(make_req(base_url_, "/workflows", auth_header_));
+  connect(wf_rep, &QNetworkReply::finished, this, [this, wf_rep]() {
+    const QByteArray body = wf_rep->readAll();
+    const int st = wf_rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (wf_rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+      std::vector<std::string> wfs;
+      if (parse_workflows_json(std::string_view(body.constData(), body.size()), wfs)) {
+        set_workflows(wfs);
+      }
+    } else {
+      set_feedback(reply_error(wf_rep, body), true);
+    }
+    wf_rep->deleteLater();
+  });
+
+  QNetworkReply* jobs_rep = nam_.get(make_req(base_url_, "/jobs", auth_header_));
+  connect(jobs_rep, &QNetworkReply::finished, this, [this, jobs_rep]() {
+    const QByteArray body = jobs_rep->readAll();
+    const int st = jobs_rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (jobs_rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+      std::vector<JobRecord> list;
+      if (parse_jobs_list_json(std::string_view(body.constData(), body.size()), list)) {
+        set_jobs(list);
+      }
+    } else {
+      set_feedback(reply_error(jobs_rep, body), true);
+    }
+    jobs_rep->deleteLater();
+  });
+}
+
+void JobQueueWidget::refresh_list() {
+  const auto filtered = filter_jobs(jobs_, filter_, search_edit_->text().toStdString());
+  jobs_count_label_->setText(QString("%1 / %2").arg(filtered.size()).arg(jobs_.size()));
+
+  jobs_list_->blockSignals(true);
+  jobs_list_->clear();
+  int select_row = -1;
+  for (size_t i = 0; i < filtered.size(); ++i) {
+    const auto& j = filtered[i];
+    QString line = QString("[%1] %2 · %3")
+                       .arg(QString::fromStdString(j.status),
+                            QString::fromStdString(j.display_title()),
+                            QString::fromStdString(j.short_id()));
+    if (j.has_image) line += " · PNG";
+    if (j.owner_rating.has_value()) line += QString(" · ★%1").arg(*j.owner_rating);
+    auto* item = new QListWidgetItem(line, jobs_list_);
+    item->setData(Qt::UserRole, QString::fromStdString(j.id));
+    if (j.id == selected_id_) select_row = static_cast<int>(i);
+  }
+  if (select_row >= 0) jobs_list_->setCurrentRow(select_row);
+  jobs_list_->blockSignals(false);
+}
+
+void JobQueueWidget::refresh_selected_panel() {
+  const JobRecord* job = find_selected();
+  empty_detail_label_->setVisible(job == nullptr);
+  detail_panel_->setVisible(job != nullptr);
+  if (!job) return;
+
+  QString head = QString("<b>%1</b> · seed <code>%2</code> · %3")
+                     .arg(QString::fromStdString(job->workflow).toHtmlEscaped())
+                     .arg(job->seed)
+                     .arg(QString::fromStdString(job->status).toHtmlEscaped());
+  if (job->owner_rating.has_value()) {
+    head += QString(" · rated %1/5").arg(*job->owner_rating);
+  }
+  selected_header_->setText(head);
+
+  QStringList meta;
+  if (job->width > 0 && job->height > 0) meta << QString("%1×%2 px").arg(job->width).arg(job->height);
+  if (!job->image_sha256.empty()) {
+    meta << QString("sha256 %1…").arg(QString::fromStdString(job->image_sha256.substr(0, 10)));
+  }
+  if (job->edit_count > 0) meta << QString("%1 edits").arg(job->edit_count);
+  selected_meta_->setText(meta.join(" · "));
+
+  if (!job->has_image) {
+    preview_label_->hide();
+    preview_label_->clear();
+  }
+  if (job->owner_rating.has_value()) rating_spin_->setValue(*job->owner_rating);
+  note_edit_->setPlainText(QString::fromStdString(job->note));
+
+  if (job->comfy.has_value()) {
+    comfy_output_->setText(
+        QString("%1%2")
+            .arg(job->comfy->reachable ? "ComfyUI answered. " : "ComfyUI did not answer. ")
+            .arg(QString::fromStdString(job->comfy->batch_command)));
+  } else {
+    comfy_output_->setText("Probe records the batch command. It does not start generation.");
+  }
+}
+
+void JobQueueWidget::load_selected_image() {
+  const JobRecord* job = find_selected();
+  if (!job || !job->has_image) {
+    preview_label_->hide();
+    return;
+  }
+  const QString path = QString("/jobs/%1/image").arg(QString::fromStdString(job->id));
+  QNetworkReply* rep = nam_.get(make_req(base_url_, path, auth_header_));
+  const std::string expected_id = job->id;
+  connect(rep, &QNetworkReply::finished, this, [this, rep, expected_id]() {
+    if (selected_id_ == expected_id && rep->error() == QNetworkReply::NoError) {
+      QPixmap pm;
+      if (pm.loadFromData(rep->readAll())) {
+        preview_label_->setPixmap(pm.scaled(320, 240, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        preview_label_->show();
+      }
+    }
+    rep->deleteLater();
+  });
+}
+
+void JobQueueWidget::post_json(const QString& path,
+                               const std::string& json_body,
+                               std::function<void(const QByteArray&)> on_ok) {
+  QNetworkReply* rep =
+      nam_.post(make_req(base_url_, path, auth_header_, "application/json"),
+                QByteArray::fromStdString(json_body));
+  connect(rep, &QNetworkReply::finished, this, [this, rep, cb = std::move(on_ok)]() {
+    const QByteArray body = rep->readAll();
+    const int st = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+      if (cb) cb(body);
+    } else {
+      set_feedback(reply_error(rep, body), true);
+    }
+    rep->deleteLater();
+  });
+}
+
+void JobQueueWidget::queue_job() {
+  const std::string payload = build_create_job_payload(
+      workflow_combo_->currentText().toStdString(),
+      prompt_edit_->toPlainText().toStdString(),
+      seed_spin_->value(),
+      asset_edit_->text().toStdString());
+  post_json("/jobs", payload, [this](const QByteArray& body) {
+    JobRecord created;
+    if (parse_job_json(std::string_view(body.constData(), body.size()), created)) {
+      selected_id_ = created.id;
+      set_feedback(QString("Queued %1.").arg(QString::fromStdString(created.short_id())), false);
+    }
+    reload();
+  });
+}
+
+void JobQueueWidget::upload_png_file() {
+  const JobRecord* job = find_selected();
+  if (!job) return;
+  const QString file_path = QFileDialog::getOpenFileName(this, "Attach PNG", QString(), "PNG (*.png)");
+  if (file_path.isEmpty()) return;
+  QFile f(file_path);
+  if (!f.open(QIODevice::ReadOnly)) {
+    set_feedback("Could not read PNG file.", true);
+    return;
+  }
+  const QByteArray bytes = f.readAll();
+  const QString path = QString("/jobs/%1/image").arg(QString::fromStdString(job->id));
+  QNetworkReply* rep = nam_.post(make_req(base_url_, path, auth_header_, "image/png"), bytes);
+  connect(rep, &QNetworkReply::finished, this, [this, rep]() {
+    const QByteArray body = rep->readAll();
+    const int st = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+      set_feedback("PNG attached.", false);
+      reload();
+      load_selected_image();
+    } else {
+      set_feedback(reply_error(rep, body), true);
+    }
+    rep->deleteLater();
+  });
+}
+
+void JobQueueWidget::apply_edit() {
+  const JobRecord* job = find_selected();
+  if (!job) return;
+  CropEditParams p;
+  bool ok_w = false;
+  bool ok_h = false;
+  const int w = crop_w_->text().toInt(&ok_w);
+  const int h = crop_h_->text().toInt(&ok_h);
+  if (ok_w && ok_h && w > 0 && h > 0) {
+    p.x = crop_x_->text().toInt();
+    p.y = crop_y_->text().toInt();
+    p.w = w;
+    p.h = h;
+  }
+  const int rot = rotate_combo_->currentData().toInt();
+  if (rot >= 0) p.rotate = rot;
+
+  const QString path = QString("/jobs/%1/edit").arg(QString::fromStdString(job->id));
+  post_json(path, build_edit_job_payload(p), [this](const QByteArray&) {
+    set_feedback("Edit applied.", false);
+    reload();
+    load_selected_image();
+  });
+}
+
+void JobQueueWidget::undo_edit() {
+  const JobRecord* job = find_selected();
+  if (!job) return;
+  const QString path = QString("/jobs/%1/undo").arg(QString::fromStdString(job->id));
+  post_json(path, "{}", [this](const QByteArray&) {
+    set_feedback("Restored the original PNG.", false);
+    reload();
+    load_selected_image();
+  });
+}
+
+void JobQueueWidget::keep_selected() {
+  const JobRecord* job = find_selected();
+  if (!job) return;
+  const std::string jid = job->id;
+  const std::string note = note_edit_->toPlainText().toStdString();
+  const int rate = rating_spin_->value();
+  post_json(QString("/jobs/%1/rating").arg(QString::fromStdString(jid)),
+            build_rating_payload(rate, note),
+            [this, jid, note](const QByteArray&) {
+              post_json(QString("/jobs/%1/decision").arg(QString::fromStdString(jid)),
+                        build_decision_payload("keep", note),
+                        [this](const QByteArray&) {
+                          set_feedback("Kept under the data directory.", false);
+                          reload();
+                        });
+            });
+}
+
+void JobQueueWidget::reject_selected() {
+  const JobRecord* job = find_selected();
+  if (!job) return;
+  const QString path = QString("/jobs/%1/decision").arg(QString::fromStdString(job->id));
+  post_json(path, build_decision_payload("reject", note_edit_->toPlainText().toStdString()),
+            [this](const QByteArray&) {
+              set_feedback("Rejected.", false);
+              reload();
+            });
+}
+
+void JobQueueWidget::probe_comfy() {
+  const JobRecord* job = find_selected();
+  if (!job) return;
+  const QString path = QString("/jobs/%1/comfy").arg(QString::fromStdString(job->id));
+  post_json(path, "{}", [this](const QByteArray& body) {
+    JobRecord updated;
+    if (parse_job_json(std::string_view(body.constData(), body.size()), updated) &&
+        updated.comfy.has_value()) {
+      set_feedback(updated.comfy->reachable
+                       ? "ComfyUI answered."
+                       : "ComfyUI did not answer. The command is recorded.",
+                   false);
+    }
+    reload();
+  });
+}
+
+#if RP_JOBS_HAS_SCREEN_IFACE
+JobQueueScreen::JobQueueScreen(QWidget* parent) : widget_(new JobQueueWidget(parent)) {}
+
+rp::desk::ScreenDescriptor JobQueueScreen::descriptor() const {
+  return {"jobs", "Job Queue", "Art Review",
+          "Art jobs, PNG edits, owner rating, Keep/Reject decisions, and ComfyUI probe"};
+}
+
+void JobQueueScreen::attach(const rp::desk::ScreenContext& ctx) {
+#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+  if (ctx.api) {
+    widget_->set_control_endpoint(
+        QString::fromStdString(ctx.api->base_url().origin),
+        QString::fromStdString(ctx.api->auth().authorization_header));
+  }
+#endif
+  if (ctx.set_status) {
+    widget_->set_status_callback(ctx.set_status);
+  }
+}
+
+void JobQueueScreen::on_activated(const rp::desk::NavigationRequest&) { widget_->reload(); }
+#endif
+
+}  // namespace rp::desk::jobs

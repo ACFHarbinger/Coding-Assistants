@@ -1,0 +1,334 @@
+#include "overview_screen.hpp"
+
+#include <QFrame>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QScrollArea>
+#include <QUrl>
+
+#include "json_lite.hpp"
+
+#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#include "desk/core/api/api_client.hpp"
+#endif
+
+namespace rp::desk::overview {
+
+namespace {
+
+#if RP_OVERVIEW_HAS_SCREEN_IFACE
+rp::desk::NavigationRequest parse_local_nav_uri(const std::string& raw) {
+  rp::desk::NavigationRequest req;
+  std::string s = raw;
+  if (s.rfind("#/", 0) == 0) s.erase(0, 2);
+  else if (!s.empty() && s[0] == '/') s.erase(0, 1);
+  const size_t qpos = s.find('?');
+  req.screen_id = (qpos == std::string::npos) ? s : s.substr(0, qpos);
+  if (qpos != std::string::npos) {
+    const std::string qs = s.substr(qpos + 1);
+    size_t start = 0;
+    while (start <= qs.size()) {
+      size_t amp = qs.find('&', start);
+      const std::string part =
+          (amp == std::string::npos) ? qs.substr(start) : qs.substr(start, amp - start);
+      if (!part.empty()) {
+        size_t eq = part.find('=');
+        if (eq == std::string::npos) req.params[part] = "";
+        else req.params[part.substr(0, eq)] = part.substr(eq + 1);
+      }
+      if (amp == std::string::npos) break;
+      start = amp + 1;
+    }
+  }
+  return req;
+}
+#endif
+
+QString tone_color(BadgeTone tone) {
+  switch (tone) {
+    case BadgeTone::Ok: return "#26de81";
+    case BadgeTone::Warn: return "#feca57";
+    case BadgeTone::Error: return "#eb3b5a";
+    case BadgeTone::Accent: return "#4b7bec";
+  }
+  return "#4b7bec";
+}
+
+}  // namespace
+
+OverviewWidget::OverviewWidget(QWidget* parent) : QWidget(parent) {
+  build_ui();
+  render_data();
+}
+
+void OverviewWidget::build_ui() {
+  auto* outer = new QVBoxLayout(this);
+  outer->setContentsMargins(0, 0, 0, 0);
+
+  auto* scroll = new QScrollArea(this);
+  scroll->setWidgetResizable(true);
+  scroll->setFrameShape(QFrame::NoFrame);
+  auto* host = new QWidget(scroll);
+  auto* root = new QVBoxLayout(host);
+  root->setContentsMargins(10, 10, 10, 10);
+  root->setSpacing(10);
+
+  auto* top = new QHBoxLayout();
+  top->addWidget(new QLabel("<b>Overview</b>", host));
+  top->addStretch(1);
+  refresh_btn_ = new QPushButton("Refresh", host);
+  top->addWidget(refresh_btn_);
+  root->addLayout(top);
+
+  error_label_ = new QLabel(host);
+  error_label_->setStyleSheet("color: #eb3b5a;");
+  error_label_->setWordWrap(true);
+  error_label_->hide();
+  root->addWidget(error_label_);
+
+  // 7 summary stat cards (clickable).
+  auto* stat_grid = new QGridLayout();
+  stat_grid->setSpacing(8);
+  auto make_stat = [&](int col, const QString& label, const QString& sub,
+                       const std::string& route, QLabel*& out_val) {
+    auto* btn = new QPushButton(host);
+    btn->setFlat(false);
+    btn->setMinimumHeight(76);
+    btn->setCursor(Qt::PointingHandCursor);
+    auto* vl = new QVBoxLayout(btn);
+    vl->setContentsMargins(8, 6, 8, 6);
+    auto* l1 = new QLabel(label, btn);
+    l1->setStyleSheet("color: #9aa7bd; font-size: 11px;");
+    out_val = new QLabel("0", btn);
+    out_val->setStyleSheet("font-size: 20px; font-weight: bold;");
+    auto* l2 = new QLabel(sub, btn);
+    l2->setStyleSheet("color: #7d8aa3; font-size: 10px;");
+    vl->addWidget(l1);
+    vl->addWidget(out_val);
+    vl->addWidget(l2);
+    connect(btn, &QPushButton::clicked, this, [this, route]() { emit_nav(route); });
+    stat_grid->addWidget(btn, col / 4, col % 4);
+  };
+
+  make_stat(0, "Pending jobs", "Awaiting human review", "#/jobs", stat_pending_);
+  make_stat(1, "Ready for batch", "Probed & command ready", "#/jobs", stat_ready_);
+  make_stat(2, "Kept assets", "Approved by owner", "#/jobs", stat_kept_);
+  make_stat(3, "Rejected", "Filtered out", "#/jobs", stat_rejected_);
+  make_stat(4, "Curation sets", "Inbox / kept / rejected", "#/review", stat_sets_);
+  make_stat(5, "Scratch drafts", "Unqueued prompt ideas", "#/library", stat_drafts_);
+  make_stat(6, "Prompt files", "Checked-in recipes", "#/library", stat_prompts_);
+  root->addLayout(stat_grid);
+
+  // Two-column body: Pipeline checklist + Review queue bars.
+  auto* cols = new QHBoxLayout();
+  cols->setSpacing(10);
+
+  auto* pipe_box = new QGroupBox("Pipeline", host);
+  pipeline_layout_ = new QVBoxLayout(pipe_box);
+  pipeline_layout_->setSpacing(6);
+  cols->addWidget(pipe_box, 1);
+
+  auto* queue_box = new QGroupBox("Review queue", host);
+  auto* ql = new QVBoxLayout(queue_box);
+  ql->setSpacing(8);
+  queue_summary_label_ = new QLabel(queue_box);
+  queue_summary_label_->setWordWrap(true);
+  assets_summary_label_ = new QLabel(queue_box);
+  assets_summary_label_->setWordWrap(true);
+  ql->addWidget(queue_summary_label_);
+  ql->addWidget(assets_summary_label_);
+
+  auto make_bar = [&](const QString& label, QProgressBar*& out_bar) {
+    auto* row = new QHBoxLayout();
+    auto* lbl = new QLabel(label, queue_box);
+    lbl->setFixedWidth(72);
+    out_bar = new QProgressBar(queue_box);
+    out_bar->setRange(0, 100);
+    out_bar->setTextVisible(true);
+    row->addWidget(lbl);
+    row->addWidget(out_bar, 1);
+    ql->addLayout(row);
+  };
+  make_bar("Pending", bar_pending_);
+  make_bar("Ready", bar_ready_);
+  make_bar("Kept", bar_kept_);
+  make_bar("Rejected", bar_rejected_);
+
+  auto* note = new QLabel(
+      "Generation stays your run. Probe records a command. It does not start ComfyUI, "
+      "and a model does not approve an image.",
+      queue_box);
+  note->setWordWrap(true);
+  note->setStyleSheet("color: #8f9bb3;");
+  ql->addWidget(note);
+
+  auto* jumps = new QHBoxLayout();
+  for (const auto& j : default_quick_jumps()) {
+    auto* jb = new QPushButton(QString::fromStdString(j.label), queue_box);
+    const std::string uri = j.route_uri;
+    connect(jb, &QPushButton::clicked, this, [this, uri]() { emit_nav(uri); });
+    jumps->addWidget(jb);
+  }
+  jumps->addStretch(1);
+  ql->addLayout(jumps);
+  ql->addStretch(1);
+
+  cols->addWidget(queue_box, 1);
+  root->addLayout(cols, 1);
+
+  scroll->setWidget(host);
+  outer->addWidget(scroll);
+
+  connect(refresh_btn_, &QPushButton::clicked, this, &OverviewWidget::reload);
+}
+
+void OverviewWidget::set_control_endpoint(const QString& base_url, const QString& auth_header) {
+  base_url_ = base_url;
+  auth_header_ = auth_header;
+}
+
+void OverviewWidget::set_navigate_callback(std::function<void(const std::string&)> cb) {
+  navigate_cb_ = std::move(cb);
+}
+
+void OverviewWidget::emit_nav(const std::string& uri) {
+  if (navigate_cb_) navigate_cb_(uri);
+  emit navigate_requested(QString::fromStdString(uri));
+}
+
+void OverviewWidget::set_overview_data(const OverviewData& data) {
+  data_ = data;
+  error_label_->hide();
+  render_data();
+  emit overview_loaded(data_.jobs.total(), static_cast<int>(data_.pipeline.size()));
+}
+
+void OverviewWidget::reload() {
+  error_label_->hide();
+  refresh_btn_->setEnabled(false);
+  QString base = base_url_;
+  while (base.endsWith('/')) base.chop(1);
+  QNetworkRequest req(QUrl(base + "/overview"));
+  req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                   QNetworkRequest::ManualRedirectPolicy);
+  req.setRawHeader("Cache-Control", "no-store");
+  if (!auth_header_.isEmpty()) {
+    req.setRawHeader("Authorization", auth_header_.toUtf8());
+  }
+  QNetworkReply* reply = nam_.get(req);
+  connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+    refresh_btn_->setEnabled(true);
+    const QByteArray body = reply->readAll();
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (reply->error() == QNetworkReply::NoError && status >= 200 && status < 300) {
+      OverviewData parsed;
+      std::string err;
+      if (parse_overview_json(std::string_view(body.constData(), body.size()), parsed, &err)) {
+        set_overview_data(parsed);
+      } else {
+        error_label_->setText(QString::fromStdString(err));
+        error_label_->show();
+        emit error_occurred(QString::fromStdString(err));
+      }
+    } else {
+      const QString msg = status > 0 ? QString("HTTP %1: %2").arg(status).arg(reply->errorString())
+                                     : reply->errorString();
+      error_label_->setText(msg);
+      error_label_->show();
+      emit error_occurred(msg);
+    }
+    reply->deleteLater();
+  });
+}
+
+void OverviewWidget::render_data() {
+  stat_pending_->setText(QString::number(data_.jobs.pending));
+  stat_ready_->setText(QString::number(data_.jobs.ready_for_batch));
+  stat_kept_->setText(QString::number(data_.jobs.kept));
+  stat_rejected_->setText(QString::number(data_.jobs.rejected));
+  stat_sets_->setText(QString::number(data_.sets));
+  stat_drafts_->setText(QString::number(data_.drafts));
+  stat_prompts_->setText(QString::number(data_.prompts));
+
+  while (QLayoutItem* item = pipeline_layout_->takeAt(0)) {
+    if (QWidget* w = item->widget()) w->deleteLater();
+    delete item;
+  }
+
+  for (size_t i = 0; i < data_.pipeline.size(); ++i) {
+    const auto& step = data_.pipeline[i];
+    auto* row_frame = new QFrame(this);
+    row_frame->setFrameShape(QFrame::StyledPanel);
+    auto* rl = new QVBoxLayout(row_frame);
+    rl->setContentsMargins(8, 6, 8, 6);
+    rl->setSpacing(2);
+
+    auto* top = new QHBoxLayout();
+    const QString num = QString("%1").arg(i + 1, 2, 10, QChar('0'));
+    top->addWidget(new QLabel(QString("<span style='color:#7d8aa3'>%1</span> <b>%2</b>")
+                                  .arg(num, QString::fromStdString(step.label).toHtmlEscaped()),
+                              row_frame));
+    top->addStretch(1);
+    auto* badge = new QLabel(QString::fromStdString(step.state), row_frame);
+    badge->setStyleSheet(QString("color: %1; font-weight: bold;")
+                             .arg(tone_color(classify_step_badge(step.state))));
+    top->addWidget(badge);
+    rl->addLayout(top);
+
+    auto* detail = new QLabel(QString::fromStdString(step.detail), row_frame);
+    detail->setStyleSheet("color: #8f9bb3; font-size: 11px;");
+    detail->setWordWrap(true);
+    rl->addWidget(detail);
+    pipeline_layout_->addWidget(row_frame);
+  }
+  pipeline_layout_->addStretch(1);
+
+  const int total = data_.jobs.total();
+  queue_summary_label_->setText(
+      QString("%1 total jobs: %2 pending, %3 ready for a batch, %4 kept, %5 rejected.")
+          .arg(total)
+          .arg(data_.jobs.pending)
+          .arg(data_.jobs.ready_for_batch)
+          .arg(data_.jobs.kept)
+          .arg(data_.jobs.rejected));
+  assets_summary_label_->setText(
+      QString("%1 curation sets, %2 drafts, %3 prompt files.")
+          .arg(data_.sets)
+          .arg(data_.drafts)
+          .arg(data_.prompts));
+
+  bar_pending_->setValue(compute_job_pct(data_.jobs.pending, total));
+  bar_ready_->setValue(compute_job_pct(data_.jobs.ready_for_batch, total));
+  bar_kept_->setValue(compute_job_pct(data_.jobs.kept, total));
+  bar_rejected_->setValue(compute_job_pct(data_.jobs.rejected, total));
+}
+
+#if RP_OVERVIEW_HAS_SCREEN_IFACE
+OverviewScreen::OverviewScreen(QWidget* parent) : widget_(new OverviewWidget(parent)) {}
+
+rp::desk::ScreenDescriptor OverviewScreen::descriptor() const {
+  return {"overview", "Overview", "Command & Telemetry",
+          "Pipeline health, review queue counters, and quick jumps"};
+}
+
+void OverviewScreen::attach(const rp::desk::ScreenContext& ctx) {
+#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+  if (ctx.api) {
+    widget_->set_control_endpoint(
+        QString::fromStdString(ctx.api->base_url().origin),
+        QString::fromStdString(ctx.api->auth().authorization_header));
+  }
+#endif
+  if (ctx.navigate) {
+    widget_->set_navigate_callback([nav = ctx.navigate](const std::string& uri) {
+      nav(parse_local_nav_uri(uri));
+    });
+  }
+}
+
+void OverviewScreen::on_activated(const rp::desk::NavigationRequest&) { widget_->reload(); }
+#endif
+
+}  // namespace rp::desk::overview
