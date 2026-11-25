@@ -19,6 +19,7 @@ from src.artlab.jobs import JobError, repo_root
 from src.pipeline.broker import BrokerError, GpuBroker, pipeline_command, worker_environment
 from src.pipeline.store import (
     DRY_RUN_KINDS,
+    KIND_ALIASES,
     KINDS,
     TERMINAL,
     JobStore,
@@ -120,6 +121,8 @@ class Supervisor:
     def enqueue(self, kind, payload=None, *, priority=0, gpu_request=None) -> dict:
         if not isinstance(kind, str) or kind not in KINDS:
             raise JobError("invalid pipeline job kind")
+        # #202: "frames" is kept as an alias for the "extract" job kind.
+        kind = KIND_ALIASES.get(kind, kind)
         if payload is None:
             payload = {}
         if not isinstance(payload, dict):

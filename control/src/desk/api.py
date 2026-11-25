@@ -14,6 +14,7 @@ from src.desk.catalog import catalog
 from src.desk.gallery import image_file, list_dir
 from src.desk import media, meta, tasks, worktrees
 from src.desk.drafts import accept_draft, create_draft, draft_text, list_drafts
+from src.desk import extract as extract_desk
 from src.desk.ledger import hash_model, ledger_rows
 from src.desk.overview import overview
 from src.desk.provenance_view import provenance
@@ -45,6 +46,8 @@ _SET = re.compile(r"^/sets/([a-z0-9][a-z0-9-]{0,48})(?:/(image|move|caption|tags
 _BLIND = re.compile(r"^/blind/([a-z0-9][a-z0-9-]{0,48})/(pair|review|reveal)$")
 _DRAFT = re.compile(r"^/drafts/([a-f0-9]{32})/(accept|assist)$")
 _BOARD = re.compile(r"^/studio/boards/([a-f0-9]{32})/(variant|assist|accept)$")
+# #202: desk Extract routes (control/src/desk/extract.py).
+_EXTRACT_RUN = re.compile(r"^/extract/runs/([a-f0-9]{32})/frames$")
 
 
 def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
@@ -113,6 +116,11 @@ def claims(method: str, path: str) -> bool:
     if _SET.fullmatch(path):
         return True
     if method == "POST" and re.fullmatch(r"/jobs/[a-f0-9]{32}/rating", path):
+        return True
+    # #202: desk Extract routes (owner-gated POSTs in artlab/server.py).
+    if method == "POST" and path in {"/extract/probe", "/extract/snapshot", "/extract/export"}:
+        return True
+    if method == "GET" and _EXTRACT_RUN.fullmatch(path):
         return True
     return False
 
@@ -321,6 +329,16 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         return 201, create_set(str((body or {}).get("name") or "")), "application/json; charset=utf-8"
     if method == "GET" and path == "/browse":
         return 200, browse((query.get("path") or [""])[0] or ""), "application/json; charset=utf-8"
+    # #202: desk Extract routes (must precede the set_match fall-through below).
+    if method == "POST" and path == "/extract/probe":
+        return 200, extract_desk.probe(body or {}), "application/json; charset=utf-8"
+    if method == "POST" and path == "/extract/snapshot":
+        return 200, extract_desk.snapshot(body or {}), "application/json; charset=utf-8"
+    if method == "POST" and path == "/extract/export":
+        return 200, extract_desk.export_range(body or {}), "application/json; charset=utf-8"
+    extract_run = _EXTRACT_RUN.fullmatch(path)
+    if method == "GET" and extract_run:
+        return 200, extract_desk.run_frames(extract_run.group(1)), "application/json; charset=utf-8"
     set_match = _SET.fullmatch(path)
     if set_match is None:
         if method == "POST" and re.fullmatch(r"/jobs/[a-f0-9]{32}/rating", path):

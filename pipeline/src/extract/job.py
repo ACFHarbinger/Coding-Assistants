@@ -64,9 +64,11 @@ def _noop_emit(_progress: float, _status: str) -> None:
     return None
 
 
-def _default_out_dir(source: Path, env: Mapping[str, str]) -> Path:
+def _default_out_dir(source: Path, env: Mapping[str, str], job_id: str | None = None) -> Path:
     stem = source.stem if source.is_file() else source.name
-    run_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:8]}"
+    # #202: a desk job uses the job id as the run id so GET /extract/runs/{id}
+    # can find the run directory; direct callers get a timestamped run id.
+    run_id = job_id if job_id else f"{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:8]}"
     return desk.data_root(env) / "extract" / stem / run_id
 
 
@@ -144,7 +146,7 @@ def run(params: Mapping[str, Any], emit: Emit | None = None) -> dict[str, Any]:
     p = _validate(params)
     emit(0.02, "probing source")
     source: Path = p["source"]
-    out_dir = p["out_dir"] or _default_out_dir(source, os.environ)
+    out_dir = p["out_dir"] or _default_out_dir(source, os.environ, str(p["job_id"]) if p["job_id"] else None)
     out_dir = desk._check_out_dir(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
