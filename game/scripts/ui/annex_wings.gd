@@ -1,9 +1,12 @@
 class_name AnnexWings
 extends RefCounted
 
-## Loads `game/data/hub/annex_wings.json` (`rp-annex-wings@1`) and evaluates
-## per-wing unlock state, level, residents, and services against a profile's
-## `meta_unlocks` array (#185, T0 only — read-only presentation helper).
+## Loads `game/data/hub/annex_wings.json` (`rp-annex-wings@1`), evaluates
+## per-wing unlock state, level, residents, services, and next-level costs
+## against a profile's `meta_unlocks` and currencies, and applies T0 wing
+## level-up purchases (#185, #190; no refunds).
+
+const ProfileStore := preload("res://scripts/ui/profile_store.gd")
 
 const SCHEMA := "rp-annex-wings@1"
 const SCHEMA_VERSION := 1
@@ -72,6 +75,8 @@ static func validate_wings_data(raw: Variant) -> Dictionary:
 				{
 					"level": int(lv.get("level", 0)),
 					"room_id": str(lv.get("room_id", "")),
+					"cost_points": maxi(0, int(lv.get("cost_points", 0))),
+					"cost_wins": maxi(0, int(lv.get("cost_wins", 0))),
 					"profile_unlock_key": str(lv.get("profile_unlock_key", "")),
 					"residents_added": _string_array(lv.get("residents_added", [])),
 					"services_added": _string_array(lv.get("services_added", [])),
@@ -115,6 +120,8 @@ static func evaluate_wings(wings_data: Dictionary, profile: Dictionary) -> Array
 	if typeof(wings_raw) != TYPE_ARRAY:
 		return out
 	var unlock_set := _unlock_set(profile)
+	var points := maxi(0, int(profile.get("points", 0)))
+	var wins := maxi(0, int(profile.get("wins", 0)))
 	for entry in wings_raw as Array:
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
@@ -131,6 +138,7 @@ static func evaluate_wings(wings_data: Dictionary, profile: Dictionary) -> Array
 			if not key.is_empty() and unlock_set.has(key) and lv_num > current_level:
 				current_level = lv_num
 
+		var next_entry: Dictionary = {}
 		var active_residents: PackedStringArray = PackedStringArray()
 		var planned_residents: PackedStringArray = PackedStringArray()
 		var active_services: PackedStringArray = PackedStringArray()
@@ -138,6 +146,8 @@ static func evaluate_wings(wings_data: Dictionary, profile: Dictionary) -> Array
 		for lv_raw in levels:
 			var lv := lv_raw as Dictionary
 			var lv_num := int(lv.get("level", 0))
+			if next_entry.is_empty() and lv_num > current_level:
+				next_entry = lv
 			for rid in lv.get("residents_added", PackedStringArray()):
 				_append_unique(planned_residents, str(rid))
 				if current_level > 0 and lv_num <= current_level:
@@ -146,6 +156,26 @@ static func evaluate_wings(wings_data: Dictionary, profile: Dictionary) -> Array
 				_append_unique(planned_services, str(sid))
 				if current_level > 0 and lv_num <= current_level:
 					_append_unique(active_services, str(sid))
+
+		var next_level := int(next_entry.get("level", 0))
+		var next_unlock_key := str(next_entry.get("profile_unlock_key", ""))
+		var cost_points := int(next_entry.get("cost_points", 0))
+		var cost_wins := int(next_entry.get("cost_wins", 0))
+		var missing_points := 0
+		var missing_wins := 0
+		var purchase_reason := ""
+		if next_level <= 0:
+			purchase_reason = "maxed"
+		else:
+			missing_points = maxi(0, cost_points - points)
+			missing_wins = maxi(0, cost_wins - wins)
+			if missing_points > 0 and missing_wins > 0:
+				purchase_reason = "need_both"
+			elif missing_points > 0:
+				purchase_reason = "need_scrip"
+			elif missing_wins > 0:
+				purchase_reason = "need_seals"
+		var can_purchase := purchase_reason.is_empty() and not next_unlock_key.is_empty()
 
 		var unlocked := current_level > 0
 		out.append(
@@ -157,6 +187,14 @@ static func evaluate_wings(wings_data: Dictionary, profile: Dictionary) -> Array
 				"unlocked": unlocked,
 				"level": current_level,
 				"max_level": max_level,
+				"next_level": next_level,
+				"next_unlock_key": next_unlock_key,
+				"cost_points": cost_points,
+				"cost_wins": cost_wins,
+				"missing_points": missing_points,
+				"missing_wins": missing_wins,
+				"purchase_reason": purchase_reason,
+				"can_purchase": can_purchase,
 				"active_residents": active_residents,
 				"planned_residents": planned_residents,
 				"display_residents": active_residents if unlocked else planned_residents,
@@ -166,6 +204,72 @@ static func evaluate_wings(wings_data: Dictionary, profile: Dictionary) -> Array
 			}
 		)
 	return out
+
+
+static func purchase_next_level(
+	wings_data: Dictionary, profile: Dictionary, wing_id: String
+) -> Dictionary:
+	var clean := ProfileStore.validate_profile(profile)
+	if clean.is_empty():
+		return {"ok": false, "reason": "invalid_profile"}
+	var evaluated := evaluate_wings(wings_data, clean)
+	var target: Dictionary = {}
+	for row in evaluated:
+		if str(row.get("id", "")) == wing_id:
+			target = row
+			break
+	if target.is_empty():
+		return {"ok": false, "reason": "unknown_wing", "wing_id": wing_id}
+	if not bool(target.get("can_purchase", false)):
+		return {
+			"ok": false,
+			"reason": str(target.get("purchase_reason", "unavailable")),
+			"wing_id": wing_id,
+			"level": int(target.get("level", 0)),
+			"next_level": int(target.get("next_level", 0)),
+			"cost_points": int(target.get("cost_points", 0)),
+			"cost_wins": int(target.get("cost_wins", 0)),
+			"missing_points": int(target.get("missing_points", 0)),
+			"missing_wins": int(target.get("missing_wins", 0)),
+		}
+
+	var unlock_key := str(target.get("next_unlock_key", ""))
+	if unlock_key.is_empty():
+		return {"ok": false, "reason": "invalid_wing_data", "wing_id": wing_id}
+	var cost_points := int(target.get("cost_points", 0))
+	var cost_wins := int(target.get("cost_wins", 0))
+	var next_unlocks: Array[String] = []
+	for item in clean["meta_unlocks"] as Array:
+		var token := str(item)
+		if not next_unlocks.has(token):
+			next_unlocks.append(token)
+	if not next_unlocks.has(unlock_key):
+		next_unlocks.append(unlock_key)
+	next_unlocks.sort()
+
+	var rel_copy := (clean["relationships"] as Dictionary).duplicate()
+	var updated := ProfileStore.validate_profile(
+		{
+			"schema": ProfileStore.PROFILE_SCHEMA,
+			"schema_version": ProfileStore.SCHEMA_VERSION,
+			"relationships": rel_copy,
+			"meta_unlocks": next_unlocks,
+			"points": int(clean["points"]) - cost_points,
+			"wins": int(clean["wins"]) - cost_wins,
+		}
+	)
+	if updated.is_empty():
+		return {"ok": false, "reason": "invalid_profile", "wing_id": wing_id}
+	return {
+		"ok": true,
+		"reason": "",
+		"profile": updated,
+		"wing_id": wing_id,
+		"level": int(target.get("next_level", 0)),
+		"profile_unlock_key": unlock_key,
+		"cost_points": cost_points,
+		"cost_wins": cost_wins,
+	}
 
 
 static func wing_name_key(wing_id: String) -> String:
