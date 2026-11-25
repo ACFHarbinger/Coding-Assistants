@@ -1,0 +1,34 @@
+#include "curate_screen.hpp"
+
+#include <QApplication>
+#include <cassert>
+#include <clocale>
+
+using namespace rp::desk::curate;
+
+int main(int argc, char** argv) {
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+    }
+    QApplication app(argc, argv);
+    std::setlocale(LC_NUMERIC, "C");
+
+    CurateWidget w;
+    w.set_base_url("http://127.0.0.1:1");
+    w.apply_sets_json(R"({"sets":[{"id":"s1","name":"Charlotte Set","created":"2026-11-25","counts":{"inbox":1,"kept":1}}]})");
+    assert(w.sets().size() == 1);
+
+    w.apply_art_set_json(R"({
+      "id":"s1","name":"Charlotte Set","created":"2026-11-25",
+      "counts":{"inbox":1,"kept":1},
+      "images":[
+        {"name":"a.png","bucket":"inbox","caption":"pose 1","tags":["solo"],"width":512,"height":512,"owner_rating":4},
+        {"name":"b.png","bucket":"kept","caption":"pose 2","tags":["sword"],"width":512,"height":512,"owner_rating":5}
+      ]
+    })");
+    assert(w.current_set().has_value() && w.current_set()->images.size() == 2);
+
+    w.apply_catalog_images_json(R"({"images":[{"id":"img1","sha256":"abc","review_state":"pending","content_tier":"T1"}]})");
+    assert(w.catalog_images().size() == 1);
+    return 0;
+}

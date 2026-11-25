@@ -7,6 +7,8 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     include(CTest)
 endif()
 
+option(RP_DESK_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
+
 set(STUDIO_CORE_SOURCES
     studio_model.cpp
 )
@@ -35,4 +37,39 @@ if(BUILD_TESTING)
     add_executable(studio_live_test test/studio_live_test.cpp)
     target_link_libraries(studio_live_test PRIVATE studio_core)
     target_compile_options(studio_live_test PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+if(RP_DESK_ENABLE_QT)
+    find_package(Qt6 COMPONENTS Widgets Network QUIET)
+else()
+    set(Qt6_FOUND FALSE)
+endif()
+
+if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
+    add_library(studio_qt STATIC
+        studio_screen.cpp
+        studio_screen.hpp
+        register.cpp
+        register.hpp
+    )
+    set_target_properties(studio_qt PROPERTIES AUTOMOC ON)
+    target_link_libraries(studio_qt PUBLIC
+        studio_core
+        Qt6::Widgets
+        Qt6::Network
+    )
+    if(TARGET desk_api)
+        target_link_libraries(studio_qt PUBLIC desk_api)
+    elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../core/screen.h")
+        target_include_directories(studio_qt PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
+    endif()
+    target_compile_options(studio_qt PRIVATE -Wall -Wextra -Wpedantic)
+
+    if(BUILD_TESTING)
+        add_executable(studio_gui_smoke_test test/studio_gui_smoke_test.cpp)
+        target_link_libraries(studio_gui_smoke_test PRIVATE studio_qt)
+        target_compile_options(studio_gui_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
+        add_test(NAME studio_gui_smoke_test COMMAND studio_gui_smoke_test)
+        set_tests_properties(studio_gui_smoke_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    endif()
 endif()

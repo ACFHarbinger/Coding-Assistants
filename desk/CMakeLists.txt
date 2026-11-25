@@ -68,6 +68,12 @@ add_subdirectory(screens/tasks)
 add_subdirectory(screens/overview)
 add_subdirectory(screens/jobs)
 add_subdirectory(screens/library)
+add_subdirectory(screens/curate)
+add_subdirectory(screens/dataset)
+add_subdirectory(screens/inspect)
+add_subdirectory(screens/gallery)
+add_subdirectory(screens/media)
+add_subdirectory(screens/studio)
 
 # ---------------------------------------------------------------------------
 # 4. Qt 6 Widgets desk shell & executable (`desk_shell`, `rogue_play_desk`).
@@ -94,6 +100,12 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
     overview_qt
     jobs_qt
     library_qt
+    curate_qt
+    dataset_qt
+    inspect_qt
+    gallery_qt
+    media_qt
+    studio_qt
     Qt6::Widgets
   )
   target_compile_options(desk_shell PRIVATE -Wall -Wextra -Wpedantic)

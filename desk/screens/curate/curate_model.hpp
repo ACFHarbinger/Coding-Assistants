@@ -5,8 +5,6 @@
 // /catalog/* routes; nothing new is needed server-side.
 #pragma once
 
-#include "json.hpp"
-
 #include <map>
 #include <optional>
 #include <string>

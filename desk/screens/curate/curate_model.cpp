@@ -1,6 +1,8 @@
 // Qt-free C++17 core for the native desk Curate screen (#224). See curate_model.hpp.
 #include "curate_model.hpp"
 
+#include "json.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <sstream>
