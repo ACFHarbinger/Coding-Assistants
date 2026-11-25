@@ -59,6 +59,7 @@ def _signal_group(pgid: int, sig: int) -> None:
 
 
 STDOUT_KEEP = 64 * 1024
+RESULT_LINE_MAX = 16 * 1024 * 1024  # longest single stdout line parsed as a result
 STDERR_KEEP = 8 * 1024
 ERROR_KEEP = 2000
 
@@ -73,6 +74,11 @@ class _Drain:
         self.out = bytearray()
         self.err = bytearray()
         self.progress: tuple[float, str | None] | None = None
+        # Last COMPLETE JSON object lines seen on stdout (independent of the
+        # truncated ``out`` tail, so a result larger than STDOUT_KEEP survives).
+        self._last_result: dict | None = None
+        self._last_other: dict | None = None
+        self._skipping = False
         self._threads = []
         for stream, buf, keep, watch in ((process.stdout, self.out, STDOUT_KEEP, True),
                                          (process.stderr, self.err, STDERR_KEEP, False)):
@@ -89,11 +95,16 @@ class _Drain:
                 if len(buf) > keep:
                     del buf[:len(buf) - keep]
                 if watch:
-                    pending = (pending + chunk)[-8192:]
-                    lines = pending.split(b"\n")
+                    lines = (pending + chunk).split(b"\n")
                     pending = lines.pop()
                     for line in lines:
+                        if self._skipping:
+                            self._skipping = False  # tail of an oversized line
+                            continue
                         self._note(line)
+                    if len(pending) > RESULT_LINE_MAX:
+                        pending = b""
+                        self._skipping = True
         except (OSError, ValueError):
             pass
         finally:
@@ -103,25 +114,28 @@ class _Drain:
                 pass
 
     def _note(self, line: bytes) -> None:
-        if b'"progress"' not in line:
+        line = line.strip()
+        if not line.startswith(b"{"):
             return
         data = _parse_json_object(line)
-        value = data.get("progress") if data else None
+        if data is None:
+            return
+        value = data.get("progress")
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             status = data.get("status")
             self.progress = (float(value), status if isinstance(status, str) else None)
+        if "ok" in data or "result" in data:
+            self._last_result = data
+        elif "progress" not in data:
+            self._last_other = data  # error / stub lines; never a progress line
 
     def finish(self, timeout: float = 2.0) -> None:
         for thread in self._threads:
             thread.join(timeout)
 
     def result_line(self) -> dict | None:
-        for line in reversed(bytes(self.out).splitlines()):
-            if line.strip():
-                data = _parse_json_object(line)
-                if data is not None:
-                    return data
-        return None
+        """The last complete result (or error/stub) object; never a progress line."""
+        return self._last_result or self._last_other
 
     def stderr_tail(self) -> str:
         return bytes(self.err).decode("utf-8", "replace").strip()[-ERROR_KEEP:]

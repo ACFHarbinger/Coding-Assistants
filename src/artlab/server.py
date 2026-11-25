@@ -39,7 +39,7 @@ from src.desk.api import handle as desk_handle
 from src.desk.api import query_map
 from src.pipeline.catalog_bridge import CatalogBridge
 from src.pipeline.catalog_routes import handle as catalog_handle
-from src.pipeline.store import OWNER_KINDS
+from src.pipeline.store import CONFIRM_KINDS, KIND_ALIASES, OWNER_KINDS
 from src.pipeline.supervisor import Supervisor
 from src.pipeline.training_routes import handle as training_handle
 
@@ -128,12 +128,20 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 return
             authorization = self.headers.get("Authorization", "")
             preview_file = method == "GET" and _PREVIEW_FILE.fullmatch(path)
+            signed = False
             if preview_file and not authorization:
-                # #207: a <video> tag cannot send headers; accept ?token= for the proxy file only.
-                token = (query_map(parsed.query).get("token") or [""])[0]
-                authorization = f"Bearer {token}" if token else ""
-            self.account = authenticate(authorization)
-            if method == "GET" and (preview_file or path.startswith("/extract/preview/")):
+                from src.desk import extract as extract_desk
+                query = query_map(parsed.query)
+                # Short-lived signed URL bound to this preview id (no bearer in the URL).
+                signed = extract_desk.verify_preview(
+                    preview_file.group(1), (query.get("sig") or [""])[0], (query.get("exp") or [""])[0])
+                if not signed:
+                    # #207 legacy: a <video> tag cannot send headers; accept ?token= for the proxy file only.
+                    token = (query.get("token") or [""])[0]
+                    authorization = f"Bearer {token}" if token else ""
+            self.account = ({"name": "preview-url", "role": "owner"} if signed
+                            else authenticate(authorization))
+            if method == "GET" and (preview_file or path.startswith("/extract/")):
                 require_role(self.account)  # owner-only reads (no audit: Range requests are chatty)
             privileged = self._owner_route(method, path)
             if privileged:
@@ -274,6 +282,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
 
     @staticmethod
     def _owner_route(method: str, path: str) -> bool:
+        if path in {"/stitch/workspace", "/stitch/adjustments", "/stitch/rerun"}:
+            return True  # owner-only: reads and writes pipeline output sidecars
         if path == "/accounts" or path.startswith("/accounts/"):
             return True
         if method not in {"POST", "PUT", "PATCH", "DELETE"}:
@@ -319,11 +329,13 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         if method == "POST" and (job_id is None or action == "/cancel"):
             body = self._read_json()
             kind = supervisor.store.get(job_id)["kind"] if job_id else body.get("kind")
-            if isinstance(kind, str) and kind in OWNER_KINDS:
+            canonical = KIND_ALIASES.get(kind, kind) if isinstance(kind, str) else None
+            if isinstance(kind, str) and (kind in OWNER_KINDS or canonical in OWNER_KINDS):
                 self.privileged_action = f"{method} {path}"
                 require_role(self.account)
                 audit(self.account["name"], self.privileged_action, "attempt")
-                if job_id is None and body.get("confirm") is not True:
+                if (job_id is None and (kind in CONFIRM_KINDS or canonical in CONFIRM_KINDS)
+                        and body.get("confirm") is not True):
                     raise JobError("confirm: true is required for this pipeline job")
             if job_id:
                 self._send(200, supervisor.cancel(job_id))
