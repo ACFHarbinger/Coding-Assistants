@@ -18,7 +18,11 @@ from src.artlab.jobs import JobError, data_root
 # as a legacy alias for "extract" (normalized in Supervisor.enqueue).
 KINDS = frozenset({"crawl", "frames", "extract", "stitch", "enrich", "embed", "train", "eval", "sweep", "asset", "retain"})
 KIND_ALIASES = {"frames": "extract"}
-OWNER_KINDS = frozenset({"train", "eval", "sweep", "asset", "retain"})
+# Owner-only kinds. The first set also needs an explicit ``confirm: true`` on
+# create; the desk kinds (extract/stitch, and the "frames" alias) are owner-only
+# but unconfirmed because the dashboard submits them directly.
+CONFIRM_KINDS = frozenset({"train", "eval", "sweep", "asset", "retain"})
+OWNER_KINDS = CONFIRM_KINDS | frozenset({"extract", "stitch"})
 # Kinds whose payload gets dry_run=True unless the caller sends a boolean.
 DRY_RUN_KINDS = frozenset({"crawl", "retain"})
 TERMINAL = frozenset({"succeeded", "failed", "cancelled", "interrupted"})

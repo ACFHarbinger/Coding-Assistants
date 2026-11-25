@@ -188,15 +188,15 @@ class ExtractRouteTests(unittest.TestCase):
             encoding="utf-8",
         )
         job = self.supervisor.enqueue("extract", {"source": "/tmp/clip.mp4", "out_dir": str(run_dir)})
-        status, payload = self.call("GET", f"/extract/runs/{job['id']}/frames")
+        status, payload = self.call("GET", f"/extract/runs/{job['id']}/frames", token=self.owner)
         self.assertEqual(status, 200)
         self.assertEqual(payload["job_id"], job["id"])
         self.assertEqual(len(payload["frames"]), 1)  # keep=False row filtered out
         self.assertEqual(payload["frames"][0]["t_ms"], 0.0)
         # Unknown id -> 404; non-extract job -> 404.
-        self.assertEqual(self.call("GET", "/extract/runs/" + "0" * 32 + "/frames")[0], 404)
+        self.assertEqual(self.call("GET", "/extract/runs/" + "0" * 32 + "/frames", token=self.owner)[0], 404)
         other = self.supervisor.enqueue("crawl", {})
-        self.assertEqual(self.call("GET", f"/extract/runs/{other['id']}/frames")[0], 404)
+        self.assertEqual(self.call("GET", f"/extract/runs/{other['id']}/frames", token=self.owner)[0], 404)
 
     def test_run_frames_aggregates_episode_subdirs(self):
         # #206: multi-video runs write <out_dir>/<episode>/frames.jsonl plus an
@@ -212,7 +212,7 @@ class ExtractRouteTests(unittest.TestCase):
                 encoding="utf-8",
             )
         job = self.supervisor.enqueue("extract", {"source": "/tmp/ep-folder", "out_dir": str(run_dir)})
-        status, payload = self.call("GET", f"/extract/runs/{job['id']}/frames")
+        status, payload = self.call("GET", f"/extract/runs/{job['id']}/frames", token=self.owner)
         self.assertEqual(status, 200)
         self.assertEqual(len(payload["frames"]), 2)
         self.assertEqual({f["episode"] for f in payload["frames"]}, {"ep1", "ep2"})
@@ -259,7 +259,7 @@ class ExtractRouteTests(unittest.TestCase):
                 break
             time.sleep(0.1)
         self.assertEqual(state, "succeeded", self.store.get(job["id"]).get("error"))
-        status, frames = self.call("GET", f"/extract/runs/{job['id']}/frames")
+        status, frames = self.call("GET", f"/extract/runs/{job['id']}/frames", token=self.owner)
         self.assertEqual(status, 200)
         self.assertEqual(len(frames["frames"]), 6)
         self.assertTrue((run_dir / "frames.jsonl").is_file())

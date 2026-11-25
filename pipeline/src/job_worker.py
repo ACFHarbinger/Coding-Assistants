@@ -85,11 +85,21 @@ def run(kind: str, argv: list[str]) -> int:
     return 0
 
 
+def _safe_print(obj: dict) -> None:
+    """Print one JSON line, ignoring a closed/broken stdout (orphaned worker)."""
+    try:
+        print(json.dumps(obj), flush=True)
+    except (OSError, ValueError):
+        pass
+
+
 def _run_desk_job(kind: str, job_id: str, payload: dict) -> int:
     """Run an ``extract``/``stitch`` desk job via its pipeline job module (#202).
 
-    ``emit`` reports progress on stdout (dev runs) and as a heartbeat (the
-    supervisor discards worker stdout, so the heartbeat is the progress line).
+    ``emit`` reports progress as a heartbeat and as a JSON line on stdout; the
+    supervisor drains stdout for the progress/result lines. Workers outlive a
+    supervisor restart, though, and then their pipes are closed: every print
+    here tolerates ``OSError`` (BrokenPipe) so a dead pipe never fails the job.
     The job result is printed as JSON and the outputs land on disk under the
     payload's out_dir, which is what the desk routes read back.
     """
@@ -103,8 +113,7 @@ def _run_desk_job(kind: str, job_id: str, payload: dict) -> int:
             send_heartbeat(job_id)
         except (OSError, urllib.error.URLError, TimeoutError, ValueError):
             pass
-        print(json.dumps({"id": job_id, "kind": kind, "progress": progress, "status": status}),
-              flush=True)
+        _safe_print({"id": job_id, "kind": kind, "progress": progress, "status": status})
 
     try:
         if kind in ("extract", "frames"):
@@ -120,9 +129,9 @@ def _run_desk_job(kind: str, job_id: str, payload: dict) -> int:
             payload.setdefault("job_id", job_id)
             result = stitch_job.run(payload, emit)
     except (ValueError, TypeError, OSError) as exc:
-        print(json.dumps({"id": job_id, "kind": kind, "error": str(exc)}))
+        _safe_print({"id": job_id, "kind": kind, "error": str(exc)})
         return 1
-    print(json.dumps({"id": job_id, "kind": kind, "ok": True, "result": result}))
+    _safe_print({"id": job_id, "kind": kind, "ok": True, "result": result})
     return 0
 
 

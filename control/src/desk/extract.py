@@ -14,12 +14,15 @@ paths.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -57,6 +60,9 @@ def _check_out_arg(value: object, *, source: object = None) -> Path:
         if part == "Downloads" and i + 1 < len(parts) and parts[i + 1] == "Data":
             raise JobError("out may not be under ~/Downloads/Data")
     if resolved.name == "game":
+        raise JobError("out may not be the repo game/ directory")
+    game = (repo_root() / "game").resolve()
+    if resolved == game or game in resolved.parents:
         raise JobError("out may not be the repo game/ directory")
     if source:
         src = Path(str(source)).expanduser().resolve()
@@ -175,7 +181,8 @@ def run_frames(job_id: str) -> dict:
         stem = Path(source).stem if source else job_id
         data_root = Path(os.environ.get("ROGUE_PLAY_DATA") or "~/RoguePlay-Data").expanduser()
         out_dir = str(data_root / "extract" / stem / job_id)
-    run_dir = Path(str(out_dir)).expanduser()
+    # Re-validate: the stored payload predates/bypasses create-time checks.
+    run_dir = _check_out_arg(out_dir)
     # #206 real episodes: a multi-video run writes per-video subdirs plus an
     # aggregate top-level frames.jsonl; accept either shape.
     frames_paths = [run_dir / "frames.jsonl"]
@@ -185,11 +192,20 @@ def run_frames(job_id: str) -> dict:
     for frames_path in frames_paths:
         if not frames_path.is_file():
             continue
-        for line in frames_path.read_text(encoding="utf-8").splitlines():
+        try:
+            text = frames_path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for line in text.splitlines():
             line = line.strip()
             if not line:
                 continue
-            row = json.loads(line)
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue  # torn/malformed provenance line: skip, never 500
+            if not isinstance(row, dict):
+                continue
             if row.get("keep", True):
                 frames.append({
                     "index": row.get("index"),
@@ -216,6 +232,11 @@ def run_frames(job_id: str) -> dict:
 PREVIEW_ID = re.compile(r"^[a-f0-9]{32}$")
 _PREVIEW_TIMEOUT = 3600
 _PREVIEW_VF = ("scale=trunc(iw*min(1\\,720/ih)/2)*2:trunc(ih*min(1\\,720/ih)/2)*2,format=yuv420p")
+_PREVIEW_KEEP = 20
+_PREVIEW_MAX_BYTES = 5 * 1024 ** 3
+_PREVIEW_URL_TTL = 3600
+_preview_slots = threading.BoundedSemaphore(2)
+_preview_secret = secrets.token_bytes(32)  # per-process; signed URLs die on restart
 _preview_lock = threading.Lock()
 _preview_jobs: dict[str, dict[str, Any]] = {}
 
@@ -238,15 +259,62 @@ def preview_path(pid: str) -> Path:
     return _preview_dir() / f"{pid}.mp4"
 
 
+def _preview_sig(pid: str, exp: int) -> str:
+    return hmac.new(_preview_secret, f"{pid}:{exp}".encode("ascii"), hashlib.sha256).hexdigest()
+
+
+def sign_preview(pid: str, ttl: int = _PREVIEW_URL_TTL) -> tuple[str, int]:
+    exp = int(time.time()) + ttl
+    return _preview_sig(pid, exp), exp
+
+
+def verify_preview(pid: str, sig: object, exp: object) -> bool:
+    """True for an unexpired signature minted for exactly this preview id."""
+    try:
+        exp_i = int(str(exp))
+    except ValueError:
+        return False
+    if exp_i < time.time() or not isinstance(sig, str) or not sig.isascii():
+        return False
+    return hmac.compare_digest(sig, _preview_sig(pid, exp_i))
+
+
 def _preview_state(pid: str) -> dict:
     final = preview_path(pid)
     with _preview_lock:
         job = _preview_jobs.get(pid)
         if final.is_file():
-            return {"id": pid, "state": "ready", "url": f"/extract/preview/{pid}.mp4", "error": None}
+            sig, exp = sign_preview(pid)
+            url = f"/extract/preview/{pid}.mp4"
+            return {"id": pid, "state": "ready", "url": url,
+                    "signed_url": f"{url}?sig={sig}&exp={exp}", "error": None}
         if job is None:
             raise JobError("preview not found", 404)
-        return {"id": pid, "state": job["state"], "url": None, "error": job.get("error")}
+        if job["state"] == "ready":  # cache file vanished after the build
+            return {"id": pid, "state": "failed", "url": None, "signed_url": None,
+                    "error": "preview file is missing; start it again"}
+        return {"id": pid, "state": job["state"], "url": None, "signed_url": None,
+                "error": job.get("error")}
+
+
+def _evict_previews(keep: Path) -> None:
+    """Keep the newest ``_PREVIEW_KEEP`` files and stay under the byte cap; never ``keep``."""
+    try:
+        files = [(p.stat(), p) for p in keep.parent.glob("*.mp4")]
+    except OSError:
+        return
+    files.sort(key=lambda item: item[0].st_mtime, reverse=True)  # newest first
+    total = sum(st.st_size for st, _ in files)
+    for index in range(len(files) - 1, -1, -1):
+        st, path = files[index]
+        if path == keep:
+            continue
+        if index >= _PREVIEW_KEEP or total > _PREVIEW_MAX_BYTES:
+            try:
+                path.unlink()
+                total -= st.st_size
+            except OSError:
+                pass
 
 
 def _preview_build(pid: str, source: str) -> None:
@@ -258,16 +326,18 @@ def _preview_build(pid: str, source: str) -> None:
         if not ffmpeg:
             raise RuntimeError("ffmpeg not found")
         final.parent.mkdir(parents=True, exist_ok=True)
-        cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", source,
+        cmd = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", source,
                "-map", "0:v:0", "-map", "0:a:0?", "-vf", _PREVIEW_VF,
                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
                "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-f", "mp4", str(part)]
-        proc = subprocess.run(cmd, capture_output=True, text=True,
-                              timeout=_PREVIEW_TIMEOUT, check=False)
-        if proc.returncode != 0:
-            tail = (proc.stderr.strip().splitlines() or ["ffmpeg failed"])[-1]
-            raise RuntimeError(tail[:300])
-        os.replace(part, final)
+        with _preview_slots:  # at most 2 concurrent encodes
+            proc = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                                  timeout=_PREVIEW_TIMEOUT, check=False)
+            if proc.returncode != 0:
+                tail = (proc.stderr.strip().splitlines() or ["ffmpeg failed"])[-1]
+                raise RuntimeError(tail[:300])
+            os.replace(part, final)
+        _evict_previews(final)
     except subprocess.TimeoutExpired:
         error = "preview build timed out"
     except (OSError, RuntimeError) as exc:
@@ -297,7 +367,7 @@ def preview_start(body: dict) -> dict:
         return _preview_state(pid)
     with _preview_lock:
         job = _preview_jobs.get(pid)
-        if job is None or job["state"] == "failed":
+        if job is None or job["state"] in {"failed", "ready"}:  # ready here means the file is gone
             _preview_jobs[pid] = {"state": "building", "error": None}
             threading.Thread(target=_preview_build, args=(pid, src), daemon=True,
                              name=f"preview-{pid[:8]}").start()
