@@ -2,7 +2,7 @@
 
 Status: APPROVED — owner answers recorded 2026-10-12 (section 7). Implement from this file; the answers override the drafter's options.
 
-**Content tiers, 2026-11-12 (owner):** §4.1 and §5. The DLC-only T2 rule is superseded. No number in this file was changed.
+**Content tiers, 2026-11-12 (owner):** §4.1 and §5. The DLC-only T2 rule is superseded. No number in this file was changed. *(**Owner, 2026-11-24, fix 4:** for Steam distribution, T1 ships in the base game and T2 ships as a separate Steam DLC depot plus an off-Steam uncensored backup via layered T1/T2 slots; see [`docs/design/game_design_document.md`](../../docs/design/game_design_document.md) §4.)*
 
 **Context & Scope Authority:**
 This document defines the baseline game rules, effect grammar, and mechanic definitions for Project Rogue Play.

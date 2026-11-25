@@ -129,7 +129,7 @@ The elite-2 file is one full-body front draft. It is not a turnaround and not a 
 
 - **Name:** **Dr. Verity Nightshade**. Short form Verity. The "Dr." stays in the roster name (owner). No epithet is on file. `TODO(owner): an epithet, if one is wanted for fight cards.`
 - **Role:** Random elite encounter, planned alongside the Rose-Halo Prelate. Not a fixed step in Sparring Mannequin → Chime-Heart Bell → the Sabreur Pair → Scissor-Glaive Dancer → Cord-Bound Bailiff → Ember-Retort Still → optional Prelate → Boss 1. **Owner, 2026-11-13:** she and the Prelate can also appear as elites after stage 1. Not a boss, not a mob, not a Flesh-Smith.
-- **Lore (proposal, not canon; mark as [H] until dated).** An established, senior Conservatory-affiliated alchemist who quietly supplies reagents to the Flesh-Smiths, with a working tie to **Vaelen's grafts**, without being a member of that pair. The already-entangled halls make a discreet reagent channel possible.
+- **Lore (canon affiliation, owner 2026-11-24; Vaelen tie stays a lore hook).** An established, senior Conservatory-affiliated alchemist who runs the Annex's Apothecary once defeated ([`lore_bible.md`](../bibles/lore_bible.md) §6.4; fix 13). Her quiet reagent supply tie to **Vaelen's grafts** stays a lore hook without membership in the Flesh-Smiths; her earlier backstory placement remains unplaced.
 
 > **Proposal (not canon) — her place in the halls.**
 >
@@ -228,7 +228,7 @@ Validator work, when rows exist: reject `phases` or `brace` on this elite; requi
 8. An epithet, defeat line, card rewards, and music (§9.1–§9.3).
 9. Cleanse timing (§9.5).
 10. Manifest tier tag for her sprites, if T1 and T2 stay as separate tags. the base game may include both.
-11. Faction sentence, if the Conservatory-affiliate / Vaelen-client proposal is accepted, so `lore_bible.md` §4.3 can stop saying she is "not yet placed."
+11. ~~Faction sentence, if the Conservatory-affiliate / Vaelen-client proposal is accepted~~ **Resolved (owner 2026-11-24, fix 13):** Conservatory affiliation and Annex Apothecary role are canon in [`lore_bible.md`](../bibles/lore_bible.md) §6.4; her quiet Vaelen reagent tie stays a lore hook and her backstory stays unplaced.
 
 The kit *shape* (drink to buff, throw DoT and a debuff, brew builds for a few turns, random elite, hair is her only green) is owner-confirmed, 2026-11-13, and is not listed as open.
 

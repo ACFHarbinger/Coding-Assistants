@@ -35,7 +35,7 @@ The world is a set of staged duelling spaces, not a named continent, city or cal
 
 **Allure in the world.** In combat it is a duel meter shared by player and opponent ([`GLOSSARY.md`](../../GLOSSARY.md)). In enemy design it is poise pressure: constructs ignore it; human elites and bosses treat it as duelling tempo.
 
-**Sparring examiners and the True Final Boss (owner decision 2026-11-24).** Enemies defeated and recruited to the Annex (Verity, Aster, the Circlet Guard, the Cord-Bound Bailiff) keep appearing in runs as methodical **sparring examiners**, sharpening the squad for a **True Final Boss**, an endgame threat the squad is not yet meant to beat. Higher Ascension means the examiners hold nothing back. The True Final Boss is a **brand-new endgame boss character or duo**; its Stage 4 / Final Confrontation brief is **planned, to be written later**, and no lore is set for it here. Run-side detail: [`run_structure.md`](../run_structure.md) §2 and §8; hub: [`docs/planning/home-base-and-romance-spec-v0.md`](../../planning/home-base-and-romance-spec-v0.md) §2.2.
+**Sparring examiners and the True Final Boss (owner decision 2026-11-24).** Enemies defeated and recruited to the Annex (Verity, Aster, the Circlet Guard, the Cord-Bound Bailiff) keep appearing in runs as methodical **sparring examiners**, sharpening the squad for a **True Final Boss**, an endgame threat the squad is not yet meant to beat. Higher Ascension means the examiners hold nothing back. The True Final Boss is the **owner's own design** (with Codex and Grok Bot; owner, 2026-11-24); no agent-designed lore is set for it here. Run-side detail: [`run_structure.md`](../run_structure.md) §2 and §8; hub: [`docs/planning/home-base-and-romance-spec-v0.md`](../../planning/home-base-and-romance-spec-v0.md) §2.2.
 
 **Content:** tiers and guardrails are in [`game_design_document.md`](../game_design_document.md) §4. Thalassa's bond is willing devotion, not coercion.
 
@@ -122,8 +122,8 @@ The roster target is in [ROADMAP](../../moon/ROADMAP.md) D9. Kits live in the br
 - **A match for the twins:** over time she grows into an opponent in her own right, which is why she is a boss and not a kept trophy. Nyxara is rough with pets who betray her and surprisingly gentle with those who stay loyal; Thalassa, the greatest and most loyal she has branded, shares a bond Nyxara gives no one else.
 - **The red glow:** [`enemy_bible.md`](enemy_bible.md) §5.1, **Phases, appearance**. The tattoos only stop a bearer from attacking Nyx. They are not a wider bind, and Thalassa's staying is her own.
 - **Foil to Charlotte:** everything the fight tests, Charlotte learned from her. Charlotte's danger brought out a second self she fears; Thalassa had a second self forced on her and does not fear it. Charlotte carries guilt for a wound she did not cause; Thalassa a grievance for a betrayal that did not happen as she believes. Charlotte's cap is a promise kept to the dead.
-- **Annex and the sparring-examiner fiction (owner decision 2026-11-24).** "Not returning" (§8) means she does not rejoin Charlotte's squad; she still appears as the exam boss each run. Under the Annex's "any character may be present" rule she may be **either** a visiting Annex guest **or** a full Annex resident. The owner will try both story beats and keep the better one, so both are **open story options**, not decided. Either way her loyalty to Nyxara stays canon, her staying is her own choice, and she is **never coerced**, captured as a trophy or ordered to join; any Annex presence is on consensual, truce terms after a late story beat, and her post-defeat in-run barks turn proud and stern, in examiner style.
-- **Open:** card rewards and music. Her age is 32 (§11.1). Open story options: Annex visiting guest vs. full resident (above).
+- **Annex and the sparring-examiner fiction (owner decision 2026-11-24).** "Not returning" (§8) means she does not rejoin Charlotte's squad; she still appears as the exam boss each run. Confirmed **staged path** (owner, 2026-11-24): Thalassa arrives as a **visiting Annex guest** after the squad's first Stage 4 defeat, is promoted to a **full Annex resident** (*Arbiter's Alcove*) after completing a **Truce Assessment**, and **Nyxara may make occasional truce visits** in late-game scenes (draft beat sheet: [`thalassa-guest-to-resident-beat-sheet.md`](../../planning/thalassa-guest-to-resident-beat-sheet.md)). Her loyalty to Nyxara stays canon, her staying is her own choice, and she is **never coerced**, captured as a trophy or ordered to join; her post-defeat in-run barks turn proud and stern, in examiner style.
+- **Open:** card rewards and music. Her age is 32 (§11.1).
 
 #### Thalassa's Reward
 
@@ -176,6 +176,7 @@ flowchart TB
     Charlotte[Charlotte]
     Scarlett[Scarlett]
     Sabine[Sabine]
+    Seraphine[Seraphine]
   end
   subgraph bosses [Stage bosses]
     Thalassa[Thalassa]
@@ -199,9 +200,11 @@ flowchart TB
   Sabine -->|stayed with the wounded on that mission| Charlotte
   Sabine -.->|does not replace mentor or boss| Thalassa
   Scarlett -->|contract on| Thalassa
-  Scarlett -->|recruited after the failed hit;\nlater dating if meter and side-quest| Charlotte
+  Scarlett -->|recruited after the failed hit;\nlater Comrades or Dating parity| Charlotte
   Sabine -->|Field notes gate;\nromance optional| Charlotte
   Sabine -->|Sterile field gate;\nromance optional| Scarlett
+  Seraphine <-->|Conservatory rivals, Marginalia gate;\nromance optional| Sabine
+  Conservatory -->|duelling & investigation scholar| Seraphine
   Vaelen ---|twins, shared face| Nyxara
   Vaelen -->|Thalassa defeated her, then was captured| Thalassa
   Nyxara -->|brand, care, willing devotion| Thalassa
@@ -317,7 +320,7 @@ Aster's age is `TODO(owner)`, inside 18–60. **Thalassa is 32** (owner, 2026-11
 | --- | --- |
 | Any tie between Scarlett and Aster. | [`character_2_brief.md`](../characters/character_2_brief.md) §5; [`boss_2_brief.md`](../characters/boss_2_brief.md) §9.4 |
 | Any foil between Aster and Charlotte. | [`boss_2_brief.md`](../characters/boss_2_brief.md) §9.4 |
-| Verity's Conservatory / Vaelen lore. | [`elite_2_brief.md`](../characters/elite_2_brief.md) |
+| Verity's Vaelen reagent tie & backstory placement *(Conservatory affiliation & Annex Apothecary role are canon per §6.4)*. | [`elite_2_brief.md`](../characters/elite_2_brief.md) |
 | A stage-2 theme word. | [`boss_2_brief.md`](../characters/boss_2_brief.md) §9.6 item 19 |
 | Whether Charlotte keeps Allure, stance, both, or a fusion (`HOOK-001.md`). | [ROADMAP](../../moon/ROADMAP.md) week 4 |
 
