@@ -93,8 +93,8 @@ export const STITCH_ALIGNMENTS: readonly { id: StitchAlignment; label: string }[
 export const PAN_ENGINES: readonly { id: PanEngine; label: string; note: string }[] = [
   {
     id: "asp",
-    label: "ASP (Anime Stitcher — default)",
-    note: "Our v0 stitcher lineage; writes {stem}_stitch{N}_poses.json for Match Graph, Adjustments, Hybrid HITL, Animation Clusters & blind A/B.",
+    label: "ASP (default)",
+    note: "Our v0 stitcher lineage; writes poses, match_graph & adjustments sidecars for Stitch workspace, Hybrid HITL, Animation Clusters & blind A/B.",
   },
   {
     id: "opencv",
@@ -104,7 +104,7 @@ export const PAN_ENGINES: readonly { id: PanEngine; label: string; note: string 
 ] as const;
 
 export const PAN_MODES: readonly { id: PanMode; label: string }[] = [
-  { id: "skip", label: "Skip (default — non-adjacent overlap)" },
+  { id: "skip", label: "Skip (non-adjacent overlap)" },
   { id: "adjacent", label: "Adjacent (consecutive pairs)" },
 ] as const;
 
@@ -704,6 +704,20 @@ export function isInReviewMediaRoot(outputPath: string | null | undefined): bool
     normalized.includes("/temp/renders/models/") ||
     normalized.includes("/game/art/models/") ||
     normalized.includes("/outfit-mining/fullpass/")
+  );
+}
+
+/** True when the result has ASP sidecars suitable for Stitch workspace (never OpenCV-only poses). */
+export function canOpenInWorkspace(result: StitchResult | null | undefined): boolean {
+  if (!result || !result.output_path) return false;
+  if (result.engine_used === "opencv" && !result.match_graph_path && !result.adjustments_path) {
+    return false;
+  }
+  return Boolean(
+    result.engine_used === "asp" ||
+      result.match_graph_path ||
+      result.adjustments_path ||
+      result.poses_path
   );
 }
 
