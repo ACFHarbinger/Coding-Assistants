@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Codex (#211): CI checks the full Annex wing budget at 60 wins in 200 runs. All 33 levels fit, assuming boss clears. The owner tuning proposal is in `docs/planning/research/meta-economy/annex-budget.md`. The default combat fixture wins at every preset, so it cannot calibrate the player win rate.
+
 - 2026-11-25, Codex, #213. The Archive revision joins the other three wing candidates in `game/art/concepts/annex/codex-issue-213-v2/`. A private dorm room retains the Archive’s botanical study desk. Owner review pending.
 
 - 2026-11-25, Codex, #213. The Apothecary, Workshop and Sparring Hall have a second set of review candidates in `game/art/concepts/annex/codex-issue-213-v2/`. Text-only prompts gave each wing its own floor plan.

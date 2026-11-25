@@ -6,11 +6,13 @@ on:
     branches: [main]
     paths:
       - "game/**"
+      - "tools/ci/check_annex_budget.py"
       - ".github/workflows/godot-game.yml"
   pull_request:
     branches: [main]
     paths:
       - "game/**"
+      - "tools/ci/check_annex_budget.py"
       - ".github/workflows/godot-game.yml"
 
 concurrency:
@@ -91,6 +93,9 @@ jobs:
 
       - name: Validate hub
         run: ./game/build/linux-release/rp_validate_hub game/data/hub
+
+      - name: Check cumulative Annex purchasing budget
+        run: python3 -I tools/ci/check_annex_budget.py game/data/hub
 
   godot-simulation-smoke:
     runs-on: ubuntu-latest
