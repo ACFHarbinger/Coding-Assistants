@@ -83,7 +83,7 @@ def _static(path: str) -> tuple[bytes, str] | None:
     return target.read_bytes(), _STATIC_TYPES.get(target.suffix, "application/octet-stream")
 
 
-_PREVIEW_FILE = re.compile(r"/extract/preview/([a-f0-9]{32})\.mp4")
+_PREVIEW_FILE = re.compile(r"/extract/preview/([a-f0-9]{32})\.ogv")
 
 
 class ArtLabHandler(BaseHTTPRequestHandler):
@@ -160,7 +160,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 final = extract_desk.preview_path(preview_file.group(1))
                 if not final.is_file():
                     raise JobError("preview not found", 404)
-                self._send_ranged(final, "video/mp4")
+                self._send_ranged(final, "video/ogg")
                 return
             if method == "GET" and path == "/media/file":
                 self._media_file(query_map(parsed.query))
