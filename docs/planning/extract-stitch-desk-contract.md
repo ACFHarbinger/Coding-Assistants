@@ -53,8 +53,8 @@ catalog: bool = true
 ```
 Output name: `{stem}_stitch{N}.png` (`.gif` for mode gif), N the lowest unused integer in the folder (if 1-5 and 7-12 exist the next is 6), never overwrite. Panorama also writes the v0 `poses.json` sidecar. Result: `{output_path, n, poses_path|null, catalog_row}`.
 
-## Pan stitch engines (owner decision 2026-11-25)
-Exactly two: **ASP**, our own anime stitcher (today `pipeline/src/stitch`, stitcher v0), which we keep improving, and **OpenCV's `cv2.Stitcher`**. Nothing else ships in the app: no Overmix-style or third-party engines, and no extra engine picker entries. The other v0 extras (Match Graph, Hybrid HITL, Animation Clusters) stay out of the desk for now; the blind A/B `rate`/`reveal` tools stay as CLI only. The seven layout modes are unchanged; only `panorama` uses an engine. OpenCV needs a `pipeline/configs/pipeline.lock.json` entry (licence and sha256) before it is imported; import it lazily so the rest of the stitcher works without it. Result adds `engine_used`.
+## Pan stitch engines (owner decision 2026-11-25, corrected same day)
+Exactly two engines: **ASP**, our own anime stitcher, which we keep improving, and **OpenCV's `cv2.Stitcher`**. Everything that is part of the ASP stays in scope: Match Graph, Adjustments, Hybrid HITL, Animation Clusters and the blind A/B `rate`/`reveal` are ASP features, not extra engines. They follow after v1 as the owner can already extract and export a stitch (as in the owner request); v1 must not design them out, so keep the ASP outputs (`poses.json`, match data) in a form those views can read later. What is dropped is only other third-party engines (Overmix-style and similar). The seven layout modes are unchanged; only `panorama` uses an engine. OpenCV needs a `pipeline/configs/pipeline.lock.json` entry (licence and sha256) before import, imported lazily. Result adds `engine_used`.
 
 ## Output root
 `$ROGUE_PLAY_DATA` (default `~/RoguePlay-Data`) or a folder picked in the desk. Never `~/Downloads/Data`, never `Rogue-Play-Datasets/Outfits`, never `game/`. Source folders are read-only.
