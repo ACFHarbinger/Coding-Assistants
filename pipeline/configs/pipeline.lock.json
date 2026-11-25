@@ -123,7 +123,29 @@
       "license": "Apache-2.0",
       "license_version": "2.0",
       "license_url": "https://github.com/opencv/opencv/blob/4.x/LICENSE",
-      "notes": "Headless OpenCV Python bindings for optional cv2.Stitcher panorama engine (pan_engine='opencv'). Imported lazily; not installed by default. sha256 pending: PyPI wheel hash varies by platform."
+      "notes": "Headless OpenCV Python bindings for optional cv2.Stitcher panorama engine (pan_engine='opencv'). Imported lazily; not installed by default. sha256 pending: PyPI wheel hash varies by platform. Installed in pipeline/.venv 2026-11-25 with owner go (do not install the non-headless opencv-python next to it: scenedetect pulls it and it overwrites cv2)."
+    },
+    "numpy": {
+      "type": "library",
+      "source": "https://github.com/numpy/numpy",
+      "version": "2.5.5",
+      "sha256": null,
+      "sha256_pending": true,
+      "license": "BSD-3-Clause",
+      "license_version": "3-Clause",
+      "license_url": "https://github.com/numpy/numpy/blob/main/LICENSE.txt",
+      "notes": "Installed in pipeline/.venv with owner go 2026-11-25 for the stitcher and extractor. sha256 pending: platform wheel hash."
+    },
+    "pillow": {
+      "type": "library",
+      "source": "https://github.com/python-pillow/Pillow",
+      "version": "13.0.0",
+      "sha256": null,
+      "sha256_pending": true,
+      "license": "MIT-CMU (HPND)",
+      "license_version": "HPND",
+      "license_url": "https://github.com/python-pillow/Pillow/blob/main/LICENSE",
+      "notes": "Installed in pipeline/.venv with owner go 2026-11-25 for the stitcher layouts. sha256 pending: platform wheel hash."
     }
   }
 }
