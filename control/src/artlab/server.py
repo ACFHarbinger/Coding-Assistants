@@ -83,7 +83,7 @@ def _static(path: str) -> tuple[bytes, str] | None:
     return target.read_bytes(), _STATIC_TYPES.get(target.suffix, "application/octet-stream")
 
 
-_PREVIEW_FILE = re.compile(r"/extract/preview/([a-f0-9]{32})\.ogv")
+_PREVIEW_FILE = re.compile(r"/extract/preview/([a-f0-9]{32})\.(mp4|ogv)")
 
 
 class ArtLabHandler(BaseHTTPRequestHandler):
@@ -91,6 +91,9 @@ class ArtLabHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         self._dispatch("GET")
+
+    def do_HEAD(self) -> None:
+        self._dispatch("HEAD")
 
     def do_POST(self) -> None:
         self._dispatch("POST")
@@ -127,9 +130,10 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 self._pipeline_heartbeat(pipeline.group(1))
                 return
             authorization = self.headers.get("Authorization", "")
-            preview_file = method == "GET" and _PREVIEW_FILE.fullmatch(path)
+            is_read = method in {"GET", "HEAD"}
+            preview_file = _PREVIEW_FILE.fullmatch(path) if is_read else None
             signed = False
-            frame_req = method == "GET" and path == "/extract/frame"
+            frame_req = is_read and path == "/extract/frame"
             if frame_req and not authorization:
                 from src.desk import extract as extract_desk
                 query = query_map(parsed.query)
@@ -148,7 +152,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                     authorization = f"Bearer {token}" if token else ""
             self.account = ({"name": "preview-url", "role": "owner"} if signed
                             else authenticate(authorization))
-            if method == "GET" and (preview_file or path.startswith(("/extract/", "/fs/"))):
+            if is_read and (preview_file or path.startswith(("/extract/", "/fs/"))):
                 require_role(self.account)  # owner-only reads (no audit: Range requests are chatty)
             privileged = self._owner_route(method, path)
             if privileged:
@@ -164,13 +168,20 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 return
             if preview_file:
                 from src.desk import extract as extract_desk
-                final = extract_desk.preview_path(preview_file.group(1))
+                pid, ext = preview_file.group(1), preview_file.group(2)
+                final = extract_desk.preview_path(pid, ext)
+                if not final.is_file() and ext == "ogv":
+                    # Back-compat for legacy callers requesting .ogv when default preview is .mp4.
+                    alt = extract_desk.preview_path(pid)
+                    if alt.is_file():
+                        final = alt
                 if not final.is_file():
                     raise JobError("preview not found", 404)
-                self._send_ranged(final, "video/ogg")
+                ctype = "video/mp4" if final.suffix == ".mp4" else "video/ogg"
+                self._send_ranged(final, ctype, cache="private, max-age=3600", head_only=(method == "HEAD"))
                 return
-            if method == "GET" and path == "/media/file":
-                self._media_file(query_map(parsed.query))
+            if is_read and path == "/media/file":
+                self._media_file(query_map(parsed.query), head_only=(method == "HEAD"))
                 return
             if catalog_handle(self, method, path, query_map(parsed.query)):
                 return
@@ -183,7 +194,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if frame_req:
                 from src.desk import extract as extract_desk
                 served, ctype = extract_desk.frame_file(query_map(parsed.query))
-                self._send_ranged(served, ctype, cache="private, max-age=3600")
+                self._send_ranged(served, ctype, cache="private, max-age=3600", head_only=(method == "HEAD"))
                 return
             if method == "POST" and path == "/extract/export-job":
                 from src.desk import extract as extract_desk
@@ -239,15 +250,15 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError):
                 return
 
-    def _media_file(self, query: dict[str, list[str]]) -> None:
+    def _media_file(self, query: dict[str, list[str]], *, head_only: bool = False) -> None:
         """Serve one clip, still or model from a media root, with Range so players can seek."""
         from src.desk import media
 
         tree = (query.get("worktree") or [""])[0] or None
         path, ctype = media.file_info((query.get("root") or [""])[0], (query.get("path") or [""])[0], tree)
-        self._send_ranged(path, ctype)
+        self._send_ranged(path, ctype, head_only=head_only)
 
-    def _send_ranged(self, path, ctype: str, cache: str = "no-store") -> None:
+    def _send_ranged(self, path, ctype: str, cache: str = "no-store", *, head_only: bool = False) -> None:
         size = path.stat().st_size
         start, end, status = 0, size - 1, 200
         spec = self.headers.get("Range", "")
@@ -281,6 +292,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self._cors()
         self.end_headers()
+        if head_only:
+            return
         with path.open("rb") as handle:
             handle.seek(start)
             remaining = length
