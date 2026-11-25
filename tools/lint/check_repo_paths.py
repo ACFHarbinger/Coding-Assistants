@@ -5,7 +5,7 @@ Scans live docs, justfiles, CI workflows, scripts, pre-commit config, skills,
 and project configs for:
   1. Dead relative Markdown links (``dead-link``).
   2. Missing ``docs/mkdocs.yml`` nav targets (``mkdocs-nav``).
-  3. Re-introduced stale/retired paths after modularization S1-S9 & #168 (``stale-path``).
+  3. Re-introduced stale/retired paths after modularization S1-S10 & #168 (``stale-path``).
   4. Missing explicit repo-relative file paths in workflows, justfiles,
      pre-commit, CI scripts, and skills, plus missing ``res://test/`` targets
      (``missing-path``).
@@ -110,6 +110,20 @@ STALE_PATH_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"fx_over_idle|fx_over_idle_roster|idle_loops|loop_seam|rig_cutout|"
             r"rig_preview|roster_montage)|_synthetic_clips)\.py|"
             r"game/test/tools/fixtures/rig_rest\b)"
+        ),
+    ),
+    (
+        "ComfyUI tools/data moved to pipeline/src/assets/, pipeline/data/comfyui/, pipeline/test/assets/ (S10, #191)",
+        re.compile(
+            r"(?:^|[\s`'\"(=/:])"
+            r"(?:game/tools/art/comfyui\b|"
+            r"game/test/tools/(?:mocap_fixture|test_(?:asset_manifest|asset_rows_check|"
+            r"character_lock_workflow|character_sheet(?:_cli|_schema)?|"
+            r"clip_(?:arm_energy|compare|duplication|effect_travel|ghost|identity|"
+            r"lessons|limb|metrics|run|sheet)|frame_metrics|guide_checks|icon_check|"
+            r"motion_sources|ogv_encode|pose_(?:from_bvh|guide_preview|motion)|"
+            r"regress(?:_skip_seeds)?|rig_record|sheet_status|skin_lock|sweep_batch|"
+            r"take_record|verdict_export))\.py)"
         ),
     ),
 )
