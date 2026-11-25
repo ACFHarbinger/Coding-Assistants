@@ -141,7 +141,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                     authorization = f"Bearer {token}" if token else ""
             self.account = ({"name": "preview-url", "role": "owner"} if signed
                             else authenticate(authorization))
-            if method == "GET" and (preview_file or path.startswith("/extract/")):
+            if method == "GET" and (preview_file or path.startswith(("/extract/", "/fs/"))):
                 require_role(self.account)  # owner-only reads (no audit: Range requests are chatty)
             privileged = self._owner_route(method, path)
             if privileged:

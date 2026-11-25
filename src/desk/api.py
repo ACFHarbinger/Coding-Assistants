@@ -15,6 +15,7 @@ from src.desk.gallery import image_file, list_dir
 from src.desk import media, meta, tasks, worktrees
 from src.desk.drafts import accept_draft, create_draft, draft_text, list_drafts
 from src.desk import extract as extract_desk
+from src.desk import fsbrowse
 from src.desk import stitch_ws
 from src.desk.ledger import hash_model, ledger_rows
 from src.desk.overview import overview
@@ -126,6 +127,8 @@ def claims(method: str, path: str) -> bool:
         return True
     if method == "GET" and _EXTRACT_RUN.fullmatch(path):
         return True
+    if method == "GET" and path in {"/fs/roots", "/fs/list"}:
+        return True  # owner-gated in artlab/server.py
     # Stitch workspace (owner-gated in artlab/server.py).
     if method == "GET" and path == "/stitch/workspace":
         return True
@@ -347,6 +350,11 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         return 200, extract_desk.export_range(body or {}), "application/json; charset=utf-8"
     if method == "POST" and path == "/extract/preview":
         return 200, extract_desk.preview_start(body or {}), "application/json; charset=utf-8"
+    if method == "GET" and path == "/fs/roots":
+        return 200, fsbrowse.roots(), "application/json; charset=utf-8"
+    if method == "GET" and path == "/fs/list":
+        return 200, fsbrowse.listing((query.get("path") or [""])[0], (query.get("kinds") or ["any"])[0],
+                                     (query.get("hidden") or ["0"])[0] in {"1", "true"}), "application/json; charset=utf-8"
     if method == "GET" and path == "/stitch/workspace":
         return 200, stitch_ws.workspace((query.get("path") or [""])[0]), "application/json; charset=utf-8"
     if method == "POST" and path == "/stitch/adjustments":
