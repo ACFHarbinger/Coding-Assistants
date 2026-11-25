@@ -72,9 +72,8 @@ The stripe count and the copper details can drop to the portrait.
 | 6.1 | **Secretary / captain's cabin** | Knotted ivory blouse over a deep-purple lace bra, black slit pencil skirt, black stockings on copper garter clasps, purple heels, brass spyglass; perched on a chart table | `codex/n1.png` | T1 |
 | 6.2 | **Apron / galley** | Frilled ivory apron over a hot pink lace bra, big deep-purple back bow, hot pink thigh-highs, ivory heels; copper tray of mugs | `codex/n2.png` | T1 |
 | 6.3 | **Priestess / battle deck** | Sheer ivory lace sunflower robe worn open, hot pink lace bra and panty, deep-purple lace garter belt on copper rings, deep-purple stockings; sun-mirror raised mid-battle | `codex/n3.png` | T1 |
-| 6.4 | **Crate / harbour** | Cropped knit with a bra under it, unbuttoned bleached shorts, thigh-highs; seated on a crate (owner: "the original, with bra") | **⚠ pending commit; see note** | T1 (owner) |
+| 6.4 | **Crate / harbour** | Cropped knit with a bra under it, unbuttoned bleached shorts, thigh-highs; seated on a crate (owner: "the original, with bra") | `codex/n4.png` (Codex `7e342560`) | T1 (owner) |
 
-**⚠ Note on 6.4**: commit `7fb716be` holds `n1–n4`, but **`n4.png` is the rope-ladder swimsuit** (a deep-purple one-piece with a sunflower back cut-out, copper anklet and white cap). The crate/harbour image is a separate still. Either the crate final still has to be committed, or the ladder shot is the fourth final. `TODO(owner)`: confirm which, and the file path. The ladder shot is also T1 at 2x (opaque, side bust only).
 
 - **Default kit**: 6.3 Priestess is her combat and default sheet, since it carries the mirror and the Sanctum read. 6.1, 6.2 and 6.4 are Annex and hub looks.
 - **Tan pass**: re-render all locked finals with the approved tan once it is chosen, changing skin only (one change per round).
