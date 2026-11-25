@@ -133,6 +133,15 @@ def _validate(params: Mapping[str, Any]) -> dict[str, Any]:
     size = str(params.get("size") or "native")
     if size not in SIZE_PRESETS:
         raise ExtractJobError(f"params: size must be one of {sorted(SIZE_PRESETS)}")
+    fit = str(params.get("fit") or "pad")
+    if fit not in desk.FIT_MODES:
+        raise ExtractJobError(f"params: fit must be one of {desk.FIT_MODES}")
+    smart = params.get("smart") or None
+    if smart is not None and smart not in desk.SMART_METHODS:
+        raise ExtractJobError(f"params: smart must be one of {desk.SMART_METHODS} or null")
+    naming = str(params.get("naming") or "index")
+    if naming not in desk.NAMING_MODES:
+        raise ExtractJobError(f"params: naming must be one of {desk.NAMING_MODES}")
     bit_depth = int(params.get("bit_depth", 8))
     if bit_depth not in BIT_DEPTHS:
         raise ExtractJobError(f"params: bit_depth must be one of {BIT_DEPTHS}")
@@ -180,6 +189,9 @@ def _validate(params: Mapping[str, Any]) -> dict[str, Any]:
         "scene_threshold": scene_threshold,
         "size": size,
         "vertical": bool(params.get("vertical", False)),
+        "fit": fit,
+        "smart": smart,
+        "naming": naming,
         "bit_depth": bit_depth,
         "max_frames": max_frames,
         "content_tier": content_tier,
@@ -238,6 +250,11 @@ def run(params: Mapping[str, Any], emit: Emit | None = None) -> dict[str, Any]:
     read-only: out_dir may not be inside the source or contain it.
     """
     emit = emit or _noop_emit
+    if isinstance(params, Mapping) and params.get("action") == "export":
+        # Export job (WP-A): GIF/MP4 range export with progress + SIGTERM cancel.
+        from .export import run_export
+
+        return run_export(params, emit)
     p = _validate(params)
     emit(0.02, "probing source")
     source: Path = p["source"]
@@ -319,6 +336,9 @@ def run(params: Mapping[str, Any], emit: Emit | None = None) -> dict[str, Any]:
                         scene_threshold=p["scene_threshold"],
                         size=p["size"],
                         vertical=p["vertical"],
+                        fit=p["fit"],
+                        smart=p["smart"],
+                        naming=p["naming"],
                         bit_depth=p["bit_depth"],
                         max_frames=p["max_frames"],
                         content_tier=p["content_tier"],

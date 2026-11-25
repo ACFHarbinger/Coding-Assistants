@@ -112,20 +112,61 @@ def _check_source(source: Path) -> Path:
     return resolved
 
 
-def scale_filter_for(size: str, vertical: bool) -> str | None:
-    """ffmpeg scale+pad filter for a size preset; None means no rescale."""
+FIT_MODES = ("pad", "stretch", "crop")
+NAMING_MODES = ("index", "t_ms")
+SMART_METHODS = ("mpdecimate", "scene")
+
+
+def scale_filter_for(
+    size: str,
+    vertical: bool,
+    fit: str = "pad",
+    src_dims: tuple[int, int] | None = None,
+) -> str | None:
+    """ffmpeg scale filter for a size preset; None means no rescale.
+
+    Target box: the preset's ``(w, h)``; Native/Player resolve to the source's
+    own ``src_dims``. ``vertical`` swaps the box to portrait, exactly like
+    Image-Toolkit (``_get_target_size``: ``(w, h) -> (h, w)``).
+
+    Vertical on Native/Player (decided here, documented): Image-Toolkit only
+    swaps when a target size exists, so Native (the source size) becomes the
+    swapped source size and Player (no rescale) ignores the checkbox. The desk
+    treats Native and Player alike (both "the source size"), so BOTH become the
+    swapped source box (a 1920x1080 clip -> 1080x1920, i.e. 9:16 portrait). How
+    the picture enters the box is ``fit``: ``pad`` (default) letterboxes with
+    black (nothing is lost), ``stretch`` squeezes to the box (Image-Toolkit's
+    behaviour), ``crop`` centre-crops to fill. Without ``src_dims`` a vertical
+    Native/Player request cannot be resolved and stays unscaled.
+    """
     if size not in SIZE_PRESETS:
         raise DeskExtractError(f"size must be one of {sorted(SIZE_PRESETS)}")
+    if fit not in FIT_MODES:
+        raise DeskExtractError(f"fit must be one of {FIT_MODES}")
     dims = SIZE_PRESETS[size]
     if dims is None:
-        return None
+        if not (vertical and src_dims):
+            return None
+        dims = (src_dims[0], src_dims[1])
     w, h = dims
     if vertical:
         w, h = h, w
+    return _fit_filter(w, h, fit)
+
+
+def _fit_filter(w: int, h: int, fit: str) -> str:
+    w, h = max(2, w // 2 * 2), max(2, h // 2 * 2)
+    if fit == "stretch":
+        return f"scale={w}:{h}:flags=lanczos,setsar=1"
+    if fit == "crop":
+        return (
+            f"scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,"
+            f"crop={w}:{h},setsar=1"
+        )
     # Fit inside the preset box keeping aspect, then pad to the exact box.
     return (
         f"scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos,"
-        f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black"
+        f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1"
     )
 
 
@@ -201,15 +242,20 @@ def snapshot_frame(
     *,
     size: str = "native",
     vertical: bool = False,
+    fit: str = "pad",
 ) -> dict[str, Any]:
-    """``snapshot(source, t_ms, size, vertical)`` -> ``{stem}_snap_{t_ms}ms.png``."""
+    """``snapshot(source, t_ms, size, vertical, fit)`` -> ``{stem}_snap_{t_ms}ms.png``.
+
+    ``fit`` (pad|stretch|crop) says how the frame enters a size/vertical box;
+    see :func:`scale_filter_for`.
+    """
     src = _check_source(Path(source))
     if src.is_dir():
         raise DeskExtractError("snapshot needs a video file, not a folder")
     if t_ms < 0:
         raise DeskExtractError("t_ms must be >= 0")
     vp = probe_video(src)
-    scale = scale_filter_for(size, vertical)
+    scale = scale_filter_for(size, vertical, fit, (vp.width, vp.height))
     out = _check_out_dir(Path(out_dir), source=src) if out_dir is not None else data_root() / "extract" / "snapshots"
     out.mkdir(parents=True, exist_ok=True)
     out_path = out / f"{src.stem}_snap_{int(t_ms)}ms.png"
@@ -224,14 +270,18 @@ def snapshot_frame(
     _run_capture_stderr(cmd, check=True)
     if not out_path.is_file():
         raise DeskExtractError(f"ffmpeg produced no snapshot for {src}")
+    from .image_ops import png_dimensions
+
+    dims = png_dimensions(out_path.read_bytes())
     return {
         "written": True,
         "output_path": str(out_path),
         "t_ms": int(t_ms),
         "size": size,
         "vertical": bool(vertical),
-        "width": vp.width,
-        "height": vp.height,
+        "fit": fit,
+        "width": dims[0] if dims else vp.width,
+        "height": dims[1] if dims else vp.height,
     }
 
 
@@ -245,107 +295,74 @@ def export_range(
     size: str = "native",
     vertical: bool = False,
     out_dir: Path | str | None = None,
+    fit: str = "pad",
+    colors: int = 256,
+    audio: bool = False,
+    speed: float = 1.0,
+    cuts_ms: Sequence[Sequence[int]] | None = None,
 ) -> dict[str, Any]:
-    """Muted GIF/MP4 range export -> ``{stem}_{start_ms}ms_{end_ms}ms.{gif,mp4}``."""
-    src = _check_source(Path(source))
-    if src.is_dir():
-        raise DeskExtractError("export_range needs a video file, not a folder")
-    if format not in EXPORT_FORMATS:
-        raise DeskExtractError(f"format must be one of {EXPORT_FORMATS}")
-    if start_ms < 0 or end_ms <= start_ms:
-        raise DeskExtractError("range needs 0 <= start_ms < end_ms")
-    if fps < 1 or fps > 60:
-        raise DeskExtractError("fps must be in 1..60")
-    vp = probe_video(src)
-    if vp.duration and vp.duration > 0:
-        end_ms = min(end_ms, int(vp.duration * 1000))
-        if end_ms <= start_ms:
-            raise DeskExtractError("range is outside the video duration")
-    scale = scale_filter_for(size, vertical)
-    width_cap: int | None = None
-    if format == "gif" and scale is None:
-        # Native/Player GIFs keep the source width, which balloons (62 MB for 8 s
-        # of 1080p). Cap at 720 px unless a larger preset was picked explicitly.
-        width_cap = GIF_DEFAULT_MAX_WIDTH
-        scale = f"scale='min({width_cap},iw)':-2:flags=lanczos"
-    out = _check_out_dir(Path(out_dir), source=src) if out_dir is not None else data_root() / "extract" / "exports"
-    out.mkdir(parents=True, exist_ok=True)
-    out_path = out / f"{src.stem}_{int(start_ms)}ms_{int(end_ms)}ms.{format}"
-    ffmpeg = _require_bin("ffmpeg")
-    seek = ["-ss", f"{start_ms / 1000:.3f}", "-t", f"{(end_ms - start_ms) / 1000:.3f}", "-i", str(src)]
-    if format == "mp4":
-        vf = ",".join(p for p in (f"fps={fps}", scale) if p)
-        cmd = [
-            ffmpeg, "-hide_banner", "-y", *seek,
-            "-map", "0:v:0", "-an", "-sn", "-dn",  # muted
-            "-vf", vf,
-            "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p",
-            "-movflags", "+faststart",
-            str(out_path),
-        ]
-        _run_capture_stderr(cmd, check=True)
-    else:
-        # Two-pass palette GIF (fps option included); GIF carries no audio.
-        palette_path = out / f"{src.stem}_{int(start_ms)}ms_{int(end_ms)}ms.palette.png"
-        vf = ",".join(p for p in (f"fps={fps}", scale) if p)
-        _run_capture_stderr(
-            [ffmpeg, "-hide_banner", "-y", *seek, "-vf", f"{vf},palettegen=max_colors=256",
-             "-frames:v", "1", str(palette_path)],
-            check=True,
-        )
-        _run_capture_stderr(
-            [ffmpeg, "-hide_banner", "-y", *seek,
-             "-i", str(palette_path),
-             "-lavfi", f"{vf}[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4",
-             str(out_path)],
-            check=True,
-        )
-        palette_path.unlink(missing_ok=True)
-    if not out_path.is_file():
-        raise DeskExtractError(f"ffmpeg produced no {format} for {src}")
-    size_bytes = out_path.stat().st_size
-    result: dict[str, Any] = {
-        "written": True,
-        "output_path": str(out_path),
-        "format": format,
-        "start_ms": int(start_ms),
-        "end_ms": int(end_ms),
-        "fps": int(fps),
-        "size": size,
-        "vertical": bool(vertical),
-        "muted": True,
-        "size_bytes": size_bytes,
-        "width_cap": width_cap,
-    }
-    if size_bytes > EXPORT_WARN_BYTES:
-        result["warning"] = (
-            f"{format.upper()} output is {size_bytes / (1024 * 1024):.0f} MB (over "
-            f"{EXPORT_WARN_BYTES // (1024 * 1024)} MB): shorten the range, lower the FPS or "
-            f"pick a smaller size{' (MP4 is far smaller than GIF)' if format == 'gif' else ''}."
-        )
-    return result
+    """Synchronous GIF/MP4 range export -> ``{stem}_{start_ms}ms_{end_ms}ms.{gif,mp4}``.
+
+    Thin wrapper over :func:`pipeline.src.extract.export.run_export` (the job
+    engine) kept for back-compat: muted by default, same result keys as before
+    (``warning`` only present when set).
+    """
+    from . import export as _export
+
+    res = _export.run_export(
+        {
+            "source": str(source), "start_ms": start_ms, "end_ms": end_ms,
+            "format": format, "fps": fps, "size": size, "vertical": vertical,
+            "out_dir": str(out_dir) if out_dir is not None else None, "fit": fit,
+            "colors": colors, "audio": audio, "speed": speed, "cuts_ms": cuts_ms,
+        },
+        None,
+        install_signal_handlers=False,
+    )
+    if res.get("warning") is None:
+        res.pop("warning", None)
+    return res
 
 
-def _smart_vf(mode: str, *, interval: int, scene_threshold: float) -> tuple[str, str]:
+def _smart_vf(
+    mode: str, *, interval: int, scene_threshold: float, smart: str | None = None
+) -> tuple[str, str]:
     """Return (video_filter, mode_used) for the Smart Extract / interval modes.
+
+    Image-Toolkit semantics: Frame Interval (``select not(mod(n,N))``) and the
+    Smart Extract method (``mpdecimate`` or ``select gt(scene,T)``) are chained,
+    interval FIRST, so they apply together. Here ``mode`` picks the primary
+    filter; ``interval > 1`` always applies before a scene/mpdecimate mode, and
+    ``smart`` (mpdecimate|scene) adds the smart filter after ``mode="interval"``
+    (``mode_used`` becomes e.g. ``interval+scene``).
 
     ``showinfo`` sits between the selector and ``setpts`` so it logs the real
     source ``pts_time`` of each kept frame; ``setpts`` then renumbers frames
     so the image2 muxer does not duplicate to fill the gaps.
     """
-    if mode == "interval":
-        return f"select='not(mod(n\\,{interval}))',showinfo,setpts=N/FRAME_RATE/TB", "interval"
-    if mode == "scene":
-        return (
-            f"select='gt(scene\\,{scene_threshold})',showinfo,setpts=N/FRAME_RATE/TB",
-            "scene",
-        )
-    if mode == "mpdecimate":
+    if mode not in ("interval", "scene", "mpdecimate"):
+        raise DeskExtractError(f"unknown mode {mode!r}")
+    smart_method = mode if mode != "interval" else smart
+    if smart is not None and smart not in SMART_METHODS:
+        raise DeskExtractError(f"smart must be one of {SMART_METHODS}")
+    parts: list[str] = []
+    used: list[str] = []
+    if mode == "interval" or interval > 1:
+        parts.append(f"select='not(mod(n\\,{interval}))'")
+        used.append("interval")
+    if smart_method == "scene":
+        parts.append(f"select='gt(scene\\,{scene_threshold})'")
+        used.append("scene")
+    elif smart_method == "mpdecimate":
         if ffmpeg_has_filter("mpdecimate"):
-            return "mpdecimate,showinfo,setpts=N/FRAME_RATE/TB", "mpdecimate"
-        # mpdecimate is GPL-2.0+; LGPL-only ffmpeg builds fall back to decimate.
-        return "decimate,showinfo,setpts=N/FRAME_RATE/TB", "mpdecimate:decimate-fallback"
-    raise DeskExtractError(f"unknown mode {mode!r}")
+            parts.append("mpdecimate")
+            used.append("mpdecimate")
+        else:
+            # mpdecimate is GPL-2.0+; LGPL-only ffmpeg builds fall back to decimate.
+            parts.append("decimate")
+            used.append("mpdecimate:decimate-fallback")
+    parts += ["showinfo", "setpts=N/FRAME_RATE/TB"]
+    return ",".join(parts), "+".join(used)
 
 
 def _even_picks(total: int, count: int) -> list[int]:
@@ -365,6 +382,9 @@ def extract_frames_smart(
     scene_threshold: float = 0.2,
     size: str = "native",
     vertical: bool = False,
+    fit: str = "pad",
+    smart: str | None = None,
+    naming: str = "index",
     bit_depth: int = 8,
     max_frames: int | None = None,
     content_tier: str = "T1",
@@ -375,7 +395,13 @@ def extract_frames_smart(
     Writes ``frames/frame_%06d.png``, ``frames.jsonl`` (provenance, incl.
     ``t_ms`` per kept frame) and ``extractor_report.json``
     (``rp-extractor-report@1``). Returns a result dict with ``mode_used``.
+
+    ``naming="t_ms"`` renames each PNG to ``{stem}_{t_ms}ms.png`` (Image-Toolkit
+    style; a duplicate ms gets ``_{index}``); default ``"index"`` keeps
+    ``frame_%06d.png``. ``fit`` is pad|stretch|crop (see :func:`scale_filter_for`).
     """
+    if naming not in NAMING_MODES:
+        raise DeskExtractError(f"naming must be one of {NAMING_MODES}")
     if mode not in ("interval", "scene", "mpdecimate"):
         raise DeskExtractError(f"mode must be one of interval|scene|mpdecimate, got {mode!r}")
     if not (INTERVAL_MIN <= interval <= INTERVAL_MAX):
@@ -394,8 +420,10 @@ def extract_frames_smart(
     pvid = _default_parent_video_id(vpath)
 
     vp = probe_video(vpath)
-    vf_smart, mode_used = _smart_vf(mode, interval=interval, scene_threshold=scene_threshold)
-    scale = scale_filter_for(size, vertical)
+    vf_smart, mode_used = _smart_vf(
+        mode, interval=interval, scene_threshold=scene_threshold, smart=smart
+    )
+    scale = scale_filter_for(size, vertical, fit, (vp.width, vp.height))
     vf = ",".join(p for p in (vf_smart, scale, build_color_filter(vp, bit_depth=bit_depth)) if p)
     seek, clamped = _range_args(range_ms, vp.duration)
     # Input-side -ss resets timestamps to 0, so showinfo reports range-relative
@@ -441,6 +469,19 @@ def extract_frames_smart(
         while len(pts_times) < len(png_files):
             pts_times.append(base + len(pts_times) / fps)
 
+    if naming == "t_ms":
+        renamed: list[Path] = []
+        for i, png in enumerate(png_files):
+            ms = int(round(pts_times[i] * 1000))
+            target = frames_dir / f"{vpath.stem}_{ms}ms.png"
+            if target.exists() or target in renamed:
+                target = frames_dir / f"{vpath.stem}_{ms}ms_{i}.png"
+            renamed.append(target)
+        # Two-phase rename: a target may equal another frame's temp name.
+        for png, target in zip(png_files, renamed):
+            png.rename(target)
+        png_files = renamed
+
     frame_records: list[dict[str, Any]] = []
     report_frames: list[dict[str, Any]] = []
     catalog_rows: list[dict[str, Any]] = []
@@ -458,6 +499,7 @@ def extract_frames_smart(
                 "mode": mode_used,
                 "size": size,
                 "vertical": bool(vertical),
+                "fit": fit,
                 "shot_id": 0,
                 "label": mode_used,
                 "hold_id": 0,

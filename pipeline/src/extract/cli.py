@@ -10,7 +10,7 @@ from pathlib import Path
 
 from pipeline.src.catalog import db as catalog_db
 
-from . import desk
+from . import desk, still
 from . import job as desk_job
 from .runner import benchmark_synthetic, extract_folder, extract_video
 
@@ -60,6 +60,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_snap.add_argument("--out", type=Path, default=None)
     p_snap.add_argument("--size", default="native", choices=sorted(desk.SIZE_PRESETS))
     p_snap.add_argument("--vertical", action="store_true")
+    p_snap.add_argument("--fit", default="pad", choices=desk.FIT_MODES)
 
     p_export = sub.add_parser("export", help="Muted GIF/MP4 range export (desk #198).")
     p_export.add_argument("source", type=Path)
@@ -70,6 +71,25 @@ def _build_parser() -> argparse.ArgumentParser:
     p_export.add_argument("--size", default="native", choices=sorted(desk.SIZE_PRESETS))
     p_export.add_argument("--vertical", action="store_true")
     p_export.add_argument("--out", type=Path, default=None)
+    p_export.add_argument("--fit", default="pad", choices=desk.FIT_MODES)
+    p_export.add_argument("--colors", type=int, default=256, help="GIF palette size 2..256")
+    p_export.add_argument("--audio", action="store_true", help="mp4 only; default muted")
+    p_export.add_argument("--speed", type=float, default=1.0, help="0.25..4")
+    p_export.add_argument("--cuts-ms", default=None,
+                          help='JSON [[start,end],...] ranges CUT OUT of the export (absolute ms)')
+    p_export.add_argument("--progress", action="store_true", help="print progress to stderr")
+
+    p_still = sub.add_parser("still", help="One JPEG frame at t_ms (fast scrub preview).")
+    p_still.add_argument("source", type=Path)
+    p_still.add_argument("--t-ms", type=int, required=True)
+    p_still.add_argument("--out", type=Path, required=True, help="output .jpg path")
+    p_still.add_argument("--width", type=int, default=640)
+    p_still.add_argument("--fast", action="store_true", help="snap to keyframe (no accurate seek)")
+
+    p_thumb = sub.add_parser("thumb", help="Resize an image to a max width as JPEG.")
+    p_thumb.add_argument("source", type=Path)
+    p_thumb.add_argument("--out", type=Path, required=True, help="output .jpg path")
+    p_thumb.add_argument("--width", type=int, default=240)
 
     p_desk = sub.add_parser(
         "desk-extract", help="Run the desk extract modes (interval/scene/mpdecimate/v0, #198)."
@@ -83,6 +103,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p_desk.add_argument("--end-ms", type=int, default=None)
     p_desk.add_argument("--size", default="native", choices=sorted(desk.SIZE_PRESETS))
     p_desk.add_argument("--vertical", action="store_true")
+    p_desk.add_argument("--fit", default="pad", choices=desk.FIT_MODES)
+    p_desk.add_argument("--smart", default=None, choices=desk.SMART_METHODS,
+                        help="with --mode interval: also apply mpdecimate/scene (Image-Toolkit chain)")
+    p_desk.add_argument("--naming", default="index", choices=desk.NAMING_MODES,
+                        help="t_ms -> {stem}_{t_ms}ms.png")
     p_desk.add_argument("--bit-depth", type=int, choices=(8, 16), default=8)
     p_desk.add_argument("--max-frames", type=int, default=None)
     p_desk.add_argument("--content-tier", default="T1", choices=("T0", "T1", "T2"))
@@ -129,27 +154,34 @@ def main(argv: Sequence[str] | None = None) -> int:
                     args.out,
                     size=args.size,
                     vertical=args.vertical,
+                    fit=args.fit,
                 ),
                 indent=2,
             )
         )
         return 0
+    if args.cmd == "still":
+        print(json.dumps(still.still_frame(args.source, args.t_ms, args.out, width=args.width,
+                                           accurate=not args.fast)))
+        return 0
+    if args.cmd == "thumb":
+        print(json.dumps(still.thumb_image(args.source, args.out, width=args.width)))
+        return 0
     if args.cmd == "export":
-        print(
-            json.dumps(
-                desk.export_range(
-                    args.source,
-                    args.start_ms,
-                    args.end_ms,
-                    args.format,
-                    fps=args.fps,
-                    size=args.size,
-                    vertical=args.vertical,
-                    out_dir=args.out,
-                ),
-                indent=2,
-            )
-        )
+        params = {
+            "action": "export", "source": str(args.source), "start_ms": args.start_ms,
+            "end_ms": args.end_ms, "format": args.format, "fps": args.fps, "size": args.size,
+            "vertical": args.vertical, "fit": args.fit, "colors": args.colors,
+            "audio": args.audio, "speed": args.speed,
+            "cuts_ms": json.loads(args.cuts_ms) if args.cuts_ms else None,
+            "out_dir": str(args.out) if args.out else None,
+        }
+        emit = (lambda p, s: print(f"[{p:.0%}] {s}", file=sys.stderr)) if args.progress else None
+        try:
+            print(json.dumps(desk_job.run(params, emit), indent=2))
+        except desk_job._Cancelled:
+            print(json.dumps({"ok": False, "state": "cancelled"}), file=sys.stderr)
+            return 130
         return 0
     if args.cmd == "desk-extract":
         params: dict = {
@@ -160,6 +192,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             "scene_threshold": args.scene_threshold,
             "size": args.size,
             "vertical": args.vertical,
+            "fit": args.fit,
+            "smart": args.smart,
+            "naming": args.naming,
             "bit_depth": args.bit_depth,
             "max_frames": args.max_frames,
             "content_tier": args.content_tier,
