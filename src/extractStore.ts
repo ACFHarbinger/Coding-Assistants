@@ -48,6 +48,10 @@ export interface ExtractPersisted {
   previewState: PreviewState;
   previewUrl: string | null;
   previewMessage: string;
+  /** Absolute episode start (ms) of the proxied window. */
+  previewOffsetMs: number;
+  previewDurationMs: number;
+  previewProgress: number;
 }
 
 export const DEFAULT_STATUS_LINE = "Pick a local video file or episode folder to begin.";
@@ -82,6 +86,9 @@ export function defaultExtractState(): ExtractPersisted {
     previewState: "idle",
     previewUrl: null,
     previewMessage: "",
+    previewOffsetMs: 0,
+    previewDurationMs: 0,
+    previewProgress: 0,
   };
 }
 

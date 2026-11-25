@@ -18,6 +18,7 @@ import {
   loadRecentConfigs,
   previewMediaUrl,
   previewStatus,
+  type PreviewResult,
   probeSource,
   requestPreview,
   saveRecentConfig,
@@ -38,10 +39,12 @@ import {
   type RunFramesResponse,
   type SceneThreshold,
 } from "../extractApi";
+import FileBrowser from "../components/FileBrowser";
 import { loadExtractState, saveExtractState, type PreviewState } from "../extractStore";
 
 const POLL_INTERVAL_MS = 1500;
 const PREVIEW_POLL_MS = 1000;
+const PREVIEW_LEAD_MS = 5000;
 const PREVIEW_POLL_CAP = 300;
 
 function jobStateBadge(state: string): string {
@@ -57,18 +60,33 @@ function smartMethodIdFor(mode: ExtractMode, threshold: SceneThreshold): string 
   return "mpdecimate";
 }
 
+/** Longest source (ms) the server lets v0 analyse with no range and no Max Frames. */
+const V0_UNBOUNDED_MAX_MS = 120_000;
+
+function formatBytes(n: number): string {
+  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  if (n >= 1024) return `${(n / 1024).toFixed(0)} KB`;
+  return `${n} B`;
+}
+
 export function Extract() {
   const init = useMemo(() => loadExtractState(), []);
   const [sourceKind, setSourceKind] = useState(init.sourceKind);
   const [sourcePath, setSourcePath] = useState(init.sourcePath);
   const [outDir, setOutDir] = useState(init.outDir);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null); // local blob, never persisted
+  const [browsing, setBrowsing] = useState<"source" | "outdir" | null>(null);
+  const previewUrl: string | null = null; // blob previews were removed: they crash the desk webview for mkv/AV1
   const [proxyUrl, setProxyUrl] = useState<string | null>(init.previewUrl);
   const [previewId, setPreviewId] = useState<string | null>(init.previewId);
   const [previewState, setPreviewState] = useState<PreviewState>(
     init.previewState === "building" && !init.previewId ? "idle" : init.previewState
   );
   const [previewMessage, setPreviewMessage] = useState(init.previewMessage);
+  // Absolute episode start/length (ms) of the proxied window; video.currentTime is relative to it.
+  const [previewOffsetMs, setPreviewOffsetMs] = useState(init.previewOffsetMs);
+  const [previewDurationMs, setPreviewDurationMs] = useState(init.previewDurationMs);
+  const [previewProgress, setPreviewProgress] = useState(0);
+  const [playError, setPlayError] = useState(false);
   const [probe, setProbe] = useState<ProbeResult | null>(init.probe);
   const [currentMs, setCurrentMs] = useState(init.currentMs);
   const [startMs, setStartMs] = useState<number | null>(init.startMs);
@@ -92,6 +110,8 @@ export function Extract() {
   const [busy, setBusy] = useState(false);
   const [statusLine, setStatusLine] = useState(init.statusLine);
   const [error, setError] = useState("");
+  // Last range-export warning (output over 50 MB). Not persisted: it describes one export.
+  const [exportWarning, setExportWarning] = useState("");
 
   const [activeRunId, setActiveRunId] = useState<string | null>(init.activeRunId);
   const [activeRunMode, setActiveRunMode] = useState<string | null>(init.activeRunMode);
@@ -130,16 +150,23 @@ export function Extract() {
       previewState,
       previewUrl: proxyUrl,
       previewMessage,
+      previewOffsetMs,
+      previewDurationMs,
+      previewProgress,
     });
   }, [
     sourceKind, sourcePath, outDir, probe, currentMs, startMs, endMs, mode, interval, sceneThreshold, size,
     vertical, bitDepth, maxFramesText, contentTier, catalog, gifFps, queueJobs, galleryFrames,
     selectedFrameIds, activeRunId, activeRunMode, watchedJobId, statusLine, previewId, previewState,
-    proxyUrl, previewMessage,
+    proxyUrl, previewMessage, previewOffsetMs, previewDurationMs, previewProgress,
   ]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const previewUrlRef = useRef<string | null>(null);
+  const pendingSeekRef = useRef<number | null>(null); // absolute ms to seek to once the next window loads
+  const playAfterLoadRef = useRef(false);
+  const windowTimerRef = useRef<number | undefined>(undefined);
+  const previewSeqRef = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -272,6 +299,11 @@ export function Extract() {
     return Number.isInteger(n) && n > 0 ? n : null;
   }, [maxFramesText]);
 
+  // v0 analyses every frame of its input: without a range or Max Frames it walks the
+  // whole source. The server refuses that for sources over 2 minutes; mirror it here.
+  const v0Unbounded = mode === "v0" && startMs === null && endMs === null && parsedMaxFrames === null;
+  const v0TooLong = v0Unbounded && sourcePath.trim() !== "" && (probe?.duration_ms ?? 0) > V0_UNBOUNDED_MAX_MS;
+
   const buildParams = useCallback((): ExtractJobParams => {
     const hasRange = startMs !== null || endMs !== null;
     const effectiveStart = startMs ?? 0;
@@ -322,10 +354,9 @@ export function Extract() {
       try {
         const res = await previewStatus(previewId);
         if (cancelled) return;
+        setPreviewProgress(res.progress);
         if (res.state === "ready" && res.url) {
-          setProxyUrl(previewMediaUrl(res.signed_url || res.url));
-          setPreviewState("ready");
-          setPreviewMessage("");
+          applyReadyWindow(res);
           return;
         }
         if (res.state === "failed") {
@@ -353,17 +384,30 @@ export function Extract() {
     };
   }, [previewId, previewState]);
 
-  const startPreview = async (source: string) => {
-    setProxyUrl(null);
+  const applyReadyWindow = (res: PreviewResult) => {
+    setPreviewOffsetMs(res.start_ms);
+    setPreviewDurationMs(res.duration_ms);
+    setPreviewProgress(1);
+    setPlayError(false);
+    setProxyUrl(previewMediaUrl(res.signed_url || res.url || ""));
+    setPreviewState("ready");
+    setPreviewMessage("");
+  };
+
+  /** Build a proxy window starting at absolute `windowStartMs` (a few seconds before the target). */
+  const startPreview = async (source: string, windowStartMs = 0) => {
+    const seq = ++previewSeqRef.current;
     setPreviewId(null);
     setPreviewState("building");
+    setPreviewProgress(0);
     setPreviewMessage("");
+    setPlayError(false);
     try {
-      const res = await requestPreview(source);
+      const res = await requestPreview(source, Math.max(0, Math.round(windowStartMs)));
+      if (seq !== previewSeqRef.current) return; // a newer window request superseded this one
       if (res.state === "ready" && res.url) {
         setPreviewId(res.id);
-        setProxyUrl(previewMediaUrl(res.signed_url || res.url));
-        setPreviewState("ready");
+        applyReadyWindow(res);
       } else if (res.state === "failed") {
         setPreviewState("failed");
         setPreviewMessage(res.error || "Preview build failed.");
@@ -371,6 +415,8 @@ export function Extract() {
         setPreviewId(res.id);
       }
     } catch (reason: unknown) {
+      if (seq !== previewSeqRef.current) return;
+      setProxyUrl(null);
       setPreviewState("failed");
       const msg = reason instanceof Error ? reason.message : "Preview request failed.";
       setPreviewMessage(
@@ -381,32 +427,52 @@ export function Extract() {
     }
   };
 
-  const handleLocalFilePick = (file: File | null) => {
-    if (!file) return;
-    if (previewUrlRef.current && previewUrlRef.current.startsWith("blob:")) {
-      URL.revokeObjectURL(previewUrlRef.current);
+  // A picked file is NEVER played from a blob URL: the desk webview hands mkv/AV1 to GStreamer, whose
+  // matroska demuxer aborts the whole app (seen 2026-11-25). Playback always goes through the server proxy.
+  const handleBrowsePick = (paths: string[]) => {
+    const target = browsing;
+    setBrowsing(null);
+    const picked = paths[0];
+    if (!picked) return;
+    if (target === "outdir") {
+      setOutDir(picked);
+      return;
     }
-    const url = typeof URL.createObjectURL === "function" ? URL.createObjectURL(file) : null;
-    previewUrlRef.current = url;
-    setPreviewUrl(url);
-    if (!sourcePath.trim()) {
-      const candidate = (file as File & { path?: string }).path || file.name;
-      setSourcePath(candidate);
-    }
-    setSourceKind("video");
-    setStatusLine(`Loaded local preview for ${file.name}.`);
+    setSourcePath(picked);
+    if (sourceKind === "video") void handleProbe(picked);
+    else setStatusLine(`Episode folder: ${stemFromPath(picked)}`);
   };
 
-  const seekToMs = (ms: number) => {
+  const proxyActive = proxyUrl !== null && previewState !== "failed";
+  const windowStart = proxyActive ? previewOffsetMs : 0;
+  const inWindow = (ms: number) =>
+    !proxyActive || (ms >= previewOffsetMs && ms < previewOffsetMs + Math.max(0, previewDurationMs - 500));
+
+  useEffect(() => () => window.clearTimeout(windowTimerRef.current), []);
+
+  const seekToMs = (ms: number, play = false) => {
     const clamped = Math.max(0, Math.min(durationMs, Math.round(ms)));
     setCurrentMs(clamped);
-    if (videoRef.current && Number.isFinite(clamped)) {
-      videoRef.current.currentTime = clamped / 1000;
+    window.clearTimeout(windowTimerRef.current);
+    const src = sourcePath.trim();
+    if (!inWindow(clamped) && src && sourceKind === "video") {
+      // Outside the loaded window: load a new one starting a few seconds before the target, then seek in it.
+      pendingSeekRef.current = clamped;
+      playAfterLoadRef.current = play;
+      windowTimerRef.current = window.setTimeout(
+        () => void startPreview(src, Math.max(0, clamped - PREVIEW_LEAD_MS)), 400);
+      return;
+    }
+    pendingSeekRef.current = null;
+    const el = videoRef.current;
+    if (el && Number.isFinite(clamped)) {
+      el.currentTime = (clamped - windowStart) / 1000;
+      if (play) void el.play?.()?.catch?.(() => undefined);
     }
   };
 
-  const handleProbe = async () => {
-    const trimmed = sourcePath.trim();
+  const handleProbe = async (pathOverride?: string) => {
+    const trimmed = (pathOverride ?? sourcePath).trim();
     if (!trimmed) {
       setError("Enter a video file or episode folder path first.");
       return;
@@ -420,7 +486,7 @@ export function Extract() {
       const durText = info.duration_ms !== null ? formatTimeMs(info.duration_ms) : "unknown duration";
       const fpsText = info.fps !== null ? `${info.fps} fps` : "unknown fps";
       setStatusLine(`Probed ${stemFromPath(trimmed)}: ${durText} · ${info.width}×${info.height} @ ${fpsText}`);
-      if (sourceKind === "video") void startPreview(trimmed);
+      if (sourceKind === "video") void startPreview(trimmed, Math.max(0, currentMs - PREVIEW_LEAD_MS));
     } catch (reason: unknown) {
       reportError(reason, "Probe failed");
     } finally {
@@ -488,6 +554,7 @@ export function Extract() {
       return;
     }
     setError("");
+    setExportWarning("");
     setBusy(true);
     try {
       const res = await exportMediaRange({
@@ -501,7 +568,10 @@ export function Extract() {
         out_dir: outDir.trim() || null,
       });
       setServerError(null);
-      setStatusLine(`Muted ${format.toUpperCase()} exported: ${res.output_path}`);
+      const sizeNote = typeof res.size_bytes === "number" ? ` (${formatBytes(res.size_bytes)})` : "";
+      const capNote = res.width_cap ? ` · width capped at ${res.width_cap}px (pick a larger Output Size to keep more)` : "";
+      setStatusLine(`Muted ${format.toUpperCase()} exported: ${res.output_path}${sizeNote}${capNote}`);
+      setExportWarning(res.warning ?? "");
     } catch (reason: unknown) {
       reportError(reason, `Export ${format.toUpperCase()} failed`);
     } finally {
@@ -683,17 +753,9 @@ export function Extract() {
             />
           </label>
 
-          {sourceKind === "video" && (
-            <label style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-              <span className="muted">Optional local preview file (a typed path is still needed for extraction)</span>
-              <input
-                type="file"
-                aria-label="Pick local video file"
-                accept="video/*"
-                onChange={(e) => handleLocalFilePick(e.target.files?.[0] ?? null)}
-              />
-            </label>
-          )}
+          <button type="button" aria-label="Browse for source" onClick={() => setBrowsing("source")}>
+            {sourceKind === "video" ? "Browse for video…" : "Browse for folder…"}
+          </button>
 
           <button
             type="button"
@@ -708,7 +770,11 @@ export function Extract() {
 
         <div style={{ marginTop: "0.85rem", display: "grid", gap: "0.75rem", gridTemplateColumns: "minmax(260px, 1.2fr) minmax(240px, 1fr)", alignItems: "start" }}>
           <div style={{ background: "var(--ink)", border: "1px solid var(--line)", borderRadius: "var(--radius)", padding: "0.65rem" }}>
-            {previewState === "building" && <p role="status" className="muted">Building preview…</p>}
+            {previewState === "building" && (
+              <p role="status" className="muted">
+                Loading preview window… {Math.round(previewProgress * 100)}%
+              </p>
+            )}
             {previewState === "failed" && (
               <p role="alert" className="error">
                 Preview unavailable: {previewMessage}{" "}
@@ -717,23 +783,37 @@ export function Extract() {
                   : "Use the timeline and Snapshot Frame to scrub server-rendered frames."}
               </p>
             )}
-            {proxyUrl || previewUrl ? (
+            {playError && proxyUrl && (
+              <p role="alert" className="error">
+                This window cannot be played in this app's webview (format). Use the timeline and Snapshot Frame to
+                scrub server-rendered frames, or{" "}
+                <a href={proxyUrl} target="_blank" rel="noreferrer">open the proxy file</a> in another browser.
+              </p>
+            )}
+            {proxyActive || previewUrl ? (
               <video
                 ref={videoRef}
-                src={proxyUrl ?? previewUrl ?? undefined}
+                src={(proxyActive ? proxyUrl : previewUrl) ?? undefined}
                 onError={() => {
-                  if (proxyUrl) {
-                    setProxyUrl(null);
-                    setPreviewState("failed");
-                    setPreviewMessage("Browser could not play the preview proxy.");
-                  }
+                  if (proxyActive) setPlayError(true);
                 }}
                 controls
                 muted
                 style={{ width: "100%", maxHeight: "280px", background: "#000", borderRadius: "var(--radius)" }}
                 onLoadedMetadata={(e) => {
                   const el = e.currentTarget;
-                  if (Number.isFinite(el.duration) && el.duration > 0) {
+                  if (proxyActive) {
+                    // Window proxy: video.duration is the window, not the episode; keep the probed duration.
+                    const target = pendingSeekRef.current;
+                    if (target !== null) {
+                      el.currentTime = Math.max(0, target - previewOffsetMs) / 1000;
+                      pendingSeekRef.current = null;
+                    }
+                    if (playAfterLoadRef.current) {
+                      playAfterLoadRef.current = false;
+                      void el.play?.()?.catch?.(() => undefined);
+                    }
+                  } else if (Number.isFinite(el.duration) && el.duration > 0) {
                     setProbe((prev) => ({
                       duration_ms: Math.round(el.duration * 1000),
                       fps: prev?.fps ?? 24,
@@ -743,7 +823,10 @@ export function Extract() {
                     }));
                   }
                 }}
-                onTimeUpdate={(e) => setCurrentMs(Math.round(e.currentTarget.currentTime * 1000))}
+                onTimeUpdate={(e) => {
+                  if (previewState === "building" || pendingSeekRef.current !== null) return; // window switching
+                  setCurrentMs(Math.round(windowStart + e.currentTarget.currentTime * 1000));
+                }}
               />
             ) : (
               <div style={{ minHeight: "140px", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: "0.35rem", padding: "1rem", textAlign: "center" }}>
@@ -751,7 +834,7 @@ export function Extract() {
                 <span className="muted">
                   {probe
                     ? `${probe.width}×${probe.height} · ${probe.fps ?? "?"} fps · ${probe.duration_ms !== null ? formatTimeMs(probe.duration_ms) : "unknown duration"}`
-                    : "Type or paste the server-side path and click Probe source to build a playable preview."}
+                    : "Click Browse for video… to pick an episode and load its preview."}
                 </span>
                 {probeStreamSummary && <span className="muted" style={{ fontSize: "0.8rem" }}>{probeStreamSummary}</span>}
               </div>
@@ -762,6 +845,28 @@ export function Extract() {
                 <span>Position: <strong>{formatTimeMs(currentMs)}</strong></span>
                 <span className="muted">Duration: {formatTimeMs(durationMs)}</span>
               </div>
+              {proxyActive && previewDurationMs > 0 && (
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.82rem", gap: "0.5rem" }}>
+                  <span className="muted">
+                    Preview window {formatTimeMs(previewOffsetMs)}–{formatTimeMs(previewOffsetMs + previewDurationMs)}
+                    {!inWindow(currentMs) && " (position is outside it)"}
+                  </span>
+                  <button
+                    type="button"
+                    className="quiet sm"
+                    title="Load a preview window at the current position and play it"
+                    onClick={() => seekToMs(currentMs, true)}
+                  >
+                    Play from here
+                  </button>
+                </div>
+              )}
+              <p className="muted" style={{ fontSize: "0.75rem" }} data-testid="preview-diagnostics">
+                Preview diagnostics: state={previewState}
+                {previewDurationMs > 0 ? ` · window=${previewOffsetMs}–${previewOffsetMs + previewDurationMs}ms` : ""}
+                {` · url=${proxyUrl ?? "none"}`}
+                {playError ? " · video element error" : ""}
+              </p>
               <input
                 type="range"
                 aria-label="Timeline position"
@@ -833,6 +938,19 @@ export function Extract() {
               </strong>
             </p>
 
+            {v0Unbounded && sourcePath.trim() !== "" && (
+              <p
+                className={v0TooLong ? "error" : "muted"}
+                role="alert"
+                data-testid="v0-unbounded-warning"
+                style={{ fontSize: "0.86rem" }}
+              >
+                {v0TooLong
+                  ? "Extractor v0 analyses every frame, and this source is longer than 2 minutes. Set a range (Set Start / Set End) or a Max Frames limit to enable Extract."
+                  : "Extractor v0 analyses every frame of the whole source. Set a range or a Max Frames limit to bound the run."}
+              </p>
+            )}
+
             <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
               <button
                 type="button"
@@ -844,7 +962,8 @@ export function Extract() {
               </button>
               <button
                 type="button"
-                disabled={busy || !sourcePath.trim() || Boolean(outDirError)}
+                disabled={busy || !sourcePath.trim() || Boolean(outDirError) || v0TooLong}
+                title={v0TooLong ? "Set a range or Max Frames first (v0 on a source over 2 minutes)" : undefined}
                 onClick={() => void submitExtract(buildParams())}
               >
                 Extract Range
@@ -867,15 +986,20 @@ export function Extract() {
               </button>
             </div>
 
-            {mode === "v0" && (startMs !== null || endMs !== null || size !== "native" || vertical) && (
+            {mode === "v0" && (size !== "native" || vertical) && (
               <p className="muted" style={{ fontSize: "0.82rem" }}>
-                Note: Extractor v0 currently runs on the full video at native size; switch to Frame Interval or Smart Extract to apply range, output size, or Vertical Output.
+                Note: Extractor v0 always writes native-size frames; switch to Frame Interval or Smart Extract to apply output size or Vertical Output.
               </p>
             )}
 
             <p className="ok" role="status" aria-live="polite" data-testid="extract-status-line" style={{ fontSize: "0.88rem" }}>
               {statusLine}
             </p>
+            {exportWarning && (
+              <p className="error" role="alert" data-testid="export-warning" style={{ fontSize: "0.86rem" }}>
+                {exportWarning}
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -1075,10 +1199,22 @@ export function Extract() {
               onChange={(e) => setOutDir(e.target.value)}
               placeholder="$ROGUE_PLAY_DATA/extract/<stem>/<run-id>"
             />
+            <button type="button" className="quiet sm" style={{ alignSelf: "start" }} aria-label="Browse for output folder"
+              onClick={() => setBrowsing("outdir")}>Browse…</button>
             {outDirError && <span className="error" style={{ fontSize: "0.84rem" }}>{outDirError}</span>}
           </label>
         </div>
       </section>
+      {browsing && (
+        <FileBrowser
+          purpose={browsing === "outdir" ? "extract-out" : sourceKind === "video" ? "extract-video" : "extract-folder"}
+          mode={browsing === "source" && sourceKind === "video" ? "file" : "folder"}
+          kinds={browsing === "source" && sourceKind === "video" ? "video" : "any"}
+          title={browsing === "outdir" ? "Choose the output folder" : sourceKind === "video" ? "Choose a video" : "Choose the episode folder"}
+          onPick={handleBrowsePick}
+          onClose={() => setBrowsing(null)}
+        />
+      )}
 
       {/* 3. Extract Queue */}
       <section className="card">

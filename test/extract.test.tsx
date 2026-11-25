@@ -117,6 +117,10 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
           size: "720p",
           vertical: true,
           muted: true,
+          size_bytes: req.format === "gif" ? 62_000_000 : 1_500_000,
+          ...(req.format === "gif"
+            ? { warning: "GIF output is 59 MB (over 50 MB): shorten the range, lower the FPS or pick a smaller size (MP4 is far smaller than GIF)." }
+            : {}),
         });
       }
       if (url.endsWith("/jobs/pipeline") && method === "POST") {
@@ -192,6 +196,9 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
     await waitFor(() =>
       expect(screen.getByTestId("extract-status-line").textContent).toContain("ep01_12000ms_36000ms.gif")
     );
+    // size_bytes and the over-50-MB warning from the export result are surfaced.
+    expect(screen.getByTestId("extract-status-line").textContent).toContain("(59.1 MB)");
+    expect(screen.getByTestId("export-warning").textContent).toContain("over 50 MB");
     const exportCall = calls.find((c) => c.url.endsWith("/extract/export"));
     expect(exportCall?.body).toEqual({
       source: "/videos/ep01.mkv",
@@ -220,6 +227,63 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
     expect(window.location.hash).toBe(`#/stitch?inputs=${jobId}:0,2`);
     const parsedForStitch = parseStitchHash(window.location.hash);
     expect(parsedForStitch.extractRun).toEqual({ runId: jobId, frameIds: ["0", "2"] });
+  });
+
+  it("warns on unbounded v0 and disables Extract Range for sources over 2 minutes until a range or Max Frames is set", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || "GET";
+      if (url.endsWith("/jobs/pipeline") && method === "GET") return jsonResponse({ jobs: [] });
+      if (url.endsWith("/extract/probe") && method === "POST") {
+        return jsonResponse({
+          available: true, path: "/videos/long.mkv", width: 1920, height: 1080, fps: 24,
+          duration_ms: 1_420_000, codec: "hevc", bit_depth: 10, pix_fmt: "yuv420p10le", is_folder: false,
+        });
+      }
+      return jsonResponse({ error: "not found" }, 404);
+    });
+    render(<Extract />);
+    fireEvent.change(screen.getByLabelText("Source path"), { target: { value: "/videos/long.mkv" } });
+    fireEvent.click(screen.getByRole("button", { name: "Probe source" }));
+    await waitFor(() => expect(screen.getByTestId("extract-status-line").textContent).toContain("Probed long"));
+
+    // Mode v0, no range, no Max Frames, 23.7 min source: warned and blocked.
+    expect(screen.getByTestId("v0-unbounded-warning").textContent).toContain("longer than 2 minutes");
+    expect((screen.getByRole("button", { name: "Extract Range" }) as HTMLButtonElement).disabled).toBe(true);
+
+    // Max Frames lifts the block (and the warning).
+    fireEvent.change(screen.getByLabelText("Max Frames"), { target: { value: "200" } });
+    expect(screen.queryByTestId("v0-unbounded-warning")).toBeNull();
+    expect((screen.getByRole("button", { name: "Extract Range" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText("Max Frames"), { target: { value: "" } });
+    expect((screen.getByRole("button", { name: "Extract Range" }) as HTMLButtonElement).disabled).toBe(true);
+
+    // So does a range.
+    fireEvent.change(screen.getByLabelText("Timeline position"), { target: { value: "60000" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Set Start/ }));
+    expect((screen.getByRole("button", { name: "Extract Range" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByTestId("v0-unbounded-warning")).toBeNull();
+
+  });
+
+  it("only warns (no block) on unbounded v0 for a short source", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || "GET";
+      if (url.endsWith("/jobs/pipeline") && method === "GET") return jsonResponse({ jobs: [] });
+      if (url.endsWith("/extract/probe") && method === "POST") {
+        return jsonResponse({ available: true, path: "/v/short.mkv", width: 640, height: 360, fps: 24, duration_ms: 60_000, is_folder: false });
+      }
+      return jsonResponse({ error: "not found" }, 404);
+    });
+    render(<Extract />);
+    fireEvent.change(screen.getByLabelText("Source path"), { target: { value: "/v/short.mkv" } });
+    fireEvent.click(screen.getByRole("button", { name: "Probe source" }));
+    await waitFor(() => expect(screen.getByTestId("extract-status-line").textContent).toContain("Probed short"));
+    expect(screen.getByTestId("v0-unbounded-warning").textContent).toContain("whole source");
+    expect((screen.getByRole("button", { name: "Extract Range" }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText("Extraction Mode"), { target: { value: "interval" } });
+    expect(screen.queryByTestId("v0-unbounded-warning")).toBeNull();
   });
 
   it("shows a clear outdated-control-server error banner instead of fabricating stubs when #202 routes return 404", async () => {
@@ -480,10 +544,10 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
     const { container } = render(<Extract />);
     fireEvent.change(screen.getByLabelText("Source path"), { target: { value: "/episodes/a.mkv" } });
     fireEvent.click(screen.getByRole("button", { name: "Probe source" }));
-    await waitFor(() => expect(screen.getByText("Building preview…")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Loading preview window/)).toBeTruthy());
     await waitFor(() => expect(container.querySelector("video")).toBeTruthy(), { timeout: 4000 });
     expect(container.querySelector("video")?.getAttribute("src")).toMatch(/\/extract\/preview\/p1\/video\.mp4$/);
-    expect(screen.queryByText("Building preview…")).toBeNull();
+    expect(screen.queryByText(/Loading preview window/)).toBeNull();
   });
 
   it("shows the failure message and falls back when the preview build fails", async () => {
@@ -494,5 +558,69 @@ describe("Extract screen (#200, #203 real #202 wiring)", () => {
     await waitFor(() => expect(screen.getByText(/ffmpeg exploded/)).toBeTruthy(), { timeout: 4000 });
     expect(container.querySelector("video")).toBeNull();
     expect(screen.getByRole("button", { name: "Snapshot Frame" })).toBeTruthy();
+  });
+
+  it("requests a window, shows progress, offsets the position and reloads when seeking outside", async () => {
+    const posts: Record<string, unknown>[] = [];
+    let n = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || "GET";
+      if (url.endsWith("/extract/probe")) return jsonResponse({ duration_ms: 1200000, fps: 24, width: 1920, height: 1080 });
+      if (url.endsWith("/extract/preview") && method === "POST") {
+        const body = JSON.parse(String(init?.body));
+        posts.push(body);
+        n += 1;
+        return jsonResponse({ id: `w${n}`, state: "ready", progress: 1, url: `/extract/preview/w${n}.ogv`,
+          start_ms: body.start_ms, duration_ms: 180000, error: null });
+      }
+      return jsonResponse({ jobs: [] });
+    });
+    const { container } = render(<Extract />);
+    fireEvent.change(screen.getByLabelText("Source path"), { target: { value: "/episodes/a.mkv" } });
+    fireEvent.click(screen.getByRole("button", { name: "Probe source" }));
+    await waitFor(() => expect(container.querySelector("video")).toBeTruthy());
+    expect(posts[0]).toMatchObject({ source: "/episodes/a.mkv", start_ms: 0, duration_ms: 180000 });
+    const video = container.querySelector("video") as HTMLVideoElement;
+    Object.defineProperty(video, "currentTime", { value: 12, writable: true, configurable: true });
+    fireEvent.timeUpdate(video);
+    await waitFor(() => expect(screen.getByText("00:12")).toBeTruthy());
+    // Seek well outside the 0–3:00 window: a new window starting 5s before the target is requested.
+    fireEvent.change(screen.getByLabelText("Timeline position"), { target: { value: "600000" } });
+    await waitFor(() => expect(posts.length).toBe(2), { timeout: 3000 });
+    expect(posts[1].start_ms).toBe(595000);
+    await waitFor(() => expect(screen.getByText(/Preview window 09:55/)).toBeTruthy());
+    expect(screen.getByTestId("preview-diagnostics").textContent).toMatch(/state=ready/);
+  });
+
+  it("explains a video element error and links the proxy file", async () => {
+    previewFetch([{ id: "p1", state: "ready", url: "/extract/preview/p1.ogv", progress: 1, start_ms: 0, duration_ms: 180000, error: null }]);
+    const { container } = render(<Extract />);
+    fireEvent.change(screen.getByLabelText("Source path"), { target: { value: "/episodes/a.mkv" } });
+    fireEvent.click(screen.getByRole("button", { name: "Probe source" }));
+    await waitFor(() => expect(container.querySelector("video")).toBeTruthy(), { timeout: 4000 });
+    fireEvent.error(container.querySelector("video") as HTMLVideoElement);
+    await waitFor(() => expect(screen.getByText(/cannot be played in this app's webview/)).toBeTruthy());
+    expect(screen.getByRole("link", { name: /open the proxy file/ }).getAttribute("href")).toMatch(/p1\.ogv$/);
+  });
+  it("Browse for video picks a server-side file and probes it without typing a path", async () => {
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      calls.push(`${init?.method || "GET"} ${url.pathname}`);
+      if (url.pathname === "/fs/roots") return jsonResponse({ roots: [{ label: "Home", path: "/h" }] });
+      if (url.pathname === "/fs/list") {
+        return jsonResponse({ path: "/h", parent: "/", dirs: [], truncated: false,
+          files: [{ name: "ep1.mkv", size: 1000, mtime: 1, kind: "video" }] });
+      }
+      if (url.pathname === "/extract/probe") return jsonResponse({ duration_ms: 60000, fps: 24, width: 640, height: 360 });
+      return jsonResponse({ jobs: [] });
+    });
+    render(<Extract />);
+    fireEvent.click(screen.getByRole("button", { name: "Browse for source" }));
+    fireEvent.click(await screen.findByText("ep1.mkv"));
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
+    await waitFor(() => expect(calls).toContain("POST /extract/probe"));
+    expect((screen.getByLabelText("Source path") as HTMLInputElement).value).toBe("/h/ep1.mkv");
   });
 });
