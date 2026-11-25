@@ -13,9 +13,13 @@ paths.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
+import shutil
 import subprocess
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -202,3 +206,104 @@ def run_frames(job_id: str) -> dict:
         "out_dir": str(run_dir),
         "frames": frames,
     }
+
+
+# -- #207: H.264 proxy for the in-browser player ------------------------------
+# Any local video (mkv/AV1/...) is transcoded once into a cache under
+# $ROGUE_PLAY_DATA/extract/_preview/ (never next to the source) and served with
+# Range support by artlab/server.py (GET /extract/preview/<id>.mp4).
+
+PREVIEW_ID = re.compile(r"^[a-f0-9]{32}$")
+_PREVIEW_TIMEOUT = 3600
+_PREVIEW_VF = ("scale=trunc(iw*min(1\\,720/ih)/2)*2:trunc(ih*min(1\\,720/ih)/2)*2,format=yuv420p")
+_preview_lock = threading.Lock()
+_preview_jobs: dict[str, dict[str, Any]] = {}
+
+
+def _preview_dir() -> Path:
+    root = Path(os.environ.get("ROGUE_PLAY_DATA") or "~/RoguePlay-Data").expanduser()
+    return root / "extract" / "_preview"
+
+
+def preview_id(source: str) -> str:
+    st = os.stat(source)
+    key = f"{source}\0{st.st_mtime_ns}\0{st.st_size}"
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
+
+
+def preview_path(pid: str) -> Path:
+    """Final cache file for a validated id (raises 404 for anything else)."""
+    if not PREVIEW_ID.fullmatch(pid or ""):
+        raise JobError("not found", 404)
+    return _preview_dir() / f"{pid}.mp4"
+
+
+def _preview_state(pid: str) -> dict:
+    final = preview_path(pid)
+    with _preview_lock:
+        job = _preview_jobs.get(pid)
+        if final.is_file():
+            return {"id": pid, "state": "ready", "url": f"/extract/preview/{pid}.mp4", "error": None}
+        if job is None:
+            raise JobError("preview not found", 404)
+        return {"id": pid, "state": job["state"], "url": None, "error": job.get("error")}
+
+
+def _preview_build(pid: str, source: str) -> None:
+    final = preview_path(pid)
+    part = final.with_name(final.name + ".part")
+    error: str | None = None
+    try:
+        ffmpeg = shutil.which("ffmpeg")
+        if not ffmpeg:
+            raise RuntimeError("ffmpeg not found")
+        final.parent.mkdir(parents=True, exist_ok=True)
+        cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", source,
+               "-map", "0:v:0", "-map", "0:a:0?", "-vf", _PREVIEW_VF,
+               "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
+               "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-f", "mp4", str(part)]
+        proc = subprocess.run(cmd, capture_output=True, text=True,
+                              timeout=_PREVIEW_TIMEOUT, check=False)
+        if proc.returncode != 0:
+            tail = (proc.stderr.strip().splitlines() or ["ffmpeg failed"])[-1]
+            raise RuntimeError(tail[:300])
+        os.replace(part, final)
+    except subprocess.TimeoutExpired:
+        error = "preview build timed out"
+    except (OSError, RuntimeError) as exc:
+        error = str(exc)[:300] or "preview build failed"
+    if error is not None:
+        try:
+            part.unlink()
+        except OSError:
+            pass
+    with _preview_lock:
+        job = _preview_jobs.get(pid)
+        if job is not None:
+            job["state"] = "failed" if error else "ready"
+            job["error"] = error
+
+
+def preview_start(body: dict) -> dict:
+    """``POST /extract/preview``: start or reuse the proxy build for a source."""
+    raw = str(body.get("source") or "").strip()
+    src = _check_source(raw)
+    if not Path(src).is_file():
+        raise JobError("source must be a file", 400)
+    pid = preview_id(src)
+    if preview_path(pid).is_file():
+        with _preview_lock:
+            _preview_jobs[pid] = {"state": "ready", "error": None}
+        return _preview_state(pid)
+    with _preview_lock:
+        job = _preview_jobs.get(pid)
+        if job is None or job["state"] == "failed":
+            _preview_jobs[pid] = {"state": "building", "error": None}
+            threading.Thread(target=_preview_build, args=(pid, src), daemon=True,
+                             name=f"preview-{pid[:8]}").start()
+    return _preview_state(pid)
+
+
+def preview_status(pid: str) -> dict:
+    """``GET /extract/preview/<id>/status``."""
+    return _preview_state(pid)

@@ -48,6 +48,7 @@ _DRAFT = re.compile(r"^/drafts/([a-f0-9]{32})/(accept|assist)$")
 _BOARD = re.compile(r"^/studio/boards/([a-f0-9]{32})/(variant|assist|accept)$")
 # #202: desk Extract routes (control/src/desk/extract.py).
 _EXTRACT_RUN = re.compile(r"^/extract/runs/([a-f0-9]{32})/frames$")
+_EXTRACT_PREVIEW_STATUS = re.compile(r"^/extract/preview/([^/]+)/status$")
 
 
 def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
@@ -118,7 +119,9 @@ def claims(method: str, path: str) -> bool:
     if method == "POST" and re.fullmatch(r"/jobs/[a-f0-9]{32}/rating", path):
         return True
     # #202: desk Extract routes (owner-gated POSTs in artlab/server.py).
-    if method == "POST" and path in {"/extract/probe", "/extract/snapshot", "/extract/export"}:
+    if method == "POST" and path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview"}:
+        return True
+    if method == "GET" and _EXTRACT_PREVIEW_STATUS.fullmatch(path):
         return True
     if method == "GET" and _EXTRACT_RUN.fullmatch(path):
         return True
@@ -336,6 +339,11 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         return 200, extract_desk.snapshot(body or {}), "application/json; charset=utf-8"
     if method == "POST" and path == "/extract/export":
         return 200, extract_desk.export_range(body or {}), "application/json; charset=utf-8"
+    if method == "POST" and path == "/extract/preview":
+        return 200, extract_desk.preview_start(body or {}), "application/json; charset=utf-8"
+    preview_status = _EXTRACT_PREVIEW_STATUS.fullmatch(path)
+    if method == "GET" and preview_status:
+        return 200, extract_desk.preview_status(preview_status.group(1)), "application/json; charset=utf-8"
     extract_run = _EXTRACT_RUN.fullmatch(path)
     if method == "GET" and extract_run:
         return 200, extract_desk.run_frames(extract_run.group(1)), "application/json; charset=utf-8"
