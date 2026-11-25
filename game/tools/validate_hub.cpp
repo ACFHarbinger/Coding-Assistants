@@ -17,6 +17,7 @@ constexpr std::string_view kCappedPowerSchema = "rp-capped-power@1";
 constexpr std::string_view kAscensionSchema = "rp-ascension@1";
 constexpr std::string_view kAnnexWingsSchema = "rp-annex-wings@1";
 constexpr std::string_view kPayoutsSchema = "rp-payouts@1";
+constexpr std::string_view kSceneSlotsSchema = "rp-scene-slots@1";
 
 void add_issue(HubReport &report, const std::filesystem::path &file, const std::string &id,
 		const std::string &message) {
@@ -571,6 +572,283 @@ void validate_payouts(const JsonValue &root, const std::filesystem::path &file, 
 	}
 }
 
+/// rp-scene-slots@1 (#197): Annex venue scene slots with fight-only pair meter
+/// and wing-level unlocks, mandatory T1 fallback, non-gating T2 optional flag,
+/// adult-only check, and explicit platonic-parity variants.
+void validate_scene_slots(const JsonValue &root, const std::filesystem::path &file, HubReport &report) {
+	check_top_level_fields(root, file, {"slots"}, report);
+	{
+		const JsonValue *field = json_field(root, "schema_version");
+		std::int64_t v = 0;
+		if (field == nullptr || !read_int(*field, 1, 1, v)) {
+			add_issue(report, file, "-", "schema_version must be 1");
+		}
+	}
+	const JsonValue *slots = json_field(root, "slots");
+	if (slots == nullptr || slots->type != JsonValue::Type::Array || slots->array.empty()) {
+		add_issue(report, file, "slots", "slots must be a non-empty array");
+		return;
+	}
+	std::vector<std::string> seen_ids;
+	for (int i = 0; i < static_cast<int>(slots->array.size()); ++i) {
+		const JsonValue &slot = slots->array[static_cast<std::size_t>(i)];
+		const std::string label = "slots[" + std::to_string(i) + "]";
+		if (slot.type != JsonValue::Type::Object) {
+			add_issue(report, file, label, "slot must be an object");
+			continue;
+		}
+		for (const auto &field : slot.object) {
+			if (field.first != "id" && field.first != "kind" && field.first != "participants" &&
+					field.first != "adult_only" && field.first != "venue" && field.first != "unlock" &&
+					field.first != "t1_fallback" && field.first != "t2_optional" && field.first != "variants") {
+				add_issue(report, file, label, "unknown field '" + field.first + "'");
+			}
+		}
+		std::string id;
+		if (!require_string(slot, "id", id) || !content_id(id)) {
+			add_issue(report, file, label, "slot id must be a content id");
+		} else {
+			if (std::find(seen_ids.begin(), seen_ids.end(), id) != seen_ids.end()) {
+				add_issue(report, file, label, "duplicate slot id '" + id + "'");
+			}
+			seen_ids.push_back(id);
+		}
+		std::string kind;
+		if (!require_string(slot, "kind", kind) || !is_enum_str(kind, {"character", "pair", "group"})) {
+			add_issue(report, file, label, "kind must be character, pair or group");
+		}
+		const JsonValue *participants = json_field(slot, "participants");
+		if (participants == nullptr || participants->type != JsonValue::Type::Array ||
+				participants->array.empty()) {
+			add_issue(report, file, label, "participants must be a non-empty array");
+		} else {
+			const std::size_t min_count = kind == "group" ? 3 : (kind == "pair" ? 2 : 1);
+			if (participants->array.size() < min_count) {
+				add_issue(report, file, label, "participants count too small for kind '" + kind + "'");
+			}
+			for (const JsonValue &p : participants->array) {
+				if (p.type != JsonValue::Type::String || !content_id(p.string)) {
+					add_issue(report, file, label, "participants entries must be content ids");
+				}
+			}
+		}
+		const JsonValue *adult_only = json_field(slot, "adult_only");
+		if (adult_only == nullptr || adult_only->type != JsonValue::Type::Bool || !adult_only->boolean) {
+			add_issue(report, file, label, "adult_only must be true");
+		}
+		std::string venue;
+		if (!require_string(slot, "venue", venue) || !content_id(venue)) {
+			add_issue(report, file, label, "venue must be a content id");
+		}
+		// unlock object
+		const JsonValue *unlock = json_field(slot, "unlock");
+		if (unlock == nullptr || unlock->type != JsonValue::Type::Object) {
+			add_issue(report, file, label, "unlock must be an object");
+		} else {
+			for (const auto &field : unlock->object) {
+				if (field.first != "wing_id" && field.first != "min_wing_level" &&
+						field.first != "pair_meters" && field.first != "required_unlocks") {
+					add_issue(report, file, label + ".unlock", "unknown field '" + field.first + "'");
+				}
+			}
+			std::string wing_id;
+			if (!require_string(*unlock, "wing_id", wing_id) || !content_id(wing_id)) {
+				add_issue(report, file, label + ".unlock", "wing_id must be a content id");
+			}
+			std::int64_t min_lv = 0;
+			std::string lv_err;
+			if (!require_int(*unlock, "min_wing_level", 1, 3, min_lv, lv_err)) {
+				add_issue(report, file, label + ".unlock", lv_err);
+			}
+			const JsonValue *meters = json_field(*unlock, "pair_meters");
+			if (meters == nullptr || meters->type != JsonValue::Type::Array) {
+				add_issue(report, file, label + ".unlock", "pair_meters must be an array");
+			} else {
+				for (const JsonValue &m : meters->array) {
+					if (m.type != JsonValue::Type::Object) {
+						add_issue(report, file, label + ".unlock", "pair_meters entries must be objects");
+						continue;
+					}
+					std::string pair_id;
+					if (!require_string(m, "pair_id", pair_id) || !content_id(pair_id)) {
+						add_issue(report, file, label + ".unlock", "pair_id must be a content id");
+					}
+					std::int64_t min_meter = 0;
+					std::string m_err;
+					if (!require_int(m, "min_level", 0, 100, min_meter, m_err)) {
+						add_issue(report, file, label + ".unlock", m_err);
+					}
+				}
+			}
+			const JsonValue *req = json_field(*unlock, "required_unlocks");
+			if (req == nullptr || req->type != JsonValue::Type::Array) {
+				add_issue(report, file, label + ".unlock", "required_unlocks must be an array");
+			} else {
+				for (const JsonValue &u : req->array) {
+					if (u.type != JsonValue::Type::String || !content_id(u.string)) {
+						add_issue(report, file, label + ".unlock", "required_unlocks entries must be content ids");
+					} else if (u.string.find("dlc_t2") != std::string::npos || u.string == "t2") {
+						add_issue(report, file, label + ".unlock", "T2/DLC flag must never gate an unlock");
+					}
+				}
+			}
+		}
+		// mandatory t1_fallback
+		const JsonValue *t1 = json_field(slot, "t1_fallback");
+		if (t1 == nullptr || t1->type != JsonValue::Type::Object) {
+			add_issue(report, file, label, "t1_fallback must be an object");
+		} else {
+			std::string m_id, tier;
+			if (!require_string(*t1, "manifest_id", m_id) || !content_id(m_id)) {
+				add_issue(report, file, label + ".t1_fallback", "t1_fallback.manifest_id must be a non-empty content id");
+			}
+			if (!require_string(*t1, "tier", tier) || !is_enum_str(tier, {"T0", "T1"})) {
+				add_issue(report, file, label + ".t1_fallback", "t1_fallback.tier must be T0 or T1");
+			}
+		}
+		// non-gating t2_optional
+		const JsonValue *t2 = json_field(slot, "t2_optional");
+		if (t2 == nullptr || t2->type != JsonValue::Type::Object) {
+			add_issue(report, file, label, "t2_optional must be an object");
+		} else {
+			const JsonValue *avail = json_field(*t2, "available");
+			const JsonValue *gates = json_field(*t2, "gates_unlock");
+			if (avail == nullptr || avail->type != JsonValue::Type::Bool) {
+				add_issue(report, file, label + ".t2_optional", "available must be a boolean");
+			}
+			if (gates == nullptr || gates->type != JsonValue::Type::Bool || gates->boolean) {
+				add_issue(report, file, label + ".t2_optional", "gates_unlock must be false (T2 never gates unlocks)");
+			}
+			std::string m_id, depot;
+			if (!require_string(*t2, "manifest_id", m_id) || !require_string(*t2, "depot", depot)) {
+				add_issue(report, file, label + ".t2_optional", "manifest_id and depot must be strings");
+			} else if (avail != nullptr && avail->type == JsonValue::Type::Bool) {
+				if (avail->boolean) {
+					if (!content_id(m_id) || depot != "dlc_t2") {
+						add_issue(report, file, label + ".t2_optional",
+								"when available is true, manifest_id must be a content id and depot must be dlc_t2");
+					}
+				} else if (!m_id.empty() || !depot.empty()) {
+					add_issue(report, file, label + ".t2_optional",
+							"when available is false, manifest_id and depot must be empty");
+				}
+			}
+		}
+		// explicit platonic-parity variants
+		const JsonValue *variants = json_field(slot, "variants");
+		if (variants == nullptr || variants->type != JsonValue::Type::Object) {
+			add_issue(report, file, label, "variants must be an object");
+		} else {
+			std::string comrades, romance;
+			if (!require_string(*variants, "comrades", comrades) || !content_id(comrades)) {
+				add_issue(report, file, label + ".variants", "variants.comrades must be a non-empty content id");
+			}
+			if (!require_string(*variants, "romance", romance) || (!romance.empty() && !content_id(romance))) {
+				add_issue(report, file, label + ".variants", "variants.romance must be empty or a content id");
+			}
+			const JsonValue *parity = json_field(*variants, "gameplay_parity");
+			if (parity == nullptr || parity->type != JsonValue::Type::Bool || !parity->boolean) {
+				add_issue(report, file, label + ".variants", "variants.gameplay_parity must be true");
+			}
+		}
+	}
+}
+
+/// Every venue, unlock room and participant in scene_slots.json must resolve
+/// against annex_wings.json (#197).
+void cross_check_scene_slots(const std::filesystem::path &dir, HubReport &report) {
+	bool opened_slots = false;
+	bool opened_wings = false;
+	const std::string slots_text = read_text(dir / "scene_slots.json", opened_slots);
+	const std::string wings_text = read_text(dir / "annex_wings.json", opened_wings);
+	if (!opened_slots || !opened_wings || slots_text.empty() || wings_text.empty()) {
+		return;
+	}
+	const JsonParseResult slots_doc = parse_json(slots_text);
+	const JsonParseResult wings_doc = parse_json(wings_text);
+	if (!slots_doc.ok || !wings_doc.ok) {
+		return;
+	}
+	std::vector<std::string> known_venues;
+	std::vector<std::string> known_rooms;
+	std::vector<std::string> known_residents;
+	const JsonValue *wings_field = json_field(wings_doc.value, "wings");
+	if (wings_field != nullptr && wings_field->type == JsonValue::Type::Array) {
+		for (const JsonValue &wing : wings_field->array) {
+			const JsonValue *levels = wing.type == JsonValue::Type::Object ? json_field(wing, "levels") : nullptr;
+			if (levels == nullptr || levels->type != JsonValue::Type::Array) {
+				continue;
+			}
+			for (const JsonValue &level : levels->array) {
+				if (level.type != JsonValue::Type::Object) {
+					continue;
+				}
+				std::string room_id;
+				if (require_string(level, "room_id", room_id)) {
+					known_rooms.push_back(room_id);
+				}
+				const JsonValue *venues = json_field(level, "scene_venues");
+				if (venues != nullptr && venues->type == JsonValue::Type::Array) {
+					for (const JsonValue &v : venues->array) {
+						if (v.type == JsonValue::Type::String) {
+							known_venues.push_back(v.string);
+						}
+					}
+				}
+			}
+		}
+	}
+	const JsonValue *residents = json_field(wings_doc.value, "residents");
+	if (residents != nullptr && residents->type == JsonValue::Type::Array) {
+		for (const JsonValue &r : residents->array) {
+			std::string rid;
+			if (r.type == JsonValue::Type::Object && require_string(r, "id", rid)) {
+				known_residents.push_back(rid);
+			}
+		}
+	}
+	const JsonValue *slots = json_field(slots_doc.value, "slots");
+	if (slots == nullptr || slots->type != JsonValue::Type::Array) {
+		return;
+	}
+	for (int i = 0; i < static_cast<int>(slots->array.size()); ++i) {
+		const JsonValue &slot = slots->array[static_cast<std::size_t>(i)];
+		if (slot.type != JsonValue::Type::Object) {
+			continue;
+		}
+		const std::string label = "slots[" + std::to_string(i) + "]";
+		std::string venue;
+		if (require_string(slot, "venue", venue) &&
+				std::find(known_venues.begin(), known_venues.end(), venue) == known_venues.end()) {
+			add_issue(report, dir / "scene_slots.json", label + ".venue",
+					"venue '" + venue + "' does not resolve to any annex_wings.json scene_venues entry");
+		}
+		const JsonValue *unlock = json_field(slot, "unlock");
+		if (unlock != nullptr && unlock->type == JsonValue::Type::Object) {
+			std::string wing_id;
+			std::int64_t lv = 0;
+			std::string err;
+			if (require_string(*unlock, "wing_id", wing_id) && require_int(*unlock, "min_wing_level", 1, 3, lv, err)) {
+				const std::string room = "room:" + wing_id + ":l" + std::to_string(lv);
+				if (std::find(known_rooms.begin(), known_rooms.end(), room) == known_rooms.end()) {
+					add_issue(report, dir / "scene_slots.json", label + ".unlock",
+							"unlock room '" + room + "' does not resolve to any annex_wings.json room_id");
+				}
+			}
+		}
+		const JsonValue *parts = json_field(slot, "participants");
+		if (parts != nullptr && parts->type == JsonValue::Type::Array) {
+			for (const JsonValue &p : parts->array) {
+				if (p.type == JsonValue::Type::String &&
+						std::find(known_residents.begin(), known_residents.end(), p.string) == known_residents.end()) {
+					add_issue(report, dir / "scene_slots.json", label + ".participants",
+							"participant '" + p.string + "' does not resolve to any annex_wings.json resident");
+				}
+			}
+		}
+	}
+}
+
 } // namespace
 
 HubReport validate_hub_file(const std::filesystem::path &path) {
@@ -603,6 +881,8 @@ HubReport validate_hub_file(const std::filesystem::path &path) {
 		validate_annex_wings(parsed.value, path, report, nullptr);
 	} else if (schema == kPayoutsSchema) {
 		validate_payouts(parsed.value, path, report);
+	} else if (schema == kSceneSlotsSchema) {
+		validate_scene_slots(parsed.value, path, report);
 	} else {
 		add_issue(report, path, "-", "unknown schema '" + schema + "'");
 	}
@@ -641,6 +921,9 @@ HubReport validate_hub_dir(const std::filesystem::path &dir) {
 	// #181: room ids are owned by annex_wings.json; capped_power.json source
 	// keys must resolve against its profile_unlock_keys.
 	cross_check_room_ids(dir, report);
+	// #197: scene_slots.json venues, unlock rooms and participants must resolve
+	// against annex_wings.json.
+	cross_check_scene_slots(dir, report);
 	return report;
 }
 
