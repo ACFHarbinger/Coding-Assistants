@@ -25,6 +25,7 @@ import { Crawl } from "./screens/Crawl";
 import { Search } from "./screens/Search";
 import { Dataset } from "./screens/Dataset";
 import { Extract } from "./screens/Extract";
+import { Stitch } from "./screens/Stitch";
 
 export type ThemeId = "velvet" | "obsidian" | "parchment";
 
@@ -77,6 +78,7 @@ export const LINKS: NavLinkItem[] = [
   { id: "search", label: "Search", group: "Dataset & Models", summary: "Catalog SQL search sharing the crawl query builder and compile preview" },
   { id: "dataset", label: "Dataset", group: "Dataset & Models", summary: "Catalog stats histograms, and gate pass rate" },
   { id: "extract", label: "Extract", group: "Dataset & Models", summary: "Video and folder frame extraction, snapshots, muted GIF/MP4 export, and Send to stitcher" },
+  { id: "stitch", label: "Stitch", group: "Dataset & Models", summary: "Combine extracted frames across seven Merge layouts or ASP/OpenCV panorama" },
 ];
 
 const GROUPS = ["Command & Telemetry", "Art Review", "Creation & Pipeline", "Dataset & Models"];
@@ -405,6 +407,7 @@ export function App() {
         {route === "search" && <Search />}
         {route === "dataset" && <Dataset />}
         {route === "extract" && <Extract />}
+        {route === "stitch" && <Stitch />}
       </main>
     </div>
   );
