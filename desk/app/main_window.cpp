@@ -16,9 +16,13 @@
 #include "desk/app/placeholder_screen.hpp"
 #include "desk/core/nav_registry.hpp"
 #include "desk/core/url_policy.hpp"
+#include "desk/screens/jobs/register.hpp"
+#include "desk/screens/library/register.hpp"
+#include "desk/screens/overview/register.hpp"
 #include "desk/screens/review/review_screen.hpp"
 #include "desk/screens/stitch/stitch_screen.hpp"
 #include "desk/screens/stitch/workspace_screen.hpp"
+#include "desk/screens/tasks/register.hpp"
 
 namespace rp::desk {
 
@@ -78,6 +82,10 @@ MainWindow::MainWindow(ApiClient* api,
   register_screen(std::make_unique<review::ReviewScreen>());
   register_screen(std::make_unique<stitch::StitchScreen>());
   register_screen(std::make_unique<stitch::StitchWorkspaceScreen>());
+  register_screen(tasks::create_tasks_screen(stack_));
+  register_screen(overview::create_overview_screen(stack_));
+  register_screen(jobs::create_jobs_screen(stack_));
+  register_screen(library::create_library_screen(stack_));
 
   const std::string saved_theme =
       settings_ ? settings_->get_string("ui.theme", "velvet") : "velvet";
@@ -95,8 +103,14 @@ MainWindow::MainWindow(ApiClient* api,
                        health_pill_->setText("Control: error");
                        footer_status_->setText(msg);
                      });
-    QObject::connect(launcher_, &ServerLauncher::server_ready, this,
-                     [this](bool) { check_control_health(); });
+    QObject::connect(launcher_, &ServerLauncher::server_ready, this, [this](bool) {
+      check_control_health();
+      if (!active_screen_id_.empty()) {
+        if (Screen* cur = screen_by_id(active_screen_id_)) {
+          cur->on_activated(NavigationRequest{active_screen_id_, {}});
+        }
+      }
+    });
   }
 
   const std::string initial_screen =
