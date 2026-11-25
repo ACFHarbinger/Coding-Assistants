@@ -13,7 +13,7 @@ _MODEL_SUFFIXES = (".safetensors", ".pth", ".pt", ".ckpt", ".onnx")
 
 
 def _art() -> Path:
-    return repo_root() / "game" / "tools" / "art" / "comfyui"
+    return repo_root() / "pipeline" / "data" / "comfyui"
 
 
 def _walk_strings(value: object) -> list[str]:

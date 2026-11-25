@@ -52,7 +52,7 @@ def jobs_dir() -> Path:
 
 
 def workflow_names() -> list[str]:
-    directory = repo_root() / "game" / "tools" / "art" / "comfyui" / "workflows"
+    directory = repo_root() / "pipeline" / "data" / "comfyui" / "workflows"
     if not directory.is_dir():
         return []
     names = []
