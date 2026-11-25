@@ -458,7 +458,12 @@ void StitchWidget::refresh_ui() {
 
 #if RP_DESK_HAS_CORE_SCREEN
 rp::desk::ScreenDescriptor StitchScreen::descriptor() const {
-    return {"stitch", "Stitch", "Join frames or stitch overlapping panoramas (ASP / OpenCV)"};
+    return {
+        "stitch",
+        "Stitch",
+        "Dataset & Models",
+        "Join frames or stitch overlapping panoramas (ASP / OpenCV)",
+    };
 }
 
 QWidget* StitchScreen::widget() {
@@ -471,19 +476,19 @@ void StitchScreen::attach(const rp::desk::ScreenContext& ctx) {
     if (!widget_) widget_ = new StitchWidget();
     QObject::connect(widget_, &StitchWidget::open_workspace_requested, widget_, [this](const QString& path) {
         if (ctx_.navigate) {
-            ctx_.navigate(rp::desk::NavigationRequest{"stitch-workspace", {{"path", path}}});
+            ctx_.navigate(rp::desk::NavigationRequest{"stitch-workspace", {{"path", path.toStdString()}}});
         }
     });
     QObject::connect(widget_, &StitchWidget::status_message, widget_, [this](const QString& msg) {
-        if (ctx_.set_status) ctx_.set_status(msg);
+        if (ctx_.set_status) ctx_.set_status(msg.toStdString());
     });
 }
 
 void StitchScreen::on_activated(const rp::desk::NavigationRequest& req) {
     if (!widget_) return;
     auto it = req.params.find("inputs");
-    if (it != req.params.end() && !it->second.isEmpty()) {
-        widget_->apply_inputs_param(it->second.toStdString());
+    if (it != req.params.end() && !it->second.empty()) {
+        widget_->apply_inputs_param(it->second);
     }
 }
 

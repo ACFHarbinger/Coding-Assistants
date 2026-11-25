@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <locale>
+#include <sstream>
 
 namespace rp::desk::stitch {
 
@@ -34,9 +36,11 @@ std::string basename_of(const std::string& path) {
 bool parse_strict_finite_double(const std::string& raw, double& out) {
     const std::string t = trim(raw);
     if (t.empty()) return false;
-    char* endptr = nullptr;
-    const double val = std::strtod(t.c_str(), &endptr);
-    if (!endptr || *endptr != '\0' || !std::isfinite(val)) return false;
+    std::istringstream iss(t);
+    iss.imbue(std::locale::classic());
+    double val = 0.0;
+    iss >> val;
+    if (iss.fail() || !iss.eof() || !std::isfinite(val)) return false;
     out = val;
     return true;
 }

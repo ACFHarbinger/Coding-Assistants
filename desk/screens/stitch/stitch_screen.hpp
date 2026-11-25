@@ -103,6 +103,8 @@ class StitchScreen : public rp::desk::Screen {
     StitchWidget* widget_{nullptr};
     rp::desk::ScreenContext ctx_{};
 };
+
+std::unique_ptr<rp::desk::Screen> create_stitch_screen(QWidget* parent = nullptr);
 #endif
 
 }  // namespace rp::desk::stitch
