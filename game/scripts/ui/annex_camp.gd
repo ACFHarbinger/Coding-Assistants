@@ -1,14 +1,17 @@
 extends Control
 
-## T0 Annex camp screen (issues #176, #182, #185, #190; slice-sized hub piece).
+## T0 Annex camp screen (issues #176, #182, #185, #190, #195; slice-sized hub piece).
 ## Reads the persisted `rp-profile@1` under `user://` (safe default when missing
 ## or invalid), shows the two persistent currencies, the Charlotte-Scarlett pair
 ## meter with its locked hint, a still-based gallery stub, the wings, residents
 ## and services from `game/data/hub/annex_wings.json` with lock states derived
-## from `meta_unlocks`, per-wing level-up purchases spending Scrip and Seals via
-## `ProfileStore` (no refunds), a Back button, and the first-run age gate.
+## from `meta_unlocks`, deterministic T0 resident barks (with bond-gated lines
+## hidden until the pair meter allows them), per-wing level-up purchases spending
+## Scrip and Seals via `ProfileStore` (no refunds), a Back button, and the
+## first-run age gate.
 ## T0 only: still placeholders for scenes, no explicit assets, no refunds.
 
+const AnnexBarksHelper := preload("res://scripts/ui/annex_barks.gd")
 const AnnexWingsHelper := preload("res://scripts/ui/annex_wings.gd")
 const FocusOrder := preload("res://scripts/ui/focus_order.gd")
 const ProfileStore := preload("res://scripts/ui/profile_store.gd")
@@ -165,7 +168,7 @@ func _rebuild_wings(profile: Dictionary) -> void:
 		if card == null:
 			card = _create_wing_card(wid)
 			grid.add_child(card)
-		_update_wing_card(card, entry, residents_map)
+		_update_wing_card(card, entry, residents_map, profile)
 	for child in grid.get_children():
 		if not expected_names.has(str(child.name)):
 			grid.remove_child(child)
@@ -212,6 +215,27 @@ func _create_wing_card(wid: String) -> PanelContainer:
 	svc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(svc_label)
 
+	var barks := VBoxContainer.new()
+	barks.name = "Barks"
+	barks.add_theme_constant_override("separation", 2)
+	barks.visible = false
+	barks.set_meta("tier", "T0")
+	body.add_child(barks)
+
+	var greet_label := Label.new()
+	greet_label.name = "Greeting"
+	greet_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	greet_label.visible = false
+	greet_label.set_meta("tier", "T0")
+	barks.add_child(greet_label)
+
+	var bond_label := Label.new()
+	bond_label.name = "Bond"
+	bond_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bond_label.visible = false
+	bond_label.set_meta("tier", "T0")
+	barks.add_child(bond_label)
+
 	var actions := VBoxContainer.new()
 	actions.name = "Actions"
 	actions.add_theme_constant_override("separation", 4)
@@ -235,7 +259,7 @@ func _create_wing_card(wid: String) -> PanelContainer:
 
 
 func _update_wing_card(
-	card: PanelContainer, entry: Dictionary, residents_map: Dictionary
+	card: PanelContainer, entry: Dictionary, residents_map: Dictionary, profile: Dictionary
 ) -> void:
 	var wid := str(entry["id"])
 	var category := str(entry["category"])
@@ -290,6 +314,7 @@ func _update_wing_card(
 		tr("ui.annex.wing.services")
 		% _format_services(entry["display_services"] as PackedStringArray)
 	)
+	_update_wing_barks(card, entry, residents_map, profile)
 	var upgrade_btn := card.get_node("Body/Actions/Upgrade") as Button
 	upgrade_btn.text = _format_upgrade_button(cur_level, next_level, cost_points, cost_wins)
 	upgrade_btn.disabled = _first_run_gated or not can_purchase
@@ -368,6 +393,62 @@ func _format_purchase_reason(reason: String, missing_points: int, missing_wins: 
 			return tr("ui.annex.purchase.need_seals") % missing_wins
 		_:
 			return ""
+
+
+func _update_wing_barks(
+	card: PanelContainer, entry: Dictionary, residents_map: Dictionary, profile: Dictionary
+) -> void:
+	var barks := card.get_node_or_null("Body/Barks") as VBoxContainer
+	if barks == null:
+		return
+	var greet_label := barks.get_node("Greeting") as Label
+	var bond_label := barks.get_node("Bond") as Label
+	var selection := AnnexBarksHelper.select_for_wing(entry, profile, residents_map)
+	if selection.is_empty():
+		barks.visible = false
+		greet_label.visible = false
+		greet_label.text = ""
+		bond_label.visible = false
+		bond_label.text = ""
+		card.set_meta("bark_state", {})
+		return
+
+	var greet_vis := bool(selection.get("greeting_visible", false))
+	var greet_key := str(selection.get("greeting_key", ""))
+	var bond_vis := bool(selection.get("bond_visible", false))
+	var bond_key := str(selection.get("bond_key", ""))
+	var has_prefix := bool(selection.get("has_speaker_prefix", false))
+	var speaker := ""
+	if not has_prefix:
+		var rid := str(selection.get("resident_id", ""))
+		speaker = AnnexWingsHelper.translate_or_fallback(
+			AnnexWingsHelper.resident_name_key(rid), str(selection.get("speaker_fallback", ""))
+		)
+
+	if greet_vis and not greet_key.is_empty():
+		var line: String = TranslationServer.translate(greet_key)
+		if has_prefix:
+			greet_label.text = line
+		else:
+			greet_label.text = tr("ui.annex.bark.speaker") % [speaker, line]
+		greet_label.visible = true
+	else:
+		greet_label.text = ""
+		greet_label.visible = false
+
+	if bond_vis and not bond_key.is_empty():
+		var bline: String = TranslationServer.translate(bond_key)
+		var formatted: String = bline
+		if not has_prefix:
+			formatted = tr("ui.annex.bark.speaker") % [speaker, bline]
+		bond_label.text = tr("ui.annex.bark.bond") % formatted
+		bond_label.visible = true
+	else:
+		bond_label.text = ""
+		bond_label.visible = false
+
+	barks.visible = greet_label.visible or bond_label.visible
+	card.set_meta("bark_state", selection)
 
 
 func _format_residents(resident_ids: PackedStringArray, residents_map: Dictionary) -> String:
@@ -488,4 +569,18 @@ func wings_state() -> Dictionary:
 			"services": child.get_meta("services", PackedStringArray()),
 			"active_services": child.get_meta("active_services", PackedStringArray()),
 		}
+	return out
+
+
+func barks_state() -> Dictionary:
+	var out := {}
+	if not has_node("Root/WingsScroll/Wings"):
+		return out
+	for child in $Root/WingsScroll/Wings.get_children():
+		var wid := str(child.get_meta("wing_id", ""))
+		if wid.is_empty():
+			continue
+		var st: Variant = child.get_meta("bark_state", {})
+		if typeof(st) == TYPE_DICTIONARY and not (st as Dictionary).is_empty():
+			out[wid] = st
 	return out

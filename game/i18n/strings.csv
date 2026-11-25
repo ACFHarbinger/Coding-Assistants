@@ -390,3 +390,69 @@ ui.annex.purchase.maxed,Max level reached.
 ui.annex.purchase.need_scrip,"Need %d more Scrip."
 ui.annex.purchase.need_seals,"Need %d more Seals."
 ui.annex.purchase.need_both,"Need %d more Scrip and %d more Seals."
+ui.annex.bark.speaker,"%s: %s"
+ui.annex.bark.bond,"Bond — %s"
+ui.annex.verity.greet.1,Don't fidget. You're letting dust near my stoppers.
+ui.annex.verity.greet.2,Back in one piece? Good. I hate rewriting a dosage chart.
+ui.annex.verity.greet.3,"Mind the amber flasks on the left. Those are for the floor, not tea."
+ui.annex.verity.greet.4,You interrupted my simmer last run. Let's see if you learned anything.
+ui.annex.verity.service.1,"Cobalt-violet for your nerves, amber for theirs. Read the labels."
+ui.annex.verity.service.2,A proper draught never rushes. Pack what you can actually carry.
+ui.annex.verity.service.3,Measured doses beat an assassin's drop every time. Even Scarlett knows it.
+ui.annex.verity.service.4,"One clean sample in, one reliable vial out. Take your pick."
+ui.annex.verity.upgrade.1,Real glassware at last. Now I can separate the draughts from the toxins.
+ui.annex.verity.upgrade.2,More bench space means finer mixtures—and a steadier Allure vial.
+ui.annex.verity.upgrade.3,Bespoke tonics are online. Start your next exam with a flask in hand.
+ui.annex.verity.upgrade.4,Keep funding the burners and I may stop complaining about this wing.
+ui.annex.verity.bond.1,I set aside the fresh tea tray for you. No reagents in it—promise.
+ui.annex.verity.bond.2,Most clients only ask what kills fastest. You actually ask how it works.
+ui.annex.verity.bond.3,Even my quietest Conservatory contacts don't keep a lab this steady.
+ui.annex.verity.bond.4,Sit down for five minutes before you embark. Doctor's orders.
+ui.annex.aster.greet.1,Hey! Watch your boots—ground drone three is still calibrating!
+ui.annex.aster.greet.2,Don't touch the blue coil unless you want your hair standing up like mine!
+ui.annex.aster.greet.3,Awesome timing! Your last stance readout broke two of my sensors!
+ui.annex.aster.greet.4,"Goggles down, voltage up. Ready to test something irresponsible?"
+ui.annex.aster.service.1,Leftover energy is wasted data—let's bank it in a proper cell.
+ui.annex.aster.service.2,Every relic here passed at least one explosion test. Mostly!
+ui.annex.aster.service.3,Don't like your reward draft? Hit the overclock switch once per run.
+ui.annex.aster.service.4,Pick a rig and go break my telemetry on the Gallery floor.
+ui.annex.aster.upgrade.1,A whole annex bench! Way more elbow room than the Gallery basement!
+ui.annex.aster.upgrade.2,Tuning bench is wired! Even the aerial drones stop wobbling now.
+ui.annex.aster.upgrade.3,Overclock rig at full charge! Turn one's gonna feel like lightning!
+ui.annex.aster.upgrade.4,Keep bringing Annex Scrip and I'll have these drones juggling spanners.
+ui.annex.aster.bond.1,"I painted one of the aerial drones in your squad colors. Aerodynamic, right?"
+ui.annex.aster.bond.2,"Vaelen sends me wild notes, sure—but you're way more fun to field-test with."
+ui.annex.aster.bond.3,You actually read my schematics instead of nodding politely. I noticed!
+ui.annex.aster.bond.4,"Come back in one piece, okay? Nobody else survives my control group."
+ui.annex.circlet_guard.greet.1,Louise: Look who wandered into my ring. Ready to earn your bruises?
+ui.annex.circlet_guard.greet.2,Maelis: Step inside the circle. My foxfire is banked low for practice.
+ui.annex.circlet_guard.greet.3,Kestra: Finally! Warm up fast—I've been itching for a real spar!
+ui.annex.circlet_guard.greet.4,"Victoria: Keep your posture upright in this hall, and we will get along splendidly."
+ui.annex.circlet_guard.service.1,Louise: Pick a formation and step in. Practice fights cost you nothing but pride.
+ui.annex.circlet_guard.service.2,Maelis: Trim the dead weight from your deck before the real floor trims it for you.
+ui.annex.circlet_guard.service.3,Kestra: Bring a partner you trust for the Duo Trials—solo fighters fold fast.
+ui.annex.circlet_guard.service.4,Victoria: Higher Exam Seals mean all four of us fight at full Gallery tempo.
+ui.annex.circlet_guard.upgrade.1,"Louise: Decent floor, heavy beams—my hammer won't crack the stone on swing one."
+ui.annex.circlet_guard.upgrade.2,Maelis: Two more officers on the roster. Your drills just got a lot smarter.
+ui.annex.circlet_guard.upgrade.3,Victoria: Full garrison assembled. The Ascension board is now open for inspection.
+ui.annex.circlet_guard.upgrade.4,Kestra: New practice rack's up! Last one to blunt a blade buys supper!
+ui.annex.circlet_guard.bond.1,Louise: Chains stay on the rack off duty. You've earned a seat on our side of the rope.
+ui.annex.circlet_guard.bond.2,Maelis: Louise never marks anyone who didn't choose it. Respecting that matters to us.
+ui.annex.circlet_guard.bond.3,Kestra: I pulled Victoria out of a bad fight once—I'd pull your squad out too.
+ui.annex.circlet_guard.bond.4,Victoria: Rivals make the sharpest allies. Pour a glass with us after your next clear.
+ui.annex.seraphine.greet.1,Good evening. Please keep ink away from the field notes on the right desk.
+ui.annex.seraphine.greet.2,Welcome back. Your last engagement yielded three fascinating intent patterns.
+ui.annex.seraphine.greet.3,"The pen is mightier than the sword, though I prefer keeping both within reach."
+ui.annex.seraphine.greet.4,Mind the margins if you browse the ledger. I just finished indexing Stage 1.
+ui.annex.seraphine.service.1,Every published enemy step is logged here. Read before you improvise.
+ui.annex.seraphine.service.2,A sharper card pool beats raw force. Let us curate what you draft next.
+ui.annex.seraphine.service.3,"Pair combos require timing, not sentiment. Review the library before embarking."
+ui.annex.seraphine.service.4,Correspondence and hub notes are filed chronologically. Nothing goes missing here.
+ui.annex.seraphine.upgrade.1,Proper shelving at last. A cluttered archive is an invitation to error.
+ui.annex.seraphine.upgrade.2,The Pair Card Library is catalogued. Your squad's drafting options just widened.
+ui.annex.seraphine.upgrade.3,Research desk complete. Expect an extra card option when the pressure climbs.
+ui.annex.seraphine.upgrade.4,"Fine lighting, clean ledgers—almost as orderly as the Conservatory used to be."
+ui.annex.seraphine.bond.1,"Sabine still leaves bandage lint on my margins, yet I find I no longer mind."
+ui.annex.seraphine.bond.2,Rose burned the courtyard alone—I proved it in ink. I will not hide files from you.
+ui.annex.seraphine.bond.3,You expose an opening almost as cleanly as I do. Almost.
+ui.annex.seraphine.bond.4,Stay a moment after the briefing. My notes can wait five minutes for good company.

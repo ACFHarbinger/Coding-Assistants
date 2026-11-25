@@ -355,5 +355,7 @@ run_step "Annex wings headless smoke" \
 	"$GODOT" --path game --headless --script res://test/annex_wings_smoke.gd
 run_step "Annex purchases headless smoke" \
 	"$GODOT" --path game --headless --script res://test/annex_purchases_smoke.gd
+run_step "Annex barks headless smoke" \
+	"$GODOT" --path game --headless --script res://test/annex_barks_smoke.gd
 run_step "Check telemetry JSONL" \
 	python3 game/tools/telemetry/check_telemetry.py /tmp/rp_telemetry_smoke.jsonl
