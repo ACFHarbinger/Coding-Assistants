@@ -25,7 +25,7 @@ def _record(**overrides: object) -> dict:
         "seed": 7,
         "route": "local_i2v",
         "branch": "fast",
-        "workflow": "game/tools/art/comfyui/clips/workflows/wan22_i2v.api.json",
+        "workflow": "pipeline/data/comfyui/clips/workflows/wan22_i2v.api.json",
         "workflow_sha256": SHA,
         "models": [
             {
@@ -33,7 +33,7 @@ def _record(**overrides: object) -> dict:
                 "sha256": SHA,
             }
         ],
-        "prompt_file": "game/tools/art/comfyui/clips/prompts/measured-cut.json",
+        "prompt_file": "pipeline/data/comfyui/clips/prompts/measured-cut.json",
         "prompt_sha256": SHA,
         "width": 480,
         "height": 640,
@@ -166,7 +166,7 @@ class TakeRecordTests(unittest.TestCase):
     def _flf_record(self, **overrides: object) -> dict:
         record = _record(
             route="first_last_frame",
-            workflow="game/tools/art/comfyui/clips/workflows/wan22_flf2v.api.json",
+            workflow="pipeline/data/comfyui/clips/workflows/wan22_flf2v.api.json",
             end_still="art/concepts/cards/measured_cut-lunge-end.png",
             end_still_sha256=SHA,
             end_still_provenance={
@@ -209,12 +209,12 @@ class TakeRecordTests(unittest.TestCase):
     def _fun_control_record(self, **overrides: object) -> dict:
         record = _record(
             route="fun_control",
-            workflow="game/tools/art/comfyui/clips/workflows/wan22_fun_control.api.json",
+            workflow="pipeline/data/comfyui/clips/workflows/wan22_fun_control.api.json",
             control_video="temp/renders/clips/motions/upright-slash/skeleton",
             control_video_sha256=SHA,
             control_generator={
                 "name": "pose_motion.py",
-                "keyframes_file": "game/tools/art/comfyui/clips/motions/upright-slash.json",
+                "keyframes_file": "pipeline/data/comfyui/clips/motions/upright-slash.json",
                 "keyframes_sha256": SHA,
             },
             motion_source="upright-slash",

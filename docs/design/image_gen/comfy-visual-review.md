@@ -2,8 +2,8 @@
 
 **Date:** 2026-11-16
 **Author:** gemini (Task T1 — visual review and new states)
-**Workflow:** `game/tools/art/comfyui/workflows/character_lock.v1.json`
-**Runner:** `game/tools/art/comfyui/character_sheet.py`
+**Workflow:** `pipeline/data/comfyui/workflows/character_lock.v1.json`
+**Runner:** `pipeline/src/assets/images/character_sheet.py`
 
 This document records the visual drift checklist comparing each character's locked concept image against the existing contact sheets (`temp/renders/character_sheet/final/character-{1,2,3}/_contact.png`) and fresh `--expression all` and `--pose all` renders (`temp/renders/character_sheet/gemini/`), followed by the verification results for the three new expression presets and three new standing poses.
 
@@ -50,7 +50,7 @@ This document records the visual drift checklist comparing each character's lock
 
 ## 2. Three New Expression Presets (`characters/_presets.json`)
 
-Added to `game/tools/art/comfyui/characters/_presets.json` using face-only tags (`stages: {"free_face": true}`, `face_denoise: 0.6`):
+Added to `pipeline/data/comfyui/characters/_presets.json` using face-only tags (`stages: {"free_face": true}`, `face_denoise: 0.6`):
 
 | Preset | `tags.expression` | Visual check across Characters 1–3 |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Added to `game/tools/art/comfyui/characters/_presets.json` using face-only tags 
 
 ## 3. Three New Standing Poses (`pose_maps.py` & `characters/_presets.json`)
 
-Added to `POSES` in `game/tools/art/comfyui/pose_maps.py` (`832x1344` space, `**LEGS_STAND`) and to `poses` in `game/tools/art/comfyui/characters/_presets.json`:
+Added to `POSES` in `pipeline/src/assets/images/pose_maps.py` (`832x1344` space, `**LEGS_STAND`) and to `poses` in `pipeline/data/comfyui/characters/_presets.json`:
 
 | Pose Preset | Skeleton (`pose_maps.py`) | Arm Keypoints (`3: Relb, 4: Rwri, 6: Lelb, 7: Lwri`) | `area` (`[x0, y0, x1, y1]`) | `tags.pose` | `--report --max-drift 6` on `character-1` |
 | --- | --- | --- | --- | --- | --- |
@@ -180,7 +180,7 @@ In `_presets.json`, `smile` and `eyes_closed` both set `closed_mouth`, whereas t
 
 ## 7. Sprint 5 Roster Additions (`mob-2`, `elite-1`, `elite-3`) — Task T23
 
-Four new sheets added under `game/tools/art/comfyui/characters/` from `-combat.jpg` locks (`--expression all --seed 2026111142 --report --max-drift 6 --contact`, zero `mature_female` / age-marker tags, all four setting `skip_poses: ["*"]`):
+Four new sheets added under `pipeline/data/comfyui/characters/` from `-combat.jpg` locks (`--expression all --seed 2026111142 --report --max-drift 6 --contact`, zero `mature_female` / age-marker tags, all four setting `skip_poses: ["*"]`):
 
 ### 7.1 Fit & Pose Eligibility Summary
 
@@ -219,7 +219,7 @@ All 24 final renders passed with `0` retries (`RECOLOURED=false`, `DESATURATED=f
 
 ## 8. Sprint 6 Roster Additions (`mob-1`) — Task T29
 
-Six new sheets added under `game/tools/art/comfyui/characters/` from `art/concepts/mob-1/*-draft.jpg` locks (`864x1152`, `--expression all --seed 2026111142 --report --max-drift 6 --contact`, zero age-marker tags, all six setting `skip_poses: ["*"]`). Sheet IDs use kebab-case hyphens (`chime-heart-bell`, `cord-bound-bailiff`, `ember-retort-still`, `scissor-glaive-dancer`, `sparring-mannequin`, `verdigris-sabreur`) because `_schema.json` requires `^[a-z0-9][a-z0-9-]*$` and `sheet_status.py` indexes sheets by `lock` path.
+Six new sheets added under `pipeline/data/comfyui/characters/` from `art/concepts/mob-1/*-draft.jpg` locks (`864x1152`, `--expression all --seed 2026111142 --report --max-drift 6 --contact`, zero age-marker tags, all six setting `skip_poses: ["*"]`). Sheet IDs use kebab-case hyphens (`chime-heart-bell`, `cord-bound-bailiff`, `ember-retort-still`, `scissor-glaive-dancer`, `sparring-mannequin`, `verdigris-sabreur`) because `_schema.json` requires `^[a-z0-9][a-z0-9-]*$` and `sheet_status.py` indexes sheets by `lock` path.
 
 ### 8.1 Fit & Pose Eligibility Summary
 
@@ -264,7 +264,7 @@ Six new sheets added under `game/tools/art/comfyui/characters/` from `art/concep
 
 ## 9. Character 3 New Locked Concept (`AH29-7`) — Task T41
 
-Re-pointed `game/tools/art/comfyui/characters/character-3.json` to `art/concepts/character-3/character_3-concept.jpg` (`864x1152`), preserving the superseded v37j lying-bed sheet as `character-3-v37j.json` (passes all 20 schema tests).
+Re-pointed `pipeline/data/comfyui/characters/character-3.json` to `art/concepts/character-3/character_3-concept.jpg` (`864x1152`), preserving the superseded v37j lying-bed sheet as `character-3-v37j.json` (passes all 20 schema tests).
 
 * **Tags & fit:** Hand-written from the new lock (`pale_skin`, zero `tan` anywhere, `twintails, braids`, `pink_eyes, heart-shaped_pupils`, `black_lips, lipstick, black_choker`, `cropped_jacket, red_jacket, white_crop_top, heart_pasties, navel_piercing, belt_pouch, brown_pouch, potion, purple_liquid, green_liquid, black_skirt, pleated_skirt, open_skirt, blue_panties, heart_charm, thigh_strap, white_socks, striped_socks, holding_riding_crop`, `kneeling, front_view`). `--fit-auto --seated` gave `scale: 1.434, offset: [-166, -74]`, sitting cleanly on head, shoulders, torso, and hips (`_fit_auto.png`); old bed poses dropped and `skip_poses: ["*"]` kept.
 * **Gentle face pass:** Kept `free_face: false, face_denoise: 0.35` on open-eye expressions (`parted_lips` replacing `closed_mouth` on `determined`, `smile`, `eyes_closed`) and `free_face_shrink: 0.1875, face_denoise: 0.45` on `eyes_closed`.
@@ -312,14 +312,14 @@ Zero `RECOLOURED`, zero `SMEARED`, all drifts `3.78–4.10`; `9/18 ok`, `9/18 DE
 
 * **Baseline (`t47_ember_base`):** `0/3` pass (`seed 2026111142` `4.3 RECOLOURED, DESATURATED` at gauge `9–10, 14–15` / chroma `19–21, 29–30`; `seed 7` `4.3 RECOLOURED` at wax seal `13–14, 16–17`; `seed 23` `4.3 RECOLOURED` at pincers `10–11, 32–33`).
 * **Kept tag update (`t47_ember_candA`):** Replacing `outfit` with `furnace, fire, embers, cream_dial, aged_ivory_gauge, red_wax_seal, wax_drip, red_blob, red_liquid, yellow_liquid, amber_jar, yellow_jar, glass_jar, shield, mechanical_arms, pink_hot_pincers, glowing_pink_metal, red_pincers` passed **`seed 7` (`4.41 ok`)** and **`seed 23` (`4.34 ok`)** at `--retries 0` (`2/3 ok`, clearing both `regress.py` failure seeds).
-* **Why `seed 2026111142` still fails by tags alone (`#129` formally avoided):** Across all four tag trials (`candA` `cream_dial, aged_ivory_gauge`, `candB` `yellow_dial, golden_gauge`, `candC` `bronze_dial, gold_dial, brown_gauge`, and `candD` with dial/gauge tags removed completely) plus the full knob study in `docs/design/image_gen/comfy-ember-dial.md` (T54), `seed 2026111142` still fired `RECOLOURED, DESATURATED` at the chest pressure gauge `(9–10, 14–15)` / `(19–21, 29–30)` because ControlNet Canny edges of the circular dial + `cel_shading, flat_color, anime_coloring` consistently paint the dial face cold white-grey on that seed. Formally avoided by pinning `"settings": {"seed": 7}` in `game/tools/art/comfyui/characters/ember-retort-still.json` (`a0ce5fc2`, T54; verified `3/3 ok` in T65 regress on seeds `7`/`23`/`101`).
+* **Why `seed 2026111142` still fails by tags alone (`#129` formally avoided):** Across all four tag trials (`candA` `cream_dial, aged_ivory_gauge`, `candB` `yellow_dial, golden_gauge`, `candC` `bronze_dial, gold_dial, brown_gauge`, and `candD` with dial/gauge tags removed completely) plus the full knob study in `docs/design/image_gen/comfy-ember-dial.md` (T54), `seed 2026111142` still fired `RECOLOURED, DESATURATED` at the chest pressure gauge `(9–10, 14–15)` / `(19–21, 29–30)` because ControlNet Canny edges of the circular dial + `cel_shading, flat_color, anime_coloring` consistently paint the dial face cold white-grey on that seed. Formally avoided by pinning `"settings": {"seed": 7}` in `pipeline/data/comfyui/characters/ember-retort-still.json` (`a0ce5fc2`, T54; verified `3/3 ok` in T65 regress on seeds `7`/`23`/`101`).
 * **Contacts:** `temp/renders/character_sheet/gemini/t47_ember_base/_contact.png`, `temp/renders/character_sheet/gemini/t47_ember_candA/_contact.png`, `temp/renders/character_sheet/gemini/t47_ember_candD/_contact.png`.
 
 ---
 
 ## 11. Sprint 10 Unsheeted Locks (`character-4`, `prelate-allure-t1-defiant`, `prelate-allure-t1-devoted`) — Task T53
 
-Three new sheets added under `game/tools/art/comfyui/characters/` (`864x1152`, zero `tan` / age-marker tags, all three setting `skip_poses: ["*"]`):
+Three new sheets added under `pipeline/data/comfyui/characters/` (`864x1152`, zero `tan` / age-marker tags, all three setting `skip_poses: ["*"]`):
 
 ### 11.1 Fit & Configuration Summary
 

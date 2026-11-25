@@ -19,7 +19,7 @@ against the sheet.
 Validation reuses the hand-rolled subset validator in `clip_sheet.py` (bare CI
 has no jsonschema package). GPU-free.
 
-Run from the repo root: `python3 game/tools/art/comfyui/take_record.py <stem>.take.json ...`
+Run from the repo root: `python3 pipeline/src/assets/videos/take_record.py <stem>.take.json ...`
 validates the given records and exits 1 on any schema violation.
 """
 

@@ -33,8 +33,8 @@ sword-arm side of the box helps but is not exact; a slow drift pan of the
 background can move the mask centroid without any FX; effects designed as
 long trails read a high ratio by design (the owner sees the same number).
 
-    python3 game/tools/art/comfyui/clip_effect_travel.py CLIP.ogv \
-        --track game/tools/art/comfyui/clips/motions/arm-tracks/measured-cut.arm-track.json \
+    python3 pipeline/src/assets/videos/clip_effect_travel.py CLIP.ogv \
+        --track pipeline/data/comfyui/clips/motions/arm-tracks/measured-cut.arm-track.json \
         --json out.json
 """
 

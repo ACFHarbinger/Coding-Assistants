@@ -29,7 +29,7 @@ Recorded from the owner's answers to the draft §5 questions, plus the follow-up
 10. **Layer split (Q8):** (a) a manual layer split in Krita, while the decomposition model's licence is verified.
 11. **Eye pass (Q9a):** (c) the owner watches **every frame** of each clip. That is the eye-pass gate. Agents may still do a pre-check; it is not the gate.
 12. **Motion thresholds (Q9b):** (a) motion thresholds (drift, smear/recolour, flicker) **are gates**. Agents propose starting values in Phase 0; the owner approves them before the pilot runs. Do not reuse stills `--max-drift 6` (T73 lesson).
-13. **Conventions (Q10a):** (a) clips and assets reuse the stills conventions (kebab ids, per-directory `manifest.json` with sha256, provenance rows, models pinned in `game/tools/art/comfyui/models.lock.json` before first use) and one roster tool.
+13. **Conventions (Q10a):** (a) clips and assets reuse the stills conventions (kebab ids, per-directory `manifest.json` with sha256, provenance rows, models pinned in `pipeline/data/comfyui/models.lock.json` before first use) and one roster tool.
 14. **Clip prompt guard (Q10b):** clip prompts use **exactly** the same deny-file guard as stills. This is a binding rule. The list itself lives in `config/banned_tags.txt` (see `AGENTS.md` §1). Do not copy or restate the terms. Implementation stays with Kimi and Mistral.
 15. **CI and GPUs (Q10c):** CI **may** use a GPU after a video model is pinned. The default PR gate stays GPU-free (dry-run and unit checks). GPU jobs run on a dedicated runner or job, not on that default gate.
 16. **Existing courtyard clip VC16-2 (Q11):** (a) private playback and packaging test; draft status kept. Model, licence and seed stay `unknown` (the tool did not report them).
@@ -79,7 +79,7 @@ These are guidelines, not repo rules, except the deny-file pointer in decision 1
 **Clip and asset production**
 
 - Start from a locked still that already passed review. Prefer one camera idea and one action per clip (see `docs/design/guides/image_gen/short_ai_animations_guide.md` §2).
-- Reuse the stills machinery where it fits: `game/tools/art/comfyui/regress.py` planning (`--seed`, per-seed table, skip-aware compare, `--dry-run`), `sheet_status.py` status words, and the sheet schema habit.
+- Reuse the stills machinery where it fits: `pipeline/src/assets/images/regress.py` planning (`--seed`, per-seed table, skip-aware compare, `--dry-run`), `sheet_status.py` status words, and the sheet schema habit.
 - Metrics and regress compare the file the engine loads (`import_path`), not the raw generator output.
 - Record attempts, GPU time, repair and review minutes, file size, and outcome. Zero yield is reported as zero. A hosted refusal is recorded the same way, and is not a failure.
 - Idles are not made with image-to-video. Rigs are the default for characters; video is for a few presented moments.
@@ -131,7 +131,7 @@ Community practice, same source: the agent proposes the fix in plain language be
 - **Done when:**
   - [ ] A clip sheet schema exists (fields include source still, route, seed, `fps`, `duration_s`, `import_path`, model or service ref, and metric columns for drift, smear/recolour, and flicker).
   - [ ] Naming follows `<sheet-id>_<beat>_seed<N>` plus the engine format from P0-4, or records a justified exception.
-  - [ ] `game/tools/art/comfyui/regress.py` (or a thin wrapper it calls) can `--dry-run` a clip sheet without a GPU and without writing outputs.
+  - [ ] `pipeline/src/assets/images/regress.py` (or a thin wrapper it calls) can `--dry-run` a clip sheet without a GPU and without writing outputs.
   - [ ] A unit or dry-run check is documented so the default PR gate can run it GPU-free.
 - **Out of scope:** a live encode; changing protected filter files; the later clip-ready refactor in S14-6, beyond what this dry-run needs.
 
@@ -290,7 +290,7 @@ Community practice, same source: the agent proposes the fix in plain language be
 - **Parent:** `#99`
 - **Lane:** video gen
 - **Dependencies:** P1-0 shared gates; owner names and approves the pin
-- **Done when:** the shared Phase 1 checklist, for this route and still type, and `game/tools/art/comfyui/models.lock.json` (or the named-services section of the schema) records the pin before first use.
+- **Done when:** the shared Phase 1 checklist, for this route and still type, and `pipeline/data/comfyui/models.lock.json` (or the named-services section of the schema) records the pin before first use.
 - **Out of scope:** see shared list.
 
 ### P1-C2. Route C, romance/allure still — pinned first-and-last-frame model
@@ -519,7 +519,7 @@ These close known ComfyUI stills leftovers. They may run in parallel with the ph
 - **Parent:** `#97`
 - **Lane:** clip schema
 - **Dependencies:** Phase 0 clip schema (P0-2) is approved. Not a blocker for the first dry-run if P0-2 already has a thin path.
-- **Done when:** `game/tools/art/comfyui/regress.py` can plan and compare clip jobs in line with the approved schema, comparing the engine-loaded artifact, without breaking stills regress.
+- **Done when:** `pipeline/src/assets/images/regress.py` can plan and compare clip jobs in line with the approved schema, comparing the engine-loaded artifact, without breaking stills regress.
 - **Out of scope:** starting this refactor before the schema is approved.
 
 ## 12. After issues are filed

@@ -2,7 +2,7 @@
 
 Run (CPU only, headless; the GPU is reserved):
   CUDA_VISIBLE_DEVICES= blender -b --python pipeline/src/assets/animation/blender/arm_track.py -- \
-      --character all --out-dir game/tools/art/comfyui/clips/motions/arm-tracks
+      --character all --out-dir pipeline/data/comfyui/clips/motions/arm-tracks
   (--character measured-cut|strike|advance|block for one; --blend <path> also saves the .blend)
 
 What it builds, per character

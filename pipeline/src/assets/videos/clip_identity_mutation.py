@@ -10,7 +10,7 @@ untouched control.
 
     python3 pipeline/src/assets/videos/clip_identity_mutation.py KEEPER.ogv \
         --still game/art/concepts/cards/measured_cut-locked.jpg \
-        --joints game/tools/art/comfyui/clips/motions/measured_cut-locked.joints.json \
+        --joints pipeline/data/comfyui/clips/motions/measured_cut-locked.joints.json \
         --json out.json
 """
 

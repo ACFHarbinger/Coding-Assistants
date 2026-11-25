@@ -12,8 +12,8 @@
 Measured from zoomed coordinate grids of the locked stills (`864×1152`) and cross-checked against frame `0` of each card's cleanest T177 idle take (`480×640`). Image-left is the character's right side (`R*`), matching `measured_cut-locked.joints.json`.
 
 Tracked JSON files:
-- `game/tools/art/comfyui/clips/motions/block-locked.joints.json` (`block-locked.jpg`)
-- `game/tools/art/comfyui/clips/motions/advance-locked.joints.json` (`advance-locked.jpg`)
+- `pipeline/data/comfyui/clips/motions/block-locked.joints.json` (`block-locked.jpg`)
+- `pipeline/data/comfyui/clips/motions/advance-locked.joints.json` (`advance-locked.jpg`)
 
 | Joint | `block` (`frac`) | `block` (`480×640 px`) | `advance` (`frac`) | `advance` (`480×640 px`) | Role in Warp / Pin |
 | --- | :---: | :---: | :---: | :---: | --- |

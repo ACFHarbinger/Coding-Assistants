@@ -1,5 +1,5 @@
-# Lint and format settings for the ComfyUI tools and their tests (game/tools/art/comfyui,
-# game/test/tools). Scoped here so the rest of the repo keeps its own settings.
+# Lint and format settings for the asset pipeline tools and their tests (pipeline/src/assets,
+# pipeline/test/assets). Scoped here so the rest of pipeline/ keeps its own settings.
 line-length = 100
 target-version = "py311"
 

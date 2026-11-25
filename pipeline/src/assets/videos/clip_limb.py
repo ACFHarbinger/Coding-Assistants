@@ -32,8 +32,8 @@ Method
 4. Flags (reason strings with frame numbers) when a quantity exceeds its named
    threshold; ``status`` is ``ok`` or ``check`` (advisory, never a gate).
 
-    python3 game/tools/art/comfyui/clip_limb.py temp/renders/clips/measured-cut/X.ogv \
-        --joints game/tools/art/comfyui/clips/motions/measured_cut-locked.joints.json \
+    python3 pipeline/src/assets/videos/clip_limb.py temp/renders/clips/measured-cut/X.ogv \
+        --joints pipeline/data/comfyui/clips/motions/measured_cut-locked.joints.json \
         --json out.json --debug-strip out.png
 """
 

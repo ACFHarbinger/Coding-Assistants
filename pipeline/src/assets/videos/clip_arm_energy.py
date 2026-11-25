@@ -23,8 +23,8 @@ numbers drop straight into the T173 two-sided idle-gate hints
 
 GPU-free. Run from the repo root (one invocation per character):
 
-    python3 game/tools/art/comfyui/clip_arm_energy.py temp/renders/clips/strike \
-        --joints game/tools/art/comfyui/clips/motions/strike-locked.joints.json \
+    python3 pipeline/src/assets/videos/clip_arm_energy.py temp/renders/clips/strike \
+        --joints pipeline/data/comfyui/clips/motions/strike-locked.joints.json \
         --json temp/renders/clips/arm-energy-strike.json
 """
 

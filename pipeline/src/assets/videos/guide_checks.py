@@ -26,9 +26,9 @@ Pure Python, no Blender, no BVH — tested on synthetic joint arrays. GPU-free.
 
 Run from the repo root:
 
-    python3 game/tools/art/comfyui/guide_checks.py joints.json            # score one sequence
-    python3 game/tools/art/comfyui/guide_checks.py --scan temp/renders/clips   # report all guides
-    python3 game/tools/art/comfyui/guide_checks.py joints.json --guide <dir>/guide.json --write
+    python3 pipeline/src/assets/videos/guide_checks.py joints.json            # score one sequence
+    python3 pipeline/src/assets/videos/guide_checks.py --scan temp/renders/clips  # all guides
+    python3 pipeline/src/assets/videos/guide_checks.py joints.json --guide <dir>/guide.json --write
         # merge the metrics into guide.json's checklist.direction (refuses to clobber)
 """
 

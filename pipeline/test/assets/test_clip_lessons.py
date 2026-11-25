@@ -24,10 +24,10 @@ def _record(**overrides: object) -> dict:
         "seed": 7,
         "route": "local_i2v",
         "branch": "fast",
-        "workflow": "game/tools/art/comfyui/clips/workflows/wan22_i2v.api.json",
+        "workflow": "pipeline/data/comfyui/clips/workflows/wan22_i2v.api.json",
         "workflow_sha256": SHA,
         "models": [],
-        "prompt_file": "game/tools/art/comfyui/clips/prompts/measured-cut.json",
+        "prompt_file": "pipeline/data/comfyui/clips/prompts/measured-cut.json",
         "prompt_sha256": SHA,
         "width": 480,
         "height": 640,
@@ -146,7 +146,7 @@ class ClipLessonsTests(unittest.TestCase):
             "stem": "measured-cut_blade-ready_idle-alert_seed7_fast",
             "record": {
                 "route": "local_i2v",
-                "prompt_file": "game/tools/art/comfyui/clips/prompts/measured-cut-idle-alert.json",
+                "prompt_file": "pipeline/data/comfyui/clips/prompts/measured-cut-idle-alert.json",
             },
             "verdict": {"verdict": "keep", "ts": 1795444649, "note": "winner", "reason_tags": []},
         }
@@ -154,7 +154,7 @@ class ClipLessonsTests(unittest.TestCase):
             "stem": "measured-cut_blade-ready_fun-slash_fun_seed7_20step",
             "record": {
                 "route": "fun_control",
-                "prompt_file": "game/tools/art/comfyui/clips/prompts/measured-cut-fun-slash.json",
+                "prompt_file": "pipeline/data/comfyui/clips/prompts/measured-cut-fun-slash.json",
             },
             "verdict": {
                 "verdict": "reject",
@@ -180,7 +180,7 @@ class ClipLessonsTests(unittest.TestCase):
             "stem": "measured-cut_blade-ready_idle-alert_seed7_20step",
             "record": {
                 "route": "local_i2v",
-                "prompt_file": "game/tools/art/comfyui/clips/prompts/measured-cut-idle-alert.json",
+                "prompt_file": "pipeline/data/comfyui/clips/prompts/measured-cut-idle-alert.json",
             },
             "verdict": {"verdict": "reject", "ts": 1795450772, "note": "stiff", "reason_tags": []},
         }

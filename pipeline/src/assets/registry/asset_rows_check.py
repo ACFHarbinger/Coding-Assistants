@@ -6,7 +6,7 @@ GPU-free. For every entry in the asset manifest(s) with `status: "locked"`:
 1. the manifest row carries a `sha256` that matches the file on disk at
    `import_path` (falling back to `path`), and that `res://` path exists
    under `game/`;
-2. a `game/tools/art/comfyui/provenance.jsonl` row whose `asset_id` equals the
+2. a `pipeline/data/comfyui/provenance.jsonl` row whose `asset_id` equals the
    entry's `provenance_id` lists the imported path in `outputs`;
 3. a `game/art/ai-register.csv` row whose `file` column is the imported path
    (for `kind` `clip`/`sprite_frames`: the `source.still` path, per

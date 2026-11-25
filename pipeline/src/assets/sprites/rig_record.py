@@ -28,8 +28,8 @@ directories that have no record yet.
 
 GPU-free. Run from the repo root:
 
-    python3 game/tools/art/comfyui/rig_record.py --check    # gate + clip listing
-    python3 game/tools/art/comfyui/rig_record.py <stem>.rig.json ...   # validate records
+    python3 pipeline/src/assets/sprites/rig_record.py --check    # gate + clip listing
+    python3 pipeline/src/assets/sprites/rig_record.py <stem>.rig.json ...   # validate records
 """
 
 import argparse

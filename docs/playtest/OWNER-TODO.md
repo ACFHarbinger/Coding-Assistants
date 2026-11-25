@@ -63,7 +63,7 @@ All technical deliverables across Gates G1, G2, and G3 have been developed, auto
 | **#26** | Decision O1 | Superseded 2026-11-12: explicit content is in the Steam/PC base game and may affect gameplay. The AO-DLC shape question is not the current model. | Issue #26 was not edited. Owner updates the issue. |
 | **#27** | Decision EA-001 | Early Access vs. direct full launch? | Directs marketing lead-up and content scope for launch. |
 | **#28** | Decision O4 | Review NoobAI-XL and FLUX.2 [dev] commercial licences. | Scheduled for Month 3 before permitting new base models. |
-| **#41** | AI Art Models | Explicit approval per AI model for production art passes. | Allowed models are listed in `docs/moon/ROADMAP.md` §7 and pinned in `game/tools/art/comfyui/models.lock.json`; requires owner approval before running production generation. |
+| **#41** | AI Art Models | Explicit approval per AI model for production art passes. | Allowed models are listed in `docs/moon/ROADMAP.md` §7 and pinned in `pipeline/data/comfyui/models.lock.json`; requires owner approval before running production generation. |
 
 ---
 

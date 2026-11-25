@@ -2,9 +2,9 @@
 
 **Date:** 2026-11-17
 **Author:** mistral (Task T8 — preset schema and a how-to; updated for sprint 3, T13, and sprint 4, T19)
-**Workflow:** `game/tools/art/comfyui/workflows/character_lock.v1.json`
-**Runner:** `game/tools/art/comfyui/character_sheet.py`
-**Schemas:** `game/tools/art/comfyui/characters/_schema.json` (`rp-character-sheet@1`), `characters/_presets.schema.json` (`rp-character-presets@1`), enforced by `game/test/tools/test_character_sheet_schema.py`
+**Workflow:** `pipeline/data/comfyui/workflows/character_lock.v1.json`
+**Runner:** `pipeline/src/assets/images/character_sheet.py`
+**Schemas:** `pipeline/data/comfyui/characters/_schema.json` (`rp-character-sheet@1`), `characters/_presets.schema.json` (`rp-character-presets@1`), enforced by `pipeline/test/assets/test_character_sheet_schema.py`
 
 Every command below was run on 2026-11-17 against the local ComfyUI (`http://127.0.0.1:8188`, ComfyUI 0.43.2) from `game/`:
 
@@ -104,7 +104,7 @@ uv run python tools/art/comfyui/character_sheet.py character-1 --expression flus
 
 ## 4. Add a pose
 
-1. Add a skeleton to `POSES` in `game/tools/art/comfyui/pose_maps.py` — 18 keypoints in COCO-18 order, coordinates in the 832x1344 pose-map space (see `BASE` and the standing entries; seated/lying characters get their own base, e.g. `C2_BASE`/`C3_BASE`).
+1. Add a skeleton to `POSES` in `pipeline/src/assets/images/pose_maps.py` — 18 keypoints in COCO-18 order, coordinates in the 832x1344 pose-map space (see `BASE` and the standing entries; seated/lying characters get their own base, e.g. `C2_BASE`/`C3_BASE`).
 2. Add a `poses` entry — in `_presets.json` for shared standing poses, or in the character's own sheet for character-specific ones (as `character-2`/`character-3` do):
    ```json
    "left_hand_on_hip": {
@@ -152,25 +152,25 @@ The ratio stays **0.6**. Measured 2026-11-22 on the boss-2 boot fade and the see
 
 ## 6. Regression runs with `regress.py`
 
-`game/tools/art/comfyui/regress.py` drives `character_sheet.py` as a subprocess for every sheet, all expressions plus all poses the sheet can run, over several seeds (default 7, 23, 101), with `--report-json` per render, and writes `temp/renders/regress/<date>/summary.md` (gitignored draft): one table per sheet (rows = renders, columns = seeds), the SMEARED / RECOLOURED / DESATURATED / drift counts, retries, and wall time.
+`pipeline/src/assets/images/regress.py` drives `character_sheet.py` as a subprocess for every sheet, all expressions plus all poses the sheet can run, over several seeds (default 7, 23, 101), with `--report-json` per render, and writes `temp/renders/regress/<date>/summary.md` (gitignored draft): one table per sheet (rows = renders, columns = seeds), the SMEARED / RECOLOURED / DESATURATED / drift counts, retries, and wall time.
 
 ```
 # list the jobs and planned renders without calling ComfyUI (GPU-free; also in just comfy-check and CI):
-python3 game/tools/art/comfyui/regress.py --dry-run
+python3 pipeline/src/assets/images/regress.py --dry-run
 # -> 44 job(s); 651 render(s)   (verified 2026-11-21; skip_seeds drop their renders)
 
 # one sheet only:
-python3 game/tools/art/comfyui/regress.py --sheet character-3 --dry-run
+python3 pipeline/src/assets/images/regress.py --sheet character-3 --dry-run
 # -> character-3/expressions  seeds=[7,23,101]  states=[defeated, determined, eyes_closed, flustered, smile, teasing] ...  (verified)
 
 # a real run (uses the GPU; the first full run on 2026-11-17 was 14 jobs / 246 renders / ~3.2 h):
-python3 game/tools/art/comfyui/regress.py --date 2026-11-18
+python3 pipeline/src/assets/images/regress.py --date 2026-11-18
 # also: --seeds 7,23  --max-drift 6  --out-root PATH
 ```
 
 Read the summary as a regression table, not a verdict on the art: a cell that fails on one seed only (Character 3 seed 7 `eyes_closed`/`smile`) is a seed-specific render problem visible mostly by eye; a cell that fails on every seed is systematic. Report failing combinations on the agent bus; do not change sheets, presets or the workflow to make a cell pass.
 
-For a quick roster overview — which concept lock-candidates (`*-combat.jpg`, `*-draft.jpg`, `*-allure-t1*.jpg`, `*-concept.jpg`, `*-concept-*.jpg` under `game/art/concepts`) have a sheet, a skeleton fit, runnable expressions/poses, a `notes` column (every behaviour-changing key: `skip_poses`, `skip_expressions`, `skip_seeds`, `face_keep_box`, `lock_box`, `recolour_ignore`, a `seed` override, `multi-figure` hint, `superseded` for draft locks with a `-concept` sibling, `derived from …` for skin-tone-derived locks whose source is then not listed), and the regress status — run `python3 game/tools/art/comfyui/sheet_status.py` (markdown table plus an unsheeted-locks list with a suggested sheet from the same concept directory; `--json` for scripts; GPU-free, also in `just comfy-check` and CI). The regress column counts only the state table of a run (not the Skin RGB table) and treats `skip` cells as ok, and reads as a status word: `N/M rows ok` (latest run), `N/M rows ok (<date>)` (newest run that includes the sheet), `not rendered` (sheeted, in no run yet), `unsheeted` (no sheet locks the candidate).
+For a quick roster overview — which concept lock-candidates (`*-combat.jpg`, `*-draft.jpg`, `*-allure-t1*.jpg`, `*-concept.jpg`, `*-concept-*.jpg` under `game/art/concepts`) have a sheet, a skeleton fit, runnable expressions/poses, a `notes` column (every behaviour-changing key: `skip_poses`, `skip_expressions`, `skip_seeds`, `face_keep_box`, `lock_box`, `recolour_ignore`, a `seed` override, `multi-figure` hint, `superseded` for draft locks with a `-concept` sibling, `derived from …` for skin-tone-derived locks whose source is then not listed), and the regress status — run `python3 pipeline/src/assets/images/sheet_status.py` (markdown table plus an unsheeted-locks list with a suggested sheet from the same concept directory; `--json` for scripts; GPU-free, also in `just comfy-check` and CI). The regress column counts only the state table of a run (not the Skin RGB table) and treats `skip` cells as ok, and reads as a status word: `N/M rows ok` (latest run), `N/M rows ok (<date>)` (newest run that includes the sheet), `not rendered` (sheeted, in no run yet), `unsheeted` (no sheet locks the candidate).
 
 ## 7. Do not game the checks
 

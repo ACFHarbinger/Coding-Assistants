@@ -1,6 +1,6 @@
 # Metric M2 — Texture-Noise (Stipple) + Flat-Fill HF (Q12 row 2, recalibration)
 
-**Date:** 2026-11-24 · **Author:** Kimi (Fernandes's) · **Code:** `game/tools/art/comfyui/clip_metrics.py` (`texture_energy` from T132; `flat_fill_hf` / `temporal_hf` added now), tests in `test_clip_metrics.py`
+**Date:** 2026-11-24 · **Author:** Kimi (Fernandes's) · **Code:** `pipeline/src/assets/videos/clip_metrics.py` (`texture_energy` from T132; `flat_fill_hf` / `temporal_hf` added now), tests in `test_clip_metrics.py`
 
 **Advisory only.** Recalibrate on every owner keep/reject with a 0–4 score.
 

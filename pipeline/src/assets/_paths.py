@@ -17,6 +17,6 @@ ART_UI_DIR: Path = GAME_DIR / "art" / "ui"
 RENDERS_ROOT: Path = REPO_ROOT / "temp" / "renders"
 CLIPS_ROOT: Path = RENDERS_ROOT / "clips"
 RIGS_ROOT: Path = RENDERS_ROOT / "rigs"
-# Stays under game/tools/art/comfyui until modularization step S10.
-COMFY_DATA_DIR: Path = GAME_DIR / "tools" / "art" / "comfyui"
+# ComfyUI workflows, prompts, character/clip sheets, rigs, lockfiles, provenance (S10d, #191).
+COMFY_DATA_DIR: Path = REPO_ROOT / "pipeline" / "data" / "comfyui"
 PROVENANCE_PATH: Path = COMFY_DATA_DIR / "provenance.jsonl"

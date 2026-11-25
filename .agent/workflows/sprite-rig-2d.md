@@ -9,9 +9,9 @@ Cut-outs must keep the locked identity; do not repaint faces. Owner reviews ever
 
 Every rendered rig clip under `temp/renders/rigs/<stem>/` (frames/, strip.png, `<stem>.ogv`,
 from `pipeline/src/assets/sprites/rig_preview.py` reading `rp-rig-parts@1` + `rp-rig-keys@1`) carries a
-`<stem>.rig.json` record (`rp-rig-clip-record@1`, schema `game/tools/art/comfyui/rigs/_rig.schema.json`):
+`<stem>.rig.json` record (`rp-rig-clip-record@1`, schema `pipeline/data/comfyui/rigs/_rig.schema.json`):
 source still path + sha256, parts.json path + sha256 (part-set row in
-`game/tools/art/comfyui/rigs/rig-parts.jsonl`), keys file + sha256, tool name + version,
+`pipeline/data/comfyui/rigs/rig-parts.jsonl`), keys file + sha256, tool name + version,
 resolution/frames/fps, output hashes, metrics. A rig clip is therefore traceable like a Wan
 take. The part set itself is registered in `rigs/rig-parts.jsonl` — `measured-cut-rig` points at
 `game/art/concepts/cards/measured_cut-rig/parts.json` (T136, Kimi) cut from

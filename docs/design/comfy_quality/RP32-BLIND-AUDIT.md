@@ -11,7 +11,7 @@ Inventory inspected in this checkout:
 - `game/build/art_samples/mistral/manifest.jsonl`
 - `game/build/art_samples/mistral/rp31probe_cfg5_seed2026110718.png`
 - `game/build/art_samples/mistral/rp31probe_cfg7_seed2026110718.png`
-- `game/tools/art/comfyui/` and `docs/design/comfy_quality/`
+- `pipeline/data/comfyui/` and `docs/design/comfy_quality/`
 
 No RP-32 contact-sheet builder, public blind pack or private pair mapping was present at this inspection. The existing files are labelled RP-31 probes, not a blind pack. Their filenames and manifest expose CFG and seed; linking those originals directly from a future public sheet would disclose the treatment. This is a packaging warning for the forthcoming builder, not a defect claim against an unsubmitted sheet.
 
@@ -21,7 +21,7 @@ No server calls, image generation, image edits or model changes were needed for 
 
 ## Follow-up: builder snapshot and actual sheet inspection
 
-Mistral's untracked `game/tools/art/comfyui/contact_sheet.py` appeared during this session. I left that file untouched and saved an audit snapshot under `game/build/art_samples/codex/rp32-audit/private/contact_sheet_snapshot.py` (SHA-256 `f1cc643e538965d578b984611493a980358ca130bd042c45f88fdb430c144aba`). Findings apply to that snapshot, not to later edits by Mistral.
+Mistral's untracked `pipeline/src/assets/images/contact_sheet.py` appeared during this session. I left that file untouched and saved an audit snapshot under `game/build/art_samples/codex/rp32-audit/private/contact_sheet_snapshot.py` (SHA-256 `f1cc643e538965d578b984611493a980358ca130bd042c45f88fdb430c144aba`). Findings apply to that snapshot, not to later edits by Mistral.
 
 **Reproduction:** imported the snapshot and called `build_sheet` twice with the existing RP-31 cfg5/cfg7 images, reversing the input order for the second call. Used two 360×576 cells. Outputs: `game/build/art_samples/codex/rp32-audit/public/sheet-1.png` and `sheet-2.png`; separate mappings and machine-readable evidence in `private/map-1.csv`, `map-2.csv` and `audit.json`. These are local presentation-audit fixtures, not the final owner pack or new diffusion outputs. I directly opened the first sheet to inspect its presentation.
 

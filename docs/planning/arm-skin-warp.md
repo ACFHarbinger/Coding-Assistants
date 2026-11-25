@@ -9,7 +9,7 @@ forearm, hand, held blade) as one skinned piece, driven by a joint track. CPU on
 ## Inputs
 
 - Idle `.ogv` (the kept idle, loop version when one exists).
-- Track `rp-arm-track@1` (`game/tools/art/comfyui/clips/motions/arm-tracks/<character>.arm-track.json`):
+- Track `rp-arm-track@1` (`pipeline/data/comfyui/clips/motions/arm-tracks/<character>.arm-track.json`):
   `rest` and 16 `frames`, joints `sho elb wr tip` in idle-frame pixels, y down. Optional
   `radii` {upper, fore, blade} in pixels.
 - Lock joints file (`rp-still-joints@1`); only `neck`, `Rhip`, `Lhip` are used (torso pin).

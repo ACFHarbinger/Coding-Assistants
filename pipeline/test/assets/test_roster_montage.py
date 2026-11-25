@@ -13,6 +13,7 @@ for _p in (HERE, REPO_ROOT):
         sys.path.insert(0, str(_p))
 
 from _synthetic_clips import HAVE_FFMPEG, make_clip, probe  # noqa: E402
+
 from pipeline.src.assets.animation import roster_montage as rm  # noqa: E402
 
 

@@ -270,6 +270,7 @@ def fit_point(sheet, point):
 def draw_skeleton(sheet, skeleton, size, image=None):
     """pose_maps skeleton moved onto the character; drawn on black, or over image."""
     from PIL import Image, ImageDraw
+
     from pipeline.src.assets.images import pose_maps  # needs Pillow
 
     points = {

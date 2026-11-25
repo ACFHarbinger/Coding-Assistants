@@ -43,8 +43,8 @@ DEFAULT_BLOCK_IDLE = Path("temp/renders/clips/block/block_shield-guard_idle-bree
 DEFAULT_ADVANCE_IDLE = Path(
     "temp/renders/clips/advance/advance_cloak-guard_idle-breeze_seed11_fast.ogv"
 )
-DEFAULT_BLOCK_JOINTS = Path("game/tools/art/comfyui/clips/motions/block-locked.joints.json")
-DEFAULT_ADVANCE_JOINTS = Path("game/tools/art/comfyui/clips/motions/advance-locked.joints.json")
+DEFAULT_BLOCK_JOINTS = Path("pipeline/data/comfyui/clips/motions/block-locked.joints.json")
+DEFAULT_ADVANCE_JOINTS = Path("pipeline/data/comfyui/clips/motions/advance-locked.joints.json")
 
 DEFAULT_BLOCK_OUT = Path("temp/renders/clips/block/block_fx_idle-breeze_seed42.ogv")
 DEFAULT_ADVANCE_OUT = Path("temp/renders/clips/advance/advance_fx_idle-breeze_seed11.ogv")

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/ACFHarbinger/Project-Rogue-Play/blob/main/game/tools/art/comfyui/characters/_schema.json",
+  "$id": "https://github.com/ACFHarbinger/Project-Rogue-Play/blob/main/pipeline/data/comfyui/characters/_schema.json",
   "title": "rp-character-sheet@1",
   "description": "One character sheet in this directory (files named <id>.json; files starting with _ are shared, not sheets). Validated by game/test/tools/test_character_sheet_schema.py. Slot names under tags must come from tag_order in _presets.json and settings keys must be known run_batch parameters; both are checked by the test, because they depend on other files. character_sheet.py --init (new_sheet) must emit a document that validates against this schema.",
   "type": "object",

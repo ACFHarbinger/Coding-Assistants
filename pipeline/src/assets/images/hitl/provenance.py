@@ -3,7 +3,7 @@
 
 The row records exact bytes. A later verify fails if the file was recompressed.
 Conversation concepts stay in game/art/ai-register.csv. ComfyUI runs stay in
-game/tools/art/comfyui/provenance.jsonl. This log is for rounds that did not
+pipeline/data/comfyui/provenance.jsonl. This log is for rounds that did not
 go through run_batch.py (hosted drafts, paint-overs, frame normalisation).
 
     python3 pipeline/src/assets/images/hitl/provenance.py append \\

@@ -24,10 +24,10 @@ def _record(**overrides: object) -> dict:
         "seed": 7,
         "route": "fun_control",
         "branch": "fast",
-        "workflow": "game/tools/art/comfyui/clips/workflows/wan22_fun_control.api.json",
+        "workflow": "pipeline/data/comfyui/clips/workflows/wan22_fun_control.api.json",
         "workflow_sha256": SHA,
         "models": [],
-        "prompt_file": "game/tools/art/comfyui/clips/prompts/measured-cut.json",
+        "prompt_file": "pipeline/data/comfyui/clips/prompts/measured-cut.json",
         "prompt_sha256": SHA,
         "width": 480,
         "height": 640,
@@ -49,7 +49,7 @@ def _record(**overrides: object) -> dict:
 def _row(**overrides: object) -> dict:
     row: dict = {
         "id": "cmu-01-take",
-        "path": "game/tools/art/comfyui/clips/motions/cmu-01.bvh",
+        "path": "pipeline/data/comfyui/clips/motions/cmu-01.bvh",
         "sha256": SHA,
         "license": "CMU mocap terms (commercial products allowed)",
         "license_url": "https://mocap.cs.cmu.edu/",
@@ -75,10 +75,10 @@ class MotionSourcesTests(unittest.TestCase):
         self.root = Path(self._tmp.name)
         self.repo = self.root / "repo"
         self.clips = self.root / "clips"
-        (self.repo / "game/tools/art/comfyui/clips/motions").mkdir(parents=True)
+        (self.repo / "pipeline/data/comfyui/clips/motions").mkdir(parents=True)
         self.clips.mkdir(parents=True)
-        self.register = self.repo / "game/tools/art/comfyui/clips/motion-sources.jsonl"
-        self.bvh = self.repo / "game/tools/art/comfyui/clips/motions/cmu-01.bvh"
+        self.register = self.repo / "pipeline/data/comfyui/clips/motion-sources.jsonl"
+        self.bvh = self.repo / "pipeline/data/comfyui/clips/motions/cmu-01.bvh"
         self.bvh.write_bytes(b"BVHIERARCHY...")
         self.sha = hashlib.sha256(b"BVHIERARCHY...").hexdigest()
 
@@ -223,25 +223,25 @@ class MotionSourcesTests(unittest.TestCase):
                 id="cmu-02",
                 sha256=self.sha,
                 preview="motions/b/composite.png",
-                path="game/tools/art/comfyui/clips/motions/cmu-02.bvh",
+                path="pipeline/data/comfyui/clips/motions/cmu-02.bvh",
             ),
             _row(
                 id="cmu-03",
                 sha256=self.sha,
                 preview="motions/c/composite.png",
-                path="game/tools/art/comfyui/clips/motions/cmu-03.bvh",
+                path="pipeline/data/comfyui/clips/motions/cmu-03.bvh",
             ),
             _row(
                 id="cmu-04",
                 sha256=self.sha,
                 preview="motions/d/composite.png",
-                path="game/tools/art/comfyui/clips/motions/cmu-04.bvh",
+                path="pipeline/data/comfyui/clips/motions/cmu-04.bvh",
             ),
             _row(
                 id="cmu-05",
                 sha256=self.sha,
                 preview=None,
-                path="game/tools/art/comfyui/clips/motions/cmu-05.bvh",
+                path="pipeline/data/comfyui/clips/motions/cmu-05.bvh",
             ),
         )
         log = _log(
@@ -306,7 +306,7 @@ class MotionSourcesTests(unittest.TestCase):
         self._write_register(_row(sha256=self.sha))
         rec = _record(
             route="local_i2v",
-            workflow="game/tools/art/comfyui/clips/workflows/wan22_i2v.api.json",
+            workflow="pipeline/data/comfyui/clips/workflows/wan22_i2v.api.json",
         )
         rec.pop("control_video")
         rec.pop("control_video_sha256")

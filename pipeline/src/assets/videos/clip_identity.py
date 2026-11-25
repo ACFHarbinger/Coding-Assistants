@@ -30,9 +30,9 @@ counter merges two touching figures into one (under-detection, the safe
 direction); the still's own pose difference from every frame lowers the
 absolute sim — thresholds are advisory starting points.
 
-    python3 game/tools/art/comfyui/clip_identity.py CLIP.ogv \
+    python3 pipeline/src/assets/videos/clip_identity.py CLIP.ogv \
         --still game/art/concepts/cards/measured_cut-locked.jpg \
-        --joints game/tools/art/comfyui/clips/motions/measured_cut-locked.joints.json \
+        --joints pipeline/data/comfyui/clips/motions/measured_cut-locked.joints.json \
         --json out.json
 """
 

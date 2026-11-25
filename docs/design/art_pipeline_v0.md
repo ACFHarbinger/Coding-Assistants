@@ -13,7 +13,7 @@
 ## Layout
 
 ```
-game/tools/art/comfyui/
+pipeline/data/comfyui/
 ├── custom_nodes.lock.json  node packs pinned by repo + commit
 ├── workflows/              one staged workflow per asset type (rp-comfy-segments@1)
 │   ├── card_art.json         card illustrations
@@ -84,7 +84,7 @@ base ──▶ [lora] ──▶ ipadapter ──▶ controlnet ──▶ sample 
 
 1. Copy any `prompts/<asset_id>.json`, rename it to the new manifest id, and
    edit the subject, seed, sizes and `target` path.
-2. `python3 game/tools/art/comfyui/run_batch.py --dry-run` must pass.
+2. `python3 pipeline/src/assets/images/run_batch.py --dry-run` must pass.
 3. Register the asset in `game/data/assets/manifest.json` (status
    `placeholder`, origin `ai_generated` with the provenance fields) **after**
    generation, and commit the `.import` sidecar with the PNG.
@@ -92,11 +92,11 @@ base ──▶ [lora] ──▶ ipadapter ──▶ controlnet ──▶ sample 
 ## How to regenerate one asset exactly
 
 Prompt files pin seed, sampler, steps, CFG and sizes; the model lock pins
-every weight. Re-running `python3 game/tools/art/comfyui/run_batch.py
+every weight. Re-running `python3 pipeline/src/assets/images/run_batch.py
 --only <asset_id>` reproduces the image as long as the locks are unchanged
 (SDXL sampling is deterministic per ComfyUI version; the workflow and node
 commits are pinned for that reason). The provenance row for every run is
-appended to `game/tools/art/comfyui/provenance.jsonl` (asset id, prompt and
+appended to `pipeline/data/comfyui/provenance.jsonl` (asset id, prompt and
 workflow hashes, model hashes, seed, output paths).
 
 ## Review desk
@@ -215,7 +215,7 @@ blocker on a `production_ready` asset. To list blocked assets:
 `jq -r '.assets[] | select(.production_blocker) | .id' game/data/assets/manifest.json`.
 
 The local ComfyUI is the submodule `vendor/ComfyUI`. Verify local files against the lock with
-`python3 game/tools/art/comfyui/run_batch.py --dry-run --models-root ~/ComfyUI-Installs/Hyperion/ComfyUI/models`.
+`python3 pipeline/src/assets/images/run_batch.py --dry-run --models-root ~/ComfyUI-Installs/Hyperion/ComfyUI/models`.
 
 ## LoRA training (RP-12E, in-house style LoRA)
 
@@ -807,7 +807,7 @@ with glowing cyan shoji panels. Full body, anime cel-shaded. It is
 approved conversation sketch v23g. Its sha256 is
 `83654046033803c59f4bd4d96b2a5ea5e708b6dc0ed4966fc739df7a542dae99`.
 
-They are not rows in `game/tools/art/comfyui/provenance.jsonl`. That log is
+They are not rows in `pipeline/data/comfyui/provenance.jsonl`. That log is
 only for ComfyUI runs. Do not add a row that pretends a workflow, model
 hash, or seed produced these files.
 

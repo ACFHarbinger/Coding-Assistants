@@ -63,28 +63,28 @@ repos:
         stages: [pre-commit]
 
 
-  # ── ComfyUI sheet tools: ruff and mypy (game/tools/art/comfyui) ──────────
-  # Scoped to the sheet runner, the older batch tools and their tests; settings in
-  # game/tools/art/comfyui/ruff.toml and mypy.ini.
+  # ── Asset pipeline tools: ruff, mypy, pyright (pipeline/) ────────────────
+  # Scoped to pipeline/src/assets and pipeline/test/assets; settings in
+  # pipeline/ruff.assets.toml, pipeline/mypy.ini, and pipeline/pyrightconfig.json.
   - repo: local
     hooks:
       - id: comfy-ruff
-        name: ruff check + format --check (ComfyUI sheet tools)
+        name: ruff check + format --check (asset pipeline tools)
         language: system
-        entry: bash -c 'c=game/tools/art/comfyui/ruff.toml; uv run ruff check --config $c "$@" && uv run ruff format --config $c --check "$@"' --
+        entry: bash -c 'c=pipeline/ruff.assets.toml; uv run ruff check --config $c "$@" && uv run ruff format --config $c --check "$@"' --
         files: ^pipeline/(src/assets/(_paths|images/(character_sheet|frame_metrics|run_batch|pose_maps|bg_pass|contact_sheet|sweep_batch|regress|sheet_status|skin_lock)|videos/.*|animation/(idle_loops|loop_seam|pose_from_bvh|pose_guide_preview|pose_motion|roster_montage)|registry/.*|icons/icon_check|sprites/.*)|test/assets/(mocap_fixture|_synthetic_clips|test_(asset_manifest|asset_rows_check|character_(sheet|lock_workflow|sheet_cli|sheet_schema)|clip_.*|frame_metrics|guide_checks|icon_check|idle_loops|loop_seam|motion_sources|ogv_encode|pose_.*|regress|regress_skip_seeds|rig_.*|roster_montage|sheet_status|skin_lock|sweep_batch|take_record|verdict_export)))\.py$
       - id: comfy-mypy
-        name: mypy (ComfyUI tools)
+        name: mypy (asset pipeline tools)
         language: system
-        entry: bash -c 'cd game/tools/art/comfyui && uv run mypy'
+        entry: uv run mypy --config-file pipeline/mypy.ini
         pass_filenames: false
-        files: ^(game/tools/art/comfyui/mypy\.ini|pipeline/(src/assets/.*|test/assets/.*)\.py)$
+        files: ^pipeline/(mypy\.ini|(src/assets/.*|test/assets/.*)\.py)$
       - id: comfy-pyright
-        name: pyright (ComfyUI tools)
+        name: pyright (asset pipeline tools)
         language: system
-        entry: bash -c 'cd game/tools/art/comfyui && uv run pyright'
+        entry: uv run pyright --project pipeline/pyrightconfig.json
         pass_filenames: false
-        files: ^(game/tools/art/comfyui/pyrightconfig\.json|pipeline/(src/assets/.*|test/assets/.*)\.py)$
+        files: ^pipeline/(pyrightconfig\.json|(src/assets/.*|test/assets/.*)\.py)$
 
   # ── GDScript: gdlint and gdformat (game/) ────────────────────────────────
   # Same tools and versions as .github/workflows/godot-game.yml (gdtoolkit 4.5.0).

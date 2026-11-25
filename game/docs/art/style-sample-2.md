@@ -4,7 +4,7 @@ Review samples for the no-LoRA look after the pixel-space refine fix (#65). Thes
 
 `run_batch.py` was run with the existing prompt files and `--models-root` pointed at the Hyperion model store. The LoRA stage was left off. Prompts, workflows, and `models.lock.json` were not edited.
 
-Seeds are the `seed` field of each prompt file. Image sha256 values were computed on the copied PNGs. The model line is the checkpoint entry in `game/tools/art/comfyui/models.lock.json` (not a newly hashed weight):
+Seeds are the `seed` field of each prompt file. Image sha256 values were computed on the copied PNGs. The model line is the checkpoint entry in `pipeline/data/comfyui/models.lock.json` (not a newly hashed weight):
 
 `checkpoints/Illustrious-XL-v2.0.safetensors` sha256 `c2a1a3eaa13d4c107dc7e00c3fe830cab427aa026362740ea094745b3422a331`
 

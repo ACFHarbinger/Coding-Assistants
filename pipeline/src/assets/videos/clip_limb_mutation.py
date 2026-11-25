@@ -8,7 +8,7 @@ drifts ``d`` px; ``coupled`` (control that must NOT fire) shifts the hand and
 forearm patch together by ``d`` px; ``none`` is the untouched clip.
 
     python3 pipeline/src/assets/videos/clip_limb_mutation.py KEEPER.ogv \
-        --arm-track game/tools/art/comfyui/clips/motions/arm-tracks/measured-cut.arm-track.json \
+        --arm-track pipeline/data/comfyui/clips/motions/arm-tracks/measured-cut.arm-track.json \
         --json out.json
 """
 

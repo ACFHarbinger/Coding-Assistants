@@ -41,9 +41,9 @@ the frame-0 region.
 
 GPU-free (numpy + Pillow + ffmpeg). Usage:
 
-    python3 game/tools/art/comfyui/clip_ghost.py CLIP.ogv \
-        --joints game/tools/art/comfyui/clips/motions/measured_cut-locked.joints.json \
-        --track game/tools/art/comfyui/clips/motions/arm-tracks/measured-cut.arm-track.json \
+    python3 pipeline/src/assets/videos/clip_ghost.py CLIP.ogv \
+        --joints pipeline/data/comfyui/clips/motions/measured_cut-locked.joints.json \
+        --track pipeline/data/comfyui/clips/motions/arm-tracks/measured-cut.arm-track.json \
         --json out.json --debug-strip strip.png
 """
 

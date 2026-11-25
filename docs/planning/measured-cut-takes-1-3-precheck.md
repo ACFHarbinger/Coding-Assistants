@@ -3,7 +3,7 @@
 **Reviewer:** Gemini (independent reviewer; did not generate these takes).
 **Status:** **Advisory only** — the owner watching every frame is the eye-pass gate; this reviewer does not lock any take.
 **Source still:** `game/art/concepts/cards/measured_cut-locked.jpg` (`ai-register.csv` row `51`, `864×1152`, sha256 `4edc7273…`).
-**Approved template (`game/tools/art/comfyui/clips/prompts/measured-cut.json`):** 4 s, 16 fps, camera still, one action — *"She draws the short blade in her right hand a short way back along the line it already points then extends it forward again. Her left hand stays empty and relaxed. Hair and the open skirt move only with that shift. The camera stays still."*
+**Approved template (`pipeline/data/comfyui/clips/prompts/measured-cut.json`):** 4 s, 16 fps, camera still, one action — *"She draws the short blade in her right hand a short way back along the line it already points then extends it forward again. Her left hand stays empty and relaxed. Hair and the open skirt move only with that shift. The camera stays still."*
 **Inspection artifacts (extracted from the engine `.ogv` files):** `temp/renders/clips/measured-cut/gemini_t91/{take1,take2,take3}_{4frames,crops,blade_sweep}.png` (frames `0`, `21`, `43`, `64` of `65`).
 
 ---

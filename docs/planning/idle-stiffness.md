@@ -89,4 +89,4 @@ Replaced the contradictory rigid-arm phrasing (*"keeping her stance, arms, hands
 - **Change:** explicitly describe **relaxed, natural breathing follow-through** — her shoulders, elbows, wrists, and held weapon/shield rise and settle gently by a small amount in smooth rhythm with her chest breath, with natural relaxed weight and **no rigid arm lock, no sudden snaps, and no large swing**.
 
 ### 4.3 Dry-Run Verification
-Verified GPU-free via `python3 game/tools/art/comfyui/clip_run.py --sweep game/tools/art/comfyui/clips/sweeps/idle-roster.json --dry-run` (`12 take(s); 0 skip; 0 blocked; 12 pending; 0 waiting`, `fast` branch only, exit `0`, no GPU lock) and screened all 6 updated prompt files with `banned_tags.check()` (0 hits).
+Verified GPU-free via `python3 pipeline/src/assets/videos/clip_run.py --sweep pipeline/data/comfyui/clips/sweeps/idle-roster.json --dry-run` (`12 take(s); 0 skip; 0 blocked; 12 pending; 0 waiting`, `fast` branch only, exit `0`, no GPU lock) and screened all 6 updated prompt files with `banned_tags.check()` (0 hits).

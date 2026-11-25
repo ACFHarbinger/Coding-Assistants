@@ -15,7 +15,7 @@
 | E3 | Twin Blades | normal | 34 | Attack 5 x2, Block 8, Attack 12 |
 | Elite | Rival Adept | elite | 45–50, provisional; encounter data currently uses 45 | Attack 9, Block 10 + Attack 6, Charge, Attack 16 |
 
-Data: `game/data/encounters/p_a/*.json` (the Rival Adept file currently uses 45; her documented solo HP is 45–50, provisional until playtesting). Rules: `game/docs/rules-v0.md` §8 (intent cycle) and §9 (run structure). Placeholder art: `game/tools/art/comfyui/prompts/enemy.*.json`.
+Data: `game/data/encounters/p_a/*.json` (the Rival Adept file currently uses 45; her documented solo HP is 45–50, provisional until playtesting). Rules: `game/docs/rules-v0.md` §8 (intent cycle) and §9 (run structure). Placeholder art: `pipeline/data/comfyui/prompts/enemy.*.json`.
 
 The prototype run is three fights with no rewards and no bosses. There is no boss content and no enemy that does anything beyond attack, block, weak or charge.
 

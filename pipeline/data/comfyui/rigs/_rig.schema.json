@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/ACFHarbinger/Project-Rogue-Play/blob/main/game/tools/art/comfyui/rigs/_rig.schema.json",
+  "$id": "https://github.com/ACFHarbinger/Project-Rogue-Play/blob/main/pipeline/data/comfyui/rigs/_rig.schema.json",
   "title": "rp-rig-clip-record@1",
-  "description": "One rendered 2D cut-out rig clip's record (<stem>.rig.json next to frames/, strip.png and the .ogv under temp/renders/rigs/<stem>/; gitignored draft). Same provenance habit as rp-take-record@1 (T139): the part set (register row id in rigs/rig-parts.jsonl + parts.json path + sha256), the locked source still (path + sha256, must match the register row), the keyframe file (rp-rig-keys@1) + sha256, the tool that rendered it (name + version), resolution/frames/fps, output hashes, the frame-0 rest diff of the part set, and the metrics block. owner_verdict is folded from the dashboard log (root \"rigs\") by verdict_export.py and carries advisory reason_tags. Validated by game/test/tools/test_rig_record.py with the hand-rolled validator in clip_sheet.py (bare CI has no jsonschema package).",
+  "description": "One rendered 2D cut-out rig clip's record (<stem>.rig.json next to frames/, strip.png and the .ogv under temp/renders/rigs/<stem>/; gitignored draft). Same provenance habit as rp-take-record@1 (T139): the part set (register row id in rigs/rig-parts.jsonl + parts.json path + sha256), the locked source still (path + sha256, must match the register row), the keyframe file (rp-rig-keys@1) + sha256, the tool that rendered it (name + version), resolution/frames/fps, output hashes, the frame-0 rest diff of the part set, and the metrics block. owner_verdict is folded from the dashboard log (root \"rigs\") by verdict_export.py and carries advisory reason_tags. Validated by pipeline/test/assets/test_rig_record.py with the hand-rolled validator in clip_sheet.py (bare CI has no jsonschema package).",
   "type": "object",
   "additionalProperties": false,
   "required": [

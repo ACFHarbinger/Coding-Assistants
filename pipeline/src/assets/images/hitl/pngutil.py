@@ -2,7 +2,7 @@
 """Tiny RGB PNG read/write for the HITL art helpers.
 
 Standard library only. 8-bit RGB and RGBA (alpha dropped). This matches the
-codec in game/tools/art/comfyui/contact_sheet.py so a sheet built here can be
+codec in pipeline/src/assets/images/contact_sheet.py so a sheet built here can be
 opened by the rest of the art tools.
 """
 

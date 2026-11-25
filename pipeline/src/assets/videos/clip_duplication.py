@@ -42,8 +42,8 @@ poses can self-match at the symmetry axis (the scale guard usually excludes
 the trivial half-width shift, but check ``peaks`` visually); edge-poor flat
 fills give little signal, so detection is edge-weighted throughout.
 
-    python3 game/tools/art/comfyui/clip_duplication.py KEEPER.ogv \
-        --joints game/tools/art/comfyui/clips/motions/measured_cut-locked.joints.json \
+    python3 pipeline/src/assets/videos/clip_duplication.py KEEPER.ogv \
+        --joints pipeline/data/comfyui/clips/motions/measured_cut-locked.joints.json \
         --json out.json --sample-every 2
 """
 
