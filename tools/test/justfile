@@ -32,15 +32,16 @@ pipeline:
     mods=()
     for f in pipeline/test/test_*.py; do
         base="$(basename "$f")"
-        [[ "$base" == "test_extract.py" ]] && continue
+        # pytest-style modules run under pytest below, not unittest.
+        [[ "$base" == "test_extract.py" || "$base" == "test_extract_desk.py" ]] && continue
         mods+=("pipeline.test.${base%.py}")
     done
     python3 -m unittest "${mods[@]}"
     python3 -m unittest discover -s pipeline/test/assets
     if command -v uv >/dev/null 2>&1; then
-        uv run --frozen python -m pytest pipeline/test/test_extract.py
+        uv run --frozen python -m pytest pipeline/test/test_extract.py pipeline/test/test_extract_desk.py
     else
-        python3 -m pytest pipeline/test/test_extract.py
+        python3 -m pytest pipeline/test/test_extract.py pipeline/test/test_extract_desk.py
     fi
     python3 -m pipeline.src check-config
 
