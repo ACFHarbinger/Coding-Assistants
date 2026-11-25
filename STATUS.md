@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- 2026-11-25, Codex, #213. The Archive revision joins the other three wing candidates in `game/art/concepts/annex/codex-issue-213-v2/`. A private dorm room retains the Archive’s botanical study desk. Owner review pending.
+
 - 2026-11-25, Codex, #213. The Apothecary, Workshop and Sparring Hall have a second set of review candidates in `game/art/concepts/annex/codex-issue-213-v2/`. Text-only prompts gave each wing its own floor plan.
 
 - 2026-11-25, Codex, issue #213. Four level-one Annex backdrop candidates for the Archive, Apothecary, Workshop and Sparring Hall are in `game/art/concepts/annex/codex-issue-213/`. The approved Command Table reference carried its architecture across the set. Owner review is pending in the desk.
