@@ -16,9 +16,15 @@
 #include "desk/app/placeholder_screen.hpp"
 #include "desk/core/nav_registry.hpp"
 #include "desk/core/url_policy.hpp"
+#include "desk/screens/curate/register.hpp"
+#include "desk/screens/dataset/register.hpp"
+#include "desk/screens/gallery/register.hpp"
+#include "desk/screens/inspect/register.hpp"
+#include "desk/screens/media/register.hpp"
 #include "desk/screens/review/review_screen.hpp"
 #include "desk/screens/stitch/stitch_screen.hpp"
 #include "desk/screens/stitch/workspace_screen.hpp"
+#include "desk/screens/studio/register.hpp"
 
 namespace rp::desk {
 
@@ -78,6 +84,12 @@ MainWindow::MainWindow(ApiClient* api,
   register_screen(std::make_unique<review::ReviewScreen>());
   register_screen(std::make_unique<stitch::StitchScreen>());
   register_screen(std::make_unique<stitch::StitchWorkspaceScreen>());
+  register_screen(curate::create_curate_screen(stack_));
+  register_screen(dataset::create_dataset_screen(stack_));
+  register_screen(inspect::create_inspect_screen(stack_));
+  register_screen(gallery::create_gallery_screen(stack_));
+  register_screen(media::create_media_screen(stack_));
+  register_screen(studio::create_studio_screen(stack_));
 
   const std::string saved_theme =
       settings_ ? settings_->get_string("ui.theme", "velvet") : "velvet";
@@ -253,7 +265,8 @@ bool MainWindow::navigate_to(const std::string& uri_or_id) {
 }
 
 bool MainWindow::navigate_to(const NavigationRequest& request) {
-  const std::string resolved_id = resolve_screen_alias(request.screen_id);
+  const std::string resolved_id =
+      screens_.count(request.screen_id) ? request.screen_id : resolve_screen_alias(request.screen_id);
   const auto it = screens_.find(resolved_id);
   if (it == screens_.end()) return false;
 
@@ -285,7 +298,8 @@ bool MainWindow::navigate_to(const NavigationRequest& request) {
 }
 
 Screen* MainWindow::screen_by_id(const std::string& id) const {
-  const auto it = screens_.find(resolve_screen_alias(id));
+  const std::string resolved_id = screens_.count(id) ? id : resolve_screen_alias(id);
+  const auto it = screens_.find(resolved_id);
   return (it != screens_.end()) ? it->second.get() : nullptr;
 }
 

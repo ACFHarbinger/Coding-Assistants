@@ -64,6 +64,12 @@ add_subdirectory(screens/extract/player)
 add_subdirectory(screens/extract)
 add_subdirectory(screens/stitch)
 add_subdirectory(screens/review)
+add_subdirectory(screens/curate)
+add_subdirectory(screens/dataset)
+add_subdirectory(screens/inspect)
+add_subdirectory(screens/gallery)
+add_subdirectory(screens/media)
+add_subdirectory(screens/studio)
 
 # ---------------------------------------------------------------------------
 # 4. Qt 6 Widgets desk shell & executable (`desk_shell`, `rogue_play_desk`).
@@ -86,6 +92,12 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
     extract_side_qt
     stitch_qt
     review_qt
+    curate_qt
+    dataset_qt
+    inspect_qt
+    gallery_qt
+    media_qt
+    studio_qt
     Qt6::Widgets
   )
   target_compile_options(desk_shell PRIVATE -Wall -Wextra -Wpedantic)

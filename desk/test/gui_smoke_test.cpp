@@ -1,6 +1,7 @@
 #include <QApplication>
 #include <unistd.h>
 
+#include <clocale>
 #include <filesystem>
 #include <iostream>
 #include <string>
@@ -11,9 +12,15 @@
 #include "desk/core/api/api_client.hpp"
 #include "desk/core/screen.h"
 #include "desk/core/settings_store.hpp"
+#include "desk/screens/curate/curate_screen.hpp"
+#include "desk/screens/dataset/dataset_screen.hpp"
+#include "desk/screens/gallery/gallery_screen.hpp"
+#include "desk/screens/inspect/inspect_screen.hpp"
+#include "desk/screens/media/media_screen.hpp"
 #include "desk/screens/review/review_screen.hpp"
 #include "desk/screens/stitch/stitch_screen.hpp"
 #include "desk/screens/stitch/workspace_screen.hpp"
+#include "desk/screens/studio/studio_screen.hpp"
 
 namespace {
 
@@ -31,6 +38,7 @@ void check(bool cond, const char* msg) {
 int main(int argc, char* argv[]) {
   qputenv("QT_QPA_PLATFORM", "offscreen");
   QApplication app(argc, argv);
+  std::setlocale(LC_NUMERIC, "C");
 
   const auto tmp_root = std::filesystem::temp_directory_path() /
                         ("rp_desk_gui_smoke_" + std::to_string(::getpid()));
@@ -40,6 +48,7 @@ int main(int argc, char* argv[]) {
 
   rp::desk::SettingsStore settings(rp::desk::SettingsStore::default_path(tmp_root));
   rp::desk::ApiClient api(tmp_root);
+  api.set_base_url("http://127.0.0.1:18879");
   rp::desk::ServerLauncher launcher(tmp_root, "127.0.0.1", 18879);
   rp::desk::MainWindow window(&api, &settings, &launcher, tmp_root.string(), tmp_root.string());
 
@@ -61,6 +70,18 @@ int main(int argc, char* argv[]) {
         "Stitch screen is registered as real StitchScreen");
   check(ws_scr != nullptr && ws_scr->widget() != nullptr,
         "Stitch Workspace screen is registered as real StitchWorkspaceScreen");
+  check(dynamic_cast<rp::desk::curate::CurateScreen*>(window.screen_by_id("curate")) != nullptr,
+        "Curate screen is registered as real CurateScreen");
+  check(dynamic_cast<rp::desk::dataset::DatasetScreen*>(window.screen_by_id("dataset")) != nullptr,
+        "Dataset screen is registered as real DatasetScreen");
+  check(dynamic_cast<rp::desk::inspect::InspectScreen*>(window.screen_by_id("inspect")) != nullptr,
+        "Inspect screen is registered as real InspectScreen");
+  check(dynamic_cast<rp::desk::gallery::GalleryScreen*>(window.screen_by_id("gallery")) != nullptr,
+        "Gallery screen is registered as real GalleryScreen");
+  check(dynamic_cast<rp::desk::media::MediaScreen*>(window.screen_by_id("media")) != nullptr,
+        "Media screen is registered as real MediaScreen");
+  check(dynamic_cast<rp::desk::studio::StudioScreen*>(window.screen_by_id("studio")) != nullptr,
+        "Studio screen is registered as real StudioScreen");
 
   // 2. Nav filter narrows cleanly.
   window.set_nav_filter("Extract");
@@ -90,6 +111,19 @@ int main(int argc, char* argv[]) {
   check(window.navigate_to("#/stitch-workspace?path=/tmp/out_stitch1.png"),
         "deep-link navigate to stitch-workspace");
   check(window.active_screen_id() == "stitch-workspace", "active screen updated to stitch-workspace");
+
+  check(window.navigate_to("curate"), "navigate to curate");
+  check(window.active_screen_id() == "curate", "active screen updated to curate");
+  check(window.navigate_to("dataset"), "navigate to dataset");
+  check(window.active_screen_id() == "dataset", "active screen updated to dataset");
+  check(window.navigate_to("#/inspect?a=concepts:a.png&b=concepts:b.png"), "navigate to inspect");
+  check(window.active_screen_id() == "inspect", "active screen updated to inspect");
+  check(window.navigate_to("gallery"), "navigate to gallery");
+  check(window.active_screen_id() == "gallery", "active screen updated to gallery");
+  check(window.navigate_to("media"), "navigate to media");
+  check(window.active_screen_id() == "media", "active screen updated to media");
+  check(window.navigate_to("studio"), "navigate to studio");
+  check(window.active_screen_id() == "studio", "active screen updated to studio");
 
   check(window.navigate_to("extract"), "navigate back to extract");
   if (extract_scr) {
