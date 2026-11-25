@@ -369,6 +369,12 @@ const AscensionEntry *ascension_entry_for_wins(std::int64_t wins, const Ascensio
 	return best;
 }
 
+const AscensionEntry *ascension_entry_for_choice(std::int64_t chosen_wins, std::int64_t profile_wins,
+		const AscensionConfig &config) {
+	const std::int64_t clamped = chosen_wins < 0 ? profile_wins : std::min(chosen_wins, profile_wins);
+	return ascension_entry_for_wins(clamped, config);
+}
+
 HubLoadResult load_hub_dir(const std::filesystem::path &dir) {
 	HubLoadResult result;
 	bool opened = false;

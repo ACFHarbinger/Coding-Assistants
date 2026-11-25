@@ -186,6 +186,9 @@ jobs:
       - name: Payout headless smoke
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --path game --headless --script res://test/payout_smoke.gd
 
+      - name: Run summary headless smoke
+        run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --path game --headless --script res://test/run_summary_smoke.gd
+
       - name: Fight input headless smoke
         run: /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 --path game --headless --script res://test/fight_input_smoke.gd
 

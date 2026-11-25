@@ -279,6 +279,15 @@ void test_payouts_schema() {
 	const rp::PayoutParseResult bad = rp::parse_payouts(
 			"{\"schema\":\"rp-payouts@1\",\"schema_version\":1,\"scrip_win\":100,\"scrip_loss_pct\":140,\"seals_win\":1}");
 	CHECK(!bad.ok);
+	// #194: the dial choice clamps to the levels unlocked by profile wins.
+	const rp::AscensionEntry *c0 = rp::ascension_entry_for_choice(3, 0, loaded.ascension);
+	CHECK(c0 != nullptr && c0->id == "ascension.0"); // wins-0 profile clamps 3 down
+	const rp::AscensionEntry *c3 = rp::ascension_entry_for_choice(3, 40, loaded.ascension);
+	CHECK(c3 != nullptr && c3->id == "ascension.3" && c3->enemy_stat_pct == 120);
+	const rp::AscensionEntry *cmax = rp::ascension_entry_for_choice(-1, 40, loaded.ascension);
+	CHECK(cmax != nullptr && cmax->id == "ascension.40"); // -1 = highest unlocked
+	const rp::AscensionEntry *cover = rp::ascension_entry_for_choice(99, 40, loaded.ascension);
+	CHECK(cover != nullptr && cover->id == "ascension.40"); // above wins clamps down
 }
 
 void test_scene_slots_schema_and_cross_check() {

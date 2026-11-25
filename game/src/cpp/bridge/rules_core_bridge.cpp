@@ -618,6 +618,7 @@ void RulesCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("apply_profile", "profile_json", "hub_dir"), &RulesCore::apply_profile);
 	ClassDB::bind_method(D_METHOD("run_payout"), &RulesCore::run_payout);
 	ClassDB::bind_method(D_METHOD("apply_run_payout", "profile_json"), &RulesCore::apply_run_payout);
+	ClassDB::bind_method(D_METHOD("set_ascension_wins", "wins"), &RulesCore::set_ascension_wins);
 	ClassDB::bind_method(D_METHOD("replay_header", "seed"), &RulesCore::replay_header);
 }
 
@@ -716,6 +717,14 @@ Dictionary RulesCore::attach_run_fields(Dictionary snapshot) const {
 	snapshot["fight_count"] = run_.fight_count();
 	snapshot["run_finished"] = run_.finished;
 	snapshot["run_won"] = run_.won;
+	// #189/#194: when the replay log says the run is finished and payouts.json
+	// was attached, the snapshot carries the payout so the result panel can
+	// show it (the payout itself is computed from run_, never client input).
+	if (run_.finished && has_payouts_) {
+		const rp::Payout payout = rp::compute_run_payout(run_.won, payouts_);
+		snapshot["payout_scrip"] = payout.scrip;
+		snapshot["payout_seals"] = payout.seals;
+	}
 	return snapshot;
 }
 
@@ -800,7 +809,10 @@ void RulesCore::apply_hub_to_encounter(rp::EncounterDef &encounter) const {
 		return;
 	}
 	const int bonus_pct = rp::effective_power_bonus_pct(profile_, capped_power_);
-	const rp::AscensionEntry *ascension = rp::ascension_entry_for_wins(profile_.wins, ascension_);
+	// #194: the Command Table dial can lower the ascension level below the
+	// highest one unlocked by career wins (never raise it).
+	const std::int64_t wins = ascension_wins_override_ >= 0 ? ascension_wins_override_ : profile_.wins;
+	const rp::AscensionEntry *ascension = rp::ascension_entry_for_wins(wins, ascension_);
 	const int enemy_pct = ascension != nullptr ? ascension->enemy_stat_pct : 100;
 	const std::int64_t hp = static_cast<std::int64_t>(encounter.player_hp) +
 			static_cast<std::int64_t>(encounter.player_hp) * bonus_pct / 100;
@@ -877,6 +889,7 @@ Dictionary RulesCore::apply_profile(const String &profile_json, const String &hu
 	has_hub_ = true;
 	payouts_ = payouts;
 	has_payouts_ = has_payouts;
+	ascension_wins_override_ = -1; // #194: re-read the dial on every attach
 
 	const int raw_pct = rp::raw_power_bonus_pct(profile_, capped_power_);
 	const int bonus_pct = rp::effective_power_bonus_pct(profile_, capped_power_);
@@ -967,6 +980,26 @@ String RulesCore::replay_header(int64_t seed) const {
 		line.pop_back();
 	}
 	return String(line.c_str());
+}
+
+Dictionary RulesCore::set_ascension_wins(int64_t wins) {
+	Dictionary out;
+	if (!has_hub_ || !has_profile_) {
+		out["ok"] = false;
+		out["error"] = "profile+hub not attached";
+		return out;
+	}
+	// #194: clamp the dial choice to the highest level unlocked by the frozen
+	// profile's career wins; a negative choice means "highest unlocked".
+	const std::int64_t effective = wins < 0 ? profile_.wins : std::min<std::int64_t>(wins, profile_.wins);
+	ascension_wins_override_ = effective;
+	const rp::AscensionEntry *entry = rp::ascension_entry_for_choice(wins, profile_.wins, ascension_);
+	out["ok"] = true;
+	out["wins"] = static_cast<int64_t>(effective);
+	out["ascension_id"] = String(entry != nullptr ? entry->id.c_str() : "");
+	out["difficulty_step"] = entry != nullptr ? entry->difficulty_step : 0;
+	out["enemy_stat_pct"] = entry != nullptr ? entry->enemy_stat_pct : 100;
+	return out;
 }
 
 Dictionary RulesCore::run_state() const {

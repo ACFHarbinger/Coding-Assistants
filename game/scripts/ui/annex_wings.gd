@@ -12,6 +12,10 @@ const SCHEMA := "rp-annex-wings@1"
 const SCHEMA_VERSION := 1
 const DEFAULT_PATH := "res://data/hub/annex_wings.json"
 
+## #194: the ascension ladder lives in its own hub file.
+const ASCENSION_SCHEMA := "rp-ascension@1"
+const DEFAULT_ASCENSION_PATH := "res://data/hub/ascension.json"
+
 const _WING_KEY_PREFIX := "ui.annex.wing."
 const _CATEGORY_KEY_PREFIX := "ui.annex.wing.category."
 const _RESIDENT_KEY_PREFIX := "ui.annex.resident."
@@ -112,6 +116,62 @@ static func load_wings_data(path: String = DEFAULT_PATH) -> Dictionary:
 	var text := file.get_as_text()
 	file.close()
 	return parse_wings_data(text)
+
+
+## #194: load the rp-ascension@1 ladder (integer-only), {} when missing/invalid.
+static func load_ascension_data(path: String = DEFAULT_ASCENSION_PATH) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var text := file.get_as_text()
+	file.close()
+	return parse_ascension_data(text)
+
+
+static func parse_ascension_data(text: String) -> Dictionary:
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		return {}
+	return validate_ascension_data(json.data)
+
+
+static func validate_ascension_data(raw: Variant) -> Dictionary:
+	if typeof(raw) != TYPE_DICTIONARY:
+		return {}
+	var data := raw as Dictionary
+	if str(data.get("schema", "")) != ASCENSION_SCHEMA:
+		return {}
+	if int(data.get("schema_version", 0)) != 1:
+		return {}
+	var ladder_raw: Variant = data.get("ladder", [])
+	if typeof(ladder_raw) != TYPE_ARRAY or (ladder_raw as Array).is_empty():
+		return {}
+	var ladder: Array[Dictionary] = []
+	for entry in ladder_raw as Array:
+		if typeof(entry) != TYPE_DICTIONARY:
+			return {}
+		var row := entry as Dictionary
+		var wins := int(row.get("wins", -1))
+		var id := str(row.get("id", ""))
+		var step := int(row.get("difficulty_step", 0))
+		var pct := int(row.get("enemy_stat_pct", 100))
+		if wins < 0 or id.is_empty() or step < 0 or pct <= 0:
+			return {}
+		ladder.append({"wins": wins, "id": id, "difficulty_step": step, "enemy_stat_pct": pct})
+	ladder.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["wins"]) < int(b["wins"]))
+	data["ladder"] = ladder
+	return data
+
+
+## #194: ladder entries unlocked by `wins` career Exam Seals, ascending by wins.
+static func unlocked_ascension_levels(ascension_data: Dictionary, wins: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for entry in ascension_data.get("ladder", []):
+		if typeof(entry) == TYPE_DICTIONARY and int((entry as Dictionary).get("wins", 0)) <= wins:
+			out.append(entry as Dictionary)
+	return out
 
 
 static func evaluate_wings(wings_data: Dictionary, profile: Dictionary) -> Array[Dictionary]:
