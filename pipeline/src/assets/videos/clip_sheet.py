@@ -302,6 +302,16 @@ def parse_beats(data: dict[str, Any]) -> list[Beat]:
     return beats
 
 
+def _take_import_path(path: str | None, seed: int, first_seed: int) -> str | None:
+    """Expand a seed-suffixed filename; an unnumbered legacy take belongs to the first seed."""
+    if path is None:
+        return None
+    seeded_path, replaced = re.subn(r"_seed-?[0-9]+\.ogv$", f"_seed{seed}.ogv", path)
+    if replaced:
+        return seeded_path
+    return path if seed == first_seed else None
+
+
 def plan_jobs(
     data: dict[str, Any],
     seeds: Sequence[int] | None = None,
@@ -325,7 +335,7 @@ def plan_jobs(
                     route=data["route"],
                     fps=beat.fps,
                     duration_s=beat.duration_s,
-                    import_path=beat.import_path,
+                    import_path=_take_import_path(beat.import_path, seed, data["seeds"][0]),
                 )
             )
     return jobs
@@ -431,7 +441,7 @@ def _seeds_from_regress_args(
 ) -> list[int] | None:
     """Use CLI seeds only when the caller passed --seed/--seeds; else use each sheet."""
     tokens = list(argv) if argv is not None else sys.argv[1:]
-    passed = any(tok == "--seed" or tok.startswith("--seeds") for tok in tokens)
+    passed = any(tok.partition("=")[0] in {"--seed", "--seeds"} for tok in tokens)
     if not passed:
         return None
     if getattr(args, "seed_list", None):

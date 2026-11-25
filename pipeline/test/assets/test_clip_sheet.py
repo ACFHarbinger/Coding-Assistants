@@ -197,6 +197,22 @@ class PlanAndDryRunTests(unittest.TestCase):
             ["demo-clip_glance_seed7.ogv", "demo-clip_glance_seed23.ogv"],
         )
 
+    def test_filtered_seed_selects_its_own_engine_file(self):
+        data = _sheet()
+        directory = "res://art/concepts/archive_seed7/"
+        data["beats"][0]["import_path"] = directory + "demo-clip_glance_seed7.ogv"
+        (job,) = clip_sheet.plan_jobs(data, seeds=[23])
+        self.assertEqual(job.import_path, directory + job.filename)
+
+    def test_unnumbered_engine_file_is_only_scored_once(self):
+        data = _sheet()
+        data["beats"][0]["import_path"] = "res://legacy.ogv"
+        first, second = clip_sheet.plan_jobs(data)
+        self.assertEqual(first.import_path, "res://legacy.ogv")
+        self.assertIsNone(second.import_path)
+        (filtered,) = clip_sheet.plan_jobs(data, seeds=[23])
+        self.assertIsNone(filtered.import_path)
+
     def test_dry_run_lists_takes_and_writes_nothing(self):
         with tempfile.TemporaryDirectory() as raw:
             sheets_dir = Path(raw) / "clips"
