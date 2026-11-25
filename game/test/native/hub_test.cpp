@@ -281,6 +281,60 @@ void test_payouts_schema() {
 	CHECK(!bad.ok);
 }
 
+void test_scene_slots_schema_and_cross_check() {
+	// #197: rp-scene-slots@1 validates clean and enforces T1 fallback, non-gating T2,
+	// adult_only, platonic parity, and annex_wings.json venue/room/resident cross-checks.
+	const std::string good_slot =
+			"{\"schema\":\"rp-scene-slots@1\",\"schema_version\":1,\"slots\":[{"
+			"\"id\":\"scene:charlotte_scarlett:t4_duet\",\"kind\":\"pair\","
+			"\"participants\":[\"charlotte\",\"scarlett\"],\"adult_only\":true,"
+			"\"venue\":\"private_suite\","
+			"\"unlock\":{\"wing_id\":\"parlour\",\"min_wing_level\":3,"
+			"\"pair_meters\":[{\"pair_id\":\"charlotte_scarlett\",\"min_level\":4}],"
+			"\"required_unlocks\":[\"room:parlour:l3\"]},"
+			"\"t1_fallback\":{\"manifest_id\":\"annex.scene.c_s_t4_t1\",\"tier\":\"T1\"},"
+			"\"t2_optional\":{\"available\":true,\"gates_unlock\":false,"
+			"\"manifest_id\":\"annex.scene.c_s_t4_t2\",\"depot\":\"dlc_t2\"},"
+			"\"variants\":{\"comrades\":\"variant:c_s_t4:comrades\","
+			"\"romance\":\"variant:c_s_t4:romance\",\"gameplay_parity\":true}}],"
+			"\"placeholder\":true,\"notes\":\"placeholder\"}";
+	CHECK(rp::validate_hub_file(write_temp("hub_slots_good.json", good_slot)).ok);
+
+	// T2 must never gate an unlock.
+	std::string bad_t2 = good_slot;
+	bad_t2.replace(bad_t2.find("\"gates_unlock\":false"), 20, "\"gates_unlock\":true");
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_slots_t2_gate.json", bad_t2)),
+			"gates_unlock must be false"));
+
+	// Missing T1 fallback manifest_id is rejected.
+	std::string bad_t1 = good_slot;
+	bad_t1.replace(bad_t1.find("annex.scene.c_s_t4_t1"), 21, "");
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_slots_no_t1.json", bad_t1)),
+			"t1_fallback.manifest_id"));
+
+	// gameplay_parity must be true.
+	std::string bad_parity = good_slot;
+	bad_parity.replace(bad_parity.find("\"gameplay_parity\":true"), 22, "\"gameplay_parity\":false");
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_slots_parity.json", bad_parity)),
+			"gameplay_parity must be true"));
+
+	// adult_only must be true.
+	std::string bad_adult = good_slot;
+	bad_adult.replace(bad_adult.find("\"adult_only\":true"), 17, "\"adult_only\":false");
+	CHECK(has_message(rp::validate_hub_file(write_temp("hub_slots_adult.json", bad_adult)),
+			"adult_only must be true"));
+
+	// Dir-level cross-check against annex_wings.json: unknown venue fails.
+	const std::string bad_dir = make_temp_dir("hub_slots_x_bad");
+	std::ofstream(bad_dir + "/annex_wings.json") << kWings;
+	std::string ghost_venue = good_slot;
+	ghost_venue.replace(ghost_venue.find("private_suite"), 13, "ghost_venue");
+	std::ofstream(bad_dir + "/scene_slots.json") << ghost_venue;
+	const rp::HubReport report = rp::validate_hub_dir(bad_dir);
+	CHECK(!report.ok);
+	CHECK(has_message(report, "does not resolve to any annex_wings.json scene_venues entry"));
+}
+
 } // namespace
 
 int main() {
@@ -290,6 +344,7 @@ int main() {
 	test_hub_dir_and_binary();
 	test_annex_wings_schema_and_cross_check();
 	test_payouts_schema();
+	test_scene_slots_schema_and_cross_check();
 
 	if (g_failures != 0) {
 		std::fprintf(stderr, "hub_tests: %d failed\n", g_failures);
