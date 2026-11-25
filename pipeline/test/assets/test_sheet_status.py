@@ -10,10 +10,11 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
-sys.path.insert(0, str(TOOLS))
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-import sheet_status  # noqa: E402  (needs TOOLS on the path)
+from pipeline.src.assets.images import sheet_status  # noqa: E402
 
 PRESETS = {
     "format": "rp-character-presets@1",

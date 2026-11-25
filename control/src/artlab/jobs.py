@@ -340,7 +340,7 @@ def rate_job(job_id: str, *, owner_rating: object, note: str = "") -> dict:
 
 
 def batch_command(asset_id: str) -> str:
-    command = "python3 game/tools/art/comfyui/run_batch.py"
+    command = "python3 pipeline/src/assets/images/run_batch.py"
     if asset_id:
         return command + " --only " + asset_id
     return command

@@ -18,10 +18,10 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(REPO_ROOT))
 
+from pipeline.src.assets.images import regress  # noqa: E402
 from pipeline.src.filter import banned_tags  # noqa: E402
 
 import clip_sheet  # noqa: E402
-import regress  # noqa: E402
 
 EXISTING_STILL = "art/concepts/character-1/neutral-locked.jpg"
 

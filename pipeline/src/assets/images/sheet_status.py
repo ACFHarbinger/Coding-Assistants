@@ -14,7 +14,7 @@ source is not listed as an unsheeted candidate. Prints a markdown table to
 stdout, then the unsheeted locks with a suggested sheet (another sheet in the
 same concept directory); `--json` prints the same rows as JSON.
 
-Run from the repo root: `python3 game/tools/art/comfyui/sheet_status.py`
+Run from the repo root: `python3 pipeline/src/assets/images/sheet_status.py`
 """
 
 import argparse
@@ -24,10 +24,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
-TOOLS = Path(__file__).resolve().parent
-sys.path.insert(0, str(TOOLS))
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
-import character_sheet  # noqa: E402  (needs TOOLS on the path)
+from pipeline.src.assets.images import character_sheet  # noqa: E402
 
 run_batch = character_sheet.run_batch
 

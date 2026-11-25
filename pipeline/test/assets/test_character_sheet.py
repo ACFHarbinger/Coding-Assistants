@@ -5,10 +5,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
-sys.path.insert(0, str(TOOLS))
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-import character_sheet  # noqa: E402  (needs TOOLS on the path)
+from pipeline.src.assets.images import character_sheet  # noqa: E402
 
 run_batch = character_sheet.run_batch
 

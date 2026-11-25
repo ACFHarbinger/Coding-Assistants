@@ -31,11 +31,17 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import NoReturn
 
-TOOLS_DIR = Path(__file__).resolve().parent
-GAME_DIR = TOOLS_DIR.parent.parent.parent
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from pipeline.src.assets import _paths  # noqa: E402
+
+TOOLS_DIR = _paths.COMFY_DATA_DIR
+GAME_DIR = _paths.GAME_DIR
 WORKFLOWS_DIR = TOOLS_DIR / "workflows"
 PROMPTS_DIR = TOOLS_DIR / "prompts"
-PROVENANCE_PATH = TOOLS_DIR / "provenance.jsonl"
+PROVENANCE_PATH = _paths.PROVENANCE_PATH
 
 CORE_NODES = {
     "CheckpointLoaderSimple",

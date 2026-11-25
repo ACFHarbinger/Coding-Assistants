@@ -44,11 +44,16 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-TOOLS_DIR = Path(__file__).resolve().parent
-GAME_DIR = TOOLS_DIR.parent.parent.parent
-REPO_ROOT = GAME_DIR.parent
-sys.path.insert(0, str(TOOLS_DIR))
-import run_batch as rb  # noqa: E402  (same directory; read-only import)
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from pipeline.src.assets import _paths  # noqa: E402
+from pipeline.src.assets.images import run_batch as rb  # noqa: E402
+
+TOOLS_DIR = _paths.COMFY_DATA_DIR
+GAME_DIR = _paths.GAME_DIR
+REPO_ROOT = _paths.REPO_ROOT
 
 SAMPLES_ROOT = GAME_DIR / "build" / "art_samples"
 

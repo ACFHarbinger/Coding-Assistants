@@ -37,8 +37,12 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-import run_batch
-from frame_metrics import (
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from pipeline.src.assets.images import run_batch  # noqa: E402
+from pipeline.src.assets.images.frame_metrics import (  # noqa: E402
     _ignored,  # noqa: F401  (re-exported; tests call character_sheet._ignored)
     chroma_patches,
     colour_cells,  # noqa: F401  (re-exported; was a character_sheet name)
@@ -266,8 +270,7 @@ def fit_point(sheet, point):
 def draw_skeleton(sheet, skeleton, size, image=None):
     """pose_maps skeleton moved onto the character; drawn on black, or over image."""
     from PIL import Image, ImageDraw
-
-    import pose_maps  # needs Pillow
+    from pipeline.src.assets.images import pose_maps  # needs Pillow
 
     points = {
         i: fit_point(sheet, p) for i, p in {**pose_maps.BASE, **pose_maps.POSES[skeleton]}.items()

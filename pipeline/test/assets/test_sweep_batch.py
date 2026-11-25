@@ -6,25 +6,20 @@ python3/paths only — these tests only import modules).
 """
 
 import csv
-import importlib.util
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-GAME = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
+GAME = REPO_ROOT / "game"
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-
-def module(name, relative):
-    spec = importlib.util.spec_from_file_location(name, GAME / relative)
-    assert spec is not None and spec.loader is not None
-    loaded = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(loaded)
-    return loaded
-
-
-sweep = module("sweep_batch", "tools/art/comfyui/sweep_batch.py")
-sheet = module("contact_sheet", "tools/art/comfyui/contact_sheet.py")
+from pipeline.src.assets.images import contact_sheet as sheet  # noqa: E402
+from pipeline.src.assets.images import sweep_batch as sweep  # noqa: E402
 
 PROMPT = {
     "asset_id": "test.sweep",
@@ -457,12 +452,8 @@ class SheetTests(unittest.TestCase):
             out = root / "sheet.png"
             mapping = root / "map.csv"
             box = [10, 5, 20, 20]
-            orig_choice = sheet.secrets.choice
-            sheet.secrets.choice = lambda seq: "right"
-            try:
+            with mock.patch.object(sheet.secrets, "choice", return_value="right"):
                 sheet.build_sheet([src], out, mapping, 64, 64, 1, crops={"a.png": {"face": box}})
-            finally:
-                sheet.secrets.choice = orig_choice
             _, _, _, px = sheet.decode_png(out)
             # face crop pasted at top-right: cx = 64-20-4 = 40, cy = 4; the 2 px
             # accent border overwrites the crop edge, so compare the interior
@@ -499,24 +490,20 @@ class SheetTests(unittest.TestCase):
             src = root / "a.png"
             self._png(src, 64, 64, 7)
             box = [10, 5, 20, 20]
-            orig_choice = sheet.secrets.choice
-            try:
-                for side, expect_x in (("left", 4), ("right", 64 - 20 - 4)):
-                    sheet.secrets.choice = lambda seq, s=side: s
+            for side, expect_x in (("left", 4), ("right", 64 - 20 - 4)):
+                with mock.patch.object(sheet.secrets, "choice", return_value=side):
                     out = root / f"sheet-{side}.png"
                     mapping = root / f"map-{side}.csv"
                     sheet.build_sheet(
                         [src], out, mapping, 64, 64, 1, crops={"a.png": {"face": box}}
                     )
-                    _, _, _, px = sheet.decode_png(out)
-                    # the 2px accent border starts exactly at the inset origin
-                    got = tuple(px[(4 * 64 + expect_x) * 3 :][:3])
-                    self.assertEqual(got, sheet.CROP_BORDER, side)
-                    with mapping.open() as fh:
-                        row = next(iter(csv.DictReader(fh)))
-                    self.assertEqual(json.loads(row["face_crop"])[0][5], side)
-            finally:
-                sheet.secrets.choice = orig_choice
+                _, _, _, px = sheet.decode_png(out)
+                # the 2px accent border starts exactly at the inset origin
+                got = tuple(px[(4 * 64 + expect_x) * 3 :][:3])
+                self.assertEqual(got, sheet.CROP_BORDER, side)
+                with mapping.open() as fh:
+                    row = next(iter(csv.DictReader(fh)))
+                self.assertEqual(json.loads(row["face_crop"])[0][5], side)
 
 
 class PackTests(unittest.TestCase):

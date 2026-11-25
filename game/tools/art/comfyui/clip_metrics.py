@@ -69,12 +69,15 @@ from pathlib import Path
 from typing import Any
 
 TOOLS_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(TOOLS_DIR))
+REPO_ROOT = TOOLS_DIR.parents[3]
+for _p in (TOOLS_DIR, REPO_ROOT):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 
 from PIL import Image  # noqa: E402
+from pipeline.src.assets.images import frame_metrics  # noqa: E402
 
 import clip_sheet  # noqa: E402
-import frame_metrics  # noqa: E402
 
 NET_FPS = 2.0
 NET_MAX_FRAMES = 13
@@ -343,7 +346,7 @@ def flat_fill_hf(crop: Image.Image, reference: Image.Image | None = None, tol: i
     lattice extrema anywhere, this one catches whatever pollutes smooth fills
     relative to what the art should look like.
     """
-    import frame_metrics as fm
+    from pipeline.src.assets.images import frame_metrics as fm
 
     ref = reference if reference is not None else crop
     ref_pixels = fm._pixels(ref)

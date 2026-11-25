@@ -18,11 +18,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
-sys.path.insert(0, str(TOOLS))
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-import regress  # noqa: E402
-import sheet_status  # noqa: E402
+from pipeline.src.assets.images import regress, sheet_status  # noqa: E402
 
 EYES_CLOSED_23 = {
     "render": "character-3_eyes_closed_seed23",

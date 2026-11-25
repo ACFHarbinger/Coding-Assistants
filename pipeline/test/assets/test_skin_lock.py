@@ -8,8 +8,9 @@ import sys
 import unittest
 from pathlib import Path
 
-TOOLS = Path(__file__).resolve().parents[2] / "tools" / "art" / "comfyui"
-sys.path.insert(0, str(TOOLS))
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 try:
     import numpy as np  # pyright: ignore[reportMissingImports] (optional dependency)
@@ -20,7 +21,7 @@ except ImportError:
     HAVE_SKIN_LOCK_DEPS = False
 
 if HAVE_SKIN_LOCK_DEPS:
-    import skin_lock
+    from pipeline.src.assets.images import skin_lock
 
 SKIN = (207, 141, 124)  # the original-lock skin tone, inside the mask band
 TARGET = [226.0, 169.0, 155.0]  # the peach lock's thigh colour

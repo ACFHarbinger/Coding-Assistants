@@ -15,10 +15,14 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import run_batch as rb
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
-REPO = Path(__file__).resolve().parents[4]
+from pipeline.src.assets import _paths  # noqa: E402
+from pipeline.src.assets.images import run_batch as rb  # noqa: E402
+
+REPO = _paths.REPO_ROOT
 SAMPLES = (REPO / "game" / "build" / "art_samples").resolve()
 
 SCENES = {

@@ -31,10 +31,17 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-TOOLS_DIR = Path(__file__).resolve().parent
-REPO_ROOT = TOOLS_DIR.parents[3]
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from pipeline.src.assets import _paths  # noqa: E402
+from pipeline.src.assets.images import character_sheet  # noqa: E402
+
+TOOLS_DIR = _paths.COMFY_DATA_DIR
+REPO_ROOT = _paths.REPO_ROOT
 SHEETS_DIR = TOOLS_DIR / "characters"
-CHARACTER_SHEET = TOOLS_DIR / "character_sheet.py"
+CHARACTER_SHEET = Path(__file__).resolve().parent / "character_sheet.py"
 DEFAULT_OUT_ROOT = REPO_ROOT / "temp" / "renders" / "regress"
 DEFAULT_SEEDS = (7, 23, 101)
 DEFAULT_MAX_DRIFT = 6.0
@@ -46,8 +53,8 @@ SKIN_BOXES: tuple[tuple[str, tuple[int, int, int, int]], ...] = (
     ("belly", (400, 560, 520, 640)),
 )
 
-sys.path.insert(0, str(TOOLS_DIR))
-import character_sheet  # noqa: E402
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
 
 VerdictKey = tuple[str, str, int]  # sheet, state, requested seed
 

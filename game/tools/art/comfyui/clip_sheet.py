@@ -32,10 +32,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import frame_metrics
-
 TOOLS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TOOLS_DIR.parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from pipeline.src.assets.images import frame_metrics  # noqa: E402
+
 GAME_DIR = REPO_ROOT / "game"
 SHEETS_DIR = TOOLS_DIR / "clips"
 SCHEMA_PATH = SHEETS_DIR / "_schema.json"
