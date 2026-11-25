@@ -63,6 +63,15 @@ def _check_out_arg(value: object, *, source: object = None) -> Path:
     return resolved
 
 
+def _out_for(body: dict, src: str, leaf: str) -> Path:
+    """``out`` or the contract's ``out_dir``; default ``$ROGUE_PLAY_DATA/extract/<stem>/<leaf>``."""
+    raw = body.get("out") or body.get("out_dir")
+    if not str(raw or "").strip():
+        root = Path(os.environ.get("ROGUE_PLAY_DATA") or "~/RoguePlay-Data").expanduser()
+        raw = str(root / "extract" / Path(src).stem / leaf)
+    return _check_out_arg(raw, source=src)
+
+
 def _check_source(value: object) -> str:
     raw = str(value or "").strip()
     if not raw:
@@ -109,7 +118,7 @@ def snapshot(body: dict) -> dict:
         raise JobError("t_ms must be a non-negative integer")
     src = _check_source(body.get("source"))
     args = ["snapshot", src, "--t-ms", str(t_ms),
-            "--out", str(_check_out_arg(body.get("out"), source=src))]
+            "--out", str(_out_for(body, src, "snapshots"))]
     size = str(body.get("size") or "native")
     if size not in {"native", "player", "480p", "720p", "1080p", "1440p", "4k"}:
         raise JobError("size must be native|player|480p|720p|1080p|1440p|4k")
@@ -136,7 +145,7 @@ def export_range(body: dict) -> dict:
     args = ["export", src,
             "--start-ms", str(start_ms), "--end-ms", str(end_ms),
             "--format", fmt, "--fps", str(fps),
-            "--out", str(_check_out_arg(body.get("out"), source=src))]
+            "--out", str(_out_for(body, src, "exports"))]
     size = str(body.get("size") or "native")
     if size not in {"native", "player", "480p", "720p", "1080p", "1440p", "4k"}:
         raise JobError("size must be native|player|480p|720p|1080p|1440p|4k")
