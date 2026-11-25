@@ -51,7 +51,6 @@ ROUTES = ("local_i2v", "hosted", "first_last_frame")
 FORMAT = "rp-clip-sheet@1"
 OUTPUT_SUFFIX = ".ogv"
 
-sys.path.insert(0, str(REPO_ROOT))
 from pipeline.src.filter import banned_tags  # noqa: E402
 
 # Threshold keys reserved for #113, named exactly as in thresholds.md (T79).

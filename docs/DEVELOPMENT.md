@@ -147,7 +147,7 @@ Cards in Project Rogue Play are data-driven JSON files parsed by `rules_core` an
    # Example:
    just card-new quick_slash primitive /tmp/quick_slash.json
    ```
-   Family presets: `primitive`, `allure`, `stance`. Prints the card JSON stub and required translation keys. `--out` writes only outside protected catalog trees (`game/data/`, `game/art/`, `game/tools/art/`).
+   Family presets: `primitive`, `allure`, `stance`. Prints the card JSON stub and required translation keys. `--out` writes only outside protected catalog trees (`game/data/`, `game/art/`, `pipeline/data/comfyui/`).
 
 2. **Fill in Card Effects & Localization Keys**:
    - Edit costs, target modes, amounts, and effect objects in the JSON draft.
@@ -291,5 +291,10 @@ mkdocs serve --config-file docs/mkdocs.yml  # Local server at http://localhost:8
 | Launch Tauri art desk | `just dashboard` | Desktop shell + control service | `dashboard/` |
 | Launch browser art desk | `just dashboard-browser` | Vite desk on 127.0.0.1:5177 + control service | `dashboard/` |
 | Run art desk tests | `just art-test` | Unit tests + bench + layout check | `control/` |
+| Run pipeline tests | `just pipeline-test` | `pipeline/test/` suites + `pipeline.src check-config` | `pipeline/` |
+| Check asset pipeline | `just comfy-check` | Ruff, format, mypy, pyright, `pipeline/test/assets/`, 15 dry-runs | `pipeline/` |
+| Run stitch harness | `just stitch-harness` | `harness/test/` + `stitch_harness ci` | `harness/` |
+| Run Stitcher v0 gate | `just stitch-v0` | `pipeline.src.stitch benchmark` against `harness/` | `pipeline/`, `harness/` |
+| Lint repo paths | `just path-lint` | `tools/lint/test/` + `check_repo_paths.py` | Repo-wide |
 | Build slide decks | `uv run --project docs/deck python docs/deck/scripts/build.py` | Python deck builder | `docs/deck/` |
 | Validate slide decks | `uv run --project docs/deck python docs/deck/scripts/validate.py` | Provenance and bounds check | `docs/deck/` |

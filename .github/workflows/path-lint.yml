@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "README.md"
+      - "**/README.md"
       - "justfile"
       - ".pre-commit-config.yaml"
       - ".github/workflows/**"
@@ -13,13 +14,23 @@ on:
       - ".agent/workflows/**"
       - "docs/**"
       - "game/docs/**"
+      - "game/tools/**"
+      - "game/test/tools/**"
       - "tools/**"
+      - "control/**"
+      - "harness/**"
       - "pipeline/pyproject.toml"
-      - "harness/justfile"
+      - "pipeline/ruff.assets.toml"
+      - "pipeline/mypy.ini"
+      - "pipeline/pyrightconfig.json"
+      - "pipeline/src/**"
+      - "pipeline/test/**"
+      - "pipeline/data/**"
   pull_request:
     branches: [main]
     paths:
       - "README.md"
+      - "**/README.md"
       - "justfile"
       - ".pre-commit-config.yaml"
       - ".github/workflows/**"
@@ -27,9 +38,18 @@ on:
       - ".agent/workflows/**"
       - "docs/**"
       - "game/docs/**"
+      - "game/tools/**"
+      - "game/test/tools/**"
       - "tools/**"
+      - "control/**"
+      - "harness/**"
       - "pipeline/pyproject.toml"
-      - "harness/justfile"
+      - "pipeline/ruff.assets.toml"
+      - "pipeline/mypy.ini"
+      - "pipeline/pyrightconfig.json"
+      - "pipeline/src/**"
+      - "pipeline/test/**"
+      - "pipeline/data/**"
 
 concurrency:
   group: path-lint-${{ github.workflow }}-${{ github.ref }}

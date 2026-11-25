@@ -104,6 +104,12 @@ class CardNewTest(unittest.TestCase):
         self.assertEqual(refused.returncode, 1)
         self.assertIn("refusing to write", refused.stderr)
         self.assertFalse(target.exists())
+        prompt_target = ROOT / "pipeline" / "data" / "comfyui" / "prompts" / "draft_probe.json"
+        self.assertFalse(prompt_target.exists())
+        refused_prompt = run_new("draft_probe", "primitive", prompt_target)
+        self.assertEqual(refused_prompt.returncode, 1)
+        self.assertIn("refusing to write", refused_prompt.stderr)
+        self.assertFalse(prompt_target.exists())
         bad = run_new("../draft_probe", "primitive")
         self.assertEqual(bad.returncode, 1)
         self.assertIn("not a card id", bad.stderr)

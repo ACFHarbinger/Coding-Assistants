@@ -231,7 +231,7 @@ just card-new flurry primitive /tmp/flurry.json
 ```
 
 Supported family presets: `primitive`, `allure`, `stance`.
-`card-new` refuses to overwrite files inside the active catalog (`game/data/`), art tree (`game/art/`), or prompt folders (`game/tools/art/`).
+`card-new` refuses to overwrite files inside the active catalog (`game/data/`), art tree (`game/art/`), or prompt folders (`pipeline/data/comfyui/`).
 
 ### Step 2: Edit Effects and Numbers
 Open the generated draft JSON and fill in costs, target modes, amounts, and effects according to Section 4.

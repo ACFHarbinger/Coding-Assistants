@@ -6,11 +6,10 @@
 **Runner:** `pipeline/src/assets/images/character_sheet.py`
 **Schemas:** `pipeline/data/comfyui/characters/_schema.json` (`rp-character-sheet@1`), `characters/_presets.schema.json` (`rp-character-presets@1`), enforced by `pipeline/test/assets/test_character_sheet_schema.py`
 
-Every command below was run on 2026-11-17 against the local ComfyUI (`http://127.0.0.1:8188`, ComfyUI 0.43.2) from `game/`:
+Every command below was originally verified on 2026-11-17 against the local ComfyUI (`http://127.0.0.1:8188`, ComfyUI 0.43.2) and now runs from the repository root:
 
 ```
-cd game
-uv run python tools/art/comfyui/character_sheet.py <sheet> [flags]
+uv run python pipeline/src/assets/images/character_sheet.py <sheet> [flags]
 ```
 
 Renders are drafts: they land in `temp/renders/character_sheet/<id>/` (gitignored) and no provenance row is written.
@@ -37,25 +36,25 @@ Every key `_schema.json` allows (required keys in bold) — this table is the co
 | `skip_seeds` | `{expression: [seeds]}` that never give a usable render |
 | `recolour_ignore` | picture-fraction boxes the colour checks leave out (background light sources only — §8) |
 
-Both files are validated: `python3 -m unittest discover -s game/test/tools -p "test_character_sheet_schema.py"` (also part of `just comfy-check` and the `comfyui-sheets` CI job). The test checks the schemas plus the cross-file rules: tag slots come from `tag_order`, `settings` keys are known `run_batch` prompt parameters (including `repose_positive`), every pose `skeleton` is a real `pose_maps.POSES` name with ordered `area` / `more_areas` boxes (`x0 < x1`, `y0 < y1`), skeleton fits are positive `scale` + two-number `offset`, a sheet `expressions` entry names a `_presets.json` expression or defines its own `tags`, top-level `recolour_ignore` boxes are ordered picture fractions, and `--init` output passes the sheet schema.
+Both files are validated: `python3 -m unittest discover -s pipeline/test/assets -p "test_character_sheet_schema.py"` (also part of `just comfy-check` and the `comfyui-sheets` CI job). The test checks the schemas plus the cross-file rules: tag slots come from `tag_order`, `settings` keys are known `run_batch` prompt parameters (including `repose_positive`), every pose `skeleton` is a real `pose_maps.POSES` name with ordered `area` / `more_areas` boxes (`x0 < x1`, `y0 < y1`), skeleton fits are positive `scale` + two-number `offset`, a sheet `expressions` entry names a `_presets.json` expression or defines its own `tags`, top-level `recolour_ignore` boxes are ordered picture fractions, and `--init` output passes the sheet schema.
 
 Sheet entries **merge** over the shared presets (`merge_patches`): a sheet's `expressions`/`poses` entry of the same name changes only what it names and keeps the rest of the shared entry. Character 3's crop-tip fix is the example — its sheet sets `"defeated": {"stages": {"free_face": false}, "face_denoise": 0.35}` and keeps the preset's face tags.
 
 Quick offline inspection:
 
 ```
-uv run python tools/art/comfyui/character_sheet.py character-1 --list
+uv run python pipeline/src/assets/images/character_sheet.py character-1 --list
 # expressions: defeated, determined, eyes_closed, flustered, smile, teasing
 # poses: hand_on_cap, hand_on_hip, left_hand_on_hip, open_palm, salute
 
-uv run python tools/art/comfyui/character_sheet.py character-1 --dry-run --expression smile
+uv run python pipeline/src/assets/images/character_sheet.py character-1 --dry-run --expression smile
 # prints the compiled run_batch prompt JSON; no server contact
 ```
 
 ## 2. Add a character
 
 ```
-uv run python tools/art/comfyui/character_sheet.py character-4 --init art/concepts/character-4/neutral-locked.jpg
+uv run python pipeline/src/assets/images/character_sheet.py character-4 --init art/concepts/character-4/neutral-locked.jpg
 ```
 
 `--init` writes `characters/character-4.json` with the lock path and one empty tag per `tag_order` slot (except `style`). Then:
@@ -67,20 +66,20 @@ uv run python tools/art/comfyui/character_sheet.py character-4 --init art/concep
    **When the owner changes only the skin tone**, derive a lock with `skin_lock.py` instead of retagging against the old one: `uv run --with numpy --with pillow python skin_lock.py SRC DST --target R,G,B --shading 0.9` (e.g. `character_3-concept-peach.jpg` came from `character_3-concept.jpg` at `--target 224,166,151 --shading 0.9`), then re-point the sheet's `lock` at the derived file. Do not fight the lock with tags: the T42 study showed no sheet setting makes the skin paler or tanner than the lock — the lock decides the tone, the sheet only names it (`pale_skin`, never with `tan`; the owner wants her white/fair, not too pale, so do not push a derived lock paler than the approved one). `sheet_status.py` recognises a derived lock by name (`X-concept-<tone>.<ext>` next to `X-concept.<ext>`), lists it as the sheet's lock with a `derived from` note, and does not list its source as an unsheeted candidate.
 2. **Fit the skeleton** (standing figures only — `--fit-auto` assumes a standing figure):
    ```
-   uv run python tools/art/comfyui/character_sheet.py character-4 --fit-auto
+   uv run python pipeline/src/assets/images/character_sheet.py character-4 --fit-auto
    # "skeleton": {"scale": 0.94, "offset": [53, -37]}   (example from a probe of character-1's lock)
    # .../temp/renders/character_sheet/character-4/_fit_auto.png  (check the skeleton sits on the figure, then --write)
-   uv run python tools/art/comfyui/character_sheet.py character-4 --fit-auto --write
+   uv run python pipeline/src/assets/images/character_sheet.py character-4 --fit-auto --write
    ```
    Look at `_fit_auto.png`: write the fit only if the skeleton sits on the figure; otherwise record the failure. `--fit-preview` redraws the skeleton over the lock (`_fit_preview.png`), and `--fit-preview --pose salute` draws a specific pose skeleton — both need a `skeleton` in the sheet, so on a fresh `--init` sheet run `--fit-auto` first (`--fit-preview` without one exits 1 with `no skeleton fit in the sheet; run --fit-auto first`; verified on a probe sheet). For **seated or lying** figures, `--fit-auto --seated` sizes the skeleton from the face width alone (`scale = 0.94 * face_w / 139`) — on Character 2 it returns `{"scale": 1.325, "offset": [-139, -100]}`, within 3% of the hand-fitted `1.3`; a starting point, not a replacement for looking at `_fit_auto.png`.
 3. **Check the sheet compiles against the running server, without rendering:**
    ```
-   uv run python tools/art/comfyui/character_sheet.py character-4 --validate --expression smile
+   uv run python pipeline/src/assets/images/character_sheet.py character-4 --validate --expression smile
    # ok  character-4_smile_seed2026111142  (47 nodes)
    ```
 4. **Render and report:**
    ```
-   uv run python tools/art/comfyui/character_sheet.py character-4 --expression all --report --max-drift 6 --contact
+   uv run python pipeline/src/assets/images/character_sheet.py character-4 --expression all --report --max-drift 6 --contact
    ```
    One render verified end to end on character-1: `character-1 --expression smile --report --max-drift 6` → `drift 1.5  ok`, overall `PASS`.
 
@@ -99,7 +98,7 @@ Edit `characters/_presets.json` → `expressions`. An expression is a patch in t
 A sheet may also carry its own `"expressions"` entries: same-name entries merge over the shared ones (change only what they name — see Character 3 above), and a name that is **not** in `_presets.json` must define its own `tags`; the schema test enforces this. A **faceless** character instead sets `"skip_expressions": ["*"]` (or lists individual `_presets.json` expression names — same rule as `skip_poses`, schema-test-enforced): `--expression all` then renders the plain lock once. `sheet_status.py` shows this in the `notes` column. When an expression only works on some seeds, set `"skip_seeds": {"eyes_closed": [7, 101]}` (names must be `_presets.json` or sheet expressions, seeds integers — schema-test-enforced); `--seed` runs skip them with a message, and the roster counts a `skip` cell as ok, not as a failure. Then test on every character that uses it:
 
 ```
-uv run python tools/art/comfyui/character_sheet.py character-1 --expression flustered --report --max-drift 6
+uv run python pipeline/src/assets/images/character_sheet.py character-1 --expression flustered --report --max-drift 6
 ```
 
 ## 4. Add a pose
@@ -120,12 +119,12 @@ uv run python tools/art/comfyui/character_sheet.py character-1 --expression flus
 
    Both keys are schema-validated; a malformed or inverted box fails `test_character_sheet_schema.py`. Verify a pose compiles without rendering (verified on `character-3-v37j`, where the bed poses live since T41: stages `{repose: true}`, `repose_positive` set):
    ```
-   uv run python tools/art/comfyui/character_sheet.py character-3-v37j --pose left_hand_to_face --dry-run
+   uv run python pipeline/src/assets/images/character_sheet.py character-3-v37j --pose left_hand_to_face --dry-run
    ```
 4. Check and render (a pose needs a `skeleton` fit in the sheet, otherwise the runner refuses with "needs a skeleton fit in the sheet"):
    ```
-   uv run python tools/art/comfyui/character_sheet.py character-1 --fit-preview --pose salute
-   uv run python tools/art/comfyui/character_sheet.py character-1 --pose salute --report --max-drift 6
+   uv run python pipeline/src/assets/images/character_sheet.py character-1 --fit-preview --pose salute
+   uv run python pipeline/src/assets/images/character_sheet.py character-1 --pose salute --report --max-drift 6
    ```
 
 ## 5. Reading `--report`
@@ -174,7 +173,7 @@ For a quick roster overview — which concept lock-candidates (`*-combat.jpg`, `
 
 ## 7. Do not game the checks
 
-Do not change `_presets.json`, the workflow JSON, or the runner to make a report pass; record what the workflow got wrong and post it on the agent bus. The schemas and `test_character_sheet_schema.py` are the contract: `just comfy-check` (ruff, format, mypy, pyright, character tests, `run_batch.py --dry-run`) must stay green, and any new sheet or doc must pass `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest tests/test_banned_tags.py`.
+Do not change `_presets.json`, the workflow JSON, or the runner to make a report pass; record what the workflow got wrong and post it on the agent bus. The schemas and `test_character_sheet_schema.py` are the contract: `just comfy-check` (ruff, format, mypy, pyright, character tests, `run_batch.py --dry-run`) must stay green, and any new sheet or doc must pass `cd pipeline && uv run --no-project --with pytest --with pyyaml pytest test/test_banned_tags.py`.
 
 ## 8. `skip_expressions` vs `skip_seeds` vs `recolour_ignore` — when to use which
 

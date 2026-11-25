@@ -1,13 +1,10 @@
 """Tests for the Charlotte A/B dataset prep captions (v1 and v2)."""
 
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "pipeline/src/train/lora"))
-import charlotte_ab as ca  # noqa: E402
+from pipeline.src.train.lora import charlotte_ab as ca
 
 
 class CaptionV2Test(unittest.TestCase):

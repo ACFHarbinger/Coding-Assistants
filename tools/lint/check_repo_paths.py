@@ -67,9 +67,11 @@ STALE_PATH_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         "tests/ dir renamed to test/ (#168)",
         re.compile(
             r"(?:^|[\s`'\"(=/:])"
-            r"(?:pipeline/tests|pipeline\.tests|game/tests|res://tests\b|"
-            r"harness/tests|control/tests|dashboard/tests|"
+            r"(?:pipeline/tests|pipeline\.tests|game/tests|game\.tests|res://tests\b|"
+            r"harness/tests|harness\.tests|control/tests|control\.tests|"
+            r"dashboard/tests|dashboard\.tests|"
             r"tools/stitch_harness/tests|tools/learned_judge/tests|"
+            r"(?:pytest|discover\s+-s)\s+tests/|"
             r"(?:\.\./)+tests/(?:tools|native))"
         ),
     ),
@@ -81,11 +83,12 @@ STALE_PATH_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"scripts/(?:install_godot_export_templates|sync_playtest_session|"
             r"apply_github_issue_updates_20260811|comment_github_progress_20260811|"
             r"comment_s4_flatbuffers)\.sh|"
-            r"tools/art/hitl\b|"
+            r"tools/art/hitl\b|tools\.art\.hitl\b|"
+            r"tools/art/(?:comfyui|lora_training)\b|"
             r"game/tools/generate_placeholder_art\.py|"
-            r"tools/learned_judge\b|"
-            r"game/tools/audio/gen_sfx\.py|"
-            r"tools/stitch_harness\b|"
+            r"tools/learned_judge\b|tools\.learned_judge\b|"
+            r"game/tools/audio/gen_sfx\.py|game\.tools\.audio\b|"
+            r"tools/stitch_harness\b|tools\.stitch_harness\b|"
             r"game/tools/art/lora_training\b|"
             r"game/test/tools/test_hitl_art_tools\.py|"
             r"game/test/tools/test_eval_harness\.py|"
@@ -95,7 +98,7 @@ STALE_PATH_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "top-level generation/ moved to pipeline/data/generation/ (S8, #177)",
         re.compile(
-            r"(?<!pipeline/data)(?:^|[\s`'\"(=/:])"
+            r"(?<!data)(?:^|[\s`'\"(=/:])"
             r"generation/(?:llm|lora|eval|models-ledger\.csv|README\.md)"
         ),
     ),
@@ -113,10 +116,10 @@ STALE_PATH_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         ),
     ),
     (
-        "ComfyUI tools/data moved to pipeline/src/assets/, pipeline/data/comfyui/, pipeline/test/assets/ (S10, #191)",
+        "retired game/tools/art/ & ComfyUI tools/data moved to pipeline/ (S10, #191/#196)",
         re.compile(
             r"(?:^|[\s`'\"(=/:])"
-            r"(?:game/tools/art/comfyui\b|"
+            r"(?:game/tools/art(?:/|\b)|game\.tools\.art\b|"
             r"game/test/tools/(?:mocap_fixture|test_(?:asset_manifest|asset_rows_check|"
             r"character_lock_workflow|character_sheet(?:_cli|_schema)?|"
             r"clip_(?:arm_energy|compare|duplication|effect_travel|ghost|identity|"
@@ -228,7 +231,11 @@ def _is_ops_or_config_file(rel: str) -> bool:
 
 
 def _is_stale_scan_target(rel: str) -> bool:
-    if rel.endswith((".md", ".py", ".sh", ".gd", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".cmake")):
+    if rel == "package-lock.json" or rel.startswith("pipeline/data/comfyui/clips/prompts/"):
+        return False
+    if rel.endswith(
+        (".md", ".py", ".sh", ".gd", ".yml", ".yaml", ".toml", ".ini", ".cfg", ".cmake", ".json")
+    ):
         return True
     name = Path(rel).name
     return name in ("justfile", "CMakeLists.txt")

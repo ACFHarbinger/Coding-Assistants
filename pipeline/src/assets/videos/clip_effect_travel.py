@@ -129,8 +129,6 @@ def path_length(points: list[tuple[float, float]]) -> float:
 
 
 def analyze_clip(ogv: Path, track: Path) -> dict:
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-
     data = load_track(track)
     with tempfile.TemporaryDirectory(prefix="clip_effect_travel_") as td:
         frames = decode_frames(ogv, Path(td))

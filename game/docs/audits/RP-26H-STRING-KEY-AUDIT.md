@@ -56,7 +56,7 @@ found in the current catalog. No fallback behavior was changed in this review.
 python3 game/tools/i18n/audit_string_keys.py
 python3 game/tools/i18n/check_tr_keys.py
 python3 game/tools/i18n/check_card_strings.py
-python3 -m unittest game.tests.tools.test_audit_string_keys game.tests.tools.test_check_card_strings -v
+python3 -m unittest game.test.tools.test_audit_string_keys game.test.tools.test_check_card_strings -v
 ```
 
 No translation, locale, card text, or rule change was introduced.

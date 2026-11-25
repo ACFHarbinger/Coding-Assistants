@@ -48,16 +48,27 @@ Project-Rogue-Play/
 │   ├── src/cpp/rules_core/  # Deterministic C++20 rules core
 │   ├── scenes/              # Godot scene files (.tscn)
 │   ├── scripts/             # GDScript client scripts (.gd)
-│   ├── test/                # Native ctests, GDScript smoke tests, and tool tests
+│   ├── test/                # Native ctests, GDScript smoke tests, and game tool tests
+│   ├── tools/               # Game-side CI, i18n, export, bench, playtest, and telemetry tools
 │   ├── i18n/                # Godot translation CSV files
 │   ├── CMakeLists.txt       # CMake build for GDExtension & native tests
 │   └── BUILD_CPP.md         # Instructions for compiling rules_core
-├── docs/                    # Technical architecture, design docs, specifications
+├── pipeline/                # Asset generation, media processing, training, judge, and filter
+│   ├── src/                 # assets/, extract/, stitch/, judge/, train/, catalog/, crawl/, filter/
+│   ├── data/                # comfyui/ specs/workflows/locks and generation/ LLM/LoRA configs
+│   ├── configs/             # Pipeline YAML configs and lockfiles
+│   └── test/                # Pipeline & asset-tool unit tests (just pipeline-test, just comfy-check)
+├── harness/                 # Standalone stdlib-only synthetic stitch/extractor benchmark harness
+├── control/                 # Loopback HTTP control API, art desk backend, and board CLI
+├── dashboard/               # Tauri 2 + React 19 + TypeScript art desk desktop/web UI
+├── docs/                    # Technical architecture, design docs, specifications, deck tooling
 │   ├── design/              # Game design documents, art bible, QA plans
-│   ├── moon/                # Authoritative ROADMAP.md, CHANGELOG.md, research/
+│   ├── moon/                # Authoritative ROADMAP.md, CHANGELOG.md
 │   └── website/             # Documentation portal & interactive design hub
-├── .github/                 # Workflows (godot-game CI, docs), PR & issue templates
-└── tools/                   # justfile task runner modules
+├── tools/                   # justfile task runner modules and repo path-reference linter (tools/lint/)
+├── scripts/                 # Active repo utilities (agent-worktree.sh)
+├── config/                  # Protected filter configuration
+└── .github/                 # Workflows (godot-game, docs, comfyui-sheets, stitch-harness, path-lint)
 ```
 
 ## Quick Start & Building
