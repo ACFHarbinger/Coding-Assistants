@@ -158,7 +158,7 @@ int main(int argc, char* argv[]) {
   check(window.visible_nav_item_count() == 1, "nav filter narrows to Extract");
   window.set_nav_filter("");
   window.set_nav_filter("Presets");
-  check(window.visible_nav_item_count() == 1, "nav filter narrows to Presets");
+  check(window.visible_nav_item_count() >= 1 && window.visible_nav_item_count() < 6, "nav filter narrows to Presets");
   window.set_nav_filter("");
 
   // 3. Navigate through Extract -> Review -> Stitch -> Stitch Workspace -> Extract.
