@@ -1,0 +1,872 @@
+[
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo1.png",
+    "series": "lock",
+    "tier": "T1",
+    "owner_status": "official_lock (teasing-state)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo3.png",
+    "series": "confident-r2c",
+    "tier": "",
+    "owner_status": "official_lock (hair canon r2c-d2a, owner approved)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo4.png",
+    "series": "confident-r2c",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo6.png",
+    "series": "confident-r2c",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo7.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo8.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo9.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo10.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo11.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo12.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo13.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo14.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo15.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo16.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo17.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo18.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo19.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo20.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo21.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo22.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo23.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo24.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo25.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo26.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo27.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "approved_to_commit (f-pass, with r2c-d2a)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo29.png",
+    "series": "confident-f",
+    "tier": "",
+    "owner_status": "generated; excluded from the approved commit (too heavy thighs/hips)",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo30.png",
+    "series": "confident-r2t",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo31.png",
+    "series": "confident-r2t",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo32.png",
+    "series": "confident-r2t",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo34.png",
+    "series": "confident-h2",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo35.png",
+    "series": "confident-h2",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo36.png",
+    "series": "confident-h2",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo39.png",
+    "series": "confident-h",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo40.png",
+    "series": "confident-h",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo41.png",
+    "series": "confident-h",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo42.png",
+    "series": "confident-h",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo43.png",
+    "series": "confident-h",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo45.png",
+    "series": "confident-r",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo46.png",
+    "series": "confident-r",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo47.png",
+    "series": "confident-r",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo48.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo49.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo50.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo51.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo52.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo53.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo55.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo56.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo57.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo58.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo59.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo60.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo61.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo62.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo63.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo64.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo65.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo66.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo67.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo68.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo69.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo70.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo71.png",
+    "series": "confident-d",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo72.png",
+    "series": "confident-c",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo73.png",
+    "series": "confident-c",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo74.png",
+    "series": "confident-c",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo76.png",
+    "series": "confident-c",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo77.png",
+    "series": "confident-c",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo78.png",
+    "series": "confident-c",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo79.png",
+    "series": "confident-c",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo80.png",
+    "series": "confident-c",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo81.png",
+    "series": "confident-c",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      864,
+      1152
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo83.png",
+    "series": "comfyui-g1",
+    "tier": "T1",
+    "owner_status": "",
+    "resolution": [
+      1248,
+      1824
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo84.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1248,
+      1824
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo85.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1248,
+      1824
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo86.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1248,
+      1824
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo87.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1248,
+      1824
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo88.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1248,
+      1824
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo89.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1248,
+      1824
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo90.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1296,
+      1728
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo91.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1296,
+      1728
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo92.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1248,
+      1824
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo93.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1248,
+      1824
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo94.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1248,
+      1824
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo95.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1248,
+      1824
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo96.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1248,
+      1824
+    ]
+  },
+  {
+    "file": "/run/media/pkhunter/3d451180-2fa3-4340-a650-d16d05c4b491/Rogue-Play-Datasets/Character-1/art-solo97.png",
+    "series": "comfyui-g1",
+    "tier": "",
+    "owner_status": "",
+    "resolution": [
+      1248,
+      1824
+    ]
+  }
+]

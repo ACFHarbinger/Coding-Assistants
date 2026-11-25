@@ -175,12 +175,16 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("pipeline/data/generation/lora/dataset/charlotte-ab"),
     )
     parser.add_argument("--captions", choices=sorted(CAPTION_FNS), default="v1", help="caption style")
+    parser.add_argument("--solo-only", action="store_true", help="drop multi-character rows from training (held-out set unchanged)")
     parser.add_argument("--stage", type=Path, help="also symlink images + captions under STAGE/arm_{a,b}/images")
     args = parser.parse_args(argv)
 
     rows = load_manifest(args.dataset)
     arm_a, arm_b = build_arms(rows)
     held = reserve_held_out(arm_a)
+    if args.solo_only:
+        solo = lambda r: r.get("kind", "").strip() != "multiple" or r["new_name"] in held  # noqa: E731
+        arm_a, arm_b = [r for r in arm_a if solo(r)], [r for r in arm_b if solo(r)]
     print(f"manifest rows: {len(rows)}; arm A {len(arm_a)}, arm B {len(arm_b)}; held-out {len(held)}")
     report_a = dry_run(arm_a, held, args.dataset, args.out / "arm_a", args.captions)
     report_b = dry_run(arm_b, held, args.dataset, args.out / "arm_b", args.captions)
