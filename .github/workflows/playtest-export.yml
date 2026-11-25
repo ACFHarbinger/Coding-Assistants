@@ -1,9 +1,17 @@
 name: Playtest export
 
-# Manual dispatch only. Not on the push or pull-request path.
-# godot-game.yml stays the default game CI and is not modified by this file.
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "game/**"
+      - ".github/workflows/playtest-export.yml"
+  push:
+    branches: [main]
+    paths:
+      - "game/**"
+      - ".github/workflows/playtest-export.yml"
 
 jobs:
   linux:
@@ -33,7 +41,7 @@ jobs:
           chmod +x /tmp/godot/Godot_v4.7.2-stable_linux.x86_64
           mkdir -p /tmp/godot-templates/4.7.2.stable
           curl -fsSL -o /tmp/Godot_v4.7.2-stable_export_templates.tpz "$TEMPLATES_URL"
-          unzip -q -j /tmp/Godot_v4.7.2-stable_export_templates.tpz 'templates/*' -d /tmp/godot-templates/4.7.2.stable
+          unzip -q -j /tmp/Godot_v4.7.2-stable_export_templates.tpz 'templates/linux_*x86_64' -d /tmp/godot-templates/4.7.2.stable
           test -f /tmp/godot-templates/4.7.2.stable/linux_release.x86_64
           test -f /tmp/godot-templates/4.7.2.stable/linux_debug.x86_64
 
@@ -43,7 +51,11 @@ jobs:
           GODOT_EXPORT_TEMPLATES: /tmp/godot-templates/4.7.2.stable
         run: bash game/tools/export/export_linux.sh
 
+      - name: Smoke-test packaged startup and concept exclusions
+        run: python3 game/tools/export/smoke_linux.py game/build/export/rogue-play.x86_64
+
       - name: Upload Linux export
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: playtest-linux
@@ -51,6 +63,7 @@ jobs:
           if-no-files-found: error
 
   windows:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

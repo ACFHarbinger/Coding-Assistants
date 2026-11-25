@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Codex (#108): game PRs and main pushes now run the Linux playtest export and smoke its executable. The probe keeps the main menu active for ten seconds, starts a fight and checks the package for concept sources and imported textures. Tested locally with a Linux PCK on the Godot 4.7.2 editor host. Standalone release-template execution awaits CI.
+
 - Codex (#112, #124): inspected an exported Linux pack and checked source-project draft playback. Zero concept paths or derived concept textures appeared in the pack. See `docs/planning/export-content-audit.md` for the scope and controls.
 
 - Codex (#210): the Annex gallery now reads the 14 scene-slot definitions, checks wing, pair and token requirements, and displays a T1 still placeholder on every tile. Saved profiles with only the highest room level also satisfy earlier levels. The existing CI and local Annex smoke exercises these rules.

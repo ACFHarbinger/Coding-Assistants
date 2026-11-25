@@ -9,6 +9,8 @@ static var _running := false
 static func should_delegate() -> bool:
 	if _running:
 		return false
+	if OS.get_cmdline_user_args().has("--packaged-smoke"):
+		return true
 	var args := OS.get_cmdline_args()
 	for flag in ["--script", "-s"]:
 		var idx := args.find(flag)
@@ -46,6 +48,17 @@ static func _run(tree: SceneTree) -> void:
 		failures.append("main menu missing build stamp: '%s'" % version)
 	if str(main.get_node("Title").text) != TranslationServer.translate("ui.title"):
 		failures.append("title '%s'" % main.get_node("Title").text)
+	if OS.get_cmdline_user_args().has("--packaged-smoke"):
+		# Exercise the menu event loop before entering the fight smoke.
+		await tree.create_timer(10.0, true, false, true).timeout
+		if DirAccess.dir_exists_absolute("res://art/concepts"):
+			failures.append("concept art directory present in the package")
+		var imported := DirAccess.open("res://.godot/imported")
+		if imported == null:
+			failures.append("package has no imported resource cache")
+		else:
+			for filename in imported.get_files():
+				print("PACK_IMPORT ", filename)
 	main.free()
 	if not ClassDB.class_exists("RulesCore"):
 		failures.append("RulesCore class is not registered")
