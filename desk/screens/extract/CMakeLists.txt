@@ -17,6 +17,7 @@ add_library(extract_side_core STATIC
     queue/queue_model.cpp
     recents/recents_model.cpp
     gallery/gallery_model.cpp
+    extract_screen_session.cpp
 )
 target_include_directories(extract_side_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
