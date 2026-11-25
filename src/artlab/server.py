@@ -83,6 +83,9 @@ def _static(path: str) -> tuple[bytes, str] | None:
     return target.read_bytes(), _STATIC_TYPES.get(target.suffix, "application/octet-stream")
 
 
+_PREVIEW_FILE = re.compile(r"/extract/preview/([a-f0-9]{32})\.mp4")
+
+
 class ArtLabHandler(BaseHTTPRequestHandler):
     server_version = "RoguePlayArtLab/1.0"
 
@@ -123,7 +126,15 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if method == "POST" and pipeline and pipeline.group(2) == "/heartbeat":
                 self._pipeline_heartbeat(pipeline.group(1))
                 return
-            self.account = authenticate(self.headers.get("Authorization", ""))
+            authorization = self.headers.get("Authorization", "")
+            preview_file = method == "GET" and _PREVIEW_FILE.fullmatch(path)
+            if preview_file and not authorization:
+                # #207: a <video> tag cannot send headers; accept ?token= for the proxy file only.
+                token = (query_map(parsed.query).get("token") or [""])[0]
+                authorization = f"Bearer {token}" if token else ""
+            self.account = authenticate(authorization)
+            if method == "GET" and (preview_file or path.startswith("/extract/preview/")):
+                require_role(self.account)  # owner-only reads (no audit: Range requests are chatty)
             privileged = self._owner_route(method, path)
             if privileged:
                 self.privileged_action = f"{method} {path}"
@@ -135,6 +146,13 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if method == "GET" and path == "/health":
                 self._send(200, {"ok": True, "service": "rogue-play-desk",
                                  "session": self._session()})
+                return
+            if preview_file:
+                from src.desk import extract as extract_desk
+                final = extract_desk.preview_path(preview_file.group(1))
+                if not final.is_file():
+                    raise JobError("preview not found", 404)
+                self._send_ranged(final, "video/mp4")
                 return
             if method == "GET" and path == "/media/file":
                 self._media_file(query_map(parsed.query))
@@ -203,6 +221,9 @@ class ArtLabHandler(BaseHTTPRequestHandler):
 
         tree = (query.get("worktree") or [""])[0] or None
         path, ctype = media.file_info((query.get("root") or [""])[0], (query.get("path") or [""])[0], tree)
+        self._send_ranged(path, ctype)
+
+    def _send_ranged(self, path, ctype: str) -> None:
         size = path.stat().st_size
         start, end, status = 0, size - 1, 200
         spec = self.headers.get("Range", "")
@@ -259,7 +280,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             return False
         return (path in {"/filters", "/settings", "/sources", "/training", "/comfy", "/worktree", "/tasks", "/tasks/read"}
                 or path.startswith(("/filters/", "/settings/", "/sources/", "/training/", "/comfy/", "/tasks/"))
-                or path in {"/extract/probe", "/extract/snapshot", "/extract/export"}  # #202: owner-only
+                or path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview"}  # #202: owner-only
                 or path.endswith(("/promote", "/adult-confirm")))
 
     def _admin(self, method: str, path: str) -> bool:
