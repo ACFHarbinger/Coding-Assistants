@@ -8,6 +8,8 @@ checkout (`.agent/cache/AGENT_BUS.md`), not here.
 
 ## On main
 
+- Codex (#151): the battle scene plays the ten placeholder cues on UI, SFX and Music. Card draws and repeated hits share one cue per kind per rules step. Audio, fight, outcome and payout smokes passed under Godot 4.7.2. Files released.
+
 - Codex (#123): game-only PRs now check the central asset manifest and locked records. Aggregation rejects duplicate source IDs before writing. Validation rejects conflicting resource paths, duplicate provenance/register matches and mismatched end-still references. All 119 current roster entries pass.
 
 - Codex (#110/#133): clip planning and comparison resolve each seed to its own engine OGV. A legacy unnumbered path belongs to the first declared seed. Verified with the real courtyard OGV and an absent second take; the latter is reported missing.
