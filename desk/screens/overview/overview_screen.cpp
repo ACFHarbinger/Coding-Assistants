@@ -76,7 +76,9 @@ void OverviewWidget::build_ui() {
   root->setSpacing(10);
 
   auto* top = new QHBoxLayout();
-  top->addWidget(new QLabel("<b>Overview</b>", host));
+  auto* subtitle = new QLabel("Live pipeline health, review counters, and quick jumps", host);
+  subtitle->setStyleSheet("color: #9aa7bd;");
+  top->addWidget(subtitle);
   top->addStretch(1);
   refresh_btn_ = new QPushButton("Refresh", host);
   top->addWidget(refresh_btn_);
@@ -90,21 +92,35 @@ void OverviewWidget::build_ui() {
 
   // 7 summary stat cards (clickable).
   auto* stat_grid = new QGridLayout();
-  stat_grid->setSpacing(8);
+  stat_grid->setSpacing(10);
   auto make_stat = [&](int col, const QString& label, const QString& sub,
                        const std::string& route, QLabel*& out_val) {
     auto* btn = new QPushButton(host);
+    btn->setObjectName("statCard");
     btn->setFlat(false);
-    btn->setMinimumHeight(76);
+    btn->setMinimumHeight(84);
     btn->setCursor(Qt::PointingHandCursor);
+    btn->setStyleSheet(
+        "QPushButton#statCard {"
+        "  background: rgba(255, 255, 255, 0.05);"
+        "  border: 1px solid rgba(255, 255, 255, 0.16);"
+        "  border-radius: 6px;"
+        "  padding: 0px;"
+        "  text-align: left;"
+        "}"
+        "QPushButton#statCard:hover {"
+        "  background: rgba(255, 255, 255, 0.10);"
+        "  border: 1px solid rgba(209, 86, 72, 0.80);"
+        "}");
     auto* vl = new QVBoxLayout(btn);
-    vl->setContentsMargins(8, 6, 8, 6);
+    vl->setContentsMargins(12, 8, 12, 8);
+    vl->setSpacing(2);
     auto* l1 = new QLabel(label, btn);
-    l1->setStyleSheet("color: #9aa7bd; font-size: 11px;");
+    l1->setStyleSheet("background: transparent; border: none; color: #b5c0d4; font-size: 11px;");
     out_val = new QLabel("0", btn);
-    out_val->setStyleSheet("font-size: 20px; font-weight: bold;");
+    out_val->setStyleSheet("background: transparent; border: none; font-size: 22px; font-weight: bold;");
     auto* l2 = new QLabel(sub, btn);
-    l2->setStyleSheet("color: #7d8aa3; font-size: 10px;");
+    l2->setStyleSheet("background: transparent; border: none; color: #8c98ad; font-size: 10px;");
     vl->addWidget(l1);
     vl->addWidget(out_val);
     vl->addWidget(l2);
@@ -260,25 +276,32 @@ void OverviewWidget::render_data() {
   for (size_t i = 0; i < data_.pipeline.size(); ++i) {
     const auto& step = data_.pipeline[i];
     auto* row_frame = new QFrame(this);
+    row_frame->setObjectName("pipelineRow");
     row_frame->setFrameShape(QFrame::StyledPanel);
+    row_frame->setStyleSheet(
+        "QFrame#pipelineRow { background: rgba(255, 255, 255, 0.03); "
+        "border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 5px; }");
     auto* rl = new QVBoxLayout(row_frame);
-    rl->setContentsMargins(8, 6, 8, 6);
-    rl->setSpacing(2);
+    rl->setContentsMargins(10, 7, 10, 7);
+    rl->setSpacing(3);
 
     auto* top = new QHBoxLayout();
     const QString num = QString("%1").arg(i + 1, 2, 10, QChar('0'));
-    top->addWidget(new QLabel(QString("<span style='color:#7d8aa3'>%1</span> <b>%2</b>")
-                                  .arg(num, QString::fromStdString(step.label).toHtmlEscaped()),
-                              row_frame));
+    auto* title_lbl = new QLabel(
+        QString("<span style='color:#8f9bb3'>%1</span> <b>%2</b>")
+            .arg(num, QString::fromStdString(step.label).toHtmlEscaped()),
+        row_frame);
+    title_lbl->setStyleSheet("background: transparent; border: none;");
+    top->addWidget(title_lbl);
     top->addStretch(1);
     auto* badge = new QLabel(QString::fromStdString(step.state), row_frame);
-    badge->setStyleSheet(QString("color: %1; font-weight: bold;")
+    badge->setStyleSheet(QString("background: transparent; border: none; color: %1; font-weight: bold;")
                              .arg(tone_color(classify_step_badge(step.state))));
     top->addWidget(badge);
     rl->addLayout(top);
 
     auto* detail = new QLabel(QString::fromStdString(step.detail), row_frame);
-    detail->setStyleSheet("color: #8f9bb3; font-size: 11px;");
+    detail->setStyleSheet("background: transparent; border: none; color: #9aa7bd; font-size: 11px;");
     detail->setWordWrap(true);
     rl->addWidget(detail);
     pipeline_layout_->addWidget(row_frame);

@@ -69,7 +69,9 @@ void JobQueueWidget::build_ui() {
   outer->setSpacing(6);
 
   auto* top = new QHBoxLayout();
-  top->addWidget(new QLabel("<b>Job Queue</b>", this));
+  auto* subtitle = new QLabel("Queue ComfyUI jobs, attach PNGs, crop/rotate, rate, and Keep/Reject", this);
+  subtitle->setStyleSheet("color: #9aa7bd;");
+  top->addWidget(subtitle);
   top->addStretch(1);
   auto* reload_btn = new QPushButton("Reload", this);
   top->addWidget(reload_btn);
@@ -84,9 +86,14 @@ void JobQueueWidget::build_ui() {
 
   // 1. Left column: Queue new job.
   auto* left_box = new QGroupBox("Queue job", split);
+  left_box->setMinimumWidth(270);
   auto* lf = new QVBoxLayout(left_box);
   auto* form = new QFormLayout();
+  form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
   workflow_combo_ = new QComboBox(left_box);
+  workflow_combo_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+  workflow_combo_->setMinimumContentsLength(18);
+  workflow_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
   asset_edit_ = new QLineEdit(left_box);
   asset_edit_->setPlaceholderText("card.advance.art");
 
@@ -114,6 +121,7 @@ void JobQueueWidget::build_ui() {
 
   // 2. Middle column: Jobs list + filters.
   auto* mid_box = new QGroupBox("Jobs", split);
+  mid_box->setMinimumWidth(280);
   auto* ml = new QVBoxLayout(mid_box);
   auto* filter_row = new QHBoxLayout();
   jobs_count_label_ = new QLabel("0 / 0", mid_box);
@@ -132,10 +140,14 @@ void JobQueueWidget::build_ui() {
   ml->addWidget(search_edit_);
 
   jobs_list_ = new QListWidget(mid_box);
+  jobs_list_->setTextElideMode(Qt::ElideRight);
+  jobs_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   ml->addWidget(jobs_list_, 1);
 
   // 3. Right column: Selected job detail & actions.
   auto* right_scroll = new QScrollArea(split);
+  right_scroll->setMinimumWidth(340);
+  right_scroll->setFrameShape(QFrame::NoFrame);
   right_scroll->setWidgetResizable(true);
   auto* right_box = new QGroupBox("Selected", right_scroll);
   auto* rl = new QVBoxLayout(right_box);
@@ -229,6 +241,7 @@ void JobQueueWidget::build_ui() {
   split->setStretchFactor(0, 1);
   split->setStretchFactor(1, 1);
   split->setStretchFactor(2, 2);
+  split->setSizes({310, 330, 460});
   outer->addWidget(split, 1);
 
   // Wiring.
@@ -306,6 +319,10 @@ const JobRecord* JobQueueWidget::find_selected() const {
 }
 
 void JobQueueWidget::reload() {
+  if (feedback_label_->isVisible() &&
+      feedback_label_->styleSheet().contains("#eb3b5a")) {
+    feedback_label_->hide();
+  }
   QNetworkReply* wf_rep = nam_.get(make_req(base_url_, "/workflows", auth_header_));
   connect(wf_rep, &QNetworkReply::finished, this, [this, wf_rep]() {
     const QByteArray body = wf_rep->readAll();

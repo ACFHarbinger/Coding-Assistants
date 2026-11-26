@@ -38,7 +38,9 @@ void LibraryWidget::build_ui() {
   root->setSpacing(10);
 
   auto* top = new QHBoxLayout();
-  top->addWidget(new QLabel("<b>Library</b>", host));
+  auto* subtitle = new QLabel("Checked-in workflows, prompt recipes, style block, custom nodes, and model ledger", host);
+  subtitle->setStyleSheet("color: #9aa7bd;");
+  top->addWidget(subtitle);
   top->addStretch(1);
   auto* reload_btn = new QPushButton("Reload", host);
   top->addWidget(reload_btn);
@@ -95,9 +97,13 @@ void LibraryWidget::build_ui() {
   workflows_heading_ = new QLabel("<b>Workflows (0)</b>", wp_box);
   workflows_list_ = new QListWidget(wp_box);
   workflows_list_->setMaximumHeight(160);
+  workflows_list_->setTextElideMode(Qt::ElideRight);
+  workflows_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   prompts_heading_ = new QLabel("<b>Prompts (0)</b>", wp_box);
   prompts_list_ = new QListWidget(wp_box);
   prompts_list_->setMaximumHeight(220);
+  prompts_list_->setTextElideMode(Qt::ElideRight);
+  prompts_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
   wpl->addWidget(workflows_heading_);
   wpl->addWidget(workflows_list_);
@@ -110,6 +116,8 @@ void LibraryWidget::build_ui() {
   auto* nl = new QVBoxLayout(nodes_box);
   nodes_list_ = new QListWidget(nodes_box);
   nodes_list_->setMaximumHeight(150);
+  nodes_list_->setTextElideMode(Qt::ElideRight);
+  nodes_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   nl->addWidget(nodes_list_);
   root->addWidget(nodes_box);
 
@@ -125,8 +133,13 @@ void LibraryWidget::build_ui() {
   ledger_table_ = new QTableWidget(0, 5, ledger_box);
   ledger_table_->setHorizontalHeaderLabels({"File", "Licence", "Size", "On disk", "Verify"});
   ledger_table_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+  for (int c = 1; c < 5; ++c) {
+    ledger_table_->horizontalHeader()->setSectionResizeMode(c, QHeaderView::ResizeToContents);
+  }
+  ledger_table_->verticalHeader()->setVisible(false);
+  ledger_table_->verticalHeader()->setDefaultSectionSize(34);
   ledger_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-  ledger_table_->setMinimumHeight(180);
+  ledger_table_->setMinimumHeight(240);
 
   ll->addWidget(models_root_label_);
   ll->addWidget(hash_note_label_);
