@@ -3,6 +3,11 @@
 #include <QProcessEnvironment>
 #include <QStringList>
 
+#if defined(__linux__)
+#include <csignal>
+#include <sys/prctl.h>
+#endif
+
 #include <utility>
 
 namespace rp::desk {
@@ -52,6 +57,15 @@ void ServerLauncher::ensure_running() {
     return;
   }
 
+  if (process_.state() != QProcess::NotRunning) {
+    emit status_changed("Local control server is already starting...");
+    if (!ready_timer_.isActive()) {
+      ready_attempts_ = 0;
+      ready_timer_.start();
+    }
+    return;
+  }
+
   if (repo_root_.empty()) {
     emit server_error("Could not locate repository root containing control/src/main.py");
     return;
@@ -71,6 +85,10 @@ void ServerLauncher::ensure_running() {
   process_.setProcessEnvironment(env);
   process_.setWorkingDirectory(QString::fromStdString(spec.working_directory.string()));
   process_.setProcessChannelMode(QProcess::MergedChannels);
+#if defined(__linux__)
+  // Ensure the owned control server terminates cleanly even if the desk exits via SIGTERM/SIGKILL.
+  process_.setChildProcessModifier([]() { ::prctl(PR_SET_PDEATHSIG, SIGTERM); });
+#endif
 
   emit status_changed("Starting local control server...");
   ownership_.mark_started_by_us();

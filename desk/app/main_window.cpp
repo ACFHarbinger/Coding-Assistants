@@ -54,25 +54,76 @@ QString stylesheet_for_theme(const std::string& theme_id) {
   if (theme_id == "parchment") {
     return R"(
       QMainWindow, QWidget { background: #f4ece0; color: #261911; }
-      QTreeWidget, QLineEdit, QComboBox { background: #fcf8f2; border: 1px solid #d4c3aa; padding: 4px; }
+      QTreeWidget, QLineEdit, QComboBox, QPlainTextEdit, QListWidget, QTableWidget, QSpinBox {
+        background: #fcf8f2; border: 1px solid #d4c3aa; padding: 4px; border-radius: 3px;
+      }
+      QHeaderView::section {
+        background: #eadcc8; color: #261911; border: 1px solid #d4c3aa; padding: 4px 6px; font-weight: bold;
+      }
+      QGroupBox {
+        border: 1px solid #d4c3aa; border-radius: 6px; margin-top: 10px; padding-top: 12px; font-weight: bold;
+      }
+      QGroupBox::title {
+        subcontrol-origin: margin; left: 10px; padding: 0 4px;
+      }
       QPushButton { background: #b33b2e; color: #fcf8f2; border: none; padding: 5px 10px; border-radius: 4px; }
+      QPushButton:hover { background: #c94638; }
+      QPushButton:disabled { background: #d4c3aa; color: #7c6b5a; }
       QFrame#headerBar { border-bottom: 1px solid #d4c3aa; }
+      QFrame#offlineBanner {
+        background: #f5d6cc; border-bottom: 1px solid #b33b2e;
+      }
+      QFrame#offlineBanner QLabel { background: transparent; color: #611a12; font-weight: bold; }
     )";
   }
   if (theme_id == "obsidian") {
     return R"(
       QMainWindow, QWidget { background: #0d1017; color: #edf2fa; }
-      QTreeWidget, QLineEdit, QComboBox { background: #171d2b; border: 1px solid #2d374d; padding: 4px; }
+      QTreeWidget, QLineEdit, QComboBox, QPlainTextEdit, QListWidget, QTableWidget, QSpinBox {
+        background: #171d2b; border: 1px solid #2d374d; padding: 4px; border-radius: 3px;
+      }
+      QHeaderView::section {
+        background: #1e2638; color: #edf2fa; border: 1px solid #2d374d; padding: 4px 6px; font-weight: bold;
+      }
+      QGroupBox {
+        border: 1px solid #2d374d; border-radius: 6px; margin-top: 10px; padding-top: 12px; font-weight: bold;
+      }
+      QGroupBox::title {
+        subcontrol-origin: margin; left: 10px; padding: 0 4px;
+      }
       QPushButton { background: #c06cf5; color: #0d1017; border: none; padding: 5px 10px; border-radius: 4px; }
+      QPushButton:hover { background: #cf87fa; }
+      QPushButton:disabled { background: #262e42; color: #6e7b94; }
       QFrame#headerBar { border-bottom: 1px solid #2d374d; }
+      QFrame#offlineBanner {
+        background: #361b26; border-bottom: 1px solid #eb3b5a;
+      }
+      QFrame#offlineBanner QLabel { background: transparent; color: #ffd6de; font-weight: bold; }
     )";
   }
   // Default: velvet
   return R"(
     QMainWindow, QWidget { background: #140d0a; color: #f0e2d0; }
-    QTreeWidget, QLineEdit, QComboBox { background: #221711; border: 1px solid #463022; padding: 4px; }
+    QTreeWidget, QLineEdit, QComboBox, QPlainTextEdit, QListWidget, QTableWidget, QSpinBox {
+      background: #221711; border: 1px solid #463022; padding: 4px; border-radius: 3px;
+    }
+    QHeaderView::section {
+      background: #2b1d16; color: #f0e2d0; border: 1px solid #463022; padding: 4px 6px; font-weight: bold;
+    }
+    QGroupBox {
+      border: 1px solid #463022; border-radius: 6px; margin-top: 10px; padding-top: 12px; font-weight: bold;
+    }
+    QGroupBox::title {
+      subcontrol-origin: margin; left: 10px; padding: 0 4px;
+    }
     QPushButton { background: #d15648; color: #180f0a; border: none; padding: 5px 10px; border-radius: 4px; }
+    QPushButton:hover { background: #e06a5c; }
+    QPushButton:disabled { background: #3b2a22; color: #8c7565; }
     QFrame#headerBar { border-bottom: 1px solid #463022; }
+    QFrame#offlineBanner {
+      background: #3d1c17; border-bottom: 1px solid #d15648;
+    }
+    QFrame#offlineBanner QLabel { background: transparent; color: #ffd9d2; font-weight: bold; }
   )";
 }
 
@@ -134,21 +185,29 @@ MainWindow::MainWindow(ApiClient* api,
   const int h = settings_ ? settings_->get_int("window.height", 860) : 860;
   resize(std::max(800, w), std::max(600, h));
 
+  health_timer_ = new QTimer(this);
+  health_timer_->setInterval(2000);
+  QObject::connect(health_timer_, &QTimer::timeout, this, [this]() { check_control_health(); });
+
   if (launcher_) {
     QObject::connect(launcher_, &ServerLauncher::status_changed, this,
-                     [this](const QString& msg) { footer_status_->setText(msg); });
+                     [this](const QString& msg) {
+                       footer_status_->setText(msg);
+                       if (offline_banner_ && offline_banner_->isVisible() && offline_banner_label_) {
+                         offline_banner_label_->setText(msg);
+                       }
+                     });
     QObject::connect(launcher_, &ServerLauncher::server_error, this,
                      [this](const QString& msg) {
-                       health_pill_->setText("Control: error");
+                       control_online_ = false;
+                       reactivated_online_ = false;
+                       health_pill_->setText("Control: offline");
+                       update_offline_banner(false, msg);
                        footer_status_->setText(msg);
+                       health_timer_->start(2000);
                      });
     QObject::connect(launcher_, &ServerLauncher::server_ready, this, [this](bool) {
       check_control_health();
-      if (!active_screen_id_.empty()) {
-        if (Screen* cur = screen_by_id(active_screen_id_)) {
-          cur->on_activated(NavigationRequest{active_screen_id_, {}});
-        }
-      }
     });
   }
 
@@ -247,6 +306,32 @@ void MainWindow::build_ui() {
   header_layout->addWidget(check_desk_btn_);
 
   right_layout->addWidget(header);
+
+  offline_banner_ = new QFrame(right);
+  offline_banner_->setObjectName("offlineBanner");
+  auto* banner_layout = new QHBoxLayout(offline_banner_);
+  banner_layout->setContentsMargins(16, 8, 16, 8);
+  banner_layout->setSpacing(10);
+  offline_banner_label_ = new QLabel(
+      "Control server offline — retrying automatically every 2 s.", offline_banner_);
+  offline_banner_label_->setWordWrap(true);
+  banner_layout->addWidget(offline_banner_label_, 1);
+
+  start_server_btn_ = new QPushButton("Start server", offline_banner_);
+  start_server_btn_->setVisible(launcher_ != nullptr);
+  QObject::connect(start_server_btn_, &QPushButton::clicked, this, [this]() {
+    if (launcher_) {
+      launcher_->ensure_running();
+    }
+  });
+  banner_layout->addWidget(start_server_btn_);
+
+  retry_now_btn_ = new QPushButton("Retry now", offline_banner_);
+  QObject::connect(retry_now_btn_, &QPushButton::clicked, this,
+                   [this]() { check_control_health(); });
+  banner_layout->addWidget(retry_now_btn_);
+  offline_banner_->hide();
+  right_layout->addWidget(offline_banner_);
 
   stack_ = new QStackedWidget(right);
   right_layout->addWidget(stack_, 1);
@@ -393,28 +478,73 @@ void MainWindow::rebuild_nav_tree(const QString& query) {
   }
 }
 
-void MainWindow::check_control_health() {
-  if (!api_) {
-    health_pill_->setText("Control: no client");
+bool MainWindow::is_offline_banner_visible() const {
+  return offline_banner_ != nullptr && !offline_banner_->isHidden();
+}
+
+QString MainWindow::health_pill_text() const {
+  return health_pill_ ? health_pill_->text() : QString();
+}
+
+void MainWindow::update_offline_banner(bool online, const QString& detail) {
+  if (!offline_banner_ || !offline_banner_label_) return;
+  if (online) {
+    offline_banner_->hide();
     return;
   }
-  health_pill_->setText("Control: checking...");
+  const QString reason = detail.trimmed().isEmpty() ? QString("Connection refused") : detail.trimmed();
+  offline_banner_label_->setText(
+      QString("Control server offline (%1) — retrying automatically every 2 s.").arg(reason));
+  if (start_server_btn_) {
+    start_server_btn_->setVisible(launcher_ != nullptr);
+  }
+  offline_banner_->show();
+}
+
+void MainWindow::check_control_health() {
+  if (!api_) {
+    control_online_ = false;
+    health_pill_->setText("Control: no client");
+    update_offline_banner(false, "No API client configured");
+    return;
+  }
+  if (health_check_in_flight_) return;
+  health_check_in_flight_ = true;
+  if (!control_online_ && !is_offline_banner_visible()) {
+    health_pill_->setText("Control: checking...");
+  }
   api_->check_health([this](const ApiResponse& res) {
+    health_check_in_flight_ = false;
     if (res.ok && res.json.isObject() && res.json.object().value("ok").toBool()) {
       const QString svc = res.json.object().value("service").toString("rogue-play-desk");
+      const bool was_online = control_online_;
+      control_online_ = true;
       health_pill_->setText("Control: online (" + svc + ")");
-      // The initial activation usually fired before the control server finished
-      // booting (autostart is async), which leaves the screen empty until the
-      // user re-navigates. Re-activate the active screen once per online spell.
-      if (!reactivated_online_ && !active_screen_id_.empty()) {
+      update_offline_banner(true, {});
+      if (health_timer_) {
+        health_timer_->start(10000);
+      }
+      // Re-activate the active screen once per offline -> online transition so
+      // screens that opened before autostart or while offline load live data
+      // immediately without clearing user work during steady-state heartbeats.
+      if (!was_online || !reactivated_online_) {
         reactivated_online_ = true;
-        navigate_to(active_screen_id_);
+        footer_status_->setText("Control server online");
+        if (!active_screen_id_.empty()) {
+          if (Screen* cur = screen_by_id(active_screen_id_)) {
+            cur->on_activated(NavigationRequest{active_screen_id_, {}});
+          }
+        }
       }
     } else {
-      health_pill_->setText("Control: offline");
+      control_online_ = false;
       reactivated_online_ = false;
-      if (!res.error.isEmpty()) {
-        footer_status_->setText(res.error);
+      health_pill_->setText("Control: offline");
+      const QString err = res.error.isEmpty() ? QString("Control server unreachable") : res.error;
+      update_offline_banner(false, err);
+      footer_status_->setText(err);
+      if (health_timer_) {
+        health_timer_->start(2000);
       }
     }
   });
@@ -444,6 +574,9 @@ void MainWindow::closeEvent(QCloseEvent* event) {
       event->ignore();
       return;
     }
+  }
+  if (health_timer_) {
+    health_timer_->stop();
   }
   if (settings_) {
     settings_->set_int("window.width", width());

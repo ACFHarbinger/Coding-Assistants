@@ -230,6 +230,18 @@ int main(int argc, char* argv[]) {
   window.apply_theme("obsidian");
   check(settings.get_string("ui.theme") == "obsidian", "theme persisted in SettingsStore");
 
+  // 4. Verify offline banner appears cleanly when control health fails against closed port.
+  window.check_control_health();
+  for (int i = 0; i < 40 && !window.is_offline_banner_visible(); ++i) {
+    app.processEvents();
+    ::usleep(10000);
+  }
+  check(!window.is_control_online(), "control marked offline when port is closed");
+  check(window.is_offline_banner_visible(),
+        "offline banner shown when control health fails");
+  check(window.health_pill_text() == "Control: offline",
+        "health pill reflects offline state");
+
   window.show();
   app.processEvents();
   window.close();
