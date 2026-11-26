@@ -33,6 +33,7 @@ class ExtractOptionsPanel : public QWidget {
   signals:
     void options_changed(const rp::desk::extract::ExtractOptionsState& opts);
     void out_dir_changed(const QString& new_out_dir);
+    void open_out_dir_requested(const QString& out_dir);
     void settings_applied(const rp::desk::extract::ExtractSettings& settings);
 
   private slots:

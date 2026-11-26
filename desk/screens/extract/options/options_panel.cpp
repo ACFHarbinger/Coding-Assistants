@@ -4,11 +4,13 @@
 #include <QComboBox>
 #include <QFileDialog>
 #include <QFormLayout>
+#include <QFrame>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSpinBox>
 #include <QTabWidget>
 #include <QVBoxLayout>
@@ -82,12 +84,16 @@ ExtractOptionsPanel::ExtractOptionsPanel(QWidget* parent) : QWidget(parent) {
     out_dir_edit_ = new QLineEdit(opts_page);
     out_dir_edit_->setPlaceholderText("Default: $ROGUE_PLAY_DATA/extract/<stem>");
     out_dir_browse_ = new QPushButton("Browse…", opts_page);
+    auto* out_dir_open_btn = new QPushButton("Open", opts_page);
+    out_dir_open_btn->setToolTip("Open output folder in file manager");
     out_row->addWidget(out_dir_edit_, 1);
     out_row->addWidget(out_dir_browse_);
+    out_row->addWidget(out_dir_open_btn);
     form->addRow("Output folder", out_row);
 
     mode_summary_label_ = new QLabel(opts_page);
     mode_summary_label_->setWordWrap(true);
+    mode_summary_label_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
     form->addRow("Active mode", mode_summary_label_);
 
     out_dir_error_label_ = new QLabel(opts_page);
@@ -96,7 +102,11 @@ ExtractOptionsPanel::ExtractOptionsPanel(QWidget* parent) : QWidget(parent) {
     out_dir_error_label_->hide();
     form->addRow("", out_dir_error_label_);
 
-    tabs->addTab(opts_page, "Options");
+    auto* opts_scroll = new QScrollArea(tabs);
+    opts_scroll->setWidgetResizable(true);
+    opts_scroll->setFrameShape(QFrame::NoFrame);
+    opts_scroll->setWidget(opts_page);
+    tabs->addTab(opts_scroll, "Options");
 
     // --- Tab 2: Extract Settings (applied live) ---
     auto* settings_page = new QWidget(tabs);
@@ -148,8 +158,17 @@ ExtractOptionsPanel::ExtractOptionsPanel(QWidget* parent) : QWidget(parent) {
     apply_settings_btn_ = new QPushButton("Apply Settings", settings_page);
     sform->addRow("", apply_settings_btn_);
 
-    tabs->addTab(settings_page, "Settings");
+    auto* settings_scroll = new QScrollArea(tabs);
+    settings_scroll->setWidgetResizable(true);
+    settings_scroll->setFrameShape(QFrame::NoFrame);
+    settings_scroll->setWidget(settings_page);
+    tabs->addTab(settings_scroll, "Settings");
     root->addWidget(tabs);
+
+    connect(out_dir_open_btn, &QPushButton::clicked, this, [this]() {
+        const QString dir = out_dir_edit_->text().trimmed();
+        emit open_out_dir_requested(dir.isEmpty() ? QString::fromStdString(settings_.default_out_dir) : dir);
+    });
 
     connect(mode_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, &ExtractOptionsPanel::on_control_changed);
     connect(interval_spin_, qOverload<int>(&QSpinBox::valueChanged), this, &ExtractOptionsPanel::on_control_changed);
@@ -280,7 +299,12 @@ void ExtractOptionsPanel::on_apply_settings() {
 void ExtractOptionsPanel::update_validation_ui() {
     scene_thresh_combo_->setEnabled(state_.mode == ExtractMode::Scene);
     interval_spin_->setEnabled(state_.mode != ExtractMode::V0);
-    mode_summary_label_->setText(QString::fromStdString(describe_active_mode(state_)));
+    QString summary = QString::fromStdString(describe_active_mode(state_));
+    if (state_.vertical && (state_.mode == ExtractMode::V0 || state_.size == ExtractSize::Native ||
+                            state_.size == ExtractSize::Player)) {
+        summary += " (note: Vertical applies to 480p–4K presets)";
+    }
+    mode_summary_label_->setText(summary);
 
     const std::string err = validate_extract_output_dir(state_.out_dir, state_.source);
     if (err.empty()) {

@@ -196,6 +196,14 @@ void ExtractPlayerWidget::build_ui() {
   range_row->addWidget(range_info_label_);
   root->addLayout(range_row);
 
+  // 5b. Cuts & Tags interactive chips bar (auto-hidden when empty; parity rows 40 & 42).
+  chips_bar_ = new QWidget(this);
+  auto* chips_layout = new QHBoxLayout(chips_bar_);
+  chips_layout->setContentsMargins(0, 0, 0, 0);
+  chips_layout->setSpacing(4);
+  chips_bar_->hide();
+  root->addWidget(chips_bar_);
+
   // 6. Status / error banner (parity row 13 & row 32).
   status_banner_ = new QLabel(this);
   status_banner_->setWordWrap(true);
@@ -504,6 +512,17 @@ void ExtractPlayerWidget::toggle_mute() {
   refresh_ui_from_session();
 }
 
+void ExtractPlayerWidget::set_seek_step_ms(qint64 ms) {
+  const int64_t clamped = std::clamp<int64_t>(ms, 10, 5000);
+  session_.preferences().wheel_seek_ms = clamped;
+  if (wheel_step_spin_) {
+    const bool prev = updating_controls_;
+    updating_controls_ = true;
+    wheel_step_spin_->setValue(static_cast<int>(clamped));
+    updating_controls_ = prev;
+  }
+}
+
 void ExtractPlayerWidget::toggle_fullscreen() {
   if (fullscreen_) {
     exit_fullscreen();
@@ -714,6 +733,159 @@ void ExtractPlayerWidget::refresh_ui_from_session() {
     range_info_label_->setText("No video loaded");
   }
   updating_controls_ = false;
+  rebuild_chips_bar();
+}
+
+void ExtractPlayerWidget::rebuild_chips_bar() {
+  if (!chips_bar_) return;
+  auto* layout = qobject_cast<QHBoxLayout*>(chips_bar_->layout());
+  if (!layout) return;
+  while (QLayoutItem* item = layout->takeAt(0)) {
+    delete item->widget();
+    delete item;
+  }
+  const auto* cur = session_.active();
+  if (!cur || (cur->cuts.empty() && cur->tags.empty())) {
+    chips_bar_->hide();
+    return;
+  }
+  const auto fmt = session_.preferences().time_format;
+
+  if (!cur->cuts.empty()) {
+    layout->addWidget(new QLabel("Cuts:", chips_bar_));
+    for (size_t i = 0; i < cur->cuts.size(); ++i) {
+      const auto cut = cur->cuts[i];
+      const QString txt = QString("[%1–%2]")
+                              .arg(QString::fromStdString(format_time_ms(cut.start_ms, fmt)))
+                              .arg(QString::fromStdString(format_time_ms(cut.end_ms, fmt)));
+      auto* btn = new QPushButton(txt, chips_bar_);
+      btn->setFocusPolicy(Qt::NoFocus);
+      btn->setContextMenuPolicy(Qt::CustomContextMenu);
+      btn->setToolTip("Click to jump to cut start; right-click to edit/delete");
+      connect(btn, &QPushButton::clicked, this, [this, s = cut.start_ms]() { seek_to_ms(s, true); });
+      connect(btn, &QPushButton::customContextMenuRequested, this,
+              [this, btn, i, cut, fmt](const QPoint& pos) {
+                QMenu menu(this);
+                auto* act_js = menu.addAction("Jump to Start");
+                auto* act_je = menu.addAction("Jump to End");
+                auto* act_es = menu.addAction("Edit Start…");
+                auto* act_ee = menu.addAction("Edit End…");
+                menu.addSeparator();
+                auto* act_del = menu.addAction("Delete Cut");
+                QAction* chosen = menu.exec(btn->mapToGlobal(pos));
+                if (chosen == act_js) {
+                  seek_to_ms(cut.start_ms, true);
+                } else if (chosen == act_je) {
+                  seek_to_ms(cut.end_ms, true);
+                } else if (chosen == act_es || chosen == act_ee) {
+                  const bool editing_start = (chosen == act_es);
+                  bool ok = false;
+                  const QString cur_str = QString::fromStdString(
+                      format_time_ms(editing_start ? cut.start_ms : cut.end_ms, fmt));
+                  const QString entered = QInputDialog::getText(
+                      this, editing_start ? "Edit Cut Start" : "Edit Cut End",
+                      "Please use MM:SS:mmm, MM:SS, or SS formats:", QLineEdit::Normal, cur_str, &ok);
+                  if (!ok) return;
+                  auto parsed = parse_time_ms(entered.toStdString());
+                  if (!parsed.has_value()) {
+                    emit status_message("Please use MM:SS:mmm, MM:SS, or SS formats.");
+                    return;
+                  }
+                  const auto res = session_.edit_cut(
+                      i, editing_start ? *parsed : cut.start_ms,
+                      editing_start ? cut.end_ms : *parsed);
+                  if (!res.ok) {
+                    emit status_message(QString::fromStdString(res.message));
+                    return;
+                  }
+                  refresh_ui_from_session();
+                  emit cuts_changed();
+                } else if (chosen == act_del) {
+                  if (session_.remove_cut(i)) {
+                    refresh_ui_from_session();
+                    emit cuts_changed();
+                  }
+                }
+              });
+      layout->addWidget(btn);
+    }
+    auto* clear_cuts_btn = new QPushButton("Clear Cuts", chips_bar_);
+    clear_cuts_btn->setFocusPolicy(Qt::NoFocus);
+    connect(clear_cuts_btn, &QPushButton::clicked, this, [this]() {
+      session_.clear_cuts();
+      refresh_ui_from_session();
+      emit cuts_changed();
+    });
+    layout->addWidget(clear_cuts_btn);
+  }
+
+  if (!cur->tags.empty()) {
+    layout->addWidget(new QLabel("Tags:", chips_bar_));
+    for (size_t i = 0; i < cur->tags.size(); ++i) {
+      const auto tag = cur->tags[i];
+      const QString txt = QString("%1 (%2)")
+                              .arg(QString::fromStdString(tag.label))
+                              .arg(QString::fromStdString(format_time_ms(tag.time_ms, fmt)));
+      auto* btn = new QPushButton(txt, chips_bar_);
+      btn->setFocusPolicy(Qt::NoFocus);
+      btn->setContextMenuPolicy(Qt::CustomContextMenu);
+      btn->setToolTip("Click to jump to tag; right-click to edit/delete");
+      connect(btn, &QPushButton::clicked, this, [this, t = tag.time_ms]() { seek_to_ms(t, true); });
+      connect(btn, &QPushButton::customContextMenuRequested, this,
+              [this, btn, i, tag, fmt](const QPoint& pos) {
+                QMenu menu(this);
+                auto* act_jump = menu.addAction("Jump");
+                auto* act_edit = menu.addAction("Edit Tag…");
+                menu.addSeparator();
+                auto* act_del = menu.addAction("Delete Tag");
+                QAction* chosen = menu.exec(btn->mapToGlobal(pos));
+                if (chosen == act_jump) {
+                  seek_to_ms(tag.time_ms, true);
+                } else if (chosen == act_edit) {
+                  bool ok1 = false;
+                  const QString next_lbl = QInputDialog::getText(
+                      this, "Edit Tag Label", "Tag label:", QLineEdit::Normal,
+                      QString::fromStdString(tag.label), &ok1);
+                  if (!ok1 || next_lbl.trimmed().isEmpty()) return;
+                  bool ok2 = false;
+                  const QString next_t = QInputDialog::getText(
+                      this, "Edit Tag Time", "Please use MM:SS:mmm, MM:SS, or SS formats:",
+                      QLineEdit::Normal, QString::fromStdString(format_time_ms(tag.time_ms, fmt)),
+                      &ok2);
+                  if (!ok2) return;
+                  auto parsed = parse_time_ms(next_t.toStdString());
+                  if (!parsed.has_value()) {
+                    emit status_message("Please use MM:SS:mmm, MM:SS, or SS formats.");
+                    return;
+                  }
+                  const auto res = session_.edit_tag(i, next_lbl.trimmed().toStdString(), *parsed);
+                  if (!res.ok) {
+                    emit status_message(QString::fromStdString(res.message));
+                    return;
+                  }
+                  refresh_ui_from_session();
+                  emit tags_changed();
+                } else if (chosen == act_del) {
+                  if (session_.remove_tag(i)) {
+                    refresh_ui_from_session();
+                    emit tags_changed();
+                  }
+                }
+              });
+      layout->addWidget(btn);
+    }
+    auto* clear_tags_btn = new QPushButton("Clear Tags", chips_bar_);
+    clear_tags_btn->setFocusPolicy(Qt::NoFocus);
+    connect(clear_tags_btn, &QPushButton::clicked, this, [this]() {
+      session_.clear_tags();
+      refresh_ui_from_session();
+      emit tags_changed();
+    });
+    layout->addWidget(clear_tags_btn);
+  }
+
+  layout->addStretch(1);
+  chips_bar_->show();
 }
 
 void ExtractPlayerWidget::show_context_menu(const QPoint& global_pos,
