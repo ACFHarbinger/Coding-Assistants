@@ -60,7 +60,7 @@ Project-Rogue-Play/
 │   └── test/                # Pipeline & asset-tool unit tests (just pipeline-test, just comfy-check)
 ├── harness/                 # Standalone stdlib-only synthetic stitch/extractor benchmark harness
 ├── control/                 # Loopback HTTP control API, art desk backend, and board CLI
-├── dashboard/               # Tauri 2 + React 19 + TypeScript art desk desktop/web UI
+├── desk/                    # Native C++17/Qt 6 + libmpv art desk desktop app (retired the web dashboard in #236)
 ├── docs/                    # Technical architecture, design docs, specifications, deck tooling
 │   ├── design/              # Game design documents, art bible, QA plans
 │   ├── moon/                # Authoritative ROADMAP.md, CHANGELOG.md
