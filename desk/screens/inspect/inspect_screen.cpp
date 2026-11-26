@@ -124,7 +124,7 @@ void InspectCanvasWidget::recompute_derived() {
     if (diff_metrics(core_a_, b_fit, m)) {
         metrics_ = m;
         emit metrics_updated(
-            QString("MAE %1 · PSNR %2 dB · SSIM %3 · GMSD %4 · ΔE %5 · Changed %6%%")
+            QString("MAE %1 · PSNR %2 dB · SSIM %3 · GMSD %4 · ΔE %5 · Changed %6%")
                 .arg(m.mae, 0, 'f', 2)
                 .arg(m.psnr, 0, 'f', 2)
                 .arg(m.ssim, 0, 'f', 4)
@@ -164,11 +164,13 @@ void InspectCanvasWidget::paintEvent(QPaintEvent* /*event*/) {
         p.drawLine(half, 0, half, height());
     } else if (mode_ == Mode::Swipe) {
         const int split_x = static_cast<int>(width() * swipe_ratio_);
-        draw_in_rect(img_b_, rect(), "B");
+        draw_in_rect(img_b_, rect(), "");
         p.save();
         p.setClipRect(QRect(0, 0, split_x, height()));
         draw_in_rect(img_a_, rect(), "A");
         p.restore();
+        p.setPen(Qt::white);
+        p.drawText(rect().adjusted(8, 8, -8, -8), Qt::AlignRight | Qt::AlignTop, "B");
         p.setPen(QPen(QColor(240, 200, 60), 2));
         p.drawLine(split_x, 0, split_x, height());
     } else if (mode_ == Mode::Blink) {
@@ -407,6 +409,15 @@ void InspectWidget::apply_navigation_params(const std::optional<InspectRef>& a,
     }
 }
 
+void InspectWidget::set_mode(Mode mode) {
+    canvas_->set_mode(mode);
+    if (int idx = mode_combo_->findData(QString::fromStdString(mode_id(mode))); idx >= 0) {
+        mode_combo_->blockSignals(true);
+        mode_combo_->setCurrentIndex(idx);
+        mode_combo_->blockSignals(false);
+    }
+}
+
 void InspectWidget::fetch_ref(bool is_a, const InspectRef& ref) {
     QUrlQuery q;
     q.addQueryItem("root", QString::fromStdString(ref.root));
@@ -575,14 +586,19 @@ void InspectScreen::on_activated(const rp::desk::NavigationRequest& request) {
 #if RP_INSPECT_HAS_API_CLIENT
     if (ctx_.api) widget_->set_api_client(ctx_.api);
 #endif
-    std::optional<InspectRef> ra;
-    std::optional<InspectRef> rb;
+    std::string raw_a;
+    std::string raw_b;
     std::string wt;
-    if (auto it = request.params.find("a"); it != request.params.end()) ra = parse_ref(it->second);
-    if (auto it = request.params.find("b"); it != request.params.end()) rb = parse_ref(it->second);
+    if (auto it = request.params.find("a"); it != request.params.end()) raw_a = it->second;
+    if (auto it = request.params.find("b"); it != request.params.end()) raw_b = it->second;
     if (auto it = request.params.find("worktree"); it != request.params.end()) wt = it->second;
+
+    const std::optional<InspectRef> ra = raw_a.empty() ? std::nullopt : parse_ref(raw_a);
+    const std::optional<InspectRef> rb = raw_b.empty() ? std::nullopt : parse_ref(raw_b);
     if (ra.has_value() || rb.has_value()) {
         widget_->apply_navigation_params(ra, rb, wt);
+    } else if (!raw_a.empty() || !raw_b.empty()) {
+        widget_->load_local_pair(QString::fromStdString(raw_a), QString::fromStdString(raw_b));
     }
 }
 

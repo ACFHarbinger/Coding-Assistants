@@ -103,6 +103,7 @@ class InspectWidget : public QWidget {
     void apply_navigation_params(const std::optional<InspectRef>& a,
                                  const std::optional<InspectRef>& b,
                                  const std::string& worktree);
+    void set_mode(Mode mode);
 
     InspectCanvasWidget* canvas() { return canvas_; }
     const std::optional<DiffMetrics>& metrics() const { return canvas_->metrics(); }

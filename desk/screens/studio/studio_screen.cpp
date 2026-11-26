@@ -36,6 +36,7 @@ void StudioWidget::build_ui() {
     // Left: Asset board editor
     auto* left_box = new QGroupBox("Asset Studio (Human Accepts Every Prompt)", splitter);
     auto* form = new QFormLayout(left_box);
+    form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
 
     asset_edit_ = new QLineEdit(left_box);
     asset_edit_->setPlaceholderText("e.g. charlotte_portrait_01");
@@ -43,6 +44,8 @@ void StudioWidget::build_ui() {
 
     workflow_combo_ = new QComboBox(left_box);
     workflow_combo_->setEditable(true);
+    workflow_combo_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    workflow_combo_->setMinimumContentsLength(22);
     form->addRow("Workflow", workflow_combo_);
 
     brief_edit_ = new QTextEdit(left_box);
@@ -73,7 +76,7 @@ void StudioWidget::build_ui() {
 
     auto* btn_row2 = new QHBoxLayout();
     accept_btn_ = new QPushButton("Accept Variant", left_box);
-    accept_queue_btn_ = new QPushButton("Accept & Queue", left_box);
+    accept_queue_btn_ = new QPushButton("Accept && Queue", left_box);
     btn_row2->addWidget(accept_btn_);
     btn_row2->addWidget(accept_queue_btn_);
     form->addRow("", btn_row2);
@@ -87,7 +90,7 @@ void StudioWidget::build_ui() {
     splitter->addWidget(left_box);
 
     // Right: Boards & Variants list
-    auto* right_box = new QGroupBox("Boards & Variants", splitter);
+    auto* right_box = new QGroupBox("Boards && Variants", splitter);
     auto* right_lay = new QVBoxLayout(right_box);
 
     auto* flt_row = new QHBoxLayout();

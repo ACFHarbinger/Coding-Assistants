@@ -54,6 +54,7 @@ void DatasetWidget::build_ui() {
     auto make_table = [this](const QString& col1) {
         auto* tbl = new QTableWidget(0, 2, this);
         tbl->setHorizontalHeaderLabels({col1, "Count"});
+        tbl->verticalHeader()->setVisible(false);
         tbl->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
         tbl->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
         tbl->setEditTriggers(QAbstractItemView::NoEditTriggers);

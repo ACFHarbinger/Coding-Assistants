@@ -1,5 +1,6 @@
 #include "curate_screen.hpp"
 
+#include <QBuffer>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFile>
@@ -9,6 +10,7 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
@@ -507,12 +509,29 @@ void CurateWidget::on_upload_png() {
     if (!current_set_.has_value()) return;
     const QString path = QFileDialog::getOpenFileName(this, "Upload PNG to Set", QString(), "PNG Images (*.png)");
     if (path.isEmpty()) return;
-    QFile fh(path);
-    if (!fh.open(QIODevice::ReadOnly)) {
-        set_status("Could not open PNG file.");
-        return;
+    upload_png_file(path);
+}
+
+void CurateWidget::upload_png_file(const QString& path) {
+    if (!current_set_.has_value() || path.isEmpty()) return;
+    QByteArray png_bytes;
+    QImage img(path);
+    if (!img.isNull()) {
+        // Normalize to 8-bit RGB/RGBA PNG so 16-bit HEVC-extracted or indexed PNGs
+        // pass the stdlib control server's 8-bit PNG decoder cleanly.
+        const QImage norm = img.convertToFormat(
+            img.hasAlphaChannel() ? QImage::Format_RGBA8888 : QImage::Format_RGB888);
+        QBuffer buf(&png_bytes);
+        buf.open(QIODevice::WriteOnly);
+        norm.save(&buf, "PNG");
+    } else {
+        QFile fh(path);
+        if (!fh.open(QIODevice::ReadOnly)) {
+            set_status("Could not open PNG file.");
+            return;
+        }
+        png_bytes = fh.readAll();
     }
-    const QByteArray png_bytes = fh.readAll();
     const std::string safe_name = sanitize_upload_name(QFileInfo(path).fileName().toStdString());
     const std::string set_id = current_set_->id;
 
@@ -526,7 +545,14 @@ void CurateWidget::on_upload_png() {
     auto* reply = nam_.post(req, png_bytes);
     connect(reply, &QNetworkReply::finished, this, [guard, reply, set_id]() {
         const bool ok = (reply->error() == QNetworkReply::NoError);
-        const QString err = ok ? QString() : reply->errorString();
+        const QByteArray resp_body = reply->readAll();
+        QString err = ok ? QString() : reply->errorString();
+        if (!ok && !resp_body.isEmpty()) {
+            const auto doc = QJsonDocument::fromJson(resp_body);
+            if (doc.isObject() && doc.object().contains("error")) {
+                err = doc.object().value("error").toString(err);
+            }
+        }
         reply->deleteLater();
         if (!guard) return;
         if (!ok) {
@@ -535,6 +561,7 @@ void CurateWidget::on_upload_png() {
         }
         guard->set_status("Uploaded PNG into set.");
         guard->load_set_detail(set_id);
+        guard->refresh_all();
     });
 }
 
