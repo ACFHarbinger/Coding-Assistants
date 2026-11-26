@@ -150,6 +150,13 @@ void ExtractPlayerWidget::build_ui() {
   transport->addWidget(skip_fwd_btn_);
   transport->addSpacing(4);
   transport->addWidget(speed_combo_);
+  subs_combo_ = new QComboBox(this);
+  subs_combo_->setToolTip("Subtitles (off by default)");
+  subs_combo_->addItem("Subs: off", QVariant::fromValue<qlonglong>(0));
+  connect(subs_combo_, QOverload<int>::of(&QComboBox::activated), this, [this](int idx) {
+    mpv_->engine().set_subtitle_track(subs_combo_->itemData(idx).toLongLong());
+  });
+  transport->addWidget(subs_combo_);
   transport->addSpacing(4);
   transport->addWidget(ab_a_btn_);
   transport->addWidget(ab_b_btn_);
@@ -244,6 +251,10 @@ void ExtractPlayerWidget::wire_signals() {
       volume_slider_->setValue(snap.volume);
       updating_controls_ = false;
 
+      if (snap.file_loaded_count != subs_loaded_count_) {
+        subs_loaded_count_ = snap.file_loaded_count;
+        refresh_subtitle_tracks();
+      }
       emit position_changed(static_cast<qint64>(cur->current_ms));
       emit playback_state_changed(snap.paused);
       if (dur_changed && cur->duration_ms > 0) {
@@ -910,6 +921,22 @@ bool ExtractPlayerWidget::eventFilter(QObject* watched, QEvent* event) {
     }
   }
   return QWidget::eventFilter(watched, event);
+}
+
+void ExtractPlayerWidget::refresh_subtitle_tracks() {
+  if (!subs_combo_) return;
+  const auto tracks = mpv_->engine().subtitle_tracks();
+  const qlonglong current = mpv_->engine().current_subtitle_track();
+  subs_combo_->blockSignals(true);
+  subs_combo_->clear();
+  subs_combo_->addItem("Subs: off", QVariant::fromValue<qlonglong>(0));
+  for (const auto& [id, label] : tracks) {
+    subs_combo_->addItem(QString::fromStdString(label), QVariant::fromValue<qlonglong>(id));
+  }
+  const int sel = subs_combo_->findData(QVariant::fromValue<qlonglong>(current));
+  subs_combo_->setCurrentIndex(sel >= 0 ? sel : 0);
+  subs_combo_->setEnabled(!tracks.empty());
+  subs_combo_->blockSignals(false);
 }
 
 }  // namespace rp::desk::extract

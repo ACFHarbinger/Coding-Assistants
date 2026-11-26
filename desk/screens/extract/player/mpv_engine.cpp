@@ -1,6 +1,7 @@
 #include "mpv_engine.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <clocale>
 #include <cmath>
 #include <cstdio>
@@ -68,7 +69,15 @@ bool MpvEngine::init(const MpvEngineOptions& opts, std::string* error_out) {
   api_->set_option_string(mpv_, "idle", "yes");
   api_->set_option_string(mpv_, "vo", opts.vo.c_str());
   api_->set_option_string(mpv_, "ao", opts.ao.c_str());
-  api_->set_option_string(mpv_, "hwdec", opts.hwdec.c_str());
+  {
+    const char* env_hwdec = std::getenv("RP_DESK_HWDEC");
+    const std::string hw = (env_hwdec && *env_hwdec) ? env_hwdec : opts.hwdec;
+    api_->set_option_string(mpv_, "hwdec", hw.c_str());
+  }
+  if (opts.subtitles_off) {
+    api_->set_option_string(mpv_, "sid", "no");
+    api_->set_option_string(mpv_, "sub-auto", "no");
+  }
   api_->set_option_string(mpv_, "pause", "yes");
 
   const int init_vol = std::clamp(opts.start_volume, 0, 100);
@@ -465,6 +474,46 @@ bool MpvEngine::set_muted(bool muted) {
     state_.muted = muted;
   }
   return rc >= 0;
+}
+
+std::vector<std::pair<int64_t, std::string>> MpvEngine::subtitle_tracks() const {
+  std::vector<std::pair<int64_t, std::string>> out;
+  if (!mpv_ || !api_) return out;
+  auto get = [this](const std::string& name) -> std::string {
+    char* v = api_->get_property_string(mpv_, name.c_str());
+    if (!v) return {};
+    std::string r(v);
+    api_->free(v);
+    return r;
+  };
+  int64_t count = 0;
+  if (api_->get_property(mpv_, "track-list/count", MPV_FORMAT_INT64, &count) < 0) return out;
+  for (int64_t i = 0; i < count; ++i) {
+    const std::string base = "track-list/" + std::to_string(i) + "/";
+    if (get(base + "type") != "sub") continue;
+    const std::string id_s = get(base + "id");
+    if (id_s.empty()) continue;
+    std::string label = "#" + id_s;
+    const std::string lang = get(base + "lang");
+    const std::string title = get(base + "title");
+    if (!lang.empty()) label += " " + lang;
+    if (!title.empty()) label += " - " + title;
+    out.emplace_back(std::stoll(id_s), label);
+  }
+  return out;
+}
+
+int64_t MpvEngine::current_subtitle_track() const {
+  if (!mpv_ || !api_) return 0;
+  int64_t id = 0;
+  if (api_->get_property(mpv_, "sid", MPV_FORMAT_INT64, &id) < 0) return 0;  // "no"
+  return id;
+}
+
+bool MpvEngine::set_subtitle_track(int64_t id) {
+  if (!mpv_ || !api_) return false;
+  if (id <= 0) return api_->set_property_string(mpv_, "sid", "no") >= 0;
+  return api_->set_property(mpv_, "sid", MPV_FORMAT_INT64, &id) >= 0;
 }
 
 bool MpvEngine::set_ab_loop(std::optional<int64_t> a_ms, std::optional<int64_t> b_ms) {

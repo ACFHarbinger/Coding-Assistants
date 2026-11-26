@@ -141,6 +141,9 @@ class ExtractPlayerWidget : public QWidget {
   QComboBox* skip_unit_combo_ = nullptr;
   QPushButton* skip_fwd_btn_ = nullptr;
   QComboBox* speed_combo_ = nullptr;
+  QComboBox* subs_combo_ = nullptr;
+  uint64_t subs_loaded_count_ = 0;
+  void refresh_subtitle_tracks();
   QPushButton* ab_a_btn_ = nullptr;
   QPushButton* ab_b_btn_ = nullptr;
   QPushButton* ab_toggle_btn_ = nullptr;

@@ -6,6 +6,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "mpv_capi.hpp"
@@ -19,8 +20,12 @@ struct MpvEngineOptions {
   std::string vo = "libmpv";
   // Audio output: "auto" for desktop playback, "null" for headless/ctest runs.
   std::string ao = "auto";
-  // Hardware decoding preference ("auto-safe", "no", etc.).
-  std::string hwdec = "auto-safe";
+  // Hardware decoding preference. Default "no": "auto-safe" produced heavy
+  // block noise on the owner's NVIDIA + AMD (Wayland) machine through the GL
+  // interop. Override with env RP_DESK_HWDEC (e.g. "auto-safe", "nvdec-copy").
+  std::string hwdec = "no";
+  // Subtitles off by default; the player's Subtitles menu turns a track on.
+  bool subtitles_off = true;
   // Start muted by default (matches Image-Toolkit parity row 28).
   bool start_muted = true;
   int start_volume = 0;
@@ -122,6 +127,11 @@ class MpvEngine {
   // A/B loop control.
   bool set_ab_loop(std::optional<int64_t> a_ms, std::optional<int64_t> b_ms);
   bool clear_ab_loop();
+
+  // Subtitle tracks: (mpv track id, label). set_subtitle_track(0) turns them off.
+  std::vector<std::pair<int64_t, std::string>> subtitle_tracks() const;
+  int64_t current_subtitle_track() const;
+  bool set_subtitle_track(int64_t id);
 
   // Captures the current displayed video frame as BGRA pixels using `screenshot-raw`
   // (works even in OpenGL mode without touching the GL context, useful for hover
