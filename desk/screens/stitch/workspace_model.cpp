@@ -97,12 +97,57 @@ bool effective_enabled(const WsFrame& f, const FrameEdit* edit) {
     return (edit && edit->enabled.has_value()) ? *edit->enabled : f.enabled;
 }
 
+std::string effective_note(const WsFrame& f, const FrameEdit* edit) {
+    return (edit && edit->note.has_value()) ? *edit->note : f.note;
+}
+
 bool is_frame_edited(const WsFrame& f, const FrameEdit* edit) {
     if (!edit) return false;
     return effective_dtx(f, edit) != f.dtx ||
            effective_dty(f, edit) != f.dty ||
            effective_dscale(f, edit) != f.dscale ||
-           effective_enabled(f, edit) != f.enabled;
+           effective_enabled(f, edit) != f.enabled ||
+           effective_note(f, edit) != f.note;
+}
+
+std::optional<WsEdge> find_worst_edge(const WorkspaceData& data) {
+    if (data.edges.empty()) return std::nullopt;
+    const WsEdge* best = nullptr;
+    auto rank = [](const WsEdge& e) -> double {
+        double score = e.residual_px.value_or(0.0);
+        if (!e.valid) score += 10000.0;
+        else if (!e.inlier) score += 1000.0;
+        return score;
+    };
+    for (const auto& e : data.edges) {
+        if (!best || rank(e) > rank(*best)) best = &e;
+    }
+    return best ? std::optional<WsEdge>(*best) : std::nullopt;
+}
+
+std::string classify_motion_severity(double moving_pct) {
+    if (moving_pct >= 10.0) return "animated_foreground";
+    if (moving_pct >= 2.0) return "low_motion";
+    return "static";
+}
+
+void BlindAbSession::start(std::string x_path, std::string x_label,
+                           std::string y_path, std::string y_label, bool swap_ab) {
+    candidate_x_path = std::move(x_path);
+    candidate_x_label = std::move(x_label);
+    candidate_y_path = std::move(y_path);
+    candidate_y_label = std::move(y_label);
+    swapped = swap_ab;
+    active = !candidate_x_path.empty() && !candidate_y_path.empty();
+    revealed = false;
+    rating.reset();
+}
+
+std::string BlindAbSession::winner_identity() const {
+    if (!active || !rating.has_value()) return "unrated";
+    if (rating->preference == "A") return option_a_label();
+    if (rating->preference == "B") return option_b_label();
+    return "tie";
 }
 
 WorkspaceData WorkspaceData::from_json(const JsonValue& v) {
@@ -123,6 +168,8 @@ WorkspaceData WorkspaceData::from_json(const JsonValue& v) {
     }
 
     if (const auto* adj = v.find("adjustments"); adj && adj->is_object()) {
+        if (const auto* f = adj->find("pan_mode")) ws.pan_mode = f->as_string();
+        if (const auto* f = adj->find("anchor")) ws.anchor = static_cast<int>(f->as_int(0));
         if (const auto* frames = adj->find("frames"); frames && frames->is_array()) {
             for (const auto& elem : *frames->as_array()) {
                 if (!elem.is_object()) continue;
@@ -143,6 +190,10 @@ WorkspaceData WorkspaceData::from_json(const JsonValue& v) {
     }
 
     if (const auto* mg = v.find("match_graph"); mg && mg->is_object()) {
+        if (ws.pan_mode.empty()) {
+            if (const auto* f = mg->find("pan_mode")) ws.pan_mode = f->as_string();
+        }
+        if (const auto* f = mg->find("anchor")) ws.anchor = static_cast<int>(f->as_int(ws.anchor));
         if (const auto* sum = mg->find("summary"); sum && sum->is_object()) {
             ws.summary.present = true;
             if (const auto* f = sum->find("valid_edges")) ws.summary.valid_edges = static_cast<int>(f->as_int(0));
@@ -346,6 +397,8 @@ JsonValue build_adjustments_payload(const WorkspaceData& data,
         row["dty"] = effective_dty(f, ed);
         row["dscale"] = effective_dscale(f, ed);
         row["enabled"] = effective_enabled(f, ed);
+        const std::string note = effective_note(f, ed);
+        if (!note.empty()) row["note"] = note;
         frames_obj[std::to_string(f.index)] = JsonValue(std::move(row));
     }
 
@@ -424,6 +477,16 @@ std::string inspect_ab_target(const std::string& before_path, const std::string&
     const std::string a = review_ref(before_path);
     const std::string b = review_ref(after_path);
     if (a.empty() || b.empty()) return "";
+    return "inspect?a=" + rp::desk::extract::url_encode(a) +
+           "&b=" + rp::desk::extract::url_encode(b);
+}
+
+std::string inspect_local_ab_target(const std::string& before_path, const std::string& after_path) {
+    if (before_path.empty() || after_path.empty()) return "";
+    const std::string ref_a = review_ref(before_path);
+    const std::string ref_b = review_ref(after_path);
+    const std::string a = ref_a.empty() ? before_path : ref_a;
+    const std::string b = ref_b.empty() ? after_path : ref_b;
     return "inspect?a=" + rp::desk::extract::url_encode(a) +
            "&b=" + rp::desk::extract::url_encode(b);
 }

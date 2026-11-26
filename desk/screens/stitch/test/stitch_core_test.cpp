@@ -167,6 +167,20 @@ void test_workspace_graph_geometry_and_validation() {
     assert(review_ref("/repo/game/art/concepts/mob-1/a.png") == "concepts:mob-1/a.png");
     assert(!inspect_ab_target("/repo/game/art/concepts/a.png", "/repo/game/art/concepts/b.png").empty());
     assert(inspect_ab_target("/tmp/a.png", "/tmp/b.png").empty());
+    assert(!inspect_local_ab_target("/tmp/pan_stitch1.png", "/tmp/pan_stitch2.png").empty());
+
+    // Hybrid HITL worst-edge selector + Animation Cluster classifier + Blind A/B session
+    const auto worst = find_worst_edge(ws);
+    assert(worst.has_value() && worst->src_index == 0 && worst->dst_index == 5);
+    assert(classify_motion_severity(0.5) == "static");
+    assert(classify_motion_severity(5.0) == "low_motion");
+    assert(classify_motion_severity(15.0) == "animated_foreground");
+    BlindAbSession ab;
+    ab.start("/tmp/asp.png", "ASP", "/tmp/opencv.png", "OpenCV", true);
+    assert(ab.active && !ab.revealed);
+    assert(ab.option_a_label() == "OpenCV" && ab.option_b_label() == "ASP");
+    ab.rating = BlindAbRating{"B", 2, 4, false, false, false, false, "cleaner seam"};
+    assert(ab.winner_identity() == "ASP");
 }
 
 }  // namespace

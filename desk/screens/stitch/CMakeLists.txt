@@ -48,7 +48,7 @@ target_compile_options(stitch_live_test PRIVATE -Wall -Wextra -Wpedantic)
 
 # Qt 6 Widgets layer: enabled automatically when Qt6::Widgets is installed.
 if(RP_DESK_ENABLE_QT)
-    find_package(Qt6 COMPONENTS Widgets QUIET)
+    find_package(Qt6 COMPONENTS Widgets Network QUIET)
 else()
     set(Qt6_FOUND FALSE)
 endif()
@@ -63,6 +63,7 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
     target_link_libraries(stitch_qt PUBLIC
         stitch_core
         Qt6::Widgets
+        Qt6::Network
     )
     if(TARGET desk_api)
         target_link_libraries(stitch_qt PUBLIC desk_api)
