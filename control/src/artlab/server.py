@@ -28,7 +28,6 @@ from src.artlab.jobs import (
     image_bytes,
     list_jobs,
     record_comfy,
-    repo_root,
     undo_job,
     workflow_names,
 )
@@ -44,17 +43,6 @@ from src.pipeline.supervisor import Supervisor
 from src.pipeline.training_routes import handle as training_handle
 
 _STUDIO = Path(__file__).with_name("studio.html")
-_DIST = repo_root() / "dashboard" / "dist"
-_STATIC_TYPES = {
-    ".html": "text/html; charset=utf-8",
-    ".js": "text/javascript; charset=utf-8",
-    ".css": "text/css; charset=utf-8",
-    ".svg": "image/svg+xml",
-    ".png": "image/png",
-    ".json": "application/json",
-    ".woff2": "font/woff2",
-    ".map": "application/json",
-}
 _CORS_ORIGIN = re.compile(r"http://(127\.0\.0\.1|localhost):5177\Z")
 _JOB_PATH = re.compile(r"^/jobs/([a-f0-9]{32})(?:/(image|edit|undo|decision|comfy))?$")
 _PIPELINE_PATH = re.compile(
@@ -66,21 +54,12 @@ _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 
 def _static(path: str) -> tuple[bytes, str] | None:
+    # The retired web dashboard (dashboard/dist) used to be served here; the
+    # native Qt desk (desk/) talks to this API directly, so only the bundled
+    # studio page is served. (#236)
     if path in ("/", "/studio"):
-        if path == "/" and (_DIST / "index.html").is_file():
-            return (_DIST / "index.html").read_bytes(), "text/html; charset=utf-8"
         return _STUDIO.read_bytes(), "text/html; charset=utf-8"
-    if not path.startswith("/assets/"):
-        return None
-    relative = path[len("/assets/") :]
-    parts = Path(relative).parts
-    if not relative or any(part in ("", ".", "..") for part in parts):
-        return None
-    root = (_DIST / "assets").resolve()
-    target = (root / relative).resolve()
-    if root not in target.parents or not target.is_file():
-        return None
-    return target.read_bytes(), _STATIC_TYPES.get(target.suffix, "application/octet-stream")
+    return None
 
 
 _PREVIEW_FILE = re.compile(r"/extract/preview/([a-f0-9]{32})\.(mp4|ogv)")

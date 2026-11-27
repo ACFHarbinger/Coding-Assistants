@@ -10,7 +10,6 @@ docs_dir: .
 site_dir: ../site
 exclude_docs: |
   website/
-  dashboard/README.md
   archive/
 
 validation:

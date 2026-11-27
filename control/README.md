@@ -23,9 +23,10 @@ PYTHONPATH=. python3 -m unittest discover -s benchmark -v
 | `config/` | Loopback host, port, ComfyUI URL, llama port. |
 | `validation/` | Layout check for this package. |
 
-The Tauri dashboard lives in `dashboard/` and talks only to `http://127.0.0.1:8877`.
-`just dashboard` starts the API and the desktop shell. `just dashboard-browser` starts
-the same API with the Vite page. Neither command launches ComfyUI or training.
+The native Qt desk lives in `desk/` and talks only to `http://127.0.0.1:8877` (the
+Tauri/React web dashboard under `dashboard/` was retired in #236).
+`just dashboard` builds and starts the desk app, which starts the API itself when
+the port is free. Neither the app nor the API launches ComfyUI or training.
 
 `GET /worktrees` lists every `git worktree list` entry that shares this repo's
 git-common-dir, plus the current read set and write target. `PUT /worktree` with
@@ -138,7 +139,7 @@ This prints the new bearer token once. Store it privately; API requests use
 `Authorization: Bearer <token>`. The account store is
 `$ROGUE_PLAY_DATA/accounts/accounts.json` (0600). Until that store exists the
 loopback desk runs as the implicit local owner (`local` in the audit log), so
-`just dashboard` keeps working before the dashboard client can send a token.
+`just dashboard` keeps working before the desk client can send a token.
 Once an owner is bootstrapped every request needs a valid token; a wrong or
 disabled token is 401. Static UI files and CORS preflight remain public.
 Owner-only `GET /accounts` lists names, roles and enabled flags (never tokens);
@@ -163,7 +164,7 @@ The server stays on loopback. For an SSH forwarding deployment use
 include `session.kind` and the authenticated account. The kind defaults to
 `loopback` and is operator-declared: the server cannot distinguish a forwarded
 connection from a local one and does not trust forwarding headers. `session`
-also reports `accounts_initialized`. The dashboard API client is unchanged;
+also reports `accounts_initialized`. The desk API client is unchanged;
 token entry is a separate UI integration, so bootstrap the first owner only
 once the client can attach the header (or when a partner needs access).
 
@@ -227,7 +228,7 @@ pipeline package. It reads the current filter/config files on each request.
   Search screen's response shape.
 - `GET /catalog/stats?dataset=`: catalog or immutable dataset aggregates.
 - `POST /pipeline/query/preview`: `{source, query}` returns the
-  dashboard's `effective`, `compiled`, `preview_count`, `drop_stats` shape.
+  desk's `effective`, `compiled`, `preview_count`, `drop_stats` shape.
   `preview_scope: catalog` identifies actual local catalog counts; it does not
   estimate an upstream site's listing. `source` selects the compiler adapter;
   `source:...` in the query or `source_site` filters the catalog rows.
