@@ -1,8 +1,19 @@
 #include "desk/app/main_window.hpp"
 
+#include <QBrush>
+#include <QColor>
 #include <QFont>
 #include <QFrame>
+#include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QIcon>
+#include <QLinearGradient>
+#include <QPainter>
+#include <QPen>
+#include <QPixmap>
+#include <QPolygonF>
+#include <QRect>
+#include <QScreen>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QTreeWidgetItem>
@@ -13,35 +24,33 @@
 #include <utility>
 
 #include "desk/app/extract_screen.hpp"
-#include "desk/screens/stats/stats_screen.hpp"
-#include "desk/screens/economy/economy_screen.hpp"
-#include "desk/screens/report/report_screen.hpp"
-#include "desk/screens/crawl/crawl_screen.hpp"
-#include "desk/screens/blind/blind_screen.hpp"
-#include "desk/screens/editor/editor_screen.hpp"
 #include "desk/app/placeholder_screen.hpp"
 #include "desk/core/nav_registry.hpp"
 #include "desk/core/url_policy.hpp"
-#include "desk/screens/jobs/register.hpp"
-#include "desk/screens/library/register.hpp"
-#include "desk/screens/overview/register.hpp"
-#include "desk/screens/drafts/drafts_screen.hpp"
-#include "desk/screens/presets/presets_screen.hpp"
-#include "desk/screens/provenance/provenance_screen.hpp"
-#include "desk/screens/review/review_screen.hpp"
-#include "desk/screens/search/search_screen.hpp"
-#include "desk/screens/stitch/stitch_screen.hpp"
-#include "desk/screens/stitch/workspace_screen.hpp"
-#include "desk/screens/tasks/register.hpp"
+#include "desk/screens/blind/blind_screen.hpp"
+#include "desk/screens/crawl/crawl_screen.hpp"
 #include "desk/screens/curate/register.hpp"
 #include "desk/screens/dataset/register.hpp"
+#include "desk/screens/drafts/drafts_screen.hpp"
+#include "desk/screens/economy/economy_screen.hpp"
+#include "desk/screens/editor/editor_screen.hpp"
 #include "desk/screens/gallery/register.hpp"
 #include "desk/screens/inspect/register.hpp"
+#include "desk/screens/jobs/register.hpp"
+#include "desk/screens/library/register.hpp"
 #include "desk/screens/media/register.hpp"
+#include "desk/screens/overview/register.hpp"
+#include "desk/screens/presets/presets_screen.hpp"
+#include "desk/screens/provenance/provenance_screen.hpp"
+#include "desk/screens/report/report_screen.hpp"
 #include "desk/screens/review/review_screen.hpp"
+#include "desk/screens/search/search_screen.hpp"
+#include "desk/screens/stats/stats_screen.hpp"
 #include "desk/screens/stitch/stitch_screen.hpp"
 #include "desk/screens/stitch/workspace_screen.hpp"
 #include "desk/screens/studio/register.hpp"
+#include "desk/screens/tasks/register.hpp"
+#include "desk/screens/tasks/tasks_screen.hpp"
 #include "desk/screens/training/training_screen.hpp"
 
 namespace rp::desk {
@@ -49,6 +58,46 @@ namespace rp::desk {
 namespace {
 
 constexpr int kRoleScreenId = Qt::UserRole + 1;
+
+QPixmap paint_app_icon_pixmap(int sz) {
+  QPixmap pm(sz, sz);
+  pm.fill(Qt::transparent);
+  QPainter p(&pm);
+  p.setRenderHint(QPainter::Antialiasing, true);
+  const qreal s = static_cast<qreal>(sz) / 64.0;
+  p.scale(s, s);
+
+  QLinearGradient bg(0, 0, 64, 64);
+  bg.setColorAt(0.0, QColor("#2a1712"));
+  bg.setColorAt(1.0, QColor("#140d0a"));
+  p.setBrush(bg);
+  p.setPen(QPen(QColor("#d15648"), 2.5));
+  p.drawRoundedRect(QRectF(3, 3, 58, 58), 14, 14);
+
+  p.setBrush(QColor("#221711"));
+  p.setPen(QPen(QColor("#f0e2d0"), 2.0));
+  p.drawRoundedRect(QRectF(11, 13, 26, 38), 4, 4);
+
+  QLinearGradient accent(15, 18, 54, 43);
+  accent.setColorAt(0.0, QColor("#e36d5e"));
+  accent.setColorAt(1.0, QColor("#b83b2e"));
+  p.setBrush(accent);
+  p.setPen(Qt::NoPen);
+  p.drawRoundedRect(QRectF(15, 18, 18, 14), 2, 2);
+
+  p.setPen(QPen(QColor("#f0e2d0"), 2.2, Qt::SolidLine, Qt::RoundCap));
+  p.drawLine(QPointF(15, 38), QPointF(33, 38));
+  p.setPen(QPen(QColor("#9e8777"), 2.2, Qt::SolidLine, Qt::RoundCap));
+  p.drawLine(QPointF(15, 44), QPointF(27, 44));
+
+  p.setBrush(accent);
+  p.setPen(QPen(QColor("#f0e2d0"), 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+  QPolygonF tri;
+  tri << QPointF(41, 21) << QPointF(54, 32) << QPointF(41, 43);
+  p.drawPolygon(tri);
+
+  return pm;
+}
 
 QString stylesheet_for_theme(const std::string& theme_id) {
   if (theme_id == "parchment") {
@@ -129,11 +178,19 @@ QString stylesheet_for_theme(const std::string& theme_id) {
 
 }  // namespace
 
+QIcon MainWindow::make_app_icon() {
+  QIcon icon;
+  icon.addPixmap(paint_app_icon_pixmap(64));
+  icon.addPixmap(paint_app_icon_pixmap(128));
+  return icon;
+}
+
 MainWindow::MainWindow(ApiClient* api,
                        SettingsStore* settings,
                        ServerLauncher* launcher,
                        std::string data_root,
                        std::string repo_root,
+                       std::optional<NavigationRequest> initial_nav,
                        QWidget* parent)
     : QMainWindow(parent),
       api_(api),
@@ -142,48 +199,18 @@ MainWindow::MainWindow(ApiClient* api,
       data_root_(std::move(data_root)),
       repo_root_(std::move(repo_root)) {
   setWindowTitle("Rogue Play Desk (Native)");
+  setWindowIcon(make_app_icon());
   build_ui();
 
-  // Populate default screen slots with honest placeholders, then register the
-  // real native Qt screens implemented across lanes #217/#218/#219/#221.
-  for (const auto& desc : default_screen_descriptors()) {
-    register_screen(std::make_unique<PlaceholderScreen>(desc, stack_));
-  }
-  register_screen(std::make_unique<ExtractScreen>(stack_));
-  register_screen(std::make_unique<review::ReviewScreen>());
-  register_screen(std::make_unique<stitch::StitchScreen>());
-  register_screen(std::make_unique<stitch::StitchWorkspaceScreen>());
-  register_screen(tasks::create_tasks_screen(stack_));
-  register_screen(overview::create_overview_screen(stack_));
-  register_screen(jobs::create_jobs_screen(stack_));
-  register_screen(library::create_library_screen(stack_));
-  register_screen(curate::create_curate_screen(stack_));
-  register_screen(dataset::create_dataset_screen(stack_));
-  register_screen(inspect::create_inspect_screen(stack_));
-  register_screen(gallery::create_gallery_screen(stack_));
-  register_screen(media::create_media_screen(stack_));
-  register_screen(studio::create_studio_screen(stack_));
-  // #229: Training, Drafts, Presets, Provenance and Search as real native
-  // screens (Qt-free cores + Qt widgets), replacing their placeholders.
-  register_screen(std::make_unique<training::TrainingScreen>(stack_));
-  register_screen(std::make_unique<drafts::DraftsScreen>(stack_));
-  register_screen(std::make_unique<presets::PresetsScreen>(stack_));
-  register_screen(std::make_unique<provenance::ProvenanceScreen>(stack_));
-  register_screen(std::make_unique<search::SearchScreen>(stack_));
-  register_screen(std::make_unique<stats::StatsScreen>());
-  register_screen(std::make_unique<economy::EconomyScreen>());
-  register_screen(std::make_unique<report::ReportScreen>());
-  register_screen(std::make_unique<crawl::CrawlScreen>());
-  register_screen(std::make_unique<blind::BlindScreen>());
-  register_screen(std::make_unique<editor::EditorScreen>());
+  // Register lazy factories for all 24 native screens so first paint only
+  // instantiates the active screen (< 1 s startup target).
+  register_default_screens();
 
   const std::string saved_theme =
       settings_ ? settings_->get_string("ui.theme", "velvet") : "velvet";
   apply_theme(saved_theme);
 
-  const int w = settings_ ? settings_->get_int("window.width", 1360) : 1360;
-  const int h = settings_ ? settings_->get_int("window.height", 860) : 860;
-  resize(std::max(800, w), std::max(600, h));
+  restore_window_geometry();
 
   health_timer_ = new QTimer(this);
   health_timer_->setInterval(2000);
@@ -193,29 +220,145 @@ MainWindow::MainWindow(ApiClient* api,
     QObject::connect(launcher_, &ServerLauncher::status_changed, this,
                      [this](const QString& msg) {
                        footer_status_->setText(msg);
-                       if (offline_banner_ && offline_banner_->isVisible() && offline_banner_label_) {
+                       if (offline_banner_ && !offline_banner_->isHidden() &&
+                           offline_banner_label_ && banner_mode_ != BannerMode::PortBusy) {
                          offline_banner_label_->setText(msg);
                        }
                      });
-    QObject::connect(launcher_, &ServerLauncher::server_error, this,
-                     [this](const QString& msg) {
-                       control_online_ = false;
-                       reactivated_online_ = false;
-                       health_pill_->setText("Control: offline");
-                       update_offline_banner(false, msg);
-                       footer_status_->setText(msg);
-                       health_timer_->start(2000);
-                     });
+    QObject::connect(launcher_, &ServerLauncher::port_busy, this, [this](const QString& msg) {
+      control_online_ = false;
+      reactivated_online_ = false;
+      health_pill_->setText("Control: port busy");
+      update_offline_banner(BannerMode::PortBusy, msg);
+      footer_status_->setText(msg);
+      health_timer_->start(2000);
+    });
+    QObject::connect(launcher_, &ServerLauncher::server_crashed, this, [this](const QString& msg) {
+      control_online_ = false;
+      reactivated_online_ = false;
+      health_pill_->setText("Control: crashed");
+      update_offline_banner(BannerMode::Crashed, msg);
+      footer_status_->setText(msg);
+      health_timer_->start(2000);
+    });
+    QObject::connect(launcher_, &ServerLauncher::server_error, this, [this](const QString& msg) {
+      control_online_ = false;
+      reactivated_online_ = false;
+      if (banner_mode_ != BannerMode::Crashed && banner_mode_ != BannerMode::PortBusy) {
+        health_pill_->setText("Control: offline");
+        update_offline_banner(BannerMode::Offline, msg);
+      }
+      footer_status_->setText(msg);
+      health_timer_->start(2000);
+    });
     QObject::connect(launcher_, &ServerLauncher::server_ready, this, [this](bool) {
       check_control_health();
     });
   }
 
-  const std::string initial_screen =
-      settings_ ? settings_->get_string("ui.last_screen", "overview") : "overview";
-  if (!navigate_to(initial_screen)) {
-    navigate_to("overview");
+  if (initial_nav.has_value()) {
+    if (!navigate_to(*initial_nav)) {
+      navigate_to("overview");
+    }
+  } else {
+    const std::string initial_screen =
+        settings_ ? settings_->get_string("ui.last_screen", "overview") : "overview";
+    if (!navigate_to(initial_screen)) {
+      navigate_to("overview");
+    }
   }
+}
+
+void MainWindow::register_default_screens() {
+  defer_nav_rebuild_ = true;
+
+  auto reg = [&](ScreenDescriptor d, std::function<std::unique_ptr<Screen>()> fn) {
+    register_screen_factory(std::move(d), std::move(fn));
+  };
+
+  // Keep canonical default descriptor ordering while lazily creating widgets on first use.
+  std::map<std::string, ScreenDescriptor> defaults;
+  for (const auto& d : default_screen_descriptors()) {
+    defaults[d.id] = d;
+  }
+  auto desc_or = [&](const std::string& id, const char* label, const char* group,
+                     const char* summary) -> ScreenDescriptor {
+    if (auto it = defaults.find(id); it != defaults.end()) return it->second;
+    return ScreenDescriptor{id, label, group, summary};
+  };
+
+  reg(desc_or("overview", "Overview", "Command & Telemetry",
+              "Pipeline health, review queue counters, and quick jumps"),
+      [this]() { return overview::create_overview_screen(stack_); });
+  reg(desc_or("stats", "Stats", "Command & Telemetry", "Dataset and pipeline statistics"),
+      []() { return std::make_unique<stats::StatsScreen>(); });
+  reg(desc_or("economy", "Economy", "Command & Telemetry", "Cost ledger and spend breakdown"),
+      []() { return std::make_unique<economy::EconomyScreen>(); });
+  reg(desc_or("report", "Report", "Command & Telemetry", "Exportable pipeline reports"),
+      []() { return std::make_unique<report::ReportScreen>(); });
+
+  reg(desc_or("blind", "Blind", "Art Review", "Blind A/B preference comparison"),
+      []() { return std::make_unique<blind::BlindScreen>(); });
+  reg(desc_or("editor", "Editor", "Art Review", "Quick image crop, rotate, and adjustments"),
+      []() { return std::make_unique<editor::EditorScreen>(); });
+  reg(desc_or("review", "Review", "Art Review",
+              "Visual review of stills, clips, and 3D assets"),
+      []() { return std::make_unique<review::ReviewScreen>(); });
+  reg(desc_or("gallery", "Gallery", "Art Review", "Browse generated gallery images"),
+      [this]() { return gallery::create_gallery_screen(stack_); });
+  reg(desc_or("media", "Media", "Art Review", "Browse concepts, clips, models, and outfits"),
+      [this]() { return media::create_media_screen(stack_); });
+  reg(desc_or("inspect", "Inspect", "Art Review", "Side-by-side image diff and metrics"),
+      [this]() { return inspect::create_inspect_screen(stack_); });
+  reg(desc_or("tasks", "Tasks", "Art Review",
+              "Owner task queue: pending, in progress, done, rejected, and ask-block answers"),
+      [this]() { return tasks::create_tasks_screen(stack_); });
+  reg(desc_or("jobs", "Job Queue", "Art Review",
+              "Art jobs, PNG edits, owner rating, Keep/Reject decisions, and ComfyUI probe"),
+      [this]() { return jobs::create_jobs_screen(stack_); });
+
+  reg(desc_or("studio", "Studio", "Creation & Pipeline", "Workflow boards and draft studio"),
+      [this]() { return studio::create_studio_screen(stack_); });
+  reg(desc_or("curate", "Curate", "Creation & Pipeline", "Art sets and catalog curation"),
+      [this]() { return curate::create_curate_screen(stack_); });
+  reg(desc_or("drafts", "Drafts", "Creation & Pipeline", "Prompt drafts and assistant"),
+      [this]() { return std::make_unique<drafts::DraftsScreen>(stack_); });
+  reg(desc_or("presets", "Presets", "Creation & Pipeline", "Local model cards and desk rules"),
+      [this]() { return std::make_unique<presets::PresetsScreen>(stack_); });
+  reg(desc_or("training", "Training", "Creation & Pipeline",
+              "Training plan, network variants, and dataset browser"),
+      [this]() { return std::make_unique<training::TrainingScreen>(stack_); });
+  reg(desc_or("provenance", "Provenance", "Creation & Pipeline", "Provenance log table"),
+      [this]() { return std::make_unique<provenance::ProvenanceScreen>(stack_); });
+
+  reg(desc_or("crawl", "Crawl", "Dataset & Models", "Dataset source crawl runner"),
+      []() { return std::make_unique<crawl::CrawlScreen>(); });
+  reg(desc_or("extract", "Extract", "Dataset & Models",
+              "Direct libmpv video frame extractor, scrubber, range/cuts, and gallery"),
+      [this]() { return std::make_unique<ExtractScreen>(stack_); });
+  reg(desc_or("stitch", "Stitch", "Dataset & Models",
+              "Merge frames into layouts, GIFs, or ASP/OpenCV panoramas"),
+      []() { return std::make_unique<stitch::StitchScreen>(); });
+  reg(desc_or("stitch-workspace", "Stitch Workspace", "Dataset & Models",
+              "Inspect ASP match graph and adjust panorama frame transforms"),
+      []() { return std::make_unique<stitch::StitchWorkspaceScreen>(); });
+  reg(desc_or("library", "Library", "Dataset & Models",
+              "Workflows, prompt recipes, style block, pinned custom nodes, and model ledger"),
+      [this]() { return library::create_library_screen(stack_); });
+  reg(desc_or("search", "Search", "Dataset & Models", "Tag query builder and catalog search"),
+      [this]() { return std::make_unique<search::SearchScreen>(stack_); });
+  reg(desc_or("dataset", "Dataset", "Dataset & Models", "Catalog statistics and pass-rate health"),
+      [this]() { return dataset::create_dataset_screen(stack_); });
+
+  // Any remaining default descriptor gets a lazy placeholder fallback.
+  for (const auto& d : default_screen_descriptors()) {
+    if (!screen_factories_.count(d.id) && !screens_.count(d.id)) {
+      reg(d, [this, d]() { return std::make_unique<PlaceholderScreen>(d, stack_); });
+    }
+  }
+
+  defer_nav_rebuild_ = false;
+  rebuild_nav_tree(nav_filter_ ? nav_filter_->text() : QString());
 }
 
 void MainWindow::build_ui() {
@@ -274,7 +417,7 @@ void MainWindow::build_ui() {
   theme_row->addWidget(theme_box_, 1);
   side_layout->addLayout(theme_row);
 
-  // Right content area: header bar + stacked screens
+  // Right content area: header bar + offline/crash/port-busy banner + stacked screens
   auto* right = new QWidget(splitter);
   auto* right_layout = new QVBoxLayout(right);
   right_layout->setContentsMargins(0, 0, 0, 0);
@@ -320,7 +463,10 @@ void MainWindow::build_ui() {
   start_server_btn_ = new QPushButton("Start server", offline_banner_);
   start_server_btn_->setVisible(launcher_ != nullptr);
   QObject::connect(start_server_btn_, &QPushButton::clicked, this, [this]() {
-    if (launcher_) {
+    if (!launcher_) return;
+    if (banner_mode_ == BannerMode::Crashed) {
+      launcher_->restart_server();
+    } else {
       launcher_->ensure_running();
     }
   });
@@ -347,17 +493,32 @@ void MainWindow::build_ui() {
   statusBar()->addWidget(footer_status_, 1);
 }
 
-ScreenContext MainWindow::make_context() {
+ScreenContext MainWindow::make_context() const {
+  auto* self = const_cast<MainWindow*>(this);
   ScreenContext ctx;
   ctx.api = api_;
   ctx.settings = settings_;
   ctx.data_root = data_root_;
   ctx.repo_root = repo_root_;
-  ctx.navigate = [this](const NavigationRequest& req) { navigate_to(req); };
-  ctx.set_status = [this](const std::string& msg) {
-    footer_status_->setText(QString::fromStdString(msg));
+  ctx.navigate = [self](const NavigationRequest& req) { self->navigate_to(req); };
+  ctx.set_status = [self](const std::string& msg) {
+    self->footer_status_->setText(QString::fromStdString(msg));
   };
   return ctx;
+}
+
+void MainWindow::register_screen_factory(ScreenDescriptor descriptor,
+                                         std::function<std::unique_ptr<Screen>()> factory) {
+  if (descriptor.id.empty() || !factory) return;
+  const std::string id = descriptor.id;
+  const bool is_new = !screens_.count(id) && !screen_factories_.count(id);
+  if (is_new) {
+    screen_order_.push_back(id);
+  }
+  screen_factories_[id] = LazyFactory{std::move(descriptor), std::move(factory)};
+  if (!defer_nav_rebuild_) {
+    rebuild_nav_tree(nav_filter_ ? nav_filter_->text() : QString());
+  }
 }
 
 void MainWindow::register_screen(std::unique_ptr<Screen> screen) {
@@ -365,25 +526,72 @@ void MainWindow::register_screen(std::unique_ptr<Screen> screen) {
   const ScreenDescriptor desc = screen->descriptor();
   if (desc.id.empty()) return;
 
+  const bool is_new = !screens_.count(desc.id) && !screen_factories_.count(desc.id);
   const auto existing = screens_.find(desc.id);
   if (existing != screens_.end()) {
     if (QWidget* old_w = existing->second->widget()) {
       stack_->removeWidget(old_w);
     }
-  } else {
+  } else if (is_new) {
     screen_order_.push_back(desc.id);
   }
+  screen_factories_.erase(desc.id);
 
   screen->attach(make_context());
   if (QWidget* w = screen->widget()) {
     stack_->addWidget(w);
+    if (desc.id == "tasks") {
+      if (auto* tw = qobject_cast<tasks::TasksWidget*>(w)) {
+        QObject::connect(tw, &tasks::TasksWidget::tasks_loaded, this,
+                         [this](int, int, int unread) { set_tasks_unread_count(unread); });
+      }
+    }
   }
   screens_[desc.id] = std::move(screen);
-  rebuild_nav_tree(nav_filter_ ? nav_filter_->text() : QString());
+  if (!defer_nav_rebuild_) {
+    rebuild_nav_tree(nav_filter_ ? nav_filter_->text() : QString());
+  }
 
   if (active_screen_id_ == desc.id) {
     navigate_to(NavigationRequest{desc.id, {}});
   }
+}
+
+Screen* MainWindow::ensure_screen_materialized(const std::string& resolved_id) const {
+  if (auto it = screens_.find(resolved_id); it != screens_.end()) {
+    return it->second.get();
+  }
+  auto fit = screen_factories_.find(resolved_id);
+  if (fit == screen_factories_.end()) return nullptr;
+
+  std::unique_ptr<Screen> created = fit->second.create();
+  screen_factories_.erase(fit);
+  if (!created) return nullptr;
+
+  created->attach(make_context());
+  if (QWidget* w = created->widget()) {
+    stack_->addWidget(w);
+    if (resolved_id == "tasks") {
+      if (auto* tw = qobject_cast<tasks::TasksWidget*>(w)) {
+        auto* self = const_cast<MainWindow*>(this);
+        QObject::connect(tw, &tasks::TasksWidget::tasks_loaded, self,
+                         [self](int, int, int unread) { self->set_tasks_unread_count(unread); });
+      }
+    }
+  }
+  Screen* ptr = created.get();
+  screens_[resolved_id] = std::move(created);
+  return ptr;
+}
+
+ScreenDescriptor MainWindow::descriptor_for_id(const std::string& id) const {
+  if (auto it = screens_.find(id); it != screens_.end()) {
+    return it->second->descriptor();
+  }
+  if (auto fit = screen_factories_.find(id); fit != screen_factories_.end()) {
+    return fit->second.descriptor;
+  }
+  return {};
 }
 
 bool MainWindow::navigate_to(const std::string& uri_or_id) {
@@ -391,10 +599,12 @@ bool MainWindow::navigate_to(const std::string& uri_or_id) {
 }
 
 bool MainWindow::navigate_to(const NavigationRequest& request) {
+  const bool directly_known =
+      screens_.count(request.screen_id) > 0 || screen_factories_.count(request.screen_id) > 0;
   const std::string resolved_id =
-      screens_.count(request.screen_id) ? request.screen_id : resolve_screen_alias(request.screen_id);
-  const auto it = screens_.find(resolved_id);
-  if (it == screens_.end()) return false;
+      directly_known ? request.screen_id : resolve_screen_alias(request.screen_id);
+  Screen* target = ensure_screen_materialized(resolved_id);
+  if (!target) return false;
 
   if (!active_screen_id_.empty() && active_screen_id_ != resolved_id) {
     const auto prev = screens_.find(active_screen_id_);
@@ -404,7 +614,6 @@ bool MainWindow::navigate_to(const NavigationRequest& request) {
   }
 
   active_screen_id_ = resolved_id;
-  Screen* target = it->second.get();
   const ScreenDescriptor desc = target->descriptor();
   if (QWidget* w = target->widget()) {
     stack_->setCurrentWidget(w);
@@ -423,10 +632,26 @@ bool MainWindow::navigate_to(const NavigationRequest& request) {
   return true;
 }
 
+void MainWindow::activate_from_external(const QString& video_path, const QString& screen_uri) {
+  if (isMinimized()) {
+    showNormal();
+  }
+  show();
+  raise();
+  activateWindow();
+
+  if (!video_path.isEmpty()) {
+    navigate_to(NavigationRequest{"extract", {{"video", video_path.toStdString()}}});
+    footer_status_->setText("Opened video in existing desk window");
+  } else if (!screen_uri.isEmpty()) {
+    navigate_to(screen_uri.toStdString());
+  }
+}
+
 Screen* MainWindow::screen_by_id(const std::string& id) const {
-  const std::string resolved_id = screens_.count(id) ? id : resolve_screen_alias(id);
-  const auto it = screens_.find(resolved_id);
-  return (it != screens_.end()) ? it->second.get() : nullptr;
+  const bool directly_known = screens_.count(id) > 0 || screen_factories_.count(id) > 0;
+  const std::string resolved_id = directly_known ? id : resolve_screen_alias(id);
+  return ensure_screen_materialized(resolved_id);
 }
 
 void MainWindow::set_nav_filter(const QString& query) {
@@ -441,13 +666,28 @@ int MainWindow::visible_nav_item_count() const {
   return count;
 }
 
+QString MainWindow::nav_item_text(const std::string& screen_id) const {
+  if (!nav_tree_) return {};
+  const QString target = QString::fromStdString(screen_id);
+  for (int i = 0; i < nav_tree_->topLevelItemCount(); ++i) {
+    QTreeWidgetItem* group = nav_tree_->topLevelItem(i);
+    for (int j = 0; j < group->childCount(); ++j) {
+      QTreeWidgetItem* child = group->child(j);
+      if (child->data(0, kRoleScreenId).toString() == target) {
+        return child->text(0);
+      }
+    }
+  }
+  return {};
+}
+
 void MainWindow::rebuild_nav_tree(const QString& query) {
   nav_tree_->clear();
   std::vector<ScreenDescriptor> all;
   all.reserve(screen_order_.size());
   for (const auto& id : screen_order_) {
-    const auto it = screens_.find(id);
-    if (it != screens_.end()) all.push_back(it->second->descriptor());
+    const ScreenDescriptor d = descriptor_for_id(id);
+    if (!d.id.empty()) all.push_back(d);
   }
   const auto filtered = filter_screens(all, query.toStdString());
 
@@ -476,27 +716,103 @@ void MainWindow::rebuild_nav_tree(const QString& query) {
       group_item->setExpanded(true);
     }
   }
+  update_tasks_nav_badge();
+}
+
+void MainWindow::update_tasks_nav_badge() {
+  if (!nav_tree_) return;
+  for (int i = 0; i < nav_tree_->topLevelItemCount(); ++i) {
+    QTreeWidgetItem* group = nav_tree_->topLevelItem(i);
+    for (int j = 0; j < group->childCount(); ++j) {
+      QTreeWidgetItem* child = group->child(j);
+      if (child->data(0, kRoleScreenId).toString() == "tasks") {
+        QFont f = child->font(0);
+        if (tasks_unread_count_ > 0) {
+          child->setText(0, QString("Tasks (%1)").arg(tasks_unread_count_));
+          f.setBold(true);
+          const QColor accent =
+              (current_theme_ == "parchment") ? QColor("#b33b2e") : QColor("#f5b041");
+          child->setForeground(0, QBrush(accent));
+        } else {
+          child->setText(0, "Tasks");
+          f.setBold(false);
+          child->setData(0, Qt::ForegroundRole, QVariant());
+        }
+        child->setFont(0, f);
+        return;
+      }
+    }
+  }
+}
+
+void MainWindow::set_tasks_unread_count(int unread) {
+  const int clamped = std::max(0, unread);
+  if (tasks_unread_count_ == clamped) {
+    update_tasks_nav_badge();
+    return;
+  }
+  tasks_unread_count_ = clamped;
+  update_tasks_nav_badge();
+}
+
+void MainWindow::refresh_tasks_unread() {
+  if (!api_ || tasks_unread_in_flight_) return;
+  tasks_unread_in_flight_ = true;
+  api_->get_json("/tasks", [this](const ApiResponse& res) {
+    tasks_unread_in_flight_ = false;
+    if (res.ok && res.json.isObject()) {
+      set_tasks_unread_count(res.json.object().value("unread").toInt(0));
+    }
+  });
 }
 
 bool MainWindow::is_offline_banner_visible() const {
   return offline_banner_ != nullptr && !offline_banner_->isHidden();
 }
 
+QString MainWindow::offline_banner_text() const {
+  return offline_banner_label_ ? offline_banner_label_->text() : QString();
+}
+
+QString MainWindow::start_server_button_text() const {
+  return start_server_btn_ ? start_server_btn_->text() : QString();
+}
+
 QString MainWindow::health_pill_text() const {
   return health_pill_ ? health_pill_->text() : QString();
 }
 
-void MainWindow::update_offline_banner(bool online, const QString& detail) {
+void MainWindow::update_offline_banner(BannerMode mode, const QString& detail) {
+  banner_mode_ = mode;
   if (!offline_banner_ || !offline_banner_label_) return;
-  if (online) {
+  if (mode == BannerMode::Hidden) {
     offline_banner_->hide();
     return;
   }
-  const QString reason = detail.trimmed().isEmpty() ? QString("Connection refused") : detail.trimmed();
-  offline_banner_label_->setText(
-      QString("Control server offline (%1) — retrying automatically every 2 s.").arg(reason));
-  if (start_server_btn_) {
-    start_server_btn_->setVisible(launcher_ != nullptr);
+  const QString reason =
+      detail.trimmed().isEmpty() ? QString("Connection refused") : detail.trimmed();
+  if (mode == BannerMode::Crashed) {
+    offline_banner_label_->setText(
+        QString("Control server stopped unexpectedly (%1) — click Restart server to relaunch.")
+            .arg(reason));
+    if (start_server_btn_) {
+      start_server_btn_->setText("Restart server");
+      start_server_btn_->setVisible(launcher_ != nullptr);
+    }
+  } else if (mode == BannerMode::PortBusy) {
+    offline_banner_label_->setText(
+        QString("%1 — stop that process or set ROGUE_PLAY_CONTROL_URL to a free port.")
+            .arg(reason));
+    if (start_server_btn_) {
+      start_server_btn_->setVisible(false);
+    }
+  } else {
+    offline_banner_label_->setText(
+        QString("Control server offline (%1) — retrying automatically every 2 s.").arg(reason));
+    if (start_server_btn_) {
+      start_server_btn_->setText("Start server");
+      start_server_btn_->setVisible(launcher_ != nullptr);
+    }
   }
   offline_banner_->show();
 }
@@ -505,7 +821,7 @@ void MainWindow::check_control_health() {
   if (!api_) {
     control_online_ = false;
     health_pill_->setText("Control: no client");
-    update_offline_banner(false, "No API client configured");
+    update_offline_banner(BannerMode::Offline, "No API client configured");
     return;
   }
   if (health_check_in_flight_) return;
@@ -515,18 +831,19 @@ void MainWindow::check_control_health() {
   }
   api_->check_health([this](const ApiResponse& res) {
     health_check_in_flight_ = false;
-    if (res.ok && res.json.isObject() && res.json.object().value("ok").toBool()) {
+    const bool is_desk_health = res.ok && res.json.isObject() &&
+                                res.json.object().value("ok").toBool() &&
+                                res.json.object().value("service").toString() == "rogue-play-desk";
+    if (is_desk_health) {
       const QString svc = res.json.object().value("service").toString("rogue-play-desk");
       const bool was_online = control_online_;
       control_online_ = true;
       health_pill_->setText("Control: online (" + svc + ")");
-      update_offline_banner(true, {});
+      update_offline_banner(BannerMode::Hidden, {});
       if (health_timer_) {
         health_timer_->start(10000);
       }
-      // Re-activate the active screen once per offline -> online transition so
-      // screens that opened before autostart or while offline load live data
-      // immediately without clearing user work during steady-state heartbeats.
+      refresh_tasks_unread();
       if (!was_online || !reactivated_online_) {
         reactivated_online_ = true;
         footer_status_->setText("Control server online");
@@ -536,12 +853,30 @@ void MainWindow::check_control_health() {
           }
         }
       }
+    } else if (res.status > 0) {
+      // Another HTTP server answered on our control port.
+      control_online_ = false;
+      reactivated_online_ = false;
+      health_pill_->setText("Control: port busy");
+      const int port = api_ ? api_->base_url().port : 8877;
+      const QString msg = QString("Port %1 is busy by another process (HTTP %2, not Rogue Play Desk)")
+                              .arg(port)
+                              .arg(res.status);
+      update_offline_banner(BannerMode::PortBusy, msg);
+      footer_status_->setText(msg);
+      if (health_timer_) {
+        health_timer_->start(2000);
+      }
     } else {
       control_online_ = false;
       reactivated_online_ = false;
-      health_pill_->setText("Control: offline");
       const QString err = res.error.isEmpty() ? QString("Control server unreachable") : res.error;
-      update_offline_banner(false, err);
+      if (banner_mode_ == BannerMode::Crashed) {
+        health_pill_->setText("Control: crashed");
+      } else {
+        health_pill_->setText("Control: offline");
+        update_offline_banner(BannerMode::Offline, err);
+      }
       footer_status_->setText(err);
       if (health_timer_) {
         health_timer_->start(2000);
@@ -553,7 +888,9 @@ void MainWindow::check_control_health() {
 void MainWindow::apply_theme(const std::string& theme_id) {
   const std::string clean =
       (theme_id == "obsidian" || theme_id == "parchment") ? theme_id : "velvet";
+  current_theme_ = clean;
   setStyleSheet(stylesheet_for_theme(clean));
+  update_tasks_nav_badge();
   if (theme_box_) {
     const int idx = theme_box_->findData(QString::fromStdString(clean));
     if (idx >= 0 && theme_box_->currentIndex() != idx) {
@@ -568,6 +905,58 @@ void MainWindow::apply_theme(const std::string& theme_id) {
   }
 }
 
+void MainWindow::restore_window_geometry() {
+  const int w = std::max(800, settings_ ? settings_->get_int("window.width", 1360) : 1360);
+  const int h = std::max(600, settings_ ? settings_->get_int("window.height", 860) : 860);
+  resize(w, h);
+
+  if (settings_ && settings_->get_bool("window.has_pos", false)) {
+    int x = settings_->get_int("window.x", 80);
+    int y = settings_->get_int("window.y", 60);
+    const QRect candidate(x, y, w, h);
+    bool on_any_screen = false;
+    for (QScreen* scr : QGuiApplication::screens()) {
+      if (scr && scr->availableGeometry().intersects(candidate)) {
+        on_any_screen = true;
+        break;
+      }
+    }
+    if (!on_any_screen) {
+      if (QScreen* primary = QGuiApplication::primaryScreen()) {
+        const QRect avail = primary->availableGeometry();
+        x = std::clamp(x, avail.left(), std::max(avail.left(), avail.right() - w));
+        y = std::clamp(y, avail.top(), std::max(avail.top(), avail.bottom() - h));
+      }
+    }
+    move(x, y);
+  }
+
+  if (settings_ && settings_->get_bool("window.maximized", false)) {
+    setWindowState(windowState() | Qt::WindowMaximized);
+  }
+}
+
+void MainWindow::save_window_geometry() {
+  if (!settings_) return;
+  const bool maximized = isMaximized();
+  const QRect g = maximized && normalGeometry().isValid() ? normalGeometry() : geometry();
+  settings_->set_int("window.width", std::max(800, g.width()));
+  settings_->set_int("window.height", std::max(600, g.height()));
+  settings_->set_int("window.x", g.x());
+  settings_->set_int("window.y", g.y());
+  settings_->set_bool("window.has_pos", true);
+  settings_->set_bool("window.maximized", maximized);
+  settings_->save();
+}
+
+void MainWindow::paintEvent(QPaintEvent* event) {
+  QMainWindow::paintEvent(event);
+  if (!first_painted_) {
+    first_painted_ = true;
+    emit first_painted();
+  }
+}
+
 void MainWindow::closeEvent(QCloseEvent* event) {
   for (auto& kv : screens_) {
     if (!kv.second->can_close()) {
@@ -578,11 +967,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
   if (health_timer_) {
     health_timer_->stop();
   }
-  if (settings_) {
-    settings_->set_int("window.width", width());
-    settings_->set_int("window.height", height());
-    settings_->save();
-  }
+  save_window_geometry();
   if (launcher_) {
     launcher_->stop_if_owned();
   }
