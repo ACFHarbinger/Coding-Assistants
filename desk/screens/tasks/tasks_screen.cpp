@@ -298,6 +298,11 @@ void NoteReaderWidget::rebuild() {
       case QuestionType::Single: {
         auto* grp = new QButtonGroup(box);
         QPlainTextEdit* other_edit = nullptr;
+        if (q.allow_other) {
+          other_edit = new QPlainTextEdit(box);
+          other_edit->setPlaceholderText("Write your own answer");
+          other_edit->setMaximumHeight(64);
+        }
         for (const auto& opt : q.options) {
           auto* rb = new QRadioButton(QString::fromStdString(opt), box);
           grp->addButton(rb);
@@ -316,9 +321,6 @@ void NoteReaderWidget::rebuild() {
           other_rb->setChecked(other_sel);
           ql->addWidget(other_rb);
 
-          other_edit = new QPlainTextEdit(box);
-          other_edit->setPlaceholderText("Write your own answer");
-          other_edit->setMaximumHeight(64);
           if (other_sel) other_edit->setPlainText(QString::fromStdString(existing->other_text));
           other_edit->setVisible(other_sel);
           ql->addWidget(other_edit);
@@ -486,9 +488,13 @@ void NoteReaderWidget::rebuild() {
       md->setOpenExternalLinks(false);
       md->setReadOnly(true);
       md->setFrameShape(QFrame::NoFrame);
+      md->setStyleSheet("background: transparent; border: none;");
+      md->document()->setDocumentMargin(4);
       md->setMarkdown(QString::fromStdString(seg.markdown));
-      md->setMinimumHeight(48);
-      md->setMaximumHeight(240);
+      md->document()->setTextWidth(640);
+      const int ideal_h = static_cast<int>(md->document()->size().height()) + 16;
+      md->setFixedHeight(std::clamp(ideal_h, 44, 240));
+      md->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
       content_layout_->addWidget(md);
     } else {
       for (const auto& qid : seg.question_ids) {
