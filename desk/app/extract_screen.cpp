@@ -1,5 +1,7 @@
 #include "desk/app/extract_screen.hpp"
 
+#include "desk/screens/extract/export/frame_picker_dialog.hpp"
+
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDragEnterEvent>
@@ -65,20 +67,26 @@ ExtractScreenWidget::ExtractScreenWidget(QWidget* parent) : QWidget(parent) {
 ExtractScreenWidget::~ExtractScreenWidget() = default;
 
 void ExtractScreenWidget::build_ui() {
-  auto* root = new QVBoxLayout(this);
+  auto* outer = new QVBoxLayout(this);
+  outer->setContentsMargins(4, 4, 4, 4);
+  outer->setSpacing(4);
+
+  mode_tabs_ = new QTabWidget(this);
+  auto* video_page = new QWidget(mode_tabs_);
+  auto* root = new QVBoxLayout(video_page);
   root->setContentsMargins(6, 6, 6, 6);
   root->setSpacing(6);
 
   // Top source bar: Open Video / Open Folder / editable path + Load / Probe + probe readout.
   auto* top_bar = new QHBoxLayout();
   top_bar->setSpacing(6);
-  auto* open_vid_btn = new QPushButton("Open Video…", this);
-  auto* open_dir_btn = new QPushButton("Open Folder…", this);
-  source_edit_ = new QLineEdit(this);
+  auto* open_vid_btn = new QPushButton("Open Video…", video_page);
+  auto* open_dir_btn = new QPushButton("Open Folder…", video_page);
+  source_edit_ = new QLineEdit(video_page);
   source_edit_->setPlaceholderText("Drop a video or folder here, or paste a local path…");
-  auto* load_btn = new QPushButton("Load", this);
-  auto* probe_btn = new QPushButton("Probe", this);
-  probe_label_ = new QLabel(this);
+  auto* load_btn = new QPushButton("Load", video_page);
+  auto* probe_btn = new QPushButton("Probe", video_page);
+  probe_label_ = new QLabel(video_page);
   probe_label_->setTextInteractionFlags(Qt::TextSelectableByMouse);
 
   top_bar->addWidget(open_vid_btn);
@@ -96,40 +104,25 @@ void ExtractScreenWidget::build_ui() {
           &ExtractScreenWidget::on_load_path_clicked);
   connect(probe_btn, &QPushButton::clicked, this, &ExtractScreenWidget::on_probe_clicked);
 
-  // Compact folder-media strip (auto-shown only when an episode folder is opened; rows 3, 5, 6, 8).
-  folder_media_box_ = new QGroupBox("Folder Media (click to open in player)", this);
-  auto* fm_layout = new QVBoxLayout(folder_media_box_);
-  fm_layout->setContentsMargins(6, 4, 6, 4);
-  folder_media_list_ = new QListWidget(folder_media_box_);
-  folder_media_list_->setMaximumHeight(92);
-  folder_media_list_->setContextMenuPolicy(Qt::CustomContextMenu);
-  fm_layout->addWidget(folder_media_list_);
-  folder_media_box_->hide();
-  root->addWidget(folder_media_box_);
+  // Available Media 120 px thumbnail grid with off-UI-thread JPEG disk cache (rows 3, 4, 5, 6, 8).
+  folder_media_grid_ = new extract::FolderMediaGridWidget(video_page);
+  folder_media_grid_->hide();
+  root->addWidget(folder_media_grid_);
 
-  connect(folder_media_list_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
-    if (!item) return;
-    const QString path = item->data(Qt::UserRole).toString();
-    if (!path.isEmpty()) open_video_file(path, true);
-  });
-  connect(folder_media_list_, &QListWidget::customContextMenuRequested, this,
-          [this](const QPoint& pos) {
-            auto* item = folder_media_list_->itemAt(pos);
-            if (!item) return;
-            const QString path = item->data(Qt::UserRole).toString();
-            QMenu menu(this);
-            auto* act_open = menu.addAction("Open Video in Tab");
-            auto* act_ext = menu.addAction("Open in External Player");
-            QAction* chosen = menu.exec(folder_media_list_->viewport()->mapToGlobal(pos));
-            if (chosen == act_open && !path.isEmpty()) {
-              open_video_file(path, true);
-            } else if (chosen == act_ext && !path.isEmpty()) {
+  connect(folder_media_grid_, &extract::FolderMediaGridWidget::open_video_requested, this,
+          [this](const QString& path) { open_video_file(path, true); });
+  connect(folder_media_grid_, &extract::FolderMediaGridWidget::close_video_requested, this,
+          [this](const QString& path) { player_->close_video_by_path(path); });
+  connect(folder_media_grid_, &extract::FolderMediaGridWidget::open_external_requested, this,
+          [this](const QString& path) {
+            if (!path.isEmpty()) {
               QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+              set_status("Opened externally: " + path);
             }
           });
 
   // Main horizontal splitter: Player (left, #217) | Side panels (right, #218).
-  splitter_ = new QSplitter(Qt::Horizontal, this);
+  splitter_ = new QSplitter(Qt::Horizontal, video_page);
 
   player_ = new extract::ExtractPlayerWidget(splitter_);
   splitter_->addWidget(player_);
@@ -151,6 +144,13 @@ void ExtractScreenWidget::build_ui() {
   splitter_->setStretchFactor(0, 6);
   splitter_->setStretchFactor(1, 4);
   root->addWidget(splitter_, 1);
+
+  image_cutter_panel_ = new extract::ImageCutterPanel(mode_tabs_);
+  image_cutter_panel_->set_default_out_root(resolve_effective_extract_root());
+
+  mode_tabs_->addTab(video_page, "Video Extract");
+  mode_tabs_->addTab(image_cutter_panel_, "Image Sheet");
+  outer->addWidget(mode_tabs_, 1);
 }
 
 void ExtractScreenWidget::wire_signals() {
@@ -237,6 +237,8 @@ void ExtractScreenWidget::wire_signals() {
           });
   connect(export_panel_, &extract::ExtractExportPanel::snapshot_requested, this,
           &ExtractScreenWidget::on_snapshot_requested);
+  connect(export_panel_, &extract::ExtractExportPanel::snapshot_picker_requested, this,
+          &ExtractScreenWidget::open_snapshot_frame_picker);
   connect(export_panel_, &extract::ExtractExportPanel::extract_requested, this,
           &ExtractScreenWidget::on_extract_requested);
   connect(export_panel_, &extract::ExtractExportPanel::export_job_requested, this,
@@ -279,6 +281,8 @@ void ExtractScreenWidget::wire_signals() {
           &ExtractScreenWidget::on_delete_paths_requested);
   connect(gallery_panel_, &extract::ExtractGalleryPanel::send_to_stitch_requested, this,
           &ExtractScreenWidget::send_to_stitch_requested);
+  connect(gallery_panel_, &extract::ExtractGalleryPanel::compare_selected_requested, this,
+          &ExtractScreenWidget::compare_in_inspect_requested);
   connect(gallery_panel_, &extract::ExtractGalleryPanel::load_output_dir_requested, this,
           [this]() {
             const auto opts = options_panel_->options();
@@ -309,15 +313,29 @@ void ExtractScreenWidget::wire_signals() {
   connect(side_tabs_, &QTabWidget::currentChanged, this, [this](int) {
     if (!restoring_session_) emit session_dirty();
   });
+  connect(mode_tabs_, &QTabWidget::currentChanged, this, [this](int) {
+    if (!restoring_session_) emit session_dirty();
+  });
+  connect(image_cutter_panel_, &extract::ImageCutterPanel::config_changed, this, [this]() {
+    if (!restoring_session_) emit session_dirty();
+  });
+  connect(image_cutter_panel_, &extract::ImageCutterPanel::status_message, this,
+          &ExtractScreenWidget::set_status);
+  connect(image_cutter_panel_, &extract::ImageCutterPanel::cut_completed, this,
+          [this](const std::vector<extract::GalleryItem>& items) {
+            if (items.empty()) return;
+            gallery_panel_->set_items(items, "");
+            side_tabs_->setCurrentWidget(gallery_panel_);
+          });
 }
 
 void ExtractScreenWidget::open_video_file(const QString& path, bool start_paused) {
   const QString clean = path.trimmed();
   if (clean.isEmpty()) return;
   const auto parent_dir = std::filesystem::path(clean.toStdString()).parent_path().string();
-  if (folder_media_box_->isVisible() && !active_folder_path_.empty() &&
+  if (folder_media_grid_->isVisible() && !active_folder_path_.empty() &&
       parent_dir != active_folder_path_) {
-    folder_media_box_->hide();
+    folder_media_grid_->clear_folder();
     active_folder_path_.clear();
   }
   active_is_folder_ = false;
@@ -336,7 +354,7 @@ void ExtractScreenWidget::open_episode_folder(const QString& folder_path) {
   options_panel_->set_source_path(active_folder_path_, true);
   export_panel_->set_options(options_panel_->options());
   scan_folder_media(clean);
-  const int n_videos = folder_media_list_->count();
+  const int n_videos = folder_media_grid_->video_count();
   probe_label_->setText(
       QString("%1 video%2 (folder)").arg(n_videos).arg(n_videos == 1 ? "" : "s"));
   if (api_ && !restoring_session_ && n_videos > 0 && n_videos <= 32) {
@@ -383,7 +401,9 @@ extract::ExtractScreenSession ExtractScreenWidget::capture_session() const {
   s.settings = options_panel_->settings();
   s.queue_state_json = queue_panel_->model().save_state_json();
   s.recents_json = recents_panel_->model().save_json();
+  s.image_cutter_json = image_cutter_panel_->config().to_json();
   s.active_run_id = active_run_id_;
+  s.top_tab_index = mode_tabs_->currentIndex();
   s.right_tab_index = side_tabs_->currentIndex();
   const auto sizes = splitter_->sizes();
   if (sizes.size() == 2 && (sizes[0] + sizes[1]) > 0) {
@@ -413,7 +433,12 @@ void ExtractScreenWidget::restore_session(const extract::ExtractScreenSession& s
   recents_panel_->model().load_json(clean.recents_json, clean.settings.recents_limit);
   recents_panel_->refresh_ui();
 
+  if (clean.image_cutter_json.is_object() && clean.image_cutter_json.find("frame_w")) {
+    image_cutter_panel_->set_config(extract::ImageCutterConfig::from_json(clean.image_cutter_json));
+  }
+
   active_run_id_ = clean.active_run_id;
+  mode_tabs_->setCurrentIndex(clean.top_tab_index);
   side_tabs_->setCurrentIndex(clean.right_tab_index);
   const int total_w = std::max(1000, splitter_->width());
   const int left_w = static_cast<int>(total_w * clean.splitter_ratio);
@@ -455,6 +480,13 @@ void ExtractScreenWidget::set_api_client(ApiClient* api) {
   if (api_) poll_server_jobs();
 }
 
+void ExtractScreenWidget::set_data_root(std::string data_root) {
+  data_root_ = std::move(data_root);
+  if (image_cutter_panel_) {
+    image_cutter_panel_->set_default_out_root(resolve_effective_extract_root());
+  }
+}
+
 void ExtractScreenWidget::submit_snapshot_now() {
   const auto opts = options_panel_->options();
   if (opts.source.empty()) return;
@@ -463,6 +495,21 @@ void ExtractScreenWidget::submit_snapshot_now() {
   const auto payload =
       extract::build_snapshot_payload(opts, snapped_ms, options_panel_->settings());
   on_snapshot_requested(QString::fromStdString(extract::json_stringify(payload)));
+}
+
+void ExtractScreenWidget::open_snapshot_frame_picker() {
+  const auto opts = options_panel_->options();
+  if (opts.source.empty() || opts.source_is_folder) return;
+  extract::FramePickerDialog dlg(QString::fromStdString(opts.source), player_->duration_ms(),
+                                 player_->fps(), player_->current_position_ms(), this);
+  if (dlg.exec() == QDialog::Accepted) {
+    const int64_t picked_ms = dlg.selected_time_ms();
+    player_->seek_to_ms(picked_ms, true);
+    export_panel_->set_current_time_ms(picked_ms);
+    const auto payload =
+        extract::build_snapshot_payload(opts, picked_ms, options_panel_->settings());
+    on_snapshot_requested(QString::fromStdString(extract::json_stringify(payload)));
+  }
 }
 
 void ExtractScreenWidget::submit_extract_now() {
@@ -511,57 +558,16 @@ void ExtractScreenWidget::load_output_folder_gallery(const QString& dir_path) {
 }
 
 void ExtractScreenWidget::scan_folder_media(const QString& folder_path) {
-  folder_media_list_->clear();
-  std::error_code ec;
-  const std::filesystem::path root_dir(folder_path.toStdString());
-  if (!std::filesystem::is_directory(root_dir, ec) || ec) {
-    folder_media_box_->hide();
-    return;
-  }
-
-  std::vector<std::filesystem::path> videos;
-  for (const auto& entry : std::filesystem::directory_iterator(root_dir, ec)) {
-    if (ec) break;
-    if (!entry.is_regular_file(ec) || ec) continue;
-    const auto p = entry.path();
-    if (extract::is_supported_video_extension(p.string())) {
-      videos.push_back(p);
-    }
-  }
-  std::sort(videos.begin(), videos.end(), [](const auto& a, const auto& b) {
-    return extract::natural_compare(a.filename().string(), b.filename().string()) < 0;
-  });
-
   const auto opts = options_panel_->options();
+  const std::string extract_root = resolve_effective_extract_root();
   const std::string out_root =
       !opts.out_dir.empty()
           ? opts.out_dir
           : (!options_panel_->settings().default_out_dir.empty()
                  ? options_panel_->settings().default_out_dir
-                 : resolve_effective_extract_root());
-
-  for (const auto& vp : videos) {
-    const std::string stem = vp.stem().string();
-    bool extracted = false;
-    if (!out_root.empty()) {
-      const auto out_sub = std::filesystem::path(out_root) / stem;
-      std::error_code sub_ec;
-      if (std::filesystem::is_directory(out_sub, sub_ec) && !sub_ec) {
-        auto it = std::filesystem::directory_iterator(out_sub, sub_ec);
-        if (!sub_ec && it != std::filesystem::directory_iterator()) extracted = true;
-      }
-    }
-    const QString label = QString::fromStdString(
-        extracted ? ("[extracted] " + vp.filename().string()) : vp.filename().string());
-    auto* item = new QListWidgetItem(label, folder_media_list_);
-    item->setData(Qt::UserRole, QString::fromStdString(vp.string()));
-    item->setToolTip(QString::fromStdString(vp.string()));
-  }
-
-  folder_media_box_->setTitle(QString("Folder Media (%1 video%2 — click to open in player)")
-                                  .arg(videos.size())
-                                  .arg(videos.size() == 1 ? "" : "s"));
-  folder_media_box_->setVisible(!videos.empty());
+                 : extract_root);
+  const std::string thumb_cache = (std::filesystem::path(extract_root) / "_thumbs").string();
+  folder_media_grid_->set_folder(folder_path.toStdString(), out_root, thumb_cache);
 }
 
 std::string ExtractScreenWidget::resolve_effective_extract_root() const {
@@ -1040,6 +1046,14 @@ void ExtractScreen::attach(const ScreenContext& ctx) {
                      if (ctx_.navigate) {
                        ctx_.navigate(
                            NavigationRequest{"stitch", {{"inputs", inputs_param.toStdString()}}});
+                     }
+                   });
+  QObject::connect(widget_.data(), &ExtractScreenWidget::compare_in_inspect_requested,
+                   widget_.data(), [this](const QString& path_a, const QString& path_b) {
+                     if (ctx_.navigate) {
+                       ctx_.navigate(NavigationRequest{
+                           "inspect",
+                           {{"a", path_a.toStdString()}, {"b", path_b.toStdString()}}});
                      }
                    });
   QObject::connect(widget_.data(), &ExtractScreenWidget::status_message, widget_.data(),
