@@ -76,7 +76,7 @@ void MediaWidget::build_ui() {
     file_lay->addWidget(files_list_, 1);
     splitter->addWidget(file_box);
 
-    auto* right_box = new QGroupBox("Preview & Verdict", splitter);
+    auto* right_box = new QGroupBox("Preview && Verdict", splitter);
     auto* right_lay = new QVBoxLayout(right_box);
     preview_label_ = new QLabel("Select a media file", right_box);
     preview_label_->setMinimumSize(260, 260);

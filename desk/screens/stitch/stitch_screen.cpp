@@ -1,27 +1,55 @@
 #include "stitch_screen.hpp"
 
+#include "workspace_model.hpp"
+
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QPixmap>
+#include <QPointer>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSpinBox>
+#include <QSplitter>
+#include <QUrl>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <set>
 
 namespace rp::desk::stitch {
 
 StitchWidget::StitchWidget(QWidget* parent) : QWidget(parent) {
     auto* root = new QVBoxLayout(this);
+    root->setContentsMargins(8, 8, 8, 8);
+    root->setSpacing(6);
+
+    auto* splitter = new QSplitter(Qt::Horizontal, this);
+
+    // ======================== LEFT COLUMN: Inputs & Settings ========================
+    auto* left_scroll = new QScrollArea(splitter);
+    left_scroll->setWidgetResizable(true);
+    left_scroll->setFrameShape(QFrame::NoFrame);
+    auto* left_panel = new QWidget(left_scroll);
+    auto* left_layout = new QVBoxLayout(left_panel);
+    left_layout->setContentsMargins(0, 0, 6, 0);
+    left_layout->setSpacing(8);
 
     // --- Inputs list ---
-    auto* in_box = new QGroupBox("Stitch Inputs", this);
+    auto* in_box = new QGroupBox("Stitch Inputs", left_panel);
     auto* in_layout = new QVBoxLayout(in_box);
 
     auto* add_row = new QHBoxLayout();
@@ -35,6 +63,9 @@ StitchWidget::StitchWidget(QWidget* parent) : QWidget(parent) {
     in_layout->addLayout(add_row);
 
     inputs_list_ = new QListWidget(in_box);
+    inputs_list_->setMinimumHeight(130);
+    inputs_list_->setTextElideMode(Qt::ElideMiddle);
+    inputs_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     in_layout->addWidget(inputs_list_, 1);
 
     auto* order_row = new QHBoxLayout();
@@ -45,11 +76,12 @@ StitchWidget::StitchWidget(QWidget* parent) : QWidget(parent) {
     auto* clr_btn = new QPushButton("Clear", in_box);
     for (auto* b : {up_btn, down_btn, rev_btn, rm_btn, clr_btn}) order_row->addWidget(b);
     in_layout->addLayout(order_row);
-    root->addWidget(in_box, 1);
+    left_layout->addWidget(in_box, 1);
 
     // --- Parameters ---
-    auto* form_box = new QGroupBox("Stitch Settings", this);
+    auto* form_box = new QGroupBox("Stitch Settings", left_panel);
     auto* form = new QFormLayout(form_box);
+    form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
 
     mode_combo_ = new QComboBox(form_box);
     mode_combo_->addItem("Canvas", QStringLiteral("canvas"));
@@ -131,31 +163,80 @@ StitchWidget::StitchWidget(QWidget* parent) : QWidget(parent) {
     form->addRow("Planned output", planned_label_);
 
     error_label_ = new QLabel(form_box);
-    error_label_->setStyleSheet("color: #d9534f;");
+    error_label_->setStyleSheet("color: #f87171;");
     error_label_->setWordWrap(true);
     error_label_->hide();
     form->addRow("", error_label_);
 
-    root->addWidget(form_box);
+    left_layout->addWidget(form_box);
 
-    // --- Actions & Result ---
+    // --- Actions ---
     auto* act_row = new QHBoxLayout();
-    submit_btn_ = new QPushButton("Start Stitch", this);
-    cancel_btn_ = new QPushButton("Cancel", this);
+    submit_btn_ = new QPushButton("Start Stitch", left_panel);
+    cancel_btn_ = new QPushButton("Cancel", left_panel);
     cancel_btn_->setEnabled(false);
-    workspace_btn_ = new QPushButton("Open in Stitch Workspace", this);
+    workspace_btn_ = new QPushButton("Open in Stitch Workspace", left_panel);
     workspace_btn_->setEnabled(false);
-    copy_out_btn_ = new QPushButton("Copy Output Path", this);
-    copy_out_btn_->setEnabled(false);
     act_row->addWidget(submit_btn_);
     act_row->addWidget(cancel_btn_);
     act_row->addWidget(workspace_btn_);
-    act_row->addWidget(copy_out_btn_);
-    root->addLayout(act_row);
+    left_layout->addLayout(act_row);
 
-    result_label_ = new QLabel(this);
+    auto* act_row2 = new QHBoxLayout();
+    inspect_btn_ = new QPushButton("Compare in Inspect", left_panel);
+    inspect_btn_->setEnabled(false);
+    copy_out_btn_ = new QPushButton("Copy Output Path", left_panel);
+    copy_out_btn_->setEnabled(false);
+    auto* refresh_recent_btn = new QPushButton("Refresh Recent", left_panel);
+    act_row2->addWidget(inspect_btn_);
+    act_row2->addWidget(copy_out_btn_);
+    act_row2->addWidget(refresh_recent_btn);
+    left_layout->addLayout(act_row2);
+
+    left_scroll->setWidget(left_panel);
+    splitter->addWidget(left_scroll);
+
+    // ======================== RIGHT COLUMN: Output Preview & Recent Jobs ========================
+    auto* right_panel = new QWidget(splitter);
+    auto* right_layout = new QVBoxLayout(right_panel);
+    right_layout->setContentsMargins(6, 0, 0, 0);
+    right_layout->setSpacing(8);
+
+    auto* prev_box = new QGroupBox("Stitched Output Preview", right_panel);
+    auto* prev_layout = new QVBoxLayout(prev_box);
+    result_label_ = new QLabel("Add 2+ frames and click Start Stitch.", prev_box);
     result_label_->setWordWrap(true);
-    root->addWidget(result_label_);
+    prev_layout->addWidget(result_label_);
+
+    preview_label_ = new QLabel("No stitch preview yet", prev_box);
+    preview_label_->setAlignment(Qt::AlignCenter);
+    preview_label_->setMinimumSize(360, 260);
+    preview_label_->setStyleSheet("border: 1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.25);");
+    prev_layout->addWidget(preview_label_, 1);
+
+    sidecar_label_ = new QLabel(prev_box);
+    sidecar_label_->setWordWrap(true);
+    sidecar_label_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    prev_layout->addWidget(sidecar_label_);
+    right_layout->addWidget(prev_box, 3);
+
+    auto* rec_box = new QGroupBox("Recent Stitch Jobs", right_panel);
+    auto* rec_layout = new QVBoxLayout(rec_box);
+    recent_list_ = new QListWidget(rec_box);
+    recent_list_->setTextElideMode(Qt::ElideRight);
+    recent_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    recent_list_->setMinimumHeight(140);
+    rec_layout->addWidget(recent_list_, 1);
+    right_layout->addWidget(rec_box, 2);
+
+    splitter->addWidget(right_panel);
+    splitter->setStretchFactor(0, 5);
+    splitter->setStretchFactor(1, 5);
+    splitter->setSizes({520, 520});
+    root->addWidget(splitter, 1);
+
+    poll_timer_.setInterval(450);
+    connect(&poll_timer_, &QTimer::timeout, this, &StitchWidget::on_poll_active_job);
 
     connect(browse_imgs_btn, &QPushButton::clicked, this, &StitchWidget::on_add_images);
     connect(add_draft_btn, &QPushButton::clicked, this, &StitchWidget::on_add_draft);
@@ -185,9 +266,77 @@ StitchWidget::StitchWidget(QWidget* parent) : QWidget(parent) {
     connect(submit_btn_, &QPushButton::clicked, this, &StitchWidget::on_submit);
     connect(cancel_btn_, &QPushButton::clicked, this, &StitchWidget::on_cancel);
     connect(workspace_btn_, &QPushButton::clicked, this, &StitchWidget::on_open_workspace);
+    connect(inspect_btn_, &QPushButton::clicked, this, &StitchWidget::on_open_inspect);
     connect(copy_out_btn_, &QPushButton::clicked, this, &StitchWidget::on_copy_output_path);
+    connect(refresh_recent_btn, &QPushButton::clicked, this, &StitchWidget::refresh_recent_jobs);
+    connect(recent_list_, &QListWidget::currentRowChanged, this, &StitchWidget::on_recent_job_selected);
 
     refresh_ui();
+}
+
+void StitchWidget::set_base_url(const std::string& origin, const std::string& auth_header) {
+    base_origin_ = origin;
+    auth_header_ = auth_header;
+}
+
+#if RP_STITCH_HAS_API_CLIENT
+void StitchWidget::set_api_client(rp::desk::ApiClient* api) {
+    api_ = api;
+    if (api_) {
+        base_origin_ = api_->base_url().origin;
+        auth_header_ = api_->auth().authorization_header;
+    }
+}
+#endif
+
+void StitchWidget::get_raw(const std::string& path,
+                           std::function<void(bool, const QByteArray&, const QString&)> cb) {
+    QPointer<StitchWidget> guard(this);
+#if RP_STITCH_HAS_API_CLIENT
+    if (api_) {
+        api_->get_bytes(QString::fromStdString(path),
+                        [guard, cb = std::move(cb)](const rp::desk::ApiResponse& r) {
+                            if (guard) cb(r.ok, r.raw_body, r.error);
+                        });
+        return;
+    }
+#endif
+    QNetworkRequest req(QUrl(QString::fromStdString(base_origin_ + path)));
+    if (!auth_header_.empty()) req.setRawHeader("Authorization", QByteArray::fromStdString(auth_header_));
+    auto* reply = nam_.get(req);
+    connect(reply, &QNetworkReply::finished, this, [guard, reply, cb = std::move(cb)]() {
+        const bool ok = (reply->error() == QNetworkReply::NoError);
+        const QByteArray bytes = reply->readAll();
+        const QString err = ok ? QString() : reply->errorString();
+        reply->deleteLater();
+        if (guard) cb(ok, bytes, err);
+    });
+}
+
+void StitchWidget::post_json_raw(const std::string& path, const std::string& body,
+                                 std::function<void(bool, const std::string&, const QString&)> cb) {
+    QPointer<StitchWidget> guard(this);
+#if RP_STITCH_HAS_API_CLIENT
+    if (api_) {
+        const auto doc = QJsonDocument::fromJson(QByteArray::fromStdString(body));
+        api_->post_json(QString::fromStdString(path), doc.object(),
+                        [guard, cb = std::move(cb)](const rp::desk::ApiResponse& r) {
+                            if (guard) cb(r.ok, r.raw_body.toStdString(), r.error);
+                        });
+        return;
+    }
+#endif
+    QNetworkRequest req(QUrl(QString::fromStdString(base_origin_ + path)));
+    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    if (!auth_header_.empty()) req.setRawHeader("Authorization", QByteArray::fromStdString(auth_header_));
+    auto* reply = nam_.post(req, QByteArray::fromStdString(body));
+    connect(reply, &QNetworkReply::finished, this, [guard, reply, cb = std::move(cb)]() {
+        const bool ok = (reply->error() == QNetworkReply::NoError);
+        const std::string resp = reply->readAll().toStdString();
+        const QString err = ok ? QString() : reply->errorString();
+        reply->deleteLater();
+        if (guard) cb(ok, resp, err);
+    });
 }
 
 StitchFormState StitchWidget::form_state() const {
@@ -228,6 +377,7 @@ void StitchWidget::apply_inputs_param(const std::string& inputs_param) {
         QStringList ids;
         for (const auto& fid : parsed.frame_ids) ids << QString::fromStdString(fid);
         emit fetch_extract_run_frames_requested(QString::fromStdString(parsed.extract_run_id), ids);
+        fetch_extract_run_frames_http(parsed.extract_run_id, parsed.frame_ids);
         return;
     }
     if (!parsed.direct_paths.empty()) {
@@ -244,6 +394,21 @@ void StitchWidget::apply_inputs_param(const std::string& inputs_param) {
         rebuild_inputs_list();
         refresh_ui();
     }
+}
+
+void StitchWidget::fetch_extract_run_frames_http(const std::string& run_id,
+                                                 const std::vector<std::string>& frame_ids) {
+    const std::string url = "/extract/runs/" + rp::desk::extract::url_encode(run_id) + "/frames";
+    get_raw(url, [this, run_id, frame_ids](bool ok, const QByteArray& bytes, const QString& err) {
+        if (!ok) {
+            emit status_message("Failed to load extract run frames: " + err);
+            return;
+        }
+        apply_extract_run_frames_json(run_id, frame_ids, bytes.toStdString());
+        emit status_message(QString("Loaded %1 frame(s) from extract run %2.")
+                                .arg(state_.inputs.size())
+                                .arg(QString::fromStdString(run_id)));
+    });
 }
 
 void StitchWidget::apply_extract_run_frames_json(const std::string& run_id,
@@ -276,11 +441,105 @@ void StitchWidget::set_known_output_paths(const std::vector<std::string>& paths)
 void StitchWidget::apply_job_json(const std::string& json_text) {
     JsonValue parsed;
     if (!rp::desk::extract::json_parse(json_text, parsed)) return;
-    active_job_ = StitchJobRecord::from_json(parsed);
+    const JsonValue* job_val = parsed.find("job");
+    active_job_ = StitchJobRecord::from_json(job_val && job_val->is_object() ? *job_val : parsed);
     if (active_job_->result.has_value() && !active_job_->result->output_path.empty()) {
-        known_outputs_.push_back(active_job_->result->output_path);
+        if (std::find(known_outputs_.begin(), known_outputs_.end(), active_job_->result->output_path) ==
+            known_outputs_.end()) {
+            known_outputs_.push_back(active_job_->result->output_path);
+        }
+    }
+    if (active_job_->is_terminal()) {
+        poll_timer_.stop();
     }
     refresh_ui();
+    update_preview_pixmap();
+}
+
+void StitchWidget::apply_recent_jobs_json(const std::string& json_text) {
+    JsonValue parsed;
+    if (!rp::desk::extract::json_parse(json_text, parsed)) return;
+    const JsonValue* arr = parsed.is_array() ? &parsed : parsed.find("jobs");
+    if (!arr || !arr->is_array()) return;
+    recent_jobs_.clear();
+    std::set<std::string> known(known_outputs_.begin(), known_outputs_.end());
+    for (const auto& item : *arr->as_array()) {
+        if (!item.is_object()) continue;
+        auto rec = StitchJobRecord::from_json(item);
+        if (rec.kind != "stitch") continue;
+        if (rec.result.has_value() && !rec.result->output_path.empty()) {
+            known.insert(rec.result->output_path);
+        }
+        recent_jobs_.push_back(std::move(rec));
+    }
+    known_outputs_.assign(known.begin(), known.end());
+    rebuild_recent_jobs_list();
+    refresh_ui();
+}
+
+void StitchWidget::refresh_recent_jobs() {
+    get_raw("/jobs/pipeline?limit=50", [this](bool ok, const QByteArray& bytes, const QString&) {
+        if (!ok) return;
+        apply_recent_jobs_json(bytes.toStdString());
+    });
+}
+
+void StitchWidget::submit_current_job() {
+    on_submit();
+}
+
+void StitchWidget::submit_stitch_job_http(const std::string& json_body) {
+    post_json_raw("/jobs/pipeline", json_body,
+                  [this](bool ok, const std::string& resp, const QString& err) {
+                      if (!ok) {
+                          result_label_->setText("Stitch submit failed: " + err);
+                          emit status_message("Stitch submit failed: " + err);
+                          return;
+                      }
+                      apply_job_json(resp);
+                      if (active_job_.has_value() && !active_job_->is_terminal()) {
+                          poll_timer_.start();
+                          emit status_message("Stitch job queued: " + QString::fromStdString(active_job_->id));
+                      } else {
+                          refresh_recent_jobs();
+                      }
+                  });
+}
+
+void StitchWidget::cancel_stitch_job_http(const std::string& job_id) {
+    post_json_raw("/jobs/pipeline/" + rp::desk::extract::url_encode(job_id) + "/cancel", "{}",
+                  [this](bool ok, const std::string& resp, const QString& err) {
+                      if (!ok) {
+                          emit status_message("Cancel failed: " + err);
+                          return;
+                      }
+                      if (!resp.empty()) apply_job_json(resp);
+                      refresh_recent_jobs();
+                  });
+}
+
+void StitchWidget::on_poll_active_job() {
+    if (!active_job_.has_value() || active_job_->id.empty() || active_job_->is_terminal()) {
+        poll_timer_.stop();
+        return;
+    }
+    const std::string id = active_job_->id;
+    get_raw("/jobs/pipeline/" + rp::desk::extract::url_encode(id),
+            [this](bool ok, const QByteArray& bytes, const QString&) {
+                if (!ok) return;
+                apply_job_json(bytes.toStdString());
+                if (active_job_.has_value() && active_job_->is_terminal()) {
+                    poll_timer_.stop();
+                    refresh_recent_jobs();
+                    if (active_job_->state == "succeeded" && active_job_->result.has_value()) {
+                        emit status_message("Stitch succeeded: " +
+                                            QString::fromStdString(active_job_->result->output_path));
+                    } else {
+                        emit status_message("Stitch finished with state: " +
+                                            QString::fromStdString(active_job_->state));
+                    }
+                }
+            });
 }
 
 void StitchWidget::on_add_images() {
@@ -380,12 +639,15 @@ void StitchWidget::on_submit() {
     if (static_cast<int>(state_.inputs.size()) < state_.min_inputs()) return;
     if (!validate_stitch_output_dir(state_.out_dir).empty()) return;
     const JsonValue body = build_stitch_job_body(state_);
-    emit submit_stitch_job_requested(QString::fromStdString(rp::desk::extract::json_stringify(body)));
+    const std::string body_str = rp::desk::extract::json_stringify(body);
+    emit submit_stitch_job_requested(QString::fromStdString(body_str));
+    submit_stitch_job_http(body_str);
 }
 
 void StitchWidget::on_cancel() {
     if (active_job_.has_value() && !active_job_->is_terminal()) {
         emit cancel_stitch_job_requested(QString::fromStdString(active_job_->id));
+        cancel_stitch_job_http(active_job_->id);
     }
 }
 
@@ -402,11 +664,85 @@ void StitchWidget::on_open_workspace() {
     }
 }
 
+void StitchWidget::on_open_inspect() {
+    if (!active_job_.has_value() || !active_job_->result.has_value()) return;
+    const std::string cur = active_job_->result->output_path;
+    std::string other;
+    for (const auto& j : recent_jobs_) {
+        if (j.result.has_value() && !j.result->output_path.empty() && j.result->output_path != cur) {
+            other = j.result->output_path;
+            break;
+        }
+    }
+    if (other.empty()) other = cur;
+    const std::string uri = inspect_local_ab_target(cur, other);
+    if (!uri.empty()) emit open_inspect_requested(QString::fromStdString(uri));
+}
+
+void StitchWidget::on_recent_job_selected() {
+    const int row = recent_list_->currentRow();
+    if (row < 0 || static_cast<size_t>(row) >= recent_jobs_.size()) return;
+    active_job_ = recent_jobs_[static_cast<size_t>(row)];
+    refresh_ui();
+    update_preview_pixmap();
+}
+
 void StitchWidget::rebuild_inputs_list() {
     inputs_list_->clear();
     for (size_t i = 0; i < state_.inputs.size(); ++i) {
         inputs_list_->addItem(QString("%1. %2").arg(i + 1).arg(QString::fromStdString(state_.inputs[i].path)));
     }
+}
+
+void StitchWidget::rebuild_recent_jobs_list() {
+    recent_list_->blockSignals(true);
+    recent_list_->clear();
+    for (const auto& j : recent_jobs_) {
+        QString label = QString("[%1] %2").arg(QString::fromStdString(j.state), QString::fromStdString(j.id.substr(0, std::min<size_t>(10, j.id.size()))));
+        if (j.result.has_value()) {
+            const QFileInfo fi(QString::fromStdString(j.result->output_path));
+            const QString eng = QString::fromStdString(j.result->engine_used.empty() ? j.result->mode : j.result->engine_used);
+            label += QString(" · %1 (%2×%3, %4)")
+                         .arg(fi.fileName())
+                         .arg(j.result->width)
+                         .arg(j.result->height)
+                         .arg(eng);
+        } else if (!j.error.empty()) {
+            label += " · " + QString::fromStdString(j.error);
+        }
+        recent_list_->addItem(label);
+    }
+    recent_list_->blockSignals(false);
+}
+
+void StitchWidget::update_preview_pixmap() {
+    if (!active_job_.has_value() || !active_job_->result.has_value() ||
+        active_job_->result->output_path.empty()) {
+        preview_label_->setPixmap(QPixmap());
+        preview_label_->setText("No stitch preview yet");
+        sidecar_label_->clear();
+        return;
+    }
+    const QString path = QString::fromStdString(active_job_->result->output_path);
+    QPixmap pm(path);
+    if (!pm.isNull()) {
+        const QSize target = preview_label_->size().expandedTo(QSize(420, 260));
+        preview_label_->setPixmap(pm.scaled(target, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        preview_label_->setText(QString());
+    } else {
+        preview_label_->setPixmap(QPixmap());
+        preview_label_->setText("Output file not readable locally: " + path);
+    }
+
+    QStringList sc;
+    const auto& r = *active_job_->result;
+    if (!r.poses_path.empty()) sc << "poses: " + QFileInfo(QString::fromStdString(r.poses_path)).fileName();
+    if (!r.match_graph_path.empty()) sc << "match_graph: " + QFileInfo(QString::fromStdString(r.match_graph_path)).fileName();
+    if (!r.adjustments_path.empty()) sc << "adjustments: " + QFileInfo(QString::fromStdString(r.adjustments_path)).fileName();
+    if (sc.isEmpty() && r.engine_used == "opencv") {
+        sc << "OpenCV Stitcher output (Stitch Workspace is ASP-only).";
+    }
+    sidecar_label_->setText(sc.join("  |  "));
 }
 
 void StitchWidget::refresh_ui() {
@@ -434,12 +770,13 @@ void StitchWidget::refresh_ui() {
 
     const bool has_res = active_job_.has_value() && active_job_->result.has_value();
     copy_out_btn_->setEnabled(has_res);
+    inspect_btn_->setEnabled(has_res);
     workspace_btn_->setEnabled(active_job_.has_value() && can_open_in_workspace(active_job_->result));
 
     if (active_job_.has_value()) {
         if (has_res) {
             result_label_->setText(
-                QString("Output: %1 (%2x%3, engine=%4)")
+                QString("Output: %1 (%2×%3, engine=%4)")
                     .arg(QString::fromStdString(active_job_->result->output_path))
                     .arg(active_job_->result->width)
                     .arg(active_job_->result->height)
@@ -470,9 +807,17 @@ QWidget* StitchScreen::widget() {
 void StitchScreen::attach(const rp::desk::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new StitchWidget();
+#if RP_STITCH_HAS_API_CLIENT
+    widget_->set_api_client(ctx_.api);
+#endif
     QObject::connect(widget_, &StitchWidget::open_workspace_requested, widget_, [this](const QString& path) {
         if (ctx_.navigate) {
             ctx_.navigate(rp::desk::NavigationRequest{"stitch-workspace", {{"path", path.toStdString()}}});
+        }
+    });
+    QObject::connect(widget_, &StitchWidget::open_inspect_requested, widget_, [this](const QString& uri) {
+        if (ctx_.navigate) {
+            ctx_.navigate(rp::desk::parse_navigation_uri(uri.toStdString()));
         }
     });
     QObject::connect(widget_, &StitchWidget::status_message, widget_, [this](const QString& msg) {
@@ -482,6 +827,10 @@ void StitchScreen::attach(const rp::desk::ScreenContext& ctx) {
 
 void StitchScreen::on_activated(const rp::desk::NavigationRequest& req) {
     if (!widget_) return;
+#if RP_STITCH_HAS_API_CLIENT
+    if (ctx_.api) widget_->set_api_client(ctx_.api);
+#endif
+    widget_->refresh_recent_jobs();
     auto it = req.params.find("inputs");
     if (it != req.params.end() && !it->second.empty()) {
         widget_->apply_inputs_param(it->second);

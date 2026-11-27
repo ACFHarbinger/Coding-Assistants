@@ -2,13 +2,27 @@
 
 #include "stitch_model.hpp"
 
+#include <QNetworkAccessManager>
+#include <QTimer>
 #include <QWidget>
+
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 #if __has_include("desk/core/screen.h")
 #include "desk/core/screen.h"
 #define RP_DESK_HAS_CORE_SCREEN 1
 #else
 #define RP_DESK_HAS_CORE_SCREEN 0
+#endif
+
+#if __has_include("desk/core/api/api_client.hpp")
+#include "desk/core/api/api_client.hpp"
+#define RP_STITCH_HAS_API_CLIENT 1
+#else
+#define RP_STITCH_HAS_API_CLIENT 0
 #endif
 
 class QCheckBox;
@@ -27,6 +41,11 @@ class StitchWidget : public QWidget {
   public:
     explicit StitchWidget(QWidget* parent = nullptr);
 
+    void set_base_url(const std::string& origin, const std::string& auth_header = "");
+#if RP_STITCH_HAS_API_CLIENT
+    void set_api_client(rp::desk::ApiClient* api);
+#endif
+
     StitchFormState form_state() const;
     void set_form_state(const StitchFormState& state);
     void apply_inputs_param(const std::string& inputs_param);
@@ -35,12 +54,19 @@ class StitchWidget : public QWidget {
                                        const std::string& json_text);
     void set_known_output_paths(const std::vector<std::string>& paths);
     void apply_job_json(const std::string& json_text);
+    void apply_recent_jobs_json(const std::string& json_text);
+    void refresh_recent_jobs();
+    void submit_current_job();
+
+    const std::optional<StitchJobRecord>& active_job() const { return active_job_; }
+    const std::vector<StitchJobRecord>& recent_jobs() const { return recent_jobs_; }
 
   signals:
     void fetch_extract_run_frames_requested(const QString& run_id, const QStringList& frame_ids);
     void submit_stitch_job_requested(const QString& json_body);
     void cancel_stitch_job_requested(const QString& job_id);
     void open_workspace_requested(const QString& output_path);
+    void open_inspect_requested(const QString& target_uri);
     void status_message(const QString& msg);
 
   private slots:
@@ -57,14 +83,36 @@ class StitchWidget : public QWidget {
     void on_cancel();
     void on_copy_output_path();
     void on_open_workspace();
+    void on_open_inspect();
+    void on_recent_job_selected();
+    void on_poll_active_job();
 
   private:
     void rebuild_inputs_list();
+    void rebuild_recent_jobs_list();
+    void update_preview_pixmap();
     void refresh_ui();
+    void fetch_extract_run_frames_http(const std::string& run_id,
+                                       const std::vector<std::string>& frame_ids);
+    void submit_stitch_job_http(const std::string& json_body);
+    void cancel_stitch_job_http(const std::string& job_id);
+    void get_raw(const std::string& path,
+                 std::function<void(bool, const QByteArray&, const QString&)> cb);
+    void post_json_raw(const std::string& path, const std::string& body,
+                       std::function<void(bool, const std::string&, const QString&)> cb);
+
+    std::string base_origin_{"http://127.0.0.1:8877"};
+    std::string auth_header_;
+    QNetworkAccessManager nam_;
+#if RP_STITCH_HAS_API_CLIENT
+    rp::desk::ApiClient* api_{nullptr};
+#endif
 
     StitchFormState state_;
     std::vector<std::string> known_outputs_;
     std::optional<StitchJobRecord> active_job_;
+    std::vector<StitchJobRecord> recent_jobs_;
+    QTimer poll_timer_;
     bool syncing_{false};
 
     QListWidget* inputs_list_{nullptr};
@@ -84,9 +132,13 @@ class StitchWidget : public QWidget {
     QLabel* planned_label_{nullptr};
     QLabel* error_label_{nullptr};
     QLabel* result_label_{nullptr};
+    QLabel* preview_label_{nullptr};
+    QLabel* sidecar_label_{nullptr};
+    QListWidget* recent_list_{nullptr};
     QPushButton* submit_btn_{nullptr};
     QPushButton* cancel_btn_{nullptr};
     QPushButton* workspace_btn_{nullptr};
+    QPushButton* inspect_btn_{nullptr};
     QPushButton* copy_out_btn_{nullptr};
 };
 

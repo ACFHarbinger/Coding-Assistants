@@ -2,20 +2,26 @@
 #include "workspace_screen.hpp"
 
 #include <QApplication>
+#include <QTabWidget>
 #include <cassert>
+#include <clocale>
 
 using namespace rp::desk::stitch;
 
 int main(int argc, char** argv) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QApplication app(argc, argv);
+    std::setlocale(LC_NUMERIC, "C");
 
     StitchWidget stitch;
+    stitch.set_base_url("http://127.0.0.1:1");
     stitch.apply_inputs_param("#/stitch?inputs=/tmp/a.png,/tmp/b.png&mode=panorama");
     assert(stitch.form_state().inputs.size() == 2);
     assert(stitch.form_state().mode == StitchMode::Panorama);
 
     StitchWorkspaceWidget ws;
+    ws.set_base_url("http://127.0.0.1:1");
+    assert(ws.feature_tabs()->count() == 5);
     ws.apply_workspace_json(R"({
       "output_path": "/tmp/pan_stitch1.png",
       "adjustments": {
@@ -32,6 +38,11 @@ int main(int argc, char** argv) {
     })");
     assert(ws.data().frames.size() == 2);
     assert(ws.current_validation().ok());
+    ws.start_blind_ab("/tmp/pan_stitch1.png", "/tmp/pan_stitch2.png", false);
+    assert(ws.blind_ab().active && !ws.blind_ab().revealed);
+    ws.record_blind_ab_rating("A", 4, 2, false, false, false, false, "crisp");
+    ws.reveal_blind_ab();
+    assert(ws.blind_ab().revealed && ws.blind_ab().winner_identity() == "pan_stitch1.png");
 
     return 0;
 }

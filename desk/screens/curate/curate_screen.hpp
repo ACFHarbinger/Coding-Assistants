@@ -48,6 +48,7 @@ class CurateWidget : public QWidget {
 #endif
 
     void refresh_all();
+    void upload_png_file(const QString& local_path);
     void apply_sets_json(const std::string& body);
     void apply_art_set_json(const std::string& body);
     void apply_warnings_json(const std::string& body);
