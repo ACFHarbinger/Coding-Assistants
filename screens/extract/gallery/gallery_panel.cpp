@@ -51,27 +51,30 @@ ExtractGalleryPanel::ExtractGalleryPanel(QWidget* parent) : QWidget(parent) {
     top_bar->addWidget(sort_dir_btn_);
     root->addLayout(top_bar);
 
-    // Row 2: Thumbnail size slider + Load Folder + Send to Stitcher
-    auto* action_bar = new QHBoxLayout();
-    auto* size_lbl = new QLabel("Size:", this);
+    // Row 2: Thumbnail size slider
+    auto* size_bar = new QHBoxLayout();
+    auto* size_lbl = new QLabel("Thumb size:", this);
     thumb_slider_ = new QSlider(Qt::Horizontal, this);
     thumb_slider_->setRange(64, 512);
     thumb_slider_->setSingleStep(16);
     thumb_slider_->setValue(thumb_size_px_);
-    thumb_slider_->setFixedWidth(100);
     thumb_slider_->setToolTip("Thumbnail size (64–512 px; or Ctrl+Wheel)");
+    size_bar->addWidget(size_lbl);
+    size_bar->addWidget(thumb_slider_, 1);
+    root->addLayout(size_bar);
+
+    // Row 3: Gallery actions (dedicated row so labels never clip at narrow pane widths)
+    auto* action_bar = new QHBoxLayout();
     auto* load_dir_btn = new QPushButton("Load Folder", this);
     load_dir_btn->setToolTip("Load existing frames/clips from the active output folder");
     auto* compare_btn = new QPushButton("Compare (C)", this);
     compare_btn->setToolTip("Compare 2 selected frames in Inspect (shortcut: C)");
     auto* stitch_btn = new QPushButton("Send to Stitcher", this);
 
-    action_bar->addWidget(size_lbl);
-    action_bar->addWidget(thumb_slider_);
-    action_bar->addStretch(1);
     action_bar->addWidget(load_dir_btn);
     action_bar->addWidget(compare_btn);
     action_bar->addWidget(stitch_btn);
+    action_bar->addStretch(1);
     root->addLayout(action_bar);
 
     // Thumbnail grid with QRubberBand marquee selection

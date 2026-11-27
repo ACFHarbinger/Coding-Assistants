@@ -171,19 +171,24 @@ void ExtractPlayerWidget::build_ui() {
     mpv_->engine().set_subtitle_track(subs_combo_->itemData(idx).toLongLong());
   });
   transport->addWidget(subs_combo_);
-  transport->addSpacing(4);
-  transport->addWidget(ab_a_btn_);
-  transport->addWidget(ab_b_btn_);
-  transport->addWidget(ab_toggle_btn_);
-  transport->addWidget(ab_clear_btn_);
   transport->addStretch(1);
-  transport->addWidget(mute_btn_);
-  transport->addWidget(volume_slider_);
-  transport->addWidget(wheel_step_spin_);
-  transport->addWidget(player_size_combo_);
-  transport->addWidget(vertical_player_check_);
-  transport->addWidget(fullscreen_btn_);
   root->addLayout(transport);
+
+  // 4b. A/B Loop, Audio, Seek Step, Player Size & Fullscreen row (prevents narrow-window squish).
+  auto* transport2 = new QHBoxLayout();
+  transport2->setSpacing(6);
+  transport2->addWidget(ab_a_btn_);
+  transport2->addWidget(ab_b_btn_);
+  transport2->addWidget(ab_toggle_btn_);
+  transport2->addWidget(ab_clear_btn_);
+  transport2->addStretch(1);
+  transport2->addWidget(mute_btn_);
+  transport2->addWidget(volume_slider_);
+  transport2->addWidget(wheel_step_spin_);
+  transport2->addWidget(player_size_combo_);
+  transport2->addWidget(vertical_player_check_);
+  transport2->addWidget(fullscreen_btn_);
+  root->addLayout(transport2);
 
   connect(player_size_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
           [this](int) {
