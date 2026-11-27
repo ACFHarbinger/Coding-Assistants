@@ -132,6 +132,7 @@ class ReviewWidget : public QWidget {
   std::map<std::string, MetaBadge> badges_;
   std::set<std::string> seen_local_;    // opened this session (web seenKeys)
   std::set<std::string> marking_seen_;  // in-flight /media/seen posts
+  int listing_generation_ = 0;  // stale-response guard for async listings
 
   // Widgets (owned by layouts).
   QLabel* error_label_ = nullptr;

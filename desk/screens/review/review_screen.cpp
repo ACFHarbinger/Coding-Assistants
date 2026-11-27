@@ -379,9 +379,10 @@ void ReviewWidget::build_ui() {
                  for (const std::string& name : dirs) {
                    auto* child = new QTreeWidgetItem(placeholder_parent);
                    child->setText(0, qstr(name) + QStringLiteral("/"));
+                   const QString parent_rel = placeholder_parent->data(0, Qt::UserRole).toString();
                    child->setData(0, Qt::UserRole,
-                                  placeholder_parent->data(0, Qt::UserRole).toString() +
-                                      QStringLiteral("/") + qstr(name));
+                                  parent_rel.isEmpty() ? qstr(name)
+                                                       : parent_rel + QStringLiteral("/") + qstr(name));
                    child->addChild(new QTreeWidgetItem());
                    child->child(0)->setData(0, Qt::UserRole + 2, QStringLiteral("__loading__"));
                  }
@@ -543,6 +544,11 @@ void ReviewWidget::refresh_all() {
 void ReviewWidget::refresh_listing() {
   set_error(QString());
   set_notice(QString());
+  // Generation guard: listings are fetched async; a stale response (from a
+  // previous library/folder switch) must never overwrite newer state. Seen in
+  // the real window: switching Packs -> Stills while the packs listing was
+  // still in flight left the packs grid/tree on screen.
+  const int generation = ++listing_generation_;
   const bool shared = is_shared_root(library_);
   const std::vector<std::string> trees =
       (!shared && !linked_worktrees_.empty()) ? linked_worktrees_ : std::vector<std::string>{};
@@ -555,7 +561,8 @@ void ReviewWidget::refresh_listing() {
     for (const std::string& tree : trees) list_urls.push_back(media_list_url(library_, dir_, tree));
   }
 
-  auto consume = [this](const std::vector<std::string>& bodies) {
+  auto consume = [this, generation](const std::vector<std::string>& bodies) {
+    if (generation != listing_generation_) return;  // superseded by a newer refresh
     std::vector<GridItem> rows;
     std::vector<std::string> dirs;
     bool truncated = false;
@@ -647,9 +654,9 @@ void ReviewWidget::refresh_listing() {
     auto vremaining = std::make_shared<int>(static_cast<int>(verdict_urls.size()));
     for (size_t i = 0; i < verdict_urls.size(); ++i) {
       get_json(qstr(verdict_urls[i]),
-               [this, i, vbodies, vremaining](const QString& body) {
+               [this, i, vbodies, vremaining, generation](const QString& body) {
                  (*vbodies)[i] = stdstr(body);
-                 if (--(*vremaining) == 0) {
+                 if (--(*vremaining) == 0 && generation == listing_generation_) {
                    VerdictIndex merged;
                    for (const std::string& vb : *vbodies) {
                      JsonValue payload;
@@ -666,11 +673,11 @@ void ReviewWidget::refresh_listing() {
     auto mremaining = std::make_shared<int>(static_cast<int>(meta_urls.size()));
     for (size_t i = 0; i < meta_urls.size(); ++i) {
       get_json(qstr(meta_urls[i]),
-               [this, i, mbodies, mremaining](const QString& body) {
+               [this, i, mbodies, mremaining, generation](const QString& body) {
                  JsonValue payload;
                  json_parse(stdstr(body), payload);
                  (*mbodies)[i] = std::move(payload);
-                 if (--(*mremaining) == 0) {
+                 if (--(*mremaining) == 0 && generation == listing_generation_) {
                    std::map<std::string, MetaBadge> merged;
                    for (const JsonValue& payload : *mbodies) {
                      auto part = index_meta_badges(payload);
@@ -697,7 +704,11 @@ void ReviewWidget::rebuild_folder_tree_with(const std::vector<std::string>& dirs
   for (const std::string& name : dirs) {
     auto* child = new QTreeWidgetItem(root_item);
     child->setText(0, qstr(name) + QStringLiteral("/"));
-    child->setData(0, Qt::UserRole, qstr(name));
+    // Full rel from the library root, not just the folder name: clicking a
+    // subfolder below depth 1 otherwise fetches dir=<name> and 404s
+    // ("unknown folder"), which also shifted the layout under the cursor.
+    child->setData(0, Qt::UserRole,
+                   qstr(dir_.empty() ? name : dir_ + "/" + name));
     child->addChild(new QTreeWidgetItem());
     child->child(0)->setData(0, Qt::UserRole + 2, QStringLiteral("__loading__"));
   }
