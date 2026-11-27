@@ -44,3 +44,11 @@ config/banned_tags.log
 /.agent/cache/hand-workflows/runtime/models/
 /.agent/cache/hand-workflows/runtime/custom_nodes/
 /.agent/cache/hand-workflows/runtime/user/
+
+# Desktop/app screenshots must never be committed (owner rule; they go in ~/RoguePlay-Data/screenshots/).
+Screenshot_*
+**/screenshots/
+/.agent/cache/gemini-*/
+/.agent/cache/kimi/
+/.agent/cache/mistral/
+/.agent/cache/claude/

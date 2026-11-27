@@ -74,6 +74,7 @@ file. The protected filter files in §1 are unchanged.
   you report. Update `STATUS.md` in the same commit series: what your work
   puts on `main`, the files you hold, and any lesson learned.
 - Only the owner merges into `main` and pushes.
+- Screenshots of the desktop or app windows never go in the repo or any worktree: they reveal the owner's machine. Save them to `~/RoguePlay-Data/screenshots/<your-name>/` and refer to that path on the bus.
 - The `art-lab` worktree (`just worktree art-lab`, branch `agent/art-lab`) is the shared checkout where Rogue Play and Codex generate images, clips and assets for the pipeline team. Claims for those paths still go on the bus, per path. Desk and control-API changes for reviewing that art live on the usual agent branches (for example `agent/rogue-play`). The art desk can read one or more worktrees of this repo at once and writes blind reviews into exactly one write-target worktree.
 
 ## 5. Pointers
