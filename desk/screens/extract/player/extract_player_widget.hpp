@@ -72,6 +72,7 @@ class ExtractPlayerWidget : public QWidget {
   void set_playback_speed(double speed);
   void set_volume(int volume);
   void toggle_mute();
+  void set_seek_step_ms(qint64 ms);
   void toggle_fullscreen();
   void exit_fullscreen();
   void set_hover_thumbnail(qint64 ts_ms, const QImage& image);
@@ -113,6 +114,7 @@ class ExtractPlayerWidget : public QWidget {
   void wire_signals();
   void apply_active_tab_to_engine(bool load_file);
   void refresh_ui_from_session();
+  void rebuild_chips_bar();
   void show_context_menu(const QPoint& global_pos, std::optional<int64_t> at_ms);
   bool dispatch_action(PlayerAction action);
   static KeyCode map_qt_key(int qt_key);
@@ -162,6 +164,7 @@ class ExtractPlayerWidget : public QWidget {
   QPushButton* add_cut_btn_ = nullptr;
   QPushButton* add_tag_btn_ = nullptr;
   QLabel* range_info_label_ = nullptr;
+  QWidget* chips_bar_ = nullptr;
   QLabel* status_banner_ = nullptr;
 };
 

@@ -19,6 +19,7 @@
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QRubberBand>
+#include <QSlider>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWheelEvent>
@@ -30,10 +31,10 @@ namespace rp::desk::extract {
 ExtractGalleryPanel::ExtractGalleryPanel(QWidget* parent) : QWidget(parent) {
     auto* root = new QVBoxLayout(this);
 
-    // Search + Sort toolbar
+    // Row 1: Search + Sort toolbar
     auto* top_bar = new QHBoxLayout();
     search_edit_ = new QLineEdit(this);
-    search_edit_->setPlaceholderText("Filter frames… (supports -exclude, \"phrase\", a|b)");
+    search_edit_->setPlaceholderText("Filter frames… (-exclude, \"phrase\", a|b)");
     search_edit_->setClearButtonEnabled(true);
 
     sort_combo_ = new QComboBox(this);
@@ -44,13 +45,31 @@ ExtractGalleryPanel::ExtractGalleryPanel(QWidget* parent) : QWidget(parent) {
     sort_combo_->addItem("Extension", static_cast<int>(GallerySortField::Extension));
 
     sort_dir_btn_ = new QPushButton("Asc", this);
-    auto* stitch_btn = new QPushButton("Send to Stitcher", this);
 
     top_bar->addWidget(search_edit_, 1);
     top_bar->addWidget(sort_combo_);
     top_bar->addWidget(sort_dir_btn_);
-    top_bar->addWidget(stitch_btn);
     root->addLayout(top_bar);
+
+    // Row 2: Thumbnail size slider + Load Folder + Send to Stitcher
+    auto* action_bar = new QHBoxLayout();
+    auto* size_lbl = new QLabel("Size:", this);
+    thumb_slider_ = new QSlider(Qt::Horizontal, this);
+    thumb_slider_->setRange(64, 512);
+    thumb_slider_->setSingleStep(16);
+    thumb_slider_->setValue(thumb_size_px_);
+    thumb_slider_->setFixedWidth(100);
+    thumb_slider_->setToolTip("Thumbnail size (64–512 px; or Ctrl+Wheel)");
+    auto* load_dir_btn = new QPushButton("Load Folder", this);
+    load_dir_btn->setToolTip("Load existing frames/clips from the active output folder");
+    auto* stitch_btn = new QPushButton("Send to Stitcher", this);
+
+    action_bar->addWidget(size_lbl);
+    action_bar->addWidget(thumb_slider_);
+    action_bar->addStretch(1);
+    action_bar->addWidget(load_dir_btn);
+    action_bar->addWidget(stitch_btn);
+    root->addLayout(action_bar);
 
     // Thumbnail grid with QRubberBand marquee selection
     grid_view_ = new QListWidget(this);
@@ -80,6 +99,10 @@ ExtractGalleryPanel::ExtractGalleryPanel(QWidget* parent) : QWidget(parent) {
         sort_dir_btn_->setText(sort_ascending_ ? "Asc" : "Desc");
         rebuild_view();
     });
+    connect(thumb_slider_, &QSlider::valueChanged, this, [this](int px) {
+        if (px != thumb_size_px_) set_thumbnail_size(px);
+    });
+    connect(load_dir_btn, &QPushButton::clicked, this, &ExtractGalleryPanel::load_output_dir_requested);
     connect(stitch_btn, &QPushButton::clicked, this, &ExtractGalleryPanel::on_send_to_stitch);
     connect(grid_view_, &QListWidget::customContextMenuRequested, this, &ExtractGalleryPanel::on_context_menu);
     connect(grid_view_, &QListWidget::itemDoubleClicked, this, &ExtractGalleryPanel::on_open_lightbox);
@@ -94,8 +117,21 @@ void ExtractGalleryPanel::set_items(const std::vector<GalleryItem>& items, const
     rebuild_view();
 }
 
+void ExtractGalleryPanel::append_item(const GalleryItem& item) {
+    for (const auto& existing : all_items_) {
+        if (existing.path == item.path) return;
+    }
+    all_items_.push_back(item);
+    rebuild_view();
+}
+
 void ExtractGalleryPanel::set_thumbnail_size(int px) {
     thumb_size_px_ = std::clamp(px, 64, 512);
+    if (thumb_slider_ && thumb_slider_->value() != thumb_size_px_) {
+        thumb_slider_->blockSignals(true);
+        thumb_slider_->setValue(thumb_size_px_);
+        thumb_slider_->blockSignals(false);
+    }
     grid_view_->setIconSize(QSize(thumb_size_px_, thumb_size_px_));
     grid_view_->setGridSize(QSize(thumb_size_px_ + 24, thumb_size_px_ + 44));
     emit thumbnail_size_changed(thumb_size_px_);
@@ -321,14 +357,13 @@ void ExtractGalleryPanel::on_context_menu(const QPoint& pos) {
     }
 }
 
-void ExtractGalleryPanel::on_open_lightbox() {
-    if (visible_items_.empty()) return;
-    size_t start_idx = 0;
-    for (size_t i = 0; i < visible_items_.size(); ++i) {
-        if (visible_items_[i].id == selection_.focused_id || selection_.selected_ids.count(visible_items_[i].id)) {
-            start_idx = i;
-            break;
-        }
+void ExtractGalleryPanel::open_lightbox_at(size_t start_idx) {
+    if (visible_items_.empty() || start_idx >= visible_items_.size()) return;
+    const auto& chosen = visible_items_[start_idx];
+    const std::string ext = chosen.extension();
+    if (chosen.kind == "video" || ext == "mp4" || ext == "mkv" || ext == "webm" || ext == "mov") {
+        emit open_video_requested(QString::fromStdString(chosen.path));
+        return;
     }
     if (!lightbox_) {
         lightbox_ = new LightboxDialog(this);
@@ -342,6 +377,18 @@ void ExtractGalleryPanel::on_open_lightbox() {
     lightbox_->open_items(visible_items_, start_idx);
     lightbox_->show();
     lightbox_->raise();
+}
+
+void ExtractGalleryPanel::on_open_lightbox() {
+    if (visible_items_.empty()) return;
+    size_t start_idx = 0;
+    for (size_t i = 0; i < visible_items_.size(); ++i) {
+        if (visible_items_[i].id == selection_.focused_id || selection_.selected_ids.count(visible_items_[i].id)) {
+            start_idx = i;
+            break;
+        }
+    }
+    open_lightbox_at(start_idx);
 }
 
 void ExtractGalleryPanel::on_rename_selected() {

@@ -10,6 +10,7 @@ class QLineEdit;
 class QListWidget;
 class QPushButton;
 class QRubberBand;
+class QSlider;
 class QTimer;
 
 namespace rp::desk::extract {
@@ -23,11 +24,14 @@ class ExtractGalleryPanel : public QWidget {
     explicit ExtractGalleryPanel(QWidget* parent = nullptr);
 
     void set_items(const std::vector<GalleryItem>& items, const std::string& run_id = "");
+    void append_item(const GalleryItem& item);
     void set_thumbnail_size(int px);
     int thumbnail_size() const { return thumb_size_px_; }
 
     const std::vector<GalleryItem>& visible_items() const { return visible_items_; }
     std::vector<GalleryItem> selected_items() const;
+    void open_lightbox_at(size_t index);
+    LightboxDialog* lightbox() const { return lightbox_; }
 
     // Called after POST /extract/delete returns so the gallery updates and shows any partial-failure report.
     void apply_delete_response_json(const std::string& json_text);
@@ -37,6 +41,8 @@ class ExtractGalleryPanel : public QWidget {
     void reload_extraction_params_requested(const QString& run_id);
     void delete_paths_requested(const QString& json_payload);
     void send_to_stitch_requested(const QString& inputs_param);
+    void load_output_dir_requested();
+    void open_video_requested(const QString& path);
     void thumbnail_size_changed(int px);
     void status_message(const QString& message);
 
@@ -70,6 +76,7 @@ class ExtractGalleryPanel : public QWidget {
     QTimer* search_debounce_{nullptr};
     QComboBox* sort_combo_{nullptr};
     QPushButton* sort_dir_btn_{nullptr};
+    QSlider* thumb_slider_{nullptr};
     QListWidget* grid_view_{nullptr};
     QLabel* status_label_{nullptr};
     QRubberBand* rubber_band_{nullptr};

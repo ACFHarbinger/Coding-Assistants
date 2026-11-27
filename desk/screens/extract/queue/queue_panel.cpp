@@ -14,11 +14,25 @@ namespace rp::desk::extract {
 ExtractQueuePanel::ExtractQueuePanel(QWidget* parent) : QWidget(parent) {
     auto* root = new QVBoxLayout(this);
 
-    // --- On Hold (local editable queue) ---
+    // --- On Hold (local editable queue with drag-and-drop reorder) ---
     auto* hold_box = new QGroupBox("On Hold", this);
     auto* hold_layout = new QVBoxLayout(hold_box);
     hold_list_ = new QListWidget(hold_box);
+    hold_list_->setDragEnabled(true);
+    hold_list_->setAcceptDrops(true);
+    hold_list_->setDropIndicatorShown(true);
+    hold_list_->setDragDropMode(QAbstractItemView::InternalMove);
     hold_layout->addWidget(hold_list_);
+    connect(hold_list_->model(), &QAbstractItemModel::rowsMoved, this,
+            [this](const QModelIndex&, int start, int /*end*/, const QModelIndex&, int dest) {
+                const int target = (dest > start) ? (dest - 1) : dest;
+                if (start >= 0 && target >= 0 && start != target) {
+                    model_.move_hold(static_cast<size_t>(start), target - start);
+                    refresh_ui();
+                    hold_list_->setCurrentRow(target);
+                    emit queue_state_changed();
+                }
+            });
 
     auto* hold_btns = new QHBoxLayout();
     auto* up_btn = new QPushButton("Up", hold_box);

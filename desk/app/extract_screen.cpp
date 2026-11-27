@@ -1,15 +1,19 @@
 #include "desk/app/extract_screen.hpp"
 
 #include <QDateTime>
+#include <QDesktopServices>
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QFileDialog>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
 #include <QMimeData>
 #include <QPushButton>
 #include <QSplitter>
@@ -19,6 +23,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cstdlib>
 #include <ctime>
 #include <filesystem>
 
@@ -30,6 +35,7 @@ namespace rp::desk {
 namespace {
 
 constexpr const char* kSettingsSessionKey = "extract.screen_session_v1";
+constexpr const char* kSettingsLastBrowseDirKey = "extract.last_browse_dir";
 
 QJsonObject parse_qjson_object(const QString& raw) {
   const auto doc = QJsonDocument::fromJson(raw.toUtf8());
@@ -90,6 +96,38 @@ void ExtractScreenWidget::build_ui() {
           &ExtractScreenWidget::on_load_path_clicked);
   connect(probe_btn, &QPushButton::clicked, this, &ExtractScreenWidget::on_probe_clicked);
 
+  // Compact folder-media strip (auto-shown only when an episode folder is opened; rows 3, 5, 6, 8).
+  folder_media_box_ = new QGroupBox("Folder Media (click to open in player)", this);
+  auto* fm_layout = new QVBoxLayout(folder_media_box_);
+  fm_layout->setContentsMargins(6, 4, 6, 4);
+  folder_media_list_ = new QListWidget(folder_media_box_);
+  folder_media_list_->setMaximumHeight(92);
+  folder_media_list_->setContextMenuPolicy(Qt::CustomContextMenu);
+  fm_layout->addWidget(folder_media_list_);
+  folder_media_box_->hide();
+  root->addWidget(folder_media_box_);
+
+  connect(folder_media_list_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
+    if (!item) return;
+    const QString path = item->data(Qt::UserRole).toString();
+    if (!path.isEmpty()) open_video_file(path, true);
+  });
+  connect(folder_media_list_, &QListWidget::customContextMenuRequested, this,
+          [this](const QPoint& pos) {
+            auto* item = folder_media_list_->itemAt(pos);
+            if (!item) return;
+            const QString path = item->data(Qt::UserRole).toString();
+            QMenu menu(this);
+            auto* act_open = menu.addAction("Open Video in Tab");
+            auto* act_ext = menu.addAction("Open in External Player");
+            QAction* chosen = menu.exec(folder_media_list_->viewport()->mapToGlobal(pos));
+            if (chosen == act_open && !path.isEmpty()) {
+              open_video_file(path, true);
+            } else if (chosen == act_ext && !path.isEmpty()) {
+              QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+            }
+          });
+
   // Main horizontal splitter: Player (left, #217) | Side panels (right, #218).
   splitter_ = new QSplitter(Qt::Horizontal, this);
 
@@ -120,7 +158,10 @@ void ExtractScreenWidget::wire_signals() {
   connect(player_, &extract::ExtractPlayerWidget::active_video_changed, this,
           &ExtractScreenWidget::on_player_video_changed);
   connect(player_, &extract::ExtractPlayerWidget::position_changed, this,
-          [this](qint64 ms) { export_panel_->set_current_time_ms(ms); });
+          [this](qint64 ms) {
+            const int64_t snapped = extract::snap_to_frame_ms(ms, player_->fps());
+            export_panel_->set_current_time_ms(snapped);
+          });
   connect(player_, &extract::ExtractPlayerWidget::duration_changed, this,
           [this](qint64 ms, double /*fps*/) { export_panel_->set_video_duration_ms(ms); });
   connect(player_, &extract::ExtractPlayerWidget::range_changed, this,
@@ -141,6 +182,13 @@ void ExtractScreenWidget::wire_signals() {
   });
   connect(player_, &extract::ExtractPlayerWidget::hover_thumbnail_requested, this,
           &ExtractScreenWidget::on_hover_thumbnail_requested);
+  connect(player_, &extract::ExtractPlayerWidget::open_external_requested, this,
+          [this](const QString& path) {
+            if (!path.isEmpty()) {
+              QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+              set_status("Opened externally: " + path);
+            }
+          });
   connect(player_, &extract::ExtractPlayerWidget::status_message, this,
           &ExtractScreenWidget::set_status);
   connect(player_, &extract::ExtractPlayerWidget::error_message, this, [this](const QString& msg) {
@@ -153,7 +201,26 @@ void ExtractScreenWidget::wire_signals() {
   connect(options_panel_, &extract::ExtractOptionsPanel::out_dir_changed, this,
           [this](const QString& dir) {
             queue_panel_->retarget_hold_out_dir(dir.toStdString());
+            if (!dir.isEmpty()) {
+              std::error_code ec;
+              if (std::filesystem::is_directory(std::filesystem::path(dir.toStdString()), ec) &&
+                  !ec) {
+                load_output_folder_gallery(dir);
+              }
+            }
             if (!restoring_session_) emit session_dirty();
+          });
+  connect(options_panel_, &extract::ExtractOptionsPanel::open_out_dir_requested, this,
+          [this](const QString& dir) {
+            const QString target = dir.isEmpty()
+                                       ? QString::fromStdString(resolve_effective_extract_root())
+                                       : dir;
+            if (!target.isEmpty()) {
+              std::error_code ec;
+              std::filesystem::create_directories(std::filesystem::path(target.toStdString()), ec);
+              QDesktopServices::openUrl(QUrl::fromLocalFile(target));
+              set_status("Opened output folder: " + target);
+            }
           });
   connect(options_panel_, &extract::ExtractOptionsPanel::settings_applied, this,
           &ExtractScreenWidget::on_settings_applied);
@@ -212,6 +279,21 @@ void ExtractScreenWidget::wire_signals() {
           &ExtractScreenWidget::on_delete_paths_requested);
   connect(gallery_panel_, &extract::ExtractGalleryPanel::send_to_stitch_requested, this,
           &ExtractScreenWidget::send_to_stitch_requested);
+  connect(gallery_panel_, &extract::ExtractGalleryPanel::load_output_dir_requested, this,
+          [this]() {
+            const auto opts = options_panel_->options();
+            const std::string chosen =
+                !opts.out_dir.empty()
+                    ? opts.out_dir
+                    : (!options_panel_->settings().default_out_dir.empty()
+                           ? options_panel_->settings().default_out_dir
+                           : resolve_effective_extract_root());
+            load_output_folder_gallery(QString::fromStdString(chosen));
+          });
+  connect(gallery_panel_, &extract::ExtractGalleryPanel::open_video_requested, this,
+          [this](const QString& path) {
+            if (!path.isEmpty()) open_video_file(path, false);
+          });
   connect(gallery_panel_, &extract::ExtractGalleryPanel::thumbnail_size_changed, this,
           [this](int px) {
             auto s = options_panel_->settings();
@@ -232,8 +314,13 @@ void ExtractScreenWidget::wire_signals() {
 void ExtractScreenWidget::open_video_file(const QString& path, bool start_paused) {
   const QString clean = path.trimmed();
   if (clean.isEmpty()) return;
+  const auto parent_dir = std::filesystem::path(clean.toStdString()).parent_path().string();
+  if (folder_media_box_->isVisible() && !active_folder_path_.empty() &&
+      parent_dir != active_folder_path_) {
+    folder_media_box_->hide();
+    active_folder_path_.clear();
+  }
   active_is_folder_ = false;
-  active_folder_path_.clear();
   source_edit_->setText(clean);
   player_->open_video(clean, start_paused);
   on_player_video_changed(clean);
@@ -244,9 +331,17 @@ void ExtractScreenWidget::open_episode_folder(const QString& folder_path) {
   if (clean.isEmpty()) return;
   active_is_folder_ = true;
   active_folder_path_ = clean.toStdString();
+  last_browse_dir_ = clean;
   source_edit_->setText(clean);
   options_panel_->set_source_path(active_folder_path_, true);
   export_panel_->set_options(options_panel_->options());
+  scan_folder_media(clean);
+  const int n_videos = folder_media_list_->count();
+  probe_label_->setText(
+      QString("%1 video%2 (folder)").arg(n_videos).arg(n_videos == 1 ? "" : "s"));
+  if (api_ && !restoring_session_ && n_videos > 0 && n_videos <= 32) {
+    on_probe_clicked();
+  }
   set_status("Selected episode folder: " + clean);
   if (!restoring_session_) emit session_dirty();
 }
@@ -307,6 +402,7 @@ void ExtractScreenWidget::restore_session(const extract::ExtractScreenSession& s
   options_panel_->set_settings(clean.settings);
   export_panel_->set_settings(clean.settings);
   gallery_panel_->set_thumbnail_size(clean.settings.thumb_size);
+  player_->set_seek_step_ms(clean.settings.seek_step_ms);
 
   options_panel_->set_options(clean.options);
   export_panel_->set_options(clean.options);
@@ -333,6 +429,7 @@ void ExtractScreenWidget::restore_session(const extract::ExtractScreenSession& s
     source_edit_->setText(QString::fromStdString(clean.active_video_path));
     options_panel_->set_source_path(clean.active_video_path, true);
     export_panel_->set_options(options_panel_->options());
+    scan_folder_media(QString::fromStdString(clean.active_video_path));
   } else if (!clean.active_video_path.empty()) {
     active_is_folder_ = false;
     active_folder_path_.clear();
@@ -361,8 +458,10 @@ void ExtractScreenWidget::set_api_client(ApiClient* api) {
 void ExtractScreenWidget::submit_snapshot_now() {
   const auto opts = options_panel_->options();
   if (opts.source.empty()) return;
-  const auto payload = extract::build_snapshot_payload(
-      opts, player_->current_position_ms(), options_panel_->settings());
+  const int64_t snapped_ms =
+      extract::snap_to_frame_ms(player_->current_position_ms(), player_->fps());
+  const auto payload =
+      extract::build_snapshot_payload(opts, snapped_ms, options_panel_->settings());
   on_snapshot_requested(QString::fromStdString(extract::json_stringify(payload)));
 }
 
@@ -384,6 +483,98 @@ void ExtractScreenWidget::submit_export_now(extract::ExportFormat format) {
 
 void ExtractScreenWidget::load_run_frames(const QString& job_id) {
   on_view_job_frames(job_id);
+}
+
+void ExtractScreenWidget::load_output_folder_gallery(const QString& dir_path) {
+  const QString clean = dir_path.trimmed();
+  if (clean.isEmpty()) return;
+  if (!api_) {
+    set_status("Control API not connected — cannot load output folder.");
+    return;
+  }
+  const QString encoded = QString::fromUtf8(QUrl::toPercentEncoding(clean));
+  QPointer<ExtractScreenWidget> self(this);
+  api_->get_json("/extract/outputs?dir=" + encoded, [self, clean](const ApiResponse& resp) {
+    if (!self) return;
+    if (!resp.ok) {
+      self->set_status("Failed to load output folder: " + resp.error);
+      return;
+    }
+    extract::JsonValue parsed;
+    if (extract::json_parse(resp.raw_body.toStdString(), parsed)) {
+      const auto items = extract::parse_outputs_response(parsed);
+      self->gallery_panel_->set_items(items, "");
+      self->side_tabs_->setCurrentWidget(self->gallery_panel_);
+      self->set_status(QString("Loaded %1 file(s) from %2.").arg(items.size()).arg(clean));
+    }
+  });
+}
+
+void ExtractScreenWidget::scan_folder_media(const QString& folder_path) {
+  folder_media_list_->clear();
+  std::error_code ec;
+  const std::filesystem::path root_dir(folder_path.toStdString());
+  if (!std::filesystem::is_directory(root_dir, ec) || ec) {
+    folder_media_box_->hide();
+    return;
+  }
+
+  std::vector<std::filesystem::path> videos;
+  for (const auto& entry : std::filesystem::directory_iterator(root_dir, ec)) {
+    if (ec) break;
+    if (!entry.is_regular_file(ec) || ec) continue;
+    const auto p = entry.path();
+    if (extract::is_supported_video_extension(p.string())) {
+      videos.push_back(p);
+    }
+  }
+  std::sort(videos.begin(), videos.end(), [](const auto& a, const auto& b) {
+    return extract::natural_compare(a.filename().string(), b.filename().string()) < 0;
+  });
+
+  const auto opts = options_panel_->options();
+  const std::string out_root =
+      !opts.out_dir.empty()
+          ? opts.out_dir
+          : (!options_panel_->settings().default_out_dir.empty()
+                 ? options_panel_->settings().default_out_dir
+                 : resolve_effective_extract_root());
+
+  for (const auto& vp : videos) {
+    const std::string stem = vp.stem().string();
+    bool extracted = false;
+    if (!out_root.empty()) {
+      const auto out_sub = std::filesystem::path(out_root) / stem;
+      std::error_code sub_ec;
+      if (std::filesystem::is_directory(out_sub, sub_ec) && !sub_ec) {
+        auto it = std::filesystem::directory_iterator(out_sub, sub_ec);
+        if (!sub_ec && it != std::filesystem::directory_iterator()) extracted = true;
+      }
+    }
+    const QString label = QString::fromStdString(
+        extracted ? ("[extracted] " + vp.filename().string()) : vp.filename().string());
+    auto* item = new QListWidgetItem(label, folder_media_list_);
+    item->setData(Qt::UserRole, QString::fromStdString(vp.string()));
+    item->setToolTip(QString::fromStdString(vp.string()));
+  }
+
+  folder_media_box_->setTitle(QString("Folder Media (%1 video%2 — click to open in player)")
+                                  .arg(videos.size())
+                                  .arg(videos.size() == 1 ? "" : "s"));
+  folder_media_box_->setVisible(!videos.empty());
+}
+
+std::string ExtractScreenWidget::resolve_effective_extract_root() const {
+  if (!data_root_.empty()) {
+    return (std::filesystem::path(data_root_) / "extract").string();
+  }
+  if (const char* env_data = std::getenv("ROGUE_PLAY_DATA"); env_data && *env_data) {
+    return (std::filesystem::path(env_data) / "extract").string();
+  }
+  if (const char* home = std::getenv("HOME"); home && *home) {
+    return (std::filesystem::path(home) / "RoguePlay-Data" / "extract").string();
+  }
+  return "extract";
 }
 
 void ExtractScreenWidget::dragEnterEvent(QDragEnterEvent* event) {
@@ -414,16 +605,27 @@ void ExtractScreenWidget::dropEvent(QDropEvent* event) {
 }
 
 void ExtractScreenWidget::on_browse_video() {
+  const QString start_dir =
+      !last_browse_dir_.isEmpty() ? last_browse_dir_ : source_edit_->text();
   const QString file = QFileDialog::getOpenFileName(
-      this, "Open Video for Extraction", source_edit_->text(),
+      this, "Open Video for Extraction", start_dir,
       "Videos (*.mp4 *.mkv *.webm *.mov *.avi *.m4v *.ts *.ogv);;All Files (*)");
-  if (!file.isEmpty()) open_video_file(file, true);
+  if (!file.isEmpty()) {
+    last_browse_dir_ = QString::fromStdString(
+        std::filesystem::path(file.toStdString()).parent_path().string());
+    open_video_file(file, true);
+  }
 }
 
 void ExtractScreenWidget::on_browse_folder() {
+  const QString start_dir =
+      !last_browse_dir_.isEmpty() ? last_browse_dir_ : source_edit_->text();
   const QString dir =
-      QFileDialog::getExistingDirectory(this, "Open Episode Folder", source_edit_->text());
-  if (!dir.isEmpty()) open_episode_folder(dir);
+      QFileDialog::getExistingDirectory(this, "Open Episode Folder", start_dir);
+  if (!dir.isEmpty()) {
+    last_browse_dir_ = dir;
+    open_episode_folder(dir);
+  }
 }
 
 void ExtractScreenWidget::on_load_path_clicked() {
@@ -446,16 +648,18 @@ void ExtractScreenWidget::on_probe_clicked() {
   }
   QJsonObject payload;
   payload["source"] = src;
-  api_->post_json("/extract/probe", payload, [this](const ApiResponse& resp) {
+  QPointer<ExtractScreenWidget> self(this);
+  api_->post_json("/extract/probe", payload, [self](const ApiResponse& resp) {
+    if (!self) return;
     if (!resp.ok) {
-      set_status("Probe failed: " + resp.error);
+      self->set_status("Probe failed: " + resp.error);
       return;
     }
     const auto obj = resp.json.object();
     if (obj.contains("video_count")) {
       const int n = obj.value("video_count").toInt();
       const qint64 dur = static_cast<qint64>(obj.value("total_duration_ms").toDouble());
-      probe_label_->setText(
+      self->probe_label_->setText(
           QString("%1 videos · %2")
               .arg(n)
               .arg(QString::fromStdString(
@@ -465,8 +669,8 @@ void ExtractScreenWidget::on_probe_clicked() {
       const int h = obj.value("height").toInt();
       const double fps = obj.value("fps").toDouble();
       const qint64 dur = static_cast<qint64>(obj.value("duration_ms").toDouble());
-      if (dur > 0) export_panel_->set_video_duration_ms(dur);
-      probe_label_->setText(
+      if (dur > 0) self->export_panel_->set_video_duration_ms(dur);
+      self->probe_label_->setText(
           QString("%1×%2 · %3 fps · %4")
               .arg(w)
               .arg(h)
@@ -474,18 +678,18 @@ void ExtractScreenWidget::on_probe_clicked() {
               .arg(QString::fromStdString(
                   extract::format_time_ms(dur, extract::TimeDisplayFormat::MsMs))));
     }
-    set_status("Probe complete.");
+    self->set_status("Probe complete.");
   });
 }
 
 void ExtractScreenWidget::on_player_video_changed(const QString& path) {
   if (path.isEmpty()) return;
   active_is_folder_ = false;
-  active_folder_path_.clear();
   source_edit_->setText(path);
   options_panel_->set_source_path(path.toStdString(), false);
   export_panel_->set_options(options_panel_->options());
   sync_cuts_from_player();
+  if (api_ && !restoring_session_) on_probe_clicked();
   if (!restoring_session_) emit session_dirty();
 }
 
@@ -527,30 +731,51 @@ void ExtractScreenWidget::on_settings_applied(const extract::ExtractSettings& se
   export_panel_->set_settings(settings);
   gallery_panel_->set_thumbnail_size(settings.thumb_size);
   recents_panel_->apply_recents_limit(settings.recents_limit);
+  player_->set_seek_step_ms(settings.seek_step_ms);
   set_status("Extract settings applied.");
   if (!restoring_session_) emit session_dirty();
 }
 
 void ExtractScreenWidget::on_snapshot_requested(const QString& json_payload) {
+  const int64_t snap_t_ms =
+      extract::snap_to_frame_ms(player_->current_position_ms(), player_->fps());
   recents_panel_->record_run(extract::RecentRunKind::Snapshot, options_panel_->options(),
                              options_panel_->settings(), current_iso_utc(),
-                             player_->current_position_ms(), player_->duration_ms());
+                             snap_t_ms, player_->duration_ms());
   if (!api_) {
     export_panel_->set_status_text("Snapshot: control API not connected");
     return;
   }
   export_panel_->set_status_text("Snapshot: capturing...");
+  QPointer<ExtractScreenWidget> self(this);
   api_->post_json("/extract/snapshot", parse_qjson_object(json_payload),
-                  [this](const ApiResponse& resp) {
+                  [self, snap_t_ms](const ApiResponse& resp) {
+                    if (!self) return;
                     if (!resp.ok) {
-                      export_panel_->set_status_text("Snapshot failed: " + resp.error);
-                      set_status("Snapshot failed: " + resp.error);
+                      self->export_panel_->set_status_text("Snapshot failed: " + resp.error);
+                      self->set_status("Snapshot failed: " + resp.error);
                       return;
                     }
                     const QString out = resp.json.object().value("output_path").toString();
-                    last_snapshot_path_ = out.toStdString();
-                    export_panel_->set_status_text("Snapshot saved: " + out);
-                    set_status("Snapshot saved: " + out);
+                    self->last_snapshot_path_ = out.toStdString();
+                    if (!out.isEmpty()) {
+                      std::filesystem::path p(self->last_snapshot_path_);
+                      std::error_code ec;
+                      extract::GalleryItem item;
+                      item.id = p.filename().string();
+                      item.name = p.filename().string();
+                      item.path = self->last_snapshot_path_;
+                      item.kind = "image";
+                      item.mode = "snapshot";
+                      item.t_ms = snap_t_ms;
+                      item.mtime = static_cast<double>(std::time(nullptr));
+                      if (std::filesystem::exists(p, ec) && !ec) {
+                        item.size_bytes = static_cast<int64_t>(std::filesystem::file_size(p, ec));
+                      }
+                      self->gallery_panel_->append_item(item);
+                    }
+                    self->export_panel_->set_status_text("Snapshot saved: " + out);
+                    self->set_status("Snapshot saved: " + out);
                   });
 }
 
@@ -563,20 +788,22 @@ void ExtractScreenWidget::on_extract_requested(const QString& json_body) {
     return;
   }
   export_panel_->set_status_text("Extract: queueing job...");
+  QPointer<ExtractScreenWidget> self(this);
   api_->post_json("/jobs/pipeline", parse_qjson_object(json_body),
-                  [this](const ApiResponse& resp) {
+                  [self](const ApiResponse& resp) {
+                    if (!self) return;
                     if (!resp.ok) {
-                      export_panel_->set_status_text("Extract enqueue failed: " + resp.error);
-                      set_status("Extract enqueue failed: " + resp.error);
+                      self->export_panel_->set_status_text("Extract enqueue failed: " + resp.error);
+                      self->set_status("Extract enqueue failed: " + resp.error);
                       return;
                     }
                     const QString id = extract_job_id(resp.json.object());
-                    active_run_id_ = id.toStdString();
-                    last_extract_job_id_ = active_run_id_;
-                    export_panel_->set_status_text("Queued extract job: " + id);
-                    set_status("Queued extract job " + id);
-                    job_poll_timer_->start();
-                    poll_server_jobs();
+                    self->active_run_id_ = id.toStdString();
+                    self->last_extract_job_id_ = self->active_run_id_;
+                    self->export_panel_->set_status_text("Queued extract job: " + id);
+                    self->set_status("Queued extract job " + id);
+                    self->job_poll_timer_->start();
+                    self->poll_server_jobs();
                   });
 }
 
@@ -591,20 +818,24 @@ void ExtractScreenWidget::on_export_job_requested(const QString& format,
     return;
   }
   export_panel_->set_status_text("Exporting " + format.toUpper() + "...");
+  QPointer<ExtractScreenWidget> self(this);
   api_->post_json("/extract/export-job", parse_qjson_object(json_payload),
-                  [this, format](const ApiResponse& resp) {
+                  [self, format](const ApiResponse& resp) {
+                    if (!self) return;
                     if (!resp.ok) {
-                      export_panel_->set_status_text("Export " + format + " failed: " + resp.error);
-                      set_status("Export " + format + " failed: " + resp.error);
+                      self->export_panel_->set_status_text("Export " + format + " failed: " +
+                                                           resp.error);
+                      self->set_status("Export " + format + " failed: " + resp.error);
                       return;
                     }
                     const QString id = extract_job_id(resp.json.object());
-                    active_export_id_ = id.toStdString();
-                    last_export_job_id_ = active_export_id_;
-                    export_panel_->set_status_text("Queued " + format.toUpper() + " export: " + id);
-                    set_status("Queued " + format.toUpper() + " export " + id);
-                    job_poll_timer_->start();
-                    poll_server_jobs();
+                    self->active_export_id_ = id.toStdString();
+                    self->last_export_job_id_ = self->active_export_id_;
+                    self->export_panel_->set_status_text("Queued " + format.toUpper() +
+                                                         " export: " + id);
+                    self->set_status("Queued " + format.toUpper() + " export " + id);
+                    self->job_poll_timer_->start();
+                    self->poll_server_jobs();
                   });
 }
 
@@ -632,11 +863,13 @@ void ExtractScreenWidget::on_start_hold_item(const extract::HoldItem& item) {
 
 void ExtractScreenWidget::on_cancel_server_job(const QString& job_id) {
   if (!api_) return;
+  QPointer<ExtractScreenWidget> self(this);
   api_->post_json("/jobs/pipeline/" + job_id + "/cancel", QJsonObject{},
-                  [this, job_id](const ApiResponse& resp) {
-                    if (!resp.ok) set_status("Cancel failed: " + resp.error);
-                    else set_status("Cancelled job " + job_id);
-                    poll_server_jobs();
+                  [self, job_id](const ApiResponse& resp) {
+                    if (!self) return;
+                    if (!resp.ok) self->set_status("Cancel failed: " + resp.error);
+                    else self->set_status("Cancelled job " + job_id);
+                    self->poll_server_jobs();
                   });
 }
 
@@ -655,19 +888,21 @@ void ExtractScreenWidget::on_load_job_config(const extract::ExtractOptionsState&
 
 void ExtractScreenWidget::on_view_job_frames(const QString& job_id) {
   if (!api_ || job_id.isEmpty()) return;
-  api_->get_json("/extract/runs/" + job_id + "/frames", [this, job_id](const ApiResponse& resp) {
+  QPointer<ExtractScreenWidget> self(this);
+  api_->get_json("/extract/runs/" + job_id + "/frames", [self, job_id](const ApiResponse& resp) {
+    if (!self) return;
     if (!resp.ok) {
-      set_status("Failed to load run frames: " + resp.error);
+      self->set_status("Failed to load run frames: " + resp.error);
       return;
     }
     extract::JsonValue parsed;
     if (extract::json_parse(resp.raw_body.toStdString(), parsed)) {
       const auto items = extract::parse_run_frames_response(parsed);
-      gallery_panel_->set_items(items, job_id.toStdString());
-      side_tabs_->setCurrentWidget(gallery_panel_);
-      set_status(QString("Loaded %1 frame(s) from run %2.")
-                     .arg(items.size())
-                     .arg(job_id.left(8)));
+      self->gallery_panel_->set_items(items, job_id.toStdString());
+      self->side_tabs_->setCurrentWidget(self->gallery_panel_);
+      self->set_status(QString("Loaded %1 frame(s) from run %2.")
+                           .arg(items.size())
+                           .arg(job_id.left(8)));
     }
   });
 }
@@ -689,13 +924,15 @@ void ExtractScreenWidget::on_add_recent_to_queue(const extract::RecentEntry& ent
 
 void ExtractScreenWidget::on_delete_paths_requested(const QString& json_payload) {
   if (!api_) return;
+  QPointer<ExtractScreenWidget> self(this);
   api_->post_json("/extract/delete", parse_qjson_object(json_payload),
-                  [this](const ApiResponse& resp) {
+                  [self](const ApiResponse& resp) {
+                    if (!self) return;
                     if (!resp.ok) {
-                      set_status("Delete failed: " + resp.error);
+                      self->set_status("Delete failed: " + resp.error);
                       return;
                     }
-                    gallery_panel_->apply_delete_response_json(resp.raw_body.toStdString());
+                    self->gallery_panel_->apply_delete_response_json(resp.raw_body.toStdString());
                   });
 }
 
@@ -707,60 +944,64 @@ void ExtractScreenWidget::on_hover_thumbnail_requested(qint64 ts_ms, int width) 
   payload["source"] = src;
   payload["t_ms"] = static_cast<qint64>(ts_ms);
   payload["width"] = std::clamp(width, 16, 3840);
-  api_->post_json("/extract/still", payload, [this, ts_ms](const ApiResponse& resp) {
-    if (!resp.ok) return;
+  QPointer<ExtractScreenWidget> self(this);
+  api_->post_json("/extract/still", payload, [self, ts_ms](const ApiResponse& resp) {
+    if (!self || !resp.ok) return;
     const QString img_path = resp.json.object().value("path").toString();
     if (!img_path.isEmpty()) {
       QImage img(img_path);
-      if (!img.isNull()) player_->set_hover_thumbnail(ts_ms, img);
+      if (!img.isNull()) self->player_->set_hover_thumbnail(ts_ms, img);
     }
   });
 }
 
 void ExtractScreenWidget::poll_server_jobs() {
   if (!api_) return;
-  api_->get_json("/jobs/pipeline", [this](const ApiResponse& resp) {
-    if (!resp.ok) return;
+  QPointer<ExtractScreenWidget> self(this);
+  api_->get_json("/jobs/pipeline", [self](const ApiResponse& resp) {
+    if (!self || !resp.ok) return;
     const double now_s = static_cast<double>(std::time(nullptr));
-    queue_panel_->sync_server_jobs_json(resp.raw_body.toStdString(), now_s);
+    self->queue_panel_->sync_server_jobs_json(resp.raw_body.toStdString(), now_s);
 
-    if (!active_run_id_.empty()) {
-      if (auto job = queue_panel_->model().find_job(active_run_id_);
+    if (!self->active_run_id_.empty()) {
+      if (auto job = self->queue_panel_->model().find_job(self->active_run_id_);
           job.has_value() && job->is_terminal()) {
-        const std::string run = active_run_id_;
-        active_run_id_.clear();
+        const std::string run = self->active_run_id_;
+        self->active_run_id_.clear();
         if (job->state == "succeeded") {
-          export_panel_->set_status_text("Extract finished: " + QString::fromStdString(run).left(8));
-          on_view_job_frames(QString::fromStdString(run));
+          self->export_panel_->set_status_text(
+              "Extract finished: " + QString::fromStdString(run).left(8));
+          self->on_view_job_frames(QString::fromStdString(run));
         } else {
           const QString err = QString::fromStdString(job->error.empty() ? job->state : job->error);
-          export_panel_->set_status_text("Extract " + err);
-          set_status("Extract job ended: " + err);
+          self->export_panel_->set_status_text("Extract " + err);
+          self->set_status("Extract job ended: " + err);
         }
       }
     }
 
-    if (!active_export_id_.empty()) {
-      if (auto job = queue_panel_->model().find_job(active_export_id_);
+    if (!self->active_export_id_.empty()) {
+      if (auto job = self->queue_panel_->model().find_job(self->active_export_id_);
           job.has_value() && job->is_terminal()) {
-        const std::string eid = active_export_id_;
-        active_export_id_.clear();
+        const std::string eid = self->active_export_id_;
+        self->active_export_id_.clear();
         if (job->state == "succeeded") {
-          last_export_output_path_ = job->result_output_path;
+          self->last_export_output_path_ = job->result_output_path;
           const QString out = QString::fromStdString(job->result_output_path);
-          export_panel_->set_status_text(out.isEmpty() ? "Export finished." : "Export saved: " + out);
-          set_status(out.isEmpty() ? "Export finished." : "Export saved: " + out);
+          self->export_panel_->set_status_text(
+              out.isEmpty() ? "Export finished." : "Export saved: " + out);
+          self->set_status(out.isEmpty() ? "Export finished." : "Export saved: " + out);
         } else {
           const QString err = QString::fromStdString(job->error.empty() ? job->state : job->error);
-          export_panel_->set_status_text("Export " + err);
-          set_status("Export job " + QString::fromStdString(eid).left(8) + " ended: " + err);
+          self->export_panel_->set_status_text("Export " + err);
+          self->set_status("Export job " + QString::fromStdString(eid).left(8) + " ended: " + err);
         }
       }
     }
 
-    if (queue_panel_->model().active_jobs().empty() && active_run_id_.empty() &&
-        active_export_id_.empty()) {
-      job_poll_timer_->stop();
+    if (self->queue_panel_->model().active_jobs().empty() && self->active_run_id_.empty() &&
+        self->active_export_id_.empty()) {
+      self->job_poll_timer_->stop();
     }
   });
 }
@@ -791,6 +1032,7 @@ ScreenDescriptor ExtractScreen::descriptor() const {
 void ExtractScreen::attach(const ScreenContext& ctx) {
   ctx_ = ctx;
   if (!widget_) widget_ = new ExtractScreenWidget();
+  widget_->set_data_root(ctx_.data_root);
   widget_->set_api_client(ctx_.api);
 
   QObject::connect(widget_.data(), &ExtractScreenWidget::send_to_stitch_requested, widget_.data(),
@@ -857,12 +1099,19 @@ void ExtractScreen::open_dropped_paths(const QStringList& local_paths) {
 void ExtractScreen::persist_session() {
   if (!widget_ || !ctx_.settings) return;
   ctx_.settings->set_string(kSettingsSessionKey, widget_->capture_session().serialize());
+  if (!widget_->last_browse_dir().isEmpty()) {
+    ctx_.settings->set_string(kSettingsLastBrowseDirKey, widget_->last_browse_dir().toStdString());
+  }
   ctx_.settings->save();
 }
 
 void ExtractScreen::load_persisted_session_once() {
   if (session_loaded_ || !widget_ || !ctx_.settings) return;
   session_loaded_ = true;
+  const std::string last_dir = ctx_.settings->get_string(kSettingsLastBrowseDirKey, "");
+  if (!last_dir.empty()) {
+    widget_->set_last_browse_dir(QString::fromStdString(last_dir));
+  }
   const std::string raw = ctx_.settings->get_string(kSettingsSessionKey, "");
   if (raw.empty()) return;
   extract::ExtractScreenSession restored;

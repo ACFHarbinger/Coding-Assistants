@@ -6,6 +6,7 @@
 #include <QPixmap>
 
 class QLabel;
+class QMovie;
 class QScrollArea;
 
 namespace rp::desk::extract {
@@ -36,6 +37,7 @@ class LightboxDialog : public QDialog {
     std::vector<GalleryItem> items_;
     LightboxState state_;
     QPixmap source_pixmap_;
+    QMovie* movie_{nullptr};
 
     QScrollArea* scroll_area_{nullptr};
     QLabel* image_label_{nullptr};

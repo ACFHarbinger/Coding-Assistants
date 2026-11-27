@@ -18,8 +18,10 @@
 
 class QDragEnterEvent;
 class QDropEvent;
+class QGroupBox;
 class QLabel;
 class QLineEdit;
+class QListWidget;
 class QSplitter;
 class QTabWidget;
 class QTimer;
@@ -64,6 +66,9 @@ class ExtractScreenWidget : public QWidget {
   bool active_source_is_folder() const { return active_is_folder_; }
 
   void set_api_client(ApiClient* api);
+  void set_data_root(std::string data_root) { data_root_ = std::move(data_root); }
+  void set_last_browse_dir(const QString& dir) { last_browse_dir_ = dir; }
+  QString last_browse_dir() const { return last_browse_dir_; }
   void poll_server_jobs();
 
   // Triggers the same code paths as clicking the corresponding UI actions.
@@ -71,6 +76,8 @@ class ExtractScreenWidget : public QWidget {
   void submit_extract_now();
   void submit_export_now(extract::ExportFormat format);
   void load_run_frames(const QString& job_id);
+  void load_output_folder_gallery(const QString& dir_path);
+  QListWidget* folder_media_list() const { return folder_media_list_; }
 
   std::string last_extract_job_id() const { return last_extract_job_id_; }
   std::string last_export_job_id() const { return last_export_job_id_; }
@@ -112,6 +119,8 @@ class ExtractScreenWidget : public QWidget {
  private:
   void build_ui();
   void wire_signals();
+  void scan_folder_media(const QString& folder_path);
+  std::string resolve_effective_extract_root() const;
   static std::string current_iso_utc();
   void sync_cuts_from_player();
   void set_status(const QString& msg);
@@ -119,6 +128,8 @@ class ExtractScreenWidget : public QWidget {
   QSplitter* splitter_ = nullptr;
   QLineEdit* source_edit_ = nullptr;
   QLabel* probe_label_ = nullptr;
+  QGroupBox* folder_media_box_ = nullptr;
+  QListWidget* folder_media_list_ = nullptr;
   extract::ExtractPlayerWidget* player_ = nullptr;
 
   QTabWidget* side_tabs_ = nullptr;
@@ -136,6 +147,8 @@ class ExtractScreenWidget : public QWidget {
   std::string last_snapshot_path_;
   std::string last_export_output_path_;
   std::string active_folder_path_;
+  std::string data_root_;
+  QString last_browse_dir_;
   bool active_is_folder_ = false;
   bool restoring_session_ = false;
 

@@ -7,6 +7,7 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMovie>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QTransform>
@@ -138,6 +139,12 @@ void LightboxDialog::resizeEvent(QResizeEvent* event) {
 }
 
 void LightboxDialog::load_current() {
+    if (movie_) {
+        movie_->stop();
+        image_label_->setMovie(nullptr);
+        delete movie_;
+        movie_ = nullptr;
+    }
     if (items_.empty() || state_.current_index >= items_.size()) {
         source_pixmap_ = QPixmap();
         image_label_->setText("No image");
@@ -145,11 +152,30 @@ void LightboxDialog::load_current() {
         return;
     }
     const auto& item = items_[state_.current_index];
-    source_pixmap_.load(QString::fromStdString(item.path));
+    const QString qpath = QString::fromStdString(item.path);
+    source_pixmap_.load(qpath);
     setWindowTitle(QString("Frame Lightbox — %1 (%2/%3)")
                        .arg(QString::fromStdString(item.name))
                        .arg(state_.current_index + 1)
                        .arg(items_.size()));
+    if (item.extension() == "gif") {
+        movie_ = new QMovie(qpath, QByteArray(), this);
+        if (movie_->isValid()) {
+            image_label_->setMovie(movie_);
+            movie_->start();
+            image_label_->resize(source_pixmap_.isNull() ? QSize(480, 360) : source_pixmap_.size());
+            info_label_->setText(
+                QString("%1 / %2 · %3 · GIF animation (%4x%5)")
+                    .arg(state_.current_index + 1)
+                    .arg(items_.size())
+                    .arg(QString::fromStdString(item.name))
+                    .arg(source_pixmap_.width())
+                    .arg(source_pixmap_.height()));
+            return;
+        }
+        delete movie_;
+        movie_ = nullptr;
+    }
     render_pixmap();
 }
 
@@ -182,13 +208,15 @@ void LightboxDialog::render_pixmap() {
         image_label_->resize(px.size());
     }
 
-    QString meta = QString("%1 / %2 · %3 · %4x%5 · %6% · rot %7°")
+    QString meta = QString("%1 / %2 · %3 · %4x%5 · %6 · rot %7°")
                        .arg(state_.current_index + 1)
                        .arg(items_.size())
                        .arg(QString::fromStdString(item.name))
                        .arg(source_pixmap_.width())
                        .arg(source_pixmap_.height())
-                       .arg(state_.fit_to_view ? QString("Fit") : QString::number(static_cast<int>(state_.zoom * 100)))
+                       .arg(state_.fit_to_view
+                                ? QString("Fit")
+                                : QString("%1%").arg(static_cast<int>(state_.zoom * 100)))
                        .arg(state_.rotation_deg);
     if (item.t_ms.has_value()) {
         meta += " · @ " + QString::fromStdString(format_time_ms(*item.t_ms));
