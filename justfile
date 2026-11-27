@@ -57,6 +57,8 @@ help: helper::_print_header
     @echo "  just desk-test               ctest for desk/ (desk_gui_smoke runs offscreen when Qt6 is present) (#220)"
     @echo "  just desk-clean              Remove desk/build trees (#225)"
     @echo "  just desk-pack               Release-build + tarball the desk into desk/build/dist/ (#225)"
+    @echo "  just desk-install            Install release desk + icon + .desktop entry into ~/.local (#238)"
+    @echo "  just desk-uninstall          Remove installed desk + icon + .desktop entry from ~/.local (#238)"
     @echo "  just clean                   Remove game/build and game/bin"
     @echo ""
     @echo -e "\033[1mDocs\033[0m"
@@ -213,6 +215,14 @@ desk-clean: helper::_print_header
 # Release-build and package the native desk into desk/build/dist/ — #225
 desk-pack: helper::_print_header
     just build::desk-pack
+
+# Install the release native desk, icon, and .desktop entry into ~/.local — #238
+desk-install: helper::_print_header
+    just build::desk-install
+
+# Remove the installed native desk from ~/.local — #238
+desk-uninstall: helper::_print_header
+    just build::desk-uninstall
 
 # Remove game/build and game/bin
 clean: helper::_print_header

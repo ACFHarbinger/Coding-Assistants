@@ -136,8 +136,82 @@ desk-pack: desk-release
     cp build/release/rogue_play_desk "${stage}/bin/"
     printf '%s\n' '#!/usr/bin/env bash' '# Launch the native desk from its extracted location.' 'exec "$(dirname "$0")/rogue_play_desk" "$@"' > "${stage}/bin/rogue-play-desk"
     chmod +x "${stage}/bin/rogue-play-desk"
-    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Rogue Play Desk' "Exec=${name}/bin/rogue-play-desk" 'Terminal=false' 'Categories=Graphics;' > "${stage}/rogue-play-desk.desktop"
+    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Rogue Play Desk' "Exec=${name}/bin/rogue-play-desk %f" 'Icon=rogue-play-desk' 'Terminal=false' 'Categories=Graphics;2DGraphics;' > "${stage}/rogue-play-desk.desktop"
+    cp resources/icons/rogue-play-desk.svg "${stage}/"
     cp README.md BUILD.md "${stage}/"
     tar -czf "build/dist/${name}.tar.gz" -C build/dist "${name}"
     echo -e "{{cyan}}Packed build/dist/${name}.tar.gz{{reset}}"
     tar -tzf "build/dist/${name}.tar.gz"
+
+# Install the release native desk, SVG icon, and desktop entry into ~/.local
+# (override destination with PREFIX=/some/dir; never needs sudo). (#238)
+desk-install: desk-release
+    #!/usr/bin/env bash
+    set -euo pipefail
+    prefix="${PREFIX:-$HOME/.local}"
+    repo_root="$(pwd)"
+    bin_dir="${prefix}/bin"
+    libexec_dir="${prefix}/libexec/rogue-play-desk"
+    app_dir="${prefix}/share/applications"
+    icon_dir="${prefix}/share/icons/hicolor/scalable/apps"
+
+    mkdir -p "${bin_dir}" "${libexec_dir}" "${app_dir}" "${icon_dir}"
+    install -m 0755 desk/build/release/rogue_play_desk "${libexec_dir}/rogue_play_desk"
+    install -m 0644 desk/resources/icons/rogue-play-desk.svg "${icon_dir}/rogue-play-desk.svg"
+
+    cat > "${bin_dir}/rogue-play-desk" <<EOF
+    #!/usr/bin/env bash
+    # Installed Rogue Play Native Desk launcher (just desk-install, #238).
+    export ROGUE_PLAY_REPO="\${ROGUE_PLAY_REPO:-${repo_root}}"
+    exec "${libexec_dir}/rogue_play_desk" "\$@"
+    EOF
+    chmod 0755 "${bin_dir}/rogue-play-desk"
+
+    desktop_file="${app_dir}/rogue-play-desk.desktop"
+    cat > "${desktop_file}" <<EOF
+    [Desktop Entry]
+    Version=1.0
+    Type=Application
+    Name=Rogue Play Desk
+    GenericName=Art & Pipeline Desk
+    Comment=Native Qt 6 desk for Rogue Play extraction, review, stitching, and tasks
+    Exec=${bin_dir}/rogue-play-desk %f
+    Icon=rogue-play-desk
+    Terminal=false
+    Categories=Graphics;2DGraphics;
+    MimeType=video/x-matroska;video/mp4;video/webm;video/ogg;
+    StartupNotify=true
+    StartupWMClass=rogue-play-desk
+    EOF
+    chmod 0644 "${desktop_file}"
+
+    if command -v desktop-file-validate >/dev/null 2>&1; then
+        desktop-file-validate "${desktop_file}"
+    fi
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "${app_dir}" >/dev/null 2>&1 || true
+    fi
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        gtk-update-icon-cache -f -t "${prefix}/share/icons/hicolor" >/dev/null 2>&1 || true
+    fi
+
+    echo -e "{{cyan}}Installed Rogue Play Desk into ${prefix}{{reset}}"
+    echo "  Launcher : ${bin_dir}/rogue-play-desk"
+    echo "  Binary   : ${libexec_dir}/rogue_play_desk"
+    echo "  Desktop  : ${desktop_file}"
+    echo "  Icon     : ${icon_dir}/rogue-play-desk.svg"
+
+# Remove the installed native desk launcher, binary, desktop entry, and icon from ~/.local (#238).
+desk-uninstall:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    prefix="${PREFIX:-$HOME/.local}"
+    rm -f "${prefix}/bin/rogue-play-desk" \
+          "${prefix}/libexec/rogue-play-desk/rogue_play_desk" \
+          "${prefix}/share/applications/rogue-play-desk.desktop" \
+          "${prefix}/share/icons/hicolor/scalable/apps/rogue-play-desk.svg"
+    rmdir "${prefix}/libexec/rogue-play-desk" 2>/dev/null || true
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "${prefix}/share/applications" >/dev/null 2>&1 || true
+    fi
+    echo -e "{{cyan}}Removed Rogue Play Desk from ${prefix}{{reset}}"

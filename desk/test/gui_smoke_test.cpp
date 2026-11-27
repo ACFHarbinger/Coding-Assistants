@@ -5,10 +5,12 @@
 #include <filesystem>
 #include <iostream>
 #include <string>
+#include <thread>
 
 #include "desk/app/extract_screen.hpp"
 #include "desk/app/main_window.hpp"
 #include "desk/app/server_launcher.hpp"
+#include "desk/app/single_instance.hpp"
 #include "desk/core/api/api_client.hpp"
 #include "desk/core/screen.h"
 #include "desk/core/settings_store.hpp"
@@ -242,10 +244,80 @@ int main(int argc, char* argv[]) {
   check(window.health_pill_text() == "Control: offline",
         "health pill reflects offline state");
 
+  // 5. Verify Tasks unread nav badge updates live (both directly and via TasksWidget::tasks_loaded).
+  window.set_tasks_unread_count(3);
+  check(window.tasks_unread_count() == 3, "tasks unread count stored");
+  check(window.nav_item_text("tasks") == "Tasks (3)",
+        "Tasks nav item displays live unread badge");
+  window.set_nav_filter("Tasks");
+  check(window.nav_item_text("tasks") == "Tasks (3)",
+        "Tasks unread badge survives nav filter rebuild");
+  window.set_nav_filter("");
+  window.set_tasks_unread_count(0);
+  check(window.nav_item_text("tasks") == "Tasks",
+        "Tasks nav item clears badge when unread == 0");
+
+  // 6. Verify SingleInstanceGuard IPC round trip + MainWindow::activate_from_external.
+  {
+    rp::desk::SingleInstanceGuard primary(tmp_root);
+    check(primary.start_listening(), "SingleInstanceGuard listens cleanly");
+    QString got_video;
+    QObject::connect(&primary, &rp::desk::SingleInstanceGuard::activation_requested,
+                     &window, [&](const QString& v, const QString& s) {
+                       got_video = v;
+                       window.activate_from_external(v, s);
+                     });
+    bool sent = false;
+    std::thread sender([&]() {
+      rp::desk::SingleInstanceGuard secondary(tmp_root);
+      rp::desk::SingleInstancePayload p;
+      p.video_path = "/tmp/second_launch_ep02.mkv";
+      sent = secondary.try_send_to_existing(p, 1500);
+    });
+    for (int i = 0; i < 80 && got_video.isEmpty(); ++i) {
+      app.processEvents();
+      ::usleep(10000);
+    }
+    sender.join();
+    check(sent, "Secondary SingleInstanceGuard sent payload and received OK ack");
+    check(got_video == "/tmp/second_launch_ep02.mkv",
+          "Primary SingleInstanceGuard received forwarded --video path");
+    check(window.active_screen_id() == "extract",
+          "activate_from_external with --video switches to extract");
+    if (extract_scr) {
+      check(extract_scr->player()->active_video_path() == "/tmp/second_launch_ep02.mkv",
+            "activate_from_external opens forwarded video in Extract");
+    }
+  }
+
+  // 7. Verify window geometry & last screen persistence across restart.
+  window.navigate_to("library");
+  window.resize(1420, 820);
   window.show();
   app.processEvents();
+  const int saved_w = window.width();
+  const int saved_h = window.height();
   window.close();
   app.processEvents();
+
+  rp::desk::SettingsStore reloaded_settings(rp::desk::SettingsStore::default_path(tmp_root));
+  check(reloaded_settings.load(), "reloaded settings after MainWindow close");
+  check(reloaded_settings.get_string("ui.last_screen") == "library",
+        "last screen persisted on close");
+  check(reloaded_settings.get_int("window.width", 0) == saved_w &&
+            reloaded_settings.get_int("window.height", 0) == saved_h &&
+            saved_w >= 1420 && saved_h >= 820 &&
+            reloaded_settings.get_bool("window.has_pos", false),
+        "window geometry persisted on close");
+
+  {
+    rp::desk::MainWindow window2(&api, &reloaded_settings, &launcher,
+                                 tmp_root.string(), tmp_root.string());
+    check(window2.active_screen_id() == "library",
+          "second MainWindow restores ui.last_screen");
+    check(window2.width() == saved_w && window2.height() == saved_h,
+          "second MainWindow restores saved window geometry");
+  }
 
   std::filesystem::remove_all(tmp_root, ec);
   if (g_failures > 0) return 1;

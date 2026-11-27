@@ -20,6 +20,8 @@ just desk-build    # configure + build desk/ (delegates to build::desk-build)
 just desk-test     # build + ctest, incl. offscreen GUI smoke (test::desk-test)
 just desk-clean    # remove desk/build trees
 just desk-pack     # release build + tarball into desk/build/dist/ (#225)
+just desk-install  # install release binary, launcher, icon, and .desktop entry into ~/.local (#238)
+just desk-uninstall # remove ~/.local install (#238)
 ```
 
 `DESK_JOBS=n` overrides the parallel build jobs (default `min(nproc, 8)`;

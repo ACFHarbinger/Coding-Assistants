@@ -10,6 +10,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "desk/core/auth.hpp"
@@ -209,7 +210,80 @@ void test_server_config_and_port_probe(const std::filesystem::path& tmp_root) {
     ::close(srv);
     check(!rp::desk::is_loopback_port_open("127.0.0.1", port, 250),
           "detects closed loopback port");
+    auto free_probe = rp::desk::probe_control_port("127.0.0.1", port, 250);
+    check(free_probe.state == rp::desk::PortProbeState::Free,
+          "probe_control_port reports Free on closed port");
   }
+
+  // resolve_repo_root checks env override, then start_dir, then exe_path.
+  auto env_found = rp::desk::resolve_repo_root("/tmp", {}, fake_repo.string());
+  check(std::filesystem::equivalent(env_found, fake_repo),
+        "resolve_repo_root prefers explicit env override");
+  auto exe_found = rp::desk::resolve_repo_root("/tmp", fake_repo / "desk" / "build" / "app", "");
+  check(std::filesystem::equivalent(exe_found, fake_repo),
+        "resolve_repo_root falls back to exe_path walk");
+
+  // PID file stale cleanup + write/remove.
+  const auto pid_file = rp::desk::server_pid_file_path(tmp_root / "pid_case");
+  std::filesystem::create_directories(pid_file.parent_path());
+  {
+    std::ofstream f(pid_file);
+    f << "99999999\n127.0.0.1:8877\n";
+  }
+  const auto stale_st = rp::desk::inspect_and_clean_stale_pid_file(pid_file);
+  check(stale_st.existed && !stale_st.alive && stale_st.removed_stale &&
+            !std::filesystem::exists(pid_file),
+        "inspect_and_clean_stale_pid_file removes dead PID file");
+
+  check(rp::desk::write_server_pid_file(pid_file, 424242, "127.0.0.1", 8877),
+        "write_server_pid_file writes PID file");
+  rp::desk::remove_server_pid_file_if_matches(pid_file, 111111);
+  check(std::filesystem::exists(pid_file),
+        "remove_server_pid_file_if_matches keeps file on mismatched PID");
+  rp::desk::remove_server_pid_file_if_matches(pid_file, 424242);
+  check(!std::filesystem::exists(pid_file),
+        "remove_server_pid_file_if_matches removes file on matching PID");
+
+  // probe_control_port distinguishes RoguePlayDesk vs OccupiedByOther.
+  auto run_mock_http_probe = [&](const std::string& http_response,
+                                 rp::desk::PortProbeState expected,
+                                 const std::string& label) {
+    const int s = ::socket(AF_INET, SOCK_STREAM, 0);
+    check(s >= 0, label + ": socket");
+    if (s < 0) return;
+    sockaddr_in a {};
+    a.sin_family = AF_INET;
+    a.sin_port = 0;
+    ::inet_pton(AF_INET, "127.0.0.1", &a.sin_addr);
+    check(::bind(s, reinterpret_cast<sockaddr*>(&a), sizeof(a)) == 0, label + ": bind");
+    check(::listen(s, 1) == 0, label + ": listen");
+    socklen_t alen = sizeof(a);
+    ::getsockname(s, reinterpret_cast<sockaddr*>(&a), &alen);
+    const int p = ntohs(a.sin_port);
+    std::thread server_thread([s, http_response]() {
+      const int c = ::accept(s, nullptr, nullptr);
+      if (c >= 0) {
+        char reqbuf[512];
+        (void)::recv(c, reqbuf, sizeof(reqbuf), 0);
+        (void)::send(c, http_response.data(), http_response.size(), 0);
+        ::close(c);
+      }
+      ::close(s);
+    });
+    const auto res = rp::desk::probe_control_port("127.0.0.1", p, 500);
+    server_thread.join();
+    check(res.state == expected, label);
+  };
+
+  run_mock_http_probe(
+      "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n"
+      "{\"ok\": true, \"service\": \"rogue-play-desk\"}",
+      rp::desk::PortProbeState::RoguePlayDesk,
+      "probe_control_port recognizes rogue-play-desk /health");
+  run_mock_http_probe(
+      "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\n\r\nnot desk",
+      rp::desk::PortProbeState::OccupiedByOther,
+      "probe_control_port flags foreign HTTP service as OccupiedByOther");
 }
 
 void test_nav_registry() {

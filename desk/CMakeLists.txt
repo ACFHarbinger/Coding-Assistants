@@ -101,6 +101,8 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
     app/placeholder_screen.hpp
     app/server_launcher.cpp
     app/server_launcher.hpp
+    app/single_instance.cpp
+    app/single_instance.hpp
   )
   set_target_properties(desk_shell PROPERTIES AUTOMOC ON)
   target_link_libraries(desk_shell PUBLIC
