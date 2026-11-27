@@ -1,6 +1,8 @@
 #include "export/export_model.hpp"
 #include "extract_screen_session.hpp"
+#include "folder/folder_thumb_cache.hpp"
 #include "gallery/gallery_model.hpp"
+#include "image_cutter/image_cutter_model.hpp"
 #include "options/json_util.hpp"
 #include "options/options_model.hpp"
 #include "queue/queue_model.hpp"
@@ -422,6 +424,103 @@ void test_extract_screen_session_and_drag_drop() {
     fs::remove_all(tmp);
 }
 
+void test_folder_thumb_cache_queue_exec_mode_and_image_cutter() {
+    namespace fs = std::filesystem;
+    const fs::path tmp = fs::temp_directory_path() / "rp_extract_237_core_test";
+    fs::remove_all(tmp);
+    fs::create_directories(tmp / "videos");
+    fs::create_directories(tmp / "out" / "ep2");
+    fs::create_directories(tmp / "thumbs");
+
+    // Create 3 dummy video files in non-natural order + 1 extracted marker for ep2
+    {
+        std::ofstream(tmp / "videos" / "ep10.mkv") << "video10";
+        std::ofstream(tmp / "videos" / "ep2.mkv") << "video2";
+        std::ofstream(tmp / "videos" / "ep1.mkv") << "video1";
+        std::ofstream(tmp / "videos" / "notes.txt") << "ignore";
+        std::ofstream(tmp / "out" / "ep2" / "frame_000001.png") << "png";
+    }
+
+    const auto entries = scan_folder_videos(
+        (tmp / "videos").string(), (tmp / "out").string(), (tmp / "thumbs").string());
+    assert(entries.size() == 3);
+    assert(entries[0].filename == "ep1.mkv" && !entries[0].extracted);
+    assert(entries[1].filename == "ep2.mkv" && entries[1].extracted);
+    assert(entries[2].filename == "ep10.mkv" && !entries[2].extracted);
+    assert(!entries[0].thumb_cache_path.empty());
+    assert(entries[0].thumb_cache_path != entries[1].thumb_cache_path);
+    assert(compute_video_thumb_cache_key("/a.mkv", 100, 200) ==
+           compute_video_thumb_cache_key("/a.mkv", 100, 200));
+    assert(compute_video_thumb_cache_key("/a.mkv", 100, 200) !=
+           compute_video_thumb_cache_key("/a.mkv", 100, 201));
+
+    // Row 85: Queue Execution Mode (Sequential vs Parallel + persistence)
+    ExtractQueueModel qm;
+    ExtractOptionsState o1;
+    o1.source = "/tmp/v1.mkv";
+    qm.add_hold(o1, HoldKind::Extract, 60000, "2026-11-27T00:00:00Z");
+    qm.add_hold(o1, HoldKind::ExportGif, 60000, "2026-11-27T00:00:01Z");
+    qm.add_hold(o1, HoldKind::ExportMp4, 60000, "2026-11-27T00:00:02Z");
+    assert(qm.execution_mode() == QueueExecutionMode::Sequential);
+    assert(qm.dispatch_limit() == 1);
+    assert(qm.take_next_dispatchable(1).empty());
+    auto seq_batch = qm.take_next_dispatchable(0);
+    assert(seq_batch.size() == 1);
+    assert(qm.hold_items().size() == 2);
+
+    qm.set_execution_mode(QueueExecutionMode::Parallel);
+    qm.set_parallel_workers(4);
+    assert(qm.dispatch_limit() == 4);
+    const JsonValue saved_q = qm.save_state_json();
+    ExtractQueueModel qm2;
+    qm2.load_state_json(saved_q);
+    assert(qm2.execution_mode() == QueueExecutionMode::Parallel);
+    assert(qm2.parallel_workers() == 4);
+    assert(qm2.hold_items().size() == 2);
+    auto par_batch = qm2.take_next_dispatchable(1);
+    assert(par_batch.size() == 2);
+    assert(qm2.hold_items().empty());
+
+    // Row 115: Image Cutter model (Grid, Vertical, Horizontal, include_partial, JSON roundtrip)
+    ImageCutterConfig ic;
+    ic.source_path = "/tmp/hero_sheet.png";
+    ic.arrangement = SheetArrangement::Grid;
+    ic.frame_w = 100;
+    ic.frame_h = 100;
+    ic.offset_x = 10;
+    ic.offset_y = 10;
+    ic.spacing_x = 10;
+    ic.spacing_y = 10;
+    ic.include_partial = false;
+    auto rects_no_partial = compute_sheet_cut_rects(250, 250, ic);
+    assert(rects_no_partial.size() == 4);  // 2x2 full (10..110, 120..220)
+    assert(rects_no_partial[0].filename == "hero_sheet_f001.png");
+    assert(rects_no_partial[3].x == 120 && rects_no_partial[3].y == 120);
+
+    ic.include_partial = true;
+    auto rects_with_partial = compute_sheet_cut_rects(250, 250, ic);
+    assert(rects_with_partial.size() == 9);  // 3x3 incl. 20px edge partials
+    assert(rects_with_partial[2].partial && rects_with_partial[2].w == 20);
+
+    ic.arrangement = SheetArrangement::Vertical;
+    ic.include_partial = false;
+    auto rects_vert = compute_sheet_cut_rects(250, 250, ic);
+    assert(rects_vert.size() == 2);
+    assert(rects_vert[1].x == 10 && rects_vert[1].y == 120);
+
+    ic.arrangement = SheetArrangement::Horizontal;
+    auto rects_horiz = compute_sheet_cut_rects(250, 250, ic);
+    assert(rects_horiz.size() == 2);
+    assert(rects_horiz[1].x == 120 && rects_horiz[1].y == 10);
+
+    const ImageCutterConfig ic_rt = ImageCutterConfig::from_json(ic.to_json());
+    assert(ic_rt.source_path == ic.source_path);
+    assert(ic_rt.arrangement == SheetArrangement::Horizontal);
+    assert(ic_rt.frame_w == 100 && ic_rt.offset_x == 10 && ic_rt.spacing_x == 10);
+
+    fs::remove_all(tmp);
+}
+
 }  // namespace
 
 int main() {
@@ -432,6 +531,7 @@ int main() {
     test_recents_all_kinds_and_skip_missing();
     test_gallery_sort_search_selection_and_local_ops();
     test_extract_screen_session_and_drag_drop();
+    test_folder_thumb_cache_queue_exec_mode_and_image_cutter();
     std::cout << "extract_side_core_tests: ALL PASSED\n";
     return 0;
 }

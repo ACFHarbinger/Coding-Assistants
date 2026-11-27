@@ -16,6 +16,11 @@ enum class HoldKind {
     ExportMp4,
 };
 
+enum class QueueExecutionMode {
+    Sequential,
+    Parallel,
+};
+
 struct HoldItem {
     std::string id;
     std::string label;
@@ -68,6 +73,14 @@ class ExtractQueueModel {
     std::optional<HoldItem> take_hold(const std::string& id);
     std::vector<HoldItem> take_all_hold();
 
+    // Execution mode (parity row 85): Sequential (1 at a time) or Parallel (up to N workers).
+    QueueExecutionMode execution_mode() const { return execution_mode_; }
+    void set_execution_mode(QueueExecutionMode mode) { execution_mode_ = mode; }
+    int parallel_workers() const { return parallel_workers_; }
+    void set_parallel_workers(int workers);
+    size_t dispatch_limit() const;
+    std::vector<HoldItem> take_next_dispatchable(size_t current_active_count);
+
     // Server jobs (In Process / Finished)
     void sync_server_jobs(const JsonValue& jobs_response, double now_epoch_s = 0.0);
     std::vector<ServerJobEntry> active_jobs() const;
@@ -87,6 +100,8 @@ class ExtractQueueModel {
     std::vector<HoldItem> hold_;
     std::vector<ServerJobEntry> server_jobs_;
     std::vector<std::string> dismissed_ids_;
+    QueueExecutionMode execution_mode_{QueueExecutionMode::Sequential};
+    int parallel_workers_{2};
     uint64_t next_hold_seq_{1};
 
     bool is_dismissed(const std::string& id) const;
@@ -94,6 +109,8 @@ class ExtractQueueModel {
 
 std::string to_string(HoldKind kind);
 HoldKind parse_hold_kind(const std::string& raw);
+std::string to_string(QueueExecutionMode mode);
+QueueExecutionMode parse_queue_execution_mode(const std::string& raw);
 bool is_terminal_job_state(const std::string& state);
 double parse_iso8601_epoch_seconds(const std::string& iso);
 

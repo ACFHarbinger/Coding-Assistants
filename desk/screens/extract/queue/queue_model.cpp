@@ -44,6 +44,15 @@ HoldKind parse_hold_kind(const std::string& raw) {
     return HoldKind::Extract;
 }
 
+std::string to_string(QueueExecutionMode mode) {
+    return (mode == QueueExecutionMode::Parallel) ? "parallel" : "sequential";
+}
+
+QueueExecutionMode parse_queue_execution_mode(const std::string& raw) {
+    return (to_lower(raw) == "parallel") ? QueueExecutionMode::Parallel
+                                         : QueueExecutionMode::Sequential;
+}
+
 bool is_terminal_job_state(const std::string& state) {
     const std::string s = to_lower(state);
     return s == "succeeded" || s == "failed" || s == "cancelled" || s == "interrupted";
@@ -191,6 +200,29 @@ std::vector<HoldItem> ExtractQueueModel::take_all_hold() {
     return out;
 }
 
+void ExtractQueueModel::set_parallel_workers(int workers) {
+    parallel_workers_ = std::clamp(workers, 1, 8);
+}
+
+size_t ExtractQueueModel::dispatch_limit() const {
+    return (execution_mode_ == QueueExecutionMode::Parallel)
+               ? static_cast<size_t>(std::clamp(parallel_workers_, 1, 8))
+               : 1;
+}
+
+std::vector<HoldItem> ExtractQueueModel::take_next_dispatchable(size_t current_active_count) {
+    std::vector<HoldItem> out;
+    const size_t limit = dispatch_limit();
+    if (current_active_count >= limit || hold_.empty()) return out;
+    const size_t n = std::min(hold_.size(), limit - current_active_count);
+    out.reserve(n);
+    for (size_t i = 0; i < n; ++i) {
+        out.push_back(std::move(hold_[i]));
+    }
+    hold_.erase(hold_.begin(), hold_.begin() + static_cast<std::ptrdiff_t>(n));
+    return out;
+}
+
 bool ExtractQueueModel::is_dismissed(const std::string& id) const {
     return std::find(dismissed_ids_.begin(), dismissed_ids_.end(), id) != dismissed_ids_.end();
 }
@@ -268,6 +300,8 @@ JsonValue ExtractQueueModel::save_state_json() const {
     JsonArray dism;
     for (const auto& id : dismissed_ids_) dism.emplace_back(id);
     obj["dismissed_ids"] = JsonValue(std::move(dism));
+    obj["execution_mode"] = to_string(execution_mode_);
+    obj["parallel_workers"] = parallel_workers_;
     obj["next_hold_seq"] = static_cast<int64_t>(next_hold_seq_);
     return JsonValue(std::move(obj));
 }
@@ -284,6 +318,12 @@ void ExtractQueueModel::load_state_json(const JsonValue& v) {
         for (const auto& elem : *dism->as_array()) {
             if (elem.is_string()) dismissed_ids_.push_back(elem.as_string());
         }
+    }
+    if (const auto* mode = v.find("execution_mode")) {
+        execution_mode_ = parse_queue_execution_mode(mode->as_string());
+    }
+    if (const auto* pw = v.find("parallel_workers"); pw && pw->is_number()) {
+        set_parallel_workers(static_cast<int>(pw->as_int(2)));
     }
     if (const auto* seq = v.find("next_hold_seq"); seq && seq->is_number()) {
         int64_t s = seq->as_int(1);

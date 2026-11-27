@@ -1,11 +1,13 @@
 #include "queue_panel.hpp"
 
+#include <QComboBox>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QListWidget>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
@@ -14,9 +16,44 @@ namespace rp::desk::extract {
 ExtractQueuePanel::ExtractQueuePanel(QWidget* parent) : QWidget(parent) {
     auto* root = new QVBoxLayout(this);
 
-    // --- On Hold (local editable queue with drag-and-drop reorder) ---
+    // --- On Hold (local editable queue with drag-and-drop reorder & execution mode) ---
     auto* hold_box = new QGroupBox("On Hold", this);
     auto* hold_layout = new QVBoxLayout(hold_box);
+
+    auto* mode_row = new QHBoxLayout();
+    mode_row->addWidget(new QLabel("Execution:", hold_box));
+    exec_mode_combo_ = new QComboBox(hold_box);
+    exec_mode_combo_->addItem("Sequential (1 at a time)",
+                              static_cast<int>(QueueExecutionMode::Sequential));
+    exec_mode_combo_->addItem("Parallel", static_cast<int>(QueueExecutionMode::Parallel));
+    exec_mode_combo_->setToolTip("Dispatch held jobs sequentially or in parallel (parity row 85)");
+    mode_row->addWidget(exec_mode_combo_);
+
+    mode_row->addWidget(new QLabel("Workers:", hold_box));
+    workers_spin_ = new QSpinBox(hold_box);
+    workers_spin_->setRange(1, 8);
+    workers_spin_->setValue(model_.parallel_workers());
+    workers_spin_->setEnabled(false);
+    workers_spin_->setToolTip("Maximum concurrent extract/export jobs in Parallel mode");
+    mode_row->addWidget(workers_spin_);
+    mode_row->addStretch(1);
+    hold_layout->addLayout(mode_row);
+
+    connect(exec_mode_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
+        if (updating_mode_) return;
+        const auto m = static_cast<QueueExecutionMode>(exec_mode_combo_->currentData().toInt());
+        model_.set_execution_mode(m);
+        workers_spin_->setEnabled(m == QueueExecutionMode::Parallel);
+        refresh_ui();
+        emit queue_state_changed();
+    });
+    connect(workers_spin_, qOverload<int>(&QSpinBox::valueChanged), this, [this](int val) {
+        if (updating_mode_) return;
+        model_.set_parallel_workers(val);
+        refresh_ui();
+        emit queue_state_changed();
+    });
+
     hold_list_ = new QListWidget(hold_box);
     hold_list_->setDragEnabled(true);
     hold_list_->setAcceptDrops(true);
@@ -108,9 +145,30 @@ void ExtractQueuePanel::sync_server_jobs_json(const std::string& json_text, doub
     if (!json_parse(json_text, parsed)) return;
     model_.sync_server_jobs(parsed, now_epoch_s);
     refresh_ui();
+    if (queue_running_) {
+        dispatch_queue_if_ready();
+    }
+}
+
+void ExtractQueuePanel::set_execution_mode(QueueExecutionMode mode, int parallel_workers) {
+    model_.set_execution_mode(mode);
+    model_.set_parallel_workers(parallel_workers);
+    refresh_ui();
+    emit queue_state_changed();
+}
+
+void ExtractQueuePanel::start_queue_execution() {
+    on_start_all();
 }
 
 void ExtractQueuePanel::refresh_ui() {
+    updating_mode_ = true;
+    const int mode_idx = exec_mode_combo_->findData(static_cast<int>(model_.execution_mode()));
+    if (mode_idx >= 0) exec_mode_combo_->setCurrentIndex(mode_idx);
+    workers_spin_->setValue(model_.parallel_workers());
+    workers_spin_->setEnabled(model_.execution_mode() == QueueExecutionMode::Parallel);
+    updating_mode_ = false;
+
     hold_list_->clear();
     for (const auto& item : model_.hold_items()) {
         auto* row = new QListWidgetItem(QString::fromStdString(item.label), hold_list_);
@@ -144,8 +202,13 @@ void ExtractQueuePanel::refresh_ui() {
     for (const auto& j : active) append_job(j);
     for (const auto& j : finished) append_job(j);
 
+    const QString mode_tag =
+        (model_.execution_mode() == QueueExecutionMode::Parallel)
+            ? QString("Parallel ×%1").arg(model_.parallel_workers())
+            : QString("Sequential");
     summary_label_->setText(
-        QString("On Hold: %1 · Active: %2 · Finished: %3")
+        QString("Mode: %1 · On Hold: %2 · Active: %3 · Finished: %4")
+            .arg(mode_tag)
             .arg(model_.hold_items().size())
             .arg(active.size())
             .arg(finished.size()));
@@ -204,8 +267,22 @@ void ExtractQueuePanel::on_start_selected() {
 }
 
 void ExtractQueuePanel::on_start_all() {
-    auto items = model_.take_all_hold();
+    if (model_.hold_items().empty()) return;
+    queue_running_ = true;
+    dispatch_queue_if_ready();
+}
+
+void ExtractQueuePanel::dispatch_queue_if_ready() {
+    if (model_.hold_items().empty()) {
+        queue_running_ = false;
+        return;
+    }
+    const size_t active_now = model_.active_jobs().size();
+    auto items = model_.take_next_dispatchable(active_now);
     if (items.empty()) return;
+    if (model_.hold_items().empty()) {
+        queue_running_ = false;
+    }
     refresh_ui();
     emit queue_state_changed();
     for (const auto& item : items) {

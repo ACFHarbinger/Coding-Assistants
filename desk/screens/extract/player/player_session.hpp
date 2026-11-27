@@ -55,7 +55,7 @@ struct PlayerPreferences {
   double skip_amount = 5.0;
   SkipUnit skip_unit = SkipUnit::Seconds;
   TimeDisplayFormat time_format = TimeDisplayFormat::MsMs;
-  std::string player_size = "1080p";  // 720p/1080p/1440p/4K (row 30)
+  std::string player_size = "Fit";  // Fit/720p/1080p/1440p/4K (row 30)
   bool vertical_player = false;
 };
 

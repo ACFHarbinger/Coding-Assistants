@@ -4,9 +4,11 @@
 
 #include <QWidget>
 
+class QComboBox;
 class QLabel;
 class QListWidget;
 class QPushButton;
+class QSpinBox;
 class QTreeWidget;
 
 namespace rp::desk::extract {
@@ -23,6 +25,8 @@ class ExtractQueuePanel : public QWidget {
     void add_hold_item(const ExtractOptionsState& opts, HoldKind kind, int64_t duration_ms, const std::string& created_at);
     void retarget_hold_out_dir(const std::string& new_out_dir);
     void sync_server_jobs_json(const std::string& json_text, double now_epoch_s = 0.0);
+    void set_execution_mode(QueueExecutionMode mode, int parallel_workers = 2);
+    void start_queue_execution();
     void refresh_ui();
 
   signals:
@@ -48,11 +52,16 @@ class ExtractQueuePanel : public QWidget {
   private:
     QString selected_hold_id() const;
     QString selected_job_id() const;
+    void dispatch_queue_if_ready();
 
     ExtractQueueModel model_;
+    QComboBox* exec_mode_combo_{nullptr};
+    QSpinBox* workers_spin_{nullptr};
     QListWidget* hold_list_{nullptr};
     QTreeWidget* jobs_tree_{nullptr};
     QLabel* summary_label_{nullptr};
+    bool queue_running_{false};
+    bool updating_mode_{false};
 };
 
 }  // namespace rp::desk::extract

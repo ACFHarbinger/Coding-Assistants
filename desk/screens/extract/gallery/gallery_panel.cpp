@@ -62,12 +62,15 @@ ExtractGalleryPanel::ExtractGalleryPanel(QWidget* parent) : QWidget(parent) {
     thumb_slider_->setToolTip("Thumbnail size (64–512 px; or Ctrl+Wheel)");
     auto* load_dir_btn = new QPushButton("Load Folder", this);
     load_dir_btn->setToolTip("Load existing frames/clips from the active output folder");
+    auto* compare_btn = new QPushButton("Compare (C)", this);
+    compare_btn->setToolTip("Compare 2 selected frames in Inspect (shortcut: C)");
     auto* stitch_btn = new QPushButton("Send to Stitcher", this);
 
     action_bar->addWidget(size_lbl);
     action_bar->addWidget(thumb_slider_);
     action_bar->addStretch(1);
     action_bar->addWidget(load_dir_btn);
+    action_bar->addWidget(compare_btn);
     action_bar->addWidget(stitch_btn);
     root->addLayout(action_bar);
 
@@ -103,6 +106,7 @@ ExtractGalleryPanel::ExtractGalleryPanel(QWidget* parent) : QWidget(parent) {
         if (px != thumb_size_px_) set_thumbnail_size(px);
     });
     connect(load_dir_btn, &QPushButton::clicked, this, &ExtractGalleryPanel::load_output_dir_requested);
+    connect(compare_btn, &QPushButton::clicked, this, &ExtractGalleryPanel::on_compare_selected);
     connect(stitch_btn, &QPushButton::clicked, this, &ExtractGalleryPanel::on_send_to_stitch);
     connect(grid_view_, &QListWidget::customContextMenuRequested, this, &ExtractGalleryPanel::on_context_menu);
     connect(grid_view_, &QListWidget::itemDoubleClicked, this, &ExtractGalleryPanel::on_open_lightbox);
@@ -244,6 +248,10 @@ void ExtractGalleryPanel::keyPressEvent(QKeyEvent* event) {
         sync_list_selection_from_state();
         return;
     }
+    if (!ctrl && !shift && event->key() == Qt::Key_C) {
+        on_compare_selected();
+        return;
+    }
     if (event->key() == Qt::Key_Delete) {
         on_delete_selected();
         return;
@@ -332,6 +340,8 @@ void ExtractGalleryPanel::on_context_menu(const QPoint& pos) {
     auto* act_copy_path = menu.addAction(sel.size() == 1 ? "Copy Path" : "Copy Paths");
     auto* act_export_list = menu.addAction("Export Selected Paths (.txt / .csv)… (Ctrl+E)");
     menu.addSeparator();
+    auto* act_compare = menu.addAction("Compare Selected (C)");
+    act_compare->setEnabled(sel.size() >= 2);
     auto* act_stitch = menu.addAction("Send to Stitcher");
     auto* act_delete = menu.addAction("Delete to Trash…");
 
@@ -350,6 +360,8 @@ void ExtractGalleryPanel::on_context_menu(const QPoint& pos) {
         on_copy_paths();
     } else if (chosen == act_export_list) {
         on_export_paths_list();
+    } else if (chosen == act_compare) {
+        on_compare_selected();
     } else if (chosen == act_stitch) {
         on_send_to_stitch();
     } else if (chosen == act_delete) {
@@ -481,6 +493,32 @@ void ExtractGalleryPanel::on_delete_selected() {
     for (const auto& item : sel) paths.push_back(item.path);
     const JsonValue payload = build_delete_payload(paths);
     emit delete_paths_requested(QString::fromStdString(json_stringify(payload)));
+}
+
+void ExtractGalleryPanel::select_indices(const std::vector<size_t>& indices) {
+    selection_.clear();
+    for (size_t idx : indices) {
+        if (idx < visible_items_.size()) {
+            selection_.selected_ids.insert(visible_items_[idx].id);
+            selection_.focused_id = visible_items_[idx].id;
+            selection_.anchor_id = visible_items_[idx].id;
+        }
+    }
+    sync_list_selection_from_state();
+}
+
+void ExtractGalleryPanel::trigger_compare_selected() {
+    on_compare_selected();
+}
+
+void ExtractGalleryPanel::on_compare_selected() {
+    const auto sel = selected_items();
+    if (sel.size() < 2) {
+        emit status_message("Select at least 2 frames to compare in Inspect (C).");
+        return;
+    }
+    emit compare_selected_requested(QString::fromStdString(sel[0].path),
+                                    QString::fromStdString(sel[1].path));
 }
 
 void ExtractGalleryPanel::on_send_to_stitch() {

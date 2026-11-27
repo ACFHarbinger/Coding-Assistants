@@ -30,6 +30,8 @@ class ExtractGalleryPanel : public QWidget {
 
     const std::vector<GalleryItem>& visible_items() const { return visible_items_; }
     std::vector<GalleryItem> selected_items() const;
+    void select_indices(const std::vector<size_t>& indices);
+    void trigger_compare_selected();
     void open_lightbox_at(size_t index);
     LightboxDialog* lightbox() const { return lightbox_; }
 
@@ -41,6 +43,7 @@ class ExtractGalleryPanel : public QWidget {
     void reload_extraction_params_requested(const QString& run_id);
     void delete_paths_requested(const QString& json_payload);
     void send_to_stitch_requested(const QString& inputs_param);
+    void compare_selected_requested(const QString& path_a, const QString& path_b);
     void load_output_dir_requested();
     void open_video_requested(const QString& path);
     void thumbnail_size_changed(int px);
@@ -59,6 +62,7 @@ class ExtractGalleryPanel : public QWidget {
     void on_copy_paths();
     void on_export_paths_list();
     void on_delete_selected();
+    void on_compare_selected();
     void on_send_to_stitch();
 
   private:
