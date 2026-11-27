@@ -42,10 +42,14 @@ void CrawlWidget::build_ui() {
   dry_run_box_->setChecked(true);
   layout->addWidget(dry_run_box_);
 
-  enqueue_btn_ = new QPushButton(this);
+  enqueue_btn_ = new QPushButton("Queue dry-run crawl", this);
   message_ = new QLabel(this);
   layout->addWidget(enqueue_btn_);
   layout->addWidget(message_);
+  layout->addStretch(1);
+  connect(dry_run_box_, &QCheckBox::toggled, this, [this](bool dry) {
+    enqueue_btn_->setText(dry ? "Queue dry-run crawl" : "Queue crawl (owner)");
+  });
 
   connect(enqueue_btn_, &QPushButton::clicked, this, [this] {
 #if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT

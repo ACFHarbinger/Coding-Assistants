@@ -1,5 +1,6 @@
 #include "economy_screen.hpp"
 
+#include <QDate>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QJsonDocument>
@@ -40,7 +41,7 @@ void EconomyWidget::build_ui() {
   sku_box_->addItems({"base", "ao_dlc", "steam_direct", "other"});
   kind_box_ = new QComboBox(this);
   kind_box_->addItems({"sale", "cost"});
-  date_edit_ = new QLineEdit("2026-11-25", this);
+  date_edit_ = new QLineEdit(QDate::currentDate().toString(Qt::ISODate), this);
   units_edit_ = new QLineEdit("1", this);
   dollars_edit_ = new QLineEdit("0.00", this);
   note_edit_ = new QLineEdit(this);

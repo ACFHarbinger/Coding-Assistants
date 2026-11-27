@@ -122,8 +122,10 @@ void BlindWidget::reload_packs() {
     if (!rp::desk::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
       return;
     }
+    error_label_->clear();
     std::vector<std::string> packs;
     if (parse_pack_list(root, packs)) {
+      if (packs.empty()) error_label_->setText("No blind packs yet: build one from Stitch (blind A/B) first.");
       const std::string selected =
           std::find(packs.begin(), packs.end(), "owner-pack-v2") != packs.end()
               ? "owner-pack-v2"
