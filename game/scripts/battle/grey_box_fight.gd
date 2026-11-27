@@ -17,6 +17,9 @@ const ProfileStore := preload("res://scripts/ui/profile_store.gd")
 ## Hub content applied to every run start (#184). Placeholder numbers only.
 const HUB_DIR := "res://data/hub"
 
+const Sfx := preload("res://scripts/audio/sfx_player.gd")
+
+@onready var _audio := Sfx.new()
 var _rules: Object
 var _state: Dictionary = {}
 var _fight_seed: int = 1
@@ -32,11 +35,14 @@ var _last_payout: Dictionary = {}
 
 
 func _ready() -> void:
+	add_child(_audio)
 	GameI18n.install_csv()
 	CrashNote.install(self)
 	_bind_backdrop()
 	_ensure_feedback()
 	_ensure_log()
+	$Root/EndTurn.mouse_entered.connect(_audio.play_ui.bind("hover"))
+	$Root/EndTurn.pressed.connect(_audio.play_ui.bind("click"))
 	$Root/EndTurn.text = tr("battle.end_turn")
 	$Root/EndTurn.pressed.connect(_on_end_turn_pressed)
 	$Root/HandLabel.text = tr("battle.hand")
@@ -229,12 +235,41 @@ func _commit(result: Variant, action: Dictionary = {}) -> bool:
 	if str(before.get("replay_header", "")) != "":
 		_state["replay_header"] = before["replay_header"]
 	_maybe_pay_run_end()
+	_play_step_audio(before, _state)
 	TelemetryLog.observe(before, _state, action)
 	_refresh()
 	if has_node("Feedback"):
 		$Feedback.present(before, _state)
 	record_presentation(before, _state)
 	return true
+
+
+func _play_step_audio(before: Dictionary, after: Dictionary) -> void:
+	# A turn can draw a whole hand or hit several targets in a single step.
+	var cues := {}
+	for event in after.get("events", []):
+		match int(event.get("kind", 0)):
+			LOG_SCRIPT.KIND_DRAWN:
+				cues["card_draw"] = true
+			LOG_SCRIPT.KIND_PLAYED:
+				cues["card_play"] = true
+			LOG_SCRIPT.KIND_DAMAGE:
+				if int(event.get("b", 0)) > 0:
+					cues["hit"] = true
+			LOG_SCRIPT.KIND_BLOCK_GAINED:
+				if int(event.get("a", 0)) > 0:
+					cues["block"] = true
+			LOG_SCRIPT.KIND_HEALED:
+				if int(event.get("a", 0)) > 0:
+					cues["heal"] = true
+	for cue in cues:
+		_audio.play(cue)
+	if after.get("outcome") != before.get("outcome"):
+		match after.get("outcome"):
+			"win":
+				_audio.play_music("victory")
+			"loss":
+				_audio.play_music("defeat")
 
 
 ## #189: when the replay log says the run is finished, pay Annex Scrip and
@@ -264,6 +299,8 @@ func _maybe_pay_run_end() -> void:
 		"scrip": int(paid.get("scrip", 0)),
 		"seals": int(paid.get("seals", 0)),
 	}
+	if int(_last_payout.scrip) > 0 or int(_last_payout.seals) > 0:
+		_audio.play("coin")
 	print(
 		"run_payout: won=%s scrip=%d seals=%d points=%d wins=%d"
 		% [

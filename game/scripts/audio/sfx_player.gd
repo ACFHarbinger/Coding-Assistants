@@ -29,6 +29,13 @@ static func clear_cache() -> void:
 	_cache.clear()
 
 
+func _exit_tree() -> void:
+	for player in get_children():
+		if player is AudioStreamPlayer:
+			player.stream = null
+	clear_cache()
+
+
 func play(name: String) -> bool:
 	return _play(name, BUS_SFX)
 
