@@ -202,12 +202,12 @@ python3 game/tools/telemetry/check_telemetry.py /path/to/telemetry.jsonl
 
 ---
 
-## Art Desk & Control Service (`control/`, `dashboard/`)
+## Art Desk & Control Service (`control/`, `desk/`)
 
-The art desk provides an offline curation and review suite for character illustrations, enemy sprites, and card frames.
+The art desk provides an offline curation and review suite for character illustrations, enemy sprites, and card frames. The desk UI is the native Qt app in `desk/` (the Tauri/React web dashboard was retired in #236).
 
 ### Architecture & Network Boundaries
-- **Loopback Only**: All services bind strictly to `127.0.0.1` (`8877` for the control API, `5177` for the Vite browser view). External egress is prohibited.
+- **Loopback Only**: All services bind strictly to `127.0.0.1` (`8877` for the control API). External egress is prohibited.
 - **Working Storage**: Dynamic image bytes, review logs, and curation datasets live under `$ROGUE_PLAY_DATA`.
 - **Human Review Gate**: Generated assets can be T0, T1 or T2 ([GDD §4](design/game_design_document.md)). The desk requires a human keep/reject review before any asset can be staged or promoted into `game/` assets; this review cannot be bypassed by automated API calls.
 
@@ -215,8 +215,9 @@ The art desk provides an offline curation and review suite for character illustr
 
 ```bash
 just art-serve           # Start loopback control API on http://127.0.0.1:8877
-just dashboard           # Start control API and launch the Tauri desktop shell
-just dashboard-browser   # Start control API and open Vite web interface on http://127.0.0.1:5177
+just dashboard           # Build and launch the native desk (starts the control API itself if :8877 is free)
+just desk-build          # Build desk/build/debug/rogue_play_desk (Qt6 + libmpv + ninja)
+just desk-test           # ctest incl. offscreen GUI smoke (QT_QPA_PLATFORM=offscreen) — 55/55
 just art-test            # Run control unit tests, telemetry benchmark, and layout checks
 ```
 
@@ -288,8 +289,8 @@ mkdocs serve --config-file docs/mkdocs.yml  # Local server at http://localhost:8
 | Build MkDocs site | `just build-docs` | `mkdocs build --strict --config-file docs/mkdocs.yml` | `docs/` |
 | Run React docs site | `npm run site:dev` | `npm run dev --workspace docs/website` | `docs/website/` |
 | Start art desk API | `just art-serve` | Loopback control service on 127.0.0.1:8877 | `control/` |
-| Launch Tauri art desk | `just dashboard` | Desktop shell + control service | `dashboard/` |
-| Launch browser art desk | `just dashboard-browser` | Vite desk on 127.0.0.1:5177 + control service | `dashboard/` |
+| Launch native art desk | `just dashboard` | Qt desk app + control service on :8877 | `desk/` |
+| Test native art desk | `just desk-test` | ctest incl. offscreen GUI smoke | `desk/` |
 | Run art desk tests | `just art-test` | Unit tests + bench + layout check | `control/` |
 | Run pipeline tests | `just pipeline-test` | `pipeline/test/` suites + `pipeline.src check-config` | `pipeline/` |
 | Check asset pipeline | `just comfy-check` | Ruff, format, mypy, pyright, `pipeline/test/assets/`, 15 dry-runs | `pipeline/` |

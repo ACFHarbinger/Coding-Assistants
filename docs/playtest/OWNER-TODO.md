@@ -109,7 +109,7 @@ All technical deliverables across Gates G1, G2, and G3 have been developed, auto
 | **#38** | UI: layout brief sign-off | CLOSED | *Missing* | Approved in `docs/design/ui_layout_v0.md`. | Team lead to record on Project 34. |
 | **#39** | UI: placeholder art | OPEN | *Missing* | Manifest wired, smokes assert placeholder textures. | Team lead to add to Project 34. |
 | **#40** | UI: card browser & settings | OPEN | *Missing* | Filtering, inspector, and audio/graphics settings pass. | Team lead to add to Project 34. |
-| **#41** | Art: AI-assisted art pass | OPEN | *Missing* | Control API (`control/`), desk (`dashboard/`), deck tooling. | Team lead to add to Project 34. |
+| **#41** | Art: AI-assisted art pass | OPEN | *Missing* | Control API (`control/`), native desk (`desk/`; the web `dashboard/` was retired in #236), deck tooling. | Team lead to add to Project 34. |
 
 ---
 
@@ -119,7 +119,7 @@ All technical deliverables across Gates G1, G2, and G3 have been developed, auto
 - **Native Simulation**: C++20 `rules_core` and `rp_sim` compile without warnings, pass 100% of native CTests, and deterministically simulate >690k games/min on single cores.
 - **Engine Presentation**: Godot 4.7.2 loads the GDExtension bridge headlessly, runs 3-fight runs to victory or defeat, renders Allure meters and Stance rails, and handles first-run age notices.
 - **Documentation & CI**: MkDocs strict mode builds with **0 warnings** (`4fb7293`). React documentation website builds cleanly. Offline tool suites validate translation keys, card schemas, and telemetry logs.
-- **Art Desk & Tooling**: Loopback control service (`control/`), desktop shell (`dashboard/`), and slide deck generation pipelines (`docs/deck/`) operate strictly on `127.0.0.1` under T0 review safeguards.
+- **Art Desk & Tooling**: Loopback control service (`control/`), native Qt desk (`desk/`), and slide deck generation pipelines (`docs/deck/`) operate strictly on `127.0.0.1` under T0 review safeguards.
 
 ### What Remains Strictly Unverifiable Without Human Action
 - Physical execution of paper card fights on real tabletops.
