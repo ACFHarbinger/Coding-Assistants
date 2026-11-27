@@ -2,6 +2,11 @@
 #include "review_screen.hpp"
 
 #include <QCheckBox>
+#include <QDateTime>
+#include <QFile>
+#include <QFileInfo>
+#include <QSettings>
+#include <QTimer>
 #include <QComboBox>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -112,7 +117,11 @@ QString mark_for(const Verdict& verdict) {
 }  // namespace
 
 ReviewWidget::ReviewWidget(QWidget* parent) : QWidget(parent), nam_(new QNetworkAccessManager(this)) {
+  thumbs_ = new ThumbnailProvider(this);
+  QObject::connect(thumbs_, &ThumbnailProvider::thumbReady, this,
+                   &ReviewWidget::on_thumb_ready);
   build_ui();
+  restore_session();
   refresh_all();
 }
 
@@ -121,6 +130,7 @@ void ReviewWidget::set_base_url(const QString& base_url) {
       base_url.endsWith(QLatin1Char('/')) ? base_url.left(base_url.size() - 1) : base_url;
   if (clean == base_url_) return;
   base_url_ = clean;
+  if (thumbs_) thumbs_->set_http_fallback_base(base_url_);
   // The meta panel issues its own /media/meta* fetches; keep it on the same base.
   if (meta_panel_) meta_panel_->set_base_url(base_url_);
   // The constructor already kicked a load against the previous (default) URL;
@@ -190,7 +200,20 @@ void ReviewWidget::build_ui() {
   thumb_slider_->setMaximumWidth(160);
   auto* mark_folder = new QPushButton(QStringLiteral("Mark folder read"), this);
   auto* reload = new QPushButton(QStringLiteral("↻ Reload"), this);
+  verdict_combo_ = new QComboBox(this);
+  for (VerdictFilter vf : {VerdictFilter::All, VerdictFilter::Keep, VerdictFilter::Maybe,
+                           VerdictFilter::Reject, VerdictFilter::Unrated}) {
+    verdict_combo_->addItem(QString::fromStdString(verdict_filter_label(vf)),
+                            QString::fromStdString(verdict_filter_id(vf)));
+  }
+  tag_edit_ = new QLineEdit(this);
+  tag_edit_->setPlaceholderText(QStringLiteral("Filter by tag…"));
+  tag_edit_->setClearButtonEnabled(true);
+  tag_edit_->setMaximumWidth(160);
+  mark_shown_btn_ = new QPushButton(QStringLiteral("Mark shown read"), this);
   toolbar->addWidget(unreviewed_check_);
+  toolbar->addWidget(verdict_combo_);
+  toolbar->addWidget(tag_edit_);
   toolbar->addWidget(include_sub_check_);
   toolbar->addWidget(search_edit_, /*stretch*/ 1);
   toolbar->addWidget(count_label_);
@@ -198,6 +221,7 @@ void ReviewWidget::build_ui() {
   toolbar->addWidget(thumb_slider_);
   toolbar->addWidget(larger);
   toolbar->addWidget(mark_folder);
+  toolbar->addWidget(mark_shown_btn_);
   toolbar->addWidget(reload);
   header->addLayout(toolbar);
   root->addLayout(header);
@@ -334,6 +358,7 @@ void ReviewWidget::build_ui() {
   connect(unreviewed_check_, &QCheckBox::toggled, this, [this](bool on) {
     unreviewed_only_ = on;
     apply_filter_and_rebuild();
+    save_library_state();
   });
   connect(include_sub_check_, &QCheckBox::toggled, this, [this](bool on) {
     include_subfolders_ = on;
@@ -343,9 +368,30 @@ void ReviewWidget::build_ui() {
     query_ = stdstr(text);
     apply_filter_and_rebuild();
   });
+  connect(verdict_combo_, &QComboBox::currentIndexChanged, this, [this](int index) {
+    Q_UNUSED(index);
+    verdict_filter_ =
+        parse_verdict_filter(verdict_combo_->currentData().toString().toStdString())
+            .value_or(VerdictFilter::All);
+    apply_filter_and_rebuild();
+  });
+  tag_debounce_ = new QTimer(this);
+  tag_debounce_->setSingleShot(true);
+  tag_debounce_->setInterval(200);
+  connect(tag_edit_, &QLineEdit::textChanged, this, [this](const QString& text) {
+    Q_UNUSED(text);
+    tag_debounce_->start();
+  });
+  connect(tag_debounce_, &QTimer::timeout, this, [this] {
+    reload_meta_index();
+    tag_query_ = stdstr(tag_edit_->text());
+    apply_filter_and_rebuild();
+  });
+  connect(mark_shown_btn_, &QPushButton::clicked, this, [this] { mark_shown_read(); });
   connect(thumb_slider_, &QSlider::valueChanged, this, [this](int value) {
     thumb_px_ = clamp_thumb(value);
     rebuild_grid();
+    save_library_state();
   });
   connect(smaller, &QToolButton::clicked, this, [this] {
     thumb_px_ = clamp_thumb(static_cast<int>(std::lround(thumb_px_ * 0.8)));
@@ -561,8 +607,9 @@ void ReviewWidget::refresh_listing() {
     for (const std::string& tree : trees) list_urls.push_back(media_list_url(library_, dir_, tree));
   }
 
-  auto consume = [this, generation](const std::vector<std::string>& bodies) {
+  auto consume = [this, generation, trees](const std::vector<std::string>& bodies) {
     if (generation != listing_generation_) return;  // superseded by a newer refresh
+    listing_applied_at_ = QDateTime::currentMSecsSinceEpoch();
     std::vector<GridItem> rows;
     std::vector<std::string> dirs;
     bool truncated = false;
@@ -601,6 +648,7 @@ void ReviewWidget::refresh_listing() {
         item.kind = file.kind;
         item.worktree = file.worktree;
         item.size = file.size;
+        item.mtime = file.mtime;
         item.has_record = file.has_record;
         item.reviewed = file.reviewed;
         item.seen = file.seen;
@@ -617,6 +665,14 @@ void ReviewWidget::refresh_listing() {
     count_label_->setText(truncated ? QStringLiteral("(list truncated)")
                                     : QStringLiteral("%1 items").arg(static_cast<int>(items_.size())));
     rebuild_folder_tree_with(dirs);
+    // #240: "Include subfolders" expands the folder BFS-style (web parity:
+    // <= 4 levels, <= 500 files), which is also the large-library view.
+    if (!is_pack_root(library_) && trees.empty() &&
+        should_auto_expand(include_subfolders_, rows.size(), dirs.size())) {
+      std::vector<std::string> subs;
+      for (const std::string& name : dirs) subs.push_back(join_dir(dir_, name));
+      expand_subfolders_bfs(subs, generation);
+    }
   };
 
   // Fetch every URL in parallel, then consume in order.
@@ -693,6 +749,249 @@ void ReviewWidget::refresh_listing() {
   }
 }
 
+void ReviewWidget::expand_subfolders_bfs(std::vector<std::string> top_subs, int generation) {
+  // Breadth-first expansion of subfolder listings (web policy: <= 4 levels,
+  // <= 500 files). All state lives in shared pointers: the fetch callbacks
+  // outlive this function. Each wave issues its fetches in parallel; deeper
+  // subfolders queue for the next wave.
+  struct Pending {
+    std::string rel;
+    int depth = 1;
+  };
+  auto queue = std::make_shared<std::vector<Pending>>();
+  for (std::string& rel : top_subs) queue->push_back({std::move(rel), 1});
+  auto collected = std::make_shared<std::vector<MediaFile>>();
+  auto wave_remaining = std::make_shared<int>(0);
+  auto run_wave = std::make_shared<std::function<void()>>();
+  *run_wave = [this, generation, queue, collected, wave_remaining, run_wave]() {
+    if (queue->empty()) {
+      // Merge the prefixed files into the current listing.
+      if (generation != listing_generation_) return;
+      for (const MediaFile& file : *collected) {
+        GridItem item;
+        item.library = library_;
+        item.name = file.name;
+        item.kind = file.kind;
+        item.worktree = file.worktree;
+        item.size = file.size;
+        item.mtime = file.mtime;
+        item.has_record = file.has_record;
+        item.reviewed = file.reviewed;
+        item.seen = file.seen;
+        item.rel = item.name;  // already prefixed by prefix_subfolder_files
+        if (seen_local_.count(seen_key_of(item))) item.seen = true;
+        items_.push_back(std::move(item));
+      }
+      apply_filter_and_rebuild();
+      count_label_->setText(QStringLiteral("%1 items").arg(static_cast<int>(items_.size())));
+      return;
+    }
+    std::vector<Pending> batch;
+    batch.swap(*queue);
+    *wave_remaining = static_cast<int>(batch.size());
+    for (const Pending& pending : batch) {
+      get_json(qstr(media_list_url(library_, pending.rel, std::nullopt)),
+               [this, generation, pending, collected, wave_remaining, queue,
+                run_wave](const QString& body) {
+                 if (generation == listing_generation_) {
+                   if (auto listing = media_listing_from_json(stdstr(body))) {
+                     std::vector<MediaFile> prefixed =
+                         prefix_subfolder_files(listing->files, pending.rel);
+                     for (MediaFile& file : prefixed) collected->push_back(std::move(file));
+                     if (pending.depth < kExpandMaxDepth &&
+                         !expansion_cap_reached(collected->size())) {
+                       for (const std::string& sub : listing->dirs) {
+                         queue->push_back({join_dir(pending.rel, sub), pending.depth + 1});
+                       }
+                     }
+                   }
+                 }
+                 if (--(*wave_remaining) == 0) (*run_wave)();
+               },
+               [wave_remaining, run_wave](const QString&) {
+                 if (--(*wave_remaining) == 0) (*run_wave)();
+               });
+    }
+  };
+  (*run_wave)();
+}
+
+ReviewWidget::ThumbPerf ReviewWidget::last_thumb_perf() const {
+  ThumbPerf perf;
+  perf.thumbs_ready = thumbs_ready_count_;
+  perf.thumbs_total = thumbs_total_count_;
+  if (listing_applied_at_ > 0 && first_thumb_ready_at_ > 0) {
+    perf.listing_to_first_thumb_ms = first_thumb_ready_at_ - listing_applied_at_;
+  }
+  if (listing_applied_at_ > 0 && all_thumbs_ready_at_ > 0) {
+    perf.listing_to_all_thumbs_ms = all_thumbs_ready_at_ - listing_applied_at_;
+  }
+  return perf;
+}
+
+void ReviewWidget::on_thumb_ready(const QString& key, const QImage& image) {
+  auto it = thumb_cells_.find(key);
+  if (it == thumb_cells_.end()) return;  // stale delivery from a superseded rebuild
+  thumbs_ready_count_ += 1;
+  if (first_thumb_ready_at_ == 0) first_thumb_ready_at_ = QDateTime::currentMSecsSinceEpoch();
+  if (!image.isNull()) {
+    const QIcon icon(QPixmap::fromImage(image));
+    QList<QPointer<QToolButton>>& cells = it.value();
+    for (auto cell_it = cells.begin(); cell_it != cells.end();) {
+      if (QToolButton* cell = cell_it->data()) {
+        cell->setIcon(icon);
+        ++cell_it;
+      } else {
+        cell_it = cells.erase(cell_it);
+      }
+    }
+  }
+  if (thumbs_ready_count_ >= thumbs_total_count_) {
+    all_thumbs_ready_at_ = QDateTime::currentMSecsSinceEpoch();
+  }
+}
+
+void ReviewWidget::set_data_root(const QString& dir) {
+  data_root_ = dir;
+  thumbs_->set_disk_cache_dir(dir.isEmpty() ? QString() : dir + QStringLiteral("/desk/thumbs"));
+  meta_file_ = dir.isEmpty() ? QString() : dir + QStringLiteral("/media/meta.jsonl");
+  meta_file_mtime_ = -1;
+}
+
+void ReviewWidget::set_repo_root(const QString& dir) {
+  repo_root_ = dir;
+  std::map<std::string, std::string> env;
+  const QStringList names = {QStringLiteral("HOME"), QStringLiteral("ROGUE_PLAY_MEDIA_CLIPS"),
+                             QStringLiteral("ROGUE_PLAY_MEDIA_CONCEPTS"),
+                             QStringLiteral("ROGUE_PLAY_MEDIA_UI"),
+                             QStringLiteral("ROGUE_PLAY_MEDIA_MODELS"),
+                             QStringLiteral("ROGUE_PLAY_MEDIA_ART_MODELS"),
+                             QStringLiteral("ROGUE_PLAY_MEDIA_OUTFITS"),
+                             QStringLiteral("ROGUE_PLAY_PACKS")};
+  for (const QString& name : names) {
+    const QByteArray value = qgetenv(name.toUtf8().constData());
+    if (!value.isEmpty()) env[name.toStdString()] = std::string(value.constData());
+  }
+  const auto roots = resolve_media_roots(dir.toStdString(), env);
+  QMap<QString, QString> qroots;
+  for (const auto& [id, path] : roots) {
+    qroots.insert(QString::fromStdString(id), QString::fromStdString(path));
+  }
+  thumbs_->set_local_roots(qroots);
+}
+
+void ReviewWidget::reload_meta_index() {
+  if (meta_file_.isEmpty()) {
+    meta_text_.clear();
+    return;
+  }
+  QFileInfo info(meta_file_);
+  const long long mtime = info.exists() ? static_cast<long long>(info.lastModified().toMSecsSinceEpoch())
+                                        : 0;
+  if (mtime == meta_file_mtime_) return;
+  meta_file_mtime_ = mtime;
+  meta_text_.clear();
+  if (!info.isFile()) return;
+  QFile file(meta_file_);
+  if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return;
+  std::vector<std::string> lines;
+  while (!file.atEnd()) {
+    lines.push_back(QString::fromUtf8(file.readLine()).trimmed().toStdString());
+  }
+  meta_text_ = index_meta_text_lines(lines);
+}
+
+void ReviewWidget::save_library_state() {
+  if (!session_restored_) return;
+  LibraryState& state = library_state_[library_id(library_)];
+  state.dir = dir_;
+  state.open_key = open_key_;
+  state.thumb_px = thumb_px_;
+  state.unreviewed_only = unreviewed_only_;
+  // Persist for the next app run.
+  QSettings settings;
+  settings.beginGroup(QStringLiteral("review/positions"));
+  settings.setValue(QString::fromStdString(library_id(library_) + "/dir"),
+                    QString::fromStdString(state.dir));
+  settings.setValue(QString::fromStdString(library_id(library_) + "/open"),
+                    QString::fromStdString(state.open_key));
+  settings.setValue(QString::fromStdString(library_id(library_) + "/thumb"), state.thumb_px);
+  settings.setValue(QString::fromStdString(library_id(library_) + "/unreviewed"),
+                    state.unreviewed_only);
+  settings.setValue(QStringLiteral("last_library"), QString::fromStdString(library_id(library_)));
+}
+
+void ReviewWidget::restore_session() {
+  QSettings settings;
+  settings.beginGroup(QStringLiteral("review/positions"));
+  const QStringList libs = {QStringLiteral("packs"),    QStringLiteral("concepts"),
+                            QStringLiteral("ui"),       QStringLiteral("clips"),
+                            QStringLiteral("models"),   QStringLiteral("art_models"),
+                            QStringLiteral("outfits")};
+  for (const QString& lib : libs) {
+    if (!settings.contains(lib + QStringLiteral("/dir"))) continue;
+    LibraryState state;
+    state.dir = settings.value(lib + QStringLiteral("/dir")).toString().toStdString();
+    state.open_key = settings.value(lib + QStringLiteral("/open")).toString().toStdString();
+    state.thumb_px = settings.value(lib + QStringLiteral("/thumb"), 185).toInt();
+    state.unreviewed_only = settings.value(lib + QStringLiteral("/unreviewed"), false).toBool();
+    library_state_[lib.toStdString()] = state;
+  }
+  const QString last = settings.value(QStringLiteral("last_library")).toString();
+  if (!last.isEmpty()) {
+    if (const auto parsed = parse_library(last.toStdString())) library_ = *parsed;
+  }
+  const auto it = library_state_.find(library_id(library_));
+  if (it != library_state_.end()) {
+    dir_ = it->second.dir;
+    open_key_ = it->second.open_key;
+    thumb_px_ = clamp_thumb(it->second.thumb_px);
+    unreviewed_only_ = it->second.unreviewed_only;
+    thumb_slider_->setValue(thumb_px_);
+    unreviewed_check_->setChecked(unreviewed_only_);
+  }
+  session_restored_ = true;
+}
+
+void ReviewWidget::mark_shown_read() {
+  if (is_pack_root(library_)) return;
+  std::vector<GridItem> targets;
+  for (const GridItem& item : filtered_) {
+    if (!is_seen(item) && !is_reviewed(item, verdicts_)) targets.push_back(item);
+  }
+  if (targets.empty()) {
+    set_notice(QStringLiteral("Nothing to mark: every shown item is already read."));
+    return;
+  }
+  set_notice(QStringLiteral("Marking %1 shown items read…").arg(targets.size()));
+  auto remaining = std::make_shared<int>(static_cast<int>(targets.size()));
+  auto marked = std::make_shared<int>(0);
+  const int total = static_cast<int>(targets.size());
+  for (const GridItem& item : targets) {
+    const std::string seen_key = seen_key_of(item);
+    seen_local_.insert(seen_key);
+    post_json(QStringLiteral("/media/seen"),
+              seen_request_json(item.library, item_rel(item, ""), item.worktree),
+              [this, remaining, marked, total](const QString&) {
+                *marked += 1;
+                if (--(*remaining) == 0) {
+                  ++tick_;
+                  refresh_all();
+                  set_notice(QStringLiteral("Marked %1 items read.").arg(total));
+                }
+              },
+              [this, remaining, marked, total](const QString&) {
+                if (--(*remaining) == 0) {
+                  ++tick_;
+                  refresh_all();
+                  set_notice(QStringLiteral("Marked %1 of %2 items read (some failed).")
+                                 .arg(*marked)
+                                 .arg(total));
+                }
+              });
+  }
+}
+
 void ReviewWidget::rebuild_folder_tree_with(const std::vector<std::string>& dirs) {
   folder_tree_->clear();
   auto* root_item = new QTreeWidgetItem(folder_tree_);
@@ -739,14 +1038,31 @@ void ReviewWidget::rebuild_folder_tree() { rebuild_folder_tree_with({}); }
 // Tabs and breadcrumbs
 
 void ReviewWidget::rebuild_library_tabs() {
+  // The library set is static, so update buttons in place: deleting and
+  // recreating them on every refresh raced real clicks (a button could be
+  // destroyed between press and release, crashing the desk) — #240.
   QLayout* layout = library_tabs_->layout();
-  while (QLayoutItem* item = layout->takeAt(0)) {
-    delete item->widget();
-    delete item;
-  }
   for (Library lib : all_libraries()) {
-    auto* button = new QPushButton(qstr(library_label(lib)), library_tabs_);
-    button->setCheckable(true);
+    const auto existing = library_buttons_.find(lib);
+    QPushButton* button = existing != library_buttons_.end() ? existing->second : nullptr;
+    if (button == nullptr) {
+      button = new QPushButton(qstr(library_label(lib)), library_tabs_);
+      button->setCheckable(true);
+      library_buttons_[lib] = button;
+      layout->addWidget(button);
+      if (lib != Library::Packs) {
+        button->setContextMenuPolicy(Qt::CustomContextMenu);
+        button->setToolTip(QStringLiteral("Right-click for Mark all as read"));
+        connect(button, &QWidget::customContextMenuRequested, this, [this, lib](const QPoint& pos) {
+          QMenu menu(this);
+          menu.addAction(QStringLiteral("Mark whole library read"), this, [this, lib] {
+            post_mark_dir("", true, lib);
+          });
+          menu.exec(static_cast<QWidget*>(sender())->mapToGlobal(pos));
+        });
+      }
+      connect(button, &QPushButton::clicked, this, [this, lib] { on_library_tab_clicked(lib); });
+    }
     button->setChecked(lib == library_);
     long long count = 0;
     if (lib != Library::Packs) {
@@ -756,34 +1072,44 @@ void ReviewWidget::rebuild_library_tabs() {
     const auto root_it = std::find_if(roots_.begin(), roots_.end(), [&](const auto& row) {
       return row.first == library_id(lib);
     });
-    QString text = button->text();
+    QString text = qstr(library_label(lib));
     if (root_it != roots_.end() && !root_it->second && lib != Library::Packs) text += QStringLiteral(" (missing)");
     if (count > 0) text += QStringLiteral(" [%1]").arg(count);
     button->setText(text);
-    if (lib != Library::Packs) {
-      button->setContextMenuPolicy(Qt::CustomContextMenu);
-      button->setToolTip(QStringLiteral("Right-click for Mark all as read"));
-      connect(button, &QWidget::customContextMenuRequested, this, [this, lib](const QPoint& pos) {
-        QMenu menu(this);
-        menu.addAction(QStringLiteral("Mark whole library read"), this, [this, lib] {
-          post_mark_dir("", true, lib);
-        });
-        menu.exec(static_cast<QWidget*>(sender())->mapToGlobal(pos));
-      });
-    }
-    connect(button, &QPushButton::clicked, this, [this, lib] {
-      if (lib == library_) return;
-      library_ = lib;
-      dir_.clear();
-      open_key_.clear();
-      close_item();
-      query_.clear();
-      search_edit_->setText(QString());
-      refresh_all();
-    });
-    layout->addWidget(button);
   }
-  if (auto* box = qobject_cast<QBoxLayout*>(layout)) box->addStretch(1);
+  if (auto* box = qobject_cast<QBoxLayout*>(layout)) {
+    // Keep exactly one trailing stretch.
+    for (int i = 0; i < box->count(); ++i) {
+      if (box->itemAt(i)->spacerItem() != nullptr) return;
+    }
+    box->addStretch(1);
+  }
+}
+
+void ReviewWidget::on_library_tab_clicked(Library lib) {
+  if (lib == library_) return;
+  save_library_state();
+  library_ = lib;
+  dir_.clear();
+  open_key_.clear();
+  close_item();
+  query_.clear();
+  search_edit_->setText(QString());
+  verdict_filter_ = VerdictFilter::All;
+  verdict_combo_->setCurrentIndex(0);
+  tag_query_.clear();
+  tag_edit_->setText(QString());
+  // Restore the remembered position for this library, if any.
+  const auto it = library_state_.find(library_id(lib));
+  if (it != library_state_.end()) {
+    dir_ = it->second.dir;
+    open_key_ = it->second.open_key;
+    thumb_px_ = clamp_thumb(it->second.thumb_px);
+    unreviewed_only_ = it->second.unreviewed_only;
+    thumb_slider_->setValue(thumb_px_);
+    unreviewed_check_->setChecked(unreviewed_only_);
+  }
+  refresh_all();
 }
 
 void ReviewWidget::rebuild_type_tabs() {
@@ -847,13 +1173,21 @@ void ReviewWidget::apply_filter_and_rebuild() {
   filter.query = query_;
   filter.unreviewed_only = unreviewed_only_;
   filter.linked = linked_;
-  filtered_ = filter_items(items_, filter, verdicts_);
+  filter.verdict = verdict_filter_;
+  filter.tag_query = tag_query_;
+  filtered_ = filter_items(items_, filter, verdicts_, meta_text_);
   rebuild_breadcrumbs();
   rebuild_grid();
   rebuild_viewer();
 }
 
 void ReviewWidget::rebuild_grid() {
+  thumb_cells_.clear();
+  thumbs_requested_at_ = QDateTime::currentMSecsSinceEpoch();
+  first_thumb_ready_at_ = 0;
+  all_thumbs_ready_at_ = 0;
+  thumbs_ready_count_ = 0;
+  thumbs_total_count_ = 0;  // bumped per image request below
   while (QLayoutItem* item = grid_layout_->takeAt(0)) {
     delete item->widget();
     delete item;
@@ -894,25 +1228,18 @@ void ReviewWidget::rebuild_grid() {
     } else {
       cell->setIcon(style()->standardIcon(QStyle::SP_FileDialogContentsView));
     }
+    // #240: thumbnails generate off the UI thread via ThumbnailProvider
+    // (memory + disk cache); cells stay placeholders until their key resolves.
     const std::string key = item_key(item);
-    const std::string url =
-        is_pack_root(item.library)
-            ? gallery_image_url(item_rel(item, ""), item.worktree, tick_)
-            : media_file_url(item.library, item_rel(item, ""), item.worktree);
-    QNetworkRequest thumb_request{QUrl(base_url_ + qstr(url))};
-    QNetworkReply* thumb_reply = nam_->get(thumb_request);
-    // QPointer: rebuild_grid() deletes the cells while thumbnail fetches are
-    // still in flight; a raw capture would setIcon() on a freed button.
-    const QPointer<QToolButton> cell_guard(cell);
-    connect(thumb_reply, &QNetworkReply::finished, this, [this, cell_guard, thumb_reply] {
-      const QByteArray bytes = thumb_reply->readAll();
-      thumb_reply->deleteLater();
-      QPixmap pixmap;
-      if (cell_guard && pixmap.loadFromData(bytes)) {
-        cell_guard->setIcon(QIcon(pixmap.scaled(thumb_px_, thumb_px_, Qt::KeepAspectRatio,
-                                                Qt::SmoothTransformation)));
-      }
-    });
+    QString thumb_key;
+    if (item.kind == Kind::Image) {
+      const QString root_id = QString::fromStdString(library_id(item.library));
+      const QString rel = QString::fromStdString(item_rel(item, ""));
+      thumb_key = thumbs_->request(root_id, rel, item.mtime, thumb_px_);
+      thumb_cells_[thumb_key].append(cell);
+      thumbs_total_count_ += 1;
+    }
+    cell->setProperty("thumb_key", thumb_key);
     cell->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(cell, &QWidget::customContextMenuRequested, this, [this, item](const QPoint& pos) {
       if (is_pack_root(item.library)) return;
@@ -1264,6 +1591,22 @@ void ReviewWidget::keyPressEvent(QKeyEvent* event) {
       zoom_.reset();
       rebuild_viewer();
       break;
+    case ReviewAction::Keep:
+    case ReviewAction::Maybe:
+    case ReviewAction::Reject: {
+      // Keyboard triage (#240): verdict the open item and advance, mouse-free.
+      const std::string verdict = *action == ReviewAction::Keep   ? "keep"
+                                  : *action == ReviewAction::Maybe ? "maybe"
+                                                                   : "reject";
+      const std::string key = open_key_;
+      submit_verdict(verdict);
+      if (!key.empty()) {
+        QTimer::singleShot(0, this, [this, key] {
+          if (open_key_ == key) step_open(1);
+        });
+      }
+      break;
+    }
   }
 }
 
@@ -1281,6 +1624,8 @@ void ReviewScreen::attach(const rp::desk::ScreenContext& ctx) {
     widget_.set_base_url(QString::fromStdString(ctx.api->base_url().origin));
   }
 #endif
+  widget_.set_data_root(QString::fromStdString(ctx.data_root));
+  widget_.set_repo_root(QString::fromStdString(ctx.repo_root));
   // Surface ReviewWidget status lines through the shell status bar when wired.
   QObject::connect(&widget_, &ReviewWidget::status_message, &widget_,
                    [ctx](const QString& msg) {

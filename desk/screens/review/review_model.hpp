@@ -45,6 +45,12 @@ std::string type_filter_label(TypeFilter filter);
 // Where the web type tabs jump when the current library cannot hold the kind.
 Library default_library_for_type(TypeFilter kind, Library current);
 
+// Verdict filter for the grid (#240): All / Keep / Maybe / Reject / Unrated.
+enum class VerdictFilter { All, Keep, Maybe, Reject, Unrated };
+std::optional<VerdictFilter> parse_verdict_filter(const std::string& id);
+std::string verdict_filter_label(VerdictFilter filter);
+std::string verdict_filter_id(VerdictFilter filter);  // "all" | "keep" | "maybe" | "reject" | "unrated"
+
 // ---------------------------------------------------------------------------
 // Server payload structs (routes: /media/list, /gallery, /media/verdicts, ...)
 
@@ -127,6 +133,7 @@ struct GridItem {
   Kind kind = Kind::Image;
   std::optional<std::string> worktree;
   std::optional<long long> size;
+  long long mtime = 0;  // source file mtime from the listing (0 = unknown)
   bool has_record = false;
   bool reviewed = false;
   bool seen = false;
@@ -140,6 +147,8 @@ bool is_reviewed(const GridItem& item, const VerdictIndex& verdicts);
 std::string seen_key_of(const GridItem& item);
 bool is_seen(const GridItem& item);
 bool is_new_item(const GridItem& item, const VerdictIndex& verdicts);  // "New" badge
+// The stored verdict for an item, or nullptr (never for packs: reviewed).
+const Verdict* verdict_of(const GridItem& item, const VerdictIndex& verdicts);
 
 struct LinkedPath {
   Library library = Library::Concepts;
@@ -156,11 +165,19 @@ struct ItemFilter {
   std::string query;                 // substring, case-insensitive
   bool unreviewed_only = false;
   std::vector<LinkedPath> linked;    // empty = no linked filter
+  VerdictFilter verdict = VerdictFilter::All;
+  std::string tag_query;             // substring over the item's meta text (#240)
 };
 
 bool is_linked_item(const GridItem& item, const std::vector<LinkedPath>& linked);
+// Per-item meta text keyed like badge_key(rel, worktree): the list fields and
+// note/series strings flattened to lowercase-agnostic tokens for the tag filter.
+using ItemMetaText = std::map<std::string, std::vector<std::string>>;
 std::vector<GridItem> filter_items(const std::vector<GridItem>& items, const ItemFilter& filter,
                                    const VerdictIndex& verdicts);
+// Overload with the meta text index for the tag filter.
+std::vector<GridItem> filter_items(const std::vector<GridItem>& items, const ItemFilter& filter,
+                                   const VerdictIndex& verdicts, const ItemMetaText& meta_text);
 
 // ---------------------------------------------------------------------------
 // Folder tree, breadcrumbs and subfolder expansion
@@ -235,10 +252,35 @@ ReviewNav parse_review_nav(const std::string& hash);
 // ---------------------------------------------------------------------------
 // Keyboard review flow (arrows navigate the open item, Esc closes, zoom keys)
 
-enum class ReviewAction { Prev, Next, Close, ToggleZoom, ZoomIn, ZoomOut, ZoomFit };
+enum class ReviewAction { Prev, Next, Close, ToggleZoom, ZoomIn, ZoomOut, ZoomFit, Keep, Maybe, Reject };
 // `key_text` is the Qt key name produced by the widget layer; `item_open`
-// gates navigation. Text-input suppression happens in the widget.
+// gates navigation and the verdict keys (k/m/r keep, maybe, reject).
 std::optional<ReviewAction> review_action_for_key(const std::string& key_text, bool item_open);
+
+// ---------------------------------------------------------------------------
+// Thumbnail pipeline (#240): off-UI-thread generation with a disk cache.
+// Pure helpers here; the Qt worker lives in review_thumb_provider.{hpp,cpp}.
+
+// FNV-1a 64-bit hash as 16 hex chars (stable cache-key hash, not crypto).
+std::string fnv1a64_hex(const std::string& raw);
+// Cache identity: root + rel + source mtime + pixel size. The mtime makes
+// regenerated sources produce a fresh entry instead of a stale hit.
+std::string thumb_cache_key(const std::string& root, const std::string& rel, long long mtime, int px);
+std::string thumb_cache_filename(const std::string& key);  // "<hex>.png"
+
+// Local root resolution mirroring control/src/desk/media.py: env overrides
+// (ROGUE_PLAY_MEDIA_*, ROGUE_PLAY_PACKS) win, then repo-relative defaults,
+// then the external outfits path under $HOME. Ids with no resolution map to
+// "" (the Qt layer falls back to HTTP for those).
+std::map<std::string, std::string> resolve_media_roots(const std::string& repo_root,
+                                                       const std::map<std::string, std::string>& env);
+
+// Tag-filter index from the append-only meta log (control/src/desk/meta.py
+// writes {root,path,worktree,overrides} rows; the newest row per item wins).
+// Each line is one raw JSONL row; unparseable lines are skipped. The returned
+// map is keyed by badge_key(path, worktree) with the override's list fields
+// plus series/note tokens.
+ItemMetaText index_meta_text_lines(const std::vector<std::string>& lines);
 
 // ---------------------------------------------------------------------------
 // Blind compare ("Compare with" + Play both / step both, Review.tsx ClipPlayer)

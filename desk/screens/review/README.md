@@ -13,6 +13,13 @@ same JSON routes the web screen used; nothing new was needed server-side.
   Unit-tested without Qt in `test/review_core_test.cpp`.
 - `json.hpp` — minimal header-only JSON (the desk builds standalone before
   `#216`–`#218` merge, so this screen cannot reuse their `json_util`).
+- `review_thumb_provider.{hpp,cpp}` — off-UI-thread thumbnail pipeline (#240):
+  local media roots are decoded at the requested size on a `QThreadPool`
+  (decode-time scaling via `QImageReader`), cached in memory (LRU-ish clear at
+  600) and on disk (`$ROGUE_PLAY_DATA/desk/thumbs/<fnv1a(key)>.png`, keyed by
+  root + rel + source mtime + pixel size, pruned at 4000 entries); unresolved
+  roots fall back to loopback HTTP. Packs thumbnails are memory-only (their
+  listings carry no mtime).
 - `review_screen.{hpp,cpp}` — Qt 6 Widgets layer (`review_qt`): `ReviewWidget`
   (library tabs with unreviewed badges and a right-click "Mark whole library read",
   lazy folder tree with per-folder mark-read menus, thumbnails grid with live

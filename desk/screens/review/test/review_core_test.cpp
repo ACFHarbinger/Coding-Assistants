@@ -346,6 +346,104 @@ void test_struct_parsers() {
 
 }  // namespace
 
+void test_verdict_filter() {
+  VerdictIndex verdicts;
+  std::vector<GridItem> items(4);
+  for (size_t i = 0; i < items.size(); ++i) {
+    items[i].library = Library::Concepts;
+    items[i].name = std::string(1, static_cast<char>('a' + i)) + ".png";
+    items[i].rel = items[i].name;
+  }
+  Verdict keep;
+  keep.verdict = "keep";
+  Verdict maybe;
+  maybe.verdict = "maybe";
+  verdicts["b.png"] = keep;
+  verdicts["c.png"] = maybe;
+
+  ItemFilter filter;
+  filter.verdict = VerdictFilter::Keep;
+  assert(filter_items(items, filter, verdicts).size() == 1);
+  filter.verdict = VerdictFilter::Reject;
+  assert(filter_items(items, filter, verdicts).empty());
+  filter.verdict = VerdictFilter::Unrated;
+  assert(filter_items(items, filter, verdicts).size() == 2);
+  filter.verdict = VerdictFilter::All;
+  assert(filter_items(items, filter, verdicts).size() == 4);
+
+  assert(verdict_filter_id(VerdictFilter::Unrated) == "unrated");
+  assert(parse_verdict_filter("reject") == VerdictFilter::Reject);
+  assert(!parse_verdict_filter("bogus").has_value());
+  assert(verdict_filter_label(VerdictFilter::All).find("verdict") != std::string::npos);
+  assert(verdict_of(items[0], verdicts) == nullptr);
+  assert(verdict_of(items[1], verdicts) != nullptr);
+}
+
+void test_tag_filter() {
+  std::vector<GridItem> items(2);
+  items[0].library = Library::Concepts;
+  items[0].name = "a.png";
+  items[0].rel = "a.png";
+  items[1].library = Library::Concepts;
+  items[1].name = "b.png";
+  items[1].rel = "b.png";
+  ItemMetaText meta;
+  meta["a.png"] = {"blue eyes", "long hair"};
+  meta["b.png"] = {"smile"};
+
+  ItemFilter filter;
+  filter.tag_query = "BLUE";
+  const auto hits = filter_items(items, filter, {}, meta);
+  assert(hits.size() == 1 && hits[0].name == "a.png");
+  filter.tag_query = "smile";
+  assert(filter_items(items, filter, {}, meta).size() == 1);
+  filter.tag_query = "absent";
+  assert(filter_items(items, filter, {}, meta).empty());
+  // Without a meta index every item drops out of the filtered set.
+  assert(filter_items(items, filter, {}).empty());
+}
+
+void test_thumb_helpers() {
+  assert(fnv1a64_hex("") == "cbf29ce484222325");
+  assert(fnv1a64_hex("abc") == "e71fa2190541574b");
+  const std::string key = thumb_cache_key("concepts", "a/b.png", 42, 185);
+  assert(key == "concepts|a/b.png|42|185");
+  assert(thumb_cache_filename(key).size() == 20);
+  assert(thumb_cache_filename(key).substr(16) == ".png");
+  assert(thumb_cache_key("concepts", "a/b.png", 43, 185) != key);
+}
+
+void test_resolve_media_roots() {
+  const std::map<std::string, std::string> env = {{"HOME", "/home/u"},
+                                                  {"ROGUE_PLAY_MEDIA_CONCEPTS", "/data/concepts"}};
+  const auto roots = resolve_media_roots("/repo", env);
+  assert(roots.at("concepts") == "/data/concepts");
+  assert(roots.at("clips") == "/repo/temp/renders/clips");
+  assert(roots.at("art_models") == "/repo/game/art/models");
+  assert(roots.at("packs") == "/repo/game/build/art_samples");
+  assert(roots.at("outfits") == "/home/u/.rp-staging/outfit-mining/fullpass");
+  const auto bare = resolve_media_roots("/repo", {});
+  assert(bare.at("concepts") == "/repo/game/art/concepts");
+  assert(bare.at("outfits").empty());
+}
+
+void test_meta_text_index() {
+  const std::vector<std::string> lines = {
+      "not json",
+      "{}",
+      R"({"root":"concepts","path":"a.png","overrides":{"tags":["smile"],"series":"E2E"}})",
+      R"({"root":"concepts","path":"a.png","overrides":{"tags":["frown"]}})",
+      R"({"root":"clips","path":"sub/v.mp4","worktree":"wt1","overrides":{"characters":["Hero"]}})",
+      R"({"root":"concepts","path":"a.png","overrides":"not-an-object"})",
+  };
+  const ItemMetaText index = index_meta_text_lines(lines);
+  assert(index.size() == 2);
+  const auto a = index.find("a.png");
+  assert(a != index.end() && a->second.size() == 1);  // newest row wins wholesale
+  assert(a->second[0] == "frown");
+  assert(index.find("wt1::sub/v.mp4") != index.end());
+}
+
 int main() {
   test_libraries();
   test_kinds();
@@ -361,6 +459,11 @@ int main() {
   test_keyboard_flow();
   test_display_helpers();
   test_struct_parsers();
+  test_verdict_filter();
+  test_tag_filter();
+  test_thumb_helpers();
+  test_resolve_media_roots();
+  test_meta_text_index();
   std::cout << "review_core tests OK\n";
   return 0;
 }

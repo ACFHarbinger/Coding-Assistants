@@ -91,6 +91,36 @@ std::string library_label(Library lib) {
   return "";
 }
 
+std::optional<VerdictFilter> parse_verdict_filter(const std::string& id) {
+  for (VerdictFilter filter : {VerdictFilter::All, VerdictFilter::Keep, VerdictFilter::Maybe,
+                               VerdictFilter::Reject, VerdictFilter::Unrated}) {
+    if (verdict_filter_id(filter) == id) return filter;
+  }
+  return std::nullopt;
+}
+
+std::string verdict_filter_id(VerdictFilter filter) {
+  switch (filter) {
+    case VerdictFilter::All: return "all";
+    case VerdictFilter::Keep: return "keep";
+    case VerdictFilter::Maybe: return "maybe";
+    case VerdictFilter::Reject: return "reject";
+    case VerdictFilter::Unrated: return "unrated";
+  }
+  return "all";
+}
+
+std::string verdict_filter_label(VerdictFilter filter) {
+  switch (filter) {
+    case VerdictFilter::All: return "All verdicts";
+    case VerdictFilter::Keep: return "Keep";
+    case VerdictFilter::Maybe: return "Maybe";
+    case VerdictFilter::Reject: return "Reject";
+    case VerdictFilter::Unrated: return "Unrated";
+  }
+  return "All verdicts";
+}
+
 bool is_shared_root(Library lib) { return lib == Library::Outfits; }
 bool is_pack_root(Library lib) { return lib == Library::Packs; }
 
@@ -232,6 +262,10 @@ bool is_reviewed(const GridItem& item, const VerdictIndex& verdicts) {
   return find_verdict(verdicts, item_rel(item, ""), item.worktree) != nullptr;
 }
 
+const Verdict* verdict_of(const GridItem& item, const VerdictIndex& verdicts) {
+  return find_verdict(verdicts, item_rel(item, ""), item.worktree);
+}
+
 std::string seen_key_of(const GridItem& item) {
   const std::string rel = item_rel(item, "");
   const std::string lib = library_id(item.library);
@@ -294,7 +328,7 @@ bool is_linked_item(const GridItem& item, const std::vector<LinkedPath>& linked)
 }
 
 std::vector<GridItem> filter_items(const std::vector<GridItem>& items, const ItemFilter& filter,
-                                   const VerdictIndex& verdicts) {
+                                   const VerdictIndex& verdicts, const ItemMetaText& meta_text) {
   const std::string query = lower(filter.query);
   const std::optional<Kind> wanted = filter.type == TypeFilter::All
                                          ? std::nullopt
@@ -306,9 +340,35 @@ std::vector<GridItem> filter_items(const std::vector<GridItem>& items, const Ite
     if (filter.unreviewed_only && (is_pack_root(item.library) || is_reviewed(item, verdicts) || is_seen(item)))
       continue;
     if (!filter.linked.empty() && !is_linked_item(item, filter.linked)) continue;
+    if (filter.verdict != VerdictFilter::All) {
+      const Verdict* verdict = verdict_of(item, verdicts);
+      const std::string value = verdict == nullptr ? "" : verdict->verdict;
+      switch (filter.verdict) {
+        case VerdictFilter::All: break;
+        case VerdictFilter::Unrated: if (!value.empty()) continue; break;
+        case VerdictFilter::Keep: if (value != "keep") continue; break;
+        case VerdictFilter::Maybe: if (value != "maybe") continue; break;
+        case VerdictFilter::Reject: if (value != "reject") continue; break;
+      }
+    }
+    if (!filter.tag_query.empty()) {
+      const auto it = meta_text.find(badge_key(item_rel(item, ""), item.worktree));
+      if (it == meta_text.end()) continue;  // no meta text -> no match
+      const std::string needle = lower(filter.tag_query);
+      bool hit = false;
+      for (const std::string& token : it->second) {
+        if (lower(token).find(needle) != std::string::npos) { hit = true; break; }
+      }
+      if (!hit) continue;
+    }
     out.push_back(item);
   }
   return out;
+}
+
+std::vector<GridItem> filter_items(const std::vector<GridItem>& items, const ItemFilter& filter,
+                                   const VerdictIndex& verdicts) {
+  return filter_items(items, filter, verdicts, {});
 }
 
 std::vector<std::string> breadcrumbs(const std::string& dir) {
@@ -580,6 +640,11 @@ std::optional<ReviewAction> review_action_for_key(const std::string& key_text, b
   if (key_text == "+" || key_text == "=") return ReviewAction::ZoomIn;
   if (key_text == "-" || key_text == "_") return ReviewAction::ZoomOut;
   if (key_text == "0") return ReviewAction::ZoomFit;
+  if (item_open) {
+    if (key_text == "k" || key_text == "K") return ReviewAction::Keep;
+    if (key_text == "m" || key_text == "M") return ReviewAction::Maybe;
+    if (key_text == "r" || key_text == "R") return ReviewAction::Reject;
+  }
   return std::nullopt;
 }
 
@@ -619,6 +684,102 @@ std::string thumbnail_caption(const GridItem& item, const VerdictIndex& verdicts
     }
   }
   return caption;
+}
+
+// ---------------------------------------------------------------------------
+// Thumbnail pipeline helpers (#240)
+
+std::string fnv1a64_hex(const std::string& raw) {
+  unsigned long long hash = 14695981039346656037ULL;  // FNV offset basis
+  for (unsigned char c : raw) {
+    hash ^= c;
+    hash *= 1099511628211ULL;  // FNV prime
+  }
+  char buf[17];
+  std::snprintf(buf, sizeof(buf), "%016llx", hash);
+  return buf;
+}
+
+std::string thumb_cache_key(const std::string& root, const std::string& rel, long long mtime, int px) {
+  return root + "|" + rel + "|" + std::to_string(mtime) + "|" + std::to_string(px);
+}
+
+std::string thumb_cache_filename(const std::string& key) { return fnv1a64_hex(key) + ".png"; }
+
+std::map<std::string, std::string> resolve_media_roots(const std::string& repo_root,
+                                                       const std::map<std::string, std::string>& env) {
+  const std::string home = [&] {
+    const auto it = env.find("HOME");
+    return it == env.end() ? std::string() : it->second;
+  }();
+  auto repo = [&](std::initializer_list<const char*> parts) {
+    std::string path = repo_root;
+    for (const char* part : parts) {
+      if (!path.empty() && path.back() != '/') path += '/';
+      path += part;
+    }
+    return path;
+  };
+  std::map<std::string, std::string> out;
+  const auto env_or = [&](const char* key, const std::string& fallback) {
+    const auto it = env.find(key);
+    return (it == env.end() || it->second.empty()) ? fallback : it->second;
+  };
+  out["clips"] = env_or("ROGUE_PLAY_MEDIA_CLIPS", repo({"temp", "renders", "clips"}));
+  out["concepts"] = env_or("ROGUE_PLAY_MEDIA_CONCEPTS", repo({"game", "art", "concepts"}));
+  out["ui"] = env_or("ROGUE_PLAY_MEDIA_UI", repo({"game", "art", "ui"}));
+  out["models"] = env_or("ROGUE_PLAY_MEDIA_MODELS", repo({"temp", "renders", "models"}));
+  out["art_models"] = env_or("ROGUE_PLAY_MEDIA_ART_MODELS", repo({"game", "art", "models"}));
+  out["packs"] = env_or("ROGUE_PLAY_PACKS", repo({"game", "build", "art_samples"}));
+  std::string outfits;
+  if (!home.empty()) outfits = home + "/.rp-staging/outfit-mining/fullpass";
+  out["outfits"] = env_or("ROGUE_PLAY_MEDIA_OUTFITS", outfits);
+  return out;
+}
+
+ItemMetaText index_meta_text_lines(const std::vector<std::string>& lines) {
+  // Newest row per (root, worktree, path) wins; std::map key order is fine for
+  // a lookup index.
+  std::map<std::string, JsonValue> latest;
+  for (const std::string& line : lines) {
+    JsonValue row;
+    if (!json_parse(line, row) || !row.is_object()) continue;
+    const JsonValue& overrides = row.at("overrides");
+    if (!overrides.is_object()) continue;
+    const JsonValue& path = row.at("path");
+    if (!path.is_string() || path.as_string().empty()) continue;
+    const JsonValue& worktree = row.at("worktree");
+    const std::optional<std::string> tree =
+        worktree.is_string() && !worktree.as_string().empty()
+            ? std::optional(worktree.as_string())
+            : std::nullopt;
+    // The grid filters within one library, so rel keys are unique there.
+    latest[badge_key(path.as_string(), tree)] = overrides;
+  }
+  ItemMetaText out;
+  for (const auto& [key, overrides] : latest) {
+    std::vector<std::string> tokens;
+    const JsonValue& tags = overrides.at("tags");
+    if (tags.is_array()) {
+      for (const JsonValue& tag : tags.array) {
+        if (tag.is_string()) tokens.push_back(tag.as_string());
+      }
+    }
+    for (const char* field : {"characters", "concepts", "labels"}) {
+      const JsonValue& value = overrides.at(field);
+      if (value.is_array()) {
+        for (const JsonValue& entry : value.array) {
+          if (entry.is_string()) tokens.push_back(entry.as_string());
+        }
+      }
+    }
+    for (const char* field : {"series", "note", "tier"}) {
+      const JsonValue& value = overrides.at(field);
+      if (value.is_string() && !value.as_string().empty()) tokens.push_back(value.as_string());
+    }
+    if (!tokens.empty()) out[key] = std::move(tokens);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
