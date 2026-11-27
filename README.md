@@ -23,7 +23,7 @@ PYTHONPATH=. python3 -m unittest discover -s benchmark -v
 | `config/` | Loopback host, port, ComfyUI URL, llama port. |
 | `validation/` | Layout check for this package. |
 
-The native Qt desk lives in `desk/` and talks only to `http://127.0.0.1:8877` (the
+The native Qt desk lives in `dashboard/` and talks only to `http://127.0.0.1:8877` (the
 Tauri/React web dashboard under `dashboard/` was retired in #236).
 `just dashboard` builds and starts the desk app, which starts the API itself when
 the port is free. Neither the app nor the API launches ComfyUI or training.

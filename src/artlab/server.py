@@ -55,7 +55,7 @@ _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 def _static(path: str) -> tuple[bytes, str] | None:
     # The retired web dashboard (dashboard/dist) used to be served here; the
-    # native Qt desk (desk/) talks to this API directly, so only the bundled
+    # native Qt desk (dashboard/) talks to this API directly, so only the bundled
     # studio page is served. (#236)
     if path in ("/", "/studio"):
         return _STUDIO.read_bytes(), "text/html; charset=utf-8"
