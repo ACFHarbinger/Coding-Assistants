@@ -9,6 +9,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QPlainTextEdit>
+#include <QResizeEvent>
 #include <QTextEdit>
 #include <QVBoxLayout>
 
@@ -41,7 +42,7 @@ void ExtractPlayerWidget::build_ui() {
   tabs_ = new VideoTabsWidget(this);
   root->addWidget(tabs_);
 
-  // 2. Embedded libmpv OpenGL video surface.
+  // 2. Embedded libmpv OpenGL video surface (centered when Player Size preset is active; row 30).
   video_host_ = new QWidget(this);
   video_host_->setStyleSheet("background-color: #0b0d12;");
   auto* host_layout = new QVBoxLayout(video_host_);
@@ -138,6 +139,19 @@ void ExtractPlayerWidget::build_ui() {
   wheel_step_spin_->setFixedWidth(86);
   wheel_step_spin_->setToolTip("Mouse wheel & Left/Right arrow seek step (10-5000 ms)");
 
+  player_size_combo_ = new QComboBox(this);
+  player_size_combo_->addItem("Fit", "Fit");
+  player_size_combo_->addItem("720p", "720p");
+  player_size_combo_->addItem("1080p", "1080p");
+  player_size_combo_->addItem("1440p", "1440p");
+  player_size_combo_->addItem("4K", "4K");
+  player_size_combo_->setToolTip("Player viewport size preset (parity row 30)");
+  player_size_combo_->setFocusPolicy(Qt::NoFocus);
+
+  vertical_player_check_ = new QCheckBox("Vert", this);
+  vertical_player_check_->setToolTip("Portrait 9:16 player viewport (parity row 30)");
+  vertical_player_check_->setFocusPolicy(Qt::NoFocus);
+
   fullscreen_btn_ = make_btn("Fullscreen", "Toggle Fullscreen (F, Esc to exit)");
 
   transport->addWidget(play_btn_);
@@ -166,8 +180,21 @@ void ExtractPlayerWidget::build_ui() {
   transport->addWidget(mute_btn_);
   transport->addWidget(volume_slider_);
   transport->addWidget(wheel_step_spin_);
+  transport->addWidget(player_size_combo_);
+  transport->addWidget(vertical_player_check_);
   transport->addWidget(fullscreen_btn_);
   root->addLayout(transport);
+
+  connect(player_size_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+          [this](int) {
+            if (updating_controls_) return;
+            set_player_size(player_size_combo_->currentData().toString(),
+                            vertical_player_check_->isChecked());
+          });
+  connect(vertical_player_check_, &QCheckBox::toggled, this, [this](bool checked) {
+    if (updating_controls_) return;
+    set_player_size(player_size_combo_->currentData().toString(), checked);
+  });
 
   // 5. Range / Cuts / Tags quick strip (parity rows 33, 37-42).
   auto* range_row = new QHBoxLayout();
@@ -457,6 +484,92 @@ void ExtractPlayerWidget::close_tab(int index) {
   emit active_video_changed(active_video_path());
 }
 
+void ExtractPlayerWidget::close_video_by_path(const QString& path) {
+  const std::string target = path.toStdString();
+  const auto& all = session_.tabs();
+  for (int i = 0; i < static_cast<int>(all.size()); ++i) {
+    if (all[static_cast<size_t>(i)].path == target) {
+      close_tab(i);
+      return;
+    }
+  }
+}
+
+QString ExtractPlayerWidget::player_size_preset() const {
+  return QString::fromStdString(session_.preferences().player_size);
+}
+
+bool ExtractPlayerWidget::is_vertical_player() const {
+  return session_.preferences().vertical_player;
+}
+
+void ExtractPlayerWidget::set_player_size(const QString& preset, bool vertical) {
+  const QString clean = preset.isEmpty() ? QString("Fit") : preset;
+  session_.preferences().player_size = clean.toStdString();
+  session_.preferences().vertical_player = vertical;
+  if (player_size_combo_ && vertical_player_check_) {
+    const bool prev = updating_controls_;
+    updating_controls_ = true;
+    const int idx = player_size_combo_->findData(clean);
+    if (idx >= 0) player_size_combo_->setCurrentIndex(idx);
+    vertical_player_check_->setChecked(vertical);
+    updating_controls_ = prev;
+  }
+  apply_player_viewport_size();
+}
+
+void ExtractPlayerWidget::resizeEvent(QResizeEvent* event) {
+  QWidget::resizeEvent(event);
+  apply_player_viewport_size();
+}
+
+void ExtractPlayerWidget::apply_player_viewport_size() {
+  if (!mpv_ || !video_host_) return;
+  auto* host_layout = qobject_cast<QVBoxLayout*>(video_host_->layout());
+  const std::string& preset = session_.preferences().player_size;
+  const bool vertical = session_.preferences().vertical_player;
+
+  int target_w = 0;
+  int target_h = 0;
+  if (preset == "720p") {
+    target_w = 1280;
+    target_h = 720;
+  } else if (preset == "1080p") {
+    target_w = 1920;
+    target_h = 1080;
+  } else if (preset == "1440p") {
+    target_w = 2560;
+    target_h = 1440;
+  } else if (preset == "4K") {
+    target_w = 3840;
+    target_h = 2160;
+  }
+
+  if (target_w == 0 || target_h == 0) {
+    mpv_->setMinimumSize(320, 200);
+    mpv_->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+    if (host_layout) host_layout->setAlignment(mpv_, Qt::Alignment());
+    mpv_->setToolTip("Player viewport: Fit");
+    return;
+  }
+
+  if (vertical) std::swap(target_w, target_h);
+  const QSize avail = video_host_->size();
+  const int aw = std::max(320, avail.width());
+  const int ah = std::max(200, avail.height());
+  const double scale =
+      std::min({1.0, static_cast<double>(aw) / target_w, static_cast<double>(ah) / target_h});
+  const int fw = std::max(160, static_cast<int>(target_w * scale));
+  const int fh = std::max(160, static_cast<int>(target_h * scale));
+  mpv_->setFixedSize(fw, fh);
+  if (host_layout) host_layout->setAlignment(mpv_, Qt::AlignCenter);
+  mpv_->setToolTip(QString("Player viewport: %1 (%2×%3%4)")
+                       .arg(QString::fromStdString(preset))
+                       .arg(target_w)
+                       .arg(target_h)
+                       .arg(vertical ? " portrait" : ""));
+}
+
 void ExtractPlayerWidget::seek_to_ms(qint64 ms, bool pause_after) {
   if (pause_after) {
     mpv_->pause();
@@ -733,6 +846,17 @@ void ExtractPlayerWidget::refresh_ui_from_session() {
     range_info_label_->setText("No video loaded");
   }
   updating_controls_ = false;
+  if (player_size_combo_ && vertical_player_check_) {
+    const bool prev = updating_controls_;
+    updating_controls_ = true;
+    const QString psize = QString::fromStdString(session_.preferences().player_size);
+    int idx = player_size_combo_->findData(psize);
+    if (idx < 0) idx = 0;  // Fit
+    player_size_combo_->setCurrentIndex(idx);
+    vertical_player_check_->setChecked(session_.preferences().vertical_player);
+    updating_controls_ = prev;
+    apply_player_viewport_size();
+  }
   rebuild_chips_bar();
 }
 

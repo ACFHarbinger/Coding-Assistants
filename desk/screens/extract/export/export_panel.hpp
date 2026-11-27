@@ -27,6 +27,7 @@ class ExtractExportPanel : public QWidget {
 
   signals:
     void snapshot_requested(const QString& json_payload);
+    void snapshot_picker_requested();
     void extract_requested(const QString& json_body);
     void export_job_requested(const QString& format, const QString& json_payload);
     void hold_current_requested(rp::desk::extract::HoldKind kind);
@@ -51,6 +52,7 @@ class ExtractExportPanel : public QWidget {
     QDoubleSpinBox* speed_spin_{nullptr};
     QCheckBox* audio_check_{nullptr};
     QPushButton* snapshot_btn_{nullptr};
+    QPushButton* pick_frame_btn_{nullptr};
     QPushButton* extract_btn_{nullptr};
     QPushButton* hold_btn_{nullptr};
     QPushButton* gif_btn_{nullptr};

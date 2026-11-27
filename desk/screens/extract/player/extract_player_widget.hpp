@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QImage>
@@ -55,6 +56,8 @@ class ExtractPlayerWidget : public QWidget {
   int64_t duration_ms() const;
   double fps() const;
   bool is_fullscreen() const { return fullscreen_; }
+  QString player_size_preset() const;
+  bool is_vertical_player() const;
 
   // Persistence helpers for SettingsStore (#216 / #218).
   QString save_session_json() const;
@@ -64,6 +67,7 @@ class ExtractPlayerWidget : public QWidget {
   // Opens a local video directly in libmpv (or switches to its existing tab).
   void open_video(const QString& path, bool start_paused = true);
   void close_tab(int index);
+  void close_video_by_path(const QString& path);
   void seek_to_ms(qint64 ms, bool pause_after = false);
   void toggle_play();
   void pause_playback();
@@ -73,6 +77,7 @@ class ExtractPlayerWidget : public QWidget {
   void set_volume(int volume);
   void toggle_mute();
   void set_seek_step_ms(qint64 ms);
+  void set_player_size(const QString& preset, bool vertical);
   void toggle_fullscreen();
   void exit_fullscreen();
   void set_hover_thumbnail(qint64 ts_ms, const QImage& image);
@@ -108,11 +113,13 @@ class ExtractPlayerWidget : public QWidget {
 
  protected:
   bool eventFilter(QObject* watched, QEvent* event) override;
+  void resizeEvent(QResizeEvent* event) override;
 
  private:
   void build_ui();
   void wire_signals();
   void apply_active_tab_to_engine(bool load_file);
+  void apply_player_viewport_size();
   void refresh_ui_from_session();
   void rebuild_chips_bar();
   void show_context_menu(const QPoint& global_pos, std::optional<int64_t> at_ms);
@@ -153,6 +160,8 @@ class ExtractPlayerWidget : public QWidget {
   QPushButton* mute_btn_ = nullptr;
   QSlider* volume_slider_ = nullptr;
   QSpinBox* wheel_step_spin_ = nullptr;
+  QComboBox* player_size_combo_ = nullptr;
+  QCheckBox* vertical_player_check_ = nullptr;
   QPushButton* fullscreen_btn_ = nullptr;
 
   // Range / Cuts / Tags quick strip.

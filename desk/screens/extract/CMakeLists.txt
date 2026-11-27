@@ -17,6 +17,8 @@ add_library(extract_side_core STATIC
     queue/queue_model.cpp
     recents/recents_model.cpp
     gallery/gallery_model.cpp
+    folder/folder_thumb_cache.cpp
+    image_cutter/image_cutter_model.cpp
     extract_screen_session.cpp
 )
 target_include_directories(extract_side_core PUBLIC
@@ -54,6 +56,8 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
         options/options_panel.hpp
         export/export_panel.cpp
         export/export_panel.hpp
+        export/frame_picker_dialog.cpp
+        export/frame_picker_dialog.hpp
         queue/queue_panel.cpp
         queue/queue_panel.hpp
         recents/recents_panel.cpp
@@ -62,6 +66,10 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
         gallery/gallery_panel.hpp
         gallery/lightbox_dialog.cpp
         gallery/lightbox_dialog.hpp
+        folder/folder_media_grid.cpp
+        folder/folder_media_grid.hpp
+        image_cutter/image_cutter_panel.cpp
+        image_cutter/image_cutter_panel.hpp
     )
     set_target_properties(extract_side_qt PROPERTIES AUTOMOC ON)
     target_link_libraries(extract_side_qt PUBLIC

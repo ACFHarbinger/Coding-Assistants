@@ -38,8 +38,10 @@ struct ExtractScreenSession {
     ExtractSettings settings;
     JsonValue queue_state_json{JsonObject{}};
     JsonValue recents_json{JsonObject{}};
+    JsonValue image_cutter_json{JsonObject{}};
 
     std::string active_run_id;
+    int top_tab_index{0};             // 0=Video Extract, 1=Image Sheet
     int right_tab_index{0};           // 0=Options, 1=Export, 2=Queue, 3=Recents, 4=Gallery
     double splitter_ratio{0.58};      // left player share (0.25..0.80)
 

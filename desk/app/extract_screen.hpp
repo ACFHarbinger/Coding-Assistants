@@ -10,7 +10,9 @@
 #include "desk/core/screen.h"
 #include "desk/screens/extract/export/export_panel.hpp"
 #include "desk/screens/extract/extract_screen_session.hpp"
+#include "desk/screens/extract/folder/folder_media_grid.hpp"
 #include "desk/screens/extract/gallery/gallery_panel.hpp"
+#include "desk/screens/extract/image_cutter/image_cutter_panel.hpp"
 #include "desk/screens/extract/options/options_panel.hpp"
 #include "desk/screens/extract/player/extract_player_widget.hpp"
 #include "desk/screens/extract/queue/queue_panel.hpp"
@@ -48,6 +50,9 @@ class ExtractScreenWidget : public QWidget {
   extract::ExtractQueuePanel* queue_panel() const { return queue_panel_; }
   extract::ExtractRecentsPanel* recents_panel() const { return recents_panel_; }
   extract::ExtractGalleryPanel* gallery_panel() const { return gallery_panel_; }
+  extract::FolderMediaGridWidget* folder_media_grid() const { return folder_media_grid_; }
+  extract::ImageCutterPanel* image_cutter_panel() const { return image_cutter_panel_; }
+  QTabWidget* mode_tabs() const { return mode_tabs_; }
   QTabWidget* side_tabs() const { return side_tabs_; }
   QLabel* probe_label() const { return probe_label_; }
 
@@ -66,18 +71,21 @@ class ExtractScreenWidget : public QWidget {
   bool active_source_is_folder() const { return active_is_folder_; }
 
   void set_api_client(ApiClient* api);
-  void set_data_root(std::string data_root) { data_root_ = std::move(data_root); }
+  void set_data_root(std::string data_root);
   void set_last_browse_dir(const QString& dir) { last_browse_dir_ = dir; }
   QString last_browse_dir() const { return last_browse_dir_; }
   void poll_server_jobs();
 
   // Triggers the same code paths as clicking the corresponding UI actions.
   void submit_snapshot_now();
+  void open_snapshot_frame_picker();
   void submit_extract_now();
   void submit_export_now(extract::ExportFormat format);
   void load_run_frames(const QString& job_id);
   void load_output_folder_gallery(const QString& dir_path);
-  QListWidget* folder_media_list() const { return folder_media_list_; }
+  QListWidget* folder_media_list() const {
+    return folder_media_grid_ ? folder_media_grid_->list_widget() : nullptr;
+  }
 
   std::string last_extract_job_id() const { return last_extract_job_id_; }
   std::string last_export_job_id() const { return last_export_job_id_; }
@@ -86,6 +94,7 @@ class ExtractScreenWidget : public QWidget {
 
  signals:
   void send_to_stitch_requested(const QString& inputs_param);
+  void compare_in_inspect_requested(const QString& path_a, const QString& path_b);
   void status_message(const QString& msg);
   void session_dirty();
 
@@ -125,12 +134,13 @@ class ExtractScreenWidget : public QWidget {
   void sync_cuts_from_player();
   void set_status(const QString& msg);
 
+  QTabWidget* mode_tabs_ = nullptr;
   QSplitter* splitter_ = nullptr;
   QLineEdit* source_edit_ = nullptr;
   QLabel* probe_label_ = nullptr;
-  QGroupBox* folder_media_box_ = nullptr;
-  QListWidget* folder_media_list_ = nullptr;
+  extract::FolderMediaGridWidget* folder_media_grid_ = nullptr;
   extract::ExtractPlayerWidget* player_ = nullptr;
+  extract::ImageCutterPanel* image_cutter_panel_ = nullptr;
 
   QTabWidget* side_tabs_ = nullptr;
   extract::ExtractOptionsPanel* options_panel_ = nullptr;

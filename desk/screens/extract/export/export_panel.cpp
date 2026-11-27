@@ -19,9 +19,12 @@ ExtractExportPanel::ExtractExportPanel(QWidget* parent) : QWidget(parent) {
 
     auto* actions_row = new QHBoxLayout();
     snapshot_btn_ = new QPushButton("Snapshot Frame", this);
+    pick_frame_btn_ = new QPushButton("Pick Frame…", this);
+    pick_frame_btn_->setToolTip("Open frame-accurate snapshot picker dialog");
     extract_btn_ = new QPushButton("Extract Full Video", this);
     hold_btn_ = new QPushButton("Hold to Queue", this);
     actions_row->addWidget(snapshot_btn_);
+    actions_row->addWidget(pick_frame_btn_);
     actions_row->addWidget(extract_btn_, 1);
     actions_row->addWidget(hold_btn_);
     root->addLayout(actions_row);
@@ -71,6 +74,7 @@ ExtractExportPanel::ExtractExportPanel(QWidget* parent) : QWidget(parent) {
     connect(audio_check_, &QCheckBox::toggled, this, emit_params);
 
     connect(snapshot_btn_, &QPushButton::clicked, this, &ExtractExportPanel::on_snapshot);
+    connect(pick_frame_btn_, &QPushButton::clicked, this, &ExtractExportPanel::snapshot_picker_requested);
     connect(extract_btn_, &QPushButton::clicked, this, &ExtractExportPanel::on_extract);
     connect(hold_btn_, &QPushButton::clicked, this, [this]() { emit hold_current_requested(HoldKind::Extract); });
     connect(gif_btn_, &QPushButton::clicked, this, &ExtractExportPanel::on_export_gif);
@@ -159,6 +163,7 @@ void ExtractExportPanel::refresh_labels() {
 
     extract_btn_->setText(QString::fromStdString(format_extract_button_label(options_)));
     snapshot_btn_->setEnabled(ready && !options_.source_is_folder);
+    pick_frame_btn_->setEnabled(ready && !options_.source_is_folder);
     extract_btn_->setEnabled(ready);
     hold_btn_->setEnabled(ready);
     gif_btn_->setEnabled(ready && !options_.source_is_folder);
