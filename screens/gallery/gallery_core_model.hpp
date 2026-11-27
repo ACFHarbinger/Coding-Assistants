@@ -29,7 +29,7 @@ struct Breadcrumb {
     std::string path;
 };
 
-// Path validation matching control/src/desk/gallery.py (_PART + _HIDDEN={"PRIVATE","reviews"}).
+// Path validation matching control/src/dashboard/gallery.py (_PART + _HIDDEN={"PRIVATE","reviews"}).
 bool is_hidden_gallery_segment(const std::string& seg);
 bool is_valid_gallery_segment(const std::string& seg);
 std::optional<std::string> sanitize_gallery_path(const std::string& rel);
@@ -37,7 +37,7 @@ std::string join_gallery_path(const std::string& base, const std::string& child)
 std::string parent_gallery_path(const std::string& rel);
 std::vector<Breadcrumb> gallery_breadcrumbs(const std::string& rel);
 
-// Route builders matching control/src/desk/gallery.py (/gallery, /gallery/image).
+// Route builders matching control/src/dashboard/gallery.py (/gallery, /gallery/image).
 std::string gallery_list_url(const std::string& rel = "", const std::string& worktree = "");
 std::string gallery_image_url(const std::string& rel, const std::string& worktree = "");
 

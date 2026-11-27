@@ -853,7 +853,7 @@ void ReviewWidget::on_thumb_ready(const QString& key, const QImage& image) {
 
 void ReviewWidget::set_data_root(const QString& dir) {
   data_root_ = dir;
-  thumbs_->set_disk_cache_dir(dir.isEmpty() ? QString() : dir + QStringLiteral("/desk/thumbs"));
+  thumbs_->set_disk_cache_dir(dir.isEmpty() ? QString() : dir + QStringLiteral("/dashboard/thumbs"));
   meta_file_ = dir.isEmpty() ? QString() : dir + QStringLiteral("/media/meta.jsonl");
   meta_file_mtime_ = -1;
 }

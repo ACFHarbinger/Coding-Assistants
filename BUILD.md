@@ -16,12 +16,12 @@ Already present on the owner PCs: cmake, libmpv2 (runtime), qt6-base-dev-tools, 
 ## just recipes
 
 ```bash
-just desk-build    # configure + build dashboard/ (delegates to build::desk-build)
-just desk-test     # build + ctest, incl. offscreen GUI smoke (test::desk-test)
-just desk-clean    # remove dashboard/build trees
-just desk-pack     # release build + tarball into dashboard/build/dist/ (#225)
-just desk-install  # install release binary, launcher, icon, and .desktop entry into ~/.local (#238)
-just desk-uninstall # remove ~/.local install (#238)
+just dashboard-build    # configure + build dashboard/ (delegates to build::dashboard-build)
+just dashboard-test     # build + ctest, incl. offscreen GUI smoke (test::dashboard-test)
+just dashboard-clean    # remove dashboard/build trees
+just dashboard-pack     # release build + tarball into dashboard/build/dist/ (#225)
+just dashboard-install  # install release binary, launcher, icon, and .desktop entry into ~/.local (#238)
+just dashboard-uninstall # remove ~/.local install (#238)
 ```
 
 `DESK_JOBS=n` overrides the parallel build jobs (default `min(nproc, 8)`;
@@ -30,7 +30,7 @@ the game core's `JOBS=2` OOM guard does not apply to this small project).
 #225 robustness: every configure step retries once after wiping its build
 tree, so a stale cache (generator or `RP_DESK_REQUIRE_QT` changed when the
 owner installed ninja/Qt6 after a core-only build) self-heals instead of
-failing. `desk-pack` produces `dashboard/build/dist/rogue-play-desk-<sha>.tar.gz`
+failing. `dashboard-pack` produces `dashboard/build/dist/rogue-play-desk-<sha>.tar.gz`
 with the release binary, a `bin/rogue-play-desk` launcher, a
 `rogue-play-desk.desktop` entry, and `README.md`/`BUILD.md` — pure build
 output, never committed.
@@ -45,7 +45,7 @@ Both detect the toolchain:
   into `dashboard/build/debug`.
 - **Qt6 missing** → Qt-free fallback into `dashboard/build/core-only`
   (`RP_DESK_REQUIRE_QT=OFF`): builds `desk_core` + `desk_core_tests` only, so
-  `just desk-test` still runs the Qt-free ctest on a bare machine. A warning
+  `just dashboard-test` still runs the Qt-free ctest on a bare machine. A warning
   prints the apt line for the full app.
 
 `JOBS=n` overrides the parallel build jobs (default 2, same as the game core).
@@ -59,8 +59,8 @@ Raw CMake (no just) works too — see `dashboard/README.md` for the preset comma
 `tools/build/justfile`, `tools/test/justfile` and itself:
 
 - job `full` — installs `just` + the prerequisites via apt, then
-  `just desk-build`, `just desk-test` (offscreen smoke included) and
-  `just desk-pack`, uploading the release tarball as a workflow artifact.
+  `just dashboard-build`, `just dashboard-test` (offscreen smoke included) and
+  `just dashboard-pack`, uploading the release tarball as a workflow artifact.
 - job `core-only` — bare runner, no prerequisites; proves the Qt-free fallback
   still configures, builds and passes ctest.
 

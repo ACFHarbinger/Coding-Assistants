@@ -108,7 +108,7 @@ bool parse_flat_json_object(const std::string& text, std::map<std::string, std::
 SettingsStore::SettingsStore(std::filesystem::path file_path) : path_(std::move(file_path)) {}
 
 std::filesystem::path SettingsStore::default_path(const std::filesystem::path& data_root) {
-  return data_root / "desk" / "native_settings.json";
+  return data_root / "dashboard" / "native_settings.json";
 }
 
 bool SettingsStore::load() {

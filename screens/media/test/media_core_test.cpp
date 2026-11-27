@@ -15,7 +15,7 @@ int main() {
     assert(is_external_media_root("outfits"));
     assert(!is_external_media_root("concepts"));
 
-    // Path sanitization matching control/src/desk/media.py
+    // Path sanitization matching control/src/dashboard/media.py
     assert(sanitize_media_path("concepts", "mob-1/pose (2).png").has_value());
     assert(!sanitize_media_path("concepts", "../secret").has_value());
     assert(!sanitize_media_path("concepts", ".hidden/a.png").has_value());

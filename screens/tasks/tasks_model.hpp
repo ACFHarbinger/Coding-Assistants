@@ -2,7 +2,7 @@
 
 // Qt-free C++17 model for the native Desk Tasks screen (#222).
 // Ports dashboard/src/screens/Tasks.tsx + dashboard/src/components/NoteReader.tsx
-// against control/src/desk/{tasks,notes}.py.
+// against control/src/dashboard/{tasks,notes}.py.
 
 #include <cstdint>
 #include <map>
@@ -64,7 +64,7 @@ struct NoteQuestion {
   std::string high_label;
 };
 
-// Typed answer value matching control/src/desk/notes.py `_clean_answer()`.
+// Typed answer value matching control/src/dashboard/notes.py `_clean_answer()`.
 struct AnswerValue {
   QuestionType kind = QuestionType::Text;
   std::string text;                   // text / short / yesno ("yes" | "no")
@@ -147,7 +147,7 @@ bool parse_task_json(std::string_view json, Task& out, std::string* error_out = 
 std::map<TaskStatus, std::vector<Task>> group_tasks_by_status(const std::vector<Task>& tasks);
 
 // Splits a note's markdown into interleaved Markdown prose chunks and AskBlock
-// question-id lists, matching control/src/desk/notes.py and MarkdownView.tsx.
+// question-id lists, matching control/src/dashboard/notes.py and MarkdownView.tsx.
 std::vector<NoteSegment> split_note_markdown(std::string_view markdown);
 
 // Answer validation and plain-text summary (NoteReader.tsx parity).
@@ -159,7 +159,7 @@ std::string render_answer_text(const NoteQuestion& q, const AnswerValue* value);
 std::string format_answers_summary(const NoteDoc& doc,
                                    const std::map<std::string, AnswerValue>& values);
 
-// Request JSON builders matching control/src/desk/api.py & tasks.py.
+// Request JSON builders matching control/src/dashboard/api.py & tasks.py.
 std::string build_patch_task_payload(std::optional<TaskStatus> status,
                                      const std::string& note,
                                      std::optional<bool> read);

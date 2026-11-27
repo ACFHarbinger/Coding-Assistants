@@ -1,6 +1,6 @@
 # Native Desk Overview Screen (`dashboard/screens/overview`) — Issue `#222`
 
-Port of `dashboard/src/screens/Overview.tsx` against `control/src/desk/overview.py` (`GET /overview`).
+Port of `dashboard/src/screens/Overview.tsx` against `control/src/dashboard/overview.py` (`GET /overview`).
 
 ## Targets
 - `overview_core` (Qt-free C++17): `overview_model.{hpp,cpp}`

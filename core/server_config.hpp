@@ -42,7 +42,7 @@ struct PortProbeResult {
 // control server (`rogue-play-desk`) from an unrelated process holding the port.
 PortProbeResult probe_control_port(const std::string& host, int port, int timeout_ms = 250);
 
-// PID file tracking for autostarted control servers (`<data_root>/desk/control_server.pid`).
+// PID file tracking for autostarted control servers (`<data_root>/dashboard/control_server.pid`).
 std::filesystem::path server_pid_file_path(const std::filesystem::path& data_root);
 
 struct PidFileStatus {

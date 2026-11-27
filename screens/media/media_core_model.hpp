@@ -80,7 +80,7 @@ struct MediaSeenDirResult {
     int marked{0};
 };
 
-// Root & path rules matching control/src/desk/media.py
+// Root & path rules matching control/src/dashboard/media.py
 std::vector<std::string> all_media_root_ids();
 bool is_known_media_root(const std::string& root);
 bool is_external_media_root(const std::string& root);

@@ -16,7 +16,7 @@ same JSON routes the web screen used; nothing new was needed server-side.
 - `review_thumb_provider.{hpp,cpp}` — off-UI-thread thumbnail pipeline (#240):
   local media roots are decoded at the requested size on a `QThreadPool`
   (decode-time scaling via `QImageReader`), cached in memory (LRU-ish clear at
-  600) and on disk (`$ROGUE_PLAY_DATA/desk/thumbs/<fnv1a(key)>.png`, keyed by
+  600) and on disk (`$ROGUE_PLAY_DATA/dashboard/thumbs/<fnv1a(key)>.png`, keyed by
   root + rel + source mtime + pixel size, pruned at 4000 entries); unresolved
   roots fall back to loopback HTTP. Packs thumbnails are memory-only (their
   listings carry no mtime).

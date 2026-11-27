@@ -57,6 +57,15 @@ int main(int argc, char* argv[]) {
   const QString requested_screen = parser.value(screen_opt);
 
   const std::filesystem::path data_root = rp::desk::resolve_data_root();
+  {
+    // One-time move of <data>/desk/ (pre-rename) to <data>/dashboard/.
+    std::error_code ec;
+    const auto legacy = data_root / "desk";
+    const auto current = data_root / "dashboard";
+    if (std::filesystem::is_directory(legacy, ec) && !std::filesystem::exists(current, ec)) {
+      std::filesystem::rename(legacy, current, ec);
+    }
+  }
   const std::filesystem::path exe_path =
       (argc > 0 && argv[0] != nullptr) ? std::filesystem::path(argv[0]) : std::filesystem::path{};
   const std::filesystem::path repo_root =

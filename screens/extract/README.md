@@ -14,8 +14,8 @@ Native C++17 + Qt 6 Widgets + `libmpv` Extract player, side panels, and shared s
 Run the full native desk build & tests from the repository root:
 
 ```bash
-just desk-build
-just desk-test
+just dashboard-build
+just dashboard-test
 ```
 
 Standalone side-panel core & Qt build:

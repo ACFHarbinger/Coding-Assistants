@@ -1,6 +1,6 @@
 # Native Desk Library Screen (`dashboard/screens/library`) — Issue `#222`
 
-Port of `dashboard/src/screens/Library.tsx` against `control/src/desk/{catalog,ledger}.py` (`GET /catalog`, `GET /ledger`, `POST /ledger/hash`).
+Port of `dashboard/src/screens/Library.tsx` against `control/src/dashboard/{catalog,ledger}.py` (`GET /catalog`, `GET /ledger`, `POST /ledger/hash`).
 
 ## Targets
 - `library_core` (Qt-free C++17): `library_model.{hpp,cpp}`

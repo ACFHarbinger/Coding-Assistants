@@ -193,7 +193,7 @@ PortProbeResult probe_control_port(const std::string& host, int port, int timeou
 
 std::filesystem::path server_pid_file_path(const std::filesystem::path& data_root) {
   if (data_root.empty()) return {};
-  return data_root / "desk" / "control_server.pid";
+  return data_root / "dashboard" / "control_server.pid";
 }
 
 PidFileStatus inspect_and_clean_stale_pid_file(const std::filesystem::path& pid_path) {

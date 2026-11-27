@@ -7,7 +7,7 @@ using namespace rp::desk::gallery;
 using rp::desk::extract::json_parse;
 
 int main() {
-    // Hidden & traversal path guards matching control/src/desk/gallery.py
+    // Hidden & traversal path guards matching control/src/dashboard/gallery.py
     assert(is_hidden_gallery_segment("PRIVATE"));
     assert(is_hidden_gallery_segment("reviews"));
     assert(!is_valid_gallery_segment("PRIVATE"));

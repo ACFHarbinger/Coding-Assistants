@@ -7,7 +7,7 @@
 
 namespace rp::desk {
 
-// Qt-free persistent JSON settings store (`<data_root>/desk/native_settings.json`).
+// Qt-free persistent JSON settings store (`<data_root>/dashboard/native_settings.json`).
 // Writes atomically via a sibling `.tmp` file with mode 0600 and falls back
 // cleanly to defaults when the file is missing or corrupt.
 class SettingsStore {
