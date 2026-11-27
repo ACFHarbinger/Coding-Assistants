@@ -193,15 +193,25 @@ void EditorWidget::apply_edit() {
   const std::string sid = set_box_->currentIndex() > 0 && set_box_->currentIndex() - 1 < static_cast<int>(sets_.size())
                               ? sets_[set_box_->currentIndex() - 1].id
                               : "";
-  const QJsonObject obj = QJsonDocument::fromJson(
-                              QString::fromStdString(json_lite::dump(current_payload())).toUtf8())
-                              .object();
+  QJsonObject obj = QJsonDocument::fromJson(
+                        QString::fromStdString(json_lite::dump(current_payload())).toUtf8())
+                        .object();
   const QString path = !jid.empty()
                            ? QString::fromStdString("/jobs/" + jid + "/edit")
                            : QString::fromStdString("/sets/" + sid + "/edit");
   if (path.endsWith("/edit") && (jid.empty() && sid.empty())) {
     error_label_->setText("pick a review job or a curation set first");
     return;
+  }
+  // The sets route keys the edit by image + bucket (jobs carry a single
+  // current.png and take neither); without them the server rejects every
+  // edit with "image name is not a png token" (#245).
+  if (jid.empty() && !sid.empty()) {
+    obj[QStringLiteral("image")] = image_name_edit_->text();
+    const int row = images_table_->currentRow();
+    if (QTableWidgetItem* bucket = images_table_->item(row, 1)) {
+      obj[QStringLiteral("bucket")] = bucket->text();
+    }
   }
   api_->post_json(path, obj, [this](const ApiResponse& resp) {
     if (!resp.ok) {
@@ -226,7 +236,16 @@ void EditorWidget::undo() {
                               : "";
   const QString path = !jid.empty() ? QString::fromStdString("/jobs/" + jid + "/undo")
                                     : QString::fromStdString("/sets/" + sid + "/undo");
-  api_->post_json(path, QJsonObject{}, [this](const ApiResponse& resp) {
+  QJsonObject body;
+  if (jid.empty() && !sid.empty()) {
+    // Sets undo is keyed by image + bucket, like the edit.
+    body[QStringLiteral("image")] = image_name_edit_->text();
+    const int row = images_table_->currentRow();
+    if (QTableWidgetItem* bucket = images_table_->item(row, 1)) {
+      body[QStringLiteral("bucket")] = bucket->text();
+    }
+  }
+  api_->post_json(path, body, [this](const ApiResponse& resp) {
     status_label_->setText(resp.ok ? "Undone." : "undo failed: " + resp.error);
   });
 #endif

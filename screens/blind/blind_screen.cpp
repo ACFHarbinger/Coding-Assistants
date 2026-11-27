@@ -90,7 +90,11 @@ void BlindWidget::build_ui() {
   connect(reveal_btn_, &QPushButton::clicked, this, [this] {
 #if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
     if (!api_ || pack_.empty()) return;
-    api_->post_json(QString::fromStdString("/blind/" + pack_ + "/reveal"), QJsonObject{},
+    // The route requires {"confirm": true}; an empty body is rejected with
+    // "reveal needs confirm=true", which left the Reveal button permanently
+    // broken (#245).
+    api_->post_json(QString::fromStdString("/blind/" + pack_ + "/reveal"),
+                    QJsonObject{{QStringLiteral("confirm"), true}},
                     [this](const ApiResponse& resp) {
                       if (!resp.ok) {
                         error_label_->setText("reveal failed: " + resp.error);

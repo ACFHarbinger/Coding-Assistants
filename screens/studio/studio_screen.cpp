@@ -211,6 +211,10 @@ void StudioWidget::refresh_all() {
         }
         apply_boards_json(bytes.toStdString());
         set_status(QString("Loaded %1 studio board(s).").arg(boards_.size()));
+        if (!pending_status_.isEmpty()) {
+          set_status(pending_status_);
+          pending_status_.clear();
+        }
     });
 }
 
@@ -363,7 +367,10 @@ void StudioWidget::on_save_variant() {
                               selected_variant_id_ = updated.variants.back().id;
                           }
                       }
-                      set_status("Human variant saved.");
+                      // The boards reload overwrites the status line with
+                      // "Loaded N studio board(s)."; queue the confirmation so
+                      // it is re-applied after that refresh lands (#245).
+                      pending_status_ = "Human variant saved.";
                       refresh_all();
                   });
 }

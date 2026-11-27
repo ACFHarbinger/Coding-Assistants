@@ -102,6 +102,7 @@ class StudioWidget : public QWidget {
     QPushButton* accept_queue_btn_{nullptr};
     QLabel* job_label_{nullptr};
     QLabel* status_label_{nullptr};
+    QString pending_status_;
 
     QLineEdit* filter_edit_{nullptr};
     QListWidget* boards_list_{nullptr};
