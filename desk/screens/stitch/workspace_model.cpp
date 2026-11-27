@@ -201,6 +201,13 @@ WorkspaceData WorkspaceData::from_json(const JsonValue& v) {
             if (const auto* f = sum->find("inlier_edges")) ws.summary.inlier_edges = static_cast<int>(f->as_int(0));
             if (const auto* f = sum->find("outlier_edges")) ws.summary.outlier_edges = static_cast<int>(f->as_int(0));
             if (const auto* f = sum->find("mean_residual_px")) ws.summary.mean_residual_px = f->as_double(0.0);
+            if (const auto* f = sum->find("blending_mode")) ws.summary.blending_mode = f->as_string();
+            if (const auto* f = sum->find("animation_cluster_count")) {
+                ws.summary.animation_cluster_count = static_cast<int>(f->as_int(0));
+            }
+            if (const auto* f = sum->find("animation_cluster_pct")) {
+                ws.summary.animation_cluster_pct = f->as_double(0.0);
+            }
         }
         if (const auto* nodes = mg->find("nodes"); nodes && nodes->is_array()) {
             for (const auto& elem : *nodes->as_array()) {

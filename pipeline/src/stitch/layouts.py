@@ -621,6 +621,10 @@ def build_asp_poses_payload(
         "inlier_edges": out.poses.inlier_edges,
         "mean_residual_px": out.poses.mean_residual_px,
         "auto_foreground_pixels": out.auto_foreground_pixels,
+        "blending_mode": out.blending_mode,
+        "animation_cluster_count": out.animation_cluster_count,
+        "animation_cluster_pixels": out.animation_cluster_pixels,
+        "animation_cluster_pct": out.animation_cluster_pct,
         "panorama_origin": [float(out.panorama_origin[0]), float(out.panorama_origin[1])],
         "poses": [
             {

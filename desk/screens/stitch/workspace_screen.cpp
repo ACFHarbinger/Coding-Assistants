@@ -873,15 +873,23 @@ void StitchWorkspaceWidget::apply_workspace_json(const std::string& json_text) {
     ab_x_edit_->setText(QString::fromStdString(data_.output_path));
 
     if (data_.summary.present) {
-        summary_label_->setText(
-            QString("%1/%2 valid edges · %3 inliers · %4 outliers · mean residual %5 px · mode=%6 · anchor=#%7")
-                .arg(data_.summary.valid_edges)
-                .arg(data_.summary.total_edges)
-                .arg(data_.summary.inlier_edges)
-                .arg(data_.summary.outlier_edges)
-                .arg(data_.summary.mean_residual_px, 0, 'f', 3)
-                .arg(QString::fromStdString(data_.pan_mode.empty() ? "asp" : data_.pan_mode))
-                .arg(data_.anchor));
+        QString text = QString("%1/%2 valid edges · %3 inliers · %4 outliers · mean residual %5 px · mode=%6 · anchor=#%7")
+                           .arg(data_.summary.valid_edges)
+                           .arg(data_.summary.total_edges)
+                           .arg(data_.summary.inlier_edges)
+                           .arg(data_.summary.outlier_edges)
+                           .arg(data_.summary.mean_residual_px, 0, 'f', 3)
+                           .arg(QString::fromStdString(data_.pan_mode.empty() ? "asp" : data_.pan_mode))
+                           .arg(data_.anchor);
+        if (!data_.summary.blending_mode.empty()) {
+            text += QString(" · blend=%1").arg(QString::fromStdString(data_.summary.blending_mode));
+        }
+        if (data_.summary.animation_cluster_count > 0) {
+            text += QString(" · masked clusters=%1 (%2%)")
+                        .arg(data_.summary.animation_cluster_count)
+                        .arg(data_.summary.animation_cluster_pct, 0, 'f', 1);
+        }
+        summary_label_->setText(text);
     } else {
         summary_label_->setText(QString("Loaded %1 (%2 frames)")
                                     .arg(QString::fromStdString(data_.output_path))
