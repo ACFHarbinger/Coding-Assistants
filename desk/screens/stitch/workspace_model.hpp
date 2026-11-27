@@ -50,6 +50,9 @@ struct WsMatchGraphSummary {
     int inlier_edges{0};
     int outlier_edges{0};
     double mean_residual_px{0.0};
+    std::string blending_mode;
+    int animation_cluster_count{0};
+    double animation_cluster_pct{0.0};
     bool present{false};
 };
 

@@ -181,6 +181,21 @@ void test_workspace_graph_geometry_and_validation() {
     assert(ab.option_a_label() == "OpenCV" && ab.option_b_label() == "ASP");
     ab.rating = BlindAbRating{"B", 2, 4, false, false, false, false, "cleaner seam"};
     assert(ab.winner_identity() == "ASP");
+
+    // Multi-band blending + Animation Cluster summary parsing (#239)
+    JsonValue parsed_ws;
+    const bool parsed_ok = rp::desk::extract::json_parse(
+        R"({"output_path":"/tmp/pan.png","match_graph":{"pan_mode":"skip","anchor":0,)"
+        R"("summary":{"valid_edges":14,"total_edges":14,"inlier_edges":14,"outlier_edges":0,)"
+        R"("mean_residual_px":0.0287,"blending_mode":"multiband_cluster",)"
+        R"("animation_cluster_count":3,"animation_cluster_pct":0.93}}})",
+        parsed_ws);
+    assert(parsed_ok);
+    const WorkspaceData parsed_data = WorkspaceData::from_json(parsed_ws);
+    assert(parsed_data.summary.present);
+    assert(parsed_data.summary.blending_mode == "multiband_cluster");
+    assert(parsed_data.summary.animation_cluster_count == 3);
+    assert(std::abs(parsed_data.summary.animation_cluster_pct - 0.93) < 1e-6);
 }
 
 }  // namespace
