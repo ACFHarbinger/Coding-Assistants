@@ -169,6 +169,10 @@ def build_match_graph_payload(
             "inlier_edges": inlier_count,
             "outlier_edges": outlier_count,
             "mean_residual_px": float(out.poses.mean_residual_px),
+            "blending_mode": str(out.blending_mode),
+            "animation_cluster_count": int(out.animation_cluster_count),
+            "animation_cluster_pixels": int(out.animation_cluster_pixels),
+            "animation_cluster_pct": float(out.animation_cluster_pct),
         },
         "nodes": nodes,
         "edges": edges,
@@ -361,12 +365,14 @@ def rerun_from_adjustments(
     _emit(emit, 0.55, "Compositing adjusted ASP panorama")
     lumas = [rgb_to_luma(frame) for frame in frames_rgb]
     valid_masks, auto_fg = build_auto_masks(lumas)
+    comp_diag: dict[str, Any] = {}
     pano_rgb, origin = composite_full_panorama(
         frames_rgb,
         eff_poses,
         valid_masks,
         anchor=anchor_sub,
         foreground_mask=auto_fg,
+        diagnostics=comp_diag,
     )
 
     target_dir.mkdir(parents=True, exist_ok=True)
@@ -394,6 +400,10 @@ def rerun_from_adjustments(
         "output_path": str(output_path),
         "anchor": anchor_sub,
         "auto_foreground_pixels": int(np.count_nonzero(auto_fg)),
+        "blending_mode": str(comp_diag.get("blending_mode", "median")),
+        "animation_cluster_count": int(comp_diag.get("animation_cluster_count", 0)),
+        "animation_cluster_pixels": int(comp_diag.get("animation_cluster_pixels", 0)),
+        "animation_cluster_pct": float(comp_diag.get("animation_cluster_pct", 0.0)),
         "panorama_origin": [float(origin[0]), float(origin[1])],
         "poses": [
             {

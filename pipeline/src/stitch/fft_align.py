@@ -486,6 +486,7 @@ def align_pair(
         max_shift_y = min(h // 2, max_shift_px)
 
     blocky = detect_block_grid(src_luma) or detect_block_grid(dst_luma)
+    real_res = min(h, w) >= 160
     if blocky:
         # Two-pass de-blocking filter (radius=4 + radius=2) strongly attenuates
         # period-8 block boundaries while preserving underlying object edges.
@@ -493,11 +494,22 @@ def align_pair(
         dst_feat = smooth_box(smooth_box(dst_luma, radius=4), radius=2)
         src_gn = src_feat
         dst_gn = dst_feat
+        gn_huber_delta = 8.0
+    elif real_res:
+        # Real video frames carry screen-space vignette / bloom / lighting gradients
+        # that move with the camera; zero-mean high-pass luma cancels illumination
+        # drift during Gauss-Newton refinement while preserving sub-pixel ink edges.
+        src_feat = highpass_luma(src_luma)
+        dst_feat = highpass_luma(dst_luma)
+        src_gn = src_feat
+        dst_gn = dst_feat
+        gn_huber_delta = 4.0
     else:
         src_feat = highpass_luma(src_luma)
         dst_feat = highpass_luma(dst_luma)
         src_gn = src_luma
         dst_gn = dst_luma
+        gn_huber_delta = 8.0
     src_mask_f = src_mask.astype(np.float64)
 
     # Stage 1: Translation-only masked Padfield NCC at scale=1.0.
@@ -511,27 +523,32 @@ def align_pair(
     )
     best_coarse = (t_ux, t_uy, 1.0, t_peak, t_psr, t_ov)
 
-    # Multi-scale masked Padfield probe for isotropic zoom.
-    for cand_s in scale_candidates:
-        if abs(cand_s - 1.0) < 1e-6:
-            continue
-        warped_hp, in_b = warp_frame_centered(src_feat, 0.0, 0.0, cand_s)
-        warped_m, _ = warp_frame_centered(src_mask_f, 0.0, 0.0, cand_s)
-        wmask = in_b & (warped_m > 0.75)
-        if np.count_nonzero(wmask) < max(32, int(0.2 * h * w)):
-            continue
-        ux, uy, peak, psr, ov = masked_ncc_fft(
-            warped_hp,
-            dst_feat,
-            wmask,
-            dst_mask,
-            max_shift_x=max_shift_x,
-            max_shift_y=max_shift_y,
-        )
-        # Convert shift measured on pre-scaled image back to src coordinates:
-        # src_x = cx + (x + ux - cx) / cand_s = cx + (x - cx) / cand_s + ux / cand_s.
-        if peak > best_coarse[3] + 0.03:
-            best_coarse = (ux / cand_s, uy / cand_s, cand_s, peak, psr, ov)
+    # Multi-scale masked Padfield probe for isotropic zoom. On real-resolution
+    # frames where scale=1.0 already produces a sharp, unambiguous translation
+    # peak, skip the 6 redundant full-frame zoom FFT probes (Stage 2 zoom GN
+    # still checks local isotropic scale around 1.0).
+    skip_zoom_probes = real_res and t_peak >= 0.68 and t_psr >= 45.0
+    if not skip_zoom_probes:
+        for cand_s in scale_candidates:
+            if abs(cand_s - 1.0) < 1e-6:
+                continue
+            warped_hp, in_b = warp_frame_centered(src_feat, 0.0, 0.0, cand_s)
+            warped_m, _ = warp_frame_centered(src_mask_f, 0.0, 0.0, cand_s)
+            wmask = in_b & (warped_m > 0.75)
+            if np.count_nonzero(wmask) < max(32, int(0.2 * h * w)):
+                continue
+            ux, uy, peak, psr, ov = masked_ncc_fft(
+                warped_hp,
+                dst_feat,
+                wmask,
+                dst_mask,
+                max_shift_x=max_shift_x,
+                max_shift_y=max_shift_y,
+            )
+            # Convert shift measured on pre-scaled image back to src coordinates:
+            # src_x = cx + (x + ux - cx) / cand_s = cx + (x - cx) / cand_s + ux / cand_s.
+            if peak > best_coarse[3] + 0.03:
+                best_coarse = (ux / cand_s, uy / cand_s, cand_s, peak, psr, ov)
 
     # Stage 2: Sub-pixel IRLS Gauss-Newton (translation-only vs translation+zoom).
     gn_tx, gn_ty, _, trans_loss, trans_ov = _refine_gauss_newton(
@@ -543,7 +560,13 @@ def align_pair(
         t_uy,
         1.0,
         allow_scale=False,
+        huber_delta=gn_huber_delta,
     )
+    # Trust-region guard: if Stage 1 produced a strong, sharp FFT peak on real
+    # video, do not allow GN to drift far away due to large foreground motion.
+    if real_res and t_peak >= 0.45 and t_psr >= 25.0:
+        if math.hypot(gn_tx - t_ux, gn_ty - t_uy) > 6.0:
+            gn_tx, gn_ty = t_ux, t_uy
     gn_zx, gn_zy, gn_zs, zoom_loss, zoom_ov = _refine_gauss_newton(
         src_gn,
         dst_gn,
@@ -553,6 +576,7 @@ def align_pair(
         best_coarse[1],
         best_coarse[2],
         allow_scale=True,
+        huber_delta=gn_huber_delta,
     )
 
     # Model-selection guard (BIC-like): accept non-unit zoom only if it meaningfully
@@ -577,6 +601,7 @@ def align_pair(
             gn_zs,
             allow_scale=True,
             allow_translation=False,
+            huber_delta=gn_huber_delta,
         )
         if pz_ov >= 32 and pz_loss <= zoom_loss * 1.05 + 0.05:
             gn_zx, gn_zy, gn_zs, zoom_loss, zoom_ov = 0.0, 0.0, pz_s, pz_loss, pz_ov

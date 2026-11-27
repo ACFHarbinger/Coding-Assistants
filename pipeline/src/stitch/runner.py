@@ -47,6 +47,10 @@ class StitchOutput:
     panorama_rgb: np.ndarray
     panorama_origin: tuple[float, float]
     auto_foreground_pixels: int
+    blending_mode: str = "median"
+    animation_cluster_count: int = 0
+    animation_cluster_pixels: int = 0
+    animation_cluster_pct: float = 0.0
 
 
 def _harness_image_to_numpy(img: Any) -> np.ndarray:
@@ -158,12 +162,14 @@ def stitch_frames(
         anchor=anchor,
         foreground_mask=anchor_fg,
     )
+    comp_diag: dict[str, Any] = {}
     pano_rgb, origin = composite_full_panorama(
         frames_rgb,
         pose_res.poses,
         valid_masks,
         anchor=anchor,
         foreground_mask=anchor_fg,
+        diagnostics=comp_diag,
     )
     name = method_name or f"stitcher_v0_{mode}"
     return StitchOutput(
@@ -175,6 +181,10 @@ def stitch_frames(
         panorama_rgb=pano_rgb,
         panorama_origin=origin,
         auto_foreground_pixels=int(np.count_nonzero(auto_fg)),
+        blending_mode=str(comp_diag.get("blending_mode", "median")),
+        animation_cluster_count=int(comp_diag.get("animation_cluster_count", 0)),
+        animation_cluster_pixels=int(comp_diag.get("animation_cluster_pixels", 0)),
+        animation_cluster_pct=float(comp_diag.get("animation_cluster_pct", 0.0)),
     )
 
 
