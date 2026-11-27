@@ -8,12 +8,12 @@ import sys
 
 from src.artlab.server import main as serve_main
 from src.config import host, port
-from src.desk.economy import summary
-from src.desk.networks import network_plans
-from src.desk.stats import current_report
+from src.dashboard.economy import summary
+from src.dashboard.networks import network_plans
+from src.dashboard.stats import current_report
 from src.metrics.report import weekly_report
 from src.pipeline.store import JobStore
-from src.desk import meta, tasks
+from src.dashboard import meta, tasks
 from src.workflows.check import check_workflows
 
 

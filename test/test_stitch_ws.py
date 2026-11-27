@@ -21,8 +21,8 @@ from unittest import mock
 from src.artlab.accounts import bootstrap_owner, save_account
 from src.artlab.jobs import repo_root
 from src.artlab.server import serve
-from src.desk import api as desk_api
-from src.desk import extract as extract_desk
+from src.dashboard import api as desk_api
+from src.dashboard import extract as extract_desk
 from src.pipeline.store import JobStore
 from src.pipeline.supervisor import Supervisor
 

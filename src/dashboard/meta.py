@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from src.artlab.jobs import JobError, data_root
-from src.desk import media
+from src.dashboard import media
 
 FIELDS = ("characters", "series", "concepts", "tags", "labels", "tier", "note")
 LIST_FIELDS = {"characters", "concepts", "tags", "labels"}
@@ -485,7 +485,7 @@ def sync_curated() -> dict:
 
 def batch_task(rel_dir: str, created_by: str = "rogue-play", *, dry_run: bool = False) -> dict:
     """File a dashboard task whose Go link opens Review on one outfit batch folder."""
-    from src.desk import tasks
+    from src.dashboard import tasks
 
     rel_dir = _clean_rel(rel_dir)
     folder = media._resolve("outfits", rel_dir)

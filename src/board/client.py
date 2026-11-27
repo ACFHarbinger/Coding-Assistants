@@ -4,7 +4,7 @@ Design invariants (from docs/planning/research/task-board/):
 - Multi-field item updates use a single aliased GraphQL mutation (not N
   ``gh project item-edit`` calls).
 - Project/field/option IDs are cached under
-  ``$ROGUE_PLAY_DATA/desk/board_schema_cache.json`` and refreshed on miss.
+  ``$ROGUE_PLAY_DATA/dashboard/board_schema_cache.json`` and refreshed on miss.
 - ``claim_issue`` serializes local processes with ``fcntl.flock`` and uses
   GitHub issue-comment ``createdAt`` order as the server-side tie-breaker.
 - ``done_issue`` moves Status to ``Review`` (never ``Done``).
@@ -157,7 +157,7 @@ class BoardConfig:
     @property
     def desk_dir(self) -> Path:
         root = self.data_dir if self.data_dir is not None else Path.home() / "RoguePlay-Data"
-        return root / "desk"
+        return root / "dashboard"
 
     @property
     def schema_cache_path(self) -> Path:

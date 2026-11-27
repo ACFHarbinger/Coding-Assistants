@@ -1,4 +1,4 @@
-"""One-way idempotent mirror from ``$ROGUE_PLAY_DATA/desk/tasks.json`` to Project #34 (#139).
+"""One-way idempotent mirror from ``$ROGUE_PLAY_DATA/dashboard/tasks.json`` to Project #34 (#139).
 
 Guarantees:
 - Strictly one-way: ``tasks.json`` is opened read-only and never modified.
@@ -130,7 +130,7 @@ def _format_issue_body(task: dict[str, Any]) -> str:
                 lines.append(f"- `{wt}:{root}:{path}`")
             else:
                 lines.append(f"- `{entry}`")
-    lines.extend(["", "_Mirrored one-way from `$ROGUE_PLAY_DATA/desk/tasks.json` by `just board-mirror`._"])
+    lines.extend(["", "_Mirrored one-way from `$ROGUE_PLAY_DATA/dashboard/tasks.json` by `just board-mirror`._"])
     return "\n".join(lines)
 
 

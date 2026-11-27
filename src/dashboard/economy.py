@@ -22,7 +22,7 @@ _DISCLAIMER = (
 
 
 def _path():
-    folder = data_root() / "desk" / "economy"
+    folder = data_root() / "dashboard" / "economy"
     folder.mkdir(parents=True, exist_ok=True)
     return folder / "entries.json"
 

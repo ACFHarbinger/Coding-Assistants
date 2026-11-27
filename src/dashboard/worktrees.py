@@ -110,7 +110,7 @@ def list_entries() -> list[dict]:
 
 
 def _persist_path() -> Path:
-    folder = data_root() / "desk"
+    folder = data_root() / "dashboard"
     folder.mkdir(parents=True, exist_ok=True)
     return folder / "worktree.json"
 

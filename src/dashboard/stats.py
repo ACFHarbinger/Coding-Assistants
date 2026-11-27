@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root, repo_root
-from src.desk.scope import allowed_path
+from src.dashboard.scope import allowed_path
 
 _EVENTS = {
     "run_start",
@@ -150,7 +150,7 @@ def analyze(text: str) -> dict:
 
 
 def _store() -> Path:
-    path = data_root() / "desk" / "stats"
+    path = data_root() / "dashboard" / "stats"
     path.mkdir(parents=True, exist_ok=True)
     return path
 

@@ -17,7 +17,7 @@ PYTHONPATH=. python3 -m unittest discover -s benchmark -v
 | --- | --- |
 | `src/` | Service source. `python -m src.main` is the CLI. |
 | `src/artlab/` | Review jobs, PNG edit, T0 screen, llama.cpp preset list. |
-| `src/desk/` | Catalog, ledger, curation, stats, economy, studio, training plans. |
+| `src/dashboard/` | Catalog, ledger, curation, stats, economy, studio, training plans. |
 | `test/` | Unit tests. |
 | `benchmark/` | Timing check for telemetry ingest. |
 | `config/` | Loopback host, port, ComfyUI URL, llama port. |
@@ -33,7 +33,7 @@ git-common-dir, plus the current read set and write target. `PUT /worktree` with
 `{ "read": ["id", ...], "write": "id" }` updates the selection (read set non-empty;
 write may be any allowlisted tree; ids or absolute paths; `..` and NUL rejected).
 The selection is owner-only once accounts exist, is kept in memory and under
-`$ROGUE_PLAY_DATA/desk/worktree.json`, and affects only media roots
+`$ROGUE_PLAY_DATA/dashboard/worktree.json`, and affects only media roots
 (`game/art/concepts`, `temp/renders/clips`, `temp/renders/models`) and
 `packs_root` (`game/build/art_samples`, including blind review writes).
 `ROGUE_PLAY_MEDIA_*` and `ROGUE_PLAY_PACKS` still override those paths.
@@ -41,11 +41,11 @@ The selection is owner-only once accounts exist, is kept in memory and under
 
 ## Owner tasks
 
-`$ROGUE_PLAY_DATA/desk/tasks.json` holds owner tasks and notifications. Writes
+`$ROGUE_PLAY_DATA/dashboard/tasks.json` holds owner tasks and notifications. Writes
 take an exclusive lock and replace the file atomically, so the CLI and the API
 can share the store. The desk server does not need to be running for an agent
 to file a task. The store is shared across worktrees (`$ROGUE_PLAY_DATA`). If a
-worktree does not yet contain `control/src/desk/tasks.py`, run the CLI with
+worktree does not yet contain `control/src/dashboard/tasks.py`, run the CLI with
 `PYTHONPATH` pointed at the main checkout's `control/` directory.
 
 ```bash
@@ -80,7 +80,7 @@ tasks read. Status moves: pending → in_progress / done / rejected; in_progress
 `GET /media/unreviewed` counts concept stills, clips and models that the owner
 has not opened and has not given a verdict, across the selected read
 worktrees. `POST /media/seen` records that the owner opened an item
-(`$ROGUE_PLAY_DATA/desk/seen.json`, locked and replaced atomically, keyed by
+(`$ROGUE_PLAY_DATA/dashboard/seen.json`, locked and replaced atomically, keyed by
 worktree id and relative path). Listings set `reviewed` (has a verdict) and
 `seen` (opened) on each file. Pack stills are not counted and are not recorded
 as seen.

@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from src.artlab.jobs import JobError, data_root
-from src.desk import extract as _extract
+from src.dashboard import extract as _extract
 from src.pipeline.broker import pipeline_command
 
 _CLI_TIMEOUT = 600

@@ -15,8 +15,8 @@ from unittest.mock import patch
 from src.artlab.accounts import bootstrap_owner
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
-from src.desk import gallery, media, worktrees
-from src.desk.blind import packs_root
+from src.dashboard import gallery, media, worktrees
+from src.dashboard.blind import packs_root
 
 
 def _git(cwd: Path, *args: str) -> None:
@@ -70,8 +70,8 @@ class WorktreeSelectorTests(unittest.TestCase):
                     os.environ[key] = value
 
         self.addCleanup(_restore_media_env)
-        self._repo = patch("src.desk.worktrees.repo_root", side_effect=lambda: self.main.resolve())
-        self._data = patch("src.desk.worktrees.data_root", side_effect=lambda: self.data.resolve())
+        self._repo = patch("src.dashboard.worktrees.repo_root", side_effect=lambda: self.main.resolve())
+        self._data = patch("src.dashboard.worktrees.data_root", side_effect=lambda: self.data.resolve())
         self._repo.start()
         self._data.start()
         self.addCleanup(self._repo.stop)

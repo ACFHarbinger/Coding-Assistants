@@ -14,7 +14,7 @@ from unittest.mock import patch
 from src.artlab.accounts import bootstrap_owner
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
-from src.desk import media, tasks
+from src.dashboard import media, tasks
 from src.main import main
 
 
@@ -295,7 +295,7 @@ class SeenTests(unittest.TestCase):
         marked = media.mark_seen("concepts", "mob-1/new.png")
         self.assertEqual(marked["path"], "mob-1/new.png")
         self.assertEqual(marked["root"], "concepts")
-        store = Path(os.environ["ROGUE_PLAY_DATA"]) / "desk" / "seen.json"
+        store = Path(os.environ["ROGUE_PLAY_DATA"]) / "dashboard" / "seen.json"
         self.assertTrue(store.is_file())
         files = {row["name"]: row for row in media.list_dir("concepts", "mob-1")["files"]}
         self.assertFalse(files["new.png"]["reviewed"])

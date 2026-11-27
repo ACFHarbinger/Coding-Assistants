@@ -14,7 +14,7 @@ from unittest.mock import patch
 from src.artlab.accounts import bootstrap_owner
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
-from src.desk import media
+from src.dashboard import media
 
 
 class MediaTests(unittest.TestCase):

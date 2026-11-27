@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from src.artlab.jobs import JobError
-from src.desk import gallery
+from src.dashboard import gallery
 
 
 class GalleryTests(unittest.TestCase):

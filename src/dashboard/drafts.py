@@ -18,7 +18,7 @@ def _now() -> str:
 
 
 def _dir():
-    path = data_root() / "desk" / "drafts"
+    path = data_root() / "dashboard" / "drafts"
     path.mkdir(parents=True, exist_ok=True)
     return path
 

@@ -33,9 +33,9 @@ from src.artlab.jobs import (
 )
 from src.artlab.presets import describe_presets
 from src.artlab.settings_routes import handle as settings_handle
-from src.desk.api import claims as desk_claims
-from src.desk.api import handle as desk_handle
-from src.desk.api import query_map
+from src.dashboard.api import claims as desk_claims
+from src.dashboard.api import handle as desk_handle
+from src.dashboard.api import query_map
 from src.pipeline.catalog_bridge import CatalogBridge
 from src.pipeline.catalog_routes import handle as catalog_handle
 from src.pipeline.store import CONFIRM_KINDS, KIND_ALIASES, OWNER_KINDS
@@ -114,13 +114,13 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             signed = False
             frame_req = is_read and path == "/extract/frame"
             if frame_req and not authorization:
-                from src.desk import extract as extract_desk
+                from src.dashboard import extract as extract_desk
                 query = query_map(parsed.query)
                 # <img> cannot send a bearer: accept the short-lived HMAC minted with the row's url.
                 signed = extract_desk.verify_frame((query.get("path") or [""])[0],
                                                    (query.get("sig") or [""])[0], (query.get("exp") or [""])[0])
             if preview_file and not authorization:
-                from src.desk import extract as extract_desk
+                from src.dashboard import extract as extract_desk
                 query = query_map(parsed.query)
                 # Short-lived signed URL bound to this preview id (no bearer in the URL).
                 signed = extract_desk.verify_preview(
@@ -146,7 +146,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                                  "session": self._session()})
                 return
             if preview_file:
-                from src.desk import extract as extract_desk
+                from src.dashboard import extract as extract_desk
                 pid, ext = preview_file.group(1), preview_file.group(2)
                 final = extract_desk.preview_path(pid, ext)
                 if not final.is_file() and ext == "ogv":
@@ -171,12 +171,12 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if self._pipeline(method, path):
                 return
             if frame_req:
-                from src.desk import extract as extract_desk
+                from src.dashboard import extract as extract_desk
                 served, ctype = extract_desk.frame_file(query_map(parsed.query))
                 self._send_ranged(served, ctype, cache="private, max-age=3600", head_only=(method == "HEAD"))
                 return
             if method == "POST" and path == "/extract/export-job":
-                from src.desk import extract as extract_desk
+                from src.dashboard import extract as extract_desk
                 self._send(201, extract_desk.export_job(self._read_json(), self.server.supervisor))
                 return
             if desk_claims(method, path):
@@ -231,7 +231,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
 
     def _media_file(self, query: dict[str, list[str]], *, head_only: bool = False) -> None:
         """Serve one clip, still or model from a media root, with Range so players can seek."""
-        from src.desk import media
+        from src.dashboard import media
 
         tree = (query.get("worktree") or [""])[0] or None
         path, ctype = media.file_info((query.get("root") or [""])[0], (query.get("path") or [""])[0], tree)

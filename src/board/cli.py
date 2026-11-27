@@ -84,7 +84,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_stale.add_argument("--hours", type=float, default=2.0, help="Stale threshold in hours (default 2.0)")
     p_stale.add_argument("--include-claimed", action="store_true", help="Also check Claimed items")
 
-    p_mirror = sub.add_parser("mirror", help="Mirror $ROGUE_PLAY_DATA/desk/tasks.json one-way to Project #34")
+    p_mirror = sub.add_parser("mirror", help="Mirror $ROGUE_PLAY_DATA/dashboard/tasks.json one-way to Project #34")
     p_mirror.add_argument("--tasks-file", type=Path, default=None, help="Override tasks.json path")
     p_mirror.add_argument("--dry-run", action="store_true", help="Report planned changes without writing")
 

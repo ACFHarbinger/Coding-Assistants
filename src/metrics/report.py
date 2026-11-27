@@ -6,8 +6,8 @@ The ledger is not a Steamworks report and telemetry is local JSONL.
 
 from __future__ import annotations
 
-from src.desk.economy import summary
-from src.desk.stats import current_report
+from src.dashboard.economy import summary
+from src.dashboard.stats import current_report
 
 _DISCLAIMER = (
     "The ledger is local and is not a Steamworks report. "

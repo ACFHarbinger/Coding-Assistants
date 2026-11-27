@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 
 from src.artlab.jobs import JobError
-from src.desk.scope import load_lock, models_root
+from src.dashboard.scope import load_lock, models_root
 
 
 def ledger_rows(root=None) -> dict:

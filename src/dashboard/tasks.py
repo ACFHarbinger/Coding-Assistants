@@ -1,6 +1,6 @@
 """Owner dashboard tasks and notifications.
 
-The store lives under ``$ROGUE_PLAY_DATA/desk/tasks.json``. Agents add tasks
+The store lives under ``$ROGUE_PLAY_DATA/dashboard/tasks.json``. Agents add tasks
 with the CLI even when the desk server is not running; the API uses the same
 module. Writes take an exclusive file lock and replace the file atomically.
 """
@@ -20,7 +20,7 @@ from typing import Any, Iterator
 from urllib.parse import parse_qs
 
 from src.artlab.jobs import JobError, data_root
-from src.desk import notes
+from src.dashboard import notes
 
 STATUSES = ("pending", "in_progress", "done", "rejected")
 OPEN_STATUSES = ("pending", "in_progress")
@@ -93,7 +93,7 @@ def _now() -> str:
 
 
 def store_path() -> Path:
-    path = data_root() / "desk" / "tasks.json"
+    path = data_root() / "dashboard" / "tasks.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
 

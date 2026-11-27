@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root, repo_root
-from src.desk import seen, worktrees
+from src.dashboard import seen, worktrees
 
 _PART = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._ ()-]{0,120}$")
 _KINDS = {

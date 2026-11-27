@@ -19,7 +19,7 @@ import threading
 from pathlib import Path
 
 from src.artlab.jobs import JobError
-from src.desk import worktrees
+from src.dashboard import worktrees
 
 _PACK = re.compile(r"^[a-z0-9][a-z0-9-]{0,48}$")
 _PAIR_FILE = re.compile(r"^pair_(\d{2,3})\.png$")

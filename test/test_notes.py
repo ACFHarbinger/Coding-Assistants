@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.artlab.jobs import JobError
-from src.desk import notes, tasks
+from src.dashboard import notes, tasks
 from src.main import main
 
 NOTE = """# Plan
@@ -152,7 +152,7 @@ class NoteTaskTests(unittest.TestCase):
             tasks.create("t", "d", created_by="claude", markdown="```ask\nnope\n```")
 
     def test_api_create_and_answer(self) -> None:
-        from src.desk import api
+        from src.dashboard import api
 
         self.assertTrue(api.claims("PUT", "/tasks/" + "a" * 32 + "/answers"))
         status, task, _ = api.handle(
@@ -185,7 +185,7 @@ class NoteTaskTests(unittest.TestCase):
         self.assertEqual(saved["answers"]["values"]["route"]["choice"], "Warp")
 
     def test_answers_to_unknown_task_is_404(self) -> None:
-        from src.desk import api
+        from src.dashboard import api
 
         with self.assertRaises(JobError) as ctx:
             tasks.save_answers("f" * 32, {})

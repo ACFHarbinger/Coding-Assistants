@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from src.artlab.jobs import list_jobs, workflow_names
-from src.desk.catalog import catalog
-from src.desk.drafts import list_drafts
-from src.desk.ledger import ledger_rows
-from src.desk.sets import list_sets
-from src.desk.scope import models_root
+from src.dashboard.catalog import catalog
+from src.dashboard.drafts import list_drafts
+from src.dashboard.ledger import ledger_rows
+from src.dashboard.sets import list_sets
+from src.dashboard.scope import models_root
 
 
 def overview() -> dict:

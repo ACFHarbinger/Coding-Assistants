@@ -16,7 +16,7 @@ from src.artlab.accounts import bootstrap_owner
 from src.artlab.jobs import JobError
 from src.artlab.png_edit import encode_png
 from src.artlab.server import serve
-from src.desk import blind
+from src.dashboard import blind
 
 
 def _png() -> bytes:

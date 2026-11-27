@@ -1,7 +1,7 @@
 """Owner 'seen' records for Review items.
 
 An item is no longer New once the owner has opened it or recorded a verdict.
-The store is ``$ROGUE_PLAY_DATA/desk/seen.json``, locked and replaced atomically.
+The store is ``$ROGUE_PLAY_DATA/dashboard/seen.json``, locked and replaced atomically.
 Pack stills are not recorded here.
 """
 
@@ -25,7 +25,7 @@ def _now() -> str:
 
 
 def store_path() -> Path:
-    path = data_root() / "desk" / "seen.json"
+    path = data_root() / "dashboard" / "seen.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
 

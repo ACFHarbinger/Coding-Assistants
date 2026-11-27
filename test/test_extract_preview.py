@@ -16,7 +16,7 @@ from unittest import mock
 
 from src.artlab.accounts import bootstrap_owner, save_account
 from src.artlab.server import serve
-from src.desk import extract as extract_desk
+from src.dashboard import extract as extract_desk
 
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg required")

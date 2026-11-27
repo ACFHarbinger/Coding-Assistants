@@ -6,21 +6,21 @@ import re
 from urllib.parse import parse_qs
 
 from src.artlab.jobs import JobError, rate_job
-from src.desk.assist import assist
-from src.desk.blind import get_review, list_packs, pack_info, pair_image, reveal, save_review
-from src.desk.bible import bible
-from src.desk.browse import browse
-from src.desk.catalog import catalog
-from src.desk.gallery import image_file, list_dir
-from src.desk import media, meta, tasks, worktrees
-from src.desk.drafts import accept_draft, create_draft, draft_text, list_drafts
-from src.desk import extract as extract_desk
-from src.desk import fsbrowse
-from src.desk import stitch_ws
-from src.desk.ledger import hash_model, ledger_rows
-from src.desk.overview import overview
-from src.desk.provenance_view import provenance
-from src.desk.sets import (
+from src.dashboard.assist import assist
+from src.dashboard.blind import get_review, list_packs, pack_info, pair_image, reveal, save_review
+from src.dashboard.bible import bible
+from src.dashboard.browse import browse
+from src.dashboard.catalog import catalog
+from src.dashboard.gallery import image_file, list_dir
+from src.dashboard import media, meta, tasks, worktrees
+from src.dashboard.drafts import accept_draft, create_draft, draft_text, list_drafts
+from src.dashboard import extract as extract_desk
+from src.dashboard import fsbrowse
+from src.dashboard import stitch_ws
+from src.dashboard.ledger import hash_model, ledger_rows
+from src.dashboard.overview import overview
+from src.dashboard.provenance_view import provenance
+from src.dashboard.sets import (
     add_image,
     create_set,
     diversity,
@@ -36,11 +36,11 @@ from src.desk.sets import (
     undo_image,
     warnings,
 )
-from src.desk.economy import add_entry, summary as economy_summary
-from src.desk.networks import network_plans
-from src.desk.stats import current_report, ingest_path, ingest_text
-from src.desk.studio import accept_variant, add_variant, assist_board, create_board, list_boards
-from src.desk.training_plan import training_plan
+from src.dashboard.economy import add_entry, summary as economy_summary
+from src.dashboard.networks import network_plans
+from src.dashboard.stats import current_report, ingest_path, ingest_text
+from src.dashboard.studio import accept_variant, add_variant, assist_board, create_board, list_boards
+from src.dashboard.training_plan import training_plan
 from src.metrics.report import weekly_report
 from src.workflows.check import check_workflows
 
@@ -48,7 +48,7 @@ _SET = re.compile(r"^/sets/([a-z0-9][a-z0-9-]{0,48})(?:/(image|move|caption|tags
 _BLIND = re.compile(r"^/blind/([a-z0-9][a-z0-9-]{0,48})/(pair|review|reveal)$")
 _DRAFT = re.compile(r"^/drafts/([a-f0-9]{32})/(accept|assist)$")
 _BOARD = re.compile(r"^/studio/boards/([a-f0-9]{32})/(variant|assist|accept)$")
-# #202: desk Extract routes (control/src/desk/extract.py).
+# #202: desk Extract routes (control/src/dashboard/extract.py).
 _EXTRACT_RUN = re.compile(r"^/extract/runs/([a-f0-9]{32})/frames$")
 _EXTRACT_PREVIEW_STATUS = re.compile(r"^/extract/preview/([^/]+)/status$")
 

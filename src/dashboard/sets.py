@@ -24,7 +24,7 @@ def _now() -> str:
 
 
 def _root():
-    path = data_root() / "desk" / "sets"
+    path = data_root() / "dashboard" / "sets"
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -344,7 +344,7 @@ def promote(set_id: str, *, adult_confirmed: bool = False) -> dict:
             if not caption.strip():
                 raise JobError(f"{path.name} has no caption")
             staged.append((path, caption))
-        ready = data_root() / "desk" / "ready" / set_id
+        ready = data_root() / "dashboard" / "ready" / set_id
         if ready.exists():
             shutil.rmtree(ready)
         ready.mkdir(parents=True)

@@ -41,8 +41,19 @@ def repo_root() -> Path:
 
 def data_root() -> Path:
     raw = os.environ.get("ROGUE_PLAY_DATA", "").strip()
-    root = Path(raw).expanduser() if raw else Path.home() / "RoguePlay-Data"
-    return root.resolve()
+    root = (Path(raw).expanduser() if raw else Path.home() / "RoguePlay-Data").resolve()
+    _migrate_legacy_desk_dir(root)
+    return root
+
+
+def _migrate_legacy_desk_dir(root: Path) -> None:
+    """One-time move of ``<data>/desk/`` (pre-rename) to ``<data>/dashboard/``."""
+    legacy, current = root / "desk", root / "dashboard"
+    if legacy.is_dir() and not current.exists():
+        try:
+            legacy.rename(current)
+        except OSError:
+            pass
 
 
 def jobs_dir() -> Path:

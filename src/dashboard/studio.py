@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timezone
 
 from src.artlab.jobs import JobError, create_job, data_root, workflow_names
-from src.desk.assist import assist
+from src.dashboard.assist import assist
 
 _LOCK = threading.Lock()
 _ID = re.compile(r"^[a-f0-9]{32}$")
@@ -21,7 +21,7 @@ def _now() -> str:
 
 
 def _dir():
-    path = data_root() / "desk" / "studio"
+    path = data_root() / "dashboard" / "studio"
     path.mkdir(parents=True, exist_ok=True)
     return path
 
