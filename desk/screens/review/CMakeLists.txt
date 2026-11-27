@@ -80,6 +80,7 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
     set(RP_REVIEW_QT_SOURCES
         review_screen.cpp
         meta_panel_widget.cpp
+        review_thumb_provider.cpp
     )
     if(RP_REVIEW_WITH_PLAYER)
         list(APPEND RP_REVIEW_QT_SOURCES clip_player_widget.cpp)

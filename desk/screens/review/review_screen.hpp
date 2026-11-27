@@ -6,9 +6,12 @@
 #pragma once
 
 #include "review_model.hpp"
+#include "review_thumb_provider.hpp"
 
 #include <set>
 
+#include <QHash>
+#include <QPointer>
 #include <QWidget>
 
 class QCheckBox;
@@ -53,6 +56,19 @@ class ReviewWidget : public QWidget {
 
   void set_base_url(const QString& base_url);
   QString base_url() const { return base_url_; }
+  // #240: data dir for the thumbnail disk cache + the meta tag index; repo
+  // root for local media root resolution (both empty = HTTP fallback only).
+  void set_data_root(const QString& dir);
+  void set_repo_root(const QString& dir);
+
+  // Last-refresh thumbnail timing (ms), for the #240 perf report.
+  struct ThumbPerf {
+    long long listing_to_first_thumb_ms = -1;
+    long long listing_to_all_thumbs_ms = -1;
+    int thumbs_ready = 0;
+    int thumbs_total = 0;
+  };
+  ThumbPerf last_thumb_perf() const;
 
   // Deep-link entry (#/review?library=...&type=...&dir=...&paths=...&...).
   void apply_nav(const ReviewNav& nav);
@@ -80,6 +96,13 @@ class ReviewWidget : public QWidget {
 
  private:
   void build_ui();
+  void on_thumb_ready(const QString& key, const QImage& image);
+  void on_library_tab_clicked(Library lib);
+  void expand_subfolders_bfs(std::vector<std::string> top_subs, int generation);
+  void reload_meta_index();
+  void save_library_state();
+  void restore_session();
+  void mark_shown_read();
   void refresh_all();      // roots + unreviewed + listing + verdicts + meta
   void refresh_listing();
   void rebuild_library_tabs();
@@ -110,6 +133,32 @@ class ReviewWidget : public QWidget {
 
   QString base_url_ = QStringLiteral("http://127.0.0.1:8877");
   QNetworkAccessManager* nam_ = nullptr;
+  // #240 thumbnail pipeline.
+  ThumbnailProvider* thumbs_ = nullptr;
+  QHash<QString, QList<QPointer<QToolButton>>> thumb_cells_;
+  QString data_root_;
+  QString repo_root_;
+  ItemMetaText meta_text_;
+  QString meta_file_;
+  long long meta_file_mtime_ = -1;
+  QTimer* meta_reload_debounce_ = nullptr;
+  QTimer* tag_debounce_ = nullptr;
+  // Per-library remembered position (#240).
+  struct LibraryState {
+    std::string dir;
+    std::string open_key;
+    int thumb_px = 185;
+    bool unreviewed_only = false;
+  };
+  std::map<std::string, LibraryState> library_state_;
+  bool session_restored_ = false;
+  // Perf instrumentation.
+  qint64 listing_applied_at_ = 0;
+  qint64 thumbs_requested_at_ = 0;
+  qint64 first_thumb_ready_at_ = 0;
+  qint64 all_thumbs_ready_at_ = 0;
+  int thumbs_ready_count_ = 0;
+  int thumbs_total_count_ = 0;
 
   Library library_ = Library::Packs;
   TypeFilter type_filter_ = TypeFilter::All;
@@ -117,6 +166,8 @@ class ReviewWidget : public QWidget {
   std::string query_;
   bool unreviewed_only_ = false;
   bool include_subfolders_ = false;
+  VerdictFilter verdict_filter_ = VerdictFilter::All;
+  std::string tag_query_;
   int thumb_px_ = 185;
   int tick_ = 0;
   std::string open_key_;
@@ -139,6 +190,7 @@ class ReviewWidget : public QWidget {
   QLabel* notice_label_ = nullptr;
   QLabel* count_label_ = nullptr;
   QWidget* library_tabs_ = nullptr;
+  std::map<Library, QPushButton*> library_buttons_;
   QWidget* type_tabs_ = nullptr;
   QTreeWidget* folder_tree_ = nullptr;
   QScrollArea* grid_scroll_ = nullptr;
@@ -146,6 +198,9 @@ class ReviewWidget : public QWidget {
   QCheckBox* unreviewed_check_ = nullptr;
   QCheckBox* include_sub_check_ = nullptr;
   QLineEdit* search_edit_ = nullptr;
+  QComboBox* verdict_combo_ = nullptr;
+  QLineEdit* tag_edit_ = nullptr;
+  QPushButton* mark_shown_btn_ = nullptr;
   QSlider* thumb_slider_ = nullptr;
   QWidget* viewer_ = nullptr;
   QLabel* viewer_title_ = nullptr;
