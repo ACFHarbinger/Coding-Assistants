@@ -1,7 +1,0 @@
-# Blind screen (`desk/screens/blind/`) — #230
-
-Native port of `dashboard/src/screens/Blind.tsx`: Qt-free `blind_core`
-(route payloads/parsing/formatting) with ctest coverage, plus a Qt 6
-`BlindWidget` + `BlindScreen` registration and an offscreen GUI smoke.
-Builds standalone or via the top-level `desk/CMakeLists.txt`
-(`just desk-build` / `just desk-test`).

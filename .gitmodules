@@ -1,6 +1,0 @@
-[submodule "vendor/sd-scripts"]
-	path = vendor/sd-scripts
-	url = https://github.com/kohya-ss/sd-scripts.git
-[submodule "vendor/spire-codex"]
-	path = vendor/spire-codex
-	url = https://github.com/ptrlrd/spire-codex.git

@@ -1,8 +1,0 @@
-{
-  "id": "p_a_run",
-  "encounters": [
-    "data/encounters/p_a/e1_sparring_partner.json",
-    "data/encounters/p_a/e2_street_duelist.json",
-    "data/encounters/p_a/e3_twin_blades.json"
-  ]
-}

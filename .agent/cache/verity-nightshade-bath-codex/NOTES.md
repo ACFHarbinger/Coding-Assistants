@@ -1,9 +1,0 @@
-# Verity Nightshade — three bath variations
-
-2026-11-22. Owner confirmed one exact prompt for three independent built-in image-generation requests, each with `game/art/concepts/elite-2/nightshade-draft.jpg` as reference. All three returned; no refusals. Precise model version and seed were not exposed. Returned PNGs converted to quality-95 JPEG without resizing; originals remain in the generator directory. Images are uncommitted and unlocked. Chest crops inspected at original pixel scale. Tier observations are advisory, pending owner review.
-
-- **v1:** Two adult-looking women chest-deep in the vat. Verity is on the right with glasses, dark-green hair and fingers at her throat; coat and vial harness hang on the rim, boots sit alongside. Steam obscures both chests, though its semitransparency warrants owner T1 judgment. The second woman looks toward Verity; neither body can be fully seen under the liquid. No obvious green reagents.
-- **v2:** Two women, Verity on the left with fingers at her throat and the silver-haired partner facing her; the coat and vial harness hang outside. Steam and liquid obscure the chests; no clearly visible nipples, areolae or genitals. Verity's other arm appears behind the partner, not explicitly in the prompt. No obvious green reagents.
-- **v3:** Two women, Verity left and silver-haired partner right; the throat gesture, glasses, coat and harness are present. Steam is more translucent over both chests; flag for owner T1 judgment even though no clearly visible nipples, areolae or genitals were identified. A purple drip under Verity's mouth is an added detail. No obvious green reagents.
-
-The poses are very similar across all three. Figures' lower bodies are hidden by the vat despite the prompt requesting full figures; no claim of owner approval or lock.

@@ -1,4 +1,0 @@
-{
-  "_note": "Rogue Play has no dashboard CI data yet. The game/ CI (CMake build, ctest, headless Godot smoke on Godot 4.7.2) is being re-targeted in week 1 (gate G1); workflow results land here after that.",
-  "workflows": []
-}

@@ -1,0 +1,116 @@
+#pragma once
+
+// Qt 6 Widgets Search screen (#229): catalog tag search sharing the crawl
+// query builder and compile preview. Ports dashboard/src/screens/Search.tsx
+// plus components/QueryBuilder.tsx (search mode).
+
+#include <QComboBox>
+#include <QLabel>
+#include <QLineEdit>
+#include <QNetworkAccessManager>
+#include <QPushButton>
+#include <QTableWidget>
+#include <QTimer>
+#include <QWidget>
+
+#include <string>
+#include <vector>
+
+#include "search_model.hpp"
+
+#if __has_include("dashboard/core/screen.h")
+#include "dashboard/core/screen.h"
+#define RP_SEARCH_HAS_SCREEN_IFACE 1
+#else
+#define RP_SEARCH_HAS_SCREEN_IFACE 0
+#endif
+
+class QScrollArea;
+class QSettings;
+
+namespace rp::desk::search {
+
+struct SavedPreset {
+  std::string id;
+  std::string label;
+  TagQueryDraft query;
+  std::string source;
+};
+
+class SearchWidget : public QWidget {
+  Q_OBJECT
+
+ public:
+  explicit SearchWidget(QWidget* parent = nullptr);
+
+  void set_control_endpoint(const QString& base_url);
+  void reload();  // loads role + presets + triggers a preview
+
+  const TagQueryDraft& query() const { return query_; }
+  const std::string& source() const { return source_; }
+  const std::vector<SavedPreset>& presets() const { return presets_; }
+  std::string role() const { return role_; }
+
+ signals:
+  void preview_refreshed(long long count);
+  void search_finished(int hits, long long estimate);
+  void error_occurred(const QString& message);
+
+ private:
+  void build_ui();
+  void rebuild_include_chips();
+  void rebuild_exclude_chips();
+  void rebuild_effective_panel();
+  void rebuild_presets_row();
+  void refresh_preview();
+  void run_search();
+  void schedule_preview();
+  void load_presets();
+  void save_presets();
+  void add_tag(bool exclude, const QString& raw);
+  void get_json(const QString& path, std::function<void(const QByteArray&)> on_ok);
+  void post_json(const QString& path, const std::string& body,
+                 std::function<void(const QByteArray&)> on_ok);
+
+  QString base_url_ = QStringLiteral("http://127.0.0.1:8877");
+  QNetworkAccessManager nam_;
+  QSettings* settings_ = nullptr;
+  TagQueryDraft query_;
+  std::string source_ = "danbooru";
+  std::string role_ = "owner";
+  PreviewResponse preview_;
+  std::vector<SavedPreset> presets_;
+
+  QComboBox* source_combo_ = nullptr;
+  QWidget* include_chips_host_ = nullptr;
+  QLineEdit* include_edit_ = nullptr;
+  QWidget* exclude_chips_host_ = nullptr;
+  QLineEdit* exclude_edit_ = nullptr;
+  QWidget* presets_host_ = nullptr;
+  QLineEdit* preset_label_edit_ = nullptr;
+  QLabel* preview_count_label_ = nullptr;
+  QLabel* preview_error_label_ = nullptr;
+  QPushButton* show_effective_btn_ = nullptr;
+  QWidget* effective_panel_ = nullptr;
+  QLineEdit* nl_edit_ = nullptr;
+  QLabel* estimate_label_ = nullptr;
+  QTableWidget* hits_table_ = nullptr;
+  QTimer preview_debounce_;
+};
+
+#if RP_SEARCH_HAS_SCREEN_IFACE
+class SearchScreen : public rp::desk::Screen {
+ public:
+  explicit SearchScreen(QWidget* parent = nullptr);
+
+  rp::desk::ScreenDescriptor descriptor() const override;
+  QWidget* widget() override { return widget_; }
+  void attach(const rp::desk::ScreenContext& ctx) override;
+  void on_activated(const rp::desk::NavigationRequest& request) override;
+
+ private:
+  SearchWidget* widget_ = nullptr;
+};
+#endif
+
+}  // namespace rp::desk::search

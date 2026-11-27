@@ -1,9 +1,0 @@
-{
-	"schema": "rp-payouts@1",
-	"schema_version": 1,
-	"scrip_win": 100,
-	"scrip_loss_pct": 33,
-	"seals_win": 1,
-	"placeholder": true,
-	"notes": "[model] Run-end payout constants (#189), paid from the replay log at run end, never from client reports: a won run pays scrip_win Annex Scrip (profile points) plus seals_win Exam Seals (profile wins); a lost run pays scrip_win * scrip_loss_pct / 100 Annex Scrip and no seals (owner's Hamlet defaults: a loss pays about a third of a win). All numbers are placeholders [H] pending rp_sim balance runs; no balancing claims."
-}

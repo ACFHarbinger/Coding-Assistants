@@ -1,6 +1,0 @@
-{
-  "format": "rp-arm-mask@1",
-  "character": "measured-cut",
-  "note": "Hand-traced rest-frame outline (idle frame 0, 480x640 px, y down) of cuff, hand and guard that move with the forearm. The blade is a geometric strip from the track; the sleeve stub is a capsule about the elbow axis keyed on the sleeve colour.",
-  "poly": [[122,152],[126,146],[132,141],[141,138.5],[150,139.5],[157,143],[161.5,149],[163.5,158],[163,168],[159,176],[153,181.5],[144,184.5],[134,186],[126,184],[121,178],[118,170],[119,160]]
-}

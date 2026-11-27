@@ -1,0 +1,76 @@
+#pragma once
+
+// Qt 6 Widgets Crawl screen (#230), ported from dashboard/src/screens/Crawl.tsx:
+// GET /session role, source + tag query editor, dry-run default,
+// POST /jobs/pipeline kind=crawl (live crawl needs owner confirm).
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QVBoxLayout>
+#include <QWidget>
+
+#include "crawl_model.hpp"
+
+#if __has_include("dashboard/core/screen.h")
+#include "dashboard/core/screen.h"
+#define RP_DESK_CRAWL_HAS_SCREEN_IFACE 1
+#else
+#define RP_DESK_CRAWL_HAS_SCREEN_IFACE 0
+#endif
+
+namespace rp::desk {
+class ApiClient;
+}
+
+namespace rp::desk::crawl {
+
+class CrawlWidget : public QWidget {
+  Q_OBJECT
+
+ public:
+  explicit CrawlWidget(QWidget* parent = nullptr);
+
+  void set_api(ApiClient* api);
+  void reload_session();
+  // Applies the current form as a draft (offline tests).
+  TagQueryDraft current_draft() const;
+  void set_draft(const TagQueryDraft& q);
+  DeskRole role() const { return role_; }
+  void set_role(DeskRole role);
+
+ private:
+  void build_ui();
+
+  ApiClient* api_ = nullptr;
+  DeskRole role_ = DeskRole::Owner;
+
+  QComboBox* source_box_ = nullptr;
+  QLineEdit* include_edit_ = nullptr;
+  QLineEdit* exclude_edit_ = nullptr;
+  QLineEdit* rating_edit_ = nullptr;
+  QCheckBox* dry_run_box_ = nullptr;
+  QPushButton* enqueue_btn_ = nullptr;
+  QLabel* message_ = nullptr;
+  QLabel* error_label_ = nullptr;
+};
+
+#if RP_DESK_CRAWL_HAS_SCREEN_IFACE
+class CrawlScreen : public rp::desk::Screen {
+ public:
+  explicit CrawlScreen(QWidget* parent = nullptr);
+
+  rp::desk::ScreenDescriptor descriptor() const override;
+  QWidget* widget() override { return widget_; }
+  void attach(const rp::desk::ScreenContext& ctx) override;
+  void on_activated(const rp::desk::NavigationRequest& request) override;
+
+ private:
+  CrawlWidget* widget_ = nullptr;
+  rp::desk::ScreenContext ctx_{};
+};
+#endif
+
+}  // namespace rp::desk::crawl

@@ -1,4 +1,0 @@
-# Deliberate differences between checker/test command inventories.
-# Format: command identifier | reason
-# Setup/cache/install/job names are not checker identifiers.
-# No current exceptions.

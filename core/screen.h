@@ -1,0 +1,68 @@
+#pragma once
+
+// Shared Screen interface for the native C++/Qt 6 Rogue Play Desk (#216).
+// Kept Qt-header-free (forward-declares QWidget) so Qt-free `dashboard/core/`
+// libraries and ctest unit tests can include it without Qt6 headers.
+//
+// Other lanes (#217 Extract player, #218 Extract side + Stitch, #219 Review)
+// implement `rp::desk::Screen` in their own files and register with MainWindow.
+
+#include <functional>
+#include <map>
+#include <memory>
+#include <string>
+
+class QWidget;
+
+namespace rp::desk {
+
+class ApiClient;
+class SettingsStore;
+
+struct ScreenDescriptor {
+  std::string id;       // Stable route id, e.g. "extract", "stitch", "review"
+  std::string label;    // Display name in left nav and header
+  std::string group;    // Nav group, e.g. "Dataset & Models", "Art Review"
+  std::string summary;  // Short description shown in the header bar
+};
+
+struct NavigationRequest {
+  std::string screen_id;
+  std::map<std::string, std::string> params;  // Query params, e.g. {"inputs", "<run>:0,2"}
+};
+
+struct ScreenContext {
+  ApiClient* api = nullptr;          // Loopback control API client (null in Qt-free tests)
+  SettingsStore* settings = nullptr; // Persistent local desk settings
+  std::string data_root;             // Resolved $ROGUE_PLAY_DATA (default ~/RoguePlay-Data)
+  std::string repo_root;             // Resolved repository root
+  std::function<void(const NavigationRequest&)> navigate;
+  std::function<void(const std::string&)> set_status;
+};
+
+class Screen {
+ public:
+  virtual ~Screen() = default;
+
+  virtual ScreenDescriptor descriptor() const = 0;
+
+  // Returns the root QWidget for this screen. Owned by the Screen or its parent
+  // QWidget; kept alive across tab switches so player/editor state never resets.
+  virtual QWidget* widget() = 0;
+
+  // Called once after the screen is registered with MainWindow.
+  virtual void attach(const ScreenContext& ctx) { (void)ctx; }
+
+  // Called whenever the user navigates to this screen (including deep links).
+  virtual void on_activated(const NavigationRequest& request) { (void)request; }
+
+  // Called when switching away to another screen (e.g. pause playback if desired).
+  virtual void on_deactivated() {}
+
+  // Called before MainWindow closes; return false to veto close.
+  virtual bool can_close() { return true; }
+};
+
+using ScreenFactory = std::function<std::unique_ptr<Screen>(QWidget* parent)>;
+
+}  // namespace rp::desk
