@@ -586,6 +586,44 @@ void TasksWidget::build_ui() {
   subtitle->setStyleSheet("color: #8f9bb3;");
   root->addWidget(subtitle);
 
+  auto* filter_row = new QHBoxLayout();
+  status_filter_combo_ = new QComboBox(this);
+  status_filter_combo_->addItem("All statuses", "all");
+  status_filter_combo_->addItem("Pending", "pending");
+  status_filter_combo_->addItem("In progress", "in_progress");
+  status_filter_combo_->addItem("Done", "done");
+  status_filter_combo_->addItem("Rejected", "rejected");
+  unread_only_check_ = new QCheckBox("Unread only", this);
+  search_edit_ = new QLineEdit(this);
+  search_edit_->setPlaceholderText("Filter tasks by title, agent, or location…");
+  sort_combo_ = new QComboBox(this);
+  sort_combo_->addItem("Newest first", "newest");
+  sort_combo_->addItem("Oldest first", "oldest");
+  sort_combo_->addItem("Title (A–Z)", "title_asc");
+  filter_row->addWidget(new QLabel("Status:", this));
+  filter_row->addWidget(status_filter_combo_);
+  filter_row->addWidget(unread_only_check_);
+  filter_row->addWidget(search_edit_, 1);
+  filter_row->addWidget(new QLabel("Sort:", this));
+  filter_row->addWidget(sort_combo_);
+  root->addLayout(filter_row);
+
+  restoring_layout_ = true;
+  {
+    using rp::dashboard::common::LayoutStore;
+    const QString saved_st = LayoutStore::load_filter_string("tasks", "status", "all");
+    if (int idx = status_filter_combo_->findData(saved_st); idx >= 0) {
+      status_filter_combo_->setCurrentIndex(idx);
+    }
+    unread_only_check_->setChecked(LayoutStore::load_filter_bool("tasks", "unread_only", false));
+    search_edit_->setText(LayoutStore::load_filter_string("tasks", "search", ""));
+    const QString saved_sort = LayoutStore::load_sort_string("tasks", "order", "newest");
+    if (int idx = sort_combo_->findData(saved_sort); idx >= 0) {
+      sort_combo_->setCurrentIndex(idx);
+    }
+  }
+  restoring_layout_ = false;
+
   error_label_ = new QLabel(this);
   error_label_->setStyleSheet("color: #eb3b5a;");
   error_label_->setWordWrap(true);
@@ -604,6 +642,32 @@ void TasksWidget::build_ui() {
 
   connect(reload_btn_, &QPushButton::clicked, this, &TasksWidget::reload);
   connect(mark_all_read_btn_, &QPushButton::clicked, this, &TasksWidget::mark_all_read);
+  connect(status_filter_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
+    if (!restoring_layout_) {
+      rp::dashboard::common::LayoutStore::save_filter_string(
+          "tasks", "status", status_filter_combo_->currentData().toString());
+    }
+    rebuild_cards();
+  });
+  connect(unread_only_check_, &QCheckBox::toggled, this, [this](bool on) {
+    if (!restoring_layout_) {
+      rp::dashboard::common::LayoutStore::save_filter_bool("tasks", "unread_only", on);
+    }
+    rebuild_cards();
+  });
+  connect(search_edit_, &QLineEdit::textChanged, this, [this](const QString& text) {
+    if (!restoring_layout_) {
+      rp::dashboard::common::LayoutStore::save_filter_string("tasks", "search", text);
+    }
+    rebuild_cards();
+  });
+  connect(sort_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
+    if (!restoring_layout_) {
+      rp::dashboard::common::LayoutStore::save_sort_string(
+          "tasks", "order", sort_combo_->currentData().toString());
+    }
+    rebuild_cards();
+  });
 }
 
 void TasksWidget::set_control_endpoint(const QString& base_url, const QString& auth_header) {
@@ -756,8 +820,42 @@ void TasksWidget::rebuild_cards() {
                               .arg(list_.unread));
   mark_all_read_btn_->setVisible(list_.unread > 0);
 
-  const auto groups = group_tasks_by_status(list_.tasks);
+  const QString status_flt = status_filter_combo_ ? status_filter_combo_->currentData().toString()
+                                                  : QStringLiteral("all");
+  const bool unread_only = unread_only_check_ && unread_only_check_->isChecked();
+  const QString query = search_edit_ ? search_edit_->text().trimmed().toLower() : QString();
+  const QString sort_order = sort_combo_ ? sort_combo_->currentData().toString()
+                                         : QStringLiteral("newest");
+
+  std::vector<Task> filtered_tasks;
+  filtered_tasks.reserve(list_.tasks.size());
+  for (const auto& t : list_.tasks) {
+    if (unread_only && !t.is_unread()) continue;
+    if (!query.isEmpty()) {
+      const QString hay = QString::fromStdString(
+                              t.title + " " + t.description + " " + t.where + " " + t.created_by)
+                              .toLower();
+      if (!hay.contains(query)) continue;
+    }
+    filtered_tasks.push_back(t);
+  }
+  if (sort_order == "oldest") {
+    std::stable_sort(filtered_tasks.begin(), filtered_tasks.end(),
+                     [](const Task& a, const Task& b) { return a.created_at < b.created_at; });
+  } else if (sort_order == "title_asc") {
+    std::stable_sort(filtered_tasks.begin(), filtered_tasks.end(), [](const Task& a, const Task& b) {
+      return QString::fromStdString(a.title).toLower() < QString::fromStdString(b.title).toLower();
+    });
+  } else {
+    std::stable_sort(filtered_tasks.begin(), filtered_tasks.end(),
+                     [](const Task& a, const Task& b) { return a.created_at > b.created_at; });
+  }
+
+  const auto groups = group_tasks_by_status(filtered_tasks);
   for (TaskStatus status : all_task_statuses()) {
+    if (status_flt != "all" && QString::fromStdString(to_string(status)) != status_flt) {
+      continue;
+    }
     const auto& bucket = groups.at(status);
     auto* section = new QGroupBox(
         QString("%1 (%2)").arg(QString::fromStdString(status_label(status))).arg(bucket.size()),
@@ -940,6 +1038,38 @@ void TasksWidget::rebuild_cards() {
   cards_layout_->addStretch(1);
 }
 
+void TasksWidget::reset_layout_state() {
+  restoring_layout_ = true;
+  if (status_filter_combo_) status_filter_combo_->setCurrentIndex(0);
+  if (unread_only_check_) unread_only_check_->setChecked(false);
+  if (search_edit_) search_edit_->clear();
+  if (sort_combo_) sort_combo_->setCurrentIndex(0);
+  restoring_layout_ = false;
+  rebuild_cards();
+}
+
+QString TasksWidget::current_status_filter() const {
+  return status_filter_combo_ ? status_filter_combo_->currentData().toString() : QStringLiteral("all");
+}
+bool TasksWidget::current_unread_only() const {
+  return unread_only_check_ && unread_only_check_->isChecked();
+}
+QString TasksWidget::current_search_filter() const {
+  return search_edit_ ? search_edit_->text() : QString();
+}
+QString TasksWidget::current_sort_order() const {
+  return sort_combo_ ? sort_combo_->currentData().toString() : QStringLiteral("newest");
+}
+void TasksWidget::set_filters_and_sort(const QString& status, bool unread_only,
+                                       const QString& search, const QString& sort_order) {
+  if (int idx = status_filter_combo_->findData(status); idx >= 0) {
+    status_filter_combo_->setCurrentIndex(idx);
+  }
+  unread_only_check_->setChecked(unread_only);
+  search_edit_->setText(search);
+  if (int idx = sort_combo_->findData(sort_order); idx >= 0) sort_combo_->setCurrentIndex(idx);
+}
+
 #if RP_TASKS_HAS_SCREEN_IFACE
 TasksScreen::TasksScreen(QWidget* parent) : widget_(new TasksWidget(parent)) {}
 
@@ -982,6 +1112,10 @@ std::vector<rp::dashboard::ScreenCommand> TasksScreen::commands() {
       {"tasks.mark_all_read", "Mark All Tasks Read", "Tasks", "", "read seen clear unread",
        [this]() { if (widget_) widget_->mark_all_read_now(); }},
   };
+}
+
+void TasksScreen::on_layout_reset() {
+  if (widget_) widget_->reset_layout_state();
 }
 #endif
 

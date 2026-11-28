@@ -14,10 +14,14 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QUrl>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <cctype>
 
 namespace rp::dashboard::media {
 
@@ -57,12 +61,20 @@ void MediaWidget::build_ui() {
     unrev_check_ = new QCheckBox("Unreviewed / Unseen only", this);
     search_edit_ = new QLineEdit(this);
     search_edit_->setPlaceholderText("Filter media files…");
+    sort_combo_ = new QComboBox(this);
+    sort_combo_->addItem("Name (A–Z)", "name_asc");
+    sort_combo_->addItem("Name (Z–A)", "name_desc");
+    sort_combo_->addItem("Size (largest)", "size_desc");
+    sort_combo_->addItem("Unreviewed first", "unreviewed");
     flt_row->addWidget(kind_combo_);
     flt_row->addWidget(unrev_check_);
     flt_row->addWidget(search_edit_, 1);
+    flt_row->addWidget(new QLabel("Sort:", this));
+    flt_row->addWidget(sort_combo_);
     root->addLayout(flt_row);
 
-    auto* splitter = new QSplitter(Qt::Horizontal, this);
+    splitter_ = new QSplitter(Qt::Horizontal, this);
+    auto* splitter = splitter_;
 
     auto* dir_box = new QGroupBox("Folders", splitter);
     auto* dir_lay = new QVBoxLayout(dir_box);
@@ -110,6 +122,7 @@ void MediaWidget::build_ui() {
     splitter->setStretchFactor(0, 2);
     splitter->setStretchFactor(1, 3);
     splitter->setStretchFactor(2, 5);
+    rp::dashboard::common::LayoutStore::bind_splitter("media", "main", splitter, {200, 260, 520});
     root->addWidget(splitter, 1);
 
     status_label_ = new QLabel(this);
@@ -119,13 +132,58 @@ void MediaWidget::build_ui() {
     connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
             [this] { load_dir(current_root_, current_dir_, worktree_); });
 
+    // Restore persisted filter/sort/root choices before wiring auto-save signals.
+    restoring_layout_ = true;
+    {
+        using rp::dashboard::common::LayoutStore;
+        const QString saved_root = LayoutStore::load_filter_string("media", "root", "concepts");
+        if (int idx = root_combo_->findData(saved_root); idx >= 0) {
+            root_combo_->setCurrentIndex(idx);
+            current_root_ = saved_root.toStdString();
+        }
+        const QString saved_kind = LayoutStore::load_filter_string("media", "kind", "");
+        if (int idx = kind_combo_->findData(saved_kind); idx >= 0) {
+            kind_combo_->setCurrentIndex(idx);
+        }
+        unrev_check_->setChecked(LayoutStore::load_filter_bool("media", "unreviewed", false));
+        search_edit_->setText(LayoutStore::load_filter_string("media", "search", ""));
+        const QString saved_sort = LayoutStore::load_sort_string("media", "order", "name_asc");
+        if (int idx = sort_combo_->findData(saved_sort); idx >= 0) {
+            sort_combo_->setCurrentIndex(idx);
+        }
+    }
+    restoring_layout_ = false;
+
     connect(root_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, &MediaWidget::on_root_changed);
     connect(up_btn_, &QPushButton::clicked, this, &MediaWidget::on_up_clicked);
     connect(refresh_btn, &QPushButton::clicked, this, &MediaWidget::refresh_roots_and_list);
     connect(mark_dir_btn, &QPushButton::clicked, this, &MediaWidget::on_mark_dir_seen);
-    connect(kind_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, &MediaWidget::rebuild_file_list);
-    connect(unrev_check_, &QCheckBox::toggled, this, &MediaWidget::rebuild_file_list);
-    connect(search_edit_, &QLineEdit::textChanged, this, &MediaWidget::rebuild_file_list);
+    connect(kind_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
+        if (!restoring_layout_) {
+            rp::dashboard::common::LayoutStore::save_filter_string("media", "kind",
+                                                                   kind_combo_->currentData().toString());
+        }
+        rebuild_file_list();
+    });
+    connect(unrev_check_, &QCheckBox::toggled, this, [this](bool checked) {
+        if (!restoring_layout_) {
+            rp::dashboard::common::LayoutStore::save_filter_bool("media", "unreviewed", checked);
+        }
+        rebuild_file_list();
+    });
+    connect(search_edit_, &QLineEdit::textChanged, this, [this](const QString& text) {
+        if (!restoring_layout_) {
+            rp::dashboard::common::LayoutStore::save_filter_string("media", "search", text);
+        }
+        rebuild_file_list();
+    });
+    connect(sort_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
+        if (!restoring_layout_) {
+            rp::dashboard::common::LayoutStore::save_sort_string("media", "order",
+                                                                 sort_combo_->currentData().toString());
+        }
+        rebuild_file_list();
+    });
     connect(dirs_list_, &QListWidget::itemDoubleClicked, this, &MediaWidget::on_dir_activated);
     connect(dirs_list_, &QListWidget::itemActivated, this, &MediaWidget::on_dir_activated);
     connect(files_list_, &QListWidget::currentRowChanged, this, &MediaWidget::on_file_selected);
@@ -288,6 +346,37 @@ void MediaWidget::rebuild_file_list() {
 
     visible_files_ = filter_media_files(listing_.files, kind_filter, unrev_check_->isChecked(),
                                         search_edit_->text().toStdString());
+    const QString sort_id = sort_combo_ ? sort_combo_->currentData().toString() : QStringLiteral("name_asc");
+    auto lower_name = [](const std::string& s) {
+        std::string out = s;
+        std::transform(out.begin(), out.end(), out.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return out;
+    };
+    if (sort_id == "name_desc") {
+        std::stable_sort(visible_files_.begin(), visible_files_.end(),
+                         [&](const MediaFileEntry& a, const MediaFileEntry& b) {
+                             return lower_name(a.name) > lower_name(b.name);
+                         });
+    } else if (sort_id == "size_desc") {
+        std::stable_sort(visible_files_.begin(), visible_files_.end(),
+                         [](const MediaFileEntry& a, const MediaFileEntry& b) {
+                             return a.size_bytes > b.size_bytes;
+                         });
+    } else if (sort_id == "unreviewed") {
+        std::stable_sort(visible_files_.begin(), visible_files_.end(),
+                         [&](const MediaFileEntry& a, const MediaFileEntry& b) {
+                             const int pa = (!a.seen && !a.reviewed) ? 0 : (!a.reviewed ? 1 : 2);
+                             const int pb = (!b.seen && !b.reviewed) ? 0 : (!b.reviewed ? 1 : 2);
+                             if (pa != pb) return pa < pb;
+                             return lower_name(a.name) < lower_name(b.name);
+                         });
+    } else {
+        std::stable_sort(visible_files_.begin(), visible_files_.end(),
+                         [&](const MediaFileEntry& a, const MediaFileEntry& b) {
+                             return lower_name(a.name) < lower_name(b.name);
+                         });
+    }
     files_list_->blockSignals(true);
     files_list_->clear();
     for (const auto& f : visible_files_) {
@@ -360,8 +449,53 @@ void MediaWidget::mark_file_seen(const MediaFileEntry& entry) {
 
 void MediaWidget::on_root_changed() {
     current_root_ = root_combo_->currentData().toString().toStdString();
+    if (!restoring_layout_) {
+        rp::dashboard::common::LayoutStore::save_filter_string(
+            "media", "root", QString::fromStdString(current_root_));
+    }
     current_dir_.clear();
     load_dir(current_root_, "", worktree_);
+}
+
+void MediaWidget::reset_layout_state() {
+    restoring_layout_ = true;
+    {
+        const QSignalBlocker b1(root_combo_);
+        const QSignalBlocker b2(kind_combo_);
+        const QSignalBlocker b3(unrev_check_);
+        const QSignalBlocker b4(search_edit_);
+        const QSignalBlocker b5(sort_combo_);
+        if (int idx = root_combo_->findData("concepts"); idx >= 0) root_combo_->setCurrentIndex(idx);
+        current_root_ = "concepts";
+        kind_combo_->setCurrentIndex(0);
+        unrev_check_->setChecked(false);
+        search_edit_->clear();
+        sort_combo_->setCurrentIndex(0);
+    }
+    if (splitter_) splitter_->setSizes({200, 260, 520});
+    restoring_layout_ = false;
+    rebuild_file_list();
+}
+
+QString MediaWidget::current_kind_filter() const {
+    return kind_combo_ ? kind_combo_->currentData().toString() : QString();
+}
+bool MediaWidget::current_unreviewed_only() const {
+    return unrev_check_ && unrev_check_->isChecked();
+}
+QString MediaWidget::current_search_filter() const {
+    return search_edit_ ? search_edit_->text() : QString();
+}
+QString MediaWidget::current_sort_order() const {
+    return sort_combo_ ? sort_combo_->currentData().toString() : QStringLiteral("name_asc");
+}
+
+void MediaWidget::set_filters_and_sort(const QString& kind, bool unreviewed_only, const QString& search,
+                                       const QString& sort_order) {
+    if (int idx = kind_combo_->findData(kind); idx >= 0) kind_combo_->setCurrentIndex(idx);
+    unrev_check_->setChecked(unreviewed_only);
+    search_edit_->setText(search);
+    if (int idx = sort_combo_->findData(sort_order); idx >= 0) sort_combo_->setCurrentIndex(idx);
 }
 
 void MediaWidget::on_up_clicked() {
@@ -481,6 +615,10 @@ void MediaScreen::on_activated(const rp::dashboard::NavigationRequest& request) 
 }
 
 void MediaScreen::on_deactivated() {}
+
+void MediaScreen::on_layout_reset() {
+    if (widget_) widget_->reset_layout_state();
+}
 #endif
 
 }  // namespace rp::dashboard::media

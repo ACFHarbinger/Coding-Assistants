@@ -3,7 +3,10 @@
 // Qt 6 Widgets Tasks screen (#222): owner tasks, status transitions, and inline
 // ```ask markdown note answer board (all 6 question types + autosave + submit).
 
+#include <QCheckBox>
+#include <QComboBox>
 #include <QLabel>
+#include <QLineEdit>
 #include <QNetworkAccessManager>
 #include <QPushButton>
 #include <QScrollArea>
@@ -17,6 +20,7 @@
 #include <string>
 
 #include "tasks_model.hpp"
+#include "../common/layout_store.hpp"
 #include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
@@ -97,6 +101,13 @@ class TasksWidget : public QWidget {
 
   const TaskList& task_list() const { return list_; }
   NoteReaderWidget* open_note_reader(const std::string& task_id) const;
+  void reset_layout_state();
+  QString current_status_filter() const;
+  bool current_unread_only() const;
+  QString current_search_filter() const;
+  QString current_sort_order() const;
+  void set_filters_and_sort(const QString& status, bool unread_only, const QString& search,
+                            const QString& sort_order);
 
  signals:
   void tasks_loaded(int total, int pending, int unread);
@@ -130,6 +141,11 @@ class TasksWidget : public QWidget {
   int in_flight_ = 0;
   QPushButton* reload_btn_ = nullptr;
   QPushButton* mark_all_read_btn_ = nullptr;
+  QComboBox* status_filter_combo_ = nullptr;
+  QCheckBox* unread_only_check_ = nullptr;
+  QLineEdit* search_edit_ = nullptr;
+  QComboBox* sort_combo_ = nullptr;
+  bool restoring_layout_ = false;
   QLabel* error_label_ = nullptr;
   QScrollArea* scroll_ = nullptr;
   QWidget* cards_host_ = nullptr;
@@ -146,6 +162,7 @@ class TasksScreen : public rp::dashboard::Screen {
   void attach(const rp::dashboard::ScreenContext& ctx) override;
   void on_activated(const rp::dashboard::NavigationRequest& request) override;
   std::vector<rp::dashboard::ScreenCommand> commands() override;
+  void on_layout_reset() override;
 
  private:
   TasksWidget* widget_ = nullptr;

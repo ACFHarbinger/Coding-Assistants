@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "search_model.hpp"
+#include "../common/layout_store.hpp"
 #include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
@@ -51,6 +52,12 @@ class SearchWidget : public QWidget {
   const std::string& source() const { return source_; }
   const std::vector<SavedPreset>& presets() const { return presets_; }
   std::string role() const { return role_; }
+  void reset_layout_state();
+  void set_source_and_tags(const QString& source, const QStringList& include_tags,
+                           const QStringList& exclude_tags);
+  int current_sort_column() const { return sort_column_; }
+  Qt::SortOrder current_sort_order() const { return sort_order_; }
+  void set_hits_sort(int column, Qt::SortOrder order);
 
  signals:
   void preview_refreshed(long long count);
@@ -68,6 +75,8 @@ class SearchWidget : public QWidget {
   void schedule_preview();
   void load_presets();
   void save_presets();
+  void persist_query_state();
+  void restore_query_state();
   void add_tag(bool exclude, const QString& raw);
   void get_json(const QString& path, std::function<void(const QByteArray&)> on_ok);
   void post_json(const QString& path, const std::string& body,
@@ -99,6 +108,9 @@ class SearchWidget : public QWidget {
   QLabel* estimate_label_ = nullptr;
   QTableWidget* hits_table_ = nullptr;
   QTimer preview_debounce_;
+  bool restoring_layout_ = false;
+  int sort_column_ = 0;
+  Qt::SortOrder sort_order_ = Qt::AscendingOrder;
 };
 
 #if RP_SEARCH_HAS_SCREEN_IFACE
@@ -110,6 +122,7 @@ class SearchScreen : public rp::dashboard::Screen {
   QWidget* widget() override { return widget_; }
   void attach(const rp::dashboard::ScreenContext& ctx) override;
   void on_activated(const rp::dashboard::NavigationRequest& request) override;
+  void on_layout_reset() override;
 
  private:
   SearchWidget* widget_ = nullptr;

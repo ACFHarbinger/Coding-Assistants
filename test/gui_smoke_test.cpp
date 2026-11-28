@@ -14,6 +14,7 @@
 #include "dashboard/core/api/api_client.hpp"
 #include "dashboard/core/screen.h"
 #include "dashboard/core/settings_store.hpp"
+#include "dashboard/screens/common/layout_store.hpp"
 #include "dashboard/screens/jobs/jobs_screen.hpp"
 #include "dashboard/screens/library/library_screen.hpp"
 #include "dashboard/screens/overview/overview_screen.hpp"
@@ -421,6 +422,198 @@ int main(int argc, char* argv[]) {
           "second MainWindow restores ui.last_screen");
     check(window2.width() == saved_w && window2.height() == saved_h,
           "second MainWindow restores saved window geometry");
+  }
+
+  // 9. #258: Verify QSettings persistence of safe route args, splitter sizes,
+  // per-screen filters & sorts (Media, Gallery, Tasks, Jobs, Library, Search),
+  // and Ctrl+K palette Reset Layout across restarts.
+  {
+    const auto persist_root = tmp_root / "persist_258";
+    std::filesystem::create_directories(persist_root, ec);
+    rp::dashboard::SettingsStore psettings(rp::dashboard::SettingsStore::default_path(persist_root));
+    rp::dashboard::ApiClient papi(persist_root);
+    papi.set_base_url("http://127.0.0.1:18879");
+    rp::dashboard::ServerLauncher plauncher(persist_root, "127.0.0.1", 18879);
+
+    {
+      rp::dashboard::MainWindow w1(&papi, &psettings, &plauncher,
+                                   persist_root.string(), persist_root.string());
+      w1.resize(1440, 860);
+      w1.show();
+      app.processEvents();
+      w1.main_splitter()->setSizes({290, 1150});
+      rp::dashboard::common::LayoutStore::save_splitter("window", "main", w1.main_splitter());
+
+      // Configure filters & sorts on all 6 required screens.
+      auto* media_scr = dynamic_cast<rp::dashboard::media::MediaScreen*>(w1.screen_by_id("media"));
+      check(media_scr != nullptr && media_scr->media_widget() != nullptr, "#258 media resolved");
+      if (media_scr && media_scr->media_widget()) {
+        media_scr->media_widget()->set_filters_and_sort("image", true, "boss", "size_desc");
+        media_scr->media_widget()->splitter()->setSizes({180, 320, 500});
+        rp::dashboard::common::LayoutStore::save_splitter("media", "main",
+                                                          media_scr->media_widget()->splitter());
+      }
+
+      auto* gal_scr = dynamic_cast<rp::dashboard::gallery::GalleryScreen*>(w1.screen_by_id("gallery"));
+      check(gal_scr != nullptr && gal_scr->gallery_widget() != nullptr, "#258 gallery resolved");
+      if (gal_scr && gal_scr->gallery_widget()) {
+        gal_scr->gallery_widget()->set_filter_and_sort("card", "name_desc");
+        gal_scr->gallery_widget()->splitter()->setSizes({210, 290, 500});
+        rp::dashboard::common::LayoutStore::save_splitter("gallery", "main",
+                                                          gal_scr->gallery_widget()->splitter());
+      }
+
+      auto* tasks_scr2 = dynamic_cast<rp::dashboard::tasks::TasksScreen*>(w1.screen_by_id("tasks"));
+      check(tasks_scr2 != nullptr, "#258 tasks resolved");
+      if (tasks_scr2) {
+        if (auto* tw = qobject_cast<rp::dashboard::tasks::TasksWidget*>(tasks_scr2->widget())) {
+          tw->set_filters_and_sort("pending", true, "review", "title_asc");
+        }
+      }
+
+      auto* jobs_scr2 = dynamic_cast<rp::dashboard::jobs::JobQueueScreen*>(w1.screen_by_id("jobs"));
+      check(jobs_scr2 != nullptr, "#258 jobs resolved");
+      if (jobs_scr2) {
+        if (auto* jw = qobject_cast<rp::dashboard::jobs::JobQueueWidget*>(jobs_scr2->widget())) {
+          jw->set_filters_and_sort(rp::dashboard::jobs::JobFilter::Kept, "hero", "rating_desc");
+          jw->splitter()->setSizes({280, 360, 460});
+          rp::dashboard::common::LayoutStore::save_splitter("jobs", "main", jw->splitter());
+        }
+      }
+
+      auto* lib_scr2 = dynamic_cast<rp::dashboard::library::LibraryScreen*>(w1.screen_by_id("library"));
+      check(lib_scr2 != nullptr, "#258 library resolved");
+      if (lib_scr2) {
+        if (auto* lw = qobject_cast<rp::dashboard::library::LibraryWidget*>(lib_scr2->widget())) {
+          lw->set_filters_and_sort("portrait", true, "name_desc");
+        }
+      }
+
+      auto* search_scr2 = dynamic_cast<rp::dashboard::search::SearchScreen*>(w1.screen_by_id("search"));
+      check(search_scr2 != nullptr, "#258 search resolved");
+      if (search_scr2) {
+        if (auto* sw = qobject_cast<rp::dashboard::search::SearchWidget*>(search_scr2->widget())) {
+          sw->set_source_and_tags("gelbooru", {"1girl", "solo"}, {"monochrome"});
+          sw->set_hits_sort(1, Qt::DescendingOrder);
+        }
+      }
+
+      // Navigate to a route containing both safe args (root, dir) and unsafe arg (token).
+      w1.navigate_to(rp::dashboard::NavigationRequest{
+          "media", {{"root", "clips"}, {"dir", "hero"}, {"token", "TOPSECRET"}}});
+      app.processEvents();
+      w1.save_layout_state();
+      w1.close();
+      app.processEvents();
+    }
+
+    // Second launch against the same data_root: must restore route, safe params,
+    // splitters, and all 6 screens' filter & sort choices.
+    {
+      rp::dashboard::MainWindow w2(&papi, &psettings, &plauncher,
+                                   persist_root.string(), persist_root.string());
+      check(w2.active_screen_id() == "media", "#258 restart restored last screen (media)");
+      check(w2.active_route().params.count("root") == 1 &&
+                w2.active_route().params.at("root") == "clips" &&
+                w2.active_route().params.count("dir") == 1 &&
+                w2.active_route().params.at("dir") == "hero" &&
+                w2.active_route().params.count("token") == 0,
+            "#258 restart restored safe route args and stripped token");
+
+      auto* media_scr = dynamic_cast<rp::dashboard::media::MediaScreen*>(w2.screen_by_id("media"));
+      if (media_scr && media_scr->media_widget()) {
+        auto* mw = media_scr->media_widget();
+        check(mw->current_kind_filter() == "image" && mw->current_unreviewed_only() &&
+                  mw->current_search_filter() == "boss" && mw->current_sort_order() == "size_desc",
+              "#258 restart restored Media filters & sort");
+      }
+
+      auto* gal_scr = dynamic_cast<rp::dashboard::gallery::GalleryScreen*>(w2.screen_by_id("gallery"));
+      if (gal_scr && gal_scr->gallery_widget()) {
+        auto* gw = gal_scr->gallery_widget();
+        check(gw->current_search_filter() == "card" && gw->current_sort_order() == "name_desc",
+              "#258 restart restored Gallery filter & sort");
+      }
+
+      auto* tasks_scr2 = dynamic_cast<rp::dashboard::tasks::TasksScreen*>(w2.screen_by_id("tasks"));
+      if (tasks_scr2) {
+        if (auto* tw = qobject_cast<rp::dashboard::tasks::TasksWidget*>(tasks_scr2->widget())) {
+          check(tw->current_status_filter() == "pending" && tw->current_unread_only() &&
+                    tw->current_search_filter() == "review" &&
+                    tw->current_sort_order() == "title_asc",
+                "#258 restart restored Tasks filters & sort");
+        }
+      }
+
+      auto* jobs_scr2 = dynamic_cast<rp::dashboard::jobs::JobQueueScreen*>(w2.screen_by_id("jobs"));
+      if (jobs_scr2) {
+        if (auto* jw = qobject_cast<rp::dashboard::jobs::JobQueueWidget*>(jobs_scr2->widget())) {
+          check(jw->current_status_filter() == rp::dashboard::jobs::JobFilter::Kept &&
+                    jw->current_search_filter() == "hero" &&
+                    jw->current_sort_order() == "rating_desc",
+                "#258 restart restored Job Queue filters & sort");
+        }
+      }
+
+      auto* lib_scr2 = dynamic_cast<rp::dashboard::library::LibraryScreen*>(w2.screen_by_id("library"));
+      if (lib_scr2) {
+        if (auto* lw = qobject_cast<rp::dashboard::library::LibraryWidget*>(lib_scr2->widget())) {
+          check(lw->current_search_filter() == "portrait" && lw->current_issues_only() &&
+                    lw->current_sort_order() == "name_desc",
+                "#258 restart restored Library filters & sort");
+        }
+      }
+
+      auto* search_scr2 = dynamic_cast<rp::dashboard::search::SearchScreen*>(w2.screen_by_id("search"));
+      if (search_scr2) {
+        if (auto* sw = qobject_cast<rp::dashboard::search::SearchWidget*>(search_scr2->widget())) {
+          check(sw->source() == "gelbooru" && sw->query().include.size() == 2 &&
+                    sw->query().exclude.size() == 1 && sw->current_sort_column() == 1 &&
+                    sw->current_sort_order() == Qt::DescendingOrder,
+                "#258 restart restored Search source, tags & sort");
+        }
+      }
+
+      // Invoke Reset Layout via Ctrl+K command palette!
+      auto* pal = w2.open_command_palette();
+      pal->set_query("reset layout");
+      app.processEvents();
+      check(pal->result_count() >= 1 && pal->selected_entry_id() == "global.reset_layout",
+            "#258 Ctrl+K palette finds global.reset_layout");
+      check(pal->execute_selected(), "#258 Ctrl+K palette executes Reset Layout");
+      app.processEvents();
+
+      if (media_scr && media_scr->media_widget()) {
+        check(media_scr->media_widget()->current_search_filter().isEmpty() &&
+                  media_scr->media_widget()->current_sort_order() == "name_asc",
+              "#258 Reset Layout cleared live Media filters & sort");
+      }
+      if (lib_scr2) {
+        if (auto* lw = qobject_cast<rp::dashboard::library::LibraryWidget*>(lib_scr2->widget())) {
+          check(lw->current_search_filter().isEmpty() && !lw->current_issues_only(),
+                "#258 Reset Layout cleared live Library filters");
+        }
+      }
+    }
+
+    // Third launch after Reset Layout (without saving again): starts clean on overview!
+    {
+      rp::dashboard::SettingsStore psettings3(
+          rp::dashboard::SettingsStore::default_path(persist_root));
+      psettings3.load();
+      rp::dashboard::MainWindow w3(&papi, &psettings3, &plauncher,
+                                   persist_root.string(), persist_root.string());
+      check(w3.active_screen_id() == "overview",
+            "#258 launch after Reset Layout starts clean on overview");
+      auto* lib_scr3 = dynamic_cast<rp::dashboard::library::LibraryScreen*>(w3.screen_by_id("library"));
+      if (lib_scr3) {
+        if (auto* lw = qobject_cast<rp::dashboard::library::LibraryWidget*>(lib_scr3->widget())) {
+          check(lw->current_search_filter().isEmpty() && !lw->current_issues_only() &&
+                    lw->current_sort_order() == "default",
+                "#258 launch after Reset Layout restores clean defaults");
+        }
+      }
+    }
   }
 
   std::filesystem::remove_all(tmp_root, ec);

@@ -11,6 +11,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QSplitter>
 #include <QWidget>
 
 #include <functional>
@@ -18,6 +19,7 @@
 #include <vector>
 
 #include "jobs_model.hpp"
+#include "../common/layout_store.hpp"
 #include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
@@ -46,6 +48,12 @@ class JobQueueWidget : public QWidget {
 
   const std::vector<JobRecord>& jobs() const { return jobs_; }
   const std::string& selected_job_id() const { return selected_id_; }
+  void reset_layout_state();
+  QSplitter* splitter() const { return splitter_; }
+  JobFilter current_status_filter() const { return filter_; }
+  QString current_search_filter() const;
+  QString current_sort_order() const;
+  void set_filters_and_sort(JobFilter filter, const QString& search, const QString& sort_order);
 
  signals:
   void jobs_loaded(int count);
@@ -91,10 +99,13 @@ class JobQueueWidget : public QWidget {
     int in_flight_ = 0;
 
   // Middle: Jobs list.
+  QSplitter* splitter_ = nullptr;
   QLabel* jobs_count_label_ = nullptr;
   QComboBox* filter_combo_ = nullptr;
+  QComboBox* sort_combo_ = nullptr;
   QLineEdit* search_edit_ = nullptr;
   QListWidget* jobs_list_ = nullptr;
+  bool restoring_layout_ = false;
 
   // Right: Selected job inspector.
   QWidget* detail_panel_ = nullptr;
@@ -126,6 +137,7 @@ class JobQueueScreen : public rp::dashboard::Screen {
   void attach(const rp::dashboard::ScreenContext& ctx) override;
   void on_activated(const rp::dashboard::NavigationRequest& request) override;
   std::vector<rp::dashboard::ScreenCommand> commands() override;
+  void on_layout_reset() override;
 
  private:
   JobQueueWidget* widget_ = nullptr;

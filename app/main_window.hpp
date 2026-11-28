@@ -10,6 +10,7 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QShortcut>
+#include <QSplitter>
 #include <QStackedWidget>
 #include <QTimer>
 #include <QTreeWidget>
@@ -68,6 +69,8 @@ class MainWindow : public QMainWindow {
   void activate_from_external(const QString& video_path, const QString& screen_uri);
 
   std::string active_screen_id() const { return active_screen_id_; }
+  const NavigationRequest& active_route() const { return active_route_; }
+  QSplitter* main_splitter() const { return main_splitter_; }
   Screen* screen_by_id(const std::string& id) const;
   Screen* active_screen() const { return screen_by_id(active_screen_id_); }
   void set_nav_filter(const QString& query);
@@ -89,6 +92,8 @@ class MainWindow : public QMainWindow {
   ShortcutHelpDialog* active_shortcut_help() const { return shortcut_help_dialog_.data(); }
   void refresh_active_screen();
   void focus_nav_filter();
+  void reset_layout();
+  void save_layout_state();
   std::vector<PaletteEntry> collect_palette_entries(
       std::vector<std::function<void()>>* action_callbacks = nullptr) const;
   std::vector<ShortcutGroup> collect_shortcut_groups() const;
@@ -138,6 +143,7 @@ class MainWindow : public QMainWindow {
   mutable std::map<std::string, std::unique_ptr<Screen>> screens_;
   bool defer_nav_rebuild_ = false;
   std::string active_screen_id_;
+  NavigationRequest active_route_;
 
   // Tracks online state and avoids duplicate screen re-activation / overlapping polls.
   bool control_online_ = false;
@@ -149,6 +155,7 @@ class MainWindow : public QMainWindow {
   BannerMode banner_mode_ = BannerMode::Hidden;
   QTimer* health_timer_ = nullptr;
 
+  QSplitter* main_splitter_ = nullptr;
   QLineEdit* nav_filter_ = nullptr;
   QTreeWidget* nav_tree_ = nullptr;
   QComboBox* theme_box_ = nullptr;

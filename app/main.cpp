@@ -17,6 +17,7 @@
 #include "dashboard/core/server_config.hpp"
 #include "dashboard/core/settings_store.hpp"
 #include "dashboard/core/url_policy.hpp"
+#include "dashboard/screens/common/layout_store.hpp"
 
 int main(int argc, char* argv[]) {
   QElapsedTimer startup_timer;
@@ -40,12 +41,16 @@ int main(int argc, char* argv[]) {
                                   "Start a separate window instead of focusing an existing one.");
   QCommandLineOption measure_startup("measure-startup",
                                      "Print milliseconds from main() to first paint on stdout.");
+  QCommandLineOption reset_layout(
+      "reset-layout",
+      "Clear saved window geometry, last screen, splitter sizes, and per-screen filters/sorts.");
   QCommandLineOption smoke_exit("smoke-exit", "Show window briefly and exit 0 (offscreen smoke).");
   parser.addOption(no_autostart);
   parser.addOption(screen_opt);
   parser.addOption(video_opt);
   parser.addOption(new_instance);
   parser.addOption(measure_startup);
+  parser.addOption(reset_layout);
   parser.addOption(smoke_exit);
   parser.addPositionalArgument("video", "Optional local video path to open in Extract.", "[video]");
   parser.process(app);
@@ -87,6 +92,18 @@ int main(int argc, char* argv[]) {
 
   rp::dashboard::SettingsStore settings(rp::dashboard::SettingsStore::default_path(data_root));
   settings.load();
+
+  rp::dashboard::common::LayoutStore::set_backing_file(
+      rp::dashboard::common::LayoutStore::backing_file_for_data_root(data_root.string()));
+  if (parser.isSet(reset_layout)) {
+    rp::dashboard::common::LayoutStore::clear_all();
+    settings.set_string("ui.last_screen", "overview");
+    settings.set_bool("window.has_pos", false);
+    settings.set_bool("window.maximized", false);
+    settings.set_int("window.width", 1360);
+    settings.set_int("window.height", 860);
+    settings.save();
+  }
 
   rp::dashboard::ApiClient api(data_root);
   const auto& url = api.base_url();

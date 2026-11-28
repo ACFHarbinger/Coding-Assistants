@@ -1,5 +1,6 @@
 #include "gallery_screen.hpp"
 
+#include <QComboBox>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -10,9 +11,13 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QUrl>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <cctype>
 
 namespace rp::dashboard::gallery {
 
@@ -30,13 +35,19 @@ void GalleryWidget::build_ui() {
     breadcrumb_label_ = new QLabel("Packs", this);
     search_edit_ = new QLineEdit(this);
     search_edit_->setPlaceholderText("Filter pack images…");
+    sort_combo_ = new QComboBox(this);
+    sort_combo_->addItem("Name (A–Z)", "name_asc");
+    sort_combo_->addItem("Name (Z–A)", "name_desc");
     top_row->addWidget(up_btn_);
     top_row->addWidget(refresh_btn);
     top_row->addWidget(breadcrumb_label_, 1);
     top_row->addWidget(search_edit_, 1);
+    top_row->addWidget(new QLabel("Sort:", this));
+    top_row->addWidget(sort_combo_);
     root->addLayout(top_row);
 
-    auto* splitter = new QSplitter(Qt::Horizontal, this);
+    splitter_ = new QSplitter(Qt::Horizontal, this);
+    auto* splitter = splitter_;
 
     auto* folders_box = new QGroupBox("Pack Folders", splitter);
     auto* folders_lay = new QVBoxLayout(folders_box);
@@ -73,6 +84,7 @@ void GalleryWidget::build_ui() {
     splitter->setStretchFactor(0, 2);
     splitter->setStretchFactor(1, 3);
     splitter->setStretchFactor(2, 5);
+    rp::dashboard::common::LayoutStore::bind_splitter("gallery", "main", splitter, {200, 260, 520});
     root->addWidget(splitter, 1);
 
     status_label_ = new QLabel(this);
@@ -82,9 +94,29 @@ void GalleryWidget::build_ui() {
     connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
             [this] { load_dir(browser_.current_path(), worktree_); });
 
+    restoring_layout_ = true;
+    {
+        using rp::dashboard::common::LayoutStore;
+        const QString saved_q = LayoutStore::load_filter_string("gallery", "search", "");
+        search_edit_->setText(saved_q);
+        browser_.set_query(saved_q.toStdString());
+        const QString saved_sort = LayoutStore::load_sort_string("gallery", "order", "name_asc");
+        if (int idx = sort_combo_->findData(saved_sort); idx >= 0) {
+            sort_combo_->setCurrentIndex(idx);
+        }
+    }
+    restoring_layout_ = false;
+
     connect(up_btn_, &QPushButton::clicked, this, &GalleryWidget::on_up_clicked);
     connect(refresh_btn, &QPushButton::clicked, this, [this]() { load_dir(browser_.current_path(), worktree_); });
     connect(search_edit_, &QLineEdit::textChanged, this, &GalleryWidget::on_query_changed);
+    connect(sort_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
+        if (!restoring_layout_) {
+            rp::dashboard::common::LayoutStore::save_sort_string(
+                "gallery", "order", sort_combo_->currentData().toString());
+        }
+        rebuild_views();
+    });
     connect(dirs_list_, &QListWidget::itemDoubleClicked, this, &GalleryWidget::on_dir_activated);
     connect(dirs_list_, &QListWidget::itemActivated, this, &GalleryWidget::on_dir_activated);
     connect(images_list_, &QListWidget::currentRowChanged, this, &GalleryWidget::on_image_selected);
@@ -204,15 +236,20 @@ void GalleryWidget::rebuild_views() {
         dirs_list_->addItem(QString::fromStdString(d));
     }
 
+    displayed_images_ = browser_.visible_images();
+    if (sort_combo_ && sort_combo_->currentData().toString() == "name_desc") {
+        std::reverse(displayed_images_.begin(), displayed_images_.end());
+    }
+
     images_list_->blockSignals(true);
     images_list_->clear();
-    for (const auto& img : browser_.visible_images()) {
+    for (const auto& img : displayed_images_) {
         QString label = QString::fromStdString(img.name);
         if (!img.worktree.empty()) label += QString(" [%1]").arg(QString::fromStdString(img.worktree));
         images_list_->addItem(label);
     }
     images_list_->blockSignals(false);
-    if (!browser_.visible_images().empty()) {
+    if (!displayed_images_.empty()) {
         images_list_->setCurrentRow(0);
         browser_.open_index(0);
         fetch_current_image();
@@ -224,7 +261,13 @@ void GalleryWidget::rebuild_views() {
 }
 
 void GalleryWidget::fetch_current_image() {
-    const auto img = browser_.current_image();
+    const int row = images_list_->currentRow();
+    std::optional<GalleryImageEntry> img;
+    if (row >= 0 && static_cast<size_t>(row) < displayed_images_.size()) {
+        img = displayed_images_[static_cast<size_t>(row)];
+    } else {
+        img = browser_.current_image();
+    }
     if (!img.has_value()) return;
     viewer_meta_->setText(QString::fromStdString(img->rel_path));
     const std::string url = gallery_image_url(img->rel_path, img->worktree);
@@ -293,8 +336,36 @@ void GalleryWidget::on_next_image() {
 }
 
 void GalleryWidget::on_query_changed(const QString& text) {
+    if (!restoring_layout_) {
+        rp::dashboard::common::LayoutStore::save_filter_string("gallery", "search", text);
+    }
     browser_.set_query(text.toStdString());
     rebuild_views();
+}
+
+void GalleryWidget::reset_layout_state() {
+    restoring_layout_ = true;
+    {
+        const QSignalBlocker b1(search_edit_);
+        const QSignalBlocker b2(sort_combo_);
+        search_edit_->clear();
+        sort_combo_->setCurrentIndex(0);
+    }
+    browser_.set_query("");
+    if (splitter_) splitter_->setSizes({200, 260, 520});
+    restoring_layout_ = false;
+    rebuild_views();
+}
+
+QString GalleryWidget::current_search_filter() const {
+    return search_edit_ ? search_edit_->text() : QString();
+}
+QString GalleryWidget::current_sort_order() const {
+    return sort_combo_ ? sort_combo_->currentData().toString() : QStringLiteral("name_asc");
+}
+void GalleryWidget::set_filter_and_sort(const QString& search, const QString& sort_order) {
+    search_edit_->setText(search);
+    if (int idx = sort_combo_->findData(sort_order); idx >= 0) sort_combo_->setCurrentIndex(idx);
 }
 
 #if RP_GALLERY_HAS_CORE_SCREEN
@@ -339,6 +410,10 @@ void GalleryScreen::on_activated(const rp::dashboard::NavigationRequest& request
 }
 
 void GalleryScreen::on_deactivated() {}
+
+void GalleryScreen::on_layout_reset() {
+    if (widget_) widget_->reset_layout_state();
+}
 #endif
 
 }  // namespace rp::dashboard::gallery

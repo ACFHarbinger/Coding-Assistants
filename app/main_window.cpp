@@ -27,8 +27,10 @@
 
 #include "dashboard/app/extract_screen.hpp"
 #include "dashboard/app/placeholder_screen.hpp"
+#include "dashboard/core/layout_keys.hpp"
 #include "dashboard/core/nav_registry.hpp"
 #include "dashboard/core/url_policy.hpp"
+#include "dashboard/screens/common/layout_store.hpp"
 #include "dashboard/screens/blind/blind_screen.hpp"
 #include "dashboard/screens/crawl/crawl_screen.hpp"
 #include "dashboard/screens/curate/register.hpp"
@@ -202,6 +204,9 @@ MainWindow::MainWindow(ApiClient* api,
       repo_root_(std::move(repo_root)) {
   setWindowTitle("Rogue Play Dashboard (Native)");
   setWindowIcon(make_app_icon());
+  if (!data_root_.empty()) {
+    common::LayoutStore::set_backing_file(common::LayoutStore::backing_file_for_data_root(data_root_));
+  }
   build_ui();
 
   // Register lazy factories for all 24 native screens so first paint only
@@ -263,10 +268,17 @@ MainWindow::MainWindow(ApiClient* api,
       navigate_to("overview");
     }
   } else {
-    const std::string initial_screen =
-        settings_ ? settings_->get_string("ui.last_screen", "overview") : "overview";
-    if (!navigate_to(initial_screen)) {
-      navigate_to("overview");
+    const auto saved_route = common::LayoutStore::load_last_route();
+    bool navigated = false;
+    if (saved_route.has_value()) {
+      navigated = navigate_to(*saved_route);
+    }
+    if (!navigated) {
+      const std::string initial_screen =
+          settings_ ? settings_->get_string("ui.last_screen", "overview") : "overview";
+      if (!navigate_to(initial_screen)) {
+        navigate_to("overview");
+      }
     }
   }
 }
@@ -369,7 +381,8 @@ void MainWindow::build_ui() {
   root_layout->setContentsMargins(0, 0, 0, 0);
   root_layout->setSpacing(0);
 
-  auto* splitter = new QSplitter(Qt::Horizontal, central);
+  main_splitter_ = new QSplitter(Qt::Horizontal, central);
+  auto* splitter = main_splitter_;
 
   // Left navigation sidebar
   auto* sidebar = new QWidget(splitter);
@@ -500,6 +513,7 @@ void MainWindow::build_ui() {
   splitter->addWidget(right);
   splitter->setStretchFactor(0, 0);
   splitter->setStretchFactor(1, 1);
+  common::LayoutStore::bind_splitter("window", "main", splitter, {240, 1120});
   root_layout->addWidget(splitter);
   setCentralWidget(central);
 
@@ -649,8 +663,10 @@ bool MainWindow::navigate_to(const NavigationRequest& request) {
 
   NavigationRequest normalized = request;
   normalized.screen_id = resolved_id;
+  active_route_ = normalized;
   target->on_activated(normalized);
 
+  common::LayoutStore::save_last_route(normalized);
   if (settings_) {
     settings_->set_string("ui.last_screen", resolved_id);
     settings_->save();
@@ -875,7 +891,10 @@ void MainWindow::check_control_health() {
         footer_status_->setText("Control server online");
         if (!active_screen_id_.empty()) {
           if (Screen* cur = screen_by_id(active_screen_id_)) {
-            cur->on_activated(NavigationRequest{active_screen_id_, {}});
+            const NavigationRequest req = (active_route_.screen_id == active_screen_id_)
+                                              ? active_route_
+                                              : NavigationRequest{active_screen_id_, {}};
+            cur->on_activated(req);
           }
         }
       }
@@ -1011,6 +1030,9 @@ std::vector<PaletteEntry> MainWindow::collect_palette_entries(
   push_action("global.nav_filter", "Focus Sidebar Screen Filter", "Global", "Ctrl+L",
               "sidebar search filter navigation screens", PaletteKind::GlobalAction,
               [self]() { self->focus_nav_filter(); });
+  push_action("global.reset_layout", "Reset Window Layout & Screen Filters", "Global", "",
+              "reset clear layout window geometry state splitters filters sort default",
+              PaletteKind::GlobalAction, [self]() { self->reset_layout(); });
   push_action("global.theme.velvet", "Switch Theme: Velvet", "Global", "",
               "theme appearance dark velvet warm", PaletteKind::GlobalAction,
               [self]() { self->apply_theme("velvet"); });
@@ -1119,7 +1141,45 @@ ShortcutHelpDialog* MainWindow::open_shortcut_help() {
   return dlg;
 }
 
+void MainWindow::reset_layout() {
+  common::LayoutStore::clear_all();
+  if (settings_) {
+    settings_->set_string("ui.last_screen", "overview");
+    settings_->set_bool("window.has_pos", false);
+    settings_->set_bool("window.maximized", false);
+    settings_->set_int("window.width", 1360);
+    settings_->set_int("window.height", 860);
+    settings_->save();
+  }
+
+  if (isMaximized()) {
+    showNormal();
+  }
+  resize(1360, 860);
+  if (main_splitter_) {
+    main_splitter_->setSizes({240, 1120});
+  }
+  if (nav_filter_) {
+    nav_filter_->clear();
+  }
+  for (auto& kv : screens_) {
+    if (kv.second) {
+      kv.second->on_layout_reset();
+    }
+  }
+  if (footer_status_) {
+    footer_status_->setText("Reset window layout, splitters, and screen filters to defaults.");
+  }
+}
+
+void MainWindow::save_layout_state() {
+  save_window_geometry();
+}
+
 void MainWindow::restore_window_geometry() {
+  if (common::LayoutStore::restore_window(this)) {
+    return;
+  }
   const int w = std::max(800, settings_ ? settings_->get_int("window.width", 1360) : 1360);
   const int h = std::max(600, settings_ ? settings_->get_int("window.height", 860) : 860);
   resize(w, h);
@@ -1151,6 +1211,10 @@ void MainWindow::restore_window_geometry() {
 }
 
 void MainWindow::save_window_geometry() {
+  common::LayoutStore::save_window(this);
+  if (main_splitter_) {
+    common::LayoutStore::save_splitter("window", "main", main_splitter_);
+  }
   if (!settings_) return;
   const bool maximized = isMaximized();
   const QRect g = maximized && normalGeometry().isValid() ? normalGeometry() : geometry();

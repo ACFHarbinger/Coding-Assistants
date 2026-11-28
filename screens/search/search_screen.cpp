@@ -16,6 +16,7 @@
 #include <QPlainTextEdit>
 #include <QScrollArea>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -209,13 +210,28 @@ void SearchWidget::build_ui() {
       {QStringLiteral("Image"), QStringLiteral("SHA"), QStringLiteral("Tags")});
   hits_table_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
   hits_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+  hits_table_->setSortingEnabled(true);
   results_layout->addWidget(hits_table_);
   root->addWidget(results_card, /*stretch*/ 1);
 
+  restore_query_state();
+
   connect(source_combo_, &QComboBox::currentTextChanged, this, [this](const QString& text) {
     source_ = text.toStdString();
+    persist_query_state();
     schedule_preview();
   });
+  connect(hits_table_->horizontalHeader(), &QHeaderView::sortIndicatorChanged, this,
+          [this](int col, Qt::SortOrder order) {
+            sort_column_ = col;
+            sort_order_ = order;
+            if (!restoring_layout_) {
+              rp::dashboard::common::LayoutStore::save_sort_int("search", "column", col);
+              rp::dashboard::common::LayoutStore::save_sort_string(
+                  "search", "order",
+                  order == Qt::DescendingOrder ? QStringLiteral("desc") : QStringLiteral("asc"));
+            }
+          });
   auto add_include = [this] {
     add_tag(false, include_edit_->text());
     include_edit_->clear();
@@ -246,6 +262,7 @@ void SearchWidget::build_ui() {
   connect(preset_reset, &QPushButton::clicked, this, [this] {
     if (role_ == "partner") return;
     query_ = empty_query_draft();
+    persist_query_state();
     rebuild_include_chips();
     rebuild_exclude_chips();
     schedule_preview();
@@ -254,6 +271,9 @@ void SearchWidget::build_ui() {
     effective_panel_->setVisible(on);
     show_effective_btn_->setText(on ? QStringLiteral("Hide effective query")
                                     : QStringLiteral("Show effective query"));
+    if (!restoring_layout_) {
+      rp::dashboard::common::LayoutStore::save_filter_bool("search", "show_effective", on);
+    }
     if (on) rebuild_effective_panel();
   });
   connect(preview_refresh, &QPushButton::clicked, this, [this] { refresh_preview(); });
@@ -276,6 +296,7 @@ void SearchWidget::add_tag(bool exclude, const QString& raw) {
     query_.exclude.push_back(tag);
   else
     query_.include.push_back(tag);
+  persist_query_state();
   if (exclude)
     rebuild_exclude_chips();
   else
@@ -303,6 +324,7 @@ void SearchWidget::rebuild_include_chips() {
       connect(remove, &QPushButton::clicked, this, [this, key] {
         query_.include.erase(std::remove(query_.include.begin(), query_.include.end(), key),
                              query_.include.end());
+        persist_query_state();
         rebuild_include_chips();
         schedule_preview();
       });
@@ -358,6 +380,7 @@ void SearchWidget::rebuild_exclude_chips() {
       connect(remove, &QPushButton::clicked, this, [this, key] {
         query_.exclude.erase(std::remove(query_.exclude.begin(), query_.exclude.end(), key),
                              query_.exclude.end());
+        persist_query_state();
         rebuild_exclude_chips();
         schedule_preview();
       });
@@ -389,6 +412,7 @@ void SearchWidget::rebuild_presets_row() {
           source_ = candidate.source;
           const int index = source_combo_->findText(QString::fromStdString(source_));
           if (index >= 0) source_combo_->setCurrentIndex(index);
+          persist_query_state();
           rebuild_include_chips();
           rebuild_exclude_chips();
           schedule_preview();
@@ -503,6 +527,7 @@ void SearchWidget::run_search() {
       emit error_occurred(QStringLiteral("could not parse the search reply"));
       return;
     }
+    hits_table_->setSortingEnabled(false);
     hits_table_->setRowCount(static_cast<int>(result.hits.size()));
     for (size_t i = 0; i < result.hits.size(); ++i) {
       const SearchHit& hit = result.hits[i];
@@ -515,11 +540,100 @@ void SearchWidget::run_search() {
                            new QTableWidgetItem(QString::fromStdString(hit.sha256_prefix)));
       hits_table_->setItem(static_cast<int>(i), 2, new QTableWidgetItem(tags.join(QStringLiteral(", "))));
     }
+    hits_table_->setSortingEnabled(true);
+    hits_table_->sortItems(sort_column_, sort_order_);
     estimate_label_->setText(
         QStringLiteral("Estimate: %1 rows (permanent-list hits hidden server-side)")
             .arg(result.total_estimate));
     emit search_finished(static_cast<int>(result.hits.size()), result.total_estimate);
   });
+}
+
+void SearchWidget::persist_query_state() {
+  if (restoring_layout_) return;
+  using rp::dashboard::common::LayoutStore;
+  LayoutStore::save_filter_string("search", "source", QString::fromStdString(source_));
+  QStringList inc;
+  for (const auto& t : query_.include) inc << QString::fromStdString(t);
+  QStringList exc;
+  for (const auto& t : query_.exclude) exc << QString::fromStdString(t);
+  LayoutStore::save_filter_list("search", "include", inc);
+  LayoutStore::save_filter_list("search", "exclude", exc);
+}
+
+void SearchWidget::restore_query_state() {
+  restoring_layout_ = true;
+  using rp::dashboard::common::LayoutStore;
+  const QString saved_src = LayoutStore::load_filter_string("search", "source", QStringLiteral("danbooru"));
+  if (int idx = source_combo_->findText(saved_src); idx >= 0) {
+    source_combo_->setCurrentIndex(idx);
+    source_ = saved_src.toStdString();
+  }
+  query_.include.clear();
+  for (const QString& t : LayoutStore::load_filter_list("search", "include")) {
+    if (!t.trimmed().isEmpty()) query_.include.push_back(t.toStdString());
+  }
+  query_.exclude.clear();
+  for (const QString& t : LayoutStore::load_filter_list("search", "exclude")) {
+    if (!t.trimmed().isEmpty()) query_.exclude.push_back(t.toStdString());
+  }
+  const bool show_eff = LayoutStore::load_filter_bool("search", "show_effective", false);
+  show_effective_btn_->setChecked(show_eff);
+  effective_panel_->setVisible(show_eff);
+  show_effective_btn_->setText(show_eff ? QStringLiteral("Hide effective query")
+                                        : QStringLiteral("Show effective query"));
+
+  sort_column_ = std::clamp(LayoutStore::load_sort_int("search", "column", 0), 0, 2);
+  const QString ord = LayoutStore::load_sort_string("search", "order", QStringLiteral("asc"));
+  sort_order_ = (ord == QStringLiteral("desc")) ? Qt::DescendingOrder : Qt::AscendingOrder;
+  hits_table_->horizontalHeader()->setSortIndicator(sort_column_, sort_order_);
+  restoring_layout_ = false;
+}
+
+void SearchWidget::reset_layout_state() {
+  restoring_layout_ = true;
+  {
+    const QSignalBlocker b1(source_combo_);
+    const QSignalBlocker b2(show_effective_btn_);
+    source_combo_->setCurrentIndex(0);
+    source_ = source_combo_->currentText().toStdString();
+    show_effective_btn_->setChecked(false);
+    show_effective_btn_->setText(QStringLiteral("Show effective query"));
+    effective_panel_->setVisible(false);
+  }
+  query_ = empty_query_draft();
+  sort_column_ = 0;
+  sort_order_ = Qt::AscendingOrder;
+  hits_table_->horizontalHeader()->setSortIndicator(sort_column_, sort_order_);
+  restoring_layout_ = false;
+  rebuild_include_chips();
+  rebuild_exclude_chips();
+}
+
+void SearchWidget::set_source_and_tags(const QString& source, const QStringList& include_tags,
+                                       const QStringList& exclude_tags) {
+  if (int idx = source_combo_->findText(source); idx >= 0) {
+    source_combo_->setCurrentIndex(idx);
+  }
+  query_.include.clear();
+  for (const QString& t : include_tags) {
+    const std::string norm = normalize_tag_input(t.toStdString());
+    if (!norm.empty()) query_.include.push_back(norm);
+  }
+  query_.exclude.clear();
+  for (const QString& t : exclude_tags) {
+    const std::string norm = normalize_tag_input(t.toStdString());
+    if (!norm.empty()) query_.exclude.push_back(norm);
+  }
+  persist_query_state();
+  rebuild_include_chips();
+  rebuild_exclude_chips();
+}
+
+void SearchWidget::set_hits_sort(int column, Qt::SortOrder order) {
+  sort_column_ = std::clamp(column, 0, 2);
+  sort_order_ = order;
+  hits_table_->horizontalHeader()->setSortIndicator(sort_column_, sort_order_);
 }
 
 void SearchWidget::load_presets() {
@@ -638,6 +752,10 @@ void SearchScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 void SearchScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
   (void)request;
   widget_->reload();
+}
+
+void SearchScreen::on_layout_reset() {
+  if (widget_) widget_->reset_layout_state();
 }
 #endif
 

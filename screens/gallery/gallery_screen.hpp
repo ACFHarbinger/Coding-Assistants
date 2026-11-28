@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gallery_core_model.hpp"
+#include "../common/layout_store.hpp"
 #include "../common/screen_status_strip.hpp"
 
 #include <QNetworkAccessManager>
@@ -23,10 +24,12 @@
 #define RP_GALLERY_HAS_API_CLIENT 0
 #endif
 
+class QComboBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
 class QPushButton;
+class QSplitter;
 
 namespace rp::dashboard::gallery {
 
@@ -44,6 +47,11 @@ class GalleryWidget : public QWidget {
     void load_dir(const std::string& rel = "", const std::string& worktree = "");
     void apply_listing_json(const std::string& body);
     const GalleryBrowserState& browser() const { return browser_; }
+    void reset_layout_state();
+    QSplitter* splitter() const { return splitter_; }
+    QString current_search_filter() const;
+    QString current_sort_order() const;
+    void set_filter_and_sort(const QString& search, const QString& sort_order);
 
   signals:
     void status_message(const QString& msg);
@@ -71,9 +79,13 @@ class GalleryWidget : public QWidget {
 #endif
 
     GalleryBrowserState browser_;
+    std::vector<GalleryImageEntry> displayed_images_;
     QLabel* breadcrumb_label_{nullptr};
     QPushButton* up_btn_{nullptr};
     QLineEdit* search_edit_{nullptr};
+    QComboBox* sort_combo_{nullptr};
+    QSplitter* splitter_{nullptr};
+    bool restoring_layout_{false};
     QListWidget* dirs_list_{nullptr};
     QListWidget* images_list_{nullptr};
     QLabel* viewer_label_{nullptr};
@@ -93,6 +105,7 @@ class GalleryScreen : public rp::dashboard::Screen {
     void attach(const rp::dashboard::ScreenContext& ctx) override;
     void on_activated(const rp::dashboard::NavigationRequest& request) override;
     void on_deactivated() override;
+    void on_layout_reset() override;
 
     GalleryWidget* gallery_widget() { return widget_; }
 

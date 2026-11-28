@@ -5,6 +5,7 @@
 // SHA-256 verification.
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -17,6 +18,7 @@
 #include <string>
 
 #include "library_model.hpp"
+#include "../common/layout_store.hpp"
 #include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
@@ -43,6 +45,11 @@ class LibraryWidget : public QWidget {
 
   const CatalogData& catalog() const { return catalog_; }
   const LedgerData& ledger() const { return ledger_; }
+  void reset_layout_state();
+  QString current_search_filter() const;
+  bool current_issues_only() const;
+  QString current_sort_order() const;
+  void set_filters_and_sort(const QString& search, bool issues_only, const QString& sort_order);
 
  signals:
   void catalog_loaded(int workflows, int prompts);
@@ -78,6 +85,8 @@ class LibraryWidget : public QWidget {
 
   QLineEdit* search_edit_ = nullptr;
   QCheckBox* issues_only_check_ = nullptr;
+  QComboBox* sort_combo_ = nullptr;
+  bool restoring_layout_ = false;
   QLabel* workflows_heading_ = nullptr;
   QListWidget* workflows_list_ = nullptr;
   QLabel* prompts_heading_ = nullptr;
@@ -99,6 +108,7 @@ class LibraryScreen : public rp::dashboard::Screen {
   void attach(const rp::dashboard::ScreenContext& ctx) override;
   void on_activated(const rp::dashboard::NavigationRequest& request) override;
   std::vector<rp::dashboard::ScreenCommand> commands() override;
+  void on_layout_reset() override;
 
  private:
   LibraryWidget* widget_ = nullptr;

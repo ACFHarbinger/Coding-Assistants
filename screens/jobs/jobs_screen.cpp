@@ -10,9 +10,12 @@
 #include <QPixmap>
 #include <QRandomGenerator>
 #include <QScrollArea>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QUrl>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 #include "json_lite.hpp"
 
@@ -86,7 +89,8 @@ void JobQueueWidget::build_ui() {
   feedback_label_->hide();
   outer->addWidget(feedback_label_);
 
-  auto* split = new QSplitter(Qt::Horizontal, this);
+  splitter_ = new QSplitter(Qt::Horizontal, this);
+  auto* split = splitter_;
 
   // 1. Left column: Queue new job.
   auto* left_box = new QGroupBox("Queue job", split);
@@ -134,7 +138,13 @@ void JobQueueWidget::build_ui() {
   filter_combo_->addItem("Pending", static_cast<int>(JobFilter::Pending));
   filter_combo_->addItem("Kept", static_cast<int>(JobFilter::Kept));
   filter_combo_->addItem("Rejected", static_cast<int>(JobFilter::Rejected));
+  sort_combo_ = new QComboBox(mid_box);
+  sort_combo_->addItem("Newest", "newest");
+  sort_combo_->addItem("Oldest", "oldest");
+  sort_combo_->addItem("Rating (high)", "rating_desc");
+  sort_combo_->addItem("Title (A–Z)", "title_asc");
   filter_row->addWidget(filter_combo_);
+  filter_row->addWidget(sort_combo_);
   filter_row->addStretch(1);
   filter_row->addWidget(jobs_count_label_);
   ml->addLayout(filter_row);
@@ -245,8 +255,24 @@ void JobQueueWidget::build_ui() {
   split->setStretchFactor(0, 1);
   split->setStretchFactor(1, 1);
   split->setStretchFactor(2, 2);
-  split->setSizes({310, 330, 460});
+  rp::dashboard::common::LayoutStore::bind_splitter("jobs", "main", split, {310, 330, 460});
   outer->addWidget(split, 1);
+
+  restoring_layout_ = true;
+  {
+    using rp::dashboard::common::LayoutStore;
+    const int saved_f = LayoutStore::load_filter_int("jobs", "status", static_cast<int>(JobFilter::All));
+    if (int idx = filter_combo_->findData(saved_f); idx >= 0) {
+      filter_combo_->setCurrentIndex(idx);
+      filter_ = static_cast<JobFilter>(saved_f);
+    }
+    search_edit_->setText(LayoutStore::load_filter_string("jobs", "search", ""));
+    const QString saved_sort = LayoutStore::load_sort_string("jobs", "order", "newest");
+    if (int idx = sort_combo_->findData(saved_sort); idx >= 0) {
+      sort_combo_->setCurrentIndex(idx);
+    }
+  }
+  restoring_layout_ = false;
 
   // Wiring.
   connect(reload_btn, &QPushButton::clicked, this, &JobQueueWidget::reload);
@@ -256,9 +282,24 @@ void JobQueueWidget::build_ui() {
   connect(queue_btn_, &QPushButton::clicked, this, &JobQueueWidget::queue_job);
   connect(filter_combo_, &QComboBox::currentIndexChanged, this, [this](int idx) {
     filter_ = static_cast<JobFilter>(filter_combo_->itemData(idx).toInt());
+    if (!restoring_layout_) {
+      rp::dashboard::common::LayoutStore::save_filter_int("jobs", "status", static_cast<int>(filter_));
+    }
     refresh_list();
   });
-  connect(search_edit_, &QLineEdit::textChanged, this, [this](const QString&) { refresh_list(); });
+  connect(sort_combo_, &QComboBox::currentIndexChanged, this, [this](int) {
+    if (!restoring_layout_) {
+      rp::dashboard::common::LayoutStore::save_sort_string("jobs", "order",
+                                                           sort_combo_->currentData().toString());
+    }
+    refresh_list();
+  });
+  connect(search_edit_, &QLineEdit::textChanged, this, [this](const QString& text) {
+    if (!restoring_layout_) {
+      rp::dashboard::common::LayoutStore::save_filter_string("jobs", "search", text);
+    }
+    refresh_list();
+  });
   connect(jobs_list_, &QListWidget::currentRowChanged, this, [this](int row) {
     if (row < 0) return;
     QListWidgetItem* item = jobs_list_->item(row);
@@ -370,7 +411,23 @@ void JobQueueWidget::reload() {
 }
 
 void JobQueueWidget::refresh_list() {
-  const auto filtered = filter_jobs(jobs_, filter_, search_edit_->text().toStdString());
+  auto filtered = filter_jobs(jobs_, filter_, search_edit_->text().toStdString());
+  const QString sort_order = sort_combo_ ? sort_combo_->currentData().toString()
+                                         : QStringLiteral("newest");
+  if (sort_order == "oldest") {
+    std::reverse(filtered.begin(), filtered.end());
+  } else if (sort_order == "rating_desc") {
+    std::stable_sort(filtered.begin(), filtered.end(), [](const JobRecord& a, const JobRecord& b) {
+      const int ra = a.owner_rating.value_or(-1);
+      const int rb = b.owner_rating.value_or(-1);
+      return ra > rb;
+    });
+  } else if (sort_order == "title_asc") {
+    std::stable_sort(filtered.begin(), filtered.end(), [](const JobRecord& a, const JobRecord& b) {
+      return QString::fromStdString(a.display_title()).toLower() <
+             QString::fromStdString(b.display_title()).toLower();
+    });
+  }
   jobs_count_label_->setText(QString("%1 / %2").arg(filtered.size()).arg(jobs_.size()));
 
   jobs_list_->blockSignals(true);
@@ -596,6 +653,37 @@ void JobQueueWidget::probe_comfy() {
   });
 }
 
+void JobQueueWidget::reset_layout_state() {
+  restoring_layout_ = true;
+  {
+    const QSignalBlocker b1(filter_combo_);
+    const QSignalBlocker b2(sort_combo_);
+    const QSignalBlocker b3(search_edit_);
+    filter_ = JobFilter::All;
+    filter_combo_->setCurrentIndex(0);
+    sort_combo_->setCurrentIndex(0);
+    search_edit_->clear();
+  }
+  if (splitter_) splitter_->setSizes({310, 330, 460});
+  restoring_layout_ = false;
+  refresh_list();
+}
+
+QString JobQueueWidget::current_search_filter() const {
+  return search_edit_ ? search_edit_->text() : QString();
+}
+QString JobQueueWidget::current_sort_order() const {
+  return sort_combo_ ? sort_combo_->currentData().toString() : QStringLiteral("newest");
+}
+void JobQueueWidget::set_filters_and_sort(JobFilter filter, const QString& search,
+                                          const QString& sort_order) {
+  if (int idx = filter_combo_->findData(static_cast<int>(filter)); idx >= 0) {
+    filter_combo_->setCurrentIndex(idx);
+  }
+  search_edit_->setText(search);
+  if (int idx = sort_combo_->findData(sort_order); idx >= 0) sort_combo_->setCurrentIndex(idx);
+}
+
 #if RP_JOBS_HAS_SCREEN_IFACE
 JobQueueScreen::JobQueueScreen(QWidget* parent) : widget_(new JobQueueWidget(parent)) {}
 
@@ -627,6 +715,10 @@ std::vector<rp::dashboard::ScreenCommand> JobQueueScreen::commands() {
       {"jobs.probe_comfy", "Probe ComfyUI for Selected Job", "Job Queue", "", "comfyui probe",
        [this]() { if (widget_) widget_->probe_comfy_now(); }},
   };
+}
+
+void JobQueueScreen::on_layout_reset() {
+  if (widget_) widget_->reset_layout_state();
 }
 #endif
 

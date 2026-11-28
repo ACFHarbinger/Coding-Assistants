@@ -8,8 +8,11 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QScrollArea>
+#include <QSignalBlocker>
 #include <QUrl>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 #include "json_lite.hpp"
 
@@ -97,8 +100,15 @@ void LibraryWidget::build_ui() {
   search_edit_ = new QLineEdit(wp_box);
   search_edit_->setPlaceholderText("Search asset_id, workflow, target…");
   issues_only_check_ = new QCheckBox("Issues only", wp_box);
+  sort_combo_ = new QComboBox(wp_box);
+  sort_combo_->addItem("Default", "default");
+  sort_combo_->addItem("Name (A–Z)", "name_asc");
+  sort_combo_->addItem("Name (Z–A)", "name_desc");
+  sort_combo_->addItem("Issues first", "issues_first");
   filter_row->addWidget(search_edit_, 1);
   filter_row->addWidget(issues_only_check_);
+  filter_row->addWidget(new QLabel("Sort:", wp_box));
+  filter_row->addWidget(sort_combo_);
   wpl->addLayout(filter_row);
 
   workflows_heading_ = new QLabel("<b>Workflows (0)</b>", wp_box);
@@ -156,11 +166,36 @@ void LibraryWidget::build_ui() {
   scroll->setWidget(host);
   outer->addWidget(scroll);
 
+  restoring_layout_ = true;
+  {
+    using rp::dashboard::common::LayoutStore;
+    search_edit_->setText(LayoutStore::load_filter_string("library", "search", ""));
+    issues_only_check_->setChecked(LayoutStore::load_filter_bool("library", "issues_only", false));
+    const QString saved_sort = LayoutStore::load_sort_string("library", "order", "default");
+    if (int idx = sort_combo_->findData(saved_sort); idx >= 0) {
+      sort_combo_->setCurrentIndex(idx);
+    }
+  }
+  restoring_layout_ = false;
+
   connect(reload_btn, &QPushButton::clicked, this, &LibraryWidget::reload);
-  connect(search_edit_, &QLineEdit::textChanged, this, [this](const QString&) {
+  connect(search_edit_, &QLineEdit::textChanged, this, [this](const QString& text) {
+    if (!restoring_layout_) {
+      rp::dashboard::common::LayoutStore::save_filter_string("library", "search", text);
+    }
     refresh_catalog_views();
   });
-  connect(issues_only_check_, &QCheckBox::toggled, this, [this](bool) {
+  connect(issues_only_check_, &QCheckBox::toggled, this, [this](bool checked) {
+    if (!restoring_layout_) {
+      rp::dashboard::common::LayoutStore::save_filter_bool("library", "issues_only", checked);
+    }
+    refresh_catalog_views();
+  });
+  connect(sort_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
+    if (!restoring_layout_) {
+      rp::dashboard::common::LayoutStore::save_sort_string("library", "order",
+                                                           sort_combo_->currentData().toString());
+    }
     refresh_catalog_views();
   });
 }
@@ -280,8 +315,34 @@ void LibraryWidget::refresh_catalog_views() {
 
   const std::string q = search_edit_->text().toStdString();
   const bool issues_only = issues_only_check_->isChecked();
-  const auto wfs = filter_workflows(catalog_.workflows, q, issues_only);
-  const auto ps = filter_prompts(catalog_.prompts, q, issues_only);
+  auto wfs = filter_workflows(catalog_.workflows, q, issues_only);
+  auto ps = filter_prompts(catalog_.prompts, q, issues_only);
+  const QString sort_order = sort_combo_ ? sort_combo_->currentData().toString()
+                                         : QStringLiteral("default");
+  if (sort_order == "name_asc") {
+    std::stable_sort(wfs.begin(), wfs.end(), [](const WorkflowEntry& a, const WorkflowEntry& b) {
+      return QString::fromStdString(a.name).toLower() < QString::fromStdString(b.name).toLower();
+    });
+    std::stable_sort(ps.begin(), ps.end(), [](const PromptEntry& a, const PromptEntry& b) {
+      return QString::fromStdString(a.asset_id).toLower() <
+             QString::fromStdString(b.asset_id).toLower();
+    });
+  } else if (sort_order == "name_desc") {
+    std::stable_sort(wfs.begin(), wfs.end(), [](const WorkflowEntry& a, const WorkflowEntry& b) {
+      return QString::fromStdString(a.name).toLower() > QString::fromStdString(b.name).toLower();
+    });
+    std::stable_sort(ps.begin(), ps.end(), [](const PromptEntry& a, const PromptEntry& b) {
+      return QString::fromStdString(a.asset_id).toLower() >
+             QString::fromStdString(b.asset_id).toLower();
+    });
+  } else if (sort_order == "issues_first") {
+    std::stable_sort(wfs.begin(), wfs.end(), [](const WorkflowEntry& a, const WorkflowEntry& b) {
+      return a.issues.size() > b.issues.size();
+    });
+    std::stable_sort(ps.begin(), ps.end(), [](const PromptEntry& a, const PromptEntry& b) {
+      return a.issues.size() > b.issues.size();
+    });
+  }
 
   stat_prompts_->setText(QString("%1 (%2 shown)").arg(catalog_.prompts.size()).arg(ps.size()));
   workflows_heading_->setText(QString("<b>Workflows (%1)</b>").arg(wfs.size()));
@@ -390,6 +451,36 @@ void LibraryWidget::hash_model_file(const std::string& key) {
   });
 }
 
+void LibraryWidget::reset_layout_state() {
+  restoring_layout_ = true;
+  {
+    const QSignalBlocker b1(search_edit_);
+    const QSignalBlocker b2(issues_only_check_);
+    const QSignalBlocker b3(sort_combo_);
+    search_edit_->clear();
+    issues_only_check_->setChecked(false);
+    sort_combo_->setCurrentIndex(0);
+  }
+  restoring_layout_ = false;
+  refresh_catalog_views();
+}
+
+QString LibraryWidget::current_search_filter() const {
+  return search_edit_ ? search_edit_->text() : QString();
+}
+bool LibraryWidget::current_issues_only() const {
+  return issues_only_check_ && issues_only_check_->isChecked();
+}
+QString LibraryWidget::current_sort_order() const {
+  return sort_combo_ ? sort_combo_->currentData().toString() : QStringLiteral("default");
+}
+void LibraryWidget::set_filters_and_sort(const QString& search, bool issues_only,
+                                         const QString& sort_order) {
+  search_edit_->setText(search);
+  issues_only_check_->setChecked(issues_only);
+  if (int idx = sort_combo_->findData(sort_order); idx >= 0) sort_combo_->setCurrentIndex(idx);
+}
+
 #if RP_LIBRARY_HAS_SCREEN_IFACE
 LibraryScreen::LibraryScreen(QWidget* parent) : widget_(new LibraryWidget(parent)) {}
 
@@ -420,6 +511,10 @@ std::vector<rp::dashboard::ScreenCommand> LibraryScreen::commands() {
        "refresh workflows prompts ledger sha256",
        [this]() { if (widget_) widget_->reload(); }},
   };
+}
+
+void LibraryScreen::on_layout_reset() {
+  if (widget_) widget_->reset_layout_state();
 }
 #endif
 

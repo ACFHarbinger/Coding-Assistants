@@ -1,6 +1,7 @@
 #pragma once
 
 #include "media_core_model.hpp"
+#include "../common/layout_store.hpp"
 #include "../common/screen_status_strip.hpp"
 
 #include <QNetworkAccessManager>
@@ -32,6 +33,7 @@ class QLineEdit;
 class QListWidget;
 class QPushButton;
 class QSpinBox;
+class QSplitter;
 
 namespace rp::dashboard::media {
 
@@ -54,6 +56,14 @@ class MediaWidget : public QWidget {
 
     const MediaDirListing& listing() const { return listing_; }
     const std::vector<MediaFileEntry>& visible_files() const { return visible_files_; }
+    void reset_layout_state();
+    QSplitter* splitter() const { return splitter_; }
+    QString current_kind_filter() const;
+    bool current_unreviewed_only() const;
+    QString current_search_filter() const;
+    QString current_sort_order() const;
+    void set_filters_and_sort(const QString& kind, bool unreviewed_only, const QString& search,
+                              const QString& sort_order);
 
   signals:
     void open_in_inspect_requested(const QString& ref_a, const QString& worktree);
@@ -101,6 +111,9 @@ class MediaWidget : public QWidget {
     QComboBox* kind_combo_{nullptr};
     QCheckBox* unrev_check_{nullptr};
     QLineEdit* search_edit_{nullptr};
+    QComboBox* sort_combo_{nullptr};
+    QSplitter* splitter_{nullptr};
+    bool restoring_layout_{false};
     QListWidget* dirs_list_{nullptr};
     QListWidget* files_list_{nullptr};
     QLabel* preview_label_{nullptr};
@@ -122,6 +135,7 @@ class MediaScreen : public rp::dashboard::Screen {
     void attach(const rp::dashboard::ScreenContext& ctx) override;
     void on_activated(const rp::dashboard::NavigationRequest& request) override;
     void on_deactivated() override;
+    void on_layout_reset() override;
 
     MediaWidget* media_widget() { return widget_; }
 
