@@ -54,6 +54,12 @@ class AtlasMapWidget;
 }
 #endif
 
+#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
+namespace rp::dashboard::atlas_graph {
+class AtlasGraphWidget;
+}
+#endif
+
 namespace rp::dashboard::atlas_shell {
 
 class AtlasFallbackMapCanvas;
@@ -147,6 +153,9 @@ class AtlasWidget : public QWidget {
   void restore_persisted_filters();
   void sync_toolbar_state();
   void apply_index_to_views();
+  void sync_graph_filters();
+  void sync_graph_selection();
+  void on_graph_entity_clicked(const QString& id);
   void refresh_inspector();
   void refresh_directory();
   void populate_causeway_list(const QStringList& member_ids);
@@ -205,6 +214,9 @@ class AtlasWidget : public QWidget {
   QVBoxLayout* graph_host_layout_ = nullptr;
   AtlasFallbackGraphView* fallback_graph_ = nullptr;
   QWidget* custom_graph_widget_ = nullptr;
+#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
+  rp::dashboard::atlas_graph::AtlasGraphWidget* graph_widget_ = nullptr;
+#endif
 
   QScrollArea* inspector_scroll_ = nullptr;
   QGroupBox* causeway_group_ = nullptr;

@@ -91,6 +91,14 @@ add_subdirectory(screens/crawl)
 add_subdirectory(screens/blind)
 add_subdirectory(screens/editor)
 add_subdirectory(screens/atlas/shell)
+add_subdirectory(screens/atlas/graph)
+# Lane D (#265) is added after the shell so atlas_graph_core can link atlas_shell_core.
+# The compile definition is applied here because atlas_graph_qt does not exist yet
+# when shell/CMakeLists.txt is processed.
+if(TARGET atlas_shell_qt AND TARGET atlas_graph_qt)
+  target_link_libraries(atlas_shell_qt PUBLIC atlas_graph_qt)
+  target_compile_definitions(atlas_shell_qt PUBLIC RP_ATLAS_HAS_GRAPH_WIDGET=1)
+endif()
 
 # ---------------------------------------------------------------------------
 # 4. Qt 6 Widgets dashboard shell & executable (`dashboard_shell`, `rogue_play_dashboard`).

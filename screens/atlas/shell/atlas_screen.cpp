@@ -49,6 +49,9 @@
 #if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #endif
+#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
+#include "dashboard/screens/atlas/graph/atlas_graph_widget.hpp"
+#endif
 
 namespace rp::dashboard::atlas_shell {
 
@@ -819,7 +822,7 @@ void AtlasWidget::build_ui() {
 #else
     if (fallback_map_) fallback_map_->set_search_query(q);
 #endif
-    if (fallback_graph_) fallback_graph_->set_filters(q, undecided_only_, show_mechanics_);
+    sync_graph_filters();
     refresh_directory();
   });
   bar->addWidget(search_edit_, 1);
@@ -884,12 +887,14 @@ void AtlasWidget::build_ui() {
   graph_host_layout_->setContentsMargins(0, 0, 0, 0);
   fallback_graph_ = new AtlasFallbackGraphView(graph_host_);
   connect(fallback_graph_, &AtlasFallbackGraphView::entity_clicked, this,
-          [this](const QString& id) {
-            if (!select_character(id, false)) {
-              select_pin(id, false);
-            }
-          });
+          [this](const QString& id) { on_graph_entity_clicked(id); });
   graph_host_layout_->addWidget(fallback_graph_);
+#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
+  graph_widget_ = new rp::dashboard::atlas_graph::AtlasGraphWidget(graph_host_);
+  connect(graph_widget_, &rp::dashboard::atlas_graph::AtlasGraphWidget::entity_clicked, this,
+          [this](const QString& id) { on_graph_entity_clicked(id); });
+  set_graph_widget(graph_widget_);
+#endif
   view_stack_->addWidget(graph_host_);
 
   // Right Click / Inspector Panel inside a scroll area.
@@ -1205,6 +1210,33 @@ void AtlasWidget::apply_index_to_views() {
     fallback_graph_->set_index(&index_);
     fallback_graph_->set_filters(search_query(), undecided_only_, show_mechanics_);
   }
+#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
+  if (graph_widget_) {
+    graph_widget_->set_index(&index_);
+    graph_widget_->set_filters(search_query(), undecided_only_, show_mechanics_);
+  }
+#endif
+}
+
+void AtlasWidget::sync_graph_filters() {
+  const QString q = search_query();
+  if (fallback_graph_) fallback_graph_->set_filters(q, undecided_only_, show_mechanics_);
+#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
+  if (graph_widget_) graph_widget_->set_filters(q, undecided_only_, show_mechanics_);
+#endif
+}
+
+void AtlasWidget::sync_graph_selection() {
+  if (fallback_graph_) fallback_graph_->set_selected_entity(selected_id_);
+#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
+  if (graph_widget_) graph_widget_->set_selected_entity(selected_id_);
+#endif
+}
+
+void AtlasWidget::on_graph_entity_clicked(const QString& id) {
+  if (select_character(id, true)) return;
+  if (select_faction(id)) return;
+  select_pin(id, true);
 }
 
 void AtlasWidget::resolve_and_load_plate() {
@@ -1275,6 +1307,7 @@ bool AtlasWidget::select_pin(const QString& pin_id, bool focus_map) {
     if (focus_map) fallback_map_->focus_pin(selected_id_);
   }
 #endif
+  sync_graph_selection();
   refresh_inspector();
   emit selection_changed(QStringLiteral("pin"), selected_id_);
   return true;
@@ -1302,7 +1335,7 @@ bool AtlasWidget::select_character(const QString& who_id, bool focus_map) {
     if (focus_map && !first_region.isEmpty()) fallback_map_->focus_pin(first_region, 2.0);
   }
 #endif
-  if (fallback_graph_) fallback_graph_->set_selected_entity(selected_id_);
+  sync_graph_selection();
   refresh_inspector();
   emit selection_changed(QStringLiteral("who"), selected_id_);
   return true;
@@ -1314,6 +1347,7 @@ bool AtlasWidget::select_faction(const QString& faction_id) {
   selection_kind_ = SelectionKind::Faction;
   selected_id_ = QString::fromStdString(fac->id);
   close_causeway_cluster_list();
+  sync_graph_selection();
   refresh_inspector();
   emit selection_changed(QStringLiteral("faction"), selected_id_);
   return true;
@@ -1390,7 +1424,7 @@ void AtlasWidget::set_undecided_only(bool enabled) {
 #else
   if (fallback_map_) fallback_map_->set_undecided_only(enabled);
 #endif
-  if (fallback_graph_) fallback_graph_->set_filters(search_query(), undecided_only_, show_mechanics_);
+  sync_graph_filters();
   refresh_directory();
 }
 
@@ -1402,7 +1436,7 @@ void AtlasWidget::set_show_mechanics(bool enabled) {
   if (!restoring_filters_) {
     rp::dashboard::common::LayoutStore::save_filter_bool(kScreenId, "show_mechanics", enabled);
   }
-  if (fallback_graph_) fallback_graph_->set_filters(search_query(), undecided_only_, show_mechanics_);
+  sync_graph_filters();
   refresh_inspector();
 }
 
@@ -1415,6 +1449,14 @@ QString AtlasWidget::search_query() const {
 }
 
 void AtlasWidget::zoom_in() {
+  if (view_mode_ == AtlasViewMode::Graph) {
+#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
+    if (graph_widget_) {
+      graph_widget_->zoom_in();
+      return;
+    }
+#endif
+  }
 #if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   if (map_widget_) map_widget_->zoom_in();
 #else
@@ -1423,6 +1465,14 @@ void AtlasWidget::zoom_in() {
 }
 
 void AtlasWidget::zoom_out() {
+  if (view_mode_ == AtlasViewMode::Graph) {
+#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
+    if (graph_widget_) {
+      graph_widget_->zoom_out();
+      return;
+    }
+#endif
+  }
 #if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   if (map_widget_) map_widget_->zoom_out();
 #else
@@ -1431,6 +1481,14 @@ void AtlasWidget::zoom_out() {
 }
 
 void AtlasWidget::fit_map() {
+  if (view_mode_ == AtlasViewMode::Graph) {
+#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
+    if (graph_widget_) {
+      graph_widget_->fit_to_window();
+      return;
+    }
+#endif
+  }
 #if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   if (map_widget_) map_widget_->fit_to_window();
 #else
@@ -1464,6 +1522,12 @@ void AtlasWidget::reset_layout() {
   }
 #endif
   if (fallback_graph_) fallback_graph_->set_filters({}, false, false);
+#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
+  if (graph_widget_) {
+    graph_widget_->set_filters({}, false, false);
+    graph_widget_->fit_to_window();
+  }
+#endif
   refresh_directory();
   refresh_inspector();
 }

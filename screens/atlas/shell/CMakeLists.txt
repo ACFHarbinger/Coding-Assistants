@@ -46,6 +46,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     target_link_libraries(atlas_shell_qt PUBLIC atlas_map_qt)
     target_compile_definitions(atlas_shell_qt PUBLIC RP_ATLAS_HAS_MAP_WIDGET=1)
   endif()
+  # Lane D (#265) `atlas_graph_qt` is linked from dashboard/CMakeLists.txt after both
+  # subdirectories exist (`RP_ATLAS_HAS_GRAPH_WIDGET`).
   target_compile_options(atlas_shell_qt PRIVATE -Wall -Wextra -Wpedantic)
 
   # Standalone real-window verification & screenshot harness (Wayland / X11).
