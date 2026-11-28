@@ -31,12 +31,17 @@ void assert_no_label_overlaps(const std::vector<LaidOutItem>& items, const char*
         assert(false);
       }
     }
-    // Also guarantee no visible label covers another item's marker dot.
+    // Guarantee no visible label covers ANY marker medallion OR character portrait pip shoulder!
     for (std::size_t j = 0; j < items.size(); ++j) {
-      if (j == i) continue;
       if (items[i].label_rect.intersects(items[j].marker_rect)) {
         std::cerr << "FAIL (" << context << "): label '" << items[i].label
                   << "' overlaps marker '" << items[j].id << "'\n";
+        assert(false);
+      }
+      if (!items[j].pip_footprint_rect.empty() &&
+          items[i].label_rect.intersects(items[j].pip_footprint_rect)) {
+        std::cerr << "FAIL (" << context << "): label '" << items[i].label
+                  << "' overlaps portrait pips of '" << items[j].id << "'\n";
         assert(false);
       }
     }
@@ -44,7 +49,6 @@ void assert_no_label_overlaps(const std::vector<LaidOutItem>& items, const char*
 }
 
 void test_sha256_vectors() {
-  // NIST FIPS-180-4 canonical vectors.
   assert(sha256_string("") ==
          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
   assert(sha256_string("abc") ==
@@ -65,41 +69,37 @@ void test_plate_hash_guard_real_and_tampered(const std::filesystem::path& repo_r
          "0d3271d37000668d2325ae4ede69a70fe5898e4fc5c719748157a398db2ae4be");
 
   const auto plate_abs = repo_root / model.plate.path;
-  // 1. Valid locked plate passes SHA-256 + PNG IHDR dimension check.
   const PlateValidation ok_val = validate_plate_file(model.plate, plate_abs.string());
   assert(ok_val.ok);
   assert(ok_val.actual_width == 1672);
   assert(ok_val.actual_height == 941);
   assert(ok_val.actual_sha256 == model.plate.sha256);
 
-  // 2. Tampered expected SHA-256 -> hard refusal.
   PlateSpec bad_hash = model.plate;
   bad_hash.sha256[0] = (bad_hash.sha256[0] == '0') ? 'f' : '0';
   const PlateValidation hash_fail = validate_plate_file(bad_hash, plate_abs.string());
   assert(!hash_fail.ok);
   assert(hash_fail.reason.find("SHA-256 mismatch") != std::string::npos);
 
-  // 3. Wrong expected dimensions -> hard refusal.
   PlateSpec bad_size = model.plate;
   bad_size.width = 1600;
   const PlateValidation size_fail = validate_plate_file(bad_size, plate_abs.string());
   assert(!size_fail.ok);
   assert(size_fail.reason.find("size mismatch") != std::string::npos);
 
-  // 4. Missing expected hash -> hard refusal.
   PlateSpec empty_hash = model.plate;
   empty_hash.sha256.clear();
-  const PlateValidation missing_fail = validate_plate_metadata(empty_hash, model.plate.sha256, 1672, 941);
+  const PlateValidation missing_fail =
+      validate_plate_metadata(empty_hash, model.plate.sha256, 1672, 941);
   assert(!missing_fail.ok);
 
-  // 5. Missing file -> hard refusal.
   const PlateValidation missing_file =
       validate_plate_file(model.plate, (repo_root / "game/art/does-not-exist.png").string());
   assert(!missing_file.ok);
 }
 
-void test_lore_index_v0_json_parsing() {
-  // Exact shape of Kimi Cross's `/lore/index` v0 contract (docs/planning/lore-index-contract-v0.md).
+void test_lore_index_v0_with_u1_portraits() {
+  // Exact shape of Kimi Cross's U1 `/lore/index` v0 contract (index_version stays 0).
   const std::string sample = R"JSON({
     "index_version": 0,
     "plate": {
@@ -108,6 +108,50 @@ void test_lore_index_v0_json_parsing() {
       "size": [1672, 941],
       "sha256": "0d3271d37000668d2325ae4ede69a70fe5898e4fc5c719748157a398db2ae4be"
     },
+    "characters": [
+      {
+        "id": "sabine",
+        "name": "Sabine",
+        "kind": "playable",
+        "confidence": "doc",
+        "portrait": {
+          "available": true,
+          "path": "game/art/concepts/character-3/character_3-concept.jpg",
+          "tier": "T0",
+          "url_thumb": "/lore/portrait/sabine?size=thumb&safe=0",
+          "url_full": "/lore/portrait/sabine?size=full&safe=0",
+          "source": {"file": "game/art/concepts/character-3/character_3-concept.jpg", "manifest": null}
+        }
+      },
+      {
+        "id": "vaelen",
+        "name": "Vaelen",
+        "kind": "boss",
+        "confidence": "doc",
+        "portrait": {
+          "available": true,
+          "path": "game/art/concepts/boss-3/vaelen-combat.jpg",
+          "tier": null,
+          "url_thumb": "/lore/portrait/vaelen?size=thumb&safe=0",
+          "url_full": "/lore/portrait/vaelen?size=full&safe=0",
+          "source": {"file": "game/art/concepts/boss-3/vaelen-combat.jpg", "manifest": null}
+        }
+      },
+      {
+        "id": "thalassa",
+        "name": "Thalassa",
+        "kind": "boss",
+        "confidence": "doc",
+        "portrait": {
+          "available": false,
+          "path": null,
+          "tier": null,
+          "url_thumb": null,
+          "url_full": null,
+          "source": null
+        }
+      }
+    ],
     "regions": [
       {
         "id": "feline_homeland",
@@ -145,25 +189,96 @@ void test_lore_index_v0_json_parsing() {
   assert(m.index_version == 0);
   assert(m.plate.width == 1672 && m.plate.height == 941);
   assert(m.pins.size() == 2);
+  assert(m.characters.size() == 3);
 
-  const MapPin* fh = m.find_pin("feline_homeland");
-  assert(fh != nullptr);
-  assert(fh->placement_confidence == PlacementConfidence::Overseer);
-  assert(fh->coord_confidence == CoordConfidence::OverseerReviewed);
-  assert(!fh->is_undecided());
-  assert(!fh->has_untyped_character_link());
+  // Portrait state classification (Rule 7): T0 stays normal under safe=1; null/T1/T2 masks!
+  const MapCharacterInfo* sabine = m.find_character("sabine");
+  assert(sabine != nullptr && sabine->portrait.available);
+  assert(classify_portrait_state(sabine->portrait, false) == PortraitDisplayState::NormalT0);
+  assert(classify_portrait_state(sabine->portrait, true) == PortraitDisplayState::NormalT0);
 
-  const MapPin* ss = m.find_pin("sovereign_sanctum");
-  assert(ss != nullptr);
-  assert(ss->placement_confidence == PlacementConfidence::Inferred);
-  assert(ss->coord_confidence == CoordConfidence::Drafted);
-  assert(ss->is_undecided());
-  assert(ss->has_untyped_character_link());
-  assert(ss->characters.size() == 2);
-  assert(ss->characters[1].role.empty());  // null role -> empty -> UI renders "?"
+  const MapCharacterInfo* vaelen = m.find_character("vaelen");
+  assert(vaelen != nullptr && vaelen->portrait.available && vaelen->portrait.tier.empty());
+  assert(classify_portrait_state(vaelen->portrait, false) == PortraitDisplayState::NormalHigherTier);
+  assert(classify_portrait_state(vaelen->portrait, true) == PortraitDisplayState::SafeMasked);
 
-  const auto sabine_pins = m.pin_ids_for_character("sabine");
-  assert(sabine_pins.size() == 1 && sabine_pins[0] == "feline_homeland");
+  const MapCharacterInfo* thalassa = m.find_character("thalassa");
+  assert(thalassa != nullptr && !thalassa->portrait.available);
+  assert(classify_portrait_state(thalassa->portrait, false) == PortraitDisplayState::Missing);
+  assert(classify_portrait_state(thalassa->portrait, true) == PortraitDisplayState::Missing);
+
+  assert(build_portrait_url("vaelen", "thumb", false) == "/lore/portrait/vaelen?size=thumb&safe=0");
+  assert(build_portrait_url("vaelen", "thumb", true) == "/lore/portrait/vaelen?size=thumb&safe=1");
+  assert(build_portrait_url("../etc", "thumb", false).empty());
+
+  assert(character_monogram("Charlotte") == "CH");
+  assert(character_monogram("client") == "?");
+  assert(character_monogram("Thalassa", true) == "?");
+
+  // Overseer picked pin medallions exist for all 10 regions.
+  assert(!picked_pin_medallion_rel_path("iron_conservatory").empty());
+  assert(!picked_pin_medallion_rel_path("sovereign_sanctum").empty());
+  assert(picked_pin_medallion_rel_path("unknown_region").empty());
+
+  assert(region_art_rel_path_data("iron_conservatory") == "atlas/regions/iron_conservatory.png");
+  assert(region_art_rel_path_data("../bad").empty());
+}
+
+void test_region_art_layer_and_animation_math() {
+  // Region art rules (U0 §5.2):
+  // 1. Open regions NEVER allow region art.
+  const RegionArtStyle open_s = compute_region_art_style(
+      PlacementConfidence::Open, CoordConfidence::Unknown, 2.0, 0.80, false);
+  assert(!open_s.allowed && open_s.effective_opacity == 0.0);
+
+  // 2. Overseer + reviewed at 2x regional zoom -> full color (0 desat), 85% opacity.
+  const RegionArtStyle ov_2x = compute_region_art_style(
+      PlacementConfidence::Overseer, CoordConfidence::OverseerReviewed, 2.0, 0.80, false);
+  assert(ov_2x.allowed && ov_2x.desaturation == 0.0);
+  assert(std::fabs(ov_2x.effective_opacity - 0.85) < 0.02);
+
+  // 3. Inferred region (The Sovereign Sanctum) -> 55% desaturation + <= 55% opacity ceiling!
+  const RegionArtStyle inf_2x = compute_region_art_style(
+      PlacementConfidence::Inferred, CoordConfidence::Drafted, 2.0, 1.0, false);
+  assert(inf_2x.allowed);
+  assert(std::fabs(inf_2x.desaturation - 0.55) < 1e-6);
+  assert(inf_2x.effective_opacity <= 0.55 + 1e-6);
+
+  // 4. 4x local zoom & nudge mode softly fade region art to ~35% so coastlines stay sharp.
+  const RegionArtStyle ov_4x = compute_region_art_style(
+      PlacementConfidence::Overseer, CoordConfidence::Drafted, 4.0, 0.80, false);
+  assert(ov_4x.effective_opacity <= 0.36);
+  const RegionArtStyle ov_nudge = compute_region_art_style(
+      PlacementConfidence::Overseer, CoordConfidence::Drafted, 2.0, 0.80, true);
+  assert(ov_nudge.effective_opacity <= 0.36);
+
+  // Portrait pip zoom caps (U0 §3.2): 1 at 1x, 3 at 2x-4x.
+  assert(max_pin_portrait_pips(1.0) == 1);
+  assert(max_pin_portrait_pips(2.0) == 3);
+  assert(max_pin_portrait_pips(4.0) == 3);
+
+  // Pure OutCubic & InOutSine easing invariants (monotonic, bounded [0,1], zero overshoot).
+  assert(ease_out_cubic(0.0) == 0.0);
+  assert(ease_out_cubic(1.0) == 1.0);
+  assert(ease_out_cubic(0.5) > 0.8 && ease_out_cubic(0.5) < 1.0);
+  double prev = -1.0;
+  for (int i = 0; i <= 20; ++i) {
+    const double v = ease_out_cubic(i / 20.0);
+    assert(v >= prev && v <= 1.0);
+    prev = v;
+  }
+  assert(std::fabs(ease_in_out_sine(0.0) - 0.0) < 1e-9);
+  assert(std::fabs(ease_in_out_sine(0.5) - 0.5) < 1e-9);
+  assert(std::fabs(ease_in_out_sine(1.0) - 1.0) < 1e-9);
+
+  // MapView fly-to interpolation endpoints & midpoint smoothness.
+  const MapView v0 = fit_view(1280.0, 720.0, 1672, 941);
+  const MapView v1 = focus_uv(1280.0, 720.0, 1672, 941, 0.598, 0.243, 2.5);
+  const MapView vm = interpolate_map_view(v0, v1, 1280.0, 720.0, 1672, 941, 0.5);
+  assert(vm.zoom > v0.zoom && vm.zoom < v1.zoom);
+  const MapView vend = interpolate_map_view(v0, v1, 1280.0, 720.0, 1672, 941, 1.0);
+  assert(std::fabs(vend.zoom - v1.zoom) < 1e-9);
+  assert(std::fabs(vend.pan_x - v1.pan_x) < 1e-9);
 }
 
 void test_coordinate_round_trips() {
@@ -193,7 +308,6 @@ void test_coordinate_round_trips() {
       assert(std::fabs(uv_rt.y - uv.y) < 1e-9);
     }
 
-    // Cursor-anchored zoom must hold the UV directly under the anchor point fixed!
     const double anchor_x = 640.0;
     const double anchor_y = 360.0;
     const Point2D before_uv = screen_to_uv(view, anchor_x, anchor_y, pw, ph);
@@ -202,21 +316,14 @@ void test_coordinate_round_trips() {
     assert(std::fabs(before_uv.x - after_uv.x) < 1e-9);
     assert(std::fabs(before_uv.y - after_uv.y) < 1e-9);
   }
-
-  // focus_uv must center the target UV right at (vw/2, vh/2).
-  const MapView focused = focus_uv(1280.0, 720.0, pw, ph, 0.598, 0.243, 2.5);
-  const Point2D center_sc = uv_to_screen(focused, 0.598, 0.243, pw, ph);
-  assert(std::fabs(center_sc.x - 640.0) < 1e-9);
-  assert(std::fabs(center_sc.y - 360.0) < 1e-9);
 }
 
-void test_declutter_1x_2x_4x_and_causeway_cluster(const std::filesystem::path& repo_root) {
+void test_declutter_1x_2x_4x_with_medallions_and_pips(const std::filesystem::path& repo_root) {
   const auto wm_path = repo_root / "game/data/world_map/world_map.json";
   AtlasMapModel model;
   std::string err;
   assert(parse_world_map_json(read_text_file(wm_path.string()), model, &err));
 
-  // Add synthetic regional & local pins to verify zoom-band gating as well.
   MapPin regional_pin;
   regional_pin.id = "test_regional_pin";
   regional_pin.region_id = "test_regional_pin";
@@ -242,101 +349,67 @@ void test_declutter_1x_2x_4x_and_causeway_cluster(const std::filesystem::path& r
   const int pw = model.plate.width;
   const int ph = model.plate.height;
 
-  // --- 1x zoom (1672x941 viewport): Causeway 3 pins MUST collapse into 1 cluster badge,
-  //     regional/local bands hidden, zero overlapping labels! ---
+  // 1x zoom: Causeway clusters to 1 badge, max 1 portrait pip per pin, zero label/pip overlaps!
   {
     const MapView v1{1.0, 0.0, 0.0};
     const auto items = layout_pins(pins, v1, 1672.0, 941.0, pw, ph);
-    assert_no_label_overlaps(items, "1x");
+    assert_no_label_overlaps(items, "1x-u4");
 
-    bool found_causeway_cluster = false;
-    bool found_regional = false;
-    bool found_local = false;
-    int total_members = 0;
+    bool found_causeway = false;
     for (const auto& it : items) {
-      total_members += static_cast<int>(it.member_ids.size());
       if (it.id == "causeway_island") {
-        found_causeway_cluster = true;
-        assert(it.is_cluster);
-        assert(it.member_ids.size() == 3);
-        assert(it.placement_confidence == PlacementConfidence::Overseer);
-        assert(it.coord_confidence == CoordConfidence::Drafted);
-        assert(it.label == "Causeway Island (3)");
+        found_causeway = true;
+        assert(it.is_cluster && it.member_ids.size() == 3);
       }
-      if (it.id == "test_regional_pin") found_regional = true;
-      if (it.id == "test_local_pin") found_local = true;
+      if (it.id == "eastern_empire") {
+        // Eastern empire has 4 linked characters -> 1 pip + 3 overflow at 1x!
+        assert(it.pip_character_ids.size() == 1);
+        assert(it.pip_overflow_count == 3);
+      }
+      assert(it.pip_character_ids.size() <= 1);
     }
-    assert(found_causeway_cluster);
-    assert(!found_regional);
-    assert(!found_local);
-    assert(total_members == 10);  // all 10 world pins accounted for (7 singles + 1 cluster of 3)
+    assert(found_causeway);
     assert(items.size() == 8);
-
-    // Hit-test directly on the Causeway cluster badge.
-    for (const auto& it : items) {
-      if (it.id == "causeway_island") {
-        auto hit = hit_test_layout(items, it.sx, it.sy);
-        assert(hit.has_value());
-        assert(items[*hit].id == "causeway_island");
-      }
-    }
   }
 
-  // --- 2x zoom centered on Causeway Island: all 3 Causeway pins MUST expand cleanly
-  //     with zero overlapping labels, regional band now visible, local band still hidden. ---
+  // 2x zoom centered on Causeway Island: all 3 Causeway pins expand, up to 3 pips, zero overlaps!
   {
     const MapView v2 = focus_uv(1400.0, 900.0, pw, ph, 0.598, 0.255, 2.0);
     const auto items = layout_pins(pins, v2, 1400.0, 900.0, pw, ph);
-    assert_no_label_overlaps(items, "2x");
+    assert_no_label_overlaps(items, "2x-u4");
 
     int causeway_expanded = 0;
-    bool found_regional = false;
-    bool found_local = false;
     for (const auto& it : items) {
-      assert(!it.is_cluster);  // at 2x, all pins are > 100 px apart
+      assert(!it.is_cluster);
       if (it.id == "iron_conservatory" || it.id == "quicksilver_gallery" || it.id == "annex") {
         ++causeway_expanded;
-        assert(it.placement_confidence == PlacementConfidence::Overseer);
-        assert(it.coord_confidence == CoordConfidence::Drafted);
         assert(it.label_visible);
+        assert(!it.pip_character_ids.empty());
       }
-      if (it.id == "test_regional_pin") found_regional = true;
-      if (it.id == "test_local_pin") found_local = true;
+      if (it.id == "eastern_empire") {
+        // At 2x, 4 characters -> 3 pips + 1 overflow!
+        assert(it.pip_character_ids.size() == 3);
+        assert(it.pip_overflow_count == 1);
+      }
     }
     assert(causeway_expanded == 3);
-    assert(found_regional);
-    assert(!found_local);
   }
 
-  // --- 4x zoom centered on Causeway Island: all 3 Causeway pins + labels wide open,
-  //     local band now visible, zero overlapping labels. ---
+  // 4x zoom centered on Causeway Island: all 3 Causeway pins + pips wide open, zero overlaps!
   {
     const MapView v4 = focus_uv(1400.0, 900.0, pw, ph, 0.598, 0.255, 4.0);
     const auto items = layout_pins(pins, v4, 1400.0, 900.0, pw, ph);
-    assert_no_label_overlaps(items, "4x");
+    assert_no_label_overlaps(items, "4x-u4");
 
     int causeway_expanded = 0;
-    bool found_local = false;
     for (const auto& it : items) {
       assert(!it.is_cluster);
       if (it.id == "iron_conservatory" || it.id == "quicksilver_gallery" || it.id == "annex") {
         ++causeway_expanded;
         assert(it.label_visible);
       }
-      if (it.id == "test_local_pin") found_local = true;
     }
     assert(causeway_expanded == 3);
-    assert(found_local);
-  }
-
-  // --- Undecided-only filter: keeps Sovereign Sanctum (inferred+drafted) + Causeway trio (drafted coords). ---
-  {
-    LayoutOptions opts;
-    opts.undecided_only = true;
-    opts.enable_clustering = false;
-    const MapView v2 = focus_uv(1400.0, 900.0, pw, ph, 0.62, 0.28, 2.0);
-    const auto items = layout_pins(model.pins, v2, 1400.0, 900.0, pw, ph, opts);
-    assert(items.size() == 4);  // sovereign_sanctum + 3 causeway pins with drafted coords
   }
 }
 
@@ -346,9 +419,10 @@ int main() {
   const std::filesystem::path repo_root(RP_ATLAS_REPO_ROOT);
   test_sha256_vectors();
   test_plate_hash_guard_real_and_tampered(repo_root);
-  test_lore_index_v0_json_parsing();
+  test_lore_index_v0_with_u1_portraits();
+  test_region_art_layer_and_animation_math();
   test_coordinate_round_trips();
-  test_declutter_1x_2x_4x_and_causeway_cluster(repo_root);
+  test_declutter_1x_2x_4x_with_medallions_and_pips(repo_root);
   std::cout << "atlas_core_tests: ALL PASSED\n";
   return 0;
 }

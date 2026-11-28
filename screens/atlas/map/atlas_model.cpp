@@ -18,6 +18,8 @@ namespace rp::dashboard::atlas {
 
 namespace {
 
+constexpr double kPi = 3.14159265358979323846;
+
 // ---------------------------------------------------------------------------
 // Pure C++17 FIPS-180-4 SHA-256
 // ---------------------------------------------------------------------------
@@ -146,6 +148,14 @@ std::string to_lower_ascii(std::string_view s) {
   return out;
 }
 
+std::string trim_ascii(std::string_view s) {
+  std::size_t a = 0;
+  while (a < s.size() && std::isspace(static_cast<unsigned char>(s[a]))) ++a;
+  std::size_t b = s.size();
+  while (b > a && std::isspace(static_cast<unsigned char>(s[b - 1]))) --b;
+  return std::string(s.substr(a, b - a));
+}
+
 bool is_valid_sha256_hex(std::string_view s) {
   if (s.size() != 64) return false;
   for (unsigned char c : s) {
@@ -156,6 +166,14 @@ bool is_valid_sha256_hex(std::string_view s) {
 
 std::string short_hash(const std::string& h) {
   return h.size() > 12 ? h.substr(0, 12) + "..." : h;
+}
+
+bool is_safe_id_token(std::string_view id) {
+  if (id.empty()) return false;
+  for (unsigned char c : id) {
+    if (!(std::isalnum(c) || c == '_' || c == '-')) return false;
+  }
+  return true;
 }
 
 using JsonVal = rp::dashboard::atlas_json::JsonValue;
@@ -215,6 +233,27 @@ MapPin parse_region_entry(const JsonVal& r, int default_priority) {
     }
   }
   return p;
+}
+
+MapCharacterInfo parse_character_entry(const JsonVal& c) {
+  MapCharacterInfo info;
+  info.id = c.str_or("id");
+  info.name = c.str_or("name", info.id);
+  info.kind = c.str_or("kind");
+  info.confidence = c.str_or("confidence", "open");
+  if (const JsonVal* p = c.get("portrait"); p && p->is_object()) {
+    if (const JsonVal* av = p->get("available"); av && av->is_bool()) {
+      info.portrait.available = std::get<bool>(av->data);
+    }
+    info.portrait.path = p->str_or("path");
+    info.portrait.tier = p->str_or("tier");  // null -> ""
+    info.portrait.url_thumb = p->str_or("url_thumb");
+    info.portrait.url_full = p->str_or("url_full");
+    if (const JsonVal* src = p->get("source"); src && src->is_object()) {
+      info.portrait.source_file = src->str_or("file");
+    }
+  }
+  return info;
 }
 
 PlacementConfidence merge_placement_confidence(PlacementConfidence a, PlacementConfidence b) {
@@ -395,7 +434,7 @@ PlateValidation validate_plate_file(const PlateSpec& expected, const std::string
 }
 
 // ---------------------------------------------------------------------------
-// 2. Confidence & JSON model
+// 2. Confidence, U1 portraits, medallions & JSON model
 // ---------------------------------------------------------------------------
 
 PlacementConfidence parse_placement_confidence(std::string_view raw) {
@@ -446,6 +485,72 @@ std::string zoom_band_id(ZoomBand b) {
   return "world";
 }
 
+bool is_tier_t0(std::string_view tier) {
+  return to_lower_ascii(trim_ascii(tier)) == "t0";
+}
+
+PortraitDisplayState classify_portrait_state(const CharacterPortraitSpec& p, bool safe_share) {
+  if (!p.available) return PortraitDisplayState::Missing;
+  if (is_tier_t0(p.tier)) return PortraitDisplayState::NormalT0;
+  if (safe_share) return PortraitDisplayState::SafeMasked;
+  return PortraitDisplayState::NormalHigherTier;
+}
+
+std::string build_portrait_url(std::string_view character_id, std::string_view size_token,
+                               bool safe_share) {
+  const std::string cid = to_lower_ascii(trim_ascii(character_id));
+  if (!is_safe_id_token(cid)) return {};
+  const std::string sz = (to_lower_ascii(size_token) == "full") ? "full" : "thumb";
+  return "/lore/portrait/" + cid + "?size=" + sz + "&safe=" + (safe_share ? "1" : "0");
+}
+
+std::string character_monogram(std::string_view name_or_id, bool is_missing) {
+  if (is_missing) return "?";
+  const std::string trimmed = trim_ascii(name_or_id);
+  if (trimmed.empty()) return "?";
+  const std::string low = to_lower_ascii(trimmed);
+  if (low == "client" || low == "childhood_friend" || low == "unknown") return "?";
+
+  std::string out;
+  for (unsigned char c : trimmed) {
+    if (std::isalpha(c)) {
+      out.push_back(static_cast<char>(std::toupper(c)));
+      if (out.size() == 2) break;
+    }
+  }
+  return out.empty() ? "?" : out;
+}
+
+std::string picked_pin_medallion_rel_path(std::string_view region_id) {
+  const std::string id = to_lower_ascii(trim_ascii(region_id));
+  if (id == "annex") return "game/art/concepts/world-map/pins/annex-2.jpg";
+  if (id == "eastern_empire") return "game/art/concepts/world-map/pins/eastern-empire-2.jpg";
+  if (id == "feline_homeland") return "game/art/concepts/world-map/pins/feline-homeland-1.jpg";
+  if (id == "human_homeland") return "game/art/concepts/world-map/pins/human-homeland-1.jpg";
+  if (id == "iron_conservatory") return "game/art/concepts/world-map/pins/iron-conservatory-1.jpg";
+  if (id == "eastern_island_offshoot")
+    return "game/art/concepts/world-map/pins/island-offshoot-1.jpg";
+  if (id == "species_meeting_ground")
+    return "game/art/concepts/world-map/pins/meeting-ground-2.jpg";
+  if (id == "quicksilver_gallery")
+    return "game/art/concepts/world-map/pins/quicksilver-gallery-1.jpg";
+  if (id == "sovereign_sanctum") return "game/art/concepts/world-map/pins/sovereign-sanctum-1.jpg";
+  if (id == "twins_homeland") return "game/art/concepts/world-map/pins/twins-homeland-1.jpg";
+  return {};
+}
+
+std::string region_art_rel_path_data(std::string_view region_id) {
+  const std::string id = to_lower_ascii(trim_ascii(region_id));
+  if (!is_safe_id_token(id)) return {};
+  return "atlas/regions/" + id + ".png";
+}
+
+std::string region_art_rel_path_repo(std::string_view region_id) {
+  const std::string id = to_lower_ascii(trim_ascii(region_id));
+  if (!is_safe_id_token(id)) return {};
+  return "game/art/concepts/world-map/regions/" + id + ".png";
+}
+
 bool MapPin::has_untyped_character_link() const {
   for (const auto& c : characters) {
     if (c.role.empty() || to_lower_ascii(c.confidence) == "untyped") return true;
@@ -484,6 +589,13 @@ const MapPin* AtlasMapModel::find_pin(std::string_view id) const {
   for (const auto& p : pins) {
     if (p.id == id || p.region_id == id) return &p;
   }
+  return nullptr;
+}
+
+const MapCharacterInfo* AtlasMapModel::find_character(std::string_view id) const {
+  const std::string key = to_lower_ascii(trim_ascii(id));
+  auto it = characters.find(key);
+  if (it != characters.end()) return &it->second;
   return nullptr;
 }
 
@@ -534,6 +646,17 @@ bool parse_lore_index_json(const std::string& json_text, AtlasMapModel& out,
       ++idx;
     }
   }
+
+  if (const JsonVal* chars = root.get("characters"); chars && chars->is_array()) {
+    for (const JsonVal& c : *chars->as_array()) {
+      if (!c.is_object()) continue;
+      MapCharacterInfo info = parse_character_entry(c);
+      if (!info.id.empty()) {
+        model.characters[to_lower_ascii(info.id)] = std::move(info);
+      }
+    }
+  }
+
   out = std::move(model);
   return true;
 }
@@ -565,7 +688,6 @@ bool parse_world_map_json(const std::string& json_text, AtlasMapModel& out,
   model.plate.sha256 = to_lower_ascii(cont->str_or("plate_sha256"));
   parse_size_pair(cont->get("plate_size"), model.plate.width, model.plate.height);
 
-  // Build optional pin metadata lookup (zoom_band, priority, title override).
   struct PinMeta {
     ZoomBand zoom_band = ZoomBand::World;
     int priority = 50;
@@ -624,7 +746,7 @@ bool parse_atlas_json(const std::string& json_text, AtlasMapModel& out, std::str
 }
 
 // ---------------------------------------------------------------------------
-// 3. View transform & coordinate math
+// 3. View transform, coordinate math & animation interpolation
 // ---------------------------------------------------------------------------
 
 bool Rect2D::intersects(const Rect2D& other) const {
@@ -639,6 +761,16 @@ bool Rect2D::contains(double px, double py) const {
 
 Rect2D Rect2D::expanded(double pad) const {
   return Rect2D{x - pad, y - pad, w + 2.0 * pad, h + 2.0 * pad};
+}
+
+Rect2D Rect2D::united(const Rect2D& other) const {
+  if (empty()) return other;
+  if (other.empty()) return *this;
+  const double l = std::min(left(), other.left());
+  const double t = std::min(top(), other.top());
+  const double r = std::max(right(), other.right());
+  const double b = std::max(bottom(), other.bottom());
+  return Rect2D{l, t, r - l, b - t};
 }
 
 double clamp_zoom(double zoom) {
@@ -709,8 +841,107 @@ Point2D screen_to_uv(const MapView& view, double sx, double sy, int plate_w, int
   return plate_to_uv(px, py, plate_w, plate_h);
 }
 
+double ease_out_cubic(double t) {
+  const double c = std::clamp(t, 0.0, 1.0);
+  const double inv = 1.0 - c;
+  return 1.0 - inv * inv * inv;
+}
+
+double ease_in_out_sine(double t) {
+  const double c = std::clamp(t, 0.0, 1.0);
+  return 0.5 - 0.5 * std::cos(kPi * c);
+}
+
+Point2D interpolate_point(Point2D from, Point2D to, double t_eased) {
+  const double c = std::clamp(t_eased, 0.0, 1.0);
+  return Point2D{from.x + (to.x - from.x) * c, from.y + (to.y - from.y) * c};
+}
+
+MapView interpolate_map_view(const MapView& from, const MapView& to,
+                             double viewport_w, double viewport_h,
+                             int plate_w, int plate_h, double t_eased) {
+  const double c = std::clamp(t_eased, 0.0, 1.0);
+  if (c <= 0.0) return from;
+  if (c >= 1.0) return to;
+
+  const double z0 = clamp_zoom(from.zoom);
+  const double z1 = clamp_zoom(to.zoom);
+  const double z = clamp_zoom(std::exp(std::log(z0) + (std::log(z1) - std::log(z0)) * c));
+
+  if (viewport_w <= 0.0 || viewport_h <= 0.0 || plate_w <= 0 || plate_h <= 0) {
+    return MapView{z, from.pan_x + (to.pan_x - from.pan_x) * c,
+                   from.pan_y + (to.pan_y - from.pan_y) * c};
+  }
+
+  // Interpolate viewport center in plate-UV space for straight visual fly-to paths.
+  const Point2D c0 = screen_to_uv(from, viewport_w * 0.5, viewport_h * 0.5, plate_w, plate_h);
+  const Point2D c1 = screen_to_uv(to, viewport_w * 0.5, viewport_h * 0.5, plate_w, plate_h);
+  const Point2D cm = interpolate_point(c0, c1, c);
+  return focus_uv(viewport_w, viewport_h, plate_w, plate_h, cm.x, cm.y, z);
+}
+
 // ---------------------------------------------------------------------------
-// 4. Zoom-band filtering, clustering, priority AABB label declutter
+// 4. Region art layering rules (U0 §5) & Pin pip sizing (U0 §3.2)
+// ---------------------------------------------------------------------------
+
+RegionArtStyle compute_region_art_style(PlacementConfidence placement,
+                                        CoordConfidence coord,
+                                        double zoom,
+                                        double user_opacity,
+                                        bool nudge_mode) {
+  RegionArtStyle s;
+  if (placement == PlacementConfidence::Open) {
+    // Roadmap Rule 5 / U0 §5.2: never invent region art for open/untyped slots.
+    s.allowed = false;
+    s.effective_opacity = 0.0;
+    s.desaturation = 0.0;
+    return s;
+  }
+
+  s.allowed = true;
+  double base_max = 0.85;
+  if (placement == PlacementConfidence::Inferred) {
+    // U0 §5.2: Inferred regions desaturated 55% and capped at 55% opacity.
+    base_max = 0.55;
+    s.desaturation = 0.55;
+  } else if (coord == CoordConfidence::Drafted || coord == CoordConfidence::Unknown) {
+    base_max = 0.80;
+    s.desaturation = 0.0;
+  }
+
+  // Zoom-band fade: subtle at 1x world view, peak at 2x regional, soft 35% at 4x / nudge mode
+  // so exact coastline pixels remain sharp while inspecting or nudging coordinates.
+  double zoom_factor = 1.0;
+  if (nudge_mode) {
+    zoom_factor = 0.35 / std::max(0.35, base_max);
+  } else if (zoom <= 1.2) {
+    zoom_factor = 0.78;  // ~65% on Overseer reviewed, ~43% on Inferred
+  } else if (zoom >= 3.0) {
+    const double t = std::clamp((zoom - 3.0) / 1.0, 0.0, 1.0);
+    const double local_target = 0.35 / std::max(0.35, base_max);
+    zoom_factor = 1.0 + (local_target - 1.0) * t;
+  }
+
+  // User slider is [0..1] with 0.80 default representing 1.0x nominal spec opacity.
+  const double user_scale = std::clamp(user_opacity, 0.0, 1.0) / 0.80;
+  double eff = base_max * zoom_factor * user_scale;
+  // Never exceed the state's hard ceiling (especially Inferred's 55% cap).
+  const double hard_cap = (placement == PlacementConfidence::Inferred) ? 0.55 : 0.92;
+  s.effective_opacity = std::clamp(eff, 0.0, hard_cap);
+  return s;
+}
+
+int max_pin_portrait_pips(double zoom) {
+  return (zoom >= 1.6) ? 3 : 1;
+}
+
+double pin_medallion_radius(double zoom) {
+  if (zoom >= 1.8) return 20.0;  // 40-44 px diameter at 2x-4x
+  return 16.0;                   // 32-34 px diameter at 1x
+}
+
+// ---------------------------------------------------------------------------
+// 5. Zoom-band filtering, clustering, pip-aware priority AABB label declutter
 // ---------------------------------------------------------------------------
 
 bool zoom_band_visible(ZoomBand band, double zoom) {
@@ -796,6 +1027,10 @@ std::vector<LaidOutItem> layout_pins(const std::vector<MapPin>& pins,
     groups[find_root(i)].push_back(i);
   }
 
+  const int max_pips = opts.show_pin_portraits ? max_pin_portrait_pips(view.zoom) : 0;
+  const double single_r = opts.show_pin_medallions ? pin_medallion_radius(view.zoom)
+                                                   : opts.marker_radius_px;
+
   std::vector<LaidOutItem> items;
   items.reserve(groups.size());
 
@@ -819,8 +1054,7 @@ std::vector<LaidOutItem> layout_pins(const std::vector<MapPin>& pins,
       item.v = pp.v;
       item.sx = pp.sx;
       item.sy = pp.sy;
-      const double r = opts.marker_radius_px;
-      item.marker_rect = Rect2D{pp.sx - r, pp.sy - r, 2.0 * r, 2.0 * r};
+      item.marker_rect = Rect2D{pp.sx - single_r, pp.sy - single_r, 2.0 * single_r, 2.0 * single_r};
       item.dimmed = pp.dimmed;
       item.selected = (!opts.selected_pin_id.empty() && opts.selected_pin_id == pp.pin->id);
       item.hovered = (!opts.hovered_item_id.empty() && opts.hovered_item_id == pp.pin->id);
@@ -828,6 +1062,31 @@ std::vector<LaidOutItem> layout_pins(const std::vector<MapPin>& pins,
       item.coord_confidence = pp.pin->coord_confidence;
       item.has_untyped_link = pp.pin->has_untyped_character_link();
       item.priority = pp.pin->priority;
+
+      if (max_pips > 0 && !pp.pin->characters.empty()) {
+        std::set<std::string> seen_chars;
+        std::vector<std::string> unique_chars;
+        for (const auto& ch : pp.pin->characters) {
+          const std::string cid = to_lower_ascii(ch.id);
+          if (!cid.empty() && seen_chars.insert(cid).second) {
+            unique_chars.push_back(cid);
+          }
+        }
+        const int take = std::min(max_pips, static_cast<int>(unique_chars.size()));
+        for (int k = 0; k < take; ++k) {
+          item.pip_character_ids.push_back(unique_chars[static_cast<std::size_t>(k)]);
+        }
+        item.pip_overflow_count = std::max(0, static_cast<int>(unique_chars.size()) - take);
+
+        // Bottom-right shoulder footprint for avatar pips (diameter 18 px, step 12 px).
+        const double pip_d = 18.0;
+        const double pip_step = 12.0;
+        const int slots = take + (item.pip_overflow_count > 0 ? 1 : 0);
+        const double start_x = pp.sx + single_r * 0.45;
+        const double start_y = pp.sy + single_r * 0.35;
+        const double foot_w = pip_d + static_cast<double>(std::max(0, slots - 1)) * pip_step;
+        item.pip_footprint_rect = Rect2D{start_x, start_y, foot_w, pip_d};
+      }
     } else {
       item.is_cluster = true;
       double sum_u = 0.0, sum_v = 0.0, sum_sx = 0.0, sum_sy = 0.0;
@@ -866,7 +1125,7 @@ std::vector<LaidOutItem> layout_pins(const std::vector<MapPin>& pins,
       item.placement_confidence = pc;
       item.coord_confidence = cc;
       item.has_untyped_link = any_untyped;
-      item.priority = max_prio + 5;  // cluster badges retain high priority
+      item.priority = max_prio + 5;
 
       if (is_causeway_cluster(item.member_ids)) {
         item.id = "causeway_island";
@@ -892,7 +1151,18 @@ std::vector<LaidOutItem> layout_pins(const std::vector<MapPin>& pins,
     return a.id < b.id;
   });
 
-  // Priority AABB label decluttering (8 candidate anchor slots around each marker).
+  // Precompute each item's full occupied marker+pip footprint so no label ever collides
+  // with a pin medallion OR its bottom-right character avatar pips!
+  std::vector<Rect2D> item_footprints;
+  item_footprints.reserve(items.size());
+  for (const auto& it : items) {
+    Rect2D fp = it.marker_rect.expanded(3.0);
+    if (!it.pip_footprint_rect.empty()) {
+      fp = fp.united(it.pip_footprint_rect.expanded(2.0));
+    }
+    item_footprints.push_back(fp);
+  }
+
   std::vector<Rect2D> placed_labels;
   placed_labels.reserve(items.size());
 
@@ -909,18 +1179,23 @@ std::vector<LaidOutItem> layout_pins(const std::vector<MapPin>& pins,
             opts.label_pad_x_px);
     const double lh = opts.label_height_px;
     const double r = it.marker_rect.w * 0.5;
-    const double off = r + 6.0;
+    const double off = r + 7.0;
+    const double right_off =
+        it.pip_footprint_rect.empty() ? off : std::max(off, it.pip_footprint_rect.right() - it.sx + 6.0);
+    const double bottom_off =
+        it.pip_footprint_rect.empty() ? off : std::max(off, it.pip_footprint_rect.bottom() - it.sy + 5.0);
 
-    // 8 anchor candidates around the marker: Right, Top, Bottom, Left, and 4 diagonals.
+    // 8 anchor candidates around the marker (clear of bottom-right avatar pip shoulder):
+    // Top, Right, Left, Bottom, Top-Right, Top-Left, Bottom-Left, Bottom-Right.
     const std::array<Rect2D, 8> candidates = {{
-        Rect2D{it.sx + off, it.sy - lh * 0.5, lw, lh},              // Right
-        Rect2D{it.sx - lw * 0.5, it.sy - off - lh, lw, lh},         // Top
-        Rect2D{it.sx - lw * 0.5, it.sy + off, lw, lh},              // Bottom
-        Rect2D{it.sx - off - lw, it.sy - lh * 0.5, lw, lh},         // Left
-        Rect2D{it.sx + off * 0.7, it.sy - off - lh * 0.85, lw, lh}, // Top-Right
-        Rect2D{it.sx + off * 0.7, it.sy + off * 0.85, lw, lh},      // Bottom-Right
+        Rect2D{it.sx - lw * 0.5, it.sy - off - lh, lw, lh},               // Top
+        Rect2D{it.sx + right_off, it.sy - lh * 0.5, lw, lh},              // Right
+        Rect2D{it.sx - off - lw, it.sy - lh * 0.5, lw, lh},               // Left
+        Rect2D{it.sx - lw * 0.5, it.sy + bottom_off, lw, lh},             // Bottom
+        Rect2D{it.sx + off * 0.7, it.sy - off - lh * 0.85, lw, lh},       // Top-Right
         Rect2D{it.sx - off * 0.7 - lw, it.sy - off - lh * 0.85, lw, lh},  // Top-Left
-        Rect2D{it.sx - off * 0.7 - lw, it.sy + off * 0.85, lw, lh},       // Bottom-Left
+        Rect2D{it.sx - off * 0.7 - lw, it.sy + bottom_off * 0.85, lw, lh},// Bottom-Left
+        Rect2D{it.sx + right_off * 0.8, it.sy + bottom_off * 0.85, lw, lh}, // Bottom-Right
     }};
 
     for (const Rect2D& cand : candidates) {
@@ -940,8 +1215,7 @@ std::vector<LaidOutItem> layout_pins(const std::vector<MapPin>& pins,
       }
       if (collides) continue;
       for (std::size_t j = 0; j < items.size(); ++j) {
-        if (j == i) continue;
-        if (cand.intersects(items[j].marker_rect.expanded(3.0))) {
+        if (cand.intersects(item_footprints[j])) {
           collides = true;
           break;
         }
@@ -963,10 +1237,14 @@ std::vector<LaidOutItem> layout_pins(const std::vector<MapPin>& pins,
 std::optional<std::size_t> hit_test_layout(const std::vector<LaidOutItem>& items,
                                            double sx, double sy,
                                            double extra_hit_pad_px) {
-  // Check markers first in reverse paint order (topmost wins).
+  // Check markers & avatar pip shoulders first in reverse paint order (topmost wins).
   for (std::size_t k = items.size(); k > 0; --k) {
     const std::size_t idx = k - 1;
     if (items[idx].marker_rect.expanded(extra_hit_pad_px).contains(sx, sy)) {
+      return idx;
+    }
+    if (!items[idx].pip_footprint_rect.empty() &&
+        items[idx].pip_footprint_rect.expanded(2.0).contains(sx, sy)) {
       return idx;
     }
   }
