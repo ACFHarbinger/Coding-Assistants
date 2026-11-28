@@ -48,6 +48,7 @@
 #include "dashboard/core/api/api_client.hpp"
 #include "dashboard/screens/atlas/graph/atlas_graph_widget.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
+#include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
 #ifdef RP_ATLAS_HAS_GRAPH_3D
@@ -388,6 +389,7 @@ AtlasWidget::~AtlasWidget() {
 
 void AtlasWidget::set_api_client(rp::dashboard::ApiClient* api) {
   api_ = api;
+  if (changes_panel_) changes_panel_->set_api_client(api_);
 #if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
   if (map_widget_) map_widget_->set_api_client(api_);  // U4 pin portraits via /lore/portrait
 #endif
@@ -577,9 +579,11 @@ void AtlasWidget::build_ui() {
   map_widget_ = new rp::dashboard::atlas::AtlasMapWidget(view_stack_);
   connect(map_widget_, &rp::dashboard::atlas::AtlasMapWidget::pin_clicked, this,
           [this](const QString& pin_id) { select_pin(pin_id, false); });
-  // U8 (#280): a building on the deep-zoom layer opens the 3D viewer framed on it.
+  // U8 (#280) + #296: a building on the deep-zoom layer selects it in the inspector
+  // (showing its "Last changed" provenance) and opens the 3D viewer framed on it.
   connect(map_widget_, &rp::dashboard::atlas::AtlasMapWidget::building_clicked, this,
           [this](const QString& region_id, const QString& building_id) {
+            select_building(region_id, building_id, false);
             emit open_building_viewer_requested(region_id);
             open_building_viewer(region_id, building_id);
           });
@@ -611,16 +615,27 @@ void AtlasWidget::build_ui() {
   drawer_root->setContentsMargins(6, 0, 0, 0);
   drawer_root->setSpacing(6);
 
-  // Drawer tab bar + collapse toggle.
+  // Drawer tab bar + collapse toggle (Inspector | Directory | Gaps | Changes).
   auto* tab_bar = new QFrame(drawer_container_);
   tab_bar->setStyleSheet(
       "QFrame { background: #1c130f; border: 1px solid #463022; border-radius: 8px; }");
   auto* tab_lay = new QHBoxLayout(tab_bar);
   tab_lay->setContentsMargins(6, 5, 6, 5);
-  tab_lay->setSpacing(5);
+  tab_lay->setSpacing(4);
+
+  auto compact_tab_style = [](const QString& bg, const QString& fg, const QString& border,
+                              const QString& checked_bg, const QString& checked_fg,
+                              const QString& checked_border) {
+    return QStringLiteral(
+               "QPushButton { background: %1; color: %2; border: 1px solid %3; "
+               "border-radius: 10px; padding: 3px 8px; font-weight: bold; font-size: 11px; }"
+               "QPushButton:hover { border-color: #e5b254; }"
+               "QPushButton:checked { background: %4; color: %5; border: 1px solid %6; }")
+        .arg(bg, fg, border, checked_bg, checked_fg, checked_border);
+  };
 
   const QString tab_style =
-      pill_button_style("#261a14", "#b6a18d", "#4e3729", "#3a2b12", "#f6d37b", "#e5b254");
+      compact_tab_style("#261a14", "#b6a18d", "#4e3729", "#3a2b12", "#f6d37b", "#e5b254");
   tab_inspector_btn_ = new QPushButton(QStringLiteral("Inspector"), tab_bar);
   tab_inspector_btn_->setCheckable(true);
   tab_inspector_btn_->setCursor(Qt::PointingHandCursor);
@@ -637,14 +652,27 @@ void AtlasWidget::build_ui() {
           [this]() { set_drawer_tab(DrawerTab::Directory); });
   tab_lay->addWidget(tab_directory_btn_);
 
-  tab_gaps_btn_ = new QPushButton(QStringLiteral("Open Gaps (0)"), tab_bar);
+  tab_gaps_btn_ = new QPushButton(QStringLiteral("Gaps (0)"), tab_bar);
   tab_gaps_btn_->setCheckable(true);
   tab_gaps_btn_->setCursor(Qt::PointingHandCursor);
+  tab_gaps_btn_->setToolTip(
+      QStringLiteral("Open Gaps — undecided pins, untyped links, and missing portraits"));
   tab_gaps_btn_->setStyleSheet(
-      pill_button_style("#261a14", "#ee9442", "#4e3729", "#3c2312", "#ee9442", "#ee9442"));
+      compact_tab_style("#261a14", "#ee9442", "#4e3729", "#3c2312", "#ee9442", "#ee9442"));
   connect(tab_gaps_btn_, &QPushButton::clicked, this,
           [this]() { set_drawer_tab(DrawerTab::OpenGaps); });
   tab_lay->addWidget(tab_gaps_btn_);
+
+  tab_changes_btn_ = new QPushButton(QStringLiteral("Changes"), tab_bar);
+  tab_changes_btn_->setCheckable(true);
+  tab_changes_btn_->setCursor(Qt::PointingHandCursor);
+  tab_changes_btn_->setToolTip(
+      QStringLiteral("Recent lore changes since a chosen git revision or date (#296)"));
+  tab_changes_btn_->setStyleSheet(
+      compact_tab_style("#261a14", "#8ee2f7", "#4e3729", "#152d36", "#8ee2f7", "#5ac6e4"));
+  connect(tab_changes_btn_, &QPushButton::clicked, this,
+          [this]() { set_drawer_tab(DrawerTab::Changes); });
+  tab_lay->addWidget(tab_changes_btn_);
 
   tab_lay->addStretch(1);
 
@@ -829,6 +857,9 @@ void AtlasWidget::build_ui() {
     if (selection_kind_ == SelectionKind::Region && !selected_id_.isEmpty()) {
       emit open_building_viewer_requested(selected_id_);
       open_building_viewer(selected_id_);
+    } else if (selection_kind_ == SelectionKind::Building && !selected_building_region_id_.isEmpty()) {
+      emit open_building_viewer_requested(selected_building_region_id_);
+      open_building_viewer(selected_building_region_id_, selected_id_);
     }
   });
 #ifndef RP_ATLAS_HAS_BUILDING_VIEWER
@@ -836,6 +867,9 @@ void AtlasWidget::build_ui() {
   inspect_3d_btn_->setToolTip(QStringLiteral("Qt Quick 3D module not present in this build"));
 #endif
   bld_lay->addWidget(buildings_note_);
+  buildings_list_layout_ = new QVBoxLayout();
+  buildings_list_layout_->setSpacing(4);
+  bld_lay->addLayout(buildings_list_layout_);
   auto* bld_btn_row = new QHBoxLayout();
   bld_btn_row->addStretch(1);
   bld_btn_row->addWidget(inspect_3d_btn_);
@@ -867,7 +901,7 @@ void AtlasWidget::build_ui() {
   mechanics_group_->hide();
   right_lay->addWidget(mechanics_group_);
 
-  // Source Citation + Open Source / Open in Review action row.
+  // Source Citation + Last Changed provenance (#296) + Open Source / Open in Review action row.
   source_group_ = new QGroupBox(QStringLiteral("Source Citation (Read-Only)"), inspector_body_);
   auto* src_lay = new QVBoxLayout(source_group_);
   src_lay->setSpacing(6);
@@ -875,6 +909,55 @@ void AtlasWidget::build_ui() {
   source_text_label_->setWordWrap(true);
   source_text_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
   src_lay->addWidget(source_text_label_);
+
+  // Compact "Last changed" provenance block (#296, from GET /lore/changes).
+  last_changed_frame_ = new QFrame(source_group_);
+  last_changed_frame_->setStyleSheet(
+      "QFrame { background: #1a120e; border: 1px solid #3f2b1f; border-radius: 6px; }");
+  auto* lc_lay = new QVBoxLayout(last_changed_frame_);
+  lc_lay->setContentsMargins(8, 6, 8, 6);
+  lc_lay->setSpacing(3);
+  auto* lc_hdr = new QHBoxLayout();
+  lc_hdr->setSpacing(6);
+  auto* lc_title = new QLabel(QStringLiteral("Last changed"), last_changed_frame_);
+  lc_title->setStyleSheet(
+      "QLabel { background: transparent; border: none; color: #b8a391; font-weight: bold; "
+      "font-size: 11px; }");
+  lc_hdr->addWidget(lc_title);
+
+  last_changed_sha_btn_ = new QPushButton(QStringLiteral("?"), last_changed_frame_);
+  last_changed_sha_btn_->setCursor(Qt::PointingHandCursor);
+  last_changed_sha_btn_->setStyleSheet(
+      "QPushButton { background: #120c09; color: #5ac6e4; border: 1px solid #3c5864; "
+      "border-radius: 5px; padding: 1px 6px; font-family: monospace; font-size: 11px; "
+      "font-weight: bold; }"
+      "QPushButton:hover { background: #1f2b31; border-color: #5ac6e4; }");
+  connect(last_changed_sha_btn_, &QPushButton::clicked, this, [this]() {
+    if (!last_changed_full_sha_.isEmpty()) copy_commit_sha(last_changed_full_sha_);
+  });
+  last_changed_sha_btn_->hide();
+  lc_hdr->addWidget(last_changed_sha_btn_);
+
+  last_changed_retry_btn_ = new QPushButton(QStringLiteral("Retry"), last_changed_frame_);
+  last_changed_retry_btn_->setCursor(Qt::PointingHandCursor);
+  last_changed_retry_btn_->setStyleSheet(
+      "QPushButton { background: #3c2312; color: #f7ba74; border: 1px solid #e38b3b; "
+      "border-radius: 5px; padding: 1px 7px; font-size: 10px; font-weight: bold; }"
+      "QPushButton:hover { background: #523018; }");
+  connect(last_changed_retry_btn_, &QPushButton::clicked, this,
+          [this]() { refresh_entity_changes(); });
+  last_changed_retry_btn_->hide();
+  lc_hdr->addWidget(last_changed_retry_btn_);
+  lc_hdr->addStretch(1);
+  lc_lay->addLayout(lc_hdr);
+
+  last_changed_label_ = new QLabel(QStringLiteral("?"), last_changed_frame_);
+  last_changed_label_->setWordWrap(true);
+  last_changed_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
+  last_changed_label_->setStyleSheet(
+      "QLabel { background: transparent; border: none; color: #d8c6b2; font-size: 11px; }");
+  lc_lay->addWidget(last_changed_label_);
+  src_lay->addWidget(last_changed_frame_);
   auto* src_btns = new QHBoxLayout();
   src_btns->setSpacing(8);
   open_source_btn_ = new QPushButton(QStringLiteral("Open Source (O)"), source_group_);
@@ -962,6 +1045,47 @@ void AtlasWidget::build_ui() {
     }
   });
   drawer_stack_->addWidget(gaps_list_);
+
+  // ---- Drawer Tab 3: Recent Lore Changes (#296) ----
+  changes_panel_ = new AtlasChangesPanel(drawer_stack_);
+  changes_panel_->set_entity_display_resolver([this](const QString& kind, const QString& id) {
+    const std::string sid = id.toStdString();
+    if (kind == "character") {
+      if (const auto* ch = find_character(index_, sid)) return QString::fromStdString(ch->name);
+    } else if (kind == "region") {
+      if (const auto* r = find_region(index_, sid)) return QString::fromStdString(r->title);
+    } else if (kind == "building") {
+      const auto fb = find_building(index_, sid);
+      if (fb.building) return QString::fromStdString(fb.building->title);
+    } else if (kind == "faction") {
+      if (const auto* f = find_faction(index_, sid)) return QString::fromStdString(f->name);
+    }
+    return id;
+  });
+  connect(changes_panel_, &AtlasChangesPanel::entity_selected, this,
+          [this](const QString& kind, const QString& id) {
+            set_drawer_collapsed(false);
+            if (kind == "character") {
+              select_character(id, true);
+            } else if (kind == "region") {
+              select_pin(id, true);
+            } else if (kind == "building") {
+              const auto fb = find_building(index_, id.toStdString());
+              if (fb.region && fb.building) {
+                select_building(QString::fromStdString(fb.region->id),
+                                QString::fromStdString(fb.building->id), true);
+              }
+            } else if (kind == "faction") {
+              select_faction(id);
+            }
+          });
+  connect(changes_panel_, &AtlasChangesPanel::commit_hash_copied, this,
+          [this](const QString& full_sha) {
+            last_copied_commit_sha_ = full_sha;
+            emit commit_hash_copied(full_sha);
+            if (status_cb_) status_cb_("Copied commit SHA: " + full_sha.toStdString());
+          });
+  drawer_stack_->addWidget(changes_panel_);
 
   drawer_root->addWidget(drawer_stack_, 1);
 
@@ -1082,6 +1206,7 @@ void AtlasWidget::sync_drawer_tabs() {
   if (tab_inspector_btn_) tab_inspector_btn_->setChecked(drawer_tab_ == DrawerTab::Inspector);
   if (tab_directory_btn_) tab_directory_btn_->setChecked(drawer_tab_ == DrawerTab::Directory);
   if (tab_gaps_btn_) tab_gaps_btn_->setChecked(drawer_tab_ == DrawerTab::OpenGaps);
+  if (tab_changes_btn_) tab_changes_btn_->setChecked(drawer_tab_ == DrawerTab::Changes);
 }
 
 void AtlasWidget::set_nudge_mode(bool on) {
@@ -1168,6 +1293,63 @@ void AtlasWidget::reload() {
     }
     emit index_load_completed(true);
   });
+
+  // Fetch per-entity last-changed provenance alongside /lore/index (#296).
+  refresh_entity_changes();
+  if (changes_panel_ && (drawer_tab_ == DrawerTab::Changes || changes_panel_->loaded_once())) {
+    changes_panel_->refresh();
+  }
+}
+
+void AtlasWidget::refresh_entity_changes() {
+  if (!api_) {
+    entity_changes_loading_ = false;
+    entity_changes_error_ = QStringLiteral("Control API client not attached.");
+    refresh_last_changed_row();
+    emit entity_changes_load_completed(false);
+    return;
+  }
+
+  entity_changes_loading_ = true;
+  entity_changes_error_.clear();
+  const uint64_t gen = ++changes_generation_;
+  refresh_last_changed_row();
+
+  api_->get_json(QStringLiteral("/lore/changes"), [this, gen](const rp::dashboard::ApiResponse& resp) {
+    if (gen != changes_generation_) return;
+    entity_changes_loading_ = false;
+    const std::string raw(resp.raw_body.constData(), static_cast<size_t>(resp.raw_body.size()));
+    if (!resp.ok || resp.status >= 400) {
+      entity_changes_error_ = QString::fromStdString(
+          format_changes_fetch_error(resp.status, resp.error.toStdString(), raw));
+      refresh_last_changed_row();
+      emit entity_changes_load_completed(false);
+      return;
+    }
+
+    std::string parse_err;
+    if (!load_entity_changes_json(raw, &parse_err)) {
+      entity_changes_error_ = QStringLiteral("Invalid /lore/changes payload: %1")
+                                  .arg(QString::fromStdString(parse_err));
+      refresh_last_changed_row();
+      emit entity_changes_load_completed(false);
+      return;
+    }
+    emit entity_changes_load_completed(true);
+  });
+}
+
+bool AtlasWidget::load_entity_changes_json(const std::string& json_text, std::string* error_out) {
+  LoreEntityChangesFeed parsed;
+  if (!parse_lore_entity_changes_json(json_text, parsed, error_out)) {
+    return false;
+  }
+  entity_changes_ = std::move(parsed);
+  entity_changes_loaded_ = true;
+  entity_changes_loading_ = false;
+  entity_changes_error_.clear();
+  refresh_last_changed_row();
+  return true;
 }
 
 void AtlasWidget::simulate_fetch_error(int http_status, const QString& message) {
@@ -1452,6 +1634,7 @@ bool AtlasWidget::select_pin(const QString& pin_id, bool focus_map) {
       (selection_kind_ != SelectionKind::Region || selected_id_ != QString::fromStdString(r->id));
   selection_kind_ = SelectionKind::Region;
   selected_id_ = QString::fromStdString(r->id);
+  selected_building_region_id_.clear();
   if (!is_causeway_member_id(r->id)) {
     close_causeway_cluster_list();
   }
@@ -1468,6 +1651,31 @@ bool AtlasWidget::select_pin(const QString& pin_id, bool focus_map) {
   return true;
 }
 
+bool AtlasWidget::select_building(const QString& region_id, const QString& building_id,
+                                  bool focus_map) {
+  const auto fb = find_building(index_, building_id.toStdString(), region_id.toStdString());
+  if (!fb.region || !fb.building) return false;
+  const QString bid = QString::fromStdString(fb.building->id);
+  const QString rid = QString::fromStdString(fb.region->id);
+  const bool changed = (selection_kind_ != SelectionKind::Building || selected_id_ != bid ||
+                        selected_building_region_id_ != rid);
+  selection_kind_ = SelectionKind::Building;
+  selected_id_ = bid;
+  selected_building_region_id_ = rid;
+  close_causeway_cluster_list();
+  if (drawer_collapsed_) set_drawer_collapsed(false);
+  set_drawer_tab(DrawerTab::Inspector);
+
+  if (map_widget_) {
+    map_widget_->set_selected_pin(rid);
+    if (focus_map) map_widget_->focus_pin(rid);
+  }
+  sync_graph_selection();
+  refresh_inspector(changed);
+  emit selection_changed(QStringLiteral("building"), selected_id_);
+  return true;
+}
+
 bool AtlasWidget::select_character(const QString& who_id, bool focus_map) {
   const auto* ch = find_character(index_, who_id.toStdString());
   if (!ch) return false;
@@ -1475,6 +1683,7 @@ bool AtlasWidget::select_character(const QString& who_id, bool focus_map) {
                         selected_id_ != QString::fromStdString(ch->id));
   selection_kind_ = SelectionKind::Character;
   selected_id_ = QString::fromStdString(ch->id);
+  selected_building_region_id_.clear();
   close_causeway_cluster_list();
   if (drawer_collapsed_) set_drawer_collapsed(false);
   set_drawer_tab(DrawerTab::Inspector);
@@ -1500,6 +1709,7 @@ bool AtlasWidget::select_faction(const QString& faction_id) {
                         selected_id_ != QString::fromStdString(fac->id));
   selection_kind_ = SelectionKind::Faction;
   selected_id_ = QString::fromStdString(fac->id);
+  selected_building_region_id_.clear();
   close_causeway_cluster_list();
   if (drawer_collapsed_) set_drawer_collapsed(false);
   set_drawer_tab(DrawerTab::Inspector);
@@ -1675,6 +1885,9 @@ void AtlasWidget::apply_drawer_width(int target_width, bool animate) {
 void AtlasWidget::set_drawer_tab(DrawerTab tab) {
   drawer_tab_ = tab;
   sync_drawer_tabs();
+  if (tab == DrawerTab::Changes && changes_panel_) {
+    changes_panel_->ensure_loaded();
+  }
 }
 
 void AtlasWidget::set_search_query(const QString& query) {
@@ -1741,6 +1954,7 @@ void AtlasWidget::reset_layout() {
     graph_widget_->set_filters({}, false, false);
     graph_widget_->fit_to_window();
   }
+  if (changes_panel_) changes_panel_->reset_layout();
   refresh_directory();
   refresh_open_gaps();
   refresh_inspector(false);
@@ -1863,6 +2077,10 @@ SourceRef AtlasWidget::primary_source_for_selection() const {
     if (const auto* r = find_region(index_, selected_id_.toStdString())) {
       return r->source;
     }
+  } else if (selection_kind_ == SelectionKind::Building) {
+    const auto fb =
+        find_building(index_, selected_id_.toStdString(), selected_building_region_id_.toStdString());
+    if (fb.building) return fb.building->source;
   } else if (selection_kind_ == SelectionKind::Character) {
     if (const auto* ch = find_character(index_, selected_id_.toStdString())) {
       if (!ch->lore.file.empty()) return ch->lore;
@@ -1894,6 +2112,9 @@ bool AtlasWidget::open_selected_source(bool show_dialog) {
         ref.quote = r->id;
       }
     }
+  } else if (ref.file.empty() && selection_kind_ == SelectionKind::Building) {
+    ref.file = "game/data/world_map/world_map.json";
+    ref.quote = selected_id_.toStdString();
   }
 
   const auto resolved = resolve_source_path(repo_root_, ref.file);
@@ -1985,9 +2206,80 @@ void AtlasWidget::show_source_preview_dialog(const std::filesystem::path& abs_pa
   dlg->show();
 }
 
+void AtlasWidget::copy_commit_sha(const QString& full_sha) {
+  if (full_sha.isEmpty()) return;
+  last_copied_commit_sha_ = full_sha;
+  if (auto* cb = QApplication::clipboard()) {
+    cb->setText(full_sha);
+  }
+  emit commit_hash_copied(full_sha);
+  if (status_cb_) status_cb_("Copied commit SHA: " + full_sha.toStdString());
+}
+
+void AtlasWidget::refresh_last_changed_row() {
+  if (!last_changed_frame_ || !last_changed_label_ || !last_changed_sha_btn_ ||
+      !last_changed_retry_btn_) {
+    return;
+  }
+  last_changed_full_sha_.clear();
+  last_changed_sha_btn_->hide();
+  last_changed_retry_btn_->hide();
+
+  if (selection_kind_ == SelectionKind::None || selected_id_.isEmpty()) {
+    last_changed_frame_->hide();
+    return;
+  }
+  last_changed_frame_->show();
+
+  if (entity_changes_loading_ && !entity_changes_loaded_) {
+    last_changed_label_->setText(QStringLiteral("Loading commit history from /lore/changes…"));
+    return;
+  }
+  if (!entity_changes_error_.isEmpty() && !entity_changes_loaded_) {
+    last_changed_label_->setText(entity_changes_error_);
+    last_changed_retry_btn_->show();
+    return;
+  }
+
+  std::string kind_hint;
+  switch (selection_kind_) {
+    case SelectionKind::Region:
+      kind_hint = "region";
+      break;
+    case SelectionKind::Building:
+      kind_hint = "building";
+      break;
+    case SelectionKind::Character:
+      kind_hint = "character";
+      break;
+    case SelectionKind::Faction:
+      kind_hint = "faction";
+      break;
+    case SelectionKind::None:
+      break;
+  }
+
+  const auto* entry = entity_changes_.find_entity(selected_id_.toStdString(), kind_hint);
+  if (!entry || !entry->last_commit.has_value()) {
+    last_changed_label_->setText(
+        entity_changes_loaded_ ? QStringLiteral("? (no git commit recorded for this source)")
+                               : QStringLiteral("?"));
+    return;
+  }
+
+  const auto& commit = *entry->last_commit;
+  last_changed_full_sha_ = QString::fromStdString(commit.sha);
+  last_changed_sha_btn_->setText(QString::fromStdString(format_short_sha(commit.sha)));
+  last_changed_sha_btn_->setToolTip(
+      QStringLiteral("Click to copy full commit SHA: %1").arg(last_changed_full_sha_));
+  last_changed_sha_btn_->show();
+  last_changed_label_->setText(QString::fromStdString(format_last_changed_summary(commit)));
+}
+
 void AtlasWidget::refresh_inspector(bool animate_crossfade) {
   clear_layout(links_layout_);
   clear_layout(edges_layout_);
+  clear_layout(buildings_list_layout_);
 
   if (selection_kind_ == SelectionKind::None || selected_id_.isEmpty()) {
     hero_avatar_->hide();
@@ -2038,6 +2330,27 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
             ? QStringLiteral("? (no description recorded in lore docs)")
             : QString::fromStdString(clean_lore_prose_for_display(r->description)));
 
+    // Populate clickable building pills for this region so each building's inspector &
+    // "Last changed" provenance is directly reachable alongside Inspect 3D.
+    if (!r->buildings.empty() && buildings_list_layout_) {
+      for (const auto& b : r->buildings) {
+        const QString bkind = b.kind.empty() ? QStringLiteral("?") : QString::fromStdString(b.kind);
+        auto* bbtn = new QPushButton(
+            QStringLiteral("%1  [%2]").arg(QString::fromStdString(b.title), bkind),
+            buildings_group_);
+        bbtn->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        bbtn->setCursor(Qt::PointingHandCursor);
+        bbtn->setStyleSheet(
+            "QPushButton { text-align: left; padding: 5px 9px; background: #1c272b; "
+            "color: #d8f1f7; border: 1px solid #3f6d78; border-radius: 6px; font-size: 11px; }"
+            "QPushButton:hover { background: #263940; border-color: #e5b254; }");
+        const QString rid_q = QString::fromStdString(r->id);
+        const QString bid_q = QString::fromStdString(b.id);
+        connect(bbtn, &QPushButton::clicked, this,
+                [this, rid_q, bid_q]() { select_building(rid_q, bid_q, false); });
+        buildings_list_layout_->addWidget(bbtn);
+      }
+    }
     buildings_group_->show();
     open_review_btn_->hide();
 
@@ -2146,6 +2459,77 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     }
 
     source_text_label_->setText(QString::fromStdString(format_source_summary(r->source)));
+    refresh_last_changed_row();
+    source_group_->show();
+    if (animate_crossfade) trigger_inspector_crossfade();
+    return;
+  }
+
+  if (selection_kind_ == SelectionKind::Building) {
+    const auto fb =
+        find_building(index_, selected_id_.toStdString(), selected_building_region_id_.toStdString());
+    if (!fb.region || !fb.building) return;
+    const auto& r = *fb.region;
+    const auto& b = *fb.building;
+
+    bind_region_medallion(hero_avatar_, r);
+    hero_avatar_->show();
+
+    title_label_->setText(QString::fromStdString(b.title));
+    const QString bkind = b.kind.empty() ? QStringLiteral("?") : QString::fromStdString(b.kind);
+    kind_chip_->setText(QStringLiteral("Building · %1").arg(bkind));
+    kind_chip_->setStyleSheet(chip_style("#193136", "#9ce6f5", "#3f8291"));
+    kind_chip_->show();
+
+    primary_conf_chip_->setText(
+        QStringLiteral("Site: %1")
+            .arg(QString::fromStdString(display_confidence(b.placement_confidence))));
+    primary_conf_chip_->setStyleSheet(confidence_chip_style(b.placement_confidence));
+    primary_conf_chip_->show();
+
+    secondary_conf_chip_->setText(
+        QStringLiteral("Spot: %1")
+            .arg(QString::fromStdString(display_coord_confidence(b.coord_confidence))));
+    secondary_conf_chip_->setStyleSheet(confidence_chip_style(b.coord_confidence));
+    secondary_conf_chip_->show();
+
+    description_label_->setText(
+        QStringLiteral("Site inside %1.").arg(QString::fromStdString(r.title)));
+
+    buildings_group_->show();
+    open_review_btn_->hide();
+
+    links_group_->setTitle(QStringLiteral("Parent Region"));
+    auto* rbtn = new QPushButton(QString::fromStdString(r.title), links_group_);
+    rbtn->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    rbtn->setCursor(Qt::PointingHandCursor);
+    rbtn->setStyleSheet(
+        "QPushButton { text-align: left; padding: 6px 10px; background: #241913; "
+        "color: #f0e2d0; border: 1px solid #4d3627; border-radius: 6px; }"
+        "QPushButton:hover { background: #36241b; border-color: #e5b254; }");
+    const QString rid_q = QString::fromStdString(r.id);
+    connect(rbtn, &QPushButton::clicked, this, [this, rid_q]() { select_pin(rid_q, true); });
+    links_layout_->addWidget(rbtn);
+    links_group_->show();
+    edges_group_->hide();
+
+    if (show_mechanics_) {
+      QStringList mech;
+      mech << QStringLiteral("Building ID: %1 · Region: %2")
+                  .arg(QString::fromStdString(b.id), QString::fromStdString(r.id));
+      if (b.has_uv) {
+        mech << QStringLiteral("World UV: (%1, %2)")
+                    .arg(b.world_u, 0, 'f', 3)
+                    .arg(b.world_v, 0, 'f', 3);
+      }
+      mechanics_body_->setText(mech.join("\n"));
+      mechanics_group_->show();
+    } else {
+      mechanics_group_->hide();
+    }
+
+    source_text_label_->setText(QString::fromStdString(format_source_summary(b.source)));
+    refresh_last_changed_row();
     source_group_->show();
     if (animate_crossfade) trigger_inspector_crossfade();
     return;
@@ -2343,6 +2727,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     }
     if (sources.isEmpty()) sources << QStringLiteral("?");
     source_text_label_->setText(sources.join("\n"));
+    refresh_last_changed_row();
     source_group_->show();
     if (animate_crossfade) trigger_inspector_crossfade();
     return;
@@ -2387,6 +2772,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     edges_group_->hide();
     mechanics_group_->hide();
     source_text_label_->setText(QString::fromStdString(format_source_summary(fac->source)));
+    refresh_last_changed_row();
     source_group_->show();
     if (animate_crossfade) trigger_inspector_crossfade();
   }
@@ -2461,13 +2847,17 @@ void AtlasWidget::refresh_open_gaps() {
   }
   open_gaps_count_ = count;
   if (tab_gaps_btn_) {
-    tab_gaps_btn_->setText(QStringLiteral("Open Gaps (%1)").arg(count));
+    tab_gaps_btn_->setText(QStringLiteral("Gaps (%1)").arg(count));
   }
 }
 
 QString AtlasWidget::active_deep_link() const {
   if (selection_kind_ == SelectionKind::Region) {
     return QString::fromStdString(format_atlas_pin_uri(selected_id_.toStdString(), view_mode_));
+  }
+  if (selection_kind_ == SelectionKind::Building && !selected_building_region_id_.isEmpty()) {
+    return QString::fromStdString(
+        format_atlas_pin_uri(selected_building_region_id_.toStdString(), view_mode_));
   }
   if (selection_kind_ == SelectionKind::Character) {
     return QString::fromStdString(format_atlas_character_uri(selected_id_.toStdString(), view_mode_));
@@ -2505,6 +2895,12 @@ QString AtlasWidget::inspector_source_summary() const {
 QString AtlasWidget::inspector_description() const {
   return description_label_ ? description_label_->text() : QString();
 }
+
+QString AtlasWidget::inspector_last_changed_summary() const {
+  return last_changed_label_ ? last_changed_label_->text() : QString();
+}
+
+QString AtlasWidget::inspector_last_changed_sha() const { return last_changed_full_sha_; }
 
 PortraitVisualState AtlasWidget::hero_portrait_state() const {
   return hero_avatar_ ? hero_avatar_->visual_state() : PortraitVisualState::Missing;
@@ -2566,6 +2962,12 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
   out.push_back({"atlas.buildings.open", "Inspect Region 3D Buildings (glTF)", "Atlas", "Shift+B",
                  "atlas 3d buildings gltf glb model viewer quick3d",
                  [this]() {
+                   if (widget_->selection_kind() == SelectionKind::Building &&
+                       !widget_->selected_building_region_id().isEmpty()) {
+                     widget_->open_building_viewer(widget_->selected_building_region_id(),
+                                                   widget_->selected_id());
+                     return;
+                   }
                    const QString rid =
                        (widget_->selection_kind() == SelectionKind::Region &&
                         !widget_->selected_id().isEmpty())
@@ -2592,6 +2994,11 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
                  "atlas open gaps missing portrait undecided", [this]() {
                    widget_->set_drawer_collapsed(false);
                    widget_->set_drawer_tab(DrawerTab::OpenGaps);
+                 }});
+  out.push_back({"atlas.drawer.changes", "Show Recent Lore Changes Tab", "Atlas", "",
+                 "atlas recent lore changes git history feed commits", [this]() {
+                   widget_->set_drawer_collapsed(false);
+                   widget_->set_drawer_tab(DrawerTab::Changes);
                  }});
   out.push_back({"atlas.open_source", "Open Source for Current Selection", "Atlas", "O",
                  "atlas open source markdown citation",

@@ -8,6 +8,8 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QPixmap>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QTimer>
 
 #include <clocale>
@@ -18,8 +20,10 @@
 #include <sstream>
 #include <string>
 
+#include "dashboard/core/api/api_client.hpp"
 #include "dashboard/core/url_policy.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
+#include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
@@ -52,11 +56,13 @@ int main(int argc, char* argv[]) {
 
   std::filesystem::path repo_root = std::filesystem::current_path();
   std::filesystem::path fixture_override;
+  QString api_url;
   QString capture_dir;
   for (int i = 1; i + 1 < argc; ++i) {
     const std::string arg = argv[i];
     if (arg == "--repo") repo_root = argv[++i];
     if (arg == "--fixture") fixture_override = argv[++i];
+    if (arg == "--api-url") api_url = QString::fromLocal8Bit(argv[++i]);
     if (arg == "--capture-dir") capture_dir = QString::fromLocal8Bit(argv[++i]);
   }
 
@@ -65,14 +71,121 @@ int main(int argc, char* argv[]) {
   rp::dashboard::common::LayoutStore::set_backing_file(QString::fromStdString(demo_ini.string()));
   rp::dashboard::common::LayoutStore::clear_all();
 
+  rp::dashboard::ApiClient live_api(std::filesystem::temp_directory_path());
   rp::dashboard::atlas_shell::AtlasScreen screen;
   rp::dashboard::ScreenContext ctx;
   ctx.repo_root = repo_root.string();
+  if (!api_url.isEmpty()) {
+    live_api.set_base_url(api_url.toStdString());
+    ctx.api = &live_api;
+  }
   screen.attach(ctx);
 
   auto* w = screen.atlas_widget();
-  w->setWindowTitle("Rogue Play Dashboard — Lore Atlas UI Pass v1 (#275)");
+  w->setWindowTitle("Rogue Play Dashboard — Lore Atlas (#296)");
   w->resize(1440, 880);
+
+  if (!api_url.isEmpty()) {
+    w->show();
+    w->reload();
+    if (capture_dir.isEmpty()) {
+      return app.exec();
+    }
+    QDir().mkpath(capture_dir);
+    auto grab = [&](const QString& filename) {
+      app.processEvents();
+      app.processEvents();
+      const QPixmap pm = w->grab();
+      const QString out = QDir(capture_dir).filePath(filename);
+      pm.save(out, "PNG");
+      std::cout << "Captured: " << out.toStdString() << " (" << pm.width() << "x" << pm.height()
+                << ")\n";
+    };
+
+    bool index_ready = false;
+    bool changes_ready = false;
+    bool started_capture = false;
+    auto maybe_run = [&]() {
+      if (!index_ready || !changes_ready || started_capture) return;
+      started_capture = true;
+      QTimer::singleShot(350, [&]() {
+        std::cout << "QPA platform: " << QGuiApplication::platformName().toStdString() << "\n";
+        w->set_animations_enabled(false);
+        w->fit_map();
+
+        // 1. Live Character Inspector ("Charlotte") scrolled to Source Citation + live "Last changed".
+        w->select_character(QStringLiteral("charlotte"), true);
+        QTimer::singleShot(300, &app, [&app, &grab, w]() {
+          if (auto* sa = w->findChild<QScrollArea*>()) {
+            if (auto* sb = sa->verticalScrollBar()) sb->setValue(sb->maximum());
+          }
+          grab("296_01_charlotte_last_changed_live.png");
+
+          // 2. Live Building Inspector ("Dead Capital" in Eastern Empire) with live "Last changed".
+          w->select_building(QStringLiteral("eastern_empire"), QStringLiteral("dead_capital"), true);
+          QTimer::singleShot(200, &app, [&app, &grab, w]() {
+            if (auto* sa = w->findChild<QScrollArea*>()) {
+              if (auto* sb = sa->verticalScrollBar()) sb->setValue(0);
+            }
+            grab("296_02_building_last_changed_live.png");
+
+            // 3. Live "Changes" drawer tab (HEAD~20) showing the throwaway brief commit live at top.
+            auto* cp = w->changes_panel();
+            QObject::connect(
+                cp, &rp::dashboard::atlas_shell::AtlasChangesPanel::feed_load_completed, &app,
+                [&app, &grab, cp, step = 0](bool) mutable {
+                  ++step;
+                  if (step == 1) {
+                    QTimer::singleShot(150, &app, [&grab, cp]() {
+                      grab("296_03_recent_changes_tab_live.png");
+                      // 4. Future ISO date -> Empty state strip.
+                      cp->set_since_input(QStringLiteral("2099-01-01"), true);
+                    });
+                  } else if (step == 2) {
+                    QTimer::singleShot(150, &app, [&grab, cp]() {
+                      grab("296_04_changes_date_empty.png");
+                      // 5. Invalid rev -> Error state strip with Retry.
+                      cp->set_since_input(QStringLiteral("no_such_rev_296"), true);
+                    });
+                  } else if (step == 3) {
+                    QTimer::singleShot(150, &app, [&app, &grab]() {
+                      grab("296_05_changes_error_strip.png");
+                      app.quit();
+                    });
+                  }
+                });
+            w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Changes);
+          });
+        });
+      });
+    };
+
+    QObject::connect(w, &rp::dashboard::atlas_shell::AtlasWidget::index_load_completed, &app,
+                     [&](bool ok) {
+                       if (!ok) {
+                         std::cerr << "atlas_shell_demo: live /lore/index fetch failed\n";
+                         app.exit(1);
+                         return;
+                       }
+                       index_ready = true;
+                       maybe_run();
+                     });
+    QObject::connect(w, &rp::dashboard::atlas_shell::AtlasWidget::entity_changes_load_completed,
+                     &app, [&](bool ok) {
+                       if (!ok) {
+                         std::cerr << "atlas_shell_demo: live /lore/changes fetch failed\n";
+                         app.exit(1);
+                         return;
+                       }
+                       changes_ready = true;
+                       maybe_run();
+                     });
+    QTimer::singleShot(15000, &app, [&]() {
+      std::cerr << "atlas_shell_demo: timed out waiting for live server capture\n";
+      app.exit(2);
+    });
+    return app.exec();
+  }
 
   const auto fixture = fixture_override.empty()
                            ? (repo_root / "control/test/fixtures/lore_index_v0.json")

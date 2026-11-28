@@ -67,6 +67,18 @@ struct CharacterRegionLink {
   SourceRef source;
 };
 
+struct AtlasBuilding {
+  std::string id;
+  std::string title;
+  std::string kind;  // academy | courtyard | hall | ... | "" (renders as "?")
+  double world_u = 0.0;
+  double world_v = 0.0;
+  bool has_uv = false;
+  std::string placement_confidence;  // overseer | doc | inferred | open
+  std::string coord_confidence;      // overseer_reviewed | drafted | unknown
+  SourceRef source;
+};
+
 struct AtlasRegion {
   std::string id;
   std::string title;
@@ -79,6 +91,12 @@ struct AtlasRegion {
   SourceRef source;
   std::vector<std::string> aliases;
   std::vector<RegionCharacterLink> characters;
+  std::vector<AtlasBuilding> buildings;
+};
+
+struct FoundBuilding {
+  const AtlasRegion* region = nullptr;
+  const AtlasBuilding* building = nullptr;
 };
 
 struct AtlasPortrait {
@@ -193,6 +211,8 @@ SourceRef parse_source_string(std::string_view raw);
 
 // Case-insensitive lookup by id, title/name, or alias.
 const AtlasRegion* find_region(const AtlasIndex& idx, std::string_view id_or_alias);
+FoundBuilding find_building(const AtlasIndex& idx, std::string_view building_id_or_title,
+                            std::string_view region_id_hint = {});
 const AtlasCharacter* find_character(const AtlasIndex& idx, std::string_view id_or_alias);
 const AtlasFaction* find_faction(const AtlasIndex& idx, std::string_view id_or_alias);
 const AtlasGraphNode* find_graph_node(const AtlasIndex& idx, std::string_view id_or_mermaid);

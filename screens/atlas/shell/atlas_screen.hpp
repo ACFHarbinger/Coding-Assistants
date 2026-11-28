@@ -32,6 +32,7 @@
 #include <vector>
 
 #include "dashboard/core/screen.h"
+#include "dashboard/screens/atlas/shell/atlas_changes_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_index_model.hpp"
 #include "dashboard/screens/common/screen_status_strip.hpp"
 
@@ -81,9 +82,10 @@ class PinNudgeWorkbench;
 namespace rp::dashboard::atlas_shell {
 
 class AtlasAvatarWidget;
+class AtlasChangesPanel;
 
-enum class SelectionKind { None, Region, Character, Faction };
-enum class DrawerTab { Inspector = 0, Directory = 1, OpenGaps = 2 };
+enum class SelectionKind { None, Region, Building, Character, Faction };
+enum class DrawerTab { Inspector = 0, Directory = 1, OpenGaps = 2, Changes = 3 };
 
 class AtlasWidget : public QWidget {
   Q_OBJECT
@@ -130,12 +132,15 @@ class AtlasWidget : public QWidget {
   // Data loading: live async fetch from GET /lore/index or direct injection (tests/demo).
   void reload();
   bool load_index_json(const std::string& json_text, std::string* error_out = nullptr);
+  void refresh_entity_changes();
+  bool load_entity_changes_json(const std::string& json_text, std::string* error_out = nullptr);
   void simulate_fetch_error(int http_status, const QString& message);
   void set_plate_path_override(const QString& path);
 
   // Navigation & deep links.
   void apply_navigation(const rp::dashboard::NavigationRequest& request);
   bool select_pin(const QString& pin_id, bool focus_map = true);
+  bool select_building(const QString& region_id, const QString& building_id, bool focus_map = true);
   bool select_character(const QString& who_id, bool focus_map = true);
   bool select_faction(const QString& faction_id);
   void open_causeway_cluster_list(const QStringList& member_ids = {});
@@ -190,6 +195,11 @@ class AtlasWidget : public QWidget {
   QString inspector_confidence_summary() const;
   QString inspector_source_summary() const;
   QString inspector_description() const;
+  QString inspector_last_changed_summary() const;
+  QString inspector_last_changed_sha() const;
+  QString selected_building_region_id() const { return selected_building_region_id_; }
+  QString last_copied_commit_sha() const { return last_copied_commit_sha_; }
+  AtlasChangesPanel* changes_panel() const { return changes_panel_; }
   PortraitVisualState hero_portrait_state() const;
   bool hero_portrait_has_image() const;
   int open_gaps_count() const { return open_gaps_count_; }
@@ -205,6 +215,8 @@ class AtlasWidget : public QWidget {
   void selection_changed(const QString& kind, const QString& id);
   void source_open_requested(const QString& file_rel, const QString& anchor, int line);
   void index_load_completed(bool ok);
+  void entity_changes_load_completed(bool ok);
+  void commit_hash_copied(const QString& full_sha);
   void safe_share_changed(bool enabled);
   void animations_enabled_changed(bool enabled);
   void open_3d_graph_requested();
@@ -226,6 +238,8 @@ class AtlasWidget : public QWidget {
   QString edge_text(const std::string& label) const;
   void refresh_directory();
   void refresh_open_gaps();
+  void refresh_last_changed_row();
+  void copy_commit_sha(const QString& full_sha);
   void populate_causeway_list(const QStringList& member_ids);
   void apply_pending_navigation();
   void resolve_and_load_plate();
@@ -253,6 +267,11 @@ class AtlasWidget : public QWidget {
   bool fetch_in_flight_ = false;
   uint64_t fetch_generation_ = 0;
   uint64_t portrait_generation_ = 0;
+  LoreEntityChangesFeed entity_changes_;
+  bool entity_changes_loaded_ = false;
+  bool entity_changes_loading_ = false;
+  QString entity_changes_error_;
+  uint64_t changes_generation_ = 0;
   QString plate_path_override_;
 
   AtlasViewMode view_mode_ = AtlasViewMode::Map;
@@ -267,6 +286,9 @@ class AtlasWidget : public QWidget {
 
   SelectionKind selection_kind_ = SelectionKind::None;
   QString selected_id_;
+  QString selected_building_region_id_;
+  QString last_changed_full_sha_;
+  QString last_copied_commit_sha_;
   std::optional<rp::dashboard::NavigationRequest> pending_nav_;
 
   int open_gaps_count_ = 0;
@@ -320,6 +342,7 @@ class AtlasWidget : public QWidget {
   QPushButton* tab_inspector_btn_ = nullptr;
   QPushButton* tab_directory_btn_ = nullptr;
   QPushButton* tab_gaps_btn_ = nullptr;
+  QPushButton* tab_changes_btn_ = nullptr;
   QPushButton* collapse_drawer_btn_ = nullptr;
   QStackedWidget* drawer_stack_ = nullptr;
 
@@ -340,6 +363,7 @@ class AtlasWidget : public QWidget {
 
   QGroupBox* buildings_group_ = nullptr;
   QLabel* buildings_note_ = nullptr;
+  QVBoxLayout* buildings_list_layout_ = nullptr;
   QPushButton* inspect_3d_btn_ = nullptr;
 
   QGroupBox* links_group_ = nullptr;
@@ -353,6 +377,10 @@ class AtlasWidget : public QWidget {
 
   QGroupBox* source_group_ = nullptr;
   QLabel* source_text_label_ = nullptr;
+  QFrame* last_changed_frame_ = nullptr;
+  QLabel* last_changed_label_ = nullptr;
+  QPushButton* last_changed_sha_btn_ = nullptr;
+  QPushButton* last_changed_retry_btn_ = nullptr;
   QPushButton* open_source_btn_ = nullptr;
   QPushButton* open_review_btn_ = nullptr;
 
@@ -361,6 +389,9 @@ class AtlasWidget : public QWidget {
 
   // Tab 2: Open Gaps
   QListWidget* gaps_list_ = nullptr;
+
+  // Tab 3: Recent lore changes (#296)
+  AtlasChangesPanel* changes_panel_ = nullptr;
 };
 
 class AtlasScreen final : public rp::dashboard::Screen {

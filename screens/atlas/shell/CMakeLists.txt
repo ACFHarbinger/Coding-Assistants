@@ -5,6 +5,8 @@ cmake_minimum_required(VERSION 3.22)
 # lane B's map canvas (`atlas_map_qt`) and lane D's relationship graph (`atlas_graph_qt`).
 
 add_library(atlas_shell_core STATIC
+  atlas_changes_model.cpp
+  atlas_changes_model.hpp
   atlas_index_model.cpp
   atlas_index_model.hpp
 )
@@ -23,10 +25,17 @@ if(BUILD_TESTING)
   target_link_libraries(atlas_shell_core_tests PRIVATE atlas_shell_core)
   target_compile_options(atlas_shell_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_shell_core_tests COMMAND atlas_shell_core_tests)
+
+  add_executable(atlas_changes_core_tests test/atlas_changes_core_test.cpp)
+  target_link_libraries(atlas_changes_core_tests PRIVATE atlas_shell_core)
+  target_compile_options(atlas_changes_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_changes_core_tests COMMAND atlas_changes_core_tests)
 endif()
 
 if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(atlas_shell_qt STATIC
+    atlas_changes_panel.cpp
+    atlas_changes_panel.hpp
     atlas_screen.cpp
     atlas_screen.hpp
     register.cpp

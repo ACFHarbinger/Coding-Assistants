@@ -113,6 +113,29 @@ AtlasRegion parse_region_obj(const JsonValue& item) {
       if (!link.character_id.empty()) r.characters.push_back(std::move(link));
     }
   }
+
+  if (const auto* blds = item.get("buildings"); blds && blds->is_array()) {
+    for (const auto& bv : *blds->as_array()) {
+      if (!bv.is_object()) continue;
+      AtlasBuilding b;
+      if (const auto* v = bv.get("id")) b.id = v->as_string();
+      if (const auto* v = bv.get("title")) b.title = v->as_string();
+      if (b.title.empty()) b.title = b.id;
+      if (const auto* v = bv.get("kind")) b.kind = v->as_string();
+      if (const auto* uv = bv.get("world_uv"); uv && uv->is_array() && uv->as_array()->size() >= 2) {
+        const auto& a = *uv->as_array();
+        if (a[0].is_number() && a[1].is_number()) {
+          b.world_u = a[0].as_double();
+          b.world_v = a[1].as_double();
+          b.has_uv = true;
+        }
+      }
+      if (const auto* v = bv.get("placement_confidence")) b.placement_confidence = v->as_string();
+      if (const auto* v = bv.get("coord_confidence")) b.coord_confidence = v->as_string();
+      b.source = parse_source_value(bv.get("source"));
+      if (!b.id.empty()) r.buildings.push_back(std::move(b));
+    }
+  }
   return r;
 }
 
@@ -318,6 +341,33 @@ const AtlasRegion* find_region(const AtlasIndex& idx, std::string_view id_or_ali
     }
   }
   return nullptr;
+}
+
+FoundBuilding find_building(const AtlasIndex& idx, std::string_view building_id_or_title,
+                            std::string_view region_id_hint) {
+  if (building_id_or_title.empty()) return {};
+  const std::string needle = to_lower(trim(building_id_or_title));
+  const std::string region_hint = to_lower(trim(region_id_hint));
+  auto match_in_region = [&](const AtlasRegion& r) -> const AtlasBuilding* {
+    for (const auto& b : r.buildings) {
+      if (b.id == building_id_or_title) return &b;
+    }
+    for (const auto& b : r.buildings) {
+      if (to_lower(b.id) == needle || to_lower(b.title) == needle) return &b;
+    }
+    return nullptr;
+  };
+  if (!region_hint.empty()) {
+    for (const auto& r : idx.regions) {
+      if (to_lower(r.id) == region_hint) {
+        if (const auto* b = match_in_region(r)) return {&r, b};
+      }
+    }
+  }
+  for (const auto& r : idx.regions) {
+    if (const auto* b = match_in_region(r)) return {&r, b};
+  }
+  return {};
 }
 
 const AtlasCharacter* find_character(const AtlasIndex& idx, std::string_view id_or_alias) {
