@@ -38,6 +38,9 @@ def main(argv: list[str] | None = None) -> int:
     lore_index_parser.add_argument(
         "--fixture", action="store_true",
         help="strip computed line numbers, for the committable fixture")
+    concordance_parser = sub.add_parser(
+        "lore-concordance", help="Print read-only lore occurrences and spelling findings")
+    concordance_parser.add_argument("--term", help="Filter by canonical id or alias")
     tasks.add_cli_parsers(sub)
     meta.add_cli_parsers(sub)
     args = parser.parse_args(argv)
@@ -64,6 +67,11 @@ def main(argv: list[str] | None = None) -> int:
         from src.dashboard import lore_index
         print(lore_index.dumps(
             lore_index.build_index(repo_root(), include_lines=not args.fixture)), end="")
+        return 0
+    if args.command == "lore-concordance":
+        from src.dashboard import lore_concordance
+        print(json.dumps(lore_concordance.concordance(repo_root(), args.term),
+                         ensure_ascii=False, indent=2))
         return 0
     if args.command == "task":
         return tasks.run_cli(args)
