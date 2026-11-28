@@ -577,6 +577,12 @@ void AtlasWidget::build_ui() {
   map_widget_ = new rp::dashboard::atlas::AtlasMapWidget(view_stack_);
   connect(map_widget_, &rp::dashboard::atlas::AtlasMapWidget::pin_clicked, this,
           [this](const QString& pin_id) { select_pin(pin_id, false); });
+  // U8 (#280): a building on the deep-zoom layer opens the 3D viewer framed on it.
+  connect(map_widget_, &rp::dashboard::atlas::AtlasMapWidget::building_clicked, this,
+          [this](const QString& region_id, const QString& building_id) {
+            emit open_building_viewer_requested(region_id);
+            open_building_viewer(region_id, building_id);
+          });
   connect(map_widget_, &rp::dashboard::atlas::AtlasMapWidget::cluster_clicked, this,
           [this](const QString&, const QStringList& members) {
             set_drawer_collapsed(false);
@@ -1305,7 +1311,7 @@ rp::dashboard::atlas_graph_3d::AtlasGraph3DWindow* AtlasWidget::graph_3d_window(
 }
 
 
-void AtlasWidget::open_building_viewer(const QString& region_id) {
+void AtlasWidget::open_building_viewer(const QString& region_id, const QString& building_id) {
 #ifdef RP_ATLAS_HAS_BUILDING_VIEWER
   auto* w = building_viewer_window();
   if (!w) {
@@ -1324,12 +1330,41 @@ void AtlasWidget::open_building_viewer(const QString& region_id) {
     pconf = QString::fromStdString(r->placement_confidence);
     cconf = QString::fromStdString(r->coord_confidence);
   }
-  w->load_region(region_id, rtitle, pconf, cconf);
+  if (building_id.isEmpty()) {
+    w->load_region(region_id, rtitle, pconf, cconf);
+  } else {
+    QString btitle;
+    QString bpconf;
+    QString bcconf;
+    QString bsource;
+    if (map_widget_) {
+      for (const auto& b : map_widget_->laid_out_buildings()) {
+        if (QString::fromStdString(b.region_id) == region_id &&
+            QString::fromStdString(b.building_id) == building_id) {
+          btitle = QString::fromStdString(b.title);
+          // Raw world_map tokens (the viewer formats its own chips; the map's labels differ).
+          using PC = rp::dashboard::atlas::PlacementConfidence;
+          using CC = rp::dashboard::atlas::CoordConfidence;
+          bpconf = b.placement_confidence == PC::Overseer   ? QStringLiteral("overseer")
+                   : b.placement_confidence == PC::Inferred ? QStringLiteral("inferred")
+                                                            : QStringLiteral("open");
+          bcconf = b.coord_confidence == CC::OverseerReviewed ? QStringLiteral("overseer_reviewed")
+                   : b.coord_confidence == CC::Drafted        ? QStringLiteral("drafted")
+                                                              : QString();
+          bsource = QString::fromStdString(b.source);
+          break;
+        }
+      }
+    }
+    w->open_building(region_id, building_id, rtitle, pconf, cconf, btitle, bpconf, bcconf,
+                     bsource);
+  }
   w->show();
   w->raise();
   w->activateWindow();
 #else
   Q_UNUSED(region_id);
+  Q_UNUSED(building_id);
   if (status_cb_) {
     status_cb_("3D Building Viewer requires Qt Quick 3D (Atlas map & inspector remain active).");
   }

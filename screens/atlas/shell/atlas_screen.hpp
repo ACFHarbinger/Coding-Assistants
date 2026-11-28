@@ -115,7 +115,8 @@ class AtlasWidget : public QWidget {
 
   // Lane U6 (#278): lazy on-demand 3D glTF building model viewer (Qt Quick 3D).
   // Opening Atlas never constructs this window (Roadmap Rule 9).
-  void open_building_viewer(const QString& region_id);
+  // building_id empty: open the region; otherwise frame that building (U8 #280).
+  void open_building_viewer(const QString& region_id, const QString& building_id = {});
   void close_building_viewer();
   bool is_building_viewer_open() const;
   rp::dashboard::atlas_buildings::AtlasBuildingViewerWindow* building_viewer_window() const;
