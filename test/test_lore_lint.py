@@ -73,8 +73,8 @@ class LiveRepoTests(unittest.TestCase):
         self.assertEqual(portrait_gaps, {"thalassa", "tsuki", "client", "childhood_friend"})
         self.assertTrue(report["ok"])
         tier_warnings = [w for w in report["warnings"] if w["rule"] == "portrait-tier-null"]
-        # every mapped portrait is untracked in the manifest today
-        self.assertEqual(len(tier_warnings), len(lore_portraits.PORTRAITS))
+        # every mapped portrait has a tier row (game/art/concepts/manifest.json, 2026-11-28)
+        self.assertEqual(tier_warnings, [])
         self.assertEqual(report["counts"]["portrait_gaps"], 4)
 
     def test_plate_hash_matches_on_live_repo(self):
