@@ -44,6 +44,10 @@ class BlindWidget : public QWidget {
   void set_reveal(const Reveal& reveal);
   const std::map<std::string, Pick>& picks() const { return picks_; }
   void set_pick(const std::string& pair, const Pick& pick);
+  // Action triggers for command palette (#250).
+  void trigger_save_draft();
+  void trigger_submit();
+  void trigger_reveal();
 
  private:
   void build_ui();
@@ -78,6 +82,8 @@ class BlindScreen : public rp::dashboard::Screen {
   QWidget* widget() override { return widget_; }
   void attach(const rp::dashboard::ScreenContext& ctx) override;
   void on_activated(const rp::dashboard::NavigationRequest& request) override;
+  std::vector<rp::dashboard::ScreenCommand> commands() override;
+  std::vector<rp::dashboard::ShortcutHint> shortcuts() const override;
 
  private:
   BlindWidget* widget_ = nullptr;

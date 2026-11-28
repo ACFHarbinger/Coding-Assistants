@@ -84,6 +84,12 @@ class ReviewWidget : public QWidget {
   bool has_clip_player() const { return primary_clip_ != nullptr; }
   const std::string& compare_key() const { return compare_key_; }
 
+  // Public wrappers for command-palette actions (#250).
+  void reload_now() { on_reload(); }
+  void mark_shown_read_now() { mark_shown_read(); }
+  void mark_folder_read_now() { on_mark_folder_read(); }
+  void toggle_unreviewed_only();
+
  signals:
   void status_message(const QString& msg);
 
@@ -238,6 +244,8 @@ class ReviewScreen : public rp::dashboard::Screen {
   QWidget* widget() override { return &widget_; }
   void attach(const rp::dashboard::ScreenContext& ctx) override;
   void on_activated(const rp::dashboard::NavigationRequest& request) override;
+  std::vector<rp::dashboard::ScreenCommand> commands() override;
+  std::vector<rp::dashboard::ShortcutHint> shortcuts() const override;
 
  private:
   ReviewWidget widget_;

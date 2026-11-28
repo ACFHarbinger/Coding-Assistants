@@ -87,6 +87,7 @@ class TasksWidget : public QWidget {
 
   // Loads GET /tasks from the control server.
   void reload();
+  void mark_all_read_now() { mark_all_read(); }
   // Applies a pre-parsed TaskList directly (useful for offline tests).
   void set_task_list(const TaskList& list);
   void set_open_task_id(const std::string& task_id);
@@ -139,6 +140,7 @@ class TasksScreen : public rp::dashboard::Screen {
   QWidget* widget() override { return widget_; }
   void attach(const rp::dashboard::ScreenContext& ctx) override;
   void on_activated(const rp::dashboard::NavigationRequest& request) override;
+  std::vector<rp::dashboard::ScreenCommand> commands() override;
 
  private:
   TasksWidget* widget_ = nullptr;

@@ -1343,6 +1343,12 @@ void ReviewWidget::on_mark_folder_read() {
   post_mark_dir(dir_, true, library_);
 }
 
+void ReviewWidget::toggle_unreviewed_only() {
+  if (unreviewed_check_) {
+    unreviewed_check_->toggle();
+  }
+}
+
 void ReviewWidget::rebuild_viewer() {
   const GridItem* item = find_by_key(filtered_, open_key_);
   if (!item) item = find_by_key(items_, open_key_);
@@ -1642,6 +1648,34 @@ void ReviewScreen::on_activated(const rp::dashboard::NavigationRequest& request)
     hash += key + "=" + value;
   }
   widget_.apply_nav_string(hash);
+}
+
+std::vector<rp::dashboard::ScreenCommand> ReviewScreen::commands() {
+  return {
+      {"review.refresh", "Refresh Library", "Review", "F5", "reload media verdicts thumbnails",
+       [this]() { widget_.reload_now(); }},
+      {"review.mark_shown_read", "Mark Shown Read", "Review", "", "seen unread clear badges",
+       [this]() { widget_.mark_shown_read_now(); }},
+      {"review.mark_folder_read", "Mark Folder Read (Recursive)", "Review", "",
+       "seen unread folder directory recursive",
+       [this]() { widget_.mark_folder_read_now(); }},
+      {"review.toggle_unreviewed", "Toggle Unread Only Filter", "Review", "",
+       "unreviewed new filter unread",
+       [this]() { widget_.toggle_unreviewed_only(); }},
+  };
+}
+
+std::vector<rp::dashboard::ShortcutHint> ReviewScreen::shortcuts() const {
+  return {
+      {"k", "Mark open item Keep and advance to next", "Triage"},
+      {"m", "Mark open item Maybe and advance to next", "Triage"},
+      {"r", "Mark open item Reject and advance to next", "Triage"},
+      {"← / →", "Open previous / next item in grid", "Viewer"},
+      {"f", "Toggle 100% / fit zoom", "Viewer"},
+      {"+ / -", "Zoom in / zoom out", "Viewer"},
+      {"0", "Reset zoom to fit", "Viewer"},
+      {"Esc", "Close open item viewer", "Viewer"},
+  };
 }
 #endif
 

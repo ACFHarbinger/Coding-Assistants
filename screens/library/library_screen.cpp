@@ -392,6 +392,15 @@ void LibraryScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 }
 
 void LibraryScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
+
+std::vector<rp::dashboard::ScreenCommand> LibraryScreen::commands() {
+  if (!widget_) return {};
+  return {
+      {"library.reload", "Reload Catalog & Model Ledger", "Library", "F5",
+       "refresh workflows prompts ledger sha256",
+       [this]() { if (widget_) widget_->reload(); }},
+  };
+}
 #endif
 
 }  // namespace rp::dashboard::library

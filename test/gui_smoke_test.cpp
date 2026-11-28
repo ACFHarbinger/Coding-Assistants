@@ -290,7 +290,111 @@ int main(int argc, char* argv[]) {
     }
   }
 
-  // 7. Verify window geometry & last screen persistence across restart.
+  // 7. #250: Verify Ctrl+K command palette + F1 shortcut help across screens,
+  // including dynamic per-screen command registration without touching MainWindow.
+  {
+    window.navigate_to("extract");
+    app.processEvents();
+    const auto extract_entries = window.collect_palette_entries();
+    int jump_count = 0;
+    bool has_extract_load_folder = false;
+    for (const auto& e : extract_entries) {
+      if (e.kind == rp::dashboard::PaletteKind::ScreenJump) ++jump_count;
+      if (e.id == "extract.load_output_folder") has_extract_load_folder = true;
+    }
+    check(jump_count >= 24, "Ctrl+K palette exposes jumps to all 24 screens");
+    check(has_extract_load_folder,
+          "Ctrl+K palette surfaces Extract's registered Load Output Folder action");
+
+    // Fuzzy jump from Extract -> Blind via CommandPaletteDialog.
+    auto* pal = window.open_command_palette();
+    check(pal != nullptr && window.active_command_palette() == pal,
+          "open_command_palette shows live dialog");
+    pal->set_query("go to blind");
+    app.processEvents();
+    check(pal->result_count() >= 1 && pal->selected_entry_id() == "screen.blind",
+          "Command palette fuzzy query 'go to blind' selects screen.blind");
+    check(pal->execute_selected(), "Command palette executes selected jump");
+    app.processEvents();
+    check(window.active_screen_id() == "blind",
+          "Command palette jump switches MainWindow to Blind screen");
+
+    // Verify Blind's registered Reveal Pack action appears dynamically.
+    auto* pal2 = window.open_command_palette();
+    pal2->set_query("reveal pack");
+    app.processEvents();
+    check(pal2->result_count() >= 1 && pal2->selected_entry_id() == "blind.reveal",
+          "Command palette on Blind surfaces registered Reveal Pack action");
+    pal2->set_query("theme parchment");
+    app.processEvents();
+    check(pal2->execute_selected(), "Command palette executes Switch Theme: Parchment");
+    app.processEvents();
+    check(window.current_theme() == "parchment",
+          "Command palette theme action switches active theme to parchment");
+    window.apply_theme("velvet");
+
+    // Verify a brand-new Screen subclass registers actions & shortcuts with zero MainWindow edits.
+    struct PluginScreen final : public rp::dashboard::Screen {
+      QWidget* w = new QWidget();
+      int ran_count = 0;
+      rp::dashboard::ScreenDescriptor descriptor() const override {
+        return {"plugin-smoke", "Plugin Smoke", "Art Review", "Custom screen command check"};
+      }
+      QWidget* widget() override { return w; }
+      std::vector<rp::dashboard::ScreenCommand> commands() override {
+        return {{"plugin.custom_ping", "Run Custom Plugin Ping", "Plugin Smoke", "Ctrl+P",
+                 "custom ping plugin", [this]() { ++ran_count; }}};
+      }
+      std::vector<rp::dashboard::ShortcutHint> shortcuts() const override {
+        return {{"Ctrl+P", "Trigger custom plugin ping", "Plugin"}};
+      }
+    };
+    auto plugin = std::make_unique<PluginScreen>();
+    PluginScreen* plugin_ptr = plugin.get();
+    window.register_screen(std::move(plugin));
+    check(window.navigate_to("plugin-smoke"), "navigate to custom plugin screen");
+    auto* pal3 = window.open_command_palette();
+    pal3->set_query("custom plugin ping");
+    app.processEvents();
+    check(pal3->selected_entry_id() == "plugin.custom_ping",
+          "Custom screen action discovered without editing MainWindow");
+    check(pal3->execute_selected(), "Custom screen action executes cleanly");
+    app.processEvents();
+    check(plugin_ptr->ran_count == 1, "Custom screen action callback fired once");
+
+    // Verify F1 shortcut help overlay on Review and Extract.
+    window.navigate_to("review");
+    app.processEvents();
+    auto* help_rev = window.open_shortcut_help();
+    check(help_rev != nullptr && window.active_shortcut_help() == help_rev,
+          "open_shortcut_help shows F1 overlay on Review");
+    const QStringList rev_keys = help_rev->rendered_keys();
+    check(rev_keys.contains("k") && rev_keys.contains("m") && rev_keys.contains("r") &&
+              rev_keys.contains("Ctrl+K") && rev_keys.contains("F1"),
+          "F1 overlay on Review lists Review triage keys (k/m/r) + Global keys");
+    help_rev->set_filter("zoom");
+    app.processEvents();
+    check(help_rev->visible_shortcut_count() >= 3 && help_rev->visible_group_count() == 1,
+          "F1 overlay filter narrows cleanly to zoom shortcuts");
+    help_rev->close();
+    app.processEvents();
+
+    window.navigate_to("extract");
+    app.processEvents();
+    auto* help_ext = window.open_shortcut_help();
+    const QStringList ext_titles = help_ext->visible_group_titles();
+    const QStringList ext_keys = help_ext->rendered_keys();
+    check(ext_titles.contains("Extract — Player") && ext_titles.contains("Extract — Gallery") &&
+              ext_titles.contains("Global"),
+          "F1 overlay on Extract shows Player, Gallery, and Global shortcut groups");
+    check(ext_keys.contains("Space") && ext_keys.contains("F2") && ext_keys.contains("C") &&
+              ext_keys.contains("Ctrl+K"),
+          "F1 overlay on Extract includes Space, F2, C, and Ctrl+K");
+    help_ext->close();
+    app.processEvents();
+  }
+
+  // 8. Verify window geometry & last screen persistence across restart.
   window.navigate_to("library");
   window.resize(1420, 820);
   window.show();

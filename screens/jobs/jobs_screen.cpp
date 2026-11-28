@@ -603,6 +603,16 @@ void JobQueueScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 }
 
 void JobQueueScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
+
+std::vector<rp::dashboard::ScreenCommand> JobQueueScreen::commands() {
+  if (!widget_) return {};
+  return {
+      {"jobs.reload", "Reload Job Queue", "Job Queue", "F5", "refresh jobs queue art",
+       [this]() { if (widget_) widget_->reload(); }},
+      {"jobs.probe_comfy", "Probe ComfyUI for Selected Job", "Job Queue", "", "comfyui probe",
+       [this]() { if (widget_) widget_->probe_comfy_now(); }},
+  };
+}
 #endif
 
 }  // namespace rp::dashboard::jobs

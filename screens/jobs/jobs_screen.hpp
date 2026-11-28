@@ -38,6 +38,7 @@ class JobQueueWidget : public QWidget {
   void set_status_callback(std::function<void(const std::string&)> cb);
 
   void reload();
+  void probe_comfy_now() { probe_comfy(); }
   void set_workflows(const std::vector<std::string>& workflows);
   void set_jobs(const std::vector<JobRecord>& jobs);
   void select_job(const std::string& job_id);
@@ -121,6 +122,7 @@ class JobQueueScreen : public rp::dashboard::Screen {
   QWidget* widget() override { return widget_; }
   void attach(const rp::dashboard::ScreenContext& ctx) override;
   void on_activated(const rp::dashboard::NavigationRequest& request) override;
+  std::vector<rp::dashboard::ScreenCommand> commands() override;
 
  private:
   JobQueueWidget* widget_ = nullptr;

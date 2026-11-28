@@ -83,6 +83,9 @@ class ExtractScreenWidget : public QWidget {
   void submit_export_now(extract::ExportFormat format);
   void load_run_frames(const QString& job_id);
   void load_output_folder_gallery(const QString& dir_path);
+  void browse_video_dialog();
+  void browse_folder_dialog();
+  void load_default_output_folder_gallery();
   QListWidget* folder_media_list() const {
     return folder_media_grid_ ? folder_media_grid_->list_widget() : nullptr;
   }
@@ -177,6 +180,8 @@ class ExtractScreen final : public Screen {
   void on_activated(const NavigationRequest& request) override;
   void on_deactivated() override;
   bool can_close() override;
+  std::vector<ScreenCommand> commands() override;
+  std::vector<ShortcutHint> shortcuts() const override;
 
   void open_video(const QString& path, bool start_paused = true);
   void open_folder(const QString& dir_path);

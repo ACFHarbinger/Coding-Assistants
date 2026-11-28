@@ -182,6 +182,18 @@ void BlindWidget::set_info(const PackInfo& info) {
 
 void BlindWidget::set_pick(const std::string& pair, const Pick& pick) { picks_[pair] = pick; }
 
+void BlindWidget::trigger_save_draft() {
+  if (save_btn_) save_btn_->click();
+}
+
+void BlindWidget::trigger_submit() {
+  if (submit_btn_) submit_btn_->click();
+}
+
+void BlindWidget::trigger_reveal() {
+  if (reveal_btn_) reveal_btn_->click();
+}
+
 void BlindWidget::set_reveal(const Reveal& reveal) {
   QString text = QString::fromStdString(reveal.note + "\n");
   for (const auto& p : reveal.pairs) {
@@ -233,6 +245,27 @@ void BlindScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 }
 
 void BlindScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload_packs(); }
+
+std::vector<rp::dashboard::ScreenCommand> BlindScreen::commands() {
+  if (!widget_) return {};
+  return {
+      {"blind.reload", "Reload Blind Packs", "Blind", "F5", "refresh packs list",
+       [this]() { if (widget_) widget_->reload_packs(); }},
+      {"blind.save_draft", "Save Blind Draft", "Blind", "", "draft save picks",
+       [this]() { if (widget_) widget_->trigger_save_draft(); }},
+      {"blind.submit", "Submit Blind Review", "Blind", "", "submit seal lock review",
+       [this]() { if (widget_) widget_->trigger_submit(); }},
+      {"blind.reveal", "Reveal Pack", "Blind", "", "reveal unblind csv results",
+       [this]() { if (widget_) widget_->trigger_reveal(); }},
+  };
+}
+
+std::vector<rp::dashboard::ShortcutHint> BlindScreen::shortcuts() const {
+  return {
+      {"↑ / ↓", "Move between pairs in the active blind pack", "Blind A/B"},
+      {"Enter", "Commit note edit on the current pair", "Blind A/B"},
+  };
+}
 #endif
 
 }  // namespace rp::dashboard::blind

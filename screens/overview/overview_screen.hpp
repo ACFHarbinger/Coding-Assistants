@@ -85,6 +85,7 @@ class OverviewScreen : public rp::dashboard::Screen {
   QWidget* widget() override { return widget_; }
   void attach(const rp::dashboard::ScreenContext& ctx) override;
   void on_activated(const rp::dashboard::NavigationRequest& request) override;
+  std::vector<rp::dashboard::ScreenCommand> commands() override;
 
  private:
   OverviewWidget* widget_ = nullptr;

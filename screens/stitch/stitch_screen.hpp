@@ -150,6 +150,7 @@ class StitchScreen : public rp::dashboard::Screen {
     void attach(const rp::dashboard::ScreenContext& ctx) override;
     void on_activated(const rp::dashboard::NavigationRequest& req) override;
     void on_deactivated() override;
+    std::vector<rp::dashboard::ScreenCommand> commands() override;
 
   private:
     StitchWidget* widget_{nullptr};

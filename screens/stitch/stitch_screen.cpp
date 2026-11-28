@@ -838,6 +838,18 @@ void StitchScreen::on_activated(const rp::dashboard::NavigationRequest& req) {
 }
 
 void StitchScreen::on_deactivated() {}
+
+std::vector<rp::dashboard::ScreenCommand> StitchScreen::commands() {
+    if (!widget_) return {};
+    return {
+        {"stitch.refresh_recent", "Refresh Recent Stitch Jobs", "Stitch", "F5",
+         "reload recent stitch panorama jobs",
+         [this]() { if (widget_) widget_->refresh_recent_jobs(); }},
+        {"stitch.submit", "Submit Stitch Job", "Stitch", "",
+         "run merge panorama layout gif",
+         [this]() { if (widget_) widget_->submit_current_job(); }},
+    };
+}
 #endif
 
 }  // namespace rp::dashboard::stitch

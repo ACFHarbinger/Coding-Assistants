@@ -532,6 +532,21 @@ void ExtractScreenWidget::load_run_frames(const QString& job_id) {
   on_view_job_frames(job_id);
 }
 
+void ExtractScreenWidget::browse_video_dialog() { on_browse_video(); }
+
+void ExtractScreenWidget::browse_folder_dialog() { on_browse_folder(); }
+
+void ExtractScreenWidget::load_default_output_folder_gallery() {
+  const auto opts = options_panel_->options();
+  const std::string chosen =
+      !opts.out_dir.empty()
+          ? opts.out_dir
+          : (!options_panel_->settings().default_out_dir.empty()
+                 ? options_panel_->settings().default_out_dir
+                 : resolve_effective_extract_root());
+  load_output_folder_gallery(QString::fromStdString(chosen));
+}
+
 void ExtractScreenWidget::load_output_folder_gallery(const QString& dir_path) {
   const QString clean = dir_path.trimmed();
   if (clean.isEmpty()) return;
@@ -1096,6 +1111,68 @@ void ExtractScreen::on_deactivated() {
 bool ExtractScreen::can_close() {
   persist_session();
   return true;
+}
+
+std::vector<ScreenCommand> ExtractScreen::commands() {
+  std::vector<ScreenCommand> cmds;
+  if (!widget_) return cmds;
+  QPointer<ExtractScreenWidget> w = widget_;
+  cmds.push_back({"extract.load_output_folder", "Load Output Folder (Gallery)", "Extract", "",
+                  "load folder gallery frames output directory",
+                  [w]() { if (w) w->load_default_output_folder_gallery(); }});
+  cmds.push_back({"extract.open_video", "Open Video File…", "Extract", "",
+                  "browse open video mp4 mkv",
+                  [w]() { if (w) w->browse_video_dialog(); }});
+  cmds.push_back({"extract.open_folder", "Open Episode Folder…", "Extract", "",
+                  "browse open folder directory episodes",
+                  [w]() { if (w) w->browse_folder_dialog(); }});
+  cmds.push_back({"extract.probe", "Probe Active Source", "Extract", "",
+                  "ffprobe metadata fps resolution duration",
+                  [w]() { if (w) w->probe_active_source(); }});
+  cmds.push_back({"extract.toggle_play", "Play / Pause Video", "Extract", "Space",
+                  "play pause playback toggle video",
+                  [w]() { if (w && w->player()) w->player()->toggle_play(); }});
+  cmds.push_back({"extract.snapshot", "Snapshot Current Frame", "Extract", "S",
+                  "capture frame png still screenshot",
+                  [w]() { if (w) w->submit_snapshot_now(); }});
+  cmds.push_back({"extract.snapshot_picker", "Pick Snapshot Frame…", "Extract", "",
+                  "frame picker still capture",
+                  [w]() { if (w) w->open_snapshot_frame_picker(); }});
+  cmds.push_back({"extract.clear_range", "Clear Extraction Range", "Extract", "",
+                  "reset range start end in out",
+                  [w]() { if (w && w->player()) w->player()->clear_range(); }});
+  cmds.push_back({"extract.compare_gallery", "Compare Selected Gallery Frames", "Extract", "C",
+                  "inspect compare diff two frames gallery",
+                  [w]() { if (w && w->gallery_panel()) w->gallery_panel()->trigger_compare_selected(); }});
+  cmds.push_back({"extract.poll_jobs", "Poll Extract Jobs", "Extract", "",
+                  "refresh queue jobs status",
+                  [w]() { if (w) w->poll_server_jobs(); }});
+  return cmds;
+}
+
+std::vector<ShortcutHint> ExtractScreen::shortcuts() const {
+  return {
+      {"Space", "Play / Pause video", "Player"},
+      {"← / →", "Skip backward / forward (hold Shift for 10×)", "Player"},
+      {", / .", "Step backward / forward one frame", "Player"},
+      {"[ / ]", "Set extraction range Start / End at playhead", "Player"},
+      {"Home / End", "Jump to range Start / End", "Player"},
+      {"A / B", "Set A/B loop point A / B", "Player"},
+      {"L", "Toggle A/B loop playback", "Player"},
+      {"S", "Snapshot current frame", "Player"},
+      {"Enter", "Start extracting current range", "Player"},
+      {"M", "Mute / unmute audio", "Player"},
+      {"F", "Toggle fullscreen player (Esc exits)", "Player"},
+      {"- / + / 0", "Decrease / increase / reset playback speed", "Player"},
+      {"T / C", "Add tag at playhead / add cut from range", "Player"},
+      {"Ctrl+W", "Close active video tab", "Player"},
+      {"F2", "Rename selected gallery frame", "Gallery"},
+      {"C", "Compare 2 selected gallery frames in Inspect", "Gallery"},
+      {"Ctrl+E", "Export selected gallery paths list", "Gallery"},
+      {"Ctrl+Shift+C", "Copy selected gallery paths to clipboard", "Gallery"},
+      {"Del", "Delete selected gallery items", "Gallery"},
+      {"Enter", "Open selected gallery item in Lightbox", "Gallery"},
+  };
 }
 
 void ExtractScreen::open_video(const QString& path, bool start_paused) {
