@@ -468,6 +468,14 @@ void AtlasBuildingViewerWindow::build_ui() {
   viewer_title_lbl_->setStyleSheet(QStringLiteral("color: #f6d37b; border: none;"));
   hdr_lay->addWidget(viewer_title_lbl_, 1);
 
+  building_placement_chip_ = new QLabel(hdr);
+  building_placement_chip_->hide();
+  hdr_lay->addWidget(building_placement_chip_);
+
+  building_coord_chip_ = new QLabel(hdr);
+  building_coord_chip_->hide();
+  hdr_lay->addWidget(building_coord_chip_);
+
   provenance_badge_ = new QLabel(QStringLiteral("nc_internal_only (not for game/)"), hdr);
   provenance_badge_->setStyleSheet(QStringLiteral(
       "background: #362212; color: #f7ba74; border: 1px dashed #e38b3b; "
@@ -650,6 +658,54 @@ void AtlasBuildingViewerWindow::load_region(const QString& region_id, const QStr
   }
 }
 
+bool AtlasBuildingViewerWindow::open_building(
+    const QString& region_id, const QString& building_id, const QString& region_title,
+    const QString& region_placement_confidence, const QString& region_coord_confidence,
+    const QString& building_title, const QString& building_placement_confidence,
+    const QString& building_coord_confidence, const QString& building_source) {
+  const std::string bid = sanitize_slug(building_id.toStdString());
+  if (bid.empty()) {
+    load_region(region_id, region_title, region_placement_confidence, region_coord_confidence);
+    return !active_building_id_.isEmpty();
+  }
+
+  // Always refresh the region catalog so the full region list stays visible in the sidebar.
+  catalog_ = discover_region_buildings(
+      region_id.toStdString(), region_title.toStdString(),
+      region_placement_confidence.toStdString(), region_coord_confidence.toStdString(), data_root_,
+      repo_root_);
+  active_building_id_.clear();
+
+  region_title_lbl_->setText(QString::fromStdString(catalog_.region_title));
+  if (!catalog_.placement_confidence.empty()) {
+    const QString pc = QString::fromStdString(catalog_.placement_confidence);
+    placement_chip_->setText(
+        QStringLiteral("Placement: %1")
+            .arg(QString::fromStdString(display_building_confidence(catalog_.placement_confidence))));
+    placement_chip_->setStyleSheet(conf_chip_style(pc));
+    placement_chip_->show();
+  } else {
+    placement_chip_->hide();
+  }
+  if (!catalog_.coord_confidence.empty()) {
+    const QString cc = QString::fromStdString(catalog_.coord_confidence);
+    coord_chip_->setText(
+        QStringLiteral("Coords: %1")
+            .arg(QString::fromStdString(display_building_confidence(catalog_.coord_confidence))));
+    coord_chip_->setStyleSheet(conf_chip_style(cc));
+    coord_chip_->show();
+  } else {
+    coord_chip_->hide();
+  }
+
+  const int idx = ensure_building_entry(
+      catalog_, bid, building_title.toStdString(), building_placement_confidence.toStdString(),
+      building_coord_confidence.toStdString(), building_source.toStdString());
+  if (idx < 0) return false;
+
+  return select_building(QString::fromStdString(catalog_.buildings[static_cast<std::size_t>(idx)].id));
+}
+
 bool AtlasBuildingViewerWindow::select_building(const QString& building_id) {
   const std::string target = sanitize_slug(building_id.toStdString());
   const BuildingEntry* found = nullptr;
@@ -661,16 +717,29 @@ bool AtlasBuildingViewerWindow::select_building(const QString& building_id) {
   }
   if (!found) return false;
 
+  const bool same_file = (active_building_id_.toStdString() == found->id);
   active_building_id_ = QString::fromStdString(found->id);
-  const QString hint = QString::fromStdString(catalog_.expected_dir_hint);
+  const QString expected_file =
+      QString::fromStdString(found->display_path.empty()
+                                 ? (catalog_.expected_dir_hint + found->id + ".glb")
+                                 : found->display_path);
   if (found->has_model) {
-    controller_->load_local_model(found->file_path, hint);
+    controller_->load_local_model(found->file_path, expected_file);
+    if (same_file) controller_->resetCamera();
   } else {
+    QString detail;
+    if (!found->source.empty()) {
+      detail = QStringLiteral("Source: %1  ·  ").arg(QString::fromStdString(found->source));
+    }
+    detail += QString::fromStdString(
+        found->status_note.empty()
+            ? "Atlas loads local glTF/GLB files only — never starts Blender or ComfyUI."
+            : found->status_note +
+                  " (Atlas loads local glTF/GLB files only — never starts Blender or ComfyUI.)");
     controller_->set_empty_placeholder(
-        QStringLiteral("No 3D building model linked yet"), hint,
-        QString::fromStdString(found->status_note.empty()
-                                   ? "Model file pending (Atlas never starts Blender or ComfyUI)."
-                                   : found->status_note));
+        QStringLiteral("No 3D building model linked yet — %1")
+            .arg(QString::fromStdString(found->title)),
+        expected_file, detail);
   }
   update_header_for_selection(found);
   rebuild_building_cards();
@@ -745,12 +814,29 @@ QString AtlasBuildingViewerWindow::source_path_text() const {
   return source_file_lbl_ ? source_file_lbl_->text() : QString();
 }
 
+QString AtlasBuildingViewerWindow::active_building_title() const {
+  return viewer_title_lbl_ ? viewer_title_lbl_->text() : QString();
+}
+
+QString AtlasBuildingViewerWindow::active_building_confidence_summary() const {
+  QStringList parts;
+  if (building_placement_chip_ && !building_placement_chip_->isHidden()) {
+    parts << building_placement_chip_->text();
+  }
+  if (building_coord_chip_ && !building_coord_chip_->isHidden()) {
+    parts << building_coord_chip_->text();
+  }
+  return parts.join(QStringLiteral(" | "));
+}
+
 void AtlasBuildingViewerWindow::update_header_for_selection(const BuildingEntry* entry) {
   const QString rtitle = QString::fromStdString(catalog_.region_title);
   if (!entry) {
     viewer_title_lbl_->setText(
         rtitle.isEmpty() ? QStringLiteral("Building 3D Viewer")
                          : QStringLiteral("Building 3D Viewer — %1").arg(rtitle));
+    if (building_placement_chip_) building_placement_chip_->hide();
+    if (building_coord_chip_) building_coord_chip_->hide();
     provenance_badge_->setText(QString::fromStdString(provenance_label(ProvenanceKind::NcInternalOnly)));
     provenance_badge_->setStyleSheet(QStringLiteral(
         "background: #362212; color: #f7ba74; border: 1px dashed #e38b3b; "
@@ -761,8 +847,26 @@ void AtlasBuildingViewerWindow::update_header_for_selection(const BuildingEntry*
     return;
   }
 
-  viewer_title_lbl_->setText(QStringLiteral("%1 · %2")
-                                 .arg(QString::fromStdString(entry->title), rtitle));
+  viewer_title_lbl_->setText(QString::fromStdString(entry->title));
+
+  // Show per-building placement & coordinate confidence verbatim (Rule 3 & Rule 5: "?" when unknown).
+  if (building_placement_chip_) {
+    const QString pc_raw = QString::fromStdString(entry->placement_confidence);
+    building_placement_chip_->setText(
+        QStringLiteral("Site: %1")
+            .arg(QString::fromStdString(display_building_confidence(entry->placement_confidence))));
+    building_placement_chip_->setStyleSheet(conf_chip_style(pc_raw));
+    building_placement_chip_->show();
+  }
+  if (building_coord_chip_) {
+    const QString cc_raw = QString::fromStdString(entry->coord_confidence);
+    building_coord_chip_->setText(
+        QStringLiteral("Spot: %1")
+            .arg(QString::fromStdString(display_building_confidence(entry->coord_confidence))));
+    building_coord_chip_->setStyleSheet(conf_chip_style(cc_raw));
+    building_coord_chip_->show();
+  }
+
   provenance_badge_->setText(QString::fromStdString(provenance_label(entry->provenance)));
   if (entry->provenance == ProvenanceKind::RepoCleared) {
     provenance_badge_->setStyleSheet(QStringLiteral(
@@ -774,16 +878,24 @@ void AtlasBuildingViewerWindow::update_header_for_selection(const BuildingEntry*
         "border-radius: 7px; padding: 2px 9px; font-size: 10px; font-weight: 600;"));
   }
 
+  const QString src_suffix =
+      entry->source.empty()
+          ? QString()
+          : QStringLiteral("  ·  %1").arg(QString::fromStdString(entry->source));
   if (entry->has_model) {
     const QString tris = format_tris(entry->triangle_count);
     source_file_lbl_->setText(
-        QStringLiteral("Source file: %1%2  ·  Lazy GPU (Atlas opens fine without viewer)")
+        QStringLiteral("Source file: %1%2%3")
             .arg(QString::fromStdString(entry->display_path),
-                 tris.isEmpty() ? QString() : QStringLiteral(" (") + tris + QStringLiteral(")")));
+                 tris.isEmpty() ? QString() : QStringLiteral(" (") + tris + QStringLiteral(")"),
+                 src_suffix));
   } else {
+    const QString expected =
+        QString::fromStdString(entry->display_path.empty()
+                                   ? (catalog_.expected_dir_hint + entry->id + ".glb")
+                                   : entry->display_path);
     source_file_lbl_->setText(
-        QStringLiteral("No glTF yet · Place .glb under %1  ·  Lazy GPU")
-            .arg(QString::fromStdString(catalog_.expected_dir_hint)));
+        QStringLiteral("No glTF yet · Expected: %1%2").arg(expected, src_suffix));
   }
 }
 
@@ -838,11 +950,17 @@ void AtlasBuildingViewerWindow::rebuild_building_cards() {
       subtitle = QString::fromStdString(b.status_note.empty() ? "No glTF yet" : b.status_note);
     }
     const QString status_tag =
-        b.has_model ? (is_active ? QStringLiteral("[Viewing in 3D]") : QStringLiteral("[Open 3D]"))
-                    : QStringLiteral("[No glTF Yet]");
+        b.has_model
+            ? (is_active ? QStringLiteral("[Viewing in 3D]") : QStringLiteral("[Open 3D]"))
+            : (is_active ? QStringLiteral("[Selected · Pending]")
+                         : QStringLiteral("[No glTF Yet]"));
+    const QString conf_tag =
+        QStringLiteral("%1 / %2")
+            .arg(QString::fromStdString(display_building_confidence(b.placement_confidence)),
+                 QString::fromStdString(display_building_confidence(b.coord_confidence)));
 
-    card->setText(QStringLiteral("%1\n%2\n%3")
-                      .arg(QString::fromStdString(b.title), subtitle, status_tag));
+    card->setText(QStringLiteral("%1\n%2\n%3  ·  %4")
+                      .arg(QString::fromStdString(b.title), subtitle, status_tag, conf_tag));
     const QString bid = QString::fromStdString(b.id);
     connect(card, &QPushButton::clicked, this, [this, bid]() { select_building(bid); });
     cards_layout_->addWidget(card);

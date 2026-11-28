@@ -53,6 +53,9 @@ struct BuildingEntry {
   std::filesystem::path file_path;  // Empty when model is pending / not linked yet
   std::string display_path;         // Human-readable path (e.g. $ROGUE_PLAY_DATA/atlas/models/...)
   ProvenanceKind provenance = ProvenanceKind::NcInternalOnly;
+  std::string placement_confidence;  // overseer | inferred | open | "" (renders as "?")
+  std::string coord_confidence;      // overseer_reviewed | drafted | "" (renders as "?")
+  std::string source;                // Cited lore / overseer source (never invented)
   std::string status_note;
   bool has_model = false;
   std::uint64_t file_size_bytes = 0;
@@ -112,6 +115,29 @@ std::string provenance_label(ProvenanceKind kind);
 
 // Formats lighting preset label.
 std::string lighting_preset_label(LightingPreset preset);
+
+// Formats placement or coordinate confidence verbatim without inventing canon ("?" when unknown).
+std::string display_building_confidence(std::string_view raw_confidence);
+
+// Parses optional `continent.regions[].buildings[]` entries for `region_id` from a
+// `world_map.json` file (JSON only, zero markdown). Returns true when the region was found.
+bool load_world_map_buildings(const std::filesystem::path& world_map_json,
+                              std::string_view region_id, std::vector<BuildingEntry>& out,
+                              std::string* region_title_out = nullptr,
+                              std::string* region_pconf_out = nullptr,
+                              std::string* region_cconf_out = nullptr);
+
+// Finds a building index in `catalog` by sanitized id (-1 if not present).
+int find_building_index(const RegionBuildingsCatalog& catalog, std::string_view building_id);
+
+// Ensures `building_id` is present in `catalog` (enriching existing metadata or appending a
+// pending placeholder entry when absent so the full region list is preserved). Returns its index
+// or -1 if `building_id` is empty/invalid.
+int ensure_building_entry(RegionBuildingsCatalog& catalog, std::string_view building_id,
+                          std::string_view title_override = {},
+                          std::string_view placement_confidence_override = {},
+                          std::string_view coord_confidence_override = {},
+                          std::string_view source_override = {});
 
 // Validates that `path` is a local `.glb`/`.gltf` regular file (rejects remote URLs,
 // `..` traversal, and paths escaping `allowed_root` when provided).

@@ -171,8 +171,8 @@ Item {
 
         Rectangle {
             anchors.centerIn: parent
-            width: Math.min(parent.width - 64, 440)
-            height: 278
+            width: Math.min(parent.width - 48, 520)
+            height: 286
             radius: 12
             color: "#c818120e"
             border.color: "#5b4230"
@@ -249,6 +249,9 @@ Item {
                     Text {
                         id: pathText
                         anchors.centerIn: parent
+                        width: Math.min(implicitWidth, parent.parent.width - 24)
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideMiddle
                         text: buildingController.placeholderHint
                         color: "#f6d37b"
                         font.pixelSize: 11

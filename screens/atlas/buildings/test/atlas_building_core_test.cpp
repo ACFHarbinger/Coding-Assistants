@@ -1,4 +1,4 @@
-// Qt-free unit tests for the Lore Atlas 3D Building Model Viewer core (#278, lane U6).
+// Qt-free unit tests for the Lore Atlas 3D Building Model Viewer core (#278 U6, #285 U8c).
 // Runs in both full Qt builds and `core-only` (Qt-free) builds.
 
 #include "dashboard/screens/atlas/buildings/atlas_building_model.hpp"
@@ -30,6 +30,13 @@ void test_slugs_and_path_validation(const std::filesystem::path& tmp_root) {
   EXPECT(humanize_slug("conservatory_hall") == "Conservatory Hall");
   EXPECT(humanize_slug("velvet-salon-wing") == "Velvet Salon Wing");
 
+  EXPECT(display_building_confidence("overseer") == "Overseer");
+  EXPECT(display_building_confidence("overseer_reviewed") == "Reviewed");
+  EXPECT(display_building_confidence("inferred") == "Inferred");
+  EXPECT(display_building_confidence("drafted") == "Drafted");
+  EXPECT(display_building_confidence("open") == "Open (?)");
+  EXPECT(display_building_confidence("") == "?");
+
   std::string err;
   EXPECT(!validate_local_gltf_path("https://example.com/model.glb", {}, &err));
   EXPECT(!validate_local_gltf_path("http://127.0.0.1:8877/model.glb", {}, &err));
@@ -42,7 +49,7 @@ void test_glb_generation_and_discovery(const std::filesystem::path& tmp_root) {
   const auto reg_dir = tmp_root / "atlas" / "models" / "iron_conservatory";
   std::filesystem::create_directories(reg_dir);
 
-  const auto hall_glb = reg_dir / "conservatory_hall.glb";
+  const auto hall_glb = reg_dir / "academy_courtyard.glb";
   const auto salon_glb = reg_dir / "velvet_salon.glb";
   std::string err;
   EXPECT(write_architectural_test_glb(hall_glb, 0, &err));
@@ -57,37 +64,120 @@ void test_glb_generation_and_discovery(const std::filesystem::path& tmp_root) {
   EXPECT(p0.triangle_count >= 100);
   EXPECT(p0.file_size_bytes > 500);
 
-  // Write optional region manifest declaring two linked models + one pending model.
+  // Seed a synthetic U8a `world_map.json` in a temp repo root to verify per-building
+  // title, placement_confidence, coord_confidence, and source enrichment (#283/#285).
+  const auto fake_repo = tmp_root / "repo";
+  std::filesystem::create_directories(fake_repo / "game" / "data" / "world_map");
   {
-    std::ofstream mf(reg_dir / "buildings.json");
-    mf << R"({
-      "buildings": [
-        {"id": "main_duelling_hall", "title": "Main Duelling Hall", "file": "conservatory_hall.glb"},
-        {"id": "velvet_salon_wing", "title": "Velvet Salon Wing", "file": "velvet_salon.glb"},
-        {"id": "causeway_belltower", "title": "Causeway Belltower", "status": "Prompt approved — model pending"}
-      ]
-    })";
+    std::ofstream wf(fake_repo / "game" / "data" / "world_map" / "world_map.json");
+    wf << R"JSON({
+      "schema_version": 1,
+      "continent": {
+        "regions": [
+          {
+            "id": "iron_conservatory",
+            "title": "The Iron Conservatory",
+            "placement_confidence": "overseer",
+            "coord_confidence": "drafted",
+            "buildings": [
+              {
+                "id": "academy_courtyard",
+                "title": "Academy Courtyard",
+                "world_uv": [0.581, 0.254],
+                "placement_confidence": "overseer",
+                "coord_confidence": "drafted",
+                "source": "lore_bible.md §5.3-5.4"
+              },
+              {
+                "id": "academy_halls",
+                "title": "Academy Halls",
+                "world_uv": [0.594, 0.258],
+                "placement_confidence": "overseer",
+                "coord_confidence": "drafted",
+                "source": "lore_bible.md §3.1"
+              },
+              {
+                "id": "velvet_salon",
+                "title": "Velvet Salon",
+                "world_uv": [0.606, 0.268],
+                "placement_confidence": "overseer",
+                "coord_confidence": "drafted",
+                "source": "lore_bible.md §3.1 (velvet salon)"
+              }
+            ]
+          },
+          {
+            "id": "sovereign_sanctum",
+            "title": "The Sovereign Sanctum",
+            "placement_confidence": "inferred",
+            "coord_confidence": "drafted",
+            "buildings": [
+              {
+                "id": "sanctum_citadel",
+                "title": "Sanctum Citadel",
+                "world_uv": [0.701, 0.281],
+                "placement_confidence": "inferred",
+                "coord_confidence": "drafted",
+                "source": "inferred from lore_bible.md §4"
+              }
+            ]
+          }
+        ]
+      }
+    })JSON";
   }
 
-  const auto cat = discover_region_buildings(
-      "iron_conservatory", "The Iron Conservatory", "overseer", "drafted", tmp_root);
+  auto cat = discover_region_buildings(
+      "iron_conservatory", "The Iron Conservatory", "overseer", "drafted", tmp_root, fake_repo);
   EXPECT(cat.region_id == "iron_conservatory");
   EXPECT(cat.region_title == "The Iron Conservatory");
   EXPECT(cat.has_any_model());
   EXPECT(cat.buildings.size() == 3);
-  EXPECT(cat.buildings[0].id == "main_duelling_hall");
-  EXPECT(cat.buildings[0].has_model);
-  EXPECT(cat.buildings[0].provenance == ProvenanceKind::NcInternalOnly);
-  EXPECT(cat.buildings[1].has_model);
-  EXPECT(!cat.buildings[2].has_model);
-  EXPECT(cat.buildings[2].title == "Causeway Belltower");
 
-  // Empty region with no models produces clean catalog with expected_dir_hint.
+  // Disk-present buildings are enriched with U8a title + confidence + source.
+  const int cidx = find_building_index(cat, "academy_courtyard");
+  const int vidx = find_building_index(cat, "velvet_salon");
+  const int hidx = find_building_index(cat, "academy_halls");
+  EXPECT(cidx >= 0 && cat.buildings[static_cast<std::size_t>(cidx)].has_model);
+  EXPECT(cidx >= 0 &&
+         cat.buildings[static_cast<std::size_t>(cidx)].placement_confidence == "overseer");
+  EXPECT(cidx >= 0 &&
+         cat.buildings[static_cast<std::size_t>(cidx)].coord_confidence == "drafted");
+  EXPECT(vidx >= 0 && cat.buildings[static_cast<std::size_t>(vidx)].has_model);
+  EXPECT(vidx >= 0 && cat.buildings[static_cast<std::size_t>(vidx)].title == "Velvet Salon");
+  // Pending building declared in world_map.json with no .glb yet appears cleanly in region list.
+  EXPECT(hidx >= 0 && !cat.buildings[static_cast<std::size_t>(hidx)].has_model);
+  EXPECT(hidx >= 0 && cat.buildings[static_cast<std::size_t>(hidx)].title == "Academy Halls");
+
+  // ensure_building_entry on an existing id preserves list size and returns its exact index.
+  EXPECT(ensure_building_entry(cat, "velvet_salon") == vidx);
+  EXPECT(cat.buildings.size() == 3);
+
+  // ensure_building_entry on a brand-new unknown id appends a clean pending placeholder while
+  // keeping all sibling region buildings intact (never inventing confidence when omitted).
+  const int new_idx = ensure_building_entry(cat, "watch_tower", "Watch Tower");
+  EXPECT(new_idx == 3);
+  EXPECT(cat.buildings.size() == 4);
+  EXPECT(!cat.buildings[3].has_model);
+  EXPECT(cat.buildings[3].placement_confidence.empty());
+  EXPECT(cat.buildings[3].display_path.find("iron_conservatory/watch_tower.glb") !=
+         std::string::npos);
+
+  // Inferred region building preserves `inferred` / `drafted` verbatim with no model on disk.
+  const auto sanctum_cat = discover_region_buildings(
+      "sovereign_sanctum", "The Sovereign Sanctum", "inferred", "drafted", tmp_root, fake_repo);
+  EXPECT(!sanctum_cat.has_any_model());
+  EXPECT(sanctum_cat.buildings.size() == 1);
+  EXPECT(sanctum_cat.buildings[0].id == "sanctum_citadel");
+  EXPECT(sanctum_cat.buildings[0].placement_confidence == "inferred");
+  EXPECT(sanctum_cat.buildings[0].coord_confidence == "drafted");
+
+  // Completely empty region with no world_map buildings and no disk models.
   const auto empty_cat = discover_region_buildings(
-      "sovereign_sanctum", "The Sovereign Sanctum", "inferred", "drafted", tmp_root);
+      "feline_homeland", "Feline Homeland", "overseer", "overseer_reviewed", tmp_root, fake_repo);
   EXPECT(!empty_cat.has_any_model());
   EXPECT(empty_cat.buildings.empty());
-  EXPECT(empty_cat.expected_dir_hint.find("sovereign_sanctum") != std::string::npos);
+  EXPECT(empty_cat.expected_dir_hint.find("feline_homeland") != std::string::npos);
 
   // Corrupt GLB rejected cleanly.
   const auto bad_glb = reg_dir / "corrupt.glb";

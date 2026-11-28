@@ -167,6 +167,20 @@ class AtlasBuildingViewerWindow : public QWidget {
                    const QString& placement_confidence = {},
                    const QString& coord_confidence = {});
 
+  // Opens `region_id` (keeping the full region list in the sidebar) and selects + frames
+  // `building_id` specifically, displaying its name and confidence chips (U8c #285).
+  // When `building_id` is empty, delegates to `load_region(...)`. When `building_id` has no
+  // local `.glb`/`.gltf`, displays the per-building missing-model placeholder while keeping
+  // sibling region models selectable.
+  bool open_building(const QString& region_id, const QString& building_id,
+                     const QString& region_title = {},
+                     const QString& region_placement_confidence = {},
+                     const QString& region_coord_confidence = {},
+                     const QString& building_title = {},
+                     const QString& building_placement_confidence = {},
+                     const QString& building_coord_confidence = {},
+                     const QString& building_source = {});
+
   // Selects one building from the loaded region catalog (or enters empty placeholder).
   bool select_building(const QString& building_id);
 
@@ -196,6 +210,10 @@ class AtlasBuildingViewerWindow : public QWidget {
   bool quick_ready() const;
   QString provenance_text() const;
   QString source_path_text() const;
+  QString active_building_title() const;
+  QString active_building_confidence_summary() const;
+  QString placeholder_headline() const { return controller_->placeholder_headline(); }
+  QString placeholder_hint() const { return controller_->placeholder_hint(); }
 
  signals:
   void building_selected(const QString& region_id, const QString& building_id);
@@ -228,6 +246,8 @@ class AtlasBuildingViewerWindow : public QWidget {
 
   // Viewport header & toolbar.
   QLabel* viewer_title_lbl_ = nullptr;
+  QLabel* building_placement_chip_ = nullptr;
+  QLabel* building_coord_chip_ = nullptr;
   QLabel* provenance_badge_ = nullptr;
   QLabel* renderer_badge_ = nullptr;
   QPushButton* moonlit_btn_ = nullptr;
