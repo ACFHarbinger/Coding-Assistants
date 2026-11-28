@@ -61,6 +61,10 @@ namespace rp::dashboard::atlas_graph_3d {
 class AtlasGraph3DWindow;
 }
 
+namespace rp::dashboard::atlas_buildings {
+class AtlasBuildingViewerWindow;
+}
+
 namespace rp::dashboard::atlas_tiles {
 class AtlasPlatePyramid;
 class PinNudgeWorkbench;
@@ -79,6 +83,7 @@ class AtlasWidget : public QWidget {
 
   void set_api_client(rp::dashboard::ApiClient* api);
   void set_repo_root(std::filesystem::path repo_root);
+  void set_data_root(std::filesystem::path data_root);
   void set_navigate_callback(std::function<void(const rp::dashboard::NavigationRequest&)> cb) {
     navigate_cb_ = std::move(cb);
   }
@@ -96,6 +101,13 @@ class AtlasWidget : public QWidget {
   void close_3d_graph_window();
   bool is_3d_graph_open() const;
   rp::dashboard::atlas_graph_3d::AtlasGraph3DWindow* graph_3d_window() const;
+
+  // Lane U6 (#278): lazy on-demand 3D glTF building model viewer (Qt Quick 3D).
+  // Opening Atlas never constructs this window (Roadmap Rule 9).
+  void open_building_viewer(const QString& region_id);
+  void close_building_viewer();
+  bool is_building_viewer_open() const;
+  rp::dashboard::atlas_buildings::AtlasBuildingViewerWindow* building_viewer_window() const;
 
   // Lane B (#263): pin-nudge workbench and the plate pyramid.
   rp::dashboard::atlas_tiles::PinNudgeWorkbench* nudge_workbench() const { return workbench_; }
@@ -190,6 +202,7 @@ class AtlasWidget : public QWidget {
 
   rp::dashboard::ApiClient* api_ = nullptr;
   std::filesystem::path repo_root_;
+  std::filesystem::path data_root_;
   std::function<void(const rp::dashboard::NavigationRequest&)> navigate_cb_;
   std::function<void(const std::string&)> status_cb_;
 
@@ -235,6 +248,8 @@ class AtlasWidget : public QWidget {
 
   rp::dashboard::atlas_graph::AtlasGraphWidget* graph_widget_ = nullptr;
   QPointer<QWidget> graph_3d_window_;
+  QPointer<QWidget> building_viewer_window_;
+  QPushButton* inspect_3d_buildings_btn_ = nullptr;
 
   QScrollArea* inspector_scroll_ = nullptr;
   QGroupBox* causeway_group_ = nullptr;

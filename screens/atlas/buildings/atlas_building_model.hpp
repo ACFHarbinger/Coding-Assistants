@@ -1,0 +1,144 @@
+#pragma once
+
+// Qt-free building model discovery, local glTF/GLB validation, turntable camera math,
+// and test GLB writer for the Lore Atlas 3D Building Model Viewer (#278, lane U6).
+//
+// Roadmap rules enforced here:
+//   - Rule 1: Never parses or writes markdown; metadata is JSON/filesystem only.
+//   - Rule 3: Preserves region placement_confidence and coord_confidence verbatim.
+//   - Rule 9: Strictly local files only; never starts Blender/ComfyUI or takes GPU lock.
+//   - Non-commercial quarantine: models under `$ROGUE_PLAY_DATA/atlas/models/` are
+//     tagged `ProvenanceKind::NcInternalOnly` ("nc_internal_only (not for game/)").
+
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace rp::dashboard::atlas_buildings {
+
+struct Vec3 {
+  double x = 0.0;
+  double y = 0.0;
+  double z = 0.0;
+};
+
+enum class ProvenanceKind {
+  NcInternalOnly = 0,  // $ROGUE_PLAY_DATA/atlas/models/<region>/ (not for game/)
+  RepoCleared = 1,     // Repo-tracked commercially cleared asset under game/
+  Unknown = 2,
+};
+
+enum class LightingPreset {
+  Moonlit = 0,    // Default nocturnal blue moonlight + warm lantern fill
+  WarmSalon = 1,  // Candlelit salon warm key + mahogany bounce
+  Clay = 2,       // Neutral architectural inspection studio lighting
+};
+
+struct GlbProbeResult {
+  bool ok = false;
+  bool is_binary_glb = false;
+  int gltf_major_version = 0;
+  int mesh_count = 0;
+  int triangle_count = 0;
+  std::uint64_t file_size_bytes = 0;
+  std::string error;
+};
+
+struct BuildingEntry {
+  std::string id;
+  std::string title;
+  std::string region_id;
+  std::filesystem::path file_path;  // Empty when model is pending / not linked yet
+  std::string display_path;         // Human-readable path (e.g. $ROGUE_PLAY_DATA/atlas/models/...)
+  ProvenanceKind provenance = ProvenanceKind::NcInternalOnly;
+  std::string status_note;
+  bool has_model = false;
+  std::uint64_t file_size_bytes = 0;
+  int triangle_count = 0;
+};
+
+struct RegionBuildingsCatalog {
+  std::string region_id;
+  std::string region_title;
+  std::string placement_confidence;
+  std::string coord_confidence;
+  std::string expected_dir_hint;
+  std::vector<BuildingEntry> buildings;
+
+  bool has_any_model() const {
+    for (const auto& b : buildings) {
+      if (b.has_model) return true;
+    }
+    return false;
+  }
+};
+
+struct TurntableCamera3D {
+  double yaw_deg = 32.0;
+  double pitch_deg = 22.0;
+  double distance = 14.0;
+  Vec3 target{0.0, 2.0, 0.0};
+
+  double default_yaw_deg = 32.0;
+  double default_pitch_deg = 22.0;
+  double default_distance = 14.0;
+  Vec3 default_target{0.0, 2.0, 0.0};
+  double model_radius = 4.0;
+
+  static constexpr double kMinPitchDeg = -80.0;
+  static constexpr double kMaxPitchDeg = 80.0;
+
+  void frame_bounds(const Vec3& bounds_min, const Vec3& bounds_max);
+  void reset();
+  void orbit_by(double delta_yaw_deg, double delta_pitch_deg);
+  void pan_by(double dx_pixels, double dy_pixels, double viewport_height);
+  void zoom_by(double scale_factor);
+  Vec3 eye_position() const;
+};
+
+// Sanitizes a region or building identifier (returns empty if traversal/invalid).
+std::string sanitize_slug(std::string_view raw);
+
+// Humanizes a slug like "conservatory_hall" -> "Conservatory Hall".
+std::string humanize_slug(std::string_view slug);
+
+// Resolves `$ROGUE_PLAY_DATA` from environment or `$HOME/RoguePlay-Data`.
+std::filesystem::path resolve_default_data_root();
+
+// Formats provenance badge text.
+std::string provenance_label(ProvenanceKind kind);
+
+// Formats lighting preset label.
+std::string lighting_preset_label(LightingPreset preset);
+
+// Validates that `path` is a local `.glb`/`.gltf` regular file (rejects remote URLs,
+// `..` traversal, and paths escaping `allowed_root` when provided).
+bool validate_local_gltf_path(const std::filesystem::path& path,
+                              const std::filesystem::path& allowed_root = {},
+                              std::string* error_out = nullptr);
+
+// Probes a local `.glb` or `.gltf` file header (validates glTF 2.0 magic/JSON and extracts
+// mesh/triangle counts without external libraries).
+GlbProbeResult probe_gltf_file(const std::filesystem::path& path);
+
+// Discovers all local building models (and optional manifest-declared pending buildings)
+// for `region_id` under `<data_root>/atlas/models/<region_id>/` (nc_internal_only) and
+// `<repo_root>/game/art/models/atlas/<region_id>/` (repo-cleared, if present).
+RegionBuildingsCatalog discover_region_buildings(
+    std::string_view region_id, std::string_view region_title,
+    std::string_view placement_confidence, std::string_view coord_confidence,
+    const std::filesystem::path& data_root, const std::filesystem::path& repo_root = {});
+
+// Smooth OutCubic interpolation between two turntable camera states (instant snap if reduced_motion).
+TurntableCamera3D lerp_turntable(const TurntableCamera3D& from, const TurntableCamera3D& to,
+                                 double t, bool reduced_motion);
+
+// Writes a compact, spec-compliant glTF 2.0 binary `.glb` architectural test model
+// (variant 0 = gothic hall with spire & glowing lancet windows; variant 1 = domed pavilion)
+// for offscreen smoke tests and Wayland verification without committing binary blobs to git.
+bool write_architectural_test_glb(const std::filesystem::path& out_path, int variant = 0,
+                                  std::string* error_out = nullptr);
+
+}  // namespace rp::dashboard::atlas_buildings

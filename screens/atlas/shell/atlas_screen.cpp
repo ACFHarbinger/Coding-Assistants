@@ -53,6 +53,9 @@
 #ifdef RP_ATLAS_HAS_GRAPH_3D
 #include "dashboard/screens/atlas/graph3d/atlas_graph_3d_window.hpp"
 #endif
+#ifdef RP_ATLAS_HAS_BUILDING_VIEWER
+#include "dashboard/screens/atlas/buildings/atlas_building_viewer.hpp"
+#endif
 
 namespace rp::dashboard::atlas_shell {
 
@@ -133,7 +136,10 @@ AtlasWidget::AtlasWidget(QWidget* parent) : QWidget(parent) {
   refresh_inspector();
 }
 
-AtlasWidget::~AtlasWidget() { close_3d_graph_window(); }
+AtlasWidget::~AtlasWidget() {
+  close_3d_graph_window();
+  close_building_viewer();
+}
 
 void AtlasWidget::set_api_client(rp::dashboard::ApiClient* api) {
   api_ = api;
@@ -360,6 +366,24 @@ void AtlasWidget::build_ui() {
   description_label_->setWordWrap(true);
   card_lay->addWidget(description_label_);
 
+  inspect_3d_buildings_btn_ = new QPushButton(QStringLiteral("Inspect 3D Buildings (glTF) ↗"),
+                                              inspector_card_);
+  inspect_3d_buildings_btn_->setCursor(Qt::PointingHandCursor);
+  inspect_3d_buildings_btn_->setToolTip(QStringLiteral(
+      "Open local glTF/GLB building models for this region in Qt Quick 3D (Shift+B). "
+      "Never starts Blender or ComfyUI."));
+  inspect_3d_buildings_btn_->setStyleSheet(QStringLiteral(
+      "QPushButton { background: #362614; color: #f6d37b; border: 1px solid #d9a74a; "
+      "border-radius: 6px; padding: 5px 10px; font-weight: 600; font-size: 11px; }"
+      "QPushButton:hover { background: #4a341b; }"));
+  inspect_3d_buildings_btn_->hide();
+  connect(inspect_3d_buildings_btn_, &QPushButton::clicked, this, [this]() {
+    if (selection_kind_ == SelectionKind::Region && !selected_id_.isEmpty()) {
+      open_building_viewer(selected_id_);
+    }
+  });
+  card_lay->addWidget(inspect_3d_buildings_btn_);
+
   right_lay->addWidget(inspector_card_);
 
   // 3. Typed Character / Region Links section.
@@ -451,6 +475,11 @@ void AtlasWidget::build_ui() {
   bind_key(QKeySequence(Qt::Key_0), [this]() { fit_map(); });
   bind_key(QKeySequence(Qt::Key_N), [this]() { set_nudge_mode(!nudge_mode()); });
   bind_key(QKeySequence(Qt::SHIFT | Qt::Key_M), [this]() { open_3d_graph_window(); });
+  bind_key(QKeySequence(Qt::SHIFT | Qt::Key_B), [this]() {
+    if (selection_kind_ == SelectionKind::Region && !selected_id_.isEmpty()) {
+      open_building_viewer(selected_id_);
+    }
+  });
 }
 
 void AtlasWidget::restore_persisted_filters() {
@@ -492,7 +521,17 @@ void AtlasWidget::set_repo_root(std::filesystem::path repo_root) {
 #ifdef RP_ATLAS_HAS_GRAPH_3D
   if (auto* w = graph_3d_window()) w->set_repo_root(repo_root_);
 #endif
+#ifdef RP_ATLAS_HAS_BUILDING_VIEWER
+  if (auto* bw = building_viewer_window()) bw->set_repo_root(repo_root_);
+#endif
   if (index_loaded_) resolve_and_load_plate();
+}
+
+void AtlasWidget::set_data_root(std::filesystem::path data_root) {
+  data_root_ = std::move(data_root);
+#ifdef RP_ATLAS_HAS_BUILDING_VIEWER
+  if (auto* bw = building_viewer_window()) bw->set_data_root(data_root_);
+#endif
 }
 
 void AtlasWidget::set_plate_path_override(const QString& path) {
@@ -683,6 +722,61 @@ void AtlasWidget::set_safe_share(bool enabled) {
   }
 #endif
   emit safe_share_changed(safe_share_);
+}
+
+void AtlasWidget::open_building_viewer(const QString& region_id) {
+#ifdef RP_ATLAS_HAS_BUILDING_VIEWER
+  auto* w = building_viewer_window();
+  if (!w) {
+    // Strictly lazy on demand (Roadmap Rule 9): only allocate Qt Quick 3D when requested.
+    w = new rp::dashboard::atlas_buildings::AtlasBuildingViewerWindow(nullptr);
+    w->setAttribute(Qt::WA_DeleteOnClose);
+    building_viewer_window_ = w;
+    if (!data_root_.empty()) w->set_data_root(data_root_);
+    if (!repo_root_.empty()) w->set_repo_root(repo_root_);
+  }
+  QString rtitle;
+  QString pconf;
+  QString cconf;
+  if (const auto* r = find_region(index_, region_id.toStdString())) {
+    rtitle = QString::fromStdString(r->title);
+    pconf = QString::fromStdString(r->placement_confidence);
+    cconf = QString::fromStdString(r->coord_confidence);
+  }
+  w->load_region(region_id, rtitle, pconf, cconf);
+  w->show();
+  w->raise();
+  w->activateWindow();
+#else
+  Q_UNUSED(region_id);
+  if (status_cb_) {
+    status_cb_("3D Building Viewer requires Qt Quick 3D (Atlas map & inspector remain active).");
+  }
+#endif
+}
+
+void AtlasWidget::close_building_viewer() {
+  if (building_viewer_window_) {
+    QWidget* w = building_viewer_window_.data();
+    building_viewer_window_.clear();
+    w->setAttribute(Qt::WA_DeleteOnClose, false);
+    w->close();
+    delete w;
+  }
+}
+
+bool AtlasWidget::is_building_viewer_open() const {
+  return building_viewer_window_ && building_viewer_window_->isVisible();
+}
+
+rp::dashboard::atlas_buildings::AtlasBuildingViewerWindow* AtlasWidget::building_viewer_window()
+    const {
+#ifdef RP_ATLAS_HAS_BUILDING_VIEWER
+  return qobject_cast<rp::dashboard::atlas_buildings::AtlasBuildingViewerWindow*>(
+      building_viewer_window_.data());
+#else
+  return nullptr;
+#endif
 }
 
 void AtlasWidget::on_graph_entity_clicked(const QString& id) {
@@ -1096,6 +1190,7 @@ void AtlasWidget::refresh_inspector() {
     edges_group_->hide();
     mechanics_group_->hide();
     source_group_->hide();
+    if (inspect_3d_buildings_btn_) inspect_3d_buildings_btn_->hide();
     return;
   }
 
@@ -1105,6 +1200,7 @@ void AtlasWidget::refresh_inspector() {
   if (selection_kind_ == SelectionKind::Region) {
     const auto* r = find_region(index_, selected_id_.toStdString());
     if (!r) return;
+    if (inspect_3d_buildings_btn_) inspect_3d_buildings_btn_->show();
     title_label_->setText(QString::fromStdString(r->title));
     kind_chip_->setText("Region");
     kind_chip_->setStyleSheet(chip_style("#262038", "#d2c4ff", "#6e5aa8"));
@@ -1210,6 +1306,7 @@ void AtlasWidget::refresh_inspector() {
   if (selection_kind_ == SelectionKind::Character) {
     const auto* ch = find_character(index_, selected_id_.toStdString());
     if (!ch) return;
+    if (inspect_3d_buildings_btn_) inspect_3d_buildings_btn_->hide();
     title_label_->setText(QString::fromStdString(ch->name));
     kind_chip_->setText(QString::fromStdString(ch->kind.empty() ? "?" : ch->kind));
     kind_chip_->setStyleSheet(chip_style("#2c1e2f", "#f0b8ff", "#8d58a3"));
@@ -1339,6 +1436,7 @@ void AtlasWidget::refresh_inspector() {
   if (selection_kind_ == SelectionKind::Faction) {
     const auto* fac = find_faction(index_, selected_id_.toStdString());
     if (!fac) return;
+    if (inspect_3d_buildings_btn_) inspect_3d_buildings_btn_->hide();
     title_label_->setText(QString::fromStdString(fac->name));
     kind_chip_->setText("Faction");
     kind_chip_->setStyleSheet(chip_style("#26291a", "#d9e89b", "#7c8c3d"));
@@ -1489,6 +1587,16 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
   out.push_back({"atlas.graph3d.open", "Open 3D Relationship Graph (Pop-out)", "Atlas", "Shift+M",
                  "atlas 3d relationship graph popout quick3d window",
                  [this]() { widget_->open_3d_graph_window(); }});
+  out.push_back({"atlas.buildings.open", "Inspect Region 3D Buildings (glTF)", "Atlas", "Shift+B",
+                 "atlas 3d buildings gltf glb model viewer quick3d",
+                 [this]() {
+                   const QString rid =
+                       (widget_->selection_kind() == SelectionKind::Region &&
+                        !widget_->selected_id().isEmpty())
+                           ? widget_->selected_id()
+                           : QStringLiteral("iron_conservatory");
+                   widget_->open_building_viewer(rid);
+                 }});
   out.push_back({"atlas.filter.undecided", "Toggle Undecided Only", "Atlas", "U",
                  "atlas undecided inferred drafted open filter",
                  [this]() { widget_->set_undecided_only(!widget_->undecided_only()); }});
@@ -1531,6 +1639,7 @@ std::vector<rp::dashboard::ShortcutHint> AtlasScreen::shortcuts() const {
   return {
       {"M", "Switch between World Map and §7 Relationship Graph", "View"},
       {"Shift+M", "Open §7 Relationship Graph in an independent 3D pop-out window", "View"},
+      {"Shift+B", "Inspect local 3D glTF building models for the selected Region", "View"},
       {"U", "Toggle Undecided-Only filter (inferred / drafted / open)", "Filters"},
       {"G", "Toggle Show GDD / Mechanics (off by default)", "Filters"},
       {"O", "Open cited markdown source for current selection (read-only)", "Inspector"},
