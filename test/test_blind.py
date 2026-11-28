@@ -12,11 +12,11 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_owner
+from src.artlab.accounts import bootstrap_overseer
 from src.artlab.jobs import JobError
 from src.artlab.png_edit import encode_png
 from src.artlab.server import serve
-from src.desk import blind
+from src.dashboard import blind
 
 
 def _png() -> bytes:
@@ -54,7 +54,7 @@ class BlindTests(unittest.TestCase):
         return {f"{n:02d}": {"choice": choice, "note": "n", "criteria": {"c1": "right"}} for n in (1, 2, 3)}
 
     def test_info_never_exposes_mapping_before_reveal(self):
-        text = json.dumps(blind.pack_info("p1")) + json.dumps(blind.get_review("p1", "Owner"))
+        text = json.dumps(blind.pack_info("p1")) + json.dumps(blind.get_review("p1", "Overseer"))
         for secret in ("SECRET", "B0_v11", "void", "b2", "PRIVATE"):
             self.assertNotIn(secret, text)
         self.assertEqual(blind.pack_info("p1")["pairs"], ["01", "02", "03"])
@@ -71,16 +71,16 @@ class BlindTests(unittest.TestCase):
         self.assertEqual(blind.pair_image("p1", "01")[:4], b"\x89PNG")
 
     def test_submit_requires_all_pairs_and_seals(self):
-        blind.save_review("p1", "Owner", ["gloss"], {"01": {"choice": "left"}}, False)
+        blind.save_review("p1", "Overseer", ["gloss"], {"01": {"choice": "left"}}, False)
         with self.assertRaises(JobError):
-            blind.save_review("p1", "Owner", ["gloss"], {"01": {"choice": "left"}}, True)
+            blind.save_review("p1", "Overseer", ["gloss"], {"01": {"choice": "left"}}, True)
         with self.assertRaises(JobError):
-            blind.save_review("p1", "Owner", [], {"01": {"choice": "best"}}, False)
-        blind.save_review("p1", "Owner", ["gloss"], self._picks(), True)
+            blind.save_review("p1", "Overseer", [], {"01": {"choice": "best"}}, False)
+        blind.save_review("p1", "Overseer", ["gloss"], self._picks(), True)
         with self.assertRaises(JobError):
-            blind.save_review("p1", "Owner", [], self._picks("right"), False)
-        sealed = blind.get_review("p1", "Owner")
-        self.assertEqual(sealed, {"reviewer": "Owner", "exists": True, "submitted": True})
+            blind.save_review("p1", "Overseer", [], self._picks("right"), False)
+        sealed = blind.get_review("p1", "Overseer")
+        self.assertEqual(sealed, {"reviewer": "Overseer", "exists": True, "submitted": True})
 
     def test_reviewer_isolation_and_atomic_files(self):
         blind.save_review("p1", "Ana", ["a"], self._picks(), True)
@@ -112,7 +112,7 @@ class BlindTests(unittest.TestCase):
         self.assertTrue(blind.pack_info("p1")["revealed"])
 
     def test_http_routes(self):
-        headers = {"Authorization": "Bearer " + bootstrap_owner("test-owner")}
+        headers = {"Authorization": "Bearer " + bootstrap_overseer("test-overseer")}
         server = serve("127.0.0.1", 0)
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)

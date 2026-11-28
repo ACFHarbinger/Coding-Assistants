@@ -1,4 +1,4 @@
-"""Loopback HTTP desk for queue, edit, and human keep or reject."""
+"""Loopback HTTP dashboard for queue, edit, and human keep or reject."""
 
 from __future__ import annotations
 
@@ -28,33 +28,21 @@ from src.artlab.jobs import (
     image_bytes,
     list_jobs,
     record_comfy,
-    repo_root,
     undo_job,
     workflow_names,
 )
 from src.artlab.presets import describe_presets
 from src.artlab.settings_routes import handle as settings_handle
-from src.desk.api import claims as desk_claims
-from src.desk.api import handle as desk_handle
-from src.desk.api import query_map
+from src.dashboard.api import claims as dashboard_claims
+from src.dashboard.api import handle as dashboard_handle
+from src.dashboard.api import query_map
 from src.pipeline.catalog_bridge import CatalogBridge
 from src.pipeline.catalog_routes import handle as catalog_handle
-from src.pipeline.store import OWNER_KINDS
+from src.pipeline.store import CONFIRM_KINDS, KIND_ALIASES, OVERSEER_KINDS
 from src.pipeline.supervisor import Supervisor
 from src.pipeline.training_routes import handle as training_handle
 
 _STUDIO = Path(__file__).with_name("studio.html")
-_DIST = repo_root() / "dashboard" / "dist"
-_STATIC_TYPES = {
-    ".html": "text/html; charset=utf-8",
-    ".js": "text/javascript; charset=utf-8",
-    ".css": "text/css; charset=utf-8",
-    ".svg": "image/svg+xml",
-    ".png": "image/png",
-    ".json": "application/json",
-    ".woff2": "font/woff2",
-    ".map": "application/json",
-}
 _CORS_ORIGIN = re.compile(r"http://(127\.0\.0\.1|localhost):5177\Z")
 _JOB_PATH = re.compile(r"^/jobs/([a-f0-9]{32})(?:/(image|edit|undo|decision|comfy))?$")
 _PIPELINE_PATH = re.compile(
@@ -66,21 +54,15 @@ _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 
 def _static(path: str) -> tuple[bytes, str] | None:
+    # The retired web dashboard (dashboard/dist) used to be served here; the
+    # native Qt dashboard (dashboard/) talks to this API directly, so only the bundled
+    # studio page is served. (#236)
     if path in ("/", "/studio"):
-        if path == "/" and (_DIST / "index.html").is_file():
-            return (_DIST / "index.html").read_bytes(), "text/html; charset=utf-8"
         return _STUDIO.read_bytes(), "text/html; charset=utf-8"
-    if not path.startswith("/assets/"):
-        return None
-    relative = path[len("/assets/") :]
-    parts = Path(relative).parts
-    if not relative or any(part in ("", ".", "..") for part in parts):
-        return None
-    root = (_DIST / "assets").resolve()
-    target = (root / relative).resolve()
-    if root not in target.parents or not target.is_file():
-        return None
-    return target.read_bytes(), _STATIC_TYPES.get(target.suffix, "application/octet-stream")
+    return None
+
+
+_PREVIEW_FILE = re.compile(r"/extract/preview/([a-f0-9]{32})\.(mp4|ogv)")
 
 
 class ArtLabHandler(BaseHTTPRequestHandler):
@@ -88,6 +70,9 @@ class ArtLabHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         self._dispatch("GET")
+
+    def do_HEAD(self) -> None:
+        self._dispatch("HEAD")
 
     def do_POST(self) -> None:
         self._dispatch("POST")
@@ -104,7 +89,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def log_message(self, fmt: str, *args: object) -> None:
-        # Loopback desk: keep the terminal readable during a review session.
+        # Loopback dashboard: keep the terminal readable during a review session.
         return
 
     def _dispatch(self, method: str) -> None:
@@ -123,8 +108,32 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if method == "POST" and pipeline and pipeline.group(2) == "/heartbeat":
                 self._pipeline_heartbeat(pipeline.group(1))
                 return
-            self.account = authenticate(self.headers.get("Authorization", ""))
-            privileged = self._owner_route(method, path)
+            authorization = self.headers.get("Authorization", "")
+            is_read = method in {"GET", "HEAD"}
+            preview_file = _PREVIEW_FILE.fullmatch(path) if is_read else None
+            signed = False
+            frame_req = is_read and path == "/extract/frame"
+            if frame_req and not authorization:
+                from src.dashboard import extract as extract_dashboard
+                query = query_map(parsed.query)
+                # <img> cannot send a bearer: accept the short-lived HMAC minted with the row's url.
+                signed = extract_dashboard.verify_frame((query.get("path") or [""])[0],
+                                                   (query.get("sig") or [""])[0], (query.get("exp") or [""])[0])
+            if preview_file and not authorization:
+                from src.dashboard import extract as extract_dashboard
+                query = query_map(parsed.query)
+                # Short-lived signed URL bound to this preview id (no bearer in the URL).
+                signed = extract_dashboard.verify_preview(
+                    preview_file.group(1), (query.get("sig") or [""])[0], (query.get("exp") or [""])[0])
+                if not signed:
+                    # #207 legacy: a <video> tag cannot send headers; accept ?token= for the proxy file only.
+                    token = (query.get("token") or [""])[0]
+                    authorization = f"Bearer {token}" if token else ""
+            self.account = ({"name": "preview-url", "role": "overseer"} if signed
+                            else authenticate(authorization))
+            if is_read and (preview_file or path.startswith(("/extract/", "/fs/"))):
+                require_role(self.account)  # overseer-only reads (no audit: Range requests are chatty)
+            privileged = self._overseer_route(method, path)
             if privileged:
                 self.privileged_action = f"{method} {path}"
                 require_role(self.account)
@@ -133,11 +142,25 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if self._admin(method, path):
                 return
             if method == "GET" and path == "/health":
-                self._send(200, {"ok": True, "service": "rogue-play-desk",
+                self._send(200, {"ok": True, "service": "rogue-play-dashboard",
                                  "session": self._session()})
                 return
-            if method == "GET" and path == "/media/file":
-                self._media_file(query_map(parsed.query))
+            if preview_file:
+                from src.dashboard import extract as extract_dashboard
+                pid, ext = preview_file.group(1), preview_file.group(2)
+                final = extract_dashboard.preview_path(pid, ext)
+                if not final.is_file() and ext == "ogv":
+                    # Back-compat for legacy callers requesting .ogv when default preview is .mp4.
+                    alt = extract_dashboard.preview_path(pid)
+                    if alt.is_file():
+                        final = alt
+                if not final.is_file():
+                    raise JobError("preview not found", 404)
+                ctype = "video/mp4" if final.suffix == ".mp4" else "video/ogg"
+                self._send_ranged(final, ctype, cache="private, max-age=3600", head_only=(method == "HEAD"))
+                return
+            if is_read and path == "/media/file":
+                self._media_file(query_map(parsed.query), head_only=(method == "HEAD"))
                 return
             if catalog_handle(self, method, path, query_map(parsed.query)):
                 return
@@ -147,7 +170,16 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 return
             if self._pipeline(method, path):
                 return
-            if desk_claims(method, path):
+            if frame_req:
+                from src.dashboard import extract as extract_dashboard
+                served, ctype = extract_dashboard.frame_file(query_map(parsed.query))
+                self._send_ranged(served, ctype, cache="private, max-age=3600", head_only=(method == "HEAD"))
+                return
+            if method == "POST" and path == "/extract/export-job":
+                from src.dashboard import extract as extract_dashboard
+                self._send(201, extract_dashboard.export_job(self._read_json(), self.server.supervisor))
+                return
+            if dashboard_claims(method, path):
                 query = query_map(parsed.query)
                 image_name = self.headers.get("X-Image-Name")
                 raw = b""
@@ -156,12 +188,12 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                     raw = self._read_bytes()
                 elif method in {"POST", "PUT", "PATCH"}:
                     body = self._read_json()
-                desk = desk_handle(method, path, query, body, raw, image_name)
-                if desk is None:
+                dashboard = dashboard_handle(method, path, query, body, raw, image_name)
+                if dashboard is None:
                     raise JobError("not found", 404)
-                if path == "/overview" and isinstance(desk[1], dict):
-                    desk[1]["session"] = self._session()
-                self._send(desk[0], desk[1], desk[2])
+                if path == "/overview" and isinstance(dashboard[1], dict):
+                    dashboard[1]["session"] = self._session()
+                self._send(dashboard[0], dashboard[1], dashboard[2])
                 return
             if method == "GET" and path == "/workflows":
                 self._send(200, {"workflows": workflow_names()})
@@ -197,12 +229,15 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError):
                 return
 
-    def _media_file(self, query: dict[str, list[str]]) -> None:
+    def _media_file(self, query: dict[str, list[str]], *, head_only: bool = False) -> None:
         """Serve one clip, still or model from a media root, with Range so players can seek."""
-        from src.desk import media
+        from src.dashboard import media
 
         tree = (query.get("worktree") or [""])[0] or None
         path, ctype = media.file_info((query.get("root") or [""])[0], (query.get("path") or [""])[0], tree)
+        self._send_ranged(path, ctype, head_only=head_only)
+
+    def _send_ranged(self, path, ctype: str, cache: str = "no-store", *, head_only: bool = False) -> None:
         size = path.stat().st_size
         start, end, status = 0, size - 1, 200
         spec = self.headers.get("Range", "")
@@ -232,10 +267,12 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         self.send_header("Accept-Ranges", "bytes")
         if status == 206:
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         self.send_header("X-Content-Type-Options", "nosniff")
         self._cors()
         self.end_headers()
+        if head_only:
+            return
         with path.open("rb") as handle:
             handle.seek(start)
             remaining = length
@@ -252,13 +289,17 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 "accounts_initialized": accounts_initialized()}
 
     @staticmethod
-    def _owner_route(method: str, path: str) -> bool:
+    def _overseer_route(method: str, path: str) -> bool:
+        if path in {"/stitch/workspace", "/stitch/adjustments", "/stitch/rerun"}:
+            return True  # overseer-only: reads and writes pipeline output sidecars
         if path == "/accounts" or path.startswith("/accounts/"):
             return True
         if method not in {"POST", "PUT", "PATCH", "DELETE"}:
             return False
         return (path in {"/filters", "/settings", "/sources", "/training", "/comfy", "/worktree", "/tasks", "/tasks/read"}
                 or path.startswith(("/filters/", "/settings/", "/sources/", "/training/", "/comfy/", "/tasks/"))
+                or path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview",
+                            "/extract/still", "/extract/export-job", "/extract/delete"}  # #202: overseer-only
                 or path.endswith(("/promote", "/adult-confirm")))
 
     def _admin(self, method: str, path: str) -> bool:
@@ -273,7 +314,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 self._send(200, result)
                 return True
         # Pipeline list validators and source workers own these mutations.
-        # Until wired, owners get an explicit hook; partners fail before dispatch.
+        # Until wired, overseers get an explicit hook; partners fail before dispatch.
         # Reads fall through to the normal 404 so partner-visible GETs can land later.
         # /settings/cloud is wired via settings_routes, so exclude it.
         if method != "GET" and (path.startswith(("/filters/", "/sources/")) or
@@ -297,11 +338,13 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         if method == "POST" and (job_id is None or action == "/cancel"):
             body = self._read_json()
             kind = supervisor.store.get(job_id)["kind"] if job_id else body.get("kind")
-            if isinstance(kind, str) and kind in OWNER_KINDS:
+            canonical = KIND_ALIASES.get(kind, kind) if isinstance(kind, str) else None
+            if isinstance(kind, str) and (kind in OVERSEER_KINDS or canonical in OVERSEER_KINDS):
                 self.privileged_action = f"{method} {path}"
                 require_role(self.account)
                 audit(self.account["name"], self.privileged_action, "attempt")
-                if job_id is None and body.get("confirm") is not True:
+                if (job_id is None and (kind in CONFIRM_KINDS or canonical in CONFIRM_KINDS)
+                        and body.get("confirm") is not True):
                     raise JobError("confirm: true is required for this pipeline job")
             if job_id:
                 self._send(200, supervisor.cancel(job_id))
@@ -413,7 +456,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-class DeskHTTPServer(ThreadingHTTPServer):
+class DashboardHTTPServer(ThreadingHTTPServer):
     def __init__(self, address, *, supervisor=None, cpu_job_cap=2, catalog_bridge=None):
         super().__init__(address, ArtLabHandler)
         try:
@@ -427,8 +470,11 @@ class DeskHTTPServer(ThreadingHTTPServer):
             raise
 
     def server_close(self) -> None:
-        self.catalog_bridge.close()
-        self.supervisor.close()
+        # Safe when __init__ failed before these existed (e.g. the port was already in use).
+        if getattr(self, "catalog_bridge", None) is not None:
+            self.catalog_bridge.close()
+        if getattr(self, "supervisor", None) is not None:
+            self.supervisor.close()
         super().server_close()
 
 
@@ -436,10 +482,10 @@ def serve(host: str = "127.0.0.1", port: int = 8877, *,
           session_kind: str = "loopback", supervisor=None, cpu_job_cap: int = 2,
           catalog_bridge=None) -> ThreadingHTTPServer:
     if host not in _LOOPBACK:
-        raise SystemExit("art desk binds to loopback only")
+        raise SystemExit("art dashboard binds to loopback only")
     if session_kind not in {"loopback", "ssh-forwarded"}:
         raise ValueError("invalid session kind")
-    server = DeskHTTPServer((host, port), supervisor=supervisor, cpu_job_cap=cpu_job_cap,
+    server = DashboardHTTPServer((host, port), supervisor=supervisor, cpu_job_cap=cpu_job_cap,
                             catalog_bridge=catalog_bridge)
     server.session_kind = session_kind
     thread = threading.Thread(target=server.serve_forever, name="artlab", daemon=True)
@@ -448,7 +494,7 @@ def serve(host: str = "127.0.0.1", port: int = 8877, *,
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Serve the Rogue Play art desk on loopback.")
+    parser = argparse.ArgumentParser(description="Serve the Rogue Play art dashboard on loopback.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8877)
     parser.add_argument("--cpu-job-cap", type=int, default=2)
@@ -456,14 +502,14 @@ def main(argv: list[str] | None = None) -> None:
                         default="loopback", help="operator-declared transport; not inferred from headers")
     args = parser.parse_args(argv)
     if args.host not in _LOOPBACK:
-        raise SystemExit("art desk binds to loopback only")
-    server = DeskHTTPServer((args.host, args.port), cpu_job_cap=args.cpu_job_cap)
+        raise SystemExit("art dashboard binds to loopback only")
+    server = DashboardHTTPServer((args.host, args.port), cpu_job_cap=args.cpu_job_cap)
     server.session_kind = args.session_kind
     bound_host, bound_port = server.server_address[:2]
-    print(f"art desk http://{bound_host}:{bound_port}/", flush=True)
+    print(f"art dashboard http://{bound_host}:{bound_port}/", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("art desk stopped", flush=True)
+        print("art dashboard stopped", flush=True)
     finally:
         server.server_close()

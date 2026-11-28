@@ -1,4 +1,4 @@
-"""Flat YAML settings for the desk. The file is ``control/config/default.yaml``."""
+"""Flat YAML settings for the dashboard. The file is ``control/config/default.yaml``."""
 
 from __future__ import annotations
 

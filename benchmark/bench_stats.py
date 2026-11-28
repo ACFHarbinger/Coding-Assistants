@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 import unittest
 
-from src.desk.stats import analyze
+from src.dashboard.stats import analyze
 
 _LINE = (
     '{"schema_version":1,"event":"card_played","run_id":"r","seq":1,"fight_index":0,'

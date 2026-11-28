@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.artlab.jobs import JobError
-from src.desk import api, media, meta, tasks
+from src.dashboard import api, media, meta, tasks
 
 SYNC_SCRIPT = '''import json, pathlib, sys
 here = pathlib.Path(sys.argv[0]).resolve().parent
@@ -44,7 +44,7 @@ class OutfitMetaTests(unittest.TestCase):
             {
                 "id": "b01-02", "batch": "01", "image_path": str(images / "b01-02_desert-kit.jpg"),
                 "source_path": src_02, "series": "Bleach", "franchise": "Bleach",
-                "concept": "desert-kit", "concepts": ["desert-kit"], "owner_tier": "T1", "status": "keep",
+                "concept": "desert-kit", "concepts": ["desert-kit"], "overseer_tier": "T1", "status": "keep",
                 "school_flag": False, "warnings": [], "notes": "",
                 "outfit_description": "Two women in desert gear.",
                 "tags_general": [{"tag": "midriff", "score": 0.9}, {"tag": "2girls", "score": 0.95}],
@@ -53,7 +53,7 @@ class OutfitMetaTests(unittest.TestCase):
             },
             {
                 "id": "b01-03", "batch": "01", "image_path": "", "source_path": src_03,
-                "series": "Black Lagoon", "concepts": ["nun"], "owner_tier": "T2", "status": "reference-only",
+                "series": "Black Lagoon", "concepts": ["nun"], "overseer_tier": "T2", "status": "reference-only",
                 "school_flag": False, "warnings": ["⚠ T2 (VLM)"], "characters": [], "labels": ["T2"],
             },
         ]}
@@ -172,7 +172,7 @@ class OutfitMetaTests(unittest.TestCase):
         self.assertEqual((nineteen["tier"], nineteen["tier_source"]), ("T0", "manual"))
         self.assertEqual(nineteen["manual_fields"], ["tags", "tier"])
 
-    def test_suggestions_merge_index_and_owner_values(self):
+    def test_suggestions_merge_index_and_overseer_values(self):
         meta.save("outfits", self.batch_19, None, {"characters": ["Taihou"], "tags": ["wings"]})
         got = meta.suggestions()
         self.assertIn("Kuchiki Rukia", got["characters"])

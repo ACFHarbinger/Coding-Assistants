@@ -7,20 +7,21 @@ import json
 import sys
 
 from src.artlab.server import main as serve_main
+from src.artlab.jobs import repo_root
 from src.config import host, port
-from src.desk.economy import summary
-from src.desk.networks import network_plans
-from src.desk.stats import current_report
+from src.dashboard.economy import summary
+from src.dashboard.networks import network_plans
+from src.dashboard.stats import current_report
 from src.metrics.report import weekly_report
 from src.pipeline.store import JobStore
-from src.desk import meta, tasks
+from src.dashboard import meta, tasks
 from src.workflows.check import check_workflows
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m src.main")
     sub = parser.add_subparsers(dest="command", required=True)
-    serve = sub.add_parser("serve", help="Serve the loopback desk")
+    serve = sub.add_parser("serve", help="Serve the loopback dashboard")
     serve.add_argument("--host", default=host())
     serve.add_argument("--port", type=int, default=port())
     serve.add_argument("--cpu-job-cap", type=int, default=2)
@@ -32,6 +33,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("networks", help="Print LoRA, LoHa, LoKr, and DoRA plans")
     sub.add_parser("report", help="Print the weekly telemetry and ledger report")
     sub.add_parser("workflows", help="Check pinned ComfyUI workflows against the model lock")
+    lore_index_parser = sub.add_parser(
+        "lore-index", help="Print the lore atlas index built from the design docs")
+    lore_index_parser.add_argument(
+        "--fixture", action="store_true",
+        help="strip computed line numbers, for the committable fixture")
     tasks.add_cli_parsers(sub)
     meta.add_cli_parsers(sub)
     args = parser.parse_args(argv)
@@ -53,6 +59,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "report":
         print(json.dumps(weekly_report(), indent=2))
+        return 0
+    if args.command == "lore-index":
+        from src.dashboard import lore_index
+        print(lore_index.dumps(
+            lore_index.build_index(repo_root(), include_lines=not args.fixture)), end="")
         return 0
     if args.command == "task":
         return tasks.run_cli(args)

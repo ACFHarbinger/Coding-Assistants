@@ -1,8 +1,8 @@
-"""Owner-only settings management for cloud upload switches.
+"""Overseer-only settings management for cloud upload switches.
 
 Provides:
-- GET /settings/cloud: Read cloud settings (owner only, partner 403)
-- PUT /settings/cloud: Update cloud settings (owner only, partner 403)
+- GET /settings/cloud: Read cloud settings (overseer only, partner 403)
+- PUT /settings/cloud: Update cloud settings (overseer only, partner 403)
 
 Settings are persisted under $ROGUE_PLAY_DATA/settings/cloud.json with:
 - wandb: boolean, default false
@@ -100,7 +100,7 @@ def save_cloud_settings(settings: dict[str, bool]) -> None:
 def get_cloud_settings_handler(request: Any) -> tuple[int, dict[str, Any]]:
     """Handle GET /settings/cloud.
 
-    Returns current cloud settings. Owner-only; the route layer rejects
+    Returns current cloud settings. Overseer-only; the route layer rejects
     partners with 403 before this runs.
 
     Args:
@@ -119,7 +119,7 @@ def get_cloud_settings_handler(request: Any) -> tuple[int, dict[str, Any]]:
 def put_cloud_settings_handler(request: Any, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     """Handle PUT /settings/cloud.
 
-    Update cloud settings. Owner-only; partner gets 403.
+    Update cloud settings. Overseer-only; partner gets 403.
 
     Args:
         request: The HTTP request object with auth info
@@ -129,7 +129,7 @@ def put_cloud_settings_handler(request: Any, body: dict[str, Any]) -> tuple[int,
         Tuple of (status_code, response_body)
     """
     # Check authorization - this will be handled by the caller
-    # If we get here, the caller has already verified owner role
+    # If we get here, the caller has already verified overseer role
 
     # Validate body
     if not isinstance(body, dict):

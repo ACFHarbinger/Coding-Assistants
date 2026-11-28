@@ -1,4 +1,4 @@
-"""Loopback desk routes."""
+"""Loopback dashboard routes."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_owner
+from src.artlab.accounts import bootstrap_overseer
 from src.artlab.png_edit import encode_png
 from src.artlab.server import main, serve
 
@@ -23,7 +23,7 @@ class ServerTests(unittest.TestCase):
         self.addCleanup(env.stop)
         self._old = os.environ.get("ROGUE_PLAY_DATA")
         os.environ["ROGUE_PLAY_DATA"] = self._tmp.name
-        self.token = bootstrap_owner("test-owner")
+        self.token = bootstrap_overseer("test-overseer")
         self.server = serve("127.0.0.1", 0)
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -58,7 +58,7 @@ class ServerTests(unittest.TestCase):
     def test_queue_upload_and_page(self) -> None:
         with urllib.request.urlopen(self.base + "/studio") as response:
             page = response.read().decode()
-        self.assertIn("Rogue Play art desk", page)
+        self.assertIn("Rogue Play art dashboard", page)
         self.assertNotIn("observatory", page.lower())
         status, health = self._json("GET", "/health")
         self.assertEqual(status, 200)

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "rogue-play-control"
 version = "0.1.0"
-description = "Loopback control service for Rogue Play: telemetry, the art desk, and training plans."
+description = "Loopback control service for Rogue Play: telemetry, the art dashboard, and training plans."
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "ACFHarbinger" }]

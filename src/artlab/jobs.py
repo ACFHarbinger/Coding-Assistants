@@ -28,7 +28,7 @@ _PROMPT_MAX = 4000
 
 
 class JobError(Exception):
-    """A request the desk can refuse without a traceback."""
+    """A request the dashboard can refuse without a traceback."""
 
     def __init__(self, message: str, status: int = 400) -> None:
         super().__init__(message)
@@ -41,8 +41,19 @@ def repo_root() -> Path:
 
 def data_root() -> Path:
     raw = os.environ.get("ROGUE_PLAY_DATA", "").strip()
-    root = Path(raw).expanduser() if raw else Path.home() / "RoguePlay-Data"
-    return root.resolve()
+    root = (Path(raw).expanduser() if raw else Path.home() / "RoguePlay-Data").resolve()
+    _migrate_legacy_desk_dir(root)
+    return root
+
+
+def _migrate_legacy_desk_dir(root: Path) -> None:
+    """One-time move of ``<data>/desk/`` (pre-rename) to ``<data>/dashboard/``."""
+    legacy, current = root / "desk", root / "dashboard"
+    if legacy.is_dir() and not current.exists():
+        try:
+            legacy.rename(current)
+        except OSError:
+            pass
 
 
 def jobs_dir() -> Path:
@@ -52,7 +63,7 @@ def jobs_dir() -> Path:
 
 
 def workflow_names() -> list[str]:
-    directory = repo_root() / "game" / "tools" / "art" / "comfyui" / "workflows"
+    directory = repo_root() / "pipeline" / "data" / "comfyui" / "workflows"
     if not directory.is_dir():
         return []
     names = []
@@ -109,7 +120,7 @@ def _public(record: dict) -> dict:
         "has_image": (folder / "current.png").is_file(),
         "comfy": record.get("comfy"),
         "decision_at": record.get("decision_at"),
-        "owner_rating": record.get("owner_rating"),
+        "overseer_rating": record.get("overseer_rating"),
     }
 
 
@@ -324,15 +335,15 @@ def _probe(url: str) -> tuple[bool, str]:
         connection.close()
 
 
-def rate_job(job_id: str, *, owner_rating: object, note: str = "") -> dict:
-    """Record the owner's 1–5 score. The model does not rate images."""
-    if isinstance(owner_rating, bool) or not isinstance(owner_rating, int) or not 1 <= owner_rating <= 5:
-        raise JobError("owner rating must be an integer from 1 to 5")
+def rate_job(job_id: str, *, overseer_rating: object, note: str = "") -> dict:
+    """Record the overseer's 1–5 score. The model does not rate images."""
+    if isinstance(overseer_rating, bool) or not isinstance(overseer_rating, int) or not 1 <= overseer_rating <= 5:
+        raise JobError("overseer rating must be an integer from 1 to 5")
     if not isinstance(note, str) or len(note) > _NOTE_MAX:
         raise JobError("note is too long")
     with _LOCK:
         record = _load(job_id)
-        record["owner_rating"] = owner_rating
+        record["overseer_rating"] = overseer_rating
         if note:
             record["note"] = note
         _write(record)
@@ -340,7 +351,7 @@ def rate_job(job_id: str, *, owner_rating: object, note: str = "") -> dict:
 
 
 def batch_command(asset_id: str) -> str:
-    command = "python3 game/tools/art/comfyui/run_batch.py"
+    command = "python3 pipeline/src/assets/images/run_batch.py"
     if asset_id:
         return command + " --only " + asset_id
     return command

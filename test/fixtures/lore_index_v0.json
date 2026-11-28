@@ -1,0 +1,1676 @@
+{
+  "characters": [
+    {
+      "aliases": [
+        "Charlotte",
+        "Lieutenant Commander Charlotte"
+      ],
+      "brief": {
+        "anchor": "#character-1-design-brief--lieutenant-commander-charlotte--visual-canon",
+        "file": "docs/design/characters/character_1_brief.md",
+        "line": null,
+        "quote": "Character 1 Design Brief — Lieutenant Commander Charlotte — VISUAL CANON"
+      },
+      "confidence": "doc",
+      "id": "charlotte",
+      "kind": "playable",
+      "links": [],
+      "lore": {
+        "anchor": "#51-lieutenant-commander-charlotte--draft-lore",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "cold formality holds in a second self she does not trust"
+      },
+      "name": "Charlotte",
+      "squad": 1,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Scarlett"
+      ],
+      "brief": {
+        "anchor": "#character-2-design-brief--scarlett--draft",
+        "file": "docs/design/characters/character_2_brief.md",
+        "line": null,
+        "quote": "Character 2 Design Brief — Scarlett — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "scarlett",
+      "kind": "playable",
+      "links": [],
+      "lore": {
+        "anchor": "#52-scarlett--draft-overseers-concept-is-fixed",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "narcissistic, manipulative femme fatale"
+      },
+      "name": "Scarlett",
+      "squad": 1,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Sabine"
+      ],
+      "brief": {
+        "anchor": "#character-3-design-brief--sabine--draft",
+        "file": "docs/design/characters/character_3_brief.md",
+        "line": null,
+        "quote": "Character 3 Design Brief — Sabine — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "sabine",
+      "kind": "playable",
+      "links": [
+        {
+          "confidence": "overseer",
+          "region_id": "feline_homeland",
+          "role": "origin",
+          "source": "overseer (issue #96, 2026-11-20)"
+        }
+      ],
+      "lore": {
+        "anchor": "#53-sabine--draft",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "The stitcher who stayed with the wounded"
+      },
+      "name": "Sabine",
+      "squad": 1,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Seraphine"
+      ],
+      "brief": {
+        "anchor": "#character-4-design-brief--seraphine--draft",
+        "file": "docs/design/characters/character_4_brief.md",
+        "line": null,
+        "quote": "Character 4 Design Brief — Seraphine — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "seraphine",
+      "kind": "playable",
+      "links": [],
+      "lore": {
+        "anchor": "#54-seraphine--draft",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "Rose Halo's former star student"
+      },
+      "name": "Seraphine",
+      "squad": 1,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Aurora",
+        "Aurora Snowden",
+        "Rory"
+      ],
+      "brief": {
+        "anchor": "#character-5-design-brief--aurora-snowden-rory--draft",
+        "file": "docs/design/characters/character_5_brief.md",
+        "line": null,
+        "quote": "Character 5 Design Brief — Aurora Snowden (Rory) — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "aurora",
+      "kind": "playable",
+      "links": [],
+      "lore": null,
+      "name": "Aurora Snowden",
+      "squad": 2,
+      "squad_source": {
+        "anchor": "#squad-2--roster-gap-matrix-characters-58-squad-complete",
+        "file": "docs/design/characters/squad_2_roster_gaps.md",
+        "line": null,
+        "quote": "Squad 2, complete (overseer)"
+      }
+    },
+    {
+      "aliases": [
+        "Tsubaki",
+        "Tsubaki Kurogane"
+      ],
+      "brief": {
+        "anchor": "#character-6-design-brief--tsubaki-kurogane",
+        "file": "docs/design/characters/character_6_brief.md",
+        "line": null,
+        "quote": "Character 6 Design Brief — Tsubaki Kurogane"
+      },
+      "confidence": "doc",
+      "id": "tsubaki",
+      "kind": "playable",
+      "links": [
+        {
+          "confidence": "overseer",
+          "region_id": "eastern_empire",
+          "role": "origin",
+          "source": "docs/design/characters/character_6_brief.md §9.1 hook (overseer)"
+        }
+      ],
+      "lore": null,
+      "name": "Tsubaki Kurogane",
+      "squad": 2,
+      "squad_source": {
+        "anchor": "#squad-2--roster-gap-matrix-characters-58-squad-complete",
+        "file": "docs/design/characters/squad_2_roster_gaps.md",
+        "line": null,
+        "quote": "Squad 2, complete (overseer)"
+      }
+    },
+    {
+      "aliases": [
+        "Melisande"
+      ],
+      "brief": {
+        "anchor": "#character-7-design-brief--melisande",
+        "file": "docs/design/characters/character_7_brief.md",
+        "line": null,
+        "quote": "Character 7 Design Brief — Melisande"
+      },
+      "confidence": "doc",
+      "id": "melisande",
+      "kind": "playable",
+      "links": [],
+      "lore": null,
+      "name": "Melisande",
+      "squad": 2,
+      "squad_source": {
+        "anchor": "#squad-2--roster-gap-matrix-characters-58-squad-complete",
+        "file": "docs/design/characters/squad_2_roster_gaps.md",
+        "line": null,
+        "quote": "Squad 2, complete (overseer)"
+      }
+    },
+    {
+      "aliases": [
+        "Yuzuki",
+        "Yuzuki, the Hydra"
+      ],
+      "brief": {
+        "anchor": "#character-8-design-brief--yuzuki-the-hydra-proposed",
+        "file": "docs/design/characters/character_8_brief.md",
+        "line": null,
+        "quote": "Character 8 Design Brief — Yuzuki, the Hydra (proposed)"
+      },
+      "confidence": "doc",
+      "id": "yuzuki",
+      "kind": "playable",
+      "links": [
+        {
+          "confidence": "overseer",
+          "region_id": "eastern_island_offshoot",
+          "role": "origin",
+          "source": "docs/design/characters/character_8_brief.md (overseer)"
+        }
+      ],
+      "lore": null,
+      "name": "Yuzuki, the Hydra",
+      "squad": 2,
+      "squad_source": {
+        "anchor": "#squad-2--roster-gap-matrix-characters-58-squad-complete",
+        "file": "docs/design/characters/squad_2_roster_gaps.md",
+        "line": null,
+        "quote": "Squad 2, complete (overseer)"
+      }
+    },
+    {
+      "aliases": [
+        "Grand Arbiter Thalassa",
+        "Thalassa",
+        "Thalassa, the Iron Tide"
+      ],
+      "brief": {
+        "anchor": "#boss-1-design-brief--grand-arbiter-thalassa--draft",
+        "file": "docs/design/characters/boss_1_brief.md",
+        "line": null,
+        "quote": "Boss 1 Design Brief — Grand Arbiter Thalassa — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "thalassa",
+      "kind": "boss",
+      "links": [
+        {
+          "confidence": "doc",
+          "region_id": "iron_conservatory",
+          "role": "encounter",
+          "source": "docs/design/characters/boss_1_brief.md (stage-1 boss of The Iron Conservatory)"
+        }
+      ],
+      "lore": {
+        "anchor": "#61-grand-arbiter-thalassa-the-iron-tide--demo-boss",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "**Name:** **Thalassa** (Greek, the sea)"
+      },
+      "name": "Thalassa",
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Aster",
+        "Aster Kensington",
+        "Aster Kensington, PhD"
+      ],
+      "brief": {
+        "anchor": "#boss-2-design-brief--aster-kensington-phd--draft",
+        "file": "docs/design/characters/boss_2_brief.md",
+        "line": null,
+        "quote": "Boss 2 Design Brief — Aster Kensington, PhD — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "aster",
+      "kind": "boss",
+      "links": [
+        {
+          "confidence": "doc",
+          "region_id": "quicksilver_gallery",
+          "role": "encounter",
+          "source": "docs/design/characters/boss_2_brief.md (Boss 2, stage 2, The Quicksilver Gallery)"
+        },
+        {
+          "confidence": "overseer",
+          "region_id": "annex",
+          "role": "residence",
+          "source": "docs/design/bibles/lore_bible.md §2 sparring examiners (overseer decision 2026-11-24)"
+        }
+      ],
+      "lore": {
+        "anchor": "#62-aster-kensington-phd--stage-2",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "a doctor, mad scientist and engineer"
+      },
+      "name": "Aster Kensington",
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Boss 4",
+        "Circlet",
+        "Circlet Guard",
+        "The Circlet Guard"
+      ],
+      "brief": {
+        "anchor": "#boss-4-design-brief--the-circlet-guard-rogue-knight-commander-louise-chevallier-and-her-lieutenants--draft",
+        "file": "docs/design/characters/boss_4_brief.md",
+        "line": null,
+        "quote": "Boss 4 Design Brief — The Circlet Guard (Rogue Knight-Commander Louise Chevallier and her lieutenants) — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "circlet_guard",
+      "kind": "boss",
+      "links": [
+        {
+          "confidence": "doc",
+          "region_id": "quicksilver_gallery",
+          "role": "encounter",
+          "source": "docs/design/bibles/lore_bible.md §6.2a (rotating stage-2 boss)"
+        },
+        {
+          "confidence": "overseer",
+          "region_id": "annex",
+          "role": "residence",
+          "source": "docs/design/bibles/lore_bible.md §2 sparring examiners (overseer decision 2026-11-24)"
+        }
+      ],
+      "lore": {
+        "anchor": "#62a-the-circlet-guard--rotating-stage-2-boss",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "A commander and three lieutenants who share one fight"
+      },
+      "name": "The Circlet Guard",
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Vaelen",
+        "Vaelen, the Ivory Reliquary"
+      ],
+      "brief": {
+        "anchor": "#boss-3-design-brief--the-twin-sovereigns-vaelen-and-nyxara--draft",
+        "file": "docs/design/characters/boss_3_brief.md",
+        "line": null,
+        "quote": "Boss 3 Design Brief — The Twin Sovereigns, Vaelen and Nyxara — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "vaelen",
+      "kind": "boss",
+      "links": [
+        {
+          "confidence": "doc",
+          "region_id": "sovereign_sanctum",
+          "role": "encounter",
+          "source": "docs/design/characters/boss_3_brief.md (Boss 3, stage 3, The Sovereign Sanctum)"
+        },
+        {
+          "confidence": "overseer",
+          "region_id": "twins_homeland",
+          "role": "origin",
+          "source": "overseer (chat 2026-11-28)"
+        }
+      ],
+      "lore": {
+        "anchor": "#63-the-twin-sovereigns-vaelen-and-nyxara--stage-3",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "**Vaelen, the Ivory Reliquary**"
+      },
+      "name": "Vaelen",
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Nyx",
+        "Nyxara",
+        "Nyxara, the Obsidian Thorn"
+      ],
+      "brief": {
+        "anchor": "#boss-3-design-brief--the-twin-sovereigns-vaelen-and-nyxara--draft",
+        "file": "docs/design/characters/boss_3_brief.md",
+        "line": null,
+        "quote": "Boss 3 Design Brief — The Twin Sovereigns, Vaelen and Nyxara — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "nyxara",
+      "kind": "boss",
+      "links": [
+        {
+          "confidence": "doc",
+          "region_id": "sovereign_sanctum",
+          "role": "encounter",
+          "source": "docs/design/characters/boss_3_brief.md (Boss 3, stage 3, The Sovereign Sanctum)"
+        },
+        {
+          "confidence": "overseer",
+          "region_id": "twins_homeland",
+          "role": "origin",
+          "source": "overseer (chat 2026-11-28)"
+        }
+      ],
+      "lore": {
+        "anchor": "#63-the-twin-sovereigns-vaelen-and-nyxara--stage-3",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "**Nyxara, the Obsidian Thorn**"
+      },
+      "name": "Nyxara",
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Rose",
+        "Rose Halo",
+        "Rose-Halo Prelate"
+      ],
+      "brief": {
+        "anchor": "#elite-1-design-brief--rose-halo-the-rose-halo-prelate--draft",
+        "file": "docs/design/characters/elite_1_brief.md",
+        "line": null,
+        "quote": "Elite 1 Design Brief — Rose Halo, the Rose-Halo Prelate — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "rose",
+      "kind": "elite",
+      "links": [
+        {
+          "confidence": "inferred",
+          "region_id": "iron_conservatory",
+          "role": "encounter",
+          "source": "docs/design/bibles/lore_bible.md §4.2 (Conservatory senior instructor; inferred grouping)"
+        }
+      ],
+      "lore": {
+        "anchor": "#64-other-named-figures",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "**Rose-Halo Prelate (Rose Halo):**"
+      },
+      "name": "Rose-Halo Prelate",
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Dr. Verity Nightshade",
+        "Verity",
+        "Verity Nightshade"
+      ],
+      "brief": {
+        "anchor": "#elite-2-design-brief--dr-verity-nightshade--draft",
+        "file": "docs/design/characters/elite_2_brief.md",
+        "line": null,
+        "quote": "Elite 2 Design Brief — Dr. Verity Nightshade — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "verity",
+      "kind": "elite",
+      "links": [
+        {
+          "confidence": "overseer",
+          "region_id": "annex",
+          "role": "residence",
+          "source": "docs/design/bibles/lore_bible.md §2 sparring examiners (overseer decision 2026-11-24)"
+        }
+      ],
+      "lore": {
+        "anchor": "#64-other-named-figures",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "**Dr. Verity Nightshade:**"
+      },
+      "name": "Dr. Verity Nightshade",
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Empress Michiko Kawashima",
+        "Michiko",
+        "Michiko Kawashima"
+      ],
+      "brief": {
+        "anchor": "#elite-3-design-brief--empress-michiko-kawashima-the-necromancer--draft",
+        "file": "docs/design/characters/elite_3_brief.md",
+        "line": null,
+        "quote": "Elite 3 Design Brief — Empress Michiko Kawashima, the Necromancer — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "michiko",
+      "kind": "elite",
+      "links": [
+        {
+          "confidence": "overseer",
+          "region_id": "eastern_empire",
+          "role": "origin",
+          "source": "overseer chat 2026-11-28; lore_bible.md §6.4 (its princess, then empress who deposed herself)"
+        },
+        {
+          "confidence": "doc",
+          "region_id": "sovereign_sanctum",
+          "role": "encounter",
+          "source": "docs/design/bibles/lore_bible.md §6.4 (appears on stage 3, the Sanctum)"
+        }
+      ],
+      "lore": {
+        "anchor": "#64-other-named-figures",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "**Empress Michiko Kawashima, the Necromancer:**"
+      },
+      "name": "Empress Michiko Kawashima",
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Izumi",
+        "Izumi Uma"
+      ],
+      "brief": null,
+      "confidence": "doc",
+      "id": "izumi",
+      "kind": "figure",
+      "links": [
+        {
+          "confidence": "overseer",
+          "region_id": "eastern_empire",
+          "role": "origin",
+          "source": "overseer chat 2026-11-28; lore_bible.md §6.4 (Michiko's lady-in-waiting at the imperial court)"
+        }
+      ],
+      "lore": {
+        "anchor": "#64-other-named-figures",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "**Izumi Uma**"
+      },
+      "name": "Izumi Uma",
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Tsuki"
+      ],
+      "brief": null,
+      "confidence": "doc",
+      "id": "tsuki",
+      "kind": "figure",
+      "links": [
+        {
+          "confidence": "overseer",
+          "region_id": "eastern_empire",
+          "role": "origin",
+          "source": "overseer chat 2026-11-28; lore_bible.md §6.4 (Michiko's dog at the imperial court, revived as the hound)"
+        }
+      ],
+      "lore": {
+        "anchor": "#64-other-named-figures",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "The hound is named **Tsuki**"
+      },
+      "name": "Tsuki",
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Cord-Bound Bailiff"
+      ],
+      "brief": null,
+      "confidence": "doc",
+      "id": "cord_bound_bailiff",
+      "kind": "figure",
+      "links": [
+        {
+          "confidence": "doc",
+          "region_id": "iron_conservatory",
+          "role": "encounter",
+          "source": "docs/design/characters/character_6_brief.md (stage-1 mob); docs/design/bibles/lore_bible.md §4.2 (salon enforcer)"
+        },
+        {
+          "confidence": "overseer",
+          "region_id": "annex",
+          "role": "residence",
+          "source": "docs/design/bibles/lore_bible.md §2 sparring examiners (overseer decision 2026-11-24)"
+        }
+      ],
+      "lore": {
+        "anchor": "#42-the-iron-conservatory--inferred-grouping",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "a salon enforcer (Cord-Bound Bailiff)"
+      },
+      "name": "Cord-Bound Bailiff",
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Client",
+        "Scarlett's client"
+      ],
+      "brief": null,
+      "confidence": "open",
+      "id": "client",
+      "kind": "anonymous",
+      "links": [],
+      "lore": {
+        "anchor": "#52-scarlett--draft-overseers-concept-is-fixed",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "**Her client** is an **intentional mystery**"
+      },
+      "name": "Scarlett's client",
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Charlotte's childhood friend",
+        "Childhood friend",
+        "Friend"
+      ],
+      "brief": null,
+      "confidence": "open",
+      "id": "childhood_friend",
+      "kind": "anonymous",
+      "links": [],
+      "lore": {
+        "anchor": "#51-lieutenant-commander-charlotte--draft-lore",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "childhood friend who died in front of her"
+      },
+      "name": "Charlotte's childhood friend",
+      "squad": null,
+      "squad_source": null
+    }
+  ],
+  "factions": [
+    {
+      "confidence": "inferred",
+      "id": "charlottes_squad",
+      "members": [
+        "charlotte",
+        "thalassa",
+        "sabine",
+        "scarlett"
+      ],
+      "name": "Charlotte's squad",
+      "source": {
+        "anchor": "#41-charlottes-squad--inferred-grouping",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "A military team including **Charlotte**, her mentor **Thalassa**, and **Sabine**"
+      }
+    },
+    {
+      "confidence": "inferred",
+      "id": "conservatory_faction",
+      "members": [
+        "thalassa",
+        "rose",
+        "aster"
+      ],
+      "name": "The Iron Conservatory (faction)",
+      "source": {
+        "anchor": "#42-the-iron-conservatory--inferred-grouping",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "Grand Arbiter and chief examiner (Thalassa)"
+      }
+    },
+    {
+      "confidence": "inferred",
+      "id": "flesh_smiths",
+      "members": [
+        "vaelen",
+        "nyxara"
+      ],
+      "name": "The Twin Sovereigns / Flesh-Smiths",
+      "source": {
+        "anchor": "#43-the-twin-sovereigns--flesh-smiths--inferred-grouping",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "**Vaelen** and **Nyxara** captured Thalassa."
+      }
+    }
+  ],
+  "graph": {
+    "edges": [
+      {
+        "from": "childhood_friend",
+        "id": "e01",
+        "key": "f1fd5d7cb95bd14f",
+        "label": "cap is a promise to the dead",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Friend -.->|cap is a promise to the dead| Charlotte"
+        },
+        "style": "dashed",
+        "to": "charlotte"
+      },
+      {
+        "from": "thalassa",
+        "id": "e02",
+        "key": "6582059f1b438800",
+        "label": "mentor, then stage-1 boss",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Thalassa -->|mentor, then stage-1 boss| Charlotte"
+        },
+        "style": "solid",
+        "to": "charlotte"
+      },
+      {
+        "from": "charlotte",
+        "id": "e03",
+        "key": "880fe1b1d4342113",
+        "label": "guilt over the leaving",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Charlotte -->|guilt over the leaving| Thalassa"
+        },
+        "style": "solid",
+        "to": "thalassa"
+      },
+      {
+        "from": "sabine",
+        "id": "e04",
+        "key": "74c3ba7700f5978f",
+        "label": "stayed with the wounded on that mission",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Sabine -->|stayed with the wounded on that mission| Charlotte"
+        },
+        "style": "solid",
+        "to": "charlotte"
+      },
+      {
+        "from": "sabine",
+        "id": "e05",
+        "key": "9c2355aa9f07a57a",
+        "label": "does not replace mentor or boss",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Sabine -.->|does not replace mentor or boss| Thalassa"
+        },
+        "style": "dashed",
+        "to": "thalassa"
+      },
+      {
+        "from": "scarlett",
+        "id": "e06",
+        "key": "eddde3466f057a94",
+        "label": "contract on",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Scarlett -->|contract on| Thalassa"
+        },
+        "style": "solid",
+        "to": "thalassa"
+      },
+      {
+        "from": "scarlett",
+        "id": "e07",
+        "key": "1c756c10809ca22c",
+        "label": "recruited after the failed hit; later Comrades or Dating parity",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Scarlett -->|recruited after the failed hit;\\nlater Comrades or Dating parity| Charlotte"
+        },
+        "style": "solid",
+        "to": "charlotte"
+      },
+      {
+        "from": "sabine",
+        "id": "e08",
+        "key": "972685073fb8c584",
+        "label": "Field notes gate; romance optional",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Sabine -->|Field notes gate;\\nromance optional| Charlotte"
+        },
+        "style": "solid",
+        "to": "charlotte"
+      },
+      {
+        "from": "sabine",
+        "id": "e09",
+        "key": "d89a6ac1849ff00f",
+        "label": "Sterile field gate; romance optional",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Sabine -->|Sterile field gate;\\nromance optional| Scarlett"
+        },
+        "style": "solid",
+        "to": "scarlett"
+      },
+      {
+        "from": "seraphine",
+        "id": "e10",
+        "key": "4a6fbebe2b0960b1",
+        "label": "Conservatory rivals, Marginalia gate; romance optional",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Seraphine <-->|Conservatory rivals, Marginalia gate;\\nromance optional| Sabine"
+        },
+        "style": "bidirectional",
+        "to": "sabine"
+      },
+      {
+        "from": "conservatory_faction",
+        "id": "e11",
+        "key": "3256a7c2d6eb0eab",
+        "label": "duelling & investigation scholar",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Conservatory -->|duelling & investigation scholar| Seraphine"
+        },
+        "style": "solid",
+        "to": "seraphine"
+      },
+      {
+        "from": "vaelen",
+        "id": "e12",
+        "key": "61dcf30c1cddef63",
+        "label": "twins, shared face",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Vaelen ---|twins, shared face| Nyxara"
+        },
+        "style": "undirected",
+        "to": "nyxara"
+      },
+      {
+        "from": "vaelen",
+        "id": "e13",
+        "key": "969144d5373d2a14",
+        "label": "Thalassa defeated her, then was captured",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Vaelen -->|Thalassa defeated her, then was captured| Thalassa"
+        },
+        "style": "solid",
+        "to": "thalassa"
+      },
+      {
+        "from": "nyxara",
+        "id": "e14",
+        "key": "027997fd23c947b6",
+        "label": "brand, care, willing devotion",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Nyxara -->|brand, care, willing devotion| Thalassa"
+        },
+        "style": "solid",
+        "to": "thalassa"
+      },
+      {
+        "from": "client",
+        "id": "e15",
+        "key": "fc325cd66fe45bbd",
+        "label": "hired; deliberately withheld",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Client -.->|hired; deliberately withheld| Scarlett"
+        },
+        "style": "dashed",
+        "to": "scarlett"
+      },
+      {
+        "from": "conservatory_faction",
+        "id": "e16",
+        "key": "de704a30083d5f25",
+        "label": "chief examiner",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Conservatory -->|chief examiner| Thalassa"
+        },
+        "style": "solid",
+        "to": "thalassa"
+      },
+      {
+        "from": "conservatory_faction",
+        "id": "e17",
+        "key": "fc35eb1f98888708",
+        "label": "employer",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Conservatory -->|employer| Aster"
+        },
+        "style": "solid",
+        "to": "aster"
+      },
+      {
+        "from": "conservatory_faction",
+        "id": "e18",
+        "key": "ed07ec21e4151b14",
+        "label": "senior instructor",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Conservatory -->|senior instructor| Rose"
+        },
+        "style": "solid",
+        "to": "rose"
+      },
+      {
+        "from": "rose",
+        "id": "e19",
+        "key": "3172fc7de1962e3e",
+        "label": "rival for Arbiter",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Rose -->|rival for Arbiter| Thalassa"
+        },
+        "style": "solid",
+        "to": "thalassa"
+      },
+      {
+        "from": "rose",
+        "id": "e20",
+        "key": "22ad85a2ff332cbc",
+        "label": "went freely; content pet, envious of the favourite",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Rose -->|went freely; content pet,\\nenvious of the favourite| Nyxara"
+        },
+        "style": "solid",
+        "to": "nyxara"
+      },
+      {
+        "from": "conservatory_faction",
+        "id": "e21",
+        "key": "ce7b0b79e38888d9",
+        "label": "Quicksilver Gallery officers",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Conservatory -->|Quicksilver Gallery officers| Circlet"
+        },
+        "style": "solid",
+        "to": "circlet_guard"
+      },
+      {
+        "from": "aster",
+        "id": "e22",
+        "key": "fb6c7d29697d03d1",
+        "label": "stage 2 picks one at random; deliberate contrast",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Aster -->|stage 2 picks one at random;\\ndeliberate contrast| Circlet"
+        },
+        "style": "solid",
+        "to": "circlet_guard"
+      },
+      {
+        "from": "conservatory_faction",
+        "id": "e23",
+        "key": "27820ccc0527f66b",
+        "label": "already entangled with the Flesh-Smiths",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Conservatory ---|already entangled with\\nthe Flesh-Smiths| Nyxara"
+        },
+        "style": "undirected",
+        "to": "nyxara"
+      },
+      {
+        "from": "michiko",
+        "id": "e24",
+        "key": "0c353b1a397d1a93",
+        "label": "eastern empire beyond it; border absorbed; raises its dead",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Michiko -->|eastern empire beyond it;\\nborder absorbed; raises its dead| Sanctum"
+        },
+        "style": "solid",
+        "to": "sovereign_sanctum"
+      },
+      {
+        "from": "vaelen",
+        "id": "e25",
+        "key": "9d2e7789f39db0c2",
+        "label": "scientific collaboration",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Vaelen ---|scientific collaboration| Aster"
+        },
+        "style": "undirected",
+        "to": "aster"
+      },
+      {
+        "from": "aster",
+        "id": "e26",
+        "key": "e2474c79bd3152e8",
+        "label": "no decided foil",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Aster -.->|no decided foil| Charlotte"
+        },
+        "style": "dashed",
+        "to": "charlotte"
+      },
+      {
+        "from": "aurora",
+        "id": "e27",
+        "key": "5f629b9160bcd297",
+        "label": "Set and Drawn gate; romance optional",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Aurora <-->|Set and Drawn gate;\\nromance optional| Tsubaki"
+        },
+        "style": "bidirectional",
+        "to": "tsubaki"
+      },
+      {
+        "from": "melisande",
+        "id": "e28",
+        "key": "6319cf73460bf390",
+        "label": "Sunlit Edge gate; romance optional",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Melisande <-->|Sunlit Edge gate;\\nromance optional| Tsubaki"
+        },
+        "style": "bidirectional",
+        "to": "tsubaki"
+      },
+      {
+        "from": "aurora",
+        "id": "e29",
+        "key": "618b2697a9904949",
+        "label": "Flying Colours gate; romance optional",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Aurora <-->|Flying Colours gate;\\nromance optional| Melisande"
+        },
+        "style": "bidirectional",
+        "to": "melisande"
+      },
+      {
+        "from": "aurora",
+        "id": "e30",
+        "key": "47fa553cb15ae5b1",
+        "label": "Colourfast gate; strength and size partners",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Aurora <-->|Colourfast gate;\\nstrength and size partners| Yuzuki"
+        },
+        "style": "bidirectional",
+        "to": "yuzuki"
+      },
+      {
+        "from": "melisande",
+        "id": "e31",
+        "key": "7023391399483b6d",
+        "label": "Safe Harbour gate; older, motherly commander",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Melisande -->|Safe Harbour gate;\\nolder, motherly commander| Yuzuki"
+        },
+        "style": "solid",
+        "to": "yuzuki"
+      },
+      {
+        "from": "tsubaki",
+        "id": "e32",
+        "key": "88545d8188fa9996",
+        "label": "Rain on Steel gate; fallen mainland, surviving island",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Tsubaki <-->|Rain on Steel gate;\\nfallen mainland, surviving island| Yuzuki"
+        },
+        "style": "bidirectional",
+        "to": "yuzuki"
+      },
+      {
+        "from": "michiko",
+        "id": "e33",
+        "key": "a0962e005b6503d8",
+        "label": "spared her: born poor, rose through the ranks",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Michiko -.->|spared her: born poor,\\nrose through the ranks| Tsubaki"
+        },
+        "style": "dashed",
+        "to": "tsubaki"
+      }
+    ],
+    "nodes": [
+      {
+        "display": "Charlotte",
+        "id": "charlotte",
+        "kind": "playable",
+        "line": null,
+        "mermaid_id": "Charlotte",
+        "subgraph": "playable"
+      },
+      {
+        "display": "Scarlett",
+        "id": "scarlett",
+        "kind": "playable",
+        "line": null,
+        "mermaid_id": "Scarlett",
+        "subgraph": "playable"
+      },
+      {
+        "display": "Sabine",
+        "id": "sabine",
+        "kind": "playable",
+        "line": null,
+        "mermaid_id": "Sabine",
+        "subgraph": "playable"
+      },
+      {
+        "display": "Seraphine",
+        "id": "seraphine",
+        "kind": "playable",
+        "line": null,
+        "mermaid_id": "Seraphine",
+        "subgraph": "playable"
+      },
+      {
+        "display": "Aurora",
+        "id": "aurora",
+        "kind": "playable",
+        "line": null,
+        "mermaid_id": "Aurora",
+        "subgraph": "squad2"
+      },
+      {
+        "display": "Tsubaki",
+        "id": "tsubaki",
+        "kind": "playable",
+        "line": null,
+        "mermaid_id": "Tsubaki",
+        "subgraph": "squad2"
+      },
+      {
+        "display": "Melisande",
+        "id": "melisande",
+        "kind": "playable",
+        "line": null,
+        "mermaid_id": "Melisande",
+        "subgraph": "squad2"
+      },
+      {
+        "display": "Yuzuki",
+        "id": "yuzuki",
+        "kind": "playable",
+        "line": null,
+        "mermaid_id": "Yuzuki",
+        "subgraph": "squad2"
+      },
+      {
+        "display": "Thalassa",
+        "id": "thalassa",
+        "kind": "boss",
+        "line": null,
+        "mermaid_id": "Thalassa",
+        "subgraph": "bosses"
+      },
+      {
+        "display": "Aster Kensington",
+        "id": "aster",
+        "kind": "boss",
+        "line": null,
+        "mermaid_id": "Aster",
+        "subgraph": "bosses"
+      },
+      {
+        "display": "Circlet Guard",
+        "id": "circlet_guard",
+        "kind": "boss",
+        "line": null,
+        "mermaid_id": "Circlet",
+        "subgraph": "bosses"
+      },
+      {
+        "display": "Vaelen",
+        "id": "vaelen",
+        "kind": "boss",
+        "line": null,
+        "mermaid_id": "Vaelen",
+        "subgraph": "bosses"
+      },
+      {
+        "display": "Nyxara",
+        "id": "nyxara",
+        "kind": "boss",
+        "line": null,
+        "mermaid_id": "Nyxara",
+        "subgraph": "bosses"
+      },
+      {
+        "display": "Rose-Halo Prelate",
+        "id": "rose",
+        "kind": "elite",
+        "line": null,
+        "mermaid_id": "Rose",
+        "subgraph": "elites"
+      },
+      {
+        "display": "Verity Nightshade",
+        "id": "verity",
+        "kind": "elite",
+        "line": null,
+        "mermaid_id": "Verity",
+        "subgraph": "elites"
+      },
+      {
+        "display": "Michiko Kawashima",
+        "id": "michiko",
+        "kind": "elite",
+        "line": null,
+        "mermaid_id": "Michiko",
+        "subgraph": "elites"
+      },
+      {
+        "display": "Scarlett's client intentional mystery",
+        "id": "client",
+        "kind": "anonymous",
+        "line": null,
+        "mermaid_id": "Client",
+        "subgraph": null
+      },
+      {
+        "display": "Childhood friend mentioned only",
+        "id": "childhood_friend",
+        "kind": "anonymous",
+        "line": null,
+        "mermaid_id": "Friend",
+        "subgraph": null
+      },
+      {
+        "display": "The Iron Conservatory",
+        "id": "conservatory_faction",
+        "kind": "faction",
+        "line": null,
+        "mermaid_id": "Conservatory",
+        "subgraph": null
+      },
+      {
+        "display": "The Sovereign Sanctum",
+        "id": "sovereign_sanctum",
+        "kind": "region",
+        "line": null,
+        "mermaid_id": "Sanctum",
+        "subgraph": null
+      }
+    ],
+    "source_anchor": "#7-relationship-map",
+    "subgraphs": [
+      {
+        "id": "playable",
+        "label": "Playable",
+        "members": [
+          "Charlotte",
+          "Scarlett",
+          "Sabine",
+          "Seraphine"
+        ]
+      },
+      {
+        "id": "squad2",
+        "label": "Squad 2",
+        "members": [
+          "Aurora",
+          "Tsubaki",
+          "Melisande",
+          "Yuzuki"
+        ]
+      },
+      {
+        "id": "bosses",
+        "label": "Stage bosses",
+        "members": [
+          "Thalassa",
+          "Aster",
+          "Circlet",
+          "Vaelen",
+          "Nyxara"
+        ]
+      },
+      {
+        "id": "elites",
+        "label": "Stage elites",
+        "members": [
+          "Rose",
+          "Verity",
+          "Michiko"
+        ]
+      }
+    ]
+  },
+  "index_version": 0,
+  "plate": {
+    "asset_id": "world_map.plate.base_map_locked",
+    "path": "game/art/concepts/world-map/base-map-locked.png",
+    "sha256": "0d3271d37000668d2325ae4ede69a70fe5898e4fc5c719748157a398db2ae4be",
+    "size": [
+      1672,
+      941
+    ]
+  },
+  "regions": [
+    {
+      "aliases": [
+        "Feline homeland",
+        "North America-like continent"
+      ],
+      "characters": [
+        {
+          "confidence": "overseer",
+          "id": "sabine",
+          "role": "origin",
+          "source": "overseer (issue #96, 2026-11-20)"
+        }
+      ],
+      "coord_confidence": "overseer_reviewed",
+      "description": "North America-like continent; home of Sabine's feline species, the first non-humans found.",
+      "id": "feline_homeland",
+      "placement_confidence": "overseer",
+      "source": "overseer (issue #96, 2026-11-20)",
+      "title": "Feline homeland",
+      "world_uv": [
+        0.195,
+        0.26
+      ]
+    },
+    {
+      "aliases": [
+        "Asia-like continent",
+        "Human homeland"
+      ],
+      "characters": [],
+      "coord_confidence": "overseer_reviewed",
+      "description": "Asia-like continent; humanity's homeland.",
+      "id": "human_homeland",
+      "placement_confidence": "overseer",
+      "source": "overseer (issue #96, 2026-11-20)",
+      "title": "Human homeland",
+      "world_uv": [
+        0.771,
+        0.191
+      ]
+    },
+    {
+      "aliases": [
+        "Michiko's former eastern empire",
+        "the eastern empire"
+      ],
+      "characters": [
+        {
+          "confidence": "overseer",
+          "id": "michiko",
+          "role": "origin",
+          "source": "overseer chat 2026-11-28; lore_bible.md §6.4 (its princess, then empress who deposed herself)"
+        },
+        {
+          "confidence": "overseer",
+          "id": "izumi",
+          "role": "origin",
+          "source": "overseer chat 2026-11-28; lore_bible.md §6.4 (Michiko's lady-in-waiting at the imperial court)"
+        },
+        {
+          "confidence": "overseer",
+          "id": "tsuki",
+          "role": "origin",
+          "source": "overseer chat 2026-11-28; lore_bible.md §6.4 (Michiko's dog at the imperial court, revived as the hound)"
+        },
+        {
+          "confidence": "overseer",
+          "id": "tsubaki",
+          "role": "origin",
+          "source": "docs/design/characters/character_6_brief.md §9.1 hook (overseer)"
+        }
+      ],
+      "coord_confidence": "overseer_reviewed",
+      "description": "Former empire beyond the Sanctum. Its capital is the dead city Michiko raised (court, nobles, privileged) and the source of the zombie menace; the provinces live on as a free country with no emperor; the Sanctum absorbed only the border (overseer 2026-11-28). Tsubaki's homeland.",
+      "id": "eastern_empire",
+      "placement_confidence": "overseer",
+      "source": "overseer (lore_bible.md 6.4; elite_3_brief.md)",
+      "title": "Michiko's former eastern empire",
+      "world_uv": [
+        0.85,
+        0.295
+      ]
+    },
+    {
+      "aliases": [
+        "Island offshoot of the eastern empire"
+      ],
+      "characters": [
+        {
+          "confidence": "overseer",
+          "id": "yuzuki",
+          "role": "origin",
+          "source": "docs/design/characters/character_8_brief.md (overseer)"
+        }
+      ],
+      "coord_confidence": "overseer_reviewed",
+      "description": "Never-destroyed island offshoot of the eastern empire; Yuzuki's origin.",
+      "id": "eastern_island_offshoot",
+      "placement_confidence": "overseer",
+      "source": "overseer (character_8_brief.md)",
+      "title": "Island offshoot of the eastern empire",
+      "world_uv": [
+        0.887,
+        0.368
+      ]
+    },
+    {
+      "aliases": [
+        "Sanctum",
+        "Sovereign Sanctum",
+        "The Sovereign Sanctum"
+      ],
+      "characters": [
+        {
+          "confidence": "doc",
+          "id": "vaelen",
+          "role": "encounter",
+          "source": "docs/design/characters/boss_3_brief.md (Boss 3, stage 3, The Sovereign Sanctum)"
+        },
+        {
+          "confidence": "doc",
+          "id": "nyxara",
+          "role": "encounter",
+          "source": "docs/design/characters/boss_3_brief.md (Boss 3, stage 3, The Sovereign Sanctum)"
+        },
+        {
+          "confidence": "doc",
+          "id": "michiko",
+          "role": "encounter",
+          "source": "docs/design/bibles/lore_bible.md §6.4 (appears on stage 3, the Sanctum)"
+        }
+      ],
+      "coord_confidence": "drafted",
+      "description": "Stage 3. Position inferred: the eastern empire lies 'beyond' it, so placed west of the empire.",
+      "id": "sovereign_sanctum",
+      "placement_confidence": "inferred",
+      "source": "inferred (Rogue Play draft)",
+      "title": "The Sovereign Sanctum",
+      "world_uv": [
+        0.664,
+        0.347
+      ]
+    },
+    {
+      "aliases": [
+        "Europe-like continent",
+        "Human and feline meeting ground"
+      ],
+      "characters": [],
+      "coord_confidence": "overseer_reviewed",
+      "description": "Europe-like continent; where human and feline nations meet and a nation of both species is born.",
+      "id": "species_meeting_ground",
+      "placement_confidence": "overseer",
+      "source": "overseer (chat 2026-11-28)",
+      "title": "Human and feline meeting ground",
+      "world_uv": [
+        0.439,
+        0.139
+      ]
+    },
+    {
+      "aliases": [
+        "Twin Sovereigns' homeland"
+      ],
+      "characters": [
+        {
+          "confidence": "overseer",
+          "id": "vaelen",
+          "role": "origin",
+          "source": "overseer (chat 2026-11-28)"
+        },
+        {
+          "confidence": "overseer",
+          "id": "nyxara",
+          "role": "origin",
+          "source": "overseer (chat 2026-11-28)"
+        }
+      ],
+      "coord_confidence": "overseer_reviewed",
+      "description": "North of the Africa-like central continent, above the acid and volcanic wasteland; homeland of Vaelen and Nyxara's ageless alchemist species (name TODO(overseer)).",
+      "id": "twins_homeland",
+      "placement_confidence": "overseer",
+      "source": "overseer (chat 2026-11-28)",
+      "title": "Twin Sovereigns' homeland",
+      "world_uv": [
+        0.469,
+        0.33
+      ]
+    },
+    {
+      "aliases": [
+        "Iron Conservatory",
+        "The Iron Conservatory"
+      ],
+      "characters": [
+        {
+          "confidence": "doc",
+          "id": "thalassa",
+          "role": "encounter",
+          "source": "docs/design/characters/boss_1_brief.md (stage-1 boss of The Iron Conservatory)"
+        },
+        {
+          "confidence": "inferred",
+          "id": "rose",
+          "role": "encounter",
+          "source": "docs/design/bibles/lore_bible.md §4.2 (Conservatory senior instructor; inferred grouping)"
+        },
+        {
+          "confidence": "doc",
+          "id": "cord_bound_bailiff",
+          "role": "encounter",
+          "source": "docs/design/characters/character_6_brief.md (stage-1 mob); docs/design/bibles/lore_bible.md §4.2 (salon enforcer)"
+        }
+      ],
+      "coord_confidence": "drafted",
+      "description": "Stage 1. Nocturnal duelling academy and velvet salon. Placed on the island on the causeway between the Europe-like and Asia-like continents (overseer, chat 2026-11-28); exact spots are a Rogue Play draft.",
+      "id": "iron_conservatory",
+      "placement_confidence": "overseer",
+      "source": "overseer (chat 2026-11-28), exact spot drafted",
+      "title": "The Iron Conservatory",
+      "world_uv": [
+        0.598,
+        0.243
+      ]
+    },
+    {
+      "aliases": [
+        "Quicksilver Gallery",
+        "The Quicksilver Gallery"
+      ],
+      "characters": [
+        {
+          "confidence": "doc",
+          "id": "aster",
+          "role": "encounter",
+          "source": "docs/design/characters/boss_2_brief.md (Boss 2, stage 2, The Quicksilver Gallery)"
+        },
+        {
+          "confidence": "doc",
+          "id": "circlet_guard",
+          "role": "encounter",
+          "source": "docs/design/bibles/lore_bible.md §6.2a (rotating stage-2 boss)"
+        }
+      ],
+      "coord_confidence": "drafted",
+      "description": "Stage 2. Conservatory testing floor (stance exam). Placed on the island on the causeway between the Europe-like and Asia-like continents (overseer, chat 2026-11-28); exact spots are a Rogue Play draft.",
+      "id": "quicksilver_gallery",
+      "placement_confidence": "overseer",
+      "source": "overseer (chat 2026-11-28), exact spot drafted",
+      "title": "The Quicksilver Gallery",
+      "world_uv": [
+        0.571,
+        0.269
+      ]
+    },
+    {
+      "aliases": [
+        "The Annex"
+      ],
+      "characters": [
+        {
+          "confidence": "overseer",
+          "id": "verity",
+          "role": "residence",
+          "source": "docs/design/bibles/lore_bible.md §2 sparring examiners (overseer decision 2026-11-24)"
+        },
+        {
+          "confidence": "overseer",
+          "id": "aster",
+          "role": "residence",
+          "source": "docs/design/bibles/lore_bible.md §2 sparring examiners (overseer decision 2026-11-24)"
+        },
+        {
+          "confidence": "overseer",
+          "id": "circlet_guard",
+          "role": "residence",
+          "source": "docs/design/bibles/lore_bible.md §2 sparring examiners (overseer decision 2026-11-24)"
+        },
+        {
+          "confidence": "overseer",
+          "id": "cord_bound_bailiff",
+          "role": "residence",
+          "source": "docs/design/bibles/lore_bible.md §2 sparring examiners (overseer decision 2026-11-24)"
+        }
+      ],
+      "coord_confidence": "drafted",
+      "description": "Squad home base; recruited examiners live here. Placed on the island on the causeway between the Europe-like and Asia-like continents (overseer, chat 2026-11-28); exact spots are a Rogue Play draft.",
+      "id": "annex",
+      "placement_confidence": "overseer",
+      "source": "overseer (chat 2026-11-28), exact spot drafted",
+      "title": "The Annex",
+      "world_uv": [
+        0.627,
+        0.26
+      ]
+    }
+  ],
+  "sources": {
+    "characters_dir": "docs/design/characters",
+    "lore_bible": "docs/design/bibles/lore_bible.md",
+    "world_map": "game/data/world_map/world_map.json"
+  }
+}

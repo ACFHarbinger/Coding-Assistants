@@ -11,10 +11,10 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_owner
+from src.artlab.accounts import bootstrap_overseer
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
-from src.desk import media
+from src.dashboard import media
 
 
 class MediaTests(unittest.TestCase):
@@ -69,6 +69,31 @@ class MediaTests(unittest.TestCase):
         root_ids = {r["id"]: r["present"] for r in media.list_roots()["roots"]}
         self.assertTrue(root_ids["ui"])
         self.assertTrue(root_ids["art_models"])
+
+    def test_mark_dir_seen_is_recursive_idempotent_and_keeps_verdicts(self):
+        (self.ui / "icons" / "sub").mkdir()
+        (self.ui / "icons" / "sub" / "deep.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+        media.save_verdict("ui", "icons/cost.png", "keep", "", False, None)
+        first = media.mark_dir_seen("ui", "icons", None, True)
+        self.assertEqual(first["files"], 3)
+        self.assertEqual(first["marked"], 3)
+        self.assertEqual(first["folders"], 2)
+        listing = media.list_dir("ui", "icons")
+        self.assertTrue(all(f["seen"] for f in listing["files"]))
+        self.assertTrue(media.list_dir("ui", "icons/sub")["files"][0]["seen"])
+        self.assertEqual(media.mark_dir_seen("ui", "icons", None, True)["marked"], 0)
+        self.assertEqual(len(media.latest_verdicts("ui")["verdicts"]), 1)  # seen never writes a verdict
+
+    def test_mark_dir_seen_not_recursive_and_rejects_bad_input(self):
+        (self.ui / "icons" / "sub").mkdir()
+        (self.ui / "icons" / "sub" / "deep.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+        out = media.mark_dir_seen("ui", "icons", None, False)
+        self.assertEqual(out["files"], 2)
+        self.assertFalse(media.list_dir("ui", "icons/sub")["files"][0]["seen"])
+        with self.assertRaises(JobError):
+            media.mark_dir_seen("nope", "", None, True)
+        with self.assertRaises(JobError):
+            media.mark_dir_seen("ui", "../etc", None, True)
 
     def test_ui_and_art_models_file_info_and_verdict(self):
         path, mime = media.file_info("ui", "icons/cost.svg")
@@ -135,7 +160,7 @@ class MediaTests(unittest.TestCase):
         self.assertEqual(len(lines), 4)
 
     def test_http_range_and_verdict(self):
-        headers = {"Authorization": "Bearer " + bootstrap_owner("test-owner")}
+        headers = {"Authorization": "Bearer " + bootstrap_overseer("test-overseer")}
         server = serve("127.0.0.1", 0)
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)

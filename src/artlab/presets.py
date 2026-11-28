@@ -6,8 +6,8 @@ from pathlib import Path
 
 from src.artlab.jobs import repo_root
 
-# Roles are desk copy. They describe how the owner may run a preset.
-# The desk does not call these models to approve an image.
+# Roles are dashboard copy. They describe how the overseer may run a preset.
+# The dashboard does not call these models to approve an image.
 ROLES = {
     "qwen3.8-27b-q6-agent": (
         "Gatekeeper and main actor on both GPUs. Keep it down while ComfyUI is running."
@@ -25,7 +25,7 @@ ROLES = {
 
 
 def presets_path() -> Path:
-    return repo_root() / "generation" / "llm" / "presets.ini"
+    return repo_root() / "pipeline" / "data" / "generation" / "llm" / "presets.ini"
 
 
 def parse_presets(text: str) -> list[dict[str, object]]:

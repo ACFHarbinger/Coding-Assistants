@@ -1,4 +1,4 @@
-"""Weekly report assembled from the live desk telemetry store and ledger.
+"""Weekly report assembled from the live dashboard telemetry store and ledger.
 
 Numbers come only from those functions. An empty data directory stays at zero.
 The ledger is not a Steamworks report and telemetry is local JSONL.
@@ -6,8 +6,8 @@ The ledger is not a Steamworks report and telemetry is local JSONL.
 
 from __future__ import annotations
 
-from src.desk.economy import summary
-from src.desk.stats import current_report
+from src.dashboard.economy import summary
+from src.dashboard.stats import current_report
 
 _DISCLAIMER = (
     "The ledger is local and is not a Steamworks report. "

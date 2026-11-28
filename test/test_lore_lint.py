@@ -1,0 +1,194 @@
+"""Tests for the lore lint + sync report (#262, Mistral Cross half of lane A).
+
+Runs under both unittest and pytest. Mutation tests copy the real lore
+docs into a tmp repo and break them one way at a time, asserting the lint
+fails loudly (index-build failure) — the roadmap's "parser must fail
+loudly, never serve stale data" requirement, checked at the lint level.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from src.dashboard import lore_lint, lore_sync
+from src.dashboard.lore_index import LORE_BIBLE_REL, WORLD_MAP_REL, LoreIndexError, build_index
+
+REPO = Path(__file__).resolve().parents[2]
+
+COPY_PATHS = (
+    "docs/design/bibles/lore_bible.md",
+    "game/data/world_map/world_map.json",
+    "docs/design/characters",
+    "game/art/concepts/world-map/base-map-locked.png",
+)
+
+
+def make_tmp_repo() -> Path:
+    """Copy the lore-relevant slice of the real repo into a tmp dir."""
+    tmp = Path(tempfile.mkdtemp(prefix="rp_lore_lint_"))
+    for rel in COPY_PATHS:
+        src = REPO / rel
+        dst = tmp / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_dir():
+            shutil.copytree(src, dst)
+        else:
+            shutil.copy2(src, dst)
+    return tmp
+
+
+class LiveRepoTests(unittest.TestCase):
+    def test_live_repo_lint_is_ok(self):
+        report = lore_lint.lint(REPO)
+        self.assertEqual(report["failures"], [], f"live repo must lint clean: {report['failures']}")
+        self.assertTrue(report["ok"])
+
+    def test_live_repo_reports_gaps_and_warnings_without_failing(self):
+        report = lore_lint.lint(REPO)
+        rules = {g["rule"] for g in report["gaps"]}
+        self.assertIn("squad2-bible-gap", rules)  # open gaps, not failures
+        warn_rules = {w["rule"] for w in report["warnings"]}
+        self.assertIn("box-only-path", warn_rules)
+        self.assertTrue(report["ok"])
+
+    def test_plate_hash_matches_on_live_repo(self):
+        self.assertEqual(lore_lint._check_plate(REPO), [])
+
+    def test_sync_report_shape(self):
+        report = lore_sync.build_sync_report(REPO)
+        self.assertTrue(report["report_only"])
+        wings = report["annex_wings"]["engine"]
+        self.assertTrue(wings)
+        self.assertIn("missing_in_docs", report["annex_wings"])
+        self.assertIn("unknown_in_lore_index", report["residents"])
+        # engine resident ids that don't resolve in the lore index are the
+        # drift this report exists to surface (report-only, e.g. the Circlet
+        # Guard lieutenants); some resolve, and the split is reported
+        self.assertTrue(report["residents"]["known_in_lore_index"])
+        self.assertIn("bailiff", report["residents"]["unknown_in_lore_index"])
+        self.assertIsNone(report["residents"]["index_error"])
+
+
+class MutationTests(unittest.TestCase):
+    """Each test breaks the tmp repo one way; lint must fail loudly."""
+
+    def setUp(self):
+        self.tmp = make_tmp_repo()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def _bible(self) -> Path:
+        return self.tmp / LORE_BIBLE_REL
+
+    def _world_map(self) -> Path:
+        return self.tmp / WORLD_MAP_REL
+
+    def _mutate_bible(self, old: str, new: str) -> None:
+        p = self._bible()
+        text = p.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        p.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def _assert_index_build_fails(self):
+        report = lore_lint.lint(self.tmp)
+        self.assertFalse(report["ok"])
+        rules = [f["rule"] for f in report["failures"]]
+        self.assertIn("index-build", rules)
+        with self.assertRaises(LoreIndexError):
+            build_index(self.tmp)
+
+    def test_broken_mermaid_fence_fails_loudly(self):
+        self._mutate_bible("```mermaid", "```mermai")
+        self._assert_index_build_fails()
+
+    def test_renamed_section_header_fails_loudly(self):
+        self._mutate_bible("## 7. Relationship map", "## 7. Relationships")
+        self._assert_index_build_fails()
+
+    def test_unknown_pin_character_fails_loudly(self):
+        p = self._world_map()
+        data = json.loads(p.read_text(encoding="utf-8"))
+        data["continent"]["regions"][0]["characters"][0]["id"] = "nobody"
+        p.write_text(json.dumps(data), encoding="utf-8")
+        self._assert_index_build_fails()
+
+    def test_removed_brief_h1_fails_loudly(self):
+        brief = self.tmp / "docs/design/characters" / "character_1_brief.md"
+        text = brief.read_text(encoding="utf-8")
+        first = text.splitlines()[0]
+        self.assertTrue(first.startswith("# "))
+        brief.write_text(text.replace(first, "no title line anymore", 1), encoding="utf-8")
+        self._assert_index_build_fails()
+
+    def test_plate_hash_tamper_fails(self):
+        p = self._world_map()
+        data = json.loads(p.read_text(encoding="utf-8"))
+        data["continent"]["plate_sha256"] = "0" * 64
+        p.write_text(json.dumps(data), encoding="utf-8")
+        report = lore_lint.lint(self.tmp)
+        self.assertFalse(report["ok"])
+        self.assertIn("plate-hash", [f["rule"] for f in report["failures"]])
+
+    def test_missing_plate_asset_fails(self):
+        (self.tmp / "game/art/concepts/world-map/base-map-locked.png").unlink()
+        report = lore_lint.lint(self.tmp)
+        self.assertFalse(report["ok"])
+        self.assertIn("plate-missing", [f["rule"] for f in report["failures"]])
+
+    def test_clean_tmp_repo_lints_ok(self):
+        report = lore_lint.lint(self.tmp)
+        self.assertTrue(report["ok"], report["failures"])
+
+
+class RuleUnitTests(unittest.TestCase):
+    """Rule functions directly on synthetic index dicts."""
+
+    def test_missing_brief_failure_for_core_kinds_only(self):
+        index = {"characters": [
+            {"id": "a", "kind": "playable", "brief": None},
+            {"id": "b", "kind": "boss", "brief": {"file": "x"}},
+            {"id": "c", "kind": "figure", "brief": None},
+            {"id": "d", "kind": "anonymous", "brief": None},
+        ]}
+        failures, gaps = lore_lint._check_briefs(index)
+        self.assertEqual([f["character"] for f in failures], ["a"])
+        self.assertEqual({g["character"] for g in gaps}, {"c", "d"})
+
+    def test_squad2_gap_only_when_lore_null(self):
+        index = {"characters": [
+            {"id": "a", "squad": 2, "lore": None, "squad_source": {"file": "f"}},
+            {"id": "b", "squad": 2, "lore": {"file": "g"}, "squad_source": None},
+            {"id": "c", "squad": 1, "lore": None, "squad_source": None},
+        ]}
+        gaps = lore_lint._check_squad2_gaps(index)
+        self.assertEqual([g["character"] for g in gaps], ["a"])
+
+    def test_untyped_pin_roles(self):
+        index = {"regions": [
+            {"id": "r1", "characters": [{"id": "a", "role": None}, {"id": "b", "role": "origin"}]},
+        ]}
+        gaps = lore_lint._check_untyped_pin_roles(index)
+        self.assertEqual(len(gaps), 1)
+        self.assertEqual(gaps[0]["region"], "r1")
+
+
+class CliTests(unittest.TestCase):
+    def test_cli_exit_codes(self):
+        self.assertEqual(lore_lint.main(["--repo", str(REPO)]), 0)
+        tmp = make_tmp_repo()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        p = tmp / WORLD_MAP_REL
+        data = json.loads(p.read_text(encoding="utf-8"))
+        data["continent"]["plate_sha256"] = "0" * 64
+        p.write_text(json.dumps(data), encoding="utf-8")
+        self.assertEqual(lore_lint.main(["--repo", str(tmp), "--json"]), 1)
+
+    def test_sync_cli_always_zero(self):
+        self.assertEqual(lore_sync.main(["--repo", str(REPO)]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

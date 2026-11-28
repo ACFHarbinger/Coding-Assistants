@@ -9,10 +9,10 @@ import unittest
 from pathlib import Path
 
 from src.artlab.jobs import JobError
-from src.desk.economy import add_entry, summary
-from src.desk.networks import network_plans
-from src.desk.stats import analyze, ingest_text, recorded_benchmarks
-from src.desk.studio import accept_variant, create_board
+from src.dashboard.economy import add_entry, summary
+from src.dashboard.networks import network_plans
+from src.dashboard.stats import analyze, ingest_text, recorded_benchmarks
+from src.dashboard.studio import accept_variant, create_board
 
 _SAMPLE = "\n".join(
     [

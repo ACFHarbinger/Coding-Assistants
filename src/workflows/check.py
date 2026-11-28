@@ -6,14 +6,14 @@ import json
 from pathlib import Path
 
 from src.artlab.jobs import repo_root
-from src.desk.scope import load_lock
+from src.dashboard.scope import load_lock
 
 _FORMAT = "rp-comfy-segments@1"
 _MODEL_SUFFIXES = (".safetensors", ".pth", ".pt", ".ckpt", ".onnx")
 
 
 def _art() -> Path:
-    return repo_root() / "game" / "tools" / "art" / "comfyui"
+    return repo_root() / "pipeline" / "data" / "comfyui"
 
 
 def _walk_strings(value: object) -> list[str]:

@@ -1,4 +1,4 @@
-"""Fail when the control package is missing a directory the desk relies on."""
+"""Fail when the control package is missing a directory the dashboard relies on."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ REQUIRED = (
     "pyproject.toml",
     "src/main.py",
     "src/artlab/server.py",
-    "src/desk/api.py",
+    "src/dashboard/api.py",
     "benchmark/bench_stats.py",
     "config/default.yaml",
     "test",

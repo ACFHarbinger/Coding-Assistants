@@ -17,7 +17,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_owner, save_account
+from src.artlab.accounts import bootstrap_overseer, save_account
 from src.artlab.jobs import JobError, repo_root
 from src.artlab.server import serve
 from src.pipeline.broker import BrokerError, GpuBroker, pipeline_command
@@ -101,13 +101,14 @@ class SupervisorTests(unittest.TestCase):
         self.fail("supervisor did not reach expected state")
 
     def test_store_schema_payload_default_and_cli_read(self):
-        row = self.supervisor.enqueue("crawl", {"source": "owner"}, priority=5)
-        self.assertEqual(row["payload"], {"source": "owner", "dry_run": True})
+        row = self.supervisor.enqueue("crawl", {"source": "overseer"}, priority=5)
+        self.assertEqual(row["payload"], {"source": "overseer", "dry_run": True})
         self.assertEqual(JobStore(self.store.path).get(row["id"]), row)
         with self.store.connect() as db:
             self.assertEqual([r["name"] for r in db.execute("PRAGMA table_info(jobs)")],
                              ["id", "kind", "payload", "state", "priority", "created", "started",
-                              "finished", "error", "gpu_request", "gpu_lease", "suspect"])
+                              "finished", "error", "gpu_request", "gpu_lease", "suspect",
+                              "result", "progress", "status_text"])
             self.assertEqual(
                 [r["name"] for r in db.execute("PRAGMA table_info(worker_processes)")],
                 ["job_id", "pid", "identity", "token_hash"],
@@ -295,7 +296,7 @@ class SupervisorTests(unittest.TestCase):
         self.assertEqual(len(self.launched), 1)
 
     def test_http_permissions_dry_run_and_art_routes(self):
-        owner = bootstrap_owner("owner")
+        overseer = bootstrap_overseer("overseer")
         partner = save_account("partner", "partner")["token"]
         server = serve(port=0, supervisor=self.supervisor)
         self.addCleanup(server.server_close)
@@ -315,13 +316,13 @@ class SupervisorTests(unittest.TestCase):
 
         for kind in ("train", "eval", "sweep", "asset", "retain"):
             self.assertEqual(call("POST", "/jobs/pipeline", {"kind": kind, "confirm": True})[0], 403)
-        self.assertEqual(call("POST", "/jobs/pipeline", {"kind": "train"}, owner)[0], 400)
-        status, job = call("POST", "/jobs/pipeline", {"kind": "train", "confirm": True}, owner)
+        self.assertEqual(call("POST", "/jobs/pipeline", {"kind": "train"}, overseer)[0], 400)
+        status, job = call("POST", "/jobs/pipeline", {"kind": "train", "confirm": True}, overseer)
         self.assertEqual(status, 201)
         path = "/jobs/pipeline/" + job["id"]
         self.assertEqual(call("GET", path)[0], 200)
         self.assertEqual(call("POST", path + "/cancel")[0], 403)
-        self.assertEqual(call("POST", path + "/cancel", token=owner)[0], 200)
+        self.assertEqual(call("POST", path + "/cancel", token=overseer)[0], 200)
         status, crawl = call("POST", "/jobs/pipeline", {"kind": "crawl"})
         self.assertEqual(status, 201)
         self.assertTrue(crawl["payload"]["dry_run"])
@@ -333,7 +334,7 @@ class SupervisorTests(unittest.TestCase):
         self.assertEqual(call("GET", "/jobs/pipeline/" + "0" * 32)[0], 404)
         audit = (self.root / "hot/audit.jsonl").read_text()
         self.assertIn('"outcome": "403"', audit)
-        self.assertNotIn(owner, audit)
+        self.assertNotIn(overseer, audit)
 
     def test_list_newest_first(self):
         older = self.supervisor.enqueue("frames")
@@ -342,13 +343,13 @@ class SupervisorTests(unittest.TestCase):
         self.assertEqual([row["id"] for row in listed], [newer["id"], older["id"]])
         queued = self.store.list("queued")
         self.assertEqual(queued[0]["id"], older["id"])
-        owner = bootstrap_owner("owner")
+        overseer = bootstrap_overseer("overseer")
         server = serve(port=0, supervisor=self.supervisor)
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         request = urllib.request.Request(
             f"http://127.0.0.1:{server.server_port}/jobs/pipeline",
-            headers={"Authorization": "Bearer " + owner},
+            headers={"Authorization": "Bearer " + overseer},
         )
         with urllib.request.urlopen(request) as response:
             body = json.load(response)
@@ -377,7 +378,7 @@ class SupervisorTests(unittest.TestCase):
         self.assertEqual(self.store.get(waiting["id"])["state"], "running")
 
     def test_heartbeat_route_accepts_only_the_job_token(self):
-        owner = bootstrap_owner("owner")
+        overseer = bootstrap_overseer("overseer")
         partner = save_account("partner", "partner")["token"]
         gpu = self.supervisor.enqueue("enrich", gpu_request={"count": 1, "vram_gb": 8})
         self.supervisor.tick()
@@ -401,7 +402,7 @@ class SupervisorTests(unittest.TestCase):
             with response:
                 return response.status, json.load(response)
 
-        self.assertEqual(post(owner)[0], 401)
+        self.assertEqual(post(overseer)[0], 401)
         self.assertEqual(post(partner)[0], 401)
         self.assertEqual(post("not-the-job-token")[0], 401)
         status, body = post(job_token)
