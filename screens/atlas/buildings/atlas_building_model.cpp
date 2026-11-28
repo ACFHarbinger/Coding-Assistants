@@ -273,6 +273,129 @@ std::string lighting_preset_label(LightingPreset preset) {
   return "Moonlit";
 }
 
+std::string display_building_confidence(std::string_view raw_confidence) {
+  const std::string c = to_lower(raw_confidence);
+  if (c == "overseer") return "Overseer";
+  if (c == "overseer_reviewed") return "Reviewed";
+  if (c == "doc") return "Doc";
+  if (c == "inferred") return "Inferred";
+  if (c == "drafted") return "Drafted";
+  if (c == "open") return "Open (?)";
+  return "?";
+}
+
+bool load_world_map_buildings(const std::filesystem::path& world_map_json,
+                              std::string_view region_id, std::vector<BuildingEntry>& out,
+                              std::string* region_title_out, std::string* region_pconf_out,
+                              std::string* region_cconf_out) {
+  out.clear();
+  const std::string rid = sanitize_slug(region_id);
+  if (rid.empty() || world_map_json.empty()) return false;
+  std::error_code ec;
+  if (!std::filesystem::is_regular_file(world_map_json, ec)) return false;
+
+  std::ifstream in(world_map_json);
+  if (!in.is_open()) return false;
+  std::ostringstream ss;
+  ss << in.rdbuf();
+
+  JsonValue root;
+  std::string err;
+  if (!JsonParser(ss.str()).parse(root, &err) || !root.is_object()) return false;
+
+  const JsonValue* regions = nullptr;
+  if (const auto* cont = root.get("continent"); cont && cont->is_object()) {
+    regions = cont->get("regions");
+  }
+  if (!regions) regions = root.get("regions");
+  if (!regions || !regions->is_array()) return false;
+
+  for (const auto& reg : *regions->as_array()) {
+    if (!reg.is_object()) continue;
+    if (sanitize_slug(reg.str_or("id")) != rid) continue;
+    if (region_title_out && region_title_out->empty()) *region_title_out = reg.str_or("title");
+    if (region_pconf_out && region_pconf_out->empty()) {
+      *region_pconf_out = reg.str_or("placement_confidence");
+    }
+    if (region_cconf_out && region_cconf_out->empty()) {
+      *region_cconf_out = reg.str_or("coord_confidence");
+    }
+    const auto* blds = reg.get("buildings");
+    if (!blds || !blds->is_array()) return true;
+    for (const auto& item : *blds->as_array()) {
+      if (!item.is_object()) continue;
+      BuildingEntry e;
+      e.region_id = rid;
+      e.id = sanitize_slug(item.str_or("id"));
+      if (e.id.empty()) continue;
+      e.title = item.str_or("title");
+      if (e.title.empty()) e.title = humanize_slug(e.id);
+      e.placement_confidence = item.str_or("placement_confidence");
+      e.coord_confidence = item.str_or("coord_confidence");
+      e.source = item.str_or("source");
+      e.provenance = ProvenanceKind::NcInternalOnly;
+      e.display_path = "$ROGUE_PLAY_DATA/atlas/models/" + rid + "/" + e.id + ".glb";
+      e.status_note = "No glTF model linked yet";
+      out.push_back(std::move(e));
+    }
+    return true;
+  }
+  return false;
+}
+
+int find_building_index(const RegionBuildingsCatalog& catalog, std::string_view building_id) {
+  const std::string target = sanitize_slug(building_id);
+  if (target.empty()) return -1;
+  for (std::size_t i = 0; i < catalog.buildings.size(); ++i) {
+    if (catalog.buildings[i].id == target) return static_cast<int>(i);
+  }
+  return -1;
+}
+
+int ensure_building_entry(RegionBuildingsCatalog& catalog, std::string_view building_id,
+                          std::string_view title_override,
+                          std::string_view placement_confidence_override,
+                          std::string_view coord_confidence_override,
+                          std::string_view source_override) {
+  const std::string bid = sanitize_slug(building_id);
+  if (bid.empty()) return -1;
+
+  const int existing = find_building_index(catalog, bid);
+  if (existing >= 0) {
+    auto& e = catalog.buildings[static_cast<std::size_t>(existing)];
+    if (!title_override.empty() && (e.title.empty() || e.title == humanize_slug(e.id))) {
+      e.title = std::string(title_override);
+    }
+    if (!placement_confidence_override.empty() && e.placement_confidence.empty()) {
+      e.placement_confidence = std::string(placement_confidence_override);
+    }
+    if (!coord_confidence_override.empty() && e.coord_confidence.empty()) {
+      e.coord_confidence = std::string(coord_confidence_override);
+    }
+    if (!source_override.empty() && e.source.empty()) {
+      e.source = std::string(source_override);
+    }
+    return existing;
+  }
+
+  BuildingEntry pending;
+  pending.region_id = catalog.region_id;
+  pending.id = bid;
+  pending.title = title_override.empty() ? humanize_slug(bid) : std::string(title_override);
+  pending.provenance = ProvenanceKind::NcInternalOnly;
+  pending.placement_confidence = std::string(placement_confidence_override);
+  pending.coord_confidence = std::string(coord_confidence_override);
+  pending.source = std::string(source_override);
+  pending.display_path =
+      "$ROGUE_PLAY_DATA/atlas/models/" +
+      (catalog.region_id.empty() ? std::string("<region>") : catalog.region_id) + "/" + bid +
+      ".glb";
+  pending.status_note = "No glTF model linked yet";
+  pending.has_model = false;
+  catalog.buildings.push_back(std::move(pending));
+  return static_cast<int>(catalog.buildings.size() - 1);
+}
+
 bool validate_local_gltf_path(const std::filesystem::path& path,
                               const std::filesystem::path& allowed_root,
                               std::string* error_out) {
@@ -438,6 +561,9 @@ RegionBuildingsCatalog discover_region_buildings(
         entry.id = sanitize_slug(item.str_or("id"));
         entry.title = item.str_or("title");
         entry.provenance = prov;
+        entry.placement_confidence = item.str_or("placement_confidence");
+        entry.coord_confidence = item.str_or("coord_confidence");
+        entry.source = item.str_or("source");
         entry.status_note = item.str_or("status");
         const std::string rel_file = item.str_or("file");
         if (entry.id.empty() && !rel_file.empty()) {
@@ -517,6 +643,37 @@ RegionBuildingsCatalog discover_region_buildings(
   if (!repo_root.empty()) {
     scan_dir(repo_root / "game" / "art" / "models" / "atlas" / cat.region_id,
              ProvenanceKind::RepoCleared, "game/art/models/atlas/" + cat.region_id + "/");
+
+    // Merge optional spatial/confidence metadata from `game/data/world_map/world_map.json`
+    // (U8a #283). Enriches existing disk models and surfaces declared pending buildings.
+    std::vector<BuildingEntry> wm_buildings;
+    std::string wm_title = region_title.empty() ? std::string() : std::string(region_title);
+    std::string wm_pconf = cat.placement_confidence;
+    std::string wm_cconf = cat.coord_confidence;
+    if (load_world_map_buildings(repo_root / "game" / "data" / "world_map" / "world_map.json",
+                                 cat.region_id, wm_buildings, &wm_title, &wm_pconf, &wm_cconf)) {
+      if (region_title.empty() && !wm_title.empty()) cat.region_title = wm_title;
+      if (cat.placement_confidence.empty() && !wm_pconf.empty()) {
+        cat.placement_confidence = wm_pconf;
+      }
+      if (cat.coord_confidence.empty() && !wm_cconf.empty()) {
+        cat.coord_confidence = wm_cconf;
+      }
+      for (const auto& wb : wm_buildings) {
+        const int idx = find_building_index(cat, wb.id);
+        if (idx >= 0) {
+          auto& dst = cat.buildings[static_cast<std::size_t>(idx)];
+          if (!wb.title.empty() && (dst.title.empty() || dst.title == humanize_slug(dst.id))) {
+            dst.title = wb.title;
+          }
+          if (dst.placement_confidence.empty()) dst.placement_confidence = wb.placement_confidence;
+          if (dst.coord_confidence.empty()) dst.coord_confidence = wb.coord_confidence;
+          if (dst.source.empty()) dst.source = wb.source;
+        } else {
+          cat.buildings.push_back(wb);
+        }
+      }
+    }
   }
 
   return cat;

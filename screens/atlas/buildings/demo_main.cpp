@@ -1,8 +1,8 @@
 // Standalone real-window Wayland verification & screenshot harness for the
-// Lore Atlas 3D Building Model Viewer (#278, lane U6).
+// Lore Atlas 3D Building Model Viewer (#278 U6, #285 U8c).
 //
 // Usage:
-//   ./atlas_building_demo [--screenshot-dir ~/RoguePlay-Data/screenshots/gemini-3]
+//   ./atlas_building_demo [--screenshot-dir ~/RoguePlay-Data/screenshots/gemini-3] [--mode 285]
 
 #include <QApplication>
 #include <QDir>
@@ -54,9 +54,10 @@ int main(int argc, char** argv) {
     }
   }
 
-  // Create a throwaway temporary data dir with two genuine architectural glTF 2.0 `.glb`
-  // models + one pending entry for `iron_conservatory`, and zero models for `sovereign_sanctum`.
-  const auto tmp_data = std::filesystem::temp_directory_path() / "rp_atlas_building_demo";
+  // Seed a throwaway temporary data root using exact U8a (#283) building IDs:
+  //   iron_conservatory: academy_courtyard (.glb), academy_halls (pending), velvet_salon (.glb)
+  //   sovereign_sanctum: sanctum_citadel (inferred, no .glb yet)
+  const auto tmp_data = std::filesystem::temp_directory_path() / "rp_atlas_building_demo_285";
   std::error_code ec;
   std::filesystem::remove_all(tmp_data, ec);
   const auto reg_dir = tmp_data / "atlas" / "models" / "iron_conservatory";
@@ -64,28 +65,72 @@ int main(int argc, char** argv) {
 
   std::string err;
   if (!rp::dashboard::atlas_buildings::write_architectural_test_glb(
-          reg_dir / "conservatory_hall.glb", 0, &err) ||
+          reg_dir / "academy_courtyard.glb", 0, &err) ||
       !rp::dashboard::atlas_buildings::write_architectural_test_glb(
           reg_dir / "velvet_salon.glb", 1, &err)) {
     std::cerr << "Failed to write test GLB: " << err << "\n";
     return 1;
   }
+
+  // Also test opening a real U7 candidate blockout `.glb` (read-only copy into temp dir)
+  // if present locally on Overseer Cross's machine.
+  const auto real_candidate_dir =
+      rp::dashboard::atlas_buildings::resolve_default_data_root() / "atlas" / "candidates" /
+      "279" / "models" / "iron_conservatory";
+  const auto real_candidate = real_candidate_dir / "academy_courtyard-1.glb";
+  const bool has_real_candidate = std::filesystem::is_regular_file(real_candidate, ec);
+  if (has_real_candidate) {
+    const auto u7_dir = tmp_data / "atlas" / "models" / "quicksilver_gallery";
+    std::filesystem::create_directories(u7_dir, ec);
+    const auto gallery_cand =
+        rp::dashboard::atlas_buildings::resolve_default_data_root() / "atlas" / "candidates" /
+        "279" / "models" / "quicksilver_gallery" / "gallery_hall-1.glb";
+    const auto src_glb =
+        std::filesystem::is_regular_file(gallery_cand, ec) ? gallery_cand : real_candidate;
+    std::filesystem::copy_file(src_glb, u7_dir / "gallery_hall.glb",
+                               std::filesystem::copy_options::overwrite_existing, ec);
+  }
+
   {
     std::ofstream mf(reg_dir / "buildings.json");
-    mf << R"({
+    mf << R"JSON({
       "buildings": [
-        {"id": "main_duelling_hall", "title": "Main Duelling Hall", "file": "conservatory_hall.glb"},
-        {"id": "velvet_salon_wing", "title": "Velvet Salon Wing", "file": "velvet_salon.glb"},
-        {"id": "causeway_belltower", "title": "Causeway Belltower", "status": "Prompt approved — model pending"}
+        {
+          "id": "academy_courtyard",
+          "title": "Academy Courtyard",
+          "file": "academy_courtyard.glb",
+          "placement_confidence": "overseer",
+          "coord_confidence": "drafted",
+          "source": "lore_bible.md §5.3-5.4 (courtyard fire); Causeway island"
+        },
+        {
+          "id": "academy_halls",
+          "title": "Academy Halls",
+          "placement_confidence": "overseer",
+          "coord_confidence": "drafted",
+          "source": "lore_bible.md §3.1 (nocturnal duelling academy halls)",
+          "status": "Prompt approved — model pending"
+        },
+        {
+          "id": "velvet_salon",
+          "title": "Velvet Salon",
+          "file": "velvet_salon.glb",
+          "placement_confidence": "overseer",
+          "coord_confidence": "drafted",
+          "source": "lore_bible.md §3.1 (duelling academy & velvet salon)"
+        }
       ]
-    })";
+    })JSON";
   }
 
   rp::dashboard::atlas_buildings::AtlasBuildingViewerWindow win;
   win.set_data_root(tmp_data);
   win.set_reduced_motion(true);
-  win.load_region(QStringLiteral("iron_conservatory"), QStringLiteral("The Iron Conservatory"),
-                  QStringLiteral("overseer"), QStringLiteral("drafted"));
+  // Open DIRECTLY on `velvet_salon` (the 3rd building in `iron_conservatory`) per #285!
+  win.set_lighting_preset(rp::dashboard::atlas_buildings::LightingPreset::WarmSalon);
+  win.open_building(QStringLiteral("iron_conservatory"), QStringLiteral("velvet_salon"),
+                    QStringLiteral("The Iron Conservatory"), QStringLiteral("overseer"),
+                    QStringLiteral("drafted"));
   win.resize(1240, 760);
   win.show();
 
@@ -98,28 +143,45 @@ int main(int argc, char** argv) {
   QDir().mkpath(screenshot_dir);
 
   QTimer::singleShot(900, &win, [&]() {
-    capture_window(win, screenshot_dir + QStringLiteral("/278_01_moonlit_hall.png"));
-    win.set_lighting_preset(rp::dashboard::atlas_buildings::LightingPreset::WarmSalon);
-    win.select_building(QStringLiteral("velvet_salon_wing"));
-    QTimer::singleShot(550, &win, [&]() {
-      capture_window(win, screenshot_dir + QStringLiteral("/278_02_warm_salon.png"));
-      win.select_building(QStringLiteral("main_duelling_hall"));
-      win.set_lighting_preset(rp::dashboard::atlas_buildings::LightingPreset::Clay);
-      QTimer::singleShot(550, &win, [&]() {
-        capture_window(win, screenshot_dir + QStringLiteral("/278_03_clay_preset.png"));
-        win.set_lighting_preset(rp::dashboard::atlas_buildings::LightingPreset::Moonlit);
-        win.set_wireframe_enabled(true);
-        QTimer::singleShot(450, &win, [&]() {
-          capture_window(win, screenshot_dir + QStringLiteral("/278_04_wireframe.png"));
-          win.set_wireframe_enabled(false);
-          win.load_region(QStringLiteral("sovereign_sanctum"),
+    capture_window(win, screenshot_dir + QStringLiteral("/285_01_open_on_velvet_salon.png"));
+    win.set_lighting_preset(rp::dashboard::atlas_buildings::LightingPreset::Moonlit);
+    win.open_building(QStringLiteral("iron_conservatory"), QStringLiteral("academy_courtyard"),
+                      QStringLiteral("The Iron Conservatory"), QStringLiteral("overseer"),
+                      QStringLiteral("drafted"));
+    QTimer::singleShot(600, &win, [&]() {
+      capture_window(win, screenshot_dir + QStringLiteral("/285_02_open_on_academy_courtyard.png"));
+      win.open_building(QStringLiteral("iron_conservatory"), QStringLiteral("academy_halls"),
+                        QStringLiteral("The Iron Conservatory"), QStringLiteral("overseer"),
+                        QStringLiteral("drafted"));
+      QTimer::singleShot(500, &win, [&]() {
+        capture_window(win,
+                       screenshot_dir + QStringLiteral("/285_03_pending_building_in_region.png"));
+        win.open_building(QStringLiteral("sovereign_sanctum"), QStringLiteral("sanctum_citadel"),
                           QStringLiteral("The Sovereign Sanctum"), QStringLiteral("inferred"),
-                          QStringLiteral("drafted"));
-          QTimer::singleShot(450, &win, [&]() {
-            capture_window(win, screenshot_dir + QStringLiteral("/278_05_empty_placeholder.png"));
+                          QStringLiteral("drafted"), QStringLiteral("Sanctum Citadel"),
+                          QStringLiteral("inferred"), QStringLiteral("drafted"),
+                          QStringLiteral("inferred from lore_bible.md §4 (draft spot)"));
+        QTimer::singleShot(500, &win, [&]() {
+          capture_window(win,
+                         screenshot_dir + QStringLiteral("/285_04_inferred_sanctum_citadel.png"));
+          if (has_real_candidate) {
+            win.open_building(QStringLiteral("quicksilver_gallery"),
+                              QStringLiteral("gallery_hall"),
+                              QStringLiteral("The Quicksilver Gallery"),
+                              QStringLiteral("overseer"), QStringLiteral("drafted"),
+                              QStringLiteral("Gallery Hall"), QStringLiteral("overseer"),
+                              QStringLiteral("drafted"),
+                              QStringLiteral("lore_bible.md §3.2 & boss_2_brief.md"));
+            QTimer::singleShot(650, &win, [&]() {
+              capture_window(win,
+                             screenshot_dir + QStringLiteral("/285_05_real_u7_blockout_glb.png"));
+              std::filesystem::remove_all(tmp_data, ec);
+              app.quit();
+            });
+          } else {
             std::filesystem::remove_all(tmp_data, ec);
             app.quit();
-          });
+          }
         });
       });
     });

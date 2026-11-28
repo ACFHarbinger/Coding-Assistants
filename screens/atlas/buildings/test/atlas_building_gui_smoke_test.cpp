@@ -1,16 +1,18 @@
-// Offscreen GUI smoke test for the Lore Atlas 3D Building Model Viewer (#278, lane U6).
+// Offscreen GUI smoke test for the Lore Atlas 3D Building Model Viewer (#278 U6, #285 U8c).
 // Verifies:
 //   1. Roadmap Rule 9: AtlasWidget opens cleanly WITHOUT constructing the 3D building viewer.
-//   2. Opening the viewer on demand with a tiny generated local `.glb` loads cleanly.
-//   3. Orbit, zoom, reset view, Moonlit/Warm Salon/Clay lighting presets, and wireframe work.
-//   4. Regions with no model render the clean empty placeholder (never crashes, never launches tools).
-//   5. Closing the viewer releases cleanly while Atlas stays responsive.
+//   2. Opening directly on a given `building_id` (`open_building`) selects & frames that exact
+//      building (not just the first building in the region), shows its name & confidence chips,
+//      and keeps the full region building list intact.
+//   3. Switching between buildings in the same region and opening on a pending/missing building id
+//      displays the per-building missing-model placeholder while keeping sibling models clickable.
+//   4. Regions with zero models still render the clean empty placeholder.
+//   5. Orbit/zoom/reset, Moonlit/Warm Salon/Clay lighting presets, wireframe, and clean close work.
 
 #include <QApplication>
 #include <QCoreApplication>
 
 #include <clocale>
-#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -62,8 +64,8 @@ int main(int argc, char** argv) {
   const std::string json = read_file(repo_root / "control/test/fixtures/lore_index_v0.json");
   EXPECT(!json.empty());
 
-  // Seed a throwaway temp data root with a tiny local `.glb` for `iron_conservatory`
-  // and leave `sovereign_sanctum` empty to test the placeholder.
+  // Seed a throwaway temp data root with 2 `.glb` models + 1 pending manifest entry under
+  // `iron_conservatory`, and leave `sovereign_sanctum` empty.
   const auto tmp_data =
       std::filesystem::temp_directory_path() / "rp_atlas_building_gui_smoke";
   std::error_code ec;
@@ -72,7 +74,39 @@ int main(int argc, char** argv) {
   std::filesystem::create_directories(reg_dir, ec);
   std::string glb_err;
   EXPECT(rp::dashboard::atlas_buildings::write_architectural_test_glb(
-      reg_dir / "conservatory_hall.glb", 0, &glb_err));
+      reg_dir / "academy_courtyard.glb", 0, &glb_err));
+  EXPECT(rp::dashboard::atlas_buildings::write_architectural_test_glb(
+      reg_dir / "velvet_salon.glb", 1, &glb_err));
+  {
+    std::ofstream mf(reg_dir / "buildings.json");
+    mf << R"({
+      "buildings": [
+        {
+          "id": "academy_courtyard",
+          "title": "Academy Courtyard",
+          "file": "academy_courtyard.glb",
+          "placement_confidence": "overseer",
+          "coord_confidence": "drafted",
+          "source": "lore_bible.md §5.3-5.4"
+        },
+        {
+          "id": "academy_halls",
+          "title": "Academy Halls",
+          "placement_confidence": "overseer",
+          "coord_confidence": "drafted",
+          "status": "Prompt approved — model pending"
+        },
+        {
+          "id": "velvet_salon",
+          "title": "Velvet Salon",
+          "file": "velvet_salon.glb",
+          "placement_confidence": "overseer",
+          "coord_confidence": "drafted",
+          "source": "lore_bible.md §3.1"
+        }
+      ]
+    })";
+  }
 
   rp::dashboard::atlas_shell::AtlasWidget atlas;
   atlas.set_repo_root(repo_root);
@@ -87,7 +121,7 @@ int main(int argc, char** argv) {
   EXPECT(!atlas.is_building_viewer_open());
   EXPECT(atlas.building_viewer_window() == nullptr);
 
-  // Open on demand for a region WITH a local `.glb`.
+  // Open via region first, then exercise U8c `open_building(region_id, building_id)`.
   EXPECT(atlas.select_pin(QStringLiteral("iron_conservatory"), false));
   atlas.open_building_viewer(QStringLiteral("iron_conservatory"));
   QCoreApplication::processEvents();
@@ -100,13 +134,40 @@ int main(int argc, char** argv) {
     return 1;
   }
 
-  EXPECT(viewer->active_region_id() == QStringLiteral("iron_conservatory"));
-  EXPECT(viewer->has_active_model());
-  EXPECT(viewer->provenance_text().contains(QStringLiteral("nc_internal_only")));
-  EXPECT(viewer->source_path_text().contains(QStringLiteral("conservatory_hall.glb")));
-
-  // Test lighting presets, wireframe, reduced motion, and reset view.
+  // U8c (#285): Open directly on the 3rd building (`velvet_salon`), NOT the 1st!
   viewer->set_reduced_motion(true);
+  EXPECT(viewer->open_building(QStringLiteral("iron_conservatory"), QStringLiteral("velvet_salon"),
+                               QStringLiteral("The Iron Conservatory"), QStringLiteral("overseer"),
+                               QStringLiteral("drafted")));
+  QCoreApplication::processEvents();
+  EXPECT(viewer->active_region_id() == QStringLiteral("iron_conservatory"));
+  EXPECT(viewer->active_building_id() == QStringLiteral("velvet_salon"));
+  EXPECT(viewer->catalog().buildings.size() == 3);  // Full region list preserved
+  EXPECT(viewer->has_active_model());
+  EXPECT(viewer->active_building_title().contains(QStringLiteral("Velvet Salon")));
+  EXPECT(viewer->active_building_confidence_summary().contains(QStringLiteral("Overseer")));
+  EXPECT(viewer->active_building_confidence_summary().contains(QStringLiteral("Drafted")));
+  EXPECT(viewer->provenance_text().contains(QStringLiteral("nc_internal_only")));
+  EXPECT(viewer->source_path_text().contains(QStringLiteral("velvet_salon.glb")));
+
+  // Switch to a pending building (`academy_halls`) in the SAME region -> missing-model
+  // placeholder names `Academy Halls` + expected path, while keeping all 3 buildings in the list.
+  EXPECT(viewer->open_building(QStringLiteral("iron_conservatory"), QStringLiteral("academy_halls"),
+                               QStringLiteral("The Iron Conservatory"), QStringLiteral("overseer"),
+                               QStringLiteral("drafted")));
+  QCoreApplication::processEvents();
+  EXPECT(viewer->active_building_id() == QStringLiteral("academy_halls"));
+  EXPECT(viewer->catalog().buildings.size() == 3);
+  EXPECT(!viewer->has_active_model());
+  EXPECT(viewer->model_error().isEmpty());
+  EXPECT(viewer->placeholder_headline().contains(QStringLiteral("Academy Halls")));
+  EXPECT(viewer->placeholder_hint().contains(QStringLiteral("iron_conservatory/academy_halls.glb")));
+
+  // Switch back to `academy_courtyard` (sibling with a `.glb`) and exercise presets + wireframe.
+  EXPECT(viewer->select_building(QStringLiteral("academy_courtyard")));
+  QCoreApplication::processEvents();
+  EXPECT(viewer->active_building_id() == QStringLiteral("academy_courtyard"));
+  EXPECT(viewer->has_active_model());
   viewer->set_lighting_preset(rp::dashboard::atlas_buildings::LightingPreset::WarmSalon);
   EXPECT(viewer->lighting_preset() == rp::dashboard::atlas_buildings::LightingPreset::WarmSalon);
   viewer->set_lighting_preset(rp::dashboard::atlas_buildings::LightingPreset::Clay);
@@ -117,13 +178,22 @@ int main(int argc, char** argv) {
   viewer->reset_camera();
   QCoreApplication::processEvents();
 
-  // Switch to an empty region -> clean placeholder, zero model error, Atlas stays healthy.
-  atlas.open_building_viewer(QStringLiteral("sovereign_sanctum"));
+  // Open on a building in an empty/inferred region (`sovereign_sanctum` / `sanctum_citadel`) ->
+  // shows inferred/drafted confidence + clean missing-model placeholder naming `sanctum_citadel.glb`.
+  EXPECT(viewer->open_building(
+      QStringLiteral("sovereign_sanctum"), QStringLiteral("sanctum_citadel"),
+      QStringLiteral("The Sovereign Sanctum"), QStringLiteral("inferred"), QStringLiteral("drafted"),
+      QStringLiteral("Sanctum Citadel"), QStringLiteral("inferred"), QStringLiteral("drafted"),
+      QStringLiteral("inferred from lore_bible.md §4")));
   QCoreApplication::processEvents();
   EXPECT(viewer->active_region_id() == QStringLiteral("sovereign_sanctum"));
+  EXPECT(viewer->active_building_id() == QStringLiteral("sanctum_citadel"));
   EXPECT(!viewer->has_active_model());
-  EXPECT(viewer->model_error().isEmpty());
-  EXPECT(viewer->source_path_text().contains(QStringLiteral("sovereign_sanctum")));
+  EXPECT(viewer->active_building_confidence_summary().contains(QStringLiteral("Inferred")));
+  EXPECT(viewer->active_building_confidence_summary().contains(QStringLiteral("Drafted")));
+  EXPECT(viewer->placeholder_headline().contains(QStringLiteral("Sanctum Citadel")));
+  EXPECT(viewer->placeholder_hint().contains(
+      QStringLiteral("sovereign_sanctum/sanctum_citadel.glb")));
 
   // Close the viewer cleanly; Atlas remains responsive.
   atlas.close_building_viewer();
