@@ -84,6 +84,13 @@ void OverviewWidget::build_ui() {
   top->addWidget(refresh_btn_);
   root->addLayout(top);
 
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  {
+      auto* top_lay = qobject_cast<QVBoxLayout*>(layout());
+      if (top_lay) top_lay->insertWidget(0, status_strip_);
+  }
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload(); });
   error_label_ = new QLabel(host);
   error_label_->setStyleSheet("color: #eb3b5a;");
   error_label_->setWordWrap(true);
@@ -222,6 +229,8 @@ void OverviewWidget::set_overview_data(const OverviewData& data) {
 }
 
 void OverviewWidget::reload() {
+  status_strip_->set_loading(QStringLiteral("Loading the overview…"));
+  ++in_flight_;
   error_label_->hide();
   refresh_btn_->setEnabled(false);
   QString base = base_url_;
@@ -243,7 +252,10 @@ void OverviewWidget::reload() {
       std::string err;
       if (parse_overview_json(std::string_view(body.constData(), body.size()), parsed, &err)) {
         set_overview_data(parsed);
+        if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
       } else {
+        in_flight_ = 0;
+        status_strip_->set_error(QString::fromStdString(err));
         error_label_->setText(QString::fromStdString(err));
         error_label_->show();
         emit error_occurred(QString::fromStdString(err));
@@ -251,6 +263,8 @@ void OverviewWidget::reload() {
     } else {
       const QString msg = status > 0 ? QString("HTTP %1: %2").arg(status).arg(reply->errorString())
                                      : reply->errorString();
+      in_flight_ = 0;
+      status_strip_->set_error(msg);
       error_label_->setText(msg);
       error_label_->show();
       emit error_occurred(msg);

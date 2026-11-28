@@ -12,6 +12,7 @@
 #include <QWidget>
 
 #include "economy_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -43,6 +44,8 @@ class EconomyWidget : public QWidget {
 
   ApiClient* api_ = nullptr;
   Ledger ledger_{};
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+  int in_flight_ = 0;
   bool loaded_ = false;
 
   QLabel* summary_ = nullptr;

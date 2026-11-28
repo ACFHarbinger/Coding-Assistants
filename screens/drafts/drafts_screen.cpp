@@ -27,7 +27,10 @@ void DraftsWidget::set_control_endpoint(const QString& base_url) {
 }
 
 void DraftsWidget::reload() {
+  status_strip_->set_loading(QStringLiteral("Loading drafts…"));
+  ++in_flight_;
   get_json(QStringLiteral("/workflows"), [this](const QByteArray& body) {
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     workflows_.clear();
     // The workflows list is small and stable: reuse the JSON core parser via
     // a drafts-shaped parse would be wrong, so parse inline with json_util.
@@ -44,7 +47,9 @@ void DraftsWidget::reload() {
     for (const std::string& workflow : workflows_)
       workflow_combo_->addItem(QString::fromStdString(workflow));
   });
+  ++in_flight_;
   get_json(QStringLiteral("/drafts"), [this](const QByteArray& body) {
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     std::vector<Draft> parsed;
     if (!parse_drafts_json(QString::fromUtf8(body).toStdString(), parsed)) {
       emit error_occurred(QStringLiteral("could not parse /drafts"));
@@ -53,11 +58,22 @@ void DraftsWidget::reload() {
     drafts_ = std::move(parsed);
     rebuild_list();
     emit drafts_loaded(static_cast<int>(drafts_.size()));
+    if (drafts_.empty()) {
+      status_strip_->set_empty(QStringLiteral("No drafts yet"),
+                               QStringLiteral("Write a title and prompt on the left and press "
+                                              "\"Save draft\"; the local 9B model can assist with wording."));
+    }
   });
 }
 
 void DraftsWidget::build_ui() {
   auto* root = new QHBoxLayout(this);
+  auto* strip_wrap = new QVBoxLayout();
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  strip_wrap->addWidget(status_strip_);
+  root->addItem(strip_wrap);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload(); });
 
   // Left: the draft form.
   auto* form = new QWidget(this);
@@ -250,7 +266,14 @@ void DraftsWidget::get_json(const QString& path, std::function<void(const QByteA
             if (status >= 200 && status < 300) {
               on_ok(body);
             } else {
-              emit error_occurred(QStringLiteral("GET %1 failed (%2)").arg(path).arg(status));
+              in_flight_ = 0;
+              const QString msg = status > 0
+                  ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
+                  : QStringLiteral("Cannot reach the control server (%1)").arg(reply->errorString());
+              // Connection-level failures and 5xx paint the strip; plain 4xx on an
+              // optional resource stays a local notice only (#252).
+              if (status == 0 || status >= 500) status_strip_->set_error(msg);
+              emit error_occurred(msg);
             }
           });
 }

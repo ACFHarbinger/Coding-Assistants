@@ -169,6 +169,10 @@ void CurateWidget::build_ui() {
     status_label_ = new QLabel(sets_page);
     status_label_->setWordWrap(true);
     sets_root->addWidget(status_label_);
+    status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+    sets_root->insertWidget(sets_root->indexOf(status_label_), status_strip_);
+    connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+            [this] { refresh_all(); });
 
     tabs_->addTab(sets_page, "Art Sets");
 
@@ -336,13 +340,24 @@ void CurateWidget::post_json_str(const std::string& path, const std::string& jso
 }
 
 void CurateWidget::refresh_all() {
+    status_strip_->set_loading(QStringLiteral("Loading art sets…"));
+    ++in_flight_;
     get_raw(sets_url(), [this](bool ok, const QByteArray& bytes, const QString& err) {
+        if (!ok) {
+            in_flight_ = 0;
+            status_strip_->set_error(QStringLiteral("Failed to load sets: %1").arg(err));
+        }
         if (!ok) {
             set_status("Failed to load sets: " + err);
             return;
         }
         apply_sets_json(bytes.toStdString());
+        if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
         set_status(QString("Loaded %1 art set(s).").arg(sets_.size()));
+        if (sets_.empty()) {
+            status_strip_->set_empty(QStringLiteral("No art sets yet"),
+                                     QStringLiteral("Create a set to organise and caption images."));
+        }
     });
     get_raw("/me", [this](bool ok, const QByteArray& bytes, const QString&) {
         if (!ok) return;

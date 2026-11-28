@@ -73,6 +73,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     )
     set_target_properties(extract_side_qt PROPERTIES AUTOMOC ON)
     target_link_libraries(extract_side_qt PUBLIC
+    screen_common_qt
         extract_side_core
         Qt6::Widgets
     )

@@ -379,6 +379,10 @@ StitchWorkspaceWidget::StitchWorkspaceWidget(QWidget* parent) : QWidget(parent) 
     status_label_ = new QLabel(this);
     status_label_->setWordWrap(true);
     root->addWidget(status_label_);
+    status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+    root->insertWidget(0, status_strip_);
+    connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+            [this] { load_workspace(path_edit_->text()); });
 
     connect(browse_btn, &QPushButton::clicked, this, &StitchWorkspaceWidget::on_browse_output);
     connect(load_btn, &QPushButton::clicked, this, &StitchWorkspaceWidget::on_load_clicked);
@@ -844,19 +848,39 @@ void StitchWorkspaceWidget::set_path_draft(const QString& path) {
     path_edit_->setText(path);
 }
 
+void StitchWorkspaceWidget::reload_current() {
+    const QString trimmed = path_edit_->text().trimmed();
+    if (trimmed.isEmpty()) {
+        in_flight_ = 0;
+        status_strip_->set_empty(QStringLiteral("No workspace loaded"),
+                                 QStringLiteral("Open a stitch output from the Stitch screen "
+                                                "(Open Workspace) or paste an output path above."));
+        return;
+    }
+    load_workspace(trimmed);
+}
+
 void StitchWorkspaceWidget::load_workspace(const QString& output_path) {
     const QString trimmed = output_path.trimmed();
-    if (trimmed.isEmpty()) return;
+    if (trimmed.isEmpty()) {
+        reload_current();
+        return;
+    }
     path_edit_->setText(trimmed);
     emit load_workspace_requested(trimmed);
+    status_strip_->set_loading(QStringLiteral("Loading the stitch workspace…"));
+    ++in_flight_;
     const std::string route = "/stitch/workspace?path=" +
                               rp::dashboard::extract::url_encode(trimmed.toStdString());
     get_raw(route, [this](bool ok, const QByteArray& bytes, const QString& err) {
         if (!ok) {
+            in_flight_ = 0;
+            status_strip_->set_error(QStringLiteral("Workspace load failed: %1").arg(err));
             set_status("Workspace load failed: " + err);
             return;
         }
         apply_workspace_json(bytes.toStdString());
+        if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
         set_status("Loaded ASP stitch workspace.");
     });
 }
@@ -1781,6 +1805,8 @@ void StitchWorkspaceScreen::on_activated(const rp::dashboard::NavigationRequest&
     auto it = req.params.find("path");
     if (it != req.params.end() && !it->second.empty()) {
         widget_->load_workspace(QString::fromStdString(it->second));
+    } else {
+        widget_->reload_current();
     }
 }
 

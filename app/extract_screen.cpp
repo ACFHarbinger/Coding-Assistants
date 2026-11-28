@@ -68,6 +68,10 @@ ExtractScreenWidget::~ExtractScreenWidget() = default;
 
 void ExtractScreenWidget::build_ui() {
   auto* outer = new QVBoxLayout(this);
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  outer->addWidget(status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { poll_server_jobs(); });
   outer->setContentsMargins(4, 4, 4, 4);
   outer->setSpacing(4);
 
@@ -963,9 +967,24 @@ void ExtractScreenWidget::on_hover_thumbnail_requested(qint64 ts_ms, int width) 
 
 void ExtractScreenWidget::poll_server_jobs() {
   if (!api_) return;
+  if (status_strip_ && status_strip_->state() == rp::dashboard::common::ScreenStatusStrip::State::Error)
+    status_strip_->clear();
   QPointer<ExtractScreenWidget> self(this);
   api_->get_json("/jobs/pipeline", [self](const ApiResponse& resp) {
-    if (!self || !resp.ok) return;
+    if (!self) return;
+    if (!resp.ok) {
+      if (self->status_strip_ && self->status_strip_->state() !=
+              rp::dashboard::common::ScreenStatusStrip::State::Error) {
+        self->status_strip_->set_error(resp.error.isEmpty()
+                                           ? QStringLiteral("Cannot reach the control server")
+                                           : resp.error);
+      }
+      return;
+    }
+    if (self->status_strip_ && self->status_strip_->state() ==
+                                   rp::dashboard::common::ScreenStatusStrip::State::Error) {
+      self->status_strip_->clear();
+    }
     const double now_s = static_cast<double>(std::time(nullptr));
     self->queue_panel_->sync_server_jobs_json(resp.raw_body.toStdString(), now_s);
 

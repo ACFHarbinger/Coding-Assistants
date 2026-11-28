@@ -15,6 +15,7 @@
 #include <string>
 
 #include "stats_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -57,6 +58,8 @@ class StatsWidget : public QWidget {
   QLineEdit* ingest_text_ = nullptr;
   QLineEdit* ingest_path_ = nullptr;
   QLabel* ingest_message_ = nullptr;
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+  int in_flight_ = 0;
 };
 
 #if RP_DASHBOARD_STATS_HAS_SCREEN_IFACE

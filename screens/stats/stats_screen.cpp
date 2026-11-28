@@ -17,6 +17,10 @@ StatsWidget::StatsWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
 void StatsWidget::build_ui() {
   auto* layout = new QVBoxLayout(this);
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  layout->addWidget(status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload(); });
   auto* top = new QHBoxLayout();
   auto* reload_btn = new QPushButton("Reload /stats", this);
   connect(reload_btn, &QPushButton::clicked, this, [this] { reload(); });
@@ -83,8 +87,13 @@ void StatsWidget::set_api(ApiClient* api) { api_ = api; }
 void StatsWidget::reload() {
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
+  status_strip_->set_loading(QStringLiteral("Loading stats…"));
+  ++in_flight_;
   api_->get_json("/stats", [this](const ApiResponse& resp) {
     if (!resp.ok) {
+      in_flight_ = 0;
+      status_strip_->set_error(resp.error.isEmpty() ?
+          QStringLiteral("Cannot reach the control server") : resp.error);
       error_label_->setText("stats failed: " + resp.error);
       return;
     }
@@ -98,8 +107,12 @@ void StatsWidget::reload() {
       error_label_->setText("stats: unexpected shape");
       return;
     }
-    error_label_->clear();
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     set_report(report);
+    if (report.runs == 0 && report.events == 0) {
+      status_strip_->set_empty(QStringLiteral("No telemetry yet"),
+                               QStringLiteral("Ingest JSONL with \"just stats-ingest\" or wait for a playtest run."));
+    }
   });
 #endif
 }

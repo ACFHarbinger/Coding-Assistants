@@ -16,6 +16,7 @@
 #include <string>
 
 #include "blind_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -66,6 +67,8 @@ class BlindWidget : public QWidget {
   QPushButton* reveal_btn_ = nullptr;
   QLabel* status_label_ = nullptr;
   QLabel* error_label_ = nullptr;
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+  int in_flight_ = 0;
   QTextEdit* reveal_view_ = nullptr;
 };
 

@@ -18,6 +18,10 @@ EditorWidget::EditorWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
 void EditorWidget::build_ui() {
   auto* layout = new QVBoxLayout(this);
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  layout->addWidget(status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload_lists(); });
   error_label_ = new QLabel(this);
   layout->addWidget(error_label_);
 
@@ -117,21 +121,37 @@ void EditorWidget::build_ui() {
 void EditorWidget::set_api(ApiClient* api) { api_ = api; }
 
 void EditorWidget::reload_lists() {
+  status_strip_->set_loading(QStringLiteral("Loading jobs and curation sets…"));
+  in_flight_ += 2;
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
   api_->get_json("/jobs", [this](const ApiResponse& resp) {
-    if (!resp.ok) return;
+    if (!resp.ok) {
+      in_flight_ = 0;
+      status_strip_->set_error(resp.error.isEmpty() ? QStringLiteral("Cannot reach the control server")
+                                                    : resp.error);
+      return;
+    }
     rp::dashboard::json_lite::Value root;
-    if (!rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) return;
-    std::vector<Job> jobs;
-    if (parse_jobs(root, jobs)) set_jobs(jobs);
+    if (rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
+      std::vector<Job> jobs;
+      if (parse_jobs(root, jobs)) set_jobs(jobs);
+    }
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
   });
   api_->get_json("/sets", [this](const ApiResponse& resp) {
-    if (!resp.ok) return;
+    if (!resp.ok) {
+      in_flight_ = 0;
+      status_strip_->set_error(resp.error.isEmpty() ? QStringLiteral("Cannot reach the control server")
+                                                    : resp.error);
+      return;
+    }
     rp::dashboard::json_lite::Value root;
-    if (!rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) return;
-    std::vector<ArtSet> sets;
-    if (parse_sets(root, sets)) set_sets(sets);
+    if (rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
+      std::vector<ArtSet> sets;
+      if (parse_sets(root, sets)) set_sets(sets);
+    }
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
   });
 #endif
 }
@@ -215,10 +235,14 @@ void EditorWidget::apply_edit() {
   }
   api_->post_json(path, obj, [this](const ApiResponse& resp) {
     if (!resp.ok) {
+      in_flight_ = 0;
+      status_strip_->set_error(resp.error.isEmpty() ?
+          QStringLiteral("Cannot reach the control server") : resp.error);
       error_label_->setText("edit failed: " + resp.error);
       return;
     }
-    error_label_->clear();
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     status_label_->setText("Edit applied.");
   });
 #endif

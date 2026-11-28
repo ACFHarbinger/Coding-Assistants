@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gallery_core_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #include <QNetworkAccessManager>
 #include <QWidget>
@@ -78,6 +79,8 @@ class GalleryWidget : public QWidget {
     QLabel* viewer_label_{nullptr};
     QLabel* viewer_meta_{nullptr};
     QLabel* status_label_{nullptr};
+    rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+    int in_flight_ = 0;
 };
 
 #if RP_GALLERY_HAS_CORE_SCREEN

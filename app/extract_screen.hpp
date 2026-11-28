@@ -9,6 +9,7 @@
 
 #include "dashboard/core/screen.h"
 #include "dashboard/screens/extract/export/export_panel.hpp"
+#include "../screens/common/screen_status_strip.hpp"
 #include "dashboard/screens/extract/extract_screen_session.hpp"
 #include "dashboard/screens/extract/folder/folder_media_grid.hpp"
 #include "dashboard/screens/extract/gallery/gallery_panel.hpp"
@@ -50,6 +51,7 @@ class ExtractScreenWidget : public QWidget {
   extract::ExtractQueuePanel* queue_panel() const { return queue_panel_; }
   extract::ExtractRecentsPanel* recents_panel() const { return recents_panel_; }
   extract::ExtractGalleryPanel* gallery_panel() const { return gallery_panel_; }
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
   extract::FolderMediaGridWidget* folder_media_grid() const { return folder_media_grid_; }
   extract::ImageCutterPanel* image_cutter_panel() const { return image_cutter_panel_; }
   QTabWidget* mode_tabs() const { return mode_tabs_; }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "inspect_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #include <QImage>
 #include <QNetworkAccessManager>
@@ -103,6 +104,9 @@ class InspectWidget : public QWidget {
     void apply_navigation_params(const std::optional<InspectRef>& a,
                                  const std::optional<InspectRef>& b,
                                  const std::string& worktree);
+    // Re-applies the stored refs (health re-activation), or shows the empty
+    // state when no comparison has been loaded yet (#252).
+    void reload_current();
     void set_mode(Mode mode);
 
     InspectCanvasWidget* canvas() { return canvas_; }
@@ -150,6 +154,8 @@ class InspectWidget : public QWidget {
     QComboBox* score_combo_{nullptr};
     QLineEdit* note_edit_{nullptr};
     QLabel* status_label_{nullptr};
+    rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+    int in_flight_ = 0;
 };
 
 #if RP_INSPECT_HAS_CORE_SCREEN

@@ -38,6 +38,7 @@ if(Qt6_FOUND)
   )
   set_target_properties(crawl_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(crawl_qt PUBLIC
+    screen_common_qt
     crawl_core
     Qt6::Widgets
     Qt6::Network

@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "editor_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -66,6 +67,8 @@ class EditorWidget : public QWidget {
   QLabel* preview_label_ = nullptr;
   QLabel* status_label_ = nullptr;
   QLabel* error_label_ = nullptr;
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+  int in_flight_ = 0;
 };
 
 #if RP_DASHBOARD_EDITOR_HAS_SCREEN_IFACE

@@ -46,6 +46,13 @@ void LibraryWidget::build_ui() {
   top->addWidget(reload_btn);
   root->addLayout(top);
 
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  {
+      auto* top_lay = qobject_cast<QVBoxLayout*>(layout());
+      if (top_lay) top_lay->insertWidget(0, status_strip_);
+  }
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload(); });
   error_label_ = new QLabel(host);
   error_label_->setStyleSheet("color: #eb3b5a;");
   error_label_->setWordWrap(true);
@@ -183,6 +190,9 @@ void LibraryWidget::set_ledger(const LedgerData& ledger) {
 }
 
 void LibraryWidget::reload() {
+  status_strip_->set_loading(QStringLiteral("Loading the library…"));
+  ++in_flight_;
+  ++in_flight_;
   error_label_->hide();
 
   auto make_get = [&](const QString& path) {
@@ -207,7 +217,10 @@ void LibraryWidget::reload() {
       std::string err;
       if (parse_catalog_json(std::string_view(body.constData(), body.size()), parsed, &err)) {
         set_catalog(parsed);
+        if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
       } else {
+        in_flight_ = 0;
+        status_strip_->set_error(QString::fromStdString(err));
         error_label_->setText(QString::fromStdString(err));
         error_label_->show();
         emit error_occurred(QString::fromStdString(err));
@@ -215,6 +228,8 @@ void LibraryWidget::reload() {
     } else {
       const QString msg = st > 0 ? QString("HTTP %1: %2").arg(st).arg(cat_rep->errorString())
                                  : cat_rep->errorString();
+      in_flight_ = 0;
+      status_strip_->set_error(msg);
       error_label_->setText(msg);
       error_label_->show();
       emit error_occurred(msg);
@@ -231,7 +246,10 @@ void LibraryWidget::reload() {
       std::string err;
       if (parse_ledger_json(std::string_view(body.constData(), body.size()), parsed, &err)) {
         set_ledger(parsed);
+        if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
       } else {
+        in_flight_ = 0;
+        status_strip_->set_error(QString::fromStdString(err));
         error_label_->setText(QString::fromStdString(err));
         error_label_->show();
         emit error_occurred(QString::fromStdString(err));
@@ -239,6 +257,8 @@ void LibraryWidget::reload() {
     } else {
       const QString msg = st > 0 ? QString("HTTP %1: %2").arg(st).arg(led_rep->errorString())
                                  : led_rep->errorString();
+      in_flight_ = 0;
+      status_strip_->set_error(msg);
       error_label_->setText(msg);
       error_label_->show();
       emit error_occurred(msg);

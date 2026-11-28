@@ -31,12 +31,15 @@ std::vector<size_t> ProvenanceWidget::filtered_indices() const {
 }
 
 void ProvenanceWidget::reload(int limit) {
+  status_strip_->set_loading(QStringLiteral("Loading the provenance log…"));
+  ++in_flight_;
   limit_ = limit;
   if (limit_combo_ && limit_combo_->currentData().toInt() != limit) {
     const int index = limit_combo_->findData(limit);
     if (index >= 0) limit_combo_->setCurrentIndex(index);
   }
   get_json(QStringLiteral("/provenance?limit=%1").arg(limit), [this](const QByteArray& body) {
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     ProvenanceData parsed;
     if (!parse_provenance_json(QString::fromUtf8(body).toStdString(), parsed)) {
       emit error_occurred(QStringLiteral("could not parse /provenance"));
@@ -45,11 +48,23 @@ void ProvenanceWidget::reload(int limit) {
     data_ = std::move(parsed);
     rebuild_table();
     emit rows_loaded(static_cast<int>(data_.rows.size()));
+    if (data_.missing) {
+      status_strip_->set_empty(QStringLiteral("No provenance log yet"),
+                               QStringLiteral("A batch the owner runs appends one row per asset; "
+                                              "run a batch to see it here."));
+    } else if (data_.rows.empty()) {
+      status_strip_->set_empty(QStringLiteral("The provenance log is empty"),
+                               QStringLiteral("Run a generation batch to append rows."));
+    }
   });
 }
 
 void ProvenanceWidget::build_ui() {
   auto* root = new QVBoxLayout(this);
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  root->addWidget(status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload(limit_); });
   auto* toolbar = new QHBoxLayout();
   toolbar->addWidget(new QLabel(QStringLiteral("Filter:"), this));
   filter_edit_ = new QLineEdit(this);
@@ -127,7 +142,14 @@ void ProvenanceWidget::get_json(const QString& path, std::function<void(const QB
             if (status >= 200 && status < 300) {
               on_ok(body);
             } else {
-              emit error_occurred(QStringLiteral("GET %1 failed (%2)").arg(path).arg(status));
+              in_flight_ = 0;
+              const QString msg = status > 0
+                  ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
+                  : QStringLiteral("Cannot reach the control server (%1)").arg(reply->errorString());
+              // Connection-level failures and 5xx paint the strip; plain 4xx on an
+              // optional resource stays a local notice only (#252).
+              if (status == 0 || status >= 500) status_strip_->set_error(msg);
+              emit error_occurred(msg);
             }
           });
 }

@@ -87,6 +87,10 @@ void DatasetWidget::build_ui() {
     status_label_ = new QLabel(this);
     status_label_->setWordWrap(true);
     root->addWidget(status_label_);
+    status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+    root->insertWidget(0, status_strip_);
+    connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+            [this] { refresh(); });
 
     connect(refresh_btn, &QPushButton::clicked, this, &DatasetWidget::on_refresh_clicked);
     connect(dataset_edit_, &QLineEdit::returnPressed, this, &DatasetWidget::on_refresh_clicked);
@@ -122,10 +126,14 @@ void DatasetWidget::refresh() {
         api_->get_bytes(QString::fromStdString(path), [guard](const rp::dashboard::ApiResponse& r) {
             if (!guard) return;
             if (!r.ok) {
+                guard->in_flight_ = 0;
                 guard->status_label_->setText("Catalog stats unavailable: " + r.error);
                 emit guard->status_message("Catalog stats unavailable: " + r.error);
+                guard->status_strip_->set_error(
+                    QStringLiteral("Catalog stats unavailable: %1").arg(r.error));
                 return;
             }
+            if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) guard->status_strip_->settle();
             if (!guard->apply_stats_json(r.raw_body.toStdString())) {
                 guard->status_label_->setText("Invalid JSON from /catalog/stats.");
                 return;

@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "drafts_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -59,6 +60,8 @@ class DraftsWidget : public QWidget {
 
   QString base_url_ = QStringLiteral("http://127.0.0.1:8877");
   QNetworkAccessManager nam_;
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+  int in_flight_ = 0;
   std::vector<std::string> workflows_;
   std::vector<Draft> drafts_;
   std::string selected_id_;

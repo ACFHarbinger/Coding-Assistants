@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "jobs_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -85,6 +86,8 @@ class JobQueueWidget : public QWidget {
   QPlainTextEdit* prompt_edit_ = nullptr;
   QPushButton* queue_btn_ = nullptr;
   QLabel* feedback_label_ = nullptr;
+    rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+    int in_flight_ = 0;
 
   // Middle: Jobs list.
   QLabel* jobs_count_label_ = nullptr;

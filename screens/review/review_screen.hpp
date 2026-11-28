@@ -6,6 +6,7 @@
 #pragma once
 
 #include "review_model.hpp"
+#include "../common/screen_status_strip.hpp"
 #include "review_thumb_provider.hpp"
 
 #include <set>
@@ -187,6 +188,8 @@ class ReviewWidget : public QWidget {
 
   // Widgets (owned by layouts).
   QLabel* error_label_ = nullptr;
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+  int in_flight_ = 0;
   QLabel* notice_label_ = nullptr;
   QLabel* count_label_ = nullptr;
   QWidget* library_tabs_ = nullptr;

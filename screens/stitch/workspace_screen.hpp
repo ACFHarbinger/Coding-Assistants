@@ -1,6 +1,7 @@
 #pragma once
 
 #include "workspace_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #include <QImage>
 #include <QNetworkAccessManager>
@@ -135,6 +136,9 @@ class StitchWorkspaceWidget : public QWidget {
 
     void set_path_draft(const QString& path);
     void load_workspace(const QString& output_path);
+    // Reloads the path currently in the box (health re-activation), or shows
+    // the empty state when nothing has been loaded yet (#252).
+    void reload_current();
     void apply_workspace_json(const std::string& json_text);
     void apply_saved_adjustments_json(const std::string& json_text);
     void apply_rerun_json(const std::string& json_text);
@@ -245,6 +249,8 @@ class StitchWorkspaceWidget : public QWidget {
     QLineEdit* path_edit_{nullptr};
     QLabel* summary_label_{nullptr};
     QLabel* status_label_{nullptr};
+    rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+    int in_flight_ = 0;
     QTabWidget* tabs_{nullptr};
 
     // Tab 1: Match Graph

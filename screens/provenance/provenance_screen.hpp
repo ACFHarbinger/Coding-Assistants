@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "provenance_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -49,6 +50,8 @@ class ProvenanceWidget : public QWidget {
 
   QString base_url_ = QStringLiteral("http://127.0.0.1:8877");
   QNetworkAccessManager nam_;
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+  int in_flight_ = 0;
   ProvenanceData data_;
   int limit_ = 40;
 

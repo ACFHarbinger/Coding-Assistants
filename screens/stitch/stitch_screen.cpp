@@ -34,6 +34,10 @@ namespace rp::dashboard::stitch {
 
 StitchWidget::StitchWidget(QWidget* parent) : QWidget(parent) {
     auto* root = new QVBoxLayout(this);
+    status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+    root->addWidget(status_strip_);
+    connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+            [this] { refresh_recent_jobs(); });
     root->setContentsMargins(8, 8, 8, 8);
     root->setSpacing(6);
 
@@ -478,8 +482,15 @@ void StitchWidget::apply_recent_jobs_json(const std::string& json_text) {
 }
 
 void StitchWidget::refresh_recent_jobs() {
-    get_raw("/jobs/pipeline?limit=50", [this](bool ok, const QByteArray& bytes, const QString&) {
-        if (!ok) return;
+    status_strip_->set_loading(QStringLiteral("Checking recent stitch jobs…"));
+    ++in_flight_;
+    get_raw("/jobs/pipeline?limit=50", [this](bool ok, const QByteArray& bytes, const QString& poll_err) {
+        if (!ok) {
+            in_flight_ = 0;
+            status_strip_->set_error(QStringLiteral("Job poll failed: %1").arg(poll_err));
+            return;
+        }
+        if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
         apply_recent_jobs_json(bytes.toStdString());
     });
 }

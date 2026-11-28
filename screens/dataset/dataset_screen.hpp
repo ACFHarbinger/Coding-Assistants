@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dataset_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #include <QNetworkAccessManager>
 #include <QWidget>
@@ -79,6 +80,8 @@ class DatasetWidget : public QWidget {
     QTableWidget* blockers_table_{nullptr};
     QTableWidget* skip_table_{nullptr};
     QLabel* status_label_{nullptr};
+    rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+    int in_flight_ = 0;
 };
 
 #if RP_DATASET_HAS_CORE_SCREEN

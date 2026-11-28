@@ -38,6 +38,7 @@ if(Qt6_FOUND)
   )
   set_target_properties(economy_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(economy_qt PUBLIC
+    screen_common_qt
     economy_core
     Qt6::Widgets
     Qt6::Network

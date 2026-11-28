@@ -17,6 +17,7 @@
 #include <string>
 
 #include "tasks_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -69,6 +70,8 @@ class NoteReaderWidget : public QWidget {
   QLabel* missing_label_ = nullptr;
   QLabel* status_label_ = nullptr;
   QLabel* error_label_ = nullptr;
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+  int in_flight_ = 0;
   QPushButton* copy_btn_ = nullptr;
   QPushButton* submit_btn_ = nullptr;
   QPushButton* edit_btn_ = nullptr;
@@ -122,6 +125,8 @@ class TasksWidget : public QWidget {
   std::function<void(const std::string&)> status_cb_;
 
   QLabel* summary_badge_ = nullptr;
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+  int in_flight_ = 0;
   QPushButton* reload_btn_ = nullptr;
   QPushButton* mark_all_read_btn_ = nullptr;
   QLabel* error_label_ = nullptr;

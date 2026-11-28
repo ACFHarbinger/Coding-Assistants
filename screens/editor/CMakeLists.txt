@@ -38,6 +38,7 @@ if(Qt6_FOUND)
   )
   set_target_properties(editor_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(editor_qt PUBLIC
+    screen_common_qt
     editor_core
     Qt6::Widgets
     Qt6::Network

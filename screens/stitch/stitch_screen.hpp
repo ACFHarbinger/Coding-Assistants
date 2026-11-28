@@ -1,6 +1,7 @@
 #pragma once
 
 #include "stitch_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #include <QNetworkAccessManager>
 #include <QTimer>
@@ -131,6 +132,8 @@ class StitchWidget : public QWidget {
     QCheckBox* catalog_check_{nullptr};
     QLabel* planned_label_{nullptr};
     QLabel* error_label_{nullptr};
+    rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+    int in_flight_ = 0;
     QLabel* result_label_{nullptr};
     QLabel* preview_label_{nullptr};
     QLabel* sidecar_label_{nullptr};

@@ -114,6 +114,10 @@ void MediaWidget::build_ui() {
 
     status_label_ = new QLabel(this);
     root->addWidget(status_label_);
+    status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+    root->insertWidget(0, status_strip_);
+    connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+            [this] { load_dir(current_root_, current_dir_, worktree_); });
 
     connect(root_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, &MediaWidget::on_root_changed);
     connect(up_btn_, &QPushButton::clicked, this, &MediaWidget::on_up_clicked);
@@ -212,6 +216,8 @@ void MediaWidget::refresh_roots_and_list() {
 }
 
 void MediaWidget::load_dir(const std::string& root, const std::string& rel, const std::string& worktree) {
+  status_strip_->set_loading(QStringLiteral("Loading media…"));
+  ++in_flight_;
     const auto safe = sanitize_media_path(root, rel);
     if (!safe.has_value()) {
         set_status("Refused invalid media path.");
@@ -229,9 +235,12 @@ void MediaWidget::load_dir(const std::string& root, const std::string& rel, cons
     get_raw(media_list_url(current_root_, current_dir_, worktree_),
             [this](bool ok, const QByteArray& bytes, const QString& err) {
                 if (!ok) {
+                    in_flight_ = 0;
                     set_status("Media list failed: " + err);
+                    status_strip_->set_error(QStringLiteral("Media list failed: %1").arg(err));
                     return;
                 }
+                if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
                 apply_listing_json(bytes.toStdString());
                 set_status(QString("Loaded %1 folder(s), %2 file(s).")
                                .arg(listing_.dirs.size())
