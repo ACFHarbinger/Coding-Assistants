@@ -24,6 +24,7 @@
       "name": "Charlotte",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/character-1/neutral-locked.jpg",
         "source": {
           "file": "game/art/concepts/character-1/neutral-locked.jpg",
@@ -59,6 +60,7 @@
       "name": "Scarlett",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/character-2/character_2-draft.jpg",
         "source": {
           "file": "game/art/concepts/character-2/character_2-draft.jpg",
@@ -101,6 +103,7 @@
       "name": "Sabine",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/character-3/character_3-concept.jpg",
         "source": {
           "file": "game/art/concepts/character-3/character_3-concept.jpg",
@@ -136,6 +139,7 @@
       "name": "Seraphine",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/character-4/character_4-concept.jpg",
         "source": {
           "file": "game/art/concepts/character-4/character_4-concept.jpg",
@@ -168,6 +172,7 @@
       "name": "Aurora Snowden",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/character-5/thigh-slimmed/armour.jpg",
         "source": {
           "file": "game/art/concepts/character-5/thigh-slimmed/armour.jpg",
@@ -211,6 +216,7 @@
       "name": "Tsubaki Kurogane",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/character-6/final.jpg",
         "source": {
           "file": "game/art/concepts/character-6/final.jpg",
@@ -246,6 +252,7 @@
       "name": "Melisande",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/character-7/combat.jpg",
         "source": {
           "file": "game/art/concepts/character-7/combat.jpg",
@@ -289,6 +296,7 @@
       "name": "Yuzuki, the Hydra",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/character-8/final.jpg",
         "source": {
           "file": "game/art/concepts/character-8/final.jpg",
@@ -337,12 +345,16 @@
       },
       "name": "Thalassa",
       "portrait": {
-        "available": false,
-        "path": null,
-        "source": null,
-        "tier": null,
-        "url_full": null,
-        "url_thumb": null
+        "available": true,
+        "crop": null,
+        "path": "game/art/concepts/boss-1/thalassa-combat.jpg",
+        "source": {
+          "file": "game/art/concepts/boss-1/thalassa-combat.jpg",
+          "manifest": "concept.portrait.thalassa"
+        },
+        "tier": "T1",
+        "url_full": "/lore/portrait/thalassa?size=full&safe=0",
+        "url_thumb": "/lore/portrait/thalassa?size=thumb&safe=0"
       },
       "squad": null,
       "squad_source": null
@@ -385,6 +397,7 @@
       "name": "Aster Kensington",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/boss-2/boss_2-draft.jpg",
         "source": {
           "file": "game/art/concepts/boss-2/boss_2-draft.jpg",
@@ -436,6 +449,7 @@
       "name": "The Circlet Guard",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/boss-2/circlet-guard/circlet-guard-combat.png",
         "source": {
           "file": "game/art/concepts/boss-2/circlet-guard/circlet-guard-combat.png",
@@ -473,6 +487,7 @@
       "name": "Louise Chevallier",
       "portrait": {
         "available": false,
+        "crop": null,
         "path": null,
         "source": null,
         "tier": null,
@@ -507,6 +522,7 @@
       "name": "Maelis",
       "portrait": {
         "available": false,
+        "crop": null,
         "path": null,
         "source": null,
         "tier": null,
@@ -541,6 +557,7 @@
       "name": "Kestra",
       "portrait": {
         "available": false,
+        "crop": null,
         "path": null,
         "source": null,
         "tier": null,
@@ -576,6 +593,7 @@
       "name": "Lady Victoria",
       "portrait": {
         "available": false,
+        "crop": null,
         "path": null,
         "source": null,
         "tier": null,
@@ -622,6 +640,7 @@
       "name": "Vaelen",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/boss-3/vaelen-combat.jpg",
         "source": {
           "file": "game/art/concepts/boss-3/vaelen-combat.jpg",
@@ -672,6 +691,7 @@
       "name": "Nyxara",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/boss-3/nyxara-combat.jpg",
         "source": {
           "file": "game/art/concepts/boss-3/nyxara-combat.jpg",
@@ -716,6 +736,7 @@
       "name": "Rose-Halo Prelate",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/elite-1/prelate/prelate-combat.jpg",
         "source": {
           "file": "game/art/concepts/elite-1/prelate/prelate-combat.jpg",
@@ -760,6 +781,7 @@
       "name": "Dr. Verity Nightshade",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/elite-2/nightshade-draft.jpg",
         "source": {
           "file": "game/art/concepts/elite-2/nightshade-draft.jpg",
@@ -810,6 +832,7 @@
       "name": "Empress Michiko Kawashima",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/elite-3/necromancer/necromancer-combat.jpg",
         "source": {
           "file": "game/art/concepts/elite-3/necromancer/necromancer-combat.jpg",
@@ -848,6 +871,7 @@
       "name": "Izumi Uma",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/elite-3/necromancer/izumi-combat.jpg",
         "source": {
           "file": "game/art/concepts/elite-3/necromancer/izumi-combat.jpg",
@@ -884,12 +908,21 @@
       },
       "name": "Tsuki",
       "portrait": {
-        "available": false,
-        "path": null,
-        "source": null,
-        "tier": null,
-        "url_full": null,
-        "url_thumb": null
+        "available": true,
+        "crop": [
+          0.1,
+          0.58,
+          0.24,
+          0.35
+        ],
+        "path": "game/art/concepts/elite-3/necromancer/necromancer-combat.jpg",
+        "source": {
+          "file": "game/art/concepts/elite-3/necromancer/necromancer-combat.jpg",
+          "manifest": "concept.portrait.michiko"
+        },
+        "tier": "T1",
+        "url_full": "/lore/portrait/tsuki?size=full&safe=0",
+        "url_thumb": "/lore/portrait/tsuki?size=thumb&safe=0"
       },
       "squad": null,
       "squad_source": null
@@ -925,6 +958,7 @@
       "name": "Cord-Bound Bailiff",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg",
         "source": {
           "file": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg",
@@ -955,6 +989,7 @@
       "name": "Cord-Bound Bailiff",
       "portrait": {
         "available": true,
+        "crop": null,
         "path": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg",
         "source": {
           "file": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg",
@@ -986,6 +1021,7 @@
       "name": "Scarlett's client",
       "portrait": {
         "available": false,
+        "crop": null,
         "path": null,
         "source": null,
         "tier": null,
@@ -1015,6 +1051,7 @@
       "name": "Charlotte's childhood friend",
       "portrait": {
         "available": false,
+        "crop": null,
         "path": null,
         "source": null,
         "tier": null,

@@ -25,14 +25,15 @@ COPY_PATHS = (
     "docs/design/characters",
     "game/art/concepts/world-map/base-map-locked.png",
     "game/data/assets/manifest.json",
+    "game/art/concepts/manifest.json",
 )
 
 
 def copy_portraits(tmp: Path) -> None:
     """The index resolves portraits since U1 (#273); tmp repos need them."""
-    for rel in lore_portraits.PORTRAITS.values():
-        src = REPO / rel
-        dst = tmp / rel
+    for entry in lore_portraits.PORTRAITS.values():
+        src = REPO / entry["path"]
+        dst = tmp / entry["path"]
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
 
@@ -67,18 +68,18 @@ class LiveRepoTests(unittest.TestCase):
         self.assertTrue(report["ok"])
 
     def test_live_repo_portrait_gaps_are_exactly_the_known_set(self):
-        # U1 (#273): gaps are reported, never failures; anonymous mysteries included
+        # U1 (#273) + U1b (#287): gaps are reported, never failures; the
+        # anonymous mysteries stay unportrayed by design.
         report = lore_lint.lint(REPO)
         portrait_gaps = {g["character"] for g in report["gaps"] if g["rule"] == "portrait-gap"}
         self.assertEqual(portrait_gaps, {
-            "thalassa", "tsuki", "client", "childhood_friend",
-            "louise", "maelis", "kestra", "victoria",
+            "client", "childhood_friend", "louise", "maelis", "kestra", "victoria",
         })
         self.assertTrue(report["ok"])
         tier_warnings = [w for w in report["warnings"] if w["rule"] == "portrait-tier-null"]
         # every mapped portrait has a tier row (game/art/concepts/manifest.json, 2026-11-28)
         self.assertEqual(tier_warnings, [])
-        self.assertEqual(report["counts"]["portrait_gaps"], 8)
+        self.assertEqual(report["counts"]["portrait_gaps"], 6)
 
     def test_plate_hash_matches_on_live_repo(self):
         self.assertEqual(lore_lint._check_plate(REPO), [])
@@ -169,7 +170,7 @@ class MutationTests(unittest.TestCase):
 
     def test_missing_mapped_portrait_file_fails_loudly(self):
         # U1 (#273): mapping rot (mapped file deleted) is a loud failure
-        victim = self.tmp / lore_portraits.PORTRAITS["charlotte"]
+        victim = self.tmp / lore_portraits.PORTRAITS["charlotte"]["path"]
         victim.unlink()
         report = lore_lint.lint(self.tmp)
         self.assertFalse(report["ok"])

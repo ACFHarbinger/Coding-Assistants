@@ -29,12 +29,12 @@ from src.dashboard.lore_index import LoreIndexError
 REPO = Path(__file__).resolve().parents[2]
 
 CID = "charlotte"
-REL = lore_portraits.PORTRAITS[CID]
+REL = lore_portraits.PORTRAITS[CID]["path"]
 RES_PATH = "res://" + REL.split("/", 1)[1]  # res://art/concepts/...
 
 
 def make_repo_with_manifest(tier: str | None) -> Path:
-    """Tmp repo with charlotte's still + a manifest row of the given tier."""
+    """Tmp repo with charlotte's still + a concept-manifest row of the given tier."""
     tmp = Path(tempfile.mkdtemp(prefix="rp_portrait_tier_"))
     dst = tmp / REL
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -42,9 +42,13 @@ def make_repo_with_manifest(tier: str | None) -> Path:
     assets = []
     if tier is not None:
         assets.append({"path": RES_PATH, "id": "test.portrait.charlotte", "tier": tier})
-    (tmp / lore_portraits.MANIFEST_REL).parent.mkdir(parents=True, exist_ok=True)
-    (tmp / lore_portraits.MANIFEST_REL).write_text(
-        json.dumps({"schema": "rp-asset-manifest@1", "assets": assets}), encoding="utf-8")
+    empty = {"schema": "rp-asset-manifest@1", "assets": []}
+    concepts = {"schema": "rp-concept-manifest@1", "assets": assets}
+    for rel, data in ((lore_portraits.MANIFEST_REL, empty),
+                      (lore_portraits.CONCEPTS_MANIFEST_REL, concepts)):
+        path = tmp / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data), encoding="utf-8")
     return tmp
 
 
@@ -95,8 +99,8 @@ class TierMatrixTests(unittest.TestCase):
     def test_unknown_id_raises_keyerror(self):
         with self.assertRaises(KeyError):
             lore_portraits.serve_portrait(self._repo("T0"), "nobody", size="full", safe=False)
-        with self.assertRaises(KeyError):  # mapped-but-absent = gap id
-            lore_portraits.serve_portrait(self._repo("T0"), "thalassa", size="full", safe=False)
+        with self.assertRaises(KeyError):  # unmapped id = gap id
+            lore_portraits.serve_portrait(self._repo("T0"), "client", size="full", safe=False)
 
     def test_bad_size_fails_loudly(self):
         with self.assertRaises(LoreIndexError):
