@@ -14,6 +14,11 @@ and adds the repo-hygiene checks the issue lists:
 - untyped pin link roles (``role: null``) → GAP
 - box-only ``/workspace/...`` paths in the lore source files → WARNING
   "not yet in repo"
+- portrait gaps (U1 #273): characters with ``available: false`` in
+  ``lore_portraits.portrait_map(repo, ids)`` → GAP (never a failure);
+  mapped portraits whose tier is not in ``game/data/assets/manifest.json``
+  → WARNING "tier unknown, masked under safe=1" (never guessed); a broken
+  portrait mapping (mapped file missing, manifest unreadable) → FAILURE
 
 Report shape: ``{"ok", "failures", "gaps", "warnings", "counts"}`` — exit 1
 only on failures; gaps and warnings never fail the run. Stdlib only. The
@@ -33,6 +38,7 @@ import struct
 import sys
 from pathlib import Path
 
+from src.dashboard import lore_portraits
 from src.dashboard.lore_index import (
     CHARACTERS_DIR_REL,
     LORE_BIBLE_REL,
@@ -159,6 +165,38 @@ def _check_untyped_pin_roles(index: dict) -> list[dict]:
     return gaps
 
 
+# Anonymous mysteries never get a portrait by design; the other gaps are
+# real missing identity stills.
+ANONYMOUS_IDS = frozenset({"client", "childhood_friend"})
+
+
+def _check_portraits(repo: Path, index: dict) -> tuple[list[dict], list[dict], list[dict]]:
+    """U1 (#273) portrait rules: gaps + tier warnings; mapping rot fails loudly."""
+    failures: list[dict] = []
+    gaps: list[dict] = []
+    warnings: list[dict] = []
+    ids = [c["id"] for c in index.get("characters", [])]
+    try:
+        pmap = lore_portraits.portrait_map(repo, ids)
+    except LoreIndexError as exc:
+        failures.append(_finding("portrait-map", f"portrait mapping broken: {exc}"))
+        return failures, gaps, warnings
+    for cid, rec in pmap.items():
+        if not rec["available"]:
+            note = ("anonymous mystery, no portrait by design"
+                    if cid in ANONYMOUS_IDS else "no identity still mapped")
+            gaps.append(_finding("portrait-gap", f"{cid}: no portrait ({note})",
+                                 character=cid))
+        elif rec["tier"] is None:
+            warnings.append(_finding(
+                "portrait-tier-null",
+                f"{cid}: portrait {rec['path']} is not tracked in "
+                f"{lore_portraits.MANIFEST_REL} — tier unknown (never guessed), "
+                f"masked under safe=1",
+                character=cid, file=rec["path"]))
+    return failures, gaps, warnings
+
+
 def _check_box_paths(repo: Path) -> list[dict]:
     """Box-only /workspace/... paths in the lore sources → warning."""
     warnings = []
@@ -201,9 +239,15 @@ def lint(repo: Path) -> dict:
         gaps.extend(brief_gaps)
         gaps.extend(_check_squad2_gaps(index))
         gaps.extend(_check_untyped_pin_roles(index))
+        p_failures, p_gaps, p_warnings = _check_portraits(repo, index)
+        failures.extend(p_failures)
+        gaps.extend(p_gaps)
+        warnings.extend(p_warnings)
 
     warnings.extend(_check_box_paths(repo))
 
+    portrait_gaps = sum(1 for g in gaps if g["rule"] == "portrait-gap")
+    tier_warnings = sum(1 for w in warnings if w["rule"] == "portrait-tier-null")
     return {
         "ok": not failures,
         "failures": failures,
@@ -216,6 +260,8 @@ def lint(repo: Path) -> dict:
             "characters": len(index["characters"]) if index else 0,
             "regions": len(index["regions"]) if index else 0,
             "edges": len(index["graph"]["edges"]) if index else 0,
+            "portrait_gaps": portrait_gaps,
+            "portrait_tier_unknown": tier_warnings,
         },
     }
 

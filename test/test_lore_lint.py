@@ -66,6 +66,17 @@ class LiveRepoTests(unittest.TestCase):
         self.assertIn("box-only-path", warn_rules)
         self.assertTrue(report["ok"])
 
+    def test_live_repo_portrait_gaps_are_exactly_the_known_set(self):
+        # U1 (#273): gaps are reported, never failures; anonymous mysteries included
+        report = lore_lint.lint(REPO)
+        portrait_gaps = {g["character"] for g in report["gaps"] if g["rule"] == "portrait-gap"}
+        self.assertEqual(portrait_gaps, {"thalassa", "tsuki", "client", "childhood_friend"})
+        self.assertTrue(report["ok"])
+        tier_warnings = [w for w in report["warnings"] if w["rule"] == "portrait-tier-null"]
+        # every mapped portrait is untracked in the manifest today
+        self.assertEqual(len(tier_warnings), len(lore_portraits.PORTRAITS))
+        self.assertEqual(report["counts"]["portrait_gaps"], 4)
+
     def test_plate_hash_matches_on_live_repo(self):
         self.assertEqual(lore_lint._check_plate(REPO), [])
 
@@ -152,6 +163,15 @@ class MutationTests(unittest.TestCase):
     def test_clean_tmp_repo_lints_ok(self):
         report = lore_lint.lint(self.tmp)
         self.assertTrue(report["ok"], report["failures"])
+
+    def test_missing_mapped_portrait_file_fails_loudly(self):
+        # U1 (#273): mapping rot (mapped file deleted) is a loud failure
+        victim = self.tmp / lore_portraits.PORTRAITS["charlotte"]
+        victim.unlink()
+        report = lore_lint.lint(self.tmp)
+        self.assertFalse(report["ok"])
+        rules = [f["rule"] for f in report["failures"]]
+        self.assertTrue(any(r in ("index-build", "portrait-map") for r in rules), rules)
 
 
 class RuleUnitTests(unittest.TestCase):
