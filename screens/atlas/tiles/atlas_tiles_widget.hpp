@@ -110,6 +110,10 @@ class PinNudgeWorkbench : public QWidget {
   void record_nudge(const QString& pin_id, double u, double v);
   void record_gesture(const QString& pin_id, double from_u, double from_v, double to_u,
                       double to_v);
+  void record_building_nudge(const QString& region_id, const QString& building_id,
+                             double u, double v);
+  void record_building_gesture(const QString& region_id, const QString& building_id,
+                               double from_u, double from_v, double to_u, double to_v);
 
  signals:
   void active_changed(bool active);

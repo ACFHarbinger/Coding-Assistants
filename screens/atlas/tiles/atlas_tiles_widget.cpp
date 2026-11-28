@@ -149,9 +149,10 @@ PinNudgeWorkbench::PinNudgeWorkbench(QWidget* parent) : QWidget(parent) {
   lay->addWidget(title);
 
   auto* help = new QLabel(
-      QStringLiteral("Drag a pin, or click one and use the arrow keys (Shift: 10 px). Nothing is "
-                     "written until you save (Ctrl+S). Undo Ctrl+Z, redo Ctrl+Shift+Z; Esc "
-                     "during a drag puts the pin back. Only world_map.json changes."),
+      QStringLiteral("Drag a pin or zoomed-in building, or click one and use the arrow keys "
+                     "(Shift: 10 px). Nothing is written until you save (Ctrl+S). Undo Ctrl+Z, "
+                     "redo Ctrl+Shift+Z; Esc during a drag puts the spot back. Only "
+                     "world_map.json changes."),
       this);
   help->setWordWrap(true);
   lay->addWidget(help);
@@ -160,7 +161,7 @@ PinNudgeWorkbench::PinNudgeWorkbench(QWidget* parent) : QWidget(parent) {
                                   this);
   reviewed_check_->setToolTip(QStringLiteral(
       "Off: a moved spot becomes \"drafted\" (roadmap rule 3). On: it becomes "
-      "\"overseer_reviewed\". Only tick this when Overseer Cross placed the pin."));
+      "\"overseer_reviewed\". Only tick this when Overseer Cross placed the pin or building."));
   connect(reviewed_check_, &QCheckBox::toggled, this, [this]() { refresh_preview(); });
   lay->addWidget(reviewed_check_);
 
@@ -178,12 +179,12 @@ PinNudgeWorkbench::PinNudgeWorkbench(QWidget* parent) : QWidget(parent) {
 
   auto* row = new QHBoxLayout();
   undo_btn_ = new QPushButton(QStringLiteral("Undo"), this);
-  undo_btn_->setToolTip(QStringLiteral("Undo the last pin move (Ctrl+Z)"));
+  undo_btn_->setToolTip(QStringLiteral("Undo the last move (Ctrl+Z)"));
   redo_btn_ = new QPushButton(QStringLiteral("Redo"), this);
   redo_btn_->setToolTip(QStringLiteral("Redo (Ctrl+Shift+Z or Ctrl+Y)"));
   copy_btn_ = new QPushButton(QStringLiteral("Copy diff"), this);
   reset_btn_ = new QPushButton(QStringLiteral("Discard unsaved"), this);
-  reset_btn_->setToolTip(QStringLiteral("Put every unsaved pin back (undoable)"));
+  reset_btn_->setToolTip(QStringLiteral("Put every unsaved pin or building back (undoable)"));
   save_btn_ = new QPushButton(QStringLiteral("Save (Ctrl+S)"), this);
   // Two rows so the panel never grows wider than the inspector (Save must stay visible).
   row->addWidget(undo_btn_);
@@ -229,6 +230,13 @@ void PinNudgeWorkbench::attach(AtlasMapWidget* map) {
           [this](const QString& id, double fu, double fv, double tu, double tv) {
             record_gesture(id, fu, fv, tu, tv);
           });
+  connect(map_, &AtlasMapWidget::building_nudged, this,
+          [this](const QString& rid, const QString& bid, double u, double v) {
+            record_building_nudge(rid, bid, u, v);
+          });
+  connect(map_, &AtlasMapWidget::building_nudge_finished, this,
+          [this](const QString& rid, const QString& bid, double fu, double fv, double tu,
+                 double tv) { record_building_gesture(rid, bid, fu, fv, tu, tv); });
 }
 
 void PinNudgeWorkbench::set_world_map_path(std::filesystem::path path) {
@@ -284,7 +292,7 @@ void PinNudgeWorkbench::record_nudge(const QString& pin_id, double u, double v) 
 void PinNudgeWorkbench::record_gesture(const QString& pin_id, double from_u, double from_v,
                                        double to_u, double to_v) {
   NudgeStep step{pin_id.toStdString(), region_for(pin_id), UvEdit{from_u, from_v},
-                 UvEdit{to_u, to_v}};
+                 UvEdit{to_u, to_v}, /*is_building=*/false, {}, {}};
   pin_for_region_[step.region_id] = step.pin_id;
   remember_origin(step.region_id);
   edits_[step.region_id] = step.after;
@@ -293,9 +301,42 @@ void PinNudgeWorkbench::record_gesture(const QString& pin_id, double from_u, dou
   refresh_preview();
 }
 
+void PinNudgeWorkbench::record_building_nudge(const QString& region_id, const QString& building_id,
+                                              double u, double v) {
+  const std::string rid = region_for(region_id);
+  const std::string bid = building_id.toStdString();
+  const std::string key = building_edit_key(rid, bid);
+  remember_origin(key);
+  edits_[key] = UvEdit{u, v};
+  just_saved_ = false;
+  refresh_preview();
+}
+
+void PinNudgeWorkbench::record_building_gesture(const QString& region_id,
+                                                const QString& building_id, double from_u,
+                                                double from_v, double to_u, double to_v) {
+  const std::string rid = region_for(region_id);
+  const std::string bid = building_id.toStdString();
+  const std::string key = building_edit_key(rid, bid);
+  NudgeStep step{key, key, UvEdit{from_u, from_v}, UvEdit{to_u, to_v}, /*is_building=*/true,
+                 region_id.toStdString(), bid};
+  remember_origin(key);
+  edits_[key] = step.after;
+  history_.record(std::move(step));
+  just_saved_ = false;
+  refresh_preview();
+}
+
 void PinNudgeWorkbench::apply_position(const NudgeStep& step, const UvEdit& uv) {
   edits_[step.region_id] = uv;
-  if (map_) map_->set_pin_uv_override(QString::fromStdString(step.pin_id), uv.u, uv.v);
+  if (map_) {
+    if (step.is_building) {
+      map_->set_building_uv_override(QString::fromStdString(step.building_region_id),
+                                     QString::fromStdString(step.building_id), uv.u, uv.v);
+    } else {
+      map_->set_pin_uv_override(QString::fromStdString(step.pin_id), uv.u, uv.v);
+    }
+  }
   just_saved_ = false;
   refresh_preview();
 }
@@ -317,9 +358,19 @@ bool PinNudgeWorkbench::redo() {
 void PinNudgeWorkbench::discard_unsaved() {
   if (!map_) return;
   // The map model holds the saved positions (the index is rebuilt from world_map.json).
-  for (const auto& [region, uv] : std::map<std::string, UvEdit>(edits_)) {
-    const auto it = pin_for_region_.find(region);
-    const std::string pin_id = it != pin_for_region_.end() ? it->second : region;
+  for (const auto& [key, uv] : std::map<std::string, UvEdit>(edits_)) {
+    std::string rid, bid;
+    if (split_building_edit_key(key, rid, bid)) {
+      const auto* bldg = map_->model().find_building(rid, bid);
+      if (!bldg) continue;
+      record_building_gesture(QString::fromStdString(bldg->region_id),
+                              QString::fromStdString(bldg->id), uv.u, uv.v, bldg->u, bldg->v);
+      map_->set_building_uv_override(QString::fromStdString(bldg->region_id),
+                                     QString::fromStdString(bldg->id), bldg->u, bldg->v);
+      continue;
+    }
+    const auto it = pin_for_region_.find(key);
+    const std::string pin_id = it != pin_for_region_.end() ? it->second : key;
     const auto* pin = map_->model().find_pin(pin_id);
     if (!pin) continue;
     record_gesture(QString::fromStdString(pin_id), uv.u, uv.v, pin->u, pin->v);
@@ -366,7 +417,7 @@ void PinNudgeWorkbench::refresh_preview() {
   if (edits_.empty()) {
     summary_->setText(just_saved_
                           ? QStringLiteral("Saved. Ctrl+Z still undoes; save again to restore.")
-                          : QStringLiteral("No pins moved yet."));
+                          : QStringLiteral("No pins or buildings moved yet."));
     diff_view_->clear();
     return;
   }
@@ -389,7 +440,7 @@ void PinNudgeWorkbench::refresh_preview() {
   pending_ = static_cast<int>(patch.changes.size());
   reset_btn_->setEnabled(pending_ > 0);
   QString text = moved.isEmpty()
-                     ? QStringLiteral("Pins are back where the file has them; nothing to save.")
+                     ? QStringLiteral("Spots are back where the file has them; nothing to save.")
                      : QStringLiteral("%1 unsaved: %2").arg(moved.size()).arg(moved.join(", "));
   if (demoted > 0) {
     text += QStringLiteral("<br><span style='color:#f7ba74'>%1 reviewed spot(s) become drafted "
@@ -439,7 +490,10 @@ void PinNudgeWorkbench::reset() {
   history_.clear();
   origins_.clear();
   just_saved_ = false;
-  if (map_) map_->clear_pin_uv_overrides();
+  if (map_) {
+    map_->clear_pin_uv_overrides();
+    map_->clear_building_uv_overrides();
+  }
   refresh_preview();
 }
 

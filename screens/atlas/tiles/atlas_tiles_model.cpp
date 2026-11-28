@@ -243,6 +243,25 @@ std::string format_uv(double value, int decimals) {
   return s;
 }
 
+std::string building_edit_key(std::string_view region_id, std::string_view building_id) {
+  std::string out;
+  out.reserve(region_id.size() + 1 + building_id.size());
+  out.append(region_id);
+  out.push_back('/');
+  out.append(building_id);
+  return out;
+}
+
+bool split_building_edit_key(std::string_view key, std::string& region_id,
+                             std::string& building_id) {
+  const std::size_t slash = key.find('/');
+  if (slash == std::string_view::npos || slash == 0 || slash + 1 >= key.size()) return false;
+  if (key.find('/', slash + 1) != std::string_view::npos) return false;
+  region_id = std::string(key.substr(0, slash));
+  building_id = std::string(key.substr(slash + 1));
+  return true;
+}
+
 bool read_region_origins(std::string_view text, std::map<std::string, RegionOrigin>& out) {
   rp::dashboard::atlas_json::JsonValue root;
   if (!rp::dashboard::atlas_json::parse_json(text, root)) return false;
@@ -250,12 +269,27 @@ bool read_region_origins(std::string_view text, std::map<std::string, RegionOrig
   const auto* regions = cont ? cont->get("regions") : nullptr;
   if (!regions || !regions->as_array()) return false;
   for (const auto& r : *regions->as_array()) {
+    const std::string rid = r.str_or("id");
+    if (rid.empty()) continue;
     const auto* uv = r.get("world_uv");
-    if (!uv || !uv->as_array() || uv->as_array()->size() != 2) continue;
-    RegionOrigin o;
-    o.uv = UvEdit{(*uv->as_array())[0].as_double(), (*uv->as_array())[1].as_double()};
-    o.coord_confidence = r.str_or("coord_confidence");
-    out[r.str_or("id")] = o;
+    if (uv && uv->as_array() && uv->as_array()->size() == 2) {
+      RegionOrigin o;
+      o.uv = UvEdit{(*uv->as_array())[0].as_double(), (*uv->as_array())[1].as_double()};
+      o.coord_confidence = r.str_or("coord_confidence");
+      out[rid] = o;
+    }
+    const auto* bldgs = r.get("buildings");
+    if (bldgs && bldgs->as_array()) {
+      for (const auto& b : *bldgs->as_array()) {
+        const std::string bid = b.str_or("id");
+        const auto* buv = b.get("world_uv");
+        if (bid.empty() || !buv || !buv->as_array() || buv->as_array()->size() != 2) continue;
+        RegionOrigin bo;
+        bo.uv = UvEdit{(*buv->as_array())[0].as_double(), (*buv->as_array())[1].as_double()};
+        bo.coord_confidence = b.str_or("coord_confidence");
+        out[building_edit_key(rid, bid)] = bo;
+      }
+    }
   }
   return true;
 }
@@ -273,7 +307,7 @@ WorldMapPatch patch_world_map(std::string_view text, const std::map<std::string,
     return result;
   };
 
-  std::vector<std::pair<std::string, Span>> root, continent, region;
+  std::vector<std::pair<std::string, Span>> root, continent, region, bldg;
   const std::size_t r0 = skip_ws(text, 0);
   if (!object_members(text, r0, root)) return fail("world_map.json is not a JSON object");
   const Span* cont = member(root, "continent");
@@ -290,43 +324,49 @@ WorldMapPatch patch_world_map(std::string_view text, const std::map<std::string,
   };
   std::vector<Replacement> reps;
   std::map<std::string, bool> found;
-  for (const auto& [id, _] : edits) found[id] = false;
+  std::map<std::string, std::vector<std::pair<std::string, std::string>>> wanted_buildings;
+  for (const auto& [key, _] : edits) {
+    found[key] = false;
+    std::string rid, bid;
+    if (split_building_edit_key(key, rid, bid)) {
+      wanted_buildings[rid].emplace_back(bid, key);
+    }
+  }
 
-  for (const Span& rs : region_spans) {
-    if (!object_members(text, rs.b, region)) return fail("a region is not a JSON object");
-    const Span* id_span = member(region, "id");
-    if (!id_span) continue;
-    const std::string id = unquote(text.substr(id_span->b, id_span->e - id_span->b));
-    auto it = edits.find(id);
-    if (it == edits.end()) continue;
-    found[id] = true;
+  auto same_num = [&](const std::string& old_raw, const std::string& next) {
+    rp::dashboard::atlas_json::JsonValue a;
+    return rp::dashboard::atlas_json::parse_json(old_raw, a) && a.is_number() &&
+           format_uv(a.as_double(), decimals) == next;
+  };
 
-    const Span* uv = member(region, "world_uv");
+  auto apply_uv_edit = [&](const std::vector<std::pair<std::string, Span>>& members,
+                           const std::string& key, bool is_building, const std::string& rid,
+                           const std::string& bid, const UvEdit& edit,
+                           std::string& err_out) -> bool {
+    const Span* uv = member(members, "world_uv");
     std::vector<Span> nums;
     if (!uv || !array_elements(text, uv->b, nums) || nums.size() != 2) {
-      return fail("region \"" + id + "\" has no [u, v] world_uv");
+      err_out = (is_building ? "building \"" : "region \"") + key + "\" has no [u, v] world_uv";
+      return false;
     }
     RegionChange ch;
-    ch.id = id;
+    ch.id = key;
+    ch.is_building = is_building;
+    ch.region_id = rid;
+    ch.building_id = bid;
     ch.old_u = std::string(text.substr(nums[0].b, nums[0].e - nums[0].b));
     ch.old_v = std::string(text.substr(nums[1].b, nums[1].e - nums[1].b));
-    ch.new_u = format_uv(it->second.u, decimals);
-    ch.new_v = format_uv(it->second.v, decimals);
-    // Unchanged when the values are equal at the written precision.
-    auto same = [&](const std::string& old_raw, const std::string& next) {
-      rp::dashboard::atlas_json::JsonValue a;
-      return rp::dashboard::atlas_json::parse_json(old_raw, a) && a.is_number() &&
-             format_uv(a.as_double(), decimals) == next;
-    };
-    if (same(ch.old_u, ch.new_u) && same(ch.old_v, ch.new_v)) continue;
+    ch.new_u = format_uv(edit.u, decimals);
+    ch.new_v = format_uv(edit.v, decimals);
+    if (same_num(ch.old_u, ch.new_u) && same_num(ch.old_v, ch.new_v)) return true;
 
     reps.push_back({nums[0], ch.new_u});
     reps.push_back({nums[1], ch.new_v});
-    if (const Span* cc = member(region, "coord_confidence")) {
+    if (const Span* cc = member(members, "coord_confidence")) {
       ch.old_coord_confidence = unquote(text.substr(cc->b, cc->e - cc->b));
       ch.new_coord_confidence = mark_reviewed ? "overseer_reviewed" : "drafted";
       if (origins) {
-        const auto o = origins->find(id);
+        const auto o = origins->find(key);
         if (o != origins->end() && !o->second.coord_confidence.empty() &&
             format_uv(o->second.uv.u, decimals) == ch.new_u &&
             format_uv(o->second.uv.v, decimals) == ch.new_v) {
@@ -338,9 +378,54 @@ WorldMapPatch patch_world_map(std::string_view text, const std::map<std::string,
       }
     }
     result.changes.push_back(std::move(ch));
+    return true;
+  };
+
+  for (const Span& rs : region_spans) {
+    if (!object_members(text, rs.b, region)) return fail("a region is not a JSON object");
+    const Span* id_span = member(region, "id");
+    if (!id_span) continue;
+    const std::string rid = unquote(text.substr(id_span->b, id_span->e - id_span->b));
+
+    if (auto it = edits.find(rid); it != edits.end()) {
+      found[rid] = true;
+      std::string err_msg;
+      if (!apply_uv_edit(region, rid, /*is_building=*/false, rid, {}, it->second, err_msg)) {
+        return fail(std::move(err_msg));
+      }
+    }
+
+    if (auto bit = wanted_buildings.find(rid); bit != wanted_buildings.end()) {
+      const Span* bldgs_span = member(region, "buildings");
+      std::vector<Span> bldg_spans;
+      if (bldgs_span && array_elements(text, bldgs_span->b, bldg_spans)) {
+        for (const Span& bs : bldg_spans) {
+          if (!object_members(text, bs.b, bldg)) {
+            return fail("a building in region \"" + rid + "\" is not a JSON object");
+          }
+          const Span* bid_span = member(bldg, "id");
+          if (!bid_span) continue;
+          const std::string bid = unquote(text.substr(bid_span->b, bid_span->e - bid_span->b));
+          const std::string bkey = building_edit_key(rid, bid);
+          auto eit = edits.find(bkey);
+          if (eit == edits.end()) continue;
+          found[bkey] = true;
+          std::string err_msg;
+          if (!apply_uv_edit(bldg, bkey, /*is_building=*/true, rid, bid, eit->second, err_msg)) {
+            return fail(std::move(err_msg));
+          }
+        }
+      }
+    }
   }
-  for (const auto& [id, ok] : found) {
-    if (!ok) return fail("unknown region id \"" + id + "\" in world_map.json");
+  for (const auto& [key, ok] : found) {
+    if (!ok) {
+      std::string rid, bid;
+      if (split_building_edit_key(key, rid, bid)) {
+        return fail("unknown building \"" + key + "\" in world_map.json");
+      }
+      return fail("unknown region id \"" + key + "\" in world_map.json");
+    }
   }
 
   std::sort(reps.begin(), reps.end(),

@@ -3,10 +3,15 @@
 #include "atlas_tiles_widget.hpp"
 
 #include <QApplication>
+#include <QDir>
 #include <QEventLoop>
+#include <QGuiApplication>
+#include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QMouseEvent>
+#include <QPixmap>
 #include <QShortcut>
+#include <QSplitter>
 #include <QTimer>
 
 #include <clocale>
@@ -50,9 +55,134 @@ bool wait_for(const std::function<bool()>& done, int ms = 8000) {
 
 }  // namespace
 
+int run_real_window_demo(int argc, char** argv, const std::filesystem::path& index_path,
+                         const std::filesystem::path& world_map_path,
+                         const QString& capture_dir) {
+  QApplication app(argc, argv);
+  std::setlocale(LC_NUMERIC, "C");
+  app.setStyleSheet(
+      "QWidget { background: #140d0a; color: #f0e2d0; }"
+      "QPlainTextEdit { background: #1e1510; color: #f0e2d0; border: 1px solid #463022; }"
+      "QPushButton { background: #d15648; color: #180f0a; border: none; padding: 5px 10px; "
+      "border-radius: 5px; font-weight: bold; }"
+      "QPushButton:disabled { background: #3b2a22; color: #7e6c5e; }");
+
+  using rp::dashboard::atlas::AtlasMapWidget;
+  using namespace rp::dashboard::atlas_tiles;
+
+  const std::filesystem::path repo(RP_ATLAS_REPO_ROOT);
+  const auto plate = repo / "game/art/concepts/world-map/base-map-locked.png";
+
+  QWidget win;
+  win.setWindowTitle(QStringLiteral("Lore Atlas — Building Nudge Workbench (#293 Live Index)"));
+  win.resize(1380, 820);
+  auto* lay = new QHBoxLayout(&win);
+  lay->setContentsMargins(6, 6, 6, 6);
+  auto* split = new QSplitter(Qt::Horizontal, &win);
+  lay->addWidget(split);
+
+  auto* map = new AtlasMapWidget(split);
+  map->set_repo_root(QString::fromStdString(repo.string()));
+  map->set_animations_enabled(false);
+  auto* bench = new PinNudgeWorkbench(split);
+  bench->setMinimumWidth(470);
+  split->setStretchFactor(0, 2);
+  split->setStretchFactor(1, 1);
+
+  std::string err;
+  const std::string idx_text = read_file(index_path);
+  if (idx_text.empty() || !map->set_index_json(idx_text, &err)) {
+    std::cerr << "REAL DEMO FAIL: load live index " << index_path << ": " << err << "\n";
+    return 1;
+  }
+
+  AtlasPlatePyramid pyramid(&win);
+  pyramid.attach(map);
+  map->set_plate_path_async(QString::fromStdString(plate.string()));
+
+  bench->attach(map);
+  bench->set_world_map_path(world_map_path);
+  bench->set_active(true);
+  win.show();
+
+  if (!wait_for([&]() { return map->plate_valid() && pyramid.ready(); }, 10000)) {
+    std::cerr << "REAL DEMO FAIL: plate or pyramid did not finish\n";
+    return 1;
+  }
+
+  QDir().mkpath(capture_dir);
+  auto grab = [&](const QString& name) {
+    app.processEvents();
+    win.repaint();
+    app.processEvents();
+    const QPixmap pm = win.grab();
+    const QString out = QDir(capture_dir).filePath(name);
+    pm.save(out, "PNG");
+    std::cout << "Captured (" << QGuiApplication::platformName().toStdString()
+              << "): " << out.toStdString() << " (" << pm.width() << "x" << pm.height() << ")\n";
+  };
+
+  auto bldg_pos = [&](const std::string& rid, const std::string& bid) -> QPointF {
+    for (const auto& b : map->laid_out_buildings()) {
+      if (b.region_id == rid && b.building_id == bid) return QPointF(b.sx, b.sy);
+    }
+    return QPointF(-1, -1);
+  };
+  auto mouse = [&](QEvent::Type type, QPointF pos) {
+    QMouseEvent ev(type, pos, map->mapToGlobal(pos),
+                   type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                   type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton,
+                   Qt::NoModifier);
+    QApplication::sendEvent(map, &ev);
+  };
+
+  map->set_buildings_enabled(true);
+  map->focus_pin(QStringLiteral("iron_conservatory"), 3.4);
+  app.processEvents();
+  const QPointF p0 = bldg_pos("iron_conservatory", "velvet_salon");
+  if (p0.x() < 0) {
+    std::cerr << "REAL DEMO FAIL: velvet_salon not visible on live index\n";
+    return 1;
+  }
+
+  // 1. Plain click selects Velvet Salon in Nudge mode.
+  mouse(QEvent::MouseButtonPress, p0);
+  mouse(QEvent::MouseButtonRelease, p0);
+  grab(QStringLiteral("293_01_building_nudge_ready.png"));
+
+  // 2. Drag Velvet Salon slightly south-east and inspect live diff preview.
+  mouse(QEvent::MouseButtonPress, p0);
+  mouse(QEvent::MouseMove, p0 + QPointF(34, 24));
+  mouse(QEvent::MouseButtonRelease, p0 + QPointF(34, 24));
+  grab(QStringLiteral("293_02_building_dragged_diff.png"));
+
+  // 3. Tick "Mark moved spots as reviewed by Overseer Cross" -> diff shows overseer_reviewed.
+  bench->set_mark_reviewed(true);
+  grab(QStringLiteral("293_03_building_mark_reviewed.png"));
+
+  // 4. Save atomically to world_map.json.
+  QString save_err;
+  if (!bench->save(&save_err)) {
+    std::cerr << "REAL DEMO FAIL: save failed: " << save_err.toStdString() << "\n";
+    return 1;
+  }
+  grab(QStringLiteral("293_04_building_saved.png"));
+
+  std::cout << "REAL DEMO PASS: moved and saved iron_conservatory/velvet_salon from live index ("
+            << map->model().all_buildings().size() << " buildings)\n";
+  return 0;
+}
+
 int main(int argc, char** argv) {
+  for (int i = 1; i + 3 < argc; ++i) {
+    if (std::string(argv[i]) == "--real-window-demo") {
+      return run_real_window_demo(argc, argv, argv[i + 1], argv[i + 2],
+                                  QString::fromLocal8Bit(argv[i + 3]));
+    }
+  }
   if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) qputenv("QT_QPA_PLATFORM", "offscreen");
   QApplication app(argc, argv);
+  std::setlocale(LC_NUMERIC, "C");
 
   using rp::dashboard::atlas::AtlasMapWidget;
   using namespace rp::dashboard::atlas_tiles;
@@ -187,6 +317,103 @@ int main(int argc, char** argv) {
   bench.discard_unsaved();
   check(bench.pending_count() == 0, "discard puts unsaved pins back");
   check(bench.undo() && bench.pending_count() == 1, "discard is undoable");
+
+  bench.reset();
+
+  // -------------------------------------------------------------------------
+  // U8g (#293): Nudge workbench moves deep-zoom buildings too
+  // -------------------------------------------------------------------------
+  auto bldg_pos = [&](const std::string& rid, const std::string& bid) -> QPointF {
+    for (const auto& b : map.laid_out_buildings()) {
+      if (b.region_id == rid && b.building_id == bid) return QPointF(b.sx, b.sy);
+    }
+    return QPointF(-1, -1);
+  };
+  auto bldg_uv = [&](const std::string& rid, const std::string& bid) {
+    for (const auto& b : map.laid_out_buildings()) {
+      if (b.region_id == rid && b.building_id == bid) return std::make_pair(b.u, b.v);
+    }
+    return std::make_pair(-1.0, -1.0);
+  };
+
+  int building_viewer_clicks = 0;
+  QObject::connect(&map, &AtlasMapWidget::building_clicked,
+                   [&](const QString&, const QString&) { ++building_viewer_clicks; });
+
+  map.set_buildings_enabled(true);
+  map.focus_pin(QStringLiteral("iron_conservatory"), 3.2);
+  map.grab();
+  const QPointF bp0 = bldg_pos("iron_conservatory", "velvet_salon");
+  check(bp0.x() >= 0, "velvet_salon building is visible on screen at 3.2x");
+  const auto vs0 = bldg_uv("iron_conservatory", "velvet_salon");
+
+  // Plain click on a building in nudge mode selects it without moving it or opening 3D viewer.
+  mouse(QEvent::MouseButtonPress, bp0);
+  mouse(QEvent::MouseButtonRelease, bp0);
+  check(bench.pending_count() == 0 && bldg_uv("iron_conservatory", "velvet_salon") == vs0,
+        "plain click on a building does not move it");
+  check(building_viewer_clicks == 0,
+        "plain click on a building in nudge mode does not emit building_clicked");
+  check(map.selected_building_region_id() == "iron_conservatory" &&
+            map.selected_building_id() == "velvet_salon",
+        "plain click selects the building for arrow-key nudging");
+
+  // Arrow key nudges the selected building (Shift: 10 plate px).
+  QKeyEvent shift_right(QEvent::KeyPress, Qt::Key_Right, Qt::ShiftModifier);
+  QApplication::sendEvent(&map, &shift_right);
+  const auto vs_arrow = bldg_uv("iron_conservatory", "velvet_salon");
+  check(bench.pending_count() == 1 && vs_arrow.first > vs0.first,
+        "Shift+Right arrow key nudges selected building");
+  check(bench.diff_text().contains("--- a/"), "building diff preview shown");
+
+  // Drag the building further.
+  const QPointF bp1 = bldg_pos("iron_conservatory", "velvet_salon");
+  mouse(QEvent::MouseButtonPress, bp1);
+  mouse(QEvent::MouseMove, bp1 + QPointF(24, 18));
+  mouse(QEvent::MouseButtonRelease, bp1 + QPointF(24, 18));
+  const auto vs_dragged = bldg_uv("iron_conservatory", "velvet_salon");
+  check(vs_dragged != vs_arrow && bench.pending_count() == 1,
+        "dragging a building updates its live position");
+
+  // Esc during a building drag puts it back where the drag started.
+  const QPointF bp2 = bldg_pos("iron_conservatory", "velvet_salon");
+  mouse(QEvent::MouseButtonPress, bp2);
+  mouse(QEvent::MouseMove, bp2 + QPointF(50, 40));
+  QKeyEvent esc2(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+  QApplication::sendEvent(&map, &esc2);
+  mouse(QEvent::MouseButtonRelease, bp2 + QPointF(50, 40));
+  check(bldg_uv("iron_conservatory", "velvet_salon") == vs_dragged,
+        "Esc cancels a building drag");
+
+  // Mark reviewed flips building coord_confidence to "overseer_reviewed" in diff & saved file.
+  bench.set_mark_reviewed(true);
+  check(bench.diff_text().contains("\"overseer_reviewed\""),
+        "mark reviewed previews overseer_reviewed for moved building");
+  check(fire(QKeySequence(Qt::CTRL | Qt::Key_S)), "Ctrl+S saves building edit");
+  const std::string bldg_saved = read_file(copy);
+  check(bldg_saved != original && bench.pending_count() == 0,
+        "Ctrl+S saved building move atomically");
+  check(bldg_saved.find("\"velvet_salon\"") != std::string::npos &&
+            bench.diff_text().isEmpty(),
+        "saved file retains velvet_salon and clears pending diff");
+
+  // Undo both building moves (drag + arrow) after save and save again -> exact original bytes!
+  check(fire(QKeySequence(Qt::CTRL | Qt::Key_Z)), "Ctrl+Z undoes building drag after save");
+  check(bldg_uv("iron_conservatory", "velvet_salon") == vs_arrow,
+        "first undo restores arrow-nudged building spot");
+  check(fire(QKeySequence(Qt::CTRL | Qt::Key_Z)), "second Ctrl+Z undoes building arrow nudge");
+  check(bldg_uv("iron_conservatory", "velvet_salon") == vs0 && bench.pending_count() == 1,
+        "second undo restores original building spot and marks pending");
+  check(bench.save(), "save building undo");
+  check(read_file(copy) == original,
+        "building undo + save restores world_map.json byte for byte");
+
+  // Redo + Discard unsaved works on buildings too.
+  check(fire(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z)) && bench.pending_count() == 1,
+        "Ctrl+Shift+Z redoes building move");
+  bench.discard_unsaved();
+  check(bench.pending_count() == 0 && bldg_uv("iron_conservatory", "velvet_salon") == vs0,
+        "discard unsaved puts moved building back");
 
   bench.reset();
   bench.set_active(false);

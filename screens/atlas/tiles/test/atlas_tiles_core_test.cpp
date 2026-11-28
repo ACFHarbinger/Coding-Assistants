@@ -176,6 +176,105 @@ void test_patch_real_world_map() {
   check(!p.ok, "truncated file refused");
 }
 
+const JsonValue* building_of(const JsonValue& root, const std::string& region_id,
+                             const std::string& building_id) {
+  const JsonValue* r = region_of(root, region_id);
+  const auto* bldgs = r ? r->get("buildings") : nullptr;
+  if (!bldgs || !bldgs->as_array()) return nullptr;
+  for (const auto& b : *bldgs->as_array()) {
+    if (b.str_or("id") == building_id) return &b;
+  }
+  return nullptr;
+}
+
+void test_patch_buildings_real_world_map() {
+  const auto path = std::filesystem::path(RP_ATLAS_REPO_ROOT) / kWorldMapRelPath;
+  const std::string text = read_file(path);
+  check(!text.empty(), "read world_map.json for building tests");
+
+  std::string rid, bid;
+  const std::string vs_key = building_edit_key("iron_conservatory", "velvet_salon");
+  check(vs_key == "iron_conservatory/velvet_salon", "building_edit_key format");
+  check(split_building_edit_key(vs_key, rid, bid) && rid == "iron_conservatory" &&
+            bid == "velvet_salon",
+        "split_building_edit_key parses region/building");
+  check(!split_building_edit_key("annex", rid, bid), "plain region id is not a building key");
+  check(!split_building_edit_key("a/b/c", rid, bid), "nested slash rejected");
+
+  // Origins include all 13 buildings alongside regions.
+  std::map<std::string, RegionOrigin> origins;
+  check(read_region_origins(text, origins), "read_region_origins succeeds");
+  check(origins.count(vs_key) == 1 && origins[vs_key].coord_confidence == "drafted" &&
+            near(origins[vs_key].uv.u, 0.606) && near(origins[vs_key].uv.v, 0.268),
+        "velvet_salon building origin read");
+  check(origins.count("eastern_empire/dead_capital") == 1, "dead_capital origin read");
+
+  // Moving a drafted building without mark_reviewed: only the 2 world_uv lines change.
+  WorldMapPatch p = patch_world_map(text, {{vs_key, {0.61234, 0.2745}}});
+  check(p.ok, "velvet_salon patch ok: " + p.error);
+  check(p.changes.size() == 1 && p.changes[0].is_building &&
+            p.changes[0].id == vs_key && p.changes[0].region_id == "iron_conservatory" &&
+            p.changes[0].building_id == "velvet_salon",
+        "building change metadata recorded");
+  check(p.changes[0].old_u == "0.606" && p.changes[0].new_u == "0.6123" &&
+            p.changes[0].old_v == "0.268" && p.changes[0].new_v == "0.2745",
+        "building old/new uv strings recorded");
+  check(changed_lines(text, p.text) == 2, "only the 2 building uv lines change");
+  JsonValue after;
+  check(parse_json(p.text, after), "patched building file parses");
+  const JsonValue* vs = building_of(after, "iron_conservatory", "velvet_salon");
+  check(vs && vs->get("world_uv") && vs->get("world_uv")->as_array() &&
+            near((*vs->get("world_uv")->as_array())[0].as_double(), 0.6123) &&
+            near((*vs->get("world_uv")->as_array())[1].as_double(), 0.2745) &&
+            vs->str_or("coord_confidence") == "drafted",
+        "velvet_salon world_uv updated and stays drafted");
+  // Sibling building untouched.
+  const JsonValue* ah = building_of(after, "iron_conservatory", "academy_halls");
+  check(ah && near((*ah->get("world_uv")->as_array())[0].as_double(), 0.594),
+        "sibling building untouched");
+
+  // Marking reviewed flips building coord_confidence to "overseer_reviewed" (3 lines change).
+  WorldMapPatch rev = patch_world_map(text, {{vs_key, {0.6123, 0.2745}}}, /*mark_reviewed=*/true);
+  check(rev.ok && rev.changes.size() == 1 &&
+            rev.changes[0].old_coord_confidence == "drafted" &&
+            rev.changes[0].new_coord_confidence == "overseer_reviewed",
+        "mark_reviewed flips building coord_confidence to overseer_reviewed");
+  check(changed_lines(text, rev.text) == 3, "2 uv lines + coord_confidence line change");
+
+  // Moving back to origin restores coord_confidence and the entire file byte for byte.
+  WorldMapPatch back = patch_world_map(rev.text, {{vs_key, {0.606, 0.268}}},
+                                       /*mark_reviewed=*/true, 4, &origins);
+  check(back.ok && back.text == text, "moving building back to origin restores file byte for byte");
+
+  // Combined region + building edit in a single patch.
+  WorldMapPatch combo = patch_world_map(
+      text, {{"annex", {0.631, 0.261}}, {vs_key, {0.611, 0.271}}}, /*mark_reviewed=*/true);
+  check(combo.ok && combo.changes.size() == 2, "combined region + building edit succeeds");
+  JsonValue combo_json;
+  check(parse_json(combo.text, combo_json), "combined patched file parses");
+  const JsonValue* annex = region_of(combo_json, "annex");
+  const JsonValue* vs2 = building_of(combo_json, "iron_conservatory", "velvet_salon");
+  check(annex && near((*annex->get("world_uv")->as_array())[0].as_double(), 0.631) &&
+            annex->str_or("coord_confidence") == "overseer_reviewed",
+        "combined patch updates region");
+  check(vs2 && near((*vs2->get("world_uv")->as_array())[0].as_double(), 0.611) &&
+            vs2->str_or("coord_confidence") == "overseer_reviewed",
+        "combined patch updates building");
+
+  // No-op building edit and unknown building id.
+  WorldMapPatch noop = patch_world_map(text, {{vs_key, {0.606, 0.268}}});
+  check(noop.ok && noop.changes.empty() && noop.text == text && noop.diff.empty(),
+        "unchanged building uv is a no-op");
+  WorldMapPatch bad_bldg =
+      patch_world_map(text, {{building_edit_key("iron_conservatory", "ghost_tower"), {0.6, 0.25}}});
+  check(!bad_bldg.ok && bad_bldg.error.find("ghost_tower") != std::string::npos,
+        "unknown building id refused");
+  WorldMapPatch bad_reg =
+      patch_world_map(text, {{building_edit_key("atlantis", "velvet_salon"), {0.6, 0.25}}});
+  check(!bad_reg.ok && bad_reg.error.find("atlantis") != std::string::npos,
+        "building in unknown region refused");
+}
+
 void test_history() {
   NudgeHistory h;
   check(!h.can_undo() && !h.can_redo(), "empty history");
@@ -191,6 +290,14 @@ void test_history() {
   h.record({"sanctum", "sovereign_sanctum", {0.5, 0.5}, {0.6, 0.5}});
   check(!h.can_redo(), "a new move clears redo");
   check(h.undo_depth() == 1, "one step deep");
+  // Building step round-trip in history.
+  h.record({"iron_conservatory/velvet_salon", "iron_conservatory/velvet_salon", {0.606, 0.268},
+            {0.612, 0.275}, true, "iron_conservatory", "velvet_salon"});
+  check(h.undo_depth() == 2, "building step recorded");
+  check(h.undo(s) && s.is_building && s.building_region_id == "iron_conservatory" &&
+            s.building_id == "velvet_salon" && near(s.before.u, 0.606),
+        "building step undo preserves building metadata");
+  check(h.redo(s) && s.is_building && near(s.after.u, 0.612), "building step redo preserves metadata");
 }
 
 }  // namespace
@@ -201,6 +308,7 @@ int main() {
   test_format_uv();
   test_history();
   test_patch_real_world_map();
+  test_patch_buildings_real_world_map();
   if (g_failures == 0) std::cout << "ATLAS TILES CORE PASS\n";
   return g_failures == 0 ? 0 : 1;
 }
