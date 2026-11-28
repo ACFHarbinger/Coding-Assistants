@@ -20,6 +20,7 @@ from src.dashboard import stitch_ws
 from src.dashboard import lore_index
 from src.dashboard import lore_portraits
 from src.dashboard import lore_changes  # Mistral Cross #294: GET /lore/changes route only
+from src.dashboard import lore_open_questions  # Kimi Cross #299: GET /lore/open-questions route only
 from src.dashboard.ledger import hash_model, ledger_rows
 from src.dashboard.overview import overview
 from src.dashboard.provenance_view import provenance
@@ -77,6 +78,8 @@ def claims(method: str, path: str) -> bool:
     if path == "/lore/index" and method == "GET":
         return True
     if path == "/lore/changes" and method == "GET":  # Mistral Cross #294
+        return True
+    if path == "/lore/open-questions" and method == "GET":  # Kimi Cross #299
         return True
     if _PORTRAIT.fullmatch(path) and method == "GET":
         return True
@@ -288,6 +291,14 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         except lore_changes.LoreChangesError as exc:
             raise JobError(f"lore changes not servable: {exc}", 400) from exc
         return 200, feed, "application/json; charset=utf-8"
+    if method == "GET" and path == "/lore/open-questions":
+        try:
+            report = lore_open_questions.build_report(repo_root())
+        except lore_open_questions.LoreQuestionsError as exc:
+            raise JobError(f"lore open questions not servable: {exc}", 500) from exc
+        if (query.get("format") or ["md"])[0] == "json":
+            return 200, report, "application/json; charset=utf-8"
+        return 200, lore_open_questions.summary_markdown(report), "text/markdown; charset=utf-8"
     portrait = _PORTRAIT.fullmatch(path)
     if portrait and method == "GET":
         size = (query.get("size") or ["full"])[0]

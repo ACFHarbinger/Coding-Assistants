@@ -38,6 +38,13 @@ def main(argv: list[str] | None = None) -> int:
     lore_index_parser.add_argument(
         "--fixture", action="store_true",
         help="strip computed line numbers, for the committable fixture")
+    loq_parser = sub.add_parser(
+        "lore-open-questions",
+        help="Print the aging open-questions report over the lore docs (#299)")
+    loq_parser.add_argument("--json", action="store_true",
+                            help="print the JSON report instead of the summary")
+    loq_parser.add_argument("--top", type=int, default=0,
+                            help="print only the N oldest questions plus group counts")
     tasks.add_cli_parsers(sub)
     meta.add_cli_parsers(sub)
     args = parser.parse_args(argv)
@@ -65,6 +72,14 @@ def main(argv: list[str] | None = None) -> int:
         print(lore_index.dumps(
             lore_index.build_index(repo_root(), include_lines=not args.fixture)), end="")
         return 0
+    if args.command == "lore-open-questions":
+        from src.dashboard import lore_open_questions
+        argv = ["--repo", str(repo_root())]
+        if args.json:
+            argv.append("--json")
+        if args.top:
+            argv += ["--top", str(args.top)]
+        return lore_open_questions.main(argv)
     if args.command == "task":
         return tasks.run_cli(args)
     if args.command == "meta":
