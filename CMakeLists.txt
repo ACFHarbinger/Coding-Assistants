@@ -152,6 +152,17 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     target_compile_options(dashboard_gui_smoke PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME dashboard_gui_smoke COMMAND dashboard_gui_smoke)
     set_tests_properties(dashboard_gui_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    # #257: Offscreen end-to-end test over seeded throwaway sandbox flows on a spare port.
+    add_executable(dashboard_sandbox_e2e test/sandbox_e2e_test.cpp)
+    target_link_libraries(dashboard_sandbox_e2e PRIVATE dashboard_shell)
+    target_compile_options(dashboard_sandbox_e2e PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(
+      NAME dashboard_sandbox_e2e
+      COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/test/run_sandbox_e2e.py
+              --bin $<TARGET_FILE:dashboard_sandbox_e2e>
+    )
+    set_tests_properties(dashboard_sandbox_e2e PROPERTIES TIMEOUT 120)
   endif()
 else()
   message(WARNING
