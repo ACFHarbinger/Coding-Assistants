@@ -240,6 +240,7 @@ MapPin parse_region_entry(const JsonVal& r, int default_priority) {
       mb.region_id = p.id;
       mb.title = b.str_or("title", mb.id);
       mb.source = b.str_or("source");
+      mb.kind = parse_building_kind(b.str_or("kind", ""));
       if (mb.id.empty() || !parse_uv_pair(b.get("world_uv"), mb.u, mb.v)) continue;
       mb.placement_confidence = parse_placement_confidence(b.str_or("placement_confidence", "open"));
       mb.coord_confidence = parse_coord_confidence(b.str_or("coord_confidence", "unknown"));
@@ -573,6 +574,72 @@ std::string building_sprite_rel_path_data(std::string_view region_id,
   return "atlas/models/" + rid + "/" + bid + ".png";
 }
 
+std::string building_sprite_rel_path_data_2x(std::string_view region_id,
+                                             std::string_view building_id) {
+  const std::string rid = to_lower_ascii(trim_ascii(region_id));
+  const std::string bid = to_lower_ascii(trim_ascii(building_id));
+  if (!is_safe_id_token(rid) || !is_safe_id_token(bid)) return {};
+  return "atlas/models/" + rid + "/" + bid + "@2x.png";
+}
+
+BuildingKind parse_building_kind(std::string_view raw) {
+  const std::string k = to_lower_ascii(trim_ascii(raw));
+  if (k == "academy") return BuildingKind::Academy;
+  if (k == "courtyard") return BuildingKind::Courtyard;
+  if (k == "salon") return BuildingKind::Salon;
+  if (k == "gallery") return BuildingKind::Gallery;
+  if (k == "compound") return BuildingKind::Compound;
+  if (k == "hall") return BuildingKind::Hall;
+  if (k == "ruins") return BuildingKind::Ruins;
+  if (k == "spires") return BuildingKind::Spires;
+  if (k == "shrine_gate") return BuildingKind::ShrineGate;
+  if (k == "harbour_town") return BuildingKind::HarbourTown;
+  if (k == "temple") return BuildingKind::Temple;
+  if (k == "citadel") return BuildingKind::Citadel;
+  if (k == "villa") return BuildingKind::Villa;
+  return BuildingKind::Unknown;
+}
+
+std::string building_kind_id(BuildingKind k) {
+  switch (k) {
+    case BuildingKind::Academy: return "academy";
+    case BuildingKind::Courtyard: return "courtyard";
+    case BuildingKind::Salon: return "salon";
+    case BuildingKind::Gallery: return "gallery";
+    case BuildingKind::Compound: return "compound";
+    case BuildingKind::Hall: return "hall";
+    case BuildingKind::Ruins: return "ruins";
+    case BuildingKind::Spires: return "spires";
+    case BuildingKind::ShrineGate: return "shrine_gate";
+    case BuildingKind::HarbourTown: return "harbour_town";
+    case BuildingKind::Temple: return "temple";
+    case BuildingKind::Citadel: return "citadel";
+    case BuildingKind::Villa: return "villa";
+    case BuildingKind::Unknown: return "unknown";
+  }
+  return "unknown";
+}
+
+std::string building_kind_label(BuildingKind k) {
+  switch (k) {
+    case BuildingKind::Academy: return "Academy";
+    case BuildingKind::Courtyard: return "Courtyard";
+    case BuildingKind::Salon: return "Velvet Salon";
+    case BuildingKind::Gallery: return "Gallery Hall";
+    case BuildingKind::Compound: return "Compound";
+    case BuildingKind::Hall: return "Sparring Hall";
+    case BuildingKind::Ruins: return "Ruined Capital";
+    case BuildingKind::Spires: return "Gothic Spires";
+    case BuildingKind::ShrineGate: return "Shrine Gate";
+    case BuildingKind::HarbourTown: return "Harbour Town";
+    case BuildingKind::Temple: return "Temple";
+    case BuildingKind::Citadel: return "Citadel";
+    case BuildingKind::Villa: return "Villa";
+    case BuildingKind::Unknown: return "Unknown (?)";
+  }
+  return "Unknown (?)";
+}
+
 bool MapBuilding::is_undecided() const {
   return placement_confidence != PlacementConfidence::Overseer ||
          coord_confidence != CoordConfidence::OverseerReviewed;
@@ -583,7 +650,9 @@ bool MapBuilding::matches_query(std::string_view query_lower) const {
   auto contains = [&](const std::string& hay) {
     return to_lower_ascii(hay).find(query_lower) != std::string::npos;
   };
-  return contains(id) || contains(region_id) || contains(title) || contains(source);
+  return contains(id) || contains(region_id) || contains(title) || contains(source) ||
+         (kind != BuildingKind::Unknown &&
+          (contains(building_kind_id(kind)) || contains(building_kind_label(kind))));
 }
 
 bool MapPin::has_untyped_character_link() const {
@@ -1031,8 +1100,8 @@ BuildingLayerStyle compute_building_layer_style(PlacementConfidence placement,
 
   const double nudge_scale = nudge_mode ? 0.72 : 1.0;
   s.effective_opacity = std::clamp(fade_alpha * base_cap * nudge_scale, 0.0, base_cap);
-  // Scales smoothly from ~28 px at fade-in to ~35 px at 2.5x and ~48 px at 4x.
-  s.marker_size_px = std::clamp(28.0 + (zoom - kBuildingZoomFadeStart) * 9.0, 26.0, 52.0);
+  // Scales smoothly: ~32 px at 1.8x (clearly readable), ~38 px at 2.5x, ~52 px at 4x.
+  s.marker_size_px = std::clamp(30.0 + (zoom - kBuildingZoomFadeStart) * 9.0, 28.0, 52.0);
   return s;
 }
 
@@ -1070,6 +1139,7 @@ std::vector<LaidOutBuilding> layout_buildings(const std::vector<MapPin>& pins,
       item.region_title = pin.title;
       item.title = b.title;
       item.source = b.source;
+      item.kind = b.kind;
       item.u = b.u;
       item.v = b.v;
       item.sx = sc.x;

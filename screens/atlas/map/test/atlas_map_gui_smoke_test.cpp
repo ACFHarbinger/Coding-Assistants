@@ -90,19 +90,41 @@ int main(int argc, char** argv) {
     tha.portrait.available = false;
     enriched.characters["thalassa"] = tha;
 
-    // U8a (#283) building sites for U8b (#284) deep-zoom building layer checks.
+    // U8a (#283) + U8e (#291) building sites with closed-vocabulary kinds for U8f (#292) checks.
     for (auto& p : enriched.pins) {
-      if (p.id == "iron_conservatory" && p.buildings.empty()) {
-        p.buildings.push_back(MapBuilding{"academy_courtyard", p.id, "Academy Courtyard",
-                                          "lore_bible.md §5.3-5.4", 0.581, 0.254,
-                                          PlacementConfidence::Overseer, CoordConfidence::Drafted});
-        p.buildings.push_back(MapBuilding{"velvet_salon", p.id, "Velvet Salon",
-                                          "lore_bible.md §3.1", 0.606, 0.268,
-                                          PlacementConfidence::Overseer, CoordConfidence::Drafted});
-      } else if (p.id == "sovereign_sanctum" && p.buildings.empty()) {
-        p.buildings.push_back(MapBuilding{"sanctum_citadel", p.id, "Sanctum Citadel",
-                                          "Inferred pin architecture per U5 t659u", 0.678, 0.354,
-                                          PlacementConfidence::Inferred, CoordConfidence::Drafted});
+      if (p.id == "iron_conservatory") {
+        if (p.buildings.empty()) {
+          p.buildings.push_back(MapBuilding{"academy_courtyard", p.id, "Academy Courtyard",
+                                            "lore_bible.md §5.3-5.4", BuildingKind::Courtyard,
+                                            0.581, 0.254, PlacementConfidence::Overseer,
+                                            CoordConfidence::Drafted});
+          p.buildings.push_back(MapBuilding{"velvet_salon", p.id, "Velvet Salon",
+                                            "lore_bible.md §3.1", BuildingKind::Salon, 0.606,
+                                            0.268, PlacementConfidence::Overseer,
+                                            CoordConfidence::Drafted});
+        } else {
+          for (auto& b : p.buildings) {
+            if (b.id == "academy_courtyard" && b.kind == BuildingKind::Unknown)
+              b.kind = BuildingKind::Courtyard;
+            if (b.id == "academy_halls" && b.kind == BuildingKind::Unknown)
+              b.kind = BuildingKind::Academy;
+            if (b.id == "velvet_salon" && b.kind == BuildingKind::Unknown)
+              b.kind = BuildingKind::Salon;
+          }
+        }
+      } else if (p.id == "sovereign_sanctum") {
+        if (p.buildings.empty()) {
+          p.buildings.push_back(MapBuilding{"sanctum_citadel", p.id, "Sanctum Citadel",
+                                            "Inferred pin architecture per U5 t659u",
+                                            BuildingKind::Citadel, 0.678, 0.354,
+                                            PlacementConfidence::Inferred,
+                                            CoordConfidence::Drafted});
+        } else {
+          for (auto& b : p.buildings) {
+            if (b.id == "sanctum_citadel" && b.kind == BuildingKind::Unknown)
+              b.kind = BuildingKind::Citadel;
+          }
+        }
       }
     }
   }
@@ -257,10 +279,18 @@ int main(int argc, char** argv) {
     map.set_animations_enabled(true);
   }
 
-  // 4b. U8b (#284): Deep-zoom building layer at 2.5x & 4x — outline markers, sprite hook,
-  //     hover card, click signal (region_id, building_id), toggle, and Z-order below pins.
+  // 4b. U8b (#284) + U8f (#292): Deep-zoom building layer readable at 1.8x, distinct kind icons,
+  //     sprite-overrides-icon hook, hover card, click signal (region_id, building_id), toggle.
   {
     map.set_animations_enabled(false);
+    // Readable right at 1.8x (U8f #292)!
+    assert(map.focus_pin("iron_conservatory", 1.8));
+    map.grab();
+    assert(map.drawn_building_count() >= 2);
+    for (const auto& b : map.laid_out_buildings()) {
+      assert(b.opacity >= 0.42);
+    }
+
     assert(map.focus_pin("iron_conservatory", 2.5));
     map.grab();
     assert(map.drawn_building_count() >= 2);

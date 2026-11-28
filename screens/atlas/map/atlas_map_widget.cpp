@@ -161,6 +161,364 @@ QString default_data_root() {
   return QDir::homePath() + "/RoguePlay-Data";
 }
 
+// Draws one distinct, crisp CPU QPainter architectural icon per BuildingKind (U8f #292).
+// Coordinates are normalized to [-1, 1] inside `box` so every glyph stays readable from
+// 1.8x (~32 px) through 4x (~52 px). Unknown / null kinds render a bold "?" (Rule 5).
+void paint_building_kind_icon(QPainter& p, const QRectF& box, BuildingKind kind,
+                              const QColor& stroke, const QColor& fill, const QFont& base_font) {
+  const double cx = box.center().x();
+  const double cy = box.center().y();
+  const double r = box.width() * 0.34;
+  auto pt = [&](double nx, double ny) -> QPointF { return QPointF(cx + nx * r, cy + ny * r); };
+
+  if (kind == BuildingKind::Unknown) {
+    QFont qf = base_font;
+    qf.setBold(true);
+    qf.setPixelSize(std::max(11, static_cast<int>(std::llround(box.height() * 0.48))));
+    p.setFont(qf);
+    p.setPen(stroke);
+    p.drawText(box, Qt::AlignCenter, "?");
+    return;
+  }
+
+  const double pen_w = std::clamp(box.width() * 0.052, 1.4, 2.2);
+  QPen pen(stroke, pen_w, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+  QPen thin(stroke, std::max(1.0, pen_w * 0.72), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+  p.setPen(pen);
+  p.setBrush(fill);
+
+  switch (kind) {
+    case BuildingKind::Academy: {
+      // Steep academic halls with central belfry spire & flanking gables.
+      QPainterPath hall;
+      hall.moveTo(pt(-0.92, 0.82));
+      hall.lineTo(pt(-0.92, 0.08));
+      hall.lineTo(pt(-0.56, -0.26));
+      hall.lineTo(pt(-0.28, -0.02));
+      hall.lineTo(pt(-0.28, -0.36));
+      hall.lineTo(pt(0.0, -1.00));
+      hall.lineTo(pt(0.28, -0.36));
+      hall.lineTo(pt(0.28, -0.02));
+      hall.lineTo(pt(0.56, -0.26));
+      hall.lineTo(pt(0.92, 0.08));
+      hall.lineTo(pt(0.92, 0.82));
+      hall.closeSubpath();
+      p.drawPath(hall);
+      // Central lancet arch doorway.
+      p.setPen(thin);
+      p.setBrush(Qt::NoBrush);
+      p.drawLine(pt(-1.02, 0.82), pt(1.02, 0.82));
+      p.drawRect(QRectF(pt(-0.14, 0.30), pt(0.14, 0.82)));
+      break;
+    }
+    case BuildingKind::Courtyard: {
+      // Walled open courtyard with corner piers & central fountain basin.
+      p.setBrush(Qt::NoBrush);
+      p.drawRoundedRect(QRectF(pt(-0.84, -0.82), pt(0.84, 0.82)), 2.0, 2.0);
+      // Corner piers.
+      p.setBrush(stroke);
+      p.setPen(Qt::NoPen);
+      const double ps = r * 0.28;
+      for (double sx : {-0.84, 0.84}) {
+        for (double sy : {-0.82, 0.82}) {
+          const QPointF c = pt(sx, sy);
+          p.drawRect(QRectF(c.x() - ps * 0.5, c.y() - ps * 0.5, ps, ps));
+        }
+      }
+      // Central fountain basin & inner droplet.
+      p.setPen(pen);
+      p.setBrush(fill);
+      p.drawEllipse(pt(0.0, 0.0), r * 0.42, r * 0.42);
+      p.setBrush(stroke);
+      p.setPen(Qt::NoPen);
+      p.drawEllipse(pt(0.0, 0.0), r * 0.14, r * 0.14);
+      break;
+    }
+    case BuildingKind::Salon: {
+      // Ornate velvet salon arch with twin parted curtain swags & chandelier gem.
+      QPainterPath arch;
+      arch.moveTo(pt(-0.86, 0.84));
+      arch.lineTo(pt(-0.86, -0.20));
+      arch.quadTo(pt(-0.86, -0.92), pt(0.0, -0.92));
+      arch.quadTo(pt(0.86, -0.92), pt(0.86, -0.20));
+      arch.lineTo(pt(0.86, 0.84));
+      p.drawPath(arch);
+      // Parted velvet drapery swags left & right.
+      p.setBrush(Qt::NoBrush);
+      QPainterPath left_drape;
+      left_drape.moveTo(pt(0.0, -0.88));
+      left_drape.quadTo(pt(-0.18, -0.18), pt(-0.82, 0.08));
+      left_drape.quadTo(pt(-0.56, 0.42), pt(-0.62, 0.84));
+      p.drawPath(left_drape);
+      QPainterPath right_drape;
+      right_drape.moveTo(pt(0.0, -0.88));
+      right_drape.quadTo(pt(0.18, -0.18), pt(0.82, 0.08));
+      right_drape.quadTo(pt(0.56, 0.42), pt(0.62, 0.84));
+      p.drawPath(right_drape);
+      // Hanging chandelier diamond.
+      p.setPen(thin);
+      p.drawLine(pt(0.0, -0.88), pt(0.0, -0.32));
+      p.setBrush(stroke);
+      p.drawPath(diamond_path(cx, cy - 0.16 * r, r * 0.20));
+      break;
+    }
+    case BuildingKind::Gallery: {
+      // Vaulted glass-and-steel conservatory exam hall dome.
+      QPainterPath dome;
+      dome.moveTo(pt(-0.92, 0.82));
+      dome.lineTo(pt(-0.92, 0.08));
+      dome.cubicTo(pt(-0.92, -0.96), pt(0.92, -0.96), pt(0.92, 0.08));
+      dome.lineTo(pt(0.92, 0.82));
+      dome.closeSubpath();
+      p.drawPath(dome);
+      // Steel ribs & horizontal transom bar.
+      p.setPen(thin);
+      p.setBrush(Qt::NoBrush);
+      p.drawLine(pt(-0.92, 0.12), pt(0.92, 0.12));
+      p.drawLine(pt(0.0, -0.72), pt(0.0, 0.82));
+      QPainterPath rib_l;
+      rib_l.moveTo(pt(-0.46, 0.82));
+      rib_l.lineTo(pt(-0.46, 0.12));
+      rib_l.quadTo(pt(-0.42, -0.46), pt(0.0, -0.72));
+      p.drawPath(rib_l);
+      QPainterPath rib_r;
+      rib_r.moveTo(pt(0.46, 0.82));
+      rib_r.lineTo(pt(0.46, 0.12));
+      rib_r.quadTo(pt(0.42, -0.46), pt(0.0, -0.72));
+      p.drawPath(rib_r);
+      break;
+    }
+    case BuildingKind::Compound: {
+      // Fortified walled base with twin flanking crenellated towers & central gate.
+      QPainterPath fort;
+      fort.moveTo(pt(-0.94, 0.82));
+      fort.lineTo(pt(-0.94, -0.64));
+      fort.lineTo(pt(-0.46, -0.64));
+      fort.lineTo(pt(-0.46, -0.18));
+      fort.lineTo(pt(0.46, -0.18));
+      fort.lineTo(pt(0.46, -0.64));
+      fort.lineTo(pt(0.94, -0.64));
+      fort.lineTo(pt(0.94, 0.82));
+      fort.closeSubpath();
+      p.drawPath(fort);
+      // Battlement merlons & gate arch.
+      p.setPen(thin);
+      p.drawLine(pt(-0.94, -0.64), pt(-0.94, -0.84));
+      p.drawLine(pt(-0.70, -0.64), pt(-0.70, -0.84));
+      p.drawLine(pt(-0.46, -0.64), pt(-0.46, -0.84));
+      p.drawLine(pt(0.46, -0.64), pt(0.46, -0.84));
+      p.drawLine(pt(0.70, -0.64), pt(0.70, -0.84));
+      p.drawLine(pt(0.94, -0.64), pt(0.94, -0.84));
+      QPainterPath gate;
+      gate.moveTo(pt(-0.22, 0.82));
+      gate.lineTo(pt(-0.22, 0.30));
+      gate.quadTo(pt(0.0, 0.06), pt(0.22, 0.30));
+      gate.lineTo(pt(0.22, 0.82));
+      p.drawPath(gate);
+      break;
+    }
+    case BuildingKind::Hall: {
+      // Sparring arena: crossed duelling blades inside octagonal training ring.
+      QPainterPath ring;
+      ring.moveTo(pt(-0.46, -0.86));
+      ring.lineTo(pt(0.46, -0.86));
+      ring.lineTo(pt(0.92, -0.38));
+      ring.lineTo(pt(0.92, 0.38));
+      ring.lineTo(pt(0.46, 0.86));
+      ring.lineTo(pt(-0.46, 0.86));
+      ring.lineTo(pt(-0.92, 0.38));
+      ring.lineTo(pt(-0.92, -0.38));
+      ring.closeSubpath();
+      p.setPen(thin);
+      p.drawPath(ring);
+      // Crossed blades + crossguards.
+      p.setPen(pen);
+      p.drawLine(pt(-0.56, 0.56), pt(0.56, -0.56));
+      p.drawLine(pt(0.56, 0.56), pt(-0.56, -0.56));
+      p.drawLine(pt(-0.56, 0.22), pt(-0.22, 0.56));
+      p.drawLine(pt(0.56, 0.22), pt(0.22, 0.56));
+      break;
+    }
+    case BuildingKind::Ruins: {
+      // Broken masonry wall, fractured columns & fallen rubble.
+      QPainterPath ruin;
+      ruin.moveTo(pt(-0.92, 0.78));
+      ruin.lineTo(pt(-0.92, -0.78));
+      ruin.lineTo(pt(-0.56, -0.78));
+      ruin.lineTo(pt(-0.56, -0.18));
+      ruin.lineTo(pt(-0.14, -0.44));
+      ruin.lineTo(pt(0.14, 0.06));
+      ruin.lineTo(pt(0.44, -0.22));
+      ruin.lineTo(pt(0.44, 0.78));
+      ruin.closeSubpath();
+      p.drawPath(ruin);
+      // Snapped right pillar & rubble blocks.
+      p.drawRect(QRectF(pt(0.62, 0.14), pt(0.92, 0.78)));
+      p.setPen(thin);
+      p.drawLine(pt(-1.02, 0.78), pt(1.02, 0.78));
+      p.drawLine(pt(0.58, 0.06), pt(0.94, 0.22));
+      break;
+    }
+    case BuildingKind::Spires: {
+      // Trio of slender gothic needle spires (center tallest, left needle slightly fractured).
+      QPainterPath s_mid;
+      s_mid.moveTo(pt(-0.26, 0.84));
+      s_mid.lineTo(pt(0.0, -1.00));
+      s_mid.lineTo(pt(0.26, 0.84));
+      s_mid.closeSubpath();
+      p.drawPath(s_mid);
+
+      QPainterPath s_left;
+      s_left.moveTo(pt(-0.88, 0.84));
+      s_left.lineTo(pt(-0.62, -0.56));
+      s_left.lineTo(pt(-0.46, -0.36));
+      s_left.lineTo(pt(-0.34, 0.84));
+      s_left.closeSubpath();
+      p.drawPath(s_left);
+
+      QPainterPath s_right;
+      s_right.moveTo(pt(0.34, 0.84));
+      s_right.lineTo(pt(0.60, -0.68));
+      s_right.lineTo(pt(0.88, 0.84));
+      s_right.closeSubpath();
+      p.drawPath(s_right);
+
+      p.setPen(thin);
+      p.drawLine(pt(-0.98, 0.84), pt(0.98, 0.84));
+      break;
+    }
+    case BuildingKind::ShrineGate: {
+      // Classic curved-eave Japanese torii gate (kasagi, nuki, twin pillars, center strut).
+      p.setBrush(Qt::NoBrush);
+      QPainterPath kasagi;
+      kasagi.moveTo(pt(-1.00, -0.78));
+      kasagi.quadTo(pt(0.0, -0.44), pt(1.00, -0.78));
+      p.drawPath(kasagi);
+      // Secondary horizontal tie beam (nuki).
+      p.drawLine(pt(-0.84, -0.26), pt(0.84, -0.26));
+      // Twin splayed pillars (hashira).
+      p.drawLine(pt(-0.54, -0.58), pt(-0.64, 0.86));
+      p.drawLine(pt(0.54, -0.58), pt(0.64, 0.86));
+      // Center tablet strut (gakuzuka).
+      p.setPen(thin);
+      p.drawLine(pt(0.0, -0.58), pt(0.0, -0.26));
+      // Pillar base plinths.
+      p.drawLine(pt(-0.80, 0.86), pt(-0.48, 0.86));
+      p.drawLine(pt(0.48, 0.86), pt(0.80, 0.86));
+      break;
+    }
+    case BuildingKind::HarbourTown: {
+      // Twin stepped coastal houses above a jetty pier and wavy sea line.
+      QPainterPath h1;
+      h1.moveTo(pt(-0.88, 0.34));
+      h1.lineTo(pt(-0.88, -0.24));
+      h1.lineTo(pt(-0.46, -0.68));
+      h1.lineTo(pt(-0.04, -0.24));
+      h1.lineTo(pt(-0.04, 0.34));
+      h1.closeSubpath();
+      p.drawPath(h1);
+
+      QPainterPath h2;
+      h2.moveTo(pt(-0.04, 0.34));
+      h2.lineTo(pt(-0.04, -0.06));
+      h2.lineTo(pt(0.32, -0.42));
+      h2.lineTo(pt(0.68, -0.06));
+      h2.lineTo(pt(0.68, 0.34));
+      h2.closeSubpath();
+      p.drawPath(h2);
+
+      // Jetty pier & sea wave.
+      p.setBrush(Qt::NoBrush);
+      p.drawLine(pt(-0.98, 0.36), pt(0.98, 0.36));
+      p.setPen(thin);
+      p.drawLine(pt(0.86, 0.36), pt(0.86, 0.62));
+      QPainterPath wave;
+      wave.moveTo(pt(-0.94, 0.76));
+      wave.quadTo(pt(-0.48, 0.56), pt(0.0, 0.76));
+      wave.quadTo(pt(0.48, 0.96), pt(0.94, 0.74));
+      p.drawPath(wave);
+      break;
+    }
+    case BuildingKind::Temple: {
+      // Tiered roof pagoda/shrine with upturned eaves & finial spire.
+      p.setBrush(fill);
+      QPainterPath upper_roof;
+      upper_roof.moveTo(pt(-0.76, -0.22));
+      upper_roof.quadTo(pt(-0.28, -0.44), pt(0.0, -0.78));
+      upper_roof.quadTo(pt(0.28, -0.44), pt(0.76, -0.22));
+      upper_roof.closeSubpath();
+      p.drawPath(upper_roof);
+
+      QPainterPath lower_roof;
+      lower_roof.moveTo(pt(-0.98, 0.26));
+      lower_roof.quadTo(pt(-0.48, 0.08), pt(-0.42, -0.22));
+      lower_roof.lineTo(pt(0.42, -0.22));
+      lower_roof.quadTo(pt(0.48, 0.08), pt(0.98, 0.26));
+      lower_roof.closeSubpath();
+      p.drawPath(lower_roof);
+
+      // Sanctuary hall base + finial spire.
+      p.drawRect(QRectF(pt(-0.56, 0.26), pt(0.56, 0.82)));
+      p.setPen(thin);
+      p.drawLine(pt(0.0, -0.78), pt(0.0, -1.00));
+      p.drawLine(pt(-0.82, 0.82), pt(0.82, 0.82));
+      break;
+    }
+    case BuildingKind::Citadel: {
+      // Broad fortified citadel keep crowned by a grand central dome & twin turrets.
+      QPainterPath dome;
+      dome.moveTo(pt(-0.48, -0.14));
+      dome.cubicTo(pt(-0.48, -0.92), pt(0.48, -0.92), pt(0.48, -0.14));
+      dome.closeSubpath();
+      p.drawPath(dome);
+
+      QPainterPath keep;
+      keep.moveTo(pt(-0.94, 0.84));
+      keep.lineTo(pt(-0.94, -0.46));
+      keep.lineTo(pt(-0.58, -0.46));
+      keep.lineTo(pt(-0.58, -0.14));
+      keep.lineTo(pt(0.58, -0.14));
+      keep.lineTo(pt(0.58, -0.46));
+      keep.lineTo(pt(0.94, -0.46));
+      keep.lineTo(pt(0.94, 0.84));
+      keep.closeSubpath();
+      p.drawPath(keep);
+
+      p.setPen(thin);
+      p.drawLine(pt(0.0, -0.76), pt(0.0, -1.00));
+      p.drawLine(pt(-0.94, 0.34), pt(0.94, 0.34));
+      break;
+    }
+    case BuildingKind::Villa: {
+      // Classical terraced alchemist villa with colonnade portico & dome cupola.
+      QPainterPath cupola;
+      cupola.moveTo(pt(-0.38, -0.34));
+      cupola.quadTo(pt(0.0, -1.02), pt(0.38, -0.34));
+      cupola.closeSubpath();
+      p.drawPath(cupola);
+
+      // Pediment & portico body.
+      QPainterPath roof;
+      roof.moveTo(pt(-0.96, -0.04));
+      roof.lineTo(pt(-0.62, -0.34));
+      roof.lineTo(pt(0.62, -0.34));
+      roof.lineTo(pt(0.96, -0.04));
+      roof.closeSubpath();
+      p.drawPath(roof);
+
+      p.setBrush(Qt::NoBrush);
+      p.drawLine(pt(-0.94, 0.82), pt(0.94, 0.82));
+      p.drawLine(pt(-0.76, -0.04), pt(-0.76, 0.82));
+      p.drawLine(pt(-0.26, -0.04), pt(-0.26, 0.82));
+      p.drawLine(pt(0.26, -0.04), pt(0.26, 0.82));
+      p.drawLine(pt(0.76, -0.04), pt(0.76, 0.82));
+      break;
+    }
+    case BuildingKind::Unknown:
+      break;
+  }
+}
+
 }  // namespace
 
 AtlasMapWidget::AtlasMapWidget(QWidget* parent) : QWidget(parent) {
@@ -309,9 +667,9 @@ AtlasMapWidget::AtlasMapWidget(QWidget* parent) : QWidget(parent) {
   connect(region_art_chk_, &QCheckBox::toggled, this, &AtlasMapWidget::set_region_art_enabled);
   pop_l->addWidget(region_art_chk_);
 
-  buildings_chk_ = new QCheckBox("Buildings (deep zoom)", layers_popover_);
+  buildings_chk_ = new QCheckBox("Buildings (1.8x+)", layers_popover_);
   buildings_chk_->setChecked(buildings_enabled_);
-  buildings_chk_->setToolTip("Fade in region building sites past 1.8x zoom (full at 2.5x+).");
+  buildings_chk_->setToolTip("Fade in building type icons & sprites cleanly from 1.6x (readable at 1.8x+).");
   connect(buildings_chk_, &QCheckBox::toggled, this, &AtlasMapWidget::set_buildings_enabled);
   pop_l->addWidget(buildings_chk_);
 
@@ -595,6 +953,7 @@ void AtlasMapWidget::load_region_assets_async() {
 
   struct BuildingJob {
     QString key;
+    QString sprite_data_path_2x;
     QString sprite_data_path;
   };
   std::vector<BuildingJob> bldg_jobs;
@@ -604,8 +963,12 @@ void AtlasMapWidget::load_region_assets_async() {
       if (custom_building_sprites_.contains(key)) continue;
       if (data_root_.isEmpty()) continue;
       const std::string rel = building_sprite_rel_path_data(pin.id, b.id);
+      const std::string rel2x = building_sprite_rel_path_data_2x(pin.id, b.id);
       if (rel.empty()) continue;
-      bldg_jobs.push_back(BuildingJob{key, QDir(data_root_).filePath(QString::fromStdString(rel))});
+      bldg_jobs.push_back(BuildingJob{
+          key,
+          rel2x.empty() ? QString() : QDir(data_root_).filePath(QString::fromStdString(rel2x)),
+          QDir(data_root_).filePath(QString::fromStdString(rel))});
     }
   }
 
@@ -665,12 +1028,18 @@ void AtlasMapWidget::load_region_assets_async() {
     bldg_results.reserve(bldg_jobs.size());
     for (const auto& bj : bldg_jobs) {
       if (!self || self->art_generation_.load() != gen) return;
-      if (!bj.sprite_data_path.isEmpty() && QFileInfo::exists(bj.sprite_data_path)) {
+      QString chosen;
+      if (!bj.sprite_data_path_2x.isEmpty() && QFileInfo::exists(bj.sprite_data_path_2x)) {
+        chosen = bj.sprite_data_path_2x;
+      } else if (!bj.sprite_data_path.isEmpty() && QFileInfo::exists(bj.sprite_data_path)) {
+        chosen = bj.sprite_data_path;
+      }
+      if (!chosen.isEmpty()) {
         QImage raw;
-        if (raw.load(bj.sprite_data_path) && !raw.isNull()) {
+        if (raw.load(chosen) && !raw.isNull()) {
           LoadedBuildingSprite out;
           out.key = bj.key;
-          out.sprite = raw.scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation)
+          out.sprite = raw.scaled(128, 128, Qt::KeepAspectRatio, Qt::SmoothTransformation)
                            .convertToFormat(QImage::Format_ARGB32_Premultiplied);
           out.sprite_desat = desaturate_image(out.sprite, 0.55);
           bldg_results.push_back(std::move(out));
@@ -1462,10 +1831,9 @@ void AtlasMapWidget::paint_building_layer(QPainter& p) {
     p.save();
     p.setOpacity(eff_alpha);
 
-    const double scale = (b.hovered || b.selected) ? 1.08 : 1.0;
+    const double scale = b.hovered ? 1.10 : (b.selected ? 1.08 : 1.0);
     const double s = b.rect.w * scale;
     const QRectF box(b.sx - s * 0.5, b.sy - s * 0.5, s, s);
-    const QPointF center(b.sx, b.sy);
 
     const bool is_inferred = (b.placement_confidence == PlacementConfidence::Inferred);
     const bool is_open = (b.placement_confidence == PlacementConfidence::Open);
@@ -1484,11 +1852,14 @@ void AtlasMapWidget::paint_building_layer(QPainter& p) {
       frame_style = Qt::DashLine;
     }
 
-    // Hover / selection highlight halo.
+    // Hover / selection highlight halo (selection uses pulse alpha when animations enabled).
     if (b.hovered || b.selected) {
-      QColor halo = b.selected ? color_selected_halo() : QColor(255, 240, 195, 220);
+      QColor halo = b.selected ? color_selected_halo() : QColor(255, 240, 195, 225);
+      if (b.selected) {
+        halo.setAlphaF(static_cast<float>(selection_pulse_alpha_));
+      }
       p.setBrush(Qt::NoBrush);
-      p.setPen(QPen(halo, b.selected ? 2.4 : 1.8));
+      p.setPen(QPen(halo, b.selected ? 2.6 : 1.9));
       p.drawRoundedRect(box.adjusted(-3.5, -3.5, 3.5, 3.5), 7.5, 7.5);
     }
 
@@ -1504,15 +1875,15 @@ void AtlasMapWidget::paint_building_layer(QPainter& p) {
     }
 
     if (!sprite.isNull()) {
-      // Ground shadow + confidence base plinth ring + transparent architectural sprite.
+      // Real picked sprite replaces the icon while keeping confidence ring visible (Rule 3).
       p.setPen(Qt::NoPen);
       p.setBrush(QColor(0, 0, 0, 115));
       p.drawEllipse(QRectF(box.left() + s * 0.14, box.bottom() - s * 0.24, s * 0.72, s * 0.26));
 
-      QPen base_pen(frame_col, 1.8, frame_style);
+      QPen base_pen(frame_col, (b.hovered || b.selected) ? 2.2 : 1.8, frame_style);
       if (frame_style == Qt::DashLine) base_pen.setDashPattern({4.0, 3.0});
       p.setPen(base_pen);
-      p.setBrush(QColor(22, 18, 28, 95));
+      p.setBrush(b.hovered ? QColor(34, 26, 46, 130) : QColor(22, 18, 28, 95));
       p.drawRoundedRect(box.adjusted(1.0, 1.0, -1.0, -1.0), 6.0, 6.0);
 
       // Aspect-preserving sprite inside padded frame.
@@ -1529,12 +1900,12 @@ void AtlasMapWidget::paint_building_layer(QPainter& p) {
       }
       p.drawImage(dst, sprite);
     } else {
-      // Missing sprite -> small clean architectural outline marker (never invented art!).
+      // Missing sprite -> distinct CPU QPainter icon for `b.kind` ("?" for null/unknown, Rule 5).
       p.setPen(Qt::NoPen);
-      p.setBrush(QColor(0, 0, 0, 118));
+      p.setBrush(QColor(0, 0, 0, 130));
       p.drawRoundedRect(box.translated(1.2, 1.8), 6.0, 6.0);
 
-      p.setBrush(QColor(22, 18, 28, 198));
+      p.setBrush((b.hovered || b.selected) ? QColor(36, 28, 48, 236) : QColor(22, 18, 28, 214));
       p.drawRoundedRect(box, 6.0, 6.0);
 
       if (is_inferred) {
@@ -1544,39 +1915,25 @@ void AtlasMapWidget::paint_building_layer(QPainter& p) {
       }
 
       // Outer confidence border (solid gold / cyan dashed / amber dashed / dotted violet).
-      QPen border_pen(frame_col, (b.hovered || b.selected) ? 2.1 : 1.6, frame_style);
+      QPen border_pen(frame_col, (b.hovered || b.selected) ? 2.2 : 1.7, frame_style);
       if (frame_style == Qt::DashLine) border_pen.setDashPattern({4.0, 3.0});
       p.setPen(border_pen);
       p.setBrush(Qt::NoBrush);
       p.drawRoundedRect(box, 6.0, 6.0);
 
+      const BuildingKind draw_kind = is_open ? BuildingKind::Unknown : b.kind;
+      QColor glyph_stroke = color_overseer_fill();
       if (is_open) {
-        QFont qf = font();
-        qf.setBold(true);
-        qf.setPixelSize(std::max(10, static_cast<int>(s * 0.44)));
-        p.setFont(qf);
-        p.setPen(color_open_fill());
-        p.drawText(box, Qt::AlignCenter, "?");
-      } else {
-        // Minimal geometric architectural outline glyph (plinth + gabled roof silhouette).
-        const double gx = s * 0.25;
-        const double gy = s * 0.24;
-        QPainterPath arch;
-        arch.moveTo(center.x() - gx, center.y() + gy);
-        arch.lineTo(center.x() - gx, center.y() - gy * 0.15);
-        arch.lineTo(center.x(), center.y() - gy * 1.05);
-        arch.lineTo(center.x() + gx, center.y() - gy * 0.15);
-        arch.lineTo(center.x() + gx, center.y() + gy);
-        arch.closeSubpath();
-
-        const QColor glyph_col = is_inferred ? QColor(255, 224, 196) : color_overseer_fill();
-        p.setPen(QPen(glyph_col, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        p.setBrush(QColor(glyph_col.red(), glyph_col.green(), glyph_col.blue(), 26));
-        p.drawPath(arch);
-        // Subtle baseline plinth tick.
-        p.drawLine(QPointF(center.x() - gx * 1.25, center.y() + gy),
-                   QPointF(center.x() + gx * 1.25, center.y() + gy));
+        glyph_stroke = color_open_fill();
+      } else if (is_inferred) {
+        // Desaturated warm ivory/amber tint matching 55% inferred desaturation rule.
+        glyph_stroke = QColor(220, 198, 180);
+      } else if (draw_kind == BuildingKind::Unknown) {
+        glyph_stroke = color_open_fill();
       }
+      const QColor glyph_fill(glyph_stroke.red(), glyph_stroke.green(), glyph_stroke.blue(),
+                              is_inferred ? 24 : 42);
+      paint_building_kind_icon(p, box, draw_kind, glyph_stroke, glyph_fill, font());
     }
 
     // Inferred '~' corner pip so inferred buildings remain unmistakable even with a sprite.
@@ -1591,6 +1948,24 @@ void AtlasMapWidget::paint_building_layer(QPainter& p) {
       p.setFont(bf);
       p.setPen(QColor(255, 228, 204));
       p.drawText(badge, Qt::AlignCenter, "~");
+    }
+
+    // Compact title micro-pill below a selected building (when not already covered by hover card).
+    if (b.selected && !b.hovered) {
+      QFont cf = font();
+      cf.setBold(true);
+      cf.setPixelSize(10);
+      const QFontMetrics cfm(cf);
+      const QString cap = QString::fromStdString(b.title);
+      const int cw = std::min(168, cfm.horizontalAdvance(cap) + 12);
+      const QRectF cap_rect(b.sx - cw * 0.5, box.bottom() + 4.0, cw, 16.0);
+      p.setBrush(QColor(28, 22, 38, 236));
+      p.setPen(QPen(color_selected_halo(), 1.2));
+      p.drawRoundedRect(cap_rect, 4.0, 4.0);
+      p.setFont(cf);
+      p.setPen(color_panel_text());
+      p.drawText(cap_rect.adjusted(4, 0, -4, 0), Qt::AlignCenter,
+                 cfm.elidedText(cap, Qt::ElideRight, cw - 8));
     }
 
     ++last_drawn_building_count_;
@@ -2211,13 +2586,18 @@ void AtlasMapWidget::paint_building_hover_card(QPainter& p, const LaidOutBuildin
   if (is_inferred) title = "~ " + title;
   else if (is_open) title = "? " + title;
 
+  const QString kind_label = QString::fromStdString(building_kind_label(bldg.kind));
   const QString subtitle =
-      QString("Building site · %1").arg(QString::fromStdString(bldg.region_title));
+      QString("%1 · %2").arg(kind_label, QString::fromStdString(bldg.region_title));
   const QString key = building_cache_key(bldg.region_id, bldg.building_id);
   const bool has_sprite = bldg.sprite_allowed && building_sprite_cache_.contains(key);
   const QString action_hint =
-      has_sprite ? QString("Sprite linked · Click to open in 3D Building Viewer ↗")
-                 : QString("Outline marker (no sprite yet) · Click to open in 3D Building Viewer ↗");
+      has_sprite
+          ? QString("Sprite linked · Click to open in 3D Building Viewer ↗")
+          : QString("Type icon (%1) · Click to open in 3D Building Viewer ↗")
+                .arg(bldg.kind == BuildingKind::Unknown
+                         ? QString("?")
+                         : QString::fromStdString(building_kind_id(bldg.kind)));
   const QString source_line =
       bldg.source.empty() ? QString() : ("Source: " + QString::fromStdString(bldg.source));
 
@@ -2346,7 +2726,7 @@ void AtlasMapWidget::paint_building_hover_card(QPainter& p, const LaidOutBuildin
 void AtlasMapWidget::paint_legend(QPainter& p) {
   if (width() < 360 || height() < 240) return;
 
-  const int leg_w = 232;
+  const int leg_w = 252;
   const int leg_h = 124;
   const QRect box(12, height() - leg_h - 12, leg_w, leg_h);
 
@@ -2403,14 +2783,17 @@ void AtlasMapWidget::paint_legend(QPainter& p) {
   p.drawText(x_text, y + 4, "Open / untyped (?)");
   y += step;
 
-  // Row 5: Deep-zoom building outline marker (2.5x+)
-  p.setBrush(QColor(22, 18, 28, 210));
+  // Row 5: Deep-zoom building type icons & sprites (readable at 1.8x+)
+  const QRectF bldg_box(x_icon - 7.5, y - 7.5, 15.0, 15.0);
+  p.setBrush(QColor(22, 18, 28, 224));
   QPen bldg_pen(color_draft_ring(), 1.3, Qt::DashLine);
   bldg_pen.setDashPattern({3.0, 2.0});
   p.setPen(bldg_pen);
-  p.drawRoundedRect(QRectF(x_icon - 6.5, y - 6.5, 13.0, 13.0), 3.0, 3.0);
+  p.drawRoundedRect(bldg_box, 3.0, 3.0);
+  paint_building_kind_icon(p, bldg_box, BuildingKind::Academy, color_overseer_fill(),
+                           QColor(227, 184, 87, 45), font());
   p.setPen(color_panel_text());
-  p.drawText(x_text, y + 4, "Building site (zoom 1.8x+)");
+  p.drawText(x_text, y + 4, "Building icon / sprite (1.8x+)");
 
   p.restore();
 }

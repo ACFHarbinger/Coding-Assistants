@@ -130,10 +130,35 @@ std::string picked_pin_medallion_rel_path(std::string_view region_id);
 std::string region_art_rel_path_data(std::string_view region_id);
 std::string region_art_rel_path_repo(std::string_view region_id);
 
-// Deep-zoom building sprite path (U8b #284 / U8d #286): strictly under $ROGUE_PLAY_DATA
-// (`atlas/models/<region_id>/<building_id>.png`), never `game/`.
+// Deep-zoom building sprite paths (U8b #284 / U8d #286): strictly under $ROGUE_PLAY_DATA
+// (`atlas/models/<region_id>/<building_id>.png` and optional `@2x.png`), never `game/`.
 std::string building_sprite_rel_path_data(std::string_view region_id,
                                           std::string_view building_id);
+std::string building_sprite_rel_path_data_2x(std::string_view region_id,
+                                             std::string_view building_id);
+
+// Closed building type vocabulary (U8e #291 / U8f #292).
+// `Unknown` corresponds to `null` or unrecognized tokens and renders as "?" (Rule 5).
+enum class BuildingKind {
+  Unknown,
+  Academy,
+  Courtyard,
+  Salon,
+  Gallery,
+  Compound,
+  Hall,
+  Ruins,
+  Spires,
+  ShrineGate,
+  HarbourTown,
+  Temple,
+  Citadel,
+  Villa,
+};
+
+BuildingKind parse_building_kind(std::string_view raw);
+std::string building_kind_id(BuildingKind k);
+std::string building_kind_label(BuildingKind k);
 
 struct CharacterLink {
   std::string id;
@@ -142,12 +167,13 @@ struct CharacterLink {
   std::string confidence;  // "overseer" | "doc" | "inferred" | "untyped"
 };
 
-// Spatial building site attached to a region (U8a #283 key shape).
+// Spatial building site attached to a region (U8a #283 + U8e #291 key shape).
 struct MapBuilding {
   std::string id;         // snake_case building id, matches <building_id>.{png,glb}
   std::string region_id;  // parent region id
   std::string title;
   std::string source;
+  BuildingKind kind = BuildingKind::Unknown;
   double u = 0.0;  // normalized [0..1], origin top-left on locked plate
   double v = 0.0;
   PlacementConfidence placement_confidence = PlacementConfidence::Open;
@@ -288,17 +314,20 @@ RegionArtStyle compute_region_art_style(PlacementConfidence placement,
 int max_pin_portrait_pips(double zoom);
 double pin_medallion_radius(double zoom);
 
-// Deep-zoom building layer rules (U8b #284): fades in past zoom threshold,
-// painted above region art (L2) and below pins (L3/L4/L5).
-constexpr double kBuildingZoomFadeStart = 1.8;
-constexpr double kBuildingZoomFadeFull = 2.5;
+// Deep-zoom building layer rules (U8b #284 / U8f #292):
+// Hidden at 1x-1.5x world/regional scale; fades smoothly in from 1.6x so icons are already
+// clearly readable at 1.8x (~60% opacity) and reach full clarity by 2.35x-4x.
+// Painted above region art (L2) and strictly below pins (L3/L4/L5).
+constexpr double kBuildingZoomFadeStart = 1.60;
+constexpr double kBuildingZoomReadable = 1.80;
+constexpr double kBuildingZoomFadeFull = 2.35;
 
 struct BuildingLayerStyle {
-  bool visible = false;            // false below kBuildingZoomFadeStart (invisible at 1x)
+  bool visible = false;            // false below kBuildingZoomFadeStart (invisible at 1x/1.5x)
   bool sprite_allowed = false;     // false for Open placement (never invented art)
   double effective_opacity = 0.0;  // [0..1] after smooth zoom fade & confidence ceiling
   double desaturation = 0.0;       // 0.0 for Overseer, 0.55 for Inferred
-  double marker_size_px = 0.0;     // screen-space square sprite/outline box size
+  double marker_size_px = 0.0;     // screen-space square sprite/icon box size
 };
 
 BuildingLayerStyle compute_building_layer_style(PlacementConfidence placement,
@@ -323,6 +352,7 @@ struct LaidOutBuilding {
   std::string region_title;
   std::string title;
   std::string source;
+  BuildingKind kind = BuildingKind::Unknown;
   double u = 0.0;
   double v = 0.0;
   double sx = 0.0;

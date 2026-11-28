@@ -434,6 +434,7 @@ void test_building_layer_parse_zoom_fade_and_hittest() {
           {
             "id": "academy_courtyard",
             "title": "Academy Courtyard",
+            "kind": "courtyard",
             "world_uv": [0.581, 0.254],
             "placement_confidence": "overseer",
             "coord_confidence": "drafted",
@@ -442,6 +443,7 @@ void test_building_layer_parse_zoom_fade_and_hittest() {
           {
             "id": "velvet_salon",
             "title": "Velvet Salon",
+            "kind": "salon",
             "world_uv": [0.606, 0.268],
             "placement_confidence": "overseer",
             "coord_confidence": "overseer_reviewed",
@@ -459,6 +461,7 @@ void test_building_layer_parse_zoom_fade_and_hittest() {
           {
             "id": "sanctum_citadel",
             "title": "Sanctum Citadel",
+            "kind": "citadel",
             "world_uv": [0.678, 0.354],
             "placement_confidence": "inferred",
             "coord_confidence": "drafted",
@@ -467,6 +470,7 @@ void test_building_layer_parse_zoom_fade_and_hittest() {
           {
             "id": "open_site",
             "title": "Unplaced Ruin",
+            "kind": null,
             "world_uv": [0.690, 0.360],
             "placement_confidence": "open",
             "coord_confidence": "unknown",
@@ -486,50 +490,95 @@ void test_building_layer_parse_zoom_fade_and_hittest() {
   const MapBuilding* courtyard = m.find_building("iron_conservatory", "academy_courtyard");
   assert(courtyard != nullptr);
   assert(courtyard->title == "Academy Courtyard");
+  assert(courtyard->kind == BuildingKind::Courtyard);
   assert(courtyard->placement_confidence == PlacementConfidence::Overseer);
   assert(courtyard->coord_confidence == CoordConfidence::Drafted);
   assert(courtyard->is_undecided());
+  assert(courtyard->matches_query("courtyard"));
 
   const MapBuilding* salon = m.find_building("iron_conservatory", "velvet_salon");
-  assert(salon != nullptr && !salon->is_undecided());
+  assert(salon != nullptr && !salon->is_undecided() && salon->kind == BuildingKind::Salon);
 
   const MapBuilding* citadel = m.find_building("sovereign_sanctum", "sanctum_citadel");
-  assert(citadel != nullptr && citadel->placement_confidence == PlacementConfidence::Inferred);
+  assert(citadel != nullptr && citadel->placement_confidence == PlacementConfidence::Inferred &&
+         citadel->kind == BuildingKind::Citadel);
 
-  // Sprite path strictly under $ROGUE_PLAY_DATA (`atlas/models/<region>/<building>.png`).
+  const MapBuilding* open_site = m.find_building("sovereign_sanctum", "open_site");
+  assert(open_site != nullptr && open_site->kind == BuildingKind::Unknown);
+
+  // Closed 13-token BuildingKind vocabulary (#291/#292) + null/unknown -> Unknown ("?").
+  const std::vector<std::pair<std::string, BuildingKind>> kVocab = {
+      {"academy", BuildingKind::Academy},
+      {"courtyard", BuildingKind::Courtyard},
+      {"salon", BuildingKind::Salon},
+      {"gallery", BuildingKind::Gallery},
+      {"compound", BuildingKind::Compound},
+      {"hall", BuildingKind::Hall},
+      {"ruins", BuildingKind::Ruins},
+      {"spires", BuildingKind::Spires},
+      {"shrine_gate", BuildingKind::ShrineGate},
+      {"harbour_town", BuildingKind::HarbourTown},
+      {"temple", BuildingKind::Temple},
+      {"citadel", BuildingKind::Citadel},
+      {"villa", BuildingKind::Villa},
+  };
+  std::set<std::string> seen_ids;
+  for (const auto& [tok, expected_kind] : kVocab) {
+    assert(parse_building_kind(tok) == expected_kind);
+    assert(parse_building_kind("  " + tok + " ") == expected_kind);
+    assert(building_kind_id(expected_kind) == tok);
+    assert(!building_kind_label(expected_kind).empty());
+    assert(building_kind_label(expected_kind) != "Unknown (?)");
+    assert(seen_ids.insert(tok).second);
+  }
+  assert(seen_ids.size() == 13);
+  assert(parse_building_kind("") == BuildingKind::Unknown);
+  assert(parse_building_kind("null") == BuildingKind::Unknown);
+  assert(parse_building_kind("invented_palace") == BuildingKind::Unknown);
+  assert(building_kind_id(BuildingKind::Unknown) == "unknown");
+  assert(building_kind_label(BuildingKind::Unknown) == "Unknown (?)");
+
+  // Sprite paths strictly under $ROGUE_PLAY_DATA (`atlas/models/<region>/<building>.png` + `@2x.png`).
   assert(building_sprite_rel_path_data("iron_conservatory", "academy_courtyard") ==
          "atlas/models/iron_conservatory/academy_courtyard.png");
+  assert(building_sprite_rel_path_data_2x("iron_conservatory", "academy_courtyard") ==
+         "atlas/models/iron_conservatory/academy_courtyard@2x.png");
   assert(building_sprite_rel_path_data("../escape", "academy_courtyard").empty());
   assert(building_sprite_rel_path_data("iron_conservatory", "../bad").empty());
+  assert(building_sprite_rel_path_data_2x("iron_conservatory", "../bad").empty());
 
-  // Zoom fade-in curve (U8b #284):
-  // 1. Invisible at 1x and below kBuildingZoomFadeStart (1.8x).
+  // Zoom fade-in curve (U8b #284 / U8f #292):
+  // 1. Invisible at 1x and 1.5x (below kBuildingZoomFadeStart = 1.6x).
   {
     const auto s1 = compute_building_layer_style(PlacementConfidence::Overseer,
                                                  CoordConfidence::Drafted, 1.0, false);
     assert(!s1.visible && s1.effective_opacity == 0.0);
-    const auto s179 = compute_building_layer_style(PlacementConfidence::Overseer,
-                                                   CoordConfidence::Drafted, 1.79, false);
-    assert(!s179.visible && s179.effective_opacity == 0.0);
+    const auto s15 = compute_building_layer_style(PlacementConfidence::Overseer,
+                                                  CoordConfidence::Drafted, 1.5, false);
+    assert(!s15.visible && s15.effective_opacity == 0.0);
   }
 
-  // 2. Smooth monotonic fade between 1.8x and 2.5x, reaching full clarity at 2.5x and 4x.
+  // 2. Clearly readable right at 1.8x (>= 55% opacity, >= 30 px icon) and ramping to 100% by 2.35x-4x.
   {
+    const auto s18 = compute_building_layer_style(PlacementConfidence::Overseer,
+                                                  CoordConfidence::Drafted, 1.8, false);
     const auto s20 = compute_building_layer_style(PlacementConfidence::Overseer,
                                                   CoordConfidence::Drafted, 2.0, false);
-    const auto s225 = compute_building_layer_style(PlacementConfidence::Overseer,
-                                                   CoordConfidence::Drafted, 2.25, false);
     const auto s25 = compute_building_layer_style(PlacementConfidence::Overseer,
                                                   CoordConfidence::Drafted, 2.5, false);
     const auto s40 = compute_building_layer_style(PlacementConfidence::Overseer,
                                                   CoordConfidence::Drafted, 4.0, false);
-    assert(s20.visible && s20.effective_opacity > 0.05 && s20.effective_opacity < s225.effective_opacity);
-    assert(s225.effective_opacity < s25.effective_opacity);
+    assert(s18.visible && s18.effective_opacity >= 0.55 && s18.effective_opacity < s20.effective_opacity);
+    assert(s18.marker_size_px >= 30.0);
+    assert(s20.effective_opacity < s25.effective_opacity);
     assert(std::fabs(s25.effective_opacity - 1.0) < 1e-6);
     assert(std::fabs(s40.effective_opacity - 1.0) < 1e-6);
     assert(s40.marker_size_px > s25.marker_size_px);
 
-    // Inferred building: 55% desaturated & capped <= 0.78 opacity.
+    // Inferred building: 55% desaturated & capped <= 0.78 opacity, still readable at 1.8x.
+    const auto inf18 = compute_building_layer_style(PlacementConfidence::Inferred,
+                                                    CoordConfidence::Drafted, 1.8, false);
+    assert(inf18.visible && inf18.effective_opacity >= 0.42 && inf18.effective_opacity <= 0.78);
     const auto inf25 = compute_building_layer_style(PlacementConfidence::Inferred,
                                                     CoordConfidence::Drafted, 2.5, false);
     assert(inf25.visible && inf25.sprite_allowed);
@@ -542,7 +591,7 @@ void test_building_layer_parse_zoom_fade_and_hittest() {
     assert(open25.visible && !open25.sprite_allowed);
   }
 
-  // 3. Layout & hit-testing at 1x (empty), 2.5x, and 4x.
+  // 3. Layout & hit-testing at 1x (empty), 1.8x (readable!), 2.5x, and 4x.
   const int pw = 1672;
   const int ph = 941;
   {
@@ -552,6 +601,12 @@ void test_building_layer_parse_zoom_fade_and_hittest() {
     assert(!hit_test_buildings(b1, 500.0, 300.0).has_value());
   }
   {
+    const MapView v18 = focus_uv(1400.0, 900.0, pw, ph, 0.591, 0.255, 1.8);
+    const auto b18 = layout_buildings(m.pins, v18, 1400.0, 900.0, pw, ph);
+    assert(b18.size() == 4);
+    for (const auto& b : b18) assert(b.opacity >= 0.42);
+  }
+  {
     const MapView v25 = focus_uv(1400.0, 900.0, pw, ph, 0.591, 0.255, 2.5);
     BuildingLayoutOptions opts;
     opts.hovered_region_id = "iron_conservatory";
@@ -559,8 +614,9 @@ void test_building_layer_parse_zoom_fade_and_hittest() {
     const auto b25 = layout_buildings(m.pins, v25, 1400.0, 900.0, pw, ph, opts);
     assert(b25.size() == 4);
 
-    // Hovered building paints last (topmost) and hits directly at its center.
+    // Hovered building paints last (topmost), preserves kind, and hits directly at its center.
     assert(b25.back().building_id == "academy_courtyard");
+    assert(b25.back().kind == BuildingKind::Courtyard);
     assert(b25.back().hovered);
     const auto hit = hit_test_buildings(b25, b25.back().sx, b25.back().sy);
     assert(hit.has_value() && b25[*hit].building_id == "academy_courtyard");
