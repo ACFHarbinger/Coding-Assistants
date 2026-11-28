@@ -22,7 +22,7 @@ from src.artlab.server import serve
 
 
 class UninitializedStoreTests(unittest.TestCase):
-    """Before the first owner exists the loopback desk is the implicit local owner."""
+    """Before the first owner exists the loopback dashboard is the implicit local owner."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

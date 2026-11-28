@@ -1,4 +1,4 @@
-"""Unit tests for the GitHub Project #34 task board CLI and desk mirror (#139).
+"""Unit tests for the GitHub Project #34 task board CLI and dashboard mirror (#139).
 
 All tests run 100% offline against an in-memory mocked ``gh`` runner: zero
 network calls and zero mutations to live GitHub Project #34.
@@ -75,7 +75,7 @@ def _fake_field_list_payload() -> dict[str, Any]:
             {"id": "PVTF_now", "name": "Now", "type": "ProjectV2Field"},
             {"id": "PVTF_next", "name": "Next action", "type": "ProjectV2Field"},
             {"id": "PVTF_hb", "name": "Heartbeat", "type": "ProjectV2Field"},
-            {"id": "PVTF_desk", "name": "Dashboard task", "type": "ProjectV2Field"},
+            {"id": "PVTF_dashboard", "name": "Dashboard task", "type": "ProjectV2Field"},
         ]
     }
 
@@ -108,7 +108,7 @@ class FakeGh:
         now: str = "",
         next_action: str = "",
         heartbeat: str = "",
-        desk_task: str = "",
+        dashboard_task: str = "",
         issue_body: str = "",
         issue_state: str = "OPEN",
     ) -> dict[str, Any]:
@@ -123,7 +123,7 @@ class FakeGh:
             "now": now,
             "next action": next_action,
             "heartbeat": heartbeat,
-            "desk task": desk_task,
+            "dashboard task": dashboard_task,
             "content": {
                 "type": "Issue",
                 "number": issue_number,
@@ -187,7 +187,7 @@ class FakeGh:
                 "now": "",
                 "next action": "",
                 "heartbeat": "",
-                "desk task": "",
+                "dashboard task": "",
                 "content": {"type": "Issue", "number": issue_num, "title": issue["title"], "url": url},
             }
             self.items.append(row)
@@ -217,7 +217,7 @@ class FakeGh:
                 elif fname == FIELD_HEARTBEAT:
                     target["heartbeat"] = str(val)
                 elif fname == FIELD_DASHBOARD_TASK:
-                    target["desk task"] = str(val)
+                    target["dashboard task"] = str(val)
                 idx += 1
             return GhResult(0, json.dumps({"data": {"ok": True}}))
 
@@ -363,7 +363,7 @@ class BoardClientTests(unittest.TestCase):
     def test_mirror_is_one_way_and_idempotent(self) -> None:
         tasks_path = self.cfg.dashboard_dir / "tasks.json"
         tasks_path.parent.mkdir(parents=True, exist_ok=True)
-        desk_tasks = [
+        dashboard_tasks = [
             {
                 "id": "task-uuid-1",
                 "title": "Review Verdigris stills",
@@ -385,7 +385,7 @@ class BoardClientTests(unittest.TestCase):
                 "history": [{"status": "done", "note": "Sounds good"}],
             },
         ]
-        raw_before = json.dumps(desk_tasks, indent=2)
+        raw_before = json.dumps(dashboard_tasks, indent=2)
         tasks_path.write_text(raw_before, encoding="utf-8")
 
         # Dry-run writes nothing.
@@ -398,10 +398,10 @@ class BoardClientTests(unittest.TestCase):
         self.assertEqual(len(first.created), 2)
         self.assertEqual(len(first.updated), 0)
         self.assertEqual(len(first.skipped), 0)
-        by_desk = {it["desk task"]: it for it in self.gh.items}
-        self.assertEqual(by_desk["task-uuid-1"]["status"], STATUS_NEEDS_OWNER)
-        self.assertEqual(by_desk["task-uuid-2"]["status"], STATUS_DONE)
-        done_num = by_desk["task-uuid-2"]["content"]["number"]
+        by_dashboard = {it["dashboard task"]: it for it in self.gh.items}
+        self.assertEqual(by_dashboard["task-uuid-1"]["status"], STATUS_NEEDS_OWNER)
+        self.assertEqual(by_dashboard["task-uuid-2"]["status"], STATUS_DONE)
+        done_num = by_dashboard["task-uuid-2"]["content"]["number"]
         self.assertEqual(self.gh.issues[done_num]["state"], "CLOSED")
 
         # Second run with unchanged tasks.json is a 100% no-op!
@@ -413,13 +413,13 @@ class BoardClientTests(unittest.TestCase):
         self.assertEqual(len(self.gh.graphql_calls), gql_before)
 
         # Transition task-uuid-2 to rejected -> reopens issue, sets Ready, posts rejection note.
-        desk_tasks[1]["status"] = "rejected"
-        desk_tasks[1]["history"].append({"status": "rejected", "note": "Click too loud"})
-        tasks_path.write_text(json.dumps(desk_tasks, indent=2), encoding="utf-8")
+        dashboard_tasks[1]["status"] = "rejected"
+        dashboard_tasks[1]["history"].append({"status": "rejected", "note": "Click too loud"})
+        tasks_path.write_text(json.dumps(dashboard_tasks, indent=2), encoding="utf-8")
         third = mirror_dashboard_tasks(self.client, tasks_path=tasks_path, dry_run=False)
         self.assertEqual(len(third.updated), 1)
         self.assertEqual(self.gh.issues[done_num]["state"], "OPEN")
-        self.assertEqual(by_desk["task-uuid-2"]["status"], STATUS_READY)
+        self.assertEqual(by_dashboard["task-uuid-2"]["status"], STATUS_READY)
         self.assertTrue(any("Click too loud" in c["body"] for c in self.gh.comments[done_num]))
 
         # tasks.json was never written back by mirror_dashboard_tasks.

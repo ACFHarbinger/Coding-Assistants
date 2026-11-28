@@ -1,4 +1,4 @@
-"""#207: H.264 proxy preview routes for the desk Extract player."""
+"""#207: H.264 proxy preview routes for the dashboard Extract player."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from unittest import mock
 
 from src.artlab.accounts import bootstrap_owner, save_account
 from src.artlab.server import serve
-from src.dashboard import extract as extract_desk
+from src.dashboard import extract as extract_dashboard
 
 
 @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg required")
@@ -29,7 +29,7 @@ class ExtractPreviewTests(unittest.TestCase):
                                            "ROGUE_PLAY_HOT": str(self.root / "hot")})
         env.start()
         self.addCleanup(env.stop)
-        extract_desk._preview_jobs.clear()
+        extract_dashboard._preview_jobs.clear()
         self.owner = bootstrap_owner("owner")
         self.partner = save_account("partner", "partner")["token"]
         self.server = serve(port=0)
@@ -156,7 +156,7 @@ class ExtractPreviewTests(unittest.TestCase):
                 self._done = True
                 return self.returncode
 
-        with mock.patch.object(extract_desk.subprocess, "Popen", side_effect=lambda *a, **kw: _SlowProc()):
+        with mock.patch.object(extract_dashboard.subprocess, "Popen", side_effect=lambda *a, **kw: _SlowProc()):
             s1, _, r1 = self.req("POST", "/extract/preview", {"source": str(self.clip), "start_ms": 0})
             self.assertEqual(s1, 200)
             pid1 = json.loads(r1)["id"]
@@ -166,7 +166,7 @@ class ExtractPreviewTests(unittest.TestCase):
             pid2 = json.loads(r2)["id"]
             self.assertNotEqual(pid1, pid2)
             # Cancel pid2 too so cleanup finishes fast.
-            extract_desk._cancel_superseded_previews(str(self.clip.resolve()), "none")
+            extract_dashboard._cancel_superseded_previews(str(self.clip.resolve()), "none")
             time.sleep(0.15)
         self.assertTrue(terminated)
         st1 = json.loads(self.req("GET", f"/extract/preview/{pid1}/status")[2])

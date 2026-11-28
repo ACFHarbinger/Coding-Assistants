@@ -17,7 +17,7 @@ from unittest import mock
 from src.artlab.accounts import bootstrap_owner, save_account
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
-from src.dashboard import extract as extract_desk
+from src.dashboard import extract as extract_dashboard
 from src.pipeline.store import JobStore
 from src.pipeline.supervisor import Supervisor
 
@@ -42,7 +42,7 @@ class ParityTests(unittest.TestCase):
             "ROGUE_PLAY_PIPELINE_PYTHON": sys.executable})
         self._env.start()
         self.addCleanup(self._env.stop)
-        extract_desk._stores.clear()
+        extract_dashboard._stores.clear()
         self.store = JobStore()
         self.supervisor = Supervisor(self.store, cpu_job_cap=1, broker=_NullBroker(),
                                      worker_factory=self.spawn, cancel_grace=0.02)
@@ -93,7 +93,7 @@ class ParityTests(unittest.TestCase):
     def test_frame_owner_only_and_signed_url(self):
         self.assertEqual(self.req("GET", self.frame_path(self.img), token="partner")[0], 403)
         self.assertEqual(self.req("GET", self.frame_path(self.img), token=None)[0], 401)
-        row = extract_desk.frame_row({"path": str(self.img)})
+        row = extract_dashboard.frame_row({"path": str(self.img)})
         status, body, _ = self.req("GET", row["url"], token=None, raw=True)  # <img> has no bearer
         self.assertEqual(status, 200)
         self.assertEqual(body, PNG)
@@ -127,7 +127,7 @@ class ParityTests(unittest.TestCase):
         self.assertEqual(self.req("GET", self.frame_path(txt))[0], 404)
         # forbidden roots win even for a registered folder
         with self.assertRaises(JobError):
-            extract_desk.confine(Path.home() / "Downloads" / "Data" / "x.png")
+            extract_dashboard.confine(Path.home() / "Downloads" / "Data" / "x.png")
 
     def test_frame_thumbnail_uses_cli_and_caches(self):
         calls = []
@@ -137,7 +137,7 @@ class ParityTests(unittest.TestCase):
             Path(args[args.index("--out") + 1]).write_bytes(b"\xff\xd8thumb")
             return {}
 
-        with mock.patch.object(extract_desk, "_cli", fake_cli):
+        with mock.patch.object(extract_dashboard, "_cli", fake_cli):
             status, body, headers = self.req("GET", self.frame_path(self.img, 240), raw=True)
             self.assertEqual((status, body, headers["Content-Type"]), (200, b"\xff\xd8thumb", "image/jpeg"))
             self.assertEqual(self.req("GET", self.frame_path(self.img, 240), raw=True)[0], 200)
@@ -225,7 +225,7 @@ class ParityTests(unittest.TestCase):
             Path(args[args.index("--out") + 1]).write_bytes(b"\xff\xd8\xff\xc0\x00\x0b\x08\x00\x20\x00\x40\x01\x01\x11\x00\xff\xd9")
             return {}
 
-        with mock.patch.object(extract_desk, "_cli", fake_cli):
+        with mock.patch.object(extract_dashboard, "_cli", fake_cli):
             body = self.req("POST", "/extract/still", {"source": str(clip), "t_ms": 300000})[1]
             self.req("POST", "/extract/still", {"source": str(clip), "t_ms": 300000})
         self.assertEqual(len(calls), 1)

@@ -1,4 +1,4 @@
-"""Fail when the control package is missing a directory the desk relies on."""
+"""Fail when the control package is missing a directory the dashboard relies on."""
 
 from __future__ import annotations
 

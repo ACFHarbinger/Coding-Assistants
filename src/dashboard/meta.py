@@ -13,7 +13,7 @@ Automatic data comes from the outfit-mining curated index (``curated/index.json`
 and the batch manifests (``batches/*/batch.json``) under the ``outfits`` root. When
 an item maps to a curated record, a save (or ``meta sync``) exports every owner
 override to ``curated/overrides.json`` and runs the curated sync script so
-``curated_query.py`` sees the manual values first. The desk never writes a verdict
+``curated_query.py`` sees the manual values first. The dashboard never writes a verdict
 or a metadata value on its own.
 """
 

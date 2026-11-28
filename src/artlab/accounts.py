@@ -1,4 +1,4 @@
-"""Named desk accounts and append-only privileged-action audit records."""
+"""Named dashboard accounts and append-only privileged-action audit records."""
 
 from __future__ import annotations
 
@@ -115,7 +115,7 @@ def accounts_initialized() -> bool:
 
 
 def authenticate(authorization: str) -> dict:
-    """Resolve the caller. Before the first owner is bootstrapped the desk is
+    """Resolve the caller. Before the first owner is bootstrapped the dashboard is
     the owner's own loopback process, so an unauthenticated request acts as the
     implicit local owner and the audit log names it ``local``. Once an accounts
     store exists every request needs a bearer token."""
@@ -146,7 +146,7 @@ def require_grant(account: dict, grant: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Bootstrap the first local desk owner.")
+    parser = argparse.ArgumentParser(description="Bootstrap the first local dashboard owner.")
     parser.add_argument("name")
     args = parser.parse_args()
     print(bootstrap_owner(args.name))

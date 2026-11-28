@@ -8,7 +8,7 @@ dashboard against it.
 
 CLI usage (invoked by ``just dashboard-sandbox`` / ``just dashboard-sandbox-clean``)::
 
-    PYTHONPATH=control python3 -m src.dashboard.sandbox run [--reseed] [--seed-only] [-- ...desk-args]
+    PYTHONPATH=control python3 -m src.dashboard.sandbox run [--reseed] [--seed-only] [-- ...dashboard-args]
     PYTHONPATH=control python3 -m src.dashboard.sandbox clean
 """
 
@@ -544,12 +544,12 @@ def seed_sandbox_via_api(base_url: str, sandbox_root: Path) -> dict[str, Any]:
 
 def find_dashboard_binary() -> Path:
     root = repo_root() / "dashboard" / "build"
-    for rel in ("debug/rogue_play_desk", "release/rogue_play_desk"):
+    for rel in ("debug/rogue_play_dashboard", "release/rogue_play_dashboard"):
         cand = root / rel
         if cand.is_file() and os.access(cand, os.X_OK):
             return cand
     raise FileNotFoundError(
-        "native dashboard binary not found under dashboard/build/{debug,release}/rogue_play_desk; "
+        "native dashboard binary not found under dashboard/build/{debug,release}/rogue_play_dashboard; "
         "run 'just dashboard-build' first"
     )
 
@@ -576,7 +576,7 @@ def run_sandbox(
     port: int | None = None,
     reseed: bool = False,
     seed_only: bool = False,
-    extra_desk_args: list[str] | None = None,
+    extra_dashboard_args: list[str] | None = None,
 ) -> dict[str, Any]:
     root = validate_sandbox_root(sandbox_root or default_sandbox_root())
     if reseed and root.exists():
@@ -634,7 +634,7 @@ def run_sandbox(
         )
         if not seed_only:
             binary = find_dashboard_binary()
-            cmd = [str(binary), "--no-autostart", *(extra_desk_args or [])]
+            cmd = [str(binary), "--no-autostart", *(extra_dashboard_args or [])]
             print(f"Launching         : {' '.join(cmd)}")
             subprocess.run(cmd, cwd=str(repo_root()), env=env, check=False)
         return summary
@@ -660,7 +660,7 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--port", type=int, default=None, help="Explicit spare loopback port (never 8877)")
     run_p.add_argument("--reseed", action="store_true", help="Wipe and reseed the sandbox before launch")
     run_p.add_argument("--seed-only", action="store_true", help="Seed the sandbox and exit without launching UI")
-    run_p.add_argument("desk_args", nargs="*", help="Extra arguments forwarded to rogue_play_desk")
+    run_p.add_argument("dashboard_args", nargs="*", help="Extra arguments forwarded to rogue_play_dashboard")
 
     clean_p = sub.add_parser("clean", help="Remove the throwaway sandbox directory")
     clean_p.add_argument("--root", type=Path, default=None, help="Override sandbox root (must be named sandbox*)")
@@ -675,15 +675,15 @@ def main(argv: list[str] | None = None) -> int:
         print("Refusing to run sandbox on the live control port 8877; omit --port or pick a spare port.", file=sys.stderr)
         return 2
 
-    desk_args = list(args.desk_args)
-    if desk_args and desk_args[0] == "--":
-        desk_args = desk_args[1:]
+    dashboard_args = list(args.dashboard_args)
+    if dashboard_args and dashboard_args[0] == "--":
+        dashboard_args = dashboard_args[1:]
     run_sandbox(
         sandbox_root=args.root,
         port=args.port,
         reseed=args.reseed,
         seed_only=args.seed_only,
-        extra_desk_args=desk_args,
+        extra_dashboard_args=dashboard_args,
     )
     return 0
 

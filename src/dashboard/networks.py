@@ -1,4 +1,4 @@
-"""Network plans for the pinned trainer. The desk does not start a run."""
+"""Network plans for the pinned trainer. The dashboard does not start a run."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from src.artlab.jobs import repo_root
 
 _PLANS = (
     ("lora", "networks.lora", "lora.py", "Style LoRA. The runnable entry is train_lora.sh, dim 32, alpha 16, U-Net only."),
-    ("loha", "networks.loha", "loha.py", "LoHa module shipped in the pinned trainer. Desk plan only; the shell wrapper is still the LoRA path."),
-    ("lokr", "networks.lokr", "lokr.py", "LoKr module shipped in the pinned trainer. Desk plan only; the shell wrapper is still the LoRA path."),
+    ("loha", "networks.loha", "loha.py", "LoHa module shipped in the pinned trainer. Dashboard plan only; the shell wrapper is still the LoRA path."),
+    ("lokr", "networks.lokr", "lokr.py", "LoKr module shipped in the pinned trainer. Dashboard plan only; the shell wrapper is still the LoRA path."),
     ("dora", "networks.dora", "dora.py", "DoRA plan. The pinned sd-scripts tree has no networks/dora.py, so this command is not runnable."),
 )
 
@@ -44,5 +44,5 @@ def network_plans(folder: Path | None = None) -> dict:
         )
     return {
         "variants": variants,
-        "disclaimer": "Plans are commands for the owner. The desk does not launch training.",
+        "disclaimer": "Plans are commands for the owner. The dashboard does not launch training.",
     }

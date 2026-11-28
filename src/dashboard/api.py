@@ -1,4 +1,4 @@
-"""JSON routes for the desk. Returns None when the path belongs to the art job API."""
+"""JSON routes for the dashboard. Returns None when the path belongs to the art job API."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from src.dashboard.catalog import catalog
 from src.dashboard.gallery import image_file, list_dir
 from src.dashboard import media, meta, tasks, worktrees
 from src.dashboard.drafts import accept_draft, create_draft, draft_text, list_drafts
-from src.dashboard import extract as extract_desk
+from src.dashboard import extract as extract_dashboard
 from src.dashboard import fsbrowse
 from src.dashboard import stitch_ws
 from src.dashboard.ledger import hash_model, ledger_rows
@@ -48,7 +48,7 @@ _SET = re.compile(r"^/sets/([a-z0-9][a-z0-9-]{0,48})(?:/(image|move|caption|tags
 _BLIND = re.compile(r"^/blind/([a-z0-9][a-z0-9-]{0,48})/(pair|review|reveal)$")
 _DRAFT = re.compile(r"^/drafts/([a-f0-9]{32})/(accept|assist)$")
 _BOARD = re.compile(r"^/studio/boards/([a-f0-9]{32})/(variant|assist|accept)$")
-# #202: desk Extract routes (control/src/dashboard/extract.py).
+# #202: dashboard Extract routes (control/src/dashboard/extract.py).
 _EXTRACT_RUN = re.compile(r"^/extract/runs/([a-f0-9]{32})/frames$")
 _EXTRACT_PREVIEW_STATUS = re.compile(r"^/extract/preview/([^/]+)/status$")
 
@@ -120,7 +120,7 @@ def claims(method: str, path: str) -> bool:
         return True
     if method == "POST" and re.fullmatch(r"/jobs/[a-f0-9]{32}/rating", path):
         return True
-    # #202: desk Extract routes (owner-gated POSTs in artlab/server.py).
+    # #202: dashboard Extract routes (owner-gated POSTs in artlab/server.py).
     if method == "POST" and path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview",
                                      "/extract/still", "/extract/delete"}:
         return True
@@ -344,21 +344,21 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         return 201, create_set(str((body or {}).get("name") or "")), "application/json; charset=utf-8"
     if method == "GET" and path == "/browse":
         return 200, browse((query.get("path") or [""])[0] or ""), "application/json; charset=utf-8"
-    # #202: desk Extract routes (must precede the set_match fall-through below).
+    # #202: dashboard Extract routes (must precede the set_match fall-through below).
     if method == "POST" and path == "/extract/probe":
-        return 200, extract_desk.probe(body or {}), "application/json; charset=utf-8"
+        return 200, extract_dashboard.probe(body or {}), "application/json; charset=utf-8"
     if method == "POST" and path == "/extract/snapshot":
-        return 200, extract_desk.snapshot(body or {}), "application/json; charset=utf-8"
+        return 200, extract_dashboard.snapshot(body or {}), "application/json; charset=utf-8"
     if method == "POST" and path == "/extract/export":
-        return 200, extract_desk.export_range(body or {}), "application/json; charset=utf-8"
+        return 200, extract_dashboard.export_range(body or {}), "application/json; charset=utf-8"
     if method == "POST" and path == "/extract/preview":
-        return 200, extract_desk.preview_start(body or {}), "application/json; charset=utf-8"
+        return 200, extract_dashboard.preview_start(body or {}), "application/json; charset=utf-8"
     if method == "POST" and path == "/extract/still":
-        return 200, extract_desk.still(body or {}), "application/json; charset=utf-8"
+        return 200, extract_dashboard.still(body or {}), "application/json; charset=utf-8"
     if method == "POST" and path == "/extract/delete":
-        return 200, extract_desk.delete(body or {}), "application/json; charset=utf-8"
+        return 200, extract_dashboard.delete(body or {}), "application/json; charset=utf-8"
     if method == "GET" and path == "/extract/outputs":
-        return 200, extract_desk.outputs(query), "application/json; charset=utf-8"
+        return 200, extract_dashboard.outputs(query), "application/json; charset=utf-8"
     if method == "GET" and path == "/fs/roots":
         return 200, fsbrowse.roots(), "application/json; charset=utf-8"
     if method == "GET" and path == "/fs/list":
@@ -372,10 +372,10 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         return 200, stitch_ws.rerun(body or {}), "application/json; charset=utf-8"
     preview_status = _EXTRACT_PREVIEW_STATUS.fullmatch(path)
     if method == "GET" and preview_status:
-        return 200, extract_desk.preview_status(preview_status.group(1)), "application/json; charset=utf-8"
+        return 200, extract_dashboard.preview_status(preview_status.group(1)), "application/json; charset=utf-8"
     extract_run = _EXTRACT_RUN.fullmatch(path)
     if method == "GET" and extract_run:
-        return 200, extract_desk.run_frames(extract_run.group(1)), "application/json; charset=utf-8"
+        return 200, extract_dashboard.run_frames(extract_run.group(1)), "application/json; charset=utf-8"
     set_match = _SET.fullmatch(path)
     if set_match is None:
         if method == "POST" and re.fullmatch(r"/jobs/[a-f0-9]{32}/rating", path):

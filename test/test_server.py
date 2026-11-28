@@ -1,4 +1,4 @@
-"""Loopback desk routes."""
+"""Loopback dashboard routes."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ class ServerTests(unittest.TestCase):
     def test_queue_upload_and_page(self) -> None:
         with urllib.request.urlopen(self.base + "/studio") as response:
             page = response.read().decode()
-        self.assertIn("Rogue Play art desk", page)
+        self.assertIn("Rogue Play art dashboard", page)
         self.assertNotIn("observatory", page.lower())
         status, health = self._json("GET", "/health")
         self.assertEqual(status, 200)

@@ -22,7 +22,7 @@ from src.artlab.accounts import bootstrap_owner, save_account
 from src.artlab.jobs import repo_root
 from src.artlab.server import serve
 from src.dashboard import api as dashboard_api
-from src.dashboard import extract as extract_desk
+from src.dashboard import extract as extract_dashboard
 from src.pipeline.store import JobStore
 from src.pipeline.supervisor import Supervisor
 
@@ -86,7 +86,7 @@ class StitchWorkspaceTests(unittest.TestCase):
         })
         self._env.start()
         self.addCleanup(self._env.stop)
-        extract_desk._stores.clear()
+        extract_dashboard._stores.clear()
         self.store = JobStore()
         self.supervisor = Supervisor(self.store, cpu_job_cap=1, broker=_NullBroker(),
                                      worker_factory=self.spawn, cancel_grace=0.02)

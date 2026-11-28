@@ -23,9 +23,9 @@ PYTHONPATH=. python3 -m unittest discover -s benchmark -v
 | `config/` | Loopback host, port, ComfyUI URL, llama port. |
 | `validation/` | Layout check for this package. |
 
-The native Qt desk lives in `dashboard/` and talks only to `http://127.0.0.1:8877` (the
+The native Qt dashboard lives in `dashboard/` and talks only to `http://127.0.0.1:8877` (the
 Tauri/React web dashboard under `dashboard/` was retired in #236).
-`just dashboard` builds and starts the desk app, which starts the API itself when
+`just dashboard` builds and starts the dashboard app, which starts the API itself when
 the port is free. Neither the app nor the API launches ComfyUI or training.
 
 `GET /worktrees` lists every `git worktree list` entry that shares this repo's
@@ -43,7 +43,7 @@ The selection is owner-only once accounts exist, is kept in memory and under
 
 `$ROGUE_PLAY_DATA/dashboard/tasks.json` holds owner tasks and notifications. Writes
 take an exclusive lock and replace the file atomically, so the CLI and the API
-can share the store. The desk server does not need to be running for an agent
+can share the store. The dashboard server does not need to be running for an agent
 to file a task. The store is shared across worktrees (`$ROGUE_PLAY_DATA`). If a
 worktree does not yet contain `control/src/dashboard/tasks.py`, run the CLI with
 `PYTHONPATH` pointed at the main checkout's `control/` directory.
@@ -138,8 +138,8 @@ PYTHONPATH=. python3 -m src.artlab.accounts afonso
 This prints the new bearer token once. Store it privately; API requests use
 `Authorization: Bearer <token>`. The account store is
 `$ROGUE_PLAY_DATA/accounts/accounts.json` (0600). Until that store exists the
-loopback desk runs as the implicit local owner (`local` in the audit log), so
-`just dashboard` keeps working before the desk client can send a token.
+loopback dashboard runs as the implicit local owner (`local` in the audit log), so
+`just dashboard` keeps working before the dashboard client can send a token.
 Once an owner is bootstrapped every request needs a valid token; a wrong or
 disabled token is 401. Static UI files and CORS preflight remain public.
 Owner-only `GET /accounts` lists names, roles and enabled flags (never tokens);
@@ -164,7 +164,7 @@ The server stays on loopback. For an SSH forwarding deployment use
 include `session.kind` and the authenticated account. The kind defaults to
 `loopback` and is operator-declared: the server cannot distinguish a forwarded
 connection from a local one and does not trust forwarding headers. `session`
-also reports `accounts_initialized`. The desk API client is unchanged;
+also reports `accounts_initialized`. The dashboard API client is unchanged;
 token entry is a separate UI integration, so bootstrap the first owner only
 once the client can attach the header (or when a partner needs access).
 
@@ -191,7 +191,7 @@ Workers run as `python -m pipeline.src <kind> --job <id>` from the repository ro
 `ROGUE_PLAY_PIPELINE_PYTHON`, else `pipeline/.venv/bin/python` if it exists, else the control interpreter. The supervisor passes
 `ROGUE_PLAY_JOB_DB` with the resolved database path, a per-job
 `ROGUE_PLAY_JOB_TOKEN` (hashed in `worker_processes`), and
-`ROGUE_PLAY_CONTROL_URL` for the loopback desk. The stub worker POSTs one
+`ROGUE_PLAY_CONTROL_URL` for the loopback dashboard. The stub worker POSTs one
 heartbeat over urllib. **Workers are row-reading stubs:** `succeeded` means the
 row was validated; no crawl, training, generation, or other backend work runs yet.
 
@@ -228,7 +228,7 @@ pipeline package. It reads the current filter/config files on each request.
   Search screen's response shape.
 - `GET /catalog/stats?dataset=`: catalog or immutable dataset aggregates.
 - `POST /pipeline/query/preview`: `{source, query}` returns the
-  desk's `effective`, `compiled`, `preview_count`, `drop_stats` shape.
+  dashboard's `effective`, `compiled`, `preview_count`, `drop_stats` shape.
   `preview_scope: catalog` identifies actual local catalog counts; it does not
   estimate an upstream site's listing. `source` selects the compiler adapter;
   `source:...` in the query or `source_site` filters the catalog rows.

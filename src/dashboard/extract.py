@@ -1,4 +1,4 @@
-"""Desk Extract routes (#202, contract: docs/planning/extract-stitch-desk-contract.md).
+"""Dashboard Extract routes (#202, contract: docs/planning/extract-stitch-dashboard-contract.md).
 
 Routes ``POST /extract/probe``, ``POST /extract/snapshot``, ``POST /extract/export``
 (synchronous, small) and ``GET /extract/runs/{id}/frames``. The HTTP process
@@ -243,7 +243,7 @@ def run_frames(job_id: str) -> dict:
     }
 
 
-# -- #207/#214: Faststart H.264/AAC MP4 proxy window for the desk player ----------------------------------------------
+# -- #207/#214: Faststart H.264/AAC MP4 proxy window for the dashboard player ----------------------------------------------
 # Any local video (mkv/AV1/10-bit HEVC/...) is transcoded once per 3-min window
 # into $ROGUE_PLAY_DATA/extract/_preview/<id>.mp4 (never next to the source) and
 # served with Range + HEAD + private caching by artlab/server.py.

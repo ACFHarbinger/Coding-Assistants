@@ -14,12 +14,12 @@ from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root
 
-# #202: "extract" and "stitch" are the Round 10 desk job kinds; "frames" stays
+# #202: "extract" and "stitch" are the Round 10 dashboard job kinds; "frames" stays
 # as a legacy alias for "extract" (normalized in Supervisor.enqueue).
 KINDS = frozenset({"crawl", "frames", "extract", "stitch", "enrich", "embed", "train", "eval", "sweep", "asset", "retain"})
 KIND_ALIASES = {"frames": "extract"}
 # Owner-only kinds. The first set also needs an explicit ``confirm: true`` on
-# create; the desk kinds (extract/stitch, and the "frames" alias) are owner-only
+# create; the dashboard kinds (extract/stitch, and the "frames" alias) are owner-only
 # but unconfirmed because the dashboard submits them directly.
 CONFIRM_KINDS = frozenset({"train", "eval", "sweep", "asset", "retain"})
 OWNER_KINDS = CONFIRM_KINDS | frozenset({"extract", "stitch"})

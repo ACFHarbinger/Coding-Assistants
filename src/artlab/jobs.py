@@ -28,7 +28,7 @@ _PROMPT_MAX = 4000
 
 
 class JobError(Exception):
-    """A request the desk can refuse without a traceback."""
+    """A request the dashboard can refuse without a traceback."""
 
     def __init__(self, message: str, status: int = 400) -> None:
         super().__init__(message)

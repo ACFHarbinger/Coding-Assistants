@@ -1,4 +1,4 @@
-"""Front page counts for the desk. This does not probe ComfyUI."""
+"""Front page counts for the dashboard. This does not probe ComfyUI."""
 
 from __future__ import annotations
 

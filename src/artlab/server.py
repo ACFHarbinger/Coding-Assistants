@@ -1,4 +1,4 @@
-"""Loopback HTTP desk for queue, edit, and human keep or reject."""
+"""Loopback HTTP dashboard for queue, edit, and human keep or reject."""
 
 from __future__ import annotations
 
@@ -33,8 +33,8 @@ from src.artlab.jobs import (
 )
 from src.artlab.presets import describe_presets
 from src.artlab.settings_routes import handle as settings_handle
-from src.dashboard.api import claims as desk_claims
-from src.dashboard.api import handle as desk_handle
+from src.dashboard.api import claims as dashboard_claims
+from src.dashboard.api import handle as dashboard_handle
 from src.dashboard.api import query_map
 from src.pipeline.catalog_bridge import CatalogBridge
 from src.pipeline.catalog_routes import handle as catalog_handle
@@ -55,7 +55,7 @@ _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 def _static(path: str) -> tuple[bytes, str] | None:
     # The retired web dashboard (dashboard/dist) used to be served here; the
-    # native Qt desk (dashboard/) talks to this API directly, so only the bundled
+    # native Qt dashboard (dashboard/) talks to this API directly, so only the bundled
     # studio page is served. (#236)
     if path in ("/", "/studio"):
         return _STUDIO.read_bytes(), "text/html; charset=utf-8"
@@ -89,7 +89,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def log_message(self, fmt: str, *args: object) -> None:
-        # Loopback desk: keep the terminal readable during a review session.
+        # Loopback dashboard: keep the terminal readable during a review session.
         return
 
     def _dispatch(self, method: str) -> None:
@@ -114,16 +114,16 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             signed = False
             frame_req = is_read and path == "/extract/frame"
             if frame_req and not authorization:
-                from src.dashboard import extract as extract_desk
+                from src.dashboard import extract as extract_dashboard
                 query = query_map(parsed.query)
                 # <img> cannot send a bearer: accept the short-lived HMAC minted with the row's url.
-                signed = extract_desk.verify_frame((query.get("path") or [""])[0],
+                signed = extract_dashboard.verify_frame((query.get("path") or [""])[0],
                                                    (query.get("sig") or [""])[0], (query.get("exp") or [""])[0])
             if preview_file and not authorization:
-                from src.dashboard import extract as extract_desk
+                from src.dashboard import extract as extract_dashboard
                 query = query_map(parsed.query)
                 # Short-lived signed URL bound to this preview id (no bearer in the URL).
-                signed = extract_desk.verify_preview(
+                signed = extract_dashboard.verify_preview(
                     preview_file.group(1), (query.get("sig") or [""])[0], (query.get("exp") or [""])[0])
                 if not signed:
                     # #207 legacy: a <video> tag cannot send headers; accept ?token= for the proxy file only.
@@ -146,12 +146,12 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                                  "session": self._session()})
                 return
             if preview_file:
-                from src.dashboard import extract as extract_desk
+                from src.dashboard import extract as extract_dashboard
                 pid, ext = preview_file.group(1), preview_file.group(2)
-                final = extract_desk.preview_path(pid, ext)
+                final = extract_dashboard.preview_path(pid, ext)
                 if not final.is_file() and ext == "ogv":
                     # Back-compat for legacy callers requesting .ogv when default preview is .mp4.
-                    alt = extract_desk.preview_path(pid)
+                    alt = extract_dashboard.preview_path(pid)
                     if alt.is_file():
                         final = alt
                 if not final.is_file():
@@ -171,15 +171,15 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if self._pipeline(method, path):
                 return
             if frame_req:
-                from src.dashboard import extract as extract_desk
-                served, ctype = extract_desk.frame_file(query_map(parsed.query))
+                from src.dashboard import extract as extract_dashboard
+                served, ctype = extract_dashboard.frame_file(query_map(parsed.query))
                 self._send_ranged(served, ctype, cache="private, max-age=3600", head_only=(method == "HEAD"))
                 return
             if method == "POST" and path == "/extract/export-job":
-                from src.dashboard import extract as extract_desk
-                self._send(201, extract_desk.export_job(self._read_json(), self.server.supervisor))
+                from src.dashboard import extract as extract_dashboard
+                self._send(201, extract_dashboard.export_job(self._read_json(), self.server.supervisor))
                 return
-            if desk_claims(method, path):
+            if dashboard_claims(method, path):
                 query = query_map(parsed.query)
                 image_name = self.headers.get("X-Image-Name")
                 raw = b""
@@ -188,12 +188,12 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                     raw = self._read_bytes()
                 elif method in {"POST", "PUT", "PATCH"}:
                     body = self._read_json()
-                desk = desk_handle(method, path, query, body, raw, image_name)
-                if desk is None:
+                dashboard = dashboard_handle(method, path, query, body, raw, image_name)
+                if dashboard is None:
                     raise JobError("not found", 404)
-                if path == "/overview" and isinstance(desk[1], dict):
-                    desk[1]["session"] = self._session()
-                self._send(desk[0], desk[1], desk[2])
+                if path == "/overview" and isinstance(dashboard[1], dict):
+                    dashboard[1]["session"] = self._session()
+                self._send(dashboard[0], dashboard[1], dashboard[2])
                 return
             if method == "GET" and path == "/workflows":
                 self._send(200, {"workflows": workflow_names()})
@@ -456,7 +456,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-class DeskHTTPServer(ThreadingHTTPServer):
+class DashboardHTTPServer(ThreadingHTTPServer):
     def __init__(self, address, *, supervisor=None, cpu_job_cap=2, catalog_bridge=None):
         super().__init__(address, ArtLabHandler)
         try:
@@ -482,10 +482,10 @@ def serve(host: str = "127.0.0.1", port: int = 8877, *,
           session_kind: str = "loopback", supervisor=None, cpu_job_cap: int = 2,
           catalog_bridge=None) -> ThreadingHTTPServer:
     if host not in _LOOPBACK:
-        raise SystemExit("art desk binds to loopback only")
+        raise SystemExit("art dashboard binds to loopback only")
     if session_kind not in {"loopback", "ssh-forwarded"}:
         raise ValueError("invalid session kind")
-    server = DeskHTTPServer((host, port), supervisor=supervisor, cpu_job_cap=cpu_job_cap,
+    server = DashboardHTTPServer((host, port), supervisor=supervisor, cpu_job_cap=cpu_job_cap,
                             catalog_bridge=catalog_bridge)
     server.session_kind = session_kind
     thread = threading.Thread(target=server.serve_forever, name="artlab", daemon=True)
@@ -494,7 +494,7 @@ def serve(host: str = "127.0.0.1", port: int = 8877, *,
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Serve the Rogue Play art desk on loopback.")
+    parser = argparse.ArgumentParser(description="Serve the Rogue Play art dashboard on loopback.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8877)
     parser.add_argument("--cpu-job-cap", type=int, default=2)
@@ -502,14 +502,14 @@ def main(argv: list[str] | None = None) -> None:
                         default="loopback", help="operator-declared transport; not inferred from headers")
     args = parser.parse_args(argv)
     if args.host not in _LOOPBACK:
-        raise SystemExit("art desk binds to loopback only")
-    server = DeskHTTPServer((args.host, args.port), cpu_job_cap=args.cpu_job_cap)
+        raise SystemExit("art dashboard binds to loopback only")
+    server = DashboardHTTPServer((args.host, args.port), cpu_job_cap=args.cpu_job_cap)
     server.session_kind = args.session_kind
     bound_host, bound_port = server.server_address[:2]
-    print(f"art desk http://{bound_host}:{bound_port}/", flush=True)
+    print(f"art dashboard http://{bound_host}:{bound_port}/", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("art desk stopped", flush=True)
+        print("art dashboard stopped", flush=True)
     finally:
         server.server_close()

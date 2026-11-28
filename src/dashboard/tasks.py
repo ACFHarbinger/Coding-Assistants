@@ -1,7 +1,7 @@
 """Owner dashboard tasks and notifications.
 
 The store lives under ``$ROGUE_PLAY_DATA/dashboard/tasks.json``. Agents add tasks
-with the CLI even when the desk server is not running; the API uses the same
+with the CLI even when the dashboard server is not running; the API uses the same
 module. Writes take an exclusive file lock and replace the file atomically.
 """
 
@@ -449,7 +449,7 @@ def _print(payload: Any) -> int:
 
 
 def add_cli_parsers(sub: argparse._SubParsersAction) -> None:
-    task = sub.add_parser("task", help="Owner dashboard tasks (works without the desk server)")
+    task = sub.add_parser("task", help="Owner dashboard tasks (works without the dashboard server)")
     task_sub = task.add_subparsers(dest="task_command", required=True)
     add = task_sub.add_parser("add", help="Create a pending owner task")
     add.add_argument("--title", required=True)

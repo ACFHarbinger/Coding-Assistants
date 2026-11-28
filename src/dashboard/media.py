@@ -4,7 +4,7 @@ Five named roots, each one folder in the repo: ``clips`` (``temp/renders/clips``
 ``concepts`` (``game/art/concepts``), ``ui`` (``game/art/ui``), ``models``
 (``temp/renders/models``) and ``art_models`` (``game/art/models``). Nothing
 outside a root is reachable, nothing is written to a root, and the only writes are the
-verdict log and the owner seen store under the data dir. A verdict is the owner's call; the desk never makes one.
+verdict log and the owner seen store under the data dir. A verdict is the owner's call; the dashboard never makes one.
 
 Environment overrides ``ROGUE_PLAY_MEDIA_CLIPS`` / ``_CONCEPTS`` / ``_UI`` / ``_MODELS`` / ``_ART_MODELS``
 point a root somewhere else (tests, a second checkout) and still win over the worktree

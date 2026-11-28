@@ -1,7 +1,7 @@
 """Ingest local telemetry JSONL and read recorded benchmark figures.
 
 Figures come from files the owner points at, or from the committed G2 record.
-The desk does not invent players or win rates.
+The dashboard does not invent players or win rates.
 """
 
 from __future__ import annotations

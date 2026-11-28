@@ -18,7 +18,7 @@ from unittest import mock
 from src.artlab.accounts import bootstrap_owner, save_account
 from src.artlab.jobs import JobError, repo_root
 from src.artlab.server import serve
-from src.dashboard import extract as extract_desk
+from src.dashboard import extract as extract_dashboard
 from src.pipeline.store import OWNER_KINDS, JobStore
 from src.pipeline.supervisor import Supervisor, _Drain
 
@@ -40,8 +40,8 @@ class ServerCase(unittest.TestCase):
                                            "ROGUE_PLAY_HOT": str(self.root / "hot")})
         env.start()
         self.addCleanup(env.stop)
-        extract_desk._stores.clear()
-        extract_desk._preview_jobs.clear()
+        extract_dashboard._stores.clear()
+        extract_dashboard._preview_jobs.clear()
         self.supervisor = Supervisor(JobStore(), cpu_job_cap=1, broker=_NullBroker(),
                                      worker_factory=self.spawn, cancel_grace=0.02)
         self.addCleanup(self.supervisor.close)
@@ -99,20 +99,20 @@ class OutDirTests(ServerCase):
         game = repo_root() / "game"
         for out in (game, game / "assets" / "x", game / "sub" / "deeper"):
             with self.assertRaises(JobError):
-                extract_desk._check_out_arg(str(out))
-        extract_desk._check_out_arg(str(self.root / "ok"))
+                extract_dashboard._check_out_arg(str(out))
+        extract_dashboard._check_out_arg(str(self.root / "ok"))
 
     def test_run_frames_revalidates_out_dir_and_skips_bad_lines(self):
         bad = self.supervisor.enqueue("extract", {"out_dir": str(repo_root() / "game" / "run")})
         with self.assertRaises(JobError):
-            extract_desk.run_frames(bad["id"])
+            extract_dashboard.run_frames(bad["id"])
         run = self.root / "run"
         run.mkdir()
         (run / "frames.jsonl").write_text(
             '{"index": 0, "t_ms": 1, "keep": true}\n{not json\n[1,2]\n{"index": 1, "keep": true}\n',
             encoding="utf-8")
         job = self.supervisor.enqueue("extract", {"out_dir": str(run)})
-        self.assertEqual([f["index"] for f in extract_desk.run_frames(job["id"])["frames"]], [0, 1])
+        self.assertEqual([f["index"] for f in extract_dashboard.run_frames(job["id"])["frames"]], [0, 1])
 
 
 class _FakeProc:
@@ -142,20 +142,20 @@ class PreviewTests(ServerCase):
 
     def test_ready_with_missing_file_is_rebuilt(self):
         clip = self._clip()
-        pid = extract_desk.preview_id(str(clip))
-        extract_desk._preview_jobs[pid] = {"state": "ready", "error": None}
-        state = extract_desk._preview_state(pid)
+        pid = extract_dashboard.preview_id(str(clip))
+        extract_dashboard._preview_jobs[pid] = {"state": "ready", "error": None}
+        state = extract_dashboard._preview_state(pid)
         self.assertNotEqual(state["state"], "ready")
         self.assertIsNone(state["url"])
-        with mock.patch.object(extract_desk.threading, "Thread") as thread:
-            extract_desk.preview_start({"source": str(clip)})
+        with mock.patch.object(extract_dashboard.threading, "Thread") as thread:
+            extract_dashboard.preview_start({"source": str(clip)})
         thread.assert_called_once()
-        self.assertEqual(extract_desk._preview_jobs[pid]["state"], "building")
+        self.assertEqual(extract_dashboard._preview_jobs[pid]["state"], "building")
 
     def test_ffmpeg_command_has_nostdin_and_devnull(self):
         clip = self._clip()
-        pid = extract_desk.preview_id(str(clip))
-        extract_desk._preview_jobs[pid] = {"state": "building", "error": None}
+        pid = extract_dashboard.preview_id(str(clip))
+        extract_dashboard._preview_jobs[pid] = {"state": "building", "error": None}
         seen = {}
 
         def fake_popen(cmd, **kwargs):
@@ -163,9 +163,9 @@ class PreviewTests(ServerCase):
             Path(cmd[-1]).write_bytes(b"ogg")
             return _FakeProc()
 
-        with mock.patch.object(extract_desk.shutil, "which", return_value="/usr/bin/ffmpeg"), \
-                mock.patch.object(extract_desk.subprocess, "Popen", fake_popen):
-            extract_desk._preview_build(pid, str(clip), 5000, 60000)
+        with mock.patch.object(extract_dashboard.shutil, "which", return_value="/usr/bin/ffmpeg"), \
+                mock.patch.object(extract_dashboard.subprocess, "Popen", fake_popen):
+            extract_dashboard._preview_build(pid, str(clip), 5000, 60000)
         cmd = seen["cmd"]
         self.assertLess(cmd.index("-ss"), cmd.index("-i"))  # input seeking
         self.assertEqual(cmd[cmd.index("-ss") + 1], "5.000")
@@ -174,7 +174,7 @@ class PreviewTests(ServerCase):
         self.assertIn("+faststart", cmd)
         self.assertIn("-nostdin", seen["cmd"])
         self.assertIs(seen["kwargs"]["stdin"], subprocess.DEVNULL)
-        self.assertEqual(extract_desk._preview_jobs[pid]["state"], "ready")
+        self.assertEqual(extract_dashboard._preview_jobs[pid]["state"], "ready")
 
     def test_concurrent_encodes_capped_at_two(self):
         active = peak = 0
@@ -192,12 +192,12 @@ class PreviewTests(ServerCase):
             return _FakeProc()
 
         threads = []
-        with mock.patch.object(extract_desk.shutil, "which", return_value="/usr/bin/ffmpeg"), \
-                mock.patch.object(extract_desk.subprocess, "Popen", fake_popen):
+        with mock.patch.object(extract_dashboard.shutil, "which", return_value="/usr/bin/ffmpeg"), \
+                mock.patch.object(extract_dashboard.subprocess, "Popen", fake_popen):
             for i in range(6):
                 pid = f"{i:032x}"
-                extract_desk._preview_jobs[pid] = {"state": "building", "error": None}
-                t = threading.Thread(target=extract_desk._preview_build, args=(pid, "/src"))
+                extract_dashboard._preview_jobs[pid] = {"state": "building", "error": None}
+                t = threading.Thread(target=extract_dashboard._preview_build, args=(pid, "/src"))
                 t.start()
                 threads.append(t)
             for t in threads:
@@ -205,7 +205,7 @@ class PreviewTests(ServerCase):
         self.assertEqual(peak, 2)
 
     def test_cache_eviction_keeps_newest_and_current(self):
-        d = extract_desk._preview_dir()
+        d = extract_dashboard._preview_dir()
         d.mkdir(parents=True)
         files = []
         for i in range(8):
@@ -213,40 +213,40 @@ class PreviewTests(ServerCase):
             p.write_bytes(b"x" * 10)
             os.utime(p, (1000 + i, 1000 + i))
             files.append(p)
-        with mock.patch.object(extract_desk, "_PREVIEW_KEEP", 3):
-            extract_desk._evict_previews(files[0])  # oldest is the one being built
+        with mock.patch.object(extract_dashboard, "_PREVIEW_KEEP", 3):
+            extract_dashboard._evict_previews(files[0])  # oldest is the one being built
         left = sorted(p.name for p in d.glob("*.ogv"))
         self.assertIn(files[0].name, left)
         self.assertEqual({p.name for p in files[5:]} - set(left), set())
         self.assertLessEqual(len(left), 4)
-        with mock.patch.object(extract_desk, "_PREVIEW_MAX_BYTES", 25):
-            extract_desk._evict_previews(files[7])
+        with mock.patch.object(extract_dashboard, "_PREVIEW_MAX_BYTES", 25):
+            extract_dashboard._evict_previews(files[7])
         self.assertLessEqual(sum(p.stat().st_size for p in d.glob("*.ogv")), 30)
         self.assertTrue(files[7].exists())
 
     def test_signed_url_roundtrip_expiry_and_binding(self):
         pid = "a" * 32
-        sig, exp = extract_desk.sign_preview(pid)
-        self.assertTrue(extract_desk.verify_preview(pid, sig, exp))
-        self.assertFalse(extract_desk.verify_preview("b" * 32, sig, exp))
-        self.assertFalse(extract_desk.verify_preview(pid, sig, exp + 1))
-        self.assertFalse(extract_desk.verify_preview(pid, "0" * 64, exp))
-        self.assertFalse(extract_desk.verify_preview(pid, "", "x"))
-        old_sig, old_exp = extract_desk.sign_preview(pid, ttl=-5)
-        self.assertFalse(extract_desk.verify_preview(pid, old_sig, old_exp))
+        sig, exp = extract_dashboard.sign_preview(pid)
+        self.assertTrue(extract_dashboard.verify_preview(pid, sig, exp))
+        self.assertFalse(extract_dashboard.verify_preview("b" * 32, sig, exp))
+        self.assertFalse(extract_dashboard.verify_preview(pid, sig, exp + 1))
+        self.assertFalse(extract_dashboard.verify_preview(pid, "0" * 64, exp))
+        self.assertFalse(extract_dashboard.verify_preview(pid, "", "x"))
+        old_sig, old_exp = extract_dashboard.sign_preview(pid, ttl=-5)
+        self.assertFalse(extract_dashboard.verify_preview(pid, old_sig, old_exp))
 
     def test_signed_url_serves_file_without_bearer(self):
         pid = "c" * 32
-        final = extract_desk.preview_path(pid)
+        final = extract_dashboard.preview_path(pid)
         final.parent.mkdir(parents=True)
         final.write_bytes(b"0123456789")
-        extract_desk._preview_jobs[pid] = {"state": "ready", "error": None}
-        state = extract_desk._preview_state(pid)
+        extract_dashboard._preview_jobs[pid] = {"state": "ready", "error": None}
+        state = extract_dashboard._preview_state(pid)
         self.assertIn("sig=", state["signed_url"])
         status, body = self.call("GET", state["signed_url"])  # no Authorization header
         self.assertEqual((status, body), (200, b"0123456789"))
         other = "d" * 32
-        extract_desk.preview_path(other).write_bytes(b"zzz")
+        extract_dashboard.preview_path(other).write_bytes(b"zzz")
         bad = state["signed_url"].replace(pid, other)
         self.assertEqual(self.call("GET", bad)[0], 401)
         self.assertEqual(self.call("GET", f"/extract/preview/{pid}.ogv")[0], 401)
@@ -307,9 +307,9 @@ class WorkerPipeTests(unittest.TestCase):
                 mock.patch.dict(sys.modules, {}), \
                 mock.patch("pipeline.src.extract.job.run", run, create=True), \
                 mock.patch.object(job_worker, "send_heartbeat"):
-            self.assertEqual(job_worker._run_desk_job("extract", "j1", {}), 0)
+            self.assertEqual(job_worker._run_dashboard_job("extract", "j1", {}), 0)
             with mock.patch("pipeline.src.extract.job.run", side_effect=ValueError("bad"), create=True):
-                self.assertEqual(job_worker._run_desk_job("extract", "j1", {}), 1)
+                self.assertEqual(job_worker._run_dashboard_job("extract", "j1", {}), 1)
 
 
 if __name__ == "__main__":

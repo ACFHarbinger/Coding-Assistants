@@ -90,10 +90,10 @@ def _desired_next_action(task: dict[str, Any]) -> str:
         note = _latest_rejection_note(task)
         return f"Address owner rejection: {note}" if note else "Address owner rejection"
     if status == "done":
-        return "Completed in art desk"
+        return "Completed in art dashboard"
     if status == "in_progress":
-        return f"In review at {where}" if where else "In review in art desk"
-    return f"Owner review in {where}" if where else "Owner review in art desk"
+        return f"In review at {where}" if where else "In review in art dashboard"
+    return f"Owner review in {where}" if where else "Owner review in art dashboard"
 
 
 def _desired_now(task: dict[str, Any]) -> str:
@@ -107,7 +107,7 @@ def _format_issue_body(task: dict[str, Any]) -> str:
     lines = [
         _task_marker(task_id),
         "",
-        f"**Art Desk Task:** `{task_id}`",
+        f"**Art Dashboard Task:** `{task_id}`",
         f"**Created by:** {task.get('created_by') or 'unknown'}",
     ]
     where = str(task.get("where") or "").strip()
@@ -115,7 +115,7 @@ def _format_issue_body(task: dict[str, Any]) -> str:
         lines.append(f"**Where:** {where}")
     link = str(task.get("link") or "").strip()
     if link:
-        lines.append(f"**Desk link:** `{link}`")
+        lines.append(f"**Dashboard link:** `{link}`")
     desc = str(task.get("description") or "").strip()
     if desc:
         lines.extend(["", desc])
@@ -148,7 +148,7 @@ def _load_dashboard_tasks(tasks_path: Path) -> list[dict[str, Any]]:
     raise BoardError(f"unexpected tasks.json structure in {tasks_path}")
 
 
-def _list_repo_desk_issues(client: BoardClient) -> dict[str, dict[str, Any]]:
+def _list_repo_dashboard_issues(client: BoardClient) -> dict[str, dict[str, Any]]:
     """Index existing GitHub issues containing ``<!-- dashboard-task:<uuid> -->`` (legacy ``desk-task`` still matched)."""
     raw = client._run_gh_json(
         [
@@ -190,7 +190,7 @@ def mirror_dashboard_tasks(
     tasks_path: Path | None = None,
     dry_run: bool = False,
 ) -> MirrorSummary:
-    """Mirror desk tasks one-way into Project #34."""
+    """Mirror dashboard tasks one-way into Project #34."""
     resolved_path = tasks_path or (client.config.dashboard_dir / "tasks.json")
     tasks = _load_dashboard_tasks(resolved_path)
     summary = MirrorSummary(
@@ -202,28 +202,28 @@ def mirror_dashboard_tasks(
         return summary
 
     board_items = client.list_items()
-    by_desk_id: dict[str, dict[str, Any]] = {}
+    by_dashboard_id: dict[str, dict[str, Any]] = {}
     by_issue_num: dict[int, dict[str, Any]] = {}
     for item in board_items:
-        desk_id = item["dashboard_task"].strip()
-        if desk_id:
-            by_desk_id[desk_id] = item
+        dashboard_id = item["dashboard_task"].strip()
+        if dashboard_id:
+            by_dashboard_id[dashboard_id] = item
         if item["issue_number"] is not None:
             by_issue_num[item["issue_number"]] = item
 
-    repo_issues = _list_repo_desk_issues(client)
+    repo_issues = _list_repo_dashboard_issues(client)
     stamp = format_utc(utc_now(client._now_fn))
 
     for task in tasks:
         task_id = str(task["id"]).strip()
-        desk_status = str(task.get("status") or "pending").strip().lower()
-        target_status = DASHBOARD_TO_BOARD_STATUS.get(desk_status, STATUS_NEEDS_OWNER)
-        desired_state = "CLOSED" if desk_status == "done" else "OPEN"
+        dashboard_status = str(task.get("status") or "pending").strip().lower()
+        target_status = DASHBOARD_TO_BOARD_STATUS.get(dashboard_status, STATUS_NEEDS_OWNER)
+        desired_state = "CLOSED" if dashboard_status == "done" else "OPEN"
         desired_next = _desired_next_action(task)
         desired_now = _desired_now(task)
-        title = f"[Desk] {str(task.get('title') or task_id).strip()}"
+        title = f"[Dashboard] {str(task.get('title') or task_id).strip()}"
 
-        existing_item = by_desk_id.get(task_id)
+        existing_item = by_dashboard_id.get(task_id)
         existing_issue = repo_issues.get(task_id)
         if existing_item is None and existing_issue is not None:
             existing_item = by_issue_num.get(int(existing_issue["number"]))
@@ -321,7 +321,7 @@ def mirror_dashboard_tasks(
         elif need_reopen:
             client._run_gh(["issue", "reopen", str(issue_num), "--repo", client.config.repo])
             rej_note = _latest_rejection_note(task)
-            if desk_status == "rejected" and rej_note:
+            if dashboard_status == "rejected" and rej_note:
                 client._post_issue_comment(issue_num, f"Dashboard task rejected by owner: {rej_note}")
         summary.updated.append(record)
 

@@ -20,7 +20,7 @@ from src.workflows.check import check_workflows
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m src.main")
     sub = parser.add_subparsers(dest="command", required=True)
-    serve = sub.add_parser("serve", help="Serve the loopback desk")
+    serve = sub.add_parser("serve", help="Serve the loopback dashboard")
     serve.add_argument("--host", default=host())
     serve.add_argument("--port", type=int, default=port())
     serve.add_argument("--cpu-job-cap", type=int, default=2)

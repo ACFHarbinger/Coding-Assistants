@@ -1,4 +1,4 @@
-"""``python3 -m artlab`` serves the loopback art desk."""
+"""``python3 -m artlab`` serves the loopback art dashboard."""
 
 from src.artlab.server import main
 

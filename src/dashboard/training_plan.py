@@ -1,4 +1,4 @@
-"""Show the pinned LoRA plan. The desk does not start training."""
+"""Show the pinned LoRA plan. The dashboard does not start training."""
 
 from __future__ import annotations
 

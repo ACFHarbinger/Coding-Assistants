@@ -1,8 +1,8 @@
-"""Blind pair review: the humans choose criteria and verdicts, the desk only records them.
+"""Blind pair review: the humans choose criteria and verdicts, the dashboard only records them.
 
 A pack lives in ``game/build/art_samples/<pack>/`` (override the base with
 ``ROGUE_PLAY_PACKS``). ``public/pair_NN.png`` holds two images side by side.
-``PRIVATE/mapping.csv`` says which candidate sat on which side. The desk never
+``PRIVATE/mapping.csv`` says which candidate sat on which side. The dashboard never
 reads PRIVATE before an explicit reveal, never returns another reviewer's
 submitted picks, and never scores, ranks or approves anything.
 """

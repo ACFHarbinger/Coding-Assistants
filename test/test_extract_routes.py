@@ -1,4 +1,4 @@
-"""#202 tests: extract/stitch job kinds + desk Extract routes.
+"""#202 tests: extract/stitch job kinds + dashboard Extract routes.
 
 - ``extract``/``stitch`` register in the pipeline store; ``frames`` stays an
   alias normalized to ``extract`` on enqueue.
@@ -28,7 +28,7 @@ from src.artlab.accounts import bootstrap_owner, save_account
 from src.artlab.jobs import JobError, repo_root
 from src.artlab.server import serve
 from src.dashboard import api as dashboard_api
-from src.dashboard import extract as extract_desk
+from src.dashboard import extract as extract_dashboard
 from src.pipeline.store import KINDS, JobStore
 from src.pipeline.supervisor import Supervisor
 
@@ -68,7 +68,7 @@ class ExtractRouteTests(unittest.TestCase):
         })
         self._env.start()
         self.addCleanup(self._env.stop)
-        extract_desk._stores.clear()
+        extract_dashboard._stores.clear()
         self.store = JobStore()
         self.supervisor = Supervisor(self.store, cpu_job_cap=1, broker=_NullBroker(),
                                      worker_factory=self.spawn, cancel_grace=0.02)
@@ -151,7 +151,7 @@ class ExtractRouteTests(unittest.TestCase):
                        "out": str(self.root / "o")}, token=self.owner)[0],
             400,
         )
-        # Claims gate: the routes are claimed by the desk API.
+        # Claims gate: the routes are claimed by the dashboard API.
         self.assertTrue(dashboard_api.claims("POST", "/extract/probe"))
         self.assertTrue(dashboard_api.claims("GET", "/extract/runs/" + "a" * 32 + "/frames"))
         self.assertFalse(dashboard_api.claims("GET", "/extract/probe"))
@@ -169,7 +169,7 @@ class ExtractRouteTests(unittest.TestCase):
 
     def test_probe_route_with_mocked_cli(self):
         fake = mock.Mock(return_value={"available": True, "echo": ["probe", "/tmp/x.mp4"]})
-        with mock.patch.object(extract_desk, "_cli", fake):
+        with mock.patch.object(extract_dashboard, "_cli", fake):
             video = self.root / "clip.mp4"
             video.write_bytes(b"x")
             status, info = self.call("POST", "/extract/probe", {"source": str(video)}, token=self.owner)
@@ -280,16 +280,16 @@ if __name__ == "__main__":
 
 
 class OutDefaultTests(unittest.TestCase):
-    """Desk screens send ``out_dir`` (nullable) per the contract; the routes must accept it and default
+    """Dashboard screens send ``out_dir`` (nullable) per the contract; the routes must accept it and default
     to ``$ROGUE_PLAY_DATA/extract/<stem>/<leaf>`` instead of failing with "out is required"."""
 
     def test_default_and_out_dir_alias(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"ROGUE_PLAY_DATA": tmp}):
             body = {"source": "/videos/ep01.mkv", "out_dir": None}
-            out = extract_desk._out_for(body, "/videos/ep01.mkv", "snapshots")
+            out = extract_dashboard._out_for(body, "/videos/ep01.mkv", "snapshots")
             self.assertEqual(out, (Path(tmp) / "extract" / "ep01" / "snapshots").resolve())
             picked = Path(tmp) / "mine"
-            out = extract_desk._out_for({"out_dir": str(picked)}, "/videos/ep01.mkv", "exports")
+            out = extract_dashboard._out_for({"out_dir": str(picked)}, "/videos/ep01.mkv", "exports")
             self.assertEqual(out, picked.resolve())
             with self.assertRaises(JobError):
-                extract_desk._out_for({"out_dir": str(Path.home() / "Downloads" / "Data" / "x")}, "/v/a.mkv", "snapshots")
+                extract_dashboard._out_for({"out_dir": str(Path.home() / "Downloads" / "Data" / "x")}, "/v/a.mkv", "snapshots")

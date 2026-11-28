@@ -1,4 +1,4 @@
-"""Allowlisted git worktrees the desk may read media from, and the one write target.
+"""Allowlisted git worktrees the dashboard may read media from, and the one write target.
 
 GET /worktrees and PUT /worktree are the API. The running checkout is the default
 read set and write target. Selection is kept in memory and also under the data

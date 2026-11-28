@@ -17,7 +17,7 @@ _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _DISCLAIMER = (
     "Local ledger only. Nothing here is a Steamworks report until you enter it. "
     "The base game is the M-rated desktop build. The AO DLC is the roadmap presentation "
-    "pack and is not a shipped product. The desk does not take payment."
+    "pack and is not a shipped product. The dashboard does not take payment."
 )
 
 
