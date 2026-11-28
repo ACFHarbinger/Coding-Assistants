@@ -70,12 +70,15 @@ class LiveRepoTests(unittest.TestCase):
         # U1 (#273): gaps are reported, never failures; anonymous mysteries included
         report = lore_lint.lint(REPO)
         portrait_gaps = {g["character"] for g in report["gaps"] if g["rule"] == "portrait-gap"}
-        self.assertEqual(portrait_gaps, {"thalassa", "tsuki", "client", "childhood_friend"})
+        self.assertEqual(portrait_gaps, {
+            "thalassa", "tsuki", "client", "childhood_friend",
+            "louise", "maelis", "kestra", "victoria",
+        })
         self.assertTrue(report["ok"])
         tier_warnings = [w for w in report["warnings"] if w["rule"] == "portrait-tier-null"]
         # every mapped portrait has a tier row (game/art/concepts/manifest.json, 2026-11-28)
         self.assertEqual(tier_warnings, [])
-        self.assertEqual(report["counts"]["portrait_gaps"], 4)
+        self.assertEqual(report["counts"]["portrait_gaps"], 8)
 
     def test_plate_hash_matches_on_live_repo(self):
         self.assertEqual(lore_lint._check_plate(REPO), [])
@@ -87,11 +90,11 @@ class LiveRepoTests(unittest.TestCase):
         self.assertTrue(wings)
         self.assertIn("missing_in_docs", report["annex_wings"])
         self.assertIn("unknown_in_lore_index", report["residents"])
-        # engine resident ids that don't resolve in the lore index are the
-        # drift this report exists to surface (report-only, e.g. the Circlet
-        # Guard lieutenants); some resolve, and the split is reported
+        # engine resident ids should all resolve in the lore index once the
+        # Circlet Guard officers and the Annex Bailiff id are indexed
         self.assertTrue(report["residents"]["known_in_lore_index"])
-        self.assertIn("bailiff", report["residents"]["unknown_in_lore_index"])
+        self.assertEqual(report["residents"]["unknown_in_lore_index"], [])
+        self.assertEqual(report["annex_wings"]["missing_in_docs"], [])
         self.assertIsNone(report["residents"]["index_error"])
 
 

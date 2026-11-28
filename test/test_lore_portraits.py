@@ -18,7 +18,7 @@ from src.artlab.server import serve
 from src.dashboard import lore_index, lore_portraits
 from src.dashboard.lore_index import LoreIndexError, build_index
 
-EXPECTED_GAPS = {"thalassa", "tsuki", "client", "childhood_friend"}
+EXPECTED_GAPS = {"thalassa", "tsuki", "client", "childhood_friend", "louise", "maelis", "kestra", "victoria"}
 
 
 class PortraitMapTests(unittest.TestCase):

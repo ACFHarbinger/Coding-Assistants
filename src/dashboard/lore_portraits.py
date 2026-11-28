@@ -46,6 +46,7 @@ PORTRAITS = {
     "michiko": "game/art/concepts/elite-3/necromancer/necromancer-combat.jpg",
     "izumi": "game/art/concepts/elite-3/necromancer/izumi-combat.jpg",
     "cord_bound_bailiff": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg",
+    "bailiff": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg",
 }
 
 # Deliberate gaps, kept in code so the lint can quote intent:

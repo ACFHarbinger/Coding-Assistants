@@ -30,9 +30,11 @@ FIXTURE_REL = "control/test/fixtures/lore_index_v0.json"
 EXPECTED_CHARACTER_IDS = [
     "charlotte", "scarlett", "sabine", "seraphine",
     "aurora", "tsubaki", "melisande", "yuzuki",
-    "thalassa", "aster", "circlet_guard", "vaelen", "nyxara",
+    "thalassa", "aster", "circlet_guard",
+    "louise", "maelis", "kestra", "victoria",
+    "vaelen", "nyxara",
     "rose", "verity", "michiko", "izumi", "tsuki",
-    "cord_bound_bailiff", "client", "childhood_friend",
+    "cord_bound_bailiff", "bailiff", "client", "childhood_friend",
 ]
 EXPECTED_REGION_IDS = [
     "feline_homeland", "human_homeland", "eastern_empire",

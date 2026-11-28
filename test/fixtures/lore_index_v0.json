@@ -450,6 +450,143 @@
     },
     {
       "aliases": [
+        "Louise",
+        "Louise Chevallier",
+        "Rogue Knight-Commander"
+      ],
+      "brief": {
+        "anchor": "#boss-4-design-brief--the-circlet-guard-rogue-knight-commander-louise-chevallier-and-her-lieutenants--draft",
+        "file": "docs/design/characters/boss_4_brief.md",
+        "line": null,
+        "quote": "Boss 4 Design Brief — The Circlet Guard (Rogue Knight-Commander Louise Chevallier and her lieutenants) — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "louise",
+      "kind": "figure",
+      "links": [],
+      "lore": {
+        "anchor": "#64-other-named-figures",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "**Louise Chevallier, Rogue Knight-Commander:**"
+      },
+      "name": "Louise Chevallier",
+      "portrait": {
+        "available": false,
+        "path": null,
+        "source": null,
+        "tier": null,
+        "url_full": null,
+        "url_thumb": null
+      },
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Foxfire Cantor",
+        "Maelis",
+        "the Foxfire Cantor"
+      ],
+      "brief": {
+        "anchor": "#boss-4-design-brief--the-circlet-guard-rogue-knight-commander-louise-chevallier-and-her-lieutenants--draft",
+        "file": "docs/design/characters/boss_4_brief.md",
+        "line": null,
+        "quote": "Boss 4 Design Brief — The Circlet Guard (Rogue Knight-Commander Louise Chevallier and her lieutenants) — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "maelis",
+      "kind": "figure",
+      "links": [],
+      "lore": {
+        "anchor": "#64-other-named-figures",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "**Maelis, the Foxfire Cantor:**"
+      },
+      "name": "Maelis",
+      "portrait": {
+        "available": false,
+        "path": null,
+        "source": null,
+        "tier": null,
+        "url_full": null,
+        "url_thumb": null
+      },
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Kestra",
+        "White-Edge",
+        "the White-Edge"
+      ],
+      "brief": {
+        "anchor": "#boss-4-design-brief--the-circlet-guard-rogue-knight-commander-louise-chevallier-and-her-lieutenants--draft",
+        "file": "docs/design/characters/boss_4_brief.md",
+        "line": null,
+        "quote": "Boss 4 Design Brief — The Circlet Guard (Rogue Knight-Commander Louise Chevallier and her lieutenants) — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "kestra",
+      "kind": "figure",
+      "links": [],
+      "lore": {
+        "anchor": "#64-other-named-figures",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "**Kestra, the White-Edge:**"
+      },
+      "name": "Kestra",
+      "portrait": {
+        "available": false,
+        "path": null,
+        "source": null,
+        "tier": null,
+        "url_full": null,
+        "url_thumb": null
+      },
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Lady Victoria",
+        "Victoria",
+        "Violet Lash",
+        "the Violet Lash"
+      ],
+      "brief": {
+        "anchor": "#boss-4-design-brief--the-circlet-guard-rogue-knight-commander-louise-chevallier-and-her-lieutenants--draft",
+        "file": "docs/design/characters/boss_4_brief.md",
+        "line": null,
+        "quote": "Boss 4 Design Brief — The Circlet Guard (Rogue Knight-Commander Louise Chevallier and her lieutenants) — DRAFT"
+      },
+      "confidence": "doc",
+      "id": "victoria",
+      "kind": "figure",
+      "links": [],
+      "lore": {
+        "anchor": "#64-other-named-figures",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "**Lady Victoria, the Violet Lash:**"
+      },
+      "name": "Lady Victoria",
+      "portrait": {
+        "available": false,
+        "path": null,
+        "source": null,
+        "tier": null,
+        "url_full": null,
+        "url_thumb": null
+      },
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
         "Vaelen",
         "Vaelen, the Ivory Reliquary"
       ],
@@ -796,6 +933,36 @@
         "tier": "T1",
         "url_full": "/lore/portrait/cord_bound_bailiff?size=full&safe=0",
         "url_thumb": "/lore/portrait/cord_bound_bailiff?size=thumb&safe=0"
+      },
+      "squad": null,
+      "squad_source": null
+    },
+    {
+      "aliases": [
+        "Bailiff"
+      ],
+      "brief": null,
+      "confidence": "doc",
+      "id": "bailiff",
+      "kind": "figure",
+      "links": [],
+      "lore": {
+        "anchor": "#64-other-named-figures",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "Once beaten, she joins the Annex in the Fixer wing"
+      },
+      "name": "Cord-Bound Bailiff",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg",
+        "source": {
+          "file": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg",
+          "manifest": "concept.portrait.cord_bound_bailiff"
+        },
+        "tier": "T1",
+        "url_full": "/lore/portrait/bailiff?size=full&safe=0",
+        "url_thumb": "/lore/portrait/bailiff?size=thumb&safe=0"
       },
       "squad": null,
       "squad_source": null
