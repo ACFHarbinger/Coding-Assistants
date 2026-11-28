@@ -19,6 +19,7 @@ from src.dashboard import fsbrowse
 from src.dashboard import stitch_ws
 from src.dashboard import lore_index
 from src.dashboard import lore_portraits
+from src.dashboard import lore_changes  # Mistral Cross #294: GET /lore/changes route only
 from src.dashboard.ledger import hash_model, ledger_rows
 from src.dashboard.overview import overview
 from src.dashboard.provenance_view import provenance
@@ -74,6 +75,8 @@ def claims(method: str, path: str) -> bool:
     if path in {"/overview", "/catalog", "/ledger", "/provenance", "/bible", "/training", "/drafts", "/sets", "/browse"}:
         return method == "GET" or path in {"/ledger", "/training", "/drafts", "/sets"} and method == "POST"
     if path == "/lore/index" and method == "GET":
+        return True
+    if path == "/lore/changes" and method == "GET":  # Mistral Cross #294
         return True
     if _PORTRAIT.fullmatch(path) and method == "GET":
         return True
@@ -278,6 +281,13 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         except lore_index.LoreIndexError as exc:
             raise JobError(f"lore index is not servable: {exc}", 500) from exc
         return 200, index, "application/json; charset=utf-8"
+    if method == "GET" and path == "/lore/changes":
+        since = (query.get("since") or [None])[0]
+        try:
+            feed = lore_changes.change_feed(repo_root(), since=since)
+        except lore_changes.LoreChangesError as exc:
+            raise JobError(f"lore changes not servable: {exc}", 400) from exc
+        return 200, feed, "application/json; charset=utf-8"
     portrait = _PORTRAIT.fullmatch(path)
     if portrait and method == "GET":
         size = (query.get("size") or ["full"])[0]

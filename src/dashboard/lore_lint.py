@@ -14,6 +14,9 @@ and adds the repo-hygiene checks the issue lists:
 - untyped pin link roles (``role: null``) → GAP
 - box-only ``/workspace/...`` paths in the lore source files → WARNING
   "not yet in repo"
+- index coverage (#294): every ``world_map.json`` region/building/link key
+  must reach the built index or sit on an explicit commented skip list
+  (today: region ``unlock_rules``, link ``id``) → FAILURE
 - portrait gaps (U1 #273): characters with ``available: false`` in
   ``lore_portraits.portrait_map(repo, ids)`` → GAP (never a failure);
   mapped portraits whose tier is not in ``game/data/assets/manifest.json``
@@ -58,6 +61,74 @@ BOX_PATH_PREFIX = "/workspace/"
 
 # Lore source files scanned for box-only paths.
 LORE_SCAN_FILES = (LORE_BIBLE_REL, SQUAD2_DOC_REL, WORLD_MAP_REL)
+
+# Keys deliberately NOT passed into /lore/index, with the reason. Every other
+# world_map.json key missing from the index is a regression — round 11b lost
+# region `buildings` exactly this way (#284 fixed it), so this guard exists.
+REGION_KEY_SKIP = {
+    "unlock_rules": "hub/game data consumed by game/ (hub unlock rules), not lore — deliberate drop",
+}
+LINK_KEY_SKIP = {
+    "id": "consumed as the character reference (characters[lid].links), not passed through",
+}
+# Buildings pass through whole-dict since #284, so new keys (e.g. `kind`, #291)
+# flow automatically; keep this list empty and commented if one must be dropped.
+BUILDING_KEY_SKIP: dict[str, str] = {}
+
+
+def check_index_coverage(world_map: dict, index: dict) -> list[dict]:
+    """Every world_map.json key must reach the index or be on a commented skip list."""
+    findings: list[dict] = []
+    idx_regions = {r["id"]: r for r in index.get("regions", [])}
+    idx_chars = {c["id"]: c for c in index.get("characters", [])}
+    for region in world_map.get("continent", {}).get("regions", []):
+        rid = region.get("id")
+        ir = idx_regions.get(rid)
+        if ir is None:
+            findings.append(_finding("index-coverage",
+                                     f"region {rid!r} missing from index entirely",
+                                     region=rid))
+            continue
+        for key in region:
+            if key not in ir and key not in REGION_KEY_SKIP:
+                findings.append(_finding(
+                    "index-coverage",
+                    f"region {rid!r}: key {key!r} dropped by the index "
+                    f"(not on the commented skip list)", region=rid, key=key))
+        for link in region.get("characters") or []:
+            lid = link.get("id")
+            ilink = next((l for l in (idx_chars.get(lid) or {}).get("links", [])
+                          if l.get("region_id") == rid), None)
+            if ilink is None:
+                findings.append(_finding(
+                    "index-coverage",
+                    f"character link {lid!r} on region {rid!r} missing from index",
+                    region=rid, character=lid))
+                continue
+            for key in link:
+                if key in LINK_KEY_SKIP:
+                    continue
+                if key not in ilink:
+                    findings.append(_finding(
+                        "index-coverage",
+                        f"link {lid!r} on {rid!r}: key {key!r} dropped by the index",
+                        region=rid, character=lid, key=key))
+        for b in region.get("buildings") or []:
+            bid = b.get("id")
+            ib = next((x for x in ir.get("buildings") or [] if x.get("id") == bid), None)
+            if ib is None:
+                findings.append(_finding(
+                    "index-coverage",
+                    f"building {bid!r} of region {rid!r} missing from index "
+                    f"(the #284 regression shape)", region=rid, building=bid))
+                continue
+            for key in b:
+                if key not in ib and key not in BUILDING_KEY_SKIP:
+                    findings.append(_finding(
+                        "index-coverage",
+                        f"building {bid!r}: key {key!r} dropped by the index",
+                        region=rid, building=bid, key=key))
+    return findings
 
 
 def _finding(rule: str, message: str, **extra) -> dict:
@@ -243,6 +314,13 @@ def lint(repo: Path) -> dict:
         failures.extend(p_failures)
         gaps.extend(p_gaps)
         warnings.extend(p_warnings)
+        # #294 part 1: world_map.json keys must not be dropped by the index
+        try:
+            wm = json.loads((repo / WORLD_MAP_REL).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            failures.append(_finding("world-map-parse", f"{WORLD_MAP_REL}: {exc}"))
+        else:
+            failures.extend(check_index_coverage(wm, index))
 
     warnings.extend(_check_box_paths(repo))
 
