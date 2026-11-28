@@ -1,7 +1,7 @@
-// Real-window verification & screenshot capture harness for Atlas Shell (#264).
+// Real-window verification & screenshot capture harness for Atlas Shell (#264, #275 U3).
 // Saves screenshots strictly to --capture-dir (never inside the repo or worktree).
 // Usage:
-//   atlas_shell_demo --repo <repo_root> --capture-dir ~/RoguePlay-Data/screenshots/gemini-2
+//   atlas_shell_demo --repo <repo_root> [--fixture <path>] --capture-dir ~/RoguePlay-Data/screenshots/gemini-2
 
 #include <QApplication>
 #include <QDir>
@@ -26,7 +26,6 @@
 
 namespace {
 
-
 const char* kVelvetStylesheet = R"(
   QWidget { background: #140d0a; color: #f0e2d0; }
   QLineEdit, QListWidget, QTableWidget, QPlainTextEdit, QScrollArea {
@@ -36,10 +35,10 @@ const char* kVelvetStylesheet = R"(
     background: #2b1d16; color: #f0e2d0; border: 1px solid #463022; padding: 4px 6px; font-weight: bold;
   }
   QGroupBox {
-    border: 1px solid #463022; border-radius: 6px; margin-top: 10px; padding-top: 12px; font-weight: bold;
+    border: 1px solid #463022; border-radius: 8px; margin-top: 10px; padding-top: 12px; font-weight: bold;
   }
   QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
-  QPushButton { background: #d15648; color: #180f0a; border: none; padding: 5px 10px; border-radius: 4px; font-weight: bold; }
+  QPushButton { background: #d15648; color: #180f0a; border: none; padding: 5px 10px; border-radius: 5px; font-weight: bold; }
   QPushButton:hover { background: #e06a5c; }
   QPushButton:checked { background: #f6d37b; color: #180f0a; }
 )";
@@ -52,10 +51,12 @@ int main(int argc, char* argv[]) {
   app.setStyleSheet(kVelvetStylesheet);
 
   std::filesystem::path repo_root = std::filesystem::current_path();
+  std::filesystem::path fixture_override;
   QString capture_dir;
   for (int i = 1; i + 1 < argc; ++i) {
     const std::string arg = argv[i];
     if (arg == "--repo") repo_root = argv[++i];
+    if (arg == "--fixture") fixture_override = argv[++i];
     if (arg == "--capture-dir") capture_dir = QString::fromLocal8Bit(argv[++i]);
   }
 
@@ -70,12 +71,15 @@ int main(int argc, char* argv[]) {
   screen.attach(ctx);
 
   auto* w = screen.atlas_widget();
-  w->setWindowTitle("Rogue Play Dashboard — Lore Atlas (#264)");
-  w->resize(1380, 840);
-  // The shared lane A fixture (same shape /lore/index serves), never a private copy.
-  const auto fixture = repo_root / "control/test/fixtures/lore_index_v0.json";
+  w->setWindowTitle("Rogue Play Dashboard — Lore Atlas UI Pass v1 (#275)");
+  w->resize(1440, 880);
+
+  const auto fixture = fixture_override.empty()
+                           ? (repo_root / "control/test/fixtures/lore_index_v0.json")
+                           : fixture_override;
   std::ifstream fin(fixture, std::ios::binary);
-  const std::string index_json((std::istreambuf_iterator<char>(fin)), std::istreambuf_iterator<char>());
+  const std::string index_json((std::istreambuf_iterator<char>(fin)),
+                               std::istreambuf_iterator<char>());
   std::string load_err;
   if (index_json.empty() || !w->load_index_json(index_json, &load_err)) {
     std::cerr << "atlas_shell_demo: cannot load " << fixture << " " << load_err << "\n";
@@ -101,47 +105,51 @@ int main(int argc, char* argv[]) {
   QTimer::singleShot(350, [&]() {
     std::cout << "QPA platform: " << QGuiApplication::platformName().toStdString() << "\n";
 
-    // 1. Overview with base-map-locked.png + Causeway Island (3) cluster.
+    // Disable crossfade delay during automated screenshot grabs so frames capture at full opacity.
+    w->set_animations_enabled(false);
+
+    // 1. Overview with reworked 46 px header, Iron Conservatory medallion & linked cast portraits.
     w->fit_map();
-    grab("264_01_atlas_map_overview.png");
+    w->select_pin("iron_conservatory", false);
+    grab("275_01_overview_conservatory.png");
 
-    // 2. Causeway Island (3) click list + The Annex selected.
-    w->open_causeway_cluster_list();
-    w->select_pin("annex", true);
-    grab("264_02_causeway_click_list.png");
+    // 2. Character side-panel portrait header: Charlotte (T0/mapped portrait, clean prose).
+    screen.on_activated(rp::dashboard::parse_navigation_uri("#/atlas?who=charlotte"));
+    grab("275_02_character_charlotte_portrait.png");
 
-    // 3. #/atlas?pin=sovereign_sanctum showing inferred confidence + untyped Michiko link ("?").
-    screen.on_activated(rp::dashboard::parse_navigation_uri("#/atlas?pin=sovereign_sanctum"));
-    grab("264_03_sanctum_inferred_panel.png");
+    // 3. Safe Share: T0 ON -> masks non-T0/null-tier portrait cleanly with amber T0 MASK.
+    w->set_safe_share(true);
+    grab("275_03_safe_share_masked.png");
+    w->set_safe_share(false);
 
-    // 4. #/atlas?who=thalassa with GDD/Mechanics toggled ON.
+    // 4. Missing portrait ('?') + clean prose: Thalassa.
     screen.on_activated(rp::dashboard::parse_navigation_uri("#/atlas?who=thalassa"));
-    w->set_show_mechanics(true);
-    grab("264_04_character_who_thalassa.png");
+    grab("275_04_missing_portrait_thalassa.png");
 
-    // 5. Relationship Graph view.
-    w->set_show_mechanics(false);
-    w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Graph);
-    grab("264_05_relationship_graph.png");
+    // 5. Open Gaps tab inside the right drawer.
+    w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::OpenGaps);
+    grab("275_05_open_gaps_tab.png");
 
-    // 6. Pin nudge workbench (#263): preview only, never saved by the demo.
-    w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Map);
-    w->set_nudge_mode(true);
-    w->select_pin("annex", true);
-    emit w->map_widget()->pin_nudged(QStringLiteral("annex"), 0.634, 0.252);
-    w->map_widget()->set_pin_uv_override(QStringLiteral("annex"), 0.634, 0.252);
-    emit w->map_widget()->pin_nudged(QStringLiteral("feline_homeland"), 0.2, 0.262);
-    w->map_widget()->set_pin_uv_override(QStringLiteral("feline_homeland"), 0.2, 0.262);
-    grab("264_07_nudge_workbench.png");
-    w->nudge_workbench()->reset();
-    w->set_nudge_mode(false);
+    // 6. Collapsed drawer (100% edge-to-edge map focus) + Motion: ON badge visible.
+    w->set_animations_enabled(true);
+    w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Inspector);
+    w->set_drawer_collapsed(true);
+    QTimer::singleShot(260, [&]() {
+      grab("275_06_drawer_collapsed_full_map.png");
 
-    // 7. Server-down error banner with Retry on ScreenStatusStrip.
-    w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Map);
-    w->simulate_fetch_error(500, "lore index is not servable");
-    grab("264_06_status_error_banner.png");
+      // 7. Reopen drawer & verify Pin Nudge Workbench (N) + 2D Graph + Error strip.
+      w->set_animations_enabled(false);
+      w->set_drawer_collapsed(false);
+      w->set_nudge_mode(true);
+      w->select_pin("annex", true);
+      emit w->map_widget()->pin_nudged(QStringLiteral("annex"), 0.634, 0.252);
+      w->map_widget()->set_pin_uv_override(QStringLiteral("annex"), 0.634, 0.252);
+      grab("275_07_nudge_workbench.png");
+      w->nudge_workbench()->reset();
+      w->set_nudge_mode(false);
 
-    app.quit();
+      app.quit();
+    });
   });
 
   return app.exec();

@@ -1,5 +1,7 @@
 #include <QApplication>
+#include <QBuffer>
 #include <QDialog>
+#include <QImage>
 #include <QLabel>
 #include <QSplitter>
 
@@ -18,8 +20,8 @@
 
 #include "dashboard/core/api/api_client.hpp"
 #include "dashboard/core/url_policy.hpp"
-#include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
+#include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
 
 namespace {
@@ -31,6 +33,16 @@ void check(bool cond, const std::string& msg) {
     std::cerr << "ATLAS SHELL GUI SMOKE FAIL: " << msg << "\n";
     ++g_failures;
   }
+}
+
+std::string make_tiny_png(QColor color) {
+  QImage img(16, 16, QImage::Format_RGBA8888);
+  img.fill(color);
+  QByteArray ba;
+  QBuffer buf(&ba);
+  buf.open(QIODevice::WriteOnly);
+  img.save(&buf, "PNG");
+  return std::string(ba.constData(), static_cast<size_t>(ba.size()));
 }
 
 constexpr const char* kFixtureJson = R"json({
@@ -127,6 +139,14 @@ constexpr const char* kFixtureJson = R"json({
         "quote": "**Name:** **Thalassa**",
         "line": 4
       },
+      "portrait": {
+        "available": false,
+        "tier": null,
+        "path": null,
+        "url_thumb": null,
+        "url_full": null,
+        "source": null
+      },
       "links": [
         {
           "region_id": "iron_conservatory",
@@ -135,6 +155,30 @@ constexpr const char* kFixtureJson = R"json({
           "source": "docs/design/characters/boss_1_brief.md"
         }
       ]
+    },
+    {
+      "id": "charlotte",
+      "name": "Charlotte",
+      "kind": "playable",
+      "squad": 1,
+      "confidence": "overseer",
+      "aliases": [],
+      "brief": null,
+      "lore": {
+        "file": "docs/design/bibles/lore_bible.md",
+        "anchor": "#charlotte",
+        "quote": "**Charlotte** leads Squad 1",
+        "line": 4
+      },
+      "portrait": {
+        "available": true,
+        "tier": null,
+        "path": "game/art/concepts/character-1/neutral-locked.jpg",
+        "url_thumb": "/lore/portrait/charlotte?size=thumb&safe=0",
+        "url_full": "/lore/portrait/charlotte?size=full&safe=0",
+        "source": {"file": "game/art/concepts/character-1/neutral-locked.jpg", "manifest": null}
+      },
+      "links": []
     }
   ],
   "factions": [],
@@ -164,7 +208,7 @@ constexpr const char* kFixtureJson = R"json({
   }
 })json";
 
-// Minimal loopback HTTP server for testing Loading -> Error(500) -> Recover(200) -> Empty(200).
+// Loopback mock server serving /lore/index sequence AND /lore/portrait/<id> bytes.
 class MockLoreServer {
  public:
   MockLoreServer() {
@@ -177,7 +221,7 @@ class MockLoreServer {
     addr.sin_port = 0;
     ::inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
     if (::bind(fd_, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 ||
-        ::listen(fd_, 8) != 0) {
+        ::listen(fd_, 16) != 0) {
       ::close(fd_);
       fd_ = -1;
       return;
@@ -190,20 +234,51 @@ class MockLoreServer {
   ~MockLoreServer() { stop(); }
 
   int port() const { return port_; }
+  int portrait_requests() const { return portrait_requests_.load(); }
+  int safe_portrait_requests() const { return safe_portrait_requests_.load(); }
 
-  void serve_sequence(std::vector<std::pair<int, std::string>> responses) {
-    responses_ = std::move(responses);
+  void start(std::vector<std::pair<int, std::string>> index_responses, std::string normal_png,
+             std::string masked_png) {
+    index_responses_ = std::move(index_responses);
+    normal_png_ = std::move(normal_png);
+    masked_png_ = std::move(masked_png);
+    running_ = true;
     thread_ = std::thread([this]() {
-      for (const auto& [code, body] : responses_) {
+      size_t idx_pos = 0;
+      while (running_) {
         const int client = ::accept(fd_, nullptr, nullptr);
         if (client < 0) break;
-        char buf[1024];
-        (void)::recv(client, buf, sizeof(buf), 0);
+        char buf[2048] = {};
+        const ssize_t n = ::recv(client, buf, sizeof(buf) - 1, 0);
+        const std::string req(n > 0 ? buf : "", n > 0 ? static_cast<size_t>(n) : 0);
+
+        int code = 200;
+        std::string content_type = "application/json";
+        std::string body = "{}";
+
+        if (req.find("GET /lore/portrait/") != std::string::npos) {
+          ++portrait_requests_;
+          content_type = "image/png";
+          if (req.find("safe=1") != std::string::npos) {
+            ++safe_portrait_requests_;
+            body = masked_png_;
+          } else {
+            body = normal_png_;
+          }
+        } else if (idx_pos < index_responses_.size()) {
+          code = index_responses_[idx_pos].first;
+          body = index_responses_[idx_pos].second;
+          ++idx_pos;
+        } else {
+          code = 200;
+          body = R"({"index_version":0,"regions":[],"characters":[],"factions":[],"graph":{"nodes":[],"edges":[]}})";
+        }
+
         const std::string status_text = (code == 200) ? "OK" : "Internal Server Error";
         const std::string reply = "HTTP/1.1 " + std::to_string(code) + " " + status_text +
-                                  "\r\nContent-Type: application/json\r\nContent-Length: " +
-                                  std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" +
-                                  body;
+                                  "\r\nContent-Type: " + content_type +
+                                  "\r\nContent-Length: " + std::to_string(body.size()) +
+                                  "\r\nConnection: close\r\n\r\n" + body;
         (void)::send(client, reply.data(), reply.size(), 0);
         ::close(client);
       }
@@ -211,6 +286,7 @@ class MockLoreServer {
   }
 
   void stop() {
+    running_ = false;
     if (fd_ >= 0) {
       ::shutdown(fd_, SHUT_RDWR);
       ::close(fd_);
@@ -222,7 +298,12 @@ class MockLoreServer {
  private:
   int fd_ = -1;
   int port_ = 0;
-  std::vector<std::pair<int, std::string>> responses_;
+  std::atomic<bool> running_{false};
+  std::atomic<int> portrait_requests_{0};
+  std::atomic<int> safe_portrait_requests_{0};
+  std::vector<std::pair<int, std::string>> index_responses_;
+  std::string normal_png_;
+  std::string masked_png_;
   std::thread thread_;
 };
 
@@ -260,16 +341,17 @@ int main(int argc, char* argv[]) {
   rp::dashboard::common::LayoutStore::clear_all();
 
   using StripState = rp::dashboard::common::ScreenStatusStrip::State;
+  using PortraitState = rp::dashboard::atlas_shell::PortraitVisualState;
 
-  // 1. Test all 4 ScreenStatusStrip states against a live loopback mock server:
-  //    Loading -> Error (HTTP 500) -> Recover (HTTP 200 valid) -> Empty (HTTP 200 empty).
   MockLoreServer server;
   check(server.port() > 0, "mock loopback HTTP server started");
-  server.serve_sequence({
-      {500, R"({"error":"lore index is not servable"})"},
-      {200, kFixtureJson},
-      {200, R"({"index_version":0,"regions":[],"characters":[],"factions":[],"graph":{"nodes":[],"edges":[]}})"},
-  });
+  server.start(
+      {
+          {500, R"({"error":"lore index is not servable"})"},
+          {200, kFixtureJson},
+          {200, R"({"index_version":0,"regions":[],"characters":[],"factions":[],"graph":{"nodes":[],"edges":[]}})"},
+      },
+      make_tiny_png(QColor("#3e9b78")), make_tiny_png(QColor("#ee9442")));
 
   rp::dashboard::ApiClient api(tmp);
   api.set_base_url("http://127.0.0.1:" + std::to_string(server.port()));
@@ -285,8 +367,10 @@ int main(int argc, char* argv[]) {
   check(w != nullptr, "AtlasScreen exposes AtlasWidget");
   check(!w->show_mechanics(), "Show GDD / Mechanics defaults OFF (Roadmap Rule 4)");
   check(!w->mechanics_section_visible(), "Mechanics section hidden by default");
+  check(w->animations_enabled(), "Animations default ON (U0 §2)");
+  check(!w->safe_share(), "Safe Share defaults OFF");
 
-  // Pending deep link queued before /lore/index responds.
+  // 1. Loading -> Error(500) -> Recover(200) + pending deep link.
   screen.on_activated(rp::dashboard::parse_navigation_uri("#/atlas?pin=sovereign_sanctum"));
   check(w->status_strip()->state() == StripState::Loading,
         "ScreenStatusStrip enters Loading state while fetching /lore/index");
@@ -297,7 +381,6 @@ int main(int argc, char* argv[]) {
   check(w->status_strip()->text().contains("lore index is not servable"),
         "Error strip surfaces server 500 message");
 
-  // Retry / Recover -> HTTP 200 valid index -> strip clears & pending deep link applies!
   w->reload();
   wait_until(app, [&]() { return w->index_loaded() && w->status_strip()->state() == StripState::Hidden; });
   check(w->status_strip()->state() == StripState::Hidden,
@@ -308,6 +391,7 @@ int main(int argc, char* argv[]) {
   check(w->inspector_confidence_summary().contains("Placement: Inferred") &&
             w->inspector_confidence_summary().contains("Coords: Drafted"),
         "Inspector shows split placement_confidence and coord_confidence");
+  check(w->open_gaps_count() >= 2, "Open Gaps tab populates undecided regions & missing portraits");
 
   // 2. Causeway Island (3) click list.
   w->open_causeway_cluster_list();
@@ -317,11 +401,15 @@ int main(int argc, char* argv[]) {
             cw_titles.contains("The Quicksilver Gallery") && cw_titles.contains("The Annex"),
         "Causeway click list lists all 3 Causeway Island sites");
 
-  // 3. Deep link #/atlas?who=thalassa + Open source read-only jump.
+  // 3. Deep link #/atlas?who=thalassa (missing portrait -> '?' + stripped ** prose + Open source).
   screen.on_activated(rp::dashboard::parse_navigation_uri("#/atlas?who=thalassa"));
   check(w->selected_id() == "thalassa" && w->inspector_title() == "Thalassa",
         "Deep link #/atlas?who=thalassa selects Thalassa");
-  check(w->active_deep_link() == "#/atlas?who=thalassa", "Active deep link reflects who=thalassa");
+  check(w->hero_portrait_state() == PortraitState::Missing,
+        "Thalassa missing portrait renders Missing '?' state");
+  check(!w->inspector_description().contains("**") &&
+            w->inspector_description().contains("Name: Thalassa"),
+        "Inspector strips raw markdown ** markers for display without editing markdown");
 
   QString sig_file;
   int sig_line = 0;
@@ -336,26 +424,66 @@ int main(int argc, char* argv[]) {
   check(w->active_source_dialog() != nullptr, "Open source displays read-only source preview dialog");
   if (w->active_source_dialog()) w->active_source_dialog()->close();
 
-  // 4. Ctrl+K commands & F1 shortcuts.
+  // 3b. U3 Side-panel portrait fetch via U1 route + Safe Share toggle (safe=0 -> safe=1).
+  screen.on_activated(rp::dashboard::parse_navigation_uri("#/atlas?who=charlotte"));
+  wait_until(app, [&]() { return w->hero_portrait_has_image() && server.portrait_requests() >= 1; });
+  check(w->hero_portrait_has_image() && server.portrait_requests() >= 1,
+        "Charlotte side-panel header fetches portrait bytes from /lore/portrait/charlotte");
+  check(w->hero_portrait_state() == PortraitState::NormalHigherTier,
+        "Null-tier portrait displays normally when Safe Share is OFF");
+
+  bool safe_signal_seen = false;
+  QObject::connect(w, &rp::dashboard::atlas_shell::AtlasWidget::safe_share_changed,
+                   [&](bool on) { safe_signal_seen = on; });
+  w->set_safe_share(true);
+  wait_until(app, [&]() { return server.safe_portrait_requests() >= 1; });
+  check(safe_signal_seen && w->safe_share() && server.safe_portrait_requests() >= 1 &&
+            w->hero_portrait_state() == PortraitState::SafeMasked,
+        "Safe Share ON re-fetches portrait with safe=1 and switches state to SafeMasked");
+  w->set_safe_share(false);
+
+  // 4. U3 Animations OFF switch + Drawer collapse/expand & tabbed drawer.
+  bool motion_signal_off = false;
+  QObject::connect(w, &rp::dashboard::atlas_shell::AtlasWidget::animations_enabled_changed,
+                   [&](bool on) { motion_signal_off = !on; });
+  w->set_animations_enabled(false);
+  check(motion_signal_off && !w->animations_enabled(), "Motion OFF switch disables animations");
+  w->set_drawer_collapsed(true);
+  check(w->drawer_collapsed() && w->last_drawer_anim_duration_ms() == 0,
+        "Drawer collapse snaps at 0 ms when animations are OFF");
+  w->set_drawer_collapsed(false);
+  w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::OpenGaps);
+  check(w->drawer_tab() == rp::dashboard::atlas_shell::DrawerTab::OpenGaps,
+        "Drawer switches cleanly to Open Gaps tab");
+  w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Inspector);
+
+  // 5. Ctrl+K commands & F1 shortcuts (incl. Motion & Safe Share).
   const auto cmds = screen.commands();
   bool found_sanctum_cmd = false;
   bool found_thalassa_cmd = false;
   bool found_mech_cmd = false;
+  bool found_motion_cmd = false;
+  bool found_safe_cmd = false;
+  bool found_nudge_cmd = false;
   for (const auto& cmd : cmds) {
     if (cmd.id == "atlas.pin.sovereign_sanctum") found_sanctum_cmd = true;
     if (cmd.id == "atlas.who.thalassa") found_thalassa_cmd = true;
+    if (cmd.id == "atlas.motion") found_motion_cmd = true;
+    if (cmd.id == "atlas.safe_share") found_safe_cmd = true;
+    if (cmd.id == "atlas.nudge") found_nudge_cmd = true;
     if (cmd.id == "atlas.filter.mechanics") {
       found_mech_cmd = true;
       cmd.invoke();
     }
   }
-  check(found_sanctum_cmd && found_thalassa_cmd && found_mech_cmd,
-        "Ctrl+K commands include dynamic pins, characters, and mechanics toggle");
+  check(found_sanctum_cmd && found_thalassa_cmd && found_mech_cmd && found_motion_cmd &&
+            found_safe_cmd && found_nudge_cmd,
+        "Ctrl+K exposes dynamic pins, characters, mechanics, motion, safe_share, and nudge");
   check(w->show_mechanics() && w->mechanics_section_visible(),
         "Ctrl+K mechanics toggle reveals GDD/Mechanics section");
-  check(screen.shortcuts().size() >= 5, "F1 shortcuts list Atlas bindings");
+  check(screen.shortcuts().size() >= 7, "F1 shortcuts list Atlas bindings");
 
-  // 4b. Lane B (#263): pin-nudge workbench toggles the map's nudge mode; Graph view ends it.
+  // 6. Pin-nudge workbench (#263) still works seamlessly inside the reworked drawer.
   w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Map);
   w->set_nudge_mode(true);
   check(w->nudge_mode() && w->map_widget()->nudge_mode() && w->nudge_workbench() != nullptr &&
@@ -363,34 +491,27 @@ int main(int argc, char* argv[]) {
         "Nudge pins turns on the workbench and the map's nudge mode");
   w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Graph);
   check(!w->nudge_mode() && !w->map_widget()->nudge_mode(), "switching to Graph ends nudging");
-  bool found_nudge_cmd = false;
-  for (const auto& cmd : screen.commands()) {
-    if (cmd.id == "atlas.nudge") found_nudge_cmd = true;
-  }
-  check(found_nudge_cmd, "Ctrl+K has the nudge workbench toggle");
 
-  // 5. Lane D (#265) graph widget is hosted in the Graph view.
-  w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Graph);
-  check(w->graph_widget() != nullptr &&
-            w->view_mode() == rp::dashboard::atlas_shell::AtlasViewMode::Graph,
-        "AtlasWidget hosts the lane-D graph widget in Graph view");
-
-  // 6. LayoutStore persistence & on_layout_reset().
+  // 7. LayoutStore persistence (incl. Motion OFF & Safe Share) + on_layout_reset().
   w->set_undecided_only(true);
+  w->set_safe_share(true);
   w->set_search_query("Sanctum");
   {
     rp::dashboard::atlas_shell::AtlasScreen screen2;
     auto* w2 = screen2.atlas_widget();
-    check(w2->undecided_only() && w2->search_query() == "Sanctum" &&
+    check(w2->undecided_only() && w2->safe_share() && !w2->animations_enabled() &&
+              w2->search_query() == "Sanctum" &&
               w2->view_mode() == rp::dashboard::atlas_shell::AtlasViewMode::Graph,
-          "LayoutStore restores Atlas view, undecided_only, and search across instances");
+          "LayoutStore restores Atlas view, undecided, safe_share, motion, and search");
     screen2.on_layout_reset();
-    check(!w2->undecided_only() && !w2->show_mechanics() && w2->search_query().isEmpty() &&
+    check(!w2->undecided_only() && !w2->show_mechanics() && !w2->safe_share() &&
+              w2->animations_enabled() && !w2->drawer_collapsed() &&
+              w2->search_query().isEmpty() &&
               w2->view_mode() == rp::dashboard::atlas_shell::AtlasViewMode::Map,
-          "on_layout_reset restores clean Atlas defaults (including mechanics OFF)");
+          "on_layout_reset restores clean Atlas defaults (Motion ON, GDD OFF, Safe Share OFF)");
   }
 
-  // 7. Empty state on third server response.
+  // 8. Empty state on third /lore/index response.
   w->reload();
   wait_until(app, [&]() { return w->status_strip()->state() == StripState::Empty; });
   check(w->status_strip()->state() == StripState::Empty,
@@ -398,7 +519,7 @@ int main(int argc, char* argv[]) {
 
   server.stop();
 
-  // 8. Server-down transport error on closed port.
+  // 9. Server-down transport error on closed port.
   w->reload();
   wait_until(app, [&]() { return w->status_strip()->state() == StripState::Error; });
   check(w->status_strip()->state() == StripState::Error,

@@ -1,21 +1,25 @@
 #pragma once
 
-// Native Qt 6 Lore Atlas Screen Shell (#264, lane C).
+// Native Qt 6 Lore Atlas Screen Shell (#264, #275 U3).
 //
 // Responsibilities:
 //   - Registers the "atlas" screen in the native Qt dashboard.
 //   - Consumes GET /lore/index asynchronously via ApiClient (zero markdown parsing).
-//   - Hosts lane B's map canvas (AtlasMapWidget) and lane D's relationship graph
-//     (AtlasGraphWidget); both are required, there is no fallback copy.
-//     as switchable views.
-//   - Handles deep links #/atlas?pin=<id> and #/atlas?who=<id> (plus &view=map|graph).
-//   - Exposes dynamic Ctrl+K commands (all pins/characters + toggles) and F1 shortcuts.
-//   - Renders Click / Inspector panel with typed character links ("?" when untyped),
-//     split placement_confidence + coord_confidence, Causeway Island (3) click list,
-//     GDD/Mechanics section (default OFF), and read-only "Open source" jump.
-//   - Drives shared ScreenStatusStrip (Loading / Empty / Error / Recover) and
-//     persists splitters + view/filter state via LayoutStore (#258).
+//   - Slim 46 px 3-zone header bar (Map | 2D Graph | 3D Graph pop-out trigger, unified
+//     search, Undecided / GDD / Safe Share / Motion toggles, compact Tools menu).
+//   - Hosts lane B's map canvas (AtlasMapWidget + AtlasPlatePyramid + PinNudgeWorkbench)
+//     and lane D's relationship graph (AtlasGraphWidget).
+//   - Collapsible tabbed right drawer (Inspector | Directory | Open Gaps) with smooth
+//     OutCubic animations and a single persisted "Motion: ON / OFF" switch.
+//   - Side-panel portraits from U1 (/lore/portrait/<id>?size=full|thumb&safe=0|1) with
+//     all 4 visual states (T0, T1/T2, server-enforced T0 MASK, missing '?') plus picked
+//     region medallions and 36 px linked-cast avatars.
+//   - Handles deep links #/atlas?pin=<id> and #/atlas?who=<id> (plus &view=map|graph),
+//     dynamic Ctrl+K commands, F1 shortcuts, ScreenStatusStrip, and LayoutStore (#258).
 
+#include <QImage>
+#include <QMap>
+#include <QPointer>
 #include <QString>
 #include <QStringList>
 #include <QWidget>
@@ -31,17 +35,22 @@
 #include "dashboard/screens/atlas/shell/atlas_index_model.hpp"
 #include "dashboard/screens/common/screen_status_strip.hpp"
 
-class QCheckBox;
+class QAction;
 class QDialog;
 class QFrame;
+class QGraphicsOpacityEffect;
 class QGroupBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QMenu;
+class QPropertyAnimation;
 class QPushButton;
 class QScrollArea;
 class QSplitter;
 class QStackedWidget;
+class QToolButton;
+class QVariantAnimation;
 class QVBoxLayout;
 
 namespace rp::dashboard {
@@ -63,7 +72,10 @@ class PinNudgeWorkbench;
 
 namespace rp::dashboard::atlas_shell {
 
+class AtlasAvatarWidget;
+
 enum class SelectionKind { None, Region, Character, Faction };
+enum class DrawerTab { Inspector = 0, Directory = 1, OpenGaps = 2 };
 
 class AtlasWidget : public QWidget {
   Q_OBJECT
@@ -72,7 +84,7 @@ class AtlasWidget : public QWidget {
   explicit AtlasWidget(QWidget* parent = nullptr);
   ~AtlasWidget() override = default;
 
-  void set_api_client(rp::dashboard::ApiClient* api) { api_ = api; }
+  void set_api_client(rp::dashboard::ApiClient* api);
   void set_repo_root(std::filesystem::path repo_root);
   void set_navigate_callback(std::function<void(const rp::dashboard::NavigationRequest&)> cb) {
     navigate_cb_ = std::move(cb);
@@ -81,7 +93,7 @@ class AtlasWidget : public QWidget {
     status_cb_ = std::move(cb);
   }
 
-  // Lane D (#265) relationship graph hosted in the Graph view.
+  // Hosted sibling views.
   rp::dashboard::atlas_graph::AtlasGraphWidget* graph_widget() const { return graph_widget_; }
   rp::dashboard::atlas::AtlasMapWidget* map_widget() const { return map_widget_; }
 
@@ -105,7 +117,7 @@ class AtlasWidget : public QWidget {
   void open_causeway_cluster_list(const QStringList& member_ids = {});
   void close_causeway_cluster_list();
 
-  // View & filter state (persisted via LayoutStore; show_mechanics defaults OFF).
+  // View, filter, Safe Share, Motion & Drawer controls (persisted via LayoutStore).
   void set_view_mode(AtlasViewMode mode);
   AtlasViewMode view_mode() const { return view_mode_; }
 
@@ -114,6 +126,18 @@ class AtlasWidget : public QWidget {
 
   void set_show_mechanics(bool enabled);
   bool show_mechanics() const { return show_mechanics_; }
+
+  void set_safe_share(bool enabled);
+  bool safe_share() const { return safe_share_; }
+
+  void set_animations_enabled(bool enabled);
+  bool animations_enabled() const { return animations_enabled_; }
+
+  void set_drawer_collapsed(bool collapsed);
+  bool drawer_collapsed() const { return drawer_collapsed_; }
+
+  void set_drawer_tab(DrawerTab tab);
+  DrawerTab drawer_tab() const { return drawer_tab_; }
 
   void set_search_query(const QString& query);
   QString search_query() const;
@@ -141,6 +165,12 @@ class AtlasWidget : public QWidget {
   QString inspector_title() const;
   QString inspector_confidence_summary() const;
   QString inspector_source_summary() const;
+  QString inspector_description() const;
+  PortraitVisualState hero_portrait_state() const;
+  bool hero_portrait_has_image() const;
+  int open_gaps_count() const { return open_gaps_count_; }
+  int last_drawer_anim_duration_ms() const { return last_drawer_anim_duration_ms_; }
+  int last_crossfade_duration_ms() const { return last_crossfade_duration_ms_; }
   QString last_opened_source_file() const { return last_opened_source_file_; }
   int last_opened_source_line() const { return last_opened_source_line_; }
   QDialog* active_source_dialog() const { return active_source_dialog_; }
@@ -151,19 +181,27 @@ class AtlasWidget : public QWidget {
   void selection_changed(const QString& kind, const QString& id);
   void source_open_requested(const QString& file_rel, const QString& anchor, int line);
   void index_load_completed(bool ok);
+  void safe_share_changed(bool enabled);
+  void animations_enabled_changed(bool enabled);
+  void open_3d_graph_requested();
+  void open_building_viewer_requested(const QString& region_id);
 
  private:
   void build_ui();
   void restore_persisted_filters();
   void sync_toolbar_state();
+  void sync_drawer_tabs();
   void apply_index_to_views();
   void sync_graph_filters();
   void sync_graph_selection();
   void on_graph_entity_clicked(const QString& id);
-  void refresh_inspector();
+  void refresh_inspector(bool animate_crossfade = false);
+  void trigger_inspector_crossfade();
+  void apply_drawer_width(int target_width, bool animate);
   // A §7 edge label as shown: lore-only unless Show GDD / Mechanics is on (Rule 4).
   QString edge_text(const std::string& label) const;
   void refresh_directory();
+  void refresh_open_gaps();
   void populate_causeway_list(const QStringList& member_ids);
   void apply_pending_navigation();
   void resolve_and_load_plate();
@@ -171,6 +209,14 @@ class AtlasWidget : public QWidget {
   SourceRef primary_source_for_selection() const;
   void show_source_preview_dialog(const std::filesystem::path& abs_path, const SourceRef& ref,
                                   int line);
+
+  // Portrait loading (U1 route via ApiClient::get_bytes + offline local T0/mask fallback).
+  void bind_character_avatar(AtlasAvatarWidget* avatar, const AtlasCharacter& ch,
+                             const QString& size_token);
+  void bind_region_medallion(AtlasAvatarWidget* avatar, const AtlasRegion& r);
+  void fetch_portrait_async(const AtlasCharacter& ch, const QString& size_token,
+                            QPointer<AtlasAvatarWidget> target);
+  QString portrait_cache_key(const std::string& char_id, const QString& size_token) const;
 
   rp::dashboard::ApiClient* api_ = nullptr;
   std::filesystem::path repo_root_;
@@ -181,31 +227,57 @@ class AtlasWidget : public QWidget {
   bool index_loaded_ = false;
   bool fetch_in_flight_ = false;
   uint64_t fetch_generation_ = 0;
+  uint64_t portrait_generation_ = 0;
   QString plate_path_override_;
 
   AtlasViewMode view_mode_ = AtlasViewMode::Map;
   bool undecided_only_ = false;
-  bool show_mechanics_ = false;  // Roadmap Rule 4: ALWAYS defaults OFF.
+  bool show_mechanics_ = false;      // Roadmap Rule 4: ALWAYS defaults OFF.
+  bool safe_share_ = false;          // Roadmap Rule 7: safe=1 server-enforced portrait mask.
+  bool animations_enabled_ = true;   // U0 §2: Motion ON by default, toggleable to OFF (0 ms).
+  bool drawer_collapsed_ = false;
+  DrawerTab drawer_tab_ = DrawerTab::Inspector;
+  int expanded_drawer_width_ = 430;
   bool restoring_filters_ = false;
 
   SelectionKind selection_kind_ = SelectionKind::None;
   QString selected_id_;
   std::optional<rp::dashboard::NavigationRequest> pending_nav_;
 
+  int open_gaps_count_ = 0;
+  int last_drawer_anim_duration_ms_ = 0;
+  int last_crossfade_duration_ms_ = 0;
   QString last_opened_source_file_;
   int last_opened_source_line_ = 0;
   QDialog* active_source_dialog_ = nullptr;
   QStringList causeway_titles_;
 
-  // Widgets
+  // In-memory portrait cache keyed by "<char_id>|<size>|safe=<0|1>".
+  QMap<QString, QImage> portrait_cache_;
+
+  // Animations (owned by this widget; cleanly cancelled on user interaction or Motion Off).
+  QVariantAnimation* drawer_anim_ = nullptr;
+  QGraphicsOpacityEffect* inspector_opacity_ = nullptr;
+  QPropertyAnimation* crossfade_anim_ = nullptr;
+
+  // Slim 46 px header bar widgets
   rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
   QPushButton* map_view_btn_ = nullptr;
   QPushButton* graph_view_btn_ = nullptr;
+  QPushButton* graph_3d_btn_ = nullptr;
   QLineEdit* search_edit_ = nullptr;
-  QCheckBox* undecided_check_ = nullptr;
-  QCheckBox* mechanics_check_ = nullptr;
-  QPushButton* causeway_btn_ = nullptr;
-  QPushButton* reload_btn_ = nullptr;
+  QPushButton* undecided_btn_ = nullptr;
+  QPushButton* mechanics_btn_ = nullptr;
+  QPushButton* safe_share_btn_ = nullptr;
+  QPushButton* motion_btn_ = nullptr;
+  QPushButton* nudge_status_btn_ = nullptr;
+  QToolButton* tools_btn_ = nullptr;
+  QMenu* tools_menu_ = nullptr;
+  QAction* tools_causeway_act_ = nullptr;
+  QAction* tools_nudge_act_ = nullptr;
+  QAction* tools_drawer_act_ = nullptr;
+  QAction* tools_reload_act_ = nullptr;
+  QPushButton* reopen_drawer_btn_ = nullptr;
 
   QSplitter* main_splitter_ = nullptr;
   QStackedWidget* view_stack_ = nullptr;
@@ -213,21 +285,35 @@ class AtlasWidget : public QWidget {
   rp::dashboard::atlas::AtlasMapWidget* map_widget_ = nullptr;
   rp::dashboard::atlas_tiles::AtlasPlatePyramid* pyramid_ = nullptr;
   rp::dashboard::atlas_tiles::PinNudgeWorkbench* workbench_ = nullptr;
-  QPushButton* nudge_btn_ = nullptr;
 
   rp::dashboard::atlas_graph::AtlasGraphWidget* graph_widget_ = nullptr;
 
+  // Collapsible tabbed right drawer
+  QWidget* drawer_container_ = nullptr;
+  QPushButton* tab_inspector_btn_ = nullptr;
+  QPushButton* tab_directory_btn_ = nullptr;
+  QPushButton* tab_gaps_btn_ = nullptr;
+  QPushButton* collapse_drawer_btn_ = nullptr;
+  QStackedWidget* drawer_stack_ = nullptr;
+
+  // Tab 0: Inspector scroll
   QScrollArea* inspector_scroll_ = nullptr;
+  QWidget* inspector_body_ = nullptr;
   QGroupBox* causeway_group_ = nullptr;
   QVBoxLayout* causeway_list_layout_ = nullptr;
 
   QFrame* inspector_card_ = nullptr;
+  AtlasAvatarWidget* hero_avatar_ = nullptr;
   QLabel* title_label_ = nullptr;
   QLabel* kind_chip_ = nullptr;
   QPushButton* deeplink_btn_ = nullptr;
   QLabel* primary_conf_chip_ = nullptr;
   QLabel* secondary_conf_chip_ = nullptr;
   QLabel* description_label_ = nullptr;
+
+  QGroupBox* buildings_group_ = nullptr;
+  QLabel* buildings_note_ = nullptr;
+  QPushButton* inspect_3d_btn_ = nullptr;
 
   QGroupBox* links_group_ = nullptr;
   QVBoxLayout* links_layout_ = nullptr;
@@ -241,9 +327,13 @@ class AtlasWidget : public QWidget {
   QGroupBox* source_group_ = nullptr;
   QLabel* source_text_label_ = nullptr;
   QPushButton* open_source_btn_ = nullptr;
+  QPushButton* open_review_btn_ = nullptr;
 
-  QGroupBox* directory_group_ = nullptr;
+  // Tab 1: Directory
   QListWidget* directory_list_ = nullptr;
+
+  // Tab 2: Open Gaps
+  QListWidget* gaps_list_ = nullptr;
 };
 
 class AtlasScreen final : public rp::dashboard::Screen {

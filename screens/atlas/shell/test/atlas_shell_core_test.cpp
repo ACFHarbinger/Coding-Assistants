@@ -145,6 +145,14 @@ constexpr const char* kSampleLoreIndexV0 = R"json({
         "quote": "Charlotte leads Squad 1",
         "line": 42
       },
+      "portrait": {
+        "available": true,
+        "tier": "T0",
+        "path": "game/art/concepts/character-1/neutral-locked.jpg",
+        "url_thumb": "/lore/portrait/charlotte?size=thumb&safe=0",
+        "url_full": "/lore/portrait/charlotte?size=full&safe=0",
+        "source": {"file": "game/art/concepts/character-1/neutral-locked.jpg", "manifest": null}
+      },
       "links": []
     }
   ],
@@ -345,12 +353,74 @@ void test_source_resolution_and_sha256() {
   std::filesystem::remove_all(tmp, ec);
 }
 
+void test_u3_portraits_prose_gaps_and_motion() {
+  using namespace rp::dashboard::atlas_shell;
+  AtlasIndex idx;
+  std::string err;
+  check(parse_lore_index_json(kSampleLoreIndexV0, idx, &err), "U3 parses index with portrait block");
+
+  const auto* ch = find_character(idx, "charlotte");
+  const auto* th = find_character(idx, "thalassa");
+  check(ch != nullptr && ch->portrait.available && ch->portrait.tier == "T0",
+        "Charlotte portrait parsed verbatim from U1 block");
+  check(th != nullptr && !th->portrait.available,
+        "Missing portrait defaults to available=false");
+
+  if (ch) {
+    check(portrait_visual_state(ch->portrait, false) == PortraitVisualState::NormalT0,
+          "T0 portrait state NormalT0 when Safe Share OFF");
+    check(portrait_visual_state(ch->portrait, true) == PortraitVisualState::NormalT0,
+          "Provably T0 portrait passes Safe Share ON");
+    check(portrait_request_path(*ch, "full", true) == "/lore/portrait/charlotte?size=full&safe=1",
+          "portrait_request_path builds safe=1 URL");
+    check(portrait_request_path(*ch, "thumb", false) == "/lore/portrait/charlotte?size=thumb&safe=0",
+          "portrait_request_path builds thumb safe=0 URL");
+  }
+
+  AtlasPortrait null_tier;
+  null_tier.available = true;
+  null_tier.tier = "";
+  check(portrait_visual_state(null_tier, false) == PortraitVisualState::NormalHigherTier,
+        "Unknown/null tier allowed when Safe Share OFF");
+  check(portrait_visual_state(null_tier, true) == PortraitVisualState::SafeMasked,
+        "Unknown/null tier masks under Safe Share ON (Rule 7 safety default)");
+  check(portrait_tier_badge(null_tier, true) == "T0 MASK",
+        "Masked portrait badge displays T0 MASK");
+  check(portrait_tier_badge(null_tier, false) == "?",
+        "Unknown tier never guessed in badge");
+
+  AtlasPortrait missing;
+  missing.available = false;
+  check(portrait_visual_state(missing, false) == PortraitVisualState::Missing &&
+            portrait_tier_badge(missing, false) == "?",
+        "Unavailable portrait reports Missing and '?' badge");
+
+  // Display-only markdown stripping (Rule 1).
+  check(clean_lore_prose_for_display("**Name:** **Thalassa** (Greek, the sea)") ==
+            "Name: Thalassa (Greek, the sea)",
+        "clean_lore_prose_for_display strips raw ** emphasis markers");
+  check(character_initials("Grand Arbiter Thalassa") == "Th",
+        "character_initials skips honorific titles");
+  check(character_initials("Charlotte") == "Ch", "character_initials builds clean 2-char monogram");
+
+  // Picked pin medallion mapping + Open Gaps + Motion Off duration.
+  check(picked_pin_medallion_rel_path("iron_conservatory") ==
+            "game/art/concepts/world-map/pins/iron-conservatory-1.jpg",
+        "picked_pin_medallion_rel_path returns Overseer pick for Conservatory");
+  const auto gaps = collect_open_gaps(idx);
+  check(!gaps.empty(), "collect_open_gaps finds undecided regions and missing portraits");
+  check(effective_anim_duration_ms(kAnimDrawerSlideMs, true) == 180 &&
+            effective_anim_duration_ms(kAnimDrawerSlideMs, false) == 0,
+        "effective_anim_duration_ms snaps to 0 ms when animations are OFF");
+}
+
 }  // namespace
 
 int main() {
   test_parse_and_lookups();
   test_deep_links_and_errors();
   test_source_resolution_and_sha256();
+  test_u3_portraits_prose_gaps_and_motion();
   if (g_failures > 0) {
     std::cerr << "atlas_shell_core_tests FAILED (" << g_failures << " failures)\n";
     return 1;
