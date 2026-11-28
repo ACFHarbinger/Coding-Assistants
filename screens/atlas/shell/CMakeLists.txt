@@ -1,0 +1,63 @@
+cmake_minimum_required(VERSION 3.22)
+
+# Lore Atlas shell lane (#264): Qt-free /lore/index model + deep-link/source logic
+# (`atlas_shell_core`), plus the Qt 6 AtlasScreen widget (`atlas_shell_qt`) that hosts
+# lane B's map canvas (`atlas_map_qt` when present, else built-in CPU QPainter fallback)
+# and lane D's relationship graph (`atlas_graph_qt` when present, else built-in §7 panel).
+
+add_library(atlas_shell_core STATIC
+  atlas_index_model.cpp
+  atlas_index_model.hpp
+)
+target_include_directories(atlas_shell_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../../../..)
+if(TARGET dashboard_core)
+  target_link_libraries(atlas_shell_core PUBLIC dashboard_core)
+else()
+  target_sources(atlas_shell_core PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../core/url_policy.cpp
+  )
+endif()
+target_compile_options(atlas_shell_core PRIVATE -Wall -Wextra -Wpedantic)
+
+if(BUILD_TESTING)
+  add_executable(atlas_shell_core_tests test/atlas_shell_core_test.cpp)
+  target_link_libraries(atlas_shell_core_tests PRIVATE atlas_shell_core)
+  target_compile_options(atlas_shell_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_shell_core_tests COMMAND atlas_shell_core_tests)
+endif()
+
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
+  add_library(atlas_shell_qt STATIC
+    atlas_screen.cpp
+    atlas_screen.hpp
+    register.cpp
+    register.hpp
+  )
+  set_target_properties(atlas_shell_qt PROPERTIES AUTOMOC ON)
+  target_link_libraries(atlas_shell_qt PUBLIC
+    atlas_shell_core
+    dashboard_api
+    screen_common_qt
+    Qt6::Widgets
+  )
+  # Seamless optional integration with sibling lanes when merged on the same branch:
+  #   - Lane B (#263): Gemini Cross A's `atlas_map_qt` (`AtlasMapWidget`)
+  if(TARGET atlas_map_qt)
+    target_link_libraries(atlas_shell_qt PUBLIC atlas_map_qt)
+    target_compile_definitions(atlas_shell_qt PUBLIC RP_ATLAS_HAS_MAP_WIDGET=1)
+  endif()
+  target_compile_options(atlas_shell_qt PRIVATE -Wall -Wextra -Wpedantic)
+
+  # Standalone real-window verification & screenshot harness (Wayland / X11).
+  add_executable(atlas_shell_demo demo_main.cpp)
+  target_link_libraries(atlas_shell_demo PRIVATE atlas_shell_qt)
+  target_compile_options(atlas_shell_demo PRIVATE -Wall -Wextra -Wpedantic)
+
+  if(BUILD_TESTING)
+    add_executable(atlas_shell_gui_smoke test/atlas_shell_gui_smoke_test.cpp)
+    target_link_libraries(atlas_shell_gui_smoke PRIVATE atlas_shell_qt)
+    target_compile_options(atlas_shell_gui_smoke PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME atlas_shell_gui_smoke COMMAND atlas_shell_gui_smoke)
+    set_tests_properties(atlas_shell_gui_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+  endif()
+endif()
