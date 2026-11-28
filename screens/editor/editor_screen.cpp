@@ -101,8 +101,12 @@ void EditorWidget::build_ui() {
   preview_label_ = new QLabel("(no preview)", this);
   layout->addWidget(preview_label_);
 
-  connect(set_box_, &QComboBox::currentTextChanged, this, [this](const QString& id) {
+  // The combo displays the set's name but carries its slug as item data: the
+  // /sets/<key> routes (detail/edit/undo) all key by slug, and a display name
+  // with spaces or capitals does not even match the route pattern (#256).
+  connect(set_box_, &QComboBox::currentIndexChanged, this, [this](int index) {
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
+    const QString id = set_box_->itemData(index).toString();
     if (api_ && !id.isEmpty()) {
       api_->get_json(QString::fromStdString("/sets/" + id.toStdString()), [this](const ApiResponse& resp) {
         if (!resp.ok) return;
@@ -170,7 +174,15 @@ void EditorWidget::set_sets(const std::vector<ArtSet>& sets) {
   sets_ = sets;
   set_box_->clear();
   set_box_->addItem("None");
-  for (const auto& s : sets) set_box_->addItem(QString::fromStdString(s.name));
+  for (const auto& s : sets) {
+    // Display the name, key every request by the slug (#256).
+    set_box_->addItem(QString::fromStdString(s.name), QString::fromStdString(s.id));
+  }
+}
+
+std::string EditorWidget::current_set_id() const {
+  const int index = set_box_->currentIndex();
+  return index > 0 && index - 1 < static_cast<int>(sets_.size()) ? sets_[index - 1].id : "";
 }
 
 void EditorWidget::set_set_detail(const ArtSetDetail& detail) {
@@ -201,18 +213,13 @@ void EditorWidget::set_crop_fields(const Crop& c) {
 void EditorWidget::apply_edit() {
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
-  const std::string job_id = job_box_->currentIndex() > 0 && job_box_->currentIndex() - 1 < static_cast<int>(jobs_.size())
-                                 ? jobs_[job_box_->currentIndex() - 1].id
-                                 : "";
-  // editable_jobs filters, so map back through the editable list
+  // The combo lists editable jobs only, so map its index back through the
+  // editable list.
   const auto editable = editable_jobs(jobs_);
   const std::string jid = job_box_->currentIndex() > 0 && job_box_->currentIndex() - 1 < static_cast<int>(editable.size())
                               ? editable[job_box_->currentIndex() - 1].id
                               : "";
-  (void)job_id;
-  const std::string sid = set_box_->currentIndex() > 0 && set_box_->currentIndex() - 1 < static_cast<int>(sets_.size())
-                              ? sets_[set_box_->currentIndex() - 1].id
-                              : "";
+  const std::string sid = current_set_id();
   QJsonObject obj = QJsonDocument::fromJson(
                         QString::fromStdString(json_lite::dump(current_payload())).toUtf8())
                         .object();
@@ -255,9 +262,7 @@ void EditorWidget::undo() {
   const std::string jid = job_box_->currentIndex() > 0 && job_box_->currentIndex() - 1 < static_cast<int>(editable.size())
                               ? editable[job_box_->currentIndex() - 1].id
                               : "";
-  const std::string sid = set_box_->currentIndex() > 0 && set_box_->currentIndex() - 1 < static_cast<int>(sets_.size())
-                              ? sets_[set_box_->currentIndex() - 1].id
-                              : "";
+  const std::string sid = current_set_id();
   const QString path = !jid.empty() ? QString::fromStdString("/jobs/" + jid + "/undo")
                                     : QString::fromStdString("/sets/" + sid + "/undo");
   QJsonObject body;

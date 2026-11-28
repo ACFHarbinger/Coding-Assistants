@@ -44,6 +44,9 @@ class EditorWidget : public QWidget {
   // The crop form as a payload (offline tests).
   json_lite::Value current_payload() const;
   void set_crop_fields(const Crop& c);
+  // Slug of the selected curation set ("" for "None"/out of range). The combo
+  // shows display names; every /sets/<key> route keys by slug (#256).
+  std::string current_set_id() const;
 
  private:
   void build_ui();
