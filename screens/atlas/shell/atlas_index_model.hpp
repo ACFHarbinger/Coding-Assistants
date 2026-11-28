@@ -67,6 +67,15 @@ struct AtlasRegion {
   std::vector<RegionCharacterLink> characters;
 };
 
+struct AtlasPortrait {
+  bool available = false;
+  std::string path;       // Repo-relative concept still path when known
+  std::string tier;       // "" when unknown/null (treated as above-T0 under safe=1), else "T0"|"T1"|"T2"
+  std::string url_full;   // e.g. "/lore/portrait/<id>?size=full&safe=0"
+  std::string url_thumb;  // e.g. "/lore/portrait/<id>?size=thumb&safe=0"
+  SourceRef source;
+};
+
 struct AtlasCharacter {
   std::string id;
   std::string name;
@@ -77,6 +86,7 @@ struct AtlasCharacter {
   SourceRef brief;
   SourceRef lore;
   SourceRef squad_source;
+  AtlasPortrait portrait;  // Additive U1 (#273) portrait contract; defaults unavailable.
   std::vector<CharacterRegionLink> links;
 };
 

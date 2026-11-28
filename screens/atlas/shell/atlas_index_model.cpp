@@ -218,6 +218,16 @@ bool parse_lore_index_json(std::string_view json_text, AtlasIndex& out, std::str
       c.brief = parse_source_value(item.get("brief"));
       c.lore = parse_source_value(item.get("lore"));
       c.squad_source = parse_source_value(item.get("squad_source"));
+      if (const auto* p = item.get("portrait"); p && p->is_object()) {
+        if (const auto* av = p->get("available"); av && av->is_bool()) {
+          c.portrait.available = std::get<bool>(av->data);
+        }
+        if (const auto* v = p->get("path")) c.portrait.path = v->as_string();
+        if (const auto* v = p->get("tier")) c.portrait.tier = v->as_string();
+        if (const auto* v = p->get("url_full")) c.portrait.url_full = v->as_string();
+        if (const auto* v = p->get("url_thumb")) c.portrait.url_thumb = v->as_string();
+        c.portrait.source = parse_source_value(p->get("source"));
+      }
       if (const auto* links = item.get("links"); links && links->is_array()) {
         for (const auto& lv : *links->as_array()) {
           if (!lv.is_object()) continue;

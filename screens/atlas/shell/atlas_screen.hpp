@@ -16,6 +16,7 @@
 //   - Drives shared ScreenStatusStrip (Loading / Empty / Error / Recover) and
 //     persists splitters + view/filter state via LayoutStore (#258).
 
+#include <QPointer>
 #include <QString>
 #include <QStringList>
 #include <QWidget>
@@ -56,6 +57,10 @@ namespace rp::dashboard::atlas_graph {
 class AtlasGraphWidget;
 }
 
+namespace rp::dashboard::atlas_graph_3d {
+class AtlasGraph3DWindow;
+}
+
 namespace rp::dashboard::atlas_tiles {
 class AtlasPlatePyramid;
 class PinNudgeWorkbench;
@@ -70,9 +75,9 @@ class AtlasWidget : public QWidget {
 
  public:
   explicit AtlasWidget(QWidget* parent = nullptr);
-  ~AtlasWidget() override = default;
+  ~AtlasWidget() override;
 
-  void set_api_client(rp::dashboard::ApiClient* api) { api_ = api; }
+  void set_api_client(rp::dashboard::ApiClient* api);
   void set_repo_root(std::filesystem::path repo_root);
   void set_navigate_callback(std::function<void(const rp::dashboard::NavigationRequest&)> cb) {
     navigate_cb_ = std::move(cb);
@@ -84,6 +89,13 @@ class AtlasWidget : public QWidget {
   // Lane D (#265) relationship graph hosted in the Graph view.
   rp::dashboard::atlas_graph::AtlasGraphWidget* graph_widget() const { return graph_widget_; }
   rp::dashboard::atlas::AtlasMapWidget* map_widget() const { return map_widget_; }
+
+  // Lane U2 (#274): lazy on-demand 3D relationship graph pop-out window (Qt Quick 3D).
+  // Opening Atlas never constructs this window (Roadmap Rule 9).
+  void open_3d_graph_window();
+  void close_3d_graph_window();
+  bool is_3d_graph_open() const;
+  rp::dashboard::atlas_graph_3d::AtlasGraph3DWindow* graph_3d_window() const;
 
   // Lane B (#263): pin-nudge workbench and the plate pyramid.
   rp::dashboard::atlas_tiles::PinNudgeWorkbench* nudge_workbench() const { return workbench_; }
@@ -114,6 +126,9 @@ class AtlasWidget : public QWidget {
 
   void set_show_mechanics(bool enabled);
   bool show_mechanics() const { return show_mechanics_; }
+
+  void set_safe_share(bool enabled);
+  bool safe_share() const { return safe_share_; }
 
   void set_search_query(const QString& query);
   QString search_query() const;
@@ -151,6 +166,7 @@ class AtlasWidget : public QWidget {
   void selection_changed(const QString& kind, const QString& id);
   void source_open_requested(const QString& file_rel, const QString& anchor, int line);
   void index_load_completed(bool ok);
+  void safe_share_changed(bool enabled);
 
  private:
   void build_ui();
@@ -186,6 +202,7 @@ class AtlasWidget : public QWidget {
   AtlasViewMode view_mode_ = AtlasViewMode::Map;
   bool undecided_only_ = false;
   bool show_mechanics_ = false;  // Roadmap Rule 4: ALWAYS defaults OFF.
+  bool safe_share_ = false;      // Roadmap Rule 7: safe=1 server-enforced portrait masking.
   bool restoring_filters_ = false;
 
   SelectionKind selection_kind_ = SelectionKind::None;
@@ -201,6 +218,7 @@ class AtlasWidget : public QWidget {
   rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
   QPushButton* map_view_btn_ = nullptr;
   QPushButton* graph_view_btn_ = nullptr;
+  QPushButton* graph_3d_btn_ = nullptr;
   QLineEdit* search_edit_ = nullptr;
   QCheckBox* undecided_check_ = nullptr;
   QCheckBox* mechanics_check_ = nullptr;
@@ -216,6 +234,7 @@ class AtlasWidget : public QWidget {
   QPushButton* nudge_btn_ = nullptr;
 
   rp::dashboard::atlas_graph::AtlasGraphWidget* graph_widget_ = nullptr;
+  QPointer<QWidget> graph_3d_window_;
 
   QScrollArea* inspector_scroll_ = nullptr;
   QGroupBox* causeway_group_ = nullptr;

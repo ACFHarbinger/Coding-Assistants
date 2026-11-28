@@ -50,6 +50,9 @@
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/graph/atlas_graph_widget.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
+#ifdef RP_ATLAS_HAS_GRAPH_3D
+#include "dashboard/screens/atlas/graph3d/atlas_graph_3d_window.hpp"
+#endif
 
 namespace rp::dashboard::atlas_shell {
 
@@ -130,6 +133,15 @@ AtlasWidget::AtlasWidget(QWidget* parent) : QWidget(parent) {
   refresh_inspector();
 }
 
+AtlasWidget::~AtlasWidget() { close_3d_graph_window(); }
+
+void AtlasWidget::set_api_client(rp::dashboard::ApiClient* api) {
+  api_ = api;
+#ifdef RP_ATLAS_HAS_GRAPH_3D
+  if (auto* w = graph_3d_window()) w->set_api_client(api_);
+#endif
+}
+
 void AtlasWidget::build_ui() {
   auto* root = new QVBoxLayout(this);
   root->setContentsMargins(10, 8, 10, 10);
@@ -159,6 +171,18 @@ void AtlasWidget::build_ui() {
   connect(graph_view_btn_, &QPushButton::clicked, this,
           [this]() { set_view_mode(AtlasViewMode::Graph); });
   bar->addWidget(graph_view_btn_);
+
+  graph_3d_btn_ = new QPushButton(QStringLiteral("3D Graph ↗"), this);
+  graph_3d_btn_->setToolTip(QStringLiteral(
+      "Open the §7 Relationship Graph in an independent Qt Quick 3D pop-out window (Shift+M)"));
+#ifdef RP_ATLAS_HAS_GRAPH_3D
+  connect(graph_3d_btn_, &QPushButton::clicked, this, [this]() { open_3d_graph_window(); });
+#else
+  graph_3d_btn_->setEnabled(false);
+  graph_3d_btn_->setToolTip(
+      QStringLiteral("Qt Quick 3D module not present in this build (2D Graph remains active)"));
+#endif
+  bar->addWidget(graph_3d_btn_);
 
   search_edit_ = new QLineEdit(this);
   search_edit_->setPlaceholderText("Filter pins, characters, factions, edges...");
@@ -426,6 +450,7 @@ void AtlasWidget::build_ui() {
   bind_key(QKeySequence(Qt::Key_Minus), [this]() { zoom_out(); });
   bind_key(QKeySequence(Qt::Key_0), [this]() { fit_map(); });
   bind_key(QKeySequence(Qt::Key_N), [this]() { set_nudge_mode(!nudge_mode()); });
+  bind_key(QKeySequence(Qt::SHIFT | Qt::Key_M), [this]() { open_3d_graph_window(); });
 }
 
 void AtlasWidget::restore_persisted_filters() {
@@ -464,6 +489,9 @@ bool AtlasWidget::nudge_mode() const { return workbench_ && workbench_->active()
 void AtlasWidget::set_repo_root(std::filesystem::path repo_root) {
   repo_root_ = std::move(repo_root);
   if (workbench_) workbench_->set_world_map_path(repo_root_ / rp::dashboard::atlas_tiles::kWorldMapRelPath);
+#ifdef RP_ATLAS_HAS_GRAPH_3D
+  if (auto* w = graph_3d_window()) w->set_repo_root(repo_root_);
+#endif
   if (index_loaded_) resolve_and_load_plate();
 }
 
@@ -551,15 +579,110 @@ void AtlasWidget::apply_index_to_views() {
     graph_widget_->set_index(&index_);
     graph_widget_->set_filters(search_query(), undecided_only_, show_mechanics_);
   }
+#ifdef RP_ATLAS_HAS_GRAPH_3D
+  if (auto* w = graph_3d_window()) {
+    w->set_index(index_);
+    w->set_filters(search_query(), undecided_only_, show_mechanics_);
+    w->set_safe_share(safe_share_);
+    w->set_selected_id(selected_id_);
+  }
+#endif
 }
 
 void AtlasWidget::sync_graph_filters() {
   const QString q = search_query();
   if (graph_widget_) graph_widget_->set_filters(q, undecided_only_, show_mechanics_);
+#ifdef RP_ATLAS_HAS_GRAPH_3D
+  if (auto* w = graph_3d_window()) {
+    w->set_filters(q, undecided_only_, show_mechanics_);
+  }
+#endif
 }
 
 void AtlasWidget::sync_graph_selection() {
   if (graph_widget_) graph_widget_->set_selected_entity(selected_id_);
+#ifdef RP_ATLAS_HAS_GRAPH_3D
+  if (auto* w = graph_3d_window()) {
+    w->set_selected_id(selected_id_);
+  }
+#endif
+}
+
+void AtlasWidget::open_3d_graph_window() {
+#ifdef RP_ATLAS_HAS_GRAPH_3D
+  auto* w = graph_3d_window();
+  if (!w) {
+    // Strictly lazy on demand (Roadmap Rule 9): only allocate Qt Quick 3D when requested.
+    w = new rp::dashboard::atlas_graph_3d::AtlasGraph3DWindow(nullptr);
+    w->setAttribute(Qt::WA_DeleteOnClose);
+    graph_3d_window_ = w;
+
+    w->set_api_client(api_);
+    if (!repo_root_.empty()) w->set_repo_root(repo_root_);
+    if (index_loaded_) w->set_index(index_);
+    w->set_filters(search_query(), undecided_only_, show_mechanics_);
+    w->set_safe_share(safe_share_);
+    w->set_selected_id(selected_id_);
+
+    connect(w, &rp::dashboard::atlas_graph_3d::AtlasGraph3DWindow::entity_selected, this,
+            [this](const QString& id) {
+              if (!id.isEmpty()) on_graph_entity_clicked(id);
+            });
+    connect(w, &rp::dashboard::atlas_graph_3d::AtlasGraph3DWindow::jump_on_map_requested, this,
+            [this](const QString& id) {
+              set_view_mode(AtlasViewMode::Map);
+              if (!select_character(id, true)) {
+                select_pin(id, true);
+              }
+            });
+    connect(w, &rp::dashboard::atlas_graph_3d::AtlasGraph3DWindow::show_mechanics_toggled, this,
+            [this](bool on) { set_show_mechanics(on); });
+    connect(w, &rp::dashboard::atlas_graph_3d::AtlasGraph3DWindow::undecided_only_toggled, this,
+            [this](bool on) { set_undecided_only(on); });
+    connect(w, &rp::dashboard::atlas_graph_3d::AtlasGraph3DWindow::safe_share_toggled, this,
+            [this](bool on) { set_safe_share(on); });
+  }
+  w->show();
+  w->raise();
+  w->activateWindow();
+#else
+  if (status_cb_) {
+    status_cb_("3D Relationship Graph requires Qt Quick 3D (2D Relationship Graph remains active).");
+  }
+#endif
+}
+
+void AtlasWidget::close_3d_graph_window() {
+  if (graph_3d_window_) {
+    QWidget* w = graph_3d_window_.data();
+    graph_3d_window_.clear();
+    w->setAttribute(Qt::WA_DeleteOnClose, false);
+    w->close();
+    delete w;
+  }
+}
+
+bool AtlasWidget::is_3d_graph_open() const {
+  return graph_3d_window_ && graph_3d_window_->isVisible();
+}
+
+rp::dashboard::atlas_graph_3d::AtlasGraph3DWindow* AtlasWidget::graph_3d_window() const {
+#ifdef RP_ATLAS_HAS_GRAPH_3D
+  return qobject_cast<rp::dashboard::atlas_graph_3d::AtlasGraph3DWindow*>(graph_3d_window_.data());
+#else
+  return nullptr;
+#endif
+}
+
+void AtlasWidget::set_safe_share(bool enabled) {
+  if (safe_share_ == enabled) return;
+  safe_share_ = enabled;
+#ifdef RP_ATLAS_HAS_GRAPH_3D
+  if (auto* w = graph_3d_window()) {
+    w->set_safe_share(safe_share_);
+  }
+#endif
+  emit safe_share_changed(safe_share_);
 }
 
 void AtlasWidget::on_graph_entity_clicked(const QString& id) {
@@ -1363,6 +1486,9 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
                                               ? AtlasViewMode::Graph
                                               : AtlasViewMode::Map);
                  }});
+  out.push_back({"atlas.graph3d.open", "Open 3D Relationship Graph (Pop-out)", "Atlas", "Shift+M",
+                 "atlas 3d relationship graph popout quick3d window",
+                 [this]() { widget_->open_3d_graph_window(); }});
   out.push_back({"atlas.filter.undecided", "Toggle Undecided Only", "Atlas", "U",
                  "atlas undecided inferred drafted open filter",
                  [this]() { widget_->set_undecided_only(!widget_->undecided_only()); }});
@@ -1404,6 +1530,7 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
 std::vector<rp::dashboard::ShortcutHint> AtlasScreen::shortcuts() const {
   return {
       {"M", "Switch between World Map and §7 Relationship Graph", "View"},
+      {"Shift+M", "Open §7 Relationship Graph in an independent 3D pop-out window", "View"},
       {"U", "Toggle Undecided-Only filter (inferred / drafted / open)", "Filters"},
       {"G", "Toggle Show GDD / Mechanics (off by default)", "Filters"},
       {"O", "Open cited markdown source for current selection (read-only)", "Inspector"},
