@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .client import BoardClient, BoardConfig, BoardError
-from .mirror import mirror_desk_tasks
+from .mirror import mirror_dashboard_tasks
 
 
 def _print_json(data: Any) -> None:
@@ -33,7 +33,7 @@ def _print_items_table(items: list[dict[str, Any]]) -> None:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="board",
-        description="GitHub Project #34 task board CLI and one-way desk-task mirror (#139).",
+        description="GitHub Project #34 task board CLI and one-way dashboard-task mirror (#139).",
     )
     parser.add_argument("--owner", default=None, help="GitHub project owner (default ACFHarbinger)")
     parser.add_argument("--project", type=int, default=None, help="GitHub project number (default 34)")
@@ -186,13 +186,13 @@ def main(argv: list[str] | None = None, *, client: BoardClient | None = None) ->
             return 0
 
         if args.command == "mirror":
-            summary = mirror_desk_tasks(board, tasks_path=args.tasks_file, dry_run=args.dry_run)
+            summary = mirror_dashboard_tasks(board, tasks_path=args.tasks_file, dry_run=args.dry_run)
             if args.as_json:
                 _print_json(summary.to_dict())
             else:
                 tag = "[dry-run] " if summary.dry_run else ""
                 print(
-                    f"{tag}Desk mirror ({summary.total_tasks} tasks): "
+                    f"{tag}Dashboard mirror ({summary.total_tasks} tasks): "
                     f"created={len(summary.created)} updated={len(summary.updated)} skipped={len(summary.skipped)}"
                 )
             return 0

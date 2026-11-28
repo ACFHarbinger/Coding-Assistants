@@ -1,9 +1,9 @@
-"""GitHub Project #34 task board CLI and one-way desk-task mirror (#139)."""
+"""GitHub Project #34 task board CLI and one-way dashboard-task mirror (#139)."""
 
 from __future__ import annotations
 
 from .client import BoardClient, BoardConfig, BoardError, GhResult, normalize_agent
-from .mirror import MirrorSummary, mirror_desk_tasks
+from .mirror import MirrorSummary, mirror_dashboard_tasks
 
 __all__ = [
     "BoardClient",
@@ -11,6 +11,6 @@ __all__ = [
     "BoardError",
     "GhResult",
     "MirrorSummary",
-    "mirror_desk_tasks",
+    "mirror_dashboard_tasks",
     "normalize_agent",
 ]

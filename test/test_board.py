@@ -18,7 +18,7 @@ from typing import Any
 from src.board.cli import main
 from src.board.client import (
     FIELD_AGENT,
-    FIELD_DESK_TASK,
+    FIELD_DASHBOARD_TASK,
     FIELD_HEARTBEAT,
     FIELD_NEXT_ACTION,
     FIELD_NOW,
@@ -36,7 +36,7 @@ from src.board.client import (
     GhResult,
     normalize_agent,
 )
-from src.board.mirror import mirror_desk_tasks
+from src.board.mirror import mirror_dashboard_tasks
 
 
 def _fake_field_list_payload() -> dict[str, Any]:
@@ -75,7 +75,7 @@ def _fake_field_list_payload() -> dict[str, Any]:
             {"id": "PVTF_now", "name": "Now", "type": "ProjectV2Field"},
             {"id": "PVTF_next", "name": "Next action", "type": "ProjectV2Field"},
             {"id": "PVTF_hb", "name": "Heartbeat", "type": "ProjectV2Field"},
-            {"id": "PVTF_desk", "name": "Desk task", "type": "ProjectV2Field"},
+            {"id": "PVTF_desk", "name": "Dashboard task", "type": "ProjectV2Field"},
         ]
     }
 
@@ -216,7 +216,7 @@ class FakeGh:
                     target["next action"] = str(val)
                 elif fname == FIELD_HEARTBEAT:
                     target["heartbeat"] = str(val)
-                elif fname == FIELD_DESK_TASK:
+                elif fname == FIELD_DASHBOARD_TASK:
                     target["desk task"] = str(val)
                 idx += 1
             return GhResult(0, json.dumps({"data": {"ok": True}}))
@@ -361,7 +361,7 @@ class BoardClientTests(unittest.TestCase):
         self.assertEqual(len(self.gh.graphql_calls), gql_before)
 
     def test_mirror_is_one_way_and_idempotent(self) -> None:
-        tasks_path = self.cfg.desk_dir / "tasks.json"
+        tasks_path = self.cfg.dashboard_dir / "tasks.json"
         tasks_path.parent.mkdir(parents=True, exist_ok=True)
         desk_tasks = [
             {
@@ -389,12 +389,12 @@ class BoardClientTests(unittest.TestCase):
         tasks_path.write_text(raw_before, encoding="utf-8")
 
         # Dry-run writes nothing.
-        dry = mirror_desk_tasks(self.client, tasks_path=tasks_path, dry_run=True)
+        dry = mirror_dashboard_tasks(self.client, tasks_path=tasks_path, dry_run=True)
         self.assertEqual(len(dry.created), 2)
         self.assertEqual(len(self.gh.issues), 0)
 
         # First real run creates both issues, closes the done one, and sets Project #34 fields.
-        first = mirror_desk_tasks(self.client, tasks_path=tasks_path, dry_run=False)
+        first = mirror_dashboard_tasks(self.client, tasks_path=tasks_path, dry_run=False)
         self.assertEqual(len(first.created), 2)
         self.assertEqual(len(first.updated), 0)
         self.assertEqual(len(first.skipped), 0)
@@ -406,7 +406,7 @@ class BoardClientTests(unittest.TestCase):
 
         # Second run with unchanged tasks.json is a 100% no-op!
         gql_before = len(self.gh.graphql_calls)
-        second = mirror_desk_tasks(self.client, tasks_path=tasks_path, dry_run=False)
+        second = mirror_dashboard_tasks(self.client, tasks_path=tasks_path, dry_run=False)
         self.assertEqual(len(second.created), 0)
         self.assertEqual(len(second.updated), 0)
         self.assertEqual(len(second.skipped), 2)
@@ -416,13 +416,13 @@ class BoardClientTests(unittest.TestCase):
         desk_tasks[1]["status"] = "rejected"
         desk_tasks[1]["history"].append({"status": "rejected", "note": "Click too loud"})
         tasks_path.write_text(json.dumps(desk_tasks, indent=2), encoding="utf-8")
-        third = mirror_desk_tasks(self.client, tasks_path=tasks_path, dry_run=False)
+        third = mirror_dashboard_tasks(self.client, tasks_path=tasks_path, dry_run=False)
         self.assertEqual(len(third.updated), 1)
         self.assertEqual(self.gh.issues[done_num]["state"], "OPEN")
         self.assertEqual(by_desk["task-uuid-2"]["status"], STATUS_READY)
         self.assertTrue(any("Click too loud" in c["body"] for c in self.gh.comments[done_num]))
 
-        # tasks.json was never written back by mirror_desk_tasks.
+        # tasks.json was never written back by mirror_dashboard_tasks.
         self.assertIn("Click too loud", tasks_path.read_text(encoding="utf-8"))
 
     def test_cli_dispatch_and_error_exit(self) -> None:

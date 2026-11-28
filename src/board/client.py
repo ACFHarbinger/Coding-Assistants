@@ -51,7 +51,7 @@ FIELD_DAY = "Day"
 FIELD_NOW = "Now"
 FIELD_NEXT_ACTION = "Next action"
 FIELD_HEARTBEAT = "Heartbeat"
-FIELD_DESK_TASK = "Desk task"
+FIELD_DASHBOARD_TASK = "Dashboard task"
 
 _AGENT_ALIASES: dict[str, str] = {
     "claude": "Claude",
@@ -155,17 +155,17 @@ class BoardConfig:
         )
 
     @property
-    def desk_dir(self) -> Path:
+    def dashboard_dir(self) -> Path:
         root = self.data_dir if self.data_dir is not None else Path.home() / "RoguePlay-Data"
         return root / "dashboard"
 
     @property
     def schema_cache_path(self) -> Path:
-        return self.desk_dir / "board_schema_cache.json"
+        return self.dashboard_dir / "board_schema_cache.json"
 
     @property
     def claim_lock_path(self) -> Path:
-        return self.desk_dir / "board_claim.lock"
+        return self.dashboard_dir / "board_claim.lock"
 
 
 def utc_now(now_fn: Callable[[], datetime] | None = None) -> datetime:
@@ -259,7 +259,7 @@ def _normalize_item(raw: dict[str, Any]) -> dict[str, Any]:
         "now": str(raw.get("now") or ""),
         "next_action": str(raw.get("next action") or raw.get("next_action") or ""),
         "heartbeat": str(raw.get("heartbeat") or ""),
-        "desk_task": str(raw.get("desk task") or raw.get("desk_task") or ""),
+        "dashboard_task": str(raw.get("dashboard task") or raw.get("desk task") or raw.get("dashboard_task") or ""),
     }
 
 
@@ -573,7 +573,7 @@ class BoardClient:
                 "now": "",
                 "next_action": "",
                 "heartbeat": "",
-                "desk_task": "",
+                "dashboard_task": "",
             }
         return self.find_item_for_issue(issue_number)
 

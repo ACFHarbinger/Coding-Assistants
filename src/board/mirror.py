@@ -2,8 +2,8 @@
 
 Guarantees:
 - Strictly one-way: ``tasks.json`` is opened read-only and never modified.
-- Idempotent: existing items are matched by Project #34's ``Desk task`` field
-  (UUID) or by an issue body marker ``<!-- desk-task:<uuid> -->``. Re-running
+- Idempotent: existing items are matched by Project #34's ``Dashboard task`` field
+  (UUID) or by an issue body marker ``<!-- dashboard-task:<uuid> -->`` (legacy ``desk-task`` still matched). Re-running
   with unchanged tasks performs zero writes.
 - Status mapping:
     pending     -> Needs ACFHarbinger (issue open)
@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from .client import (
-    FIELD_DESK_TASK,
+    FIELD_DASHBOARD_TASK,
     FIELD_HEARTBEAT,
     FIELD_NEXT_ACTION,
     FIELD_NOW,
@@ -36,10 +36,10 @@ from .client import (
     utc_now,
 )
 
-MARKER_PREFIX = "<!-- desk-task:"
-MARKER_RE = re.compile(r"<!--\s*desk-task:([A-Za-z0-9._-]+)\s*-->")
+MARKER_PREFIX = "<!-- dashboard-task:"
+MARKER_RE = re.compile(r"<!--\s*(?:dashboard|desk)-task:([A-Za-z0-9._-]+)\s*-->")
 
-DESK_TO_BOARD_STATUS: dict[str, str] = {
+DASHBOARD_TO_BOARD_STATUS: dict[str, str] = {
     "pending": STATUS_NEEDS_OWNER,
     "in_progress": STATUS_IN_PROGRESS,
     "done": STATUS_DONE,
@@ -68,7 +68,7 @@ class MirrorSummary:
 
 
 def _task_marker(task_id: str) -> str:
-    return f"<!-- desk-task:{task_id} -->"
+    return f"<!-- dashboard-task:{task_id} -->"
 
 
 def _latest_rejection_note(task: dict[str, Any]) -> str:
@@ -99,7 +99,7 @@ def _desired_next_action(task: dict[str, Any]) -> str:
 def _desired_now(task: dict[str, Any]) -> str:
     created_by = str(task.get("created_by") or "agent").strip()
     status = str(task.get("status") or "pending").strip().lower()
-    return f"Desk task ({status}) by {created_by}"
+    return f"Dashboard task ({status}) by {created_by}"
 
 
 def _format_issue_body(task: dict[str, Any]) -> str:
@@ -134,7 +134,7 @@ def _format_issue_body(task: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def _load_desk_tasks(tasks_path: Path) -> list[dict[str, Any]]:
+def _load_dashboard_tasks(tasks_path: Path) -> list[dict[str, Any]]:
     if not tasks_path.is_file():
         return []
     try:
@@ -149,7 +149,7 @@ def _load_desk_tasks(tasks_path: Path) -> list[dict[str, Any]]:
 
 
 def _list_repo_desk_issues(client: BoardClient) -> dict[str, dict[str, Any]]:
-    """Index existing GitHub issues containing ``<!-- desk-task:<uuid> -->``."""
+    """Index existing GitHub issues containing ``<!-- dashboard-task:<uuid> -->`` (legacy ``desk-task`` still matched)."""
     raw = client._run_gh_json(
         [
             "issue",
@@ -184,15 +184,15 @@ def _parse_issue_number_from_url(url: str) -> int:
     return int(match.group(1))
 
 
-def mirror_desk_tasks(
+def mirror_dashboard_tasks(
     client: BoardClient,
     *,
     tasks_path: Path | None = None,
     dry_run: bool = False,
 ) -> MirrorSummary:
     """Mirror desk tasks one-way into Project #34."""
-    resolved_path = tasks_path or (client.config.desk_dir / "tasks.json")
-    tasks = _load_desk_tasks(resolved_path)
+    resolved_path = tasks_path or (client.config.dashboard_dir / "tasks.json")
+    tasks = _load_dashboard_tasks(resolved_path)
     summary = MirrorSummary(
         dry_run=dry_run,
         source_path=str(resolved_path),
@@ -205,7 +205,7 @@ def mirror_desk_tasks(
     by_desk_id: dict[str, dict[str, Any]] = {}
     by_issue_num: dict[int, dict[str, Any]] = {}
     for item in board_items:
-        desk_id = item["desk_task"].strip()
+        desk_id = item["dashboard_task"].strip()
         if desk_id:
             by_desk_id[desk_id] = item
         if item["issue_number"] is not None:
@@ -217,7 +217,7 @@ def mirror_desk_tasks(
     for task in tasks:
         task_id = str(task["id"]).strip()
         desk_status = str(task.get("status") or "pending").strip().lower()
-        target_status = DESK_TO_BOARD_STATUS.get(desk_status, STATUS_NEEDS_OWNER)
+        target_status = DASHBOARD_TO_BOARD_STATUS.get(desk_status, STATUS_NEEDS_OWNER)
         desired_state = "CLOSED" if desk_status == "done" else "OPEN"
         desired_next = _desired_next_action(task)
         desired_now = _desired_now(task)
@@ -256,7 +256,7 @@ def mirror_desk_tasks(
                 item["item_id"],
                 {
                     FIELD_STATUS: target_status,
-                    FIELD_DESK_TASK: task_id,
+                    FIELD_DASHBOARD_TASK: task_id,
                     FIELD_NEXT_ACTION: desired_next,
                     FIELD_NOW: desired_now,
                     FIELD_HEARTBEAT: stamp,
@@ -281,15 +281,15 @@ def mirror_desk_tasks(
         if existing_item is None:
             field_diff = {
                 FIELD_STATUS: target_status,
-                FIELD_DESK_TASK: task_id,
+                FIELD_DASHBOARD_TASK: task_id,
                 FIELD_NEXT_ACTION: desired_next,
                 FIELD_NOW: desired_now,
             }
         else:
             if existing_item["status"].strip().lower() != target_status.lower():
                 field_diff[FIELD_STATUS] = target_status
-            if existing_item["desk_task"].strip() != task_id:
-                field_diff[FIELD_DESK_TASK] = task_id
+            if existing_item["dashboard_task"].strip() != task_id:
+                field_diff[FIELD_DASHBOARD_TASK] = task_id
             if existing_item["next_action"].strip() != desired_next:
                 field_diff[FIELD_NEXT_ACTION] = desired_next
             if existing_item["now"].strip() != desired_now:
@@ -322,7 +322,7 @@ def mirror_desk_tasks(
             client._run_gh(["issue", "reopen", str(issue_num), "--repo", client.config.repo])
             rej_note = _latest_rejection_note(task)
             if desk_status == "rejected" and rej_note:
-                client._post_issue_comment(issue_num, f"Desk task rejected by owner: {rej_note}")
+                client._post_issue_comment(issue_num, f"Dashboard task rejected by owner: {rej_note}")
         summary.updated.append(record)
 
     return summary
