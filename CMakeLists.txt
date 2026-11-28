@@ -90,6 +90,7 @@ add_subdirectory(screens/report)
 add_subdirectory(screens/crawl)
 add_subdirectory(screens/blind)
 add_subdirectory(screens/editor)
+add_subdirectory(screens/atlas/shell)
 
 # ---------------------------------------------------------------------------
 # 4. Qt 6 Widgets dashboard shell & executable (`dashboard_shell`, `rogue_play_dashboard`).
@@ -140,6 +141,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     crawl_qt
     blind_qt
     editor_qt
+    atlas_shell_qt
     Qt6::Widgets
   )
   target_compile_options(dashboard_shell PRIVATE -Wall -Wextra -Wpedantic)

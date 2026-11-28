@@ -31,6 +31,7 @@
 #include "dashboard/core/nav_registry.hpp"
 #include "dashboard/core/url_policy.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
+#include "dashboard/screens/atlas/shell/register.hpp"
 #include "dashboard/screens/blind/blind_screen.hpp"
 #include "dashboard/screens/crawl/crawl_screen.hpp"
 #include "dashboard/screens/curate/register.hpp"
@@ -304,6 +305,9 @@ void MainWindow::register_default_screens() {
   reg(desc_or("overview", "Overview", "Command & Telemetry",
               "Pipeline health, review queue counters, and quick jumps"),
       [this]() { return overview::create_overview_screen(stack_); });
+  reg(desc_or("atlas", "Atlas", "Command & Telemetry",
+              "Interactive lore world map, §7 relationship graph, and cited canon inspector"),
+      [this]() { return atlas_shell::create_atlas_screen(stack_); });
   reg(desc_or("stats", "Stats", "Command & Telemetry", "Dataset and pipeline statistics"),
       []() { return std::make_unique<stats::StatsScreen>(); });
   reg(desc_or("economy", "Economy", "Command & Telemetry", "Cost ledger and spend breakdown"),

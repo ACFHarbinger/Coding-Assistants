@@ -45,9 +45,9 @@ bool is_sensitive_key(const std::string& lower_key) {
 
 bool is_allowlisted_route_key(const std::string& lower_key) {
   static const std::set<std::string> kAllowed = {
-      "a",       "b",      "board",  "dir",    "filter", "inputs", "library",
-      "mode",    "open",   "pack",   "path",   "q",      "query",  "root",
-      "run",     "set",    "sort",   "source", "status", "tab",    "worktree",
+      "a",      "b",      "board",  "dir",  "filter", "inputs", "library", "mode",
+      "open",   "pack",   "path",   "pin",  "q",      "query",  "root",    "run",
+      "set",    "sort",   "source", "status", "tab",  "view",   "who",     "worktree",
   };
   return kAllowed.count(lower_key) > 0;
 }

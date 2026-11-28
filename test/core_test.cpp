@@ -298,6 +298,8 @@ void test_nav_registry() {
 
   const auto filtered = rp::dashboard::filter_screens(items, "libmpv");
   check(filtered.size() == 1 && filtered[0].id == "extract", "filter matches Extract summary");
+  const auto atlas_hits = rp::dashboard::filter_screens(items, "atlas");
+  check(!atlas_hits.empty() && atlas_hits[0].id == "atlas", "default nav includes Atlas screen");
 }
 
 void test_command_palette_and_shortcuts() {
@@ -429,6 +431,9 @@ void test_layout_keys_and_safe_routes() {
   check(is_safe_route_param("root", "clips"), "safe root param allowed");
   check(is_safe_route_param("dir", "hero/act1"), "safe relative dir allowed");
   check(is_safe_route_param("a", "concepts:char1/front.png"), "safe root:path media ref allowed");
+  check(is_safe_route_param("pin", "sovereign_sanctum"), "safe atlas pin param allowed");
+  check(is_safe_route_param("who", "thalassa"), "safe atlas who param allowed");
+  check(is_safe_route_param("view", "graph"), "safe atlas view param allowed");
   check(!is_safe_route_param("token", "secret123"), "token param rejected");
   check(!is_safe_route_param("auth_header", "Bearer xyz"), "auth param rejected");
   check(!is_safe_route_param("password", "hunter2"), "password param rejected");

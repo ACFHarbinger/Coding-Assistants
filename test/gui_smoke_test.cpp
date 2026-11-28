@@ -15,6 +15,7 @@
 #include "dashboard/core/screen.h"
 #include "dashboard/core/settings_store.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
+#include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 #include "dashboard/screens/jobs/jobs_screen.hpp"
 #include "dashboard/screens/library/library_screen.hpp"
 #include "dashboard/screens/overview/overview_screen.hpp"
@@ -155,6 +156,10 @@ int main(int argc, char* argv[]) {
         "Blind screen registered");
   check(dynamic_cast<rp::dashboard::editor::EditorScreen*>(window.screen_by_id("editor")) != nullptr,
         "Editor screen registered");
+  auto* atlas_scr =
+      dynamic_cast<rp::dashboard::atlas_shell::AtlasScreen*>(window.screen_by_id("atlas"));
+  check(atlas_scr != nullptr && atlas_scr->widget() != nullptr,
+        "Atlas screen is registered as real AtlasScreen");
 
   // 2. Nav filter narrows cleanly.
   window.set_nav_filter("Extract");
@@ -223,6 +228,11 @@ int main(int argc, char* argv[]) {
   check(window.active_screen_id() == "media", "active screen updated to media");
   check(window.navigate_to("studio"), "navigate to studio");
   check(window.active_screen_id() == "studio", "active screen updated to studio");
+
+  check(window.navigate_to("#/atlas?pin=annex"), "deep-link navigate to atlas pin");
+  check(window.active_screen_id() == "atlas", "active screen updated to atlas");
+  check(window.navigate_to("#/atlas?who=thalassa&view=graph"), "deep-link navigate to atlas who");
+  check(window.active_screen_id() == "atlas", "active screen stays on atlas for who deep link");
 
   check(window.navigate_to("extract"), "navigate back to extract");
   if (extract_scr) {

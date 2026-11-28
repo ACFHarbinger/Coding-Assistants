@@ -29,6 +29,8 @@ std::vector<ScreenDescriptor> default_screen_descriptors() {
   return {
       {"overview", "Overview", "Command & Telemetry",
        "Pipeline health, review queue counters, and quick jumps"},
+      {"atlas", "Atlas", "Command & Telemetry",
+       "Interactive lore world map, §7 relationship graph, and cited canon inspector"},
       {"stats", "Stats", "Command & Telemetry",
        "Local telemetry report: runs, win rate, cards, bands, encounters, ingest"},
       {"economy", "Economy", "Command & Telemetry",
