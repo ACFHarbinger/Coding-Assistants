@@ -2,8 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 
 # Lore Atlas shell lane (#264): Qt-free /lore/index model + deep-link/source logic
 # (`atlas_shell_core`), plus the Qt 6 AtlasScreen widget (`atlas_shell_qt`) that hosts
-# lane B's map canvas (`atlas_map_qt` when present, else built-in CPU QPainter fallback)
-# and lane D's relationship graph (`atlas_graph_qt` when present, else built-in §7 panel).
+# lane B's map canvas (`atlas_map_qt`) and lane D's relationship graph (`atlas_graph_qt`).
 
 add_library(atlas_shell_core STATIC
   atlas_index_model.cpp
@@ -40,14 +39,9 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     screen_common_qt
     Qt6::Widgets
   )
-  # Seamless optional integration with sibling lanes when merged on the same branch:
-  #   - Lane B (#263): Gemini Cross A's `atlas_map_qt` (`AtlasMapWidget`)
-  if(TARGET atlas_map_qt)
-    target_link_libraries(atlas_shell_qt PUBLIC atlas_map_qt)
-    target_compile_definitions(atlas_shell_qt PUBLIC RP_ATLAS_HAS_MAP_WIDGET=1)
-  endif()
-  # Lane D (#265) `atlas_graph_qt` is linked from dashboard/CMakeLists.txt after both
-  # subdirectories exist (`RP_ATLAS_HAS_GRAPH_WIDGET`).
+  # Lane B (#263) map and tiles are added before this directory. Lane D (#265)
+  # `atlas_graph_qt` is linked from dashboard/CMakeLists.txt once it exists.
+  target_link_libraries(atlas_shell_qt PUBLIC atlas_map_qt atlas_tiles_qt)
   target_compile_options(atlas_shell_qt PRIVATE -Wall -Wextra -Wpedantic)
 
   # Standalone real-window verification & screenshot harness (Wayland / X11).

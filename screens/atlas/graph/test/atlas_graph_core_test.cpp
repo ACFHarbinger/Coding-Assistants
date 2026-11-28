@@ -27,7 +27,9 @@ std::string read_file(const std::filesystem::path& path) {
 }
 
 std::filesystem::path fixture_path() {
-  return std::filesystem::path(__FILE__).parent_path() / "fixtures" / "lore_index_v0.json";
+  // The shared lane A fixture (control/test/fixtures), so the graph never tests a stale copy.
+  return std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path()
+             .parent_path().parent_path() / "control" / "test" / "fixtures" / "lore_index_v0.json";
 }
 
 }  // namespace
@@ -50,8 +52,8 @@ int main() {
   std::string err;
   check(parse_lore_index_json(json, idx, &err), "parse lore_index_v0.json: " + err);
   check(idx.index_version == 0, "index_version 0");
-  check(idx.graph_nodes.size() == 16, "fixture has 16 §7 nodes");
-  check(idx.graph_edges.size() == 26, "fixture has 26 §7 edges");
+  check(idx.graph_nodes.size() == 20, "fixture has 20 §7 nodes (squad 2 included)");
+  check(idx.graph_edges.size() == 33, "fixture has 33 §7 edges");
 
   const GraphLayout layout = layout_graph(idx);
   check(layout.nodes.size() == idx.graph_nodes.size(), "layout node count matches fixture");
@@ -124,10 +126,44 @@ int main() {
   apply_graph_filter(idx, layout, defaults, default_view);
   check(default_view.visible_nodes.size() == layout.nodes.size(),
         "default filter still shows every node");
-  check(default_view.visible_edges.size() < layout.edges.size(),
-        "default filter hides mechanics edges");
-  check(default_view.visible_edges.size() == layout.edges.size() - static_cast<std::size_t>(mechanics),
-        "hidden edge count equals mechanics labels");
+  check(default_view.visible_edges.size() == layout.edges.size(),
+        "default filter keeps every edge (Rule 4 strips labels, not relationships)");
+  for (const auto& e : layout.edges) {
+    check(!rp::dashboard::atlas_shell::is_mechanics_text(e.lore_label),
+          "lore label of " + e.id + " has no mechanics: " + e.lore_label);
+  }
+
+  // Label placement: no label box overlaps a node or another label, GDD on and off.
+  for (bool mech : {false, true}) {
+    GraphView v;
+    GraphFilter f;
+    f.show_mechanics = mech;
+    apply_graph_filter(idx, layout, f, v);
+    const auto labels = rp::dashboard::atlas_graph::place_edge_labels(layout, v, mech);
+    check(labels.size() >= layout.edges.size() / 2,
+          "most edges get a label (" + std::to_string(labels.size()) + ")");
+    for (std::size_t i = 0; i < labels.size(); ++i) {
+      const auto& a = labels[i];
+      check(a.x - a.w / 2 >= 0.0 && a.x + a.w / 2 <= layout.width && a.y - a.h / 2 >= 0.0 &&
+                a.y + a.h / 2 <= layout.height,
+            "label '" + a.text + "' stays inside the graph");
+      for (const auto& n : layout.nodes) {
+        const bool hit = a.x - a.w / 2 < n.x + n.w / 2 && n.x - n.w / 2 < a.x + a.w / 2 &&
+                         a.y - a.h / 2 < n.y + n.h / 2 && n.y - n.h / 2 < a.y + a.h / 2;
+        check(!hit, "label '" + a.text + "' clears node " + n.id);
+      }
+      for (std::size_t j = i + 1; j < labels.size(); ++j) {
+        const auto& b = labels[j];
+        const bool hit = a.x - a.w / 2 < b.x + b.w / 2 && b.x - b.w / 2 < a.x + a.w / 2 &&
+                         a.y - a.h / 2 < b.y + b.h / 2 && b.y - b.h / 2 < a.y + a.h / 2;
+        check(!hit, "labels '" + a.text + "' and '" + b.text + "' do not overlap");
+      }
+      if (!mech) {
+        check(!rp::dashboard::atlas_shell::is_mechanics_text(a.text),
+              "GDD off: label '" + a.text + "' has no mechanics");
+      }
+    }
+  }
 
   int expected_mechanics = 0;
   for (const auto& e : idx.graph_edges) {

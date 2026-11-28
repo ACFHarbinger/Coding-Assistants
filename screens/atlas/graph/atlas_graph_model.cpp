@@ -19,12 +19,13 @@ using rp::dashboard::atlas_shell::find_faction;
 using rp::dashboard::atlas_shell::find_region;
 using rp::dashboard::atlas_shell::is_character_undecided;
 using rp::dashboard::atlas_shell::is_mechanics_text;
+using rp::dashboard::atlas_shell::lore_label;
 using rp::dashboard::atlas_shell::is_region_undecided;
 
 constexpr double kNodeW = 168.0;
 constexpr double kNodeH = 42.0;
-constexpr double kColGap = 56.0;
-constexpr double kRowGap = 22.0;
+constexpr double kColGap = 160.0;  // room for edge labels between columns
+constexpr double kRowGap = 30.0;
 constexpr double kPadX = 48.0;
 constexpr double kPadY = 64.0;
 constexpr double kHeaderH = 28.0;
@@ -270,6 +271,7 @@ GraphLayout layout_graph(const AtlasIndex& idx) {
     e.from = src.from;
     e.to = src.to;
     e.label = src.label;
+    e.lore_label = lore_label(src.label);
     e.style = src.style.empty() ? "solid" : src.style;
     e.mechanics = is_mechanics_text(src.label);
     e.undecided = (e.style == "dashed");
@@ -283,6 +285,111 @@ GraphLayout layout_graph(const AtlasIndex& idx) {
   return layout;
 }
 
+void edge_curve_point(const GraphLayoutEdge& e, double t, double& x, double& y) {
+  // Same control points the widget draws with.
+  const double c1x = e.x0 * 0.55 + e.x1 * 0.45, c1y = e.y0;
+  const double c2x = e.x0 * 0.45 + e.x1 * 0.55, c2y = e.y1;
+  const double u = 1.0 - t;
+  x = u * u * u * e.x0 + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * e.x1;
+  y = u * u * u * e.y0 + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * e.y1;
+}
+
+namespace {
+
+struct Box {
+  double l, t, r, b;
+  bool hits(const Box& o) const { return l < o.r && o.l < r && t < o.b && o.t < b; }
+};
+
+// Cuts UTF-8 text to at most max_chars code points, adding "…" when shortened.
+std::string elide_utf8(const std::string& text, std::size_t max_chars) {
+  std::size_t chars = 0;
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    if ((static_cast<unsigned char>(text[i]) & 0xC0) != 0x80) {
+      if (chars == max_chars) {
+        std::string out = text.substr(0, i);
+        while (!out.empty() && (out.back() == ' ' || out.back() == ',' || out.back() == ';')) {
+          out.pop_back();
+        }
+        return out + "\u2026";
+      }
+      ++chars;
+    }
+  }
+  return text;
+}
+
+std::size_t utf8_length(const std::string& text) {
+  std::size_t n = 0;
+  for (unsigned char c : text) n += ((c & 0xC0) != 0x80) ? 1 : 0;
+  return n;
+}
+
+}  // namespace
+
+std::vector<EdgeLabelPlacement> place_edge_labels(const GraphLayout& layout, const GraphView& view,
+                                                  bool show_mechanics,
+                                                  const LabelMetrics& m,
+                                                  const std::vector<std::size_t>& priority) {
+  std::vector<Box> taken;
+  for (std::size_t idx : view.visible_nodes) {
+    const auto& n = layout.nodes[idx];
+    taken.push_back({n.x - n.w * 0.5 - m.pad, n.y - n.h * 0.5 - m.pad, n.x + n.w * 0.5 + m.pad,
+                     n.y + n.h * 0.5 + m.pad});
+  }
+  static constexpr double kTs[] = {0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82};
+  static constexpr double kDy[] = {0.0, -1.0, 1.0};
+  static_assert(sizeof(kDy) / sizeof(kDy[0]) == 3);
+  const std::size_t max_chars =
+      static_cast<std::size_t>(std::max(4.0, std::floor(m.max_w / m.char_w)));
+
+  // Priority edges (those of the selected / hovered node) first, in full; then the rest.
+  std::vector<std::pair<std::size_t, bool>> order;
+  std::unordered_set<std::size_t> visible(view.visible_edges.begin(), view.visible_edges.end());
+  std::unordered_set<std::size_t> first;
+  for (std::size_t idx : priority) {
+    if (visible.count(idx) && first.insert(idx).second) order.emplace_back(idx, true);
+  }
+  for (std::size_t idx : view.visible_edges) {
+    if (!first.count(idx)) order.emplace_back(idx, false);
+  }
+
+  std::vector<EdgeLabelPlacement> out;
+  for (const auto& [idx, full] : order) {
+    const auto& e = layout.edges[idx];
+    const std::string& raw = show_mechanics ? e.label : e.lore_label;
+    if (raw.empty()) continue;
+    const std::string text = elide_utf8(raw, full ? 64 : max_chars);
+    const double w = static_cast<double>(utf8_length(text)) * m.char_w + 8.0;
+    const double h = m.line_h;
+    bool placed = false;
+    // Try the curve itself first, then just above/below it, then beside it (same-column
+    // edges run vertically through their column, so their label goes into the gap).
+    static constexpr double kDx[] = {0.0, 1.0, -1.0};
+    for (int attempt = 0; attempt < 9 && !placed; ++attempt) {
+      const double dx = kDx[attempt / 3];
+      const double dy = kDy[attempt % 3];
+      for (double t : kTs) {
+        double cx = 0.0, cy = 0.0;
+        edge_curve_point(e, t, cx, cy);
+        cy += dy * (h + m.pad);
+        cx += dx * (w * 0.5 + 92.0);  // 92 = half a node width plus clearance
+        const Box box{cx - w * 0.5, cy - h * 0.5, cx + w * 0.5, cy + h * 0.5};
+        const Box padded{box.l - m.pad, box.t - m.pad, box.r + m.pad, box.b + m.pad};
+        if (box.l < 0.0 || box.r > layout.width || box.t < 0.0 || box.b > layout.height) continue;
+        if (std::any_of(taken.begin(), taken.end(), [&](const Box& o) { return padded.hits(o); })) {
+          continue;
+        }
+        taken.push_back(box);
+        out.push_back({idx, text, cx, cy, w, h, full});
+        placed = true;
+        break;
+      }
+    }
+  }
+  return out;
+}
+
 void apply_graph_filter(const AtlasIndex& idx, const GraphLayout& layout, const GraphFilter& filter,
                         GraphView& out) {
   (void)idx;
@@ -293,7 +400,6 @@ void apply_graph_filter(const AtlasIndex& idx, const GraphLayout& layout, const 
   std::unordered_set<std::string> endpoints;
   for (std::size_t i = 0; i < layout.edges.size(); ++i) {
     const auto& e = layout.edges[i];
-    if (!filter.show_mechanics && e.mechanics) continue;
     if (filter.undecided_only && !e.undecided) continue;
     if (!edge_matches_query(layout, e, q)) continue;
     out.visible_edges.push_back(i);

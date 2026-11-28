@@ -45,14 +45,11 @@ int main(int argc, char* argv[]) {
     if (arg == "--fixture") fixture = argv[++i];
     if (arg == "--capture-dir") capture_dir = QString::fromLocal8Bit(argv[++i]);
   }
+  // Default: the shared lane A fixture in the source tree; --fixture overrides it.
   if (fixture.empty()) {
-    fixture = std::filesystem::path(argv[0]).parent_path() / ".." / ".." / ".." / ".." /
-              "screens" / "atlas" / "graph" / "test" / "fixtures" / "lore_index_v0.json";
+    fixture = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path()
+                  .parent_path() / "control" / "test" / "fixtures" / "lore_index_v0.json";
   }
-  // Source-tree fixture (stable regardless of build dir).
-  const auto src_fixture = std::filesystem::path(__FILE__).parent_path() / "test" / "fixtures" /
-                           "lore_index_v0.json";
-  if (std::filesystem::exists(src_fixture)) fixture = src_fixture;
 
   const std::string json = read_file(fixture);
   if (json.empty()) {

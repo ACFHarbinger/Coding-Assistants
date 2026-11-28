@@ -171,6 +171,10 @@ std::string format_source_summary(const SourceRef& ref);
 // that belong behind the "Show GDD / Mechanics" toggle (default OFF, Roadmap Rule 4).
 bool is_mechanics_text(std::string_view text);
 
+// The label with its mechanics clauses removed, for the default (GDD off) view.
+// "Sterile field gate; romance optional" -> "", "mentor, then stage-1 boss" -> "mentor".
+std::string lore_label(std::string_view text);
+
 // Returns the Causeway Island cluster members in canonical order:
 // The Iron Conservatory, The Quicksilver Gallery, The Annex.
 std::vector<const AtlasRegion*> causeway_cluster_members(const AtlasIndex& idx);
@@ -203,10 +207,5 @@ int locate_source_line(const std::filesystem::path& file_path, const SourceRef& 
 // Formats a user-facing error message from HTTP status + body/transport error.
 std::string format_lore_fetch_error(int http_status, std::string_view transport_error,
                                     std::string_view raw_body);
-
-// Computes lowercase SHA-256 hex digest of raw bytes (used by fallback plate integrity guard).
-std::string sha256_hex_bytes(const void* data, size_t len);
-bool verify_file_sha256(const std::filesystem::path& file_path, std::string_view expected_hex,
-                        std::string* actual_hex_out = nullptr);
 
 }  // namespace rp::dashboard::atlas_shell

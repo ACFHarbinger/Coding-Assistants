@@ -1,5 +1,7 @@
 #include "atlas_model.hpp"
 
+#include "dashboard/screens/atlas/common/atlas_json.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -156,305 +158,15 @@ std::string short_hash(const std::string& h) {
   return h.size() > 12 ? h.substr(0, 12) + "..." : h;
 }
 
-// ---------------------------------------------------------------------------
-// Minimal self-contained RFC 8259 JSON parser (stdlib-only, C-locale floats)
-// ---------------------------------------------------------------------------
-
-struct JsonVal;
-using JsonArray = std::vector<JsonVal>;
-using JsonObject = std::map<std::string, JsonVal>;
-
-struct JsonVal {
-  std::variant<std::nullptr_t, bool, double, std::string, JsonArray, JsonObject> v = nullptr;
-
-  bool is_null() const { return std::holds_alternative<std::nullptr_t>(v); }
-  bool is_bool() const { return std::holds_alternative<bool>(v); }
-  bool is_number() const { return std::holds_alternative<double>(v); }
-  bool is_string() const { return std::holds_alternative<std::string>(v); }
-  bool is_array() const { return std::holds_alternative<JsonArray>(v); }
-  bool is_object() const { return std::holds_alternative<JsonObject>(v); }
-
-  const JsonObject* as_object() const { return std::get_if<JsonObject>(&v); }
-  const JsonArray* as_array() const { return std::get_if<JsonArray>(&v); }
-
-  const JsonVal* get(const std::string& key) const {
-    if (const auto* o = as_object()) {
-      auto it = o->find(key);
-      if (it != o->end()) return &it->second;
-    }
-    return nullptr;
-  }
-
-  std::string str_or(const std::string& key, const std::string& fallback = "") const {
-    if (const JsonVal* child = get(key)) {
-      if (const auto* s = std::get_if<std::string>(&child->v)) return *s;
-    }
-    return fallback;
-  }
-
-  int int_or(const std::string& key, int fallback = 0) const {
-    if (const JsonVal* child = get(key)) {
-      if (const auto* d = std::get_if<double>(&child->v)) return static_cast<int>(std::llround(*d));
-    }
-    return fallback;
-  }
-
-  double dbl_or(const std::string& key, double fallback = 0.0) const {
-    if (const JsonVal* child = get(key)) {
-      if (const auto* d = std::get_if<double>(&child->v)) return *d;
-    }
-    return fallback;
-  }
-};
-
-class JsonParser {
- public:
-  explicit JsonParser(std::string_view src) : s_(src) {}
-
-  bool parse(JsonVal& out, std::string* err) {
-    skip_ws();
-    if (!parse_value(out, err)) return false;
-    skip_ws();
-    if (pos_ != s_.size()) {
-      if (err) *err = "trailing characters after JSON root";
-      return false;
-    }
-    return true;
-  }
-
- private:
-  void skip_ws() {
-    while (pos_ < s_.size()) {
-      char c = s_[pos_];
-      if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
-        ++pos_;
-      } else {
-        break;
-      }
-    }
-  }
-
-  bool consume(char expected) {
-    skip_ws();
-    if (pos_ < s_.size() && s_[pos_] == expected) {
-      ++pos_;
-      return true;
-    }
-    return false;
-  }
-
-  bool parse_value(JsonVal& out, std::string* err) {
-    skip_ws();
-    if (pos_ >= s_.size()) {
-      if (err) *err = "unexpected end of JSON";
-      return false;
-    }
-    const char c = s_[pos_];
-    if (c == '{') return parse_object(out, err);
-    if (c == '[') return parse_array(out, err);
-    if (c == '"') {
-      std::string str;
-      if (!parse_string(str, err)) return false;
-      out.v = std::move(str);
-      return true;
-    }
-    if (c == 't' && s_.substr(pos_, 4) == "true") {
-      pos_ += 4;
-      out.v = true;
-      return true;
-    }
-    if (c == 'f' && s_.substr(pos_, 5) == "false") {
-      pos_ += 5;
-      out.v = false;
-      return true;
-    }
-    if (c == 'n' && s_.substr(pos_, 4) == "null") {
-      pos_ += 4;
-      out.v = nullptr;
-      return true;
-    }
-    if (c == '-' || (c >= '0' && c <= '9')) {
-      return parse_number(out, err);
-    }
-    if (err) *err = std::string("unexpected token at offset ") + std::to_string(pos_);
-    return false;
-  }
-
-  bool parse_object(JsonVal& out, std::string* err) {
-    ++pos_;  // '{'
-    JsonObject obj;
-    skip_ws();
-    if (consume('}')) {
-      out.v = std::move(obj);
-      return true;
-    }
-    while (true) {
-      skip_ws();
-      if (pos_ >= s_.size() || s_[pos_] != '"') {
-        if (err) *err = "expected object key string";
-        return false;
-      }
-      std::string key;
-      if (!parse_string(key, err)) return false;
-      if (!consume(':')) {
-        if (err) *err = "expected ':' after object key";
-        return false;
-      }
-      JsonVal val;
-      if (!parse_value(val, err)) return false;
-      obj.emplace(std::move(key), std::move(val));
-      if (consume('}')) break;
-      if (!consume(',')) {
-        if (err) *err = "expected ',' or '}' in object";
-        return false;
-      }
-    }
-    out.v = std::move(obj);
-    return true;
-  }
-
-  bool parse_array(JsonVal& out, std::string* err) {
-    ++pos_;  // '['
-    JsonArray arr;
-    skip_ws();
-    if (consume(']')) {
-      out.v = std::move(arr);
-      return true;
-    }
-    while (true) {
-      JsonVal val;
-      if (!parse_value(val, err)) return false;
-      arr.push_back(std::move(val));
-      if (consume(']')) break;
-      if (!consume(',')) {
-        if (err) *err = "expected ',' or ']' in array";
-        return false;
-      }
-    }
-    out.v = std::move(arr);
-    return true;
-  }
-
-  static void append_utf8(std::string& dst, std::uint32_t cp) {
-    if (cp <= 0x7fU) {
-      dst.push_back(static_cast<char>(cp));
-    } else if (cp <= 0x7ffU) {
-      dst.push_back(static_cast<char>(0xc0U | (cp >> 6)));
-      dst.push_back(static_cast<char>(0x80U | (cp & 0x3fU)));
-    } else if (cp <= 0xffffU) {
-      dst.push_back(static_cast<char>(0xe0U | (cp >> 12)));
-      dst.push_back(static_cast<char>(0x80U | ((cp >> 6) & 0x3fU)));
-      dst.push_back(static_cast<char>(0x80U | (cp & 0x3fU)));
-    } else if (cp <= 0x10ffffU) {
-      dst.push_back(static_cast<char>(0xf0U | (cp >> 18)));
-      dst.push_back(static_cast<char>(0x80U | ((cp >> 12) & 0x3fU)));
-      dst.push_back(static_cast<char>(0x80U | ((cp >> 6) & 0x3fU)));
-      dst.push_back(static_cast<char>(0x80U | (cp & 0x3fU)));
-    }
-  }
-
-  bool parse_hex4(std::uint32_t& out) {
-    if (pos_ + 4 > s_.size()) return false;
-    out = 0;
-    for (int i = 0; i < 4; ++i) {
-      char c = s_[pos_++];
-      out <<= 4;
-      if (c >= '0' && c <= '9') out |= static_cast<std::uint32_t>(c - '0');
-      else if (c >= 'a' && c <= 'f') out |= static_cast<std::uint32_t>(c - 'a' + 10);
-      else if (c >= 'A' && c <= 'F') out |= static_cast<std::uint32_t>(c - 'A' + 10);
-      else return false;
-    }
-    return true;
-  }
-
-  bool parse_string(std::string& out, std::string* err) {
-    ++pos_;  // '"'
-    out.clear();
-    while (pos_ < s_.size()) {
-      char c = s_[pos_++];
-      if (c == '"') return true;
-      if (c == '\\') {
-        if (pos_ >= s_.size()) {
-          if (err) *err = "unterminated escape in string";
-          return false;
-        }
-        char esc = s_[pos_++];
-        switch (esc) {
-          case '"': out.push_back('"'); break;
-          case '\\': out.push_back('\\'); break;
-          case '/': out.push_back('/'); break;
-          case 'b': out.push_back('\b'); break;
-          case 'f': out.push_back('\f'); break;
-          case 'n': out.push_back('\n'); break;
-          case 'r': out.push_back('\r'); break;
-          case 't': out.push_back('\t'); break;
-          case 'u': {
-            std::uint32_t cp = 0;
-            if (!parse_hex4(cp)) {
-              if (err) *err = "invalid \\uXXXX escape";
-              return false;
-            }
-            if (cp >= 0xd800U && cp <= 0xdbffU && pos_ + 2 <= s_.size() &&
-                s_[pos_] == '\\' && s_[pos_ + 1] == 'u') {
-              pos_ += 2;
-              std::uint32_t low = 0;
-              if (!parse_hex4(low) || low < 0xdc00U || low > 0xdfffU) {
-                if (err) *err = "invalid UTF-16 surrogate pair";
-                return false;
-              }
-              cp = 0x10000U + (((cp - 0xd800U) << 10) | (low - 0xdc00U));
-            }
-            append_utf8(out, cp);
-            break;
-          }
-          default:
-            if (err) *err = "unknown escape sequence";
-            return false;
-        }
-      } else {
-        out.push_back(c);
-      }
-    }
-    if (err) *err = "unterminated string";
-    return false;
-  }
-
-  bool parse_number(JsonVal& out, std::string* err) {
-    const std::size_t start = pos_;
-    if (s_[pos_] == '-') ++pos_;
-    while (pos_ < s_.size() && std::isdigit(static_cast<unsigned char>(s_[pos_]))) ++pos_;
-    if (pos_ < s_.size() && s_[pos_] == '.') {
-      ++pos_;
-      while (pos_ < s_.size() && std::isdigit(static_cast<unsigned char>(s_[pos_]))) ++pos_;
-    }
-    if (pos_ < s_.size() && (s_[pos_] == 'e' || s_[pos_] == 'E')) {
-      ++pos_;
-      if (pos_ < s_.size() && (s_[pos_] == '+' || s_[pos_] == '-')) ++pos_;
-      while (pos_ < s_.size() && std::isdigit(static_cast<unsigned char>(s_[pos_]))) ++pos_;
-    }
-    std::string token(s_.substr(start, pos_ - start));
-    std::istringstream iss(token);
-    iss.imbue(std::locale::classic());
-    double val = 0.0;
-    iss >> val;
-    if (iss.fail() || !iss.eof()) {
-      if (err) *err = "invalid JSON number: " + token;
-      return false;
-    }
-    out.v = val;
-    return true;
-  }
-
-  std::string_view s_;
-  std::size_t pos_ = 0;
-};
+using JsonVal = rp::dashboard::atlas_json::JsonValue;
+using rp::dashboard::atlas_json::JsonParser;
 
 bool parse_uv_pair(const JsonVal* arr_val, double& u_out, double& v_out) {
   if (!arr_val || !arr_val->is_array()) return false;
   const auto* arr = arr_val->as_array();
   if (arr->size() < 2 || !(*arr)[0].is_number() || !(*arr)[1].is_number()) return false;
-  u_out = std::get<double>((*arr)[0].v);
-  v_out = std::get<double>((*arr)[1].v);
+  u_out = std::get<double>((*arr)[0].data);
+  v_out = std::get<double>((*arr)[1].data);
   return std::isfinite(u_out) && std::isfinite(v_out);
 }
 
@@ -462,8 +174,8 @@ bool parse_size_pair(const JsonVal* arr_val, int& w_out, int& h_out) {
   if (!arr_val || !arr_val->is_array()) return false;
   const auto* arr = arr_val->as_array();
   if (arr->size() < 2 || !(*arr)[0].is_number() || !(*arr)[1].is_number()) return false;
-  w_out = static_cast<int>(std::llround(std::get<double>((*arr)[0].v)));
-  h_out = static_cast<int>(std::llround(std::get<double>((*arr)[1].v)));
+  w_out = static_cast<int>(std::llround(std::get<double>((*arr)[0].data)));
+  h_out = static_cast<int>(std::llround(std::get<double>((*arr)[1].data)));
   return w_out > 0 && h_out > 0;
 }
 
@@ -482,7 +194,7 @@ MapPin parse_region_entry(const JsonVal& r, int default_priority) {
 
   if (const JsonVal* aliases = r.get("aliases"); aliases && aliases->is_array()) {
     for (const JsonVal& a : *aliases->as_array()) {
-      if (a.is_string()) p.aliases.push_back(std::get<std::string>(a.v));
+      if (a.is_string()) p.aliases.push_back(std::get<std::string>(a.data));
     }
   }
   if (const JsonVal* chars = r.get("characters"); chars && chars->is_array()) {
@@ -496,7 +208,7 @@ MapPin parse_region_entry(const JsonVal& r, int default_priority) {
         if (!link.id.empty()) p.characters.push_back(std::move(link));
       } else if (c.is_string()) {
         CharacterLink link;
-        link.id = std::get<std::string>(c.v);
+        link.id = std::get<std::string>(c.data);
         link.confidence = "untyped";
         if (!link.id.empty()) p.characters.push_back(std::move(link));
       }

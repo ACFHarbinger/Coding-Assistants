@@ -28,7 +28,8 @@ std::string read_file(const std::filesystem::path& path) {
 }
 
 std::filesystem::path fixture_path() {
-  return std::filesystem::path(__FILE__).parent_path() / "fixtures" / "lore_index_v0.json";
+  return std::filesystem::path(__FILE__).parent_path().parent_path().parent_path().parent_path()
+             .parent_path().parent_path() / "control" / "test" / "fixtures" / "lore_index_v0.json";
 }
 
 bool image_not_blank(const QImage& img) {
@@ -60,15 +61,18 @@ int main(int argc, char** argv) {
   w.fit_to_window();
   app.processEvents();
 
-  check(w.layout_node_count() == 16, "widget layout has 16 nodes");
-  check(w.layout_edge_count() == 26, "widget layout has 26 edges");
-  check(w.visible_node_count() == 16, "mechanics ON shows 16 nodes");
-  check(w.visible_edge_count() == 26, "mechanics ON shows 26 edges");
+  check(w.layout_node_count() == 20, "widget layout has 20 nodes");
+  check(w.layout_edge_count() == 33, "widget layout has 33 edges");
+  check(w.visible_node_count() == 20, "mechanics ON shows 20 nodes");
+  check(w.visible_edge_count() == 33, "mechanics ON shows 33 edges");
 
   w.set_show_mechanics(false);
   app.processEvents();
-  check(w.visible_edge_count() < 26, "mechanics OFF hides pair-gate / stage edges");
-  check(w.visible_node_count() == 16, "mechanics OFF still shows every node");
+  check(w.visible_edge_count() == 33, "mechanics OFF keeps every relationship");
+  for (const auto& lab : w.edge_labels()) {
+    check(lab.text.find("gate") == std::string::npos, "mechanics OFF: no gate title in labels");
+  }
+  check(w.visible_node_count() == 20, "mechanics OFF still shows every node");
 
   const auto* ch = rp::dashboard::atlas_graph::find_layout_node(w.layout(), "charlotte");
   check(ch != nullptr, "charlotte in widget layout");

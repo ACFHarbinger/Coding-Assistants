@@ -34,7 +34,8 @@ struct GraphLayoutEdge {
   std::string key;
   std::string from;
   std::string to;
-  std::string label;
+  std::string label;       // full §7 label (shown with Show GDD / Mechanics on)
+  std::string lore_label;  // label minus mechanics clauses (default view, Rule 4)
   std::string style;  // solid | dashed | undirected | bidirectional
   double x0 = 0.0;
   double y0 = 0.0;
@@ -72,7 +73,36 @@ struct GraphView {
   std::vector<std::size_t> visible_edges;
 };
 
+// A placed edge label in world units (centre x/y, width/height), already elided.
+struct EdgeLabelPlacement {
+  std::size_t edge = 0;
+  std::string text;
+  double x = 0.0;
+  double y = 0.0;
+  double w = 0.0;
+  double h = 0.0;
+  bool full = false;  // a priority (selected / hovered) label, placed first and not elided
+};
+
+struct LabelMetrics {
+  double char_w = 5.8;   // world units per character (approximate, matches the 8.5 pt label font)
+  double line_h = 15.0;  // world units per label line
+  double max_w = 130.0;  // longest label box; longer text is elided with "…"
+  double pad = 3.0;      // clearance from nodes and other labels
+};
+
 GraphLayout layout_graph(const rp::dashboard::atlas_shell::AtlasIndex& idx);
+
+// Point on edge e's drawn curve (cubic: horizontal tangents at both ends), t in [0, 1].
+void edge_curve_point(const GraphLayoutEdge& e, double t, double& x, double& y);
+
+// Places labels for visible edges so no label box overlaps a visible node or another label.
+// Text is the lore label unless show_mechanics; edges whose label is empty or finds no free
+// spot get no placement (the widget still shows them on hover / selection).
+std::vector<EdgeLabelPlacement> place_edge_labels(const GraphLayout& layout, const GraphView& view,
+                                                  bool show_mechanics,
+                                                  const LabelMetrics& metrics = {},
+                                                  const std::vector<std::size_t>& priority = {});
 
 void apply_graph_filter(const rp::dashboard::atlas_shell::AtlasIndex& idx,
                         const GraphLayout& layout, const GraphFilter& filter, GraphView& out);

@@ -8,6 +8,7 @@
 #include <QWidget>
 
 #include <string>
+#include <vector>
 
 #include "atlas_graph_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_index_model.hpp"
@@ -46,6 +47,7 @@ class AtlasGraphWidget : public QWidget {
   int layout_edge_count() const { return static_cast<int>(layout_.edges.size()); }
   const GraphLayout& layout() const { return layout_; }
   const GraphView& view() const { return view_; }
+  const std::vector<EdgeLabelPlacement>& edge_labels() const { return labels_; }
 
  signals:
   void entity_clicked(const QString& entity_id);
@@ -54,6 +56,7 @@ class AtlasGraphWidget : public QWidget {
  protected:
   void paintEvent(QPaintEvent* event) override;
   void resizeEvent(QResizeEvent* event) override;
+  void showEvent(QShowEvent* event) override;
   void mousePressEvent(QMouseEvent* event) override;
   void mouseMoveEvent(QMouseEvent* event) override;
   void mouseReleaseEvent(QMouseEvent* event) override;
@@ -63,16 +66,20 @@ class AtlasGraphWidget : public QWidget {
  private:
   void rebuild_layout();
   void rebuild_view();
+  void rebuild_labels();
   QPointF world_to_view(QPointF world) const;
   QPointF view_to_world(QPointF view) const;
   void apply_zoom_at(QPointF view_pos, double new_zoom);
   void paint_edge(class QPainter& p, const GraphLayoutEdge& e, bool selected, bool hovered) const;
   void paint_node(class QPainter& p, const GraphLayoutNode& n, bool selected, bool hovered) const;
+  void paint_label(class QPainter& p, const QString& text, QPointF centre, double box_w,
+                   const QColor& color, bool emphasised) const;
 
   rp::dashboard::atlas_shell::AtlasIndex owned_index_;
   const rp::dashboard::atlas_shell::AtlasIndex* index_ = nullptr;
   GraphLayout layout_;
   GraphView view_;
+  std::vector<EdgeLabelPlacement> labels_;
   GraphFilter filter_;
   QString selected_id_;
   int hovered_node_ = -1;
@@ -81,6 +88,7 @@ class AtlasGraphWidget : public QWidget {
   double zoom_ = 1.0;
   QPointF pan_{0.0, 0.0};
   bool fitted_once_ = false;
+  bool user_view_ = false;  // the user panned or zoomed: stop auto-fitting
   bool panning_ = false;
   QPoint last_mouse_;
 

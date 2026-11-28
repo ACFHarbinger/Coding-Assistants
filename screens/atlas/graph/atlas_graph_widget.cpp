@@ -2,6 +2,7 @@
 
 #include <QEvent>
 #include <QFont>
+#include <QFontMetrics>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
@@ -133,7 +134,25 @@ void AtlasGraphWidget::set_show_mechanics(bool enabled) {
 
 void AtlasGraphWidget::set_selected_entity(const QString& id) {
   selected_id_ = id;
+  rebuild_labels();
   update();
+}
+
+void AtlasGraphWidget::rebuild_labels() {
+  // Edges of the selected node, and the hovered edge, get their full label placed first.
+  std::vector<std::size_t> priority;
+  if (hovered_edge_ >= 0) priority.push_back(static_cast<std::size_t>(hovered_edge_));
+  const std::string sel = selected_id_.toStdString();
+  std::string hov;
+  if (hovered_node_ >= 0) hov = layout_.nodes[static_cast<std::size_t>(hovered_node_)].id;
+  for (std::size_t idx : view_.visible_edges) {
+    const auto& e = layout_.edges[idx];
+    if ((!sel.empty() && (e.from == sel || e.to == sel)) ||
+        (!hov.empty() && (e.from == hov || e.to == hov))) {
+      priority.push_back(idx);
+    }
+  }
+  labels_ = place_edge_labels(layout_, view_, filter_.show_mechanics, LabelMetrics{}, priority);
 }
 
 void AtlasGraphWidget::rebuild_layout() {
@@ -151,6 +170,7 @@ void AtlasGraphWidget::rebuild_view() {
     return;
   }
   apply_graph_filter(*index_, layout_, filter_, view_);
+  rebuild_labels();
   if (summary_) {
     summary_->setText(
         QStringLiteral("§7 Relationship Graph — %1/%2 nodes · %3/%4 edges  ·  "
@@ -184,6 +204,7 @@ void AtlasGraphWidget::fit_to_window() {
   pan_ = QPointF(canvas.left() + (canvas.width() - used_w) * 0.5,
                  canvas.top() + (canvas.height() - used_h) * 0.5);
   fitted_once_ = true;
+  user_view_ = false;
   update();
 }
 
@@ -196,6 +217,7 @@ void AtlasGraphWidget::zoom_in() { set_zoom(zoom_ * 1.18); }
 void AtlasGraphWidget::zoom_out() { set_zoom(zoom_ / 1.18); }
 
 void AtlasGraphWidget::apply_zoom_at(QPointF view_pos, double new_zoom) {
+  user_view_ = true;
   const QPointF world = view_to_world(view_pos);
   zoom_ = std::clamp(new_zoom, kMinZoom, kMaxZoom);
   pan_ = QPointF(view_pos.x() - world.x() * zoom_, view_pos.y() - world.y() * zoom_);
@@ -219,28 +241,62 @@ void AtlasGraphWidget::paintEvent(QPaintEvent*) {
   }
 
   for (const auto& col : layout_.columns) {
-    const QPointF tl = world_to_view(QPointF(col.x - 10.0, col.y));
-    const QPointF br = world_to_view(QPointF(col.x + col.w + 10.0, col.y + 22.0));
+    const QPointF tl = world_to_view(QPointF(col.x, col.y));
+    const QPointF br = world_to_view(QPointF(col.x + col.w, col.y + 22.0));
     QFont hf = font();
     hf.setBold(true);
     hf.setPointSizeF(std::max(9.0, 11.0 * zoom_));
     p.setFont(hf);
     p.setPen(QColor("#c2ae9b"));
-    p.drawText(QRectF(tl, br), Qt::AlignLeft | Qt::AlignVCenter,
-               QString::fromStdString(col.label));
+    const QFontMetrics fm(hf);
+    const QRectF r(tl, br);
+    p.drawText(r, Qt::AlignLeft | Qt::AlignVCenter,
+               fm.elidedText(QString::fromStdString(col.label), Qt::ElideRight,
+                             static_cast<int>(std::max(24.0, r.width()))));
   }
 
+  const std::string sel_id = selected_id_.toStdString();
   for (std::size_t idx : view_.visible_edges) {
     const auto& e = layout_.edges[idx];
-    const bool sel = (!selected_id_.isEmpty() &&
-                      (e.from == selected_id_.toStdString() || e.to == selected_id_.toStdString()));
+    const bool sel = !sel_id.empty() && (e.from == sel_id || e.to == sel_id);
     paint_edge(p, e, sel, static_cast<int>(idx) == hovered_edge_);
   }
   for (std::size_t idx : view_.visible_nodes) {
     const auto& n = layout_.nodes[idx];
-    const bool sel = (n.id == selected_id_.toStdString());
+    const bool sel = (n.id == sel_id);
     paint_node(p, n, sel, static_cast<int>(idx) == hovered_node_);
   }
+
+  // Labels last, so nodes never cover them. Placed labels never overlap nodes or each other;
+  // the selected / hovered node's labels are placed first and shown in full.
+  for (const auto& lab : labels_) {
+    if (!lab.full && zoom_ < 0.45) continue;
+    const auto& e = layout_.edges[lab.edge];
+    QColor color = edge_color(e.style, e.mechanics);
+    if (lab.full) color = color.lighter(130);
+    paint_label(p, QString::fromStdString(lab.text), world_to_view(QPointF(lab.x, lab.y)),
+                lab.w * zoom_, color, lab.full);
+  }
+}
+
+void AtlasGraphWidget::paint_label(QPainter& p, const QString& text, QPointF centre, double box_w,
+                                   const QColor& color, bool emphasised) const {
+  QFont lf = font();
+  // Scales with zoom like the placement estimate, so a label stays inside its placed box.
+  lf.setPointSizeF(std::max(6.0, 8.5 * zoom_));
+  p.setFont(lf);
+  const QFontMetrics fm(lf);
+  // Elide to the placed box (its world width at this zoom).
+  const QString shown =
+      fm.elidedText(text, Qt::ElideRight, static_cast<int>(std::max(16.0, box_w)));
+  const QRect br = fm.boundingRect(shown);
+  const QRectF box(centre.x() - br.width() * 0.5 - 4, centre.y() - br.height() * 0.5 - 2,
+                   br.width() + 8, br.height() + 4);
+  p.setPen(Qt::NoPen);
+  p.setBrush(QColor(20, 13, 10, emphasised ? 240 : 215));
+  p.drawRoundedRect(box, 3.0, 3.0);
+  p.setPen(color);
+  p.drawText(box, Qt::AlignCenter, shown);
 }
 
 void AtlasGraphWidget::paint_edge(QPainter& p, const GraphLayoutEdge& e, bool selected,
@@ -273,22 +329,6 @@ void AtlasGraphWidget::paint_edge(QPainter& p, const GraphLayoutEdge& e, bool se
   if (e.style == "bidirectional") {
     draw_arrow_head(p, c1, a, color);
   }
-
-  if (zoom_ >= 0.7 && !e.label.empty()) {
-    QFont lf = font();
-    lf.setPointSizeF(std::max(7.5, 8.5 * zoom_));
-    p.setFont(lf);
-    const QPointF mid = path.pointAtPercent(0.5);
-    QString label = QString::fromStdString(e.label);
-    if (label.size() > 42) label = label.left(40) + QStringLiteral("…");
-    const QFontMetrics fm(lf);
-    const QRect br = fm.boundingRect(label);
-    QRectF box(mid.x() - br.width() * 0.5 - 4, mid.y() - br.height() * 0.5 - 2,
-               br.width() + 8, br.height() + 4);
-    p.fillRect(box, QColor(20, 13, 10, 210));
-    p.setPen(color);
-    p.drawText(box, Qt::AlignCenter, label);
-  }
 }
 
 void AtlasGraphWidget::paint_node(QPainter& p, const GraphLayoutNode& n, bool selected,
@@ -309,11 +349,20 @@ void AtlasGraphWidget::paint_node(QPainter& p, const GraphLayoutNode& n, bool se
 
   QFont nf = font();
   nf.setBold(true);
-  nf.setPointSizeF(std::clamp(10.0 * zoom_, 8.0, 13.0));
+  const QRectF text_box = box.adjusted(6, 2, -6, -2);
+  const QString name = QString::fromStdString(n.display);
+  // Shrink until the (possibly two-line) name fits its box, so no name is clipped.
+  double pt = std::clamp(10.0 * zoom_, 6.0, 13.0);
+  for (; pt > 6.0; pt -= 0.5) {
+    nf.setPointSizeF(pt);
+    const QRect need = QFontMetrics(nf).boundingRect(text_box.toAlignedRect(),
+                                                     Qt::AlignCenter | Qt::TextWordWrap, name);
+    if (need.height() <= text_box.height() + 1 && need.width() <= text_box.width() + 1) break;
+  }
+  nf.setPointSizeF(pt);
   p.setFont(nf);
   p.setPen(kind_text(n.kind));
-  p.drawText(box.adjusted(6, 2, -6, -2), Qt::AlignCenter | Qt::TextWordWrap,
-             QString::fromStdString(n.display));
+  p.drawText(text_box, Qt::AlignCenter | Qt::TextWordWrap, name);
 }
 
 void AtlasGraphWidget::resizeEvent(QResizeEvent* event) {
@@ -322,7 +371,13 @@ void AtlasGraphWidget::resizeEvent(QResizeEvent* event) {
     const int h = summary_->sizeHint().height();
     summary_->setGeometry(0, 0, width(), std::max(h, 32));
   }
-  if (!fitted_once_ && layout_.width > 1.0) fit_to_window();
+  // Keep the graph fitted (the stack resizes hidden pages too) until the user pans or zooms.
+  if ((!fitted_once_ || !user_view_) && layout_.width > 1.0) fit_to_window();
+}
+
+void AtlasGraphWidget::showEvent(QShowEvent* event) {
+  QWidget::showEvent(event);
+  if (!user_view_ && layout_.width > 1.0) fit_to_window();
 }
 
 void AtlasGraphWidget::mousePressEvent(QMouseEvent* event) {
@@ -357,6 +412,7 @@ void AtlasGraphWidget::mouseMoveEvent(QMouseEvent* event) {
   if (panning_) {
     const QPoint delta = event->pos() - last_mouse_;
     pan_ += QPointF(delta);
+    user_view_ = true;
     last_mouse_ = event->pos();
     update();
     return;
@@ -367,6 +423,7 @@ void AtlasGraphWidget::mouseMoveEvent(QMouseEvent* event) {
   if (node != hovered_node_ || edge != hovered_edge_) {
     hovered_node_ = node;
     hovered_edge_ = edge;
+    rebuild_labels();
     setCursor(node >= 0 || edge >= 0 ? Qt::PointingHandCursor : Qt::ArrowCursor);
     update();
   }
@@ -390,6 +447,7 @@ void AtlasGraphWidget::leaveEvent(QEvent* event) {
   hovered_node_ = -1;
   hovered_edge_ = -1;
   panning_ = false;
+  rebuild_labels();
   update();
 }
 

@@ -19,6 +19,7 @@
 #include "dashboard/core/api/api_client.hpp"
 #include "dashboard/core/url_policy.hpp"
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
+#include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
 
 namespace {
@@ -354,15 +355,25 @@ int main(int argc, char* argv[]) {
         "Ctrl+K mechanics toggle reveals GDD/Mechanics section");
   check(screen.shortcuts().size() >= 5, "F1 shortcuts list Atlas bindings");
 
-  // 5. Host slot for lane D (#265) graph widget.
-  auto* mock_graph = new QLabel("Custom Lane-D Graph Widget");
-  w->set_graph_widget(mock_graph);
+  // 4b. Lane B (#263): pin-nudge workbench toggles the map's nudge mode; Graph view ends it.
+  w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Map);
+  w->set_nudge_mode(true);
+  check(w->nudge_mode() && w->map_widget()->nudge_mode() && w->nudge_workbench() != nullptr &&
+            w->plate_pyramid() != nullptr,
+        "Nudge pins turns on the workbench and the map's nudge mode");
   w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Graph);
-  check(w->graph_widget() == mock_graph &&
+  check(!w->nudge_mode() && !w->map_widget()->nudge_mode(), "switching to Graph ends nudging");
+  bool found_nudge_cmd = false;
+  for (const auto& cmd : screen.commands()) {
+    if (cmd.id == "atlas.nudge") found_nudge_cmd = true;
+  }
+  check(found_nudge_cmd, "Ctrl+K has the nudge workbench toggle");
+
+  // 5. Lane D (#265) graph widget is hosted in the Graph view.
+  w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Graph);
+  check(w->graph_widget() != nullptr &&
             w->view_mode() == rp::dashboard::atlas_shell::AtlasViewMode::Graph,
-        "AtlasWidget hosts custom lane-D graph widget in Graph view");
-  w->set_graph_widget(nullptr);
-  delete mock_graph;
+        "AtlasWidget hosts the lane-D graph widget in Graph view");
 
   // 6. LayoutStore persistence & on_layout_reset().
   w->set_undecided_only(true);

@@ -5,6 +5,10 @@
 
 #include "dashboard/core/url_policy.hpp"
 #include "dashboard/screens/atlas/shell/atlas_index_model.hpp"
+#include "dashboard/screens/atlas/common/atlas_json.hpp"
+
+#include <clocale>
+#include <cmath>
 
 namespace {
 
@@ -256,6 +260,26 @@ void test_parse_and_lookups() {
   check(is_mechanics_text("[H] pair-gate trigger"), "detects [H] mechanics label");
   check(is_mechanics_text("mentor, then stage-1 boss"), "detects stage-1 mechanics tag");
   check(!is_mechanics_text("guilt over the leaving"), "pure lore relationship stays visible");
+  check(is_mechanics_text("Sterile field gate; romance optional"), "pair-gate title is mechanics");
+  check(lore_label("Sterile field gate; romance optional").empty(), "gate-only label empties");
+  check(lore_label("mentor, then stage-1 boss") == "mentor", "stage clause stripped");
+  check(lore_label("Colourfast gate; strength and size partners") == "strength and size partners",
+        "gate stripped, lore kept");
+  check(lore_label("recruited after the failed hit; later Comrades or Dating parity") ==
+            "recruited after the failed hit",
+        "route parity note stripped");
+  check(lore_label("brand, care, willing devotion") == "brand, care, willing devotion",
+        "pure lore label unchanged");
+  check(!is_mechanics_text("investigation scholar"), "a word ending in 'gate' inside lore is fine");
+
+  // Numbers parse in the C locale even under a decimal-comma LC_NUMERIC (the overseer's pt_PT).
+  if (std::setlocale(LC_NUMERIC, "pt_PT.UTF-8") != nullptr) {
+    rp::dashboard::atlas_json::JsonValue v;
+    check(rp::dashboard::atlas_json::parse_json("[0.195, 1e-2]", v), "parse under pt_PT");
+    check(v.as_array() && std::abs((*v.as_array())[0].as_double() - 0.195) < 1e-12,
+          "0.195 reads as 0.195 under pt_PT");
+    std::setlocale(LC_NUMERIC, "C");
+  }
 }
 
 void test_deep_links_and_errors() {
@@ -317,12 +341,6 @@ void test_source_resolution_and_sha256() {
   anchor_ref.anchor = "#61-grand-arbiter-thalassa";
   check(locate_source_line(ok_res.absolute_path, anchor_ref) == 3,
         "locate_source_line falls back to heading anchor");
-
-  // SHA-256 test vector ("abc").
-  const std::string abc = "abc";
-  check(sha256_hex_bytes(abc.data(), abc.size()) ==
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-        "sha256_hex_bytes matches FIPS 180-4 vector");
 
   std::filesystem::remove_all(tmp, ec);
 }

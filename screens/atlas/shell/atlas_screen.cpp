@@ -18,6 +18,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -46,12 +47,9 @@
 #include "dashboard/core/api/api_client.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
 
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
-#endif
-#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
 #include "dashboard/screens/atlas/graph/atlas_graph_widget.hpp"
-#endif
+#include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
 
 namespace rp::dashboard::atlas_shell {
 
@@ -123,654 +121,6 @@ bool character_matches_search(const AtlasCharacter& c, const QString& needle) {
 }  // namespace
 
 // ===========================================================================
-// Built-in CPU QPainter fallback map canvas (used when lane B's atlas_map_qt
-// is not yet merged onto this branch; zero OpenGL, enforces Rule 6 plate guard).
-// ===========================================================================
-class AtlasFallbackMapCanvas : public QWidget {
-  Q_OBJECT
-
- public:
-  explicit AtlasFallbackMapCanvas(QWidget* parent = nullptr) : QWidget(parent) {
-    setMinimumSize(460, 340);
-    setMouseTracking(true);
-    setFocusPolicy(Qt::StrongFocus);
-
-    hud_ = new QWidget(this);
-    hud_->setStyleSheet(
-        "QWidget { background: rgba(20, 13, 10, 205); border: 1px solid #463022; "
-        "border-radius: 6px; }"
-        "QToolButton { background: #2d1e17; color: #f0e2d0; border: 1px solid #593e2e; "
-        "border-radius: 4px; padding: 3px 8px; font-weight: bold; }"
-        "QToolButton:hover { background: #463022; }"
-        "QLabel { background: transparent; border: none; color: #f0e2d0; padding: 0 6px; }");
-    auto* hl = new QHBoxLayout(hud_);
-    hl->setContentsMargins(6, 4, 6, 4);
-    hl->setSpacing(4);
-    auto* out_btn = new QToolButton(hud_);
-    out_btn->setText("-");
-    zoom_lbl_ = new QLabel("100%", hud_);
-    auto* in_btn = new QToolButton(hud_);
-    in_btn->setText("+");
-    auto* fit_btn = new QToolButton(hud_);
-    fit_btn->setText("Fit");
-    hl->addWidget(out_btn);
-    hl->addWidget(zoom_lbl_);
-    hl->addWidget(in_btn);
-    hl->addWidget(fit_btn);
-    hud_->adjustSize();
-
-    connect(out_btn, &QToolButton::clicked, this, [this]() { zoom_out(); });
-    connect(in_btn, &QToolButton::clicked, this, [this]() { zoom_in(); });
-    connect(fit_btn, &QToolButton::clicked, this, [this]() { fit_to_window(); });
-  }
-
-  void set_index(const AtlasIndex* idx) {
-    index_ = idx;
-    update();
-  }
-
-  void load_plate(const QString& path, const AtlasPlate& expected) {
-    plate_valid_ = false;
-    plate_error_.clear();
-    plate_image_ = QImage();
-
-    if (path.isEmpty()) {
-      plate_error_ = "No map plate configured.";
-      update();
-      return;
-    }
-    const std::filesystem::path fs_path(path.toStdString());
-    std::error_code ec;
-    if (!std::filesystem::is_regular_file(fs_path, ec)) {
-      plate_error_ = "Map plate file missing: " + path;
-      update();
-      return;
-    }
-
-    // Roadmap Rule 6: verify SHA-256 + expected dimensions before drawing any pins.
-    if (!expected.sha256.empty()) {
-      std::string actual;
-      if (!verify_file_sha256(fs_path, expected.sha256, &actual)) {
-        plate_error_ = QStringLiteral("Plate SHA-256 mismatch (refusing to draw pins). Expected %1, got %2.")
-                           .arg(QString::fromStdString(expected.sha256.substr(0, 12)),
-                                QString::fromStdString(actual.substr(0, 12)));
-        update();
-        return;
-      }
-    }
-
-    QImage img(path);
-    if (img.isNull()) {
-      plate_error_ = "Failed to decode map plate PNG: " + path;
-      update();
-      return;
-    }
-    if (expected.width > 0 && expected.height > 0 &&
-        (img.width() != expected.width || img.height() != expected.height)) {
-      plate_error_ = QStringLiteral("Plate dimension mismatch (%1x%2 != %3x%4); refusing to draw pins.")
-                         .arg(img.width())
-                         .arg(img.height())
-                         .arg(expected.width)
-                         .arg(expected.height);
-      update();
-      return;
-    }
-
-    plate_image_ = std::move(img);
-    plate_valid_ = true;
-    fit_to_window();
-  }
-
-  void set_selected_pin(const QString& pin_id) {
-    selected_pin_ = pin_id;
-    update();
-  }
-
-  void set_undecided_only(bool enabled) {
-    undecided_only_ = enabled;
-    update();
-  }
-
-  void set_search_query(const QString& query) {
-    search_query_ = normalize_q(query);
-    update();
-  }
-
-  void fit_to_window() {
-    zoom_ = 1.0;
-    pan_u_ = 0.5;
-    pan_v_ = 0.5;
-    update_hud();
-    update();
-  }
-
-  void zoom_in() { set_zoom(zoom_ * 1.35); }
-  void zoom_out() { set_zoom(zoom_ / 1.35); }
-
-  void set_zoom(double z) {
-    zoom_ = std::clamp(z, 0.7, 5.0);
-    update_hud();
-    update();
-  }
-
-  bool focus_pin(const QString& pin_id, double target_zoom = 2.4) {
-    if (!index_) return false;
-    const auto* r = find_region(*index_, pin_id.toStdString());
-    if (!r || !r->has_uv) return false;
-    pan_u_ = r->world_u;
-    pan_v_ = r->world_v;
-    zoom_ = std::clamp(target_zoom, 0.7, 5.0);
-    selected_pin_ = QString::fromStdString(r->id);
-    update_hud();
-    update();
-    return true;
-  }
-
- signals:
-  void pin_clicked(const QString& pin_id);
-  void cluster_clicked(const QString& cluster_id, const QStringList& member_ids);
-
- protected:
-  void resizeEvent(QResizeEvent* ev) override {
-    QWidget::resizeEvent(ev);
-    if (hud_) {
-      hud_->adjustSize();
-      hud_->move(width() - hud_->width() - 12, 12);
-    }
-  }
-
-  void paintEvent(QPaintEvent*) override {
-    QPainter p(this);
-    p.setRenderHint(QPainter::Antialiasing, true);
-    p.setRenderHint(QPainter::SmoothPixmapTransform, true);
-    p.fillRect(rect(), QColor("#120d0a"));
-
-    if (!plate_valid_ || plate_image_.isNull()) {
-      paint_plate_guard_banner(p);
-      return;
-    }
-
-    const QRectF plate_rect = compute_plate_rect();
-    p.drawImage(plate_rect, plate_image_);
-
-    // Subtle dark vignette frame so pins read crisply.
-    p.setPen(QPen(QColor(210, 178, 128, 90), 1.5));
-    p.setBrush(Qt::NoBrush);
-    p.drawRect(plate_rect);
-
-    rebuild_hit_targets(plate_rect);
-    std::vector<QRectF> placed_labels;
-    for (const auto& item : hit_items_) {
-      paint_marker(p, item, placed_labels);
-    }
-    paint_legend(p);
-  }
-
-  void mousePressEvent(QMouseEvent* ev) override {
-    if (ev->button() == Qt::LeftButton) {
-      dragging_ = true;
-      moved_ = false;
-      press_pos_ = ev->position();
-      last_pos_ = ev->position();
-    }
-  }
-
-  void mouseMoveEvent(QMouseEvent* ev) override {
-    if (dragging_) {
-      const QPointF delta = ev->position() - last_pos_;
-      last_pos_ = ev->position();
-      if ((ev->position() - press_pos_).manhattanLength() > 4.0) moved_ = true;
-      const QRectF r = compute_plate_rect();
-      if (r.width() > 1.0 && r.height() > 1.0) {
-        pan_u_ = std::clamp(pan_u_ - delta.x() / r.width(), 0.05, 0.95);
-        pan_v_ = std::clamp(pan_v_ - delta.y() / r.height(), 0.05, 0.95);
-        update();
-      }
-      return;
-    }
-    const QString prev = hovered_id_;
-    hovered_id_.clear();
-    for (auto it = hit_items_.rbegin(); it != hit_items_.rend(); ++it) {
-      if (it->hit_rect.contains(ev->position())) {
-        hovered_id_ = it->id;
-        break;
-      }
-    }
-    if (hovered_id_ != prev) {
-      setCursor(hovered_id_.isEmpty() ? Qt::ArrowCursor : Qt::PointingHandCursor);
-      update();
-    }
-  }
-
-  void mouseReleaseEvent(QMouseEvent* ev) override {
-    if (ev->button() == Qt::LeftButton) {
-      dragging_ = false;
-      if (!moved_) {
-        for (auto it = hit_items_.rbegin(); it != hit_items_.rend(); ++it) {
-          if (it->hit_rect.contains(ev->position())) {
-            if (it->is_cluster) {
-              emit cluster_clicked(it->id, it->members);
-            } else {
-              emit pin_clicked(it->id);
-            }
-            return;
-          }
-        }
-      }
-    }
-  }
-
-  void mouseDoubleClickEvent(QMouseEvent* ev) override {
-    for (auto it = hit_items_.rbegin(); it != hit_items_.rend(); ++it) {
-      if (it->hit_rect.contains(ev->position()) && it->is_cluster) {
-        pan_u_ = 0.608;
-        pan_v_ = 0.254;
-        set_zoom(2.6);
-        emit cluster_clicked(it->id, it->members);
-        return;
-      }
-    }
-  }
-
-  void wheelEvent(QWheelEvent* ev) override {
-    if (ev->angleDelta().y() > 0) {
-      zoom_in();
-    } else if (ev->angleDelta().y() < 0) {
-      zoom_out();
-    }
-    ev->accept();
-  }
-
- private:
-  struct DrawItem {
-    QString id;
-    QString label;
-    QPointF pos;
-    QRectF hit_rect;
-    bool is_cluster = false;
-    QStringList members;
-    std::string placement_conf;
-    std::string coord_conf;
-  };
-
-  void update_hud() {
-    if (zoom_lbl_) {
-      zoom_lbl_->setText(QString::number(static_cast<int>(std::round(zoom_ * 100.0))) + "%");
-      hud_->adjustSize();
-      hud_->move(width() - hud_->width() - 12, 12);
-    }
-  }
-
-  QRectF compute_plate_rect() const {
-    if (plate_image_.isNull() || width() <= 0 || height() <= 0) return {};
-    const double iw = static_cast<double>(plate_image_.width());
-    const double ih = static_cast<double>(plate_image_.height());
-    const double fit_scale = std::min((width() - 24.0) / iw, (height() - 24.0) / ih);
-    const double scale = std::max(0.05, fit_scale * zoom_);
-    const double rw = iw * scale;
-    const double rh = ih * scale;
-    const double cx = width() * 0.5;
-    const double cy = height() * 0.5;
-    return QRectF(cx - pan_u_ * rw, cy - pan_v_ * rh, rw, rh);
-  }
-
-  void rebuild_hit_targets(const QRectF& plate_rect) {
-    hit_items_.clear();
-    if (!index_) return;
-
-    const bool collapse_causeway = (zoom_ < 1.85);
-    std::vector<const AtlasRegion*> visible_causeway;
-    for (const auto& r : index_->regions) {
-      if (!r.has_uv) continue;
-      if (undecided_only_ && !is_region_undecided(r)) continue;
-      if (!region_matches_search(r, search_query_)) continue;
-      if (collapse_causeway && is_causeway_member_id(r.id)) {
-        visible_causeway.push_back(&r);
-        continue;
-      }
-      DrawItem item;
-      item.id = QString::fromStdString(r.id);
-      const bool inferred = (r.placement_confidence == "inferred");
-      item.label = (inferred ? QStringLiteral("~ ") : QString()) + QString::fromStdString(r.title);
-      item.pos = QPointF(plate_rect.left() + r.world_u * plate_rect.width(),
-                         plate_rect.top() + r.world_v * plate_rect.height());
-      item.hit_rect = QRectF(item.pos.x() - 16, item.pos.y() - 16, 32, 32);
-      item.placement_conf = r.placement_confidence;
-      item.coord_conf = r.coord_confidence;
-      hit_items_.push_back(std::move(item));
-    }
-
-    if (visible_causeway.size() >= 2) {
-      double su = 0.0;
-      double sv = 0.0;
-      QStringList member_ids;
-      for (const auto* r : visible_causeway) {
-        su += r->world_u;
-        sv += r->world_v;
-        member_ids.push_back(QString::fromStdString(r->id));
-      }
-      su /= static_cast<double>(visible_causeway.size());
-      sv /= static_cast<double>(visible_causeway.size());
-      DrawItem cluster;
-      cluster.id = QStringLiteral("causeway_island");
-      cluster.label = QStringLiteral("Causeway Island (%1)").arg(visible_causeway.size());
-      cluster.pos = QPointF(plate_rect.left() + su * plate_rect.width(),
-                            plate_rect.top() + sv * plate_rect.height());
-      cluster.hit_rect = QRectF(cluster.pos.x() - 20, cluster.pos.y() - 20, 40, 40);
-      cluster.is_cluster = true;
-      cluster.members = std::move(member_ids);
-      cluster.placement_conf = "overseer";
-      cluster.coord_conf = "drafted";
-      hit_items_.push_back(std::move(cluster));
-    } else {
-      for (const auto* r : visible_causeway) {
-        DrawItem item;
-        item.id = QString::fromStdString(r->id);
-        item.label = QString::fromStdString(r->title);
-        item.pos = QPointF(plate_rect.left() + r->world_u * plate_rect.width(),
-                           plate_rect.top() + r->world_v * plate_rect.height());
-        item.hit_rect = QRectF(item.pos.x() - 16, item.pos.y() - 16, 32, 32);
-        item.placement_conf = r->placement_confidence;
-        item.coord_conf = r->coord_confidence;
-        hit_items_.push_back(std::move(item));
-      }
-    }
-  }
-
-  void paint_marker(QPainter& p, const DrawItem& item,
-                    std::vector<QRectF>& placed_labels) const {
-    const bool selected = (!item.is_cluster && item.id == selected_pin_) ||
-                          (item.is_cluster && item.members.contains(selected_pin_));
-    const bool hovered = (item.id == hovered_id_);
-
-    if (selected || hovered) {
-      p.setBrush(Qt::NoBrush);
-      p.setPen(QPen(selected ? QColor("#ffe29a") : QColor("#8ee2f7"), selected ? 2.6 : 1.8));
-      p.drawEllipse(item.pos, item.is_cluster ? 20.0 : 15.0, item.is_cluster ? 20.0 : 15.0);
-    }
-
-    if (item.is_cluster) {
-      p.setBrush(QColor("#2c1d12"));
-      p.setPen(QPen(QColor("#48b6d4"), 2.0, Qt::DashLine));
-      p.drawEllipse(item.pos, 15.0, 15.0);
-      p.setPen(QColor("#f6d37b"));
-      QFont f = font();
-      f.setBold(true);
-      f.setPointSize(10);
-      p.setFont(f);
-      p.drawText(QRectF(item.pos.x() - 14, item.pos.y() - 14, 28, 28), Qt::AlignCenter,
-                 QString::number(item.members.size()));
-    } else if (item.placement_conf == "inferred") {
-      // Hatched amber diamond + dashed rim for inferred placements (e.g. Sovereign Sanctum).
-      QPolygonF dia;
-      dia << QPointF(item.pos.x(), item.pos.y() - 11)
-          << QPointF(item.pos.x() + 11, item.pos.y())
-          << QPointF(item.pos.x(), item.pos.y() + 11)
-          << QPointF(item.pos.x() - 11, item.pos.y());
-      p.setBrush(QBrush(QColor("#e38b3b"), Qt::BDiagPattern));
-      p.setPen(QPen(QColor("#f7ba74"), 2.0, Qt::DashLine));
-      p.drawPolygon(dia);
-    } else if (item.placement_conf == "open" || item.placement_conf.empty()) {
-      p.setBrush(QColor("#2d2220"));
-      p.setPen(QPen(QColor("#c7b5a3"), 1.8, Qt::DotLine));
-      p.drawEllipse(item.pos, 9.0, 9.0);
-      p.setPen(QColor("#f0e2d0"));
-      p.drawText(QRectF(item.pos.x() - 8, item.pos.y() - 8, 16, 16), Qt::AlignCenter, "?");
-    } else {
-      // Overseer / doc placement: solid gold pin; cyan dashed outer ring when coords drafted.
-      if (item.coord_conf == "drafted") {
-        p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(QColor("#48b6d4"), 1.6, Qt::DashLine));
-        p.drawEllipse(item.pos, 12.0, 12.0);
-      }
-      p.setBrush(QColor("#d9a74a"));
-      p.setPen(QPen(QColor("#1c120b"), 1.8));
-      p.drawEllipse(item.pos, 8.0, 8.0);
-    }
-
-    // Label pill with greedy 4-slot AABB decluttering (bottom, top, right, left).
-    QFont lf = font();
-    lf.setPointSize(9);
-    lf.setBold(selected || item.is_cluster);
-    p.setFont(lf);
-    const QFontMetrics fm(lf);
-    const QRect text_box = fm.boundingRect(item.label);
-    const double pw = text_box.width() + 12.0;
-    const double ph = text_box.height() + 4.0;
-
-    const std::array<QRectF, 4> candidates = {{
-        QRectF(item.pos.x() - pw * 0.5, item.pos.y() + 16.0, pw, ph),
-        QRectF(item.pos.x() - pw * 0.5, item.pos.y() - ph - 16.0, pw, ph),
-        QRectF(item.pos.x() + 18.0, item.pos.y() - ph * 0.5, pw, ph),
-        QRectF(item.pos.x() - pw - 18.0, item.pos.y() - ph * 0.5, pw, ph),
-    }};
-    QRectF pill = candidates[0];
-    for (const auto& cand : candidates) {
-      bool collides = false;
-      for (const auto& prev : placed_labels) {
-        if (cand.adjusted(-3, -2, 3, 2).intersects(prev)) {
-          collides = true;
-          break;
-        }
-      }
-      if (!collides) {
-        pill = cand;
-        break;
-      }
-    }
-    placed_labels.push_back(pill);
-
-    p.setBrush(QColor(20, 13, 10, selected ? 235 : 205));
-    p.setPen(QPen(selected ? QColor("#f6d37b") : QColor(120, 92, 68, 180), 1.0));
-    p.drawRoundedRect(pill, 4.0, 4.0);
-    p.setPen(QColor("#f4e8d8"));
-    p.drawText(pill, Qt::AlignCenter, item.label);
-  }
-
-  void paint_legend(QPainter& p) const {
-    const QRectF box(12, height() - 78, 372, 66);
-    p.setBrush(QColor(20, 13, 10, 220));
-    p.setPen(QPen(QColor("#463022"), 1.0));
-    p.drawRoundedRect(box, 6, 6);
-    QFont f = font();
-    f.setPointSize(8);
-    p.setFont(f);
-    p.setPen(QColor("#f6d37b"));
-    p.drawText(QRectF(box.left() + 10, box.top() + 6, box.width() - 20, 18),
-               Qt::AlignVCenter, "● Overseer / Doc   ◌ Cyan dashed: Drafted coords");
-    p.setPen(QColor("#f7ba74"));
-    p.drawText(QRectF(box.left() + 10, box.top() + 24, box.width() - 20, 18),
-               Qt::AlignVCenter, "◆ ~ Hatched amber: Inferred placement   ? Open");
-    p.setPen(QColor("#b8a391"));
-    p.drawText(QRectF(box.left() + 10, box.top() + 42, box.width() - 20, 18),
-               Qt::AlignVCenter, "Click Causeway (3) for site list · Scroll zoom · Drag pan");
-  }
-
-  void paint_plate_guard_banner(QPainter& p) const {
-    const QRectF card(width() * 0.5 - 240, height() * 0.5 - 56, 480, 112);
-    p.setBrush(QColor("#2c1411"));
-    p.setPen(QPen(QColor("#d15648"), 2.0));
-    p.drawRoundedRect(card, 8, 8);
-    QFont tf = font();
-    tf.setBold(true);
-    tf.setPointSize(11);
-    p.setFont(tf);
-    p.setPen(QColor("#ffd9d2"));
-    p.drawText(QRectF(card.left() + 16, card.top() + 14, card.width() - 32, 24),
-               Qt::AlignCenter, "Map Plate Unavailable / Guard Triggered");
-    QFont bf = font();
-    bf.setPointSize(9);
-    p.setFont(bf);
-    p.setPen(QColor("#e8c8c1"));
-    p.drawText(QRectF(card.left() + 16, card.top() + 42, card.width() - 32, 58),
-               Qt::AlignCenter | Qt::TextWordWrap,
-               plate_error_.isEmpty() ? QStringLiteral("Waiting for validated /lore/index map plate...")
-                                      : plate_error_);
-  }
-
-  const AtlasIndex* index_ = nullptr;
-  QImage plate_image_;
-  bool plate_valid_ = false;
-  QString plate_error_;
-
-  double zoom_ = 1.0;
-  double pan_u_ = 0.5;
-  double pan_v_ = 0.5;
-  QString selected_pin_;
-  QString hovered_id_;
-  bool undecided_only_ = false;
-  QString search_query_;
-
-  bool dragging_ = false;
-  bool moved_ = false;
-  QPointF press_pos_;
-  QPointF last_pos_;
-  std::vector<DrawItem> hit_items_;
-
-  QWidget* hud_ = nullptr;
-  QLabel* zoom_lbl_ = nullptr;
-};
-
-// ===========================================================================
-// Built-in §7 Relationship Graph panel (default view until lane D #265 slots in).
-// ===========================================================================
-class AtlasFallbackGraphView : public QWidget {
-  Q_OBJECT
-
- public:
-  explicit AtlasFallbackGraphView(QWidget* parent = nullptr) : QWidget(parent) {
-    auto* lay = new QVBoxLayout(this);
-    lay->setContentsMargins(10, 10, 10, 10);
-    lay->setSpacing(8);
-
-    summary_label_ = new QLabel("§7 Relationship Graph — waiting for /lore/index...", this);
-    summary_label_->setWordWrap(true);
-    QFont sf = summary_label_->font();
-    sf.setBold(true);
-    summary_label_->setFont(sf);
-    lay->addWidget(summary_label_);
-
-    auto* legend = new QLabel(
-        "Solid edge = documented canon  ·  Dashed edge = inferred  ·  "
-        "Click any row to inspect & focus on map",
-        this);
-    legend->setStyleSheet("color: #c2ae9b; font-size: 11px;");
-    lay->addWidget(legend);
-
-    edge_table_ = new QTableWidget(0, 5, this);
-    edge_table_->setHorizontalHeaderLabels({"From", "Relationship", "To", "Style", "Source"});
-    edge_table_->horizontalHeader()->setStretchLastSection(true);
-    edge_table_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-    edge_table_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
-    edge_table_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-    edge_table_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
-    edge_table_->setSelectionBehavior(QAbstractItemView::SelectRows);
-    edge_table_->setSelectionMode(QAbstractItemView::SingleSelection);
-    edge_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    lay->addWidget(edge_table_, 1);
-
-    connect(edge_table_, &QTableWidget::cellClicked, this, [this](int row, int col) {
-      if (row < 0 || row >= static_cast<int>(row_endpoints_.size())) return;
-      const auto& [from_id, to_id] = row_endpoints_[static_cast<size_t>(row)];
-      const QString target = (col == 2 && !to_id.isEmpty()) ? to_id : from_id;
-      if (!target.isEmpty()) emit entity_clicked(target);
-    });
-  }
-
-  void set_index(const AtlasIndex* idx) {
-    index_ = idx;
-    rebuild();
-  }
-
-  void set_filters(const QString& query, bool undecided_only, bool show_mechanics) {
-    query_ = normalize_q(query);
-    undecided_only_ = undecided_only;
-    show_mechanics_ = show_mechanics;
-    rebuild();
-  }
-
-  void set_selected_entity(const QString& id) {
-    selected_id_ = id;
-    for (int r = 0; r < static_cast<int>(row_endpoints_.size()); ++r) {
-      if (row_endpoints_[static_cast<size_t>(r)].first == id ||
-          row_endpoints_[static_cast<size_t>(r)].second == id) {
-        edge_table_->selectRow(r);
-        return;
-      }
-    }
-  }
-
-  int visible_edge_count() const { return edge_table_->rowCount(); }
-
- signals:
-  void entity_clicked(const QString& entity_id);
-
- private:
-  QString display_node_name(const std::string& id) const {
-    if (!index_) return QString::fromStdString(id);
-    if (const auto* ch = find_character(*index_, id)) return QString::fromStdString(ch->name);
-    if (const auto* n = find_graph_node(*index_, id)) return QString::fromStdString(n->display);
-    return QString::fromStdString(id);
-  }
-
-  void rebuild() {
-    edge_table_->setRowCount(0);
-    row_endpoints_.clear();
-    if (!index_) {
-      summary_label_->setText("§7 Relationship Graph — no index loaded");
-      return;
-    }
-
-    int shown = 0;
-    for (const auto& e : index_->graph_edges) {
-      if (undecided_only_ && e.style != "dashed") continue;
-      if (!show_mechanics_ && is_mechanics_text(e.label)) continue;
-      const QString from_name = display_node_name(e.from);
-      const QString to_name = display_node_name(e.to);
-      if (!query_.isEmpty()) {
-        const bool hit = from_name.toLower().contains(query_) ||
-                         to_name.toLower().contains(query_) ||
-                         matches_query(query_, e.from) || matches_query(query_, e.to) ||
-                         matches_query(query_, e.label);
-        if (!hit) continue;
-      }
-
-      const int row = edge_table_->rowCount();
-      edge_table_->insertRow(row);
-      edge_table_->setItem(row, 0, new QTableWidgetItem(from_name));
-      edge_table_->setItem(row, 1, new QTableWidgetItem(QString::fromStdString(e.label)));
-      edge_table_->setItem(row, 2, new QTableWidgetItem(to_name));
-      const QString style_lbl = (e.style == "dashed")
-                                    ? QStringLiteral("dashed (inferred)")
-                                    : (e.style.empty() ? QStringLiteral("?")
-                                                       : QString::fromStdString(e.style));
-      edge_table_->setItem(row, 3, new QTableWidgetItem(style_lbl));
-      edge_table_->setItem(
-          row, 4, new QTableWidgetItem(QString::fromStdString(format_source_summary(e.source))));
-      row_endpoints_.push_back(
-          {QString::fromStdString(e.from), QString::fromStdString(e.to)});
-      ++shown;
-    }
-
-    summary_label_->setText(
-        QStringLiteral("§7 Relationship Graph — %1 nodes · %2/%3 edges shown · %4 factions")
-            .arg(index_->graph_nodes.size())
-            .arg(shown)
-            .arg(index_->graph_edges.size())
-            .arg(index_->factions.size()));
-  }
-
-  const AtlasIndex* index_ = nullptr;
-  QString query_;
-  bool undecided_only_ = false;
-  bool show_mechanics_ = false;
-  QString selected_id_;
-  QLabel* summary_label_ = nullptr;
-  QTableWidget* edge_table_ = nullptr;
-  std::vector<std::pair<QString, QString>> row_endpoints_;
-};
-
-// ===========================================================================
 // AtlasWidget implementation
 // ===========================================================================
 AtlasWidget::AtlasWidget(QWidget* parent) : QWidget(parent) {
@@ -817,11 +167,7 @@ void AtlasWidget::build_ui() {
     if (!restoring_filters_) {
       rp::dashboard::common::LayoutStore::save_filter_string(kScreenId, "search", q);
     }
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
     if (map_widget_) map_widget_->set_search_query(q);
-#else
-    if (fallback_map_) fallback_map_->set_search_query(q);
-#endif
     sync_graph_filters();
     refresh_directory();
   });
@@ -850,6 +196,13 @@ void AtlasWidget::build_ui() {
   reload_btn_ = new QPushButton("Reload", this);
   reload_btn_->setToolTip("Fetch latest /lore/index from the control server (F5)");
   connect(reload_btn_, &QPushButton::clicked, this, [this]() { reload(); });
+  nudge_btn_ = new QPushButton("Nudge pins (N)", this);
+  nudge_btn_->setCheckable(true);
+  nudge_btn_->setToolTip(
+      "Drag pins or move them with the arrow keys, preview the world_map.json diff, then save");
+  connect(nudge_btn_, &QPushButton::toggled, this, [this](bool on) { set_nudge_mode(on); });
+  bar->addWidget(nudge_btn_);
+
   bar->addWidget(reload_btn_);
 
   root->addLayout(bar);
@@ -858,7 +211,6 @@ void AtlasWidget::build_ui() {
   main_splitter_ = new QSplitter(Qt::Horizontal, this);
 
   view_stack_ = new QStackedWidget(main_splitter_);
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   map_widget_ = new rp::dashboard::atlas::AtlasMapWidget(view_stack_);
   connect(map_widget_, &rp::dashboard::atlas::AtlasMapWidget::pin_clicked, this,
           [this](const QString& pin_id) { select_pin(pin_id, false); });
@@ -871,31 +223,14 @@ void AtlasWidget::build_ui() {
             if (!ok && status_cb_) status_cb_(msg.toStdString());
           });
   view_stack_->addWidget(map_widget_);
-#else
-  fallback_map_ = new AtlasFallbackMapCanvas(view_stack_);
-  connect(fallback_map_, &AtlasFallbackMapCanvas::pin_clicked, this,
-          [this](const QString& pin_id) { select_pin(pin_id, false); });
-  connect(fallback_map_, &AtlasFallbackMapCanvas::cluster_clicked, this,
-          [this](const QString&, const QStringList& members) {
-            open_causeway_cluster_list(members);
-          });
-  view_stack_->addWidget(fallback_map_);
-#endif
+  // Lane B (#263): smooth multi-scale plate, built off the UI thread after the hash guard.
+  pyramid_ = new rp::dashboard::atlas_tiles::AtlasPlatePyramid(this);
+  pyramid_->attach(map_widget_);
 
-  graph_host_ = new QWidget(view_stack_);
-  graph_host_layout_ = new QVBoxLayout(graph_host_);
-  graph_host_layout_->setContentsMargins(0, 0, 0, 0);
-  fallback_graph_ = new AtlasFallbackGraphView(graph_host_);
-  connect(fallback_graph_, &AtlasFallbackGraphView::entity_clicked, this,
-          [this](const QString& id) { on_graph_entity_clicked(id); });
-  graph_host_layout_->addWidget(fallback_graph_);
-#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
-  graph_widget_ = new rp::dashboard::atlas_graph::AtlasGraphWidget(graph_host_);
+  graph_widget_ = new rp::dashboard::atlas_graph::AtlasGraphWidget(view_stack_);
   connect(graph_widget_, &rp::dashboard::atlas_graph::AtlasGraphWidget::entity_clicked, this,
           [this](const QString& id) { on_graph_entity_clicked(id); });
-  set_graph_widget(graph_widget_);
-#endif
-  view_stack_->addWidget(graph_host_);
+  view_stack_->addWidget(graph_widget_);
 
   // Right Click / Inspector Panel inside a scroll area.
   inspector_scroll_ = new QScrollArea(main_splitter_);
@@ -924,6 +259,30 @@ void AtlasWidget::build_ui() {
   causeway_list_layout_->setSpacing(6);
   cw_outer->addLayout(causeway_list_layout_);
   causeway_group_->hide();
+  // 0. Pin-nudge workbench (#263), shown while Nudge pins is on.
+  workbench_ = new rp::dashboard::atlas_tiles::PinNudgeWorkbench(right_content);
+  workbench_->attach(map_widget_);
+  connect(workbench_, &rp::dashboard::atlas_tiles::PinNudgeWorkbench::save_requested, this,
+          [this]() {
+            const auto n = workbench_->pending_count();
+            const auto answer = QMessageBox::question(
+                this, "Save pin positions",
+                QStringLiteral("Write %1 moved pin(s) to world_map.json?\n\n"
+                               "Only world_uv (and coord_confidence) change; the diff is in the "
+                               "workbench. Nothing is committed.")
+                    .arg(n));
+            if (answer != QMessageBox::Yes) return;
+            QString err;
+            if (!workbench_->save(&err)) {
+              QMessageBox::warning(this, "Save pin positions", err);
+            }
+          });
+  connect(workbench_, &rp::dashboard::atlas_tiles::PinNudgeWorkbench::saved, this, [this](int n) {
+    if (status_cb_) status_cb_("Saved " + std::to_string(n) + " pin position(s) to world_map.json");
+    reload();  // /lore/index is rebuilt from world_map.json on every request
+  });
+  right_lay->addWidget(workbench_);
+
   right_lay->addWidget(causeway_group_);
 
   // 2. Main Entity Inspector Card.
@@ -1071,6 +430,7 @@ void AtlasWidget::build_ui() {
   bind_key(QKeySequence(Qt::Key_Equal), [this]() { zoom_in(); });
   bind_key(QKeySequence(Qt::Key_Minus), [this]() { zoom_out(); });
   bind_key(QKeySequence(Qt::Key_0), [this]() { fit_map(); });
+  bind_key(QKeySequence(Qt::Key_N), [this]() { set_nudge_mode(!nudge_mode()); });
 }
 
 void AtlasWidget::restore_persisted_filters() {
@@ -1097,26 +457,19 @@ void AtlasWidget::sync_toolbar_state() {
   if (view_stack_) view_stack_->setCurrentIndex(view_mode_ == AtlasViewMode::Graph ? 1 : 0);
 }
 
-void AtlasWidget::set_repo_root(std::filesystem::path repo_root) {
-  repo_root_ = std::move(repo_root);
-  if (index_loaded_) resolve_and_load_plate();
+void AtlasWidget::set_nudge_mode(bool on) {
+  if (!workbench_) return;
+  if (on && view_mode_ != AtlasViewMode::Map) set_view_mode(AtlasViewMode::Map);
+  workbench_->set_active(on);
+  if (nudge_btn_ && nudge_btn_->isChecked() != on) nudge_btn_->setChecked(on);
 }
 
-void AtlasWidget::set_graph_widget(QWidget* graph_widget) {
-  if (!graph_host_layout_ || graph_widget == custom_graph_widget_) return;
-  if (custom_graph_widget_) {
-    graph_host_layout_->removeWidget(custom_graph_widget_);
-    custom_graph_widget_->hide();
-  }
-  custom_graph_widget_ = graph_widget;
-  if (custom_graph_widget_) {
-    if (fallback_graph_) fallback_graph_->hide();
-    custom_graph_widget_->setParent(graph_host_);
-    graph_host_layout_->addWidget(custom_graph_widget_);
-    custom_graph_widget_->show();
-  } else if (fallback_graph_) {
-    fallback_graph_->show();
-  }
+bool AtlasWidget::nudge_mode() const { return workbench_ && workbench_->active(); }
+
+void AtlasWidget::set_repo_root(std::filesystem::path repo_root) {
+  repo_root_ = std::move(repo_root);
+  if (workbench_) workbench_->set_world_map_path(repo_root_ / rp::dashboard::atlas_tiles::kWorldMapRelPath);
+  if (index_loaded_) resolve_and_load_plate();
 }
 
 void AtlasWidget::set_plate_path_override(const QString& path) {
@@ -1193,44 +546,25 @@ bool AtlasWidget::load_index_json(const std::string& json_text, std::string* err
 }
 
 void AtlasWidget::apply_index_to_views() {
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   if (map_widget_) {
     map_widget_->set_index_json(index_.raw_json);
+    if (workbench_ && workbench_->pending_count() == 0) map_widget_->clear_pin_uv_overrides();
     map_widget_->set_undecided_only(undecided_only_);
     map_widget_->set_search_query(search_query());
   }
-#else
-  if (fallback_map_) {
-    fallback_map_->set_index(&index_);
-    fallback_map_->set_undecided_only(undecided_only_);
-    fallback_map_->set_search_query(search_query());
-  }
-#endif
-  if (fallback_graph_) {
-    fallback_graph_->set_index(&index_);
-    fallback_graph_->set_filters(search_query(), undecided_only_, show_mechanics_);
-  }
-#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
   if (graph_widget_) {
     graph_widget_->set_index(&index_);
     graph_widget_->set_filters(search_query(), undecided_only_, show_mechanics_);
   }
-#endif
 }
 
 void AtlasWidget::sync_graph_filters() {
   const QString q = search_query();
-  if (fallback_graph_) fallback_graph_->set_filters(q, undecided_only_, show_mechanics_);
-#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
   if (graph_widget_) graph_widget_->set_filters(q, undecided_only_, show_mechanics_);
-#endif
 }
 
 void AtlasWidget::sync_graph_selection() {
-  if (fallback_graph_) fallback_graph_->set_selected_entity(selected_id_);
-#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
   if (graph_widget_) graph_widget_->set_selected_entity(selected_id_);
-#endif
 }
 
 void AtlasWidget::on_graph_entity_clicked(const QString& id) {
@@ -1247,15 +581,9 @@ void AtlasWidget::resolve_and_load_plate() {
       plate_file = QString::fromStdString(resolved.absolute_path.string());
     }
   }
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   if (map_widget_ && !plate_file.isEmpty()) {
     map_widget_->set_plate_path_async(plate_file);
   }
-#else
-  if (fallback_map_) {
-    fallback_map_->load_plate(plate_file, index_.plate);
-  }
-#endif
 }
 
 void AtlasWidget::apply_navigation(const rp::dashboard::NavigationRequest& request) {
@@ -1296,17 +624,10 @@ bool AtlasWidget::select_pin(const QString& pin_id, bool focus_map) {
     close_causeway_cluster_list();
   }
 
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   if (map_widget_) {
     map_widget_->set_selected_pin(selected_id_);
     if (focus_map) map_widget_->focus_pin(selected_id_);
   }
-#else
-  if (fallback_map_) {
-    fallback_map_->set_selected_pin(selected_id_);
-    if (focus_map) fallback_map_->focus_pin(selected_id_);
-  }
-#endif
   sync_graph_selection();
   refresh_inspector();
   emit selection_changed(QStringLiteral("pin"), selected_id_);
@@ -1324,17 +645,10 @@ bool AtlasWidget::select_character(const QString& who_id, bool focus_map) {
   const QString first_region =
       linked.empty() ? QString() : QString::fromStdString(linked.front().region_id);
 
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   if (map_widget_) {
     map_widget_->set_selected_pin(first_region);
     if (focus_map) map_widget_->focus_character(selected_id_);
   }
-#else
-  if (fallback_map_) {
-    fallback_map_->set_selected_pin(first_region);
-    if (focus_map && !first_region.isEmpty()) fallback_map_->focus_pin(first_region, 2.0);
-  }
-#endif
   sync_graph_selection();
   refresh_inspector();
   emit selection_changed(QStringLiteral("who"), selected_id_);
@@ -1404,6 +718,7 @@ void AtlasWidget::populate_causeway_list(const QStringList& member_ids) {
 
 void AtlasWidget::set_view_mode(AtlasViewMode mode) {
   view_mode_ = mode;
+  if (mode != AtlasViewMode::Map && nudge_mode()) set_nudge_mode(false);
   sync_toolbar_state();
   if (!restoring_filters_) {
     rp::dashboard::common::LayoutStore::save_filter_string(
@@ -1419,13 +734,13 @@ void AtlasWidget::set_undecided_only(bool enabled) {
   if (!restoring_filters_) {
     rp::dashboard::common::LayoutStore::save_filter_bool(kScreenId, "undecided_only", enabled);
   }
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   if (map_widget_) map_widget_->set_undecided_only(enabled);
-#else
-  if (fallback_map_) fallback_map_->set_undecided_only(enabled);
-#endif
   sync_graph_filters();
   refresh_directory();
+}
+
+QString AtlasWidget::edge_text(const std::string& label) const {
+  return QString::fromStdString(show_mechanics_ ? label : lore_label(label));
 }
 
 void AtlasWidget::set_show_mechanics(bool enabled) {
@@ -1450,50 +765,32 @@ QString AtlasWidget::search_query() const {
 
 void AtlasWidget::zoom_in() {
   if (view_mode_ == AtlasViewMode::Graph) {
-#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
     if (graph_widget_) {
       graph_widget_->zoom_in();
       return;
     }
-#endif
   }
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   if (map_widget_) map_widget_->zoom_in();
-#else
-  if (fallback_map_) fallback_map_->zoom_in();
-#endif
 }
 
 void AtlasWidget::zoom_out() {
   if (view_mode_ == AtlasViewMode::Graph) {
-#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
     if (graph_widget_) {
       graph_widget_->zoom_out();
       return;
     }
-#endif
   }
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   if (map_widget_) map_widget_->zoom_out();
-#else
-  if (fallback_map_) fallback_map_->zoom_out();
-#endif
 }
 
 void AtlasWidget::fit_map() {
   if (view_mode_ == AtlasViewMode::Graph) {
-#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
     if (graph_widget_) {
       graph_widget_->fit_to_window();
       return;
     }
-#endif
   }
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   if (map_widget_) map_widget_->fit_to_window();
-#else
-  if (fallback_map_) fallback_map_->fit_to_window();
-#endif
 }
 
 void AtlasWidget::reset_layout() {
@@ -1508,26 +805,15 @@ void AtlasWidget::reset_layout() {
   restoring_filters_ = false;
 
   sync_toolbar_state();
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   if (map_widget_) {
     map_widget_->set_undecided_only(false);
     map_widget_->set_search_query({});
     map_widget_->fit_to_window();
   }
-#else
-  if (fallback_map_) {
-    fallback_map_->set_undecided_only(false);
-    fallback_map_->set_search_query({});
-    fallback_map_->fit_to_window();
-  }
-#endif
-  if (fallback_graph_) fallback_graph_->set_filters({}, false, false);
-#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
   if (graph_widget_) {
     graph_widget_->set_filters({}, false, false);
     graph_widget_->fit_to_window();
   }
-#endif
   refresh_directory();
   refresh_inspector();
 }
@@ -1754,18 +1040,18 @@ void AtlasWidget::refresh_inspector() {
     int edge_count = 0;
     for (const auto& cl : r->characters) {
       for (const auto* e : edges_for_entity(index_, cl.character_id)) {
-        if (!show_mechanics_ && is_mechanics_text(e->label)) continue;
         const QString ek = QString::fromStdString(e->id + e->from + e->to);
         if (seen_edges.contains(ek)) continue;
         seen_edges.insert(ek);
         const auto* from_c = find_character(index_, e->from);
         const auto* to_c = find_character(index_, e->to);
-        const QString txt = QStringLiteral("%1 → %2: %3 [%4]")
+        const QString shown = edge_text(e->label);
+        const QString txt = QStringLiteral("%1 → %2%3 [%4]")
                                 .arg(from_c ? QString::fromStdString(from_c->name)
                                             : QString::fromStdString(e->from),
                                      to_c ? QString::fromStdString(to_c->name)
                                           : QString::fromStdString(e->to),
-                                     QString::fromStdString(e->label),
+                                     shown.isEmpty() ? QString() : QStringLiteral(": ") + shown,
                                      QString::fromStdString(e->style.empty() ? "?" : e->style));
         auto* lbl = new QLabel(txt, edges_group_);
         lbl->setWordWrap(true);
@@ -1870,7 +1156,6 @@ void AtlasWidget::refresh_inspector() {
     const auto edges = edges_for_entity(index_, ch->id);
     int shown_edges = 0;
     for (const auto* e : edges) {
-      if (!show_mechanics_ && is_mechanics_text(e->label)) continue;
       const bool outgoing = (e->from == ch->id);
       const std::string peer_id = outgoing ? e->to : e->from;
       const auto* peer = find_character(index_, peer_id);
@@ -1880,8 +1165,11 @@ void AtlasWidget::refresh_inspector() {
       const QString style_tag =
           (e->style == "dashed") ? QStringLiteral("inferred") : QString::fromStdString(e->style);
       auto* btn = new QPushButton(
-          QStringLiteral("%1 %2: %3  [%4]")
-              .arg(arrow, peer_name, QString::fromStdString(e->label), style_tag),
+          QStringLiteral("%1 %2%3  [%4]")
+              .arg(arrow, peer_name,
+                   edge_text(e->label).isEmpty() ? QString()
+                                                 : QStringLiteral(": ") + edge_text(e->label),
+                   style_tag),
           edges_group_);
       btn->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
       btn->setCursor(Qt::PointingHandCursor);
@@ -2071,6 +1359,9 @@ void AtlasScreen::on_activated(const rp::dashboard::NavigationRequest& request) 
 
 std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
   std::vector<rp::dashboard::ScreenCommand> out;
+  out.push_back({"atlas.nudge", "Toggle pin nudge workbench", "Atlas", "N",
+                 "atlas nudge pins move world_map workbench",
+                 [this]() { widget_->set_nudge_mode(!widget_->nudge_mode()); }});
   out.push_back({"atlas.view.toggle", "Switch Map / Relationship Graph", "Atlas", "M",
                  "atlas map graph view switch", [this]() {
                    widget_->set_view_mode(widget_->view_mode() == AtlasViewMode::Map
@@ -2123,6 +1414,7 @@ std::vector<rp::dashboard::ShortcutHint> AtlasScreen::shortcuts() const {
       {"O", "Open cited markdown source for current selection (read-only)", "Inspector"},
       {"F5", "Reload /lore/index from control server", "Data"},
       {"+ / - / 0", "Zoom in / Zoom out / Fit map to viewport", "Map"},
+      {"N", "Nudge pins: drag or arrow keys, preview the world_map.json diff", "Map"},
   };
 }
 
@@ -2132,4 +1424,3 @@ void AtlasScreen::on_layout_reset() {
 
 }  // namespace rp::dashboard::atlas_shell
 
-#include "atlas_screen.moc"

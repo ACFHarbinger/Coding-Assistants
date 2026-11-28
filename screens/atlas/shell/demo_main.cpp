@@ -14,221 +14,18 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <sstream>
 #include <string>
 
 #include "dashboard/core/url_policy.hpp"
+#include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
+#include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
 
 namespace {
 
-// Faithful /lore/index v0 snapshot matching Kimi Cross's contract fixture so real-window
-// screenshots work even when the control server is not running.
-constexpr const char* kDemoIndexJson = R"json({
-  "index_version": 0,
-  "plate": {
-    "asset_id": "world_map.plate.base_map_locked",
-    "path": "game/art/concepts/world-map/base-map-locked.png",
-    "size": [1672, 941],
-    "sha256": "0d3271d37000668d2325ae4ede69a70fe5898e4fc5c719748157a398db2ae4be"
-  },
-  "regions": [
-    {
-      "id": "iron_conservatory",
-      "title": "The Iron Conservatory",
-      "aliases": ["Iron Conservatory"],
-      "description": "Stage 1. Nocturnal duelling academy and velvet salon. Placed on the island on the causeway between the Europe-like and Asia-like continents (overseer, chat 2026-11-28); exact spots are a Rogue Play draft.",
-      "world_uv": [0.598, 0.243],
-      "placement_confidence": "overseer",
-      "coord_confidence": "drafted",
-      "source": "overseer (chat 2026-11-28), exact spot drafted",
-      "characters": [
-        {"id": "thalassa", "role": "encounter", "confidence": "doc", "source": "docs/design/characters/boss_1_brief.md (stage-1 boss of The Iron Conservatory)"},
-        {"id": "rose", "role": "encounter", "confidence": "inferred", "source": "docs/design/bibles/lore_bible.md §4.2"},
-        {"id": "cord_bound_bailiff", "role": "encounter", "confidence": "doc", "source": "docs/design/characters/character_6_brief.md"}
-      ]
-    },
-    {
-      "id": "quicksilver_gallery",
-      "title": "The Quicksilver Gallery",
-      "aliases": ["Quicksilver Gallery"],
-      "description": "Stage 2. High-society mirrored gallery and alchemy hall on the causeway island (overseer, chat 2026-11-28); exact spots are a Rogue Play draft.",
-      "world_uv": [0.606, 0.258],
-      "placement_confidence": "overseer",
-      "coord_confidence": "drafted",
-      "source": "overseer (chat 2026-11-28), exact spot drafted",
-      "characters": [
-        {"id": "aster", "role": "encounter", "confidence": "doc", "source": "docs/design/characters/boss_2_brief.md"},
-        {"id": "circlet_guard", "role": "encounter", "confidence": "doc", "source": "docs/design/bibles/lore_bible.md §6.2a"}
-      ]
-    },
-    {
-      "id": "annex",
-      "title": "The Annex",
-      "aliases": ["Annex"],
-      "description": "Squad home base; recruited examiners live here. Placed on the island on the causeway between the Europe-like and Asia-like continents (overseer, chat 2026-11-28); exact spots are a Rogue Play draft.",
-      "world_uv": [0.627, 0.260],
-      "placement_confidence": "overseer",
-      "coord_confidence": "drafted",
-      "source": "overseer (chat 2026-11-28), exact spot drafted",
-      "characters": [
-        {"id": "verity", "role": "residence", "confidence": "overseer", "source": "docs/design/bibles/lore_bible.md §2"},
-        {"id": "aster", "role": "residence", "confidence": "overseer", "source": "docs/design/bibles/lore_bible.md §2"},
-        {"id": "circlet_guard", "role": "residence", "confidence": "overseer", "source": "docs/design/bibles/lore_bible.md §2"}
-      ]
-    },
-    {
-      "id": "sovereign_sanctum",
-      "title": "The Sovereign Sanctum",
-      "aliases": ["Sanctum", "Sovereign Sanctum"],
-      "description": "Stage 3. Position inferred: the eastern empire lies 'beyond' it, so placed west of the empire.",
-      "world_uv": [0.664, 0.347],
-      "placement_confidence": "inferred",
-      "coord_confidence": "drafted",
-      "source": "inferred (Rogue Play draft)",
-      "characters": [
-        {"id": "vaelen", "role": "encounter", "confidence": "doc", "source": "docs/design/characters/boss_3_brief.md"},
-        {"id": "nyxara", "role": "encounter", "confidence": "doc", "source": "docs/design/characters/boss_3_brief.md"},
-        {"id": "michiko", "role": "", "confidence": "doc", "source": "docs/design/bibles/lore_bible.md §6.4"}
-      ]
-    },
-    {
-      "id": "safe_harbour",
-      "title": "Safe Harbour",
-      "aliases": [],
-      "description": "Coastal port town on the western continent.",
-      "world_uv": [0.398, 0.312],
-      "placement_confidence": "overseer",
-      "coord_confidence": "overseer_reviewed",
-      "source": "docs/design/bibles/lore_bible.md §2.1",
-      "characters": [
-        {"id": "charlotte", "role": "origin", "confidence": "doc", "source": "docs/design/bibles/lore_bible.md §2.1"}
-      ]
-    },
-    {
-      "id": "eastern_empire",
-      "title": "The Eastern Empire",
-      "aliases": ["Eastern Empire"],
-      "description": "Imperial homeland beyond the Sovereign Sanctum.",
-      "world_uv": [0.772, 0.365],
-      "placement_confidence": "overseer",
-      "coord_confidence": "overseer_reviewed",
-      "source": "docs/design/bibles/lore_bible.md §2.1",
-      "characters": [
-        {"id": "tsubaki", "role": "origin", "confidence": "doc", "source": "docs/design/bibles/lore_bible.md §2.1"}
-      ]
-    },
-    {
-      "id": "southern_archipelago",
-      "title": "Southern Archipelago",
-      "aliases": [],
-      "description": "Warm southern isles.",
-      "world_uv": [0.542, 0.625],
-      "placement_confidence": "overseer",
-      "coord_confidence": "overseer_reviewed",
-      "source": "docs/design/bibles/lore_bible.md §2.1",
-      "characters": []
-    }
-  ],
-  "characters": [
-    {
-      "id": "thalassa",
-      "name": "Thalassa",
-      "kind": "boss",
-      "squad": null,
-      "confidence": "doc",
-      "aliases": ["Grand Arbiter Thalassa", "Thalassa, the Iron Tide"],
-      "brief": {"file": "docs/design/characters/boss_1_brief.md", "anchor": "#boss-1-design-brief--grand-arbiter-thalassa--draft", "quote": "Grand Arbiter Thalassa", "line": null},
-      "lore": {"file": "docs/design/bibles/lore_bible.md", "anchor": "#61-grand-arbiter-thalassa-the-iron-tide--demo-boss", "quote": "**Name:** **Thalassa** (Greek, the sea)", "line": null},
-      "links": [{"region_id": "iron_conservatory", "role": "encounter", "confidence": "doc", "source": "docs/design/characters/boss_1_brief.md"}]
-    },
-    {
-      "id": "charlotte",
-      "name": "Charlotte",
-      "kind": "playable",
-      "squad": 1,
-      "confidence": "overseer",
-      "aliases": ["Charlotte"],
-      "brief": {"file": "docs/design/characters/character_1_brief.md", "anchor": "", "quote": "Charlotte", "line": null},
-      "lore": {"file": "docs/design/bibles/lore_bible.md", "anchor": "#51-charlotte", "quote": "Charlotte", "line": null},
-      "links": [{"region_id": "safe_harbour", "role": "origin", "confidence": "doc", "source": "docs/design/bibles/lore_bible.md §2.1"}]
-    },
-    {
-      "id": "aster",
-      "name": "Aster Kensington",
-      "kind": "boss",
-      "squad": null,
-      "confidence": "doc",
-      "aliases": ["Aster Kensington, PhD"],
-      "brief": {"file": "docs/design/characters/boss_2_brief.md", "anchor": "", "quote": "Aster Kensington, PhD", "line": null},
-      "lore": {"file": "docs/design/bibles/lore_bible.md", "anchor": "#62-aster-kensington-phd--stage-2", "quote": "a doctor, mad scientist and engineer", "line": null},
-      "links": [
-        {"region_id": "quicksilver_gallery", "role": "encounter", "confidence": "doc", "source": "docs/design/characters/boss_2_brief.md"},
-        {"region_id": "annex", "role": "residence", "confidence": "overseer", "source": "docs/design/bibles/lore_bible.md §2"}
-      ]
-    },
-    {
-      "id": "vaelen",
-      "name": "Vaelen",
-      "kind": "boss",
-      "squad": null,
-      "confidence": "doc",
-      "aliases": ["Vaelen, the Ivory Reliquary"],
-      "brief": {"file": "docs/design/characters/boss_3_brief.md", "anchor": "", "quote": "The Twin Sovereigns, Vaelen and Nyxara", "line": null},
-      "lore": {"file": "docs/design/bibles/lore_bible.md", "anchor": "#63-the-twin-sovereigns-vaelen-and-nyxara--stage-3", "quote": "Vaelen, the Ivory Reliquary", "line": null},
-      "links": [{"region_id": "sovereign_sanctum", "role": "encounter", "confidence": "doc", "source": "docs/design/characters/boss_3_brief.md"}]
-    },
-    {
-      "id": "nyxara",
-      "name": "Nyxara",
-      "kind": "boss",
-      "squad": null,
-      "confidence": "doc",
-      "aliases": ["Nyxara"],
-      "brief": {"file": "docs/design/characters/boss_3_brief.md", "anchor": "", "quote": "The Twin Sovereigns, Vaelen and Nyxara", "line": null},
-      "lore": {"file": "docs/design/bibles/lore_bible.md", "anchor": "#63-the-twin-sovereigns-vaelen-and-nyxara--stage-3", "quote": "Nyxara", "line": null},
-      "links": [{"region_id": "sovereign_sanctum", "role": "encounter", "confidence": "doc", "source": "docs/design/characters/boss_3_brief.md"}]
-    },
-    {
-      "id": "michiko",
-      "name": "Michiko",
-      "kind": "elite",
-      "squad": null,
-      "confidence": "doc",
-      "aliases": [],
-      "brief": null,
-      "lore": {"file": "docs/design/bibles/lore_bible.md", "anchor": "#64-michiko", "quote": "Michiko", "line": null},
-      "links": []
-    }
-  ],
-  "factions": [
-    {
-      "id": "charlottes_squad",
-      "name": "Charlotte's squad",
-      "confidence": "inferred",
-      "members": ["charlotte", "thalassa"],
-      "source": {"file": "docs/design/bibles/lore_bible.md", "anchor": "#41-charlottes-squad--inferred-grouping", "quote": "A military team including Charlotte and Thalassa", "line": null}
-    }
-  ],
-  "graph": {
-    "source_anchor": "#7-relationship-map",
-    "nodes": [
-      {"id": "charlotte", "display": "Charlotte", "mermaid_id": "Charlotte", "kind": "playable", "subgraph": "playable", "line": null},
-      {"id": "thalassa", "display": "Thalassa", "mermaid_id": "Thalassa", "kind": "boss", "subgraph": "bosses", "line": null},
-      {"id": "aster", "display": "Aster Kensington", "mermaid_id": "Aster", "kind": "boss", "subgraph": "bosses", "line": null},
-      {"id": "vaelen", "display": "Vaelen", "mermaid_id": "Vaelen", "kind": "boss", "subgraph": "bosses", "line": null},
-      {"id": "nyxara", "display": "Nyxara", "mermaid_id": "Nyxara", "kind": "boss", "subgraph": "bosses", "line": null}
-    ],
-    "edges": [
-      {"id": "e01", "key": "k01", "from": "thalassa", "to": "charlotte", "label": "mentor, then adversary", "style": "solid", "source": {"file": "docs/design/bibles/lore_bible.md", "anchor": "#7-relationship-map", "quote": "Thalassa -->|mentor| Charlotte", "line": null}},
-      {"id": "e02", "key": "k02", "from": "charlotte", "to": "thalassa", "label": "guilt over the leaving", "style": "solid", "source": {"file": "docs/design/bibles/lore_bible.md", "anchor": "#7-relationship-map", "quote": "Charlotte -->|guilt over the leaving| Thalassa", "line": null}},
-      {"id": "e03", "key": "k03", "from": "thalassa", "to": "aster", "label": "fellow Conservatory examiner", "style": "dashed", "source": {"file": "docs/design/bibles/lore_bible.md", "anchor": "#7-relationship-map", "quote": "Thalassa -.->|fellow examiner| Aster", "line": null}},
-      {"id": "e04", "key": "k04", "from": "vaelen", "to": "nyxara", "label": "Twin Sovereigns", "style": "bidirectional", "source": {"file": "docs/design/bibles/lore_bible.md", "anchor": "#7-relationship-map", "quote": "Vaelen <-->|Twin Sovereigns| Nyxara", "line": null}}
-    ],
-    "subgraphs": []
-  }
-})json";
 
 const char* kVelvetStylesheet = R"(
   QWidget { background: #140d0a; color: #f0e2d0; }
@@ -275,7 +72,15 @@ int main(int argc, char* argv[]) {
   auto* w = screen.atlas_widget();
   w->setWindowTitle("Rogue Play Dashboard — Lore Atlas (#264)");
   w->resize(1380, 840);
-  w->load_index_json(kDemoIndexJson);
+  // The shared lane A fixture (same shape /lore/index serves), never a private copy.
+  const auto fixture = repo_root / "control/test/fixtures/lore_index_v0.json";
+  std::ifstream fin(fixture, std::ios::binary);
+  const std::string index_json((std::istreambuf_iterator<char>(fin)), std::istreambuf_iterator<char>());
+  std::string load_err;
+  if (index_json.empty() || !w->load_index_json(index_json, &load_err)) {
+    std::cerr << "atlas_shell_demo: cannot load " << fixture << " " << load_err << "\n";
+    return 1;
+  }
   w->show();
 
   if (capture_dir.isEmpty()) {
@@ -319,7 +124,19 @@ int main(int argc, char* argv[]) {
     w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Graph);
     grab("264_05_relationship_graph.png");
 
-    // 6. Server-down error banner with Retry on ScreenStatusStrip.
+    // 6. Pin nudge workbench (#263): preview only, never saved by the demo.
+    w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Map);
+    w->set_nudge_mode(true);
+    w->select_pin("annex", true);
+    emit w->map_widget()->pin_nudged(QStringLiteral("annex"), 0.634, 0.252);
+    w->map_widget()->set_pin_uv_override(QStringLiteral("annex"), 0.634, 0.252);
+    emit w->map_widget()->pin_nudged(QStringLiteral("feline_homeland"), 0.2, 0.262);
+    w->map_widget()->set_pin_uv_override(QStringLiteral("feline_homeland"), 0.2, 0.262);
+    grab("264_07_nudge_workbench.png");
+    w->nudge_workbench()->reset();
+    w->set_nudge_mode(false);
+
+    // 7. Server-down error banner with Retry on ScreenStatusStrip.
     w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Map);
     w->simulate_fetch_error(500, "lore index is not servable");
     grab("264_06_status_error_banner.png");

@@ -333,9 +333,26 @@ void AtlasMapWidget::set_show_hud(bool visible) {
   update();
 }
 
-void AtlasMapWidget::set_tile_overlay_provider(TileOverlayProvider provider) {
+void AtlasMapWidget::set_tile_overlay_provider(TileOverlayProvider provider, bool replaces_plate) {
   tile_overlay_provider_ = std::move(provider);
+  overlay_replaces_plate_ = replaces_plate && static_cast<bool>(tile_overlay_provider_);
   update();
+}
+
+void AtlasMapWidget::nudge_selected_by_plate_px(double dx, double dy) {
+  const std::string id = layout_opts_.selected_pin_id;
+  const MapPin* pin = model_.find_pin(id);
+  if (!pin || plate_image_.isNull()) return;
+  Point2D uv{pin->u, pin->v};
+  if (auto it = layout_opts_.uv_overrides.find(id); it != layout_opts_.uv_overrides.end()) {
+    uv = it->second;
+  }
+  const double u = std::clamp(uv.x + dx / plate_image_.width(), 0.0, 1.0);
+  const double v = std::clamp(uv.y + dy / plate_image_.height(), 0.0, 1.0);
+  layout_opts_.uv_overrides[id] = Point2D{u, v};
+  rebuild_layout();
+  update();
+  emit pin_nudged(QString::fromStdString(id), u, v);
 }
 
 void AtlasMapWidget::set_nudge_mode(bool enabled) {
@@ -431,6 +448,14 @@ void AtlasMapWidget::paintEvent(QPaintEvent* /*event*/) {
     p.save();
     tile_overlay_provider_(p, view_, rect(), plate_image_.width(), plate_image_.height());
     p.restore();
+    if (overlay_replaces_plate_) {  // keep the brass frame on top of the pyramid's plate
+      p.save();
+      p.setPen(QPen(QColor(227, 184, 87, 130), 1.5));
+      p.setBrush(Qt::NoBrush);
+      p.drawRect(QRectF(view_.pan_x, view_.pan_y, plate_image_.width() * view_.zoom,
+                        plate_image_.height() * view_.zoom));
+      p.restore();
+    }
   }
 
   const LaidOutItem* hovered_item = nullptr;
@@ -460,7 +485,10 @@ void AtlasMapWidget::paint_plate(QPainter& p) {
   if (!plate_valid()) {
     p.setOpacity(0.28);
   }
-  p.drawImage(dst, plate_image_);
+  // With a tile pyramid attached, the provider paints the validated plate (after this frame).
+  if (!(overlay_replaces_plate_ && plate_valid())) {
+    p.drawImage(dst, plate_image_);
+  }
   p.setOpacity(1.0);
 
   // Subtle brass frame around the locked plate.
@@ -912,6 +940,10 @@ void AtlasMapWidget::mouseMoveEvent(QMouseEvent* event) {
   const QPointF pos = event->position();
 
   if (dragging_nudge_ && !nudging_pin_id_.empty() && plate_valid()) {
+    if (!pointer_moved_during_press_ && (pos - press_pos_).manhattanLength() < kDragThresholdPx) {
+      event->accept();
+      return;  // a click on a pin in nudge mode never moves it
+    }
     const Point2D uv = screen_to_uv(view_, pos.x(), pos.y(), plate_image_.width(),
                                     plate_image_.height());
     const double u = std::clamp(uv.x, 0.0, 1.0);
@@ -960,6 +992,12 @@ void AtlasMapWidget::mouseMoveEvent(QMouseEvent* event) {
 void AtlasMapWidget::mouseReleaseEvent(QMouseEvent* event) {
   if (dragging_nudge_) {
     dragging_nudge_ = false;
+    if (!pointer_moved_during_press_) {
+      layout_opts_.selected_pin_id = nudging_pin_id_;
+      rebuild_layout();
+      update();
+      emit pin_clicked(QString::fromStdString(nudging_pin_id_));
+    }
     nudging_pin_id_.clear();
     setCursor(nudge_mode_ ? Qt::CrossCursor : Qt::ArrowCursor);
     event->accept();
@@ -1046,6 +1084,17 @@ void AtlasMapWidget::leaveEvent(QEvent* event) {
 
 void AtlasMapWidget::keyPressEvent(QKeyEvent* event) {
   constexpr double kKeyPanPx = 64.0;
+  // Nudge mode: arrow keys move the selected pin by one plate pixel (Shift: ten).
+  if (nudge_mode_ && !layout_opts_.selected_pin_id.empty()) {
+    const double step = (event->modifiers() & Qt::ShiftModifier) ? 10.0 : 1.0;
+    switch (event->key()) {
+      case Qt::Key_Left: nudge_selected_by_plate_px(-step, 0.0); event->accept(); return;
+      case Qt::Key_Right: nudge_selected_by_plate_px(step, 0.0); event->accept(); return;
+      case Qt::Key_Up: nudge_selected_by_plate_px(0.0, -step); event->accept(); return;
+      case Qt::Key_Down: nudge_selected_by_plate_px(0.0, step); event->accept(); return;
+      default: break;
+    }
+  }
   switch (event->key()) {
     case Qt::Key_Plus:
     case Qt::Key_Equal:

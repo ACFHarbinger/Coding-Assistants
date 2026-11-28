@@ -5,8 +5,8 @@
 // Responsibilities:
 //   - Registers the "atlas" screen in the native Qt dashboard.
 //   - Consumes GET /lore/index asynchronously via ApiClient (zero markdown parsing).
-//   - Hosts lane B's map canvas (AtlasMapWidget when linked, else CPU QPainter fallback)
-//     and lane D's relationship graph (set_graph_widget hook + built-in §7 fallback)
+//   - Hosts lane B's map canvas (AtlasMapWidget) and lane D's relationship graph
+//     (AtlasGraphWidget); both are required, there is no fallback copy.
 //     as switchable views.
 //   - Handles deep links #/atlas?pin=<id> and #/atlas?who=<id> (plus &view=map|graph).
 //   - Exposes dynamic Ctrl+K commands (all pins/characters + toggles) and F1 shortcuts.
@@ -48,22 +48,20 @@ namespace rp::dashboard {
 class ApiClient;
 }
 
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
 namespace rp::dashboard::atlas {
 class AtlasMapWidget;
 }
-#endif
 
-#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
 namespace rp::dashboard::atlas_graph {
 class AtlasGraphWidget;
 }
-#endif
+
+namespace rp::dashboard::atlas_tiles {
+class AtlasPlatePyramid;
+class PinNudgeWorkbench;
+}
 
 namespace rp::dashboard::atlas_shell {
-
-class AtlasFallbackMapCanvas;
-class AtlasFallbackGraphView;
 
 enum class SelectionKind { None, Region, Character, Faction };
 
@@ -83,9 +81,15 @@ class AtlasWidget : public QWidget {
     status_cb_ = std::move(cb);
   }
 
-  // Optional external graph widget slot for lane D (#265, Cursor Cross).
-  void set_graph_widget(QWidget* graph_widget);
-  QWidget* graph_widget() const { return custom_graph_widget_; }
+  // Lane D (#265) relationship graph hosted in the Graph view.
+  rp::dashboard::atlas_graph::AtlasGraphWidget* graph_widget() const { return graph_widget_; }
+  rp::dashboard::atlas::AtlasMapWidget* map_widget() const { return map_widget_; }
+
+  // Lane B (#263): pin-nudge workbench and the plate pyramid.
+  rp::dashboard::atlas_tiles::PinNudgeWorkbench* nudge_workbench() const { return workbench_; }
+  rp::dashboard::atlas_tiles::AtlasPlatePyramid* plate_pyramid() const { return pyramid_; }
+  void set_nudge_mode(bool on);
+  bool nudge_mode() const;
 
   // Data loading: live async fetch from GET /lore/index or direct injection (tests/demo).
   void reload();
@@ -157,6 +161,8 @@ class AtlasWidget : public QWidget {
   void sync_graph_selection();
   void on_graph_entity_clicked(const QString& id);
   void refresh_inspector();
+  // A §7 edge label as shown: lore-only unless Show GDD / Mechanics is on (Rule 4).
+  QString edge_text(const std::string& label) const;
   void refresh_directory();
   void populate_causeway_list(const QStringList& member_ids);
   void apply_pending_navigation();
@@ -204,19 +210,12 @@ class AtlasWidget : public QWidget {
   QSplitter* main_splitter_ = nullptr;
   QStackedWidget* view_stack_ = nullptr;
 
-#if defined(RP_ATLAS_HAS_MAP_WIDGET) && RP_ATLAS_HAS_MAP_WIDGET
   rp::dashboard::atlas::AtlasMapWidget* map_widget_ = nullptr;
-#else
-  AtlasFallbackMapCanvas* fallback_map_ = nullptr;
-#endif
+  rp::dashboard::atlas_tiles::AtlasPlatePyramid* pyramid_ = nullptr;
+  rp::dashboard::atlas_tiles::PinNudgeWorkbench* workbench_ = nullptr;
+  QPushButton* nudge_btn_ = nullptr;
 
-  QWidget* graph_host_ = nullptr;
-  QVBoxLayout* graph_host_layout_ = nullptr;
-  AtlasFallbackGraphView* fallback_graph_ = nullptr;
-  QWidget* custom_graph_widget_ = nullptr;
-#if defined(RP_ATLAS_HAS_GRAPH_WIDGET) && RP_ATLAS_HAS_GRAPH_WIDGET
   rp::dashboard::atlas_graph::AtlasGraphWidget* graph_widget_ = nullptr;
-#endif
 
   QScrollArea* inspector_scroll_ = nullptr;
   QGroupBox* causeway_group_ = nullptr;

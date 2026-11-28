@@ -85,7 +85,11 @@ class AtlasMapWidget : public QWidget {
   void set_show_hud(bool visible);
 
   // Extension hooks for Gemini Cross C (tiles + pin-nudge workbench).
-  void set_tile_overlay_provider(TileOverlayProvider provider);
+  // replaces_plate: the provider paints the whole validated plate itself (tile pyramid), so the
+  // widget skips its own full-image draw. The provider still runs only after the hash guard.
+  void set_tile_overlay_provider(TileOverlayProvider provider, bool replaces_plate = false);
+  // The validated plate (null until the SHA-256 / size guard passes).
+  QImage validated_plate() const { return plate_valid() ? plate_image_ : QImage(); }
   void set_nudge_mode(bool enabled);
   bool nudge_mode() const { return nudge_mode_; }
   void set_pin_uv_override(const QString& pin_id, double u, double v);
@@ -154,6 +158,8 @@ class AtlasMapWidget : public QWidget {
 
   // Extension hook for Gemini Cross C's multi-scale tile pyramid.
   TileOverlayProvider tile_overlay_provider_;
+  bool overlay_replaces_plate_ = false;
+  void nudge_selected_by_plate_px(double dx, double dy);
 
   // Async background plate loader (joined cleanly in destructor).
   std::atomic<uint64_t> load_generation_{0};
