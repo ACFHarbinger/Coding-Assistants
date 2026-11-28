@@ -1036,6 +1036,15 @@ BuildingLayerStyle compute_building_layer_style(PlacementConfidence placement,
   return s;
 }
 
+std::string building_override_key(std::string_view region_id, std::string_view building_id) {
+  std::string out;
+  out.reserve(region_id.size() + 1 + building_id.size());
+  out.append(region_id);
+  out.push_back('/');
+  out.append(building_id);
+  return out;
+}
+
 std::vector<LaidOutBuilding> layout_buildings(const std::vector<MapPin>& pins,
                                               const MapView& view,
                                               double viewport_w, double viewport_h,
@@ -1059,7 +1068,20 @@ std::vector<LaidOutBuilding> layout_buildings(const std::vector<MapPin>& pins,
           b.placement_confidence, b.coord_confidence, view.zoom, opts.nudge_mode);
       if (!st.visible || st.effective_opacity <= 0.01) continue;
 
-      const Point2D sc = uv_to_screen(view, b.u, b.v, plate_w, plate_h);
+      double bu = b.u;
+      double bv = b.v;
+      if (!opts.uv_overrides.empty()) {
+        auto it = opts.uv_overrides.find(building_override_key(pin.id, b.id));
+        if (it == opts.uv_overrides.end() && !pin.region_id.empty() && pin.region_id != pin.id) {
+          it = opts.uv_overrides.find(building_override_key(pin.region_id, b.id));
+        }
+        if (it != opts.uv_overrides.end()) {
+          bu = it->second.x;
+          bv = it->second.y;
+        }
+      }
+
+      const Point2D sc = uv_to_screen(view, bu, bv, plate_w, plate_h);
       const double half = st.marker_size_px * 0.5;
       const Rect2D rect{sc.x - half, sc.y - half, st.marker_size_px, st.marker_size_px};
       if (cull_viewport && !rect.intersects(vp_padded)) continue;
@@ -1070,8 +1092,8 @@ std::vector<LaidOutBuilding> layout_buildings(const std::vector<MapPin>& pins,
       item.region_title = pin.title;
       item.title = b.title;
       item.source = b.source;
-      item.u = b.u;
-      item.v = b.v;
+      item.u = bu;
+      item.v = bv;
       item.sx = sc.x;
       item.sy = sc.y;
       item.rect = rect;

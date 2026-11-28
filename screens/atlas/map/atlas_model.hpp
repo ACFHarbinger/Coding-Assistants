@@ -306,6 +306,9 @@ BuildingLayerStyle compute_building_layer_style(PlacementConfidence placement,
                                                 double zoom,
                                                 bool nudge_mode = false);
 
+// Canonical key for building UV overrides ("<region_id>/<building_id>").
+std::string building_override_key(std::string_view region_id, std::string_view building_id);
+
 struct BuildingLayoutOptions {
   bool enabled = true;
   bool nudge_mode = false;
@@ -315,6 +318,10 @@ struct BuildingLayoutOptions {
   std::string selected_building_id;
   std::string hovered_region_id;
   std::string hovered_building_id;
+
+  // Optional live UV overrides keyed by building_override_key(region_id, building_id)
+  // (used by PinNudgeWorkbench #293).
+  std::map<std::string, Point2D> uv_overrides;
 };
 
 struct LaidOutBuilding {
