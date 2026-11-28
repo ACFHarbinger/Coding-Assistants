@@ -32,16 +32,16 @@ the port is free. Neither the app nor the API launches ComfyUI or training.
 git-common-dir, plus the current read set and write target. `PUT /worktree` with
 `{ "read": ["id", ...], "write": "id" }` updates the selection (read set non-empty;
 write may be any allowlisted tree; ids or absolute paths; `..` and NUL rejected).
-The selection is owner-only once accounts exist, is kept in memory and under
+The selection is overseer-only once accounts exist, is kept in memory and under
 `$ROGUE_PLAY_DATA/dashboard/worktree.json`, and affects only media roots
 (`game/art/concepts`, `temp/renders/clips`, `temp/renders/models`) and
 `packs_root` (`game/build/art_samples`, including blind review writes).
 `ROGUE_PLAY_MEDIA_*` and `ROGUE_PLAY_PACKS` still override those paths.
 `repo_root()` itself is unchanged.
 
-## Owner tasks
+## Overseer tasks
 
-`$ROGUE_PLAY_DATA/dashboard/tasks.json` holds owner tasks and notifications. Writes
+`$ROGUE_PLAY_DATA/dashboard/tasks.json` holds overseer tasks and notifications. Writes
 take an exclusive lock and replace the file atomically, so the CLI and the API
 can share the store. The dashboard server does not need to be running for an agent
 to file a task. The store is shared across worktrees (`$ROGUE_PLAY_DATA`). If a
@@ -77,9 +77,9 @@ one. `PATCH /tasks/<id>` updates `status` (`pending`, `in_progress`, `done`,
 tasks read. Status moves: pending → in_progress / done / rejected; in_progress
 → done / rejected / pending; done or rejected → pending (reopen).
 
-`GET /media/unreviewed` counts concept stills, clips and models that the owner
+`GET /media/unreviewed` counts concept stills, clips and models that the overseer
 has not opened and has not given a verdict, across the selected read
-worktrees. `POST /media/seen` records that the owner opened an item
+worktrees. `POST /media/seen` records that the overseer opened an item
 (`$ROGUE_PLAY_DATA/dashboard/seen.json`, locked and replaced atomically, keyed by
 worktree id and relative path). Listings set `reviewed` (has a verdict) and
 `seen` (opened) on each file. Pack stills are not counted and are not recorded
@@ -93,7 +93,7 @@ full pass at `~/.rp-staging/outfit-mining/fullpass` (override with
 reachable. It is the same for every worktree, so its listings, verdicts, seen
 records and metadata carry no worktree id.
 
-Owner metadata per Review item lives in `$ROGUE_PLAY_DATA/media/meta.jsonl`
+Overseer metadata per Review item lives in `$ROGUE_PLAY_DATA/media/meta.jsonl`
 (append-only, beside `verdicts.jsonl`, tagged with the worktree like verdicts;
 the newest row per item wins). Fields: `characters`, `series`, `concepts`,
 `tags`, `labels`, `tier` (T0/T1/T2) and `note`. A saved field is a manual
@@ -108,7 +108,7 @@ automatic. Automatic values come from the curated index
   override to `curated/overrides.json` (keyed by curated id) and runs
   `ROGUE_PLAY_OUTFIT_SCRIPTS/curated_sync.py` (default
   `~/.rp-staging/outfit-mining/scripts`), so `curated_query.py --character …`
-  sees the owner's values first.
+  sees the overseer's values first.
 - `GET /media/meta/list?root=&dir=`: per-image tier (and whether it is manual),
   school-uniform flag, warnings and manual fields, for grid badges.
 - `GET /media/meta/suggest`: autocomplete values. `POST /media/meta/sync`
@@ -122,13 +122,13 @@ PYTHONPATH=control python3 -m src.main meta sync
 PYTHONPATH=control python3 -m src.main meta batch-task --dir batches/batch-02 --by rogue-play
 ```
 
-`meta batch-task` files an owner task whose Go link is
+`meta batch-task` files an overseer task whose Go link is
 `#/review?library=outfits&dir=<folder>`, with the T2 and school-flag counts in
 the description. Task items also accept `<tree>:outfits:<path>`.
 
 ## Accounts and transport
 
-Bootstrap the first owner locally before using the API:
+Bootstrap the first overseer locally before using the API:
 
 ```bash
 cd control
@@ -138,19 +138,19 @@ PYTHONPATH=. python3 -m src.artlab.accounts afonso
 This prints the new bearer token once. Store it privately; API requests use
 `Authorization: Bearer <token>`. The account store is
 `$ROGUE_PLAY_DATA/accounts/accounts.json` (0600). Until that store exists the
-loopback dashboard runs as the implicit local owner (`local` in the audit log), so
+loopback dashboard runs as the implicit local overseer (`local` in the audit log), so
 `just dashboard` keeps working before the dashboard client can send a token.
-Once an owner is bootstrapped every request needs a valid token; a wrong or
+Once an overseer is bootstrapped every request needs a valid token; a wrong or
 disabled token is 401. Static UI files and CORS preflight remain public.
-Owner-only `GET /accounts` lists names, roles and enabled flags (never tokens);
-owner-only `POST /accounts` accepts `name`, `role` (`owner` or `partner`) and
+Overseer-only `GET /accounts` lists names, roles and enabled flags (never tokens);
+overseer-only `POST /accounts` accepts `name`, `role` (`overseer` or `partner`) and
 optional `enabled` (default true). Updating an account rotates its token. The
-last enabled owner cannot be disabled or demoted.
+last enabled overseer cannot be disabled or demoted.
 
-Owner checks precede dispatch for safety-list writes (`/filters/*`), source and
+Overseer checks precede dispatch for safety-list writes (`/filters/*`), source and
 `paid_tier` writes (`/sources/*`), cloud/storage settings writes (`/settings/*`),
 training/Comfy mutations and reviewed-confirm/promote. Pipeline filter and settings
-write handlers are integration hooks: owners receive 501 until those handlers
+write handlers are integration hooks: overseers receive 501 until those handlers
 land; partners receive 403; reads fall through to 404. Partner search, curation, drafts and studio use their own
 tokens. Image responses use `Cache-Control: no-store`.
 
@@ -165,7 +165,7 @@ include `session.kind` and the authenticated account. The kind defaults to
 `loopback` and is operator-declared: the server cannot distinguish a forwarded
 connection from a local one and does not trust forwarding headers. `session`
 also reports `accounts_initialized`. The dashboard API client is unchanged;
-token entry is a separate UI integration, so bootstrap the first owner only
+token entry is a separate UI integration, so bootstrap the first overseer only
 once the client can attach the header (or when a partner needs access).
 
 ## Pipeline jobs
@@ -184,7 +184,7 @@ persisted jobs without starting a scheduler. Larger priority values run first; e
   `Supervisor.heartbeat`.
 
 Kinds are `crawl`, `frames`, `enrich`, `train`, `eval`, `sweep`, and `asset`.
-Creation and cancellation of the last four require an owner; creation also
+Creation and cancellation of the last four require an overseer; creation also
 requires `confirm: true`. Crawl payloads default to `dry_run: true`.
 
 Workers run as `python -m pipeline.src <kind> --job <id>` from the repository root, using
@@ -237,8 +237,8 @@ pipeline package. It reads the current filter/config files on each request.
 
 `POST /catalog/datasets` accepts `image_ids`, `purpose`, optional `name`,
 `filter_query`, `trigger` (default `rp_charlotte`), and `adult_confirmed: true`.
-The owner can export; a partner needs the `dataset_export` grant, assigned through
-owner-only `POST /accounts` using `grants: ["dataset_export"]` (`[]` revokes it).
+The overseer can export; a partner needs the `dataset_export` grant, assigned through
+overseer-only `POST /accounts` using `grants: ["dataset_export"]` (`[]` revokes it).
 This rotates the account token as other account updates do. Every selected T1/T2
 image must already have a passed appearance review recorded in the catalog.
 The request cannot supply replacement provenance or review fields.

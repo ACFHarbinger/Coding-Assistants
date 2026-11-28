@@ -120,19 +120,19 @@ def claims(method: str, path: str) -> bool:
         return True
     if method == "POST" and re.fullmatch(r"/jobs/[a-f0-9]{32}/rating", path):
         return True
-    # #202: dashboard Extract routes (owner-gated POSTs in artlab/server.py).
+    # #202: dashboard Extract routes (overseer-gated POSTs in artlab/server.py).
     if method == "POST" and path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview",
                                      "/extract/still", "/extract/delete"}:
         return True
     if method == "GET" and path in {"/extract/frame", "/extract/outputs"}:
-        return True  # owner-gated in artlab/server.py (frame bytes are served there)
+        return True  # overseer-gated in artlab/server.py (frame bytes are served there)
     if method == "GET" and _EXTRACT_PREVIEW_STATUS.fullmatch(path):
         return True
     if method == "GET" and _EXTRACT_RUN.fullmatch(path):
         return True
     if method == "GET" and path in {"/fs/roots", "/fs/list"}:
-        return True  # owner-gated in artlab/server.py
-    # Stitch workspace (owner-gated in artlab/server.py).
+        return True  # overseer-gated in artlab/server.py
+    # Stitch workspace (overseer-gated in artlab/server.py).
     if method == "GET" and path == "/stitch/workspace":
         return True
     if method == "POST" and path in {"/stitch/adjustments", "/stitch/rerun"}:
@@ -381,7 +381,7 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         if method == "POST" and re.fullmatch(r"/jobs/[a-f0-9]{32}/rating", path):
             job_id = path.split("/")[2]
             payload = body or {}
-            return 200, rate_job(job_id, owner_rating=payload.get("owner_rating"), note=str(payload.get("note") or "")), "application/json; charset=utf-8"
+            return 200, rate_job(job_id, overseer_rating=payload.get("overseer_rating"), note=str(payload.get("note") or "")), "application/json; charset=utf-8"
         return None
     set_id, action = set_match.group(1), set_match.group(2)
     if method == "GET" and action is None:
@@ -400,7 +400,7 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
     if method == "POST" and action == "tags":
         return 200, set_tags(set_id, str(payload.get("image") or ""), payload.get("tags")), "application/json; charset=utf-8"
     if method == "POST" and action == "rating":
-        return 200, rate_image(set_id, str(payload.get("image") or ""), payload.get("owner_rating")), "application/json; charset=utf-8"
+        return 200, rate_image(set_id, str(payload.get("image") or ""), payload.get("overseer_rating")), "application/json; charset=utf-8"
     if method == "POST" and action == "edit":
         return 200, edit_image(
             set_id,

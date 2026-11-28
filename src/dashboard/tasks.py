@@ -1,4 +1,4 @@
-"""Owner dashboard tasks and notifications.
+"""Overseer dashboard tasks and notifications.
 
 The store lives under ``$ROGUE_PLAY_DATA/dashboard/tasks.json``. Agents add tasks
 with the CLI even when the dashboard server is not running; the API uses the same
@@ -393,7 +393,7 @@ def update(task_id: str, *, status: str | None = None, note: str = "", read: boo
 
 
 def save_answers(task_id: str, answers: object, *, submit: bool = False) -> dict:
-    """Store (and optionally submit) the owner's answers to a note task."""
+    """Store (and optionally submit) the overseer's answers to a note task."""
     ident = (task_id or "").strip()
     with _locked() as path:
         tasks = _load(path)
@@ -449,9 +449,9 @@ def _print(payload: Any) -> int:
 
 
 def add_cli_parsers(sub: argparse._SubParsersAction) -> None:
-    task = sub.add_parser("task", help="Owner dashboard tasks (works without the dashboard server)")
+    task = sub.add_parser("task", help="Overseer dashboard tasks (works without the dashboard server)")
     task_sub = task.add_subparsers(dest="task_command", required=True)
-    add = task_sub.add_parser("add", help="Create a pending owner task")
+    add = task_sub.add_parser("add", help="Create a pending overseer task")
     add.add_argument("--title", required=True)
     add.add_argument("--description", required=True)
     add.add_argument("--where", default="")
@@ -466,9 +466,9 @@ def add_cli_parsers(sub: argparse._SubParsersAction) -> None:
     add.add_argument(
         "--markdown-file",
         default="",
-        help="Attach a markdown note; ```ask blocks become the owner's answer board",
+        help="Attach a markdown note; ```ask blocks become the overseer's answer board",
     )
-    ans = task_sub.add_parser("answers", help="Print the owner's answers to a note task")
+    ans = task_sub.add_parser("answers", help="Print the overseer's answers to a note task")
     ans.add_argument("id")
     ans.add_argument("--json", action="store_true", dest="as_json")
     listed = task_sub.add_parser("list", help="List tasks, newest first")

@@ -14,7 +14,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from src.artlab.accounts import bootstrap_owner, save_account
+from src.artlab.accounts import bootstrap_overseer, save_account
 from src.artlab.server import serve
 from src.dashboard import extract as extract_dashboard
 
@@ -30,7 +30,7 @@ class ExtractPreviewTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         extract_dashboard._preview_jobs.clear()
-        self.owner = bootstrap_owner("owner")
+        self.overseer = bootstrap_overseer("overseer")
         self.partner = save_account("partner", "partner")["token"]
         self.server = serve(port=0)
         self.addCleanup(self.server.server_close)
@@ -44,7 +44,7 @@ class ExtractPreviewTests(unittest.TestCase):
 
     def req(self, method, path, payload=None, token=None, headers=None):
         data = json.dumps(payload).encode() if payload is not None else None
-        h = {"Authorization": "Bearer " + (token or self.owner), **(headers or {})}
+        h = {"Authorization": "Bearer " + (token or self.overseer), **(headers or {})}
         request = urllib.request.Request(self.base + path, data=data, method=method, headers=h)
         try:
             response = urllib.request.urlopen(request, timeout=30)
@@ -95,7 +95,7 @@ class ExtractPreviewTests(unittest.TestCase):
         self.assertEqual(headers["Content-Length"], "90")
         self.assertEqual(got, data[10:100])
         # <video> tags cannot send headers: ?token= works for the file URL.
-        request = urllib.request.Request(f"{self.base}{body['url']}?token={self.owner}",
+        request = urllib.request.Request(f"{self.base}{body['url']}?token={self.overseer}",
                                          headers={"Range": "bytes=0-3"})
         with urllib.request.urlopen(request) as r:
             self.assertEqual((r.status, r.read()), (206, data[:4]))
@@ -189,7 +189,7 @@ class ExtractPreviewTests(unittest.TestCase):
         self.assertEqual(self.req("GET", "/extract/preview/" + "a" * 32 + ".ogv")[0], 404)
         self.assertEqual(self.req("GET", "/extract/preview/../../etc/passwd.mp4")[0], 404)
 
-    def test_owner_only(self):
+    def test_overseer_only(self):
         self.assertEqual(self.post(self.clip, token=self.partner)[0], 403)
         body = self.build()
         self.assertEqual(self.req("GET", body["url"], token=self.partner)[0], 403)

@@ -58,7 +58,7 @@ def _meta_path(folder, image: str):
 def _load_meta(folder, image: str) -> dict:
     path = _meta_path(folder, image)
     if not path.is_file():
-        return {"caption": "", "tags": [], "sha256": "", "width": None, "height": None, "owner_rating": None}
+        return {"caption": "", "tags": [], "sha256": "", "width": None, "height": None, "overseer_rating": None}
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -88,7 +88,7 @@ def _public_image(folder, image: str, bucket: str) -> dict:
         "width": meta.get("width"),
         "height": meta.get("height"),
         "sha256": meta.get("sha256") or "",
-        "owner_rating": meta.get("owner_rating"),
+        "overseer_rating": meta.get("overseer_rating"),
     }
 
 
@@ -161,7 +161,7 @@ def add_image(set_id: str, data: bytes, name: str | None = None) -> dict:
                 "sha256": hashlib.sha256(data).hexdigest(),
                 "width": width,
                 "height": height,
-                "owner_rating": None,
+                "overseer_rating": None,
             },
         )
         return _public_image(folder, image, "inbox")
@@ -224,15 +224,15 @@ def set_tags(set_id: str, image: str, tags: object) -> dict:
         return _public_image(folder, image, bucket)
 
 
-def rate_image(set_id: str, image: str, owner_rating: object) -> dict:
+def rate_image(set_id: str, image: str, overseer_rating: object) -> dict:
     image = _check_name(image)
-    if isinstance(owner_rating, bool) or not isinstance(owner_rating, int) or not 1 <= owner_rating <= 5:
-        raise JobError("owner rating must be an integer from 1 to 5")
+    if isinstance(overseer_rating, bool) or not isinstance(overseer_rating, int) or not 1 <= overseer_rating <= 5:
+        raise JobError("overseer rating must be an integer from 1 to 5")
     with _LOCK:
         folder = _folder(set_id)
         bucket, _path = _find(folder, image)
         meta = _load_meta(folder, image)
-        meta["owner_rating"] = owner_rating
+        meta["overseer_rating"] = overseer_rating
         _save_meta(folder, image, meta)
         return _public_image(folder, image, bucket)
 
@@ -356,7 +356,7 @@ def promote(set_id: str, *, adult_confirmed: bool = False) -> dict:
         wrote_manifest = False
         if adult_confirmed:
             rows = [
-                {"file": name, "source": "owner", "licence": "owner", "adult_only": True, "author": "owner"}
+                {"file": name, "source": "overseer", "licence": "overseer", "adult_only": True, "author": "overseer"}
                 for name in files
             ]
             (ready / "dataset_manifest.json").write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")

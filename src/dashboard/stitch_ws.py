@@ -1,4 +1,4 @@
-"""Dashboard Stitch workspace routes (owner-only; ASP sidecars from #205).
+"""Dashboard Stitch workspace routes (overseer-only; ASP sidecars from #205).
 
 ``GET /stitch/workspace?path=`` reads the ``poses`` / ``match_graph`` /
 ``adjustments`` sidecars next to a stitched panorama.

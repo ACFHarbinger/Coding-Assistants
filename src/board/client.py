@@ -8,7 +8,7 @@ Design invariants (from docs/planning/research/task-board/):
 - ``claim_issue`` serializes local processes with ``fcntl.flock`` and uses
   GitHub issue-comment ``createdAt`` order as the server-side tie-breaker.
 - ``done_issue`` moves Status to ``Review`` (never ``Done``).
-- ``block_issue`` maps owner blockers (``afonso`` / ``owner`` / ``acfharbinger``)
+- ``block_issue`` maps overseer blockers (``afonso`` / ``owner`` / ``acfharbinger``)
   to ``Needs ACFHarbinger``, and other blockers to ``Blocked``.
 - ``find_stale`` is strictly read-only and never auto-releases claims.
 """
@@ -789,10 +789,10 @@ class BoardClient:
         issue_number: int,
         *,
         note: str = "",
-        next_action: str = "Owner review",
+        next_action: str = "Overseer review",
         comment: bool = False,
     ) -> dict[str, Any]:
-        """Move an issue to ``Review`` (never ``Done``; only the owner closes Done)."""
+        """Move an issue to ``Review`` (never ``Done``; only the overseer closes Done)."""
         item = self.find_item_for_issue(issue_number)
         stamp = format_utc(utc_now(self._now_fn))
         updates: dict[str, str | float | int] = {
@@ -814,7 +814,7 @@ class BoardClient:
             "heartbeat": stamp,
         }
 
-    # --- Stale detection (strictly read-only; Owner Ruling #7) ---
+    # --- Stale detection (strictly read-only; Overseer Ruling #7) ---
 
     def find_stale(
         self,

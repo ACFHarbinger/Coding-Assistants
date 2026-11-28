@@ -38,7 +38,7 @@ from src.dashboard.api import handle as dashboard_handle
 from src.dashboard.api import query_map
 from src.pipeline.catalog_bridge import CatalogBridge
 from src.pipeline.catalog_routes import handle as catalog_handle
-from src.pipeline.store import CONFIRM_KINDS, KIND_ALIASES, OWNER_KINDS
+from src.pipeline.store import CONFIRM_KINDS, KIND_ALIASES, OVERSEER_KINDS
 from src.pipeline.supervisor import Supervisor
 from src.pipeline.training_routes import handle as training_handle
 
@@ -129,11 +129,11 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                     # #207 legacy: a <video> tag cannot send headers; accept ?token= for the proxy file only.
                     token = (query.get("token") or [""])[0]
                     authorization = f"Bearer {token}" if token else ""
-            self.account = ({"name": "preview-url", "role": "owner"} if signed
+            self.account = ({"name": "preview-url", "role": "overseer"} if signed
                             else authenticate(authorization))
             if is_read and (preview_file or path.startswith(("/extract/", "/fs/"))):
-                require_role(self.account)  # owner-only reads (no audit: Range requests are chatty)
-            privileged = self._owner_route(method, path)
+                require_role(self.account)  # overseer-only reads (no audit: Range requests are chatty)
+            privileged = self._overseer_route(method, path)
             if privileged:
                 self.privileged_action = f"{method} {path}"
                 require_role(self.account)
@@ -289,9 +289,9 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 "accounts_initialized": accounts_initialized()}
 
     @staticmethod
-    def _owner_route(method: str, path: str) -> bool:
+    def _overseer_route(method: str, path: str) -> bool:
         if path in {"/stitch/workspace", "/stitch/adjustments", "/stitch/rerun"}:
-            return True  # owner-only: reads and writes pipeline output sidecars
+            return True  # overseer-only: reads and writes pipeline output sidecars
         if path == "/accounts" or path.startswith("/accounts/"):
             return True
         if method not in {"POST", "PUT", "PATCH", "DELETE"}:
@@ -299,7 +299,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         return (path in {"/filters", "/settings", "/sources", "/training", "/comfy", "/worktree", "/tasks", "/tasks/read"}
                 or path.startswith(("/filters/", "/settings/", "/sources/", "/training/", "/comfy/", "/tasks/"))
                 or path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview",
-                            "/extract/still", "/extract/export-job", "/extract/delete"}  # #202: owner-only
+                            "/extract/still", "/extract/export-job", "/extract/delete"}  # #202: overseer-only
                 or path.endswith(("/promote", "/adult-confirm")))
 
     def _admin(self, method: str, path: str) -> bool:
@@ -314,7 +314,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 self._send(200, result)
                 return True
         # Pipeline list validators and source workers own these mutations.
-        # Until wired, owners get an explicit hook; partners fail before dispatch.
+        # Until wired, overseers get an explicit hook; partners fail before dispatch.
         # Reads fall through to the normal 404 so partner-visible GETs can land later.
         # /settings/cloud is wired via settings_routes, so exclude it.
         if method != "GET" and (path.startswith(("/filters/", "/sources/")) or
@@ -339,7 +339,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             body = self._read_json()
             kind = supervisor.store.get(job_id)["kind"] if job_id else body.get("kind")
             canonical = KIND_ALIASES.get(kind, kind) if isinstance(kind, str) else None
-            if isinstance(kind, str) and (kind in OWNER_KINDS or canonical in OWNER_KINDS):
+            if isinstance(kind, str) and (kind in OVERSEER_KINDS or canonical in OVERSEER_KINDS):
                 self.privileged_action = f"{method} {path}"
                 require_role(self.account)
                 audit(self.account["name"], self.privileged_action, "attempt")

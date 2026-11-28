@@ -15,7 +15,7 @@ from pathlib import Path
 from src.artlab.jobs import JobError, data_root
 
 _LOCK = threading.RLock()
-_ROLES = {"owner", "partner"}
+_ROLES = {"overseer", "partner"}
 _GRANTS = {"dataset_export"}
 
 
@@ -67,19 +67,19 @@ def audit(account: str, action: str, outcome: str) -> None:
             os.close(fd)
 
 
-def bootstrap_owner(name: str) -> str:
+def bootstrap_overseer(name: str) -> str:
     """Local-only first-account bootstrap; refuse to replace an existing store."""
     with _LOCK:
         if accounts_path().exists():
             raise JobError("accounts already initialized", 409)
-        audit("local-bootstrap", "bootstrap-owner", "attempt")
-        token = save_account(name, "owner")["token"]
-        audit(name, "bootstrap-owner", "created")
+        audit("local-bootstrap", "bootstrap-overseer", "attempt")
+        token = save_account(name, "overseer")["token"]
+        audit(name, "bootstrap-overseer", "created")
         return token
 
 
 def save_account(name: str, role: str, enabled: bool = True, *, grants: list[str] | None = None) -> dict:
-    """Create or rotate an account; preserve at least one enabled owner."""
+    """Create or rotate an account; preserve at least one enabled overseer."""
     if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", name):
         raise JobError("invalid account name")
     if not isinstance(role, str) or role not in _ROLES or not isinstance(enabled, bool):
@@ -94,8 +94,8 @@ def save_account(name: str, role: str, enabled: bool = True, *, grants: list[str
         rows[name] = {"role": role, "enabled": enabled, "token": token}
         if effective_grants:
             rows[name]["grants"] = sorted(set(effective_grants))
-        if not any(row["role"] == "owner" and row["enabled"] for row in rows.values()):
-            raise JobError("an enabled owner is required", 409)
+        if not any(row["role"] == "overseer" and row["enabled"] for row in rows.values()):
+            raise JobError("an enabled overseer is required", 409)
         _write(rows)
         return {"name": name, **rows[name]}
 
@@ -107,7 +107,7 @@ def list_accounts() -> list[dict]:
                 for name, row in _read().items()]
 
 
-LOCAL_ACCOUNT = {"name": "local", "role": "owner"}
+LOCAL_ACCOUNT = {"name": "local", "role": "overseer"}
 
 
 def accounts_initialized() -> bool:
@@ -115,13 +115,13 @@ def accounts_initialized() -> bool:
 
 
 def authenticate(authorization: str) -> dict:
-    """Resolve the caller. Before the first owner is bootstrapped the dashboard is
-    the owner's own loopback process, so an unauthenticated request acts as the
-    implicit local owner and the audit log names it ``local``. Once an accounts
+    """Resolve the caller. Before the first overseer is bootstrapped the dashboard is
+    the overseer's own loopback process, so an unauthenticated request acts as the
+    implicit local overseer and the audit log names it ``local``. Once an accounts
     store exists every request needs a bearer token."""
     if not accounts_initialized():
         if authorization:
-            raise JobError("accounts are not initialized; bootstrap an owner first", 401)
+            raise JobError("accounts are not initialized; bootstrap an overseer first", 401)
         return dict(LOCAL_ACCOUNT)
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not token or not token.isascii():
@@ -134,22 +134,22 @@ def authenticate(authorization: str) -> dict:
     raise JobError("invalid or disabled account", 401)
 
 
-def require_role(account: dict, role: str = "owner") -> None:
+def require_role(account: dict, role: str = "overseer") -> None:
     if role not in _ROLES or account.get("role") != role:
         raise JobError(f"{role} role required", 403)
 
 
 def require_grant(account: dict, grant: str) -> None:
-    if grant not in _GRANTS or not (account.get("role") == "owner"
+    if grant not in _GRANTS or not (account.get("role") == "overseer"
                                    or account.get("role") == "partner" and grant in account.get("grants", [])):
-        raise JobError(f"owner or {grant} grant required", 403)
+        raise JobError(f"overseer or {grant} grant required", 403)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Bootstrap the first local dashboard owner.")
+    parser = argparse.ArgumentParser(description="Bootstrap the first local dashboard overseer.")
     parser.add_argument("name")
     args = parser.parse_args()
-    print(bootstrap_owner(args.name))
+    print(bootstrap_overseer(args.name))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
-"""Owner 'seen' records for Review items.
+"""Overseer 'seen' records for Review items.
 
-An item is no longer New once the owner has opened it or recorded a verdict.
+An item is no longer New once the overseer has opened it or recorded a verdict.
 The store is ``$ROGUE_PLAY_DATA/dashboard/seen.json``, locked and replaced atomically.
 Pack stills are not recorded here.
 """
@@ -75,7 +75,7 @@ def _key(root: str, path: str, worktree: str) -> tuple[str, str, str]:
 
 
 def index() -> set[tuple[str, str, str]]:
-    """Return (root, worktree, relative path) keys the owner has opened."""
+    """Return (root, worktree, relative path) keys the overseer has opened."""
     with _locked() as path:
         items = _load(path)
     out: set[tuple[str, str, str]] = set()
@@ -86,7 +86,7 @@ def index() -> set[tuple[str, str, str]]:
 
 
 def mark(root: str, rel: str, worktree: str | None = None) -> dict:
-    """Record that the owner opened this media item. Idempotent."""
+    """Record that the overseer opened this media item. Idempotent."""
     rel = "/".join(p for p in (rel or "").split("/") if p)
     tree = (worktree or "").strip()
     row = {"root": root, "path": rel, "worktree": tree, "seen_at": _now()}

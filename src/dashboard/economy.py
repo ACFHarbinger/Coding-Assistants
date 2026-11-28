@@ -1,4 +1,4 @@
-"""Local monetization ledger. Numbers exist only after the owner enters them."""
+"""Local monetization ledger. Numbers exist only after the overseer enters them."""
 
 from __future__ import annotations
 

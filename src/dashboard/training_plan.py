@@ -36,7 +36,7 @@ def training_plan() -> dict:
         "notes": [
             "train_lora.sh trains the U-Net only and leaves captions unshuffled.",
             "The wrapper is sized for one 24 GB card. The dashboard does not launch it.",
-            "Each training image needs a .txt caption and a manifest row the owner confirms.",
+            "Each training image needs a .txt caption and a manifest row the overseer confirms.",
         ],
     }
 

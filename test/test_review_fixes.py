@@ -1,4 +1,4 @@
-"""Security-review fixes: owner gates, out-dir guards, preview hardening, drain, worker pipes."""
+"""Security-review fixes: overseer gates, out-dir guards, preview hardening, drain, worker pipes."""
 
 from __future__ import annotations
 
@@ -15,11 +15,11 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from src.artlab.accounts import bootstrap_owner, save_account
+from src.artlab.accounts import bootstrap_overseer, save_account
 from src.artlab.jobs import JobError, repo_root
 from src.artlab.server import serve
 from src.dashboard import extract as extract_dashboard
-from src.pipeline.store import OWNER_KINDS, JobStore
+from src.pipeline.store import OVERSEER_KINDS, JobStore
 from src.pipeline.supervisor import Supervisor, _Drain
 
 
@@ -45,7 +45,7 @@ class ServerCase(unittest.TestCase):
         self.supervisor = Supervisor(JobStore(), cpu_job_cap=1, broker=_NullBroker(),
                                      worker_factory=self.spawn, cancel_grace=0.02)
         self.addCleanup(self.supervisor.close)
-        self.owner = bootstrap_owner("owner")
+        self.overseer = bootstrap_overseer("overseer")
         self.partner = save_account("partner", "partner")["token"]
         self.server = serve(port=0, supervisor=self.supervisor)
         self.addCleanup(self.server.server_close)
@@ -73,25 +73,25 @@ class ServerCase(unittest.TestCase):
             return response.status, raw
 
 
-class OwnerGateTests(ServerCase):
-    def test_extract_stitch_frames_need_owner(self):
-        self.assertLessEqual({"extract", "stitch"}, OWNER_KINDS)
+class OverseerGateTests(ServerCase):
+    def test_extract_stitch_frames_need_overseer(self):
+        self.assertLessEqual({"extract", "stitch"}, OVERSEER_KINDS)
         for kind in ("extract", "stitch", "frames"):
             status, _ = self.call("POST", "/jobs/pipeline", {"kind": kind, "payload": {}}, self.partner)
             self.assertEqual(status, 403, kind)
-            status, body = self.call("POST", "/jobs/pipeline", {"kind": kind, "payload": {}}, self.owner)
-            self.assertEqual(status, 201, (kind, body))  # owner works without confirm
+            status, body = self.call("POST", "/jobs/pipeline", {"kind": kind, "payload": {}}, self.overseer)
+            self.assertEqual(status, 201, (kind, body))  # overseer works without confirm
         self.assertEqual(self.call("POST", "/jobs/pipeline", {"kind": "crawl", "payload": {}}, self.partner)[0], 201)
 
-    def test_cancel_extract_needs_owner(self):
+    def test_cancel_extract_needs_overseer(self):
         job = self.supervisor.enqueue("extract", {})
         self.assertEqual(self.call("POST", f"/jobs/pipeline/{job['id']}/cancel", {}, self.partner)[0], 403)
 
-    def test_extract_gets_owner_only(self):
+    def test_extract_gets_overseer_only(self):
         job = self.supervisor.enqueue("extract", {"out_dir": str(self.root / "run")})
         path = f"/extract/runs/{job['id']}/frames"
         self.assertEqual(self.call("GET", path, token=self.partner)[0], 403)
-        self.assertEqual(self.call("GET", path, token=self.owner)[0], 200)
+        self.assertEqual(self.call("GET", path, token=self.overseer)[0], 200)
 
 
 class OutDirTests(ServerCase):
@@ -250,7 +250,7 @@ class PreviewTests(ServerCase):
         bad = state["signed_url"].replace(pid, other)
         self.assertEqual(self.call("GET", bad)[0], 401)
         self.assertEqual(self.call("GET", f"/extract/preview/{pid}.ogv")[0], 401)
-        self.assertEqual(self.call("GET", f"/extract/preview/{pid}.ogv?token={self.owner}")[0], 200)  # legacy
+        self.assertEqual(self.call("GET", f"/extract/preview/{pid}.ogv?token={self.overseer}")[0], 200)  # legacy
         self.assertEqual(self.call("GET", f"/extract/preview/{pid}.ogv?token={self.partner}")[0], 403)
 
 

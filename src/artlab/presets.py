@@ -6,7 +6,7 @@ from pathlib import Path
 
 from src.artlab.jobs import repo_root
 
-# Roles are dashboard copy. They describe how the owner may run a preset.
+# Roles are dashboard copy. They describe how the overseer may run a preset.
 # The dashboard does not call these models to approve an image.
 ROLES = {
     "qwen3.8-27b-q6-agent": (

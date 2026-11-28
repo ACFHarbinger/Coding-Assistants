@@ -11,7 +11,7 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_owner
+from src.artlab.accounts import bootstrap_overseer
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.dashboard import media
@@ -160,7 +160,7 @@ class MediaTests(unittest.TestCase):
         self.assertEqual(len(lines), 4)
 
     def test_http_range_and_verdict(self):
-        headers = {"Authorization": "Bearer " + bootstrap_owner("test-owner")}
+        headers = {"Authorization": "Bearer " + bootstrap_overseer("test-overseer")}
         server = serve("127.0.0.1", 0)
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)

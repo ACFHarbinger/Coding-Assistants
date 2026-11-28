@@ -1,4 +1,4 @@
-"""Owner-only read-only file browser: GET /fs/roots and /fs/list."""
+"""Overseer-only read-only file browser: GET /fs/roots and /fs/list."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from src.artlab.accounts import bootstrap_owner, save_account
+from src.artlab.accounts import bootstrap_overseer, save_account
 from src.artlab.server import serve
 from src.dashboard import fsbrowse
 
@@ -40,7 +40,7 @@ class FsBrowseTests(unittest.TestCase):
         for name in ["b.mp4", "A.MKV", "pic.png", "notes.txt", ".dot.mp4"]:
             (d / name).write_bytes(b"x" * 5)
         self.d = d
-        self.owner = bootstrap_owner("owner")
+        self.overseer = bootstrap_overseer("overseer")
         self.partner = save_account("partner", "partner")["token"]
         self.server = serve(port=0)
         self.addCleanup(self.server.server_close)
@@ -48,7 +48,7 @@ class FsBrowseTests(unittest.TestCase):
         self.base = f"http://127.0.0.1:{self.server.server_port}"
 
     def get(self, path, token=None):
-        req = urllib.request.Request(self.base + path, headers={"Authorization": "Bearer " + (token or self.owner)})
+        req = urllib.request.Request(self.base + path, headers={"Authorization": "Bearer " + (token or self.overseer)})
         try:
             resp = urllib.request.urlopen(req, timeout=10)
         except urllib.error.HTTPError as exc:

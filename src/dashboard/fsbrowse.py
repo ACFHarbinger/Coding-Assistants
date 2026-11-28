@@ -1,7 +1,7 @@
-"""Owner-only, read-only server-side file browser for the dashboard pickers.
+"""Overseer-only, read-only server-side file browser for the dashboard pickers.
 
 Lists names, sizes and mtimes only; never file contents. Routes (claimed in
-dashboard/api.py, owner-gated in artlab/server.py): ``GET /fs/roots`` and
+dashboard/api.py, overseer-gated in artlab/server.py): ``GET /fs/roots`` and
 ``GET /fs/list``.
 """
 

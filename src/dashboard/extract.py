@@ -570,7 +570,7 @@ def _registered_roots() -> list[Path]:
 
 
 def register_root(path: Path) -> None:
-    """Remember an owner-picked output folder an owner route wrote to (so its files can be viewed)."""
+    """Remember an overseer-picked output folder an overseer route wrote to (so its files can be viewed)."""
     path = path.resolve()
     if len(path.parts) < 4 or path == Path.home().resolve() or _under(path, _extract_root()):
         return  # never register /, /home/<user> or anything shallow; extract root is always allowed

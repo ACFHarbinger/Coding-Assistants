@@ -88,12 +88,12 @@ def _desired_next_action(task: dict[str, Any]) -> str:
     where = str(task.get("where") or "").strip()
     if status == "rejected":
         note = _latest_rejection_note(task)
-        return f"Address owner rejection: {note}" if note else "Address owner rejection"
+        return f"Address overseer rejection: {note}" if note else "Address overseer rejection"
     if status == "done":
         return "Completed in art dashboard"
     if status == "in_progress":
         return f"In review at {where}" if where else "In review in art dashboard"
-    return f"Owner review in {where}" if where else "Owner review in art dashboard"
+    return f"Overseer review in {where}" if where else "Overseer review in art dashboard"
 
 
 def _desired_now(task: dict[str, Any]) -> str:
@@ -322,7 +322,7 @@ def mirror_dashboard_tasks(
             client._run_gh(["issue", "reopen", str(issue_num), "--repo", client.config.repo])
             rej_note = _latest_rejection_note(task)
             if dashboard_status == "rejected" and rej_note:
-                client._post_issue_comment(issue_num, f"Dashboard task rejected by owner: {rej_note}")
+                client._post_issue_comment(issue_num, f"Dashboard task rejected by overseer: {rej_note}")
         summary.updated.append(record)
 
     return summary

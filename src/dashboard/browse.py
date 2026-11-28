@@ -1,4 +1,4 @@
-"""One directory level inside the owner's home, the repo, or the data dir."""
+"""One directory level inside the overseer's home, the repo, or the data dir."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 """Ingest local telemetry JSONL and read recorded benchmark figures.
 
-Figures come from files the owner points at, or from the committed G2 record.
+Figures come from files the overseer points at, or from the committed G2 record.
 The dashboard does not invent players or win rates.
 """
 

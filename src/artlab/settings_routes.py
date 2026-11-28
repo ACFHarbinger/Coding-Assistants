@@ -1,12 +1,12 @@
 """Settings HTTP adapter for cloud upload switches.
 
 Provides:
-- GET /settings/cloud: Read cloud settings (owner only, partner 403)
-- PUT /settings/cloud: Update cloud settings (owner only, partner 403)
+- GET /settings/cloud: Read cloud settings (overseer only, partner 403)
+- PUT /settings/cloud: Update cloud settings (overseer only, partner 403)
 
 The handler checks:
-- GET: requires the owner role; partners get 403 (RP-15F)
-- PUT: requires owner role, partner gets 403
+- GET: requires the overseer role; partners get 403 (RP-15F)
+- PUT: requires overseer role, partner gets 403
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def handle(handler, method, path):
     # If not authenticated, it will fail before reaching here
 
     if method == "GET":
-        # Reads are owner-only too; partners get 403 like on PUT.
+        # Reads are overseer-only too; partners get 403 like on PUT.
         if handler.account is None:
             handler._send(401, {"ok": False, "error": "Authentication required"})
             return True
@@ -43,7 +43,7 @@ def handle(handler, method, path):
         try:
             require_role(handler.account)
         except JobError:
-            handler._send(403, {"ok": False, "error": "Owner role required"})
+            handler._send(403, {"ok": False, "error": "Overseer role required"})
             return True
 
         audit(handler.account["name"], handler.privileged_action, "attempt")
@@ -53,17 +53,17 @@ def handle(handler, method, path):
         return True
 
     if method == "PUT":
-        # Write requires owner role
+        # Write requires overseer role
         if handler.account is None:
             handler._send(401, {"ok": False, "error": "Authentication required"})
             return True
 
-        # Check for owner role
+        # Check for overseer role
         handler.privileged_action = f"{method} {path}"
         try:
             require_role(handler.account)
         except JobError:
-            handler._send(403, {"ok": False, "error": "Owner role required"})
+            handler._send(403, {"ok": False, "error": "Overseer role required"})
             return True
 
         audit(handler.account["name"], handler.privileged_action, "attempt")

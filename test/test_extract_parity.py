@@ -1,4 +1,4 @@
-"""Extractor parity routes: /extract/frame, still, export-job, delete, outputs (owner-only, path-confined)."""
+"""Extractor parity routes: /extract/frame, still, export-job, delete, outputs (overseer-only, path-confined)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from src.artlab.accounts import bootstrap_owner, save_account
+from src.artlab.accounts import bootstrap_overseer, save_account
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.dashboard import extract as extract_dashboard
@@ -47,7 +47,7 @@ class ParityTests(unittest.TestCase):
         self.supervisor = Supervisor(self.store, cpu_job_cap=1, broker=_NullBroker(),
                                      worker_factory=self.spawn, cancel_grace=0.02)
         self.addCleanup(self.supervisor.close)
-        self.owner = bootstrap_owner("owner")
+        self.overseer = bootstrap_overseer("overseer")
         self.partner = save_account("partner", "partner")["token"]
         self.server = serve(port=0, supervisor=self.supervisor)
         self.addCleanup(self.server.server_close)
@@ -62,11 +62,11 @@ class ParityTests(unittest.TestCase):
         return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(0.2)"], env=env,
                                 start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    def req(self, method, path, payload=None, token="owner", raw=False):
+    def req(self, method, path, payload=None, token="overseer", raw=False):
         data = json.dumps(payload).encode() if payload is not None else None
         headers = {}
         if token:
-            headers["Authorization"] = "Bearer " + (self.owner if token == "owner" else self.partner)
+            headers["Authorization"] = "Bearer " + (self.overseer if token == "overseer" else self.partner)
         request = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
         try:
             response = urllib.request.urlopen(request, timeout=30)
@@ -90,7 +90,7 @@ class ParityTests(unittest.TestCase):
         self.assertIn("max-age", headers["Cache-Control"])
         self.assertIn("private", headers["Cache-Control"])
 
-    def test_frame_owner_only_and_signed_url(self):
+    def test_frame_overseer_only_and_signed_url(self):
         self.assertEqual(self.req("GET", self.frame_path(self.img), token="partner")[0], 403)
         self.assertEqual(self.req("GET", self.frame_path(self.img), token=None)[0], 401)
         row = extract_dashboard.frame_row({"path": str(self.img)})
@@ -206,13 +206,13 @@ class ParityTests(unittest.TestCase):
         self.img.write_bytes(PNG)
         second = self.req("POST", "/extract/delete", {"paths": [str(self.img)]})[1]
         self.assertTrue(Path(second["moved"][0]["trash_path"]).is_file())
-        # validation + owner-only
+        # validation + overseer-only
         self.assertEqual(self.req("POST", "/extract/delete", {"paths": []})[0], 400)
         self.assertEqual(self.req("POST", "/extract/delete", {"paths": [str(self.img)]}, token="partner")[0], 403)
 
     # -- still --------------------------------------------------------------
 
-    def test_still_owner_only_validation_and_cache(self):
+    def test_still_overseer_only_validation_and_cache(self):
         clip = self.root / "clip.mp4"
         clip.write_bytes(b"x")
         self.assertEqual(self.req("POST", "/extract/still", {"source": str(clip), "t_ms": 1}, token="partner")[0], 403)
@@ -256,7 +256,7 @@ class ParityTests(unittest.TestCase):
         (Path(p["out_dir"]) / "a.gif").write_bytes(b"GIF89a")
         self.assertEqual(self.req("GET", "/extract/outputs?dir=" + urllib.parse.quote(p["out_dir"]))[0], 200)
 
-    def test_export_job_validation_and_owner_only(self):
+    def test_export_job_validation_and_overseer_only(self):
         clip = self.root / "clip.mp4"
         clip.write_bytes(b"x")
         ok = {"source": str(clip), "start_ms": 0, "end_ms": 1000, "format": "mp4"}

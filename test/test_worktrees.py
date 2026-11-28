@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_owner
+from src.artlab.accounts import bootstrap_overseer
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.dashboard import gallery, media, worktrees
@@ -184,7 +184,7 @@ class WorktreeSelectorTests(unittest.TestCase):
             gallery.image_file("pack/lab.png")
 
     def test_http_get_and_put(self):
-        token = bootstrap_owner("test-owner")
+        token = bootstrap_overseer("test-overseer")
         headers = {"Authorization": "Bearer " + token}
         server = serve("127.0.0.1", 0)
         self.addCleanup(server.server_close)

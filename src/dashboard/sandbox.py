@@ -390,7 +390,7 @@ def seed_sandbox_via_api(base_url: str, sandbox_root: Path) -> dict[str, Any]:
         _http(base_url, "POST", f"/jobs/{jid}/image", raw_body=png, headers={"Content-Type": "image/png"})
         if keep_it:
             _http(base_url, "POST", f"/jobs/{jid}/rating",
-                  json_body={"owner_rating": 4, "note": "Sandbox kept sample"})
+                  json_body={"overseer_rating": 4, "note": "Sandbox kept sample"})
             _http(base_url, "POST", f"/jobs/{jid}/decision",
                   json_body={"decision": "keep", "note": "Sandbox kept sample"})
         job_ids.append(jid)
@@ -415,7 +415,7 @@ def seed_sandbox_via_api(base_url: str, sandbox_root: Path) -> dict[str, Any]:
         )
         _http(base_url, "POST", f"/sets/{set_id}/caption", json_body={"image": name, "text": caption})
         _http(base_url, "POST", f"/sets/{set_id}/tags", json_body={"image": name, "tags": tags})
-        _http(base_url, "POST", f"/sets/{set_id}/rating", json_body={"image": name, "owner_rating": rating})
+        _http(base_url, "POST", f"/sets/{set_id}/rating", json_body={"image": name, "overseer_rating": rating})
         if move_kept:
             _http(base_url, "POST", f"/sets/{set_id}/move", json_body={"image": name, "to": "kept"})
     manifest["curation_set"] = {"id": set_id, "images": [x[0] for x in set_images]}

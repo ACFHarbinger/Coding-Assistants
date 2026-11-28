@@ -77,7 +77,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_done = sub.add_parser("done", help="Hand an issue off to Review (never Done)")
     p_done.add_argument("issue", type=int, help="GitHub issue number")
     p_done.add_argument("--note", default="", help="Commit/branch review summary")
-    p_done.add_argument("--next", dest="next_action", default="Owner review", help="Next action text")
+    p_done.add_argument("--next", dest="next_action", default="Overseer review", help="Next action text")
     p_done.add_argument("--comment", action="store_true", help="Also post review handoff comment")
 
     p_stale = sub.add_parser("stale", help="Report stale In progress items (read-only; never auto-releases)")

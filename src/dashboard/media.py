@@ -1,10 +1,10 @@
-"""Read-only browser for generated clips, stills, UI assets and 3D assets, plus the owner's verdicts.
+"""Read-only browser for generated clips, stills, UI assets and 3D assets, plus the overseer's verdicts.
 
 Five named roots, each one folder in the repo: ``clips`` (``temp/renders/clips``),
 ``concepts`` (``game/art/concepts``), ``ui`` (``game/art/ui``), ``models``
 (``temp/renders/models``) and ``art_models`` (``game/art/models``). Nothing
 outside a root is reachable, nothing is written to a root, and the only writes are the
-verdict log and the owner seen store under the data dir. A verdict is the owner's call; the dashboard never makes one.
+verdict log and the overseer seen store under the data dir. A verdict is the overseer's call; the dashboard never makes one.
 
 Environment overrides ``ROGUE_PLAY_MEDIA_CLIPS`` / ``_CONCEPTS`` / ``_UI`` / ``_MODELS`` / ``_ART_MODELS``
 point a root somewhere else (tests, a second checkout) and still win over the worktree
@@ -318,7 +318,7 @@ def pick_tree(root_name: str, worktree_id: str | None) -> str | None:
 
 
 def mark_seen(root_name: str, rel: str, worktree_id: str | None = None) -> dict:
-    """Record that the owner opened this media item. Idempotent. Packs are not a media root."""
+    """Record that the overseer opened this media item. Idempotent. Packs are not a media root."""
     tree = pick_tree(root_name, worktree_id)
     file_info(root_name, rel, tree)
     rel = "/".join(p for p in rel.split("/") if p)
@@ -420,7 +420,7 @@ def _walk_media(root: Path, only: tuple[str, ...] | None = None):
 
 
 def unreviewed(worktree_id: str | None = None) -> dict:
-    """Count media files the owner has not opened and has not given a verdict.
+    """Count media files the overseer has not opened and has not given a verdict.
 
     Pack stills under art_samples are view-only and are excluded: they have no
     verdict log and are not part of the unreviewed highlight.

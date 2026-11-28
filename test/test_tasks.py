@@ -1,4 +1,4 @@
-"""Owner dashboard tasks: store, CLI, API validation, unreviewed and seen counts."""
+"""Overseer dashboard tasks: store, CLI, API validation, unreviewed and seen counts."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_owner
+from src.artlab.accounts import bootstrap_overseer
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.dashboard import media, tasks
@@ -141,7 +141,7 @@ class TaskApiTests(unittest.TestCase):
         })
         env.start()
         self.addCleanup(env.stop)
-        self.headers = {"Authorization": "Bearer " + bootstrap_owner("test-owner")}
+        self.headers = {"Authorization": "Bearer " + bootstrap_overseer("test-overseer")}
         self.server = serve("127.0.0.1", 0)
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -248,7 +248,7 @@ class UnreviewedTests(unittest.TestCase):
         self.assertEqual(summary["by_root"]["clips"], 1)
 
     def test_unreviewed_http(self):
-        headers = {"Authorization": "Bearer " + bootstrap_owner("test-owner")}
+        headers = {"Authorization": "Bearer " + bootstrap_overseer("test-overseer")}
         server = serve("127.0.0.1", 0)
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
@@ -311,7 +311,7 @@ class SeenTests(unittest.TestCase):
             media.mark_seen("packs", "still.png")
 
     def test_seen_http(self):
-        headers = {"Authorization": "Bearer " + bootstrap_owner("test-owner")}
+        headers = {"Authorization": "Bearer " + bootstrap_overseer("test-overseer")}
         server = serve("127.0.0.1", 0)
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)

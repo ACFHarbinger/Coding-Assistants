@@ -1,8 +1,8 @@
-"""Owner metadata for Review items: manual overrides on top of automatic data.
+"""Overseer metadata for Review items: manual overrides on top of automatic data.
 
 Fields: ``characters``, ``series``, ``concepts``, ``tags``, ``labels`` (lists or a
 string), ``tier`` (T0/T1/T2) and ``note``. Every field is optional. A value the
-owner saves is a manual override and always wins over the automatic one; leaving a
+overseer saves is a manual override and always wins over the automatic one; leaving a
 field out of a save resets it to automatic.
 
 Storage follows the verdict log: ``$ROGUE_PLAY_DATA/media/meta.jsonl``, append-only,
@@ -11,7 +11,7 @@ worktree (none for the out-of-repo ``outfits`` root). The newest row per item wi
 
 Automatic data comes from the outfit-mining curated index (``curated/index.json``)
 and the batch manifests (``batches/*/batch.json``) under the ``outfits`` root. When
-an item maps to a curated record, a save (or ``meta sync``) exports every owner
+an item maps to a curated record, a save (or ``meta sync``) exports every overseer
 override to ``curated/overrides.json`` and runs the curated sync script so
 ``curated_query.py`` sees the manual values first. The dashboard never writes a verdict
 or a metadata value on its own.
@@ -185,7 +185,7 @@ def _auto_from_curated(record: dict) -> tuple[dict, dict]:
         "concepts": [c for c in concepts if c and c != "none"],
         "tags": [str(t["tag"]) for t in tags_raw[:_AUTO_TAGS]],
         "labels": _str_list(rec.get("labels")),
-        "tier": str(rec.get("owner_tier") or ""),
+        "tier": str(rec.get("overseer_tier") or ""),
         "note": str(rec.get("notes") or ""),
     }
     info = {
@@ -342,7 +342,7 @@ def get(root_name: str, rel: str, worktree_id: str | None = None) -> dict:
 
 
 def save(root_name: str, rel: str, worktree_id: str | None, overrides: object, *, sync: bool = True) -> dict:
-    """Store the owner's overrides for one item (the full set; omitted fields reset to automatic)."""
+    """Store the overseer's overrides for one item (the full set; omitted fields reset to automatic)."""
     clean = normalize(overrides)
     tree = media.pick_tree(root_name, worktree_id)
     media.file_info(root_name, rel, tree)
@@ -391,7 +391,7 @@ def badges(root_name: str, rel_dir: str = "", worktree_id: str | None = None) ->
 
 
 def suggestions() -> dict:
-    """Autocomplete values: everything in the curated index plus every owner value."""
+    """Autocomplete values: everything in the curated index plus every overseer value."""
     counts: dict[str, dict[str, int]] = {f: {} for f in ("characters", "series", "concepts", "tags", "labels")}
 
     def bump(field: str, value: str) -> None:
@@ -428,7 +428,7 @@ def suggestions() -> dict:
 # ---------------------------------------------------------------- curated sync
 
 def curated_overrides() -> dict[str, dict]:
-    """Owner overrides keyed by curated id. Newest save across every view of the image wins."""
+    """Overseer overrides keyed by curated id. Newest save across every view of the image wins."""
     loaded = _load_auto()
     out: dict[str, tuple[float, dict]] = {}
     for (root_name, tree, rel), row in _latest().items():
@@ -449,7 +449,7 @@ def curated_overrides() -> dict[str, dict]:
 
 
 def sync_curated() -> dict:
-    """Write curated/overrides.json and run the curated sync script so queries see owner values."""
+    """Write curated/overrides.json and run the curated sync script so queries see overseer values."""
     try:
         curated_dir = _outfits_base() / "curated"
     except JobError:
@@ -534,8 +534,8 @@ def add_cli_parsers(sub: argparse._SubParsersAction) -> None:
     show.add_argument("--root", required=True)
     show.add_argument("--path", required=True)
     show.add_argument("--worktree", default="")
-    meta_sub.add_parser("sync", help="Export owner overrides to the curated index and rebuild its query tables")
-    meta_sub.add_parser("export", help="Print owner overrides keyed by curated id")
+    meta_sub.add_parser("sync", help="Export overseer overrides to the curated index and rebuild its query tables")
+    meta_sub.add_parser("export", help="Print overseer overrides keyed by curated id")
     batch = meta_sub.add_parser("batch-task", help="File a Review task for one outfit batch folder")
     batch.add_argument("--dir", required=True, help="Folder under the outfits root, e.g. batches/batch-01")
     batch.add_argument("--by", default="rogue-play", dest="created_by")

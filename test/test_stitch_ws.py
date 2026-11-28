@@ -1,4 +1,4 @@
-"""Stitch workspace routes: owner-only, path rules, versioned adjustments, rerun.
+"""Stitch workspace routes: overseer-only, path rules, versioned adjustments, rerun.
 
 The stitched output is real: a synthetic overlapping pan is run through
 ``pipeline.src.stitch.job.run`` in a subprocess (needs numpy + Pillow; skipped
@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from src.artlab.accounts import bootstrap_owner, save_account
+from src.artlab.accounts import bootstrap_overseer, save_account
 from src.artlab.jobs import repo_root
 from src.artlab.server import serve
 from src.dashboard import api as dashboard_api
@@ -91,7 +91,7 @@ class StitchWorkspaceTests(unittest.TestCase):
         self.supervisor = Supervisor(self.store, cpu_job_cap=1, broker=_NullBroker(),
                                      worker_factory=self.spawn, cancel_grace=0.02)
         self.addCleanup(self.supervisor.close)
-        self.owner = bootstrap_owner("owner")
+        self.overseer = bootstrap_overseer("overseer")
         self.partner = save_account("partner", "partner")["token"]
         self.server = serve(port=0, supervisor=self.supervisor)
         self.addCleanup(self.server.server_close)
@@ -107,7 +107,7 @@ class StitchWorkspaceTests(unittest.TestCase):
         data = json.dumps(payload).encode() if payload is not None else None
         request = urllib.request.Request(
             self.base + path, data=data, method=method,
-            headers={"Authorization": "Bearer " + (token or self.owner)},
+            headers={"Authorization": "Bearer " + (token or self.overseer)},
         )
         try:
             response = urllib.request.urlopen(request, timeout=120)
@@ -130,7 +130,7 @@ class StitchWorkspaceTests(unittest.TestCase):
 
     # -- permissions and claims ----------------------------------------------
 
-    def test_owner_only_and_claims(self):
+    def test_overseer_only_and_claims(self):
         out = self.make_output()
         self.assertEqual(self.ws(out, token=self.partner)[0], 403)
         for path in ("/stitch/adjustments", "/stitch/rerun"):

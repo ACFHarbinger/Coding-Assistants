@@ -1,4 +1,4 @@
-"""Markdown notes with an answer board, attached to owner tasks.
+"""Markdown notes with an answer board, attached to overseer tasks.
 
 A note is a markdown document. Questions live inline as fenced ``ask`` blocks
 holding one JSON object (or a list of objects)::

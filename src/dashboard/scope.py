@@ -19,7 +19,7 @@ def models_root() -> Path:
 
 
 def allowed_path(text: str) -> Path:
-    """Resolve a path the owner may point the dashboard at: home, repo, or data dir."""
+    """Resolve a path the overseer may point the dashboard at: home, repo, or data dir."""
     if not isinstance(text, str) or not text.strip():
         raise JobError("path is empty")
     if "\x00" in text:
