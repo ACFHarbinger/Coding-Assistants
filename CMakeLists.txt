@@ -90,6 +90,7 @@ add_subdirectory(screens/report)
 add_subdirectory(screens/crawl)
 add_subdirectory(screens/blind)
 add_subdirectory(screens/editor)
+add_subdirectory(screens/atlas/map)
 
 # ---------------------------------------------------------------------------
 # 4. Qt 6 Widgets dashboard shell & executable (`dashboard_shell`, `rogue_play_dashboard`).
