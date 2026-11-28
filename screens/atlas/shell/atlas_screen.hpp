@@ -33,6 +33,7 @@
 
 #include "dashboard/core/screen.h"
 #include "dashboard/screens/atlas/shell/atlas_index_model.hpp"
+#include "dashboard/screens/atlas/shell/atlas_saved_views.hpp"
 #include "dashboard/screens/common/screen_status_strip.hpp"
 
 class QAction;
@@ -177,6 +178,23 @@ class AtlasWidget : public QWidget {
   // Reset layout/filter state for LayoutStore Reset Layout (#258).
   void reset_layout();
 
+  // Saved Views (#295): persisted via LayoutStore under $ROGUE_PLAY_DATA (never in repo).
+  SavedAtlasView capture_current_view(const QString& name) const;
+  bool save_current_view(const QString& name, QString* error_out = nullptr);
+  bool open_saved_view(const QString& name, QString* notice_out = nullptr);
+  bool rename_saved_view(const QString& old_name, const QString& new_name,
+                         QString* error_out = nullptr);
+  bool delete_saved_view(const QString& name);
+  void reload_saved_views();
+  void clear_saved_views();
+  const std::vector<SavedAtlasView>& saved_views() const { return saved_views_; }
+  QString active_saved_view_name() const { return active_saved_view_name_; }
+  QString saved_view_deep_link(const QString& name) const;
+  QString last_saved_view_notice() const { return last_saved_view_notice_; }
+  bool saved_view_notice_visible() const;
+  void dismiss_saved_view_notice();
+  void open_saved_views_dialog(bool focus_save_input = false);
+
   // Inspection getters for tests and AtlasScreen::commands().
   const AtlasIndex& index() const { return index_; }
   bool index_loaded() const { return index_loaded_; }
@@ -209,10 +227,16 @@ class AtlasWidget : public QWidget {
   void animations_enabled_changed(bool enabled);
   void open_3d_graph_requested();
   void open_building_viewer_requested(const QString& region_id);
+  void saved_views_changed();
+  void saved_view_opened(const QString& name, const QString& notice);
 
  private:
   void build_ui();
   void restore_persisted_filters();
+  void load_saved_views_from_store();
+  void persist_saved_views_to_store();
+  void rebuild_saved_views_menu();
+  void show_saved_view_notice(const QString& notice);
   void sync_toolbar_state();
   void sync_drawer_tabs();
   void apply_index_to_views();
@@ -276,6 +300,9 @@ class AtlasWidget : public QWidget {
   int last_opened_source_line_ = 0;
   QDialog* active_source_dialog_ = nullptr;
   QStringList causeway_titles_;
+  std::vector<SavedAtlasView> saved_views_;
+  QString active_saved_view_name_;
+  QString last_saved_view_notice_;
 
   // In-memory portrait cache keyed by "<char_id>|<size>|safe=<0|1>".
   QMap<QString, QImage> portrait_cache_;
@@ -296,6 +323,8 @@ class AtlasWidget : public QWidget {
   QPushButton* safe_share_btn_ = nullptr;
   QPushButton* motion_btn_ = nullptr;
   QPushButton* nudge_status_btn_ = nullptr;
+  QToolButton* views_btn_ = nullptr;
+  QMenu* views_menu_ = nullptr;
   QToolButton* tools_btn_ = nullptr;
   QMenu* tools_menu_ = nullptr;
   QAction* tools_causeway_act_ = nullptr;
@@ -303,6 +332,8 @@ class AtlasWidget : public QWidget {
   QAction* tools_drawer_act_ = nullptr;
   QAction* tools_reload_act_ = nullptr;
   QPushButton* reopen_drawer_btn_ = nullptr;
+  QFrame* saved_view_notice_bar_ = nullptr;
+  QLabel* saved_view_notice_label_ = nullptr;
 
   QSplitter* main_splitter_ = nullptr;
   QStackedWidget* view_stack_ = nullptr;

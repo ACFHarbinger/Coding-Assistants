@@ -7,6 +7,8 @@ cmake_minimum_required(VERSION 3.22)
 add_library(atlas_shell_core STATIC
   atlas_index_model.cpp
   atlas_index_model.hpp
+  atlas_saved_views.cpp
+  atlas_saved_views.hpp
 )
 target_include_directories(atlas_shell_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../../../..)
 if(TARGET dashboard_core)
@@ -14,6 +16,7 @@ if(TARGET dashboard_core)
 else()
   target_sources(atlas_shell_core PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../../../core/url_policy.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../core/layout_keys.cpp
   )
 endif()
 target_compile_options(atlas_shell_core PRIVATE -Wall -Wextra -Wpedantic)
@@ -23,10 +26,17 @@ if(BUILD_TESTING)
   target_link_libraries(atlas_shell_core_tests PRIVATE atlas_shell_core)
   target_compile_options(atlas_shell_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_shell_core_tests COMMAND atlas_shell_core_tests)
+
+  add_executable(atlas_saved_views_core_tests test/atlas_saved_views_core_test.cpp)
+  target_link_libraries(atlas_saved_views_core_tests PRIVATE atlas_shell_core)
+  target_compile_options(atlas_saved_views_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_saved_views_core_tests COMMAND atlas_saved_views_core_tests)
 endif()
 
 if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(atlas_shell_qt STATIC
+    atlas_saved_views_panel.cpp
+    atlas_saved_views_panel.hpp
     atlas_screen.cpp
     atlas_screen.hpp
     register.cpp

@@ -511,6 +511,124 @@ int main(int argc, char* argv[]) {
           "on_layout_reset restores clean Atlas defaults (Motion ON, GDD OFF, Safe Share OFF)");
   }
 
+  // 7b. Saved Views (#295): save, LayoutStore reload, deep link #/atlas?view=<name>,
+  //     Ctrl+K "Go to view:", rename, missing-pin/building notice, and delete.
+  {
+    w->clear_saved_views();
+    w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Map);
+    w->set_animations_enabled(false);
+    w->set_safe_share(true);
+    w->set_undecided_only(true);
+    w->set_show_mechanics(false);
+    w->select_pin(QStringLiteral("iron_conservatory"), false);
+    w->map_widget()->set_region_art_enabled(false);
+    w->map_widget()->set_pin_portraits_enabled(false);
+    w->map_widget()->set_buildings_enabled(true);
+    w->map_widget()->set_view_state(rp::dashboard::atlas::MapView{3.2, -920.0, -210.0});
+
+    QString save_err;
+    check(w->save_current_view(QStringLiteral("Causeway Focus"), &save_err),
+          "save_current_view saves current Map camera, layers, selection, and Safe Share");
+    check(!w->save_current_view(QStringLiteral("graph"), &save_err),
+          "save_current_view rejects reserved mode keyword 'graph'");
+
+    const QString link = w->saved_view_deep_link(QStringLiteral("Causeway Focus"));
+    check(link == QStringLiteral("#/atlas?view=Causeway%20Focus"),
+          "saved_view_deep_link formats URL-encoded #/atlas?view=<name>");
+
+    // Fresh AtlasScreen reloads saved views from LayoutStore automatically.
+    {
+      rp::dashboard::atlas_shell::AtlasScreen probe_screen;
+      auto* pw = probe_screen.atlas_widget();
+      check(pw->saved_views().size() == 1 && pw->saved_views()[0].name == "Causeway Focus",
+            "Fresh AtlasScreen loads persisted Saved Views from LayoutStore");
+    }
+
+    // Scramble live state completely, then reopen via deep link #/atlas?view=Causeway%20Focus.
+    w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Graph);
+    w->set_safe_share(false);
+    w->set_undecided_only(false);
+    w->map_widget()->set_region_art_enabled(true);
+    w->map_widget()->set_pin_portraits_enabled(true);
+    w->map_widget()->set_view_state(rp::dashboard::atlas::MapView{1.0, 0.0, 0.0});
+    w->select_pin(QStringLiteral("sovereign_sanctum"), false);
+
+    w->apply_navigation(rp::dashboard::parse_navigation_uri(link.toStdString()));
+    check(w->view_mode() == rp::dashboard::atlas_shell::AtlasViewMode::Map,
+          "Deep link #/atlas?view=<name> restores Map mode");
+    check(std::fabs(w->map_widget()->view_state().zoom - 3.2) < 0.05,
+          "Deep link restores saved map zoom");
+    check(!w->map_widget()->region_art_enabled() && !w->map_widget()->pin_portraits_enabled() &&
+              w->map_widget()->buildings_enabled(),
+          "Deep link restores map layer toggles");
+    check(w->safe_share() && w->undecided_only() && !w->show_mechanics(),
+          "Deep link restores Safe Share and filter toggles");
+    check(w->selected_id() == QStringLiteral("iron_conservatory"),
+          "Deep link restores selected pin");
+    check(!w->saved_view_notice_visible(), "Opening valid saved view displays no warning notice");
+
+    // Ctrl+K exposes "Go to view: Causeway Focus" and invokes it cleanly.
+    w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Graph);
+    bool invoked_saved_cmd = false;
+    for (const auto& cmd : screen.commands()) {
+      if (cmd.label == "Go to view: Causeway Focus") {
+        cmd.invoke();
+        invoked_saved_cmd = true;
+        break;
+      }
+    }
+    check(invoked_saved_cmd && w->view_mode() == rp::dashboard::atlas_shell::AtlasViewMode::Map,
+          "Ctrl+K 'Go to view:' command restores saved view");
+
+    // Rename view and verify updated deep link works while old name reports a notice.
+    QString rename_err;
+    check(w->rename_saved_view(QStringLiteral("Causeway Focus"),
+                               QStringLiteral("Causeway Review"), &rename_err),
+          "rename_saved_view renames persisted view");
+    w->apply_navigation(rp::dashboard::parse_navigation_uri("#/atlas?view=Causeway%20Focus"));
+    check(w->saved_view_notice_visible(),
+          "Deep-linking removed/old view name shows non-blocking notice");
+    w->apply_navigation(rp::dashboard::parse_navigation_uri("#/atlas?view=Causeway%20Review"));
+    check(!w->saved_view_notice_visible() &&
+              w->active_saved_view_name() == QStringLiteral("Causeway Review"),
+          "Deep-linking renamed view opens cleanly and clears notice");
+
+    // Stale view whose pin/building no longer exists still opens cleanly with a notice (#295).
+    {
+      auto views = w->saved_views();
+      rp::dashboard::atlas_shell::SavedAtlasView stale;
+      stale.name = "Stale Site";
+      stale.mode = rp::dashboard::atlas_shell::AtlasViewMode::Map;
+      stale.zoom = 2.6;
+      stale.safe_share = true;
+      stale.region_art_enabled = false;
+      stale.selected_pin_id = "deleted_isle";
+      stale.selected_building_region_id = "deleted_isle";
+      stale.selected_building_id = "missing_tower";
+      rp::dashboard::atlas_shell::upsert_saved_view(views, stale);
+      auto settings = rp::dashboard::common::LayoutStore::make_settings();
+      settings->setValue(
+          QStringLiteral("atlas/saved_views/json"),
+          QString::fromStdString(rp::dashboard::atlas_shell::serialize_saved_views_json(views)));
+      settings->sync();
+    }
+    w->set_safe_share(false);
+    w->map_widget()->set_region_art_enabled(true);
+    w->apply_navigation(rp::dashboard::parse_navigation_uri("#/atlas?view=Stale%20Site"));
+    check(w->safe_share() && !w->map_widget()->region_art_enabled() &&
+              std::fabs(w->map_widget()->view_state().zoom - 2.6) < 0.05,
+          "Saved view with deleted pin/building still restores camera, layers, and Safe Share");
+    check(w->saved_view_notice_visible() &&
+              w->last_saved_view_notice().contains(QStringLiteral("missing_tower")),
+          "Saved view with deleted building shows clear non-blocking notice");
+
+    // Delete both saved views.
+    check(w->delete_saved_view(QStringLiteral("Causeway Review")) &&
+              w->delete_saved_view(QStringLiteral("Stale Site")) && w->saved_views().empty(),
+          "delete_saved_view removes views from LayoutStore");
+    w->dismiss_saved_view_notice();
+  }
+
   // 8. Empty state on third /lore/index response.
   w->reload();
   wait_until(app, [&]() { return w->status_strip()->state() == StripState::Empty; });

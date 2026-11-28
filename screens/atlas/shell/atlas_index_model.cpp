@@ -732,7 +732,17 @@ std::vector<const AtlasFaction*> factions_for_character(const AtlasIndex& idx,
 AtlasRoute parse_atlas_route(const rp::dashboard::NavigationRequest& req) {
   AtlasRoute route;
   if (auto it = req.params.find("view"); it != req.params.end()) {
-    if (to_lower(it->second) == "graph") route.view = AtlasViewMode::Graph;
+    const std::string raw = trim(it->second);
+    const std::string low = to_lower(raw);
+    if (low == "graph") {
+      route.view = AtlasViewMode::Graph;
+      route.has_view_mode = true;
+    } else if (low == "map") {
+      route.view = AtlasViewMode::Map;
+      route.has_view_mode = true;
+    } else if (!raw.empty()) {
+      route.saved_view_name = raw;
+    }
   }
   if (auto it = req.params.find("pin"); it != req.params.end()) {
     route.pin_id = trim(it->second);

@@ -165,6 +165,8 @@ enum class AtlasViewMode { Map, Graph };
 
 struct AtlasRoute {
   AtlasViewMode view = AtlasViewMode::Map;
+  bool has_view_mode = false;
+  std::string saved_view_name;  // Non-empty for `#/atlas?view=<name>` (not reserved "map"/"graph")
   std::string pin_id;
   std::string who_id;
 };
