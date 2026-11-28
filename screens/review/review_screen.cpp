@@ -617,16 +617,39 @@ void ReviewWidget::refresh_listing() {
   const bool shared = is_shared_root(library_);
   const std::vector<std::string> trees =
       (!shared && !linked_worktrees_.empty()) ? linked_worktrees_ : std::vector<std::string>{};
+  // A task link that names items but no folder lists each item's own folder, so items
+  // spread across folders (boss-1/a.jpg, elite-3/b.jpg) all show up highlighted.
+  std::vector<std::string> list_dirs{dir_};
+  if (library_ != Library::Packs && dir_.empty() && !linked_.empty()) {
+    list_dirs.clear();
+    for (const LinkedPath& row : linked_) {
+      if (row.library != library_) continue;
+      if (std::find(list_dirs.begin(), list_dirs.end(), row.dir) == list_dirs.end())
+        list_dirs.push_back(row.dir);
+    }
+    if (list_dirs.empty()) list_dirs.push_back(dir_);
+  }
   std::vector<std::string> list_urls;
+  std::vector<std::string> url_dirs;  // folder each listing URL covers
   if (library_ == Library::Packs) {
     list_urls.push_back(gallery_url(dir_, std::nullopt));
-  } else if (trees.empty()) {
-    list_urls.push_back(media_list_url(library_, dir_, std::nullopt));
+    url_dirs.push_back(dir_);
   } else {
-    for (const std::string& tree : trees) list_urls.push_back(media_list_url(library_, dir_, tree));
+    for (const std::string& d : list_dirs) {
+      if (trees.empty()) {
+        list_urls.push_back(media_list_url(library_, d, std::nullopt));
+        url_dirs.push_back(d);
+      } else {
+        for (const std::string& tree : trees) {
+          list_urls.push_back(media_list_url(library_, d, tree));
+          url_dirs.push_back(d);
+        }
+      }
+    }
   }
+  const bool multi_dir = list_dirs.size() > 1;
 
-  auto consume = [this, generation, trees](const std::vector<std::string>& bodies) {
+  auto consume = [this, generation, trees, url_dirs, multi_dir](const std::vector<std::string>& bodies) {
     if (generation != listing_generation_) return;  // superseded by a newer refresh
     listing_applied_at_ = QDateTime::currentMSecsSinceEpoch();
     std::vector<GridItem> rows;
@@ -654,12 +677,42 @@ void ReviewWidget::refresh_listing() {
       }
     } else {
       std::vector<MediaListing> listings;
-      for (const std::string& body : bodies) {
-        if (auto listing = media_listing_from_json(body)) listings.push_back(*listing);
+      std::vector<std::string> listing_dirs;
+      for (size_t i = 0; i < bodies.size(); ++i) {
+        if (auto listing = media_listing_from_json(bodies[i])) {
+          listings.push_back(*listing);
+          listing_dirs.push_back(i < url_dirs.size() ? url_dirs[i] : dir_);
+        }
       }
-      MediaListing merged = listings.size() == 1 ? listings[0] : merge_listings(listings);
-      dirs = merged.dirs;
-      truncated = merged.truncated;
+      if (multi_dir) {
+        // Several folders: keep each file's own folder in its rel; no subfolder tree.
+        for (size_t li = 0; li < listings.size(); ++li) {
+          truncated = truncated || listings[li].truncated;
+          const std::string& d = listing_dirs[li];
+          for (const MediaFile& file : listings[li].files) {
+            GridItem item;
+            item.library = library_;
+            item.name = file.name;
+            item.kind = file.kind;
+            item.worktree = file.worktree;
+            item.size = file.size;
+            item.mtime = file.mtime;
+            item.has_record = file.has_record;
+            item.reviewed = file.reviewed;
+            item.seen = file.seen;
+            item.rel = d.empty() ? file.name : d + "/" + file.name;
+            rows.push_back(std::move(item));
+          }
+        }
+        listings.clear();
+      }
+      MediaListing merged = listings.empty()        ? MediaListing{}
+                            : listings.size() == 1 ? listings[0]
+                                                   : merge_listings(listings);
+      if (!multi_dir) {
+        dirs = merged.dirs;
+        truncated = merged.truncated;
+      }
       for (const MediaFile& file : merged.files) {
         GridItem item;
         item.library = library_;
@@ -686,7 +739,7 @@ void ReviewWidget::refresh_listing() {
     rebuild_folder_tree_with(dirs);
     // #240: "Include subfolders" expands the folder BFS-style (web parity:
     // <= 4 levels, <= 500 files), which is also the large-library view.
-    if (!is_pack_root(library_) && trees.empty() &&
+    if (!is_pack_root(library_) && trees.empty() && !multi_dir &&
         should_auto_expand(include_subfolders_, rows.size(), dirs.size())) {
       std::vector<std::string> subs;
       for (const std::string& name : dirs) subs.push_back(join_dir(dir_, name));
@@ -717,13 +770,15 @@ void ReviewWidget::refresh_listing() {
   std::vector<std::string> verdict_urls;
   std::vector<std::string> meta_urls;
   if (library_ != Library::Packs) {
-    if (trees.empty()) {
-      verdict_urls.push_back(media_verdicts_url(library_, dir_, std::nullopt));
-      meta_urls.push_back(media_meta_list_url(library_, dir_, std::nullopt));
-    } else {
-      for (const std::string& tree : trees) {
-        verdict_urls.push_back(media_verdicts_url(library_, dir_, tree));
-        meta_urls.push_back(media_meta_list_url(library_, dir_, tree));
+    for (const std::string& d : list_dirs) {
+      if (trees.empty()) {
+        verdict_urls.push_back(media_verdicts_url(library_, d, std::nullopt));
+        meta_urls.push_back(media_meta_list_url(library_, d, std::nullopt));
+      } else {
+        for (const std::string& tree : trees) {
+          verdict_urls.push_back(media_verdicts_url(library_, d, tree));
+          meta_urls.push_back(media_meta_list_url(library_, d, tree));
+        }
       }
     }
   }
