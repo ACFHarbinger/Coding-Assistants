@@ -16,6 +16,10 @@ CrawlWidget::CrawlWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
 void CrawlWidget::build_ui() {
   auto* layout = new QVBoxLayout(this);
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  layout->addWidget(status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload_session(); });
   error_label_ = new QLabel(this);
   layout->addWidget(error_label_);
 
@@ -62,9 +66,13 @@ void CrawlWidget::build_ui() {
                                 .object();
     api_->post_json("/jobs/pipeline", obj, [this, dry](const ApiResponse& resp) {
       if (!resp.ok) {
+        in_flight_ = 0;
+        status_strip_->set_error(resp.error.isEmpty() ?
+            QStringLiteral("Cannot reach the control server") : resp.error);
         error_label_->setText("enqueue failed: " + resp.error);
         return;
       }
+      if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
       error_label_->clear();
       message_->setText((dry ? "Crawl dry-run queued: " : "Crawl queued (owner): ") +
                         QString::fromStdString(resp.json.object().value("id").toString().toStdString().substr(0, 8)) +
@@ -77,15 +85,28 @@ void CrawlWidget::build_ui() {
 void CrawlWidget::set_api(ApiClient* api) { api_ = api; }
 
 void CrawlWidget::reload_session() {
+  status_strip_->set_loading(QStringLiteral("Loading the crawl session…"));
+  ++in_flight_;
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
   api_->get_json("/session", [this](const ApiResponse& resp) {
-    if (!resp.ok) return;  // default owner, per the web UI
+    if (!resp.ok) {
+      if (resp.status == 0 || resp.status >= 500) {
+        in_flight_ = 0;
+        status_strip_->set_error(resp.error.isEmpty() ? QStringLiteral("Cannot reach the control server")
+                                                      : resp.error);
+      } else if (in_flight_ > 0 && --in_flight_ == 0) {
+        status_strip_->settle();  // no session configured is the default owner state
+      }
+      return;
+    }
     rp::dashboard::json_lite::Value root;
     if (!rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
+      if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
       return;
     }
     set_role(parse_session_role(root));
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
   });
 #endif
 }

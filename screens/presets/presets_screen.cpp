@@ -42,7 +42,10 @@ void PresetsWidget::set_control_endpoint(const QString& base_url) {
 }
 
 void PresetsWidget::reload() {
+  status_strip_->set_loading(QStringLiteral("Loading local presets…"));
+  ++in_flight_;
   get_json(QStringLiteral("/presets"), [this](const QByteArray& body) {
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     std::vector<Preset> parsed;
     if (!parse_presets_json(QString::fromUtf8(body).toStdString(), parsed)) {
       emit error_occurred(QStringLiteral("could not parse /presets"));
@@ -51,8 +54,15 @@ void PresetsWidget::reload() {
     presets_ = std::move(parsed);
     rebuild_presets_cards();
     emit presets_loaded(static_cast<int>(presets_.size()));
+    if (presets_.empty()) {
+      status_strip_->set_empty(QStringLiteral("No local model presets found"),
+                               QStringLiteral("The dashboard reads pipeline/data/generation/llm/presets.ini; "
+                                              "add a preset section to see it here."));
+    }
   });
+  ++in_flight_;
   get_json(QStringLiteral("/bible"), [this](const QByteArray& body) {
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     Bible parsed;
     if (!parse_bible_json(QString::fromUtf8(body).toStdString(), parsed)) {
       emit error_occurred(QStringLiteral("could not parse /bible"));
@@ -92,6 +102,10 @@ void PresetsWidget::build_ui() {
   root->addWidget(status_label_);
   connect(this, &PresetsWidget::error_occurred, this,
           [this](const QString& msg) { status_label_->setText(msg); });
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  root->insertWidget(0, status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload(); });
 }
 
 void PresetsWidget::rebuild_presets_cards() {
@@ -151,7 +165,18 @@ void PresetsWidget::get_json(const QString& path, std::function<void(const QByte
     if (status >= 200 && status < 300) {
       on_ok(body);
     } else {
-      emit error_occurred(QStringLiteral("GET %1 failed (%2)").arg(path).arg(status));
+      in_flight_ = 0;
+      const QString msg = status > 0
+                              ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
+                              : QStringLiteral("Cannot reach the control server at %1 (%2)")
+                                    .arg(base_url_, reply->errorString());
+      // Connection-level failures and 5xx paint the strip; plain 4xx on an
+      // optional resource (e.g. the training dataset browser on a missing
+      // folder) stays a local notice only (#252).
+      if (status == 0 || status >= 500) // Connection-level failures and 5xx paint the strip; plain 4xx on an
+ // optional resource stays a local notice only (#252).
+ if (status == 0 || status >= 500) status_strip_->set_error(msg);
+ emit error_occurred(msg);
     }
   });
 }

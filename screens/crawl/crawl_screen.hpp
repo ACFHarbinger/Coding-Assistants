@@ -13,6 +13,7 @@
 #include <QWidget>
 
 #include "crawl_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -55,6 +56,8 @@ class CrawlWidget : public QWidget {
   QPushButton* enqueue_btn_ = nullptr;
   QLabel* message_ = nullptr;
   QLabel* error_label_ = nullptr;
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+  int in_flight_ = 0;
 };
 
 #if RP_DASHBOARD_CRAWL_HAS_SCREEN_IFACE

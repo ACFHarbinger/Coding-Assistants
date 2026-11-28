@@ -558,6 +558,11 @@ void TasksWidget::build_ui() {
   root->setContentsMargins(10, 10, 10, 10);
   root->setSpacing(8);
 
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  root->addWidget(status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload(); });
+
   auto* header = new QHBoxLayout();
   auto* title = new QLabel("<b>Tasks</b>", this);
   summary_badge_ = new QLabel("0 pending · 0 open · 0 unread", this);
@@ -643,6 +648,8 @@ bool TasksWidget::is_note_open(const Task& task) const {
 
 void TasksWidget::reload() {
   error_label_->hide();
+  status_strip_->set_loading(QStringLiteral("Loading tasks…"));
+  ++in_flight_;
   QNetworkRequest req = make_request(base_url_, "/tasks", auth_header_, false);
   QNetworkReply* reply = nam_.get(req);
   connect(reply, &QNetworkReply::finished, this, [this, reply]() {
@@ -652,6 +659,7 @@ void TasksWidget::reload() {
       TaskList parsed;
       std::string err;
       if (parse_task_list_json(std::string_view(body.constData(), body.size()), parsed, &err)) {
+        if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
         set_task_list(parsed);
       } else {
         error_label_->setText(QString::fromStdString(err));
@@ -659,10 +667,17 @@ void TasksWidget::reload() {
         emit error_occurred(QString::fromStdString(err));
       }
     } else {
+      in_flight_ = 0;
       const QString msg = extract_reply_error(reply, body);
       error_label_->setText(msg);
       error_label_->show();
-      emit error_occurred(msg);
+      // Connection-level failures and 5xx paint the strip; plain 4xx on an
+      // optional resource (e.g. the training dataset browser on a missing
+      // folder) stays a local notice only (#252).
+      if (status == 0 || status >= 500) // Connection-level failures and 5xx paint the strip; plain 4xx on an
+ // optional resource stays a local notice only (#252).
+ if (status == 0 || status >= 500) status_strip_->set_error(msg);
+ emit error_occurred(msg);
     }
     reply->deleteLater();
   });

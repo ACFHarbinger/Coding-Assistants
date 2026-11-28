@@ -60,6 +60,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   )
   set_target_properties(drafts_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(drafts_qt PUBLIC
+    screen_common_qt
     drafts_core
     Qt6::Widgets
     Qt6::Network

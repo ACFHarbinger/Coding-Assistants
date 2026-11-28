@@ -77,6 +77,10 @@ void GalleryWidget::build_ui() {
 
     status_label_ = new QLabel(this);
     root->addWidget(status_label_);
+    status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+    root->insertWidget(0, status_strip_);
+    connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+            [this] { load_dir(browser_.current_path(), worktree_); });
 
     connect(up_btn_, &QPushButton::clicked, this, &GalleryWidget::on_up_clicked);
     connect(refresh_btn, &QPushButton::clicked, this, [this]() { load_dir(browser_.current_path(), worktree_); });
@@ -109,9 +113,13 @@ void GalleryWidget::set_status(const QString& msg) {
 }
 
 void GalleryWidget::load_dir(const std::string& rel, const std::string& worktree) {
+  status_strip_->set_loading(QStringLiteral("Loading the gallery…"));
+  ++in_flight_;
     worktree_ = worktree;
     const auto safe = sanitize_gallery_path(rel);
     if (!safe.has_value()) {
+        in_flight_ = 0;
+        status_strip_->set_error(QStringLiteral("Refused invalid gallery path."));
         set_status("Refused invalid gallery path.");
         return;
     }
@@ -123,9 +131,22 @@ void GalleryWidget::load_dir(const std::string& rel, const std::string& worktree
         api_->get_bytes(QString::fromStdString(url), [guard](const rp::dashboard::ApiResponse& r) {
             if (!guard) return;
             if (!r.ok) {
-                guard->set_status("Gallery load failed: " + r.error);
+                guard->in_flight_ = 0;
+                // A missing pack folder (404) is an empty gallery, not an outage.
+                if (r.status == 0 || r.status >= 500) {
+                    guard->status_strip_->set_error(
+                        QStringLiteral("Gallery load failed: %1").arg(r.error));
+                    guard->set_status("Gallery load failed: " + r.error);
+                } else {
+                    guard->status_strip_->set_empty(
+                        QStringLiteral("No pack art found"),
+                        QStringLiteral("The pack art folder is missing or empty. Generate or sync "
+                                       "pack art, then press Refresh."));
+                    guard->set_status("No pack art found.");
+                }
                 return;
             }
+            if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) guard->status_strip_->settle();
             guard->apply_listing_json(r.raw_body.toStdString());
             guard->set_status(QString("Loaded %1 folder(s), %2 image(s).")
                                   .arg(guard->browser_.dirs().size())
@@ -140,11 +161,23 @@ void GalleryWidget::load_dir(const std::string& rel, const std::string& worktree
     connect(reply, &QNetworkReply::finished, this, [guard, reply]() {
         const bool ok = (reply->error() == QNetworkReply::NoError);
         const std::string body = reply->readAll().toStdString();
-        const QString err = ok ? QString() : reply->errorString();
+        const QString err = reply->errorString();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         reply->deleteLater();
         if (!guard) return;
         if (!ok) {
-            guard->set_status("Gallery load failed: " + err);
+            guard->in_flight_ = 0;
+            if (status == 0 || status >= 500) {
+                guard->status_strip_->set_error(
+                    QStringLiteral("Gallery load failed: %1").arg(err));
+                guard->set_status("Gallery load failed: " + err);
+            } else {
+                guard->status_strip_->set_empty(
+                    QStringLiteral("No pack art found"),
+                    QStringLiteral("The pack art folder is missing or empty. Generate or sync "
+                                   "pack art, then press Refresh."));
+                guard->set_status("No pack art found.");
+            }
             return;
         }
         guard->apply_listing_json(body);

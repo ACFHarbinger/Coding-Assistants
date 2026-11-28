@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "overview_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -56,6 +57,8 @@ class OverviewWidget : public QWidget {
   std::function<void(const std::string&)> navigate_cb_;
 
   QLabel* error_label_ = nullptr;
+    rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+    int in_flight_ = 0;
   QPushButton* refresh_btn_ = nullptr;
 
   // Stat card value labels (7 cards matching Overview.tsx).

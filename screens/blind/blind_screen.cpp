@@ -18,6 +18,10 @@ BlindWidget::BlindWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
 void BlindWidget::build_ui() {
   auto* layout = new QVBoxLayout(this);
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  layout->addWidget(status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload_packs(); });
   error_label_ = new QLabel(this);
   layout->addWidget(error_label_);
 
@@ -97,6 +101,9 @@ void BlindWidget::build_ui() {
                     QJsonObject{{QStringLiteral("confirm"), true}},
                     [this](const ApiResponse& resp) {
                       if (!resp.ok) {
+                        in_flight_ = 0;
+                        status_strip_->set_error(resp.error.isEmpty() ?
+                            QStringLiteral("Cannot reach the control server") : resp.error);
                         error_label_->setText("reveal failed: " + resp.error);
                         return;
                       }
@@ -115,10 +122,15 @@ void BlindWidget::build_ui() {
 void BlindWidget::set_api(ApiClient* api) { api_ = api; }
 
 void BlindWidget::reload_packs() {
+  status_strip_->set_loading(QStringLiteral("Loading blind packs…"));
+  ++in_flight_;
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
   api_->get_json("/blind", [this](const ApiResponse& resp) {
     if (!resp.ok) {
+      in_flight_ = 0;
+      status_strip_->set_error(resp.error.isEmpty() ?
+          QStringLiteral("Cannot reach the control server") : resp.error);
       error_label_->setText("packs failed: " + resp.error);
       return;
     }
@@ -126,10 +138,15 @@ void BlindWidget::reload_packs() {
     if (!rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
       return;
     }
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     error_label_->clear();
     std::vector<std::string> packs;
     if (parse_pack_list(root, packs)) {
-      if (packs.empty()) error_label_->setText("No blind packs yet: build one from Stitch (blind A/B) first.");
+      if (packs.empty()) {
+        error_label_->setText("No blind packs yet: build one from Stitch (blind A/B) first.");
+        status_strip_->set_empty(QStringLiteral("No blind packs yet"),
+                                 QStringLiteral("Build one from the Stitch screen (Blind A/B) first."));
+      }
       const std::string selected =
           std::find(packs.begin(), packs.end(), "owner-pack-v2") != packs.end()
               ? "owner-pack-v2"
@@ -156,6 +173,9 @@ void BlindWidget::load_info(const std::string& pack) {
   if (!api_) return;
   api_->get_json(QString::fromStdString("/blind/" + pack), [this](const ApiResponse& resp) {
     if (!resp.ok) {
+      in_flight_ = 0;
+      status_strip_->set_error(resp.error.isEmpty() ?
+          QStringLiteral("Cannot reach the control server") : resp.error);
       error_label_->setText("pack failed: " + resp.error);
       return;
     }
@@ -220,9 +240,13 @@ void BlindWidget::save(bool submit) {
   api_->post_json(QString::fromStdString("/blind/" + pack_ + "/review"), obj,
                   [this, submit](const ApiResponse& resp) {
                     if (!resp.ok) {
+                      in_flight_ = 0;
+                      status_strip_->set_error(resp.error.isEmpty() ?
+                          QStringLiteral("Cannot reach the control server") : resp.error);
                       error_label_->setText("save failed: " + resp.error);
                       return;
                     }
+                    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
                     error_label_->clear();
                     sealed_ = resp.json.object().value("submitted").toBool();
                     status_label_->setText(submit ? "Review submitted and locked."

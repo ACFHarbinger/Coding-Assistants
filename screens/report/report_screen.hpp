@@ -11,6 +11,7 @@
 #include <QWidget>
 
 #include "report_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -51,6 +52,8 @@ class ReportWidget : public QWidget {
   QLabel* ledger_line_ = nullptr;
   QLabel* check_badge_ = nullptr;
   QLabel* error_label_ = nullptr;
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+  int in_flight_ = 0;
   QTextBrowser* markdown_ = nullptr;
   QListWidget* workflows_list_ = nullptr;
 };

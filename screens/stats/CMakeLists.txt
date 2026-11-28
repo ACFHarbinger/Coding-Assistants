@@ -38,6 +38,7 @@ if(Qt6_FOUND)
   )
   set_target_properties(stats_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(stats_qt PUBLIC
+    screen_common_qt
     stats_core
     Qt6::Widgets
     Qt6::Network

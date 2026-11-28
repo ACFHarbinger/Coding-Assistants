@@ -18,6 +18,10 @@ EconomyWidget::EconomyWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
 void EconomyWidget::build_ui() {
   auto* layout = new QVBoxLayout(this);
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  layout->addWidget(status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload(); });
   auto* top = new QHBoxLayout();
   auto* reload_btn = new QPushButton("Reload /economy", this);
   connect(reload_btn, &QPushButton::clicked, this, [this] { reload(); });
@@ -86,8 +90,13 @@ void EconomyWidget::set_api(ApiClient* api) { api_ = api; }
 void EconomyWidget::reload() {
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
+  status_strip_->set_loading(QStringLiteral("Loading the cost ledger…"));
+  ++in_flight_;
   api_->get_json("/economy", [this](const ApiResponse& resp) {
     if (!resp.ok) {
+      in_flight_ = 0;
+      status_strip_->set_error(resp.error.isEmpty() ?
+          QStringLiteral("Cannot reach the control server") : resp.error);
       error_label_->setText("ledger failed: " + resp.error);
       return;
     }
@@ -101,6 +110,7 @@ void EconomyWidget::reload() {
       error_label_->setText("economy: unexpected shape");
       return;
     }
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     error_label_->clear();
     set_ledger(ledger);
   });

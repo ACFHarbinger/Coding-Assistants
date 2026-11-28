@@ -1,6 +1,7 @@
 #pragma once
 
 #include "curate_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #include <QNetworkAccessManager>
 #include <QWidget>
@@ -123,6 +124,8 @@ class CurateWidget : public QWidget {
     QCheckBox* promote_adult_check_{nullptr};
     QLabel* analysis_label_{nullptr};
     QLabel* status_label_{nullptr};
+    rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+    int in_flight_ = 0;
 
     // Catalog curate tab
     QLabel* role_label_{nullptr};

@@ -31,7 +31,10 @@ void TrainingWidget::set_control_endpoint(const QString& base_url) {
 QString TrainingWidget::dataset_dir() const { return dataset_edit_->text(); }
 
 void TrainingWidget::reload() {
+  status_strip_->set_loading(QStringLiteral("Loading the pinned training plan…"));
+  ++in_flight_;
   get_json(QStringLiteral("/training"), [this](const QByteArray& body) {
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     TrainingPlan parsed;
     if (!parse_training_plan_json(QString::fromUtf8(body).toStdString(), parsed)) {
       emit error_occurred(QStringLiteral("could not parse /training"));
@@ -43,7 +46,9 @@ void TrainingWidget::reload() {
     load_browse(dataset_edit_->text());
     emit plan_loaded();
   });
+  ++in_flight_;
   get_json(QStringLiteral("/training/networks"), [this](const QByteArray& body) {
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     std::vector<NetworkVariant> parsed;
     if (!parse_networks_json(QString::fromUtf8(body).toStdString(), parsed)) {
       emit error_occurred(QStringLiteral("could not parse /training/networks"));
@@ -52,6 +57,11 @@ void TrainingWidget::reload() {
     networks_ = std::move(parsed);
     rebuild_network_cards();
     emit networks_loaded(static_cast<int>(networks_.size()));
+    if (plan_.output_name.empty() && networks_.empty()) {
+      status_strip_->set_empty(QStringLiteral("No pinned training plan"),
+                               QStringLiteral("The plan comes from pipeline/src/train/lora; run a "
+                                              "training setup to populate it."));
+    }
   });
 }
 
@@ -99,6 +109,10 @@ void TrainingWidget::build_ui() {
 
   status_label_ = new QLabel(this);
   root->addWidget(status_label_);
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  root->insertWidget(0, status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload(); });
 
   connect(browse_button, &QPushButton::clicked, this, [this] {
     const QString path = dataset_edit_->text().isEmpty() ? browse_path_label_->text()
@@ -234,7 +248,14 @@ void TrainingWidget::get_json(const QString& path, std::function<void(const QByt
             if (status >= 200 && status < 300) {
               on_ok(body);
             } else {
-              emit error_occurred(QStringLiteral("GET %1 failed (%2)").arg(path).arg(status));
+              in_flight_ = 0;
+              const QString msg = status > 0
+                  ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
+                  : QStringLiteral("Cannot reach the control server (%1)").arg(reply->errorString());
+              // Connection-level failures and 5xx paint the strip; plain 4xx on an
+              // optional resource stays a local notice only (#252).
+              if (status == 0 || status >= 500) status_strip_->set_error(msg);
+              emit error_occurred(msg);
             }
           });
 }

@@ -60,6 +60,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   )
   set_target_properties(presets_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(presets_qt PUBLIC
+    screen_common_qt
     presets_core
     Qt6::Widgets
     Qt6::Network

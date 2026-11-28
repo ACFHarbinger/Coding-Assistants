@@ -61,6 +61,7 @@ endif()
 #    Order matters: `screens/extract` precedes `screens/stitch` so `stitch_core`
 #    links `extract_side_core` without duplicate `json_util.cpp` compilation.
 # ---------------------------------------------------------------------------
+add_subdirectory(screens/common)
 add_subdirectory(screens/extract/player)
 add_subdirectory(screens/extract)
 add_subdirectory(screens/stitch)

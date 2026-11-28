@@ -17,6 +17,10 @@ ReportWidget::ReportWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
 void ReportWidget::build_ui() {
   auto* layout = new QVBoxLayout(this);
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  layout->addWidget(status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload(); });
   auto* top = new QHBoxLayout();
   auto* reload_btn = new QPushButton("Reload", this);
   connect(reload_btn, &QPushButton::clicked, this, [this] { reload(); });
@@ -50,10 +54,15 @@ void ReportWidget::build_ui() {
 void ReportWidget::set_api(ApiClient* api) { api_ = api; }
 
 void ReportWidget::reload() {
+  status_strip_->set_loading(QStringLiteral("Loading the report…"));
+  ++in_flight_;
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
   api_->get_json("/metrics", [this](const ApiResponse& resp) {
     if (!resp.ok) {
+      in_flight_ = 0;
+      status_strip_->set_error(resp.error.isEmpty() ?
+          QStringLiteral("Cannot reach the control server") : resp.error);
       error_label_->setText("metrics failed: " + resp.error);
       return;
     }
@@ -90,6 +99,7 @@ void ReportWidget::set_workflow_check(const WorkflowCheck& c) {
 
 void ReportWidget::render() {
   if (loaded_) {
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     error_label_->clear();
     summary_->setText(QString::fromStdString(summarize_telemetry(metrics_.telemetry)));
     ledger_line_->setText(QString::fromStdString(summarize_ledger(metrics_.ledger)));

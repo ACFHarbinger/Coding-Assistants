@@ -17,6 +17,7 @@
 #include <string>
 
 #include "library_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -64,6 +65,8 @@ class LibraryWidget : public QWidget {
   std::string hashing_key_;
 
   QLabel* error_label_ = nullptr;
+    rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+    int in_flight_ = 0;
   QLabel* stat_workflows_ = nullptr;
   QLabel* stat_prompts_ = nullptr;
   QLabel* stat_nodes_ = nullptr;

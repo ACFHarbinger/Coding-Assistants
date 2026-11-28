@@ -84,6 +84,13 @@ void StudioWidget::build_ui() {
     job_label_ = new QLabel(left_box);
     form->addRow("Queued Job", job_label_);
 
+    status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+    {
+        auto* top_lay = qobject_cast<QVBoxLayout*>(layout());
+        if (top_lay) top_lay->insertWidget(0, status_strip_);
+    }
+    connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+            [this] { refresh_all(); });
     status_label_ = new QLabel(left_box);
     status_label_->setWordWrap(true);
     form->addRow("", status_label_);
@@ -197,7 +204,14 @@ void StudioWidget::post_json_val(const std::string& path, const JsonValue& paylo
 }
 
 void StudioWidget::refresh_all() {
+    status_strip_->set_loading(QStringLiteral("Loading studio boards…"));
+    ++in_flight_;
+    ++in_flight_;
     get_raw(workflows_list_path(), [this](bool ok, const QByteArray& bytes, const QString& err) {
+        if (!ok) {
+            --in_flight_;
+            return;  // the boards handler reports the strip error
+        }
         if (!ok) {
             set_status("Failed to load workflows: " + err, true);
             return;
@@ -206,9 +220,12 @@ void StudioWidget::refresh_all() {
     });
     get_raw(boards_list_path(), [this](bool ok, const QByteArray& bytes, const QString& err) {
         if (!ok) {
+            in_flight_ = 0;
             set_status("Failed to load boards: " + err, true);
+            status_strip_->set_error(QStringLiteral("Failed to load boards: %1").arg(err));
             return;
         }
+        if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
         apply_boards_json(bytes.toStdString());
         set_status(QString("Loaded %1 studio board(s).").arg(boards_.size()));
         if (!pending_status_.isEmpty()) {

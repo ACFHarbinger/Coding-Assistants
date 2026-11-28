@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "presets_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -52,6 +53,8 @@ class PresetsWidget : public QWidget {
   QWidget* presets_host_ = nullptr;
   QWidget* rules_host_ = nullptr;
   QLabel* status_label_ = nullptr;
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+  int in_flight_ = 0;
 };
 
 #if RP_PRESETS_HAS_SCREEN_IFACE

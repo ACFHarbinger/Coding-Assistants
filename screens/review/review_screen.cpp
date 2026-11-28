@@ -171,6 +171,10 @@ void ReviewWidget::build_ui() {
   notice_label_->setVisible(false);
   header->addWidget(error_label_);
   header->addWidget(notice_label_);
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  header->insertWidget(0, status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { refresh_all(); });
 
   library_tabs_ = new QWidget(this);
   library_tabs_->setLayout(new QHBoxLayout());
@@ -526,21 +530,35 @@ void ReviewWidget::set_notice(const QString& msg) {
 
 void ReviewWidget::get_json(const QString& path, std::function<void(const QString&)> on_ok,
                             std::function<void(const QString&)> on_fail) {
+  // Snapshot the base: set_base_url() supersedes every in-flight call, and a
+  // stale reply (e.g. the constructor's load against the default URL) must
+  // never paint the shared status strip.
+  const QString req_base = base_url_;
   QNetworkRequest request{QUrl(base_url_ + path)};
   request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
   QNetworkReply* reply = nam_->get(request);
-  connect(reply, &QNetworkReply::finished, this, [this, reply, path, on_ok = std::move(on_ok),
+  connect(reply, &QNetworkReply::finished, this, [this, reply, path, req_base, on_ok = std::move(on_ok),
                                                   on_fail = std::move(on_fail)] {
     const QByteArray body = reply->readAll();
     const bool ok = reply->error() == QNetworkReply::NoError;
+    const auto qerr = reply->error();
     const QString err = reply->errorString();
     reply->deleteLater();
     if (ok) {
       on_ok(QString::fromUtf8(body));
-    } else if (on_fail) {
-      on_fail(err);
     } else {
-      set_error(QStringLiteral("GET %1 failed: %2").arg(base_url_ + path, err));
+      // A missing folder (404) is skippable per-tree; anything else — above all
+      // connection-level failures — must paint the shared status strip (#252),
+      // unless a newer base URL already superseded this request.
+      if (qerr != QNetworkReply::ContentNotFoundError && req_base == base_url_) {
+        in_flight_ = 0;
+        status_strip_->set_error(QStringLiteral("GET %1 failed: %2").arg(base_url_ + path, err));
+      }
+      if (on_fail) {
+        on_fail(err);
+      } else {
+        set_error(QStringLiteral("GET %1 failed: %2").arg(base_url_ + path, err));
+      }
     }
   });
 }
@@ -590,6 +608,7 @@ void ReviewWidget::refresh_all() {
 void ReviewWidget::refresh_listing() {
   set_error(QString());
   set_notice(QString());
+  status_strip_->set_loading(QStringLiteral("Loading the library…"));
   // Generation guard: listings are fetched async; a stale response (from a
   // previous library/folder switch) must never overwrite newer state. Seen in
   // the real window: switching Packs -> Stills while the packs listing was
@@ -676,15 +695,18 @@ void ReviewWidget::refresh_listing() {
   };
 
   // Fetch every URL in parallel, then consume in order.
+  in_flight_ += static_cast<int>(list_urls.size());
   auto bodies = std::make_shared<std::vector<std::string>>(list_urls.size());
   auto remaining = std::make_shared<int>(static_cast<int>(list_urls.size()));
   for (size_t i = 0; i < list_urls.size(); ++i) {
     get_json(qstr(list_urls[i]),
              [this, i, bodies, remaining, consume](const QString& body) {
+               if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
                (*bodies)[i] = stdstr(body);
                if (--(*remaining) == 0) consume(*bodies);
              },
              [this, remaining, consume, bodies](const QString&) {
+               if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
                // A tree missing the folder is skipped (server parity); an empty
                // body just parses to nothing.
                if (--(*remaining) == 0) consume(*bodies);
@@ -706,11 +728,13 @@ void ReviewWidget::refresh_listing() {
     }
   }
   if (!verdict_urls.empty()) {
+    in_flight_ += static_cast<int>(verdict_urls.size());
     auto vbodies = std::make_shared<std::vector<std::string>>(verdict_urls.size());
     auto vremaining = std::make_shared<int>(static_cast<int>(verdict_urls.size()));
     for (size_t i = 0; i < verdict_urls.size(); ++i) {
       get_json(qstr(verdict_urls[i]),
                [this, i, vbodies, vremaining, generation](const QString& body) {
+                 if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
                  (*vbodies)[i] = stdstr(body);
                  if (--(*vremaining) == 0 && generation == listing_generation_) {
                    VerdictIndex merged;
@@ -725,11 +749,13 @@ void ReviewWidget::refresh_listing() {
                  }
                });
     }
+    in_flight_ += static_cast<int>(meta_urls.size());
     auto mbodies = std::make_shared<std::vector<JsonValue>>(meta_urls.size());
     auto mremaining = std::make_shared<int>(static_cast<int>(meta_urls.size()));
     for (size_t i = 0; i < meta_urls.size(); ++i) {
       get_json(qstr(meta_urls[i]),
                [this, i, mbodies, mremaining, generation](const QString& body) {
+                 if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
                  JsonValue payload;
                  json_parse(stdstr(body), payload);
                  (*mbodies)[i] = std::move(payload);

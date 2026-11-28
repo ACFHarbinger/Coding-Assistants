@@ -65,6 +65,10 @@ JobQueueWidget::JobQueueWidget(QWidget* parent) : QWidget(parent) {
 
 void JobQueueWidget::build_ui() {
   auto* outer = new QVBoxLayout(this);
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  outer->insertWidget(0, status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload(); });
   outer->setContentsMargins(8, 8, 8, 8);
   outer->setSpacing(6);
 
@@ -319,6 +323,9 @@ const JobRecord* JobQueueWidget::find_selected() const {
 }
 
 void JobQueueWidget::reload() {
+  status_strip_->set_loading(QStringLiteral("Loading the job queue…"));
+  ++in_flight_;
+  ++in_flight_;
   if (feedback_label_->isVisible() &&
       feedback_label_->styleSheet().contains("#eb3b5a")) {
     feedback_label_->hide();
@@ -330,10 +337,14 @@ void JobQueueWidget::reload() {
     if (wf_rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
       std::vector<std::string> wfs;
       if (parse_workflows_json(std::string_view(body.constData(), body.size()), wfs)) {
+        if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
         set_workflows(wfs);
       }
     } else {
-      set_feedback(reply_error(wf_rep, body), true);
+      in_flight_ = 0;
+      const QString err = reply_error(wf_rep, body);
+      set_feedback(err, true);
+      status_strip_->set_error(err);
     }
     wf_rep->deleteLater();
   });
@@ -345,10 +356,14 @@ void JobQueueWidget::reload() {
     if (jobs_rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
       std::vector<JobRecord> list;
       if (parse_jobs_list_json(std::string_view(body.constData(), body.size()), list)) {
+        if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
         set_jobs(list);
       }
     } else {
-      set_feedback(reply_error(jobs_rep, body), true);
+      in_flight_ = 0;
+      const QString err = reply_error(jobs_rep, body);
+      set_feedback(err, true);
+      status_strip_->set_error(err);
     }
     jobs_rep->deleteLater();
   });

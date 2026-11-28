@@ -567,6 +567,10 @@ void InspectWidget::build_ui() {
 
     status_label_ = new QLabel(this);
     root->addWidget(status_label_);
+    status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+    root->insertWidget(0, status_strip_);
+    connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+            [this] { on_load_refs(); });
 
     blink_timer_ = new QTimer(this);
     blink_timer_->setInterval(kBlinkIntervalDefaultMs);
@@ -694,8 +698,10 @@ void InspectWidget::load_local_pair(const QString& path_a, const QString& path_b
     if (!ok_b) img_b_ = QImage();
     canvas_->set_images(img_a_, img_b_);
     if (!ok_a || !ok_b) {
+        status_strip_->set_error(QStringLiteral("Could not load one or both local images."));
         set_status("Warning: could not load one or both local images.");
     } else {
+        status_strip_->settle();
         set_status("Loaded local pair for Inspect.");
     }
 }
@@ -716,17 +722,31 @@ void InspectWidget::apply_navigation_params(const std::optional<InspectRef>& a,
                                             const std::optional<InspectRef>& b,
                                             const std::string& worktree) {
     worktree_ = worktree;
+    int fetches = 0;
     if (a.has_value()) {
         ref_a_ = a;
         a_edit_->setText(QString::fromStdString(ref_text(*a)));
-        fetch_ref(true, *a);
+        ++fetches;
     }
     if (b.has_value()) {
         ref_b_ = b;
         b_edit_->setText(QString::fromStdString(ref_text(*b)));
-        fetch_ref(false, *b);
+        ++fetches;
     }
+    if (fetches == 0) {
+        in_flight_ = 0;
+        status_strip_->set_empty(QStringLiteral("No comparison loaded"),
+                                 QStringLiteral("Use Inspect from the Review or Gallery screen to "
+                                                "open two images side by side here."));
+        return;
+    }
+    status_strip_->set_loading(QStringLiteral("Loading images for comparison…"));
+    in_flight_ += fetches;
+    if (a.has_value()) fetch_ref(true, *a);
+    if (b.has_value()) fetch_ref(false, *b);
 }
+
+void InspectWidget::reload_current() { apply_navigation_params(ref_a_, ref_b_, worktree_); }
 
 void InspectWidget::set_mode(Mode mode) {
     canvas_->set_mode(mode);
@@ -797,7 +817,9 @@ void InspectWidget::fetch_ref(bool is_a, const InspectRef& ref) {
         api_->get_bytes(route, [guard, is_a](const rp::dashboard::ApiResponse& r) {
             if (!guard) return;
             if (!r.ok) {
+                guard->in_flight_ = 0;
                 guard->set_status("Failed to fetch image: " + r.error);
+                guard->status_strip_->set_error(QStringLiteral("Failed to fetch image: %1").arg(r.error));
                 return;
             }
             QImage loaded;
@@ -805,7 +827,10 @@ void InspectWidget::fetch_ref(bool is_a, const InspectRef& ref) {
                 if (is_a) guard->img_a_ = loaded;
                 else guard->img_b_ = loaded;
                 guard->canvas_->set_images(guard->img_a_, guard->img_b_);
+                if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) guard->status_strip_->settle();
                 guard->set_status(is_a ? "Loaded Image A." : "Loaded Image B.");
+            } else if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) {
+                guard->status_strip_->settle();
             }
         });
         return;
@@ -817,13 +842,22 @@ void InspectWidget::fetch_ref(bool is_a, const InspectRef& ref) {
     connect(reply, &QNetworkReply::finished, this, [guard, reply, is_a]() {
         const bool ok = (reply->error() == QNetworkReply::NoError);
         const QByteArray bytes = reply->readAll();
+        const QString err = reply->errorString();
         reply->deleteLater();
-        if (!guard || !ok) return;
+        if (!guard) return;
+        if (!ok) {
+            guard->in_flight_ = 0;
+            guard->status_strip_->set_error(QStringLiteral("Failed to fetch image: %1").arg(err));
+            return;
+        }
         QImage loaded;
         if (loaded.loadFromData(bytes)) {
             if (is_a) guard->img_a_ = loaded;
             else guard->img_b_ = loaded;
             guard->canvas_->set_images(guard->img_a_, guard->img_b_);
+            if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) guard->status_strip_->settle();
+        } else if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) {
+            guard->status_strip_->settle();
         }
     });
 }
@@ -970,6 +1004,8 @@ void InspectScreen::on_activated(const rp::dashboard::NavigationRequest& request
         widget_->apply_navigation_params(ra, rb, wt);
     } else if (!raw_a.empty() || !raw_b.empty()) {
         widget_->load_local_pair(QString::fromStdString(raw_a), QString::fromStdString(raw_b));
+    } else {
+        widget_->reload_current();
     }
 }
 

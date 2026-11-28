@@ -38,6 +38,7 @@ if(Qt6_FOUND)
   )
   set_target_properties(blind_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(blind_qt PUBLIC
+    screen_common_qt
     blind_core
     Qt6::Widgets
     Qt6::Network

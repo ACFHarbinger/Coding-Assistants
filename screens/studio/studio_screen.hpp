@@ -1,6 +1,7 @@
 #pragma once
 
 #include "studio_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #include <QNetworkAccessManager>
 #include <QWidget>
@@ -102,6 +103,8 @@ class StudioWidget : public QWidget {
     QPushButton* accept_queue_btn_{nullptr};
     QLabel* job_label_{nullptr};
     QLabel* status_label_{nullptr};
+    rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+    int in_flight_ = 0;
     QString pending_status_;
 
     QLineEdit* filter_edit_{nullptr};

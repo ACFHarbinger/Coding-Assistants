@@ -54,6 +54,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     )
     set_target_properties(media_qt PROPERTIES AUTOMOC ON)
     target_link_libraries(media_qt PUBLIC
+    screen_common_qt
         media_core
         Qt6::Widgets
         Qt6::Network

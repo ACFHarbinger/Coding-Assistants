@@ -61,9 +61,13 @@ void SearchWidget::set_control_endpoint(const QString& base_url) {
 }
 
 void SearchWidget::reload() {
+  status_strip_->set_loading(QStringLiteral("Loading the catalog preview…"));
+  ++in_flight_;
   load_presets();
   rebuild_presets_row();
+  ++in_flight_;
   get_json(QStringLiteral("/session"), [this](const QByteArray& body) {
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     role_ = parse_session_role(QString::fromUtf8(body).toStdString());
     const bool partner = role_ == "partner";
     source_combo_->setEnabled(!partner);
@@ -79,6 +83,10 @@ void SearchWidget::reload() {
 
 void SearchWidget::build_ui() {
   auto* root = new QVBoxLayout(this);
+  status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  root->addWidget(status_strip_);
+  connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
+          [this] { reload(); });
 
   auto* builder_card = new QFrame(this);
   builder_card->setFrameShape(QFrame::StyledPanel);
@@ -455,8 +463,10 @@ void SearchWidget::schedule_preview() {
 }
 
 void SearchWidget::refresh_preview() {
+  ++in_flight_;
   const std::string payload = build_preview_payload(source_, query_, role_);
   post_json(QStringLiteral("/pipeline/query/preview"), payload, [this](const QByteArray& body) {
+    if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
     PreviewResponse parsed;
     if (!parse_preview_response(QString::fromUtf8(body).toStdString(), parsed)) {
       preview_ = PreviewResponse{};
@@ -557,9 +567,21 @@ void SearchWidget::get_json(const QString& path, std::function<void(const QByteA
             reply->deleteLater();
             if (status >= 200 && status < 300) {
               on_ok(body);
-            } else if (path != QStringLiteral("/session")) {
-              // /session is optional on this server; other GETs must surface.
-              emit error_occurred(QStringLiteral("GET %1 failed (%2)").arg(path).arg(status));
+            } else {
+              const QString msg = status > 0
+                  ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
+                  : QStringLiteral("Cannot reach the control server (%1)").arg(reply->errorString());
+              // /session stays optional in the 4xx sense (no session configured is
+              // the owner default); connection-level failures and 5xx must surface.
+              if (path == QStringLiteral("/session") && status > 0 && status < 500) {
+                if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
+              } else {
+                in_flight_ = 0;
+                // Connection-level failures and 5xx paint the strip; plain 4xx on an
+                // optional resource stays a local notice only (#252).
+                if (status == 0 || status >= 500) status_strip_->set_error(msg);
+                emit error_occurred(msg);
+              }
             }
           });
 }
@@ -577,6 +599,11 @@ void SearchWidget::post_json(const QString& path, const std::string& body,
             if (status >= 200 && status < 300) {
               on_ok(body_bytes);
             } else {
+              if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
+              const QString msg = status > 0
+                  ? QStringLiteral("POST %1 failed (HTTP %2)").arg(path).arg(status)
+                  : QStringLiteral("Cannot reach the control server (%1)").arg(reply->errorString());
+              if (status == 0 || status >= 500) status_strip_->set_error(msg);
               if (path == QStringLiteral("/pipeline/query/preview")) {
                 preview_ = PreviewResponse{};
                 preview_error_label_->setText(
@@ -585,7 +612,7 @@ void SearchWidget::post_json(const QString& path, const std::string& body,
                         .arg(status));
                 preview_count_label_->setText(QStringLiteral("Preview count: —"));
               } else {
-                emit error_occurred(QStringLiteral("%1 failed (%2)").arg(path).arg(status));
+                emit error_occurred(msg);
               }
             }
           });

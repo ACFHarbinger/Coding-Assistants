@@ -1,6 +1,7 @@
 #pragma once
 
 #include "media_core_model.hpp"
+#include "../common/screen_status_strip.hpp"
 
 #include <QNetworkAccessManager>
 #include <QWidget>
@@ -107,6 +108,8 @@ class MediaWidget : public QWidget {
     QSpinBox* score_spin_{nullptr};
     QLineEdit* note_edit_{nullptr};
     QLabel* status_label_{nullptr};
+    rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+    int in_flight_ = 0;
 };
 
 #if RP_MEDIA_HAS_CORE_SCREEN
