@@ -262,6 +262,65 @@ Mode next_mode(Mode current, int step) {
 
 int panel_count(Mode mode) { return mode == Mode::Side ? 2 : 1; }
 
+std::string diff_style_id(DiffStyle style) {
+  switch (style) {
+    case DiffStyle::Heatmap: return "heatmap";
+    case DiffStyle::AbsDiff: return "abs";
+  }
+  return "heatmap";
+}
+
+std::optional<DiffStyle> parse_diff_style(const std::string& id) {
+  if (id == "heatmap") return DiffStyle::Heatmap;
+  if (id == "abs") return DiffStyle::AbsDiff;
+  return std::nullopt;
+}
+
+std::string edge_style_id(EdgeStyle style) {
+  switch (style) {
+    case EdgeStyle::Overlay: return "overlay";
+    case EdgeStyle::Diff: return "diff";
+    case EdgeStyle::A: return "a";
+    case EdgeStyle::B: return "b";
+  }
+  return "overlay";
+}
+
+std::optional<EdgeStyle> parse_edge_style(const std::string& id) {
+  if (id == "overlay") return EdgeStyle::Overlay;
+  if (id == "diff") return EdgeStyle::Diff;
+  if (id == "a") return EdgeStyle::A;
+  if (id == "b") return EdgeStyle::B;
+  return std::nullopt;
+}
+
+int clamp_blink_interval_ms(int ms) {
+  return std::clamp(ms, kBlinkIntervalMinMs, kBlinkIntervalMaxMs);
+}
+
+bool blink_shows_b(int elapsed_ms, int interval_ms) {
+  const int step = clamp_blink_interval_ms(interval_ms);
+  const int clamped_elapsed = std::max(0, elapsed_ms);
+  return ((clamped_elapsed / step) % 2) == 1;
+}
+
+int swipe_split_column(int width, double ratio) {
+  if (width <= 0) return 0;
+  const double r = std::clamp(ratio, 0.0, 1.0);
+  return std::clamp(static_cast<int>(std::lround(static_cast<double>(width) * r)), 0, width);
+}
+
+double swipe_ratio_from_x(double x, int width) {
+  if (width <= 0) return 0.5;
+  return std::clamp(x / static_cast<double>(width), 0.0, 1.0);
+}
+
+bool hit_test_swipe_divider(double x, int width, double ratio, double tolerance_px) {
+  if (width <= 0) return false;
+  const int split = swipe_split_column(width, ratio);
+  return std::fabs(x - static_cast<double>(split)) <= std::max(0.0, tolerance_px);
+}
+
 double clamp_zoom(double zoom) { return std::min(kZoomMax, std::max(kZoomMin, zoom)); }
 
 View fit_view(double vw, double vh, double iw, double ih) {
@@ -418,6 +477,7 @@ Img sobel_edges(const Img& img) {
 }
 
 Img edge_overlay(const Img& edges_a, const Img& edges_b) {
+  if (!same_size(edges_a, edges_b) || edges_a.width <= 0 || edges_a.height <= 0) return {};
   const int w = edges_a.width;
   const int h = edges_a.height;
   Img out;
@@ -444,6 +504,7 @@ Img edge_overlay(const Img& edges_a, const Img& edges_b) {
 }
 
 Img edge_diff(const Img& edges_a, const Img& edges_b) {
+  if (!same_size(edges_a, edges_b) || edges_a.width <= 0 || edges_a.height <= 0) return {};
   const int w = edges_a.width;
   const int h = edges_a.height;
   Img out;
@@ -499,6 +560,30 @@ Img diff_heatmap(const Img& a, const Img& b, double gain) {
   return out;
 }
 
+Img diff_abs(const Img& a, const Img& b, double gain) {
+  const int w = a.width;
+  const int h = a.height;
+  Img out;
+  out.width = w;
+  out.height = h;
+  out.data.assign(static_cast<std::size_t>(w) * h * 4, 0);
+  if (!same_size(a, b) || w <= 0 || h <= 0) return out;
+  const std::vector<float> ra = flat_rgb(a);
+  const std::vector<float> rb = flat_rgb(b);
+  const std::size_t n = static_cast<std::size_t>(w) * h;
+  const double use_gain = gain <= 0 ? 4.0 : gain;
+  for (std::size_t i = 0; i < n; ++i) {
+    const double dr = std::fabs(ra[i * 3] - rb[i * 3]) * use_gain;
+    const double dg = std::fabs(ra[i * 3 + 1] - rb[i * 3 + 1]) * use_gain;
+    const double db = std::fabs(ra[i * 3 + 2] - rb[i * 3 + 2]) * use_gain;
+    out.data[i * 4] = static_cast<std::uint8_t>(std::clamp<long>(std::lround(dr), 0, 255));
+    out.data[i * 4 + 1] = static_cast<std::uint8_t>(std::clamp<long>(std::lround(dg), 0, 255));
+    out.data[i * 4 + 2] = static_cast<std::uint8_t>(std::clamp<long>(std::lround(db), 0, 255));
+    out.data[i * 4 + 3] = 255;
+  }
+  return out;
+}
+
 Img fit_to_size(const Img& img, int width, int height) {
   Img out;
   out.width = width;
@@ -518,6 +603,156 @@ Img fit_to_size(const Img& img, int width, int height) {
     }
   }
   return out;
+}
+
+namespace {
+
+bool is_valid_img(const Img& img) {
+  return img.width > 0 && img.height > 0 &&
+         img.data.size() >= static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height) * 4;
+}
+
+Img align_b_to_a(const Img& a, const Img& b) {
+  if (!is_valid_img(b)) return {};
+  if (!is_valid_img(a) || same_size(a, b)) return b;
+  return fit_to_size(b, a.width, a.height);
+}
+
+}  // namespace
+
+Img compose_side_by_side(const Img& a, const Img& b) {
+  if (!is_valid_img(a) && !is_valid_img(b)) return {};
+  const int w = is_valid_img(a) ? a.width : b.width;
+  const int h = is_valid_img(a) ? a.height : b.height;
+  const Img b_fit = is_valid_img(a) ? align_b_to_a(a, b) : b;
+
+  Img out;
+  out.width = w * 2;
+  out.height = h;
+  out.data.assign(static_cast<std::size_t>(out.width) * static_cast<std::size_t>(h) * 4, 0);
+  for (int y = 0; y < h; ++y) {
+    for (int x = 0; x < w; ++x) {
+      const std::size_t src = (static_cast<std::size_t>(y) * w + x) * 4;
+      const std::size_t dst_l = (static_cast<std::size_t>(y) * out.width + x) * 4;
+      const std::size_t dst_r = (static_cast<std::size_t>(y) * out.width + (w + x)) * 4;
+      if (is_valid_img(a)) {
+        for (int c = 0; c < 4; ++c) out.data[dst_l + c] = a.data[src + c];
+      } else {
+        out.data[dst_l] = 18;
+        out.data[dst_l + 1] = 18;
+        out.data[dst_l + 2] = 22;
+        out.data[dst_l + 3] = 255;
+      }
+      if (is_valid_img(b_fit)) {
+        for (int c = 0; c < 4; ++c) out.data[dst_r + c] = b_fit.data[src + c];
+      } else {
+        out.data[dst_r] = 18;
+        out.data[dst_r + 1] = 18;
+        out.data[dst_r + 2] = 22;
+        out.data[dst_r + 3] = 255;
+      }
+    }
+  }
+  return out;
+}
+
+Img compose_swipe(const Img& a, const Img& b, double ratio) {
+  if (!is_valid_img(a) && !is_valid_img(b)) return {};
+  const int w = is_valid_img(a) ? a.width : b.width;
+  const int h = is_valid_img(a) ? a.height : b.height;
+  const Img b_fit = is_valid_img(a) ? align_b_to_a(a, b) : b;
+  const int split = swipe_split_column(w, ratio);
+
+  Img out;
+  out.width = w;
+  out.height = h;
+  out.data.assign(static_cast<std::size_t>(w) * static_cast<std::size_t>(h) * 4, 0);
+  for (int y = 0; y < h; ++y) {
+    for (int x = 0; x < w; ++x) {
+      const std::size_t p = (static_cast<std::size_t>(y) * w + x) * 4;
+      const Img* pick = (x < split) ? (is_valid_img(a) ? &a : nullptr) : (is_valid_img(b_fit) ? &b_fit : nullptr);
+      if (pick) {
+        for (int c = 0; c < 4; ++c) out.data[p + c] = pick->data[p + c];
+      } else {
+        out.data[p] = 18;
+        out.data[p + 1] = 18;
+        out.data[p + 2] = 22;
+        out.data[p + 3] = 255;
+      }
+    }
+  }
+  return out;
+}
+
+Img compose_blink(const Img& a, const Img& b, bool show_b) {
+  if (!is_valid_img(a) && !is_valid_img(b)) return {};
+  if (show_b) {
+    if (is_valid_img(b)) return is_valid_img(a) ? align_b_to_a(a, b) : b;
+    return a;
+  }
+  if (is_valid_img(a)) return a;
+  return b;
+}
+
+Img compose_diff(const Img& a, const Img& b, double gain, DiffStyle style, bool dim_underlay,
+                 double underlay_alpha) {
+  if (!is_valid_img(a) || !is_valid_img(b)) return {};
+  const Img b_fit = align_b_to_a(a, b);
+  if (style == DiffStyle::AbsDiff) {
+    return diff_abs(a, b_fit, gain);
+  }
+  const Img heat = diff_heatmap(a, b_fit, gain);
+  const int w = a.width;
+  const int h = a.height;
+  const double alpha = dim_underlay ? std::clamp(underlay_alpha, 0.0, 1.0) : 0.0;
+  constexpr double kBgR = 18.0;
+  constexpr double kBgG = 18.0;
+  constexpr double kBgB = 22.0;
+
+  Img out;
+  out.width = w;
+  out.height = h;
+  out.data.resize(static_cast<std::size_t>(w) * static_cast<std::size_t>(h) * 4);
+  const std::size_t n = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+  for (std::size_t i = 0; i < n; ++i) {
+    const std::size_t p = i * 4;
+    if (heat.data[p + 3] > 0) {
+      out.data[p] = heat.data[p];
+      out.data[p + 1] = heat.data[p + 1];
+      out.data[p + 2] = heat.data[p + 2];
+      out.data[p + 3] = 255;
+    } else if (alpha > 0.0) {
+      out.data[p] = static_cast<std::uint8_t>(std::lround(kBgR * (1.0 - alpha) + a.data[p] * alpha));
+      out.data[p + 1] = static_cast<std::uint8_t>(std::lround(kBgG * (1.0 - alpha) + a.data[p + 1] * alpha));
+      out.data[p + 2] = static_cast<std::uint8_t>(std::lround(kBgB * (1.0 - alpha) + a.data[p + 2] * alpha));
+      out.data[p + 3] = 255;
+    } else {
+      out.data[p] = static_cast<std::uint8_t>(kBgR);
+      out.data[p + 1] = static_cast<std::uint8_t>(kBgG);
+      out.data[p + 2] = static_cast<std::uint8_t>(kBgB);
+      out.data[p + 3] = 255;
+    }
+  }
+  return out;
+}
+
+Img compose_edges(const Img& a, const Img& b, EdgeStyle style) {
+  const bool has_a = is_valid_img(a);
+  const bool has_b = is_valid_img(b);
+  if (!has_a && !has_b) return {};
+
+  if (style == EdgeStyle::A) return has_a ? sobel_edges(a) : Img{};
+  if (style == EdgeStyle::B) {
+    if (!has_b) return {};
+    return sobel_edges(has_a ? align_b_to_a(a, b) : b);
+  }
+  if (!has_a) return sobel_edges(b);
+  if (!has_b) return sobel_edges(a);
+
+  const Img ea = sobel_edges(a);
+  const Img eb = sobel_edges(align_b_to_a(a, b));
+  if (style == EdgeStyle::Diff) return edge_diff(ea, eb);
+  return edge_overlay(ea, eb);
 }
 
 }  // namespace rp::dashboard::inspect

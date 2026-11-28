@@ -57,6 +57,25 @@ std::optional<Mode> parse_mode(const std::string& id);
 Mode next_mode(Mode current, int step);                        // [ and ] cycling
 int panel_count(Mode mode);                                    // side=2, else 1
 
+enum class DiffStyle { Heatmap, AbsDiff };
+std::string diff_style_id(DiffStyle style);                    // "heatmap" | "abs"
+std::optional<DiffStyle> parse_diff_style(const std::string& id);
+
+enum class EdgeStyle { Overlay, Diff, A, B };
+std::string edge_style_id(EdgeStyle style);                    // "overlay" | "diff" | "a" | "b"
+std::optional<EdgeStyle> parse_edge_style(const std::string& id);
+
+// Swipe & Blink pure state helpers (#249).
+constexpr int kBlinkIntervalMinMs = 100;
+constexpr int kBlinkIntervalMaxMs = 3000;
+constexpr int kBlinkIntervalDefaultMs = 500;
+int clamp_blink_interval_ms(int ms);
+bool blink_shows_b(int elapsed_ms, int interval_ms);
+
+int swipe_split_column(int width, double ratio);
+double swipe_ratio_from_x(double x, int width);
+bool hit_test_swipe_divider(double x, int width, double ratio, double tolerance_px = 18.0);
+
 // ---------------------------------------------------------------------------
 // View transform math (helpers.ts View)
 
@@ -118,6 +137,16 @@ Img edge_overlay(const Img& edges_a, const Img& edges_b);  // cyan/coral coding
 Img edge_diff(const Img& edges_a, const Img& edges_b);     // |a-b| grey
 // Blue->yellow->red ramp, transparent where the difference is 0; gain>=1.
 Img diff_heatmap(const Img& a, const Img& b, double gain);
+// Amplified per-channel |A - B| * gain in RGB on opaque black; gain>=1.
+Img diff_abs(const Img& a, const Img& b, double gain);
 Img fit_to_size(const Img& img, int width, int height);    // nearest neighbour
+
+// Pure Qt-free per-mode RGBA8 compositors (#249). Auto-aligns B to A when sizes differ.
+Img compose_side_by_side(const Img& a, const Img& b);
+Img compose_swipe(const Img& a, const Img& b, double ratio);
+Img compose_blink(const Img& a, const Img& b, bool show_b);
+Img compose_diff(const Img& a, const Img& b, double gain, DiffStyle style = DiffStyle::Heatmap,
+                 bool dim_underlay = true, double underlay_alpha = 0.28);
+Img compose_edges(const Img& a, const Img& b, EdgeStyle style = EdgeStyle::Overlay);
 
 }  // namespace rp::dashboard::inspect

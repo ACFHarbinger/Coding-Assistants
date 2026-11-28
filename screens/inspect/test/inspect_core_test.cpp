@@ -198,6 +198,172 @@ int main() {
     expect(score_labels().size() == 5 && score_labels()[4] == "4 excellent", "score labels");
   }
 
+  // -------------------------------------------------------------------------
+  // Per-mode Qt-free pixel regression tests on tiny synthetic differing pairs (#249)
+  // -------------------------------------------------------------------------
+
+  // 1. Side-by-side mode: left half == A, right half == B (and auto-aligns mismatched B).
+  {
+    const Img a = solid(8, 6, 200, 40, 20);
+    const Img b = solid(4, 3, 20, 80, 220);  // mismatched size: auto-fitted to 8x6
+    const Img side = compose_side_by_side(a, b);
+    expect(side.width == 16 && side.height == 6, "side-by-side dimensions 2w x h");
+    const auto left_px = pixel_at(side, 3, 2);
+    const auto right_px = pixel_at(side, 11, 2);
+    expect(left_px.has_value() && left_px->r == 200 && left_px->g == 40 && left_px->b == 20,
+           "side-by-side left panel pixels match A");
+    expect(right_px.has_value() && right_px->r == 20 && right_px->g == 80 && right_px->b == 220,
+           "side-by-side right panel pixels match aligned B");
+  }
+
+  // 2. Swipe mode: divider split, drag hit-test, pointer-X ratio, and pixel boundary checks.
+  {
+    const Img a = solid(8, 4, 240, 30, 30);   // red
+    const Img b = solid(8, 4, 30, 60, 240);   // blue
+    const Img mid = compose_swipe(a, b, 0.5);
+    expect(mid.width == 8 && mid.height == 4, "swipe dimensions");
+    auto p3 = pixel_at(mid, 3, 1);
+    auto p4 = pixel_at(mid, 4, 1);
+    expect(p3.has_value() && p3->r == 240 && p3->b == 30, "swipe 50% left of divider shows A");
+    expect(p4.has_value() && p4->r == 30 && p4->b == 240, "swipe 50% right of divider shows B");
+
+    // Drag divider left to 25% (split at col 2) and right to 75% (split at col 6).
+    const Img left25 = compose_swipe(a, b, 0.25);
+    expect(pixel_at(left25, 1, 1)->r == 240 && pixel_at(left25, 2, 1)->b == 240,
+           "swipe 25% boundary shifts to col 2");
+    const Img right75 = compose_swipe(a, b, 0.75);
+    expect(pixel_at(right75, 5, 1)->r == 240 && pixel_at(right75, 6, 1)->b == 240,
+           "swipe 75% boundary shifts to col 6");
+    // Endpoints 0.0 (all B) and 1.0 (all A).
+    expect(pixel_at(compose_swipe(a, b, 0.0), 0, 0)->b == 240, "swipe 0% is all B");
+    expect(pixel_at(compose_swipe(a, b, 1.0), 7, 0)->r == 240, "swipe 100% is all A");
+
+    // Divider drag hit-test & coordinate-to-ratio mapping.
+    expect(swipe_split_column(400, 0.5) == 200, "swipe split column");
+    expect(hit_test_swipe_divider(210.0, 400, 0.5, 18.0), "swipe divider hit inside tolerance");
+    expect(!hit_test_swipe_divider(240.0, 400, 0.5, 18.0), "swipe divider miss outside tolerance");
+    expect(near(swipe_ratio_from_x(100.0, 400), 0.25), "swipe ratio from pointer x");
+    expect(swipe_ratio_from_x(-50.0, 400) == 0.0 && swipe_ratio_from_x(999.0, 400) == 1.0,
+           "swipe ratio clamped to [0,1]");
+  }
+
+  // 3. Blink mode: interval stepping & pixel flip between differing A and B.
+  {
+    const Img a = solid(6, 4, 220, 200, 40);
+    const Img b = solid(6, 4, 40, 180, 220);
+    expect(clamp_blink_interval_ms(10) == kBlinkIntervalMinMs &&
+               clamp_blink_interval_ms(9999) == kBlinkIntervalMaxMs,
+           "blink interval clamped");
+    expect(!blink_shows_b(0, 250) && !blink_shows_b(249, 250) && blink_shows_b(250, 250) &&
+               blink_shows_b(499, 250) && !blink_shows_b(500, 250),
+           "blink phase alternates every interval_ms");
+    const Img frame_a = compose_blink(a, b, blink_shows_b(0, 250));
+    const Img frame_b = compose_blink(a, b, blink_shows_b(250, 250));
+    const auto pa = pixel_at(frame_a, 2, 2);
+    const auto pb = pixel_at(frame_b, 2, 2);
+    expect(pa.has_value() && pa->r == 220 && pa->b == 40, "blink phase 0 shows A pixels");
+    expect(pb.has_value() && pb->r == 40 && pb->b == 220, "blink phase 1 shows B pixels");
+    // Single-image fallback never produces empty frame.
+    const Img fallback = compose_blink(a, Img{}, true);
+    expect(pixel_at(fallback, 0, 0)->r == 220, "blink falls back to A when B missing");
+  }
+
+  // 4. Difference mode: amplified abs diff AND heatmap with dimmed A underlay.
+  {
+    expect(diff_style_id(DiffStyle::Heatmap) == "heatmap" &&
+               parse_diff_style("abs") == DiffStyle::AbsDiff && !parse_diff_style("nope").has_value(),
+           "diff style ids");
+    Img a = solid(4, 2, 100, 100, 100);
+    Img b = a;
+    // Pixel (1,0): moderate channel diff (+20 R, +0 G, -10 B).
+    b.data[1 * 4 + 0] = 120;
+    b.data[1 * 4 + 2] = 90;
+    // Pixel (2,0): large channel diff (+80 R).
+    b.data[2 * 4 + 0] = 180;
+
+    // 4a. Amplified Abs Diff (|A - B| * gain).
+    const Img abs1 = compose_diff(a, b, 1.0, DiffStyle::AbsDiff);
+    const Img abs4 = compose_diff(a, b, 4.0, DiffStyle::AbsDiff);
+    const Img abs16 = compose_diff(a, b, 16.0, DiffStyle::AbsDiff);
+    expect(pixel_at(abs4, 0, 0)->r == 0 && pixel_at(abs4, 0, 0)->g == 0 && pixel_at(abs4, 0, 0)->b == 0,
+           "abs diff identical pixel is black");
+    expect(pixel_at(abs1, 1, 0)->r == 20 && pixel_at(abs1, 1, 0)->g == 0 && pixel_at(abs1, 1, 0)->b == 10,
+           "abs diff 1x exact per-channel delta");
+    expect(pixel_at(abs4, 1, 0)->r == 80 && pixel_at(abs4, 1, 0)->g == 0 && pixel_at(abs4, 1, 0)->b == 40,
+           "abs diff 4x amplifies linearly");
+    expect(pixel_at(abs16, 1, 0)->r == 255 && pixel_at(abs16, 1, 0)->b == 160,
+           "abs diff 16x saturates red and amplifies blue");
+
+    // 4b. Heatmap with dimmed A underlay vs dark background, and gain amplification.
+    const Img heat_dim = compose_diff(a, b, 1.0, DiffStyle::Heatmap, true, 0.28);
+    const Img heat_nodim = compose_diff(a, b, 1.0, DiffStyle::Heatmap, false);
+    const Img heat_gain8 = compose_diff(a, b, 8.0, DiffStyle::Heatmap, true, 0.28);
+    const auto id_dim = pixel_at(heat_dim, 0, 0);
+    const auto id_nodim = pixel_at(heat_nodim, 0, 0);
+    expect(id_dim->r > 18 && id_dim->r < 100 && id_dim->a == 255,
+           "heatmap identical pixel shows dimmed A underlay");
+    expect(id_nodim->r == 18 && id_nodim->g == 18 && id_nodim->b == 22,
+           "heatmap identical pixel without underlay is dark canvas");
+    // At gain=1, d=20 -> t=20/255 (~0.078) -> cool blue (b > r). At gain=8, d=20 -> t=160/255 (~0.63) -> orange/red (r == 255, b == 0).
+    const auto low_g = pixel_at(heat_dim, 1, 0);
+    const auto high_g = pixel_at(heat_gain8, 1, 0);
+    expect(low_g->b > low_g->r, "heatmap small diff at 1x is blue");
+    expect(high_g->r == 255 && high_g->b == 0, "heatmap same small diff amplified at 8x shifts hot");
+  }
+
+  // 5. Edges mode: Overlay (Cyan=A, Coral=B, Grey=shared), Edge diff (|A-B|), A-only, B-only.
+  {
+    expect(edge_style_id(EdgeStyle::Overlay) == "overlay" &&
+               parse_edge_style("diff") == EdgeStyle::Diff && !parse_edge_style("bad").has_value(),
+           "edge style ids");
+    // 12x12 synthetic pair:
+    // - Shared horizontal white bar at y=9..11 across both A and B
+    // - A-only white block at x=2..4, y=2..5
+    // - B-only white block at x=7..9, y=2..5
+    Img a = solid(12, 12, 0, 0, 0);
+    Img b = solid(12, 12, 0, 0, 0);
+    auto set_white = [](Img& img, int x0, int y0, int x1, int y1) {
+      for (int y = y0; y <= y1; ++y)
+        for (int x = x0; x <= x1; ++x) {
+          const size_t p = (static_cast<size_t>(y) * img.width + x) * 4;
+          img.data[p] = img.data[p + 1] = img.data[p + 2] = 255;
+        }
+    };
+    set_white(a, 0, 9, 11, 11);
+    set_white(b, 0, 9, 11, 11);
+    set_white(a, 2, 2, 4, 5);
+    set_white(b, 7, 2, 9, 5);
+
+    const Img ov = compose_edges(a, b, EdgeStyle::Overlay);
+    const Img ed = compose_edges(a, b, EdgeStyle::Diff);
+    const Img ea = compose_edges(a, b, EdgeStyle::A);
+    const Img eb = compose_edges(a, b, EdgeStyle::B);
+
+    // At (2, 3): strong A-only vertical edge -> Cyan in overlay (b > r && g > r), bright in edge diff & A, dark in B.
+    const auto ov_a = pixel_at(ov, 2, 3);
+    expect(ov_a->b > ov_a->r + 100 && ov_a->g > ov_a->r + 100, "edges overlay A-only edge is cyan");
+    expect(pixel_at(ed, 2, 3)->r > 100 && pixel_at(ea, 2, 3)->r > 100 && pixel_at(eb, 2, 3)->r == 0,
+           "edges diff/A/B agree on A-only edge");
+
+    // At (7, 3): strong B-only vertical edge -> Coral in overlay (r > g && r > b), bright in edge diff & B, dark in A.
+    const auto ov_b = pixel_at(ov, 7, 3);
+    expect(ov_b->r > ov_b->g + 100 && ov_b->r > ov_b->b + 80, "edges overlay B-only edge is coral");
+    expect(pixel_at(ed, 7, 3)->r > 100 && pixel_at(eb, 7, 3)->r > 100 && pixel_at(ea, 7, 3)->r == 0,
+           "edges diff/A/B agree on B-only edge");
+
+    // At (6, 9): shared horizontal edge -> neutral grey in overlay (r == g == b > 0), cancels to 0 in edge diff.
+    const auto ov_shared = pixel_at(ov, 6, 9);
+    expect(ov_shared->r > 50 && ov_shared->r == ov_shared->g && ov_shared->g == ov_shared->b,
+           "edges overlay shared edge is neutral grey");
+    expect(pixel_at(ed, 6, 9)->r == 0, "edges diff cancels shared edge to zero");
+
+    // Mismatched sizes in low-level edge_overlay/edge_diff safely return empty instead of OOB.
+    expect(edge_overlay(solid(2, 2, 0, 0, 0), solid(3, 3, 0, 0, 0)).data.empty(),
+           "edge_overlay guards size mismatch");
+    expect(edge_diff(solid(2, 2, 0, 0, 0), solid(3, 3, 0, 0, 0)).data.empty(),
+           "edge_diff guards size mismatch");
+  }
+
   if (failures > 0) {
     std::cerr << failures << " inspect core test(s) failed\n";
     return 1;
