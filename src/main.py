@@ -7,6 +7,7 @@ import json
 import sys
 
 from src.artlab.server import main as serve_main
+from src.artlab.jobs import repo_root
 from src.config import host, port
 from src.dashboard.economy import summary
 from src.dashboard.networks import network_plans
@@ -32,6 +33,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("networks", help="Print LoRA, LoHa, LoKr, and DoRA plans")
     sub.add_parser("report", help="Print the weekly telemetry and ledger report")
     sub.add_parser("workflows", help="Check pinned ComfyUI workflows against the model lock")
+    lore_index_parser = sub.add_parser(
+        "lore-index", help="Print the lore atlas index built from the design docs")
+    lore_index_parser.add_argument(
+        "--fixture", action="store_true",
+        help="strip computed line numbers, for the committable fixture")
     tasks.add_cli_parsers(sub)
     meta.add_cli_parsers(sub)
     args = parser.parse_args(argv)
@@ -53,6 +59,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "report":
         print(json.dumps(weekly_report(), indent=2))
+        return 0
+    if args.command == "lore-index":
+        from src.dashboard import lore_index
+        print(lore_index.dumps(
+            lore_index.build_index(repo_root(), include_lines=not args.fixture)), end="")
         return 0
     if args.command == "task":
         return tasks.run_cli(args)

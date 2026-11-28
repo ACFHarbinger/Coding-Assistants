@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from urllib.parse import parse_qs
 
-from src.artlab.jobs import JobError, rate_job
+from src.artlab.jobs import JobError, rate_job, repo_root
 from src.dashboard.assist import assist
 from src.dashboard.blind import get_review, list_packs, pack_info, pair_image, reveal, save_review
 from src.dashboard.bible import bible
@@ -17,6 +17,7 @@ from src.dashboard.drafts import accept_draft, create_draft, draft_text, list_dr
 from src.dashboard import extract as extract_dashboard
 from src.dashboard import fsbrowse
 from src.dashboard import stitch_ws
+from src.dashboard import lore_index
 from src.dashboard.ledger import hash_model, ledger_rows
 from src.dashboard.overview import overview
 from src.dashboard.provenance_view import provenance
@@ -70,6 +71,8 @@ def claims(method: str, path: str) -> bool:
         return True
     if path in {"/overview", "/catalog", "/ledger", "/provenance", "/bible", "/training", "/drafts", "/sets", "/browse"}:
         return method == "GET" or path in {"/ledger", "/training", "/drafts", "/sets"} and method == "POST"
+    if path == "/lore/index" and method == "GET":
+        return True
     if path in {"/gallery", "/gallery/image"} and method == "GET":
         return True
     if path in {"/media", "/media/list", "/media/info", "/media/verdicts", "/media/unreviewed"} and method == "GET":
@@ -265,6 +268,12 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         return 200, provenance(_query_int(query, "limit", 40)), "application/json; charset=utf-8"
     if method == "GET" and path == "/bible":
         return 200, bible(), "application/json; charset=utf-8"
+    if method == "GET" and path == "/lore/index":
+        try:
+            index = lore_index.build_index(repo_root())
+        except lore_index.LoreIndexError as exc:
+            raise JobError(f"lore index is not servable: {exc}", 500) from exc
+        return 200, index, "application/json; charset=utf-8"
     if method == "GET" and path == "/training":
         return 200, training_plan(), "application/json; charset=utf-8"
     if method == "GET" and path == "/training/networks":
