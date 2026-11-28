@@ -153,6 +153,18 @@ void test_patch_real_world_map() {
             changed_lines(text, p.text) == 1,
         "marked reviewed keeps overseer_reviewed");
 
+  // Moving a reviewed pin back onto its original spot restores its confidence.
+  {
+    std::map<std::string, RegionOrigin> origins;
+    check(read_region_origins(text, origins) && origins.count("feline_homeland") &&
+              origins["feline_homeland"].coord_confidence == "overseer_reviewed",
+          "origins read from the file");
+    const WorldMapPatch moved = patch_world_map(text, {{"feline_homeland", {0.2, 0.26}}});
+    const WorldMapPatch back = patch_world_map(moved.text, {{"feline_homeland", {0.195, 0.26}}},
+                                               false, 4, &origins);
+    check(back.ok && back.text == text, "moving back restores the file byte for byte");
+  }
+
   // No-op, unknown id, broken file.
   p = patch_world_map(text, {{"annex", {0.627, 0.26}}});
   check(p.ok && p.changes.empty() && p.text == text && p.diff.empty(), "unchanged uv is a no-op");
@@ -164,12 +176,30 @@ void test_patch_real_world_map() {
   check(!p.ok, "truncated file refused");
 }
 
+void test_history() {
+  NudgeHistory h;
+  check(!h.can_undo() && !h.can_redo(), "empty history");
+  h.record({"annex", "annex", {0.1, 0.1}, {0.1, 0.1}});
+  check(!h.can_undo(), "a no-op move is not recorded");
+  h.record({"annex", "annex", {0.1, 0.1}, {0.2, 0.2}});
+  h.record({"annex", "annex", {0.2, 0.2}, {0.3, 0.3}});
+  NudgeStep s;
+  check(h.undo(s) && near(s.before.u, 0.2), "undo returns the last step");
+  check(h.can_redo(), "redo available after undo");
+  check(h.redo(s) && near(s.after.u, 0.3), "redo re-applies it");
+  check(h.undo(s) && h.undo(s) && near(s.before.u, 0.1) && !h.can_undo(), "undo to the start");
+  h.record({"sanctum", "sovereign_sanctum", {0.5, 0.5}, {0.6, 0.5}});
+  check(!h.can_redo(), "a new move clears redo");
+  check(h.undo_depth() == 1, "one step deep");
+}
+
 }  // namespace
 
 int main() {
   test_pyramid();
   test_visible_region();
   test_format_uv();
+  test_history();
   test_patch_real_world_map();
   if (g_failures == 0) std::cout << "ATLAS TILES CORE PASS\n";
   return g_failures == 0 ? 0 : 1;

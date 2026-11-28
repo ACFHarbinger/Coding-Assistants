@@ -12,6 +12,7 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QShortcut>
 #include <QStringList>
 #include <QVBoxLayout>
 
@@ -148,8 +149,9 @@ PinNudgeWorkbench::PinNudgeWorkbench(QWidget* parent) : QWidget(parent) {
   lay->addWidget(title);
 
   auto* help = new QLabel(
-      QStringLiteral("Drag a pin, or click one and use the arrow keys (Shift: 10 px). "
-                     "Saving changes only world_map.json; nothing else is edited."),
+      QStringLiteral("Drag a pin, or click one and use the arrow keys (Shift: 10 px). Nothing is "
+                     "written until you save (Ctrl+S). Undo Ctrl+Z, redo Ctrl+Shift+Z; Esc "
+                     "during a drag puts the pin back. Only world_map.json changes."),
       this);
   help->setWordWrap(true);
   lay->addWidget(help);
@@ -175,20 +177,44 @@ PinNudgeWorkbench::PinNudgeWorkbench(QWidget* parent) : QWidget(parent) {
   lay->addWidget(diff_view_);
 
   auto* row = new QHBoxLayout();
+  undo_btn_ = new QPushButton(QStringLiteral("Undo"), this);
+  undo_btn_->setToolTip(QStringLiteral("Undo the last pin move (Ctrl+Z)"));
+  redo_btn_ = new QPushButton(QStringLiteral("Redo"), this);
+  redo_btn_->setToolTip(QStringLiteral("Redo (Ctrl+Shift+Z or Ctrl+Y)"));
   copy_btn_ = new QPushButton(QStringLiteral("Copy diff"), this);
-  reset_btn_ = new QPushButton(QStringLiteral("Reset"), this);
-  save_btn_ = new QPushButton(QStringLiteral("Save to world_map.json"), this);
-  row->addWidget(copy_btn_);
-  row->addWidget(reset_btn_);
+  reset_btn_ = new QPushButton(QStringLiteral("Discard unsaved"), this);
+  reset_btn_->setToolTip(QStringLiteral("Put every unsaved pin back (undoable)"));
+  save_btn_ = new QPushButton(QStringLiteral("Save (Ctrl+S)"), this);
+  // Two rows so the panel never grows wider than the inspector (Save must stay visible).
+  row->addWidget(undo_btn_);
+  row->addWidget(redo_btn_);
   row->addStretch(1);
   row->addWidget(save_btn_);
   lay->addLayout(row);
+  auto* row2 = new QHBoxLayout();
+  row2->addWidget(copy_btn_);
+  row2->addWidget(reset_btn_);
+  row2->addStretch(1);
+  lay->addLayout(row2);
 
+  connect(undo_btn_, &QPushButton::clicked, this, [this]() { undo(); });
+  connect(redo_btn_, &QPushButton::clicked, this, [this]() { redo(); });
   connect(copy_btn_, &QPushButton::clicked, this, [this]() {
     if (auto* cb = QApplication::clipboard()) cb->setText(diff_text());
   });
-  connect(reset_btn_, &QPushButton::clicked, this, [this]() { reset(); });
-  connect(save_btn_, &QPushButton::clicked, this, [this]() { emit save_requested(); });
+  connect(reset_btn_, &QPushButton::clicked, this, [this]() { discard_unsaved(); });
+  connect(save_btn_, &QPushButton::clicked, this, [this]() { save_from_ui(); });
+
+  // Window-wide while the workbench is shown (a hidden widget's shortcuts never fire).
+  auto bind = [this](const QKeySequence& seq, auto fn) {
+    auto* sc = new QShortcut(seq, this);
+    sc->setContext(Qt::WindowShortcut);
+    connect(sc, &QShortcut::activated, this, fn);
+  };
+  bind(QKeySequence(Qt::CTRL | Qt::Key_S), [this]() { save_from_ui(); });
+  bind(QKeySequence(Qt::CTRL | Qt::Key_Z), [this]() { undo(); });
+  bind(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z), [this]() { redo(); });
+  bind(QKeySequence(Qt::CTRL | Qt::Key_Y), [this]() { redo(); });
 
   setVisible(false);
   refresh_preview();
@@ -199,6 +225,10 @@ void PinNudgeWorkbench::attach(AtlasMapWidget* map) {
   if (!map_) return;
   connect(map_, &AtlasMapWidget::pin_nudged, this,
           [this](const QString& id, double u, double v) { record_nudge(id, u, v); });
+  connect(map_, &AtlasMapWidget::nudge_finished, this,
+          [this](const QString& id, double fu, double fv, double tu, double tv) {
+            record_gesture(id, fu, fv, tu, tv);
+          });
 }
 
 void PinNudgeWorkbench::set_world_map_path(std::filesystem::path path) {
@@ -222,15 +252,86 @@ void PinNudgeWorkbench::set_mark_reviewed(bool on) {
   if (reviewed_check_) reviewed_check_->setChecked(on);
 }
 
-void PinNudgeWorkbench::record_nudge(const QString& pin_id, double u, double v) {
+std::string PinNudgeWorkbench::region_for(const QString& pin_id) const {
   std::string region = pin_id.toStdString();
   if (map_) {
     if (const auto* pin = map_->model().find_pin(region); pin && !pin->region_id.empty()) {
       region = pin->region_id;
     }
   }
+  return region;
+}
+
+void PinNudgeWorkbench::remember_origin(const std::string& region) {
+  if (origins_.count(region)) return;
+  std::ifstream in(world_map_path_, std::ios::binary);
+  const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  std::map<std::string, RegionOrigin> all;
+  if (read_region_origins(text, all)) {
+    if (auto it = all.find(region); it != all.end()) origins_[region] = it->second;
+  }
+}
+
+void PinNudgeWorkbench::record_nudge(const QString& pin_id, double u, double v) {
+  const std::string region = region_for(pin_id);
+  remember_origin(region);
+  pin_for_region_[region] = pin_id.toStdString();
   edits_[region] = UvEdit{u, v};
+  just_saved_ = false;
   refresh_preview();
+}
+
+void PinNudgeWorkbench::record_gesture(const QString& pin_id, double from_u, double from_v,
+                                       double to_u, double to_v) {
+  NudgeStep step{pin_id.toStdString(), region_for(pin_id), UvEdit{from_u, from_v},
+                 UvEdit{to_u, to_v}};
+  pin_for_region_[step.region_id] = step.pin_id;
+  remember_origin(step.region_id);
+  edits_[step.region_id] = step.after;
+  history_.record(std::move(step));
+  just_saved_ = false;
+  refresh_preview();
+}
+
+void PinNudgeWorkbench::apply_position(const NudgeStep& step, const UvEdit& uv) {
+  edits_[step.region_id] = uv;
+  if (map_) map_->set_pin_uv_override(QString::fromStdString(step.pin_id), uv.u, uv.v);
+  just_saved_ = false;
+  refresh_preview();
+}
+
+bool PinNudgeWorkbench::undo() {
+  NudgeStep step;
+  if (!active_ || !history_.undo(step)) return false;
+  apply_position(step, step.before);
+  return true;
+}
+
+bool PinNudgeWorkbench::redo() {
+  NudgeStep step;
+  if (!active_ || !history_.redo(step)) return false;
+  apply_position(step, step.after);
+  return true;
+}
+
+void PinNudgeWorkbench::discard_unsaved() {
+  if (!map_) return;
+  // The map model holds the saved positions (the index is rebuilt from world_map.json).
+  for (const auto& [region, uv] : std::map<std::string, UvEdit>(edits_)) {
+    const auto it = pin_for_region_.find(region);
+    const std::string pin_id = it != pin_for_region_.end() ? it->second : region;
+    const auto* pin = map_->model().find_pin(pin_id);
+    if (!pin) continue;
+    record_gesture(QString::fromStdString(pin_id), uv.u, uv.v, pin->u, pin->v);
+    map_->set_pin_uv_override(QString::fromStdString(pin_id), pin->u, pin->v);
+  }
+  refresh_preview();
+}
+
+void PinNudgeWorkbench::save_from_ui() {
+  if (!active_) return;
+  QString err;
+  if (!save(&err) && err != QStringLiteral("Nothing to save.")) emit save_failed(err);
 }
 
 WorldMapPatch PinNudgeWorkbench::current_patch(QString* error) const {
@@ -240,7 +341,7 @@ WorldMapPatch PinNudgeWorkbench::current_patch(QString* error) const {
     return {};
   }
   const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-  WorldMapPatch patch = patch_world_map(text, edits_, mark_reviewed());
+  WorldMapPatch patch = patch_world_map(text, edits_, mark_reviewed(), 4, &origins_);
   if (!patch.ok && error) *error = QString::fromStdString(patch.error);
   return patch;
 }
@@ -248,12 +349,24 @@ WorldMapPatch PinNudgeWorkbench::current_patch(QString* error) const {
 QString PinNudgeWorkbench::diff_text() const { return diff_view_ ? diff_view_->toPlainText() : QString(); }
 
 void PinNudgeWorkbench::refresh_preview() {
-  const bool any = !edits_.empty();
+  const int before = pending_;
+  pending_ = 0;
+  undo_btn_->setEnabled(history_.can_undo());
+  redo_btn_->setEnabled(history_.can_redo());
   copy_btn_->setEnabled(false);
-  reset_btn_->setEnabled(any);
+  reset_btn_->setEnabled(false);
   save_btn_->setEnabled(false);
-  if (!any) {
-    summary_->setText(QStringLiteral("No pins moved yet."));
+  struct Notify {
+    PinNudgeWorkbench* w;
+    int before;
+    ~Notify() {
+      if (w->pending_ != before) emit w->pending_changed(w->pending_);
+    }
+  } notify{this, before};
+  if (edits_.empty()) {
+    summary_->setText(just_saved_
+                          ? QStringLiteral("Saved. Ctrl+Z still undoes; save again to restore.")
+                          : QStringLiteral("No pins moved yet."));
     diff_view_->clear();
     return;
   }
@@ -273,9 +386,11 @@ void PinNudgeWorkbench::refresh_preview() {
       ++demoted;
     }
   }
+  pending_ = static_cast<int>(patch.changes.size());
+  reset_btn_->setEnabled(pending_ > 0);
   QString text = moved.isEmpty()
                      ? QStringLiteral("Pins are back where the file has them; nothing to save.")
-                     : QStringLiteral("%1 moved: %2").arg(moved.size()).arg(moved.join(", "));
+                     : QStringLiteral("%1 unsaved: %2").arg(moved.size()).arg(moved.join(", "));
   if (demoted > 0) {
     text += QStringLiteral("<br><span style='color:#f7ba74'>%1 reviewed spot(s) become drafted "
                            "until Overseer Cross reviews them again.</span>")
@@ -313,6 +428,7 @@ bool PinNudgeWorkbench::save(QString* error) {
   }
   const int n = static_cast<int>(patch.changes.size());
   edits_.clear();  // the map keeps showing the new spots until the index reloads
+  just_saved_ = true;  // history is kept: undo after a save makes the old spot pending again
   refresh_preview();
   emit saved(n);
   return true;
@@ -320,6 +436,9 @@ bool PinNudgeWorkbench::save(QString* error) {
 
 void PinNudgeWorkbench::reset() {
   edits_.clear();
+  history_.clear();
+  origins_.clear();
+  just_saved_ = false;
   if (map_) map_->clear_pin_uv_overrides();
   refresh_preview();
 }

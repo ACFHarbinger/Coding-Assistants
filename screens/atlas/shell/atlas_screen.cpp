@@ -262,20 +262,15 @@ void AtlasWidget::build_ui() {
   // 0. Pin-nudge workbench (#263), shown while Nudge pins is on.
   workbench_ = new rp::dashboard::atlas_tiles::PinNudgeWorkbench(right_content);
   workbench_->attach(map_widget_);
-  connect(workbench_, &rp::dashboard::atlas_tiles::PinNudgeWorkbench::save_requested, this,
-          [this]() {
-            const auto n = workbench_->pending_count();
-            const auto answer = QMessageBox::question(
-                this, "Save pin positions",
-                QStringLiteral("Write %1 moved pin(s) to world_map.json?\n\n"
-                               "Only world_uv (and coord_confidence) change; the diff is in the "
-                               "workbench. Nothing is committed.")
-                    .arg(n));
-            if (answer != QMessageBox::Yes) return;
-            QString err;
-            if (!workbench_->save(&err)) {
-              QMessageBox::warning(this, "Save pin positions", err);
-            }
+  // Saving is explicit (Save button or Ctrl+S) and undoable, so no confirmation dialog.
+  connect(workbench_, &rp::dashboard::atlas_tiles::PinNudgeWorkbench::save_failed, this,
+          [this](const QString& err) { QMessageBox::warning(this, "Save pin positions", err); });
+  connect(workbench_, &rp::dashboard::atlas_tiles::PinNudgeWorkbench::pending_changed, this,
+          [this](int unsaved) {
+            if (!nudge_btn_) return;
+            nudge_btn_->setText(unsaved > 0
+                                    ? QStringLiteral("Nudge pins (N) \u00b7 %1 unsaved").arg(unsaved)
+                                    : QStringLiteral("Nudge pins (N)"));
           });
   connect(workbench_, &rp::dashboard::atlas_tiles::PinNudgeWorkbench::saved, this, [this](int n) {
     if (status_cb_) status_cb_("Saved " + std::to_string(n) + " pin position(s) to world_map.json");

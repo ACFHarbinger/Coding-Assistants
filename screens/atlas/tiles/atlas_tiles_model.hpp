@@ -58,6 +58,12 @@ struct UvEdit {
   double v = 0.0;
 };
 
+// A region as it was in the file before this session touched it.
+struct RegionOrigin {
+  UvEdit uv;
+  std::string coord_confidence;  // empty when the region has none
+};
+
 struct RegionChange {
   std::string id;
   std::string old_u, old_v, new_u, new_v;  // as written in the file
@@ -76,9 +82,41 @@ struct WorldMapPatch {
 // Applies uv edits (keyed by region id) to world_map.json text. Values are clamped to [0, 1]
 // and written with up to `decimals` decimals in the C locale. A moved region's existing
 // coord_confidence becomes "overseer_reviewed" when `mark_reviewed`, else "drafted".
+// A pin moved exactly back onto its origin (see `origins`) gets its original coord_confidence
+// back, so undoing a move restores the file byte for byte.
 // Fails (ok == false, text untouched) on unknown ids or a file that is not the expected shape.
 WorldMapPatch patch_world_map(std::string_view text, const std::map<std::string, UvEdit>& edits,
-                              bool mark_reviewed = false, int decimals = 4);
+                              bool mark_reviewed = false, int decimals = 4,
+                              const std::map<std::string, RegionOrigin>* origins = nullptr);
+
+// Reads each region's world_uv and coord_confidence (for RegionOrigin). False on bad JSON.
+bool read_region_origins(std::string_view text, std::map<std::string, RegionOrigin>& out);
+
+// Undo / redo for pin moves. One step is one whole gesture (a drag, or one arrow-key nudge),
+// stored as absolute positions, so history stays valid across saves: undoing past a save
+// makes the old position a pending edit again, and saving restores the file.
+struct NudgeStep {
+  std::string pin_id;
+  std::string region_id;
+  UvEdit before;
+  UvEdit after;
+};
+
+class NudgeHistory {
+ public:
+  void record(NudgeStep step);  // ignored when before == after; clears the redo stack
+  bool can_undo() const { return !undo_.empty(); }
+  bool can_redo() const { return !redo_.empty(); }
+  std::size_t undo_depth() const { return undo_.size(); }
+  // Returns the step to revert (apply step.before) / re-apply (apply step.after).
+  bool undo(NudgeStep& out);
+  bool redo(NudgeStep& out);
+  void clear();
+
+ private:
+  std::vector<NudgeStep> undo_;
+  std::vector<NudgeStep> redo_;
+};
 
 // "0.6301", "0.26", "1.0", "0.0" — C locale, trailing zeros trimmed, never "-0".
 std::string format_uv(double value, int decimals = 4);

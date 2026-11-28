@@ -106,6 +106,9 @@ class AtlasMapWidget : public QWidget {
   void cluster_clicked(const QString& cluster_id, const QStringList& member_pin_ids);
   void pin_hovered(const QString& pin_id);
   void pin_nudged(const QString& pin_id, double u, double v);
+  // One whole nudge gesture (a drag, or one arrow-key step): where it started and ended.
+  void nudge_finished(const QString& pin_id, double from_u, double from_v, double to_u,
+                      double to_v);
   void plate_validation_changed(bool valid, const QString& message);
   void plate_load_finished(bool valid);
   void view_changed(double zoom, double pan_x, double pan_y);
@@ -154,6 +157,8 @@ class AtlasMapWidget : public QWidget {
   QPointF press_pos_;
   QPointF last_drag_pos_;
   std::string nudging_pin_id_;
+  Point2D nudge_start_uv_{};  // where the dragged pin was before this drag (Esc restores it)
+  Point2D current_uv(const std::string& pin_id) const;
   bool nudge_mode_ = false;
 
   // Extension hook for Gemini Cross C's multi-scale tile pyramid.

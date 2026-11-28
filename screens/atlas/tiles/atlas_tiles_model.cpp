@@ -201,6 +201,36 @@ std::vector<std::string> split_lines(std::string_view t) {
 
 }  // namespace
 
+void NudgeHistory::record(NudgeStep step) {
+  if (std::abs(step.before.u - step.after.u) < 1e-12 &&
+      std::abs(step.before.v - step.after.v) < 1e-12) {
+    return;
+  }
+  undo_.push_back(std::move(step));
+  redo_.clear();
+}
+
+bool NudgeHistory::undo(NudgeStep& out) {
+  if (undo_.empty()) return false;
+  out = undo_.back();
+  undo_.pop_back();
+  redo_.push_back(out);
+  return true;
+}
+
+bool NudgeHistory::redo(NudgeStep& out) {
+  if (redo_.empty()) return false;
+  out = redo_.back();
+  redo_.pop_back();
+  undo_.push_back(out);
+  return true;
+}
+
+void NudgeHistory::clear() {
+  undo_.clear();
+  redo_.clear();
+}
+
 std::string format_uv(double value, int decimals) {
   value = std::clamp(value, 0.0, 1.0);
   decimals = std::clamp(decimals, 1, 9);
@@ -213,8 +243,26 @@ std::string format_uv(double value, int decimals) {
   return s;
 }
 
+bool read_region_origins(std::string_view text, std::map<std::string, RegionOrigin>& out) {
+  rp::dashboard::atlas_json::JsonValue root;
+  if (!rp::dashboard::atlas_json::parse_json(text, root)) return false;
+  const auto* cont = root.get("continent");
+  const auto* regions = cont ? cont->get("regions") : nullptr;
+  if (!regions || !regions->as_array()) return false;
+  for (const auto& r : *regions->as_array()) {
+    const auto* uv = r.get("world_uv");
+    if (!uv || !uv->as_array() || uv->as_array()->size() != 2) continue;
+    RegionOrigin o;
+    o.uv = UvEdit{(*uv->as_array())[0].as_double(), (*uv->as_array())[1].as_double()};
+    o.coord_confidence = r.str_or("coord_confidence");
+    out[r.str_or("id")] = o;
+  }
+  return true;
+}
+
 WorldMapPatch patch_world_map(std::string_view text, const std::map<std::string, UvEdit>& edits,
-                              bool mark_reviewed, int decimals) {
+                              bool mark_reviewed, int decimals,
+                              const std::map<std::string, RegionOrigin>* origins) {
   WorldMapPatch result;
   auto fail = [&](std::string msg) {
     result.ok = false;
@@ -277,6 +325,14 @@ WorldMapPatch patch_world_map(std::string_view text, const std::map<std::string,
     if (const Span* cc = member(region, "coord_confidence")) {
       ch.old_coord_confidence = unquote(text.substr(cc->b, cc->e - cc->b));
       ch.new_coord_confidence = mark_reviewed ? "overseer_reviewed" : "drafted";
+      if (origins) {
+        const auto o = origins->find(id);
+        if (o != origins->end() && !o->second.coord_confidence.empty() &&
+            format_uv(o->second.uv.u, decimals) == ch.new_u &&
+            format_uv(o->second.uv.v, decimals) == ch.new_v) {
+          ch.new_coord_confidence = o->second.coord_confidence;  // back on its original spot
+        }
+      }
       if (ch.new_coord_confidence != ch.old_coord_confidence) {
         reps.push_back({*cc, "\"" + ch.new_coord_confidence + "\""});
       }

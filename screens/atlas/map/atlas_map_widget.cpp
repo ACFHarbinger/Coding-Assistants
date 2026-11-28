@@ -339,6 +339,14 @@ void AtlasMapWidget::set_tile_overlay_provider(TileOverlayProvider provider, boo
   update();
 }
 
+Point2D AtlasMapWidget::current_uv(const std::string& pin_id) const {
+  if (auto it = layout_opts_.uv_overrides.find(pin_id); it != layout_opts_.uv_overrides.end()) {
+    return it->second;
+  }
+  if (const MapPin* pin = model_.find_pin(pin_id)) return Point2D{pin->u, pin->v};
+  return Point2D{};
+}
+
 void AtlasMapWidget::nudge_selected_by_plate_px(double dx, double dy) {
   const std::string id = layout_opts_.selected_pin_id;
   const MapPin* pin = model_.find_pin(id);
@@ -353,6 +361,7 @@ void AtlasMapWidget::nudge_selected_by_plate_px(double dx, double dy) {
   rebuild_layout();
   update();
   emit pin_nudged(QString::fromStdString(id), u, v);
+  emit nudge_finished(QString::fromStdString(id), uv.x, uv.y, u, v);
 }
 
 void AtlasMapWidget::set_nudge_mode(bool enabled) {
@@ -924,6 +933,7 @@ void AtlasMapWidget::mousePressEvent(QMouseEvent* event) {
       if (!laid_out_[*hit].is_cluster) {
         dragging_nudge_ = true;
         nudging_pin_id_ = laid_out_[*hit].id;
+        nudge_start_uv_ = current_uv(nudging_pin_id_);
         setCursor(Qt::ClosedHandCursor);
         event->accept();
         return;
@@ -992,7 +1002,11 @@ void AtlasMapWidget::mouseMoveEvent(QMouseEvent* event) {
 void AtlasMapWidget::mouseReleaseEvent(QMouseEvent* event) {
   if (dragging_nudge_) {
     dragging_nudge_ = false;
-    if (!pointer_moved_during_press_) {
+    if (pointer_moved_during_press_) {
+      const Point2D end = current_uv(nudging_pin_id_);
+      emit nudge_finished(QString::fromStdString(nudging_pin_id_), nudge_start_uv_.x,
+                          nudge_start_uv_.y, end.x, end.y);
+    } else {
       layout_opts_.selected_pin_id = nudging_pin_id_;
       rebuild_layout();
       update();
@@ -1084,6 +1098,19 @@ void AtlasMapWidget::leaveEvent(QEvent* event) {
 
 void AtlasMapWidget::keyPressEvent(QKeyEvent* event) {
   constexpr double kKeyPanPx = 64.0;
+  // Esc during a nudge drag puts the pin back where the drag started.
+  if (event->key() == Qt::Key_Escape && dragging_nudge_ && !nudging_pin_id_.empty()) {
+    const QString id = QString::fromStdString(nudging_pin_id_);
+    layout_opts_.uv_overrides[nudging_pin_id_] = nudge_start_uv_;
+    dragging_nudge_ = false;
+    nudging_pin_id_.clear();
+    setCursor(Qt::CrossCursor);
+    rebuild_layout();
+    update();
+    emit pin_nudged(id, nudge_start_uv_.x, nudge_start_uv_.y);
+    event->accept();
+    return;
+  }
   // Nudge mode: arrow keys move the selected pin by one plate pixel (Shift: ten).
   if (nudge_mode_ && !layout_opts_.selected_pin_id.empty()) {
     const double step = (event->modifiers() & Qt::ShiftModifier) ? 10.0 : 1.0;
