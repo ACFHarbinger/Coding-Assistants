@@ -490,10 +490,10 @@
       "kind": "elite",
       "links": [
         {
-          "confidence": "untyped",
+          "confidence": "overseer",
           "region_id": "eastern_empire",
-          "role": null,
-          "source": "docs/design/bibles/lore_bible.md §6.4 (former empress; tie to the region not typed)"
+          "role": "origin",
+          "source": "overseer chat 2026-11-28; lore_bible.md §6.4 (its princess, then empress who deposed herself)"
         },
         {
           "confidence": "doc",
@@ -523,10 +523,10 @@
       "kind": "figure",
       "links": [
         {
-          "confidence": "untyped",
+          "confidence": "overseer",
           "region_id": "eastern_empire",
-          "role": null,
-          "source": "docs/design/bibles/lore_bible.md §6.4 (tie to the region not typed)"
+          "role": "origin",
+          "source": "overseer chat 2026-11-28; lore_bible.md §6.4 (Michiko's lady-in-waiting at the imperial court)"
         }
       ],
       "lore": {
@@ -549,10 +549,10 @@
       "kind": "figure",
       "links": [
         {
-          "confidence": "untyped",
+          "confidence": "overseer",
           "region_id": "eastern_empire",
-          "role": null,
-          "source": "elite_3_brief.md (tie to the region not typed)"
+          "role": "origin",
+          "source": "overseer chat 2026-11-28; lore_bible.md §6.4 (Michiko's dog at the imperial court, revived as the hound)"
         }
       ],
       "lore": {
@@ -1016,13 +1016,13 @@
       {
         "from": "michiko",
         "id": "e24",
-        "key": "c0c58697e550bdbb",
-        "label": "eastern empire beyond it; partly absorbed; raises its dead",
+        "key": "0c353b1a397d1a93",
+        "label": "eastern empire beyond it; border absorbed; raises its dead",
         "source": {
           "anchor": "#7-relationship-map",
           "file": "docs/design/bibles/lore_bible.md",
           "line": null,
-          "quote": "Michiko -->|eastern empire beyond it;\\npartly absorbed; raises its dead| Sanctum"
+          "quote": "Michiko -->|eastern empire beyond it;\\nborder absorbed; raises its dead| Sanctum"
         },
         "style": "solid",
         "to": "sovereign_sanctum"
@@ -1054,6 +1054,104 @@
         },
         "style": "dashed",
         "to": "charlotte"
+      },
+      {
+        "from": "aurora",
+        "id": "e27",
+        "key": "5f629b9160bcd297",
+        "label": "Set and Drawn gate; romance optional",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Aurora <-->|Set and Drawn gate;\\nromance optional| Tsubaki"
+        },
+        "style": "bidirectional",
+        "to": "tsubaki"
+      },
+      {
+        "from": "melisande",
+        "id": "e28",
+        "key": "6319cf73460bf390",
+        "label": "Sunlit Edge gate; romance optional",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Melisande <-->|Sunlit Edge gate;\\nromance optional| Tsubaki"
+        },
+        "style": "bidirectional",
+        "to": "tsubaki"
+      },
+      {
+        "from": "aurora",
+        "id": "e29",
+        "key": "618b2697a9904949",
+        "label": "Flying Colours gate; romance optional",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Aurora <-->|Flying Colours gate;\\nromance optional| Melisande"
+        },
+        "style": "bidirectional",
+        "to": "melisande"
+      },
+      {
+        "from": "aurora",
+        "id": "e30",
+        "key": "47fa553cb15ae5b1",
+        "label": "Colourfast gate; strength and size partners",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Aurora <-->|Colourfast gate;\\nstrength and size partners| Yuzuki"
+        },
+        "style": "bidirectional",
+        "to": "yuzuki"
+      },
+      {
+        "from": "melisande",
+        "id": "e31",
+        "key": "7023391399483b6d",
+        "label": "Safe Harbour gate; older, motherly commander",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Melisande -->|Safe Harbour gate;\\nolder, motherly commander| Yuzuki"
+        },
+        "style": "solid",
+        "to": "yuzuki"
+      },
+      {
+        "from": "tsubaki",
+        "id": "e32",
+        "key": "88545d8188fa9996",
+        "label": "Rain on Steel gate; fallen mainland, surviving island",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Tsubaki <-->|Rain on Steel gate;\\nfallen mainland, surviving island| Yuzuki"
+        },
+        "style": "bidirectional",
+        "to": "yuzuki"
+      },
+      {
+        "from": "michiko",
+        "id": "e33",
+        "key": "a0962e005b6503d8",
+        "label": "spared her: born poor, rose through the ranks",
+        "source": {
+          "anchor": "#7-relationship-map",
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": null,
+          "quote": "Michiko -.->|spared her: born poor,\\nrose through the ranks| Tsubaki"
+        },
+        "style": "dashed",
+        "to": "tsubaki"
       }
     ],
     "nodes": [
@@ -1088,6 +1186,38 @@
         "line": null,
         "mermaid_id": "Seraphine",
         "subgraph": "playable"
+      },
+      {
+        "display": "Aurora",
+        "id": "aurora",
+        "kind": "playable",
+        "line": null,
+        "mermaid_id": "Aurora",
+        "subgraph": "squad2"
+      },
+      {
+        "display": "Tsubaki",
+        "id": "tsubaki",
+        "kind": "playable",
+        "line": null,
+        "mermaid_id": "Tsubaki",
+        "subgraph": "squad2"
+      },
+      {
+        "display": "Melisande",
+        "id": "melisande",
+        "kind": "playable",
+        "line": null,
+        "mermaid_id": "Melisande",
+        "subgraph": "squad2"
+      },
+      {
+        "display": "Yuzuki",
+        "id": "yuzuki",
+        "kind": "playable",
+        "line": null,
+        "mermaid_id": "Yuzuki",
+        "subgraph": "squad2"
       },
       {
         "display": "Thalassa",
@@ -1199,6 +1329,16 @@
         ]
       },
       {
+        "id": "squad2",
+        "label": "Squad 2",
+        "members": [
+          "Aurora",
+          "Tsubaki",
+          "Melisande",
+          "Yuzuki"
+        ]
+      },
+      {
         "id": "bosses",
         "label": "Stage bosses",
         "members": [
@@ -1279,22 +1419,22 @@
       ],
       "characters": [
         {
-          "confidence": "untyped",
+          "confidence": "overseer",
           "id": "michiko",
-          "role": null,
-          "source": "docs/design/bibles/lore_bible.md §6.4 (former empress; tie to the region not typed)"
+          "role": "origin",
+          "source": "overseer chat 2026-11-28; lore_bible.md §6.4 (its princess, then empress who deposed herself)"
         },
         {
-          "confidence": "untyped",
+          "confidence": "overseer",
           "id": "izumi",
-          "role": null,
-          "source": "docs/design/bibles/lore_bible.md §6.4 (tie to the region not typed)"
+          "role": "origin",
+          "source": "overseer chat 2026-11-28; lore_bible.md §6.4 (Michiko's lady-in-waiting at the imperial court)"
         },
         {
-          "confidence": "untyped",
+          "confidence": "overseer",
           "id": "tsuki",
-          "role": null,
-          "source": "elite_3_brief.md (tie to the region not typed)"
+          "role": "origin",
+          "source": "overseer chat 2026-11-28; lore_bible.md §6.4 (Michiko's dog at the imperial court, revived as the hound)"
         },
         {
           "confidence": "overseer",
@@ -1304,7 +1444,7 @@
         }
       ],
       "coord_confidence": "overseer_reviewed",
-      "description": "Collapsed empire beyond the Sanctum; partly absorbed by it, mostly uninhabited due to the zombie menace. Tsubaki's homeland.",
+      "description": "Former empire beyond the Sanctum. Its capital is the dead city Michiko raised (court, nobles, privileged) and the source of the zombie menace; the provinces live on as a free country with no emperor; the Sanctum absorbed only the border (overseer 2026-11-28). Tsubaki's homeland.",
       "id": "eastern_empire",
       "placement_confidence": "overseer",
       "source": "overseer (lore_bible.md 6.4; elite_3_brief.md)",

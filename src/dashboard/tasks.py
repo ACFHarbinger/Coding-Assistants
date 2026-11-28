@@ -65,6 +65,7 @@ _ALLOWED_ROUTES = {
     "search",
     "dataset",
     "tasks",
+    "atlas",
     # aliases kept so older or hand-written links still validate
     "gallery",
     "media",

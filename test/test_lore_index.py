@@ -139,7 +139,7 @@ class LoreIndexShapeTests(unittest.TestCase):
     def test_graph_covers_section7(self) -> None:
         graph = self.index["graph"]
         self.assertEqual(graph["source_anchor"], "#7-relationship-map")
-        self.assertEqual(len(graph["edges"]), 26)
+        self.assertEqual(len(graph["edges"]), 33)
         nodes = {n["mermaid_id"]: n for n in graph["nodes"]}
         self.assertIn("Conservatory", nodes)
         self.assertEqual(nodes["Conservatory"]["id"], "conservatory_faction")
@@ -159,9 +159,11 @@ class LoreIndexShapeTests(unittest.TestCase):
 
     def test_subgraphs(self) -> None:
         subgraphs = {s["id"]: s for s in self.index["graph"]["subgraphs"]}
-        self.assertEqual(sorted(subgraphs), ["bosses", "elites", "playable"])
+        self.assertEqual(sorted(subgraphs), ["bosses", "elites", "playable", "squad2"])
         self.assertEqual(subgraphs["playable"]["members"],
                          ["Charlotte", "Scarlett", "Sabine", "Seraphine"])
+        self.assertEqual(subgraphs["squad2"]["members"],
+                         ["Aurora", "Tsubaki", "Melisande", "Yuzuki"])
 
     def test_character_links_collected_from_world_map(self) -> None:
         by_id = {c["id"]: c for c in self.index["characters"]}
@@ -311,7 +313,7 @@ class EndpointTests(unittest.TestCase):
         self.assertEqual(body["index_version"], 0)
         charlotte = next(c for c in body["characters"] if c["id"] == "charlotte")
         self.assertIsInstance(charlotte["lore"]["line"], int)
-        self.assertEqual(len(body["graph"]["edges"]), 26)
+        self.assertEqual(len(body["graph"]["edges"]), 33)
 
     def test_fixture_shape_still_matches(self) -> None:
         status, body = self._get("/lore/index")

@@ -74,6 +74,7 @@ class TaskStoreTests(unittest.TestCase):
             tasks.validate_link("#/review?next=https://evil.example")
         self.assertEqual(tasks.validate_link("#/review?worktree=art-lab"), "#/review?worktree=art-lab")
         self.assertEqual(tasks.validate_link("#/inspect?a=ui:x.png&b=ui:y.png"), "#/inspect?a=ui:x.png&b=ui:y.png")
+        self.assertEqual(tasks.validate_link("#/atlas?pin=annex"), "#/atlas?pin=annex")
         self.assertEqual(tasks.validate_link(""), "")
         self.assertEqual(tasks.parse_item("main:game/art/ui/icons/contact_sheet.png"), {
             "worktree": "main",
