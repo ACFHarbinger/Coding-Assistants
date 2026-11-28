@@ -18,7 +18,16 @@ from src.artlab.server import serve
 from src.dashboard import lore_index, lore_portraits
 from src.dashboard.lore_index import LoreIndexError, build_index
 
-EXPECTED_GAPS = {"thalassa", "tsuki", "client", "childhood_friend"}
+EXPECTED_GAPS = {"client", "childhood_friend"}
+
+
+def _manifest_rows_by_path(repo: Path) -> dict:
+    rows = {}
+    for rel in (lore_portraits.MANIFEST_REL, lore_portraits.CONCEPTS_MANIFEST_REL):
+        data = json.loads((repo / rel).read_text(encoding="utf-8"))
+        for row in data.get("assets", []):
+            rows[row.get("path")] = row
+    return rows
 
 
 class PortraitMapTests(unittest.TestCase):
@@ -52,11 +61,9 @@ class PortraitMapTests(unittest.TestCase):
         self.assertEqual(gaps, EXPECTED_GAPS)
 
     def test_tiers_never_guessed(self) -> None:
-        # No concept still is tracked in the manifest today, so no portrait
-        # may claim a tier. When manifest rows appear they flow through.
-        manifest = json.loads(
-            (self.repo / lore_portraits.MANIFEST_REL).read_text(encoding="utf-8"))
-        rows = {row.get("path"): row for row in manifest.get("assets", [])}
+        # Tiers come only from the two manifests (game assets + concept
+        # stills), matched by res:// path — never from filenames or hunches.
+        rows = _manifest_rows_by_path(self.repo)
         for char in self.index["characters"]:
             portrait = char["portrait"]
             if not portrait["available"]:
@@ -67,6 +74,28 @@ class PortraitMapTests(unittest.TestCase):
             else:
                 self.assertEqual(portrait["tier"], row.get("tier"))
                 self.assertEqual(portrait["source"]["manifest"], row.get("id"))
+
+    def test_concept_manifest_covers_every_mapped_portrait(self) -> None:
+        # Every mapped still is registered in the concept manifest (tier set
+        # by Overseer Cross, all T1 at writing): the index and Safe Share
+        # rely on that registration.
+        rows = _manifest_rows_by_path(self.repo)
+        for char in self.index["characters"]:
+            portrait = char["portrait"]
+            if not portrait["available"]:
+                continue
+            self.assertIn("res://" + portrait["path"].split("/", 1)[1], rows,
+                          f"{char['id']}: portrait still not in a manifest")
+
+    def test_thalassa_and_tsuki_repointed(self) -> None:
+        thalassa = self.by_id["thalassa"]["portrait"]
+        self.assertTrue(thalassa["available"])
+        self.assertEqual(thalassa["path"], "game/art/concepts/boss-1/thalassa-combat.jpg")
+        self.assertIsNone(thalassa["crop"])
+        tsuki = self.by_id["tsuki"]["portrait"]
+        self.assertTrue(tsuki["available"])
+        self.assertEqual(len(tsuki["crop"]), 4)
+        self.assertEqual(tsuki["source"]["file"], tsuki["path"])
 
     def test_serve_original_bytes(self) -> None:
         for cid in ("charlotte", "circlet_guard"):
@@ -81,9 +110,10 @@ class PortraitMapTests(unittest.TestCase):
         thumb, _ = lore_portraits.serve_portrait(self.repo, "sabine", size="thumb", safe=False)
         self.assertEqual(full, thumb)
 
-    def test_safe_masks_everything_until_tiers_exist(self) -> None:
-        # All tiers are null today, so safe mode masks every mapped portrait
-        # and never leaks original bytes.
+    def test_safe_masks_everything_not_t0(self) -> None:
+        # Every mapped portrait is registered above T0 today (all concept
+        # stills are T1), so safe mode masks each one and never leaks
+        # original bytes.
         for char in self.index["characters"]:
             if not char["portrait"]["available"]:
                 continue
@@ -105,16 +135,68 @@ class PortraitMapTests(unittest.TestCase):
         with self.assertRaises(LoreIndexError):
             lore_portraits.serve_portrait(self.repo, "charlotte", size="huge", safe=False)
 
+    def _repo_with_crop(self, tmp: str, crop: object) -> Path:
+        repo = Path(tmp)
+        rel = lore_portraits.PORTRAITS["tsuki"]["path"]
+        dst = repo / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(self.repo / rel, dst)
+        for manifest_rel in (lore_portraits.MANIFEST_REL, lore_portraits.CONCEPTS_MANIFEST_REL):
+            m_dst = repo / manifest_rel
+            m_dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(self.repo / manifest_rel, m_dst)
+        original = lore_portraits.PORTRAITS["tsuki"]
+        lore_portraits.PORTRAITS["tsuki"] = {"path": rel, "crop": crop}
+        self.addCleanup(lambda: lore_portraits.PORTRAITS.__setitem__("tsuki", original))
+        return repo
+
+    def test_bad_crop_rects_fail_loudly(self) -> None:
+        for bad in ([0.9, 0.0, 0.2, 0.2], [-0.1, 0.0, 0.5, 0.5], [0.0, 0.0, 0.0, 0.5],
+                    [0.0, 0.0, 1.0, 0.5, 0.1], "nope", [0.0, 0.0, "a", 0.5]):
+            with tempfile.TemporaryDirectory() as tmp, self.subTest(crop=bad):
+                repo = self._repo_with_crop(tmp, bad)
+                with self.assertRaises(LoreIndexError):
+                    lore_portraits.portrait_map(repo, ["tsuki"])
+
+    def test_crop_serves_derivative_when_present(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._repo_with_crop(tmp, [0.10, 0.58, 0.24, 0.35])
+            data_dir = Path(tmp) / "data"
+            derivative = data_dir / "atlas" / "portraits" / "tsuki.jpg"
+            derivative.parent.mkdir(parents=True)
+            derivative.write_bytes(b"cropped-derivative")
+            env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": str(data_dir)})
+            env.start()
+            self.addCleanup(env.stop)
+            data, ctype = lore_portraits.serve_portrait(repo, "tsuki", size="full", safe=False)
+            self.assertEqual((data, ctype), (b"cropped-derivative", "image/jpeg"))
+            # safe mode still masks, derivative or not
+            data, ctype = lore_portraits.serve_portrait(repo, "tsuki", size="full", safe=True)
+            self.assertEqual((data, ctype), (lore_portraits.mask_png(), "image/png"))
+
+    def test_crop_falls_back_to_original_without_derivative(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._repo_with_crop(tmp, [0.10, 0.58, 0.24, 0.35])
+            env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": str(Path(tmp) / "data")})
+            env.start()
+            self.addCleanup(env.stop)
+            rel = lore_portraits.PORTRAITS["tsuki"]["path"]
+            data, ctype = lore_portraits.serve_portrait(repo, "tsuki", size="full", safe=False)
+            self.assertEqual((data, ctype), ((self.repo / rel).read_bytes(), "image/jpeg"))
+            record = lore_portraits.portrait_map(repo, ["tsuki"])["tsuki"]
+            self.assertEqual(record["crop"], [0.10, 0.58, 0.24, 0.35])
+
     def test_mapped_file_missing_fails_loudly(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
-            rel = lore_portraits.PORTRAITS["charlotte"]
+            rel = lore_portraits.PORTRAITS["charlotte"]["path"]
             dst = repo / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             dst.write_bytes(b"placeholder")
-            manifest_dst = repo / lore_portraits.MANIFEST_REL
-            manifest_dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(self.repo / lore_portraits.MANIFEST_REL, manifest_dst)
+            for manifest_rel in (lore_portraits.MANIFEST_REL, lore_portraits.CONCEPTS_MANIFEST_REL):
+                manifest_dst = repo / manifest_rel
+                manifest_dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(self.repo / manifest_rel, manifest_dst)
             ok = lore_portraits.portrait_map(repo, ["charlotte"])
             self.assertTrue(ok["charlotte"]["available"])
             dst.unlink()
@@ -124,25 +206,66 @@ class PortraitMapTests(unittest.TestCase):
     def test_t0_manifest_row_unmasks_in_safe_mode(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
-            rel = lore_portraits.PORTRAITS["charlotte"]
+            rel = lore_portraits.PORTRAITS["charlotte"]["path"]
             dst = repo / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             dst.write_bytes(b"fake-jpeg-bytes")
-            manifest = {"schema_version": 1, "assets": [{
-                "id": "concept.charlotte.neutral_locked",
+            empty = {"schema_version": 1, "assets": []}
+            concepts = {"schema_version": 1, "assets": [{
+                "id": "concept.portrait.charlotte",
                 "path": "res://art/concepts/character-1/neutral-locked.jpg",
-                "kind": "concept_still",
+                "kind": "concept_portrait",
                 "tier": "T0",
                 "status": "locked",
             }]}
-            manifest_path = repo / lore_portraits.MANIFEST_REL
-            manifest_path.parent.mkdir(parents=True, exist_ok=True)
-            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            for manifest_rel, data in (
+                    (lore_portraits.MANIFEST_REL, empty),
+                    (lore_portraits.CONCEPTS_MANIFEST_REL, concepts)):
+                path = repo / manifest_rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(data), encoding="utf-8")
             data, ctype = lore_portraits.serve_portrait(repo, "charlotte", size="full", safe=True)
             self.assertEqual((data, ctype), (b"fake-jpeg-bytes", "image/jpeg"))
             record = lore_portraits.portrait_map(repo, ["charlotte"])["charlotte"]
             self.assertEqual(record["tier"], "T0")
-            self.assertEqual(record["source"]["manifest"], "concept.charlotte.neutral_locked")
+            self.assertEqual(record["source"]["manifest"], "concept.portrait.charlotte")
+
+    def test_manifest_tier_conflict_fails_loudly(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            rel = lore_portraits.PORTRAITS["charlotte"]["path"]
+            dst = repo / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(b"fake-jpeg-bytes")
+            res = "res://art/concepts/character-1/neutral-locked.jpg"
+            game_row = {"id": "g", "path": res, "tier": "T0"}
+            concept_row = {"id": "c", "path": res, "tier": "T1"}
+            for manifest_rel, row in ((lore_portraits.MANIFEST_REL, game_row),
+                                      (lore_portraits.CONCEPTS_MANIFEST_REL, concept_row)):
+                path = repo / manifest_rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps({"assets": [row]}), encoding="utf-8")
+            with self.assertRaises(LoreIndexError):
+                lore_portraits.portrait_map(repo, ["charlotte"])
+
+    def test_duplicate_registration_with_same_tier_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            rel = lore_portraits.PORTRAITS["charlotte"]["path"]
+            dst = repo / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(self.repo / rel, dst)
+            res = "res://art/concepts/character-1/neutral-locked.jpg"
+            row_a = {"id": "game.row", "path": res, "tier": "T1"}
+            row_b = {"id": "concept.portrait.charlotte", "path": res, "tier": "T1"}
+            for manifest_rel, row in ((lore_portraits.MANIFEST_REL, row_a),
+                                      (lore_portraits.CONCEPTS_MANIFEST_REL, row_b)):
+                path = repo / manifest_rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps({"assets": [row]}), encoding="utf-8")
+            record = lore_portraits.portrait_map(repo, ["charlotte"])["charlotte"]
+            self.assertEqual(record["tier"], "T1")
+            self.assertEqual(record["source"]["manifest"], "concept.portrait.charlotte")
 
 
 class PortraitEndpointTests(unittest.TestCase):
@@ -185,7 +308,7 @@ class PortraitEndpointTests(unittest.TestCase):
         status, body, ctype = self._get("/lore/portrait/charlotte?size=full&safe=0")
         self.assertEqual(status, 200)
         self.assertEqual(ctype, "image/jpeg")
-        rel = lore_portraits.PORTRAITS["charlotte"]
+        rel = lore_portraits.PORTRAITS["charlotte"]["path"]
         self.assertEqual(body, (repo_root() / rel).read_bytes())
 
     def test_safe_masks(self) -> None:
@@ -200,7 +323,7 @@ class PortraitEndpointTests(unittest.TestCase):
         self.assertEqual(full, thumb)
 
     def test_unknown_and_unavailable_404(self) -> None:
-        for cid in ("nobody", "thalassa", "client"):
+        for cid in ("nobody", "client", "childhood_friend"):
             status, body, ctype = self._get(f"/lore/portrait/{cid}")
             self.assertEqual(status, 404, cid)
             self.assertEqual(ctype, "application/json")
