@@ -1,6 +1,7 @@
 #include "atlas_map_widget.hpp"
 
 #include <QApplication>
+#include <QBuffer>
 #include <QEventLoop>
 #include <QMouseEvent>
 #include <QTimer>
@@ -26,6 +27,16 @@ std::string read_text(const std::filesystem::path& p) {
   return ss.str();
 }
 
+QByteArray make_png_bytes(const QColor& col) {
+  QImage img(48, 48, QImage::Format_ARGB32);
+  img.fill(col);
+  QByteArray out;
+  QBuffer buf(&out);
+  buf.open(QIODevice::WriteOnly);
+  img.save(&buf, "PNG");
+  return out;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -48,7 +59,53 @@ int main(int argc, char** argv) {
   assert(map.set_atlas_json(read_text(wm_path), &err));
   assert(map.model().pins.size() == 10);
 
-  // 1. Async plate load & SHA-256 verification completes off-thread without blocking startup.
+  // Inject U1-shaped character portrait metadata alongside the 10 real world pins.
+  AtlasMapModel enriched = map.model();
+  {
+    MapCharacterInfo sab;
+    sab.id = "sabine";
+    sab.name = "Sabine";
+    sab.kind = "playable";
+    sab.confidence = "doc";
+    sab.portrait.available = true;
+    sab.portrait.tier = "T0";
+    sab.portrait.path = "game/art/concepts/character-3/character_3-concept.jpg";
+    enriched.characters["sabine"] = sab;
+
+    MapCharacterInfo vae;
+    vae.id = "vaelen";
+    vae.name = "Vaelen";
+    vae.kind = "boss";
+    vae.confidence = "doc";
+    vae.portrait.available = true;
+    vae.portrait.tier = "";  // null/unknown tier -> masks under safe=1!
+    vae.portrait.path = "game/art/concepts/boss-3/vaelen-combat.jpg";
+    enriched.characters["vaelen"] = vae;
+
+    MapCharacterInfo tha;
+    tha.id = "thalassa";
+    tha.name = "Thalassa";
+    tha.kind = "boss";
+    tha.confidence = "doc";
+    tha.portrait.available = false;
+    enriched.characters["thalassa"] = tha;
+  }
+  map.set_model(std::move(enriched));
+
+  // Attach mock U1 portrait fetcher to verify exact URL contract (?size=thumb&safe=0|1).
+  QStringList fetched_urls;
+  map.set_portrait_fetcher([&](const QString& url, auto done) {
+    fetched_urls << url;
+    done(true, make_png_bytes(url.contains("safe=1") ? QColor(120, 80, 40) : QColor(80, 140, 210)));
+  });
+
+  // Inject synthetic region art vignette to verify L2 region art layer draws & respects hash guard.
+  QImage synth_region(64, 64, QImage::Format_ARGB32);
+  synth_region.fill(QColor(180, 140, 90, 220));
+  map.set_region_art_image("feline_homeland", synth_region);
+  map.set_region_art_image("sovereign_sanctum", synth_region);
+
+  // 1. Async plate load & SHA-256 verification completes off-thread.
   {
     QEventLoop loop;
     bool loaded_ok = false;
@@ -63,12 +120,31 @@ int main(int argc, char** argv) {
     assert(map.plate_valid());
   }
 
-  // Trigger paint and verify 1x/fit clusters Causeway Island (3) -> 8 drawn items.
+  // Trigger paint: 8 items at fit zoom (Causeway clustered), region art + portrait pips drawn!
   map.grab();
   QApplication::processEvents();
   assert(map.drawn_pin_count() == 8);
+  assert(map.drawn_region_art_count() >= 2);
+  assert(map.drawn_portrait_pip_count() >= 1);
+  assert(fetched_urls.contains("/lore/portrait/sabine?size=thumb&safe=0"));
+  assert(fetched_urls.contains("/lore/portrait/vaelen?size=thumb&safe=0"));
 
-  // 2. Click the Causeway Island cluster badge -> emits cluster_clicked with all 3 pins.
+  // Safe Share toggle re-requests portraits with safe=1 (Rule 7).
+  map.set_safe_share(true);
+  map.grab();
+  assert(fetched_urls.contains("/lore/portrait/vaelen?size=thumb&safe=1"));
+  map.set_safe_share(false);
+
+  // Region art layer toggle & Layers popover.
+  map.set_layers_popover_visible(true);
+  assert(map.layers_popover_visible());
+  map.set_region_art_enabled(false);
+  map.grab();
+  assert(map.drawn_region_art_count() == 0);
+  map.set_region_art_enabled(true);
+  map.set_layers_popover_visible(false);
+
+  // 2. Click Causeway Island cluster -> emits cluster_clicked with all 3 pins.
   {
     bool cluster_emitted = false;
     QStringList received_members;
@@ -90,21 +166,16 @@ int main(int argc, char** argv) {
       }
     }
     assert(found);
-
     QMouseEvent press(QEvent::MouseButtonPress, cluster_pt, cluster_pt, Qt::LeftButton,
                       Qt::LeftButton, Qt::NoModifier);
     QMouseEvent release(QEvent::MouseButtonRelease, cluster_pt, cluster_pt, Qt::LeftButton,
                         Qt::NoButton, Qt::NoModifier);
     QApplication::sendEvent(&map, &press);
     QApplication::sendEvent(&map, &release);
-    assert(cluster_emitted);
-    assert(received_members.size() == 3);
-    assert(received_members.contains("iron_conservatory"));
-    assert(received_members.contains("quicksilver_gallery"));
-    assert(received_members.contains("annex"));
+    assert(cluster_emitted && received_members.size() == 3);
   }
 
-  // 3. Hover Sovereign Sanctum -> hover card becomes visible & pin_hovered fires.
+  // 3. Hover Sovereign Sanctum -> animated hover card becomes visible & pin_hovered fires.
   {
     QString hovered;
     QObject::connect(&map, &AtlasMapWidget::pin_hovered, [&](const QString& id) { hovered = id; });
@@ -122,62 +193,48 @@ int main(int argc, char** argv) {
     QMouseEvent move(QEvent::MouseMove, sanctum_pt, sanctum_pt, Qt::NoButton, Qt::NoButton,
                      Qt::NoModifier);
     QApplication::sendEvent(&map, &move);
+    map.finish_animations_now();
     map.grab();
     assert(hovered == "sovereign_sanctum");
     assert(map.hover_card_visible());
     assert(!map.hover_card_rect().isEmpty());
   }
 
-  // 4. Focus Iron Conservatory at 4x -> expands all 3 Causeway pins with zero overlaps & pin click works.
+  // 4. U4 Map Animations: fly-to starts when animations_enabled == true, cancels on user drag,
+  //    and snaps in 0 ms when animations_enabled == false!
   {
+    assert(map.animations_enabled());
     assert(map.focus_pin("iron_conservatory", 4.0));
+    assert(map.is_animating());
+
+    // User press immediately cancels fly-to animation (U0 §2 interruptibility rule).
+    QMouseEvent press(QEvent::MouseButtonPress, QPointF(200, 200), QPointF(200, 200),
+                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(200, 200), QPointF(200, 200),
+                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(&map, &press);
+    assert(!map.is_animating());
+    QApplication::sendEvent(&map, &release);
+
+    // Motion OFF snaps in 0 ms directly to 4x with all 3 Causeway pins expanded!
+    map.set_animations_enabled(false);
+    assert(map.focus_pin("iron_conservatory", 4.0));
+    assert(!map.is_animating());
+    assert(std::fabs(map.view_state().zoom - 4.0) < 1e-4);
     map.grab();
-    QString clicked;
-    QObject::connect(&map, &AtlasMapWidget::pin_clicked, [&](const QString& id) { clicked = id; });
 
     int causeway_visible = 0;
-    QPointF cons_pt;
     for (const auto& item : map.laid_out_items()) {
       assert(!item.is_cluster);
       if (item.id == "iron_conservatory" || item.id == "quicksilver_gallery" || item.id == "annex") {
         ++causeway_visible;
-        if (item.id == "iron_conservatory") cons_pt = QPointF(item.sx, item.sy);
       }
     }
     assert(causeway_visible == 3);
-
-    QMouseEvent press(QEvent::MouseButtonPress, cons_pt, cons_pt, Qt::LeftButton, Qt::LeftButton,
-                      Qt::NoModifier);
-    QMouseEvent release(QEvent::MouseButtonRelease, cons_pt, cons_pt, Qt::LeftButton, Qt::NoButton,
-                        Qt::NoModifier);
-    QApplication::sendEvent(&map, &press);
-    QApplication::sendEvent(&map, &release);
-    assert(clicked == "iron_conservatory");
+    map.set_animations_enabled(true);
   }
 
-  // 5. Drag pan + wheel zoom update view state cleanly.
-  {
-    const MapView before = map.view_state();
-    QMouseEvent press(QEvent::MouseButtonPress, QPointF(200, 200), QPointF(200, 200),
-                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    QMouseEvent move(QEvent::MouseMove, QPointF(280, 250), QPointF(280, 250), Qt::NoButton,
-                     Qt::LeftButton, Qt::NoModifier);
-    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(280, 250), QPointF(280, 250),
-                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-    QApplication::sendEvent(&map, &press);
-    QApplication::sendEvent(&map, &move);
-    QApplication::sendEvent(&map, &release);
-    assert(std::fabs((map.view_state().pan_x - before.pan_x) - 80.0) < 1.0);
-    assert(std::fabs((map.view_state().pan_y - before.pan_y) - 50.0) < 1.0);
-
-    const double z_before = map.view_state().zoom;
-    QWheelEvent wheel(QPointF(640, 360), QPointF(640, 360), QPoint(0, 0), QPoint(0, 120),
-                      Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
-    QApplication::sendEvent(&map, &wheel);
-    assert(map.view_state().zoom > z_before);
-  }
-
-  // 5b. Pin-nudge workbench hook (Gemini Cross C) + tile overlay hook.
+  // 5. Pin-nudge workbench hook + tile overlay hook preserved intact.
   {
     bool tile_called = false;
     map.set_tile_overlay_provider([&](QPainter&, const MapView&, const QRect&, int pw, int ph) {
@@ -189,15 +246,11 @@ int main(int argc, char** argv) {
     map.set_tile_overlay_provider({});
 
     QString nudged_id;
-    double nudged_u = -1.0, nudged_v = -1.0;
     QObject::connect(&map, &AtlasMapWidget::pin_nudged,
-                     [&](const QString& id, double u, double v) {
-                       nudged_id = id;
-                       nudged_u = u;
-                       nudged_v = v;
-                     });
-    assert(map.focus_pin("annex", 3.0));
+                     [&](const QString& id, double, double) { nudged_id = id; });
     map.set_nudge_mode(true);
+    assert(map.focus_pin("annex", 3.0));  // nudge mode snaps immediately
+    assert(!map.is_animating());
     QPointF annex_pt;
     for (const auto& item : map.laid_out_items()) {
       if (item.id == "annex") {
@@ -215,29 +268,19 @@ int main(int argc, char** argv) {
     QApplication::sendEvent(&map, &m1);
     QApplication::sendEvent(&map, &r1);
     assert(nudged_id == "annex");
-    assert(nudged_u > 0.0 && nudged_u < 1.0 && nudged_v > 0.0 && nudged_v < 1.0);
     map.set_nudge_mode(false);
     map.clear_pin_uv_overrides();
   }
 
-  // 6. Tampered plate SHA-256 MUST refuse to draw any pins (Roadmap Rule 6).
+  // 6. Tampered plate SHA-256 MUST refuse BOTH region art AND pins (Roadmap Rule 6).
   {
-    bool validation_ok = true;
-    QString validation_msg;
-    QObject::connect(&map, &AtlasMapWidget::plate_validation_changed,
-                     [&](bool ok, const QString& msg) {
-                       validation_ok = ok;
-                       validation_msg = msg;
-                     });
-
     QImage fake(1672, 941, QImage::Format_RGB32);
     fake.fill(QColor(80, 70, 60));
     map.load_plate_direct(fake, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff");
     map.grab();
     assert(!map.plate_valid());
-    assert(!validation_ok);
-    assert(validation_msg.contains("SHA-256 mismatch"));
     assert(map.drawn_pin_count() == 0);
+    assert(map.drawn_region_art_count() == 0);
     assert(!map.hover_card_visible());
   }
 

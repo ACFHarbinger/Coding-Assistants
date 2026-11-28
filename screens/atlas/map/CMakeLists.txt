@@ -18,8 +18,10 @@ get_filename_component(RP_ATLAS_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../
 # 1. Qt-free C++17 core (`atlas_core`) — always builds & runs under ctest
 #    (including `cmake --preset core-only`).
 #    SHA-256 + PNG IHDR plate guard, /lore/index & world_map.json parser
-#    (zero markdown parsing), UV/plate/screen math, confidence styling,
-#    zoom-band + priority AABB declutter + causeway clustering, hit-testing.
+#    (zero markdown parsing), U1 portrait metadata & Safe Share state math,
+#    region art opacity/desat/zoom-fade rules, UV/plate/screen view math,
+#    confidence styling, zoom-band + pip-aware priority AABB declutter +
+#    causeway clustering, pure OutCubic/InOutSine animation interpolation.
 # ---------------------------------------------------------------------------
 add_library(atlas_core STATIC
   atlas_model.cpp
@@ -61,6 +63,15 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   target_link_libraries(atlas_map_qt PUBLIC
     atlas_core
     Qt6::Widgets
+  )
+  if(TARGET dashboard_api)
+    target_link_libraries(atlas_map_qt PUBLIC dashboard_api)
+    target_compile_definitions(atlas_map_qt PUBLIC RP_ATLAS_MAP_HAS_API_CLIENT=1)
+  else()
+    target_compile_definitions(atlas_map_qt PUBLIC RP_ATLAS_MAP_HAS_API_CLIENT=0)
+  endif()
+  target_compile_definitions(atlas_map_qt PRIVATE
+    RP_ATLAS_REPO_ROOT="${RP_ATLAS_REPO_ROOT}"
   )
   target_compile_options(atlas_map_qt PRIVATE -Wall -Wextra -Wpedantic)
 

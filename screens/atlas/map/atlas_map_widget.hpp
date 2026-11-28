@@ -1,12 +1,17 @@
-// CPU-only QPainter map canvas for the native dashboard Lore Atlas (#263, lane B).
+// CPU-only QPainter map canvas for the native dashboard Lore Atlas (#263, #276 U4).
 // Zero OpenGL, zero GPU lock, async off-UI-thread plate decode & SHA-256 verification.
-// Exposes clean hooks for:
-//   - Gemini Cross B (#264 Atlas shell: deep links, Ctrl+K, click panel, causeway list, LayoutStore)
-//   - Gemini Cross C (#263 lane B: multi-scale tile overlay provider, pin-nudge workbench)
-//   - Cursor Cross   (#265 lane D: bidirectional §7 graph selection / highlight sync)
+// Strict 6-layer compositing (U0 §5):
+//   L1 Validated Base Plate / AtlasPlatePyramid (SHA-256 + size guard, Rule 6)
+//   L2 Feathered Region Art Vignette Layer (55% desat on inferred, 35% at 4x/nudge, none on open)
+//   L3 Locked Confidence Halo & Drafted-Coordinate Ring (always above art, Rule 3)
+//   L4 Picked Pin Medallions & Zoom-Tiered Character Portrait Pips (U1 + Rule 7 Safe Share)
+//   L5 Decluttered Pin Labels (8-slot pip-aware AABB, zero overlaps at 1x/2x/4x)
+//   L6 Animated Portrait Hover Card, Zoom + Layers Popover HUD & Confidence Legend
 #pragma once
 
+#include <QElapsedTimer>
 #include <QImage>
+#include <QMap>
 #include <QPointF>
 #include <QRect>
 #include <QSet>
@@ -17,22 +22,38 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include "atlas_model.hpp"
 
-class QToolButton;
+class QCheckBox;
+class QFrame;
 class QLabel;
+class QSlider;
+class QTimer;
+class QToolButton;
+class QVariantAnimation;
+
+#if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
+namespace rp::dashboard {
+class ApiClient;
+}
+#endif
 
 namespace rp::dashboard::atlas {
 
-// Optional high-res tile overlay callback painted by Gemini Cross C's tile pyramid
-// on top of the validated base plate (and underneath pins). Never called if the
-// base plate fails SHA-256 / dimension validation (Roadmap Rule 6).
+// Optional high-res tile overlay callback painted by AtlasPlatePyramid on top of
+// (or replacing) the validated base plate and underneath region art & pins.
+// Never called if the base plate fails SHA-256 / dimension validation (Rule 6).
 using TileOverlayProvider = std::function<void(QPainter& painter, const MapView& view,
                                                const QRect& viewport, int plate_w, int plate_h)>;
+
+// Async byte fetcher for U1 portraits (`GET /lore/portrait/<id>?size=thumb&safe=0|1`).
+using PortraitFetcher = std::function<void(
+    const QString& url_path, std::function<void(bool ok, const QByteArray& bytes)> done)>;
 
 class AtlasMapWidget : public QWidget {
   Q_OBJECT
@@ -48,17 +69,28 @@ class AtlasMapWidget : public QWidget {
   void set_model(AtlasMapModel model);
   const AtlasMapModel& model() const { return model_; }
 
+  // Asset roots & U1 portrait transport (U3 shell plugs in ApiClient + roots on attach).
+#if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
+  void set_api_client(rp::dashboard::ApiClient* api);
+#endif
+  void set_portrait_fetcher(PortraitFetcher fetcher);
+  void set_repo_root(const QString& repo_root);
+  void set_data_root(const QString& data_root);
+  // Direct test/injection helpers for portraits & U7 region art vignettes.
+  void set_portrait_image(const QString& character_id, const QImage& image,
+                          bool for_safe_mode = false);
+  void set_region_art_image(const QString& region_id, const QImage& image);
+  void clear_portrait_cache();
+
   // Plate loading & integrity guard (Roadmap Rule 6).
-  // Async loader computes SHA-256 + PNG IHDR check and decodes QImage off the UI thread.
   void set_plate_path_async(const QString& file_path);
-  // Synchronous direct loader for tests / pre-loaded plates (still runs hash+size guard!).
   void load_plate_direct(const QImage& image, const std::string& sha256_hex);
 
   bool plate_loading() const { return plate_loading_; }
   const PlateValidation& plate_validation() const { return plate_validation_; }
   bool plate_valid() const { return plate_validation_.ok && !plate_image_.isNull(); }
 
-  // Camera & navigation.
+  // Camera & navigation (U0 §2: 280 ms OutCubic fly-to when animations_enabled && !nudge_mode).
   const MapView& view_state() const { return view_; }
   void set_view_state(const MapView& view);
   void fit_to_window();
@@ -68,7 +100,7 @@ class AtlasMapWidget : public QWidget {
   bool focus_pin(const QString& pin_id, double target_zoom = 2.4);
   bool focus_character(const QString& character_id, double target_zoom = 2.0);
 
-  // Selection, filtering & highlights (for Shell #264 & Graph #265).
+  // Selection, filtering & highlights (for Shell #264 / U3 & Graph #265 / U2).
   void set_selected_pin(const QString& pin_id);
   QString selected_pin() const { return QString::fromStdString(layout_opts_.selected_pin_id); }
   void set_hovered_pin(const QString& pin_id);
@@ -84,34 +116,59 @@ class AtlasMapWidget : public QWidget {
   void set_clustering_enabled(bool enabled);
   void set_show_hud(bool visible);
 
-  // Extension hooks for Gemini Cross C (tiles + pin-nudge workbench).
-  // replaces_plate: the provider paints the whole validated plate itself (tile pyramid), so the
-  // widget skips its own full-image draw. The provider still runs only after the hash guard.
+  // U4 Controls (Safe Share Rule 7, Region Art Layer U0 §5, Pin Portraits, Motion U0 §2).
+  void set_safe_share(bool enabled);
+  bool safe_share() const { return safe_share_; }
+
+  void set_animations_enabled(bool enabled);
+  bool animations_enabled() const { return animations_enabled_; }
+  bool is_animating() const;
+  void finish_animations_now();
+
+  void set_region_art_enabled(bool enabled);
+  bool region_art_enabled() const { return region_art_enabled_; }
+  void set_region_art_opacity(double opacity);  // [0.0 .. 1.0], default 0.80
+  double region_art_opacity() const { return region_art_opacity_; }
+
+  void set_pin_portraits_enabled(bool enabled);
+  bool pin_portraits_enabled() const { return layout_opts_.show_pin_portraits; }
+
+  void set_pin_medallions_enabled(bool enabled);
+  bool pin_medallions_enabled() const { return layout_opts_.show_pin_medallions; }
+
+  void set_layers_popover_visible(bool visible);
+  bool layers_popover_visible() const;
+
+  // Extension hooks for tiles/ (AtlasPlatePyramid + PinNudgeWorkbench).
   void set_tile_overlay_provider(TileOverlayProvider provider, bool replaces_plate = false);
-  // The validated plate (null until the SHA-256 / size guard passes).
   QImage validated_plate() const { return plate_valid() ? plate_image_ : QImage(); }
   void set_nudge_mode(bool enabled);
   bool nudge_mode() const { return nudge_mode_; }
   void set_pin_uv_override(const QString& pin_id, double u, double v);
   void clear_pin_uv_overrides();
 
-  // Read-only layout inspection (used by GUI smoke tests & accessibility).
+  // Read-only inspection helpers (used by GUI smoke tests & accessibility).
   const std::vector<LaidOutItem>& laid_out_items() const { return laid_out_; }
   bool hover_card_visible() const { return hover_card_visible_; }
   QRect hover_card_rect() const { return hover_card_rect_; }
   int drawn_pin_count() const { return last_drawn_pin_count_; }
+  int drawn_region_art_count() const { return last_drawn_region_art_count_; }
+  int drawn_portrait_pip_count() const { return last_drawn_pip_count_; }
+  double hover_anim_progress() const { return hover_anim_progress_; }
+  double cluster_fan_progress() const { return cluster_fan_progress_; }
 
  signals:
   void pin_clicked(const QString& pin_id);
   void cluster_clicked(const QString& cluster_id, const QStringList& member_pin_ids);
   void pin_hovered(const QString& pin_id);
   void pin_nudged(const QString& pin_id, double u, double v);
-  // One whole nudge gesture (a drag, or one arrow-key step): where it started and ended.
   void nudge_finished(const QString& pin_id, double from_u, double from_v, double to_u,
                       double to_v);
   void plate_validation_changed(bool valid, const QString& message);
   void plate_load_finished(bool valid);
   void view_changed(double zoom, double pan_x, double pan_y);
+  void region_art_toggled(bool enabled);
+  void pin_portraits_toggled(bool enabled);
 
  protected:
   void paintEvent(QPaintEvent* event) override;
@@ -125,16 +182,31 @@ class AtlasMapWidget : public QWidget {
   void keyPressEvent(QKeyEvent* event) override;
 
  private:
-  void rebuild_layout();
+  void rebuild_layout(bool trigger_cluster_anim = false);
   void position_hud();
   void update_hud_label();
   void apply_plate_result(uint64_t gen, const PlateValidation& validation, QImage image);
+  void load_region_assets_async();
+  void request_character_portrait(const std::string& char_id);
+  QString portrait_cache_key(const std::string& char_id, bool safe) const;
+
+  void animate_view_to(const MapView& target, bool allow_animation = true);
+  void cancel_fly_animation();
+  void start_hover_animation(bool showing);
+  void sync_selection_pulse_timer();
+  QPointF animated_item_pos(const LaidOutItem& item) const;
+
   void paint_plate(QPainter& p);
+  void paint_region_art_layer(QPainter& p);
   void paint_hash_mismatch_banner(QPainter& p);
   void paint_item(QPainter& p, const LaidOutItem& item);
+  void paint_portrait_disc(QPainter& p, const QRectF& rect, const std::string& char_id,
+                           double rim_width, bool show_mini_badge);
   void paint_hover_card(QPainter& p, const LaidOutItem& item);
   void paint_legend(QPainter& p);
   void set_hovered_item(std::string item_id);
+  Point2D current_uv(const std::string& pin_id) const;
+  void nudge_selected_by_plate_px(double dx, double dy);
 
   AtlasMapModel model_;
   QImage plate_image_;
@@ -146,9 +218,51 @@ class AtlasMapWidget : public QWidget {
   LayoutOptions layout_opts_;
   std::vector<LaidOutItem> laid_out_;
   int last_drawn_pin_count_ = 0;
+  int last_drawn_region_art_count_ = 0;
+  int last_drawn_pip_count_ = 0;
 
   bool hover_card_visible_ = false;
   QRect hover_card_rect_;
+
+  // U4 state: Safe Share, Region Art, Portraits & Animations
+#if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
+  rp::dashboard::ApiClient* api_ = nullptr;
+#endif
+  PortraitFetcher portrait_fetcher_;
+  QString repo_root_;
+  QString data_root_;
+  bool safe_share_ = false;
+  bool animations_enabled_ = true;
+  bool region_art_enabled_ = true;
+  double region_art_opacity_ = 0.80;
+
+  // Cached decoded & processed art assets (all CPU QImage, off-thread prepared).
+  QMap<QString, QImage> portrait_cache_;          // key: "<char_id>|safe=<0|1>"
+  QSet<QString> portrait_in_flight_;
+  QMap<QString, QImage> medallion_cache_;         // key: "<region_id>"
+  QMap<QString, QImage> medallion_desat_cache_;   // key: "<region_id>" (55% desat for inferred)
+  QMap<QString, QImage> region_vignette_cache_;   // key: "<region_id>" (feathered RGBA)
+  QMap<QString, QImage> region_vignette_desat_;   // key: "<region_id>" (55% desat for inferred)
+  QMap<QString, QImage> custom_region_art_;       // injected via set_region_art_image()
+
+  // Animation state (U0 §2: interruptible OutCubic + InOutSine selection pulse)
+  QVariantAnimation* fly_anim_ = nullptr;
+  MapView fly_start_view_{};
+  MapView fly_target_view_{};
+
+  QVariantAnimation* hover_anim_ = nullptr;
+  double hover_anim_progress_ = 1.0;
+
+  QVariantAnimation* cluster_anim_ = nullptr;
+  double cluster_fan_progress_ = 1.0;
+  std::map<std::string, Point2D> cluster_from_pos_;
+  std::map<std::string, Point2D> last_pin_screen_pos_;
+  bool prev_causeway_clustered_ = false;
+  bool has_prev_layout_ = false;
+
+  QTimer* pulse_timer_ = nullptr;
+  QElapsedTimer pulse_clock_;
+  double selection_pulse_alpha_ = 0.92;
 
   // Interaction state
   bool dragging_pan_ = false;
@@ -157,25 +271,33 @@ class AtlasMapWidget : public QWidget {
   QPointF press_pos_;
   QPointF last_drag_pos_;
   std::string nudging_pin_id_;
-  Point2D nudge_start_uv_{};  // where the dragged pin was before this drag (Esc restores it)
-  Point2D current_uv(const std::string& pin_id) const;
+  Point2D nudge_start_uv_{};
   bool nudge_mode_ = false;
 
-  // Extension hook for Gemini Cross C's multi-scale tile pyramid.
+  // Extension hook for AtlasPlatePyramid.
   TileOverlayProvider tile_overlay_provider_;
   bool overlay_replaces_plate_ = false;
-  void nudge_selected_by_plate_px(double dx, double dy);
 
-  // Async background plate loader (joined cleanly in destructor).
+  // Async background workers (joined cleanly in destructor).
   std::atomic<uint64_t> load_generation_{0};
+  std::atomic<uint64_t> art_generation_{0};
+  std::atomic<uint64_t> portrait_generation_{0};
   std::thread loader_thread_;
+  std::thread art_thread_;
 
-  // Compact zoom HUD overlay
+  // Compact zoom + Layers HUD overlay
   QWidget* hud_bar_ = nullptr;
   QToolButton* zoom_out_btn_ = nullptr;
   QLabel* zoom_label_ = nullptr;
   QToolButton* zoom_in_btn_ = nullptr;
   QToolButton* fit_btn_ = nullptr;
+  QToolButton* layers_btn_ = nullptr;
+  QFrame* layers_popover_ = nullptr;
+  QCheckBox* region_art_chk_ = nullptr;
+  QCheckBox* pin_portraits_chk_ = nullptr;
+  QCheckBox* confidence_locked_chk_ = nullptr;
+  QSlider* region_opacity_slider_ = nullptr;
+  QLabel* region_opacity_label_ = nullptr;
   bool show_hud_ = true;
 };
 

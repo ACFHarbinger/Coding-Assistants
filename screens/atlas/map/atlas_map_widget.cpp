@@ -1,7 +1,16 @@
 #include "atlas_map_widget.hpp"
 
+#if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
+#include "dashboard/core/api/api_client.hpp"
+#endif
+
+#include <QCheckBox>
+#include <QDir>
+#include <QEasingCurve>
+#include <QFileInfo>
 #include <QFont>
 #include <QFontMetrics>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
@@ -11,11 +20,17 @@
 #include <QPainterPath>
 #include <QPen>
 #include <QPointer>
+#include <QRadialGradient>
+#include <QSlider>
+#include <QTimer>
 #include <QToolButton>
+#include <QVBoxLayout>
+#include <QVariantAnimation>
 #include <QWheelEvent>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace rp::dashboard::atlas {
 
@@ -27,12 +42,13 @@ constexpr double kDragThresholdPx = 5.0;
 
 QColor color_overseer_fill() { return QColor(227, 184, 87); }       // warm antique gold
 QColor color_overseer_rim() { return QColor(28, 22, 16); }          // dark ink
+QColor color_doc_rim() { return QColor(86, 196, 146); }             // emerald doc ring
 QColor color_draft_ring() { return QColor(126, 214, 232); }         // crisp cyan dashed ring
 QColor color_inferred_fill() { return QColor(224, 122, 95, 210); }  // amber-coral hatched
 QColor color_inferred_rim() { return QColor(246, 173, 120); }       // warm dashed rim
 QColor color_open_fill() { return QColor(156, 136, 214, 220); }     // muted violet "?"
-QColor color_selected_halo() { return QColor(255, 240, 175, 230); }
-QColor color_panel_bg() { return QColor(22, 18, 28, 238); }
+QColor color_selected_halo() { return QColor(255, 240, 175, 235); }
+QColor color_panel_bg() { return QColor(22, 18, 28, 242); }
 QColor color_panel_text() { return QColor(242, 236, 226); }
 QColor color_panel_muted() { return QColor(180, 172, 164); }
 
@@ -46,6 +62,105 @@ QPainterPath diamond_path(double cx, double cy, double r) {
   return path;
 }
 
+// Display-only strip of raw markdown emphasis markers (**bold** / __bold__) in blurbs.
+QString clean_display_blurb(const std::string& raw) {
+  QString s = QString::fromStdString(raw);
+  s.replace("**", "");
+  s.replace("__", "");
+  return s;
+}
+
+// Top-weighted head-and-shoulders square crop (matching U3 AtlasAvatarWidget framing)
+// scaled smoothly to target_px. Pure CPU QImage (safe off UI thread).
+QImage crop_portrait_square(const QImage& src, int target_px) {
+  if (src.isNull() || target_px <= 0) return {};
+  const int w = src.width();
+  const int h = src.height();
+  QRect crop;
+  if (h > static_cast<int>(w * 1.15)) {
+    // Tall portrait / full-body sheet: frame upper torso & head.
+    const int side = std::min(w, static_cast<int>(std::llround(h * 0.56)));
+    const int x = (w - side) / 2;
+    const int y = std::clamp(static_cast<int>(std::llround(h * 0.04)), 0, std::max(0, h - side));
+    crop = QRect(x, y, side, side);
+  } else {
+    const int side = std::min(w, h);
+    crop = QRect((w - side) / 2, (h - side) / 2, side, side);
+  }
+  return src.copy(crop)
+      .scaled(target_px, target_px, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation)
+      .convertToFormat(QImage::Format_ARGB32_Premultiplied);
+}
+
+// Desaturates an ARGB32 image by factor in [0..1] (e.g. 0.55 for inferred regions).
+QImage desaturate_image(const QImage& src, double amount) {
+  if (src.isNull()) return {};
+  const double a = std::clamp(amount, 0.0, 1.0);
+  QImage img = src.convertToFormat(QImage::Format_ARGB32);
+  const int h = img.height();
+  const int w = img.width();
+  for (int y = 0; y < h; ++y) {
+    auto* row = reinterpret_cast<QRgb*>(img.scanLine(y));
+    for (int x = 0; x < w; ++x) {
+      const QRgb px = row[x];
+      const int alpha = qAlpha(px);
+      if (alpha == 0) continue;
+      const int r = qRed(px);
+      const int g = qGreen(px);
+      const int b = qBlue(px);
+      const double luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      const int nr = static_cast<int>(std::llround(r + (luma - r) * a));
+      const int ng = static_cast<int>(std::llround(g + (luma - g) * a));
+      const int nb = static_cast<int>(std::llround(b + (luma - b) * a));
+      row[x] = qRgba(std::clamp(nr, 0, 255), std::clamp(ng, 0, 255), std::clamp(nb, 0, 255), alpha);
+    }
+  }
+  return img.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+}
+
+// Soft radial alpha feathering so region art vignettes blend cleanly over the parchment plate.
+QImage feather_region_vignette(const QImage& src, int target_px) {
+  if (src.isNull() || target_px <= 0) return {};
+  const int side = std::min(src.width(), src.height());
+  QImage sq = src.copy((src.width() - side) / 2, (src.height() - side) / 2, side, side)
+                  .scaled(target_px, target_px, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                  .convertToFormat(QImage::Format_ARGB32);
+
+  const double cx = (target_px - 1) * 0.5;
+  const double cy = (target_px - 1) * 0.5;
+  const double max_r = target_px * 0.49;
+  const double inner_r = max_r * 0.42;
+
+  for (int y = 0; y < target_px; ++y) {
+    auto* row = reinterpret_cast<QRgb*>(sq.scanLine(y));
+    const double dy = static_cast<double>(y) - cy;
+    for (int x = 0; x < target_px; ++x) {
+      const double dx = static_cast<double>(x) - cx;
+      const double dist = std::sqrt(dx * dx + dy * dy);
+      double mask = 1.0;
+      if (dist >= max_r) {
+        mask = 0.0;
+      } else if (dist > inner_r) {
+        const double t = (dist - inner_r) / (max_r - inner_r);
+        // Smoothstep radial fade
+        const double s = t * t * (3.0 - 2.0 * t);
+        mask = 1.0 - s;
+      }
+      const QRgb px = row[x];
+      const int na = static_cast<int>(std::llround(qAlpha(px) * mask));
+      row[x] = qRgba(qRed(px), qGreen(px), qBlue(px), std::clamp(na, 0, 255));
+    }
+  }
+  return sq.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+}
+
+QString default_data_root() {
+  if (const char* env = std::getenv("ROGUE_PLAY_DATA"); env && *env) {
+    return QString::fromLocal8Bit(env);
+  }
+  return QDir::homePath() + "/RoguePlay-Data";
+}
+
 }  // namespace
 
 AtlasMapWidget::AtlasMapWidget(QWidget* parent) : QWidget(parent) {
@@ -54,15 +169,80 @@ AtlasMapWidget::AtlasMapWidget(QWidget* parent) : QWidget(parent) {
   setMinimumSize(320, 220);
   setAttribute(Qt::WA_OpaquePaintEvent, true);
 
-  // Compact top-right zoom HUD (CPU-only child widgets, accessible & clickable).
+#ifdef RP_ATLAS_REPO_ROOT
+  repo_root_ = QString::fromUtf8(RP_ATLAS_REPO_ROOT);
+#endif
+  data_root_ = default_data_root();
+
+  // Interruptible U0 §2 animations (all snap 0 ms when animations_enabled_ == false).
+  fly_anim_ = new QVariantAnimation(this);
+  fly_anim_->setStartValue(0.0);
+  fly_anim_->setEndValue(1.0);
+  fly_anim_->setDuration(kFlyToAnimMs);
+  fly_anim_->setEasingCurve(QEasingCurve::Linear);  // we apply pure ease_out_cubic()
+  connect(fly_anim_, &QVariantAnimation::valueChanged, this, [this](const QVariant& val) {
+    const double t = ease_out_cubic(val.toDouble());
+    const int pw = !plate_image_.isNull() ? plate_image_.width() : model_.plate.width;
+    const int ph = !plate_image_.isNull() ? plate_image_.height() : model_.plate.height;
+    view_ = interpolate_map_view(fly_start_view_, fly_target_view_,
+                                 static_cast<double>(width()), static_cast<double>(height()),
+                                 pw, ph, t);
+    rebuild_layout(/*trigger_cluster_anim=*/true);
+    update_hud_label();
+    update();
+    emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+  });
+
+  hover_anim_ = new QVariantAnimation(this);
+  hover_anim_->setStartValue(0.0);
+  hover_anim_->setEndValue(1.0);
+  hover_anim_->setDuration(kHoverCardAnimMs);
+  hover_anim_->setEasingCurve(QEasingCurve::Linear);
+  connect(hover_anim_, &QVariantAnimation::valueChanged, this, [this](const QVariant& val) {
+    hover_anim_progress_ = ease_out_cubic(val.toDouble());
+    update();
+  });
+
+  cluster_anim_ = new QVariantAnimation(this);
+  cluster_anim_->setStartValue(0.0);
+  cluster_anim_->setEndValue(1.0);
+  cluster_anim_->setDuration(kClusterFanAnimMs);
+  cluster_anim_->setEasingCurve(QEasingCurve::Linear);
+  connect(cluster_anim_, &QVariantAnimation::valueChanged, this, [this](const QVariant& val) {
+    cluster_fan_progress_ = ease_out_cubic(val.toDouble());
+    update();
+  });
+  connect(cluster_anim_, &QVariantAnimation::finished, this, [this]() {
+    cluster_fan_progress_ = 1.0;
+    cluster_from_pos_.clear();
+    update();
+  });
+
+  pulse_timer_ = new QTimer(this);
+  pulse_timer_->setInterval(33);
+  connect(pulse_timer_, &QTimer::timeout, this, [this]() {
+    if (!animations_enabled_ || layout_opts_.selected_pin_id.empty() || !plate_valid()) {
+      pulse_timer_->stop();
+      selection_pulse_alpha_ = 0.92;
+      return;
+    }
+    const double ms = static_cast<double>(pulse_clock_.elapsed() % kSelectionPulsePeriodMs);
+    const double half = kSelectionPulsePeriodMs * 0.5;
+    const double phase = (ms <= half) ? (ms / half) : (2.0 - ms / half);
+    selection_pulse_alpha_ = 0.55 + 0.45 * ease_in_out_sine(phase);
+    update();
+  });
+
+  // Compact top-right zoom + Layers HUD (CPU-only child widgets, accessible & clickable).
   hud_bar_ = new QWidget(this);
   hud_bar_->setObjectName("atlasZoomHud");
   hud_bar_->setStyleSheet(
-      "#atlasZoomHud { background: rgba(22, 18, 28, 215); border: 1px solid rgba(227, 184, 87, 110); "
+      "#atlasZoomHud { background: rgba(22, 18, 28, 224); border: 1px solid rgba(227, 184, 87, 118); "
       "border-radius: 6px; }"
       "QToolButton { background: transparent; color: #f2ece2; border: 1px solid transparent; "
       "border-radius: 4px; padding: 2px 7px; font-weight: 600; }"
-      "QToolButton:hover { background: rgba(227, 184, 87, 45); border-color: rgba(227, 184, 87, 140); }"
+      "QToolButton:hover, QToolButton:checked { background: rgba(227, 184, 87, 45); "
+      "border-color: rgba(227, 184, 87, 145); }"
       "QLabel { background: transparent; color: #e3b857; padding: 0 6px; font-weight: 600; }");
 
   auto* hud_layout = new QHBoxLayout(hud_bar_);
@@ -91,18 +271,88 @@ AtlasMapWidget::AtlasMapWidget(QWidget* parent) : QWidget(parent) {
   fit_btn_->setAccessibleName("Atlas Fit Map");
   connect(fit_btn_, &QToolButton::clicked, this, &AtlasMapWidget::fit_to_window);
 
+  layers_btn_ = new QToolButton(hud_bar_);
+  layers_btn_->setText("Layers");
+  layers_btn_->setCheckable(true);
+  layers_btn_->setToolTip("Toggle Region Art & Pin Portrait layers");
+  layers_btn_->setAccessibleName("Atlas Map Layers");
+  connect(layers_btn_, &QToolButton::toggled, this, &AtlasMapWidget::set_layers_popover_visible);
+
   hud_layout->addWidget(zoom_out_btn_);
   hud_layout->addWidget(zoom_label_);
   hud_layout->addWidget(zoom_in_btn_);
   hud_layout->addWidget(fit_btn_);
+  hud_layout->addWidget(layers_btn_);
   hud_bar_->adjustSize();
+
+  // Floating Layers Popover (U0 §5.2: Region Art, Portraits on Pins, Locked Confidence Rings, Opacity).
+  layers_popover_ = new QFrame(this);
+  layers_popover_->setObjectName("atlasLayersPopover");
+  layers_popover_->setStyleSheet(
+      "#atlasLayersPopover { background: rgba(22, 18, 28, 240); "
+      "border: 1px solid rgba(227, 184, 87, 150); border-radius: 8px; }"
+      "QCheckBox { background: transparent; color: #f2ece2; spacing: 6px; font-size: 12px; }"
+      "QCheckBox:disabled { color: #e3b857; }"
+      "QLabel { background: transparent; color: #b4aca4; font-size: 11px; }");
+  layers_popover_->setVisible(false);
+
+  auto* pop_l = new QVBoxLayout(layers_popover_);
+  pop_l->setContentsMargins(12, 10, 12, 10);
+  pop_l->setSpacing(6);
+
+  auto* pop_title = new QLabel("MAP LAYERS", layers_popover_);
+  pop_title->setStyleSheet("color: #e3b857; font-weight: 700; font-size: 11px;");
+  pop_l->addWidget(pop_title);
+
+  region_art_chk_ = new QCheckBox("Region Art Layer", layers_popover_);
+  region_art_chk_->setChecked(region_art_enabled_);
+  connect(region_art_chk_, &QCheckBox::toggled, this, &AtlasMapWidget::set_region_art_enabled);
+  pop_l->addWidget(region_art_chk_);
+
+  pin_portraits_chk_ = new QCheckBox("Portraits on Pins", layers_popover_);
+  pin_portraits_chk_->setChecked(layout_opts_.show_pin_portraits);
+  connect(pin_portraits_chk_, &QCheckBox::toggled, this,
+          &AtlasMapWidget::set_pin_portraits_enabled);
+  pop_l->addWidget(pin_portraits_chk_);
+
+  confidence_locked_chk_ = new QCheckBox("Confidence Rings (Locked)", layers_popover_);
+  confidence_locked_chk_->setChecked(true);
+  confidence_locked_chk_->setEnabled(false);
+  confidence_locked_chk_->setToolTip("Confidence styling cannot be turned off (Roadmap Rule 3).");
+  pop_l->addWidget(confidence_locked_chk_);
+
+  auto* op_row = new QHBoxLayout();
+  op_row->setContentsMargins(0, 4, 0, 0);
+  auto* op_cap = new QLabel("Region Art Opacity:", layers_popover_);
+  region_opacity_label_ = new QLabel("80%", layers_popover_);
+  region_opacity_label_->setStyleSheet("color: #f2ece2; font-weight: 600;");
+  op_row->addWidget(op_cap, 1);
+  op_row->addWidget(region_opacity_label_);
+  pop_l->addLayout(op_row);
+
+  region_opacity_slider_ = new QSlider(Qt::Horizontal, layers_popover_);
+  region_opacity_slider_->setRange(0, 100);
+  region_opacity_slider_->setValue(80);
+  region_opacity_slider_->setAccessibleName("Region Art Opacity");
+  connect(region_opacity_slider_, &QSlider::valueChanged, this, [this](int pct) {
+    set_region_art_opacity(static_cast<double>(pct) / 100.0);
+  });
+  pop_l->addWidget(region_opacity_slider_);
+
+  auto* rule_note = new QLabel("Confidence styling always stays visible (Rule 3).", layers_popover_);
+  rule_note->setWordWrap(true);
+  pop_l->addWidget(rule_note);
+
+  layers_popover_->setFixedWidth(232);
+  layers_popover_->adjustSize();
 }
 
 AtlasMapWidget::~AtlasMapWidget() {
   load_generation_.fetch_add(1);
-  if (loader_thread_.joinable()) {
-    loader_thread_.join();
-  }
+  art_generation_.fetch_add(1);
+  portrait_generation_.fetch_add(1);
+  if (loader_thread_.joinable()) loader_thread_.join();
+  if (art_thread_.joinable()) art_thread_.join();
 }
 
 bool AtlasMapWidget::set_index_json(const std::string& json_text, std::string* error_out) {
@@ -128,7 +378,6 @@ bool AtlasMapWidget::set_atlas_json(const std::string& json_text, std::string* e
 
 void AtlasMapWidget::set_model(AtlasMapModel model) {
   model_ = std::move(model);
-  // If a plate is already in memory, re-validate it against the new expected SHA-256 / size.
   if (!plate_image_.isNull() && !plate_validation_.actual_sha256.empty()) {
     const PlateValidation prev = plate_validation_;
     plate_validation_ = validate_plate_metadata(
@@ -138,15 +387,77 @@ void AtlasMapWidget::set_model(AtlasMapModel model) {
                                     QString::fromStdString(plate_validation_.reason));
     }
   }
+  load_region_assets_async();
   rebuild_layout();
   update();
 }
 
+#if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
+void AtlasMapWidget::set_api_client(rp::dashboard::ApiClient* api) {
+  api_ = api;
+  clear_portrait_cache();
+  update();
+}
+#endif
+
+void AtlasMapWidget::set_portrait_fetcher(PortraitFetcher fetcher) {
+  portrait_fetcher_ = std::move(fetcher);
+  clear_portrait_cache();
+  update();
+}
+
+void AtlasMapWidget::set_repo_root(const QString& repo_root) {
+  if (repo_root_ == repo_root) return;
+  repo_root_ = repo_root;
+  load_region_assets_async();
+  clear_portrait_cache();
+  update();
+}
+
+void AtlasMapWidget::set_data_root(const QString& data_root) {
+  if (data_root_ == data_root) return;
+  data_root_ = data_root;
+  load_region_assets_async();
+  update();
+}
+
+void AtlasMapWidget::set_portrait_image(const QString& character_id, const QImage& image,
+                                        bool for_safe_mode) {
+  const std::string cid = character_id.trimmed().toLower().toStdString();
+  const QString key = portrait_cache_key(cid, for_safe_mode);
+  portrait_in_flight_.remove(key);
+  if (image.isNull()) {
+    portrait_cache_.remove(key);
+  } else {
+    portrait_cache_.insert(key, crop_portrait_square(image, 76));
+  }
+  update();
+}
+
+void AtlasMapWidget::set_region_art_image(const QString& region_id, const QImage& image) {
+  const QString rid = region_id.trimmed().toLower();
+  if (image.isNull()) {
+    custom_region_art_.remove(rid);
+    region_vignette_cache_.remove(rid);
+    region_vignette_desat_.remove(rid);
+  } else {
+    custom_region_art_.insert(rid, image);
+    const QImage feathered = feather_region_vignette(image, 256);
+    region_vignette_cache_.insert(rid, feathered);
+    region_vignette_desat_.insert(rid, desaturate_image(feathered, 0.55));
+  }
+  update();
+}
+
+void AtlasMapWidget::clear_portrait_cache() {
+  portrait_generation_.fetch_add(1);
+  portrait_cache_.clear();
+  portrait_in_flight_.clear();
+}
+
 void AtlasMapWidget::set_plate_path_async(const QString& file_path) {
   const uint64_t gen = load_generation_.fetch_add(1) + 1;
-  if (loader_thread_.joinable()) {
-    loader_thread_.join();
-  }
+  if (loader_thread_.joinable()) loader_thread_.join();
   plate_loading_ = true;
   update();
 
@@ -177,9 +488,7 @@ void AtlasMapWidget::set_plate_path_async(const QString& file_path) {
 
 void AtlasMapWidget::load_plate_direct(const QImage& image, const std::string& sha256_hex) {
   const uint64_t gen = load_generation_.fetch_add(1) + 1;
-  if (loader_thread_.joinable()) {
-    loader_thread_.join();
-  }
+  if (loader_thread_.joinable()) loader_thread_.join();
   PlateValidation val =
       validate_plate_metadata(model_.plate, sha256_hex, image.width(), image.height());
   if (image.isNull()) {
@@ -197,20 +506,303 @@ void AtlasMapWidget::apply_plate_result(uint64_t gen, const PlateValidation& val
   plate_image_ = std::move(image);
 
   if (!has_fitted_once_ && !plate_image_.isNull() && width() > 0 && height() > 0) {
-    fit_to_window();
+    view_ = fit_view(static_cast<double>(width()), static_cast<double>(height()),
+                     plate_image_.width(), plate_image_.height(), 18.0);
     has_fitted_once_ = true;
+    rebuild_layout();
+    update_hud_label();
+    update();
+    emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
   } else {
     rebuild_layout();
     update_hud_label();
     update();
   }
 
+  sync_selection_pulse_timer();
   emit plate_validation_changed(plate_validation_.ok,
                                 QString::fromStdString(plate_validation_.reason));
   emit plate_load_finished(plate_valid());
 }
 
+void AtlasMapWidget::load_region_assets_async() {
+  const uint64_t gen = art_generation_.fetch_add(1) + 1;
+  if (art_thread_.joinable()) art_thread_.join();
+
+  if (model_.pins.empty() || (repo_root_.isEmpty() && data_root_.isEmpty())) return;
+
+  struct Job {
+    std::string region_id;
+    QString medallion_path;
+    QString region_data_path;
+    QString region_repo_path;
+    bool has_custom_region_art = false;
+  };
+  std::vector<Job> jobs;
+  jobs.reserve(model_.pins.size());
+  for (const auto& pin : model_.pins) {
+    Job j;
+    j.region_id = pin.id;
+    const QString rid_q = QString::fromStdString(pin.id);
+    j.has_custom_region_art = custom_region_art_.contains(rid_q);
+    if (!repo_root_.isEmpty()) {
+      const std::string med = picked_pin_medallion_rel_path(pin.id);
+      if (!med.empty()) j.medallion_path = QDir(repo_root_).filePath(QString::fromStdString(med));
+      const std::string reg_repo = region_art_rel_path_repo(pin.id);
+      if (!reg_repo.empty()) {
+        j.region_repo_path = QDir(repo_root_).filePath(QString::fromStdString(reg_repo));
+      }
+    }
+    if (!data_root_.isEmpty()) {
+      const std::string reg_data = region_art_rel_path_data(pin.id);
+      if (!reg_data.empty()) {
+        j.region_data_path = QDir(data_root_).filePath(QString::fromStdString(reg_data));
+      }
+    }
+    jobs.push_back(std::move(j));
+  }
+
+  QPointer<AtlasMapWidget> self(this);
+  art_thread_ = std::thread([self, gen, jobs = std::move(jobs)]() {
+    struct LoadedArt {
+      QString region_id;
+      QImage medallion;
+      QImage medallion_desat;
+      QImage vignette;
+      QImage vignette_desat;
+    };
+    std::vector<LoadedArt> results;
+    results.reserve(jobs.size());
+
+    for (const auto& j : jobs) {
+      if (!self || self->art_generation_.load() != gen) return;
+      LoadedArt out;
+      out.region_id = QString::fromStdString(j.region_id);
+
+      QImage med_raw;
+      if (!j.medallion_path.isEmpty() && QFileInfo::exists(j.medallion_path)) {
+        med_raw.load(j.medallion_path);
+        if (!med_raw.isNull()) {
+          out.medallion = crop_portrait_square(med_raw, 84);
+          out.medallion_desat = desaturate_image(out.medallion, 0.55);
+        }
+      }
+
+      if (!j.has_custom_region_art) {
+        QImage reg_raw;
+        if (!j.region_data_path.isEmpty() && QFileInfo::exists(j.region_data_path)) {
+          reg_raw.load(j.region_data_path);
+        } else if (!j.region_repo_path.isEmpty() && QFileInfo::exists(j.region_repo_path)) {
+          reg_raw.load(j.region_repo_path);
+        } else if (!med_raw.isNull()) {
+          // Soft feathered vignette fallback from picked medallion until U7 drops region art.
+          reg_raw = med_raw;
+        }
+        if (!reg_raw.isNull()) {
+          out.vignette = feather_region_vignette(reg_raw, 224);
+          out.vignette_desat = desaturate_image(out.vignette, 0.55);
+        }
+      }
+      if (!out.medallion.isNull() || !out.vignette.isNull()) {
+        results.push_back(std::move(out));
+      }
+    }
+
+    if (!self || self->art_generation_.load() != gen) return;
+    QMetaObject::invokeMethod(
+        self,
+        [self, gen, results = std::move(results)]() {
+          if (!self || self->art_generation_.load() != gen) return;
+          for (const auto& r : results) {
+            if (!r.medallion.isNull()) {
+              self->medallion_cache_.insert(r.region_id, r.medallion);
+              self->medallion_desat_cache_.insert(r.region_id, r.medallion_desat);
+            }
+            if (!r.vignette.isNull() && !self->custom_region_art_.contains(r.region_id)) {
+              self->region_vignette_cache_.insert(r.region_id, r.vignette);
+              self->region_vignette_desat_.insert(r.region_id, r.vignette_desat);
+            }
+          }
+          self->update();
+        },
+        Qt::QueuedConnection);
+  });
+}
+
+QString AtlasMapWidget::portrait_cache_key(const std::string& char_id, bool safe) const {
+  return QString::fromStdString(char_id) + (safe ? "|safe=1" : "|safe=0");
+}
+
+void AtlasMapWidget::request_character_portrait(const std::string& char_id) {
+  const MapCharacterInfo* ch = model_.find_character(char_id);
+  if (!ch || !ch->portrait.available) return;
+
+  const QString key = portrait_cache_key(char_id, safe_share_);
+  if (portrait_cache_.contains(key) || portrait_in_flight_.contains(key)) return;
+
+  const std::string url = build_portrait_url(char_id, "thumb", safe_share_);
+  if (url.empty()) return;
+
+  const uint64_t gen = portrait_generation_.load();
+  QPointer<AtlasMapWidget> self(this);
+
+  // 1. Explicit fetcher hook (tests / custom transport).
+  if (portrait_fetcher_) {
+    portrait_in_flight_.insert(key);
+    portrait_fetcher_(QString::fromStdString(url), [self, gen, key](bool ok, const QByteArray& bytes) {
+      if (!self || self->portrait_generation_.load() != gen) return;
+      self->portrait_in_flight_.remove(key);
+      if (ok && !bytes.isEmpty()) {
+        QImage img;
+        if (img.loadFromData(bytes)) {
+          self->portrait_cache_.insert(key, crop_portrait_square(img, 76));
+          self->update();
+        }
+      }
+    });
+    return;
+  }
+
+  // 2. Live control server via ApiClient::get_bytes (server enforces Rule 7 safe=1 masking!).
+#if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
+  if (api_) {
+    portrait_in_flight_.insert(key);
+    api_->get_bytes(QString::fromStdString(url), [self, gen, key](const rp::dashboard::ApiResponse& resp) {
+      if (!self || self->portrait_generation_.load() != gen) return;
+      self->portrait_in_flight_.remove(key);
+      if (resp.ok && !resp.raw_body.isEmpty()) {
+        QImage img;
+        if (img.loadFromData(resp.raw_body)) {
+          self->portrait_cache_.insert(key, crop_portrait_square(img, 76));
+          self->update();
+        }
+      }
+    });
+    return;
+  }
+#endif
+
+  // 3. Offline local preview fallback (demo / standalone tests):
+  //    Strict Rule 7 safety: NEVER decode raw bytes when safe_share_ && tier != T0!
+  const PortraitDisplayState state = classify_portrait_state(ch->portrait, safe_share_);
+  if (state == PortraitDisplayState::Missing || state == PortraitDisplayState::SafeMasked) {
+    return;
+  }
+  if (!repo_root_.isEmpty() && !ch->portrait.path.empty()) {
+    const QString abs = QDir(repo_root_).filePath(QString::fromStdString(ch->portrait.path));
+    if (QFileInfo::exists(abs)) {
+      QImage img(abs);
+      if (!img.isNull()) {
+        portrait_cache_.insert(key, crop_portrait_square(img, 76));
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Camera, navigation & interruptible animations (U0 §2)
+// ---------------------------------------------------------------------------
+
+void AtlasMapWidget::animate_view_to(const MapView& target, bool allow_animation) {
+  const bool same = std::fabs(view_.zoom - target.zoom) < 1e-4 &&
+                    std::fabs(view_.pan_x - target.pan_x) < 0.5 &&
+                    std::fabs(view_.pan_y - target.pan_y) < 0.5;
+  const bool should_anim = allow_animation && animations_enabled_ && has_fitted_once_ &&
+                           !nudge_mode_ && !same && isVisible();
+  if (!should_anim) {
+    cancel_fly_animation();
+    view_ = target;
+    has_fitted_once_ = true;
+    rebuild_layout(/*trigger_cluster_anim=*/allow_animation && animations_enabled_ && !nudge_mode_);
+    update_hud_label();
+    update();
+    emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+    return;
+  }
+
+  fly_anim_->stop();
+  fly_start_view_ = view_;
+  fly_target_view_ = target;
+  fly_anim_->setDuration(kFlyToAnimMs);
+  fly_anim_->start();
+}
+
+void AtlasMapWidget::cancel_fly_animation() {
+  if (fly_anim_ && fly_anim_->state() == QAbstractAnimation::Running) {
+    fly_anim_->stop();
+  }
+}
+
+void AtlasMapWidget::start_hover_animation(bool showing) {
+  if (!hover_anim_) return;
+  hover_anim_->stop();
+  if (!showing) {
+    hover_anim_progress_ = 0.0;
+    return;
+  }
+  if (!animations_enabled_) {
+    hover_anim_progress_ = 1.0;
+    return;
+  }
+  hover_anim_progress_ = 0.0;
+  hover_anim_->setDuration(kHoverCardAnimMs);
+  hover_anim_->start();
+}
+
+void AtlasMapWidget::sync_selection_pulse_timer() {
+  if (!pulse_timer_) return;
+  if (animations_enabled_ && !layout_opts_.selected_pin_id.empty() && plate_valid()) {
+    if (!pulse_timer_->isActive()) {
+      pulse_clock_.restart();
+      pulse_timer_->start();
+    }
+  } else {
+    pulse_timer_->stop();
+    selection_pulse_alpha_ = 0.92;
+  }
+}
+
+QPointF AtlasMapWidget::animated_item_pos(const LaidOutItem& item) const {
+  if (cluster_fan_progress_ >= 0.999 || cluster_from_pos_.empty()) {
+    return QPointF(item.sx, item.sy);
+  }
+  auto it = cluster_from_pos_.find(item.id);
+  if (it == cluster_from_pos_.end()) {
+    return QPointF(item.sx, item.sy);
+  }
+  const Point2D p = interpolate_point(it->second, Point2D{item.sx, item.sy}, cluster_fan_progress_);
+  return QPointF(p.x, p.y);
+}
+
+bool AtlasMapWidget::is_animating() const {
+  return (fly_anim_ && fly_anim_->state() == QAbstractAnimation::Running) ||
+         (hover_anim_ && hover_anim_->state() == QAbstractAnimation::Running) ||
+         (cluster_anim_ && cluster_anim_->state() == QAbstractAnimation::Running);
+}
+
+void AtlasMapWidget::finish_animations_now() {
+  if (fly_anim_ && fly_anim_->state() == QAbstractAnimation::Running) {
+    fly_anim_->stop();
+    view_ = fly_target_view_;
+    has_fitted_once_ = true;
+    rebuild_layout();
+    update_hud_label();
+    emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+  }
+  if (hover_anim_ && hover_anim_->state() == QAbstractAnimation::Running) {
+    hover_anim_->stop();
+    hover_anim_progress_ = 1.0;
+  }
+  if (cluster_anim_ && cluster_anim_->state() == QAbstractAnimation::Running) {
+    cluster_anim_->stop();
+    cluster_fan_progress_ = 1.0;
+    cluster_from_pos_.clear();
+  }
+  update();
+}
+
 void AtlasMapWidget::set_view_state(const MapView& view) {
+  cancel_fly_animation();
   view_.zoom = clamp_zoom(view.zoom);
   view_.pan_x = view.pan_x;
   view_.pan_y = view.pan_y;
@@ -225,15 +817,13 @@ void AtlasMapWidget::fit_to_window() {
   const int pw = !plate_image_.isNull() ? plate_image_.width() : model_.plate.width;
   const int ph = !plate_image_.isNull() ? plate_image_.height() : model_.plate.height;
   if (pw <= 0 || ph <= 0 || width() <= 0 || height() <= 0) return;
-  view_ = fit_view(static_cast<double>(width()), static_cast<double>(height()), pw, ph, 18.0);
-  has_fitted_once_ = true;
-  rebuild_layout();
-  update_hud_label();
-  update();
-  emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+  const MapView target =
+      fit_view(static_cast<double>(width()), static_cast<double>(height()), pw, ph, 18.0);
+  animate_view_to(target, /*allow_animation=*/true);
 }
 
 void AtlasMapWidget::set_zoom(double target_zoom) {
+  cancel_fly_animation();
   const double clamped = clamp_zoom(target_zoom);
   if (std::fabs(clamped - view_.zoom) < 1e-6) return;
   const double cx = static_cast<double>(width()) * 0.5;
@@ -246,9 +836,21 @@ void AtlasMapWidget::set_zoom(double target_zoom) {
   emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
 }
 
-void AtlasMapWidget::zoom_in() { set_zoom(view_.zoom * kButtonZoomStep); }
+void AtlasMapWidget::zoom_in() {
+  const double cx = static_cast<double>(width()) * 0.5;
+  const double cy = static_cast<double>(height()) * 0.5;
+  const MapView base =
+      (fly_anim_ && fly_anim_->state() == QAbstractAnimation::Running) ? fly_target_view_ : view_;
+  animate_view_to(zoom_at(base, kButtonZoomStep, cx, cy), /*allow_animation=*/true);
+}
 
-void AtlasMapWidget::zoom_out() { set_zoom(view_.zoom / kButtonZoomStep); }
+void AtlasMapWidget::zoom_out() {
+  const double cx = static_cast<double>(width()) * 0.5;
+  const double cy = static_cast<double>(height()) * 0.5;
+  const MapView base =
+      (fly_anim_ && fly_anim_->state() == QAbstractAnimation::Running) ? fly_target_view_ : view_;
+  animate_view_to(zoom_at(base, 1.0 / kButtonZoomStep, cx, cy), /*allow_animation=*/true);
+}
 
 bool AtlasMapWidget::focus_pin(const QString& pin_id, double target_zoom) {
   const MapPin* pin = model_.find_pin(pin_id.toStdString());
@@ -257,21 +859,13 @@ bool AtlasMapWidget::focus_pin(const QString& pin_id, double target_zoom) {
   const int ph = !plate_image_.isNull() ? plate_image_.height() : model_.plate.height;
   if (pw <= 0 || ph <= 0) return false;
 
-  double u = pin->u;
-  double v = pin->v;
-  if (auto it = layout_opts_.uv_overrides.find(pin->id); it != layout_opts_.uv_overrides.end()) {
-    u = it->second.x;
-    v = it->second.y;
-  }
-
+  const Point2D uv = current_uv(pin->id);
   layout_opts_.selected_pin_id = pin->id;
-  view_ = focus_uv(static_cast<double>(width()), static_cast<double>(height()), pw, ph, u, v,
-                   target_zoom);
-  has_fitted_once_ = true;
-  rebuild_layout();
-  update_hud_label();
-  update();
-  emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+  sync_selection_pulse_timer();
+
+  const MapView target = focus_uv(static_cast<double>(width()), static_cast<double>(height()),
+                                  pw, ph, uv.x, uv.y, target_zoom);
+  animate_view_to(target, /*allow_animation=*/true);
   return true;
 }
 
@@ -288,6 +882,7 @@ void AtlasMapWidget::set_selected_pin(const QString& pin_id) {
   const std::string next = pin_id.toStdString();
   if (layout_opts_.selected_pin_id == next) return;
   layout_opts_.selected_pin_id = next;
+  sync_selection_pulse_timer();
   rebuild_layout();
   update();
 }
@@ -323,14 +918,99 @@ void AtlasMapWidget::set_highlighted_pins(const QSet<QString>& pin_ids) {
 void AtlasMapWidget::set_clustering_enabled(bool enabled) {
   if (layout_opts_.enable_clustering == enabled) return;
   layout_opts_.enable_clustering = enabled;
-  rebuild_layout();
+  rebuild_layout(/*trigger_cluster_anim=*/true);
   update();
 }
 
 void AtlasMapWidget::set_show_hud(bool visible) {
   show_hud_ = visible;
   if (hud_bar_) hud_bar_->setVisible(visible);
+  if (!visible && layers_popover_) {
+    layers_popover_->setVisible(false);
+    if (layers_btn_) layers_btn_->setChecked(false);
+  }
   update();
+}
+
+void AtlasMapWidget::set_safe_share(bool enabled) {
+  if (safe_share_ == enabled) return;
+  safe_share_ = enabled;
+  portrait_generation_.fetch_add(1);
+  portrait_in_flight_.clear();
+  update();
+}
+
+void AtlasMapWidget::set_animations_enabled(bool enabled) {
+  if (animations_enabled_ == enabled) return;
+  animations_enabled_ = enabled;
+  if (!enabled) {
+    finish_animations_now();
+  }
+  sync_selection_pulse_timer();
+  update();
+}
+
+void AtlasMapWidget::set_region_art_enabled(bool enabled) {
+  if (region_art_enabled_ == enabled) return;
+  region_art_enabled_ = enabled;
+  if (region_art_chk_ && region_art_chk_->isChecked() != enabled) {
+    region_art_chk_->blockSignals(true);
+    region_art_chk_->setChecked(enabled);
+    region_art_chk_->blockSignals(false);
+  }
+  emit region_art_toggled(enabled);
+  update();
+}
+
+void AtlasMapWidget::set_region_art_opacity(double opacity) {
+  const double clamped = std::clamp(opacity, 0.0, 1.0);
+  if (std::fabs(region_art_opacity_ - clamped) < 1e-4) return;
+  region_art_opacity_ = clamped;
+  const int pct = static_cast<int>(std::llround(clamped * 100.0));
+  if (region_opacity_slider_ && region_opacity_slider_->value() != pct) {
+    region_opacity_slider_->blockSignals(true);
+    region_opacity_slider_->setValue(pct);
+    region_opacity_slider_->blockSignals(false);
+  }
+  if (region_opacity_label_) {
+    region_opacity_label_->setText(QString("%1%").arg(pct));
+  }
+  update();
+}
+
+void AtlasMapWidget::set_pin_portraits_enabled(bool enabled) {
+  if (layout_opts_.show_pin_portraits == enabled) return;
+  layout_opts_.show_pin_portraits = enabled;
+  if (pin_portraits_chk_ && pin_portraits_chk_->isChecked() != enabled) {
+    pin_portraits_chk_->blockSignals(true);
+    pin_portraits_chk_->setChecked(enabled);
+    pin_portraits_chk_->blockSignals(false);
+  }
+  rebuild_layout();
+  emit pin_portraits_toggled(enabled);
+  update();
+}
+
+void AtlasMapWidget::set_pin_medallions_enabled(bool enabled) {
+  if (layout_opts_.show_pin_medallions == enabled) return;
+  layout_opts_.show_pin_medallions = enabled;
+  rebuild_layout();
+  update();
+}
+
+void AtlasMapWidget::set_layers_popover_visible(bool visible) {
+  if (!layers_popover_) return;
+  layers_popover_->setVisible(visible && show_hud_);
+  if (layers_btn_ && layers_btn_->isChecked() != (visible && show_hud_)) {
+    layers_btn_->blockSignals(true);
+    layers_btn_->setChecked(visible && show_hud_);
+    layers_btn_->blockSignals(false);
+  }
+  position_hud();
+}
+
+bool AtlasMapWidget::layers_popover_visible() const {
+  return layers_popover_ && layers_popover_->isVisible();
 }
 
 void AtlasMapWidget::set_tile_overlay_provider(TileOverlayProvider provider, bool replaces_plate) {
@@ -351,10 +1031,7 @@ void AtlasMapWidget::nudge_selected_by_plate_px(double dx, double dy) {
   const std::string id = layout_opts_.selected_pin_id;
   const MapPin* pin = model_.find_pin(id);
   if (!pin || plate_image_.isNull()) return;
-  Point2D uv{pin->u, pin->v};
-  if (auto it = layout_opts_.uv_overrides.find(id); it != layout_opts_.uv_overrides.end()) {
-    uv = it->second;
-  }
+  const Point2D uv = current_uv(id);
   const double u = std::clamp(uv.x + dx / plate_image_.width(), 0.0, 1.0);
   const double v = std::clamp(uv.y + dy / plate_image_.height(), 0.0, 1.0);
   layout_opts_.uv_overrides[id] = Point2D{u, v};
@@ -366,7 +1043,9 @@ void AtlasMapWidget::nudge_selected_by_plate_px(double dx, double dy) {
 
 void AtlasMapWidget::set_nudge_mode(bool enabled) {
   nudge_mode_ = enabled;
-  if (!enabled) {
+  if (enabled) {
+    finish_animations_now();
+  } else {
     dragging_nudge_ = false;
     nudging_pin_id_.clear();
   }
@@ -387,17 +1066,57 @@ void AtlasMapWidget::clear_pin_uv_overrides() {
   update();
 }
 
-void AtlasMapWidget::rebuild_layout() {
+void AtlasMapWidget::rebuild_layout(bool trigger_cluster_anim) {
   const int pw = !plate_image_.isNull() ? plate_image_.width() : model_.plate.width;
   const int ph = !plate_image_.isNull() ? plate_image_.height() : model_.plate.height;
   if (!plate_valid() || pw <= 0 || ph <= 0) {
     laid_out_.clear();
     hover_card_visible_ = false;
     hover_card_rect_ = QRect();
+    has_prev_layout_ = false;
     return;
   }
+
+  // Record previous screen positions of pins/clusters for U0 §2 Causeway cluster fan-out/collapse.
+  std::map<std::string, Point2D> prev_pos = last_pin_screen_pos_;
+  const bool was_clustered = prev_causeway_clustered_;
+
   laid_out_ = layout_pins(model_.pins, view_, static_cast<double>(width()),
                           static_cast<double>(height()), pw, ph, layout_opts_);
+
+  bool now_clustered = false;
+  last_pin_screen_pos_.clear();
+  for (const auto& it : laid_out_) {
+    last_pin_screen_pos_[it.id] = Point2D{it.sx, it.sy};
+    if (it.id == "causeway_island" && it.is_cluster) {
+      now_clustered = true;
+      for (const auto& mid : it.member_ids) {
+        last_pin_screen_pos_[mid] = Point2D{it.sx, it.sy};
+      }
+    }
+  }
+
+  if (trigger_cluster_anim && has_prev_layout_ && animations_enabled_ && !nudge_mode_ &&
+      was_clustered != now_clustered) {
+    cluster_from_pos_.clear();
+    for (const auto& it : laid_out_) {
+      if (auto pit = prev_pos.find(it.id); pit != prev_pos.end()) {
+        cluster_from_pos_[it.id] = pit->second;
+      } else if (it.is_cluster && !it.member_ids.empty()) {
+        if (auto mit = prev_pos.find(it.member_ids.front()); mit != prev_pos.end()) {
+          cluster_from_pos_[it.id] = mit->second;
+        }
+      }
+    }
+    if (!cluster_from_pos_.empty() && cluster_anim_) {
+      cluster_anim_->stop();
+      cluster_fan_progress_ = 0.0;
+      cluster_anim_->setDuration(kClusterFanAnimMs);
+      cluster_anim_->start();
+    }
+  }
+  prev_causeway_clustered_ = now_clustered;
+  has_prev_layout_ = true;
 }
 
 void AtlasMapWidget::position_hud() {
@@ -405,6 +1124,12 @@ void AtlasMapWidget::position_hud() {
   hud_bar_->adjustSize();
   const int x = std::max(10, width() - hud_bar_->width() - 12);
   hud_bar_->move(x, 12);
+  if (layers_popover_ && layers_popover_->isVisible()) {
+    layers_popover_->adjustSize();
+    const int px = std::max(10, width() - layers_popover_->width() - 12);
+    layers_popover_->move(px, hud_bar_->geometry().bottom() + 6);
+    layers_popover_->raise();
+  }
 }
 
 void AtlasMapWidget::update_hud_label() {
@@ -416,14 +1141,16 @@ void AtlasMapWidget::update_hud_label() {
 
 void AtlasMapWidget::set_hovered_item(std::string item_id) {
   if (layout_opts_.hovered_item_id == item_id) return;
+  const bool becoming_visible = !item_id.empty();
   layout_opts_.hovered_item_id = std::move(item_id);
   rebuild_layout();
+  start_hover_animation(becoming_visible);
   update();
   emit pin_hovered(QString::fromStdString(layout_opts_.hovered_item_id));
 }
 
 // ---------------------------------------------------------------------------
-// Painting (100% CPU QPainter)
+// Painting — Strict 6-Layer Z-Order (100% CPU QPainter, U0 §5)
 // ---------------------------------------------------------------------------
 
 void AtlasMapWidget::paintEvent(QPaintEvent* /*event*/) {
@@ -431,10 +1158,11 @@ void AtlasMapWidget::paintEvent(QPaintEvent* /*event*/) {
   p.setRenderHint(QPainter::Antialiasing, true);
   p.setRenderHint(QPainter::TextAntialiasing, true);
 
-  // Dark archival slate backdrop.
   p.fillRect(rect(), QColor(20, 17, 25));
 
   last_drawn_pin_count_ = 0;
+  last_drawn_region_art_count_ = 0;
+  last_drawn_pip_count_ = 0;
   hover_card_visible_ = false;
   hover_card_rect_ = QRect();
 
@@ -444,20 +1172,21 @@ void AtlasMapWidget::paintEvent(QPaintEvent* /*event*/) {
     return;
   }
 
+  // L1: Base plate (or dimmed preview on mismatch).
   paint_plate(p);
 
-  // Roadmap Rule 6: refuse to draw pins when the plate's SHA-256 or size mismatches.
+  // Roadmap Rule 6: refuse to draw BOTH region art AND pins on SHA-256 / size mismatch!
   if (!plate_valid()) {
     paint_hash_mismatch_banner(p);
     return;
   }
 
-  // Optional Gemini Cross C multi-scale tile overlay (only when base plate validated).
+  // L1 (continued): Validated AtlasPlatePyramid / tile overlay.
   if (tile_overlay_provider_) {
     p.save();
     tile_overlay_provider_(p, view_, rect(), plate_image_.width(), plate_image_.height());
     p.restore();
-    if (overlay_replaces_plate_) {  // keep the brass frame on top of the pyramid's plate
+    if (overlay_replaces_plate_) {
       p.save();
       p.setPen(QPen(QColor(227, 184, 87, 130), 1.5));
       p.setBrush(Qt::NoBrush);
@@ -467,6 +1196,12 @@ void AtlasMapWidget::paintEvent(QPaintEvent* /*event*/) {
     }
   }
 
+  // L2: Feathered Region Art Vignette Layer (strictly beneath L3 confidence halos & L4 pins).
+  if (region_art_enabled_ && region_art_opacity_ > 0.005) {
+    paint_region_art_layer(p);
+  }
+
+  // L3 + L4 + L5: Confidence halos, pin medallions + portrait pips, and decluttered labels.
   const LaidOutItem* hovered_item = nullptr;
   for (const auto& item : laid_out_) {
     paint_item(p, item);
@@ -474,6 +1209,7 @@ void AtlasMapWidget::paintEvent(QPaintEvent* /*event*/) {
     if (item.hovered) hovered_item = &item;
   }
 
+  // L6: Animated floating portrait hover card + bottom-left confidence legend.
   if (hovered_item) {
     paint_hover_card(p, *hovered_item);
   }
@@ -494,16 +1230,53 @@ void AtlasMapWidget::paint_plate(QPainter& p) {
   if (!plate_valid()) {
     p.setOpacity(0.28);
   }
-  // With a tile pyramid attached, the provider paints the validated plate (after this frame).
   if (!(overlay_replaces_plate_ && plate_valid())) {
     p.drawImage(dst, plate_image_);
   }
   p.setOpacity(1.0);
 
-  // Subtle brass frame around the locked plate.
   p.setPen(QPen(plate_valid() ? QColor(227, 184, 87, 130) : QColor(235, 95, 85, 210), 1.5));
   p.setBrush(Qt::NoBrush);
   p.drawRect(dst);
+  p.restore();
+}
+
+void AtlasMapWidget::paint_region_art_layer(QPainter& p) {
+  const int pw = plate_image_.width();
+  const int ph = plate_image_.height();
+  if (pw <= 0 || ph <= 0) return;
+
+  p.save();
+  p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+  // Clip strictly to the validated plate rect so vignettes never spill into dark margin.
+  const QRectF plate_rect(view_.pan_x, view_.pan_y, pw * view_.zoom, ph * view_.zoom);
+  p.setClipRect(plate_rect);
+
+  for (const auto& pin : model_.pins) {
+    if (!zoom_band_visible(pin.zoom_band, view_.zoom)) continue;
+    if (layout_opts_.undecided_only && !pin.is_undecided()) continue;
+
+    const RegionArtStyle st = compute_region_art_style(
+        pin.placement_confidence, pin.coord_confidence, view_.zoom, region_art_opacity_,
+        nudge_mode_);
+    if (!st.allowed || st.effective_opacity <= 0.01) continue;
+
+    const QString rid = QString::fromStdString(pin.id);
+    const QImage& vig = (st.desaturation > 0.0 && region_vignette_desat_.contains(rid))
+                            ? region_vignette_desat_[rid]
+                            : region_vignette_cache_.value(rid);
+    if (vig.isNull()) continue;
+
+    const Point2D uv = current_uv(pin.id);
+    const Point2D sc = uv_to_screen(view_, uv.x, uv.y, pw, ph);
+    const double rad = std::clamp(st.radius_plate_px * view_.zoom, 34.0, 210.0);
+    const QRectF target(sc.x - rad, sc.y - rad, rad * 2.0, rad * 2.0);
+    if (!target.intersects(QRectF(rect()))) continue;
+
+    p.setOpacity(st.effective_opacity);
+    p.drawImage(target, vig);
+    ++last_drawn_region_art_count_;
+  }
   p.restore();
 }
 
@@ -523,7 +1296,7 @@ void AtlasMapWidget::paint_hash_mismatch_banner(QPainter& p) {
   p.setFont(title_f);
   p.setPen(QColor(255, 132, 122));
   p.drawText(card.adjusted(18, 14, -18, -100), Qt::AlignLeft | Qt::AlignVCenter,
-             "Plate Integrity Guard: Pins Refused");
+             "Plate Integrity Guard: Pins & Region Art Refused");
 
   QFont body_f = font();
   body_f.setPointSizeF(std::max(9.0, body_f.pointSizeF()));
@@ -546,79 +1319,230 @@ void AtlasMapWidget::paint_hash_mismatch_banner(QPainter& p) {
   p.restore();
 }
 
+void AtlasMapWidget::paint_portrait_disc(QPainter& p, const QRectF& rect,
+                                         const std::string& char_id, double rim_width,
+                                         bool show_mini_badge) {
+  const MapCharacterInfo* ch = model_.find_character(char_id);
+  const CharacterPortraitSpec empty_spec{};
+  const CharacterPortraitSpec& spec = ch ? ch->portrait : empty_spec;
+  const PortraitDisplayState state = classify_portrait_state(spec, safe_share_);
+
+  // Trigger async fetch when portrait is available (server handles safe=1 mask when ApiClient set).
+  if (spec.available) {
+    request_character_portrait(char_id);
+  }
+  const QString key = portrait_cache_key(char_id, safe_share_);
+  const QImage cached = portrait_cache_.value(key);
+
+  p.save();
+  p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+
+  // Subtle dark disc shadow.
+  p.setPen(Qt::NoPen);
+  p.setBrush(QColor(0, 0, 0, 145));
+  p.drawEllipse(rect.translated(0.8, 1.2));
+
+  QPainterPath clip;
+  clip.addEllipse(rect);
+
+  QColor rim_color = color_doc_rim();
+  Qt::PenStyle rim_style = Qt::SolidLine;
+  if (ch) {
+    if (ch->confidence == "overseer") {
+      rim_color = color_overseer_fill();
+    } else if (ch->confidence == "inferred") {
+      rim_color = color_inferred_rim();
+      rim_style = Qt::DashLine;
+    } else if (ch->confidence == "open") {
+      rim_color = color_open_fill();
+      rim_style = Qt::DotLine;
+    }
+  }
+
+  if (state == PortraitDisplayState::Missing) {
+    // Missing portrait: clean dotted "?" placeholder (never invented art).
+    p.setBrush(QColor(34, 30, 44, 245));
+    p.setPen(QPen(QColor(175, 166, 198), rim_width, Qt::DotLine));
+    p.drawEllipse(rect);
+
+    QFont mf = font();
+    mf.setBold(true);
+    mf.setPixelSize(std::max(10, static_cast<int>(rect.height() * 0.50)));
+    p.setFont(mf);
+    p.setPen(QColor(225, 220, 238));
+    p.drawText(rect, Qt::AlignCenter, "?");
+  } else if (state == PortraitDisplayState::SafeMasked) {
+    // Safe-for-sharing mask (>T0 or unknown tier under safe=1): render server-returned mask
+    // if present, else frosted amber-dashed T0 MASK placeholder (zero raw bytes ever shown).
+    p.save();
+    p.setClipPath(clip);
+    if (!cached.isNull()) {
+      p.drawImage(rect, cached);
+      p.fillRect(rect, QColor(24, 18, 28, 105));
+    } else {
+      p.fillRect(rect, QColor(36, 26, 38, 245));
+      p.fillRect(rect, QBrush(QColor(246, 173, 120, 42), Qt::BDiagPattern));
+    }
+    p.restore();
+
+    QPen mpen(color_inferred_rim(), rim_width, Qt::DashLine);
+    mpen.setDashPattern({3.0, 2.0});
+    p.setPen(mpen);
+    p.setBrush(Qt::NoBrush);
+    p.drawEllipse(rect);
+
+    QFont mf = font();
+    mf.setBold(true);
+    mf.setPixelSize(std::max(7, static_cast<int>(rect.height() * (rect.width() >= 28 ? 0.24 : 0.38))));
+    p.setFont(mf);
+    p.setPen(QColor(255, 214, 168));
+    p.drawText(rect, Qt::AlignCenter, rect.width() >= 28 ? "T0 MASK" : "T0");
+  } else if (!cached.isNull()) {
+    // Normal T0 or T1/T2 (when Safe Share is OFF): circular portrait disc.
+    p.save();
+    p.setClipPath(clip);
+    p.drawImage(rect, cached);
+    p.restore();
+
+    QPen rpen(rim_color, rim_width, rim_style);
+    if (rim_style == Qt::DashLine) rpen.setDashPattern({3.0, 2.0});
+    p.setPen(rpen);
+    p.setBrush(Qt::NoBrush);
+    p.drawEllipse(rect);
+
+    if (show_mini_badge && rect.width() >= 30.0 && !spec.tier.empty()) {
+      const QString badge_txt = QString::fromStdString(spec.tier);
+      QFont bf = font();
+      bf.setBold(true);
+      bf.setPixelSize(8);
+      p.setFont(bf);
+      const QRectF badge(rect.center().x() - 12.0, rect.bottom() - 9.0, 24.0, 11.0);
+      p.setBrush(QColor(20, 16, 26, 232));
+      p.setPen(QPen(rim_color, 1.0));
+      p.drawRoundedRect(badge, 4.0, 4.0);
+      p.setPen(color_panel_text());
+      p.drawText(badge, Qt::AlignCenter, badge_txt);
+    }
+  } else {
+    // Loading or no local/server image yet -> crisp monogram disc.
+    p.setBrush(QColor(34, 28, 46, 242));
+    p.setPen(QPen(rim_color, rim_width, rim_style));
+    p.drawEllipse(rect);
+
+    const std::string mono = character_monogram(ch ? ch->name : char_id, false);
+    QFont mf = font();
+    mf.setBold(true);
+    mf.setPixelSize(std::max(8, static_cast<int>(rect.height() * 0.42)));
+    p.setFont(mf);
+    p.setPen(color_panel_text());
+    p.drawText(rect, Qt::AlignCenter, QString::fromStdString(mono));
+  }
+
+  p.restore();
+}
+
 void AtlasMapWidget::paint_item(QPainter& p, const LaidOutItem& item) {
   p.save();
   if (item.dimmed && !item.selected && !item.hovered) {
     p.setOpacity(0.32);
   }
 
-  const QPointF center(item.sx, item.sy);
+  const QPointF center = animated_item_pos(item);
+  const QPointF delta = center - QPointF(item.sx, item.sy);
   const double r = item.marker_rect.w * 0.5;
 
-  // Selection / hover halo behind marker.
+  // L3: Selection / hover halo (animated 2400 ms InOutSine pulse when animations_enabled_).
   if (item.selected || item.hovered) {
+    QColor halo = item.selected ? color_selected_halo() : QColor(255, 255, 255, 195);
+    if (item.selected) {
+      halo.setAlphaF(static_cast<float>(selection_pulse_alpha_));
+    }
     p.setBrush(Qt::NoBrush);
-    p.setPen(QPen(item.selected ? color_selected_halo() : QColor(255, 255, 255, 190),
-                  item.selected ? 3.2 : 2.2));
+    p.setPen(QPen(halo, item.selected ? 3.2 : 2.2));
     p.drawEllipse(center, r + 5.5, r + 5.5);
   }
 
-  // Drop shadow for legibility on bright parchment.
+  // Drop shadow for crisp separation on parchment & region art.
   p.setPen(Qt::NoPen);
-  p.setBrush(QColor(0, 0, 0, 115));
-  p.drawEllipse(center + QPointF(1.5, 2.0), r + 1.0, r + 1.0);
+  p.setBrush(QColor(0, 0, 0, 128));
+  p.drawEllipse(center + QPointF(1.5, 2.2), r + 1.2, r + 1.2);
+
+  const QString rid_q = QString::fromStdString(item.id);
+  const QRectF disc_rect(center.x() - (r - 1.5), center.y() - (r - 1.5), (r - 1.5) * 2.0,
+                         (r - 1.5) * 2.0);
 
   if (item.is_cluster) {
-    // Cluster badge: solid gold core if overseer-placed (else hatched), dashed outer ring
-    // when any member's coordinates are drafted, bold member count inside.
+    // Cluster badge: subtle dark medallion backdrop + solid gold core + cyan dashed outer ring.
     if (item.placement_confidence == PlacementConfidence::Inferred) {
       p.setBrush(QBrush(color_inferred_fill(), Qt::BDiagPattern));
-      p.setPen(QPen(color_inferred_rim(), 2.0, Qt::DashLine));
+      p.setPen(QPen(color_inferred_rim(), 2.2, Qt::DashLine));
+      p.drawEllipse(center, r - 1.5, r - 1.5);
     } else {
-      p.setBrush(QColor(34, 26, 40, 240));
-      p.setPen(QPen(color_overseer_fill(), 2.4, Qt::SolidLine));
+      p.save();
+      QPainterPath clip;
+      clip.addEllipse(disc_rect);
+      p.setClipPath(clip);
+      p.fillRect(disc_rect, QColor(30, 22, 38, 245));
+      if (layout_opts_.show_pin_medallions && !item.member_ids.empty()) {
+        const QImage lead = medallion_cache_.value(QString::fromStdString(item.member_ids.front()));
+        if (!lead.isNull()) {
+          p.setOpacity(p.opacity() * 0.42);
+          p.drawImage(disc_rect, lead);
+          p.setOpacity(1.0);
+        }
+      }
+      p.restore();
+      p.setBrush(Qt::NoBrush);
+      p.setPen(QPen(color_overseer_fill(), 2.5, Qt::SolidLine));
+      p.drawEllipse(center, r - 1.5, r - 1.5);
     }
-    p.drawEllipse(center, r - 2.0, r - 2.0);
 
     if (item.coord_confidence == CoordConfidence::Drafted) {
-      QPen dash_pen(color_draft_ring(), 1.8, Qt::DashLine);
+      QPen dash_pen(color_draft_ring(), 2.0, Qt::DashLine);
       dash_pen.setDashPattern({4.0, 3.0});
       p.setPen(dash_pen);
       p.setBrush(Qt::NoBrush);
-      p.drawEllipse(center, r + 2.5, r + 2.5);
+      p.drawEllipse(center, r + 2.8, r + 2.8);
     }
 
     QFont count_f = font();
     count_f.setBold(true);
-    count_f.setPointSizeF(std::max(9.5, count_f.pointSizeF()));
+    count_f.setPointSizeF(std::max(10.0, count_f.pointSizeF() + 0.5));
     p.setFont(count_f);
     p.setPen(color_overseer_fill());
     p.drawText(QRectF(center.x() - r, center.y() - r, 2.0 * r, 2.0 * r), Qt::AlignCenter,
                QString::number(item.member_ids.size()));
   } else {
-    // Individual pin styled distinctly by BOTH placement_confidence & coord_confidence.
+    // L4: Individual pin with picked medallion + L3 confidence rim strictly above art!
     if (item.placement_confidence == PlacementConfidence::Inferred) {
-      // Inferred placement (e.g., Sovereign Sanctum): hatched diamond + dashed amber rim.
       const QPainterPath diamond = diamond_path(center.x(), center.y(), r + 1.5);
-      p.fillPath(diamond, QColor(36, 22, 26, 225));
+      p.fillPath(diamond, QColor(36, 22, 26, 232));
+      if (layout_opts_.show_pin_medallions && medallion_desat_cache_.contains(rid_q)) {
+        p.save();
+        p.setClipPath(diamond);
+        p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+        p.setOpacity(p.opacity() * 0.65);
+        p.drawImage(QRectF(center.x() - r - 1.5, center.y() - r - 1.5, (r + 1.5) * 2.0,
+                           (r + 1.5) * 2.0),
+                    medallion_desat_cache_[rid_q]);
+        p.restore();
+      }
       p.fillPath(diamond, QBrush(color_inferred_fill(), Qt::BDiagPattern));
-      QPen inf_pen(color_inferred_rim(), 2.0, Qt::DashLine);
+      QPen inf_pen(color_inferred_rim(), 2.2, Qt::DashLine);
       inf_pen.setDashPattern({4.0, 3.0});
       p.setPen(inf_pen);
       p.setBrush(Qt::NoBrush);
       p.drawPath(diamond);
 
-      // Small tilde glyph inside diamond.
       QFont f = font();
       f.setBold(true);
       p.setFont(f);
       p.setPen(QColor(255, 242, 224));
       p.drawText(QRectF(center.x() - r, center.y() - r, 2.0 * r, 2.0 * r), Qt::AlignCenter, "~");
     } else if (item.placement_confidence == PlacementConfidence::Open) {
-      // Open / unknown placement: dotted violet circle with "?".
       p.setBrush(color_open_fill());
       p.setPen(QPen(QColor(235, 226, 255), 2.0, Qt::DotLine));
-      p.drawEllipse(center, r, r);
+      p.drawEllipse(center, r - 1.0, r - 1.0);
 
       QFont f = font();
       f.setBold(true);
@@ -626,49 +1550,97 @@ void AtlasMapWidget::paint_item(QPainter& p, const LaidOutItem& item) {
       p.setPen(QColor(24, 18, 36));
       p.drawText(QRectF(center.x() - r, center.y() - r, 2.0 * r, 2.0 * r), Qt::AlignCenter, "?");
     } else {
-      // Overseer-decided placement: solid gold medallion.
-      p.setBrush(color_overseer_fill());
-      p.setPen(QPen(color_overseer_rim(), 2.0, Qt::SolidLine));
-      p.drawEllipse(center, r - 1.5, r - 1.5);
+      // Overseer-decided placement: picked circular medallion inside solid antique-gold rim!
+      const QImage med = layout_opts_.show_pin_medallions ? medallion_cache_.value(rid_q) : QImage();
+      if (!med.isNull()) {
+        p.save();
+        QPainterPath clip;
+        clip.addEllipse(disc_rect);
+        p.setClipPath(clip);
+        p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+        p.drawImage(disc_rect, med);
+        p.restore();
 
-      // Inner dot or "?" if untyped character links exist.
-      if (item.has_untyped_link) {
-        QFont f = font();
-        f.setBold(true);
-        f.setPointSizeF(std::max(8.0, f.pointSizeF() - 1.0));
-        p.setFont(f);
-        p.setPen(color_overseer_rim());
-        p.drawText(QRectF(center.x() - r, center.y() - r, 2.0 * r, 2.0 * r), Qt::AlignCenter, "?");
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(color_overseer_rim(), 3.6, Qt::SolidLine));
+        p.drawEllipse(disc_rect);
+        p.setPen(QPen(color_overseer_fill(), 2.2, Qt::SolidLine));
+        p.drawEllipse(disc_rect);
       } else {
+        p.setBrush(color_overseer_fill());
+        p.setPen(QPen(color_overseer_rim(), 2.0, Qt::SolidLine));
+        p.drawEllipse(center, r - 1.5, r - 1.5);
+
         p.setBrush(QColor(255, 250, 236));
         p.setPen(Qt::NoPen);
         p.drawEllipse(center, 3.2, 3.2);
       }
+
+      if (item.has_untyped_link) {
+        const QRectF qpill(center.x() - r - 2.0, center.y() - r - 2.0, 14.0, 14.0);
+        p.setBrush(color_open_fill());
+        p.setPen(QPen(color_overseer_rim(), 1.2));
+        p.drawEllipse(qpill);
+        QFont qf = font();
+        qf.setBold(true);
+        qf.setPixelSize(9);
+        p.setFont(qf);
+        p.setPen(QColor(24, 18, 36));
+        p.drawText(qpill, Qt::AlignCenter, "?");
+      }
     }
 
-    // Separate visual cue for coord_confidence == Drafted or Unknown (Roadmap Rule 3).
+    // L3 (always visible): Separate visual cue for coord_confidence == Drafted or Unknown.
     if (item.coord_confidence == CoordConfidence::Drafted) {
-      QPen draft_pen(color_draft_ring(), 1.8, Qt::DashLine);
+      QPen draft_pen(color_draft_ring(), 2.0, Qt::DashLine);
       draft_pen.setDashPattern({4.0, 3.0});
       p.setPen(draft_pen);
       p.setBrush(Qt::NoBrush);
       p.drawEllipse(center, r + 3.0, r + 3.0);
     } else if (item.coord_confidence == CoordConfidence::Unknown) {
-      QPen unk_pen(QColor(210, 190, 255), 1.6, Qt::DotLine);
+      QPen unk_pen(QColor(210, 190, 255), 1.8, Qt::DotLine);
       p.setPen(unk_pen);
       p.setBrush(Qt::NoBrush);
       p.drawEllipse(center, r + 3.0, r + 3.0);
     }
+
+    // L4 (continued): Character avatar pips on bottom-right shoulder (1 at 1x, up to 3 +N at 2x-4x).
+    if (layout_opts_.show_pin_portraits && !item.pip_character_ids.empty() &&
+        !item.pip_footprint_rect.empty()) {
+      const double pip_d = 18.0;
+      const double pip_step = 12.0;
+      const double base_x = item.pip_footprint_rect.x + delta.x();
+      const double base_y = item.pip_footprint_rect.y + delta.y();
+      for (std::size_t k = 0; k < item.pip_character_ids.size(); ++k) {
+        const QRectF pr(base_x + static_cast<double>(k) * pip_step, base_y, pip_d, pip_d);
+        paint_portrait_disc(p, pr, item.pip_character_ids[k], 1.5, /*show_mini_badge=*/false);
+        ++last_drawn_pip_count_;
+      }
+      if (item.pip_overflow_count > 0) {
+        const QRectF ov(base_x + static_cast<double>(item.pip_character_ids.size()) * pip_step,
+                        base_y, pip_d, pip_d);
+        p.setBrush(QColor(26, 20, 34, 242));
+        p.setPen(QPen(color_overseer_fill(), 1.2));
+        p.drawEllipse(ov);
+        QFont of = font();
+        of.setBold(true);
+        of.setPixelSize(8);
+        p.setFont(of);
+        p.setPen(color_overseer_fill());
+        p.drawText(ov, Qt::AlignCenter, QString("+%1").arg(item.pip_overflow_count));
+      }
+    }
   }
 
-  // Label pill (only when AABB decluttering placed it cleanly).
+  // L5: Decluttered Pin Label Pill (zero overlaps with medallions, pips, or sibling labels).
   if (item.label_visible) {
-    const QRectF lr(item.label_rect.x, item.label_rect.y, item.label_rect.w, item.label_rect.h);
+    const QRectF lr(item.label_rect.x + delta.x(), item.label_rect.y + delta.y(),
+                    item.label_rect.w, item.label_rect.h);
     const bool is_inferred = (item.placement_confidence == PlacementConfidence::Inferred);
     const bool is_open = (item.placement_confidence == PlacementConfidence::Open);
     const bool is_draft_coord = (item.coord_confidence == CoordConfidence::Drafted);
 
-    QColor bg = QColor(22, 18, 28, 224);
+    QColor bg = QColor(22, 18, 28, 228);
     QColor border = color_overseer_fill();
     Qt::PenStyle border_style = Qt::SolidLine;
     if (is_inferred) {
@@ -682,7 +1654,7 @@ void AtlasMapWidget::paint_item(QPainter& p, const LaidOutItem& item) {
       border_style = Qt::DashLine;
     }
     if (item.selected) {
-      bg = QColor(42, 34, 52, 245);
+      bg = QColor(42, 34, 52, 246);
     }
 
     p.setBrush(bg);
@@ -712,9 +1684,10 @@ void AtlasMapWidget::paint_item(QPainter& p, const LaidOutItem& item) {
 void AtlasMapWidget::paint_hover_card(QPainter& p, const LaidOutItem& item) {
   QString title = QString::fromStdString(item.label);
   QString blurb;
-  QString chips;
-  QString chars_line;
   QString source_line;
+  std::vector<CharacterLink> cast_links;
+  PlacementConfidence pc = item.placement_confidence;
+  CoordConfidence cc = item.coord_confidence;
 
   if (item.is_cluster) {
     QStringList names;
@@ -724,27 +1697,19 @@ void AtlasMapWidget::paint_hover_card(QPainter& p, const LaidOutItem& item) {
                      .arg(QString::fromStdString(mp->title))
                      .arg(QString::fromStdString(placement_confidence_label(mp->placement_confidence)))
                      .arg(QString::fromStdString(coord_confidence_label(mp->coord_confidence)));
+        for (const auto& c : mp->characters) {
+          cast_links.push_back(c);
+        }
       }
     }
     blurb = names.join("\n");
-    chips = QString("Placement: %1   ·   Coords: %2")
-                .arg(QString::fromStdString(placement_confidence_label(item.placement_confidence)))
-                .arg(QString::fromStdString(coord_confidence_label(item.coord_confidence)));
     source_line = "Click cluster to list members · Double-click to zoom in";
   } else if (const MapPin* pin = model_.find_pin(item.id)) {
     title = QString::fromStdString(pin->title);
-    blurb = QString::fromStdString(pin->description);
-    chips = QString("Placement: %1   ·   Coords: %2")
-                .arg(QString::fromStdString(placement_confidence_label(pin->placement_confidence)))
-                .arg(QString::fromStdString(coord_confidence_label(pin->coord_confidence)));
-    if (!pin->characters.empty()) {
-      QStringList parts;
-      for (const auto& c : pin->characters) {
-        const QString role = c.role.empty() ? QString("?") : QString::fromStdString(c.role);
-        parts << QString("%1 (%2)").arg(QString::fromStdString(c.id), role);
-      }
-      chars_line = "Linked: " + parts.join(", ");
-    }
+    blurb = clean_display_blurb(pin->description);
+    cast_links = pin->characters;
+    pc = pin->placement_confidence;
+    cc = pin->coord_confidence;
     if (!pin->source.empty()) {
       source_line = "Source: " + QString::fromStdString(pin->source);
     }
@@ -752,62 +1717,73 @@ void AtlasMapWidget::paint_hover_card(QPainter& p, const LaidOutItem& item) {
     return;
   }
 
-  const int card_w = std::min(330, std::max(220, width() - 28));
+  // Deduplicate cast_links by id while preserving order.
+  std::vector<CharacterLink> unique_cast;
+  std::set<std::string> seen_ids;
+  for (const auto& c : cast_links) {
+    if (seen_ids.insert(c.id).second) unique_cast.push_back(c);
+  }
+
+  const int card_w = std::min(364, std::max(260, width() - 28));
   const int inner_w = card_w - 24;
 
   QFont title_f = font();
   title_f.setBold(true);
-  title_f.setPointSizeF(std::max(10.0, title_f.pointSizeF() + 0.5));
+  title_f.setPointSizeF(std::max(10.0, title_f.pointSizeF() + 0.6));
   QFont body_f = font();
-  body_f.setPointSizeF(std::max(8.5, body_f.pointSizeF() - 0.5));
+  body_f.setPointSizeF(std::max(8.5, body_f.pointSizeF() - 0.4));
   QFont meta_f = font();
-  meta_f.setPointSizeF(std::max(8.0, meta_f.pointSizeF() - 1.0));
+  meta_f.setPointSizeF(std::max(7.8, meta_f.pointSizeF() - 1.1));
 
   const QFontMetrics title_fm(title_f);
   const QFontMetrics body_fm(body_f);
   const QFontMetrics meta_fm(meta_f);
 
   const int title_h = title_fm.boundingRect(0, 0, inner_w, 60, Qt::TextWordWrap, title).height();
-  const int chips_h = meta_fm.height() + 6;
+  const int chips_h = 20;
+  const int portrait_strip_h = unique_cast.empty() ? 0 : 78;
   const int blurb_h =
       blurb.isEmpty() ? 0
-                      : std::min(110, body_fm.boundingRect(0, 0, inner_w, 200, Qt::TextWordWrap, blurb).height());
-  const int chars_h =
-      chars_line.isEmpty()
-          ? 0
-          : std::min(48, meta_fm.boundingRect(0, 0, inner_w, 90, Qt::TextWordWrap, chars_line).height()) + 6;
+                      : std::min(144, body_fm.boundingRect(0, 0, inner_w, 240, Qt::TextWordWrap, blurb).height());
   const int src_h =
       source_line.isEmpty()
           ? 0
           : std::min(40, meta_fm.boundingRect(0, 0, inner_w, 80, Qt::TextWordWrap, source_line).height()) + 6;
 
-  const int card_h = 12 + title_h + 6 + chips_h + (blurb_h > 0 ? blurb_h + 8 : 0) + chars_h + src_h + 10;
+  const int card_h = 12 + title_h + 6 + chips_h +
+                     (portrait_strip_h > 0 ? portrait_strip_h + 8 : 0) +
+                     (blurb_h > 0 ? blurb_h + 8 : 0) + src_h + 10;
 
-  // Position near hovered marker, flipping inside viewport bounds so it never clips.
-  int x = static_cast<int>(std::llround(item.sx + item.marker_rect.w * 0.5 + 14.0));
-  int y = static_cast<int>(std::llround(item.sy - card_h * 0.35));
+  const QPointF center = animated_item_pos(item);
+  int x = static_cast<int>(std::llround(center.x() + item.marker_rect.w * 0.5 + 16.0));
+  int y = static_cast<int>(std::llround(center.y() - card_h * 0.35));
   if (x + card_w > width() - 12) {
-    x = static_cast<int>(std::llround(item.sx - item.marker_rect.w * 0.5 - 14.0)) - card_w;
+    x = static_cast<int>(std::llround(center.x() - item.marker_rect.w * 0.5 - 16.0)) - card_w;
   }
   x = std::clamp(x, 12, std::max(12, width() - card_w - 12));
   y = std::clamp(y, 12, std::max(12, height() - card_h - 12));
 
-  const QRect card(x, y, card_w, card_h);
+  // U0 §2: 120 ms OutCubic opacity 0->1 and Y +4->0 px rise.
+  const double prog = animations_enabled_ ? std::clamp(hover_anim_progress_, 0.0, 1.0) : 1.0;
+  const int y_rise = static_cast<int>(std::llround((1.0 - prog) * 4.0));
+  const QRect card(x, y + y_rise, card_w, card_h);
   hover_card_visible_ = true;
   hover_card_rect_ = card;
 
   p.save();
-  // Drop shadow
-  p.setPen(Qt::NoPen);
-  p.setBrush(QColor(0, 0, 0, 130));
-  p.drawRoundedRect(card.translated(3, 4), 8, 8);
+  p.setOpacity(std::max(0.05, prog));
 
-  const bool inferred = (item.placement_confidence == PlacementConfidence::Inferred);
+  // Drop shadow.
+  p.setPen(Qt::NoPen);
+  p.setBrush(QColor(0, 0, 0, 145));
+  p.drawRoundedRect(card.translated(3, 5), 9, 9);
+
+  const bool inferred = (pc == PlacementConfidence::Inferred);
   p.setBrush(color_panel_bg());
-  QPen rim(inferred ? color_inferred_rim() : color_overseer_fill(), 1.5,
+  QPen rim(inferred ? color_inferred_rim() : color_overseer_fill(), 1.6,
            inferred ? Qt::DashLine : Qt::SolidLine);
   p.setPen(rim);
-  p.drawRoundedRect(card, 8, 8);
+  p.drawRoundedRect(card, 9, 9);
 
   int cy = card.top() + 10;
   p.setFont(title_f);
@@ -815,12 +1791,83 @@ void AtlasMapWidget::paint_hover_card(QPainter& p, const LaidOutItem& item) {
   p.drawText(QRect(card.left() + 12, cy, inner_w, title_h + 4), Qt::TextWordWrap, title);
   cy += title_h + 6;
 
-  p.setFont(meta_f);
-  p.setPen(inferred ? color_inferred_rim()
-                    : (item.coord_confidence == CoordConfidence::Drafted ? color_draft_ring()
-                                                                         : color_overseer_fill()));
-  p.drawText(QRect(card.left() + 12, cy, inner_w, chips_h), Qt::AlignLeft | Qt::AlignVCenter, chips);
-  cy += chips_h + 4;
+  // Split Placement & Coords confidence pill badges (Roadmap Rule 3).
+  auto draw_chip = [&](int cx, const QString& txt, const QColor& col, Qt::PenStyle ps) -> int {
+    p.setFont(meta_f);
+    const int w = meta_fm.horizontalAdvance(txt) + 14;
+    const QRectF r(cx, cy, w, 18);
+    p.setBrush(QColor(col.red(), col.green(), col.blue(), 32));
+    QPen cp(col, 1.1, ps);
+    if (ps == Qt::DashLine) cp.setDashPattern({3.0, 2.0});
+    p.setPen(cp);
+    p.drawRoundedRect(r, 4.0, 4.0);
+    p.setPen(col);
+    p.drawText(r, Qt::AlignCenter, txt);
+    return w;
+  };
+
+  const QString p_txt = "Placement: " + QString::fromStdString(placement_confidence_label(pc));
+  const QColor p_col = (pc == PlacementConfidence::Inferred)
+                           ? color_inferred_rim()
+                           : (pc == PlacementConfidence::Open ? color_open_fill()
+                                                              : color_overseer_fill());
+  const Qt::PenStyle p_st = (pc == PlacementConfidence::Overseer) ? Qt::SolidLine : Qt::DashLine;
+  const int pw_chip = draw_chip(card.left() + 12, p_txt, p_col, p_st);
+
+  const QString c_txt = "Coords: " + QString::fromStdString(coord_confidence_label(cc));
+  const QColor c_col = (cc == CoordConfidence::Drafted)
+                           ? color_draft_ring()
+                           : (cc == CoordConfidence::Unknown ? color_open_fill()
+                                                             : color_overseer_fill());
+  const Qt::PenStyle c_st = (cc == CoordConfidence::OverseerReviewed) ? Qt::SolidLine : Qt::DashLine;
+  draw_chip(card.left() + 18 + pw_chip, c_txt, c_col, c_st);
+  cy += chips_h + 6;
+
+  // U4 Portrait Strip: up to 4 36x36 px linked cast portraits (+N overflow).
+  if (!unique_cast.empty()) {
+    p.setFont(meta_f);
+    p.setPen(color_panel_muted());
+    p.drawText(card.left() + 12, cy + 10, QString("LINKED CAST (%1)").arg(unique_cast.size()));
+    cy += 15;
+
+    const int max_show = 4;
+    const int shown = std::min(max_show, static_cast<int>(unique_cast.size()));
+    const int overflow = static_cast<int>(unique_cast.size()) - shown;
+    const int slot_count = shown + (overflow > 0 ? 1 : 0);
+    const int col_w = inner_w / std::max(1, slot_count);
+
+    for (int i = 0; i < shown; ++i) {
+      const auto& link = unique_cast[static_cast<std::size_t>(i)];
+      const MapCharacterInfo* ch = model_.find_character(link.id);
+      const int sx = card.left() + 12 + i * col_w;
+      const QRectF disc(sx + (col_w - 36) / 2, cy, 36.0, 36.0);
+      paint_portrait_disc(p, disc, link.id, 1.8, /*show_mini_badge=*/true);
+
+      p.setFont(meta_f);
+      p.setPen(color_panel_text());
+      const QString cname =
+          ch && !ch->name.empty() ? QString::fromStdString(ch->name) : QString::fromStdString(link.id);
+      const QString short_name = meta_fm.elidedText(cname, Qt::ElideRight, col_w - 4);
+      p.drawText(QRect(sx, cy + 39, col_w, 13), Qt::AlignCenter, short_name);
+
+      p.setPen(link.role.empty() ? color_open_fill() : color_panel_muted());
+      const QString role_txt = link.role.empty() ? QString("?") : QString::fromStdString(link.role);
+      p.drawText(QRect(sx, cy + 52, col_w, 14), Qt::AlignCenter,
+                 meta_fm.elidedText(role_txt, Qt::ElideRight, col_w - 4));
+    }
+
+    if (overflow > 0) {
+      const int sx = card.left() + 12 + shown * col_w;
+      const QRectF ov(sx + (col_w - 32) / 2, cy + 2, 32.0, 32.0);
+      p.setBrush(QColor(34, 28, 46, 235));
+      p.setPen(QPen(color_overseer_fill(), 1.4));
+      p.drawEllipse(ov);
+      p.setFont(body_f);
+      p.setPen(color_overseer_fill());
+      p.drawText(ov, Qt::AlignCenter, QString("+%1").arg(overflow));
+    }
+    cy += portrait_strip_h - 15 + 8;
+  }
 
   if (blurb_h > 0) {
     p.setFont(body_f);
@@ -828,12 +1875,7 @@ void AtlasMapWidget::paint_hover_card(QPainter& p, const LaidOutItem& item) {
     p.drawText(QRect(card.left() + 12, cy, inner_w, blurb_h + 4), Qt::TextWordWrap, blurb);
     cy += blurb_h + 8;
   }
-  if (chars_h > 0) {
-    p.setFont(meta_f);
-    p.setPen(QColor(214, 206, 198));
-    p.drawText(QRect(card.left() + 12, cy, inner_w, chars_h), Qt::TextWordWrap, chars_line);
-    cy += chars_h;
-  }
+
   if (src_h > 0) {
     p.setFont(meta_f);
     p.setPen(color_panel_muted());
@@ -845,13 +1887,13 @@ void AtlasMapWidget::paint_hover_card(QPainter& p, const LaidOutItem& item) {
 void AtlasMapWidget::paint_legend(QPainter& p) {
   if (width() < 360 || height() < 240) return;
 
-  const int leg_w = 224;
+  const int leg_w = 232;
   const int leg_h = 104;
   const QRect box(12, height() - leg_h - 12, leg_w, leg_h);
 
   p.save();
-  p.setBrush(QColor(22, 18, 28, 212));
-  p.setPen(QPen(QColor(227, 184, 87, 95), 1.0));
+  p.setBrush(QColor(22, 18, 28, 218));
+  p.setPen(QPen(QColor(227, 184, 87, 100), 1.0));
   p.drawRoundedRect(box, 6, 6);
 
   QFont f = font();
@@ -891,7 +1933,7 @@ void AtlasMapWidget::paint_legend(QPainter& p) {
   p.setBrush(Qt::NoBrush);
   p.drawPath(d);
   p.setPen(color_panel_text());
-  p.drawText(x_text, y + 4, "Inferred placement (dashed)");
+  p.drawText(x_text, y + 4, "Inferred placement (55% desat)");
   y += step;
 
   // Row 4: Open / untyped "?"
@@ -905,14 +1947,18 @@ void AtlasMapWidget::paint_legend(QPainter& p) {
 }
 
 // ---------------------------------------------------------------------------
-// Input handling
+// Input handling (cancels fly-to immediately on user input; preserves Nudge!)
 // ---------------------------------------------------------------------------
 
 void AtlasMapWidget::resizeEvent(QResizeEvent* event) {
   QWidget::resizeEvent(event);
   position_hud();
   if (!has_fitted_once_ && !plate_image_.isNull()) {
-    fit_to_window();
+    view_ = fit_view(static_cast<double>(width()), static_cast<double>(height()),
+                     plate_image_.width(), plate_image_.height(), 18.0);
+    has_fitted_once_ = true;
+    rebuild_layout();
+    update_hud_label();
   } else {
     rebuild_layout();
   }
@@ -923,6 +1969,7 @@ void AtlasMapWidget::mousePressEvent(QMouseEvent* event) {
     QWidget::mousePressEvent(event);
     return;
   }
+  cancel_fly_animation();
   setFocus(Qt::MouseFocusReason);
   press_pos_ = event->position();
   last_drag_pos_ = event->position();
@@ -952,7 +1999,7 @@ void AtlasMapWidget::mouseMoveEvent(QMouseEvent* event) {
   if (dragging_nudge_ && !nudging_pin_id_.empty() && plate_valid()) {
     if (!pointer_moved_during_press_ && (pos - press_pos_).manhattanLength() < kDragThresholdPx) {
       event->accept();
-      return;  // a click on a pin in nudge mode never moves it
+      return;
     }
     const Point2D uv = screen_to_uv(view_, pos.x(), pos.y(), plate_image_.width(),
                                     plate_image_.height());
@@ -974,6 +2021,7 @@ void AtlasMapWidget::mouseMoveEvent(QMouseEvent* event) {
       pointer_moved_during_press_ = true;
     }
     if (pointer_moved_during_press_) {
+      cancel_fly_animation();
       view_ = pan_by(view_, delta.x(), delta.y());
       has_fitted_once_ = true;
       rebuild_layout();
@@ -1008,6 +2056,7 @@ void AtlasMapWidget::mouseReleaseEvent(QMouseEvent* event) {
                           nudge_start_uv_.y, end.x, end.y);
     } else {
       layout_opts_.selected_pin_id = nudging_pin_id_;
+      sync_selection_pulse_timer();
       rebuild_layout();
       update();
       emit pin_clicked(QString::fromStdString(nudging_pin_id_));
@@ -1051,25 +2100,16 @@ void AtlasMapWidget::mouseDoubleClickEvent(QMouseEvent* event) {
   if (auto hit = hit_test_layout(laid_out_, pos.x(), pos.y())) {
     const LaidOutItem item = laid_out_[*hit];
     if (item.is_cluster) {
-      // Expand cluster cleanly into individual pins by focusing centroid at >= 2.4x.
-      const double target = std::max(2.4, view_.zoom * 1.8);
-      view_ = focus_uv(static_cast<double>(width()), static_cast<double>(height()),
-                       plate_image_.width(), plate_image_.height(), item.u, item.v, target);
-      has_fitted_once_ = true;
-      rebuild_layout();
-      update_hud_label();
-      update();
-      emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+      const double target_z = std::max(2.4, view_.zoom * 1.8);
+      const MapView target = focus_uv(static_cast<double>(width()), static_cast<double>(height()),
+                                      plate_image_.width(), plate_image_.height(), item.u, item.v,
+                                      target_z);
+      animate_view_to(target, /*allow_animation=*/true);
       event->accept();
       return;
     }
   }
-  view_ = zoom_at(view_, 1.5, pos.x(), pos.y());
-  has_fitted_once_ = true;
-  rebuild_layout();
-  update_hud_label();
-  update();
-  emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+  animate_view_to(zoom_at(view_, 1.5, pos.x(), pos.y()), /*allow_animation=*/true);
   event->accept();
 }
 
@@ -1079,12 +2119,13 @@ void AtlasMapWidget::wheelEvent(QWheelEvent* event) {
     event->ignore();
     return;
   }
+  cancel_fly_animation();
   const double steps = dy / 120.0;
   const double factor = std::pow(kWheelZoomStep, steps);
   const QPointF pos = event->position();
   view_ = zoom_at(view_, factor, pos.x(), pos.y());
   has_fitted_once_ = true;
-  rebuild_layout();
+  rebuild_layout(/*trigger_cluster_anim=*/true);
   update_hud_label();
   update();
   emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
@@ -1139,6 +2180,7 @@ void AtlasMapWidget::keyPressEvent(QKeyEvent* event) {
       return;
     case Qt::Key_Left:
     case Qt::Key_A:
+      cancel_fly_animation();
       view_ = pan_by(view_, kKeyPanPx, 0.0);
       rebuild_layout();
       update();
@@ -1147,6 +2189,7 @@ void AtlasMapWidget::keyPressEvent(QKeyEvent* event) {
       return;
     case Qt::Key_Right:
     case Qt::Key_D:
+      cancel_fly_animation();
       view_ = pan_by(view_, -kKeyPanPx, 0.0);
       rebuild_layout();
       update();
@@ -1155,6 +2198,7 @@ void AtlasMapWidget::keyPressEvent(QKeyEvent* event) {
       return;
     case Qt::Key_Up:
     case Qt::Key_W:
+      cancel_fly_animation();
       view_ = pan_by(view_, 0.0, kKeyPanPx);
       rebuild_layout();
       update();
@@ -1163,6 +2207,7 @@ void AtlasMapWidget::keyPressEvent(QKeyEvent* event) {
       return;
     case Qt::Key_Down:
     case Qt::Key_S:
+      cancel_fly_animation();
       view_ = pan_by(view_, 0.0, -kKeyPanPx);
       rebuild_layout();
       update();
