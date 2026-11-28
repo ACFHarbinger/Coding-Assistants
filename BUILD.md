@@ -22,7 +22,31 @@ just dashboard-clean    # remove dashboard/build trees
 just dashboard-pack     # release build + tarball into dashboard/build/dist/ (#225)
 just dashboard-install  # install release binary, launcher, icon, and .desktop entry into ~/.local (#238)
 just dashboard-uninstall # remove ~/.local install (#238)
+just dashboard-sandbox  # seed throwaway ~/RoguePlay-Data/sandbox/ and launch dashboard on a spare port (#244)
+just dashboard-sandbox-clean # remove ~/RoguePlay-Data/sandbox/ (#244)
 ```
+
+### Sandbox mode (`#244`)
+
+`just dashboard-sandbox` creates a throwaway data root under
+`~/RoguePlay-Data/sandbox/` (never touching your real `~/RoguePlay-Data/` root
+or live port `8877`), starts a dedicated control server on a spare loopback port
+(`18877+`), seeds it through the control server's own HTTP APIs with locally
+generated SFW placeholder gradients (no models, no downloaded art), and launches
+the native dashboard against it:
+
+- **Blind pack (`sandbox-demo`)** with 4 side-by-side pairs + private mapping for reveal
+- **Review jobs (3)** with attached PNGs (2 pending, 1 rated & kept)
+- **Curation set (`sandbox-set`)** with 3 captioned/tagged/rated PNGs (ready for Curate and Editor crop/rotate/undo)
+- **Drafts (2)** ready to edit or accept into the job queue
+- **Economy ledger entries (2)** (cost + sale placeholders)
+- **Finished ASP stitch run** (`sandbox_pan_stitch1.png` + poses, match graph, and adjustments sidecars)
+- **Tasks (2)** (including an inline ```` ```ask ```` note) and **1 Studio board**
+
+Pass `--reseed` to wipe and re-seed before launching, `--seed-only` to populate
+without opening the window, or `-- --screen blind` to open directly on a
+specific screen. Run `just dashboard-sandbox-clean` to delete
+`~/RoguePlay-Data/sandbox/`.
 
 `DESK_JOBS=n` overrides the parallel build jobs (default `min(nproc, 8)`;
 the game core's `JOBS=2` OOM guard does not apply to this small project).
