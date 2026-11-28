@@ -1,0 +1,179 @@
+#pragma once
+
+#include <QCloseEvent>
+#include <QComboBox>
+#include <QFrame>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMainWindow>
+#include <QPaintEvent>
+#include <QPointer>
+#include <QPushButton>
+#include <QShortcut>
+#include <QSplitter>
+#include <QStackedWidget>
+#include <QTimer>
+#include <QTreeWidget>
+
+#include <functional>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "dashboard/app/command_palette_dialog.hpp"
+#include "dashboard/app/server_launcher.hpp"
+#include "dashboard/app/shortcut_help_dialog.hpp"
+#include "dashboard/core/api/api_client.hpp"
+#include "dashboard/core/command_palette.hpp"
+#include "dashboard/core/screen.h"
+#include "dashboard/core/settings_store.hpp"
+
+namespace rp::dashboard {
+
+class MainWindow : public QMainWindow {
+  Q_OBJECT
+
+ public:
+  enum class BannerMode {
+    Hidden,
+    Offline,
+    Crashed,
+    PortBusy,
+  };
+
+  MainWindow(ApiClient* api,
+             SettingsStore* settings,
+             ServerLauncher* launcher,
+             std::string data_root,
+             std::string repo_root,
+             std::optional<NavigationRequest> initial_nav = std::nullopt,
+             QWidget* parent = nullptr);
+
+  // Registers (or replaces) an already-instantiated screen behind the Screen interface.
+  // Screens remain alive inside the QStackedWidget across tab switches.
+  void register_screen(std::unique_ptr<Screen> screen);
+
+  // Registers a lazy screen factory: the nav entry appears immediately at zero
+  // startup cost, and the Qt widget is created on first navigation or lookup.
+  void register_screen_factory(ScreenDescriptor descriptor,
+                               std::function<std::unique_ptr<Screen>()> factory);
+
+  // Navigates to a screen by id (resolving legacy aliases) and passes params.
+  bool navigate_to(const NavigationRequest& request);
+  bool navigate_to(const std::string& uri_or_id);
+
+  // Handles single-instance activation from a secondary launch: focuses the
+  // window and opens `--video` or `--screen` if provided.
+  void activate_from_external(const QString& video_path, const QString& screen_uri);
+
+  std::string active_screen_id() const { return active_screen_id_; }
+  const NavigationRequest& active_route() const { return active_route_; }
+  QSplitter* main_splitter() const { return main_splitter_; }
+  Screen* screen_by_id(const std::string& id) const;
+  Screen* active_screen() const { return screen_by_id(active_screen_id_); }
+  void set_nav_filter(const QString& query);
+  int visible_nav_item_count() const;
+  QString nav_item_text(const std::string& screen_id) const;
+
+  void check_control_health();
+  void refresh_tasks_unread();
+  void set_tasks_unread_count(int unread);
+  int tasks_unread_count() const { return tasks_unread_count_; }
+
+  void apply_theme(const std::string& theme_id);
+  std::string current_theme() const { return current_theme_; }
+
+  // #250: Ctrl+K command palette & F1 shortcut help overlay across all screens.
+  CommandPaletteDialog* open_command_palette();
+  CommandPaletteDialog* active_command_palette() const { return palette_dialog_.data(); }
+  ShortcutHelpDialog* open_shortcut_help();
+  ShortcutHelpDialog* active_shortcut_help() const { return shortcut_help_dialog_.data(); }
+  void refresh_active_screen();
+  void focus_nav_filter();
+  void reset_layout();
+  void save_layout_state();
+  std::vector<PaletteEntry> collect_palette_entries(
+      std::vector<std::function<void()>>* action_callbacks = nullptr) const;
+  std::vector<ShortcutGroup> collect_shortcut_groups() const;
+
+  bool is_control_online() const { return control_online_; }
+  bool is_offline_banner_visible() const;
+  BannerMode banner_mode() const { return banner_mode_; }
+  QString offline_banner_text() const;
+  QString start_server_button_text() const;
+  QString health_pill_text() const;
+
+  static QIcon make_app_icon();
+
+ signals:
+  void first_painted();
+
+ protected:
+  void closeEvent(QCloseEvent* event) override;
+  void paintEvent(QPaintEvent* event) override;
+
+ private:
+  struct LazyFactory {
+    ScreenDescriptor descriptor;
+    std::function<std::unique_ptr<Screen>()> create;
+  };
+
+  void build_ui();
+  void register_default_screens();
+  Screen* ensure_screen_materialized(const std::string& resolved_id) const;
+  ScreenDescriptor descriptor_for_id(const std::string& id) const;
+  void rebuild_nav_tree(const QString& query);
+  void update_tasks_nav_badge();
+  void update_offline_banner(BannerMode mode, const QString& detail);
+  void restore_window_geometry();
+  void save_window_geometry();
+  ScreenContext make_context() const;
+
+  ApiClient* api_ = nullptr;
+  SettingsStore* settings_ = nullptr;
+  ServerLauncher* launcher_ = nullptr;
+  std::string data_root_;
+  std::string repo_root_;
+  std::string current_theme_ = "velvet";
+
+  std::vector<std::string> screen_order_;
+  mutable std::map<std::string, LazyFactory> screen_factories_;
+  mutable std::map<std::string, std::unique_ptr<Screen>> screens_;
+  bool defer_nav_rebuild_ = false;
+  std::string active_screen_id_;
+  NavigationRequest active_route_;
+
+  // Tracks online state and avoids duplicate screen re-activation / overlapping polls.
+  bool control_online_ = false;
+  bool reactivated_online_ = false;
+  bool health_check_in_flight_ = false;
+  bool tasks_unread_in_flight_ = false;
+  bool first_painted_ = false;
+  int tasks_unread_count_ = 0;
+  BannerMode banner_mode_ = BannerMode::Hidden;
+  QTimer* health_timer_ = nullptr;
+
+  QSplitter* main_splitter_ = nullptr;
+  QLineEdit* nav_filter_ = nullptr;
+  QTreeWidget* nav_tree_ = nullptr;
+  QComboBox* theme_box_ = nullptr;
+  QLabel* header_title_ = nullptr;
+  QLabel* header_summary_ = nullptr;
+  QLabel* health_pill_ = nullptr;
+  QPushButton* palette_btn_ = nullptr;
+  QPushButton* shortcuts_btn_ = nullptr;
+  QPushButton* check_dashboard_btn_ = nullptr;
+  QFrame* offline_banner_ = nullptr;
+  QLabel* offline_banner_label_ = nullptr;
+  QPushButton* start_server_btn_ = nullptr;
+  QPushButton* retry_now_btn_ = nullptr;
+  QStackedWidget* stack_ = nullptr;
+  QLabel* footer_status_ = nullptr;
+
+  QPointer<CommandPaletteDialog> palette_dialog_;
+  QPointer<ShortcutHelpDialog> shortcut_help_dialog_;
+};
+
+}  // namespace rp::dashboard

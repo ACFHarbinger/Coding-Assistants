@@ -1,0 +1,86 @@
+#pragma once
+
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace rp::dashboard {
+
+struct ServerLaunchSpec {
+  std::string program;
+  std::vector<std::string> arguments;
+  std::filesystem::path working_directory;
+  std::string pythonpath;
+  std::string host;
+  int port = 8877;
+};
+
+// Walks upward from `start_dir` looking for a directory containing `control/src/main.py`.
+std::filesystem::path find_repo_root(const std::filesystem::path& start_dir);
+
+// Resolves repo root checking: (1) explicit env_override (or ROGUE_PLAY_REPO),
+// (2) upward walk from start_dir, (3) upward walk from executable path.
+std::filesystem::path resolve_repo_root(const std::filesystem::path& start_dir,
+                                        const std::filesystem::path& exe_path = {},
+                                        const std::string& env_override = {});
+
+// Non-blocking loopback TCP reachability probe for `host:port`.
+bool is_loopback_port_open(const std::string& host, int port, int timeout_ms = 200);
+
+enum class PortProbeState {
+  Free,
+  RoguePlayDashboard,
+  OccupiedByOther,
+};
+
+struct PortProbeResult {
+  PortProbeState state = PortProbeState::Free;
+  std::string detail;
+};
+
+// Probes `host:port` and, if open, checks `GET /health` to distinguish our own
+// control server (`rogue-play-dashboard`) from an unrelated process holding the port.
+PortProbeResult probe_control_port(const std::string& host, int port, int timeout_ms = 250);
+
+// PID file tracking for autostarted control servers (`<data_root>/dashboard/control_server.pid`).
+std::filesystem::path server_pid_file_path(const std::filesystem::path& data_root);
+
+struct PidFileStatus {
+  bool existed = false;
+  int pid = 0;
+  bool alive = false;
+  bool removed_stale = false;
+};
+
+// Inspects an existing PID file; removes it cleanly if corrupt, dead, zombie, or
+// recycled to an unrelated process.
+PidFileStatus inspect_and_clean_stale_pid_file(const std::filesystem::path& pid_path);
+
+bool write_server_pid_file(const std::filesystem::path& pid_path,
+                           int pid,
+                           const std::string& host,
+                           int port);
+
+void remove_server_pid_file_if_matches(const std::filesystem::path& pid_path, int pid);
+
+// Builds the `python3 -m src.main serve` launch spec matching control/src/main.py.
+ServerLaunchSpec build_server_launch_spec(const std::filesystem::path& repo_root,
+                                          const std::string& host = "127.0.0.1",
+                                          int port = 8877,
+                                          const std::string& python_exe = "python3");
+
+// Tracks whether the dashboard launched the control server process itself.
+// Invariant: only stop the server on exit when `should_stop_on_exit()` is true.
+class ServerOwnership {
+ public:
+  void mark_reused_existing() { started_by_us_ = false; }
+  void mark_started_by_us() { started_by_us_ = true; }
+  void mark_stopped() { started_by_us_ = false; }
+  bool started_by_us() const { return started_by_us_; }
+  bool should_stop_on_exit() const { return started_by_us_; }
+
+ private:
+  bool started_by_us_ = false;
+};
+
+}  // namespace rp::dashboard

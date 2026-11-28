@@ -1,0 +1,63 @@
+// Offscreen Qt 6 GUI smoke test for ExtractPlayerWidget (#217).
+// Run with QT_QPA_PLATFORM=offscreen once qt6-base-dev is installed.
+
+#include <QApplication>
+
+#include <cassert>
+#include <cstdlib>
+#include <iostream>
+
+#include "extract_player_widget.hpp"
+
+using namespace rp::dashboard::extract;
+
+namespace {
+
+void expect(bool cond, const char* msg) {
+  if (!cond) {
+    std::cerr << "FAIL: " << msg << "\n";
+    std::exit(1);
+  }
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  QApplication app(argc, argv);
+
+  ExtractPlayerWidget player;
+  player.resize(1024, 680);
+
+  // Open two tabs and verify tab switching & last-tab refusal.
+  player.open_video("/tmp/smoke_video_a.mkv", true);
+  expect(player.video_tabs()->count() == 1, "1 tab after first open");
+
+  QString last_status;
+  QObject::connect(&player, &ExtractPlayerWidget::status_message,
+                   [&](const QString& m) { last_status = m; });
+  player.close_tab(0);
+  expect(player.video_tabs()->count() == 1, "refused closing last tab");
+  expect(last_status == "Cannot close the last active video.", "exact refusal message");
+
+  player.open_video("/tmp/smoke_video_b.mkv", true);
+  expect(player.video_tabs()->count() == 2, "2 tabs open");
+
+  // Range + cuts + tags + A/B loop + JSON persistence.
+  player.seek_to_ms(1000, true);
+  player.set_range_start_here();
+  player.seek_to_ms(4000, true);
+  player.set_range_end_here();
+  expect(player.session().has_valid_range(), "valid range set");
+  player.add_cut_from_range();
+  expect(player.session().active()->cuts.size() == 1, "cut added from range");
+  player.add_tag_here("Key Pose");
+  expect(player.session().active()->tags.size() == 1, "tag added");
+
+  const QString json = player.save_session_json();
+  ExtractPlayerWidget player2;
+  expect(player2.restore_session_json(json), "restore_session_json succeeded");
+  expect(player2.video_tabs()->count() == 2, "restored 2 tabs");
+
+  std::cout << "extract_player_gui_smoke: ALL PASS\n";
+  return 0;
+}

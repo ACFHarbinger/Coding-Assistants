@@ -1,0 +1,186 @@
+cmake_minimum_required(VERSION 3.22)
+project(rogue_play_dashboard LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(RP_DASHBOARD_REQUIRE_QT "Fail CMake configure if Qt6 Widgets/Network/OpenGLWidgets are missing" OFF)
+option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
+
+include(CTest)
+
+# ---------------------------------------------------------------------------
+# 1. Qt-free core library (`dashboard_core`) — always builds & runs under ctest.
+# ---------------------------------------------------------------------------
+add_library(dashboard_core STATIC
+  core/auth.cpp
+  core/command_palette.cpp
+  core/layout_keys.cpp
+  core/nav_registry.cpp
+  core/server_config.cpp
+  core/settings_store.cpp
+  core/url_policy.cpp
+)
+target_include_directories(dashboard_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_compile_options(dashboard_core PRIVATE -Wall -Wextra -Wpedantic)
+
+if(BUILD_TESTING)
+  add_executable(dashboard_core_tests test/core_test.cpp)
+  target_link_libraries(dashboard_core_tests PRIVATE dashboard_core)
+  target_compile_options(dashboard_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME dashboard_core_tests COMMAND dashboard_core_tests)
+endif()
+
+# ---------------------------------------------------------------------------
+# 2. Qt 6 discovery + loopback HTTP client (`dashboard_api`).
+#    Requires: sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config
+# ---------------------------------------------------------------------------
+if(RP_DASHBOARD_ENABLE_QT)
+  if(RP_DASHBOARD_REQUIRE_QT)
+    find_package(Qt6 REQUIRED COMPONENTS Widgets Network OpenGLWidgets)
+  else()
+    find_package(Qt6 QUIET COMPONENTS Widgets Network OpenGLWidgets)
+  endif()
+else()
+  set(Qt6_FOUND FALSE)
+endif()
+
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
+  add_library(dashboard_api STATIC
+    core/api/api_client.cpp
+    core/api/api_client.hpp
+  )
+  set_target_properties(dashboard_api PROPERTIES AUTOMOC ON)
+  target_link_libraries(dashboard_api PUBLIC dashboard_core Qt6::Core Qt6::Network)
+  target_compile_options(dashboard_api PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# ---------------------------------------------------------------------------
+# 3. Screen lanes (each provides a Qt-free *_core lib + ctest and, when Qt6
+#    is enabled/found, a *_qt widget lib + offscreen GUI smoke test).
+#    Order matters: `screens/extract` precedes `screens/stitch` so `stitch_core`
+#    links `extract_side_core` without duplicate `json_util.cpp` compilation.
+# ---------------------------------------------------------------------------
+add_subdirectory(screens/common)
+add_subdirectory(screens/extract/player)
+add_subdirectory(screens/extract)
+add_subdirectory(screens/stitch)
+add_subdirectory(screens/review)
+add_subdirectory(screens/tasks)
+add_subdirectory(screens/overview)
+add_subdirectory(screens/jobs)
+add_subdirectory(screens/library)
+add_subdirectory(screens/curate)
+add_subdirectory(screens/dataset)
+add_subdirectory(screens/inspect)
+add_subdirectory(screens/gallery)
+add_subdirectory(screens/media)
+add_subdirectory(screens/studio)
+# #229: Training, Drafts, Presets, Provenance, Search lanes (Qt-free cores +
+# Qt widgets; each is self-contained and Qt-optional).
+add_subdirectory(screens/training)
+add_subdirectory(screens/drafts)
+add_subdirectory(screens/presets)
+add_subdirectory(screens/provenance)
+add_subdirectory(screens/search)
+add_subdirectory(screens/stats)
+add_subdirectory(screens/economy)
+add_subdirectory(screens/report)
+add_subdirectory(screens/crawl)
+add_subdirectory(screens/blind)
+add_subdirectory(screens/editor)
+add_subdirectory(screens/atlas/map)
+add_subdirectory(screens/atlas/tiles)
+add_subdirectory(screens/atlas/shell)
+add_subdirectory(screens/atlas/graph)
+# Lane D (#265) is added after the shell so atlas_graph_core can link atlas_shell_core.
+# The link is made here because atlas_graph_qt does not exist yet when
+# shell/CMakeLists.txt is processed.
+if(TARGET atlas_shell_qt)
+  target_link_libraries(atlas_shell_qt PUBLIC atlas_graph_qt)
+endif()
+
+# ---------------------------------------------------------------------------
+# 4. Qt 6 Widgets dashboard shell & executable (`dashboard_shell`, `rogue_play_dashboard`).
+# ---------------------------------------------------------------------------
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
+  add_library(dashboard_shell STATIC
+    app/command_palette_dialog.cpp
+    app/command_palette_dialog.hpp
+    app/extract_screen.cpp
+    app/extract_screen.hpp
+    app/main_window.cpp
+    app/main_window.hpp
+    app/placeholder_screen.cpp
+    app/placeholder_screen.hpp
+    app/server_launcher.cpp
+    app/server_launcher.hpp
+    app/shortcut_help_dialog.cpp
+    app/shortcut_help_dialog.hpp
+    app/single_instance.cpp
+    app/single_instance.hpp
+  )
+  set_target_properties(dashboard_shell PROPERTIES AUTOMOC ON)
+  target_link_libraries(dashboard_shell PUBLIC
+    dashboard_api
+    screen_common_qt
+    extract_player_qt
+    extract_side_qt
+    stitch_qt
+    review_qt
+    tasks_qt
+    overview_qt
+    jobs_qt
+    library_qt
+    curate_qt
+    dataset_qt
+    inspect_qt
+    gallery_qt
+    media_qt
+    studio_qt
+    training_qt
+    drafts_qt
+    presets_qt
+    provenance_qt
+    search_qt
+    stats_qt
+    economy_qt
+    report_qt
+    crawl_qt
+    blind_qt
+    editor_qt
+    atlas_shell_qt
+    Qt6::Widgets
+  )
+  target_compile_options(dashboard_shell PRIVATE -Wall -Wextra -Wpedantic)
+
+  add_executable(rogue_play_dashboard app/main.cpp)
+  target_link_libraries(rogue_play_dashboard PRIVATE dashboard_shell)
+  target_compile_options(rogue_play_dashboard PRIVATE -Wall -Wextra -Wpedantic)
+
+  if(BUILD_TESTING)
+    add_executable(dashboard_gui_smoke test/gui_smoke_test.cpp)
+    target_link_libraries(dashboard_gui_smoke PRIVATE dashboard_shell)
+    target_compile_options(dashboard_gui_smoke PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME dashboard_gui_smoke COMMAND dashboard_gui_smoke)
+    set_tests_properties(dashboard_gui_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    # #257: Offscreen end-to-end test over seeded throwaway sandbox flows on a spare port.
+    add_executable(dashboard_sandbox_e2e test/sandbox_e2e_test.cpp)
+    target_link_libraries(dashboard_sandbox_e2e PRIVATE dashboard_shell)
+    target_compile_options(dashboard_sandbox_e2e PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(
+      NAME dashboard_sandbox_e2e
+      COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/test/run_sandbox_e2e.py
+              --bin $<TARGET_FILE:dashboard_sandbox_e2e>
+    )
+    set_tests_properties(dashboard_sandbox_e2e PROPERTIES TIMEOUT 120)
+  endif()
+else()
+  message(WARNING
+    "Qt6 Widgets/Network/OpenGLWidgets not found or disabled — built Qt-free dashboard_core, screen cores, and ctest targets only. "
+    "Install prerequisites for the GUI app: "
+    "sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config"
+  )
+endif()

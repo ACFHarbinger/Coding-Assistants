@@ -1,0 +1,79 @@
+#pragma once
+
+#include "../extract/options/json_util.hpp"
+
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace rp::dashboard::gallery {
+
+using rp::dashboard::extract::JsonValue;
+
+struct GalleryImageEntry {
+    std::string name;
+    std::string rel_path;
+    std::string worktree;
+};
+
+struct GalleryDirListing {
+    std::string path;
+    std::vector<std::string> dirs;
+    std::vector<GalleryImageEntry> images;
+    bool truncated{false};
+    std::string worktree;
+};
+
+struct Breadcrumb {
+    std::string label;
+    std::string path;
+};
+
+// Path validation matching control/src/dashboard/gallery.py (_PART + _HIDDEN={"PRIVATE","reviews"}).
+bool is_hidden_gallery_segment(const std::string& seg);
+bool is_valid_gallery_segment(const std::string& seg);
+std::optional<std::string> sanitize_gallery_path(const std::string& rel);
+std::string join_gallery_path(const std::string& base, const std::string& child);
+std::string parent_gallery_path(const std::string& rel);
+std::vector<Breadcrumb> gallery_breadcrumbs(const std::string& rel);
+
+// Route builders matching control/src/dashboard/gallery.py (/gallery, /gallery/image).
+std::string gallery_list_url(const std::string& rel = "", const std::string& worktree = "");
+std::string gallery_image_url(const std::string& rel, const std::string& worktree = "");
+
+// Response parser + natural-order filter/sort.
+GalleryDirListing parse_gallery_listing(const JsonValue& v);
+std::vector<GalleryImageEntry> filter_and_sort_gallery(const std::vector<GalleryImageEntry>& images,
+                                                       const std::string& query,
+                                                       bool ascending = true);
+
+// Stateful read-only pack gallery navigator.
+class GalleryBrowserState {
+  public:
+    void apply_listing(const GalleryDirListing& listing);
+    void set_query(const std::string& query);
+    void set_ascending(bool asc);
+
+    const std::string& current_path() const { return listing_.path; }
+    const std::vector<std::string>& dirs() const { return listing_.dirs; }
+    const std::vector<GalleryImageEntry>& visible_images() const { return visible_; }
+    bool truncated() const { return listing_.truncated; }
+
+    void open_index(size_t idx);
+    void close_viewer();
+    void next_image();
+    void prev_image();
+    std::optional<size_t> open_index() const { return open_idx_; }
+    std::optional<GalleryImageEntry> current_image() const;
+
+  private:
+    void recompute_visible();
+
+    GalleryDirListing listing_;
+    std::vector<GalleryImageEntry> visible_;
+    std::string query_;
+    bool ascending_{true};
+    std::optional<size_t> open_idx_;
+};
+
+}  // namespace rp::dashboard::gallery

@@ -1,0 +1,86 @@
+cmake_minimum_required(VERSION 3.22)
+
+# Supports both standalone builds (`cmake -S dashboard/screens/atlas/map -B ...`)
+# and `add_subdirectory(screens/atlas/map)` from `dashboard/CMakeLists.txt`.
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  project(rogue_play_atlas_map LANGUAGES CXX)
+  set(CMAKE_CXX_STANDARD 17)
+  set(CMAKE_CXX_STANDARD_REQUIRED ON)
+  set(CMAKE_CXX_EXTENSIONS OFF)
+  include(CTest)
+endif()
+
+option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
+
+get_filename_component(RP_ATLAS_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
+
+# ---------------------------------------------------------------------------
+# 1. Qt-free C++17 core (`atlas_core`) — always builds & runs under ctest
+#    (including `cmake --preset core-only`).
+#    SHA-256 + PNG IHDR plate guard, /lore/index & world_map.json parser
+#    (zero markdown parsing), UV/plate/screen math, confidence styling,
+#    zoom-band + priority AABB declutter + causeway clustering, hit-testing.
+# ---------------------------------------------------------------------------
+add_library(atlas_core STATIC
+  atlas_model.cpp
+  atlas_model.hpp
+)
+target_include_directories(atlas_core PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}
+  ${CMAKE_CURRENT_SOURCE_DIR}/../../../..
+)
+target_compile_options(atlas_core PRIVATE -Wall -Wextra -Wpedantic)
+
+if(BUILD_TESTING)
+  add_executable(atlas_core_tests
+    test/atlas_core_test.cpp
+  )
+  target_link_libraries(atlas_core_tests PRIVATE atlas_core)
+  target_compile_definitions(atlas_core_tests PRIVATE
+    RP_ATLAS_REPO_ROOT="${RP_ATLAS_REPO_ROOT}"
+  )
+  target_compile_options(atlas_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_core_tests COMMAND atlas_core_tests)
+endif()
+
+# ---------------------------------------------------------------------------
+# 2. CPU QPainter Qt 6 widget (`atlas_map_qt`) + offscreen GUI smoke + demo.
+# ---------------------------------------------------------------------------
+if(RP_DASHBOARD_ENABLE_QT)
+  find_package(Qt6 QUIET COMPONENTS Widgets)
+else()
+  set(Qt6_FOUND FALSE)
+endif()
+
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
+  add_library(atlas_map_qt STATIC
+    atlas_map_widget.cpp
+    atlas_map_widget.hpp
+  )
+  set_target_properties(atlas_map_qt PROPERTIES AUTOMOC ON)
+  target_link_libraries(atlas_map_qt PUBLIC
+    atlas_core
+    Qt6::Widgets
+  )
+  target_compile_options(atlas_map_qt PRIVATE -Wall -Wextra -Wpedantic)
+
+  add_executable(atlas_map_demo demo_main.cpp)
+  target_link_libraries(atlas_map_demo PRIVATE atlas_map_qt)
+  target_compile_definitions(atlas_map_demo PRIVATE
+    RP_ATLAS_REPO_ROOT="${RP_ATLAS_REPO_ROOT}"
+  )
+  target_compile_options(atlas_map_demo PRIVATE -Wall -Wextra -Wpedantic)
+
+  if(BUILD_TESTING)
+    add_executable(atlas_map_gui_smoke
+      test/atlas_map_gui_smoke_test.cpp
+    )
+    target_link_libraries(atlas_map_gui_smoke PRIVATE atlas_map_qt)
+    target_compile_definitions(atlas_map_gui_smoke PRIVATE
+      RP_ATLAS_REPO_ROOT="${RP_ATLAS_REPO_ROOT}"
+    )
+    target_compile_options(atlas_map_gui_smoke PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME atlas_map_gui_smoke COMMAND atlas_map_gui_smoke)
+    set_tests_properties(atlas_map_gui_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+  endif()
+endif()

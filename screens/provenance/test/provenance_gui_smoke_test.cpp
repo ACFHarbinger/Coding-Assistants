@@ -1,0 +1,41 @@
+// Offscreen GUI smoke for the native dashboard Provenance screen (#229).
+// The base URL points at a closed port: network failures must surface as the
+// error signal, not a crash.
+#include "provenance_screen.hpp"
+
+#include <QApplication>
+#include <QTest>
+#include <clocale>
+#include <iostream>
+
+using namespace rp::dashboard::provenance;
+
+int main(int argc, char** argv) {
+  qputenv("QT_QPA_PLATFORM", "offscreen");
+  QApplication app(argc, argv);
+  std::setlocale(LC_NUMERIC, "C");
+
+  ProvenanceWidget widget;
+  widget.set_control_endpoint(QStringLiteral("http://127.0.0.1:1"));
+  widget.resize(1100, 700);
+  widget.show();
+
+  bool saw_error = false;
+  QObject::connect(&widget, &ProvenanceWidget::error_occurred, [&saw_error] { saw_error = true; });
+  widget.reload(40);
+  for (int i = 0; i < 50; ++i) {
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    QTest::qWait(20);
+  }
+  if (!saw_error) {
+    std::cerr << "FAIL: expected an error signal against a closed port\n";
+    return 1;
+  }
+  if (!widget.data().rows.empty() || widget.filtered_indices().size() != 0) {
+    std::cerr << "FAIL: no data expected against a closed port\n";
+    return 1;
+  }
+
+  std::cout << "provenance_gui_smoke_test OK (offscreen)\n";
+  return 0;
+}
