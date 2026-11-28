@@ -12,6 +12,7 @@ Sources read:
   character lore, §7 relationship mermaid
 - ``docs/design/characters/*_brief.md`` — brief headers
 - ``docs/design/characters/squad_2_roster_gaps.md`` — squad 2 membership
+- ``game/data/assets/manifest.json`` — portrait tiers (via lore_portraits)
 
 Source references are ``{file, anchor, quote, line}``: ``anchor`` is the
 GitHub-style slug of the section header, ``quote`` a verbatim substring of
@@ -435,6 +436,16 @@ def build_index(repo: Path, *, include_lines: bool = True) -> dict:
                 SQUAD2_DOC_REL, squad2_anchor, _SQUAD2_QUOTE, squad2_line)
 
     known_ids = set(characters)
+
+    # Portraits (lane U1): curated mapping + manifest tier, served by the
+    # /lore/portrait/<id> route. Deferred import: lore_portraits raises
+    # LoreIndexError imported from this module.
+    from src.dashboard import lore_portraits
+    portraits = lore_portraits.portrait_map(
+        repo, [cid for cid, *_ in _CHARACTERS])
+    for cid, entry in characters.items():
+        entry["portrait"] = portraits[cid]
+
     regions: list[dict] = []
     region_ids: set[str] = set()
     for region in world_map["continent"]["regions"]:

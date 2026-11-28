@@ -14,7 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.dashboard import lore_lint, lore_sync
+from src.dashboard import lore_lint, lore_portraits, lore_sync
 from src.dashboard.lore_index import LORE_BIBLE_REL, WORLD_MAP_REL, LoreIndexError, build_index
 
 REPO = Path(__file__).resolve().parents[2]
@@ -24,7 +24,17 @@ COPY_PATHS = (
     "game/data/world_map/world_map.json",
     "docs/design/characters",
     "game/art/concepts/world-map/base-map-locked.png",
+    "game/data/assets/manifest.json",
 )
+
+
+def copy_portraits(tmp: Path) -> None:
+    """The index resolves portraits since U1 (#273); tmp repos need them."""
+    for rel in lore_portraits.PORTRAITS.values():
+        src = REPO / rel
+        dst = tmp / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
 
 
 def make_tmp_repo() -> Path:
@@ -38,6 +48,7 @@ def make_tmp_repo() -> Path:
             shutil.copytree(src, dst)
         else:
             shutil.copy2(src, dst)
+    copy_portraits(tmp)
     return tmp
 
 

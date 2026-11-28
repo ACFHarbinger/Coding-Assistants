@@ -22,6 +22,17 @@
         "quote": "cold formality holds in a second self she does not trust"
       },
       "name": "Charlotte",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/character-1/neutral-locked.jpg",
+        "source": {
+          "file": "game/art/concepts/character-1/neutral-locked.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/charlotte?size=full&safe=0",
+        "url_thumb": "/lore/portrait/charlotte?size=thumb&safe=0"
+      },
       "squad": 1,
       "squad_source": null
     },
@@ -46,6 +57,17 @@
         "quote": "narcissistic, manipulative femme fatale"
       },
       "name": "Scarlett",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/character-2/character_2-draft.jpg",
+        "source": {
+          "file": "game/art/concepts/character-2/character_2-draft.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/scarlett?size=full&safe=0",
+        "url_thumb": "/lore/portrait/scarlett?size=thumb&safe=0"
+      },
       "squad": 1,
       "squad_source": null
     },
@@ -77,6 +99,17 @@
         "quote": "The stitcher who stayed with the wounded"
       },
       "name": "Sabine",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/character-3/character_3-concept.jpg",
+        "source": {
+          "file": "game/art/concepts/character-3/character_3-concept.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/sabine?size=full&safe=0",
+        "url_thumb": "/lore/portrait/sabine?size=thumb&safe=0"
+      },
       "squad": 1,
       "squad_source": null
     },
@@ -101,6 +134,17 @@
         "quote": "Rose Halo's former star student"
       },
       "name": "Seraphine",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/character-4/character_4-concept.jpg",
+        "source": {
+          "file": "game/art/concepts/character-4/character_4-concept.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/seraphine?size=full&safe=0",
+        "url_thumb": "/lore/portrait/seraphine?size=thumb&safe=0"
+      },
       "squad": 1,
       "squad_source": null
     },
@@ -122,6 +166,17 @@
       "links": [],
       "lore": null,
       "name": "Aurora Snowden",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/character-5/thigh-slimmed/armour.jpg",
+        "source": {
+          "file": "game/art/concepts/character-5/thigh-slimmed/armour.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/aurora?size=full&safe=0",
+        "url_thumb": "/lore/portrait/aurora?size=thumb&safe=0"
+      },
       "squad": 2,
       "squad_source": {
         "anchor": "#squad-2--roster-gap-matrix-characters-58-squad-complete",
@@ -154,6 +209,17 @@
       ],
       "lore": null,
       "name": "Tsubaki Kurogane",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/character-6/final.jpg",
+        "source": {
+          "file": "game/art/concepts/character-6/final.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/tsubaki?size=full&safe=0",
+        "url_thumb": "/lore/portrait/tsubaki?size=thumb&safe=0"
+      },
       "squad": 2,
       "squad_source": {
         "anchor": "#squad-2--roster-gap-matrix-characters-58-squad-complete",
@@ -178,6 +244,17 @@
       "links": [],
       "lore": null,
       "name": "Melisande",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/character-7/combat.jpg",
+        "source": {
+          "file": "game/art/concepts/character-7/combat.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/melisande?size=full&safe=0",
+        "url_thumb": "/lore/portrait/melisande?size=thumb&safe=0"
+      },
       "squad": 2,
       "squad_source": {
         "anchor": "#squad-2--roster-gap-matrix-characters-58-squad-complete",
@@ -210,6 +287,17 @@
       ],
       "lore": null,
       "name": "Yuzuki, the Hydra",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/character-8/final.jpg",
+        "source": {
+          "file": "game/art/concepts/character-8/final.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/yuzuki?size=full&safe=0",
+        "url_thumb": "/lore/portrait/yuzuki?size=thumb&safe=0"
+      },
       "squad": 2,
       "squad_source": {
         "anchor": "#squad-2--roster-gap-matrix-characters-58-squad-complete",
@@ -248,6 +336,14 @@
         "quote": "**Name:** **Thalassa** (Greek, the sea)"
       },
       "name": "Thalassa",
+      "portrait": {
+        "available": false,
+        "path": null,
+        "source": null,
+        "tier": null,
+        "url_full": null,
+        "url_thumb": null
+      },
       "squad": null,
       "squad_source": null
     },
@@ -287,6 +383,17 @@
         "quote": "a doctor, mad scientist and engineer"
       },
       "name": "Aster Kensington",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/boss-2/boss_2-draft.jpg",
+        "source": {
+          "file": "game/art/concepts/boss-2/boss_2-draft.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/aster?size=full&safe=0",
+        "url_thumb": "/lore/portrait/aster?size=thumb&safe=0"
+      },
       "squad": null,
       "squad_source": null
     },
@@ -327,6 +434,17 @@
         "quote": "A commander and three lieutenants who share one fight"
       },
       "name": "The Circlet Guard",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/boss-2/circlet-guard/circlet-guard-combat.png",
+        "source": {
+          "file": "game/art/concepts/boss-2/circlet-guard/circlet-guard-combat.png",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/circlet_guard?size=full&safe=0",
+        "url_thumb": "/lore/portrait/circlet_guard?size=thumb&safe=0"
+      },
       "squad": null,
       "squad_source": null
     },
@@ -365,6 +483,17 @@
         "quote": "**Vaelen, the Ivory Reliquary**"
       },
       "name": "Vaelen",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/boss-3/vaelen-combat.jpg",
+        "source": {
+          "file": "game/art/concepts/boss-3/vaelen-combat.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/vaelen?size=full&safe=0",
+        "url_thumb": "/lore/portrait/vaelen?size=thumb&safe=0"
+      },
       "squad": null,
       "squad_source": null
     },
@@ -404,6 +533,17 @@
         "quote": "**Nyxara, the Obsidian Thorn**"
       },
       "name": "Nyxara",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/boss-3/nyxara-combat.jpg",
+        "source": {
+          "file": "game/art/concepts/boss-3/nyxara-combat.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/nyxara?size=full&safe=0",
+        "url_thumb": "/lore/portrait/nyxara?size=thumb&safe=0"
+      },
       "squad": null,
       "squad_source": null
     },
@@ -437,6 +577,17 @@
         "quote": "**Rose-Halo Prelate (Rose Halo):**"
       },
       "name": "Rose-Halo Prelate",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/elite-1/prelate/prelate-combat.jpg",
+        "source": {
+          "file": "game/art/concepts/elite-1/prelate/prelate-combat.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/rose?size=full&safe=0",
+        "url_thumb": "/lore/portrait/rose?size=thumb&safe=0"
+      },
       "squad": null,
       "squad_source": null
     },
@@ -470,6 +621,17 @@
         "quote": "**Dr. Verity Nightshade:**"
       },
       "name": "Dr. Verity Nightshade",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/elite-2/nightshade-draft.jpg",
+        "source": {
+          "file": "game/art/concepts/elite-2/nightshade-draft.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/verity?size=full&safe=0",
+        "url_thumb": "/lore/portrait/verity?size=thumb&safe=0"
+      },
       "squad": null,
       "squad_source": null
     },
@@ -509,6 +671,17 @@
         "quote": "**Empress Michiko Kawashima, the Necromancer:**"
       },
       "name": "Empress Michiko Kawashima",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/elite-3/necromancer/necromancer-combat.jpg",
+        "source": {
+          "file": "game/art/concepts/elite-3/necromancer/necromancer-combat.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/michiko?size=full&safe=0",
+        "url_thumb": "/lore/portrait/michiko?size=thumb&safe=0"
+      },
       "squad": null,
       "squad_source": null
     },
@@ -536,6 +709,17 @@
         "quote": "**Izumi Uma**"
       },
       "name": "Izumi Uma",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/elite-3/necromancer/izumi-combat.jpg",
+        "source": {
+          "file": "game/art/concepts/elite-3/necromancer/izumi-combat.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/izumi?size=full&safe=0",
+        "url_thumb": "/lore/portrait/izumi?size=thumb&safe=0"
+      },
       "squad": null,
       "squad_source": null
     },
@@ -562,6 +746,14 @@
         "quote": "The hound is named **Tsuki**"
       },
       "name": "Tsuki",
+      "portrait": {
+        "available": false,
+        "path": null,
+        "source": null,
+        "tier": null,
+        "url_full": null,
+        "url_thumb": null
+      },
       "squad": null,
       "squad_source": null
     },
@@ -594,6 +786,17 @@
         "quote": "a salon enforcer (Cord-Bound Bailiff)"
       },
       "name": "Cord-Bound Bailiff",
+      "portrait": {
+        "available": true,
+        "path": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg",
+        "source": {
+          "file": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg",
+          "manifest": null
+        },
+        "tier": null,
+        "url_full": "/lore/portrait/cord_bound_bailiff?size=full&safe=0",
+        "url_thumb": "/lore/portrait/cord_bound_bailiff?size=thumb&safe=0"
+      },
       "squad": null,
       "squad_source": null
     },
@@ -614,6 +817,14 @@
         "quote": "**Her client** is an **intentional mystery**"
       },
       "name": "Scarlett's client",
+      "portrait": {
+        "available": false,
+        "path": null,
+        "source": null,
+        "tier": null,
+        "url_full": null,
+        "url_thumb": null
+      },
       "squad": null,
       "squad_source": null
     },
@@ -635,6 +846,14 @@
         "quote": "childhood friend who died in front of her"
       },
       "name": "Charlotte's childhood friend",
+      "portrait": {
+        "available": false,
+        "path": null,
+        "source": null,
+        "tier": null,
+        "url_full": null,
+        "url_thumb": null
+      },
       "squad": null,
       "squad_source": null
     }

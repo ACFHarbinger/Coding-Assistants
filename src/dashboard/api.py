@@ -18,6 +18,7 @@ from src.dashboard import extract as extract_dashboard
 from src.dashboard import fsbrowse
 from src.dashboard import stitch_ws
 from src.dashboard import lore_index
+from src.dashboard import lore_portraits
 from src.dashboard.ledger import hash_model, ledger_rows
 from src.dashboard.overview import overview
 from src.dashboard.provenance_view import provenance
@@ -52,6 +53,7 @@ _BOARD = re.compile(r"^/studio/boards/([a-f0-9]{32})/(variant|assist|accept)$")
 # #202: dashboard Extract routes (control/src/dashboard/extract.py).
 _EXTRACT_RUN = re.compile(r"^/extract/runs/([a-f0-9]{32})/frames$")
 _EXTRACT_PREVIEW_STATUS = re.compile(r"^/extract/preview/([^/]+)/status$")
+_PORTRAIT = re.compile(r"^/lore/portrait/([a-z0-9_]{1,48})$")
 
 
 def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
@@ -72,6 +74,8 @@ def claims(method: str, path: str) -> bool:
     if path in {"/overview", "/catalog", "/ledger", "/provenance", "/bible", "/training", "/drafts", "/sets", "/browse"}:
         return method == "GET" or path in {"/ledger", "/training", "/drafts", "/sets"} and method == "POST"
     if path == "/lore/index" and method == "GET":
+        return True
+    if _PORTRAIT.fullmatch(path) and method == "GET":
         return True
     if path in {"/gallery", "/gallery/image"} and method == "GET":
         return True
@@ -274,6 +278,20 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         except lore_index.LoreIndexError as exc:
             raise JobError(f"lore index is not servable: {exc}", 500) from exc
         return 200, index, "application/json; charset=utf-8"
+    portrait = _PORTRAIT.fullmatch(path)
+    if portrait and method == "GET":
+        size = (query.get("size") or ["full"])[0]
+        if size not in ("full", "thumb"):
+            raise JobError("size must be full or thumb", 400)
+        safe = (query.get("safe") or ["0"])[0] in ("1", "true")
+        try:
+            data, ctype = lore_portraits.serve_portrait(
+                repo_root(), portrait.group(1), size=size, safe=safe)
+        except KeyError as exc:
+            raise JobError(f"no portrait for {exc.args[0]!r}", 404) from exc
+        except lore_index.LoreIndexError as exc:
+            raise JobError(f"portrait not servable: {exc}", 500) from exc
+        return 200, data, ctype
     if method == "GET" and path == "/training":
         return 200, training_plan(), "application/json; charset=utf-8"
     if method == "GET" and path == "/training/networks":
