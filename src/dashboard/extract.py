@@ -5,7 +5,7 @@ Routes ``POST /extract/probe``, ``POST /extract/snapshot``, ``POST /extract/expo
 never imports the pipeline (same rule as catalog_bridge): every extractor call
 is a stdlib-only subprocess ``python -m pipeline.src.extract ...`` run from the
 pipeline package dir, exactly like the job worker. Output-root rules are
-enforced pipeline-side (``pipeline.src.extract.desk._check_out_dir``) and
+enforced pipeline-side (``pipeline.src.extract.dashboard._check_out_dir``) and
 re-checked here before spawning: outputs never go under ``~/Downloads/Data``,
 ``Rogue-Play-Datasets`` or the repo ``game/`` tree; sources are read-only local
 paths.
@@ -47,7 +47,7 @@ def _job_store() -> JobStore:
 
 def _check_out_arg(value: object, *, source: object = None) -> Path:
     """Reject forbidden output roots before any subprocess runs (mirrors the
-    pipeline-side check in pipeline.src.extract.desk._check_out_dir). #206:
+    pipeline-side check in pipeline.src.extract.dashboard._check_out_dir). #206:
     sources are read-only — out may not be inside the source or contain it."""
     raw = str(value or "").strip()
     if not raw:

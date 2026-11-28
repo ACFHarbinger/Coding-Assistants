@@ -21,7 +21,7 @@ from unittest import mock
 from src.artlab.accounts import bootstrap_owner, save_account
 from src.artlab.jobs import repo_root
 from src.artlab.server import serve
-from src.dashboard import api as desk_api
+from src.dashboard import api as dashboard_api
 from src.dashboard import extract as extract_desk
 from src.pipeline.store import JobStore
 from src.pipeline.supervisor import Supervisor
@@ -135,10 +135,10 @@ class StitchWorkspaceTests(unittest.TestCase):
         self.assertEqual(self.ws(out, token=self.partner)[0], 403)
         for path in ("/stitch/adjustments", "/stitch/rerun"):
             self.assertEqual(self.call("POST", path, {}, token=self.partner)[0], 403, path)
-        self.assertTrue(desk_api.claims("GET", "/stitch/workspace"))
-        self.assertTrue(desk_api.claims("POST", "/stitch/adjustments"))
-        self.assertTrue(desk_api.claims("POST", "/stitch/rerun"))
-        self.assertFalse(desk_api.claims("GET", "/stitch/rerun"))
+        self.assertTrue(dashboard_api.claims("GET", "/stitch/workspace"))
+        self.assertTrue(dashboard_api.claims("POST", "/stitch/adjustments"))
+        self.assertTrue(dashboard_api.claims("POST", "/stitch/rerun"))
+        self.assertFalse(dashboard_api.claims("GET", "/stitch/rerun"))
 
     # -- path rules ----------------------------------------------------------
 

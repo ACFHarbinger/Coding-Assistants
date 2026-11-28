@@ -27,7 +27,7 @@ from unittest import mock
 from src.artlab.accounts import bootstrap_owner, save_account
 from src.artlab.jobs import JobError, repo_root
 from src.artlab.server import serve
-from src.dashboard import api as desk_api
+from src.dashboard import api as dashboard_api
 from src.dashboard import extract as extract_desk
 from src.pipeline.store import KINDS, JobStore
 from src.pipeline.supervisor import Supervisor
@@ -152,9 +152,9 @@ class ExtractRouteTests(unittest.TestCase):
             400,
         )
         # Claims gate: the routes are claimed by the desk API.
-        self.assertTrue(desk_api.claims("POST", "/extract/probe"))
-        self.assertTrue(desk_api.claims("GET", "/extract/runs/" + "a" * 32 + "/frames"))
-        self.assertFalse(desk_api.claims("GET", "/extract/probe"))
+        self.assertTrue(dashboard_api.claims("POST", "/extract/probe"))
+        self.assertTrue(dashboard_api.claims("GET", "/extract/runs/" + "a" * 32 + "/frames"))
+        self.assertFalse(dashboard_api.claims("GET", "/extract/probe"))
 
     def test_probe_route_runs_cli_subprocess(self):
         if not shutil.which("ffmpeg"):

@@ -142,7 +142,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if self._admin(method, path):
                 return
             if method == "GET" and path == "/health":
-                self._send(200, {"ok": True, "service": "rogue-play-desk",
+                self._send(200, {"ok": True, "service": "rogue-play-dashboard",
                                  "session": self._session()})
                 return
             if preview_file:
