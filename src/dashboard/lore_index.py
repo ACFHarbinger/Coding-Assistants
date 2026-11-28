@@ -504,6 +504,9 @@ def build_index(repo: Path, *, include_lines: bool = True) -> dict:
             "source": region.get("source"),
             "aliases": sorted(_REGION_ALIASES.get(rid, ())),
             "characters": links,
+            # U8 (#283/#284): deep-zoom building sites, passed through as-is
+            # (spatial data; the map validates and styles them).
+            "buildings": region.get("buildings") or [],
         })
 
     factions: list[dict] = []

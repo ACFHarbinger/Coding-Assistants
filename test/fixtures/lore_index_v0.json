@@ -1799,6 +1799,7 @@
         "Feline homeland",
         "North America-like continent"
       ],
+      "buildings": [],
       "characters": [
         {
           "confidence": "overseer",
@@ -1823,6 +1824,7 @@
         "Asia-like continent",
         "Human homeland"
       ],
+      "buildings": [],
       "characters": [],
       "coord_confidence": "overseer_reviewed",
       "description": "Asia-like continent; humanity's homeland.",
@@ -1839,6 +1841,41 @@
       "aliases": [
         "Michiko's former eastern empire",
         "the eastern empire"
+      ],
+      "buildings": [
+        {
+          "coord_confidence": "drafted",
+          "id": "dead_capital",
+          "placement_confidence": "overseer",
+          "source": "overseer (2026-11-28; lore_bible.md §6.4; elite_3_brief.md §9.1 — capital raised as the dead city), exact spot drafted",
+          "title": "Dead Capital",
+          "world_uv": [
+            0.864,
+            0.282
+          ]
+        },
+        {
+          "coord_confidence": "drafted",
+          "id": "gothic_spires",
+          "placement_confidence": "overseer",
+          "source": "docs/design/characters/elite_3_brief.md §4 & §9.1 (destroyed western gothic spires in Michiko's ruined eastern empire); region placed by overseer, exact spot drafted",
+          "title": "Gothic Spires",
+          "world_uv": [
+            0.834,
+            0.279
+          ]
+        },
+        {
+          "coord_confidence": "drafted",
+          "id": "weathered_torii",
+          "placement_confidence": "overseer",
+          "source": "docs/design/characters/elite_3_brief.md §4 & §9.1 (dark weathered timber torii in Michiko's ruined eastern empire); region placed by overseer, exact spot drafted",
+          "title": "Weathered Torii",
+          "world_uv": [
+            0.878,
+            0.304
+          ]
+        }
       ],
       "characters": [
         {
@@ -1881,6 +1918,30 @@
       "aliases": [
         "Island offshoot of the eastern empire"
       ],
+      "buildings": [
+        {
+          "coord_confidence": "drafted",
+          "id": "island_harbour_town",
+          "placement_confidence": "overseer",
+          "source": "overseer decision t654u (2026-11-28: eastern island gets both a harbour town and the hydrangea temple above it); docs/design/characters/character_8_brief.md §9.1, exact spot drafted",
+          "title": "Island Harbour Town",
+          "world_uv": [
+            0.885,
+            0.381
+          ]
+        },
+        {
+          "coord_confidence": "drafted",
+          "id": "hydrangea_temple",
+          "placement_confidence": "overseer",
+          "source": "overseer decision t654u (2026-11-28: hydrangea temple above the harbour town); docs/design/characters/character_8_brief.md §9.1, exact spot drafted",
+          "title": "Hydrangea Temple",
+          "world_uv": [
+            0.879,
+            0.346
+          ]
+        }
+      ],
       "characters": [
         {
           "confidence": "overseer",
@@ -1905,6 +1966,19 @@
         "Sanctum",
         "Sovereign Sanctum",
         "The Sovereign Sanctum"
+      ],
+      "buildings": [
+        {
+          "coord_confidence": "drafted",
+          "id": "sanctum_citadel",
+          "placement_confidence": "inferred",
+          "source": "inferred (pin-inferred architecture per U5 t659u / U7 #279; parent region Sovereign Sanctum inferred per lore_bible.md §2.1), exact spot drafted",
+          "title": "Sanctum Citadel",
+          "world_uv": [
+            0.678,
+            0.354
+          ]
+        }
       ],
       "characters": [
         {
@@ -1942,6 +2016,7 @@
         "Europe-like continent",
         "Human and feline meeting ground"
       ],
+      "buildings": [],
       "characters": [],
       "coord_confidence": "overseer_reviewed",
       "description": "Europe-like continent; where human and feline nations meet and a nation of both species is born.",
@@ -1957,6 +2032,19 @@
     {
       "aliases": [
         "Twin Sovereigns' homeland"
+      ],
+      "buildings": [
+        {
+          "coord_confidence": "drafted",
+          "id": "alchemist_villa",
+          "placement_confidence": "inferred",
+          "source": "inferred (pin-inferred architecture per U5 t659u / U7 #279; parent region placed by overseer chat 2026-11-28), exact spot drafted",
+          "title": "Alchemist Villa",
+          "world_uv": [
+            0.483,
+            0.314
+          ]
+        }
       ],
       "characters": [
         {
@@ -1987,6 +2075,41 @@
       "aliases": [
         "Iron Conservatory",
         "The Iron Conservatory"
+      ],
+      "buildings": [
+        {
+          "coord_confidence": "drafted",
+          "id": "academy_courtyard",
+          "placement_confidence": "overseer",
+          "source": "docs/design/bibles/lore_bible.md §5.3–5.4 (Conservatory courtyard fire); region on Causeway island (overseer, chat 2026-11-28), exact spot drafted",
+          "title": "Academy Courtyard",
+          "world_uv": [
+            0.581,
+            0.254
+          ]
+        },
+        {
+          "coord_confidence": "drafted",
+          "id": "academy_halls",
+          "placement_confidence": "overseer",
+          "source": "docs/design/bibles/lore_bible.md §3.1 (nocturnal duelling academy halls); region on Causeway island (overseer, chat 2026-11-28), exact spot drafted",
+          "title": "Academy Halls",
+          "world_uv": [
+            0.594,
+            0.258
+          ]
+        },
+        {
+          "coord_confidence": "drafted",
+          "id": "velvet_salon",
+          "placement_confidence": "overseer",
+          "source": "docs/design/bibles/lore_bible.md §3.1 (nocturnal duelling academy and velvet salon); region on Causeway island (overseer, chat 2026-11-28), exact spot drafted",
+          "title": "Velvet Salon",
+          "world_uv": [
+            0.606,
+            0.268
+          ]
+        }
       ],
       "characters": [
         {
@@ -2024,6 +2147,19 @@
         "Quicksilver Gallery",
         "The Quicksilver Gallery"
       ],
+      "buildings": [
+        {
+          "coord_confidence": "drafted",
+          "id": "gallery_hall",
+          "placement_confidence": "overseer",
+          "source": "docs/design/bibles/lore_bible.md §3.2 & docs/design/characters/boss_2_brief.md (stage-2 stance-exam testing floor); region on Causeway island (overseer, chat 2026-11-28), exact spot drafted",
+          "title": "Gallery Hall",
+          "world_uv": [
+            0.589,
+            0.278
+          ]
+        }
+      ],
       "characters": [
         {
           "confidence": "doc",
@@ -2052,6 +2188,30 @@
     {
       "aliases": [
         "The Annex"
+      ],
+      "buildings": [
+        {
+          "coord_confidence": "drafted",
+          "id": "annex_compound",
+          "placement_confidence": "overseer",
+          "source": "docs/design/bibles/lore_bible.md §2 & game/data/hub/annex_wings.json (squad home base); region on Causeway island (overseer, chat 2026-11-28), exact spot drafted",
+          "title": "Annex Compound",
+          "world_uv": [
+            0.617,
+            0.255
+          ]
+        },
+        {
+          "coord_confidence": "drafted",
+          "id": "sparring",
+          "placement_confidence": "overseer",
+          "source": "game/data/hub/annex_wings.json (wing id 'sparring': The Sparring Hall) & docs/design/bibles/lore_bible.md §2 (sparring examiners); region on Causeway island (overseer, chat 2026-11-28), exact spot drafted",
+          "title": "Sparring Hall",
+          "world_uv": [
+            0.624,
+            0.285
+          ]
+        }
       ],
       "characters": [
         {
