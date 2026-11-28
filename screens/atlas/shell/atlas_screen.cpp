@@ -1,55 +1,54 @@
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 
+#include <QAction>
 #include <QApplication>
-#include <QCheckBox>
 #include <QClipboard>
 #include <QColor>
 #include <QDesktopServices>
 #include <QDialog>
+#include <QEasingCurve>
 #include <QFile>
 #include <QFont>
 #include <QFontDatabase>
 #include <QFrame>
+#include <QGraphicsOpacityEffect>
 #include <QGroupBox>
 #include <QHBoxLayout>
-#include <QHeaderView>
 #include <QImage>
-#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPen>
 #include <QPlainTextEdit>
+#include <QPropertyAnimation>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSet>
 #include <QShortcut>
 #include <QSplitter>
 #include <QStackedWidget>
-#include <QTableWidget>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextStream>
 #include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
-#include <QWheelEvent>
+#include <QVariantAnimation>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <utility>
 
 #include "dashboard/core/api/api_client.hpp"
-#include "dashboard/screens/common/layout_store.hpp"
-
-#include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/graph/atlas_graph_widget.hpp"
+#include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
+#include "dashboard/screens/common/layout_store.hpp"
 
 namespace rp::dashboard::atlas_shell {
 
@@ -82,6 +81,35 @@ QString confidence_chip_style(const std::string& raw_conf) {
     return chip_style("#3b2312", "#f7ba74", "#e38b3b", true);
   }
   return chip_style("#2d2220", "#d4c3b3", "#8c7565", true);
+}
+
+QColor confidence_rim_color(const std::string& raw_conf) {
+  std::string c = raw_conf;
+  std::transform(c.begin(), c.end(), c.begin(),
+                 [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+  if (c == "overseer" || c == "overseer_reviewed") return QColor("#e5b254");
+  if (c == "doc") return QColor("#5ed4a4");
+  if (c == "drafted") return QColor("#5ac6e4");
+  if (c == "inferred") return QColor("#ee9442");
+  return QColor("#9e9084");
+}
+
+bool is_dashed_confidence(const std::string& raw_conf) {
+  std::string c = raw_conf;
+  std::transform(c.begin(), c.end(), c.begin(),
+                 [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+  return c == "inferred" || c == "open" || c == "drafted" || c.empty();
+}
+
+QString pill_button_style(const QString& bg, const QString& fg, const QString& border,
+                          const QString& checked_bg, const QString& checked_fg,
+                          const QString& checked_border) {
+  return QStringLiteral(
+             "QPushButton { background: %1; color: %2; border: 1px solid %3; "
+             "border-radius: 12px; padding: 4px 11px; font-weight: bold; font-size: 12px; }"
+             "QPushButton:hover { border-color: #e5b254; }"
+             "QPushButton:checked { background: %4; color: %5; border: 1px solid %6; }")
+      .arg(bg, fg, border, checked_bg, checked_fg, checked_border);
 }
 
 QString normalize_q(const QString& s) { return s.trimmed().toLower(); }
@@ -118,22 +146,240 @@ bool character_matches_search(const AtlasCharacter& c, const QString& needle) {
   return false;
 }
 
+QImage crop_top_weighted_square(const QImage& src, double top_bias = 0.06) {
+  if (src.isNull()) return {};
+  // Tall full-body character sheets (height > 1.18 * width) zoom into an upper
+  // head-and-shoulders crop for circular portrait framing; medallions (top_bias >= 0.25)
+  // and square/landscape portraits keep full-width framing.
+  if (top_bias < 0.25 && src.height() > static_cast<int>(std::round(src.width() * 1.18))) {
+    const int side = std::max(1, static_cast<int>(std::round(src.width() * 0.62)));
+    const int x = (src.width() - side) / 2;
+    const int y = static_cast<int>(std::round(src.height() * 0.03));
+    return src.copy(x, std::clamp(y, 0, std::max(0, src.height() - side)), side, side);
+  }
+  const int side = std::min(src.width(), src.height());
+  const int x = (src.width() - side) / 2;
+  const int y = static_cast<int>(std::round((src.height() - side) * top_bias));
+  return src.copy(x, std::clamp(y, 0, src.height() - side), side, side);
+}
+
 }  // namespace
 
+class ClickableCardFrame : public QFrame {
+  Q_OBJECT
+
+ public:
+  explicit ClickableCardFrame(QWidget* parent = nullptr) : QFrame(parent) {
+    setCursor(Qt::PointingHandCursor);
+  }
+
+ signals:
+  void clicked();
+
+ protected:
+  void mouseReleaseEvent(QMouseEvent* ev) override {
+    if (ev && ev->button() == Qt::LeftButton && rect().contains(ev->position().toPoint())) {
+      emit clicked();
+      ev->accept();
+      return;
+    }
+    QFrame::mouseReleaseEvent(ev);
+  }
+};
+
 // ===========================================================================
-// AtlasWidget implementation
+// Crisp CPU QPainter circular portrait / medallion widget (U0 Mockups 01 & 02).
+// Renders all 4 U1 portrait states (T0, T1/T2, T0 MASK, '?') + confidence rims.
+// ===========================================================================
+class AtlasAvatarWidget : public QWidget {
+  Q_OBJECT
+
+ public:
+  explicit AtlasAvatarWidget(int diameter_px, QWidget* parent = nullptr)
+      : QWidget(parent), diameter_(diameter_px) {
+    const int pad = (diameter_ >= 72) ? 14 : 4;
+    setFixedSize(diameter_ + pad, diameter_ + pad);
+  }
+
+  void set_character_visual(const QString& initials, PortraitVisualState state,
+                            const QString& tier_badge, const QColor& rim_color, bool dashed_rim,
+                            const QImage& image = QImage()) {
+    initials_ = initials;
+    state_ = state;
+    tier_badge_ = tier_badge;
+    rim_color_ = rim_color;
+    dashed_rim_ = dashed_rim;
+    outer_dashed_cyan_ = false;
+    desaturate_ = false;
+    top_crop_bias_ = 0.05;
+    image_ = image;
+    update();
+  }
+
+  void set_region_visual(const QString& initials, const QColor& rim_color, bool dashed_rim,
+                         bool outer_drafted_cyan, bool inferred_desat,
+                         const QImage& medallion = QImage()) {
+    initials_ = initials;
+    state_ = medallion.isNull() ? PortraitVisualState::Missing : PortraitVisualState::NormalT0;
+    tier_badge_.clear();
+    rim_color_ = rim_color;
+    dashed_rim_ = dashed_rim;
+    outer_dashed_cyan_ = outer_drafted_cyan;
+    desaturate_ = inferred_desat;
+    top_crop_bias_ = 0.5;
+    image_ = medallion;
+    update();
+  }
+
+  void set_image(const QImage& image) {
+    image_ = image;
+    update();
+  }
+
+  PortraitVisualState visual_state() const { return state_; }
+  bool has_image() const { return !image_.isNull(); }
+
+ protected:
+  void paintEvent(QPaintEvent*) override {
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+
+    const bool draw_bottom_badge =
+        (diameter_ >= 72 && !tier_badge_.isEmpty() &&
+         !(state_ == PortraitVisualState::SafeMasked && image_.isNull()));
+    const qreal cx = width() * 0.5;
+    const qreal cy = draw_bottom_badge ? (height() * 0.5 - 4.0) : (height() * 0.5);
+    const qreal r = diameter_ * 0.5;
+    const QRectF circle(cx - r, cy - r, diameter_, diameter_);
+
+    // Optional cyan dashed outer ring for Overseer + Drafted coordinates (Rule 3).
+    if (outer_dashed_cyan_) {
+      p.setBrush(Qt::NoBrush);
+      p.setPen(QPen(QColor("#5ac6e4"), 1.8, Qt::DashLine));
+      p.drawEllipse(circle.adjusted(-4.0, -4.0, 4.0, 4.0));
+    }
+
+    // Clip circular interior.
+    QPainterPath clip;
+    clip.addEllipse(circle);
+    p.save();
+    p.setClipPath(clip);
+
+    if (!image_.isNull()) {
+      QImage sq = crop_top_weighted_square(image_, top_crop_bias_);
+      if (desaturate_) {
+        QImage gray = sq.convertToFormat(QImage::Format_Grayscale8)
+                          .convertToFormat(QImage::Format_ARGB32);
+        QImage blended(sq.size(), QImage::Format_ARGB32);
+        QPainter bp(&blended);
+        bp.drawImage(0, 0, sq);
+        bp.setOpacity(0.50);
+        bp.drawImage(0, 0, gray);
+        sq = blended;
+      }
+      p.drawImage(circle, sq);
+    } else if (state_ == PortraitVisualState::SafeMasked) {
+      // Offline Safe Share mask visual (when live server bytes aren't attached yet).
+      p.fillRect(circle, QColor("#2f1d23"));
+      p.setPen(Qt::NoPen);
+      p.setBrush(QColor(238, 148, 66, 48));
+      p.drawEllipse(QPointF(cx, cy - r * 0.16), r * 0.28, r * 0.28);
+      p.drawEllipse(QPointF(cx, cy + r * 0.56), r * 0.56, r * 0.44);
+      if (diameter_ >= 64) {
+        const QRectF pill(cx - r * 0.64, cy - 11.0, r * 1.28, 22.0);
+        p.setBrush(QColor(20, 13, 11, 228));
+        p.setPen(QPen(QColor("#ee9442"), 1.3, Qt::DashLine));
+        p.drawRoundedRect(pill, 6.0, 6.0);
+        QFont f = font();
+        f.setBold(true);
+        f.setPointSize(8);
+        p.setFont(f);
+        p.setPen(QColor("#ee9442"));
+        p.drawText(pill, Qt::AlignCenter, QStringLiteral("T0 MASK"));
+      }
+    } else {
+      // Missing portrait ('?') or monogram placeholder — never invented art (Rule 5).
+      const bool missing = (state_ == PortraitVisualState::Missing);
+      p.fillRect(circle, missing ? QColor("#2a201d") : QColor("#231c28"));
+      if (!missing) {
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(255, 255, 255, 18));
+        p.drawEllipse(QPointF(cx, cy - r * 0.22), r * 0.24, r * 0.24);
+        p.drawEllipse(QPointF(cx, cy + r * 0.52), r * 0.52, r * 0.42);
+      }
+      QFont f = font();
+      f.setBold(true);
+      f.setPointSize(diameter_ >= 72 ? 22 : 11);
+      p.setFont(f);
+      p.setPen(missing ? QColor("#9e9084") : QColor("#f2e6d6"));
+      p.drawText(circle, Qt::AlignCenter, missing ? QStringLiteral("?") : initials_);
+    }
+    p.restore();
+
+    // Confidence-coded rim.
+    const bool use_dashed =
+        dashed_rim_ || state_ == PortraitVisualState::SafeMasked ||
+        state_ == PortraitVisualState::Missing;
+    const QColor rim = (state_ == PortraitVisualState::SafeMasked)
+                           ? QColor("#ee9442")
+                           : (state_ == PortraitVisualState::Missing ? QColor("#9e9084")
+                                                                     : rim_color_);
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(rim, diameter_ >= 72 ? 2.6 : 1.6, use_dashed ? Qt::DashLine : Qt::SolidLine));
+    p.drawEllipse(circle);
+
+    // Optional bottom-center tier badge on hero portraits (96 px).
+    if (draw_bottom_badge) {
+      QFont bf = font();
+      bf.setBold(true);
+      bf.setPointSize(8);
+      p.setFont(bf);
+      const QFontMetrics fm(bf);
+      const int bw = std::max(34, fm.horizontalAdvance(tier_badge_) + 14);
+      const QRectF pill(cx - bw * 0.5, circle.bottom() - 9.0, bw, 17.0);
+      const bool masked = (state_ == PortraitVisualState::SafeMasked);
+      const bool t0 = (state_ == PortraitVisualState::NormalT0);
+      const QColor bg = masked ? QColor("#3c2312") : (t0 ? QColor("#16342a") : QColor("#2a201d"));
+      const QColor fg = masked ? QColor("#ee9442") : (t0 ? QColor("#5ed4a4") : QColor("#e5b254"));
+      p.setBrush(bg);
+      p.setPen(QPen(fg, 1.1, masked ? Qt::DashLine : Qt::SolidLine));
+      p.drawRoundedRect(pill, 8.0, 8.0);
+      p.setPen(fg);
+      p.drawText(pill, Qt::AlignCenter, tier_badge_);
+    }
+  }
+
+ private:
+  int diameter_ = 96;
+  QString initials_ = "?";
+  PortraitVisualState state_ = PortraitVisualState::Missing;
+  QString tier_badge_;
+  QColor rim_color_ = QColor("#9e9084");
+  bool dashed_rim_ = true;
+  bool outer_dashed_cyan_ = false;
+  bool desaturate_ = false;
+  double top_crop_bias_ = 0.05;
+  QImage image_;
+};
+
+// ===========================================================================
+// AtlasWidget implementation (U3 layout, animations, side-panel portraits)
 // ===========================================================================
 AtlasWidget::AtlasWidget(QWidget* parent) : QWidget(parent) {
   build_ui();
   restore_persisted_filters();
   sync_toolbar_state();
-  refresh_inspector();
+  sync_drawer_tabs();
+  refresh_inspector(false);
 }
+
+void AtlasWidget::set_api_client(rp::dashboard::ApiClient* api) { api_ = api; }
 
 void AtlasWidget::build_ui() {
   auto* root = new QVBoxLayout(this);
-  root->setContentsMargins(10, 8, 10, 10);
-  root->setSpacing(8);
+  root->setContentsMargins(8, 6, 8, 8);
+  root->setSpacing(6);
 
   // Shared ScreenStatusStrip (#252): Loading / Empty / Error / Recover.
   status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
@@ -141,28 +387,59 @@ void AtlasWidget::build_ui() {
           [this]() { reload(); });
   root->addWidget(status_strip_);
 
-  // Compact top toolbar.
-  auto* bar = new QHBoxLayout();
-  bar->setSpacing(8);
+  // Slim 46 px 3-zone header bar (U0 Mockup 01).
+  auto* header_bar = new QFrame(this);
+  header_bar->setFixedHeight(44);
+  header_bar->setStyleSheet(
+      "QFrame { background: #1c130f; border: 1px solid #463022; border-radius: 8px; }");
+  auto* bar = new QHBoxLayout(header_bar);
+  bar->setContentsMargins(8, 4, 8, 4);
+  bar->setSpacing(6);
 
-  map_view_btn_ = new QPushButton("Map", this);
+  // Zone 1 (Left): View segmented pills + 3D Graph Pop-Out trigger.
+  map_view_btn_ = new QPushButton(QStringLiteral("Map"), header_bar);
   map_view_btn_->setCheckable(true);
   map_view_btn_->setChecked(true);
-  map_view_btn_->setToolTip("Show world map view (M)");
+  map_view_btn_->setCursor(Qt::PointingHandCursor);
+  map_view_btn_->setToolTip(QStringLiteral("World Map view (M)"));
+  map_view_btn_->setStyleSheet(
+      pill_button_style("#261a14", "#f0e2d0", "#4e3729", "#e5b254", "#110b09", "#e5b254"));
   connect(map_view_btn_, &QPushButton::clicked, this,
           [this]() { set_view_mode(AtlasViewMode::Map); });
   bar->addWidget(map_view_btn_);
 
-  graph_view_btn_ = new QPushButton("Relationship Graph", this);
+  graph_view_btn_ = new QPushButton(QStringLiteral("2D Graph"), header_bar);
   graph_view_btn_->setCheckable(true);
-  graph_view_btn_->setToolTip("Show §7 Relationship Graph view (M)");
+  graph_view_btn_->setCursor(Qt::PointingHandCursor);
+  graph_view_btn_->setToolTip(QStringLiteral("§7 Relationship Graph 2D view (M)"));
+  graph_view_btn_->setStyleSheet(
+      pill_button_style("#261a14", "#f0e2d0", "#4e3729", "#e5b254", "#110b09", "#e5b254"));
   connect(graph_view_btn_, &QPushButton::clicked, this,
           [this]() { set_view_mode(AtlasViewMode::Graph); });
   bar->addWidget(graph_view_btn_);
 
-  search_edit_ = new QLineEdit(this);
-  search_edit_->setPlaceholderText("Filter pins, characters, factions, edges...");
+  graph_3d_btn_ = new QPushButton(QStringLiteral("3D Graph ↗"), header_bar);
+  graph_3d_btn_->setCursor(Qt::PointingHandCursor);
+  graph_3d_btn_->setToolTip(QStringLiteral(
+      "Open §7 Relationship Graph in an independent Qt Quick 3D pop-out window (Shift+M)"));
+  graph_3d_btn_->setStyleSheet(
+      pill_button_style("#261a14", "#e5b254", "#76563e", "#16342a", "#5ed4a4", "#5ed4a4"));
+  connect(graph_3d_btn_, &QPushButton::clicked, this, [this]() {
+    emit open_3d_graph_requested();
+    if (status_cb_) {
+      status_cb_("3D Relationship Graph pop-out requested (Qt Quick 3D lane U2)");
+    }
+  });
+  bar->addWidget(graph_3d_btn_);
+
+  // Zone 2 (Center): Unified search & filter input.
+  search_edit_ = new QLineEdit(header_bar);
+  search_edit_->setPlaceholderText(QStringLiteral("Search pins, cast, factions, edges… (Ctrl+K)"));
   search_edit_->setClearButtonEnabled(true);
+  search_edit_->setMinimumWidth(160);
+  search_edit_->setStyleSheet(
+      "QLineEdit { background: #120c09; color: #f2e6d6; border: 1px solid #4e3729; "
+      "border-radius: 12px; padding: 4px 10px; }");
   connect(search_edit_, &QLineEdit::textChanged, this, [this](const QString& q) {
     if (!restoring_filters_) {
       rp::dashboard::common::LayoutStore::save_filter_string(kScreenId, "search", q);
@@ -170,45 +447,108 @@ void AtlasWidget::build_ui() {
     if (map_widget_) map_widget_->set_search_query(q);
     sync_graph_filters();
     refresh_directory();
+    refresh_open_gaps();
   });
   bar->addWidget(search_edit_, 1);
 
-  undecided_check_ = new QCheckBox("Undecided only (U)", this);
-  undecided_check_->setToolTip(
-      "Show only pins and characters with inferred/open placement, drafted coords, or untyped links");
-  connect(undecided_check_, &QCheckBox::toggled, this,
-          [this](bool on) { set_undecided_only(on); });
-  bar->addWidget(undecided_check_);
+  // Zone 3 (Right): Semantic toggle pills + compact Tools dropdown.
+  undecided_btn_ = new QPushButton(QStringLiteral("Undecided (U)"), header_bar);
+  undecided_btn_->setCheckable(true);
+  undecided_btn_->setCursor(Qt::PointingHandCursor);
+  undecided_btn_->setToolTip(QStringLiteral(
+      "Show only pins & characters with inferred/open placement, drafted coords, or untyped links"));
+  undecided_btn_->setStyleSheet(
+      pill_button_style("#261a14", "#b6a18d", "#4e3729", "#3c2312", "#ee9442", "#ee9442"));
+  connect(undecided_btn_, &QPushButton::toggled, this, [this](bool on) { set_undecided_only(on); });
+  bar->addWidget(undecided_btn_);
 
-  mechanics_check_ = new QCheckBox("Show GDD / Mechanics (G)", this);
-  mechanics_check_->setChecked(false);  // Roadmap Rule 4: default OFF.
-  mechanics_check_->setToolTip(
-      "Reveal GDD mechanics notes ([H], stage numbers, raw UVs, plate SHA-256). Off by default.");
-  connect(mechanics_check_, &QCheckBox::toggled, this,
+  mechanics_btn_ = new QPushButton(QStringLiteral("GDD (G): OFF"), header_bar);
+  mechanics_btn_->setCheckable(true);
+  mechanics_btn_->setChecked(false);  // Roadmap Rule 4: ALWAYS default OFF.
+  mechanics_btn_->setCursor(Qt::PointingHandCursor);
+  mechanics_btn_->setToolTip(QStringLiteral(
+      "Reveal GDD mechanics notes ([H], stage numbers, raw UVs, plate SHA-256). Off by default."));
+  mechanics_btn_->setStyleSheet(
+      pill_button_style("#261a14", "#847060", "#4e3729", "#3c2312", "#ee9442", "#ee9442"));
+  connect(mechanics_btn_, &QPushButton::toggled, this,
           [this](bool on) { set_show_mechanics(on); });
-  bar->addWidget(mechanics_check_);
+  bar->addWidget(mechanics_btn_);
 
-  causeway_btn_ = new QPushButton("Causeway (3)", this);
-  causeway_btn_->setToolTip("Open Causeway Island (3) site click list");
-  connect(causeway_btn_, &QPushButton::clicked, this, [this]() { open_causeway_cluster_list(); });
-  bar->addWidget(causeway_btn_);
+  safe_share_btn_ = new QPushButton(QStringLiteral("Safe Share: Off"), header_bar);
+  safe_share_btn_->setCheckable(true);
+  safe_share_btn_->setChecked(false);
+  safe_share_btn_->setCursor(Qt::PointingHandCursor);
+  safe_share_btn_->setToolTip(QStringLiteral(
+      "Server-enforced Safe-for-Sharing mask: masks any portrait not provably T0 (Rule 7)"));
+  safe_share_btn_->setStyleSheet(
+      pill_button_style("#261a14", "#b6a18d", "#4e3729", "#3c2312", "#ee9442", "#ee9442"));
+  connect(safe_share_btn_, &QPushButton::toggled, this, [this](bool on) { set_safe_share(on); });
+  bar->addWidget(safe_share_btn_);
 
-  reload_btn_ = new QPushButton("Reload", this);
-  reload_btn_->setToolTip("Fetch latest /lore/index from the control server (F5)");
-  connect(reload_btn_, &QPushButton::clicked, this, [this]() { reload(); });
-  nudge_btn_ = new QPushButton("Nudge pins (N)", this);
-  nudge_btn_->setCheckable(true);
-  nudge_btn_->setToolTip(
-      "Drag pins or move them with the arrow keys, preview the world_map.json diff, then save");
-  connect(nudge_btn_, &QPushButton::toggled, this, [this](bool on) { set_nudge_mode(on); });
-  bar->addWidget(nudge_btn_);
+  motion_btn_ = new QPushButton(QStringLiteral("Motion: ON"), header_bar);
+  motion_btn_->setCheckable(true);
+  motion_btn_->setChecked(true);
+  motion_btn_->setCursor(Qt::PointingHandCursor);
+  motion_btn_->setToolTip(QStringLiteral(
+      "Toggle smooth Atlas UI transitions (120–320 ms OutCubic). Turn OFF for instant 0 ms snaps."));
+  motion_btn_->setStyleSheet(
+      pill_button_style("#261a14", "#847060", "#4e3729", "#16342a", "#5ed4a4", "#5ed4a4"));
+  connect(motion_btn_, &QPushButton::toggled, this,
+          [this](bool on) { set_animations_enabled(on); });
+  bar->addWidget(motion_btn_);
 
-  bar->addWidget(reload_btn_);
+  // Visible badge while Pin Nudge Workbench is active or has unsaved moves.
+  nudge_status_btn_ = new QPushButton(QStringLiteral("Nudge (N)"), header_bar);
+  nudge_status_btn_->setCheckable(true);
+  nudge_status_btn_->setCursor(Qt::PointingHandCursor);
+  nudge_status_btn_->setStyleSheet(
+      pill_button_style("#3a2b12", "#f6d37b", "#e5b254", "#e5b254", "#110b09", "#e5b254"));
+  connect(nudge_status_btn_, &QPushButton::toggled, this, [this](bool on) { set_nudge_mode(on); });
+  nudge_status_btn_->hide();
+  bar->addWidget(nudge_status_btn_);
 
-  root->addLayout(bar);
+  // Compact Tools menu (Causeway (3), Pin Nudge (N), Drawer toggle, Reload (F5)).
+  tools_btn_ = new QToolButton(header_bar);
+  tools_btn_->setText(QStringLiteral("Tools ▾"));
+  tools_btn_->setPopupMode(QToolButton::InstantPopup);
+  tools_btn_->setCursor(Qt::PointingHandCursor);
+  tools_btn_->setStyleSheet(
+      "QToolButton { background: #32231b; color: #f2e6d6; border: 1px solid #76563e; "
+      "border-radius: 12px; padding: 4px 12px; font-weight: bold; font-size: 12px; }"
+      "QToolButton:hover { border-color: #e5b254; }"
+      "QToolButton::menu-indicator { image: none; }");
+  tools_menu_ = new QMenu(tools_btn_);
+  tools_causeway_act_ = tools_menu_->addAction(QStringLiteral("Causeway Island (3) Site List"));
+  connect(tools_causeway_act_, &QAction::triggered, this, [this]() {
+    set_drawer_collapsed(false);
+    set_drawer_tab(DrawerTab::Inspector);
+    open_causeway_cluster_list();
+  });
+  tools_nudge_act_ = tools_menu_->addAction(QStringLiteral("Pin Nudge Workbench (N)"));
+  tools_nudge_act_->setCheckable(true);
+  connect(tools_nudge_act_, &QAction::toggled, this, [this](bool on) { set_nudge_mode(on); });
+  tools_drawer_act_ = tools_menu_->addAction(QStringLiteral("Toggle Inspector Drawer"));
+  connect(tools_drawer_act_, &QAction::triggered, this,
+          [this]() { set_drawer_collapsed(!drawer_collapsed_); });
+  tools_menu_->addSeparator();
+  tools_reload_act_ = tools_menu_->addAction(QStringLiteral("Reload Lore Index (F5)"));
+  connect(tools_reload_act_, &QAction::triggered, this, [this]() { reload(); });
+  tools_btn_->setMenu(tools_menu_);
+  bar->addWidget(tools_btn_);
 
-  // Main splitter: left Map/Graph stack + right Click / Inspector Panel.
+  reopen_drawer_btn_ = new QPushButton(QStringLiteral("⇤ Inspector"), header_bar);
+  reopen_drawer_btn_->setCursor(Qt::PointingHandCursor);
+  reopen_drawer_btn_->setStyleSheet(
+      pill_button_style("#3a2b12", "#f6d37b", "#e5b254", "#e5b254", "#110b09", "#e5b254"));
+  connect(reopen_drawer_btn_, &QPushButton::clicked, this, [this]() { set_drawer_collapsed(false); });
+  reopen_drawer_btn_->hide();
+  bar->addWidget(reopen_drawer_btn_);
+
+  root->addWidget(header_bar);
+
+  // Main splitter: left edge-to-edge Map/Graph canvas + right collapsible tabbed drawer.
   main_splitter_ = new QSplitter(Qt::Horizontal, this);
+  main_splitter_->setHandleWidth(4);
 
   view_stack_ = new QStackedWidget(main_splitter_);
   map_widget_ = new rp::dashboard::atlas::AtlasMapWidget(view_stack_);
@@ -216,6 +556,8 @@ void AtlasWidget::build_ui() {
           [this](const QString& pin_id) { select_pin(pin_id, false); });
   connect(map_widget_, &rp::dashboard::atlas::AtlasMapWidget::cluster_clicked, this,
           [this](const QString&, const QStringList& members) {
+            set_drawer_collapsed(false);
+            set_drawer_tab(DrawerTab::Inspector);
             open_causeway_cluster_list(members);
           });
   connect(map_widget_, &rp::dashboard::atlas::AtlasMapWidget::plate_validation_changed, this,
@@ -223,7 +565,8 @@ void AtlasWidget::build_ui() {
             if (!ok && status_cb_) status_cb_(msg.toStdString());
           });
   view_stack_->addWidget(map_widget_);
-  // Lane B (#263): smooth multi-scale plate, built off the UI thread after the hash guard.
+
+  // Lane B (#263): smooth multi-scale plate pyramid off the UI thread after hash guard.
   pyramid_ = new rp::dashboard::atlas_tiles::AtlasPlatePyramid(this);
   pyramid_->attach(map_widget_);
 
@@ -232,94 +575,187 @@ void AtlasWidget::build_ui() {
           [this](const QString& id) { on_graph_entity_clicked(id); });
   view_stack_->addWidget(graph_widget_);
 
-  // Right Click / Inspector Panel inside a scroll area.
-  inspector_scroll_ = new QScrollArea(main_splitter_);
+  // Right Collapsible Tabbed Drawer (Inspector | Directory | Open Gaps).
+  drawer_container_ = new QWidget(main_splitter_);
+  drawer_container_->setMinimumWidth(0);
+  auto* drawer_root = new QVBoxLayout(drawer_container_);
+  drawer_root->setContentsMargins(6, 0, 0, 0);
+  drawer_root->setSpacing(6);
+
+  // Drawer tab bar + collapse toggle.
+  auto* tab_bar = new QFrame(drawer_container_);
+  tab_bar->setStyleSheet(
+      "QFrame { background: #1c130f; border: 1px solid #463022; border-radius: 8px; }");
+  auto* tab_lay = new QHBoxLayout(tab_bar);
+  tab_lay->setContentsMargins(6, 5, 6, 5);
+  tab_lay->setSpacing(5);
+
+  const QString tab_style =
+      pill_button_style("#261a14", "#b6a18d", "#4e3729", "#3a2b12", "#f6d37b", "#e5b254");
+  tab_inspector_btn_ = new QPushButton(QStringLiteral("Inspector"), tab_bar);
+  tab_inspector_btn_->setCheckable(true);
+  tab_inspector_btn_->setCursor(Qt::PointingHandCursor);
+  tab_inspector_btn_->setStyleSheet(tab_style);
+  connect(tab_inspector_btn_, &QPushButton::clicked, this,
+          [this]() { set_drawer_tab(DrawerTab::Inspector); });
+  tab_lay->addWidget(tab_inspector_btn_);
+
+  tab_directory_btn_ = new QPushButton(QStringLiteral("Directory (0)"), tab_bar);
+  tab_directory_btn_->setCheckable(true);
+  tab_directory_btn_->setCursor(Qt::PointingHandCursor);
+  tab_directory_btn_->setStyleSheet(tab_style);
+  connect(tab_directory_btn_, &QPushButton::clicked, this,
+          [this]() { set_drawer_tab(DrawerTab::Directory); });
+  tab_lay->addWidget(tab_directory_btn_);
+
+  tab_gaps_btn_ = new QPushButton(QStringLiteral("Open Gaps (0)"), tab_bar);
+  tab_gaps_btn_->setCheckable(true);
+  tab_gaps_btn_->setCursor(Qt::PointingHandCursor);
+  tab_gaps_btn_->setStyleSheet(
+      pill_button_style("#261a14", "#ee9442", "#4e3729", "#3c2312", "#ee9442", "#ee9442"));
+  connect(tab_gaps_btn_, &QPushButton::clicked, this,
+          [this]() { set_drawer_tab(DrawerTab::OpenGaps); });
+  tab_lay->addWidget(tab_gaps_btn_);
+
+  tab_lay->addStretch(1);
+
+  collapse_drawer_btn_ = new QPushButton(QStringLiteral("⇥"), tab_bar);
+  collapse_drawer_btn_->setFixedWidth(30);
+  collapse_drawer_btn_->setCursor(Qt::PointingHandCursor);
+  collapse_drawer_btn_->setToolTip(QStringLiteral("Collapse inspector drawer for full map focus"));
+  collapse_drawer_btn_->setStyleSheet(
+      "QPushButton { background: transparent; color: #b6a18d; border: 1px solid #4e3729; "
+      "border-radius: 6px; padding: 2px; font-weight: bold; }"
+      "QPushButton:hover { color: #f6d37b; border-color: #e5b254; }");
+  connect(collapse_drawer_btn_, &QPushButton::clicked, this,
+          [this]() { set_drawer_collapsed(true); });
+  tab_lay->addWidget(collapse_drawer_btn_);
+  drawer_root->addWidget(tab_bar);
+
+  // Pin-nudge workbench (#263), docked above the drawer stack while Nudge mode is ON.
+  workbench_ = new rp::dashboard::atlas_tiles::PinNudgeWorkbench(drawer_container_);
+  workbench_->setStyleSheet(
+      "QPushButton { background: #2b1e17; color: #f2e6d6; border: 1px solid #6b4e38; "
+      "border-radius: 6px; padding: 5px 10px; font-weight: bold; }"
+      "QPushButton:hover { background: #3b2a20; border-color: #e5b254; }"
+      "QPushButton:disabled { background: #1d1511; color: #6e5f53; border-color: #36261d; }");
+  workbench_->attach(map_widget_);
+  connect(workbench_, &rp::dashboard::atlas_tiles::PinNudgeWorkbench::save_failed, this,
+          [this](const QString& err) { QMessageBox::warning(this, "Save pin positions", err); });
+  connect(workbench_, &rp::dashboard::atlas_tiles::PinNudgeWorkbench::pending_changed, this,
+          [this](int unsaved) {
+            const QString txt = unsaved > 0
+                                    ? QStringLiteral("Nudge (N) · %1 unsaved").arg(unsaved)
+                                    : QStringLiteral("Nudge (N)");
+            if (nudge_status_btn_) {
+              nudge_status_btn_->setText(txt);
+              nudge_status_btn_->setVisible(nudge_mode() || unsaved > 0);
+            }
+            if (tools_nudge_act_) {
+              tools_nudge_act_->setText(unsaved > 0
+                                            ? QStringLiteral("Pin Nudge Workbench (N) · %1 unsaved")
+                                                  .arg(unsaved)
+                                            : QStringLiteral("Pin Nudge Workbench (N)"));
+            }
+          });
+  connect(workbench_, &rp::dashboard::atlas_tiles::PinNudgeWorkbench::saved, this, [this](int n) {
+    if (status_cb_) status_cb_("Saved " + std::to_string(n) + " pin position(s) to world_map.json");
+    reload();
+  });
+  drawer_root->addWidget(workbench_);
+
+  drawer_stack_ = new QStackedWidget(drawer_container_);
+
+  // ---- Drawer Tab 0: Inspector ----
+  inspector_scroll_ = new QScrollArea(drawer_stack_);
   inspector_scroll_->setWidgetResizable(true);
   inspector_scroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-  inspector_scroll_->setMinimumWidth(380);
-  auto* right_content = new QWidget(inspector_scroll_);
-  auto* right_lay = new QVBoxLayout(right_content);
-  right_lay->setContentsMargins(10, 8, 10, 12);
+  inspector_body_ = new QWidget(inspector_scroll_);
+  inspector_body_->setMinimumWidth(0);
+  auto* right_lay = new QVBoxLayout(inspector_body_);
+  right_lay->setContentsMargins(6, 4, 8, 10);
   right_lay->setSpacing(10);
 
-  // 1. Causeway Island (3) click list (shown on Causeway cluster click).
-  causeway_group_ = new QGroupBox("Causeway Island (3) — Select a Site", right_content);
+  // Causeway Island (3) quick-switch card (shown on Causeway cluster click).
+  causeway_group_ = new QGroupBox(QStringLiteral("Causeway Island (3) — Select a Site"),
+                                  inspector_body_);
   auto* cw_outer = new QVBoxLayout(causeway_group_);
   cw_outer->setSpacing(6);
   auto* cw_hdr = new QHBoxLayout();
-  auto* cw_note = new QLabel("Click a site to inspect its canon & focus it on the map:", causeway_group_);
+  auto* cw_note = new QLabel(QStringLiteral("Click a site to inspect its canon & focus on map:"),
+                             causeway_group_);
   cw_note->setWordWrap(true);
-  auto* cw_close = new QPushButton("Hide", causeway_group_);
-  cw_close->setFixedWidth(56);
+  auto* cw_close = new QPushButton(QStringLiteral("Hide"), causeway_group_);
+  cw_close->setFixedWidth(54);
   connect(cw_close, &QPushButton::clicked, this, [this]() { close_causeway_cluster_list(); });
   cw_hdr->addWidget(cw_note, 1);
   cw_hdr->addWidget(cw_close);
   cw_outer->addLayout(cw_hdr);
   causeway_list_layout_ = new QVBoxLayout();
-  causeway_list_layout_->setSpacing(6);
+  causeway_list_layout_->setSpacing(5);
   cw_outer->addLayout(causeway_list_layout_);
   causeway_group_->hide();
-  // 0. Pin-nudge workbench (#263), shown while Nudge pins is on.
-  workbench_ = new rp::dashboard::atlas_tiles::PinNudgeWorkbench(right_content);
-  workbench_->attach(map_widget_);
-  // Saving is explicit (Save button or Ctrl+S) and undoable, so no confirmation dialog.
-  connect(workbench_, &rp::dashboard::atlas_tiles::PinNudgeWorkbench::save_failed, this,
-          [this](const QString& err) { QMessageBox::warning(this, "Save pin positions", err); });
-  connect(workbench_, &rp::dashboard::atlas_tiles::PinNudgeWorkbench::pending_changed, this,
-          [this](int unsaved) {
-            if (!nudge_btn_) return;
-            nudge_btn_->setText(unsaved > 0
-                                    ? QStringLiteral("Nudge pins (N) \u00b7 %1 unsaved").arg(unsaved)
-                                    : QStringLiteral("Nudge pins (N)"));
-          });
-  connect(workbench_, &rp::dashboard::atlas_tiles::PinNudgeWorkbench::saved, this, [this](int n) {
-    if (status_cb_) status_cb_("Saved " + std::to_string(n) + " pin position(s) to world_map.json");
-    reload();  // /lore/index is rebuilt from world_map.json on every request
-  });
-  right_lay->addWidget(workbench_);
-
   right_lay->addWidget(causeway_group_);
 
-  // 2. Main Entity Inspector Card.
-  inspector_card_ = new QFrame(right_content);
+  // Hero Inspector Card (Portrait / Medallion + Title + Split Confidence + Deep Link + Prose).
+  inspector_card_ = new QFrame(inspector_body_);
   inspector_card_->setFrameShape(QFrame::StyledPanel);
+  inspector_card_->setStyleSheet(
+      "QFrame { background: #221712; border: 1px solid #593e2e; border-radius: 10px; }");
   auto* card_lay = new QVBoxLayout(inspector_card_);
-  card_lay->setContentsMargins(10, 10, 10, 10);
+  card_lay->setContentsMargins(12, 12, 12, 12);
   card_lay->setSpacing(8);
 
-  auto* title_row = new QHBoxLayout();
-  title_label_ = new QLabel("Select a pin or character", inspector_card_);
+  auto* hero_row = new QHBoxLayout();
+  hero_row->setSpacing(12);
+  hero_avatar_ = new AtlasAvatarWidget(96, inspector_card_);
+  hero_avatar_->hide();
+  hero_row->addWidget(hero_avatar_, 0, Qt::AlignTop);
+
+  auto* meta_col = new QVBoxLayout();
+  meta_col->setSpacing(5);
+
+  title_label_ = new QLabel(QStringLiteral("Select a pin or character"), inspector_card_);
   QFont tf = title_label_->font();
   tf.setPointSize(tf.pointSize() + 3);
   tf.setBold(true);
   title_label_->setFont(tf);
   title_label_->setWordWrap(true);
-  title_row->addWidget(title_label_, 1);
+  title_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
+  title_label_->setStyleSheet("QLabel { background: transparent; border: none; color: #f2e6d6; }");
+  meta_col->addWidget(title_label_);
 
-  kind_chip_ = new QLabel("", inspector_card_);
-  kind_chip_->hide();
-  title_row->addWidget(kind_chip_);
-  card_lay->addLayout(title_row);
-
-  auto* conf_row = new QHBoxLayout();
-  conf_row->setSpacing(6);
+  auto* conf_col = new QVBoxLayout();
+  conf_col->setSpacing(4);
+  auto* conf_row1 = new QHBoxLayout();
+  conf_row1->setSpacing(6);
   primary_conf_chip_ = new QLabel("", inspector_card_);
   primary_conf_chip_->hide();
+  conf_row1->addWidget(primary_conf_chip_);
+  conf_row1->addStretch(1);
+  conf_col->addLayout(conf_row1);
+
+  auto* conf_row2 = new QHBoxLayout();
+  conf_row2->setSpacing(6);
   secondary_conf_chip_ = new QLabel("", inspector_card_);
   secondary_conf_chip_->hide();
-  conf_row->addWidget(primary_conf_chip_);
-  conf_row->addWidget(secondary_conf_chip_);
-  conf_row->addStretch(1);
-  card_lay->addLayout(conf_row);
+  kind_chip_ = new QLabel("", inspector_card_);
+  kind_chip_->hide();
+  conf_row2->addWidget(secondary_conf_chip_);
+  conf_row2->addWidget(kind_chip_);
+  conf_row2->addStretch(1);
+  conf_col->addLayout(conf_row2);
+  meta_col->addLayout(conf_col);
 
   deeplink_btn_ = new QPushButton("", inspector_card_);
   deeplink_btn_->setFlat(true);
+  deeplink_btn_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
   deeplink_btn_->setCursor(Qt::PointingHandCursor);
   deeplink_btn_->setStyleSheet(
-      "QPushButton { text-align: left; color: #8ee2f7; background: transparent; "
+      "QPushButton { text-align: left; color: #5ac6e4; background: transparent; border: none; "
       "padding: 0; font-family: monospace; font-size: 11px; }"
       "QPushButton:hover { text-decoration: underline; }");
-  deeplink_btn_->setToolTip("Click to copy deep link URI to clipboard");
+  deeplink_btn_->setToolTip(QStringLiteral("Click to copy deep link URI to clipboard"));
   deeplink_btn_->hide();
   connect(deeplink_btn_, &QPushButton::clicked, this, [this]() {
     const QString uri = active_deep_link();
@@ -328,62 +764,141 @@ void AtlasWidget::build_ui() {
       if (status_cb_) status_cb_("Copied deep link: " + uri.toStdString());
     }
   });
-  card_lay->addWidget(deeplink_btn_);
+  meta_col->addWidget(deeplink_btn_);
+  meta_col->addStretch(1);
+  hero_row->addLayout(meta_col, 1);
+  card_lay->addLayout(hero_row);
 
   description_label_ = new QLabel(
-      "Click any pin on the map, click Causeway Island (3), or press Ctrl+K to jump to a pin or character.",
+      QStringLiteral("Click any pin on the map, open Directory / Open Gaps, or press Ctrl+K to jump to a pin or character."),
       inspector_card_);
   description_label_->setWordWrap(true);
+  description_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
+  description_label_->setStyleSheet(
+      "QLabel { background: transparent; border: none; color: #d8c6b2; padding-top: 4px; }");
   card_lay->addWidget(description_label_);
-
   right_lay->addWidget(inspector_card_);
 
-  // 3. Typed Character / Region Links section.
-  links_group_ = new QGroupBox("Typed Links", right_content);
+  // 3D Buildings & Sites card (Region view hook for lane U6 #278).
+  buildings_group_ = new QGroupBox(QStringLiteral("3D Buildings && Sites (U6 · Qt Quick 3D)"),
+                                   inspector_body_);
+  auto* bld_lay = new QVBoxLayout(buildings_group_);
+  bld_lay->setSpacing(6);
+  buildings_note_ = new QLabel(
+      QStringLiteral("Local glTF models open on demand; Atlas never starts Blender or ComfyUI."),
+      buildings_group_);
+  buildings_note_->setWordWrap(true);
+  buildings_note_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
+  buildings_note_->setStyleSheet("QLabel { color: #b6a18d; font-size: 11px; }");
+  inspect_3d_btn_ = new QPushButton(QStringLiteral("Inspect 3D ↗"), buildings_group_);
+  inspect_3d_btn_->setCursor(Qt::PointingHandCursor);
+  inspect_3d_btn_->setStyleSheet(
+      "QPushButton { background: #e5b254; color: #110b09; border: none; border-radius: 8px; "
+      "padding: 6px 14px; font-weight: bold; }"
+      "QPushButton:hover { background: #f0c571; }");
+  connect(inspect_3d_btn_, &QPushButton::clicked, this, [this]() {
+    if (selection_kind_ == SelectionKind::Region && !selected_id_.isEmpty()) {
+      emit open_building_viewer_requested(selected_id_);
+      if (status_cb_) {
+        status_cb_("Building 3D viewer requested for region: " + selected_id_.toStdString());
+      }
+    }
+  });
+  bld_lay->addWidget(buildings_note_);
+  auto* bld_btn_row = new QHBoxLayout();
+  bld_btn_row->addStretch(1);
+  bld_btn_row->addWidget(inspect_3d_btn_);
+  bld_lay->addLayout(bld_btn_row);
+  buildings_group_->hide();
+  right_lay->addWidget(buildings_group_);
+
+  // Typed Character / Region Links section (with 36 px circular portraits!).
+  links_group_ = new QGroupBox(QStringLiteral("Typed Links"), inspector_body_);
   links_layout_ = new QVBoxLayout(links_group_);
-  links_layout_->setSpacing(5);
+  links_layout_->setSpacing(6);
   links_group_->hide();
   right_lay->addWidget(links_group_);
 
-  // 4. Connected §7 Relationships.
-  edges_group_ = new QGroupBox("§7 Relationships", right_content);
+  // Connected §7 Relationships section.
+  edges_group_ = new QGroupBox(QStringLiteral("§7 Relationships"), inspector_body_);
   edges_layout_ = new QVBoxLayout(edges_group_);
-  edges_layout_->setSpacing(5);
+  edges_layout_->setSpacing(6);
   edges_group_->hide();
   right_lay->addWidget(edges_group_);
 
-  // 5. GDD / Mechanics box (hidden while show_mechanics_ == false, Roadmap Rule 4).
-  mechanics_group_ = new QGroupBox("GDD / Mechanics (Toggle G)", right_content);
+  // GDD / Mechanics box (hidden while show_mechanics_ == false, Roadmap Rule 4).
+  mechanics_group_ = new QGroupBox(QStringLiteral("GDD / Mechanics (Toggle G)"), inspector_body_);
   auto* mech_lay = new QVBoxLayout(mechanics_group_);
   mechanics_body_ = new QLabel("", mechanics_group_);
   mechanics_body_->setWordWrap(true);
+  mechanics_body_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
   mech_lay->addWidget(mechanics_body_);
   mechanics_group_->hide();
   right_lay->addWidget(mechanics_group_);
 
-  // 6. Source citation + Open source button.
-  source_group_ = new QGroupBox("Source Citation", right_content);
+  // Source Citation + Open Source / Open in Review action row.
+  source_group_ = new QGroupBox(QStringLiteral("Source Citation (Read-Only)"), inspector_body_);
   auto* src_lay = new QVBoxLayout(source_group_);
   src_lay->setSpacing(6);
-  source_text_label_ = new QLabel("?", source_group_);
+  source_text_label_ = new QLabel(QStringLiteral("?"), source_group_);
   source_text_label_->setWordWrap(true);
+  source_text_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
   src_lay->addWidget(source_text_label_);
-  open_source_btn_ = new QPushButton("Open source (O)", source_group_);
-  open_source_btn_->setToolTip("Open the cited markdown file at its source line (read-only)");
+  auto* src_btns = new QHBoxLayout();
+  src_btns->setSpacing(8);
+  open_source_btn_ = new QPushButton(QStringLiteral("Open Source (O)"), source_group_);
+  open_source_btn_->setCursor(Qt::PointingHandCursor);
+  open_source_btn_->setToolTip(
+      QStringLiteral("Open the cited markdown file at its source line (read-only)"));
   connect(open_source_btn_, &QPushButton::clicked, this, [this]() { open_selected_source(true); });
-  src_lay->addWidget(open_source_btn_);
+  src_btns->addWidget(open_source_btn_, 1);
+
+  open_review_btn_ = new QPushButton(QStringLiteral("Open in Review ↗"), source_group_);
+  open_review_btn_->setCursor(Qt::PointingHandCursor);
+  open_review_btn_->setToolTip(
+      QStringLiteral("Jump to this portrait's folder in Review (Roadmap Rule 8)"));
+  open_review_btn_->setStyleSheet(
+      "QPushButton { background: #32231b; color: #f2e6d6; border: 1px solid #76563e; "
+      "border-radius: 5px; padding: 5px 10px; font-weight: bold; }"
+      "QPushButton:hover { border-color: #e5b254; }");
+  connect(open_review_btn_, &QPushButton::clicked, this, [this]() {
+    if (!navigate_cb_ || selection_kind_ != SelectionKind::Character) return;
+    const auto* ch = find_character(index_, selected_id_.toStdString());
+    if (!ch || ch->portrait.path.empty()) return;
+    std::string rel = ch->portrait.path;
+    const std::string prefix = "game/art/concepts/";
+    if (rel.rfind(prefix, 0) == 0) rel = rel.substr(prefix.size());
+    rp::dashboard::NavigationRequest req;
+    req.screen_id = "review";
+    req.params["library"] = "concepts";
+    req.params["path"] = rel;
+    navigate_cb_(req);
+  });
+  open_review_btn_->hide();
+  src_btns->addWidget(open_review_btn_);
+  src_lay->addLayout(src_btns);
   source_group_->hide();
   right_lay->addWidget(source_group_);
 
-  // 7. Quick Directory (matching regions & characters).
-  directory_group_ = new QGroupBox("Atlas Directory", right_content);
-  auto* dir_lay = new QVBoxLayout(directory_group_);
-  directory_list_ = new QListWidget(directory_group_);
-  directory_list_->setMaximumHeight(200);
+  right_lay->addStretch(1);
+  inspector_scroll_->setWidget(inspector_body_);
+  drawer_stack_->addWidget(inspector_scroll_);
+
+  // ---- Drawer Tab 1: Full-height Atlas Directory ----
+  directory_list_ = new QListWidget(drawer_stack_);
+  directory_list_->setWordWrap(true);
+  directory_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  directory_list_->setTextElideMode(Qt::ElideNone);
+  directory_list_->setStyleSheet(
+      "QListWidget { background: #1c130f; border: 1px solid #463022; border-radius: 8px; "
+      "padding: 4px; }"
+      "QListWidget::item { padding: 6px 8px; border-radius: 5px; }"
+      "QListWidget::item:hover { background: #2d1e17; }");
   connect(directory_list_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
     if (!item) return;
     const QString kind = item->data(Qt::UserRole).toString();
     const QString id = item->data(Qt::UserRole + 1).toString();
+    set_drawer_tab(DrawerTab::Inspector);
     if (kind == "pin") {
       select_pin(id, true);
     } else if (kind == "who") {
@@ -392,21 +907,67 @@ void AtlasWidget::build_ui() {
       select_faction(id);
     }
   });
-  dir_lay->addWidget(directory_list_);
-  right_lay->addWidget(directory_group_);
+  drawer_stack_->addWidget(directory_list_);
 
-  right_lay->addStretch(1);
-  inspector_scroll_->setWidget(right_content);
+  // ---- Drawer Tab 2: Open Gaps (undecided pins, untyped links, missing portraits) ----
+  gaps_list_ = new QListWidget(drawer_stack_);
+  gaps_list_->setWordWrap(true);
+  gaps_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  gaps_list_->setTextElideMode(Qt::ElideNone);
+  gaps_list_->setStyleSheet(
+      "QListWidget { background: #1c130f; border: 1px solid #463022; border-radius: 8px; "
+      "padding: 4px; }"
+      "QListWidget::item { padding: 7px 8px; border-radius: 5px; color: #f7ba74; }"
+      "QListWidget::item:hover { background: #2d1e17; }");
+  connect(gaps_list_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
+    if (!item) return;
+    const QString kind = item->data(Qt::UserRole).toString();
+    const QString id = item->data(Qt::UserRole + 1).toString();
+    set_drawer_tab(DrawerTab::Inspector);
+    if (kind == "pin") {
+      select_pin(id, true);
+    } else if (kind == "who") {
+      select_character(id, true);
+    }
+  });
+  drawer_stack_->addWidget(gaps_list_);
+
+  drawer_root->addWidget(drawer_stack_, 1);
 
   main_splitter_->addWidget(view_stack_);
-  main_splitter_->addWidget(inspector_scroll_);
-  main_splitter_->setStretchFactor(0, 3);
-  main_splitter_->setStretchFactor(1, 1);
+  main_splitter_->addWidget(drawer_container_);
+  main_splitter_->setStretchFactor(0, 7);
+  main_splitter_->setStretchFactor(1, 3);
   rp::dashboard::common::LayoutStore::bind_splitter(kScreenId, "main_splitter", main_splitter_,
-                                                    {820, 420});
+                                                    {920, 430});
+  connect(main_splitter_, &QSplitter::splitterMoved, this, [this](int, int) {
+    const auto sz = main_splitter_->sizes();
+    if (sz.size() == 2 && sz[1] >= 260) {
+      expanded_drawer_width_ = sz[1];
+    }
+  });
   root->addWidget(main_splitter_, 1);
 
-  // Local keyboard shortcuts matching AtlasScreen::shortcuts() (skip when typing in a QLineEdit).
+  // Animations: drawer width OutCubic (180 ms) + inspector crossfade OutQuad (140 ms).
+  drawer_anim_ = new QVariantAnimation(this);
+  drawer_anim_->setEasingCurve(QEasingCurve::OutCubic);
+  connect(drawer_anim_, &QVariantAnimation::valueChanged, this, [this](const QVariant& val) {
+    if (!main_splitter_) return;
+    const int dw = std::max(0, val.toInt());
+    const int total = std::max(dw + 240, main_splitter_->width());
+    main_splitter_->setSizes({std::max(0, total - dw), dw});
+  });
+  connect(drawer_anim_, &QVariantAnimation::finished, this, [this]() {
+    if (drawer_collapsed_ && drawer_container_) drawer_container_->hide();
+  });
+
+  inspector_opacity_ = new QGraphicsOpacityEffect(inspector_body_);
+  inspector_opacity_->setOpacity(1.0);
+  inspector_body_->setGraphicsEffect(inspector_opacity_);
+  crossfade_anim_ = new QPropertyAnimation(inspector_opacity_, "opacity", this);
+  crossfade_anim_->setEasingCurve(QEasingCurve::OutQuad);
+
+  // Local keyboard shortcuts matching AtlasScreen::shortcuts() (skip when typing in QLineEdit).
   auto bind_key = [this](const QKeySequence& seq, auto&& fn) {
     auto* sc = new QShortcut(seq, this);
     sc->setContext(Qt::WidgetWithChildrenShortcut);
@@ -418,6 +979,7 @@ void AtlasWidget::build_ui() {
   bind_key(QKeySequence(Qt::Key_M), [this]() {
     set_view_mode(view_mode_ == AtlasViewMode::Map ? AtlasViewMode::Graph : AtlasViewMode::Map);
   });
+  bind_key(QKeySequence(Qt::SHIFT | Qt::Key_M), [this]() { emit open_3d_graph_requested(); });
   bind_key(QKeySequence(Qt::Key_U), [this]() { set_undecided_only(!undecided_only_); });
   bind_key(QKeySequence(Qt::Key_G), [this]() { set_show_mechanics(!show_mechanics_); });
   bind_key(QKeySequence(Qt::Key_O), [this]() { open_selected_source(true); });
@@ -435,14 +997,16 @@ void AtlasWidget::restore_persisted_filters() {
   view_mode_ = (saved_view.toLower() == "graph") ? AtlasViewMode::Graph : AtlasViewMode::Map;
   undecided_only_ =
       rp::dashboard::common::LayoutStore::load_filter_bool(kScreenId, "undecided_only", false);
-  // Roadmap Rule 4: Show GDD / Mechanics ALWAYS starts OFF on fresh launch unless explicitly set.
+  // Roadmap Rule 4: Show GDD / Mechanics ALWAYS starts OFF on fresh launch.
   show_mechanics_ =
       rp::dashboard::common::LayoutStore::load_filter_bool(kScreenId, "show_mechanics", false);
+  safe_share_ =
+      rp::dashboard::common::LayoutStore::load_filter_bool(kScreenId, "safe_share", false);
+  animations_enabled_ =
+      rp::dashboard::common::LayoutStore::load_filter_bool(kScreenId, "animations", true);
   const QString saved_search =
       rp::dashboard::common::LayoutStore::load_filter_string(kScreenId, "search", "");
   if (search_edit_) search_edit_->setText(saved_search);
-  if (undecided_check_) undecided_check_->setChecked(undecided_only_);
-  if (mechanics_check_) mechanics_check_->setChecked(show_mechanics_);
   restoring_filters_ = false;
 }
 
@@ -450,21 +1014,69 @@ void AtlasWidget::sync_toolbar_state() {
   if (map_view_btn_) map_view_btn_->setChecked(view_mode_ == AtlasViewMode::Map);
   if (graph_view_btn_) graph_view_btn_->setChecked(view_mode_ == AtlasViewMode::Graph);
   if (view_stack_) view_stack_->setCurrentIndex(view_mode_ == AtlasViewMode::Graph ? 1 : 0);
+
+  if (undecided_btn_) {
+    QSignalBlocker b(undecided_btn_);
+    undecided_btn_->setChecked(undecided_only_);
+  }
+  if (mechanics_btn_) {
+    QSignalBlocker b(mechanics_btn_);
+    mechanics_btn_->setChecked(show_mechanics_);
+    mechanics_btn_->setText(show_mechanics_ ? QStringLiteral("GDD (G): ON")
+                                            : QStringLiteral("GDD (G): OFF"));
+  }
+  if (safe_share_btn_) {
+    QSignalBlocker b(safe_share_btn_);
+    safe_share_btn_->setChecked(safe_share_);
+    safe_share_btn_->setText(safe_share_ ? QStringLiteral("Safe Share: T0")
+                                         : QStringLiteral("Safe Share: Off"));
+  }
+  if (motion_btn_) {
+    QSignalBlocker b(motion_btn_);
+    motion_btn_->setChecked(animations_enabled_);
+    motion_btn_->setText(animations_enabled_ ? QStringLiteral("Motion: ON")
+                                             : QStringLiteral("Motion: OFF"));
+  }
+  if (reopen_drawer_btn_) reopen_drawer_btn_->setVisible(drawer_collapsed_);
+}
+
+void AtlasWidget::sync_drawer_tabs() {
+  const int idx = static_cast<int>(drawer_tab_);
+  if (drawer_stack_) drawer_stack_->setCurrentIndex(idx);
+  if (tab_inspector_btn_) tab_inspector_btn_->setChecked(drawer_tab_ == DrawerTab::Inspector);
+  if (tab_directory_btn_) tab_directory_btn_->setChecked(drawer_tab_ == DrawerTab::Directory);
+  if (tab_gaps_btn_) tab_gaps_btn_->setChecked(drawer_tab_ == DrawerTab::OpenGaps);
 }
 
 void AtlasWidget::set_nudge_mode(bool on) {
   if (!workbench_) return;
-  if (on && view_mode_ != AtlasViewMode::Map) set_view_mode(AtlasViewMode::Map);
+  if (on) {
+    if (view_mode_ != AtlasViewMode::Map) set_view_mode(AtlasViewMode::Map);
+    if (drawer_collapsed_) set_drawer_collapsed(false);
+  }
   workbench_->set_active(on);
-  if (nudge_btn_ && nudge_btn_->isChecked() != on) nudge_btn_->setChecked(on);
+  if (tools_nudge_act_) {
+    QSignalBlocker b(tools_nudge_act_);
+    tools_nudge_act_->setChecked(on);
+  }
+  if (nudge_status_btn_) {
+    QSignalBlocker b(nudge_status_btn_);
+    nudge_status_btn_->setChecked(on);
+    nudge_status_btn_->setVisible(on || workbench_->pending_count() > 0);
+  }
 }
 
 bool AtlasWidget::nudge_mode() const { return workbench_ && workbench_->active(); }
 
 void AtlasWidget::set_repo_root(std::filesystem::path repo_root) {
   repo_root_ = std::move(repo_root);
-  if (workbench_) workbench_->set_world_map_path(repo_root_ / rp::dashboard::atlas_tiles::kWorldMapRelPath);
-  if (index_loaded_) resolve_and_load_plate();
+  if (workbench_) {
+    workbench_->set_world_map_path(repo_root_ / rp::dashboard::atlas_tiles::kWorldMapRelPath);
+  }
+  if (index_loaded_) {
+    resolve_and_load_plate();
+    refresh_inspector(false);
+  }
 }
 
 void AtlasWidget::set_plate_path_override(const QString& path) {
@@ -523,6 +1135,8 @@ bool AtlasWidget::load_index_json(const std::string& json_text, std::string* err
   }
   index_ = std::move(parsed);
   index_loaded_ = true;
+  portrait_cache_.clear();
+  ++portrait_generation_;
 
   if (index_.empty()) {
     status_strip_->set_empty(
@@ -535,8 +1149,9 @@ bool AtlasWidget::load_index_json(const std::string& json_text, std::string* err
   apply_index_to_views();
   resolve_and_load_plate();
   refresh_directory();
+  refresh_open_gaps();
   apply_pending_navigation();
-  refresh_inspector();
+  refresh_inspector(false);
   return true;
 }
 
@@ -594,6 +1209,8 @@ void AtlasWidget::apply_navigation(const rp::dashboard::NavigationRequest& reque
   }
   if (!route.pin_id.empty()) {
     if (route.pin_id == "causeway" || route.pin_id == "causeway_island") {
+      set_drawer_collapsed(false);
+      set_drawer_tab(DrawerTab::Inspector);
       open_causeway_cluster_list();
     } else {
       select_pin(QString::fromStdString(route.pin_id), true);
@@ -613,18 +1230,22 @@ void AtlasWidget::apply_pending_navigation() {
 bool AtlasWidget::select_pin(const QString& pin_id, bool focus_map) {
   const auto* r = find_region(index_, pin_id.toStdString());
   if (!r) return false;
+  const bool changed =
+      (selection_kind_ != SelectionKind::Region || selected_id_ != QString::fromStdString(r->id));
   selection_kind_ = SelectionKind::Region;
   selected_id_ = QString::fromStdString(r->id);
   if (!is_causeway_member_id(r->id)) {
     close_causeway_cluster_list();
   }
+  if (drawer_collapsed_) set_drawer_collapsed(false);
+  set_drawer_tab(DrawerTab::Inspector);
 
   if (map_widget_) {
     map_widget_->set_selected_pin(selected_id_);
     if (focus_map) map_widget_->focus_pin(selected_id_);
   }
   sync_graph_selection();
-  refresh_inspector();
+  refresh_inspector(changed);
   emit selection_changed(QStringLiteral("pin"), selected_id_);
   return true;
 }
@@ -632,9 +1253,13 @@ bool AtlasWidget::select_pin(const QString& pin_id, bool focus_map) {
 bool AtlasWidget::select_character(const QString& who_id, bool focus_map) {
   const auto* ch = find_character(index_, who_id.toStdString());
   if (!ch) return false;
+  const bool changed = (selection_kind_ != SelectionKind::Character ||
+                        selected_id_ != QString::fromStdString(ch->id));
   selection_kind_ = SelectionKind::Character;
   selected_id_ = QString::fromStdString(ch->id);
   close_causeway_cluster_list();
+  if (drawer_collapsed_) set_drawer_collapsed(false);
+  set_drawer_tab(DrawerTab::Inspector);
 
   const auto linked = regions_for_character(index_, ch->id);
   const QString first_region =
@@ -645,7 +1270,7 @@ bool AtlasWidget::select_character(const QString& who_id, bool focus_map) {
     if (focus_map) map_widget_->focus_character(selected_id_);
   }
   sync_graph_selection();
-  refresh_inspector();
+  refresh_inspector(changed);
   emit selection_changed(QStringLiteral("who"), selected_id_);
   return true;
 }
@@ -653,11 +1278,15 @@ bool AtlasWidget::select_character(const QString& who_id, bool focus_map) {
 bool AtlasWidget::select_faction(const QString& faction_id) {
   const auto* fac = find_faction(index_, faction_id.toStdString());
   if (!fac) return false;
+  const bool changed = (selection_kind_ != SelectionKind::Faction ||
+                        selected_id_ != QString::fromStdString(fac->id));
   selection_kind_ = SelectionKind::Faction;
   selected_id_ = QString::fromStdString(fac->id);
   close_causeway_cluster_list();
+  if (drawer_collapsed_) set_drawer_collapsed(false);
+  set_drawer_tab(DrawerTab::Inspector);
   sync_graph_selection();
-  refresh_inspector();
+  refresh_inspector(changed);
   emit selection_changed(QStringLiteral("faction"), selected_id_);
   return true;
 }
@@ -699,15 +1328,16 @@ void AtlasWidget::populate_causeway_list(const QStringList& member_ids) {
     btn->setToolTip(QString::fromStdString(r->description));
     btn->setStyleSheet(
         "QPushButton { text-align: left; padding: 7px 10px; background: #291c15; "
-        "color: #f4e8d8; border: 1px solid #593e2e; border-radius: 5px; }"
-        "QPushButton:hover { background: #3b281d; border-color: #d9a74a; }");
+        "color: #f4e8d8; border: 1px solid #593e2e; border-radius: 6px; }"
+        "QPushButton:hover { background: #3b281d; border-color: #e5b254; }");
     const QString rid = QString::fromStdString(r->id);
     connect(btn, &QPushButton::clicked, this, [this, rid]() { select_pin(rid, true); });
     causeway_list_layout_->addWidget(btn);
   }
   if (members.empty()) {
     causeway_list_layout_->addWidget(
-        new QLabel("No Causeway Island sites loaded in current index.", causeway_group_));
+        new QLabel(QStringLiteral("No Causeway Island sites loaded in current index."),
+                   causeway_group_));
   }
 }
 
@@ -723,9 +1353,7 @@ void AtlasWidget::set_view_mode(AtlasViewMode mode) {
 
 void AtlasWidget::set_undecided_only(bool enabled) {
   undecided_only_ = enabled;
-  if (undecided_check_ && undecided_check_->isChecked() != enabled) {
-    undecided_check_->setChecked(enabled);
-  }
+  sync_toolbar_state();
   if (!restoring_filters_) {
     rp::dashboard::common::LayoutStore::save_filter_bool(kScreenId, "undecided_only", enabled);
   }
@@ -740,14 +1368,90 @@ QString AtlasWidget::edge_text(const std::string& label) const {
 
 void AtlasWidget::set_show_mechanics(bool enabled) {
   show_mechanics_ = enabled;
-  if (mechanics_check_ && mechanics_check_->isChecked() != enabled) {
-    mechanics_check_->setChecked(enabled);
-  }
+  sync_toolbar_state();
   if (!restoring_filters_) {
     rp::dashboard::common::LayoutStore::save_filter_bool(kScreenId, "show_mechanics", enabled);
   }
   sync_graph_filters();
-  refresh_inspector();
+  refresh_inspector(false);
+}
+
+void AtlasWidget::set_safe_share(bool enabled) {
+  if (safe_share_ == enabled) {
+    sync_toolbar_state();
+    return;
+  }
+  safe_share_ = enabled;
+  ++portrait_generation_;
+  sync_toolbar_state();
+  if (!restoring_filters_) {
+    rp::dashboard::common::LayoutStore::save_filter_bool(kScreenId, "safe_share", enabled);
+  }
+  refresh_inspector(false);
+  emit safe_share_changed(enabled);
+}
+
+void AtlasWidget::set_animations_enabled(bool enabled) {
+  animations_enabled_ = enabled;
+  sync_toolbar_state();
+  if (!enabled) {
+    if (drawer_anim_ && drawer_anim_->state() == QAbstractAnimation::Running) {
+      drawer_anim_->stop();
+      apply_drawer_width(drawer_collapsed_ ? 0 : expanded_drawer_width_, false);
+    }
+    if (crossfade_anim_ && crossfade_anim_->state() == QAbstractAnimation::Running) {
+      crossfade_anim_->stop();
+      if (inspector_opacity_) inspector_opacity_->setOpacity(1.0);
+    }
+  }
+  if (!restoring_filters_) {
+    rp::dashboard::common::LayoutStore::save_filter_bool(kScreenId, "animations", enabled);
+  }
+  emit animations_enabled_changed(enabled);
+}
+
+void AtlasWidget::set_drawer_collapsed(bool collapsed) {
+  if (drawer_collapsed_ == collapsed) {
+    sync_toolbar_state();
+    return;
+  }
+  drawer_collapsed_ = collapsed;
+  if (!collapsed && drawer_container_) {
+    drawer_container_->show();
+  }
+  if (collapsed && main_splitter_) {
+    const auto sz = main_splitter_->sizes();
+    if (sz.size() == 2 && sz[1] >= 260) expanded_drawer_width_ = sz[1];
+  }
+  sync_toolbar_state();
+  apply_drawer_width(collapsed ? 0 : expanded_drawer_width_, true);
+}
+
+void AtlasWidget::apply_drawer_width(int target_width, bool animate) {
+  if (!main_splitter_) return;
+  const int dur = animate ? effective_anim_duration_ms(kAnimDrawerSlideMs, animations_enabled_) : 0;
+  last_drawer_anim_duration_ms_ = dur;
+
+  const auto sz = main_splitter_->sizes();
+  const int current_w = (sz.size() == 2) ? sz[1] : (drawer_collapsed_ ? 0 : expanded_drawer_width_);
+  if (drawer_anim_) drawer_anim_->stop();
+
+  if (dur <= 0 || !isVisible()) {
+    const int total = std::max(target_width + 240, main_splitter_->width());
+    main_splitter_->setSizes({std::max(0, total - target_width), target_width});
+    if (drawer_collapsed_ && drawer_container_) drawer_container_->hide();
+    return;
+  }
+
+  drawer_anim_->setDuration(dur);
+  drawer_anim_->setStartValue(current_w);
+  drawer_anim_->setEndValue(target_width);
+  drawer_anim_->start();
+}
+
+void AtlasWidget::set_drawer_tab(DrawerTab tab) {
+  drawer_tab_ = tab;
+  sync_drawer_tabs();
 }
 
 void AtlasWidget::set_search_query(const QString& query) {
@@ -790,16 +1494,21 @@ void AtlasWidget::fit_map() {
 
 void AtlasWidget::reset_layout() {
   restoring_filters_ = true;
-  if (main_splitter_) main_splitter_->setSizes({820, 420});
   if (search_edit_) search_edit_->clear();
   undecided_only_ = false;
   show_mechanics_ = false;
+  safe_share_ = false;
+  animations_enabled_ = true;
+  drawer_collapsed_ = false;
+  drawer_tab_ = DrawerTab::Inspector;
+  expanded_drawer_width_ = 430;
   view_mode_ = AtlasViewMode::Map;
-  if (undecided_check_) undecided_check_->setChecked(false);
-  if (mechanics_check_) mechanics_check_->setChecked(false);
+  if (drawer_container_) drawer_container_->show();
+  if (main_splitter_) main_splitter_->setSizes({920, 430});
   restoring_filters_ = false;
 
   sync_toolbar_state();
+  sync_drawer_tabs();
   if (map_widget_) {
     map_widget_->set_undecided_only(false);
     map_widget_->set_search_query({});
@@ -810,7 +1519,10 @@ void AtlasWidget::reset_layout() {
     graph_widget_->fit_to_window();
   }
   refresh_directory();
-  refresh_inspector();
+  refresh_open_gaps();
+  refresh_inspector(false);
+  emit safe_share_changed(false);
+  emit animations_enabled_changed(true);
 }
 
 void AtlasWidget::clear_layout(QVBoxLayout* layout) {
@@ -825,12 +1537,107 @@ void AtlasWidget::clear_layout(QVBoxLayout* layout) {
   }
 }
 
+QString AtlasWidget::portrait_cache_key(const std::string& char_id,
+                                        const QString& size_token) const {
+  return QStringLiteral("%1|%2|safe=%3")
+      .arg(QString::fromStdString(char_id), size_token, safe_share_ ? "1" : "0");
+}
+
+void AtlasWidget::bind_character_avatar(AtlasAvatarWidget* avatar, const AtlasCharacter& ch,
+                                        const QString& size_token) {
+  if (!avatar) return;
+  const PortraitVisualState st = portrait_visual_state(ch.portrait, safe_share_);
+  const QString initials = QString::fromStdString(character_initials(ch.name));
+  const QString tier_badge = QString::fromStdString(portrait_tier_badge(ch.portrait, safe_share_));
+  const QColor rim = confidence_rim_color(ch.confidence);
+  const bool dashed = is_dashed_confidence(ch.confidence);
+
+  if (st == PortraitVisualState::Missing) {
+    avatar->set_character_visual(initials, st, tier_badge, rim, dashed);
+    return;
+  }
+
+  const QString key = portrait_cache_key(ch.id, size_token);
+  if (portrait_cache_.contains(key)) {
+    avatar->set_character_visual(initials, st, tier_badge, rim, dashed, portrait_cache_.value(key));
+    return;
+  }
+
+  // Offline / no-ApiClient fallback: never leak >T0 or unknown-tier pixels when Safe Share is ON!
+  if (!api_) {
+    QImage local_img;
+    if (st != PortraitVisualState::SafeMasked && !ch.portrait.path.empty()) {
+      const auto resolved = resolve_source_path(repo_root_, ch.portrait.path);
+      if (resolved.ok && resolved.exists) {
+        local_img.load(QString::fromStdString(resolved.absolute_path.string()));
+        if (!local_img.isNull()) portrait_cache_.insert(key, local_img);
+      }
+    }
+    avatar->set_character_visual(initials, st, tier_badge, rim, dashed, local_img);
+    return;
+  }
+
+  // Live control server path: paint immediate confidence frame, then fetch bytes from U1 route.
+  avatar->set_character_visual(initials, st, tier_badge, rim, dashed);
+  fetch_portrait_async(ch, size_token, QPointer<AtlasAvatarWidget>(avatar));
+}
+
+void AtlasWidget::fetch_portrait_async(const AtlasCharacter& ch, const QString& size_token,
+                                       QPointer<AtlasAvatarWidget> target) {
+  if (!api_ || !target) return;
+  const uint64_t gen = portrait_generation_;
+  const QString key = portrait_cache_key(ch.id, size_token);
+  const QString route =
+      QString::fromStdString(portrait_request_path(ch, size_token.toStdString(), safe_share_));
+  if (route.isEmpty()) return;
+
+  api_->get_bytes(route, [this, gen, key, target](const rp::dashboard::ApiResponse& resp) {
+    if (gen != portrait_generation_) return;
+    if (!resp.ok || resp.status >= 400 || resp.raw_body.isEmpty()) return;
+    QImage decoded;
+    if (!decoded.loadFromData(resp.raw_body)) return;
+    portrait_cache_.insert(key, decoded);
+    if (target) target->set_image(decoded);
+  });
+}
+
+void AtlasWidget::bind_region_medallion(AtlasAvatarWidget* avatar, const AtlasRegion& r) {
+  if (!avatar) return;
+  const bool inferred = (r.placement_confidence == "inferred");
+  const bool drafted = (r.coord_confidence == "drafted");
+  const QColor rim = confidence_rim_color(r.placement_confidence);
+  const bool dashed = is_dashed_confidence(r.placement_confidence);
+
+  QImage med;
+  const std::string rel = picked_pin_medallion_rel_path(r.id);
+  if (!rel.empty()) {
+    const auto resolved = resolve_source_path(repo_root_, rel);
+    if (resolved.ok && resolved.exists) {
+      med.load(QString::fromStdString(resolved.absolute_path.string()));
+    }
+  }
+  avatar->set_region_visual(QString::fromStdString(character_initials(r.title)), rim, dashed,
+                            drafted && !inferred, inferred, med);
+}
+
+void AtlasWidget::trigger_inspector_crossfade() {
+  if (!inspector_opacity_ || !crossfade_anim_) return;
+  const int dur = effective_anim_duration_ms(kAnimInspectorCrossfadeMs, animations_enabled_);
+  last_crossfade_duration_ms_ = dur;
+  crossfade_anim_->stop();
+  if (dur <= 0 || !isVisible()) {
+    inspector_opacity_->setOpacity(1.0);
+    return;
+  }
+  crossfade_anim_->setDuration(dur);
+  crossfade_anim_->setStartValue(0.35);
+  crossfade_anim_->setEndValue(1.0);
+  crossfade_anim_->start();
+}
+
 SourceRef AtlasWidget::primary_source_for_selection() const {
   if (selection_kind_ == SelectionKind::Region) {
     if (const auto* r = find_region(index_, selected_id_.toStdString())) {
-      if (!r->source.file.empty()) return r->source;
-      // If the region's own source is a chat/draft note (no file), check if any linked
-      // character citation provides a concrete repo file while still keeping raw_text!
       return r->source;
     }
   } else if (selection_kind_ == SelectionKind::Character) {
@@ -851,8 +1658,6 @@ SourceRef AtlasWidget::primary_source_for_selection() const {
 
 bool AtlasWidget::open_selected_source(bool show_dialog) {
   SourceRef ref = primary_source_for_selection();
-  // Fallback for regions whose own source is e.g. "overseer (chat 2026-11-28)" without a file:
-  // open the first linked character's cited markdown file if available, else world_map.json.
   if (ref.file.empty() && selection_kind_ == SelectionKind::Region) {
     if (const auto* r = find_region(index_, selected_id_.toStdString())) {
       for (const auto& cl : r->characters) {
@@ -939,11 +1744,11 @@ void AtlasWidget::show_source_preview_dialog(const std::filesystem::path& abs_pa
   lay->addWidget(viewer, 1);
 
   auto* btn_row = new QHBoxLayout();
-  auto* ext_btn = new QPushButton("Open in external editor", dlg);
+  auto* ext_btn = new QPushButton(QStringLiteral("Open in external editor"), dlg);
   connect(ext_btn, &QPushButton::clicked, dlg, [abs_path]() {
     QDesktopServices::openUrl(QUrl::fromLocalFile(QString::fromStdString(abs_path.string())));
   });
-  auto* close_btn = new QPushButton("Close", dlg);
+  auto* close_btn = new QPushButton(QStringLiteral("Close"), dlg);
   connect(close_btn, &QPushButton::clicked, dlg, &QDialog::accept);
   btn_row->addWidget(ext_btn);
   btn_row->addStretch(1);
@@ -957,22 +1762,25 @@ void AtlasWidget::show_source_preview_dialog(const std::filesystem::path& abs_pa
   dlg->show();
 }
 
-void AtlasWidget::refresh_inspector() {
+void AtlasWidget::refresh_inspector(bool animate_crossfade) {
   clear_layout(links_layout_);
   clear_layout(edges_layout_);
 
   if (selection_kind_ == SelectionKind::None || selected_id_.isEmpty()) {
-    title_label_->setText("Select a pin or character");
+    hero_avatar_->hide();
+    title_label_->setText(QStringLiteral("Select a pin or character"));
     kind_chip_->hide();
     primary_conf_chip_->hide();
     secondary_conf_chip_->hide();
     deeplink_btn_->hide();
-    description_label_->setText(
-        "Click any pin on the map, click Causeway Island (3), or press Ctrl+K to jump to a pin or character.");
+    description_label_->setText(QStringLiteral(
+        "Click any pin on the map, browse Directory / Open Gaps, or press Ctrl+K to jump to a pin or character."));
+    buildings_group_->hide();
     links_group_->hide();
     edges_group_->hide();
     mechanics_group_->hide();
     source_group_->hide();
+    open_review_btn_->hide();
     return;
   }
 
@@ -982,8 +1790,11 @@ void AtlasWidget::refresh_inspector() {
   if (selection_kind_ == SelectionKind::Region) {
     const auto* r = find_region(index_, selected_id_.toStdString());
     if (!r) return;
+    bind_region_medallion(hero_avatar_, *r);
+    hero_avatar_->show();
+
     title_label_->setText(QString::fromStdString(r->title));
-    kind_chip_->setText("Region");
+    kind_chip_->setText(QStringLiteral("Region"));
     kind_chip_->setStyleSheet(chip_style("#262038", "#d2c4ff", "#6e5aa8"));
     kind_chip_->show();
 
@@ -999,14 +1810,18 @@ void AtlasWidget::refresh_inspector() {
     secondary_conf_chip_->setStyleSheet(confidence_chip_style(r->coord_confidence));
     secondary_conf_chip_->show();
 
-    description_label_->setText(r->description.empty()
-                                    ? QStringLiteral("? (no description recorded in lore docs)")
-                                    : QString::fromStdString(r->description));
+    description_label_->setText(
+        r->description.empty()
+            ? QStringLiteral("? (no description recorded in lore docs)")
+            : QString::fromStdString(clean_lore_prose_for_display(r->description)));
 
-    // Typed character links (never invent role: missing role renders as "?").
-    links_group_->setTitle(QStringLiteral("Typed Character Links (%1)").arg(r->characters.size()));
+    buildings_group_->show();
+    open_review_btn_->hide();
+
+    // Linked characters with 36 px circular portraits & wrapped layout (no truncation!).
+    links_group_->setTitle(QStringLiteral("Linked Characters (%1)").arg(r->characters.size()));
     if (r->characters.empty()) {
-      links_layout_->addWidget(new QLabel("No linked characters recorded.", links_group_));
+      links_layout_->addWidget(new QLabel(QStringLiteral("No linked characters recorded."), links_group_));
     } else {
       for (const auto& cl : r->characters) {
         const auto* ch = find_character(index_, cl.character_id);
@@ -1014,23 +1829,51 @@ void AtlasWidget::refresh_inspector() {
             ch ? QString::fromStdString(ch->name) : QString::fromStdString(cl.character_id);
         const QString role = QString::fromStdString(display_role(cl.role));
         const QString conf = QString::fromStdString(display_confidence(cl.confidence));
-        auto* btn = new QPushButton(
-            QStringLiteral("%1   [%2]   (%3)").arg(cname, role, conf), links_group_);
-        btn->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-        btn->setCursor(Qt::PointingHandCursor);
-        btn->setToolTip(QString::fromStdString(format_source_summary(cl.source)));
-        btn->setStyleSheet(
-            "QPushButton { text-align: left; padding: 5px 8px; background: #241913; "
-            "color: #f0e2d0; border: 1px solid #4d3627; border-radius: 4px; }"
-            "QPushButton:hover { background: #36241b; border-color: #d9a74a; }");
+
+        auto* row_frame = new ClickableCardFrame(links_group_);
+        row_frame->setToolTip(QString::fromStdString(format_source_summary(cl.source)));
+        row_frame->setStyleSheet(
+            "ClickableCardFrame { background: #241913; border: 1px solid #4d3627; border-radius: 7px; }"
+            "ClickableCardFrame:hover { background: #32221a; border-color: #e5b254; }");
+        auto* row_lay = new QHBoxLayout(row_frame);
+        row_lay->setContentsMargins(8, 6, 8, 6);
+        row_lay->setSpacing(8);
+
+        auto* av = new AtlasAvatarWidget(36, row_frame);
+        if (ch) {
+          bind_character_avatar(av, *ch, QStringLiteral("thumb"));
+        } else {
+          av->set_character_visual(QStringLiteral("?"), PortraitVisualState::Missing,
+                                   QStringLiteral("?"), QColor("#9e9084"), true);
+        }
+        row_lay->addWidget(av, 0, Qt::AlignVCenter);
+
+        auto* text_col = new QVBoxLayout();
+        text_col->setContentsMargins(0, 0, 0, 0);
+        text_col->setSpacing(1);
+        auto* name_lbl = new QLabel(cname, row_frame);
+        name_lbl->setWordWrap(true);
+        name_lbl->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
+        name_lbl->setStyleSheet(
+            "QLabel { background: transparent; border: none; color: #f2e6d6; font-weight: bold; }");
+        auto* sub_lbl = new QLabel(QStringLiteral("%1 · %2").arg(role, conf), row_frame);
+        sub_lbl->setWordWrap(true);
+        sub_lbl->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
+        sub_lbl->setStyleSheet(
+            "QLabel { background: transparent; border: none; color: #b8a391; font-size: 11px; }");
+        text_col->addWidget(name_lbl);
+        text_col->addWidget(sub_lbl);
+        row_lay->addLayout(text_col, 1);
+
         const QString cid = QString::fromStdString(cl.character_id);
-        connect(btn, &QPushButton::clicked, this, [this, cid]() { select_character(cid, true); });
-        links_layout_->addWidget(btn);
+        connect(row_frame, &ClickableCardFrame::clicked, this,
+                [this, cid]() { select_character(cid, true); });
+        links_layout_->addWidget(row_frame);
       }
     }
     links_group_->show();
 
-    // §7 edges touching linked characters (compact cross-reference).
+    // §7 edges touching linked characters.
     QSet<QString> seen_edges;
     int edge_count = 0;
     for (const auto& cl : r->characters) {
@@ -1050,6 +1893,7 @@ void AtlasWidget::refresh_inspector() {
                                      QString::fromStdString(e->style.empty() ? "?" : e->style));
         auto* lbl = new QLabel(txt, edges_group_);
         lbl->setWordWrap(true);
+        lbl->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
         edges_layout_->addWidget(lbl);
         if (++edge_count >= 6) break;
       }
@@ -1057,7 +1901,6 @@ void AtlasWidget::refresh_inspector() {
     }
     edges_group_->setVisible(edge_count > 0);
 
-    // GDD / Mechanics (hidden unless show_mechanics_ == true).
     if (show_mechanics_) {
       QStringList mech;
       mech << QStringLiteral("Region ID: %1").arg(QString::fromStdString(r->id));
@@ -1081,12 +1924,16 @@ void AtlasWidget::refresh_inspector() {
 
     source_text_label_->setText(QString::fromStdString(format_source_summary(r->source)));
     source_group_->show();
+    if (animate_crossfade) trigger_inspector_crossfade();
     return;
   }
 
   if (selection_kind_ == SelectionKind::Character) {
     const auto* ch = find_character(index_, selected_id_.toStdString());
     if (!ch) return;
+    bind_character_avatar(hero_avatar_, *ch, QStringLiteral("full"));
+    hero_avatar_->show();
+
     title_label_->setText(QString::fromStdString(ch->name));
     kind_chip_->setText(QString::fromStdString(ch->kind.empty() ? "?" : ch->kind));
     kind_chip_->setStyleSheet(chip_style("#2c1e2f", "#f0b8ff", "#8d58a3"));
@@ -1106,10 +1953,13 @@ void AtlasWidget::refresh_inspector() {
       secondary_conf_chip_->hide();
     }
 
+    // Clean display prose (raw ** stripped; never modifies source markdown!).
     QStringList desc_lines;
-    if (!ch->lore.quote.empty()) desc_lines << QString::fromStdString(ch->lore.quote);
+    if (!ch->lore.quote.empty()) {
+      desc_lines << QString::fromStdString(clean_lore_prose_for_display(ch->lore.quote));
+    }
     if (!ch->brief.quote.empty() && ch->brief.quote != ch->lore.quote) {
-      desc_lines << QString::fromStdString(ch->brief.quote);
+      desc_lines << QString::fromStdString(clean_lore_prose_for_display(ch->brief.quote));
     }
     if (!ch->aliases.empty()) {
       QStringList al;
@@ -1119,11 +1969,16 @@ void AtlasWidget::refresh_inspector() {
     description_label_->setText(desc_lines.isEmpty() ? QStringLiteral("?")
                                                      : desc_lines.join("\n"));
 
+    buildings_group_->hide();
+    open_review_btn_->setVisible(ch->portrait.available && !ch->portrait.path.empty() &&
+                                 navigate_cb_ != nullptr);
+
     // Linked Regions.
     const auto regs = regions_for_character(index_, ch->id);
     links_group_->setTitle(QStringLiteral("Linked Regions (%1)").arg(regs.size()));
     if (regs.empty()) {
-      links_layout_->addWidget(new QLabel("No linked map regions recorded (?)", links_group_));
+      links_layout_->addWidget(
+          new QLabel(QStringLiteral("Origin / Regions: ? (open lore question)"), links_group_));
     } else {
       for (const auto& rl : regs) {
         const auto* r = find_region(index_, rl.region_id);
@@ -1137,9 +1992,9 @@ void AtlasWidget::refresh_inspector() {
         btn->setCursor(Qt::PointingHandCursor);
         btn->setToolTip(QString::fromStdString(format_source_summary(rl.source)));
         btn->setStyleSheet(
-            "QPushButton { text-align: left; padding: 5px 8px; background: #241913; "
-            "color: #f0e2d0; border: 1px solid #4d3627; border-radius: 4px; }"
-            "QPushButton:hover { background: #36241b; border-color: #d9a74a; }");
+            "QPushButton { text-align: left; padding: 6px 10px; background: #241913; "
+            "color: #f0e2d0; border: 1px solid #4d3627; border-radius: 6px; }"
+            "QPushButton:hover { background: #36241b; border-color: #e5b254; }");
         const QString rid = QString::fromStdString(rl.region_id);
         connect(btn, &QPushButton::clicked, this, [this, rid]() { select_pin(rid, true); });
         links_layout_->addWidget(btn);
@@ -1147,7 +2002,7 @@ void AtlasWidget::refresh_inspector() {
     }
     links_group_->show();
 
-    // §7 Relationships for this character.
+    // §7 Relationships with peer 36 px circular portraits & clean 2-line rows.
     const auto edges = edges_for_entity(index_, ch->id);
     int shown_edges = 0;
     for (const auto* e : edges) {
@@ -1159,22 +2014,52 @@ void AtlasWidget::refresh_inspector() {
       const QString arrow = outgoing ? QStringLiteral("→") : QStringLiteral("←");
       const QString style_tag =
           (e->style == "dashed") ? QStringLiteral("inferred") : QString::fromStdString(e->style);
-      auto* btn = new QPushButton(
-          QStringLiteral("%1 %2%3  [%4]")
-              .arg(arrow, peer_name,
-                   edge_text(e->label).isEmpty() ? QString()
-                                                 : QStringLiteral(": ") + edge_text(e->label),
-                   style_tag),
-          edges_group_);
-      btn->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-      btn->setCursor(Qt::PointingHandCursor);
-      btn->setStyleSheet(
-          "QPushButton { text-align: left; padding: 4px 8px; background: #1e1612; "
-          "color: #ead8c5; border: 1px solid #463022; border-radius: 4px; }"
-          "QPushButton:hover { border-color: #d9a74a; }");
+      const QString rel_text = edge_text(e->label);
+
+      auto* row_frame = new ClickableCardFrame(edges_group_);
+      row_frame->setStyleSheet(
+          "ClickableCardFrame { background: #1e1612; border: 1px solid #463022; border-radius: 7px; }"
+          "ClickableCardFrame:hover { background: #2c2019; border-color: #e5b254; }");
+      auto* row_lay = new QHBoxLayout(row_frame);
+      row_lay->setContentsMargins(8, 6, 8, 6);
+      row_lay->setSpacing(8);
+
+      auto* av = new AtlasAvatarWidget(32, row_frame);
+      if (peer) {
+        bind_character_avatar(av, *peer, QStringLiteral("thumb"));
+      } else {
+        av->set_character_visual(QStringLiteral("?"), PortraitVisualState::Missing,
+                                 QStringLiteral("?"), QColor("#9e9084"), true);
+      }
+      row_lay->addWidget(av, 0, Qt::AlignVCenter);
+
+      auto* text_col = new QVBoxLayout();
+      text_col->setContentsMargins(0, 0, 0, 0);
+      text_col->setSpacing(2);
+      auto* head_lbl = new QLabel(QStringLiteral("%1 %2  [%3]").arg(arrow, peer_name, style_tag),
+                                  row_frame);
+      head_lbl->setWordWrap(true);
+      head_lbl->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
+      head_lbl->setStyleSheet(
+          "QLabel { background: transparent; border: none; color: #f2e6d6; font-weight: bold; }");
+      text_col->addWidget(head_lbl);
+      if (!rel_text.isEmpty()) {
+        auto* rel_lbl = new QLabel(rel_text, row_frame);
+        rel_lbl->setWordWrap(true);
+        rel_lbl->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
+        rel_lbl->setStyleSheet(
+            "QLabel { background: transparent; border: none; color: #c7b4a1; font-size: 11px; }");
+        text_col->addWidget(rel_lbl);
+      }
+      row_lay->addLayout(text_col, 1);
+
       const QString pid = QString::fromStdString(peer_id);
-      connect(btn, &QPushButton::clicked, this, [this, pid]() { select_character(pid, true); });
-      edges_layout_->addWidget(btn);
+      connect(row_frame, &ClickableCardFrame::clicked, this, [this, pid]() {
+        if (!select_character(pid, true)) {
+          if (!select_faction(pid)) select_pin(pid, true);
+        }
+      });
+      edges_layout_->addWidget(row_frame);
       ++shown_edges;
     }
     edges_group_->setTitle(QStringLiteral("§7 Relationships (%1)").arg(shown_edges));
@@ -1194,6 +2079,12 @@ void AtlasWidget::refresh_inspector() {
       if (!ch->brief.file.empty()) {
         mech << QStringLiteral("Design brief: %1").arg(QString::fromStdString(ch->brief.file));
       }
+      if (ch->portrait.available) {
+        mech << QStringLiteral("Portrait: %1 (tier: %2)")
+                    .arg(QString::fromStdString(ch->portrait.path),
+                         QString::fromStdString(ch->portrait.tier.empty() ? "null"
+                                                                          : ch->portrait.tier));
+      }
       mechanics_body_->setText(mech.join("\n"));
       mechanics_group_->show();
     } else {
@@ -1202,22 +2093,29 @@ void AtlasWidget::refresh_inspector() {
 
     QStringList sources;
     if (!ch->lore.empty()) {
-      sources << QStringLiteral("Lore: %1").arg(QString::fromStdString(format_source_summary(ch->lore)));
+      sources << QStringLiteral("Lore: %1")
+                     .arg(QString::fromStdString(format_source_summary(ch->lore)));
     }
     if (!ch->brief.empty()) {
-      sources << QStringLiteral("Brief: %1").arg(QString::fromStdString(format_source_summary(ch->brief)));
+      sources << QStringLiteral("Brief: %1")
+                     .arg(QString::fromStdString(format_source_summary(ch->brief)));
     }
-    if (sources.isEmpty()) sources << "?";
+    if (sources.isEmpty()) sources << QStringLiteral("?");
     source_text_label_->setText(sources.join("\n"));
     source_group_->show();
+    if (animate_crossfade) trigger_inspector_crossfade();
     return;
   }
 
   if (selection_kind_ == SelectionKind::Faction) {
     const auto* fac = find_faction(index_, selected_id_.toStdString());
     if (!fac) return;
+    hero_avatar_->set_character_visual(QString::fromStdString(character_initials(fac->name)),
+                                       PortraitVisualState::NormalHigherTier, QString(),
+                                       QColor("#b086e0"), is_dashed_confidence(fac->confidence));
+    hero_avatar_->show();
     title_label_->setText(QString::fromStdString(fac->name));
-    kind_chip_->setText("Faction");
+    kind_chip_->setText(QStringLiteral("Faction"));
     kind_chip_->setStyleSheet(chip_style("#26291a", "#d9e89b", "#7c8c3d"));
     kind_chip_->show();
     primary_conf_chip_->setText(
@@ -1226,15 +2124,20 @@ void AtlasWidget::refresh_inspector() {
     primary_conf_chip_->setStyleSheet(confidence_chip_style(fac->confidence));
     primary_conf_chip_->show();
     secondary_conf_chip_->hide();
-    description_label_->setText(fac->source.quote.empty()
-                                    ? QStringLiteral("?")
-                                    : QString::fromStdString(fac->source.quote));
+    description_label_->setText(
+        fac->source.quote.empty()
+            ? QStringLiteral("?")
+            : QString::fromStdString(clean_lore_prose_for_display(fac->source.quote)));
+
+    buildings_group_->hide();
+    open_review_btn_->hide();
 
     links_group_->setTitle(QStringLiteral("Members (%1)").arg(fac->members.size()));
     for (const auto& mid : fac->members) {
       const auto* ch = find_character(index_, mid);
       auto* btn = new QPushButton(
           ch ? QString::fromStdString(ch->name) : QString::fromStdString(mid), links_group_);
+      btn->setCursor(Qt::PointingHandCursor);
       const QString cid = QString::fromStdString(mid);
       connect(btn, &QPushButton::clicked, this, [this, cid]() { select_character(cid, true); });
       links_layout_->addWidget(btn);
@@ -1244,6 +2147,7 @@ void AtlasWidget::refresh_inspector() {
     mechanics_group_->hide();
     source_text_label_->setText(QString::fromStdString(format_source_summary(fac->source)));
     source_group_->show();
+    if (animate_crossfade) trigger_inspector_crossfade();
   }
 }
 
@@ -1257,7 +2161,7 @@ void AtlasWidget::refresh_directory() {
     if (undecided_only_ && !is_region_undecided(r)) continue;
     if (!region_matches_search(r, q)) continue;
     auto* item = new QListWidgetItem(
-        QStringLiteral("[Pin] %1  (%2 / %3)")
+        QStringLiteral("Pin · %1  (%2 / %3)")
             .arg(QString::fromStdString(r.title),
                  QString::fromStdString(display_confidence(r.placement_confidence)),
                  QString::fromStdString(display_coord_confidence(r.coord_confidence))));
@@ -1271,7 +2175,7 @@ void AtlasWidget::refresh_directory() {
     if (undecided_only_ && !is_character_undecided(ch)) continue;
     if (!character_matches_search(ch, q)) continue;
     auto* item = new QListWidgetItem(
-        QStringLiteral("[Who] %1  (%2)")
+        QStringLiteral("Cast · %1  (%2)")
             .arg(QString::fromStdString(ch.name),
                  QString::fromStdString(ch.kind.empty() ? "?" : ch.kind)));
     item->setData(Qt::UserRole, "who");
@@ -1280,7 +2184,44 @@ void AtlasWidget::refresh_directory() {
     ++count;
   }
 
-  directory_group_->setTitle(QStringLiteral("Atlas Directory (%1)").arg(count));
+  for (const auto& fac : index_.factions) {
+    if (!q.isEmpty() && !matches_query(q, fac.name) && !matches_query(q, fac.id)) continue;
+    auto* item = new QListWidgetItem(
+        QStringLiteral("Faction · %1").arg(QString::fromStdString(fac.name)));
+    item->setData(Qt::UserRole, "faction");
+    item->setData(Qt::UserRole + 1, QString::fromStdString(fac.id));
+    directory_list_->addItem(item);
+    ++count;
+  }
+
+  if (tab_directory_btn_) {
+    tab_directory_btn_->setText(QStringLiteral("Directory (%1)").arg(count));
+  }
+}
+
+void AtlasWidget::refresh_open_gaps() {
+  if (!gaps_list_) return;
+  gaps_list_->clear();
+  const QString q = normalize_q(search_query());
+  const auto gaps = collect_open_gaps(index_);
+  int count = 0;
+  for (const auto& g : gaps) {
+    if (!q.isEmpty() && !matches_query(q, g.title) && !matches_query(q, g.reason) &&
+        !matches_query(q, g.target_id)) {
+      continue;
+    }
+    auto* item = new QListWidgetItem(
+        QStringLiteral("%1 — %2").arg(QString::fromStdString(g.title),
+                                      QString::fromStdString(g.reason)));
+    item->setData(Qt::UserRole, QString::fromStdString(g.target_kind));
+    item->setData(Qt::UserRole + 1, QString::fromStdString(g.target_id));
+    gaps_list_->addItem(item);
+    ++count;
+  }
+  open_gaps_count_ = count;
+  if (tab_gaps_btn_) {
+    tab_gaps_btn_->setText(QStringLiteral("Open Gaps (%1)").arg(count));
+  }
 }
 
 QString AtlasWidget::active_deep_link() const {
@@ -1320,6 +2261,18 @@ QString AtlasWidget::inspector_source_summary() const {
   return source_text_label_ ? source_text_label_->text() : QString();
 }
 
+QString AtlasWidget::inspector_description() const {
+  return description_label_ ? description_label_->text() : QString();
+}
+
+PortraitVisualState AtlasWidget::hero_portrait_state() const {
+  return hero_avatar_ ? hero_avatar_->visual_state() : PortraitVisualState::Missing;
+}
+
+bool AtlasWidget::hero_portrait_has_image() const {
+  return hero_avatar_ && hero_avatar_->has_image();
+}
+
 // ===========================================================================
 // AtlasScreen (rp::dashboard::Screen adapter)
 // ===========================================================================
@@ -1327,7 +2280,7 @@ AtlasScreen::AtlasScreen(QWidget* parent) : widget_(new AtlasWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor AtlasScreen::descriptor() const {
   return {"atlas", "Atlas", "Command & Telemetry",
-          "Interactive lore world map, §7 relationship graph, and cited canon inspector"};
+          "Interactive lore world map, §7 relationship graph, portraits, and cited canon inspector"};
 }
 
 void AtlasScreen::attach(const rp::dashboard::ScreenContext& ctx) {
@@ -1357,7 +2310,7 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
   out.push_back({"atlas.nudge", "Toggle pin nudge workbench", "Atlas", "N",
                  "atlas nudge pins move world_map workbench",
                  [this]() { widget_->set_nudge_mode(!widget_->nudge_mode()); }});
-  out.push_back({"atlas.view.toggle", "Switch Map / Relationship Graph", "Atlas", "M",
+  out.push_back({"atlas.view.toggle", "Switch Map / 2D Relationship Graph", "Atlas", "M",
                  "atlas map graph view switch", [this]() {
                    widget_->set_view_mode(widget_->view_mode() == AtlasViewMode::Map
                                               ? AtlasViewMode::Graph
@@ -1369,16 +2322,32 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
   out.push_back({"atlas.filter.mechanics", "Toggle Show GDD / Mechanics", "Atlas", "G",
                  "atlas mechanics gdd rules toggle",
                  [this]() { widget_->set_show_mechanics(!widget_->show_mechanics()); }});
+  out.push_back({"atlas.safe_share", "Toggle Safe Share (T0 Portrait Mask)", "Atlas", "",
+                 "atlas safe share mask tier t0 portrait",
+                 [this]() { widget_->set_safe_share(!widget_->safe_share()); }});
+  out.push_back({"atlas.motion", "Toggle Animations (Reduce Motion)", "Atlas", "",
+                 "atlas motion animation reduce off toggle",
+                 [this]() { widget_->set_animations_enabled(!widget_->animations_enabled()); }});
+  out.push_back({"atlas.drawer.toggle", "Toggle Inspector Drawer", "Atlas", "",
+                 "atlas drawer collapse expand inspector sidebar",
+                 [this]() { widget_->set_drawer_collapsed(!widget_->drawer_collapsed()); }});
+  out.push_back({"atlas.drawer.gaps", "Show Open Gaps Tab", "Atlas", "",
+                 "atlas open gaps missing portrait undecided", [this]() {
+                   widget_->set_drawer_collapsed(false);
+                   widget_->set_drawer_tab(DrawerTab::OpenGaps);
+                 }});
   out.push_back({"atlas.open_source", "Open Source for Current Selection", "Atlas", "O",
                  "atlas open source markdown citation",
                  [this]() { widget_->open_selected_source(true); }});
   out.push_back({"atlas.causeway", "Open Causeway Island (3) Site List", "Atlas", "",
-                 "atlas causeway conservatory gallery annex cluster",
-                 [this]() { widget_->open_causeway_cluster_list(); }});
+                 "atlas causeway conservatory gallery annex cluster", [this]() {
+                   widget_->set_drawer_collapsed(false);
+                   widget_->set_drawer_tab(DrawerTab::Inspector);
+                   widget_->open_causeway_cluster_list();
+                 }});
   out.push_back({"atlas.reload", "Reload Lore Index", "Atlas", "F5", "atlas reload refresh lore",
                  [this]() { widget_->reload(); }});
 
-  // Dynamic Ctrl+K jump entries for every pin and character in the loaded index.
   for (const auto& r : widget_->index().regions) {
     std::string kw = "atlas pin map region " + r.id;
     for (const auto& a : r.aliases) kw += " " + a;
@@ -1403,7 +2372,8 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
 
 std::vector<rp::dashboard::ShortcutHint> AtlasScreen::shortcuts() const {
   return {
-      {"M", "Switch between World Map and §7 Relationship Graph", "View"},
+      {"M", "Switch between World Map and 2D §7 Relationship Graph", "View"},
+      {"Shift+M", "Open §7 Relationship Graph in an independent 3D pop-out window", "View"},
       {"U", "Toggle Undecided-Only filter (inferred / drafted / open)", "Filters"},
       {"G", "Toggle Show GDD / Mechanics (off by default)", "Filters"},
       {"O", "Open cited markdown source for current selection (read-only)", "Inspector"},
@@ -1419,3 +2389,4 @@ void AtlasScreen::on_layout_reset() {
 
 }  // namespace rp::dashboard::atlas_shell
 
+#include "atlas_screen.moc"

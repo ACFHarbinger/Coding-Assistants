@@ -1,13 +1,15 @@
 #pragma once
 
-// Qt-free data model, /lore/index v0 JSON parser, deep-link helpers, and
-// source-path validation for the native dashboard Lore Atlas shell (#264).
+// Qt-free data model, /lore/index v0 JSON parser, portrait contract helpers (U1/U3),
+// deep-link helpers, open-gaps summary, and source-path validation for the native
+// dashboard Lore Atlas shell (#264, #275).
 //
 // Roadmap rules enforced here:
 //   - Rule 1: Consume /lore/index JSON only; zero markdown parsing in C++.
 //   - Rule 3: Split placement_confidence and coord_confidence preserved verbatim.
 //   - Rule 4: Mechanics/GDD flag defaults OFF.
 //   - Rule 5: Never invent canon; missing link roles and unknowns format as "?".
+//   - Rule 7: Portrait tier is never guessed; unknown tier masks under Safe Share.
 
 #include <filesystem>
 #include <optional>
@@ -18,6 +20,18 @@
 #include "dashboard/core/screen.h"
 
 namespace rp::dashboard::atlas_shell {
+
+// Animation timing budget (ms) matching docs/design/atlas/ui-pass-v1.md §2.
+inline constexpr int kAnimHoverCardMs = 120;
+inline constexpr int kAnimInspectorCrossfadeMs = 140;
+inline constexpr int kAnimDrawerSlideMs = 180;
+inline constexpr int kAnimClusterFanOutMs = 220;
+inline constexpr int kAnimMapFlyToMs = 280;
+inline constexpr int kAnimGraph3DFlyToMs = 320;
+
+inline constexpr int effective_anim_duration_ms(int base_ms, bool animations_enabled) {
+  return animations_enabled ? base_ms : 0;
+}
 
 struct SourceRef {
   std::string file;      // Repo-relative file path when known (e.g. docs/design/bibles/lore_bible.md)
@@ -67,6 +81,22 @@ struct AtlasRegion {
   std::vector<RegionCharacterLink> characters;
 };
 
+struct AtlasPortrait {
+  bool available = false;
+  std::string path;       // Repo-relative concept still path when known
+  std::string tier;       // "" when unknown/null (treated as above-T0 under safe=1), else "T0"|"T1"|"T2"
+  std::string url_full;   // e.g. "/lore/portrait/<id>?size=full&safe=0"
+  std::string url_thumb;  // e.g. "/lore/portrait/<id>?size=thumb&safe=0"
+  SourceRef source;
+};
+
+enum class PortraitVisualState {
+  NormalT0,
+  NormalHigherTier,
+  SafeMasked,
+  Missing,
+};
+
 struct AtlasCharacter {
   std::string id;
   std::string name;
@@ -77,6 +107,7 @@ struct AtlasCharacter {
   SourceRef brief;
   SourceRef lore;
   SourceRef squad_source;
+  AtlasPortrait portrait;  // Additive U1 (#273) portrait contract; defaults unavailable.
   std::vector<CharacterRegionLink> links;
 };
 
@@ -145,6 +176,13 @@ struct ResolvedSourcePath {
   std::string reason;
 };
 
+struct OpenGapItem {
+  std::string target_kind;  // "pin" | "who"
+  std::string target_id;
+  std::string title;
+  std::string reason;
+};
+
 // Parses `/lore/index` v0 JSON (or fallback `world_map.json` with `"pins"`).
 bool parse_lore_index_json(std::string_view json_text, AtlasIndex& out,
                            std::string* error_out = nullptr);
@@ -166,6 +204,24 @@ std::string display_role(std::string_view role);
 std::string display_confidence(std::string_view confidence);
 std::string display_coord_confidence(std::string_view coord_confidence);
 std::string format_source_summary(const SourceRef& ref);
+
+// Display-only stripping of raw markdown emphasis tokens (e.g. "**Name:** **Thalassa**")
+// without modifying any source markdown file (Roadmap Rule 1).
+std::string clean_lore_prose_for_display(std::string_view raw);
+
+// U1/U3 portrait helpers (Roadmap Rules 5 & 7).
+bool is_portrait_provably_t0(const AtlasPortrait& portrait);
+PortraitVisualState portrait_visual_state(const AtlasPortrait& portrait, bool safe_share);
+std::string portrait_request_path(const AtlasCharacter& ch, std::string_view size, bool safe_share);
+std::string portrait_tier_badge(const AtlasPortrait& portrait, bool safe_share);
+std::string character_initials(std::string_view display_name);
+
+// Repo-relative path to Overseer Cross's picked pin medallion when one exists for a region.
+std::string picked_pin_medallion_rel_path(std::string_view region_id);
+
+// Collects undecided regions, untyped links, open mysteries, and missing portraits for
+// the right-drawer "Open Gaps" tab (never invents canon).
+std::vector<OpenGapItem> collect_open_gaps(const AtlasIndex& idx);
 
 // True when a label/note describes mechanics/GDD details (e.g. "[H]", pair-gate, card cost)
 // that belong behind the "Show GDD / Mechanics" toggle (default OFF, Roadmap Rule 4).
