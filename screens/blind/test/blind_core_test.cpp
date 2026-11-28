@@ -27,12 +27,12 @@ int main() {
   expect(parse_choice("bogus") == Choice::CannotTell, "choice fallback");
 
   Value root;
-  expect(rp::dashboard::json_lite::parse(R"({"packs": ["owner-pack-v2", "other"]})", root), "packs parse");
+  expect(rp::dashboard::json_lite::parse(R"({"packs": ["overseer-pack-v2", "other"]})", root), "packs parse");
   std::vector<std::string> packs;
-  expect(parse_pack_list(root, packs) && packs.size() == 2 && packs[0] == "owner-pack-v2", "pack list");
+  expect(parse_pack_list(root, packs) && packs.size() == 2 && packs[0] == "overseer-pack-v2", "pack list");
 
   expect(rp::dashboard::json_lite::parse(R"({
-    "pack": "owner-pack-v2", "pairs": ["p1", "p2"],
+    "pack": "overseer-pack-v2", "pairs": ["p1", "p2"],
     "reviewers": [{"name": "afonso", "submitted": true}],
     "revealed": false, "choices": ["left", "right"]
   })", root), "info parse");

@@ -100,7 +100,7 @@ void test_url_policy() {
 }
 
 void test_auth_resolution(const std::filesystem::path& tmp_root) {
-  // 1. Missing accounts.json -> uninitialized implicit local owner, empty Authorization header.
+  // 1. Missing accounts.json -> uninitialized implicit local overseer, empty Authorization header.
   const auto uninit_dir = tmp_root / "uninit";
   std::filesystem::create_directories(uninit_dir);
   auto a0 = rp::dashboard::resolve_auth(uninit_dir, "ignored-token-when-uninit");
@@ -113,19 +113,19 @@ void test_auth_resolution(const std::filesystem::path& tmp_root) {
   const auto acct_file = acct_dir / "accounts.json";
   {
     std::ofstream out(acct_file);
-    out << R"({"partner":{"role":"partner","enabled":true,"token":"tok_p"},"afonso":{"role":"owner","enabled":true,"token":"tok_owner_123"}})";
+    out << R"({"partner":{"role":"partner","enabled":true,"token":"tok_p"},"afonso":{"role":"overseer","enabled":true,"token":"tok_overseer_123"}})";
   }
   ::chmod(acct_file.c_str(), 0644);
   auto a_bad_mode = rp::dashboard::resolve_auth(tmp_root / "init", "");
   check(a_bad_mode.accounts_initialized && !a_bad_mode.error.empty(),
         "rejects accounts.json without mode 0600");
 
-  // 3. Correct mode 0600 -> picks enabled owner token, skips partner.
+  // 3. Correct mode 0600 -> picks enabled overseer token, skips partner.
   ::chmod(acct_file.c_str(), 0600);
-  auto a_owner = rp::dashboard::resolve_auth(tmp_root / "init", "");
-  check(a_owner.accounts_initialized && a_owner.error.empty(), "reads 0600 accounts.json");
-  check(a_owner.account_name == "afonso", "selects enabled owner account");
-  check(a_owner.authorization_header == "Bearer tok_owner_123", "builds Bearer header");
+  auto a_overseer = rp::dashboard::resolve_auth(tmp_root / "init", "");
+  check(a_overseer.accounts_initialized && a_overseer.error.empty(), "reads 0600 accounts.json");
+  check(a_overseer.account_name == "afonso", "selects enabled overseer account");
+  check(a_overseer.authorization_header == "Bearer tok_overseer_123", "builds Bearer header");
 
   // 4. Env token override when initialized.
   auto a_env = rp::dashboard::resolve_auth(tmp_root / "init", "override_tok");

@@ -36,7 +36,7 @@ int main() {
         "note": "",
         "edits": [],
         "has_image": false,
-        "owner_rating": null
+        "overseer_rating": null
       },
       {
         "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
@@ -52,7 +52,7 @@ int main() {
         "height": 768,
         "image_sha256": "0123456789abcdef0123456789abcdef",
         "has_image": true,
-        "owner_rating": 5,
+        "overseer_rating": 5,
         "comfy": {"reachable": false, "batch_command": "python3 run_batch.py"}
       }
     ]
@@ -61,7 +61,7 @@ int main() {
   std::vector<JobRecord> jobs;
   expect(parse_jobs_list_json(jobs_json, jobs) && jobs.size() == 2, "parse 2 jobs");
   expect(jobs[0].short_id() == "aaaaaaaa", "short_id");
-  expect(jobs[1].edit_count == 1 && jobs[1].owner_rating == 5 && jobs[1].comfy.has_value(),
+  expect(jobs[1].edit_count == 1 && jobs[1].overseer_rating == 5 && jobs[1].comfy.has_value(),
          "parsed edits, rating, comfy");
 
   expect(filter_jobs(jobs, JobFilter::All, "").size() == 2, "filter all");
@@ -82,7 +82,7 @@ int main() {
              v.string_or("asset_id") == "card.1",
          "non-empty asset_id included");
   expect(rp::dashboard::json_lite::parse(build_rating_payload(99, "great"), v) &&
-             v.int_or("owner_rating") == 5,
+             v.int_or("overseer_rating") == 5,
          "rating clamped to 5");
   expect(rp::dashboard::json_lite::parse(build_decision_payload("keep", "ok"), v) &&
              v.string_or("decision") == "keep",

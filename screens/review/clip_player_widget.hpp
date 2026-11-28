@@ -19,7 +19,7 @@ struct MpvSnapshot;
 
 namespace rp::dashboard::review {
 
-// One embedded clip. The owner ReviewWidget owns 0-2 of these (open clip +
+// One embedded clip. The overseer ReviewWidget owns 0-2 of these (open clip +
 // blind-compare clip), drives the shared Play both / Step both through
 // restart_play()/step_frames() and keeps the sync group in review_model.
 class ClipPlayerWidget : public QWidget {

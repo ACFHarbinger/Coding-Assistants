@@ -147,7 +147,7 @@ void CurateWidget::build_ui() {
     auto* save_rate_btn = new QPushButton("Save Rating", right_box);
     rate_row->addWidget(rating_spin_);
     rate_row->addWidget(save_rate_btn);
-    ed_form->addRow("Owner Rating", rate_row);
+    ed_form->addRow("Overseer Rating", rate_row);
     right_layout->addLayout(ed_form);
 
     auto* move_row = new QHBoxLayout();
@@ -183,7 +183,7 @@ void CurateWidget::build_ui() {
     auto* cat_root = new QVBoxLayout(cat_page);
 
     auto* cat_top = new QHBoxLayout();
-    role_label_ = new QLabel("Role: owner", cat_page);
+    role_label_ = new QLabel("Role: overseer", cat_page);
     catalog_state_combo_ = new QComboBox(cat_page);
     catalog_state_combo_->addItem("All states", "");
     catalog_state_combo_->addItem("pending", "pending");
@@ -224,7 +224,7 @@ void CurateWidget::build_ui() {
     purpose_combo_->addItem("character_lora");
     purpose_combo_->addItem("style_lora");
     purpose_combo_->addItem("eval");
-    export_adult_check_ = new QCheckBox("Owner confirmed all T1/T2 subjects are adult-coded", exp_box);
+    export_adult_check_ = new QCheckBox("Overseer confirmed all T1/T2 subjects are adult-coded", exp_box);
     auto* export_btn = new QPushButton("Export Selected to Dataset", exp_box);
     exp_form->addRow("Dataset name", export_name_edit_);
     exp_form->addRow("Trigger base", trigger_edit_);
@@ -362,7 +362,7 @@ void CurateWidget::refresh_all() {
     get_raw("/me", [this](bool ok, const QByteArray& bytes, const QString&) {
         if (!ok) return;
         role_ = dashboard_role_from_json(bytes.toStdString());
-        role_label_->setText(role_ == DashboardRole::Owner ? "Role: owner" : "Role: partner (read-only adult gate)");
+        role_label_->setText(role_ == DashboardRole::Overseer ? "Role: overseer" : "Role: partner (read-only adult gate)");
     });
     on_refresh_catalog();
 }
@@ -437,7 +437,7 @@ void CurateWidget::rebuild_images_list() {
             QString text = QString("[%1] %2").arg(
                 QString::fromStdString(bucket_id(img.bucket)),
                 QString::fromStdString(img.name));
-            if (img.has_owner_rating) text += QString(" ★%1").arg(img.owner_rating);
+            if (img.has_overseer_rating) text += QString(" ★%1").arg(img.overseer_rating);
             images_list_->addItem(text);
         }
     }
@@ -593,7 +593,7 @@ void CurateWidget::on_image_selected() {
     QStringList tlist;
     for (const auto& t : img->tags) tlist << QString::fromStdString(t);
     tags_edit_->setText(tlist.join(", "));
-    rating_spin_->setValue(img->has_owner_rating ? img->owner_rating : 3);
+    rating_spin_->setValue(img->has_overseer_rating ? img->overseer_rating : 3);
     load_image_preview(*img);
 }
 
@@ -638,7 +638,7 @@ void CurateWidget::on_save_rating() {
                   [this, set_id](bool ok, const std::string&, const QString& err) {
                       if (!ok) set_status("Rating save failed: " + err);
                       else {
-                          set_status("Owner rating saved.");
+                          set_status("Overseer rating saved.");
                           load_set_detail(set_id);
                       }
                   });

@@ -1,7 +1,7 @@
 // Live POSIX loopback HTTP integration test for the Search screen (#229)
 // against a real local control server (POST /catalog/search and
 // POST /pipeline/query/preview). GET /session is optional on this server and
-// its failure path (default owner) is covered by the unit tests.
+// its failure path (default overseer) is covered by the unit tests.
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
@@ -75,7 +75,7 @@ int main(int argc, char** argv) {
   draft.exclude = {"hat"};
 
   auto [st_pv, body_pv] = http_call(host, port, "POST", "/pipeline/query/preview",
-                                    build_preview_payload("danbooru", draft, "owner"));
+                                    build_preview_payload("danbooru", draft, "overseer"));
   expect(st_pv == 200, "POST /pipeline/query/preview HTTP 200");
   PreviewResponse preview;
   expect(parse_preview_response(body_pv, preview), "parse preview response");

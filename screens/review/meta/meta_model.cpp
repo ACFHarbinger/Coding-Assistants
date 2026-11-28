@@ -221,7 +221,7 @@ bool parse_meta_view(const std::string& body, MetaView& out, std::string* error)
     }
   }
   // "effective || auto" in MetaPanel.tsx: an absent effective falls back to
-  // auto, but an empty-yet-present effective (owner cleared the values) wins.
+  // auto, but an empty-yet-present effective (overseer cleared the values) wins.
   out.effective = root.has("effective") ? values_from_json(root.at("effective")) : out.auto_values;
   out.info = info_from_json(root.at("info"));
   const JsonValue& sync = root.at("sync");

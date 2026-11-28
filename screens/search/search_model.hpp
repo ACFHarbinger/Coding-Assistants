@@ -95,7 +95,7 @@ struct PreviewResponse {
 bool parse_preview_response(const std::string& body, PreviewResponse& out);
 
 // /session role; "partner" only on an explicit {"role": "partner"}, else
-// "owner" (the web screen defaults to owner on any failure).
+// "overseer" (the web screen defaults to overseer on any failure).
 std::string parse_session_role(const std::string& body);
 
 }  // namespace rp::dashboard::search

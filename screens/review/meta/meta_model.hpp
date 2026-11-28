@@ -68,9 +68,9 @@ struct MetaInfo {
 // /media/meta GET response (MetaView in MetaPanel.tsx).
 struct MetaView {
   MetaValues auto_values;                          // "auto" in JSON
-  std::optional<MetaValues> manual;                // partial owner overrides
+  std::optional<MetaValues> manual;                // partial overseer overrides
   std::vector<MetaField> manual_fields;
-  MetaValues effective;                            // owner values win
+  MetaValues effective;                            // overseer values win
   MetaInfo info;
   std::string sync_status;
   int sync_overrides = 0;

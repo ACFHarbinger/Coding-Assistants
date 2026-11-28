@@ -50,16 +50,16 @@ int main() {
     const std::string body =
         "{\"id\":\"s1\",\"name\":\"S\",\"created\":\"t\",\"counts\":{},\"images\":["
         "{\"name\":\"a.png\",\"bucket\":\"inbox\",\"caption\":\"cap\",\"tags\":[\"wood\",\"dummy\"],"
-        "\"width\":512,\"height\":768,\"sha256\":\"abc\",\"owner_rating\":4},"
+        "\"width\":512,\"height\":768,\"sha256\":\"abc\",\"overseer_rating\":4},"
         "{\"name\":\"b.png\",\"bucket\":\"kept\",\"caption\":\"\",\"tags\":[],"
-        "\"width\":null,\"height\":null,\"sha256\":\"\",\"owner_rating\":null}]}";
+        "\"width\":null,\"height\":null,\"sha256\":\"\",\"overseer_rating\":null}]}";
     ArtSet set = art_set_from_json(body);
     expect(set.images.size() == 2, "set images size");
     expect(set.images[0].bucket == Bucket::Inbox && set.images[1].bucket == Bucket::Kept, "image buckets");
     expect(set.images[0].tags.size() == 2 && set.images[0].tags[1] == "dummy", "image tags");
     expect(set.images[0].width == 512 && set.images[0].height == 768, "image dims");
-    expect(set.images[0].has_owner_rating && set.images[0].owner_rating == 4, "image rating");
-    expect(!set.images[1].has_owner_rating, "null rating absent");
+    expect(set.images[0].has_overseer_rating && set.images[0].overseer_rating == 4, "image rating");
+    expect(!set.images[1].has_overseer_rating, "null rating absent");
     expect(set.images[1].width == 0, "null dims become 0");
   }
 
@@ -103,7 +103,7 @@ int main() {
         "{\"id\":\"img1\",\"sha256\":\"deadbeef\",\"review_state\":\"kept\",\"content_tier\":\"T1\","
         "\"source_site\":\"site-a\",\"aesthetic_waifu_v3\":0.71,\"aesthetic_v25\":null,"
         "\"age_signal\":\"soft\",\"tags\":[{\"tag\":\"1girl\",\"origin\":\"wd14\",\"confidence\":0.9},"
-        "{\"tag\":\"hero\",\"origin\":\"owner\"}],\"quarantine_reason\":null},"
+        "{\"tag\":\"hero\",\"origin\":\"overseer\"}],\"quarantine_reason\":null},"
         "{\"id\":\"img2\",\"sha256\":\"feed\",\"review_state\":\"quarantine\",\"content_tier\":null,"
         "\"tags\":[],\"quarantine_reason\":\"review outputs\"}]}";
     auto images = catalog_images_from_json(body);
@@ -117,13 +117,13 @@ int main() {
     expect(review_state_badge_class("kept") == "badge badge-ok", "state badge kept");
     expect(review_state_badge_class("quarantine") == "badge badge-warn", "state badge quarantine");
     expect(review_state_badge_class("rejected") == "badge badge-error", "state badge rejected");
-    expect(tags_by_origin(images[0], "owner").size() == 1, "tags by origin");
+    expect(tags_by_origin(images[0], "overseer").size() == 1, "tags by origin");
   }
 
   // Role, trigger preview.
   expect(dashboard_role_from_json("{\"role\":\"partner\"}") == DashboardRole::Partner, "partner role");
-  expect(dashboard_role_from_json("{\"role\":\"owner\"}") == DashboardRole::Owner, "owner role");
-  expect(dashboard_role_from_json("junk") == DashboardRole::Owner, "role default owner");
+  expect(dashboard_role_from_json("{\"role\":\"overseer\"}") == DashboardRole::Overseer, "overseer role");
+  expect(dashboard_role_from_json("junk") == DashboardRole::Overseer, "role default overseer");
   expect(trigger_preview("charlotte") == "rp_charlotte", "trigger preview");
   expect(trigger_preview("") == "rp_name", "trigger preview empty");
   expect(trigger_preview("  ") == "rp_name", "trigger preview blank");
@@ -150,7 +150,7 @@ int main() {
   expect(tags_request_json("a.png", {"wood", "dummy"}) ==
              "{\"image\":\"a.png\",\"tags\":[\"wood\",\"dummy\"]}",
          "tags body");
-  expect(rating_request_json("a.png", 4) == "{\"image\":\"a.png\",\"owner_rating\":4}", "rating body");
+  expect(rating_request_json("a.png", 4) == "{\"image\":\"a.png\",\"overseer_rating\":4}", "rating body");
   expect(move_request_json("a.png", Bucket::Rejected) == "{\"image\":\"a.png\",\"to\":\"rejected\"}",
          "move body");
   expect(promote_request_json(true) == "{\"adult_confirmed\":true}", "promote body");

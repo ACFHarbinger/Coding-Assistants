@@ -327,7 +327,7 @@ void ReviewWidget::build_ui() {
   viewer_layout_all->addLayout(submit_row);
   viewer_layout_all->addWidget(last_verdict_label_);
   viewer_layout_all->addWidget(record_view_);
-  // #224: owner metadata editor (images) under the verdict form.
+  // #224: overseer metadata editor (images) under the verdict form.
   meta_panel_ = new MetaPanelWidget(nam_, viewer_);
   meta_panel_->setObjectName(QStringLiteral("meta_panel"));
   meta_panel_->set_base_url(base_url_);

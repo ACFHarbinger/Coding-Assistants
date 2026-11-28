@@ -100,9 +100,9 @@ int main() {
   check(preview.drop_stats.size() == 1 && preview.drop_stats[0].count == 3, "drop stats");
 
   check(parse_session_role(R"({"role": "partner"})") == "partner", "partner role");
-  check(parse_session_role(R"({"role": "owner"})") == "owner", "owner role");
-  check(parse_session_role("not json") == "owner", "owner fallback on garbage");
-  check(parse_session_role("{}") == "owner", "owner fallback on empty");
+  check(parse_session_role(R"({"role": "overseer"})") == "overseer", "overseer role");
+  check(parse_session_role("not json") == "overseer", "overseer fallback on garbage");
+  check(parse_session_role("{}") == "overseer", "overseer fallback on empty");
 
   if (failures == 0) std::cout << "search_core_tests OK\n";
   return failures == 0 ? 0 : 1;

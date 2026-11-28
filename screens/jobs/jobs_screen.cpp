@@ -213,7 +213,7 @@ void JobQueueWidget::build_ui() {
   edit_row->addWidget(undo_btn);
 
   auto* rate_row = new QHBoxLayout();
-  rate_row->addWidget(new QLabel("Owner rating (1-5):", detail_panel_));
+  rate_row->addWidget(new QLabel("Overseer rating (1-5):", detail_panel_));
   rating_spin_ = new QSpinBox(detail_panel_);
   rating_spin_->setRange(1, 5);
   rating_spin_->setValue(3);
@@ -418,8 +418,8 @@ void JobQueueWidget::refresh_list() {
     std::reverse(filtered.begin(), filtered.end());
   } else if (sort_order == "rating_desc") {
     std::stable_sort(filtered.begin(), filtered.end(), [](const JobRecord& a, const JobRecord& b) {
-      const int ra = a.owner_rating.value_or(-1);
-      const int rb = b.owner_rating.value_or(-1);
+      const int ra = a.overseer_rating.value_or(-1);
+      const int rb = b.overseer_rating.value_or(-1);
       return ra > rb;
     });
   } else if (sort_order == "title_asc") {
@@ -440,7 +440,7 @@ void JobQueueWidget::refresh_list() {
                             QString::fromStdString(j.display_title()),
                             QString::fromStdString(j.short_id()));
     if (j.has_image) line += " · PNG";
-    if (j.owner_rating.has_value()) line += QString(" · ★%1").arg(*j.owner_rating);
+    if (j.overseer_rating.has_value()) line += QString(" · ★%1").arg(*j.overseer_rating);
     auto* item = new QListWidgetItem(line, jobs_list_);
     item->setData(Qt::UserRole, QString::fromStdString(j.id));
     if (j.id == selected_id_) select_row = static_cast<int>(i);
@@ -459,8 +459,8 @@ void JobQueueWidget::refresh_selected_panel() {
                      .arg(QString::fromStdString(job->workflow).toHtmlEscaped())
                      .arg(job->seed)
                      .arg(QString::fromStdString(job->status).toHtmlEscaped());
-  if (job->owner_rating.has_value()) {
-    head += QString(" · rated %1/5").arg(*job->owner_rating);
+  if (job->overseer_rating.has_value()) {
+    head += QString(" · rated %1/5").arg(*job->overseer_rating);
   }
   selected_header_->setText(head);
 
@@ -476,7 +476,7 @@ void JobQueueWidget::refresh_selected_panel() {
     preview_label_->hide();
     preview_label_->clear();
   }
-  if (job->owner_rating.has_value()) rating_spin_->setValue(*job->owner_rating);
+  if (job->overseer_rating.has_value()) rating_spin_->setValue(*job->overseer_rating);
   note_edit_->setPlainText(QString::fromStdString(job->note));
 
   if (job->comfy.has_value()) {
@@ -689,7 +689,7 @@ JobQueueScreen::JobQueueScreen(QWidget* parent) : widget_(new JobQueueWidget(par
 
 rp::dashboard::ScreenDescriptor JobQueueScreen::descriptor() const {
   return {"jobs", "Job Queue", "Art Review",
-          "Art jobs, PNG edits, owner rating, Keep/Reject decisions, and ComfyUI probe"};
+          "Art jobs, PNG edits, overseer rating, Keep/Reject decisions, and ComfyUI probe"};
 }
 
 void JobQueueScreen::attach(const rp::dashboard::ScreenContext& ctx) {

@@ -28,8 +28,8 @@ int main(int argc, char** argv) {
     std::cerr << "FAIL: default query/source state changed\n";
     return 1;
   }
-  if (widget.role() != "owner") {
-    std::cerr << "FAIL: role must fall back to owner\n";
+  if (widget.role() != "overseer") {
+    std::cerr << "FAIL: role must fall back to overseer\n";
     return 1;
   }
 

@@ -33,8 +33,8 @@ struct SetImage {
   long long width = 0;
   long long height = 0;
   std::string sha256;
-  bool has_owner_rating = false;
-  int owner_rating = 0;  // 1..5, valid only when has_owner_rating
+  bool has_overseer_rating = false;
+  int overseer_rating = 0;  // 1..5, valid only when has_overseer_rating
 };
 
 struct ArtSet {
@@ -91,7 +91,7 @@ struct CatalogTag {
   std::string tag;
   std::optional<std::string> category;
   std::optional<double> confidence;
-  std::optional<std::string> origin;  // wd14 | site | owner
+  std::optional<std::string> origin;  // wd14 | site | overseer
 };
 
 struct CatalogImage {
@@ -108,10 +108,10 @@ struct CatalogImage {
 };
 std::vector<CatalogImage> catalog_images_from_json(const std::string& body);
 
-enum class DashboardRole { Owner, Partner };
+enum class DashboardRole { Overseer, Partner };
 DashboardRole dashboard_role_from_json(const std::string& body);
 
-// T1/T2 tiers require the owner adult-appearance review before export.
+// T1/T2 tiers require the overseer adult-appearance review before export.
 bool tier_needs_adult(const CatalogImage& image);
 std::string review_state_badge_class(const std::string& state);
 std::vector<CatalogTag> tags_by_origin(const CatalogImage& image, const std::string& origin);
@@ -137,7 +137,7 @@ std::string set_diversity_url(const std::string& set_id);
 std::string create_set_request_json(const std::string& name);
 std::string caption_request_json(const std::string& image, const std::string& text);
 std::string tags_request_json(const std::string& image, const std::vector<std::string>& tags);
-std::string rating_request_json(const std::string& image, int owner_rating);
+std::string rating_request_json(const std::string& image, int overseer_rating);
 std::string move_request_json(const std::string& image, Bucket to);
 std::string promote_request_json(bool adult_confirmed);
 

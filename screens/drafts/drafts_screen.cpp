@@ -302,7 +302,7 @@ DraftsScreen::DraftsScreen(QWidget* parent) : widget_(new DraftsWidget(parent)) 
 
 rp::dashboard::ScreenDescriptor DraftsScreen::descriptor() const {
   return {"drafts", "Drafts", "Creation & Pipeline",
-          "Prompt drafts; the local 9B model may assist wording, the owner accepts into a job."};
+          "Prompt drafts; the local 9B model may assist wording, the overseer accepts into a job."};
 }
 
 void DraftsScreen::attach(const rp::dashboard::ScreenContext& ctx) {

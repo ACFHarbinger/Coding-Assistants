@@ -202,7 +202,7 @@ std::string parse_session_role(const std::string& body) {
       if (role->as_string() == "partner") return "partner";
     }
   }
-  return "owner";
+  return "overseer";
 }
 
 }  // namespace rp::dashboard::search

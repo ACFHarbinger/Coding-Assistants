@@ -22,8 +22,8 @@ int main(int argc, char** argv) {
       "id":"s1","name":"Charlotte Set","created":"2026-11-25",
       "counts":{"inbox":1,"kept":1},
       "images":[
-        {"name":"a.png","bucket":"inbox","caption":"pose 1","tags":["solo"],"width":512,"height":512,"owner_rating":4},
-        {"name":"b.png","bucket":"kept","caption":"pose 2","tags":["sword"],"width":512,"height":512,"owner_rating":5}
+        {"name":"a.png","bucket":"inbox","caption":"pose 1","tags":["solo"],"width":512,"height":512,"overseer_rating":4},
+        {"name":"b.png","bucket":"kept","caption":"pose 2","tags":["sword"],"width":512,"height":512,"overseer_rating":5}
       ]
     })");
     assert(w.current_set().has_value() && w.current_set()->images.size() == 2);

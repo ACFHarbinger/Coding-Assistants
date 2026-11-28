@@ -21,7 +21,7 @@ struct MpvEngineOptions {
   // Audio output: "auto" for desktop playback, "null" for headless/ctest runs.
   std::string ao = "auto";
   // Hardware decoding preference. Default "no": "auto-safe" produced heavy
-  // block noise on the owner's NVIDIA + AMD (Wayland) machine through the GL
+  // block noise on the overseer's NVIDIA + AMD (Wayland) machine through the GL
   // interop. Override with env RP_DASHBOARD_HWDEC (e.g. "auto-safe", "nvdec-copy").
   std::string hwdec = "no";
   // Subtitles off by default; the player's Subtitles menu turns a track on.

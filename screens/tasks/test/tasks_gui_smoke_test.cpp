@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
     "open": 1,
     "tasks": [{
       "id": "abcdef0123456789abcdef0123456789",
-      "title": "Owner Decision: Native Dashboard",
+      "title": "Overseer Decision: Native Dashboard",
       "description": "Please answer the inline ask blocks.",
       "where": "Tasks",
       "link": "#/tasks?open=abcdef0123456789abcdef0123456789",

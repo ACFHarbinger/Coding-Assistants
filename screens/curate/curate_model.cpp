@@ -47,10 +47,10 @@ SetImage set_image_from_json(const JsonValue& raw) {
   image.width = raw.at("width").as_int();
   image.height = raw.at("height").as_int();
   image.sha256 = raw.at("sha256").as_string();
-  const JsonValue& rating = raw.at("owner_rating");
+  const JsonValue& rating = raw.at("overseer_rating");
   if (rating.is_number()) {
-    image.has_owner_rating = true;
-    image.owner_rating = static_cast<int>(rating.as_number());
+    image.has_overseer_rating = true;
+    image.overseer_rating = static_cast<int>(rating.as_number());
   }
   return image;
 }
@@ -269,7 +269,7 @@ std::vector<CatalogImage> catalog_images_from_json(const std::string& body) {
 DashboardRole dashboard_role_from_json(const std::string& body) {
   JsonValue root;
   if (json_parse(body, root) && root.at("role").as_string() == "partner") return DashboardRole::Partner;
-  return DashboardRole::Owner;
+  return DashboardRole::Overseer;
 }
 
 bool tier_needs_adult(const CatalogImage& image) {
@@ -348,10 +348,10 @@ std::string tags_request_json(const std::string& image, const std::vector<std::s
   return json_stringify(body);
 }
 
-std::string rating_request_json(const std::string& image, int owner_rating) {
+std::string rating_request_json(const std::string& image, int overseer_rating) {
   JsonValue body = JsonValue::make_object();
   body.object["image"] = JsonValue::make_string(image);
-  body.object["owner_rating"] = JsonValue::make_number(owner_rating);
+  body.object["overseer_rating"] = JsonValue::make_number(overseer_rating);
   return json_stringify(body);
 }
 

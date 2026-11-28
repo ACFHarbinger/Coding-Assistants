@@ -1,4 +1,4 @@
-// Qt 6 MetaPanel for the Review viewer (#224): owner metadata editor ported
+// Qt 6 MetaPanel for the Review viewer (#224): overseer metadata editor ported
 // from dashboard/src/components/MetaPanel.tsx. Chips with autocomplete for the
 // list fields, tier select, note, local draft autosave (QSettings stands in
 // for window.localStorage) and POST /media/meta with sync-status feedback.

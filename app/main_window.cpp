@@ -325,10 +325,10 @@ void MainWindow::register_default_screens() {
   reg(desc_or("inspect", "Inspect", "Art Review", "Side-by-side image diff and metrics"),
       [this]() { return inspect::create_inspect_screen(stack_); });
   reg(desc_or("tasks", "Tasks", "Art Review",
-              "Owner task queue: pending, in progress, done, rejected, and ask-block answers"),
+              "Overseer task queue: pending, in progress, done, rejected, and ask-block answers"),
       [this]() { return tasks::create_tasks_screen(stack_); });
   reg(desc_or("jobs", "Job Queue", "Art Review",
-              "Art jobs, PNG edits, owner rating, Keep/Reject decisions, and ComfyUI probe"),
+              "Art jobs, PNG edits, overseer rating, Keep/Reject decisions, and ComfyUI probe"),
       [this]() { return jobs::create_jobs_screen(stack_); });
 
   reg(desc_or("studio", "Studio", "Creation & Pipeline", "Workflow boards and draft studio"),

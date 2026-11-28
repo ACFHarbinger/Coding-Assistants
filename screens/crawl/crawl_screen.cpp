@@ -52,7 +52,7 @@ void CrawlWidget::build_ui() {
   layout->addWidget(message_);
   layout->addStretch(1);
   connect(dry_run_box_, &QCheckBox::toggled, this, [this](bool dry) {
-    enqueue_btn_->setText(dry ? "Queue dry-run crawl" : "Queue crawl (owner)");
+    enqueue_btn_->setText(dry ? "Queue dry-run crawl" : "Queue crawl (overseer)");
   });
 
   connect(enqueue_btn_, &QPushButton::clicked, this, [this] {
@@ -74,7 +74,7 @@ void CrawlWidget::build_ui() {
       }
       if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
       error_label_->clear();
-      message_->setText((dry ? "Crawl dry-run queued: " : "Crawl queued (owner): ") +
+      message_->setText((dry ? "Crawl dry-run queued: " : "Crawl queued (overseer): ") +
                         QString::fromStdString(resp.json.object().value("id").toString().toStdString().substr(0, 8)) +
                         "…");
     });
@@ -96,7 +96,7 @@ void CrawlWidget::reload_session() {
         status_strip_->set_error(resp.error.isEmpty() ? QStringLiteral("Cannot reach the control server")
                                                       : resp.error);
       } else if (in_flight_ > 0 && --in_flight_ == 0) {
-        status_strip_->settle();  // no session configured is the default owner state
+        status_strip_->settle();  // no session configured is the default overseer state
       }
       return;
     }
@@ -140,7 +140,7 @@ void CrawlWidget::set_role(DashboardRole role) {
   dry_run_box_->setEnabled(!partner);
   enqueue_btn_->setEnabled(!partner);
   if (partner) dry_run_box_->setChecked(true);
-  enqueue_btn_->setText(dry_run_box_->isChecked() ? "Queue dry-run crawl" : "Queue crawl (owner)");
+  enqueue_btn_->setText(dry_run_box_->isChecked() ? "Queue dry-run crawl" : "Queue crawl (overseer)");
 }
 
 #if RP_DASHBOARD_CRAWL_HAS_SCREEN_IFACE
@@ -148,7 +148,7 @@ CrawlScreen::CrawlScreen(QWidget* parent) { widget_ = new CrawlWidget(parent); }
 
 rp::dashboard::ScreenDescriptor CrawlScreen::descriptor() const {
   return {"crawl", "Crawl", "Dataset & Models",
-          "Enqueue source crawls with a tag query; dry-run default, live needs owner"};
+          "Enqueue source crawls with a tag query; dry-run default, live needs overseer"};
 }
 
 void CrawlScreen::attach(const rp::dashboard::ScreenContext& ctx) {

@@ -45,7 +45,7 @@ struct JobRecord {
   bool has_image = false;
   std::optional<ComfyProbeInfo> comfy;
   std::optional<std::string> decision_at;
-  std::optional<int> owner_rating;
+  std::optional<int> overseer_rating;
 
   std::string short_id() const { return id.size() > 8 ? id.substr(0, 8) : id; }
   std::string display_title() const { return !asset_id.empty() ? asset_id : workflow; }
@@ -79,7 +79,7 @@ std::string build_create_job_payload(const std::string& workflow,
                                      int64_t seed,
                                      const std::string& asset_id);
 std::string build_edit_job_payload(const CropEditParams& params);
-std::string build_rating_payload(int owner_rating, const std::string& note);
+std::string build_rating_payload(int overseer_rating, const std::string& note);
 std::string build_decision_payload(const std::string& decision, const std::string& note);
 
 }  // namespace rp::dashboard::jobs

@@ -177,7 +177,7 @@ AuthResolution resolve_auth(const std::filesystem::path& data_root,
     return out;
   }
   if (cur.consume('}')) {
-    out.error = "No enabled owner account in accounts.json";
+    out.error = "No enabled overseer account in accounts.json";
     return out;
   }
 
@@ -226,7 +226,7 @@ AuthResolution resolve_auth(const std::filesystem::path& data_root,
       }
     }
 
-    if (role == "owner" && enabled && !token.empty()) {
+    if (role == "overseer" && enabled && !token.empty()) {
       out.account_name = acct_name;
       out.authorization_header = "Bearer " + token;
       return out;
@@ -239,7 +239,7 @@ AuthResolution resolve_auth(const std::filesystem::path& data_root,
     }
   }
 
-  out.error = "No enabled owner account in accounts.json";
+  out.error = "No enabled overseer account in accounts.json";
   return out;
 }
 

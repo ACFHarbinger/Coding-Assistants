@@ -2,7 +2,7 @@
 
 // Qt 6 Widgets Crawl screen (#230), ported from dashboard/src/screens/Crawl.tsx:
 // GET /session role, source + tag query editor, dry-run default,
-// POST /jobs/pipeline kind=crawl (live crawl needs owner confirm).
+// POST /jobs/pipeline kind=crawl (live crawl needs overseer confirm).
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -46,7 +46,7 @@ class CrawlWidget : public QWidget {
   void build_ui();
 
   ApiClient* api_ = nullptr;
-  DashboardRole role_ = DashboardRole::Owner;
+  DashboardRole role_ = DashboardRole::Overseer;
 
   QComboBox* source_box_ = nullptr;
   QLineEdit* include_edit_ = nullptr;

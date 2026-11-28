@@ -148,8 +148,8 @@ void BlindWidget::reload_packs() {
                                  QStringLiteral("Build one from the Stitch screen (Blind A/B) first."));
       }
       const std::string selected =
-          std::find(packs.begin(), packs.end(), "owner-pack-v2") != packs.end()
-              ? "owner-pack-v2"
+          std::find(packs.begin(), packs.end(), "overseer-pack-v2") != packs.end()
+              ? "overseer-pack-v2"
               : (packs.empty() ? "" : packs.front());
       set_packs(packs, selected);
     }

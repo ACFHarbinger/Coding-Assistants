@@ -79,7 +79,7 @@ void SearchWidget::reload() {
     rebuild_exclude_chips();
   });
   refresh_preview();
-  // A failed /session keeps the web default (owner); errors are silent here.
+  // A failed /session keeps the web default (overseer); errors are silent here.
 }
 
 void SearchWidget::build_ui() {
@@ -686,7 +686,7 @@ void SearchWidget::get_json(const QString& path, std::function<void(const QByteA
                   ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
                   : QStringLiteral("Cannot reach the control server (%1)").arg(reply->errorString());
               // /session stays optional in the 4xx sense (no session configured is
-              // the owner default); connection-level failures and 5xx must surface.
+              // the overseer default); connection-level failures and 5xx must surface.
               if (path == QStringLiteral("/session") && status > 0 && status < 500) {
                 if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
               } else {

@@ -45,8 +45,8 @@ bool parse_job_value(const Value& j, JobRecord& out) {
   out.height = static_cast<int>(j.int_or("height", 0));
   out.has_image = j.bool_or("has_image", false);
   out.decision_at = j.opt_string("decision_at");
-  if (auto r = j.opt_int("owner_rating")) {
-    out.owner_rating = static_cast<int>(*r);
+  if (auto r = j.opt_int("overseer_rating")) {
+    out.overseer_rating = static_cast<int>(*r);
   }
   if (const auto* comfy = j.find("comfy"); comfy && comfy->is_object()) {
     ComfyProbeInfo ci;
@@ -164,10 +164,10 @@ std::string build_edit_job_payload(const CropEditParams& params) {
   return json_lite::dump(obj);
 }
 
-std::string build_rating_payload(int owner_rating, const std::string& note) {
-  const int clamped = std::clamp(owner_rating, 1, 5);
+std::string build_rating_payload(int overseer_rating, const std::string& note) {
+  const int clamped = std::clamp(overseer_rating, 1, 5);
   return json_lite::dump(Value::object({
-      {"owner_rating", Value::integer(clamped)},
+      {"overseer_rating", Value::integer(clamped)},
       {"note", Value::string(note)},
   }));
 }

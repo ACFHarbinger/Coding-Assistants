@@ -137,7 +137,7 @@ void OverviewWidget::build_ui() {
 
   make_stat(0, "Pending jobs", "Awaiting human review", "#/jobs", stat_pending_);
   make_stat(1, "Ready for batch", "Probed & command ready", "#/jobs", stat_ready_);
-  make_stat(2, "Kept assets", "Approved by owner", "#/jobs", stat_kept_);
+  make_stat(2, "Kept assets", "Approved by overseer", "#/jobs", stat_kept_);
   make_stat(3, "Rejected", "Filtered out", "#/jobs", stat_rejected_);
   make_stat(4, "Curation sets", "Inbox / kept / rejected", "#/review", stat_sets_);
   make_stat(5, "Scratch drafts", "Unqueued prompt ideas", "#/library", stat_drafts_);

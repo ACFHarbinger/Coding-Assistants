@@ -133,7 +133,7 @@ int main(int argc, char** argv) {
     assert(!uploaded.sha256.empty());
   }
 
-  // 4. Caption, tags and owner rating persist through the detail route.
+  // 4. Caption, tags and overseer rating persist through the detail route.
   const std::string image = "heroshot.png";
   {
     assert(http_request(host, port, "POST", set_url(set_id) + "/caption",
@@ -151,7 +151,7 @@ int main(int argc, char** argv) {
     assert(set.images.size() == 1);
     assert(set.images[0].caption == "wood, dummy practice");
     assert(set.images[0].tags.size() == 2 && set.images[0].tags[0] == "wood");
-    assert(set.images[0].has_owner_rating && set.images[0].owner_rating == 4);
+    assert(set.images[0].has_overseer_rating && set.images[0].overseer_rating == 4);
   }
 
   // 5. Warnings: the 1x1 fixture trips the short-side rule.

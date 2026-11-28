@@ -1075,7 +1075,7 @@ TasksScreen::TasksScreen(QWidget* parent) : widget_(new TasksWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor TasksScreen::descriptor() const {
   return {"tasks", "Tasks", "Art Review",
-          "Owner task queue: pending, in progress, done, rejected, and ask-block answers"};
+          "Overseer task queue: pending, in progress, done, rejected, and ask-block answers"};
 }
 
 void TasksScreen::attach(const rp::dashboard::ScreenContext& ctx) {

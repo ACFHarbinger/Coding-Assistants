@@ -5,13 +5,13 @@ Build/CI glue for the native dashboard planned in
 The app code lives in `dashboard/` (scaffold `#216`, screens `#217`–`#219`); this
 file documents only how it is built, tested, linted and gated in CI.
 
-## Prerequisites (owner action, needs sudo)
+## Prerequisites (overseer action, needs sudo)
 
 ```bash
 sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config
 ```
 
-Already present on the owner PCs: cmake, libmpv2 (runtime), qt6-base-dev-tools, ffmpeg.
+Already present on the overseer PCs: cmake, libmpv2 (runtime), qt6-base-dev-tools, ffmpeg.
 
 ## just recipes
 
@@ -53,7 +53,7 @@ the game core's `JOBS=2` OOM guard does not apply to this small project).
 
 #225 robustness: every configure step retries once after wiping its build
 tree, so a stale cache (generator or `RP_DASHBOARD_REQUIRE_QT` changed when the
-owner installed ninja/Qt6 after a core-only build) self-heals instead of
+overseer installed ninja/Qt6 after a core-only build) self-heals instead of
 failing. `dashboard-pack` produces `dashboard/build/dist/rogue-play-dashboard-<sha>.tar.gz`
 with the release binary, a `bin/rogue-play-dashboard` launcher, a
 `rogue-play-dashboard.desktop` entry, and `README.md`/`BUILD.md` — pure build

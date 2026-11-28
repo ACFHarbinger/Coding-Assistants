@@ -1,6 +1,6 @@
 #pragma once
 
-// Qt 6 Widgets Tasks screen (#222): owner tasks, status transitions, and inline
+// Qt 6 Widgets Tasks screen (#222): overseer tasks, status transitions, and inline
 // ```ask markdown note answer board (all 6 question types + autosave + submit).
 
 #include <QCheckBox>

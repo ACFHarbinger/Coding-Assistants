@@ -89,7 +89,7 @@ class SearchWidget : public QWidget {
   QSettings* settings_ = nullptr;
   TagQueryDraft query_;
   std::string source_ = "danbooru";
-  std::string role_ = "owner";
+  std::string role_ = "overseer";
   PreviewResponse preview_;
   std::vector<SavedPreset> presets_;
 

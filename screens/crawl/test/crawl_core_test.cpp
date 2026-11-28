@@ -55,10 +55,10 @@ int main() {
   Value session;
   expect(rp::dashboard::json_lite::parse(R"({"role": "partner"})", session), "parse session");
   expect(parse_session_role(session) == DashboardRole::Partner, "partner role");
-  expect(parse_session_role(session, DashboardRole::Owner) == DashboardRole::Partner, "partner kept");
+  expect(parse_session_role(session, DashboardRole::Overseer) == DashboardRole::Partner, "partner kept");
   Value empty_session;
   expect(rp::dashboard::json_lite::parse("{}", empty_session), "parse empty session");
-  expect(parse_session_role(empty_session) == DashboardRole::Owner, "default owner");
+  expect(parse_session_role(empty_session) == DashboardRole::Overseer, "default overseer");
 
   std::cout << "crawl_core_test OK\n";
   return 0;

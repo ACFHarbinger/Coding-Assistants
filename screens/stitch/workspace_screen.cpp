@@ -708,7 +708,7 @@ void StitchWorkspaceWidget::build_blind_ab_tab() {
     vis_row->addLayout(col_b, 1);
     layout->addLayout(vis_row, 1);
 
-    // Owner 0-4 rating & separate veto controls (matches pipeline/src/stitch/blind_ab.py)
+    // Overseer 0-4 rating & separate veto controls (matches pipeline/src/stitch/blind_ab.py)
     auto* rate_box = new QGroupBox("Blind Rating (0–4 quality + separate vetoes before Reveal)", page);
     auto* rate_v = new QVBoxLayout(rate_box);
     auto* r1 = new QHBoxLayout();
@@ -745,7 +745,7 @@ void StitchWorkspaceWidget::build_blind_ab_tab() {
 
     auto* r2 = new QHBoxLayout();
     ab_note_edit_ = new QLineEdit(rate_box);
-    ab_note_edit_->setPlaceholderText("Owner blind review note…");
+    ab_note_edit_->setPlaceholderText("Overseer blind review note…");
     ab_record_btn_ = new QPushButton("Record Blind Rating", rate_box);
     ab_record_btn_->setEnabled(false);
     ab_reveal_btn_ = new QPushButton("Reveal Identities", rate_box);

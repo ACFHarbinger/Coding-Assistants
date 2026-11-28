@@ -50,7 +50,7 @@ void ProvenanceWidget::reload(int limit) {
     emit rows_loaded(static_cast<int>(data_.rows.size()));
     if (data_.missing) {
       status_strip_->set_empty(QStringLiteral("No provenance log yet"),
-                               QStringLiteral("A batch the owner runs appends one row per asset; "
+                               QStringLiteral("A batch the overseer runs appends one row per asset; "
                                               "run a batch to see it here."));
     } else if (data_.rows.empty()) {
       status_strip_->set_empty(QStringLiteral("The provenance log is empty"),
@@ -123,7 +123,7 @@ void ProvenanceWidget::rebuild_table() {
   count_label_->setText(QStringLiteral("%1 / %2 rows").arg(indices.size()).arg(data_.rows.size()));
   if (data_.missing) {
     notice_label_->setText(
-        QStringLiteral("No provenance log yet. A batch the owner runs appends one row per asset."));
+        QStringLiteral("No provenance log yet. A batch the overseer runs appends one row per asset."));
   } else if (data_.rows.empty()) {
     notice_label_->setText(QStringLiteral("The log is empty."));
   } else {
