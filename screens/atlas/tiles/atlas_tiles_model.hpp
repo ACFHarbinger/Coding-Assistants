@@ -53,53 +53,67 @@ LevelDraw visible_region(const PyramidLevel& level, int plate_w, int plate_h,
 // Pin-nudge workbench: world_map.json patch + diff preview
 // ---------------------------------------------------------------------------
 
+// Canonical edit key for a region building ("<region_id>/<building_id>").
+// Region edits use plain "<region_id>" (no '/').
+std::string building_edit_key(std::string_view region_id, std::string_view building_id);
+bool split_building_edit_key(std::string_view key, std::string& region_id,
+                             std::string& building_id);
+
 struct UvEdit {
   double u = 0.0;
   double v = 0.0;
 };
 
-// A region as it was in the file before this session touched it.
+// A region or building as it was in the file before this session touched it.
 struct RegionOrigin {
   UvEdit uv;
-  std::string coord_confidence;  // empty when the region has none
+  std::string coord_confidence;  // empty when the region/building has none
 };
 
 struct RegionChange {
-  std::string id;
+  std::string id;  // "<region_id>" for a region, "<region_id>/<building_id>" for a building
   std::string old_u, old_v, new_u, new_v;  // as written in the file
-  std::string old_coord_confidence;        // empty when the region has none
+  std::string old_coord_confidence;        // empty when the item has none
   std::string new_coord_confidence;
+  bool is_building = false;
+  std::string region_id;
+  std::string building_id;
 };
 
 struct WorldMapPatch {
   bool ok = false;
   std::string error;
   std::string text;                  // the patched file (byte-identical outside the edits)
-  std::vector<RegionChange> changes; // regions whose numbers actually changed
+  std::vector<RegionChange> changes; // regions/buildings whose numbers actually changed
   std::vector<std::string> diff;     // unified-style preview lines
 };
 
-// Applies uv edits (keyed by region id) to world_map.json text. Values are clamped to [0, 1]
-// and written with up to `decimals` decimals in the C locale. A moved region's existing
+// Applies uv edits (keyed by "<region_id>" for pins or "<region_id>/<building_id>" for
+// buildings) to world_map.json text. Values are clamped to [0, 1] and written with up to
+// `decimals` decimals in the C locale. A moved region's or building's existing
 // coord_confidence becomes "overseer_reviewed" when `mark_reviewed`, else "drafted".
-// A pin moved exactly back onto its origin (see `origins`) gets its original coord_confidence
+// A spot moved exactly back onto its origin (see `origins`) gets its original coord_confidence
 // back, so undoing a move restores the file byte for byte.
 // Fails (ok == false, text untouched) on unknown ids or a file that is not the expected shape.
 WorldMapPatch patch_world_map(std::string_view text, const std::map<std::string, UvEdit>& edits,
                               bool mark_reviewed = false, int decimals = 4,
                               const std::map<std::string, RegionOrigin>* origins = nullptr);
 
-// Reads each region's world_uv and coord_confidence (for RegionOrigin). False on bad JSON.
+// Reads each region's and building's world_uv and coord_confidence (for RegionOrigin).
+// Regions are keyed by "<region_id>", buildings by "<region_id>/<building_id>". False on bad JSON.
 bool read_region_origins(std::string_view text, std::map<std::string, RegionOrigin>& out);
 
-// Undo / redo for pin moves. One step is one whole gesture (a drag, or one arrow-key nudge),
-// stored as absolute positions, so history stays valid across saves: undoing past a save
-// makes the old position a pending edit again, and saving restores the file.
+// Undo / redo for pin and building moves. One step is one whole gesture (a drag, or one
+// arrow-key nudge), stored as absolute positions, so history stays valid across saves:
+// undoing past a save makes the old position a pending edit again, and saving restores the file.
 struct NudgeStep {
-  std::string pin_id;
-  std::string region_id;
-  UvEdit before;
-  UvEdit after;
+  std::string pin_id{};       // pin id for region moves, or "<region_id>/<building_id>" for buildings
+  std::string region_id{};    // edit key: "<region_id>" or "<region_id>/<building_id>"
+  UvEdit before{};
+  UvEdit after{};
+  bool is_building = false;
+  std::string building_region_id{};
+  std::string building_id{};
 };
 
 class NudgeHistory {

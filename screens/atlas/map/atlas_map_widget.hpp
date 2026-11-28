@@ -164,6 +164,9 @@ class AtlasMapWidget : public QWidget {
   bool nudge_mode() const { return nudge_mode_; }
   void set_pin_uv_override(const QString& pin_id, double u, double v);
   void clear_pin_uv_overrides();
+  void set_building_uv_override(const QString& region_id, const QString& building_id,
+                                double u, double v);
+  void clear_building_uv_overrides();
 
   // Read-only inspection helpers (used by GUI smoke tests & accessibility).
   const std::vector<LaidOutItem>& laid_out_items() const { return laid_out_; }
@@ -186,6 +189,9 @@ class AtlasMapWidget : public QWidget {
   void pin_nudged(const QString& pin_id, double u, double v);
   void nudge_finished(const QString& pin_id, double from_u, double from_v, double to_u,
                       double to_v);
+  void building_nudged(const QString& region_id, const QString& building_id, double u, double v);
+  void building_nudge_finished(const QString& region_id, const QString& building_id,
+                               double from_u, double from_v, double to_u, double to_v);
   void plate_validation_changed(bool valid, const QString& message);
   void plate_load_finished(bool valid);
   void view_changed(double zoom, double pan_x, double pan_y);
@@ -233,7 +239,9 @@ class AtlasMapWidget : public QWidget {
   void set_hovered_building_internal(std::string region_id, std::string building_id);
   static QString building_cache_key(const std::string& region_id, const std::string& building_id);
   Point2D current_uv(const std::string& pin_id) const;
+  Point2D current_building_uv(const std::string& region_id, const std::string& building_id) const;
   void nudge_selected_by_plate_px(double dx, double dy);
+  void nudge_selected_building_by_plate_px(double dx, double dy);
 
   AtlasMapModel model_;
   QImage plate_image_;
@@ -304,11 +312,16 @@ class AtlasMapWidget : public QWidget {
   // Interaction state
   bool dragging_pan_ = false;
   bool dragging_nudge_ = false;
+  bool nudging_is_building_ = false;
+  bool nudge_focus_building_ = false;
   bool pointer_moved_during_press_ = false;
   QPointF press_pos_;
   QPointF last_drag_pos_;
   std::string nudging_pin_id_;
+  std::string nudging_building_region_id_;
+  std::string nudging_building_id_;
   Point2D nudge_start_uv_{};
+  std::map<std::string, Point2D> building_uv_overrides_;
   bool nudge_mode_ = false;
 
   // Extension hook for AtlasPlatePyramid.

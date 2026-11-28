@@ -1325,6 +1325,7 @@ bool AtlasMapWidget::focus_character(const QString& character_id, double target_
 
 void AtlasMapWidget::set_selected_pin(const QString& pin_id) {
   const std::string next = pin_id.toStdString();
+  if (!next.empty()) nudge_focus_building_ = false;
   if (layout_opts_.selected_pin_id == next) return;
   layout_opts_.selected_pin_id = next;
   sync_selection_pulse_timer();
@@ -1462,6 +1463,7 @@ void AtlasMapWidget::set_buildings_enabled(bool enabled) {
 void AtlasMapWidget::set_selected_building(const QString& region_id, const QString& building_id) {
   const std::string rid = region_id.trimmed().toStdString();
   const std::string bid = building_id.trimmed().toStdString();
+  nudge_focus_building_ = !bid.empty();
   if (selected_building_region_id_ == rid && selected_building_id_ == bid) return;
   selected_building_region_id_ = rid;
   selected_building_id_ = bid;
@@ -1503,6 +1505,18 @@ Point2D AtlasMapWidget::current_uv(const std::string& pin_id) const {
   return Point2D{};
 }
 
+Point2D AtlasMapWidget::current_building_uv(const std::string& region_id,
+                                            const std::string& building_id) const {
+  const std::string key = building_override_key(region_id, building_id);
+  if (auto it = building_uv_overrides_.find(key); it != building_uv_overrides_.end()) {
+    return it->second;
+  }
+  if (const MapBuilding* b = model_.find_building(region_id, building_id)) {
+    return Point2D{b->u, b->v};
+  }
+  return Point2D{};
+}
+
 void AtlasMapWidget::nudge_selected_by_plate_px(double dx, double dy) {
   const std::string id = layout_opts_.selected_pin_id;
   const MapPin* pin = model_.find_pin(id);
@@ -1517,13 +1531,33 @@ void AtlasMapWidget::nudge_selected_by_plate_px(double dx, double dy) {
   emit nudge_finished(QString::fromStdString(id), uv.x, uv.y, u, v);
 }
 
+void AtlasMapWidget::nudge_selected_building_by_plate_px(double dx, double dy) {
+  const std::string rid = selected_building_region_id_;
+  const std::string bid = selected_building_id_;
+  const MapBuilding* bldg = model_.find_building(rid, bid);
+  if (!bldg || plate_image_.isNull()) return;
+  const Point2D uv = current_building_uv(rid, bid);
+  const double u = std::clamp(uv.x + dx / plate_image_.width(), 0.0, 1.0);
+  const double v = std::clamp(uv.y + dy / plate_image_.height(), 0.0, 1.0);
+  building_uv_overrides_[building_override_key(rid, bid)] = Point2D{u, v};
+  rebuild_layout();
+  update();
+  const QString qrid = QString::fromStdString(rid);
+  const QString qbid = QString::fromStdString(bid);
+  emit building_nudged(qrid, qbid, u, v);
+  emit building_nudge_finished(qrid, qbid, uv.x, uv.y, u, v);
+}
+
 void AtlasMapWidget::set_nudge_mode(bool enabled) {
   nudge_mode_ = enabled;
   if (enabled) {
     finish_animations_now();
   } else {
     dragging_nudge_ = false;
+    nudging_is_building_ = false;
     nudging_pin_id_.clear();
+    nudging_building_region_id_.clear();
+    nudging_building_id_.clear();
   }
   setCursor(enabled ? Qt::CrossCursor : Qt::ArrowCursor);
   update();
@@ -1538,6 +1572,22 @@ void AtlasMapWidget::set_pin_uv_override(const QString& pin_id, double u, double
 
 void AtlasMapWidget::clear_pin_uv_overrides() {
   layout_opts_.uv_overrides.clear();
+  building_uv_overrides_.clear();
+  rebuild_layout();
+  update();
+}
+
+void AtlasMapWidget::set_building_uv_override(const QString& region_id, const QString& building_id,
+                                              double u, double v) {
+  const std::string key =
+      building_override_key(region_id.trimmed().toStdString(), building_id.trimmed().toStdString());
+  building_uv_overrides_[key] = Point2D{std::clamp(u, 0.0, 1.0), std::clamp(v, 0.0, 1.0)};
+  rebuild_layout();
+  update();
+}
+
+void AtlasMapWidget::clear_building_uv_overrides() {
+  building_uv_overrides_.clear();
   rebuild_layout();
   update();
 }
@@ -1570,6 +1620,7 @@ void AtlasMapWidget::rebuild_layout(bool trigger_cluster_anim) {
   b_opts.selected_building_id = selected_building_id_;
   b_opts.hovered_region_id = hovered_building_region_id_;
   b_opts.hovered_building_id = hovered_building_id_;
+  b_opts.uv_overrides = building_uv_overrides_;
   laid_out_buildings_ = layout_buildings(model_.pins, view_, static_cast<double>(width()),
                                          static_cast<double>(height()), pw, ph, b_opts);
 
@@ -2831,8 +2882,23 @@ void AtlasMapWidget::mousePressEvent(QMouseEvent* event) {
     if (auto hit = hit_test_layout(laid_out_, press_pos_.x(), press_pos_.y())) {
       if (!laid_out_[*hit].is_cluster) {
         dragging_nudge_ = true;
+        nudging_is_building_ = false;
+        nudge_focus_building_ = false;
         nudging_pin_id_ = laid_out_[*hit].id;
         nudge_start_uv_ = current_uv(nudging_pin_id_);
+        setCursor(Qt::ClosedHandCursor);
+        event->accept();
+        return;
+      }
+    } else if (buildings_enabled_ && !laid_out_buildings_.empty()) {
+      if (auto bhit = hit_test_buildings(laid_out_buildings_, press_pos_.x(), press_pos_.y())) {
+        const LaidOutBuilding& b = laid_out_buildings_[*bhit];
+        dragging_nudge_ = true;
+        nudging_is_building_ = true;
+        nudge_focus_building_ = true;
+        nudging_building_region_id_ = b.region_id;
+        nudging_building_id_ = b.building_id;
+        nudge_start_uv_ = current_building_uv(b.region_id, b.building_id);
         setCursor(Qt::ClosedHandCursor);
         event->accept();
         return;
@@ -2848,7 +2914,7 @@ void AtlasMapWidget::mousePressEvent(QMouseEvent* event) {
 void AtlasMapWidget::mouseMoveEvent(QMouseEvent* event) {
   const QPointF pos = event->position();
 
-  if (dragging_nudge_ && !nudging_pin_id_.empty() && plate_valid()) {
+  if (dragging_nudge_ && plate_valid()) {
     if (!pointer_moved_during_press_ && (pos - press_pos_).manhattanLength() < kDragThresholdPx) {
       event->accept();
       return;
@@ -2857,13 +2923,29 @@ void AtlasMapWidget::mouseMoveEvent(QMouseEvent* event) {
                                     plate_image_.height());
     const double u = std::clamp(uv.x, 0.0, 1.0);
     const double v = std::clamp(uv.y, 0.0, 1.0);
-    layout_opts_.uv_overrides[nudging_pin_id_] = Point2D{u, v};
-    pointer_moved_during_press_ = true;
-    rebuild_layout();
-    update();
-    emit pin_nudged(QString::fromStdString(nudging_pin_id_), u, v);
-    event->accept();
-    return;
+    if (nudging_is_building_ && !nudging_building_id_.empty()) {
+      building_uv_overrides_[building_override_key(nudging_building_region_id_,
+                                                   nudging_building_id_)] = Point2D{u, v};
+      selected_building_region_id_ = nudging_building_region_id_;
+      selected_building_id_ = nudging_building_id_;
+      nudge_focus_building_ = true;
+      pointer_moved_during_press_ = true;
+      rebuild_layout();
+      update();
+      emit building_nudged(QString::fromStdString(nudging_building_region_id_),
+                           QString::fromStdString(nudging_building_id_), u, v);
+      event->accept();
+      return;
+    }
+    if (!nudging_is_building_ && !nudging_pin_id_.empty()) {
+      layout_opts_.uv_overrides[nudging_pin_id_] = Point2D{u, v};
+      pointer_moved_during_press_ = true;
+      rebuild_layout();
+      update();
+      emit pin_nudged(QString::fromStdString(nudging_pin_id_), u, v);
+      event->accept();
+      return;
+    }
   }
 
   if (dragging_pan_) {
@@ -2896,7 +2978,7 @@ void AtlasMapWidget::mouseMoveEvent(QMouseEvent* event) {
     set_hovered_item(laid_out_[*hit].id);
   } else if (buildings_enabled_ && !laid_out_buildings_.empty()) {
     if (auto bhit = hit_test_buildings(laid_out_buildings_, pos.x(), pos.y())) {
-      setCursor(nudge_mode_ ? Qt::CrossCursor : Qt::PointingHandCursor);
+      setCursor(nudge_mode_ ? Qt::OpenHandCursor : Qt::PointingHandCursor);
       const LaidOutBuilding& b = laid_out_buildings_[*bhit];
       set_hovered_building_internal(b.region_id, b.building_id);
     } else {
@@ -2915,18 +2997,38 @@ void AtlasMapWidget::mouseMoveEvent(QMouseEvent* event) {
 void AtlasMapWidget::mouseReleaseEvent(QMouseEvent* event) {
   if (dragging_nudge_) {
     dragging_nudge_ = false;
-    if (pointer_moved_during_press_) {
-      const Point2D end = current_uv(nudging_pin_id_);
-      emit nudge_finished(QString::fromStdString(nudging_pin_id_), nudge_start_uv_.x,
-                          nudge_start_uv_.y, end.x, end.y);
+    if (nudging_is_building_) {
+      const std::string rid = nudging_building_region_id_;
+      const std::string bid = nudging_building_id_;
+      nudging_is_building_ = false;
+      nudging_building_region_id_.clear();
+      nudging_building_id_.clear();
+      if (pointer_moved_during_press_) {
+        const Point2D end = current_building_uv(rid, bid);
+        emit building_nudge_finished(QString::fromStdString(rid), QString::fromStdString(bid),
+                                     nudge_start_uv_.x, nudge_start_uv_.y, end.x, end.y);
+      } else {
+        selected_building_region_id_ = rid;
+        selected_building_id_ = bid;
+        nudge_focus_building_ = true;
+        rebuild_layout();
+        update();
+      }
     } else {
-      layout_opts_.selected_pin_id = nudging_pin_id_;
-      sync_selection_pulse_timer();
-      rebuild_layout();
-      update();
-      emit pin_clicked(QString::fromStdString(nudging_pin_id_));
+      if (pointer_moved_during_press_) {
+        const Point2D end = current_uv(nudging_pin_id_);
+        emit nudge_finished(QString::fromStdString(nudging_pin_id_), nudge_start_uv_.x,
+                            nudge_start_uv_.y, end.x, end.y);
+      } else {
+        layout_opts_.selected_pin_id = nudging_pin_id_;
+        nudge_focus_building_ = false;
+        sync_selection_pulse_timer();
+        rebuild_layout();
+        update();
+        emit pin_clicked(QString::fromStdString(nudging_pin_id_));
+      }
+      nudging_pin_id_.clear();
     }
-    nudging_pin_id_.clear();
     setCursor(nudge_mode_ ? Qt::CrossCursor : Qt::ArrowCursor);
     event->accept();
     return;
@@ -3018,28 +3120,57 @@ void AtlasMapWidget::leaveEvent(QEvent* event) {
 
 void AtlasMapWidget::keyPressEvent(QKeyEvent* event) {
   constexpr double kKeyPanPx = 64.0;
-  // Esc during a nudge drag puts the pin back where the drag started.
-  if (event->key() == Qt::Key_Escape && dragging_nudge_ && !nudging_pin_id_.empty()) {
-    const QString id = QString::fromStdString(nudging_pin_id_);
-    layout_opts_.uv_overrides[nudging_pin_id_] = nudge_start_uv_;
-    dragging_nudge_ = false;
-    nudging_pin_id_.clear();
-    setCursor(Qt::CrossCursor);
-    rebuild_layout();
-    update();
-    emit pin_nudged(id, nudge_start_uv_.x, nudge_start_uv_.y);
-    event->accept();
-    return;
+  // Esc during a nudge drag puts the pin or building back where the drag started.
+  if (event->key() == Qt::Key_Escape && dragging_nudge_) {
+    if (nudging_is_building_ && !nudging_building_id_.empty()) {
+      const QString rid = QString::fromStdString(nudging_building_region_id_);
+      const QString bid = QString::fromStdString(nudging_building_id_);
+      building_uv_overrides_[building_override_key(nudging_building_region_id_,
+                                                   nudging_building_id_)] = nudge_start_uv_;
+      dragging_nudge_ = false;
+      nudging_is_building_ = false;
+      nudging_building_region_id_.clear();
+      nudging_building_id_.clear();
+      setCursor(Qt::CrossCursor);
+      rebuild_layout();
+      update();
+      emit building_nudged(rid, bid, nudge_start_uv_.x, nudge_start_uv_.y);
+      event->accept();
+      return;
+    }
+    if (!nudging_is_building_ && !nudging_pin_id_.empty()) {
+      const QString id = QString::fromStdString(nudging_pin_id_);
+      layout_opts_.uv_overrides[nudging_pin_id_] = nudge_start_uv_;
+      dragging_nudge_ = false;
+      nudging_pin_id_.clear();
+      setCursor(Qt::CrossCursor);
+      rebuild_layout();
+      update();
+      emit pin_nudged(id, nudge_start_uv_.x, nudge_start_uv_.y);
+      event->accept();
+      return;
+    }
   }
-  // Nudge mode: arrow keys move the selected pin by one plate pixel (Shift: ten).
-  if (nudge_mode_ && !layout_opts_.selected_pin_id.empty()) {
-    const double step = (event->modifiers() & Qt::ShiftModifier) ? 10.0 : 1.0;
-    switch (event->key()) {
-      case Qt::Key_Left: nudge_selected_by_plate_px(-step, 0.0); event->accept(); return;
-      case Qt::Key_Right: nudge_selected_by_plate_px(step, 0.0); event->accept(); return;
-      case Qt::Key_Up: nudge_selected_by_plate_px(0.0, -step); event->accept(); return;
-      case Qt::Key_Down: nudge_selected_by_plate_px(0.0, step); event->accept(); return;
-      default: break;
+  // Nudge mode: arrow keys move the selected building (when visible) or pin by one plate px (Shift: ten).
+  if (nudge_mode_) {
+    const bool bldg_active = nudge_focus_building_ && buildings_enabled_ &&
+                             !laid_out_buildings_.empty() && !selected_building_id_.empty();
+    if (bldg_active || !layout_opts_.selected_pin_id.empty()) {
+      const double step = (event->modifiers() & Qt::ShiftModifier) ? 10.0 : 1.0;
+      auto move_target = [&](double dx, double dy) {
+        if (bldg_active) {
+          nudge_selected_building_by_plate_px(dx, dy);
+        } else {
+          nudge_selected_by_plate_px(dx, dy);
+        }
+      };
+      switch (event->key()) {
+        case Qt::Key_Left: move_target(-step, 0.0); event->accept(); return;
+        case Qt::Key_Right: move_target(step, 0.0); event->accept(); return;
+        case Qt::Key_Up: move_target(0.0, -step); event->accept(); return;
+        case Qt::Key_Down: move_target(0.0, step); event->accept(); return;
+        default: break;
+      }
     }
   }
   switch (event->key()) {
