@@ -15,6 +15,7 @@ include(CTest)
 # ---------------------------------------------------------------------------
 add_library(dashboard_core STATIC
   core/auth.cpp
+  core/command_palette.cpp
   core/nav_registry.cpp
   core/server_config.cpp
   core/settings_store.cpp
@@ -93,6 +94,8 @@ add_subdirectory(screens/editor)
 # ---------------------------------------------------------------------------
 if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(dashboard_shell STATIC
+    app/command_palette_dialog.cpp
+    app/command_palette_dialog.hpp
     app/extract_screen.cpp
     app/extract_screen.hpp
     app/main_window.cpp
@@ -101,6 +104,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     app/placeholder_screen.hpp
     app/server_launcher.cpp
     app/server_launcher.hpp
+    app/shortcut_help_dialog.cpp
+    app/shortcut_help_dialog.hpp
     app/single_instance.cpp
     app/single_instance.hpp
   )
