@@ -232,6 +232,20 @@ MapPin parse_region_entry(const JsonVal& r, int default_priority) {
       }
     }
   }
+  if (const JsonVal* bldgs = r.get("buildings"); bldgs && bldgs->is_array()) {
+    for (const JsonVal& b : *bldgs->as_array()) {
+      if (!b.is_object()) continue;
+      MapBuilding mb;
+      mb.id = b.str_or("id");
+      mb.region_id = p.id;
+      mb.title = b.str_or("title", mb.id);
+      mb.source = b.str_or("source");
+      if (mb.id.empty() || !parse_uv_pair(b.get("world_uv"), mb.u, mb.v)) continue;
+      mb.placement_confidence = parse_placement_confidence(b.str_or("placement_confidence", "open"));
+      mb.coord_confidence = parse_coord_confidence(b.str_or("coord_confidence", "unknown"));
+      p.buildings.push_back(std::move(mb));
+    }
+  }
   return p;
 }
 
@@ -551,6 +565,27 @@ std::string region_art_rel_path_repo(std::string_view region_id) {
   return "game/art/concepts/world-map/regions/" + id + ".png";
 }
 
+std::string building_sprite_rel_path_data(std::string_view region_id,
+                                          std::string_view building_id) {
+  const std::string rid = to_lower_ascii(trim_ascii(region_id));
+  const std::string bid = to_lower_ascii(trim_ascii(building_id));
+  if (!is_safe_id_token(rid) || !is_safe_id_token(bid)) return {};
+  return "atlas/models/" + rid + "/" + bid + ".png";
+}
+
+bool MapBuilding::is_undecided() const {
+  return placement_confidence != PlacementConfidence::Overseer ||
+         coord_confidence != CoordConfidence::OverseerReviewed;
+}
+
+bool MapBuilding::matches_query(std::string_view query_lower) const {
+  if (query_lower.empty()) return true;
+  auto contains = [&](const std::string& hay) {
+    return to_lower_ascii(hay).find(query_lower) != std::string::npos;
+  };
+  return contains(id) || contains(region_id) || contains(title) || contains(source);
+}
+
 bool MapPin::has_untyped_character_link() const {
   for (const auto& c : characters) {
     if (c.role.empty() || to_lower_ascii(c.confidence) == "untyped") return true;
@@ -582,6 +617,9 @@ bool MapPin::matches_query(std::string_view query_lower) const {
   for (const auto& c : characters) {
     if (contains(c.id) || contains(c.role)) return true;
   }
+  for (const auto& b : buildings) {
+    if (b.matches_query(query_lower)) return true;
+  }
   return false;
 }
 
@@ -597,6 +635,26 @@ const MapCharacterInfo* AtlasMapModel::find_character(std::string_view id) const
   auto it = characters.find(key);
   if (it != characters.end()) return &it->second;
   return nullptr;
+}
+
+const MapBuilding* AtlasMapModel::find_building(std::string_view region_id,
+                                                std::string_view building_id) const {
+  const MapPin* pin = find_pin(region_id);
+  if (!pin) return nullptr;
+  for (const auto& b : pin->buildings) {
+    if (b.id == building_id) return &b;
+  }
+  return nullptr;
+}
+
+std::vector<const MapBuilding*> AtlasMapModel::all_buildings() const {
+  std::vector<const MapBuilding*> out;
+  for (const auto& p : pins) {
+    for (const auto& b : p.buildings) {
+      out.push_back(&b);
+    }
+  }
+  return out;
 }
 
 std::vector<std::string> AtlasMapModel::pin_ids_for_character(
@@ -938,6 +996,123 @@ int max_pin_portrait_pips(double zoom) {
 double pin_medallion_radius(double zoom) {
   if (zoom >= 1.8) return 20.0;  // 40-44 px diameter at 2x-4x
   return 16.0;                   // 32-34 px diameter at 1x
+}
+
+BuildingLayerStyle compute_building_layer_style(PlacementConfidence placement,
+                                                CoordConfidence /*coord*/,
+                                                double zoom,
+                                                bool nudge_mode) {
+  BuildingLayerStyle s;
+  if (!std::isfinite(zoom) || zoom < kBuildingZoomFadeStart) {
+    return s;
+  }
+
+  const double denom = std::max(1e-6, kBuildingZoomFadeFull - kBuildingZoomFadeStart);
+  const double raw_t = std::clamp((zoom - kBuildingZoomFadeStart) / denom, 0.0, 1.0);
+  const double fade_alpha = ease_out_cubic(raw_t);
+
+  s.visible = true;
+  double base_cap = 1.0;
+  if (placement == PlacementConfidence::Open) {
+    // Roadmap Rule 5: never show invented sprite art for Open slots.
+    s.sprite_allowed = false;
+    s.desaturation = 0.0;
+    base_cap = 0.85;
+  } else if (placement == PlacementConfidence::Inferred) {
+    // U0 §5.2 parity: inferred architecture desaturated 55% and capped below full opacity.
+    s.sprite_allowed = true;
+    s.desaturation = 0.55;
+    base_cap = 0.78;
+  } else {
+    s.sprite_allowed = true;
+    s.desaturation = 0.0;
+    base_cap = 1.0;
+  }
+
+  const double nudge_scale = nudge_mode ? 0.72 : 1.0;
+  s.effective_opacity = std::clamp(fade_alpha * base_cap * nudge_scale, 0.0, base_cap);
+  // Scales smoothly from ~28 px at fade-in to ~35 px at 2.5x and ~48 px at 4x.
+  s.marker_size_px = std::clamp(28.0 + (zoom - kBuildingZoomFadeStart) * 9.0, 26.0, 52.0);
+  return s;
+}
+
+std::vector<LaidOutBuilding> layout_buildings(const std::vector<MapPin>& pins,
+                                              const MapView& view,
+                                              double viewport_w, double viewport_h,
+                                              int plate_w, int plate_h,
+                                              const BuildingLayoutOptions& opts) {
+  std::vector<LaidOutBuilding> out;
+  if (!opts.enabled || plate_w <= 0 || plate_h <= 0 || !std::isfinite(view.zoom) ||
+      view.zoom < kBuildingZoomFadeStart) {
+    return out;
+  }
+
+  const std::string query_lower = to_lower_ascii(opts.search_query);
+  const bool cull_viewport = (viewport_w > 0.0 && viewport_h > 0.0);
+  const Rect2D vp_padded{-64.0, -64.0, viewport_w + 128.0, viewport_h + 128.0};
+
+  for (const auto& pin : pins) {
+    for (const auto& b : pin.buildings) {
+      if (opts.undecided_only && !b.is_undecided()) continue;
+
+      const BuildingLayerStyle st = compute_building_layer_style(
+          b.placement_confidence, b.coord_confidence, view.zoom, opts.nudge_mode);
+      if (!st.visible || st.effective_opacity <= 0.01) continue;
+
+      const Point2D sc = uv_to_screen(view, b.u, b.v, plate_w, plate_h);
+      const double half = st.marker_size_px * 0.5;
+      const Rect2D rect{sc.x - half, sc.y - half, st.marker_size_px, st.marker_size_px};
+      if (cull_viewport && !rect.intersects(vp_padded)) continue;
+
+      LaidOutBuilding item;
+      item.region_id = pin.id;
+      item.building_id = b.id;
+      item.region_title = pin.title;
+      item.title = b.title;
+      item.source = b.source;
+      item.u = b.u;
+      item.v = b.v;
+      item.sx = sc.x;
+      item.sy = sc.y;
+      item.rect = rect;
+      item.opacity = st.effective_opacity;
+      item.desaturation = st.desaturation;
+      item.sprite_allowed = st.sprite_allowed;
+      item.dimmed = !query_lower.empty() && !b.matches_query(query_lower) &&
+                    !pin.matches_query(query_lower);
+      item.selected = (!opts.selected_building_id.empty() &&
+                       opts.selected_building_id == b.id &&
+                       (opts.selected_region_id.empty() || opts.selected_region_id == pin.id));
+      item.hovered = (!opts.hovered_building_id.empty() &&
+                      opts.hovered_building_id == b.id &&
+                      (opts.hovered_region_id.empty() || opts.hovered_region_id == pin.id));
+      item.placement_confidence = b.placement_confidence;
+      item.coord_confidence = b.coord_confidence;
+      out.push_back(std::move(item));
+    }
+  }
+
+  // Paint order: dimmed first, normal middle, selected/hovered last (topmost within L2.5).
+  std::stable_sort(out.begin(), out.end(), [](const LaidOutBuilding& a, const LaidOutBuilding& b) {
+    if (a.hovered != b.hovered) return a.hovered < b.hovered;
+    if (a.selected != b.selected) return a.selected < b.selected;
+    if (a.dimmed != b.dimmed) return a.dimmed > b.dimmed;
+    if (a.region_id != b.region_id) return a.region_id < b.region_id;
+    return a.building_id < b.building_id;
+  });
+  return out;
+}
+
+std::optional<std::size_t> hit_test_buildings(const std::vector<LaidOutBuilding>& buildings,
+                                              double sx, double sy,
+                                              double extra_hit_pad_px) {
+  for (std::size_t k = buildings.size(); k > 0; --k) {
+    const std::size_t idx = k - 1;
+    if (buildings[idx].rect.expanded(extra_hit_pad_px).contains(sx, sy)) {
+      return idx;
+    }
+  }
+  return std::nullopt;
 }
 
 // ---------------------------------------------------------------------------

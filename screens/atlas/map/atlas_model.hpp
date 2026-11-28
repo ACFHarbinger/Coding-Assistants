@@ -130,11 +130,31 @@ std::string picked_pin_medallion_rel_path(std::string_view region_id);
 std::string region_art_rel_path_data(std::string_view region_id);
 std::string region_art_rel_path_repo(std::string_view region_id);
 
+// Deep-zoom building sprite path (U8b #284 / U8d #286): strictly under $ROGUE_PLAY_DATA
+// (`atlas/models/<region_id>/<building_id>.png`), never `game/`.
+std::string building_sprite_rel_path_data(std::string_view region_id,
+                                          std::string_view building_id);
+
 struct CharacterLink {
   std::string id;
   std::string role;  // "origin" | "encounter" | "residence" | "" (untyped -> render "?")
   std::string source;
   std::string confidence;  // "overseer" | "doc" | "inferred" | "untyped"
+};
+
+// Spatial building site attached to a region (U8a #283 key shape).
+struct MapBuilding {
+  std::string id;         // snake_case building id, matches <building_id>.{png,glb}
+  std::string region_id;  // parent region id
+  std::string title;
+  std::string source;
+  double u = 0.0;  // normalized [0..1], origin top-left on locked plate
+  double v = 0.0;
+  PlacementConfidence placement_confidence = PlacementConfidence::Open;
+  CoordConfidence coord_confidence = CoordConfidence::Unknown;
+
+  bool is_undecided() const;
+  bool matches_query(std::string_view query_lower) const;
 };
 
 struct MapPin {
@@ -151,6 +171,7 @@ struct MapPin {
   int priority = 50;
   std::vector<std::string> aliases;
   std::vector<CharacterLink> characters;
+  std::vector<MapBuilding> buildings;
 
   bool has_untyped_character_link() const;
   bool is_undecided() const;
@@ -165,6 +186,9 @@ struct AtlasMapModel {
 
   const MapPin* find_pin(std::string_view id) const;
   const MapCharacterInfo* find_character(std::string_view id) const;
+  const MapBuilding* find_building(std::string_view region_id,
+                                   std::string_view building_id) const;
+  std::vector<const MapBuilding*> all_buildings() const;
   std::vector<std::string> pin_ids_for_character(std::string_view character_id) const;
 };
 
@@ -263,6 +287,68 @@ RegionArtStyle compute_region_art_style(PlacementConfidence placement,
 // U0 §3.2: max 1 portrait pip per pin at 1x (<1.6x); up to 3 stacked (+N) at 2x-4x.
 int max_pin_portrait_pips(double zoom);
 double pin_medallion_radius(double zoom);
+
+// Deep-zoom building layer rules (U8b #284): fades in past zoom threshold,
+// painted above region art (L2) and below pins (L3/L4/L5).
+constexpr double kBuildingZoomFadeStart = 1.8;
+constexpr double kBuildingZoomFadeFull = 2.5;
+
+struct BuildingLayerStyle {
+  bool visible = false;            // false below kBuildingZoomFadeStart (invisible at 1x)
+  bool sprite_allowed = false;     // false for Open placement (never invented art)
+  double effective_opacity = 0.0;  // [0..1] after smooth zoom fade & confidence ceiling
+  double desaturation = 0.0;       // 0.0 for Overseer, 0.55 for Inferred
+  double marker_size_px = 0.0;     // screen-space square sprite/outline box size
+};
+
+BuildingLayerStyle compute_building_layer_style(PlacementConfidence placement,
+                                                CoordConfidence coord,
+                                                double zoom,
+                                                bool nudge_mode = false);
+
+struct BuildingLayoutOptions {
+  bool enabled = true;
+  bool nudge_mode = false;
+  bool undecided_only = false;
+  std::string search_query;
+  std::string selected_region_id;
+  std::string selected_building_id;
+  std::string hovered_region_id;
+  std::string hovered_building_id;
+};
+
+struct LaidOutBuilding {
+  std::string region_id;
+  std::string building_id;
+  std::string region_title;
+  std::string title;
+  std::string source;
+  double u = 0.0;
+  double v = 0.0;
+  double sx = 0.0;
+  double sy = 0.0;
+  Rect2D rect;
+  double opacity = 0.0;
+  double desaturation = 0.0;
+  bool sprite_allowed = false;
+  bool dimmed = false;
+  bool selected = false;
+  bool hovered = false;
+  PlacementConfidence placement_confidence = PlacementConfidence::Open;
+  CoordConfidence coord_confidence = CoordConfidence::Unknown;
+};
+
+std::vector<LaidOutBuilding> layout_buildings(const std::vector<MapPin>& pins,
+                                              const MapView& view,
+                                              double viewport_w, double viewport_h,
+                                              int plate_w, int plate_h,
+                                              const BuildingLayoutOptions& opts = {});
+
+// Hit-tests laid-out buildings in reverse paint order (topmost wins).
+// Returns index into `buildings`, or std::nullopt.
+std::optional<std::size_t> hit_test_buildings(const std::vector<LaidOutBuilding>& buildings,
+                                              double sx, double sy,
+                                              double extra_hit_pad_px = 4.0);
 
 // ---------------------------------------------------------------------------
 // 5. Zoom-band filtering, Causeway clustering, pip-aware priority AABB declutter

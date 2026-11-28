@@ -89,6 +89,22 @@ int main(int argc, char** argv) {
     tha.confidence = "doc";
     tha.portrait.available = false;
     enriched.characters["thalassa"] = tha;
+
+    // U8a (#283) building sites for U8b (#284) deep-zoom building layer checks.
+    for (auto& p : enriched.pins) {
+      if (p.id == "iron_conservatory" && p.buildings.empty()) {
+        p.buildings.push_back(MapBuilding{"academy_courtyard", p.id, "Academy Courtyard",
+                                          "lore_bible.md §5.3-5.4", 0.581, 0.254,
+                                          PlacementConfidence::Overseer, CoordConfidence::Drafted});
+        p.buildings.push_back(MapBuilding{"velvet_salon", p.id, "Velvet Salon",
+                                          "lore_bible.md §3.1", 0.606, 0.268,
+                                          PlacementConfidence::Overseer, CoordConfidence::Drafted});
+      } else if (p.id == "sovereign_sanctum" && p.buildings.empty()) {
+        p.buildings.push_back(MapBuilding{"sanctum_citadel", p.id, "Sanctum Citadel",
+                                          "Inferred pin architecture per U5 t659u", 0.678, 0.354,
+                                          PlacementConfidence::Inferred, CoordConfidence::Drafted});
+      }
+    }
   }
   map.set_model(std::move(enriched));
 
@@ -120,10 +136,12 @@ int main(int argc, char** argv) {
     assert(map.plate_valid());
   }
 
-  // Trigger paint: 8 items at fit zoom (Causeway clustered), region art + portrait pips drawn!
+  // Trigger paint: 8 items at fit zoom (Causeway clustered), 0 buildings at 1x, region art + pips!
   map.grab();
   QApplication::processEvents();
   assert(map.drawn_pin_count() == 8);
+  assert(map.drawn_building_count() == 0);
+  assert(map.laid_out_buildings().empty());
   assert(map.drawn_region_art_count() >= 2);
   assert(map.drawn_portrait_pip_count() >= 1);
   assert(fetched_urls.contains("/lore/portrait/sabine?size=thumb&safe=0"));
@@ -148,13 +166,14 @@ int main(int argc, char** argv) {
   {
     bool cluster_emitted = false;
     QStringList received_members;
-    QObject::connect(&map, &AtlasMapWidget::cluster_clicked,
-                     [&](const QString& cid, const QStringList& members) {
-                       if (cid == "causeway_island") {
-                         cluster_emitted = true;
-                         received_members = members;
-                       }
-                     });
+    const auto conn = QObject::connect(
+        &map, &AtlasMapWidget::cluster_clicked,
+        [&](const QString& cid, const QStringList& members) {
+          if (cid == "causeway_island") {
+            cluster_emitted = true;
+            received_members = members;
+          }
+        });
 
     QPointF cluster_pt;
     bool found = false;
@@ -173,12 +192,14 @@ int main(int argc, char** argv) {
     QApplication::sendEvent(&map, &press);
     QApplication::sendEvent(&map, &release);
     assert(cluster_emitted && received_members.size() == 3);
+    QObject::disconnect(conn);
   }
 
   // 3. Hover Sovereign Sanctum -> animated hover card becomes visible & pin_hovered fires.
   {
     QString hovered;
-    QObject::connect(&map, &AtlasMapWidget::pin_hovered, [&](const QString& id) { hovered = id; });
+    const auto conn = QObject::connect(
+        &map, &AtlasMapWidget::pin_hovered, [&](const QString& id) { hovered = id; });
 
     QPointF sanctum_pt;
     bool found = false;
@@ -198,6 +219,7 @@ int main(int argc, char** argv) {
     assert(hovered == "sovereign_sanctum");
     assert(map.hover_card_visible());
     assert(!map.hover_card_rect().isEmpty());
+    QObject::disconnect(conn);
   }
 
   // 4. U4 Map Animations: fly-to starts when animations_enabled == true, cancels on user drag,
@@ -231,7 +253,88 @@ int main(int argc, char** argv) {
       }
     }
     assert(causeway_visible == 3);
+    assert(map.drawn_building_count() >= 2);
     map.set_animations_enabled(true);
+  }
+
+  // 4b. U8b (#284): Deep-zoom building layer at 2.5x & 4x — outline markers, sprite hook,
+  //     hover card, click signal (region_id, building_id), toggle, and Z-order below pins.
+  {
+    map.set_animations_enabled(false);
+    assert(map.focus_pin("iron_conservatory", 2.5));
+    map.grab();
+    assert(map.drawn_building_count() >= 2);
+
+    // Inject synthetic sprite for Academy Courtyard while Velvet Salon stays outline marker.
+    QImage synth_sprite(48, 48, QImage::Format_ARGB32);
+    synth_sprite.fill(Qt::transparent);
+    synth_sprite.fill(QColor(210, 175, 110, 235));
+    map.set_building_sprite_image("iron_conservatory", "academy_courtyard", synth_sprite);
+    map.grab();
+
+    QPointF bldg_pt;
+    double size_25 = 0.0;
+    bool found_bldg = false;
+    for (const auto& b : map.laid_out_buildings()) {
+      if (b.region_id == "iron_conservatory" && b.building_id == "academy_courtyard") {
+        bldg_pt = QPointF(b.sx, b.sy);
+        size_25 = b.rect.w;
+        found_bldg = true;
+        break;
+      }
+    }
+    assert(found_bldg && size_25 > 0.0);
+
+    QString hovered_r, hovered_b;
+    QString clicked_r, clicked_b;
+    const auto hover_conn = QObject::connect(&map, &AtlasMapWidget::building_hovered,
+                                             [&](const QString& r, const QString& b) {
+                                               hovered_r = r;
+                                               hovered_b = b;
+                                             });
+    const auto click_conn = QObject::connect(&map, &AtlasMapWidget::building_clicked,
+                                             [&](const QString& r, const QString& b) {
+                                               clicked_r = r;
+                                               clicked_b = b;
+                                             });
+
+    // Hover Academy Courtyard -> building_hovered signal + building hover card visible.
+    QMouseEvent bmove(QEvent::MouseMove, bldg_pt, bldg_pt, Qt::NoButton, Qt::NoButton,
+                      Qt::NoModifier);
+    QApplication::sendEvent(&map, &bmove);
+    map.grab();
+    assert(hovered_r == "iron_conservatory" && hovered_b == "academy_courtyard");
+    assert(map.hover_card_visible());
+
+    // Click Academy Courtyard -> building_clicked(region_id, building_id) fires!
+    QMouseEvent bpress(QEvent::MouseButtonPress, bldg_pt, bldg_pt, Qt::LeftButton, Qt::LeftButton,
+                       Qt::NoModifier);
+    QMouseEvent brelease(QEvent::MouseButtonRelease, bldg_pt, bldg_pt, Qt::LeftButton, Qt::NoButton,
+                         Qt::NoModifier);
+    QApplication::sendEvent(&map, &bpress);
+    QApplication::sendEvent(&map, &brelease);
+    assert(clicked_r == "iron_conservatory" && clicked_b == "academy_courtyard");
+    assert(map.selected_building_id() == "academy_courtyard");
+
+    // Zoom to 4x -> buildings scale smoothly larger.
+    assert(map.focus_pin("iron_conservatory", 4.0));
+    map.grab();
+    double size_40 = 0.0;
+    for (const auto& b : map.laid_out_buildings()) {
+      if (b.building_id == "academy_courtyard") size_40 = b.rect.w;
+    }
+    assert(size_40 > size_25);
+
+    // Layer toggle off -> 0 buildings drawn; back on -> buildings restored.
+    map.set_buildings_enabled(false);
+    map.grab();
+    assert(map.drawn_building_count() == 0);
+    map.set_buildings_enabled(true);
+    map.grab();
+    assert(map.drawn_building_count() >= 2);
+    map.set_animations_enabled(true);
+    QObject::disconnect(hover_conn);
+    QObject::disconnect(click_conn);
   }
 
   // 5. Pin-nudge workbench hook + tile overlay hook preserved intact.
@@ -246,8 +349,9 @@ int main(int argc, char** argv) {
     map.set_tile_overlay_provider({});
 
     QString nudged_id;
-    QObject::connect(&map, &AtlasMapWidget::pin_nudged,
-                     [&](const QString& id, double, double) { nudged_id = id; });
+    const auto nudge_conn = QObject::connect(
+        &map, &AtlasMapWidget::pin_nudged,
+        [&](const QString& id, double, double) { nudged_id = id; });
     map.set_nudge_mode(true);
     assert(map.focus_pin("annex", 3.0));  // nudge mode snaps immediately
     assert(!map.is_animating());
@@ -270,9 +374,10 @@ int main(int argc, char** argv) {
     assert(nudged_id == "annex");
     map.set_nudge_mode(false);
     map.clear_pin_uv_overrides();
+    QObject::disconnect(nudge_conn);
   }
 
-  // 6. Tampered plate SHA-256 MUST refuse BOTH region art AND pins (Roadmap Rule 6).
+  // 6. Tampered plate SHA-256 MUST refuse region art, buildings, AND pins (Roadmap Rule 6).
   {
     QImage fake(1672, 941, QImage::Format_RGB32);
     fake.fill(QColor(80, 70, 60));
@@ -280,6 +385,7 @@ int main(int argc, char** argv) {
     map.grab();
     assert(!map.plate_valid());
     assert(map.drawn_pin_count() == 0);
+    assert(map.drawn_building_count() == 0);
     assert(map.drawn_region_art_count() == 0);
     assert(!map.hover_card_visible());
   }

@@ -413,6 +413,173 @@ void test_declutter_1x_2x_4x_with_medallions_and_pips(const std::filesystem::pat
   }
 }
 
+void test_building_layer_parse_zoom_fade_and_hittest() {
+  // Exact U8a (#283) building key shape inside both `/lore/index` and `world_map.json`.
+  const std::string index_with_buildings = R"JSON({
+    "index_version": 0,
+    "plate": {
+      "asset_id": "world_map.plate.base_map_locked",
+      "path": "game/art/concepts/world-map/base-map-locked.png",
+      "size": [1672, 941],
+      "sha256": "0d3271d37000668d2325ae4ede69a70fe5898e4fc5c719748157a398db2ae4be"
+    },
+    "regions": [
+      {
+        "id": "iron_conservatory",
+        "title": "The Iron Conservatory",
+        "world_uv": [0.591, 0.243],
+        "placement_confidence": "overseer",
+        "coord_confidence": "drafted",
+        "buildings": [
+          {
+            "id": "academy_courtyard",
+            "title": "Academy Courtyard",
+            "world_uv": [0.581, 0.254],
+            "placement_confidence": "overseer",
+            "coord_confidence": "drafted",
+            "source": "lore_bible.md §5.3-5.4"
+          },
+          {
+            "id": "velvet_salon",
+            "title": "Velvet Salon",
+            "world_uv": [0.606, 0.268],
+            "placement_confidence": "overseer",
+            "coord_confidence": "overseer_reviewed",
+            "source": "lore_bible.md §3.1"
+          }
+        ]
+      },
+      {
+        "id": "sovereign_sanctum",
+        "title": "The Sovereign Sanctum",
+        "world_uv": [0.664, 0.347],
+        "placement_confidence": "inferred",
+        "coord_confidence": "drafted",
+        "buildings": [
+          {
+            "id": "sanctum_citadel",
+            "title": "Sanctum Citadel",
+            "world_uv": [0.678, 0.354],
+            "placement_confidence": "inferred",
+            "coord_confidence": "drafted",
+            "source": "Inferred pin architecture per U5 t659u"
+          },
+          {
+            "id": "open_site",
+            "title": "Unplaced Ruin",
+            "world_uv": [0.690, 0.360],
+            "placement_confidence": "open",
+            "coord_confidence": "unknown",
+            "source": "open"
+          }
+        ]
+      }
+    ]
+  })JSON";
+
+  AtlasMapModel m;
+  std::string err;
+  assert(parse_atlas_json(index_with_buildings, m, &err));
+  assert(m.pins.size() == 2);
+  assert(m.all_buildings().size() == 4);
+
+  const MapBuilding* courtyard = m.find_building("iron_conservatory", "academy_courtyard");
+  assert(courtyard != nullptr);
+  assert(courtyard->title == "Academy Courtyard");
+  assert(courtyard->placement_confidence == PlacementConfidence::Overseer);
+  assert(courtyard->coord_confidence == CoordConfidence::Drafted);
+  assert(courtyard->is_undecided());
+
+  const MapBuilding* salon = m.find_building("iron_conservatory", "velvet_salon");
+  assert(salon != nullptr && !salon->is_undecided());
+
+  const MapBuilding* citadel = m.find_building("sovereign_sanctum", "sanctum_citadel");
+  assert(citadel != nullptr && citadel->placement_confidence == PlacementConfidence::Inferred);
+
+  // Sprite path strictly under $ROGUE_PLAY_DATA (`atlas/models/<region>/<building>.png`).
+  assert(building_sprite_rel_path_data("iron_conservatory", "academy_courtyard") ==
+         "atlas/models/iron_conservatory/academy_courtyard.png");
+  assert(building_sprite_rel_path_data("../escape", "academy_courtyard").empty());
+  assert(building_sprite_rel_path_data("iron_conservatory", "../bad").empty());
+
+  // Zoom fade-in curve (U8b #284):
+  // 1. Invisible at 1x and below kBuildingZoomFadeStart (1.8x).
+  {
+    const auto s1 = compute_building_layer_style(PlacementConfidence::Overseer,
+                                                 CoordConfidence::Drafted, 1.0, false);
+    assert(!s1.visible && s1.effective_opacity == 0.0);
+    const auto s179 = compute_building_layer_style(PlacementConfidence::Overseer,
+                                                   CoordConfidence::Drafted, 1.79, false);
+    assert(!s179.visible && s179.effective_opacity == 0.0);
+  }
+
+  // 2. Smooth monotonic fade between 1.8x and 2.5x, reaching full clarity at 2.5x and 4x.
+  {
+    const auto s20 = compute_building_layer_style(PlacementConfidence::Overseer,
+                                                  CoordConfidence::Drafted, 2.0, false);
+    const auto s225 = compute_building_layer_style(PlacementConfidence::Overseer,
+                                                   CoordConfidence::Drafted, 2.25, false);
+    const auto s25 = compute_building_layer_style(PlacementConfidence::Overseer,
+                                                  CoordConfidence::Drafted, 2.5, false);
+    const auto s40 = compute_building_layer_style(PlacementConfidence::Overseer,
+                                                  CoordConfidence::Drafted, 4.0, false);
+    assert(s20.visible && s20.effective_opacity > 0.05 && s20.effective_opacity < s225.effective_opacity);
+    assert(s225.effective_opacity < s25.effective_opacity);
+    assert(std::fabs(s25.effective_opacity - 1.0) < 1e-6);
+    assert(std::fabs(s40.effective_opacity - 1.0) < 1e-6);
+    assert(s40.marker_size_px > s25.marker_size_px);
+
+    // Inferred building: 55% desaturated & capped <= 0.78 opacity.
+    const auto inf25 = compute_building_layer_style(PlacementConfidence::Inferred,
+                                                    CoordConfidence::Drafted, 2.5, false);
+    assert(inf25.visible && inf25.sprite_allowed);
+    assert(std::fabs(inf25.desaturation - 0.55) < 1e-6);
+    assert(inf25.effective_opacity <= 0.78 + 1e-6);
+
+    // Open building: NEVER allows sprite art (outline '?' only).
+    const auto open25 = compute_building_layer_style(PlacementConfidence::Open,
+                                                     CoordConfidence::Unknown, 2.5, false);
+    assert(open25.visible && !open25.sprite_allowed);
+  }
+
+  // 3. Layout & hit-testing at 1x (empty), 2.5x, and 4x.
+  const int pw = 1672;
+  const int ph = 941;
+  {
+    const MapView v1{1.0, 0.0, 0.0};
+    const auto b1 = layout_buildings(m.pins, v1, 1400.0, 900.0, pw, ph);
+    assert(b1.empty());
+    assert(!hit_test_buildings(b1, 500.0, 300.0).has_value());
+  }
+  {
+    const MapView v25 = focus_uv(1400.0, 900.0, pw, ph, 0.591, 0.255, 2.5);
+    BuildingLayoutOptions opts;
+    opts.hovered_region_id = "iron_conservatory";
+    opts.hovered_building_id = "academy_courtyard";
+    const auto b25 = layout_buildings(m.pins, v25, 1400.0, 900.0, pw, ph, opts);
+    assert(b25.size() == 4);
+
+    // Hovered building paints last (topmost) and hits directly at its center.
+    assert(b25.back().building_id == "academy_courtyard");
+    assert(b25.back().hovered);
+    const auto hit = hit_test_buildings(b25, b25.back().sx, b25.back().sy);
+    assert(hit.has_value() && b25[*hit].building_id == "academy_courtyard");
+    assert(!hit_test_buildings(b25, 10.0, 10.0).has_value());
+
+    // Undecided-only filter hides overseer+reviewed Velvet Salon, keeps drafted/inferred/open.
+    BuildingLayoutOptions u_opts;
+    u_opts.undecided_only = true;
+    const auto bu = layout_buildings(m.pins, v25, 1400.0, 900.0, pw, ph, u_opts);
+    assert(bu.size() == 3);
+    for (const auto& b : bu) assert(b.building_id != "velvet_salon");
+
+    // Disabled layer yields zero buildings.
+    BuildingLayoutOptions off_opts;
+    off_opts.enabled = false;
+    assert(layout_buildings(m.pins, v25, 1400.0, 900.0, pw, ph, off_opts).empty());
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -423,6 +590,7 @@ int main() {
   test_region_art_layer_and_animation_math();
   test_coordinate_round_trips();
   test_declutter_1x_2x_4x_with_medallions_and_pips(repo_root);
+  test_building_layer_parse_zoom_fade_and_hittest();
   std::cout << "atlas_core_tests: ALL PASSED\n";
   return 0;
 }

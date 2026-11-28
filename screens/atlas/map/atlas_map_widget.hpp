@@ -1,12 +1,14 @@
 // CPU-only QPainter map canvas for the native dashboard Lore Atlas (#263, #276 U4).
 // Zero OpenGL, zero GPU lock, async off-UI-thread plate decode & SHA-256 verification.
-// Strict 6-layer compositing (U0 §5):
+// Strict 6-layer compositing (U0 §5, U8b #284):
 //   L1 Validated Base Plate / AtlasPlatePyramid (SHA-256 + size guard, Rule 6)
 //   L2 Feathered Region Art Vignette Layer (55% desat on inferred, 35% at 4x/nudge, none on open)
+//   L2.5 Deep-Zoom Building Layer (fades in 1.8x->2.5x+, above region art & below pins;
+//        sprite from $ROGUE_PLAY_DATA/atlas/models/<region_id>/<building_id>.png or outline marker)
 //   L3 Locked Confidence Halo & Drafted-Coordinate Ring (always above art, Rule 3)
 //   L4 Picked Pin Medallions & Zoom-Tiered Character Portrait Pips (U1 + Rule 7 Safe Share)
 //   L5 Decluttered Pin Labels (8-slot pip-aware AABB, zero overlaps at 1x/2x/4x)
-//   L6 Animated Portrait Hover Card, Zoom + Layers Popover HUD & Confidence Legend
+//   L6 Animated Portrait / Building Hover Card, Zoom + Layers Popover HUD & Confidence Legend
 #pragma once
 
 #include <QElapsedTimer>
@@ -76,10 +78,12 @@ class AtlasMapWidget : public QWidget {
   void set_portrait_fetcher(PortraitFetcher fetcher);
   void set_repo_root(const QString& repo_root);
   void set_data_root(const QString& data_root);
-  // Direct test/injection helpers for portraits & U7 region art vignettes.
+  // Direct test/injection helpers for portraits, U7 region art & U8b building sprites.
   void set_portrait_image(const QString& character_id, const QImage& image,
                           bool for_safe_mode = false);
   void set_region_art_image(const QString& region_id, const QImage& image);
+  void set_building_sprite_image(const QString& region_id, const QString& building_id,
+                                 const QImage& image);
   void clear_portrait_cache();
 
   // Plate loading & integrity guard (Roadmap Rule 6).
@@ -136,6 +140,20 @@ class AtlasMapWidget : public QWidget {
   void set_pin_medallions_enabled(bool enabled);
   bool pin_medallions_enabled() const { return layout_opts_.show_pin_medallions; }
 
+  // U8b (#284): deep-zoom building layer toggle & selection/hover helpers.
+  void set_buildings_enabled(bool enabled);
+  bool buildings_enabled() const { return buildings_enabled_; }
+  void set_selected_building(const QString& region_id, const QString& building_id);
+  QString selected_building_id() const { return QString::fromStdString(selected_building_id_); }
+  QString selected_building_region_id() const {
+    return QString::fromStdString(selected_building_region_id_);
+  }
+  void set_hovered_building(const QString& region_id, const QString& building_id);
+  QString hovered_building_id() const { return QString::fromStdString(hovered_building_id_); }
+  QString hovered_building_region_id() const {
+    return QString::fromStdString(hovered_building_region_id_);
+  }
+
   void set_layers_popover_visible(bool visible);
   bool layers_popover_visible() const;
 
@@ -149,10 +167,12 @@ class AtlasMapWidget : public QWidget {
 
   // Read-only inspection helpers (used by GUI smoke tests & accessibility).
   const std::vector<LaidOutItem>& laid_out_items() const { return laid_out_; }
+  const std::vector<LaidOutBuilding>& laid_out_buildings() const { return laid_out_buildings_; }
   bool hover_card_visible() const { return hover_card_visible_; }
   QRect hover_card_rect() const { return hover_card_rect_; }
   int drawn_pin_count() const { return last_drawn_pin_count_; }
   int drawn_region_art_count() const { return last_drawn_region_art_count_; }
+  int drawn_building_count() const { return last_drawn_building_count_; }
   int drawn_portrait_pip_count() const { return last_drawn_pip_count_; }
   double hover_anim_progress() const { return hover_anim_progress_; }
   double cluster_fan_progress() const { return cluster_fan_progress_; }
@@ -161,6 +181,8 @@ class AtlasMapWidget : public QWidget {
   void pin_clicked(const QString& pin_id);
   void cluster_clicked(const QString& cluster_id, const QStringList& member_pin_ids);
   void pin_hovered(const QString& pin_id);
+  void building_clicked(const QString& region_id, const QString& building_id);
+  void building_hovered(const QString& region_id, const QString& building_id);
   void pin_nudged(const QString& pin_id, double u, double v);
   void nudge_finished(const QString& pin_id, double from_u, double from_v, double to_u,
                       double to_v);
@@ -168,6 +190,7 @@ class AtlasMapWidget : public QWidget {
   void plate_load_finished(bool valid);
   void view_changed(double zoom, double pan_x, double pan_y);
   void region_art_toggled(bool enabled);
+  void buildings_layer_toggled(bool enabled);
   void pin_portraits_toggled(bool enabled);
 
  protected:
@@ -198,13 +221,17 @@ class AtlasMapWidget : public QWidget {
 
   void paint_plate(QPainter& p);
   void paint_region_art_layer(QPainter& p);
+  void paint_building_layer(QPainter& p);
   void paint_hash_mismatch_banner(QPainter& p);
   void paint_item(QPainter& p, const LaidOutItem& item);
   void paint_portrait_disc(QPainter& p, const QRectF& rect, const std::string& char_id,
                            double rim_width, bool show_mini_badge);
   void paint_hover_card(QPainter& p, const LaidOutItem& item);
+  void paint_building_hover_card(QPainter& p, const LaidOutBuilding& bldg);
   void paint_legend(QPainter& p);
   void set_hovered_item(std::string item_id);
+  void set_hovered_building_internal(std::string region_id, std::string building_id);
+  static QString building_cache_key(const std::string& region_id, const std::string& building_id);
   Point2D current_uv(const std::string& pin_id) const;
   void nudge_selected_by_plate_px(double dx, double dy);
 
@@ -217,14 +244,16 @@ class AtlasMapWidget : public QWidget {
   MapView view_;
   LayoutOptions layout_opts_;
   std::vector<LaidOutItem> laid_out_;
+  std::vector<LaidOutBuilding> laid_out_buildings_;
   int last_drawn_pin_count_ = 0;
   int last_drawn_region_art_count_ = 0;
+  int last_drawn_building_count_ = 0;
   int last_drawn_pip_count_ = 0;
 
   bool hover_card_visible_ = false;
   QRect hover_card_rect_;
 
-  // U4 state: Safe Share, Region Art, Portraits & Animations
+  // U4 / U8b state: Safe Share, Region Art, Deep-Zoom Buildings, Portraits & Animations
 #if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
   rp::dashboard::ApiClient* api_ = nullptr;
 #endif
@@ -235,6 +264,11 @@ class AtlasMapWidget : public QWidget {
   bool animations_enabled_ = true;
   bool region_art_enabled_ = true;
   double region_art_opacity_ = 0.80;
+  bool buildings_enabled_ = true;
+  std::string selected_building_region_id_;
+  std::string selected_building_id_;
+  std::string hovered_building_region_id_;
+  std::string hovered_building_id_;
 
   // Cached decoded & processed art assets (all CPU QImage, off-thread prepared).
   QMap<QString, QImage> portrait_cache_;          // key: "<char_id>|safe=<0|1>"
@@ -244,6 +278,9 @@ class AtlasMapWidget : public QWidget {
   QMap<QString, QImage> region_vignette_cache_;   // key: "<region_id>" (feathered RGBA)
   QMap<QString, QImage> region_vignette_desat_;   // key: "<region_id>" (55% desat for inferred)
   QMap<QString, QImage> custom_region_art_;       // injected via set_region_art_image()
+  QMap<QString, QImage> building_sprite_cache_;   // key: "<region_id>/<building_id>"
+  QMap<QString, QImage> building_sprite_desat_;   // key: "<region_id>/<building_id>" (55% desat)
+  QMap<QString, QImage> custom_building_sprites_; // injected via set_building_sprite_image()
 
   // Animation state (U0 §2: interruptible OutCubic + InOutSine selection pulse)
   QVariantAnimation* fly_anim_ = nullptr;
@@ -294,6 +331,7 @@ class AtlasMapWidget : public QWidget {
   QToolButton* layers_btn_ = nullptr;
   QFrame* layers_popover_ = nullptr;
   QCheckBox* region_art_chk_ = nullptr;
+  QCheckBox* buildings_chk_ = nullptr;
   QCheckBox* pin_portraits_chk_ = nullptr;
   QCheckBox* confidence_locked_chk_ = nullptr;
   QSlider* region_opacity_slider_ = nullptr;
