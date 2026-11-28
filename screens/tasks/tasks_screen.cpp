@@ -958,6 +958,16 @@ void TasksScreen::on_activated(const rp::dashboard::NavigationRequest& request) 
   }
   widget_->reload();
 }
+
+std::vector<rp::dashboard::ScreenCommand> TasksScreen::commands() {
+  if (!widget_) return {};
+  return {
+      {"tasks.reload", "Reload Tasks", "Tasks", "F5", "refresh queue pending unread",
+       [this]() { if (widget_) widget_->reload(); }},
+      {"tasks.mark_all_read", "Mark All Tasks Read", "Tasks", "", "read seen clear unread",
+       [this]() { if (widget_) widget_->mark_all_read_now(); }},
+  };
+}
 #endif
 
 }  // namespace rp::dashboard::tasks

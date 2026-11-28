@@ -352,6 +352,14 @@ void OverviewScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 }
 
 void OverviewScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
+
+std::vector<rp::dashboard::ScreenCommand> OverviewScreen::commands() {
+  if (!widget_) return {};
+  return {
+      {"overview.refresh", "Refresh Overview", "Overview", "F5", "reload stats pipeline health",
+       [this]() { if (widget_) widget_->reload(); }},
+  };
+}
 #endif
 
 }  // namespace rp::dashboard::overview

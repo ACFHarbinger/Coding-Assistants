@@ -7,7 +7,9 @@
 #include <QLineEdit>
 #include <QMainWindow>
 #include <QPaintEvent>
+#include <QPointer>
 #include <QPushButton>
+#include <QShortcut>
 #include <QStackedWidget>
 #include <QTimer>
 #include <QTreeWidget>
@@ -19,8 +21,11 @@
 #include <string>
 #include <vector>
 
+#include "dashboard/app/command_palette_dialog.hpp"
 #include "dashboard/app/server_launcher.hpp"
+#include "dashboard/app/shortcut_help_dialog.hpp"
 #include "dashboard/core/api/api_client.hpp"
+#include "dashboard/core/command_palette.hpp"
 #include "dashboard/core/screen.h"
 #include "dashboard/core/settings_store.hpp"
 
@@ -75,6 +80,19 @@ class MainWindow : public QMainWindow {
   int tasks_unread_count() const { return tasks_unread_count_; }
 
   void apply_theme(const std::string& theme_id);
+  std::string current_theme() const { return current_theme_; }
+
+  // #250: Ctrl+K command palette & F1 shortcut help overlay across all screens.
+  CommandPaletteDialog* open_command_palette();
+  CommandPaletteDialog* active_command_palette() const { return palette_dialog_.data(); }
+  ShortcutHelpDialog* open_shortcut_help();
+  ShortcutHelpDialog* active_shortcut_help() const { return shortcut_help_dialog_.data(); }
+  void refresh_active_screen();
+  void focus_nav_filter();
+  std::vector<PaletteEntry> collect_palette_entries(
+      std::vector<std::function<void()>>* action_callbacks = nullptr) const;
+  std::vector<ShortcutGroup> collect_shortcut_groups() const;
+
   bool is_control_online() const { return control_online_; }
   bool is_offline_banner_visible() const;
   BannerMode banner_mode() const { return banner_mode_; }
@@ -137,6 +155,8 @@ class MainWindow : public QMainWindow {
   QLabel* header_title_ = nullptr;
   QLabel* header_summary_ = nullptr;
   QLabel* health_pill_ = nullptr;
+  QPushButton* palette_btn_ = nullptr;
+  QPushButton* shortcuts_btn_ = nullptr;
   QPushButton* check_dashboard_btn_ = nullptr;
   QFrame* offline_banner_ = nullptr;
   QLabel* offline_banner_label_ = nullptr;
@@ -144,6 +164,9 @@ class MainWindow : public QMainWindow {
   QPushButton* retry_now_btn_ = nullptr;
   QStackedWidget* stack_ = nullptr;
   QLabel* footer_status_ = nullptr;
+
+  QPointer<CommandPaletteDialog> palette_dialog_;
+  QPointer<ShortcutHelpDialog> shortcut_help_dialog_;
 };
 
 }  // namespace rp::dashboard

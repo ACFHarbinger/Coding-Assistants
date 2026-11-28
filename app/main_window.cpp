@@ -7,6 +7,7 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QKeySequence>
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPen>
@@ -14,6 +15,7 @@
 #include <QPolygonF>
 #include <QRect>
 #include <QScreen>
+#include <QShortcut>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QTreeWidgetItem>
@@ -443,6 +445,18 @@ void MainWindow::build_ui() {
   health_pill_ = new QLabel("Control: checking...", header);
   header_layout->addWidget(health_pill_);
 
+  palette_btn_ = new QPushButton("Commands (Ctrl+K)", header);
+  palette_btn_->setToolTip("Open command palette to jump to any screen or run actions (Ctrl+K)");
+  QObject::connect(palette_btn_, &QPushButton::clicked, this,
+                   [this]() { open_command_palette(); });
+  header_layout->addWidget(palette_btn_);
+
+  shortcuts_btn_ = new QPushButton("Shortcuts (F1)", header);
+  shortcuts_btn_->setToolTip("Show keyboard shortcuts for the active screen and global bindings (F1)");
+  QObject::connect(shortcuts_btn_, &QPushButton::clicked, this,
+                   [this]() { open_shortcut_help(); });
+  header_layout->addWidget(shortcuts_btn_);
+
   check_dashboard_btn_ = new QPushButton("Check dashboard", header);
   QObject::connect(check_dashboard_btn_, &QPushButton::clicked, this,
                    [this]() { check_control_health(); });
@@ -491,6 +505,18 @@ void MainWindow::build_ui() {
 
   footer_status_ = new QLabel("Ready", this);
   statusBar()->addWidget(footer_status_, 1);
+
+  // Global window shortcuts (#250): active across all 24 screens.
+  auto bind_shortcut = [this](const QKeySequence& seq, auto&& fn) {
+    auto* sc = new QShortcut(seq, this);
+    sc->setContext(Qt::WindowShortcut);
+    QObject::connect(sc, &QShortcut::activated, this, std::forward<decltype(fn)>(fn));
+  };
+  bind_shortcut(QKeySequence(QStringLiteral("Ctrl+K")), [this]() { open_command_palette(); });
+  bind_shortcut(QKeySequence(Qt::Key_F1), [this]() { open_shortcut_help(); });
+  bind_shortcut(QKeySequence(Qt::Key_F5), [this]() { refresh_active_screen(); });
+  bind_shortcut(QKeySequence(QStringLiteral("Ctrl+R")), [this]() { refresh_active_screen(); });
+  bind_shortcut(QKeySequence(QStringLiteral("Ctrl+L")), [this]() { focus_nav_filter(); });
 }
 
 ScreenContext MainWindow::make_context() const {
@@ -903,6 +929,194 @@ void MainWindow::apply_theme(const std::string& theme_id) {
     settings_->set_string("ui.theme", clean);
     settings_->save();
   }
+}
+
+void MainWindow::focus_nav_filter() {
+  if (!nav_filter_) return;
+  nav_filter_->setFocus(Qt::ShortcutFocusReason);
+  nav_filter_->selectAll();
+}
+
+void MainWindow::refresh_active_screen() {
+  if (active_screen_id_.empty()) return;
+  auto it = screens_.find(active_screen_id_);
+  if (it == screens_.end() || !it->second) return;
+  const std::string label = it->second->descriptor().label;
+  it->second->on_activated(NavigationRequest{active_screen_id_, {}});
+  if (footer_status_) {
+    footer_status_->setText(
+        QString("Refreshed %1").arg(QString::fromStdString(label.empty() ? active_screen_id_ : label)));
+  }
+}
+
+std::vector<PaletteEntry> MainWindow::collect_palette_entries(
+    std::vector<std::function<void()>>* action_callbacks) const {
+  auto* self = const_cast<MainWindow*>(this);
+  std::vector<PaletteEntry> entries;
+  if (action_callbacks) action_callbacks->clear();
+
+  auto push_action = [&](std::string id,
+                         std::string label,
+                         std::string category,
+                         std::string shortcut,
+                         std::string keywords,
+                         PaletteKind kind,
+                         std::function<void()> fn) {
+    PaletteEntry e;
+    e.id = std::move(id);
+    e.label = std::move(label);
+    e.category = std::move(category);
+    e.shortcut = std::move(shortcut);
+    e.keywords = std::move(keywords);
+    e.kind = kind;
+    if (action_callbacks) {
+      e.action_index = action_callbacks->size();
+      action_callbacks->push_back(std::move(fn));
+    }
+    entries.push_back(std::move(e));
+  };
+
+  // 1. Active screen commands registered dynamically via rp::dashboard::Screen::commands().
+  std::string active_label = "Current Screen";
+  bool screen_provides_refresh = false;
+  if (!active_screen_id_.empty()) {
+    const ScreenDescriptor active_desc = descriptor_for_id(active_screen_id_);
+    if (!active_desc.label.empty()) active_label = active_desc.label;
+    if (auto it = screens_.find(active_screen_id_); it != screens_.end() && it->second) {
+      for (auto& cmd : it->second->commands()) {
+        if (cmd.label.empty() || !cmd.invoke) continue;
+        if (cmd.shortcut == "F5" || cmd.shortcut == "F5 / Ctrl+R") {
+          screen_provides_refresh = true;
+        }
+        std::string cat = cmd.category.empty() ? active_label : cmd.category;
+        std::string cid = cmd.id.empty() ? (active_screen_id_ + "." + cmd.label) : cmd.id;
+        push_action(std::move(cid), std::move(cmd.label), std::move(cat), std::move(cmd.shortcut),
+                    std::move(cmd.keywords), PaletteKind::ScreenAction, std::move(cmd.invoke));
+      }
+    }
+  }
+
+  // 2. Global dashboard actions.
+  if (!screen_provides_refresh) {
+    push_action("global.refresh", "Refresh " + active_label, "Global", "F5",
+                "reload refresh sync active screen", PaletteKind::GlobalAction,
+                [self]() { self->refresh_active_screen(); });
+  }
+  push_action("global.shortcuts", "Show Keyboard Shortcuts", "Global", "F1",
+              "help keys bindings hotkeys shortcuts overlay", PaletteKind::GlobalAction,
+              [self]() { self->open_shortcut_help(); });
+  push_action("global.health", "Check Control Server Health", "Global", "",
+              "control server status ping reconnect online offline", PaletteKind::GlobalAction,
+              [self]() { self->check_control_health(); });
+  push_action("global.nav_filter", "Focus Sidebar Screen Filter", "Global", "Ctrl+L",
+              "sidebar search filter navigation screens", PaletteKind::GlobalAction,
+              [self]() { self->focus_nav_filter(); });
+  push_action("global.theme.velvet", "Switch Theme: Velvet", "Global", "",
+              "theme appearance dark velvet warm", PaletteKind::GlobalAction,
+              [self]() { self->apply_theme("velvet"); });
+  push_action("global.theme.obsidian", "Switch Theme: Obsidian", "Global", "",
+              "theme appearance dark obsidian violet", PaletteKind::GlobalAction,
+              [self]() { self->apply_theme("obsidian"); });
+  push_action("global.theme.parchment", "Switch Theme: Parchment", "Global", "",
+              "theme appearance light parchment paper", PaletteKind::GlobalAction,
+              [self]() { self->apply_theme("parchment"); });
+
+  // 3. Jump commands for all registered screens without eagerly materializing lazy widgets.
+  for (const auto& id : screen_order_) {
+    const ScreenDescriptor d = descriptor_for_id(id);
+    if (d.id.empty()) continue;
+    PaletteEntry e;
+    e.id = "screen." + d.id;
+    e.label = "Go to " + d.label;
+    e.category = d.group.empty() ? "Screens" : d.group;
+    e.keywords = d.id + " " + d.label + " " + d.summary;
+    e.kind = PaletteKind::ScreenJump;
+    e.screen_id = d.id;
+    entries.push_back(std::move(e));
+  }
+
+  return entries;
+}
+
+std::vector<ShortcutGroup> MainWindow::collect_shortcut_groups() const {
+  std::string active_label = "Dashboard";
+  std::vector<ShortcutHint> screen_shortcuts;
+  if (!active_screen_id_.empty()) {
+    const ScreenDescriptor active_desc = descriptor_for_id(active_screen_id_);
+    if (!active_desc.label.empty()) active_label = active_desc.label;
+    if (auto it = screens_.find(active_screen_id_); it != screens_.end() && it->second) {
+      screen_shortcuts = it->second->shortcuts();
+    }
+  }
+  return build_shortcut_groups(active_label, screen_shortcuts, default_global_shortcuts());
+}
+
+CommandPaletteDialog* MainWindow::open_command_palette() {
+  if (shortcut_help_dialog_) {
+    shortcut_help_dialog_->close();
+  }
+  if (palette_dialog_) {
+    palette_dialog_->show();
+    palette_dialog_->raise();
+    palette_dialog_->activateWindow();
+    return palette_dialog_.data();
+  }
+
+  auto callbacks = std::make_shared<std::vector<std::function<void()>>>();
+  std::vector<PaletteEntry> entries = collect_palette_entries(callbacks.get());
+
+  auto* dlg = new CommandPaletteDialog(
+      std::move(entries),
+      [this, callbacks](const PaletteEntry& chosen) {
+        if (chosen.kind == PaletteKind::ScreenJump) {
+          if (!chosen.screen_id.empty()) {
+            navigate_to(NavigationRequest{chosen.screen_id, {}});
+            if (footer_status_) {
+              footer_status_->setText(
+                  QString("Jumped to %1").arg(QString::fromStdString(chosen.label)));
+            }
+          }
+          return;
+        }
+        if (chosen.action_index < callbacks->size() && (*callbacks)[chosen.action_index]) {
+          (*callbacks)[chosen.action_index]();
+        }
+      },
+      current_theme_, this);
+  dlg->setWindowModality(Qt::WindowModal);
+  dlg->setAttribute(Qt::WA_DeleteOnClose);
+  palette_dialog_ = dlg;
+  dlg->show();
+  dlg->raise();
+  dlg->activateWindow();
+  return dlg;
+}
+
+ShortcutHelpDialog* MainWindow::open_shortcut_help() {
+  if (palette_dialog_) {
+    palette_dialog_->close();
+  }
+  if (shortcut_help_dialog_) {
+    shortcut_help_dialog_->show();
+    shortcut_help_dialog_->raise();
+    shortcut_help_dialog_->activateWindow();
+    return shortcut_help_dialog_.data();
+  }
+
+  std::string active_label = "Dashboard";
+  if (!active_screen_id_.empty()) {
+    const ScreenDescriptor active_desc = descriptor_for_id(active_screen_id_);
+    if (!active_desc.label.empty()) active_label = active_desc.label;
+  }
+
+  auto* dlg = new ShortcutHelpDialog(active_label, collect_shortcut_groups(), current_theme_, this);
+  dlg->setWindowModality(Qt::WindowModal);
+  dlg->setAttribute(Qt::WA_DeleteOnClose);
+  shortcut_help_dialog_ = dlg;
+  dlg->show();
+  dlg->raise();
+  dlg->activateWindow();
+  return dlg;
 }
 
 void MainWindow::restore_window_geometry() {

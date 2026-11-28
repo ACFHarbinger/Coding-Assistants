@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "dashboard/core/auth.hpp"
+#include "dashboard/core/command_palette.hpp"
 #include "dashboard/core/nav_registry.hpp"
 #include "dashboard/core/screen.h"
 #include "dashboard/core/server_config.hpp"
@@ -298,6 +299,94 @@ void test_nav_registry() {
   check(filtered.size() == 1 && filtered[0].id == "extract", "filter matches Extract summary");
 }
 
+void test_command_palette_and_shortcuts() {
+  using namespace rp::dashboard;
+
+  // 1. Default Screen::commands() / shortcuts() are empty, and subclasses can override.
+  MockScreen base_mock;
+  check(base_mock.commands().empty(), "Screen::commands default empty");
+  check(base_mock.shortcuts().empty(), "Screen::shortcuts default empty");
+
+  // 2. Fuzzy matcher scoring & multi-token behavior.
+  const auto m_empty = fuzzy_match("", "Anything");
+  check(m_empty.matched && m_empty.score == 0, "empty query matches with score 0");
+
+  const auto m_exact = fuzzy_match("Reveal Pack", "Reveal Pack");
+  const auto m_prefix = fuzzy_match("Reveal", "Reveal Pack");
+  const auto m_sub = fuzzy_match("rvp", "Reveal Pack");
+  const auto m_miss = fuzzy_match("zzz", "Reveal Pack");
+  check(m_exact.matched && m_prefix.matched && m_sub.matched && !m_miss.matched,
+        "fuzzy_match handles exact, prefix, acronym subsequence, and miss");
+  check(m_exact.score > m_prefix.score && m_prefix.score > m_sub.score,
+        "fuzzy_match ranks exact > prefix > acronym");
+
+  const auto m_ci = fuzzy_match("LOF", "Load Output Folder (Gallery)");
+  check(m_ci.matched, "fuzzy_match is case-insensitive on initials");
+
+  const auto m_multi = fuzzy_match("theme obs", "Switch Theme: Obsidian");
+  check(m_multi.matched, "fuzzy_match supports multi-token queries");
+
+  // 3. Palette entry ranking: empty query priority + filtered ranking + keyword matches.
+  std::vector<PaletteEntry> entries = {
+      {"screen.blind", "Go to Blind", "Art Review", "", "blind ab comparison",
+       PaletteKind::ScreenJump, "blind", 0},
+      {"screen.stitch-workspace", "Go to Stitch Workspace", "Dataset & Models", "",
+       "stitch-workspace asp panorama", PaletteKind::ScreenJump, "stitch-workspace", 0},
+      {"global.theme.obsidian", "Switch Theme: Obsidian", "Global", "", "theme dark violet",
+       PaletteKind::GlobalAction, "", 0},
+      {"blind.reveal", "Reveal Pack", "Blind", "", "reveal unblind csv",
+       PaletteKind::ScreenAction, "", 1},
+      {"extract.probe", "Probe Active Source", "Extract", "", "ffprobe fps metadata",
+       PaletteKind::ScreenAction, "", 2},
+  };
+
+  const auto all_ranked = filter_palette_entries(entries, "");
+  check(all_ranked.size() == entries.size(), "empty query returns all entries");
+  check(all_ranked[0].entry.kind == PaletteKind::ScreenAction &&
+            all_ranked[1].entry.kind == PaletteKind::ScreenAction &&
+            all_ranked[2].entry.kind == PaletteKind::GlobalAction &&
+            all_ranked[3].entry.kind == PaletteKind::ScreenJump,
+        "empty query orders ScreenAction -> GlobalAction -> ScreenJump");
+
+  const auto reveal_hits = filter_palette_entries(entries, "reveal");
+  check(!reveal_hits.empty() && reveal_hits[0].entry.id == "blind.reveal",
+        "query 'reveal' ranks blind.reveal first");
+
+  const auto kw_hits = filter_palette_entries(entries, "ffprobe");
+  check(kw_hits.size() == 1 && kw_hits[0].entry.id == "extract.probe",
+        "keyword search matches Probe Active Source via ffprobe");
+
+  const auto ws_hits = filter_palette_entries(entries, "stitch workspace");
+  check(!ws_hits.empty() && ws_hits[0].entry.id == "screen.stitch-workspace",
+        "query 'stitch workspace' ranks Go to Stitch Workspace first");
+
+  // 4. Shortcut grouping and filtering.
+  const std::vector<ShortcutHint> screen_hints = {
+      {"Space", "Play / Pause video", "Player"},
+      {"F2", "Rename selected gallery item", "Gallery"},
+      {"C", "Compare selected frames", "Gallery"},
+  };
+  const auto groups = build_shortcut_groups("Extract", screen_hints);
+  check(groups.size() == 3, "Extract shortcuts split into Player, Gallery, Global groups");
+  check(groups[0].title == "Extract — Player" && groups[1].title == "Extract — Gallery" &&
+            groups[2].title == "Global",
+        "shortcut groups preserve first-seen category order before Global");
+
+  const auto empty_scr_groups = build_shortcut_groups("Overview", {});
+  check(empty_scr_groups.size() == 1 && empty_scr_groups[0].title == "Global",
+        "screen with no custom shortcuts still exposes Global shortcuts");
+
+  const auto f2_groups = filter_shortcut_groups(groups, "F2");
+  check(f2_groups.size() == 1 && f2_groups[0].title == "Extract — Gallery" &&
+            f2_groups[0].items.size() == 1 && f2_groups[0].items[0].keys == "F2",
+        "filter_shortcut_groups narrows by keycap and drops empty groups");
+
+  const auto ctrlk_groups = filter_shortcut_groups(groups, "palette");
+  check(ctrlk_groups.size() == 1 && ctrlk_groups[0].title == "Global" &&
+            ctrlk_groups[0].items[0].keys == "Ctrl+K",
+        "filter_shortcut_groups finds Ctrl+K via description");
+}
+
 }  // namespace
 
 int main() {
@@ -313,6 +402,7 @@ int main() {
   test_settings_store(tmp_root);
   test_server_config_and_port_probe(tmp_root);
   test_nav_registry();
+  test_command_palette_and_shortcuts();
 
   std::filesystem::remove_all(tmp_root, ec);
 

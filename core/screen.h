@@ -11,6 +11,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 class QWidget;
 
@@ -24,6 +25,21 @@ struct ScreenDescriptor {
   std::string label;    // Display name in left nav and header
   std::string group;    // Nav group, e.g. "Dataset & Models", "Art Review"
   std::string summary;  // Short description shown in the header bar
+};
+
+struct ScreenCommand {
+  std::string id;        // Stable command id, e.g. "blind.reveal"
+  std::string label;     // Display label in Ctrl+K command palette
+  std::string category;  // Optional group label (defaults to screen label)
+  std::string shortcut;  // Optional shortcut badge shown on the right, e.g. "F2"
+  std::string keywords;  // Optional extra search terms (space-separated)
+  std::function<void()> invoke;
+};
+
+struct ShortcutHint {
+  std::string keys;         // Key chord label, e.g. "Ctrl+K", "k", "Shift+←"
+  std::string description;  // Short human description of what the key does
+  std::string category;     // Optional sub-group within the screen, e.g. "Player"
 };
 
 struct NavigationRequest {
@@ -61,6 +77,12 @@ class Screen {
 
   // Called before MainWindow closes; return false to veto close.
   virtual bool can_close() { return true; }
+
+  // Opt-in actions surfaced in the Ctrl+K command palette while this screen is active.
+  virtual std::vector<ScreenCommand> commands() { return {}; }
+
+  // Opt-in keyboard shortcuts surfaced in the F1 shortcut help overlay while this screen is active.
+  virtual std::vector<ShortcutHint> shortcuts() const { return {}; }
 };
 
 using ScreenFactory = std::function<std::unique_ptr<Screen>(QWidget* parent)>;
