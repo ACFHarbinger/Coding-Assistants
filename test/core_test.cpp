@@ -15,6 +15,7 @@
 
 #include "dashboard/core/auth.hpp"
 #include "dashboard/core/command_palette.hpp"
+#include "dashboard/core/layout_keys.hpp"
 #include "dashboard/core/nav_registry.hpp"
 #include "dashboard/core/screen.h"
 #include "dashboard/core/server_config.hpp"
@@ -387,6 +388,81 @@ void test_command_palette_and_shortcuts() {
         "filter_shortcut_groups finds Ctrl+K via description");
 }
 
+void test_layout_keys_and_safe_routes() {
+  using namespace rp::dashboard;
+
+  // 1. Canonical segment sanitization: lowercase, safe separators, no slashes or empty tokens.
+  check(sanitize_layout_segment("Media") == "media", "segment lowercases ASCII");
+  check(sanitize_layout_segment("Job Queue") == "job_queue", "segment folds space to underscore");
+  check(sanitize_layout_segment("stitch-workspace") == "stitch-workspace",
+        "segment preserves hyphen");
+  check(sanitize_layout_segment("  ../weird/path\\name!!  ") == "weird_path_name",
+        "segment strips slashes, dots, and punctuation");
+  check(sanitize_layout_segment("") == "default" && sanitize_layout_segment("///...") == "default",
+        "empty or all-punctuation segment falls back to default");
+
+  // 2. Canonical QSettings key hierarchy under single "layout" root group.
+  check(layout_root_group() == "layout", "layout root group");
+  check(window_geometry_key() == "layout/window/geometry", "window geometry key");
+  check(window_state_key() == "layout/window/state", "window state key");
+  check(last_route_key() == "layout/nav/last_route", "last route key");
+  check(nav_filter_key() == "layout/nav/filter", "nav filter key");
+  check(splitter_key("media") == "layout/splitters/media/main", "default splitter key");
+  check(splitter_key("Job Queue", "Left Pane") == "layout/splitters/job_queue/left_pane",
+        "custom splitter key sanitized");
+  check(screen_filter_key("media", "unreviewed") == "layout/screens/media/filter/unreviewed",
+        "screen filter key");
+  check(screen_sort_key("library") == "layout/screens/library/sort/order", "default sort key");
+  check(screen_sort_key("search", "column") == "layout/screens/search/sort/column",
+        "custom sort key");
+  check(screen_pref_key("tasks", "compact") == "layout/screens/tasks/pref/compact",
+        "screen pref key");
+  // Every generated key lives under layout/ so clear_all() removes everything cleanly.
+  for (const std::string& k : {window_geometry_key(), window_state_key(), last_route_key(),
+                               nav_filter_key(), splitter_key("gallery"),
+                               screen_filter_key("tasks", "status"),
+                               screen_sort_key("jobs", "order")}) {
+    check(k.rfind("layout/", 0) == 0, "key lives under layout/ group: " + k);
+  }
+
+  // 3. Safe route param filtering and round-trip serialization.
+  check(is_safe_route_param("root", "clips"), "safe root param allowed");
+  check(is_safe_route_param("dir", "hero/act1"), "safe relative dir allowed");
+  check(is_safe_route_param("a", "concepts:char1/front.png"), "safe root:path media ref allowed");
+  check(!is_safe_route_param("token", "secret123"), "token param rejected");
+  check(!is_safe_route_param("auth_header", "Bearer xyz"), "auth param rejected");
+  check(!is_safe_route_param("password", "hunter2"), "password param rejected");
+  check(!is_safe_route_param("video", "/home/user/ep01.mkv"), "unknown/ephemeral video param rejected");
+  check(!is_safe_route_param("dir", "../../etc/passwd"), "path traversal rejected");
+  check(!is_safe_route_param("path", "/tmp/local.png"), "absolute local fs path rejected");
+  check(!is_safe_route_param("a", "file:///etc/passwd"), "file:// URI rejected");
+  check(!is_safe_route_param("q", "hello\nworld"), "control characters rejected");
+
+  NavigationRequest mixed{
+      "Media",
+      {{"root", "clips"},
+       {"dir", "boss/intro"},
+       {"worktree", "art-lab"},
+       {"token", "SECRET"},
+       {"path", "/abs/local.png"},
+       {"video", "/tmp/ep.mkv"}}};
+  const std::string encoded = format_persisted_route(mixed);
+  const auto decoded = parse_persisted_route(encoded);
+  check(decoded.has_value(), "mixed route serializes and parses cleanly");
+  if (decoded.has_value()) {
+    check(decoded->screen_id == "media", "route screen_id normalized lowercase");
+    check(decoded->params.size() == 3, "unsafe route params stripped on persist");
+    check(decoded->params.at("root") == "clips" && decoded->params.at("dir") == "boss/intro" &&
+              decoded->params.at("worktree") == "art-lab",
+          "safe route params preserved verbatim across round trip");
+    check(decoded->params.count("token") == 0 && decoded->params.count("path") == 0 &&
+              decoded->params.count("video") == 0,
+          "sensitive and local-fs params never persisted");
+  }
+  check(!parse_persisted_route("").has_value(), "empty persisted route rejected");
+  check(!parse_persisted_route("#/bad screen!").has_value(), "invalid screen id rejected");
+}
+
 }  // namespace
 
 int main() {
@@ -403,6 +479,7 @@ int main() {
   test_server_config_and_port_probe(tmp_root);
   test_nav_registry();
   test_command_palette_and_shortcuts();
+  test_layout_keys_and_safe_routes();
 
   std::filesystem::remove_all(tmp_root, ec);
 

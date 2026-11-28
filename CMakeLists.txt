@@ -16,6 +16,7 @@ include(CTest)
 add_library(dashboard_core STATIC
   core/auth.cpp
   core/command_palette.cpp
+  core/layout_keys.cpp
   core/nav_registry.cpp
   core/server_config.cpp
   core/settings_store.cpp
@@ -113,6 +114,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   set_target_properties(dashboard_shell PROPERTIES AUTOMOC ON)
   target_link_libraries(dashboard_shell PUBLIC
     dashboard_api
+    screen_common_qt
     extract_player_qt
     extract_side_qt
     stitch_qt

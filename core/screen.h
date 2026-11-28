@@ -83,6 +83,10 @@ class Screen {
 
   // Opt-in keyboard shortcuts surfaced in the F1 shortcut help overlay while this screen is active.
   virtual std::vector<ShortcutHint> shortcuts() const { return {}; }
+
+  // Called when the user invokes Reset Layout (--reset-layout or Ctrl+K palette)
+  // so materialized screens can reset splitters, filters, and sort choices live (#258).
+  virtual void on_layout_reset() {}
 };
 
 using ScreenFactory = std::function<std::unique_ptr<Screen>(QWidget* parent)>;
