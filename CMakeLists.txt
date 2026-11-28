@@ -47,6 +47,13 @@ else()
 endif()
 
 if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
+  find_package(Qt6 QUIET OPTIONAL_COMPONENTS Quick QuickWidgets Quick3D Quick3DAssetUtils)
+  if(TARGET Qt6::Quick AND TARGET Qt6::QuickWidgets AND TARGET Qt6::Quick3D)
+    set(RP_DASHBOARD_HAS_QT_QUICK3D TRUE)
+  else()
+    set(RP_DASHBOARD_HAS_QT_QUICK3D FALSE)
+  endif()
+
   add_library(dashboard_api STATIC
     core/api/api_client.cpp
     core/api/api_client.hpp
@@ -94,11 +101,20 @@ add_subdirectory(screens/atlas/map)
 add_subdirectory(screens/atlas/tiles)
 add_subdirectory(screens/atlas/shell)
 add_subdirectory(screens/atlas/graph)
-# Lane D (#265) is added after the shell so atlas_graph_core can link atlas_shell_core.
-# The link is made here because atlas_graph_qt does not exist yet when
-# shell/CMakeLists.txt is processed.
+add_subdirectory(screens/atlas/graph3d)
+add_subdirectory(screens/atlas/buildings)
+# Lane D (#265), Lane U2 (#274), and Lane U6 (#278) are added after the shell so their cores can
+# link atlas_shell_core. The Qt links are made here once those targets exist.
 if(TARGET atlas_shell_qt)
   target_link_libraries(atlas_shell_qt PUBLIC atlas_graph_qt)
+  if(TARGET atlas_graph_3d_qt)
+    target_link_libraries(atlas_shell_qt PUBLIC atlas_graph_3d_qt)
+    target_compile_definitions(atlas_shell_qt PUBLIC RP_ATLAS_HAS_GRAPH_3D=1)
+  endif()
+  if(TARGET atlas_buildings_qt)
+    target_link_libraries(atlas_shell_qt PUBLIC atlas_buildings_qt)
+    target_compile_definitions(atlas_shell_qt PUBLIC RP_ATLAS_HAS_BUILDING_VIEWER=1)
+  endif()
 endif()
 
 # ---------------------------------------------------------------------------

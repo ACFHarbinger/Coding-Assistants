@@ -1,0 +1,247 @@
+#pragma once
+
+// Standalone Qt Quick 3D glTF/GLB Building Model Viewer window for the Lore Atlas
+// (#278, lane U6). Opens strictly on demand from the Region side panel (Rule 9).
+// Loads local `.glb` / `.gltf` files only; never starts Blender or ComfyUI.
+
+#include <QElapsedTimer>
+#include <QObject>
+#include <QQuick3DGeometry>
+#include <QString>
+#include <QTimer>
+#include <QUrl>
+#include <QVector3D>
+#include <QWidget>
+
+#include <filesystem>
+#include <string>
+
+#include "dashboard/screens/atlas/buildings/atlas_building_model.hpp"
+
+class QLabel;
+class QPushButton;
+class QQuickWidget;
+class QVBoxLayout;
+
+namespace rp::dashboard::atlas_buildings {
+
+// Procedural concentric warm-gold turntable plinth rendered underneath the loaded glTF model.
+class TurntablePlinthGeometry : public QQuick3DGeometry {
+  Q_OBJECT
+  Q_PROPERTY(float radius READ radius WRITE set_radius NOTIFY geometry_changed)
+  Q_PROPERTY(float plinthY READ plinth_y WRITE set_plinth_y NOTIFY geometry_changed)
+
+ public:
+  explicit TurntablePlinthGeometry(QQuick3DObject* parent = nullptr);
+
+  float radius() const { return radius_; }
+  void set_radius(float r);
+
+  float plinth_y() const { return plinth_y_; }
+  void set_plinth_y(float y);
+
+ signals:
+  void geometry_changed();
+
+ private:
+  void rebuild();
+
+  float radius_ = 5.5f;
+  float plinth_y_ = 0.0f;
+};
+
+// QML controller driving the View3D turntable camera, RuntimeLoader glTF source,
+// lighting preset, wireframe/clay overrides, and empty placeholder state.
+class BuildingViewerController : public QObject {
+  Q_OBJECT
+  Q_PROPERTY(QVector3D camPos READ cam_pos NOTIFY camera_changed)
+  Q_PROPERTY(double camYawDeg READ cam_yaw_deg NOTIFY camera_changed)
+  Q_PROPERTY(double camPitchDeg READ cam_pitch_deg NOTIFY camera_changed)
+  Q_PROPERTY(float clipNear READ clip_near NOTIFY camera_changed)
+  Q_PROPERTY(float clipFar READ clip_far NOTIFY camera_changed)
+  Q_PROPERTY(QUrl modelSourceUrl READ model_source_url NOTIFY source_changed)
+  Q_PROPERTY(bool hasModel READ has_model NOTIFY model_changed)
+  Q_PROPERTY(bool modelLoaded READ model_loaded NOTIFY model_changed)
+  Q_PROPERTY(QString modelError READ model_error NOTIFY model_changed)
+  Q_PROPERTY(int lightingPreset READ lighting_preset_int NOTIFY shading_changed)
+  Q_PROPERTY(bool wireframeEnabled READ wireframe_enabled NOTIFY shading_changed)
+  Q_PROPERTY(bool clayOverride READ clay_override NOTIFY shading_changed)
+  Q_PROPERTY(bool reducedMotion READ reduced_motion NOTIFY motion_changed)
+  Q_PROPERTY(float plinthRadius READ plinth_radius NOTIFY model_changed)
+  Q_PROPERTY(float plinthY READ plinth_y NOTIFY model_changed)
+  Q_PROPERTY(QString placeholderHeadline READ placeholder_headline NOTIFY model_changed)
+  Q_PROPERTY(QString placeholderHint READ placeholder_hint NOTIFY model_changed)
+  Q_PROPERTY(QString placeholderStatus READ placeholder_status NOTIFY model_changed)
+
+ public:
+  explicit BuildingViewerController(QObject* parent = nullptr);
+
+  void load_local_model(const std::filesystem::path& file_path, const QString& expected_hint);
+  void set_empty_placeholder(const QString& headline, const QString& expected_hint,
+                             const QString& status_note);
+
+  void set_lighting_preset(LightingPreset preset);
+  void set_wireframe_enabled(bool enabled);
+  void set_reduced_motion(bool reduced);
+  void set_auto_rotate(bool enabled);
+
+  Q_INVOKABLE void orbitBy(double delta_yaw_deg, double delta_pitch_deg);
+  Q_INVOKABLE void panBy(double dx_pixels, double dy_pixels, double viewport_height);
+  Q_INVOKABLE void zoomBy(double scale_factor);
+  Q_INVOKABLE void resetCamera();
+  Q_INVOKABLE void onModelReady(const QVector3D& bounds_min, const QVector3D& bounds_max);
+  Q_INVOKABLE void onModelError(const QString& err);
+
+  QVector3D cam_pos() const;
+  double cam_yaw_deg() const { return camera_.yaw_deg; }
+  double cam_pitch_deg() const { return camera_.pitch_deg; }
+  float clip_near() const { return static_cast<float>(std::max(0.05, camera_.model_radius * 0.01)); }
+  float clip_far() const { return static_cast<float>(std::max(200.0, camera_.model_radius * 80.0)); }
+
+  QUrl model_source_url() const { return model_source_url_; }
+  bool has_model() const { return has_model_; }
+  bool model_loaded() const { return model_loaded_; }
+  QString model_error() const { return model_error_; }
+  int lighting_preset_int() const { return static_cast<int>(preset_); }
+  LightingPreset lighting_preset() const { return preset_; }
+  bool wireframe_enabled() const { return wireframe_enabled_; }
+  bool clay_override() const { return preset_ == LightingPreset::Clay; }
+  bool reduced_motion() const { return reduced_motion_; }
+  bool auto_rotate() const { return auto_rotate_; }
+  float plinth_radius() const { return plinth_radius_; }
+  float plinth_y() const { return plinth_y_; }
+  QString placeholder_headline() const { return placeholder_headline_; }
+  QString placeholder_hint() const { return placeholder_hint_; }
+  QString placeholder_status() const { return placeholder_status_; }
+  const TurntableCamera3D& camera() const { return camera_; }
+
+ signals:
+  void camera_changed();
+  void source_changed();
+  void model_changed();
+  void shading_changed();
+  void motion_changed();
+  void load_finished(bool ok, const QString& error);
+
+ private:
+  void start_fly_to(const TurntableCamera3D& destination);
+  void on_anim_tick();
+
+  TurntableCamera3D camera_;
+  TurntableCamera3D fly_from_;
+  TurntableCamera3D fly_to_;
+  bool flying_ = false;
+  QElapsedTimer fly_clock_;
+  QTimer anim_timer_;
+
+  QUrl model_source_url_;
+  bool has_model_ = false;
+  bool model_loaded_ = false;
+  QString model_error_;
+  LightingPreset preset_ = LightingPreset::Moonlit;
+  bool wireframe_enabled_ = false;
+  bool reduced_motion_ = false;
+  bool auto_rotate_ = false;
+  float plinth_radius_ = 5.8f;
+  float plinth_y_ = -0.02f;
+
+  QString placeholder_headline_;
+  QString placeholder_hint_;
+  QString placeholder_status_;
+};
+
+// Independent top-level Qt Quick 3D glTF Building Viewer window (opens lazily on demand).
+class AtlasBuildingViewerWindow : public QWidget {
+  Q_OBJECT
+
+ public:
+  explicit AtlasBuildingViewerWindow(QWidget* parent = nullptr);
+  ~AtlasBuildingViewerWindow() override;
+
+  void set_data_root(std::filesystem::path data_root);
+  void set_repo_root(std::filesystem::path repo_root);
+
+  // Opens a region by discovering its local glTF/GLB models under
+  // `$ROGUE_PLAY_DATA/atlas/models/<region_id>/` (and repo path if cleared).
+  void load_region(const QString& region_id, const QString& region_title = {},
+                   const QString& placement_confidence = {},
+                   const QString& coord_confidence = {});
+
+  // Selects one building from the loaded region catalog (or enters empty placeholder).
+  bool select_building(const QString& building_id);
+
+  // Directly loads a single local `.glb`/`.gltf` file (validated local-only).
+  bool load_local_file(const std::filesystem::path& file_path, const QString& title = {},
+                       ProvenanceKind provenance = ProvenanceKind::NcInternalOnly);
+
+  void set_lighting_preset(LightingPreset preset);
+  void set_wireframe_enabled(bool enabled);
+  void set_reduced_motion(bool reduced);
+  void set_auto_rotate(bool enabled);
+  void reset_camera();
+
+  // Inspection getters for tests and sync checks.
+  const RegionBuildingsCatalog& catalog() const { return catalog_; }
+  QString active_region_id() const { return QString::fromStdString(catalog_.region_id); }
+  QString active_building_id() const { return active_building_id_; }
+  bool has_active_model() const { return controller_->has_model(); }
+  bool model_loaded() const { return controller_->model_loaded(); }
+  QString model_error() const { return controller_->model_error(); }
+  LightingPreset lighting_preset() const { return controller_->lighting_preset(); }
+  bool wireframe_enabled() const { return controller_->wireframe_enabled(); }
+  bool reduced_motion() const { return controller_->reduced_motion(); }
+  bool auto_rotate() const { return controller_->auto_rotate(); }
+  const TurntableCamera3D& camera() const { return controller_->camera(); }
+  QQuickWidget* quick_widget() const { return quick_widget_; }
+  bool quick_ready() const;
+  QString provenance_text() const;
+  QString source_path_text() const;
+
+ signals:
+  void building_selected(const QString& region_id, const QString& building_id);
+  void window_closed();
+
+ protected:
+  void closeEvent(QCloseEvent* event) override;
+
+ private:
+  void build_ui();
+  void setup_shortcuts();
+  void rebuild_building_cards();
+  void sync_controls();
+  void update_header_for_selection(const BuildingEntry* entry);
+
+  std::filesystem::path data_root_;
+  std::filesystem::path repo_root_;
+  RegionBuildingsCatalog catalog_;
+  QString active_building_id_;
+  bool syncing_ui_ = false;
+
+  BuildingViewerController* controller_ = nullptr;
+  QQuickWidget* quick_widget_ = nullptr;
+
+  // Left region buildings sidebar.
+  QLabel* region_title_lbl_ = nullptr;
+  QLabel* placement_chip_ = nullptr;
+  QLabel* coord_chip_ = nullptr;
+  QVBoxLayout* cards_layout_ = nullptr;
+
+  // Viewport header & toolbar.
+  QLabel* viewer_title_lbl_ = nullptr;
+  QLabel* provenance_badge_ = nullptr;
+  QLabel* renderer_badge_ = nullptr;
+  QPushButton* moonlit_btn_ = nullptr;
+  QPushButton* warm_btn_ = nullptr;
+  QPushButton* clay_btn_ = nullptr;
+  QPushButton* wire_btn_ = nullptr;
+  QPushButton* reset_btn_ = nullptr;
+  QPushButton* rotate_btn_ = nullptr;
+  QPushButton* motion_btn_ = nullptr;
+
+  // Footer.
+  QLabel* source_file_lbl_ = nullptr;
+};
+
+void register_building_viewer_qml_types();
+
+}  // namespace rp::dashboard::atlas_buildings
