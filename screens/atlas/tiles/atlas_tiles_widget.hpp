@@ -31,6 +31,13 @@ class AtlasMapWidget;
 
 namespace rp::dashboard::atlas_tiles {
 
+// Thread-safe value copy of the plate pyramid for off-UI-thread poster rendering (#297).
+struct PyramidSnapshot {
+  std::vector<PyramidLevel> levels;
+  std::vector<QImage> images;
+  bool valid() const { return !levels.empty() && levels.size() == images.size(); }
+};
+
 // Smooth half-size levels of the validated plate, built off the UI thread. Once ready it
 // paints the plate for the map (only the visible part, from the right level), so zoomed-out
 // views are properly filtered and zoomed-in views are smooth instead of blocky.
@@ -51,9 +58,13 @@ class AtlasPlatePyramid : public QObject {
   int level_count() const { return static_cast<int>(images_.size()); }
   QSize level_size(int i) const;
   int last_level_drawn() const { return last_level_; }
+  PyramidSnapshot snapshot() const;
 
   void paint(QPainter& p, const rp::dashboard::atlas::MapView& view, const QRect& viewport,
              int plate_w, int plate_h);
+  static int paint_snapshot(QPainter& p, const PyramidSnapshot& snap,
+                            const rp::dashboard::atlas::MapView& view, const QRect& viewport,
+                            int plate_w, int plate_h);
 
  signals:
   void ready_changed(bool ready);

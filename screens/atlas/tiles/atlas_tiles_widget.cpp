@@ -118,6 +118,30 @@ QSize AtlasPlatePyramid::level_size(int i) const {
   return images_[static_cast<std::size_t>(i)].size();
 }
 
+PyramidSnapshot AtlasPlatePyramid::snapshot() const {
+  PyramidSnapshot s;
+  if (!ready_ || images_.size() != levels_.size()) return s;
+  s.levels = levels_;
+  s.images = images_;
+  return s;
+}
+
+int AtlasPlatePyramid::paint_snapshot(QPainter& p, const PyramidSnapshot& snap,
+                                      const MapView& view, const QRect& viewport, int plate_w,
+                                      int plate_h) {
+  if (!snap.valid()) return -1;
+  const std::size_t li = std::min(choose_level(snap.levels, view.zoom), snap.images.size() - 1);
+  const LevelDraw d = visible_region(snap.levels[li], plate_w, plate_h, view, viewport.width(),
+                                     viewport.height());
+  if (!d.visible) return static_cast<int>(li);
+  p.save();
+  p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+  p.drawImage(QRectF(d.dst_x + viewport.left(), d.dst_y + viewport.top(), d.dst_w, d.dst_h),
+              snap.images[li], QRectF(d.src_x, d.src_y, d.src_w, d.src_h));
+  p.restore();
+  return static_cast<int>(li);
+}
+
 void AtlasPlatePyramid::paint(QPainter& p, const MapView& view, const QRect& viewport, int plate_w,
                               int plate_h) {
   if (!ready_ || images_.empty()) return;
