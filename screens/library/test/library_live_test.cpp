@@ -13,7 +13,7 @@
 
 #include "library_model.hpp"
 
-using namespace rp::desk::library;
+using namespace rp::dashboard::library;
 
 namespace {
 

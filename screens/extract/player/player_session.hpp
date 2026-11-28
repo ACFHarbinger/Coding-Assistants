@@ -10,7 +10,7 @@
 
 #include "time_format.hpp"
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 struct CutRange {
   int64_t start_ms = 0;
@@ -147,4 +147,4 @@ class PlayerSession {
   PlayerPreferences prefs_;
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

@@ -14,7 +14,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-namespace rp::desk::dataset {
+namespace rp::dashboard::dataset {
 
 DatasetWidget::DatasetWidget(QWidget* parent) : QWidget(parent) {
     build_ui();
@@ -98,7 +98,7 @@ void DatasetWidget::set_base_url(const std::string& origin, const std::string& a
 }
 
 #if RP_DATASET_HAS_API_CLIENT
-void DatasetWidget::set_api_client(rp::desk::ApiClient* api) {
+void DatasetWidget::set_api_client(rp::dashboard::ApiClient* api) {
     api_ = api;
     if (api_) {
         base_origin_ = api_->base_url().origin;
@@ -119,7 +119,7 @@ void DatasetWidget::refresh() {
     QPointer<DatasetWidget> guard(this);
 #if RP_DATASET_HAS_API_CLIENT
     if (api_) {
-        api_->get_bytes(QString::fromStdString(path), [guard](const rp::desk::ApiResponse& r) {
+        api_->get_bytes(QString::fromStdString(path), [guard](const rp::dashboard::ApiResponse& r) {
             if (!guard) return;
             if (!r.ok) {
                 guard->status_label_->setText("Catalog stats unavailable: " + r.error);
@@ -236,7 +236,7 @@ void DatasetWidget::render_stats() {
 #if RP_DATASET_HAS_CORE_SCREEN
 DatasetScreen::DatasetScreen(QWidget* parent) : parent_(parent) {}
 
-rp::desk::ScreenDescriptor DatasetScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor DatasetScreen::descriptor() const {
     return {
         "dataset",
         "Dataset",
@@ -250,7 +250,7 @@ QWidget* DatasetScreen::widget() {
     return widget_;
 }
 
-void DatasetScreen::attach(const rp::desk::ScreenContext& ctx) {
+void DatasetScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new DatasetWidget(parent_);
 #if RP_DATASET_HAS_API_CLIENT
@@ -261,7 +261,7 @@ void DatasetScreen::attach(const rp::desk::ScreenContext& ctx) {
     });
 }
 
-void DatasetScreen::on_activated(const rp::desk::NavigationRequest& /*request*/) {
+void DatasetScreen::on_activated(const rp::dashboard::NavigationRequest& /*request*/) {
     if (!widget_) return;
 #if RP_DATASET_HAS_API_CLIENT
     if (ctx_.api) widget_->set_api_client(ctx_.api);
@@ -272,4 +272,4 @@ void DatasetScreen::on_activated(const rp::desk::NavigationRequest& /*request*/)
 void DatasetScreen::on_deactivated() {}
 #endif
 
-}  // namespace rp::desk::dataset
+}  // namespace rp::dashboard::dataset

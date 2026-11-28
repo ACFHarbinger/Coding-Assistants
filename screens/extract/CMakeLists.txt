@@ -7,7 +7,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     include(CTest)
 endif()
 
-option(RP_DESK_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
+option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
 
 # Qt-free C++17 core library: compiles & tests without Qt6 installed.
 add_library(extract_side_core STATIC
@@ -45,12 +45,12 @@ target_link_libraries(extract_side_live_test PRIVATE extract_side_core)
 target_compile_options(extract_side_live_test PRIVATE -Wall -Wextra -Wpedantic)
 
 # Qt 6 Widgets layer: enabled automatically when Qt6::Widgets is installed.
-if(RP_DESK_ENABLE_QT)
+if(RP_DASHBOARD_ENABLE_QT)
     find_package(Qt6 COMPONENTS Widgets QUIET)
 else()
     set(Qt6_FOUND FALSE)
 endif()
-if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     add_library(extract_side_qt STATIC
         options/options_panel.cpp
         options/options_panel.hpp

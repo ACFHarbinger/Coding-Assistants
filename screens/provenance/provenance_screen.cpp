@@ -14,11 +14,11 @@
 #include <functional>
 #include <utility>
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::provenance {
+namespace rp::dashboard::provenance {
 
 ProvenanceWidget::ProvenanceWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
@@ -135,24 +135,24 @@ void ProvenanceWidget::get_json(const QString& path, std::function<void(const QB
 #if RP_PROVENANCE_HAS_SCREEN_IFACE
 ProvenanceScreen::ProvenanceScreen(QWidget* parent) : widget_(new ProvenanceWidget(parent)) {}
 
-rp::desk::ScreenDescriptor ProvenanceScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor ProvenanceScreen::descriptor() const {
   return {"provenance", "Provenance", "Creation & Pipeline",
           "Read-only provenance log of the art runner."};
 }
 
-void ProvenanceScreen::attach(const rp::desk::ScreenContext& ctx) {
+void ProvenanceScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   (void)ctx;
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (ctx.api) {
     widget_->set_control_endpoint(QString::fromStdString(ctx.api->base_url().origin));
   }
 #endif
 }
 
-void ProvenanceScreen::on_activated(const rp::desk::NavigationRequest& request) {
+void ProvenanceScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
   (void)request;
   widget_->reload(widget_->limit());
 }
 #endif
 
-}  // namespace rp::desk::provenance
+}  // namespace rp::dashboard::provenance

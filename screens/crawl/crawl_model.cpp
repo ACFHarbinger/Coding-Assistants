@@ -2,7 +2,7 @@
 
 #include <sstream>
 
-namespace rp::desk::crawl {
+namespace rp::dashboard::crawl {
 
 TagQueryDraft empty_query_draft() { return TagQueryDraft{}; }
 
@@ -98,4 +98,4 @@ json_lite::Value build_enqueue_payload(const std::string& source,
   });
 }
 
-}  // namespace rp::desk::crawl
+}  // namespace rp::dashboard::crawl

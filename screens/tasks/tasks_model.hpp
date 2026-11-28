@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace rp::desk::tasks {
+namespace rp::dashboard::tasks {
 
 inline constexpr const char* kOtherChoice = "__other__";
 
@@ -167,4 +167,4 @@ std::string build_answers_payload(const NoteDoc& doc,
                                   const std::map<std::string, AnswerValue>& values,
                                   bool submit);
 
-}  // namespace rp::desk::tasks
+}  // namespace rp::dashboard::tasks

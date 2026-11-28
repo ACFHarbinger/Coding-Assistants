@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <sstream>
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 namespace {
 
@@ -233,4 +233,4 @@ std::string validate_output_dir(std::string_view out_dir) {
   return "";
 }
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

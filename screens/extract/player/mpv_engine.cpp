@@ -9,7 +9,7 @@
 
 #include "shortcuts.hpp"
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
@@ -70,7 +70,7 @@ bool MpvEngine::init(const MpvEngineOptions& opts, std::string* error_out) {
   api_->set_option_string(mpv_, "vo", opts.vo.c_str());
   api_->set_option_string(mpv_, "ao", opts.ao.c_str());
   {
-    const char* env_hwdec = std::getenv("RP_DESK_HWDEC");
+    const char* env_hwdec = std::getenv("RP_DASHBOARD_HWDEC");
     const std::string hw = (env_hwdec && *env_hwdec) ? env_hwdec : opts.hwdec;
     api_->set_option_string(mpv_, "hwdec", hw.c_str());
   }
@@ -750,4 +750,4 @@ MpvSnapshot MpvEngine::snapshot() const {
   return state_;
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

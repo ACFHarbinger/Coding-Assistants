@@ -24,7 +24,7 @@
 #define RP_TRAINING_HAS_SCREEN_IFACE 0
 #endif
 
-namespace rp::desk::training {
+namespace rp::dashboard::training {
 
 class TrainingWidget : public QWidget {
   Q_OBJECT
@@ -69,18 +69,18 @@ class TrainingWidget : public QWidget {
 };
 
 #if RP_TRAINING_HAS_SCREEN_IFACE
-class TrainingScreen : public rp::desk::Screen {
+class TrainingScreen : public rp::dashboard::Screen {
  public:
   explicit TrainingScreen(QWidget* parent = nullptr);
 
-  rp::desk::ScreenDescriptor descriptor() const override;
+  rp::dashboard::ScreenDescriptor descriptor() const override;
   QWidget* widget() override { return widget_; }
-  void attach(const rp::desk::ScreenContext& ctx) override;
-  void on_activated(const rp::desk::NavigationRequest& request) override;
+  void attach(const rp::dashboard::ScreenContext& ctx) override;
+  void on_activated(const rp::dashboard::NavigationRequest& request) override;
 
  private:
   TrainingWidget* widget_ = nullptr;
 };
 #endif
 
-}  // namespace rp::desk::training
+}  // namespace rp::dashboard::training

@@ -8,7 +8,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 namespace {
 
@@ -230,4 +230,4 @@ bool SettingsStore::contains(const std::string& key) const {
   return values_.find(key) != values_.end();
 }
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

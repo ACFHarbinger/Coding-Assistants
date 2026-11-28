@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 // Qt-free persistent JSON settings store (`<data_root>/dashboard/native_settings.json`).
 // Writes atomically via a sibling `.tmp` file with mode 0600 and falls back
@@ -41,4 +41,4 @@ class SettingsStore {
   std::map<std::string, std::string> values_;
 };
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

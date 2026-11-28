@@ -8,11 +8,11 @@
 #include <cmath>
 #include <sstream>
 
-namespace rp::desk::dataset {
+namespace rp::dashboard::dataset {
 
 namespace {
 
-using rp::desk::review::JsonValue;
+using rp::dashboard::review::JsonValue;
 
 std::map<std::string, long long> count_map(const JsonValue& raw) {
   std::map<std::string, long long> out;
@@ -55,7 +55,7 @@ std::optional<NumericSummary> numeric_summary(const JsonValue& raw) {
 
 bool catalog_stats_from_json(const std::string& body, CatalogStats& out) {
   JsonValue root;
-  if (!rp::desk::review::json_parse(body, root) || !root.is_object()) return false;
+  if (!rp::dashboard::review::json_parse(body, root) || !root.is_object()) return false;
   out = CatalogStats{};
   out.route = root.at("route").as_string();
   const JsonValue& dataset = root.at("dataset");
@@ -129,4 +129,4 @@ std::string catalog_stats_url(const std::optional<std::string>& dataset) {
   return url;
 }
 
-}  // namespace rp::desk::dataset
+}  // namespace rp::dashboard::dataset

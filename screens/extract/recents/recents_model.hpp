@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 enum class RecentRunKind {
     Extract,
@@ -89,4 +89,4 @@ class RecentsModel {
     static bool same_signature(const RecentEntry& a, const RecentEntry& b);
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

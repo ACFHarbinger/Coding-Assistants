@@ -7,11 +7,11 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::studio {
+namespace rp::dashboard::studio {
 
-using rp::desk::extract::JsonArray;
-using rp::desk::extract::JsonObject;
-using rp::desk::extract::JsonValue;
+using rp::dashboard::extract::JsonArray;
+using rp::dashboard::extract::JsonObject;
+using rp::dashboard::extract::JsonValue;
 
 constexpr int64_t kMaxSeed = 2147483647;
 constexpr size_t kMaxBriefLen = 1000;
@@ -104,4 +104,4 @@ std::vector<StudioBoard> filter_boards(const std::vector<StudioBoard>& boards,
 std::optional<StudioBoard> find_board(const std::vector<StudioBoard>& boards,
                                       const std::string& board_id);
 
-}  // namespace rp::desk::studio
+}  // namespace rp::dashboard::studio

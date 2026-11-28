@@ -9,7 +9,7 @@
 #include <locale>
 #include <sstream>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 bool JsonValue::as_bool(bool fallback) const {
     if (auto* b = std::get_if<bool>(&data)) return *b;
@@ -444,4 +444,4 @@ std::string url_decode(const std::string& raw) {
     return out;
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

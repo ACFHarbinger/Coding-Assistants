@@ -25,7 +25,7 @@
 #define RP_TASKS_HAS_SCREEN_IFACE 0
 #endif
 
-namespace rp::desk::tasks {
+namespace rp::dashboard::tasks {
 
 // Interactive markdown note + inline ```ask question cards widget.
 class NoteReaderWidget : public QWidget {
@@ -131,19 +131,19 @@ class TasksWidget : public QWidget {
 };
 
 #if RP_TASKS_HAS_SCREEN_IFACE
-class TasksScreen : public rp::desk::Screen {
+class TasksScreen : public rp::dashboard::Screen {
  public:
   explicit TasksScreen(QWidget* parent = nullptr);
 
-  rp::desk::ScreenDescriptor descriptor() const override;
+  rp::dashboard::ScreenDescriptor descriptor() const override;
   QWidget* widget() override { return widget_; }
-  void attach(const rp::desk::ScreenContext& ctx) override;
-  void on_activated(const rp::desk::NavigationRequest& request) override;
+  void attach(const rp::dashboard::ScreenContext& ctx) override;
+  void on_activated(const rp::dashboard::NavigationRequest& request) override;
 
  private:
   TasksWidget* widget_ = nullptr;
-  rp::desk::ScreenContext ctx_;
+  rp::dashboard::ScreenContext ctx_;
 };
 #endif
 
-}  // namespace rp::desk::tasks
+}  // namespace rp::dashboard::tasks

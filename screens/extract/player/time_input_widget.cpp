@@ -6,7 +6,7 @@
 
 #include <algorithm>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 TimeInputWidget::TimeInputWidget(QWidget* parent) : QLineEdit(parent) {
   setFixedWidth(128);
@@ -92,4 +92,4 @@ void TimeInputWidget::commit_current_text() {
   emit time_committed(static_cast<qint64>(target));
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

@@ -4,12 +4,12 @@
 
 class QWidget;
 
-namespace rp::desk {
+namespace rp::dashboard {
 class Screen;
 }
 
-namespace rp::desk::studio {
+namespace rp::dashboard::studio {
 
-std::unique_ptr<rp::desk::Screen> create_studio_screen(QWidget* parent = nullptr);
+std::unique_ptr<rp::dashboard::Screen> create_studio_screen(QWidget* parent = nullptr);
 
-}  // namespace rp::desk::studio
+}  // namespace rp::dashboard::studio

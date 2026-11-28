@@ -37,7 +37,7 @@ const char* kFixture =
 }  // namespace
 
 int main() {
-  using namespace rp::desk::dataset;
+  using namespace rp::dashboard::dataset;
 
   // Full parse.
   CatalogStats stats;

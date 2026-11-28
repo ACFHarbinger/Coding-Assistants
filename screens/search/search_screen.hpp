@@ -28,7 +28,7 @@
 class QScrollArea;
 class QSettings;
 
-namespace rp::desk::search {
+namespace rp::dashboard::search {
 
 struct SavedPreset {
   std::string id;
@@ -99,18 +99,18 @@ class SearchWidget : public QWidget {
 };
 
 #if RP_SEARCH_HAS_SCREEN_IFACE
-class SearchScreen : public rp::desk::Screen {
+class SearchScreen : public rp::dashboard::Screen {
  public:
   explicit SearchScreen(QWidget* parent = nullptr);
 
-  rp::desk::ScreenDescriptor descriptor() const override;
+  rp::dashboard::ScreenDescriptor descriptor() const override;
   QWidget* widget() override { return widget_; }
-  void attach(const rp::desk::ScreenContext& ctx) override;
-  void on_activated(const rp::desk::NavigationRequest& request) override;
+  void attach(const rp::dashboard::ScreenContext& ctx) override;
+  void on_activated(const rp::dashboard::NavigationRequest& request) override;
 
  private:
   SearchWidget* widget_ = nullptr;
 };
 #endif
 
-}  // namespace rp::desk::search
+}  // namespace rp::dashboard::search

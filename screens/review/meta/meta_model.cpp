@@ -8,7 +8,7 @@
 
 #include "../review_model.hpp"  // url_encode
 
-namespace rp::desk::review::meta {
+namespace rp::dashboard::review::meta {
 
 namespace {
 
@@ -347,7 +347,7 @@ JsonValue overrides_json(const MetaForm& form) {
 
 std::string draft_key(const std::string& root, const std::string& path,
                       const std::optional<std::string>& worktree) {
-  return "rp.desk.mediaMeta." + root + "::" + (worktree.has_value() ? *worktree : "") + "::" + path;
+  return "rp.dashboard.mediaMeta." + root + "::" + (worktree.has_value() ? *worktree : "") + "::" + path;
 }
 
 std::string form_draft_json(const MetaForm& form) {
@@ -415,4 +415,4 @@ std::string sync_status_text(const std::string& status) {
   return status;
 }
 
-}  // namespace rp::desk::review::meta
+}  // namespace rp::dashboard::review::meta

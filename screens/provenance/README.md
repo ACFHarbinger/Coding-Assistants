@@ -12,9 +12,9 @@ desk, read as the spec). Talks to the existing Python control server on
   helpers. Unit-tested without Qt in `test/provenance_core_test.cpp`.
 - `provenance_screen.{hpp,cpp}` — Qt 6 Widgets layer (`provenance_qt`):
   `ProvenanceWidget` (filter box, 40/100/200-row limit, refresh, four-column
-  table, missing-log notice) and `ProvenanceScreen`, an `rp::desk::Screen`
+  table, missing-log notice) and `ProvenanceScreen`, an `rp::dashboard::Screen`
   adapter.
-- `register.{hpp,cpp}` — `rp::desk::Screen` factory for the desk shell.
+- `register.{hpp,cpp}` — `rp::dashboard::Screen` factory for the desk shell.
 - `test/provenance_live_test.cpp` — POSIX loopback HTTP against a real
   isolated control server.
 - `test/provenance_gui_smoke_test.cpp` — offscreen widget smoke.

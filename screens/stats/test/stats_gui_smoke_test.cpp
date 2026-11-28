@@ -10,7 +10,7 @@ int main(int argc, char* argv[]) {
   qputenv("QT_QPA_PLATFORM", "offscreen");
   QApplication app(argc, argv);
 
-  auto screen = rp::desk::stats::create_stats_screen();
+  auto screen = rp::dashboard::stats::create_stats_screen();
   int failures = 0;
   auto check = [&](bool cond, const char* msg) {
     if (!cond) {
@@ -21,8 +21,8 @@ int main(int argc, char* argv[]) {
   check(screen->descriptor().id == "stats", "descriptor id");
   check(screen->widget() != nullptr, "widget exists");
 
-  auto* widget = static_cast<rp::desk::stats::StatsWidget*>(screen->widget());
-  rp::desk::stats::StatsReport r;
+  auto* widget = static_cast<rp::dashboard::stats::StatsWidget*>(screen->widget());
+  rp::dashboard::stats::StatsReport r;
   r.runs = 2;
   r.wins = 2;
   r.win_rate = 1.0;

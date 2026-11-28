@@ -8,9 +8,9 @@
 
 class QWidget;
 
-namespace rp::desk::editor {
+namespace rp::dashboard::editor {
 
-std::unique_ptr<rp::desk::Screen> create_editor_screen(QWidget* parent = nullptr);
-rp::desk::ScreenFactory editor_screen_factory();
+std::unique_ptr<rp::dashboard::Screen> create_editor_screen(QWidget* parent = nullptr);
+rp::dashboard::ScreenFactory editor_screen_factory();
 
-}  // namespace rp::desk::editor
+}  // namespace rp::dashboard::editor

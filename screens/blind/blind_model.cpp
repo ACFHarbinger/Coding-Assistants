@@ -2,7 +2,7 @@
 
 #include <cstdio>
 
-namespace rp::desk::blind {
+namespace rp::dashboard::blind {
 
 const std::vector<Choice> kChoices = {Choice::Left, Choice::Right, Choice::Neither,
                                       Choice::CannotTell};
@@ -176,4 +176,4 @@ std::string url_encode(const std::string& raw) {
   return out;
 }
 
-}  // namespace rp::desk::blind
+}  // namespace rp::dashboard::blind

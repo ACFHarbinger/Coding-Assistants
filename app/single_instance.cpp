@@ -9,7 +9,7 @@
 #include <iomanip>
 #include <sstream>
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 namespace {
 
@@ -29,7 +29,7 @@ QString SingleInstanceGuard::socket_name_for_data_root(const std::filesystem::pa
   const auto canon = std::filesystem::weakly_canonical(data_root, ec);
   const std::string key = (ec || canon.empty()) ? data_root.string() : canon.string();
   std::ostringstream os;
-  os << "rogue-play-desk-" << std::hex << std::setw(16) << std::setfill('0') << fnv1a_64(key);
+  os << "rogue-play-dashboard-" << std::hex << std::setw(16) << std::setfill('0') << fnv1a_64(key);
   return QString::fromStdString(os.str());
 }
 
@@ -99,4 +99,4 @@ void SingleInstanceGuard::handle_new_connection() {
   }
 }
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

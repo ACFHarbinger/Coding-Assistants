@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 struct FolderVideoEntry {
     std::string path;
@@ -30,4 +30,4 @@ std::vector<FolderVideoEntry> scan_folder_videos(const std::string& folder_path,
                                                  const std::string& out_root,
                                                  const std::string& thumb_cache_dir);
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

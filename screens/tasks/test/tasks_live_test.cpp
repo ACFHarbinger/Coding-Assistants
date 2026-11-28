@@ -20,7 +20,7 @@
 #include "json_lite.hpp"
 #include "tasks_model.hpp"
 
-using namespace rp::desk::tasks;
+using namespace rp::dashboard::tasks;
 
 namespace {
 
@@ -122,15 +122,15 @@ int main(int argc, char** argv) {
       "]\n"
       "```\n";
 
-  rp::desk::json_lite::Value create_body = rp::desk::json_lite::Value::object({
-      {"title", rp::desk::json_lite::Value::string("Round 2 Live Ask Test")},
-      {"description", rp::desk::json_lite::Value::string("Verify all 6 ask block types live")},
-      {"where", rp::desk::json_lite::Value::string("Tasks")},
-      {"created_by", rp::desk::json_lite::Value::string("gemini-2")},
-      {"markdown", rp::desk::json_lite::Value::string(markdown)},
+  rp::dashboard::json_lite::Value create_body = rp::dashboard::json_lite::Value::object({
+      {"title", rp::dashboard::json_lite::Value::string("Round 2 Live Ask Test")},
+      {"description", rp::dashboard::json_lite::Value::string("Verify all 6 ask block types live")},
+      {"where", rp::dashboard::json_lite::Value::string("Tasks")},
+      {"created_by", rp::dashboard::json_lite::Value::string("gemini-2")},
+      {"markdown", rp::dashboard::json_lite::Value::string(markdown)},
   });
 
-  auto created_resp = http_request(host, port, "POST", "/tasks", rp::desk::json_lite::dump(create_body));
+  auto created_resp = http_request(host, port, "POST", "/tasks", rp::dashboard::json_lite::dump(create_body));
   expect(created_resp.status == 201 || created_resp.status == 200,
          "POST /tasks failed: HTTP " + std::to_string(created_resp.status) + " " + created_resp.body);
 

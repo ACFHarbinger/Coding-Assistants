@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cctype>
 
-namespace rp::desk::gallery {
+namespace rp::dashboard::gallery {
 
 namespace {
 
@@ -129,7 +129,7 @@ std::string gallery_list_url(const std::string& rel, const std::string& worktree
         first = false;
         url += k;
         url += "=";
-        url += rp::desk::extract::url_encode(v);
+        url += rp::dashboard::extract::url_encode(v);
     };
     add("dir", rel);
     add("worktree", worktree);
@@ -137,9 +137,9 @@ std::string gallery_list_url(const std::string& rel, const std::string& worktree
 }
 
 std::string gallery_image_url(const std::string& rel, const std::string& worktree) {
-    std::string url = "/gallery/image?path=" + rp::desk::extract::url_encode(rel);
+    std::string url = "/gallery/image?path=" + rp::dashboard::extract::url_encode(rel);
     if (!worktree.empty()) {
-        url += "&worktree=" + rp::desk::extract::url_encode(worktree);
+        url += "&worktree=" + rp::dashboard::extract::url_encode(worktree);
     }
     return url;
 }
@@ -239,4 +239,4 @@ std::optional<GalleryImageEntry> GalleryBrowserState::current_image() const {
     return visible_[*open_idx_];
 }
 
-}  // namespace rp::desk::gallery
+}  // namespace rp::dashboard::gallery

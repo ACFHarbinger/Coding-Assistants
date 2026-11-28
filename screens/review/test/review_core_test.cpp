@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-using namespace rp::desk::review;
+using namespace rp::dashboard::review;
 
 namespace {
 

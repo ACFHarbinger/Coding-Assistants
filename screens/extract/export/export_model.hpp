@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 enum class ExportFormat {
     Gif,
@@ -63,4 +63,4 @@ JsonValue build_export_job_payload(const ExtractOptionsState& options,
 std::string format_extract_button_label(const ExtractOptionsState& options);
 std::string to_string(ExportFormat format);
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

@@ -5,7 +5,7 @@
 #include <sstream>
 #include <sys/stat.h>
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 namespace {
 
@@ -243,4 +243,4 @@ AuthResolution resolve_auth(const std::filesystem::path& data_root,
   return out;
 }
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

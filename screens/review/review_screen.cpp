@@ -35,7 +35,7 @@
 #include <cmath>
 #include <functional>
 
-#if RP_DESK_HAS_CORE_SCREEN && __has_include("dashboard/core/api/api_client.hpp")
+#if RP_DASHBOARD_HAS_CORE_SCREEN && __has_include("dashboard/core/api/api_client.hpp")
 #include "dashboard/core/api/api_client.hpp"
 #define RP_REVIEW_HAS_API_CLIENT 1
 #else
@@ -51,7 +51,7 @@
 #define RP_REVIEW_CLIP_PLAYERS 0
 #endif
 
-namespace rp::desk::review {
+namespace rp::dashboard::review {
 
 namespace {
 
@@ -1610,15 +1610,15 @@ void ReviewWidget::keyPressEvent(QKeyEvent* event) {
   }
 }
 
-#if RP_DESK_HAS_CORE_SCREEN
+#if RP_DASHBOARD_HAS_CORE_SCREEN
 ReviewScreen::ReviewScreen() = default;
 
-rp::desk::ScreenDescriptor ReviewScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor ReviewScreen::descriptor() const {
   return {"review", "Review", "Art Review",
           "Review generated stills, clips and 3D models; keep/maybe/reject verdicts."};
 }
 
-void ReviewScreen::attach(const rp::desk::ScreenContext& ctx) {
+void ReviewScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 #if RP_REVIEW_HAS_API_CLIENT
   if (ctx.api) {
     widget_.set_base_url(QString::fromStdString(ctx.api->base_url().origin));
@@ -1633,7 +1633,7 @@ void ReviewScreen::attach(const rp::desk::ScreenContext& ctx) {
                    });
 }
 
-void ReviewScreen::on_activated(const rp::desk::NavigationRequest& request) {
+void ReviewScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
   std::string hash = "#/" + request.screen_id;
   bool first = true;
   for (const auto& [key, value] : request.params) {
@@ -1645,4 +1645,4 @@ void ReviewScreen::on_activated(const rp::desk::NavigationRequest& request) {
 }
 #endif
 
-}  // namespace rp::desk::review
+}  // namespace rp::dashboard::review

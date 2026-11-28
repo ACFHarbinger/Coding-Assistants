@@ -12,7 +12,7 @@
 
 #include "shortcuts.hpp"
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 MpvWidget::MpvWidget(QWidget* parent) : QOpenGLWidget(parent) {
   setMinimumSize(320, 180);
@@ -240,4 +240,4 @@ void MpvWidget::wheelEvent(QWheelEvent* event) {
   QOpenGLWidget::wheelEvent(event);
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

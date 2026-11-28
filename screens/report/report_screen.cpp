@@ -7,11 +7,11 @@
 
 #include "json_lite.hpp"
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::report {
+namespace rp::dashboard::report {
 
 ReportWidget::ReportWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
@@ -50,15 +50,15 @@ void ReportWidget::build_ui() {
 void ReportWidget::set_api(ApiClient* api) { api_ = api; }
 
 void ReportWidget::reload() {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
   api_->get_json("/metrics", [this](const ApiResponse& resp) {
     if (!resp.ok) {
       error_label_->setText("metrics failed: " + resp.error);
       return;
     }
-    rp::desk::json_lite::Value root;
-    if (!rp::desk::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
+    rp::dashboard::json_lite::Value root;
+    if (!rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
       error_label_->setText("metrics: invalid JSON");
       return;
     }
@@ -67,8 +67,8 @@ void ReportWidget::reload() {
   });
   api_->get_json("/workflows/check", [this](const ApiResponse& resp) {
     if (!resp.ok) return;
-    rp::desk::json_lite::Value root;
-    if (!rp::desk::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
+    rp::dashboard::json_lite::Value root;
+    if (!rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
       return;
     }
     WorkflowCheck c;
@@ -104,20 +104,20 @@ void ReportWidget::render() {
   }
 }
 
-#if RP_DESK_REPORT_HAS_SCREEN_IFACE
+#if RP_DASHBOARD_REPORT_HAS_SCREEN_IFACE
 ReportScreen::ReportScreen(QWidget* parent) { widget_ = new ReportWidget(parent); }
 
-rp::desk::ScreenDescriptor ReportScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor ReportScreen::descriptor() const {
   return {"report", "Report", "Command & Telemetry",
           "Weekly report: telemetry + ledger markdown and pinned-workflow check"};
 }
 
-void ReportScreen::attach(const rp::desk::ScreenContext& ctx) {
+void ReportScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   ctx_ = ctx;
   widget_->set_api(ctx.api);
 }
 
-void ReportScreen::on_activated(const rp::desk::NavigationRequest&) { widget_->reload(); }
+void ReportScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
 #endif
 
-}  // namespace rp::desk::report
+}  // namespace rp::dashboard::report

@@ -1,6 +1,6 @@
 // Qt 6 Widgets layer for the native desk Review screen (#219).
 // ReviewWidget is the drop-in widget (works standalone and under the #216 shell);
-// ReviewScreen adapts it to rp::desk::Screen when dashboard/core/screen.h is present
+// ReviewScreen adapts it to rp::dashboard::Screen when dashboard/core/screen.h is present
 // (same __has_include pattern as #218). Decision logic lives in review_model
 // (Qt-free); this file only fetches, renders and posts.
 #pragma once
@@ -33,12 +33,12 @@ class QTreeWidgetItem;
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DESK_HAS_CORE_SCREEN 1
+#define RP_DASHBOARD_HAS_CORE_SCREEN 1
 #else
-#define RP_DESK_HAS_CORE_SCREEN 0
+#define RP_DASHBOARD_HAS_CORE_SCREEN 0
 #endif
 
-namespace rp::desk::review {
+namespace rp::dashboard::review {
 
 class MetaPanelWidget;
 class ClipPlayerWidget;
@@ -230,18 +230,18 @@ class ReviewWidget : public QWidget {
   SyncedClipGroup sync_group_;
 };
 
-#if RP_DESK_HAS_CORE_SCREEN
-class ReviewScreen : public rp::desk::Screen {
+#if RP_DASHBOARD_HAS_CORE_SCREEN
+class ReviewScreen : public rp::dashboard::Screen {
  public:
   ReviewScreen();
-  rp::desk::ScreenDescriptor descriptor() const override;
+  rp::dashboard::ScreenDescriptor descriptor() const override;
   QWidget* widget() override { return &widget_; }
-  void attach(const rp::desk::ScreenContext& ctx) override;
-  void on_activated(const rp::desk::NavigationRequest& request) override;
+  void attach(const rp::dashboard::ScreenContext& ctx) override;
+  void on_activated(const rp::dashboard::NavigationRequest& request) override;
 
  private:
   ReviewWidget widget_;
 };
 #endif
 
-}  // namespace rp::desk::review
+}  // namespace rp::dashboard::review

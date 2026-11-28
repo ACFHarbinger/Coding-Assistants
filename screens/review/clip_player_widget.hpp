@@ -12,12 +12,12 @@ class QComboBox;
 class QLabel;
 class QPushButton;
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 class MpvWidget;
 struct MpvSnapshot;
 }
 
-namespace rp::desk::review {
+namespace rp::dashboard::review {
 
 // One embedded clip. The owner ReviewWidget owns 0-2 of these (open clip +
 // blind-compare clip), drives the shared Play both / Step both through
@@ -56,13 +56,13 @@ class ClipPlayerWidget : public QWidget {
   void time_changed(double time_s, double duration_s);
 
  private slots:
-  void on_snapshot(const rp::desk::extract::MpvSnapshot& snap);
+  void on_snapshot(const rp::dashboard::extract::MpvSnapshot& snap);
   void toggle_play();
 
  private:
   void update_counter();
 
-  rp::desk::extract::MpvWidget* mpv_ = nullptr;
+  rp::dashboard::extract::MpvWidget* mpv_ = nullptr;
   QLabel* counter_ = nullptr;
   QPushButton* play_btn_ = nullptr;
   QComboBox* speed_combo_ = nullptr;
@@ -72,4 +72,4 @@ class ClipPlayerWidget : public QWidget {
   bool watched_ = false;
 };
 
-}  // namespace rp::desk::review
+}  // namespace rp::dashboard::review

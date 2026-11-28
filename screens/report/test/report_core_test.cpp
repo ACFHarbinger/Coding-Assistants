@@ -7,8 +7,8 @@
 #include "../json_lite.hpp"
 #include "../report_model.hpp"
 
-using namespace rp::desk::report;
-using rp::desk::json_lite::Value;
+using namespace rp::dashboard::report;
+using rp::dashboard::json_lite::Value;
 
 namespace {
 
@@ -28,7 +28,7 @@ int main() {
     "markdown": "# Weekly\n...", "disclaimer": "advisory"
   })";
   Value root;
-  expect(rp::desk::json_lite::parse(metrics_body, root), "parse metrics");
+  expect(rp::dashboard::json_lite::parse(metrics_body, root), "parse metrics");
   Metrics m;
   expect(parse_metrics(root, m), "parse metrics struct");
   expect(m.telemetry.runs == 3 && m.ledger.net_cents == 750, "nested fields");
@@ -44,7 +44,7 @@ int main() {
       {"name": "boss_art", "format": "rp-boss@2", "issues": ["missing seed", "bad prompt"]}
     ]
   })";
-  expect(rp::desk::json_lite::parse(check_body, root), "parse check");
+  expect(rp::dashboard::json_lite::parse(check_body, root), "parse check");
   WorkflowCheck c;
   expect(parse_workflow_check(root, c), "parse check struct");
   expect(!c.ok && c.workflows.size() == 2, "workflow rows");

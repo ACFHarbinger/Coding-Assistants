@@ -9,7 +9,7 @@ class QLabel;
 class QMovie;
 class QScrollArea;
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 class LightboxDialog : public QDialog {
     Q_OBJECT
@@ -44,4 +44,4 @@ class LightboxDialog : public QDialog {
     QLabel* info_label_{nullptr};
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

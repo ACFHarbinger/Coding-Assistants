@@ -8,11 +8,11 @@
 
 #include "json_lite.hpp"
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::editor {
+namespace rp::dashboard::editor {
 
 EditorWidget::EditorWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
@@ -98,12 +98,12 @@ void EditorWidget::build_ui() {
   layout->addWidget(preview_label_);
 
   connect(set_box_, &QComboBox::currentTextChanged, this, [this](const QString& id) {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
     if (api_ && !id.isEmpty()) {
       api_->get_json(QString::fromStdString("/sets/" + id.toStdString()), [this](const ApiResponse& resp) {
         if (!resp.ok) return;
-        rp::desk::json_lite::Value root;
-        if (!rp::desk::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) return;
+        rp::dashboard::json_lite::Value root;
+        if (!rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) return;
         ArtSetDetail d;
         if (parse_set_detail(root, d)) set_set_detail(d);
       });
@@ -117,19 +117,19 @@ void EditorWidget::build_ui() {
 void EditorWidget::set_api(ApiClient* api) { api_ = api; }
 
 void EditorWidget::reload_lists() {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
   api_->get_json("/jobs", [this](const ApiResponse& resp) {
     if (!resp.ok) return;
-    rp::desk::json_lite::Value root;
-    if (!rp::desk::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) return;
+    rp::dashboard::json_lite::Value root;
+    if (!rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) return;
     std::vector<Job> jobs;
     if (parse_jobs(root, jobs)) set_jobs(jobs);
   });
   api_->get_json("/sets", [this](const ApiResponse& resp) {
     if (!resp.ok) return;
-    rp::desk::json_lite::Value root;
-    if (!rp::desk::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) return;
+    rp::dashboard::json_lite::Value root;
+    if (!rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) return;
     std::vector<ArtSet> sets;
     if (parse_sets(root, sets)) set_sets(sets);
   });
@@ -179,7 +179,7 @@ void EditorWidget::set_crop_fields(const Crop& c) {
 }
 
 void EditorWidget::apply_edit() {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
   const std::string job_id = job_box_->currentIndex() > 0 && job_box_->currentIndex() - 1 < static_cast<int>(jobs_.size())
                                  ? jobs_[job_box_->currentIndex() - 1].id
@@ -215,7 +215,7 @@ void EditorWidget::apply_edit() {
 }
 
 void EditorWidget::undo() {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
   const auto editable = editable_jobs(jobs_);
   const std::string jid = job_box_->currentIndex() > 0 && job_box_->currentIndex() - 1 < static_cast<int>(editable.size())
@@ -232,20 +232,20 @@ void EditorWidget::undo() {
 #endif
 }
 
-#if RP_DESK_EDITOR_HAS_SCREEN_IFACE
+#if RP_DASHBOARD_EDITOR_HAS_SCREEN_IFACE
 EditorScreen::EditorScreen(QWidget* parent) { widget_ = new EditorWidget(parent); }
 
-rp::desk::ScreenDescriptor EditorScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor EditorScreen::descriptor() const {
   return {"editor", "Editor", "Art Review",
           "Crop/rotate review-job or curation-set PNGs with aspect presets"};
 }
 
-void EditorScreen::attach(const rp::desk::ScreenContext& ctx) {
+void EditorScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   ctx_ = ctx;
   widget_->set_api(ctx.api);
 }
 
-void EditorScreen::on_activated(const rp::desk::NavigationRequest&) { widget_->reload_lists(); }
+void EditorScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload_lists(); }
 #endif
 
-}  // namespace rp::desk::editor
+}  // namespace rp::dashboard::editor

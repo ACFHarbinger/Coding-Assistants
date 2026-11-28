@@ -10,7 +10,7 @@
 
 #include "dashboard/core/server_config.hpp"
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 // Starts `python3 -m src.main serve` if the control loopback port is free,
 // detects stale PID files, port conflicts with non-desk processes, and server
@@ -63,4 +63,4 @@ class ServerLauncher : public QObject {
   QString last_output_;
 };
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

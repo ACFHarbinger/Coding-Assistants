@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::presets {
+namespace rp::dashboard::presets {
 
 struct Preset {
   std::string name;
@@ -28,4 +28,4 @@ bool parse_presets_json(const std::string& body, std::vector<Preset>& out);
 // Parses {"tier"?, "rules": [...]} into out. Returns false on malformed JSON.
 bool parse_bible_json(const std::string& body, Bible& out);
 
-}  // namespace rp::desk::presets
+}  // namespace rp::dashboard::presets

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cctype>
 
-namespace rp::desk::studio {
+namespace rp::dashboard::studio {
 
 namespace {
 
@@ -139,15 +139,15 @@ std::string workflows_list_path() { return "/workflows"; }
 std::string create_board_path() { return "/studio/boards"; }
 
 std::string add_variant_path(const std::string& board_id) {
-    return "/studio/boards/" + rp::desk::extract::url_encode(board_id) + "/variant";
+    return "/studio/boards/" + rp::dashboard::extract::url_encode(board_id) + "/variant";
 }
 
 std::string assist_board_path(const std::string& board_id) {
-    return "/studio/boards/" + rp::desk::extract::url_encode(board_id) + "/assist";
+    return "/studio/boards/" + rp::dashboard::extract::url_encode(board_id) + "/assist";
 }
 
 std::string accept_variant_path(const std::string& board_id) {
-    return "/studio/boards/" + rp::desk::extract::url_encode(board_id) + "/accept";
+    return "/studio/boards/" + rp::dashboard::extract::url_encode(board_id) + "/accept";
 }
 
 JsonValue build_create_board_payload(const BoardDraft& draft) {
@@ -232,4 +232,4 @@ std::optional<StudioBoard> find_board(const std::vector<StudioBoard>& boards,
     return std::nullopt;
 }
 
-}  // namespace rp::desk::studio
+}  // namespace rp::dashboard::studio

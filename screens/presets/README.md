@@ -12,9 +12,9 @@ read as the spec). Talks to the existing Python control server on
 - `presets_screen.{hpp,cpp}` — Qt 6 Widgets layer (`presets_qt`):
   `PresetsWidget` (local-model preset cards with on-disk badges and
   ctx/split context, plus the desk rules list) and `PresetsScreen`, an
-  `rp::desk::Screen` adapter. JSON parsing lives in the core; this layer only
+  `rp::dashboard::Screen` adapter. JSON parsing lives in the core; this layer only
   fetches and renders.
-- `register.{hpp,cpp}` — `rp::desk::Screen` factory for the desk shell.
+- `register.{hpp,cpp}` — `rp::dashboard::Screen` factory for the desk shell.
 - `test/presets_live_test.cpp` — POSIX loopback HTTP against a real isolated
   control server.
 - `test/presets_gui_smoke_test.cpp` — offscreen widget smoke.

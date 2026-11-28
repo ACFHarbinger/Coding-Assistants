@@ -1,41 +1,41 @@
 cmake_minimum_required(VERSION 3.22)
-project(rogue_play_desk LANGUAGES CXX)
+project(rogue_play_dashboard LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(RP_DESK_REQUIRE_QT "Fail CMake configure if Qt6 Widgets/Network/OpenGLWidgets are missing" OFF)
-option(RP_DESK_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
+option(RP_DASHBOARD_REQUIRE_QT "Fail CMake configure if Qt6 Widgets/Network/OpenGLWidgets are missing" OFF)
+option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
 
 include(CTest)
 
 # ---------------------------------------------------------------------------
-# 1. Qt-free core library (`desk_core`) — always builds & runs under ctest.
+# 1. Qt-free core library (`dashboard_core`) — always builds & runs under ctest.
 # ---------------------------------------------------------------------------
-add_library(desk_core STATIC
+add_library(dashboard_core STATIC
   core/auth.cpp
   core/nav_registry.cpp
   core/server_config.cpp
   core/settings_store.cpp
   core/url_policy.cpp
 )
-target_include_directories(desk_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
-target_compile_options(desk_core PRIVATE -Wall -Wextra -Wpedantic)
+target_include_directories(dashboard_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_compile_options(dashboard_core PRIVATE -Wall -Wextra -Wpedantic)
 
 if(BUILD_TESTING)
-  add_executable(desk_core_tests test/core_test.cpp)
-  target_link_libraries(desk_core_tests PRIVATE desk_core)
-  target_compile_options(desk_core_tests PRIVATE -Wall -Wextra -Wpedantic)
-  add_test(NAME desk_core_tests COMMAND desk_core_tests)
+  add_executable(dashboard_core_tests test/core_test.cpp)
+  target_link_libraries(dashboard_core_tests PRIVATE dashboard_core)
+  target_compile_options(dashboard_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME dashboard_core_tests COMMAND dashboard_core_tests)
 endif()
 
 # ---------------------------------------------------------------------------
-# 2. Qt 6 discovery + loopback HTTP client (`desk_api`).
+# 2. Qt 6 discovery + loopback HTTP client (`dashboard_api`).
 #    Requires: sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config
 # ---------------------------------------------------------------------------
-if(RP_DESK_ENABLE_QT)
-  if(RP_DESK_REQUIRE_QT)
+if(RP_DASHBOARD_ENABLE_QT)
+  if(RP_DASHBOARD_REQUIRE_QT)
     find_package(Qt6 REQUIRED COMPONENTS Widgets Network OpenGLWidgets)
   else()
     find_package(Qt6 QUIET COMPONENTS Widgets Network OpenGLWidgets)
@@ -44,14 +44,14 @@ else()
   set(Qt6_FOUND FALSE)
 endif()
 
-if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
-  add_library(desk_api STATIC
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
+  add_library(dashboard_api STATIC
     core/api/api_client.cpp
     core/api/api_client.hpp
   )
-  set_target_properties(desk_api PROPERTIES AUTOMOC ON)
-  target_link_libraries(desk_api PUBLIC desk_core Qt6::Core Qt6::Network)
-  target_compile_options(desk_api PRIVATE -Wall -Wextra -Wpedantic)
+  set_target_properties(dashboard_api PROPERTIES AUTOMOC ON)
+  target_link_libraries(dashboard_api PUBLIC dashboard_core Qt6::Core Qt6::Network)
+  target_compile_options(dashboard_api PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 # ---------------------------------------------------------------------------
@@ -89,10 +89,10 @@ add_subdirectory(screens/blind)
 add_subdirectory(screens/editor)
 
 # ---------------------------------------------------------------------------
-# 4. Qt 6 Widgets desk shell & executable (`desk_shell`, `rogue_play_desk`).
+# 4. Qt 6 Widgets desk shell & executable (`dashboard_shell`, `rogue_play_dashboard`).
 # ---------------------------------------------------------------------------
-if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
-  add_library(desk_shell STATIC
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
+  add_library(dashboard_shell STATIC
     app/extract_screen.cpp
     app/extract_screen.hpp
     app/main_window.cpp
@@ -104,9 +104,9 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
     app/single_instance.cpp
     app/single_instance.hpp
   )
-  set_target_properties(desk_shell PROPERTIES AUTOMOC ON)
-  target_link_libraries(desk_shell PUBLIC
-    desk_api
+  set_target_properties(dashboard_shell PROPERTIES AUTOMOC ON)
+  target_link_libraries(dashboard_shell PUBLIC
+    dashboard_api
     extract_player_qt
     extract_side_qt
     stitch_qt
@@ -134,22 +134,22 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
     editor_qt
     Qt6::Widgets
   )
-  target_compile_options(desk_shell PRIVATE -Wall -Wextra -Wpedantic)
+  target_compile_options(dashboard_shell PRIVATE -Wall -Wextra -Wpedantic)
 
-  add_executable(rogue_play_desk app/main.cpp)
-  target_link_libraries(rogue_play_desk PRIVATE desk_shell)
-  target_compile_options(rogue_play_desk PRIVATE -Wall -Wextra -Wpedantic)
+  add_executable(rogue_play_dashboard app/main.cpp)
+  target_link_libraries(rogue_play_dashboard PRIVATE dashboard_shell)
+  target_compile_options(rogue_play_dashboard PRIVATE -Wall -Wextra -Wpedantic)
 
   if(BUILD_TESTING)
-    add_executable(desk_gui_smoke test/gui_smoke_test.cpp)
-    target_link_libraries(desk_gui_smoke PRIVATE desk_shell)
-    target_compile_options(desk_gui_smoke PRIVATE -Wall -Wextra -Wpedantic)
-    add_test(NAME desk_gui_smoke COMMAND desk_gui_smoke)
-    set_tests_properties(desk_gui_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    add_executable(dashboard_gui_smoke test/gui_smoke_test.cpp)
+    target_link_libraries(dashboard_gui_smoke PRIVATE dashboard_shell)
+    target_compile_options(dashboard_gui_smoke PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME dashboard_gui_smoke COMMAND dashboard_gui_smoke)
+    set_tests_properties(dashboard_gui_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
   endif()
 else()
   message(WARNING
-    "Qt6 Widgets/Network/OpenGLWidgets not found or disabled — built Qt-free desk_core, screen cores, and ctest targets only. "
+    "Qt6 Widgets/Network/OpenGLWidgets not found or disabled — built Qt-free dashboard_core, screen cores, and ctest targets only. "
     "Install prerequisites for the GUI app: "
     "sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config"
   )

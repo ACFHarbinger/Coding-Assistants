@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::training {
+namespace rp::dashboard::training {
 
 struct TrainingPlan {
   std::string output_name;
@@ -51,4 +51,4 @@ std::string browse_url(const std::string& path);
 // Web path join: strip one trailing slash from base, then append "/name".
 std::string join_browse_path(const std::string& base, const std::string& name);
 
-}  // namespace rp::desk::training
+}  // namespace rp::dashboard::training

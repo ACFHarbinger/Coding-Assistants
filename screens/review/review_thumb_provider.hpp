@@ -14,7 +14,7 @@
 #include <QSet>
 #include <QString>
 
-namespace rp::desk::review {
+namespace rp::dashboard::review {
 
 class ThumbnailProvider : public QObject {
   Q_OBJECT
@@ -56,4 +56,4 @@ class ThumbnailProvider : public QObject {
   QMutex mutex_;
 };
 
-}  // namespace rp::desk::review
+}  // namespace rp::dashboard::review

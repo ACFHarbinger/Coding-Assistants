@@ -7,7 +7,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     include(CTest)
 endif()
 
-option(RP_DESK_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
+option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
 
 set(GALLERY_CORE_SOURCES
     gallery_core_model.cpp
@@ -39,13 +39,13 @@ if(BUILD_TESTING)
     target_compile_options(gallery_live_test PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-if(RP_DESK_ENABLE_QT)
+if(RP_DASHBOARD_ENABLE_QT)
     find_package(Qt6 COMPONENTS Widgets Network QUIET)
 else()
     set(Qt6_FOUND FALSE)
 endif()
 
-if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     add_library(gallery_qt STATIC
         gallery_screen.cpp
         gallery_screen.hpp
@@ -58,8 +58,8 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
         Qt6::Widgets
         Qt6::Network
     )
-    if(TARGET desk_api)
-        target_link_libraries(gallery_qt PUBLIC desk_api)
+    if(TARGET dashboard_api)
+        target_link_libraries(gallery_qt PUBLIC dashboard_api)
     elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../core/screen.h")
         target_include_directories(gallery_qt PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
     endif()

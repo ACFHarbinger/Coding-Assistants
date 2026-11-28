@@ -15,9 +15,9 @@
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DESK_WS_HAS_CORE_SCREEN 1
+#define RP_DASHBOARD_WS_HAS_CORE_SCREEN 1
 #else
-#define RP_DESK_WS_HAS_CORE_SCREEN 0
+#define RP_DASHBOARD_WS_HAS_CORE_SCREEN 0
 #endif
 
 #if __has_include("dashboard/core/api/api_client.hpp")
@@ -38,7 +38,7 @@ class QSpinBox;
 class QTabWidget;
 class QTableWidget;
 
-namespace rp::desk::stitch {
+namespace rp::dashboard::stitch {
 
 // Interactive QPainter Match Graph widget: dynamic unclipped height for span >= 4,
 // haloed edge labels, color-coded inlier/weak/disabled dashed edges, clickable toggle.
@@ -130,7 +130,7 @@ class StitchWorkspaceWidget : public QWidget {
 
     void set_base_url(const std::string& origin, const std::string& auth_header = "");
 #if RP_WS_HAS_API_CLIENT
-    void set_api_client(rp::desk::ApiClient* api);
+    void set_api_client(rp::dashboard::ApiClient* api);
 #endif
 
     void set_path_draft(const QString& path);
@@ -226,7 +226,7 @@ class StitchWorkspaceWidget : public QWidget {
     std::string auth_header_;
     QNetworkAccessManager nam_;
 #if RP_WS_HAS_API_CLIENT
-    rp::desk::ApiClient* api_{nullptr};
+    rp::dashboard::ApiClient* api_{nullptr};
 #endif
 
     WorkspaceData data_;
@@ -299,21 +299,21 @@ class StitchWorkspaceWidget : public QWidget {
     QLabel* ab_result_label_{nullptr};
 };
 
-#if RP_DESK_WS_HAS_CORE_SCREEN
-class StitchWorkspaceScreen : public rp::desk::Screen {
+#if RP_DASHBOARD_WS_HAS_CORE_SCREEN
+class StitchWorkspaceScreen : public rp::dashboard::Screen {
   public:
-    rp::desk::ScreenDescriptor descriptor() const override;
+    rp::dashboard::ScreenDescriptor descriptor() const override;
     QWidget* widget() override;
-    void attach(const rp::desk::ScreenContext& ctx) override;
-    void on_activated(const rp::desk::NavigationRequest& req) override;
+    void attach(const rp::dashboard::ScreenContext& ctx) override;
+    void on_activated(const rp::dashboard::NavigationRequest& req) override;
     void on_deactivated() override;
 
   private:
     StitchWorkspaceWidget* widget_{nullptr};
-    rp::desk::ScreenContext ctx_{};
+    rp::dashboard::ScreenContext ctx_{};
 };
 
-std::unique_ptr<rp::desk::Screen> create_stitch_workspace_screen(QWidget* parent = nullptr);
+std::unique_ptr<rp::dashboard::Screen> create_stitch_workspace_screen(QWidget* parent = nullptr);
 #endif
 
-}  // namespace rp::desk::stitch
+}  // namespace rp::dashboard::stitch

@@ -21,7 +21,7 @@ cmake --build --preset debug
 ctest --preset debug
 ```
 
-Qt-free `desk_core` library & unit tests (works without Qt6 or Ninja):
+Qt-free `dashboard_core` library & unit tests (works without Qt6 or Ninja):
 
 ```bash
 cd desk
@@ -32,8 +32,8 @@ ctest --preset core-only
 
 ## Layout
 
-- `dashboard/core/screen.h` — shared `rp::desk::Screen` interface for all feature lanes (`#217`–`#219`).
+- `dashboard/core/screen.h` — shared `rp::dashboard::Screen` interface for all feature lanes (`#217`–`#219`).
 - `dashboard/core/` — Qt-free C++17 static library (`url_policy`, `auth`, `settings_store`, `server_config`, `nav_registry`).
 - `dashboard/core/api/` — Qt 6 `QNetworkAccessManager` loopback JSON/binary client matching `control/src/artlab/accounts.py`.
 - `dashboard/app/` — `MainWindow` (left nav, filter, themes, control health pill, persistent stacked screens), `ServerLauncher` (`python3 -m src.main serve` if port 8877 is free, stopped on exit only if started by us), `PlaceholderScreen`, `main.cpp`.
-- `dashboard/test/` — `desk_core_tests` (Qt-free ctest) and `desk_gui_smoke` (`QT_QPA_PLATFORM=offscreen`).
+- `dashboard/test/` — `dashboard_core_tests` (Qt-free ctest) and `dashboard_gui_smoke` (`QT_QPA_PLATFORM=offscreen`).

@@ -42,12 +42,12 @@ if(Qt6_FOUND)
     Qt6::Widgets
     Qt6::Network
   )
-  if(TARGET desk_core)
-    target_link_libraries(economy_qt PUBLIC desk_core)
+  if(TARGET dashboard_core)
+    target_link_libraries(economy_qt PUBLIC dashboard_core)
   endif()
-  if(TARGET desk_api)
-    target_link_libraries(economy_qt PUBLIC desk_api)
-    target_compile_definitions(economy_qt PRIVATE RP_DESK_HAS_API_CLIENT=1)
+  if(TARGET dashboard_api)
+    target_link_libraries(economy_qt PUBLIC dashboard_api)
+    target_compile_definitions(economy_qt PRIVATE RP_DASHBOARD_HAS_API_CLIENT=1)
   endif()
   target_compile_options(economy_qt PRIVATE -Wall -Wextra -Wpedantic)
 

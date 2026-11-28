@@ -16,7 +16,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 ExtractPlayerWidget::ExtractPlayerWidget(QWidget* parent) : QWidget(parent) {
   build_ui();
@@ -1235,4 +1235,4 @@ void ExtractPlayerWidget::refresh_subtitle_tracks() {
   subs_combo_->blockSignals(false);
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

@@ -2,14 +2,14 @@
 
 #include "drafts_screen.hpp"
 
-namespace rp::desk::drafts {
+namespace rp::dashboard::drafts {
 
-std::unique_ptr<rp::desk::Screen> create_drafts_screen(QWidget* parent) {
+std::unique_ptr<rp::dashboard::Screen> create_drafts_screen(QWidget* parent) {
   return std::make_unique<DraftsScreen>(parent);
 }
 
-rp::desk::ScreenFactory drafts_screen_factory() {
+rp::dashboard::ScreenFactory drafts_screen_factory() {
   return [](QWidget* parent) { return create_drafts_screen(parent); };
 }
 
-}  // namespace rp::desk::drafts
+}  // namespace rp::dashboard::drafts

@@ -1,6 +1,6 @@
 # Native Extract Player (`dashboard/screens/extract/player`) — Issue `#217`
 
-C++17 / Qt 6 Widgets + `libmpv` render-API video player for the native Rogue Play Desk (see [native-desk-plan.md](../../../../docs/planning/native-desk-plan.md) and [extractor-parity-gap-table.md](../../../../docs/planning/extractor-parity-gap-table.md)).
+C++17 / Qt 6 Widgets + `libmpv` render-API video player for the native Rogue Play Dashboard (see [native-desk-plan.md](../../../../docs/planning/native-desk-plan.md) and [extractor-parity-gap-table.md](../../../../docs/planning/extractor-parity-gap-table.md)).
 
 ## Architecture
 
@@ -13,7 +13,7 @@ C++17 / Qt 6 Widgets + `libmpv` render-API video player for the native Rogue Pla
 ## Integration Contract for `#216` & `#218`
 
 - In `dashboard/CMakeLists.txt`, include via `add_subdirectory(screens/extract/player)` and link `extract_player_qt` (or `extract_player_core` in core-only builds).
-- `#218` Extract side panels drop `rp::desk::extract::ExtractPlayerWidget` into the Extract screen and connect:
+- `#218` Extract side panels drop `rp::dashboard::extract::ExtractPlayerWidget` into the Extract screen and connect:
   - Signals: `active_video_changed`, `position_changed`, `duration_changed`, `playback_state_changed`, `range_changed`, `cuts_changed`, `tags_changed`, `snapshot_requested`, `extract_range_requested`, `hover_thumbnail_requested`, `open_external_requested`, `status_message`, `error_message`.
   - Slots: `open_video`, `close_tab`, `seek_to_ms`, `set_hover_thumbnail`, `save_session_json`, `restore_session_json`.
 

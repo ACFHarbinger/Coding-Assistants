@@ -6,7 +6,7 @@
 
 #include <filesystem>
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 struct SingleInstancePayload {
   QString video_path;
@@ -47,4 +47,4 @@ class SingleInstanceGuard : public QObject {
   QLocalServer server_;
 };
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

@@ -31,7 +31,7 @@ class QPushButton;
 class QSpinBox;
 class QTextEdit;
 
-namespace rp::desk::studio {
+namespace rp::dashboard::studio {
 
 class StudioWidget : public QWidget {
     Q_OBJECT
@@ -41,7 +41,7 @@ class StudioWidget : public QWidget {
 
     void set_base_url(const std::string& origin, const std::string& auth_header = "");
 #if RP_STUDIO_HAS_API_CLIENT
-    void set_api_client(rp::desk::ApiClient* api);
+    void set_api_client(rp::dashboard::ApiClient* api);
 #endif
 
     void refresh_all();
@@ -81,7 +81,7 @@ class StudioWidget : public QWidget {
     std::string auth_header_;
     QNetworkAccessManager nam_;
 #if RP_STUDIO_HAS_API_CLIENT
-    rp::desk::ApiClient* api_{nullptr};
+    rp::dashboard::ApiClient* api_{nullptr};
 #endif
 
     std::vector<std::string> workflows_;
@@ -109,14 +109,14 @@ class StudioWidget : public QWidget {
 };
 
 #if RP_STUDIO_HAS_CORE_SCREEN
-class StudioScreen : public rp::desk::Screen {
+class StudioScreen : public rp::dashboard::Screen {
   public:
     explicit StudioScreen(QWidget* parent = nullptr);
 
-    rp::desk::ScreenDescriptor descriptor() const override;
+    rp::dashboard::ScreenDescriptor descriptor() const override;
     QWidget* widget() override;
-    void attach(const rp::desk::ScreenContext& ctx) override;
-    void on_activated(const rp::desk::NavigationRequest& request) override;
+    void attach(const rp::dashboard::ScreenContext& ctx) override;
+    void on_activated(const rp::dashboard::NavigationRequest& request) override;
     void on_deactivated() override;
 
     StudioWidget* studio_widget() { return widget_; }
@@ -124,8 +124,8 @@ class StudioScreen : public rp::desk::Screen {
   private:
     QWidget* parent_{nullptr};
     StudioWidget* widget_{nullptr};
-    rp::desk::ScreenContext ctx_{};
+    rp::dashboard::ScreenContext ctx_{};
 };
 #endif
 
-}  // namespace rp::desk::studio
+}  // namespace rp::dashboard::studio

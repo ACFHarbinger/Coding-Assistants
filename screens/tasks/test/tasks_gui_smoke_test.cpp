@@ -13,7 +13,7 @@
 #include "register.hpp"
 #include "tasks_screen.hpp"
 
-using namespace rp::desk::tasks;
+using namespace rp::dashboard::tasks;
 
 namespace {
 

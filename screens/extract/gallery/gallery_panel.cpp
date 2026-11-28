@@ -26,7 +26,7 @@
 
 #include <algorithm>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 ExtractGalleryPanel::ExtractGalleryPanel(QWidget* parent) : QWidget(parent) {
     auto* root = new QVBoxLayout(this);
@@ -531,4 +531,4 @@ void ExtractGalleryPanel::on_send_to_stitch() {
     }
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

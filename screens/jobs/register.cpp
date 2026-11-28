@@ -2,14 +2,14 @@
 
 #include "jobs_screen.hpp"
 
-namespace rp::desk::jobs {
+namespace rp::dashboard::jobs {
 
-std::unique_ptr<rp::desk::Screen> create_jobs_screen(QWidget* parent) {
+std::unique_ptr<rp::dashboard::Screen> create_jobs_screen(QWidget* parent) {
   return std::make_unique<JobQueueScreen>(parent);
 }
 
-rp::desk::ScreenFactory jobs_screen_factory() {
+rp::dashboard::ScreenFactory jobs_screen_factory() {
   return [](QWidget* parent) { return create_jobs_screen(parent); };
 }
 
-}  // namespace rp::desk::jobs
+}  // namespace rp::dashboard::jobs

@@ -6,7 +6,7 @@
 
 #include "json_lite.hpp"
 
-namespace rp::desk::tasks {
+namespace rp::dashboard::tasks {
 
 namespace {
 
@@ -602,4 +602,4 @@ std::string build_answers_payload(const NoteDoc& doc,
   return json_lite::dump(root);
 }
 
-}  // namespace rp::desk::tasks
+}  // namespace rp::dashboard::tasks

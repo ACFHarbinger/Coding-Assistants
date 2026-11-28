@@ -7,7 +7,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     include(CTest)
 endif()
 
-option(RP_DESK_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
+option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
 
 # Qt-free C++17 core: Inspect hashes, view math, pixel probes and image metrics.
 add_library(inspect_core STATIC
@@ -27,13 +27,13 @@ if(BUILD_TESTING)
     add_test(NAME inspect_core_tests COMMAND inspect_core_tests)
 endif()
 
-if(RP_DESK_ENABLE_QT)
+if(RP_DASHBOARD_ENABLE_QT)
     find_package(Qt6 COMPONENTS Widgets Network QUIET)
 else()
     set(Qt6_FOUND FALSE)
 endif()
 
-if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     add_library(inspect_qt STATIC
         inspect_screen.cpp
         inspect_screen.hpp
@@ -46,8 +46,8 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
         Qt6::Widgets
         Qt6::Network
     )
-    if(TARGET desk_api)
-        target_link_libraries(inspect_qt PUBLIC desk_api)
+    if(TARGET dashboard_api)
+        target_link_libraries(inspect_qt PUBLIC dashboard_api)
     elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../core/screen.h")
         target_include_directories(inspect_qt PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
     endif()

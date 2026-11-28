@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 struct GalleryItem {
     std::string id;        // matches Stitch selectFramesByIds ("0", "1", or filename)
@@ -132,4 +132,4 @@ DeleteSummary parse_delete_response(const JsonValue& response);
 std::string build_stitch_inputs_param(const std::string& run_id,
                                       const std::vector<GalleryItem>& selected);
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

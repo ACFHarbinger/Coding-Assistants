@@ -12,7 +12,7 @@
 
 #include "mpv_engine.hpp"
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 // Qt 6 QOpenGLWidget embedding libmpv via the official OpenGL render API.
 //
@@ -52,7 +52,7 @@ class MpvWidget : public QOpenGLWidget {
   QImage grab_current_frame();
 
  signals:
-  void state_updated(const rp::desk::extract::MpvSnapshot& snap);
+  void state_updated(const rp::dashboard::extract::MpvSnapshot& snap);
   void playback_toggled_by_click();
   void wheel_seek_requested(qint64 delta_ms);
   void fullscreen_toggle_requested();
@@ -83,6 +83,6 @@ class MpvWidget : public QOpenGLWidget {
   int64_t pending_open_pos_ms_ = 0;
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract
 
-Q_DECLARE_METATYPE(rp::desk::extract::MpvSnapshot)
+Q_DECLARE_METATYPE(rp::dashboard::extract::MpvSnapshot)

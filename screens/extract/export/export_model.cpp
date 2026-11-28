@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
@@ -236,4 +236,4 @@ std::string format_extract_button_label(const ExtractOptionsState& options) {
     return "Extract Full Video";
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

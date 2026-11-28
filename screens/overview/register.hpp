@@ -6,9 +6,9 @@
 
 class QWidget;
 
-namespace rp::desk::overview {
+namespace rp::dashboard::overview {
 
-std::unique_ptr<rp::desk::Screen> create_overview_screen(QWidget* parent = nullptr);
-rp::desk::ScreenFactory overview_screen_factory();
+std::unique_ptr<rp::dashboard::Screen> create_overview_screen(QWidget* parent = nullptr);
+rp::dashboard::ScreenFactory overview_screen_factory();
 
-}  // namespace rp::desk::overview
+}  // namespace rp::dashboard::overview

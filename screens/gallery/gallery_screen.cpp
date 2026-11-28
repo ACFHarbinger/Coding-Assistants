@@ -14,7 +14,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-namespace rp::desk::gallery {
+namespace rp::dashboard::gallery {
 
 GalleryWidget::GalleryWidget(QWidget* parent) : QWidget(parent) {
     build_ui();
@@ -94,7 +94,7 @@ void GalleryWidget::set_base_url(const std::string& origin, const std::string& a
 }
 
 #if RP_GALLERY_HAS_API_CLIENT
-void GalleryWidget::set_api_client(rp::desk::ApiClient* api) {
+void GalleryWidget::set_api_client(rp::dashboard::ApiClient* api) {
     api_ = api;
     if (api_) {
         base_origin_ = api_->base_url().origin;
@@ -120,7 +120,7 @@ void GalleryWidget::load_dir(const std::string& rel, const std::string& worktree
     QPointer<GalleryWidget> guard(this);
 #if RP_GALLERY_HAS_API_CLIENT
     if (api_) {
-        api_->get_bytes(QString::fromStdString(url), [guard](const rp::desk::ApiResponse& r) {
+        api_->get_bytes(QString::fromStdString(url), [guard](const rp::dashboard::ApiResponse& r) {
             if (!guard) return;
             if (!r.ok) {
                 guard->set_status("Gallery load failed: " + r.error);
@@ -153,7 +153,7 @@ void GalleryWidget::load_dir(const std::string& rel, const std::string& worktree
 
 void GalleryWidget::apply_listing_json(const std::string& body) {
     JsonValue v;
-    if (!rp::desk::extract::json_parse(body, v)) return;
+    if (!rp::dashboard::extract::json_parse(body, v)) return;
     browser_.apply_listing(parse_gallery_listing(v));
     rebuild_views();
 }
@@ -199,7 +199,7 @@ void GalleryWidget::fetch_current_image() {
     QPointer<GalleryWidget> guard(this);
 #if RP_GALLERY_HAS_API_CLIENT
     if (api_) {
-        api_->get_bytes(QString::fromStdString(url), [guard](const rp::desk::ApiResponse& r) {
+        api_->get_bytes(QString::fromStdString(url), [guard](const rp::dashboard::ApiResponse& r) {
             if (!guard || !r.ok) return;
             QPixmap px;
             if (px.loadFromData(r.raw_body)) {
@@ -267,7 +267,7 @@ void GalleryWidget::on_query_changed(const QString& text) {
 #if RP_GALLERY_HAS_CORE_SCREEN
 GalleryScreen::GalleryScreen(QWidget* parent) : parent_(parent) {}
 
-rp::desk::ScreenDescriptor GalleryScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor GalleryScreen::descriptor() const {
     return {
         "gallery",
         "Gallery",
@@ -281,7 +281,7 @@ QWidget* GalleryScreen::widget() {
     return widget_;
 }
 
-void GalleryScreen::attach(const rp::desk::ScreenContext& ctx) {
+void GalleryScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new GalleryWidget(parent_);
 #if RP_GALLERY_HAS_API_CLIENT
@@ -292,7 +292,7 @@ void GalleryScreen::attach(const rp::desk::ScreenContext& ctx) {
     });
 }
 
-void GalleryScreen::on_activated(const rp::desk::NavigationRequest& request) {
+void GalleryScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
     if (!widget_) return;
 #if RP_GALLERY_HAS_API_CLIENT
     if (ctx_.api) widget_->set_api_client(ctx_.api);
@@ -308,4 +308,4 @@ void GalleryScreen::on_activated(const rp::desk::NavigationRequest& request) {
 void GalleryScreen::on_deactivated() {}
 #endif
 
-}  // namespace rp::desk::gallery
+}  // namespace rp::dashboard::gallery

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cctype>
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 namespace {
 
@@ -104,4 +104,4 @@ std::vector<ScreenDescriptor> filter_screens(const std::vector<ScreenDescriptor>
   return out;
 }
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

@@ -21,7 +21,7 @@
 #include "time_input_widget.hpp"
 #include "video_tabs_widget.hpp"
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 // Full native Extract player widget (#217) ready to embed inside the Extract
 // screen (#218 adds options, export, queue, recents, gallery, lightbox around it).
@@ -177,4 +177,4 @@ class ExtractPlayerWidget : public QWidget {
   QLabel* status_banner_ = nullptr;
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

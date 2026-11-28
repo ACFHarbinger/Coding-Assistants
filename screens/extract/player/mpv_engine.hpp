@@ -12,7 +12,7 @@
 #include "mpv_capi.hpp"
 #include "mpv_loader.hpp"
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 struct MpvEngineOptions {
   // Video output: "libmpv" (default for render API in Qt QOpenGLWidget or SW
@@ -22,7 +22,7 @@ struct MpvEngineOptions {
   std::string ao = "auto";
   // Hardware decoding preference. Default "no": "auto-safe" produced heavy
   // block noise on the owner's NVIDIA + AMD (Wayland) machine through the GL
-  // interop. Override with env RP_DESK_HWDEC (e.g. "auto-safe", "nvdec-copy").
+  // interop. Override with env RP_DASHBOARD_HWDEC (e.g. "auto-safe", "nvdec-copy").
   std::string hwdec = "no";
   // Subtitles off by default; the player's Subtitles menu turns a track on.
   bool subtitles_off = true;
@@ -173,4 +173,4 @@ class MpvEngine {
   std::function<void(const MpvSnapshot&)> state_changed_cb_;
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

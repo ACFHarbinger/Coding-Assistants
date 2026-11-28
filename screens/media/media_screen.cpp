@@ -19,7 +19,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-namespace rp::desk::media {
+namespace rp::dashboard::media {
 
 MediaWidget::MediaWidget(QWidget* parent) : QWidget(parent) {
     build_ui();
@@ -137,7 +137,7 @@ void MediaWidget::set_base_url(const std::string& origin, const std::string& aut
 }
 
 #if RP_MEDIA_HAS_API_CLIENT
-void MediaWidget::set_api_client(rp::desk::ApiClient* api) {
+void MediaWidget::set_api_client(rp::dashboard::ApiClient* api) {
     api_ = api;
     if (api_) {
         base_origin_ = api_->base_url().origin;
@@ -156,7 +156,7 @@ void MediaWidget::get_raw(const std::string& path,
     QPointer<MediaWidget> guard(this);
 #if RP_MEDIA_HAS_API_CLIENT
     if (api_) {
-        api_->get_bytes(QString::fromStdString(path), [guard, cb = std::move(cb)](const rp::desk::ApiResponse& r) {
+        api_->get_bytes(QString::fromStdString(path), [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
             if (guard) cb(r.ok, r.raw_body, r.error);
         });
         return;
@@ -176,13 +176,13 @@ void MediaWidget::get_raw(const std::string& path,
 
 void MediaWidget::post_json_val(const std::string& path, const JsonValue& payload,
                                 std::function<void(bool, const std::string&, const QString&)> cb) {
-    const std::string raw = rp::desk::extract::json_stringify(payload);
+    const std::string raw = rp::dashboard::extract::json_stringify(payload);
     QPointer<MediaWidget> guard(this);
 #if RP_MEDIA_HAS_API_CLIENT
     if (api_) {
         const auto doc = QJsonDocument::fromJson(QByteArray::fromStdString(raw));
         api_->post_json(QString::fromStdString(path), doc.object(),
-                        [guard, cb = std::move(cb)](const rp::desk::ApiResponse& r) {
+                        [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
                             if (guard) cb(r.ok, r.raw_body.toStdString(), r.error);
                         });
         return;
@@ -241,13 +241,13 @@ void MediaWidget::load_dir(const std::string& root, const std::string& rel, cons
 
 void MediaWidget::apply_roots_json(const std::string& body) {
     JsonValue v;
-    if (!rp::desk::extract::json_parse(body, v)) return;
+    if (!rp::dashboard::extract::json_parse(body, v)) return;
     roots_ = parse_media_roots(v);
 }
 
 void MediaWidget::apply_unreviewed_json(const std::string& body) {
     JsonValue v;
-    if (!rp::desk::extract::json_parse(body, v)) return;
+    if (!rp::dashboard::extract::json_parse(body, v)) return;
     unreviewed_ = parse_media_unreviewed(v);
     for (int i = 0; i < root_combo_->count(); ++i) {
         const std::string id = root_combo_->itemData(i).toString().toStdString();
@@ -259,7 +259,7 @@ void MediaWidget::apply_unreviewed_json(const std::string& body) {
 
 void MediaWidget::apply_listing_json(const std::string& body) {
     JsonValue v;
-    if (!rp::desk::extract::json_parse(body, v)) return;
+    if (!rp::dashboard::extract::json_parse(body, v)) return;
     listing_ = parse_media_listing(v);
     current_root_ = listing_.root.empty() ? current_root_ : listing_.root;
     current_dir_ = listing_.path;
@@ -334,7 +334,7 @@ void MediaWidget::fetch_file_preview_and_info(const MediaFileEntry& entry) {
             [this](bool ok, const QByteArray& bytes, const QString&) {
                 if (!ok) return;
                 JsonValue v;
-                if (rp::desk::extract::json_parse(bytes.toStdString(), v)) {
+                if (rp::dashboard::extract::json_parse(bytes.toStdString(), v)) {
                     const auto info = parse_media_info(v);
                     if (info.has_record) {
                         info_label_->setText(info_label_->text() + " · has take record");
@@ -385,7 +385,7 @@ void MediaWidget::on_mark_dir_seen() {
                           return;
                       }
                       JsonValue v;
-                      if (rp::desk::extract::json_parse(body, v)) {
+                      if (rp::dashboard::extract::json_parse(body, v)) {
                           const auto res = parse_media_seen_dir(v);
                           set_status(QString("Marked %1 new of %2 file(s) read across %3 folder(s).")
                                          .arg(res.marked)
@@ -422,7 +422,7 @@ void MediaWidget::on_send_to_inspect() {
 #if RP_MEDIA_HAS_CORE_SCREEN
 MediaScreen::MediaScreen(QWidget* parent) : parent_(parent) {}
 
-rp::desk::ScreenDescriptor MediaScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor MediaScreen::descriptor() const {
     return {
         "media",
         "Media",
@@ -436,7 +436,7 @@ QWidget* MediaScreen::widget() {
     return widget_;
 }
 
-void MediaScreen::attach(const rp::desk::ScreenContext& ctx) {
+void MediaScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new MediaWidget(parent_);
 #if RP_MEDIA_HAS_API_CLIENT
@@ -447,7 +447,7 @@ void MediaScreen::attach(const rp::desk::ScreenContext& ctx) {
                          if (ctx_.navigate) {
                              std::map<std::string, std::string> params{{"a", ref_a.toStdString()}};
                              if (!wt.isEmpty()) params["worktree"] = wt.toStdString();
-                             ctx_.navigate(rp::desk::NavigationRequest{"inspect", std::move(params)});
+                             ctx_.navigate(rp::dashboard::NavigationRequest{"inspect", std::move(params)});
                          }
                      });
     QObject::connect(widget_, &MediaWidget::status_message, widget_, [this](const QString& msg) {
@@ -455,7 +455,7 @@ void MediaScreen::attach(const rp::desk::ScreenContext& ctx) {
     });
 }
 
-void MediaScreen::on_activated(const rp::desk::NavigationRequest& request) {
+void MediaScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
     if (!widget_) return;
 #if RP_MEDIA_HAS_API_CLIENT
     if (ctx_.api) widget_->set_api_client(ctx_.api);
@@ -474,4 +474,4 @@ void MediaScreen::on_activated(const rp::desk::NavigationRequest& request) {
 void MediaScreen::on_deactivated() {}
 #endif
 
-}  // namespace rp::desk::media
+}  // namespace rp::dashboard::media

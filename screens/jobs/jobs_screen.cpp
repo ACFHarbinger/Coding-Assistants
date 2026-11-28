@@ -16,11 +16,11 @@
 
 #include "json_lite.hpp"
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::jobs {
+namespace rp::dashboard::jobs {
 
 namespace {
 
@@ -584,13 +584,13 @@ void JobQueueWidget::probe_comfy() {
 #if RP_JOBS_HAS_SCREEN_IFACE
 JobQueueScreen::JobQueueScreen(QWidget* parent) : widget_(new JobQueueWidget(parent)) {}
 
-rp::desk::ScreenDescriptor JobQueueScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor JobQueueScreen::descriptor() const {
   return {"jobs", "Job Queue", "Art Review",
           "Art jobs, PNG edits, owner rating, Keep/Reject decisions, and ComfyUI probe"};
 }
 
-void JobQueueScreen::attach(const rp::desk::ScreenContext& ctx) {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+void JobQueueScreen::attach(const rp::dashboard::ScreenContext& ctx) {
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (ctx.api) {
     widget_->set_control_endpoint(
         QString::fromStdString(ctx.api->base_url().origin),
@@ -602,7 +602,7 @@ void JobQueueScreen::attach(const rp::desk::ScreenContext& ctx) {
   }
 }
 
-void JobQueueScreen::on_activated(const rp::desk::NavigationRequest&) { widget_->reload(); }
+void JobQueueScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
 #endif
 
-}  // namespace rp::desk::jobs
+}  // namespace rp::dashboard::jobs

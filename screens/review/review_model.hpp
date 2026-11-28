@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::review {
+namespace rp::dashboard::review {
 
 // ---------------------------------------------------------------------------
 // Libraries and kinds
@@ -344,4 +344,4 @@ MarkDirResult mark_dir_result_from_json(const std::string& body);
 // /media/info -> size + raw record (kept as JsonValue for the details view).
 bool media_info_from_json(const std::string& body, long long& size, JsonValue& record);
 
-}  // namespace rp::desk::review
+}  // namespace rp::dashboard::review

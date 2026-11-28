@@ -26,7 +26,7 @@ class QLabel;
 class QLineEdit;
 class QTableWidget;
 
-namespace rp::desk::dataset {
+namespace rp::dashboard::dataset {
 
 class DatasetWidget : public QWidget {
     Q_OBJECT
@@ -36,7 +36,7 @@ class DatasetWidget : public QWidget {
 
     void set_base_url(const std::string& origin, const std::string& auth_header = "");
 #if RP_DATASET_HAS_API_CLIENT
-    void set_api_client(rp::desk::ApiClient* api);
+    void set_api_client(rp::dashboard::ApiClient* api);
 #endif
 
     void refresh();
@@ -61,7 +61,7 @@ class DatasetWidget : public QWidget {
     std::string auth_header_;
     QNetworkAccessManager nam_;
 #if RP_DATASET_HAS_API_CLIENT
-    rp::desk::ApiClient* api_{nullptr};
+    rp::dashboard::ApiClient* api_{nullptr};
 #endif
 
     CatalogStats stats_;
@@ -82,14 +82,14 @@ class DatasetWidget : public QWidget {
 };
 
 #if RP_DATASET_HAS_CORE_SCREEN
-class DatasetScreen : public rp::desk::Screen {
+class DatasetScreen : public rp::dashboard::Screen {
   public:
     explicit DatasetScreen(QWidget* parent = nullptr);
 
-    rp::desk::ScreenDescriptor descriptor() const override;
+    rp::dashboard::ScreenDescriptor descriptor() const override;
     QWidget* widget() override;
-    void attach(const rp::desk::ScreenContext& ctx) override;
-    void on_activated(const rp::desk::NavigationRequest& request) override;
+    void attach(const rp::dashboard::ScreenContext& ctx) override;
+    void on_activated(const rp::dashboard::NavigationRequest& request) override;
     void on_deactivated() override;
 
     DatasetWidget* dataset_widget() { return widget_; }
@@ -97,8 +97,8 @@ class DatasetScreen : public rp::desk::Screen {
   private:
     QWidget* parent_{nullptr};
     DatasetWidget* widget_{nullptr};
-    rp::desk::ScreenContext ctx_{};
+    rp::dashboard::ScreenContext ctx_{};
 };
 #endif
 
-}  // namespace rp::desk::dataset
+}  // namespace rp::dashboard::dataset

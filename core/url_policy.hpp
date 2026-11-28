@@ -6,7 +6,7 @@
 
 #include "dashboard/core/screen.h"
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 inline constexpr const char* kDefaultControlUrl = "http://127.0.0.1:8877";
 inline constexpr const char* kDefaultControlHost = "127.0.0.1";
@@ -47,4 +47,4 @@ std::string validate_output_dir(std::string_view out_dir);
 std::string url_decode(std::string_view encoded);
 std::string url_encode(std::string_view raw);
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

@@ -8,7 +8,7 @@
 #include <QSpinBox>
 #include <QVBoxLayout>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 ExtractRecentsPanel::ExtractRecentsPanel(QWidget* parent) : QWidget(parent) {
     auto* root = new QVBoxLayout(this);
@@ -143,4 +143,4 @@ void ExtractRecentsPanel::on_context_menu(const QPoint& pos) {
     else if (chosen == act_del) on_delete_selected();
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

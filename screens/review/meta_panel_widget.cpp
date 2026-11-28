@@ -18,7 +18,7 @@
 
 #include <functional>
 
-namespace rp::desk::review {
+namespace rp::dashboard::review {
 
 namespace {
 
@@ -445,4 +445,4 @@ void MetaPanelWidget::post_json(const QString& path, const std::string& body,
   });
 }
 
-}  // namespace rp::desk::review
+}  // namespace rp::dashboard::review

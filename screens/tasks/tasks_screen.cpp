@@ -22,17 +22,17 @@
 
 #include "json_lite.hpp"
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::tasks {
+namespace rp::dashboard::tasks {
 
 namespace {
 
 #if RP_TASKS_HAS_SCREEN_IFACE
-rp::desk::NavigationRequest parse_local_nav_uri(const std::string& raw) {
-  rp::desk::NavigationRequest req;
+rp::dashboard::NavigationRequest parse_local_nav_uri(const std::string& raw) {
+  rp::dashboard::NavigationRequest req;
   std::string s = raw;
   if (s.rfind("#/", 0) == 0) s.erase(0, 2);
   else if (!s.empty() && s[0] == '/') s.erase(0, 1);
@@ -928,14 +928,14 @@ void TasksWidget::rebuild_cards() {
 #if RP_TASKS_HAS_SCREEN_IFACE
 TasksScreen::TasksScreen(QWidget* parent) : widget_(new TasksWidget(parent)) {}
 
-rp::desk::ScreenDescriptor TasksScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor TasksScreen::descriptor() const {
   return {"tasks", "Tasks", "Art Review",
           "Owner task queue: pending, in progress, done, rejected, and ask-block answers"};
 }
 
-void TasksScreen::attach(const rp::desk::ScreenContext& ctx) {
+void TasksScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   ctx_ = ctx;
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (ctx.api) {
     widget_->set_control_endpoint(
         QString::fromStdString(ctx.api->base_url().origin),
@@ -952,7 +952,7 @@ void TasksScreen::attach(const rp::desk::ScreenContext& ctx) {
   }
 }
 
-void TasksScreen::on_activated(const rp::desk::NavigationRequest& request) {
+void TasksScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
   if (auto it = request.params.find("open"); it != request.params.end() && !it->second.empty()) {
     widget_->set_open_task_id(it->second);
   }
@@ -960,4 +960,4 @@ void TasksScreen::on_activated(const rp::desk::NavigationRequest& request) {
 }
 #endif
 
-}  // namespace rp::desk::tasks
+}  // namespace rp::dashboard::tasks

@@ -5,7 +5,7 @@
 
 #include "mpv_capi.hpp"
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 // Function-pointer table for libmpv. Bound statically when `libmpv-dev` is
 // linked, or resolved dynamically from `libmpv.so.2` via `dlopen`.
@@ -52,4 +52,4 @@ struct MpvApi {
 // On failure, returns nullptr and populates `error_out` if non-null.
 const MpvApi* load_mpv_api(std::string* error_out = nullptr);
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

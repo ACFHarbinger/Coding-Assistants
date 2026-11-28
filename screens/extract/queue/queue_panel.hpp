@@ -11,7 +11,7 @@ class QPushButton;
 class QSpinBox;
 class QTreeWidget;
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 class ExtractQueuePanel : public QWidget {
     Q_OBJECT
@@ -30,9 +30,9 @@ class ExtractQueuePanel : public QWidget {
     void refresh_ui();
 
   signals:
-    void start_hold_item_requested(const rp::desk::extract::HoldItem& item);
+    void start_hold_item_requested(const rp::dashboard::extract::HoldItem& item);
     void cancel_server_job_requested(const QString& job_id);
-    void load_job_config_requested(const rp::desk::extract::ExtractOptionsState& opts);
+    void load_job_config_requested(const rp::dashboard::extract::ExtractOptionsState& opts);
     void view_job_frames_requested(const QString& job_id);
     void queue_state_changed();
 
@@ -64,4 +64,4 @@ class ExtractQueuePanel : public QWidget {
     bool updating_mode_{false};
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

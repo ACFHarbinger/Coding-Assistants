@@ -12,7 +12,7 @@
 
 #include "json_lite.hpp"
 
-namespace rp::desk::crawl {
+namespace rp::dashboard::crawl {
 
 struct TagQueryDraft {
   std::vector<std::string> include;
@@ -46,4 +46,4 @@ json_lite::Value build_enqueue_payload(const std::string& source,
                                        const TagQueryDraft& query,
                                        bool dry_run);
 
-}  // namespace rp::desk::crawl
+}  // namespace rp::dashboard::crawl

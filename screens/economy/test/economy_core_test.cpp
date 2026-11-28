@@ -7,8 +7,8 @@
 #include "../economy_model.hpp"
 #include "../json_lite.hpp"
 
-using namespace rp::desk::economy;
-using rp::desk::json_lite::Value;
+using namespace rp::dashboard::economy;
+using rp::dashboard::json_lite::Value;
 
 namespace {
 
@@ -30,7 +30,7 @@ int main() {
                  "units": 1, "price_cents": 4115, "note": "launch"}]
   })";
   Value root;
-  expect(rp::desk::json_lite::parse(body, root), "parse body");
+  expect(rp::dashboard::json_lite::parse(body, root), "parse body");
   Ledger l;
   expect(parse_ledger(root, l), "parse ledger");
   expect(l.gross_cents == 12345 && l.net_cents == 11845, "totals");

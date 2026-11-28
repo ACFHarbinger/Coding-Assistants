@@ -26,11 +26,11 @@
 #include <functional>
 #include <utility>
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::search {
+namespace rp::dashboard::search {
 
 namespace {
 
@@ -594,24 +594,24 @@ void SearchWidget::post_json(const QString& path, const std::string& body,
 #if RP_SEARCH_HAS_SCREEN_IFACE
 SearchScreen::SearchScreen(QWidget* parent) : widget_(new SearchWidget(parent)) {}
 
-rp::desk::ScreenDescriptor SearchScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor SearchScreen::descriptor() const {
   return {"search", "Search", "Dataset & Models",
           "Catalog SQL search sharing the crawl query builder and compile preview."};
 }
 
-void SearchScreen::attach(const rp::desk::ScreenContext& ctx) {
+void SearchScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   (void)ctx;
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (ctx.api) {
     widget_->set_control_endpoint(QString::fromStdString(ctx.api->base_url().origin));
   }
 #endif
 }
 
-void SearchScreen::on_activated(const rp::desk::NavigationRequest& request) {
+void SearchScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
   (void)request;
   widget_->reload();
 }
 #endif
 
-}  // namespace rp::desk::search
+}  // namespace rp::dashboard::search

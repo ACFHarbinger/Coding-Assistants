@@ -4,7 +4,7 @@
 
 #include "training_model.hpp"
 
-using namespace rp::desk::training;
+using namespace rp::dashboard::training;
 
 namespace {
 int failures = 0;

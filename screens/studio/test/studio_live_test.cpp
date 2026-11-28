@@ -10,9 +10,9 @@
 #include <sstream>
 #include <string>
 
-using namespace rp::desk::studio;
-using rp::desk::extract::json_parse;
-using rp::desk::extract::json_stringify;
+using namespace rp::dashboard::studio;
+using rp::dashboard::extract::json_parse;
+using rp::dashboard::extract::json_stringify;
 
 namespace {
 

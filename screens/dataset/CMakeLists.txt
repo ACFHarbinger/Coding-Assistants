@@ -7,7 +7,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     include(CTest)
 endif()
 
-option(RP_DESK_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
+option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
 
 # Qt-free C++17 core: Dataset stats parsing + alarm derivations.
 add_library(dataset_core STATIC
@@ -28,13 +28,13 @@ if(BUILD_TESTING)
     add_test(NAME dataset_core_tests COMMAND dataset_core_tests)
 endif()
 
-if(RP_DESK_ENABLE_QT)
+if(RP_DASHBOARD_ENABLE_QT)
     find_package(Qt6 COMPONENTS Widgets Network QUIET)
 else()
     set(Qt6_FOUND FALSE)
 endif()
 
-if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     add_library(dataset_qt STATIC
         dataset_screen.cpp
         dataset_screen.hpp
@@ -47,8 +47,8 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
         Qt6::Widgets
         Qt6::Network
     )
-    if(TARGET desk_api)
-        target_link_libraries(dataset_qt PUBLIC desk_api)
+    if(TARGET dashboard_api)
+        target_link_libraries(dataset_qt PUBLIC dashboard_api)
     elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../core/screen.h")
         target_include_directories(dataset_qt PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
     endif()

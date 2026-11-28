@@ -4,7 +4,7 @@
 #include <cassert>
 #include <clocale>
 
-using namespace rp::desk::studio;
+using namespace rp::dashboard::studio;
 
 int main(int argc, char** argv) {
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {

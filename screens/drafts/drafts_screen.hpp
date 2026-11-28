@@ -26,7 +26,7 @@
 #define RP_DRAFTS_HAS_SCREEN_IFACE 0
 #endif
 
-namespace rp::desk::drafts {
+namespace rp::dashboard::drafts {
 
 class DraftsWidget : public QWidget {
   Q_OBJECT
@@ -79,18 +79,18 @@ class DraftsWidget : public QWidget {
 };
 
 #if RP_DRAFTS_HAS_SCREEN_IFACE
-class DraftsScreen : public rp::desk::Screen {
+class DraftsScreen : public rp::dashboard::Screen {
  public:
   explicit DraftsScreen(QWidget* parent = nullptr);
 
-  rp::desk::ScreenDescriptor descriptor() const override;
+  rp::dashboard::ScreenDescriptor descriptor() const override;
   QWidget* widget() override { return widget_; }
-  void attach(const rp::desk::ScreenContext& ctx) override;
-  void on_activated(const rp::desk::NavigationRequest& request) override;
+  void attach(const rp::dashboard::ScreenContext& ctx) override;
+  void on_activated(const rp::dashboard::NavigationRequest& request) override;
 
  private:
   DraftsWidget* widget_ = nullptr;
 };
 #endif
 
-}  // namespace rp::desk::drafts
+}  // namespace rp::dashboard::drafts

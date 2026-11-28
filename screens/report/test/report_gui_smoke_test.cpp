@@ -10,7 +10,7 @@ int main(int argc, char* argv[]) {
   qputenv("QT_QPA_PLATFORM", "offscreen");
   QApplication app(argc, argv);
 
-  auto screen = rp::desk::report::create_report_screen();
+  auto screen = rp::dashboard::report::create_report_screen();
   int failures = 0;
   auto check = [&](bool cond, const char* msg) {
     if (!cond) {

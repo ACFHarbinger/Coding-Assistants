@@ -34,7 +34,7 @@ class QTabWidget;
 class QTableWidget;
 class QTextEdit;
 
-namespace rp::desk::curate {
+namespace rp::dashboard::curate {
 
 class CurateWidget : public QWidget {
     Q_OBJECT
@@ -44,7 +44,7 @@ class CurateWidget : public QWidget {
 
     void set_base_url(const std::string& origin, const std::string& auth_header = "");
 #if RP_CURATE_HAS_API_CLIENT
-    void set_api_client(rp::desk::ApiClient* api);
+    void set_api_client(rp::dashboard::ApiClient* api);
 #endif
 
     void refresh_all();
@@ -97,7 +97,7 @@ class CurateWidget : public QWidget {
     std::string auth_header_;
     QNetworkAccessManager nam_;
 #if RP_CURATE_HAS_API_CLIENT
-    rp::desk::ApiClient* api_{nullptr};
+    rp::dashboard::ApiClient* api_{nullptr};
 #endif
 
     std::vector<SetSummary> sets_;
@@ -137,14 +137,14 @@ class CurateWidget : public QWidget {
 };
 
 #if RP_CURATE_HAS_CORE_SCREEN
-class CurateScreen : public rp::desk::Screen {
+class CurateScreen : public rp::dashboard::Screen {
   public:
     explicit CurateScreen(QWidget* parent = nullptr);
 
-    rp::desk::ScreenDescriptor descriptor() const override;
+    rp::dashboard::ScreenDescriptor descriptor() const override;
     QWidget* widget() override;
-    void attach(const rp::desk::ScreenContext& ctx) override;
-    void on_activated(const rp::desk::NavigationRequest& request) override;
+    void attach(const rp::dashboard::ScreenContext& ctx) override;
+    void on_activated(const rp::dashboard::NavigationRequest& request) override;
     void on_deactivated() override;
 
     CurateWidget* curate_widget() { return widget_; }
@@ -152,8 +152,8 @@ class CurateScreen : public rp::desk::Screen {
   private:
     QWidget* parent_{nullptr};
     CurateWidget* widget_{nullptr};
-    rp::desk::ScreenContext ctx_{};
+    rp::dashboard::ScreenContext ctx_{};
 };
 #endif
 
-}  // namespace rp::desk::curate
+}  // namespace rp::dashboard::curate

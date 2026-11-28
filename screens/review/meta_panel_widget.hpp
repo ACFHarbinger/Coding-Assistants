@@ -22,7 +22,7 @@ class QPlainTextEdit;
 class QPushButton;
 class QVBoxLayout;
 
-namespace rp::desk::review {
+namespace rp::dashboard::review {
 
 class MetaPanelWidget : public QWidget {
   Q_OBJECT
@@ -87,4 +87,4 @@ class MetaPanelWidget : public QWidget {
   QPlainTextEdit* note_edit_ = nullptr;
 };
 
-}  // namespace rp::desk::review
+}  // namespace rp::dashboard::review

@@ -8,9 +8,9 @@
 
 class QWidget;
 
-namespace rp::desk::blind {
+namespace rp::dashboard::blind {
 
-std::unique_ptr<rp::desk::Screen> create_blind_screen(QWidget* parent = nullptr);
-rp::desk::ScreenFactory blind_screen_factory();
+std::unique_ptr<rp::dashboard::Screen> create_blind_screen(QWidget* parent = nullptr);
+rp::dashboard::ScreenFactory blind_screen_factory();
 
-}  // namespace rp::desk::blind
+}  // namespace rp::dashboard::blind

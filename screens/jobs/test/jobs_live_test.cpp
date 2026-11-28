@@ -13,7 +13,7 @@
 
 #include "jobs_model.hpp"
 
-using namespace rp::desk::jobs;
+using namespace rp::dashboard::jobs;
 
 namespace {
 

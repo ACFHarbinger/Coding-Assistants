@@ -12,7 +12,7 @@
 #include <QSpinBox>
 #include <QVBoxLayout>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 ExtractExportPanel::ExtractExportPanel(QWidget* parent) : QWidget(parent) {
     auto* root = new QVBoxLayout(this);
@@ -177,4 +177,4 @@ void ExtractExportPanel::refresh_labels() {
             .arg(clamp_export_fps(options_.gif_fps, settings_)));
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

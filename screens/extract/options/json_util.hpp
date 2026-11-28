@@ -6,7 +6,7 @@
 #include <variant>
 #include <vector>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 struct JsonValue;
 using JsonArray = std::vector<JsonValue>;
@@ -50,4 +50,4 @@ bool json_parse(const std::string& text, JsonValue& out, std::string* error = nu
 std::string url_encode(const std::string& raw);
 std::string url_decode(const std::string& raw);
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

@@ -7,11 +7,11 @@
 
 #include "json_lite.hpp"
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::stats {
+namespace rp::dashboard::stats {
 
 StatsWidget::StatsWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
@@ -59,7 +59,7 @@ void StatsWidget::build_ui() {
   layout->addWidget(ingest_btn);
   layout->addWidget(ingest_message_);
   connect(ingest_btn, &QPushButton::clicked, this, [this] {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
     if (!api_) return;
     const auto payload = build_ingest_payload(ingest_text_->text().toStdString(),
                                               ingest_path_->text().toStdString());
@@ -81,7 +81,7 @@ void StatsWidget::build_ui() {
 void StatsWidget::set_api(ApiClient* api) { api_ = api; }
 
 void StatsWidget::reload() {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
   api_->get_json("/stats", [this](const ApiResponse& resp) {
     if (!resp.ok) {
@@ -149,22 +149,22 @@ void StatsWidget::render() {
   }
 }
 
-#if RP_DESK_STATS_HAS_SCREEN_IFACE
+#if RP_DASHBOARD_STATS_HAS_SCREEN_IFACE
 StatsScreen::StatsScreen(QWidget* parent) {
   widget_ = new StatsWidget(parent);
 }
 
-rp::desk::ScreenDescriptor StatsScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor StatsScreen::descriptor() const {
   return {"stats", "Stats", "Command & Telemetry",
           "Local telemetry report: runs, win rate, cards, bands, encounters, ingest"};
 }
 
-void StatsScreen::attach(const rp::desk::ScreenContext& ctx) {
+void StatsScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   ctx_ = ctx;
   widget_->set_api(ctx.api);
 }
 
-void StatsScreen::on_activated(const rp::desk::NavigationRequest&) { widget_->reload(); }
+void StatsScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
 #endif
 
-}  // namespace rp::desk::stats
+}  // namespace rp::dashboard::stats

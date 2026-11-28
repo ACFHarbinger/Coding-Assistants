@@ -8,7 +8,7 @@
 #include "shortcuts.hpp"
 #include "time_format.hpp"
 
-using namespace rp::desk::extract;
+using namespace rp::dashboard::extract;
 
 namespace {
 

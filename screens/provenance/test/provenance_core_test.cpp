@@ -4,7 +4,7 @@
 
 #include "provenance_model.hpp"
 
-using namespace rp::desk::provenance;
+using namespace rp::dashboard::provenance;
 
 namespace {
 int failures = 0;

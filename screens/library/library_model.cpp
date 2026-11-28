@@ -6,7 +6,7 @@
 
 #include "json_lite.hpp"
 
-namespace rp::desk::library {
+namespace rp::dashboard::library {
 
 namespace {
 
@@ -209,4 +209,4 @@ std::string build_hash_request_payload(const std::string& key) {
   return json_lite::dump(Value::object({{"key", Value::string(key)}}));
 }
 
-}  // namespace rp::desk::library
+}  // namespace rp::dashboard::library

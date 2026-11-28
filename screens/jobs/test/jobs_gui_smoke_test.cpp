@@ -8,7 +8,7 @@
 #include "jobs_screen.hpp"
 #include "register.hpp"
 
-using namespace rp::desk::jobs;
+using namespace rp::dashboard::jobs;
 
 namespace {
 

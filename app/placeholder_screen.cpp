@@ -6,7 +6,7 @@
 
 #include <utility>
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 PlaceholderScreen::PlaceholderScreen(ScreenDescriptor desc, QWidget* parent)
     : desc_(std::move(desc)), root_(new QWidget(parent)) {
@@ -59,4 +59,4 @@ void PlaceholderScreen::on_activated(const NavigationRequest& request) {
   params_label_->setVisible(true);
 }
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

@@ -32,7 +32,7 @@ class QListWidget;
 class QPushButton;
 class QSpinBox;
 
-namespace rp::desk::media {
+namespace rp::dashboard::media {
 
 class MediaWidget : public QWidget {
     Q_OBJECT
@@ -42,7 +42,7 @@ class MediaWidget : public QWidget {
 
     void set_base_url(const std::string& origin, const std::string& auth_header = "");
 #if RP_MEDIA_HAS_API_CLIENT
-    void set_api_client(rp::desk::ApiClient* api);
+    void set_api_client(rp::dashboard::ApiClient* api);
 #endif
 
     void refresh_roots_and_list();
@@ -86,7 +86,7 @@ class MediaWidget : public QWidget {
     std::string worktree_;
     QNetworkAccessManager nam_;
 #if RP_MEDIA_HAS_API_CLIENT
-    rp::desk::ApiClient* api_{nullptr};
+    rp::dashboard::ApiClient* api_{nullptr};
 #endif
 
     std::vector<MediaRootStatus> roots_;
@@ -110,14 +110,14 @@ class MediaWidget : public QWidget {
 };
 
 #if RP_MEDIA_HAS_CORE_SCREEN
-class MediaScreen : public rp::desk::Screen {
+class MediaScreen : public rp::dashboard::Screen {
   public:
     explicit MediaScreen(QWidget* parent = nullptr);
 
-    rp::desk::ScreenDescriptor descriptor() const override;
+    rp::dashboard::ScreenDescriptor descriptor() const override;
     QWidget* widget() override;
-    void attach(const rp::desk::ScreenContext& ctx) override;
-    void on_activated(const rp::desk::NavigationRequest& request) override;
+    void attach(const rp::dashboard::ScreenContext& ctx) override;
+    void on_activated(const rp::dashboard::NavigationRequest& request) override;
     void on_deactivated() override;
 
     MediaWidget* media_widget() { return widget_; }
@@ -125,8 +125,8 @@ class MediaScreen : public rp::desk::Screen {
   private:
     QWidget* parent_{nullptr};
     MediaWidget* widget_{nullptr};
-    rp::desk::ScreenContext ctx_{};
+    rp::dashboard::ScreenContext ctx_{};
 };
 #endif
 
-}  // namespace rp::desk::media
+}  // namespace rp::dashboard::media

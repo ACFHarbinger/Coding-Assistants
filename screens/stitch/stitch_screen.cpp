@@ -30,7 +30,7 @@
 #include <algorithm>
 #include <set>
 
-namespace rp::desk::stitch {
+namespace rp::dashboard::stitch {
 
 StitchWidget::StitchWidget(QWidget* parent) : QWidget(parent) {
     auto* root = new QVBoxLayout(this);
@@ -280,7 +280,7 @@ void StitchWidget::set_base_url(const std::string& origin, const std::string& au
 }
 
 #if RP_STITCH_HAS_API_CLIENT
-void StitchWidget::set_api_client(rp::desk::ApiClient* api) {
+void StitchWidget::set_api_client(rp::dashboard::ApiClient* api) {
     api_ = api;
     if (api_) {
         base_origin_ = api_->base_url().origin;
@@ -295,7 +295,7 @@ void StitchWidget::get_raw(const std::string& path,
 #if RP_STITCH_HAS_API_CLIENT
     if (api_) {
         api_->get_bytes(QString::fromStdString(path),
-                        [guard, cb = std::move(cb)](const rp::desk::ApiResponse& r) {
+                        [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
                             if (guard) cb(r.ok, r.raw_body, r.error);
                         });
         return;
@@ -320,7 +320,7 @@ void StitchWidget::post_json_raw(const std::string& path, const std::string& bod
     if (api_) {
         const auto doc = QJsonDocument::fromJson(QByteArray::fromStdString(body));
         api_->post_json(QString::fromStdString(path), doc.object(),
-                        [guard, cb = std::move(cb)](const rp::desk::ApiResponse& r) {
+                        [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
                             if (guard) cb(r.ok, r.raw_body.toStdString(), r.error);
                         });
         return;
@@ -398,7 +398,7 @@ void StitchWidget::apply_inputs_param(const std::string& inputs_param) {
 
 void StitchWidget::fetch_extract_run_frames_http(const std::string& run_id,
                                                  const std::vector<std::string>& frame_ids) {
-    const std::string url = "/extract/runs/" + rp::desk::extract::url_encode(run_id) + "/frames";
+    const std::string url = "/extract/runs/" + rp::dashboard::extract::url_encode(run_id) + "/frames";
     get_raw(url, [this, run_id, frame_ids](bool ok, const QByteArray& bytes, const QString& err) {
         if (!ok) {
             emit status_message("Failed to load extract run frames: " + err);
@@ -415,7 +415,7 @@ void StitchWidget::apply_extract_run_frames_json(const std::string& run_id,
                                                  const std::vector<std::string>& frame_ids,
                                                  const std::string& json_text) {
     JsonValue parsed;
-    if (!rp::desk::extract::json_parse(json_text, parsed)) return;
+    if (!rp::dashboard::extract::json_parse(json_text, parsed)) return;
     const auto refs = parse_extract_run_frames(parsed);
     const auto selected = select_frames_by_ids(refs, frame_ids);
     const bool had = !state_.inputs.empty();
@@ -440,7 +440,7 @@ void StitchWidget::set_known_output_paths(const std::vector<std::string>& paths)
 
 void StitchWidget::apply_job_json(const std::string& json_text) {
     JsonValue parsed;
-    if (!rp::desk::extract::json_parse(json_text, parsed)) return;
+    if (!rp::dashboard::extract::json_parse(json_text, parsed)) return;
     const JsonValue* job_val = parsed.find("job");
     active_job_ = StitchJobRecord::from_json(job_val && job_val->is_object() ? *job_val : parsed);
     if (active_job_->result.has_value() && !active_job_->result->output_path.empty()) {
@@ -458,7 +458,7 @@ void StitchWidget::apply_job_json(const std::string& json_text) {
 
 void StitchWidget::apply_recent_jobs_json(const std::string& json_text) {
     JsonValue parsed;
-    if (!rp::desk::extract::json_parse(json_text, parsed)) return;
+    if (!rp::dashboard::extract::json_parse(json_text, parsed)) return;
     const JsonValue* arr = parsed.is_array() ? &parsed : parsed.find("jobs");
     if (!arr || !arr->is_array()) return;
     recent_jobs_.clear();
@@ -507,7 +507,7 @@ void StitchWidget::submit_stitch_job_http(const std::string& json_body) {
 }
 
 void StitchWidget::cancel_stitch_job_http(const std::string& job_id) {
-    post_json_raw("/jobs/pipeline/" + rp::desk::extract::url_encode(job_id) + "/cancel", "{}",
+    post_json_raw("/jobs/pipeline/" + rp::dashboard::extract::url_encode(job_id) + "/cancel", "{}",
                   [this](bool ok, const std::string& resp, const QString& err) {
                       if (!ok) {
                           emit status_message("Cancel failed: " + err);
@@ -524,7 +524,7 @@ void StitchWidget::on_poll_active_job() {
         return;
     }
     const std::string id = active_job_->id;
-    get_raw("/jobs/pipeline/" + rp::desk::extract::url_encode(id),
+    get_raw("/jobs/pipeline/" + rp::dashboard::extract::url_encode(id),
             [this](bool ok, const QByteArray& bytes, const QString&) {
                 if (!ok) return;
                 apply_job_json(bytes.toStdString());
@@ -639,7 +639,7 @@ void StitchWidget::on_submit() {
     if (static_cast<int>(state_.inputs.size()) < state_.min_inputs()) return;
     if (!validate_stitch_output_dir(state_.out_dir).empty()) return;
     const JsonValue body = build_stitch_job_body(state_);
-    const std::string body_str = rp::desk::extract::json_stringify(body);
+    const std::string body_str = rp::dashboard::extract::json_stringify(body);
     emit submit_stitch_job_requested(QString::fromStdString(body_str));
     submit_stitch_job_http(body_str);
 }
@@ -793,8 +793,8 @@ void StitchWidget::refresh_ui() {
     }
 }
 
-#if RP_DESK_HAS_CORE_SCREEN
-rp::desk::ScreenDescriptor StitchScreen::descriptor() const {
+#if RP_DASHBOARD_HAS_CORE_SCREEN
+rp::dashboard::ScreenDescriptor StitchScreen::descriptor() const {
     return {"stitch", "Stitch", "Dataset & Models",
             "Join frames or stitch overlapping panoramas (ASP / OpenCV)"};
 }
@@ -804,7 +804,7 @@ QWidget* StitchScreen::widget() {
     return widget_;
 }
 
-void StitchScreen::attach(const rp::desk::ScreenContext& ctx) {
+void StitchScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new StitchWidget();
 #if RP_STITCH_HAS_API_CLIENT
@@ -812,12 +812,12 @@ void StitchScreen::attach(const rp::desk::ScreenContext& ctx) {
 #endif
     QObject::connect(widget_, &StitchWidget::open_workspace_requested, widget_, [this](const QString& path) {
         if (ctx_.navigate) {
-            ctx_.navigate(rp::desk::NavigationRequest{"stitch-workspace", {{"path", path.toStdString()}}});
+            ctx_.navigate(rp::dashboard::NavigationRequest{"stitch-workspace", {{"path", path.toStdString()}}});
         }
     });
     QObject::connect(widget_, &StitchWidget::open_inspect_requested, widget_, [this](const QString& uri) {
         if (ctx_.navigate) {
-            ctx_.navigate(rp::desk::parse_navigation_uri(uri.toStdString()));
+            ctx_.navigate(rp::dashboard::parse_navigation_uri(uri.toStdString()));
         }
     });
     QObject::connect(widget_, &StitchWidget::status_message, widget_, [this](const QString& msg) {
@@ -825,7 +825,7 @@ void StitchScreen::attach(const rp::desk::ScreenContext& ctx) {
     });
 }
 
-void StitchScreen::on_activated(const rp::desk::NavigationRequest& req) {
+void StitchScreen::on_activated(const rp::dashboard::NavigationRequest& req) {
     if (!widget_) return;
 #if RP_STITCH_HAS_API_CLIENT
     if (ctx_.api) widget_->set_api_client(ctx_.api);
@@ -840,4 +840,4 @@ void StitchScreen::on_activated(const rp::desk::NavigationRequest& req) {
 void StitchScreen::on_deactivated() {}
 #endif
 
-}  // namespace rp::desk::stitch
+}  // namespace rp::dashboard::stitch

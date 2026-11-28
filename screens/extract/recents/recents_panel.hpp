@@ -8,7 +8,7 @@ class QLabel;
 class QListWidget;
 class QSpinBox;
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 class ExtractRecentsPanel : public QWidget {
     Q_OBJECT
@@ -29,8 +29,8 @@ class ExtractRecentsPanel : public QWidget {
     void refresh_ui();
 
   signals:
-    void load_recent_config_requested(const rp::desk::extract::LoadedRecentConfig& config);
-    void add_recent_to_queue_requested(const rp::desk::extract::RecentEntry& entry);
+    void load_recent_config_requested(const rp::dashboard::extract::LoadedRecentConfig& config);
+    void add_recent_to_queue_requested(const rp::dashboard::extract::RecentEntry& entry);
     void recents_changed();
 
   private slots:
@@ -50,4 +50,4 @@ class ExtractRecentsPanel : public QWidget {
     QLabel* notice_label_{nullptr};
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

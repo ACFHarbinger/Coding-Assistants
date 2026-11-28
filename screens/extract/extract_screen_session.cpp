@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <set>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
@@ -125,4 +125,4 @@ bool ExtractScreenSession::deserialize(const std::string& text, ExtractScreenSes
     return true;
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

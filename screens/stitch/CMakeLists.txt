@@ -7,7 +7,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     include(CTest)
 endif()
 
-option(RP_DESK_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
+option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
 
 # Qt-free C++17 core library (reuses json_util from dashboard/screens/extract/options).
 set(STITCH_CORE_SOURCES
@@ -47,12 +47,12 @@ target_link_libraries(stitch_live_test PRIVATE stitch_core)
 target_compile_options(stitch_live_test PRIVATE -Wall -Wextra -Wpedantic)
 
 # Qt 6 Widgets layer: enabled automatically when Qt6::Widgets is installed.
-if(RP_DESK_ENABLE_QT)
+if(RP_DASHBOARD_ENABLE_QT)
     find_package(Qt6 COMPONENTS Widgets Network QUIET)
 else()
     set(Qt6_FOUND FALSE)
 endif()
-if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     add_library(stitch_qt STATIC
         stitch_screen.cpp
         stitch_screen.hpp
@@ -65,8 +65,8 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
         Qt6::Widgets
         Qt6::Network
     )
-    if(TARGET desk_api)
-        target_link_libraries(stitch_qt PUBLIC desk_api)
+    if(TARGET dashboard_api)
+        target_link_libraries(stitch_qt PUBLIC dashboard_api)
     elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../core/screen.h")
         target_include_directories(stitch_qt PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
     endif()

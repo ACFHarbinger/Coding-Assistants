@@ -10,7 +10,7 @@
 
 #include "shortcuts.hpp"
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
@@ -787,4 +787,4 @@ bool PlayerSession::from_json(std::string_view json) {
   return true;
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

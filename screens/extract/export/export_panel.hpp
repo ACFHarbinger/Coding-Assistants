@@ -11,7 +11,7 @@ class QLabel;
 class QPushButton;
 class QSpinBox;
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 class ExtractExportPanel : public QWidget {
     Q_OBJECT
@@ -30,7 +30,7 @@ class ExtractExportPanel : public QWidget {
     void snapshot_picker_requested();
     void extract_requested(const QString& json_body);
     void export_job_requested(const QString& format, const QString& json_payload);
-    void hold_current_requested(rp::desk::extract::HoldKind kind);
+    void hold_current_requested(rp::dashboard::extract::HoldKind kind);
     void export_params_changed(int gif_fps, double speed, bool keep_audio);
 
   private slots:
@@ -61,4 +61,4 @@ class ExtractExportPanel : public QWidget {
     QLabel* status_label_{nullptr};
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace rp::desk::inspect {
+namespace rp::dashboard::inspect {
 
 // ---------------------------------------------------------------------------
 // Image buffers (metrics.ts Img)
@@ -120,4 +120,4 @@ Img edge_diff(const Img& edges_a, const Img& edges_b);     // |a-b| grey
 Img diff_heatmap(const Img& a, const Img& b, double gain);
 Img fit_to_size(const Img& img, int width, int height);    // nearest neighbour
 
-}  // namespace rp::desk::inspect
+}  // namespace rp::dashboard::inspect

@@ -13,7 +13,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 namespace {
 
@@ -171,7 +171,7 @@ PortProbeResult probe_control_port(const std::string& host, int port, int timeou
     const ssize_t n = ::recv(fd, buf, sizeof(buf), 0);
     if (n <= 0) break;
     resp.append(buf, static_cast<size_t>(n));
-    if (resp.find("rogue-play-desk") != std::string::npos) break;
+    if (resp.find("rogue-play-dashboard") != std::string::npos) break;
   }
   ::close(fd);
 
@@ -179,14 +179,14 @@ PortProbeResult probe_control_port(const std::string& host, int port, int timeou
       resp.rfind("HTTP/1.0 200", 0) == 0 || resp.rfind("HTTP/1.1 200", 0) == 0;
   const bool has_ok = resp.find("\"ok\": true") != std::string::npos ||
                       resp.find("\"ok\":true") != std::string::npos;
-  const bool has_service = resp.find("rogue-play-desk") != std::string::npos;
+  const bool has_service = resp.find("rogue-play-dashboard") != std::string::npos;
   if (is_http_200 && has_ok && has_service) {
     out.state = PortProbeState::RoguePlayDesk;
-    out.detail = "Rogue Play Desk control server is responding";
+    out.detail = "Rogue Play Dashboard control server is responding";
   } else {
     out.state = PortProbeState::OccupiedByOther;
     out.detail = "Port " + std::to_string(port) +
-                 " is busy by another process (not Rogue Play Desk)";
+                 " is busy by another process (not Rogue Play Dashboard)";
   }
   return out;
 }
@@ -276,4 +276,4 @@ ServerLaunchSpec build_server_launch_spec(const std::filesystem::path& repo_root
   return spec;
 }
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

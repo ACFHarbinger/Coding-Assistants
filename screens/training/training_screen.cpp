@@ -16,11 +16,11 @@
 #include <functional>
 #include <utility>
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::training {
+namespace rp::dashboard::training {
 
 TrainingWidget::TrainingWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
@@ -242,24 +242,24 @@ void TrainingWidget::get_json(const QString& path, std::function<void(const QByt
 #if RP_TRAINING_HAS_SCREEN_IFACE
 TrainingScreen::TrainingScreen(QWidget* parent) : widget_(new TrainingWidget(parent)) {}
 
-rp::desk::ScreenDescriptor TrainingScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor TrainingScreen::descriptor() const {
   return {"training", "Training", "Creation & Pipeline",
           "Pinned LoRA training plan and network variants; the desk never starts a run."};
 }
 
-void TrainingScreen::attach(const rp::desk::ScreenContext& ctx) {
+void TrainingScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   (void)ctx;
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (ctx.api) {
     widget_->set_control_endpoint(QString::fromStdString(ctx.api->base_url().origin));
   }
 #endif
 }
 
-void TrainingScreen::on_activated(const rp::desk::NavigationRequest& request) {
+void TrainingScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
   (void)request;
   widget_->reload();
 }
 #endif
 
-}  // namespace rp::desk::training
+}  // namespace rp::dashboard::training

@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 struct ServerLaunchSpec {
   std::string program;
@@ -39,7 +39,7 @@ struct PortProbeResult {
 };
 
 // Probes `host:port` and, if open, checks `GET /health` to distinguish our own
-// control server (`rogue-play-desk`) from an unrelated process holding the port.
+// control server (`rogue-play-dashboard`) from an unrelated process holding the port.
 PortProbeResult probe_control_port(const std::string& host, int port, int timeout_ms = 250);
 
 // PID file tracking for autostarted control servers (`<data_root>/dashboard/control_server.pid`).
@@ -83,4 +83,4 @@ class ServerOwnership {
   bool started_by_us_ = false;
 };
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

@@ -9,11 +9,11 @@
 #include <utility>
 #include <vector>
 
-namespace rp::desk::stitch {
+namespace rp::dashboard::stitch {
 
-using rp::desk::extract::JsonArray;
-using rp::desk::extract::JsonObject;
-using rp::desk::extract::JsonValue;
+using rp::dashboard::extract::JsonArray;
+using rp::dashboard::extract::JsonObject;
+using rp::dashboard::extract::JsonValue;
 
 constexpr double kMaxOffsetPx = 100000.0;
 constexpr double kMinEffectiveScale = 0.05;
@@ -236,4 +236,4 @@ std::string inspect_ab_target(const std::string& before_path, const std::string&
 // Native desk Inspect target supporting both media-root refs and local stitched file paths.
 std::string inspect_local_ab_target(const std::string& before_path, const std::string& after_path);
 
-}  // namespace rp::desk::stitch
+}  // namespace rp::dashboard::stitch

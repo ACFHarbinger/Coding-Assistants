@@ -4,7 +4,7 @@
 
 #include "search_model.hpp"
 
-using namespace rp::desk::search;
+using namespace rp::dashboard::search;
 
 namespace {
 int failures = 0;

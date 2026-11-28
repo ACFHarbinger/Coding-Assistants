@@ -5,7 +5,7 @@
 #include <cctype>
 #include <regex>
 
-namespace rp::desk::review {
+namespace rp::dashboard::review {
 
 namespace {
 
@@ -972,4 +972,4 @@ std::vector<double> SyncedClipGroup::step_both_targets(int delta_frames, double 
   return out;
 }
 
-}  // namespace rp::desk::review
+}  // namespace rp::dashboard::review

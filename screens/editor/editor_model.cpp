@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace rp::desk::editor {
+namespace rp::dashboard::editor {
 
 bool parse_jobs(const json_lite::Value& root, std::vector<Job>& out) {
   const auto* jobs = root.find("jobs");
@@ -119,4 +119,4 @@ std::string set_image_path(const std::string& set_id, const std::string& name,
   return "/sets/" + set_id + "/image?name=" + enc(name) + "&bucket=" + enc(bucket);
 }
 
-}  // namespace rp::desk::editor
+}  // namespace rp::dashboard::editor

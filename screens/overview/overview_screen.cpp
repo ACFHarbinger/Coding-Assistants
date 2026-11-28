@@ -10,17 +10,17 @@
 
 #include "json_lite.hpp"
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::overview {
+namespace rp::dashboard::overview {
 
 namespace {
 
 #if RP_OVERVIEW_HAS_SCREEN_IFACE
-rp::desk::NavigationRequest parse_local_nav_uri(const std::string& raw) {
-  rp::desk::NavigationRequest req;
+rp::dashboard::NavigationRequest parse_local_nav_uri(const std::string& raw) {
+  rp::dashboard::NavigationRequest req;
   std::string s = raw;
   if (s.rfind("#/", 0) == 0) s.erase(0, 2);
   else if (!s.empty() && s[0] == '/') s.erase(0, 1);
@@ -331,13 +331,13 @@ void OverviewWidget::render_data() {
 #if RP_OVERVIEW_HAS_SCREEN_IFACE
 OverviewScreen::OverviewScreen(QWidget* parent) : widget_(new OverviewWidget(parent)) {}
 
-rp::desk::ScreenDescriptor OverviewScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor OverviewScreen::descriptor() const {
   return {"overview", "Overview", "Command & Telemetry",
           "Pipeline health, review queue counters, and quick jumps"};
 }
 
-void OverviewScreen::attach(const rp::desk::ScreenContext& ctx) {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+void OverviewScreen::attach(const rp::dashboard::ScreenContext& ctx) {
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (ctx.api) {
     widget_->set_control_endpoint(
         QString::fromStdString(ctx.api->base_url().origin),
@@ -351,7 +351,7 @@ void OverviewScreen::attach(const rp::desk::ScreenContext& ctx) {
   }
 }
 
-void OverviewScreen::on_activated(const rp::desk::NavigationRequest&) { widget_->reload(); }
+void OverviewScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
 #endif
 
-}  // namespace rp::desk::overview
+}  // namespace rp::dashboard::overview

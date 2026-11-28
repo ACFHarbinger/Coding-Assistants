@@ -2,14 +2,14 @@
 
 #include "report_screen.hpp"
 
-namespace rp::desk::report {
+namespace rp::dashboard::report {
 
-std::unique_ptr<rp::desk::Screen> create_report_screen(QWidget* parent) {
+std::unique_ptr<rp::dashboard::Screen> create_report_screen(QWidget* parent) {
   return std::make_unique<ReportScreen>(parent);
 }
 
-rp::desk::ScreenFactory report_screen_factory() {
+rp::dashboard::ScreenFactory report_screen_factory() {
   return [](QWidget* parent) { return create_report_screen(parent); };
 }
 
-}  // namespace rp::desk::report
+}  // namespace rp::dashboard::report

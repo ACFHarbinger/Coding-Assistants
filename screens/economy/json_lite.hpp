@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace rp::desk::json_lite {
+namespace rp::dashboard::json_lite {
 
 struct Value {
   enum class Type { Null, Bool, Int, Double, String, Array, Object };
@@ -400,4 +400,4 @@ inline std::string dump(const Value& v) {
   return os.str();
 }
 
-}  // namespace rp::desk::json_lite
+}  // namespace rp::dashboard::json_lite

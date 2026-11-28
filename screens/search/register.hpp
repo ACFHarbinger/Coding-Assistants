@@ -6,9 +6,9 @@ class QWidget;
 
 #include "dashboard/core/screen.h"
 
-namespace rp::desk::search {
+namespace rp::dashboard::search {
 
-std::unique_ptr<rp::desk::Screen> create_search_screen(QWidget* parent);
-rp::desk::ScreenFactory search_screen_factory();
+std::unique_ptr<rp::dashboard::Screen> create_search_screen(QWidget* parent);
+rp::dashboard::ScreenFactory search_screen_factory();
 
-}  // namespace rp::desk::search
+}  // namespace rp::dashboard::search

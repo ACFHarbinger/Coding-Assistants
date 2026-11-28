@@ -2,15 +2,15 @@
 
 #include <mutex>
 
-#if !defined(RP_DESK_HAS_MPV_DEV) || !RP_DESK_HAS_MPV_DEV
+#if !defined(RP_DASHBOARD_HAS_MPV_DEV) || !RP_DASHBOARD_HAS_MPV_DEV
 #include <dlfcn.h>
 #endif
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
-#if !defined(RP_DESK_HAS_MPV_DEV) || !RP_DESK_HAS_MPV_DEV
+#if !defined(RP_DASHBOARD_HAS_MPV_DEV) || !RP_DASHBOARD_HAS_MPV_DEV
 template <typename Fn>
 bool bind_symbol(void* handle, const char* name, Fn& out, std::string& err) {
   void* sym = dlsym(handle, name);
@@ -41,7 +41,7 @@ const MpvApi* load_mpv_api(std::string* error_out) {
   }
   attempted = true;
 
-#if defined(RP_DESK_HAS_MPV_DEV) && RP_DESK_HAS_MPV_DEV
+#if defined(RP_DASHBOARD_HAS_MPV_DEV) && RP_DASHBOARD_HAS_MPV_DEV
   api.client_api_version = &mpv_client_api_version;
   api.error_string = &mpv_error_string;
   api.free = &mpv_free;
@@ -130,4 +130,4 @@ const MpvApi* load_mpv_api(std::string* error_out) {
 #endif
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

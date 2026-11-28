@@ -8,9 +8,9 @@
 
 class QWidget;
 
-namespace rp::desk::stats {
+namespace rp::dashboard::stats {
 
-std::unique_ptr<rp::desk::Screen> create_stats_screen(QWidget* parent = nullptr);
-rp::desk::ScreenFactory stats_screen_factory();
+std::unique_ptr<rp::dashboard::Screen> create_stats_screen(QWidget* parent = nullptr);
+rp::dashboard::ScreenFactory stats_screen_factory();
 
-}  // namespace rp::desk::stats
+}  // namespace rp::dashboard::stats

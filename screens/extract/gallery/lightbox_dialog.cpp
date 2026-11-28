@@ -13,7 +13,7 @@
 #include <QTransform>
 #include <QVBoxLayout>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 LightboxDialog::LightboxDialog(QWidget* parent) : QDialog(parent) {
     setWindowTitle("Frame Lightbox");
@@ -236,4 +236,4 @@ void LightboxDialog::copy_current_path() {
     }
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

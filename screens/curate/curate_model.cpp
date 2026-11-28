@@ -7,9 +7,9 @@
 #include <cctype>
 #include <sstream>
 
-namespace rp::desk::curate {
+namespace rp::dashboard::curate {
 
-namespace json = rp::desk::review;
+namespace json = rp::dashboard::review;
 
 using json::JsonValue;
 using json::json_parse;
@@ -399,4 +399,4 @@ std::string dataset_export_request_json(const std::vector<std::string>& image_id
   return json_stringify(body);
 }
 
-}  // namespace rp::desk::curate
+}  // namespace rp::dashboard::curate

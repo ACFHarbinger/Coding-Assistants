@@ -25,10 +25,10 @@ int main(int argc, char* argv[]) {
   QApplication app(argc, argv);
   // libmpv and JSON formatting require C numeric locale after QApplication init.
   std::setlocale(LC_NUMERIC, "C");
-  app.setApplicationName("rogue-play-desk");
+  app.setApplicationName("rogue-play-dashboard");
   app.setOrganizationName("RoguePlay");
-  app.setDesktopFileName("rogue-play-desk");
-  app.setWindowIcon(rp::desk::MainWindow::make_app_icon());
+  app.setDesktopFileName("rogue-play-dashboard");
+  app.setWindowIcon(rp::dashboard::MainWindow::make_app_icon());
 
   QCommandLineParser parser;
   parser.setApplicationDescription("Rogue Play Native Desk (Qt 6 + libmpv)");
@@ -56,7 +56,7 @@ int main(int argc, char* argv[]) {
   }
   const QString requested_screen = parser.value(screen_opt);
 
-  const std::filesystem::path data_root = rp::desk::resolve_data_root();
+  const std::filesystem::path data_root = rp::dashboard::resolve_data_root();
   {
     // One-time move of <data>/desk/ (pre-rename) to <data>/dashboard/.
     std::error_code ec;
@@ -69,14 +69,14 @@ int main(int argc, char* argv[]) {
   const std::filesystem::path exe_path =
       (argc > 0 && argv[0] != nullptr) ? std::filesystem::path(argv[0]) : std::filesystem::path{};
   const std::filesystem::path repo_root =
-      rp::desk::resolve_repo_root(std::filesystem::current_path(), exe_path);
+      rp::dashboard::resolve_repo_root(std::filesystem::current_path(), exe_path);
 
   // Single-instance handoff: unless `--smoke-exit` or `--new-instance` is set,
   // focus the already-running desk for this ROGUE_PLAY_DATA and forward `--video` / `--screen`.
-  rp::desk::SingleInstanceGuard instance_guard(data_root);
+  rp::dashboard::SingleInstanceGuard instance_guard(data_root);
   const bool use_single_instance = !parser.isSet(smoke_exit) && !parser.isSet(new_instance);
   if (use_single_instance) {
-    rp::desk::SingleInstancePayload payload;
+    rp::dashboard::SingleInstancePayload payload;
     payload.video_path = requested_video;
     payload.screen_uri = requested_screen;
     if (instance_guard.try_send_to_existing(payload)) {
@@ -85,27 +85,27 @@ int main(int argc, char* argv[]) {
     instance_guard.start_listening();
   }
 
-  rp::desk::SettingsStore settings(rp::desk::SettingsStore::default_path(data_root));
+  rp::dashboard::SettingsStore settings(rp::dashboard::SettingsStore::default_path(data_root));
   settings.load();
 
-  rp::desk::ApiClient api(data_root);
+  rp::dashboard::ApiClient api(data_root);
   const auto& url = api.base_url();
 
-  std::optional<rp::desk::NavigationRequest> initial_nav;
+  std::optional<rp::dashboard::NavigationRequest> initial_nav;
   if (!requested_video.isEmpty()) {
-    initial_nav = rp::desk::NavigationRequest{
+    initial_nav = rp::dashboard::NavigationRequest{
         "extract", {{"video", requested_video.toStdString()}}};
   } else if (!requested_screen.isEmpty()) {
-    initial_nav = rp::desk::parse_navigation_uri(requested_screen.toStdString());
+    initial_nav = rp::dashboard::parse_navigation_uri(requested_screen.toStdString());
   }
 
-  rp::desk::ServerLauncher launcher(repo_root, url.host, url.port, data_root);
-  rp::desk::MainWindow window(&api, &settings, &launcher, data_root.string(), repo_root.string(),
+  rp::dashboard::ServerLauncher launcher(repo_root, url.host, url.port, data_root);
+  rp::dashboard::MainWindow window(&api, &settings, &launcher, data_root.string(), repo_root.string(),
                               initial_nav);
 
   if (use_single_instance) {
-    QObject::connect(&instance_guard, &rp::desk::SingleInstanceGuard::activation_requested,
-                     &window, &rp::desk::MainWindow::activate_from_external);
+    QObject::connect(&instance_guard, &rp::dashboard::SingleInstanceGuard::activation_requested,
+                     &window, &rp::dashboard::MainWindow::activate_from_external);
   }
 
   const bool print_startup =
@@ -113,7 +113,7 @@ int main(int argc, char* argv[]) {
       (std::getenv("ROGUE_PLAY_MEASURE_STARTUP") != nullptr &&
        std::string(std::getenv("ROGUE_PLAY_MEASURE_STARTUP")) == "1");
   if (print_startup) {
-    QObject::connect(&window, &rp::desk::MainWindow::first_painted, &app, [&startup_timer]() {
+    QObject::connect(&window, &rp::dashboard::MainWindow::first_painted, &app, [&startup_timer]() {
       std::cout << "startup_first_paint_ms=" << startup_timer.elapsed() << std::endl;
     });
   }
@@ -121,9 +121,9 @@ int main(int argc, char* argv[]) {
   window.show();
   if (!parser.isSet(no_autostart) && !parser.isSet(smoke_exit)) {
     // Defer server launch by one event-loop turn so the window paints immediately.
-    QTimer::singleShot(0, &launcher, &rp::desk::ServerLauncher::ensure_running);
+    QTimer::singleShot(0, &launcher, &rp::dashboard::ServerLauncher::ensure_running);
   } else if (!parser.isSet(smoke_exit)) {
-    QTimer::singleShot(0, &window, &rp::desk::MainWindow::check_control_health);
+    QTimer::singleShot(0, &window, &rp::dashboard::MainWindow::check_control_health);
   }
 
   if (parser.isSet(smoke_exit)) {

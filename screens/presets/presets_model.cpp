@@ -3,10 +3,10 @@
 
 #include "../extract/options/json_util.hpp"
 
-namespace rp::desk::presets {
+namespace rp::dashboard::presets {
 
-using rp::desk::extract::JsonValue;
-using rp::desk::extract::json_parse;
+using rp::dashboard::extract::JsonValue;
+using rp::dashboard::extract::json_parse;
 
 bool parse_presets_json(const std::string& body, std::vector<Preset>& out) {
   JsonValue root;
@@ -45,4 +45,4 @@ bool parse_bible_json(const std::string& body, Bible& out) {
   return true;
 }
 
-}  // namespace rp::desk::presets
+}  // namespace rp::dashboard::presets

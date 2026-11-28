@@ -7,7 +7,7 @@
 #include "../json_lite.hpp"
 #include "../stats_model.hpp"
 
-using namespace rp::desk::stats;
+using namespace rp::dashboard::stats;
 
 namespace {
 
@@ -30,8 +30,8 @@ int main() {
     "benchmarks": [{"name": "rp_sim", "games_per_min": 12.5, "lines": 300, "verdict": "pass", "source": "ci"}],
     "disclaimer": "advisory only"
   })";
-  rp::desk::json_lite::Value root;
-  expect(rp::desk::json_lite::parse(body, root), "parse body");
+  rp::dashboard::json_lite::Value root;
+  expect(rp::dashboard::json_lite::parse(body, root), "parse body");
   StatsReport r;
   expect(parse_stats_report(root, r), "parse report");
   expect(r.runs == 6 && r.wins == 5 && r.losses == 1 && r.fights == 40, "counts");
@@ -45,14 +45,14 @@ int main() {
   expect(r.benchmarks.size() == 1 && r.benchmarks[0].games_per_min == 12.5, "benchmarks");
   expect(r.disclaimer == "advisory only" && r.source == "local", "strings");
 
-  expect(!parse_stats_report(rp::desk::json_lite::Value::array(), r), "reject non-object");
+  expect(!parse_stats_report(rp::dashboard::json_lite::Value::array(), r), "reject non-object");
 
   const auto ingest = build_ingest_payload("{\"a\":1}", "");
   expect(ingest.find("text") && ingest.find("text")->is_string(), "ingest text");
   expect(ingest.find("path") == nullptr, "ingest omits empty path");
   const auto both = build_ingest_payload("", "/tmp/x.jsonl");
   expect(both.find("text") == nullptr && both.find("path"), "ingest path only");
-  expect(rp::desk::json_lite::dump(build_ingest_payload("", "")) == "{}", "ingest empty object");
+  expect(rp::dashboard::json_lite::dump(build_ingest_payload("", "")) == "{}", "ingest empty object");
 
   std::cout << "stats_core_test OK\n";
   return 0;

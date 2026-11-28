@@ -8,9 +8,9 @@
 
 class QWidget;
 
-namespace rp::desk::economy {
+namespace rp::dashboard::economy {
 
-std::unique_ptr<rp::desk::Screen> create_economy_screen(QWidget* parent = nullptr);
-rp::desk::ScreenFactory economy_screen_factory();
+std::unique_ptr<rp::dashboard::Screen> create_economy_screen(QWidget* parent = nullptr);
+rp::dashboard::ScreenFactory economy_screen_factory();
 
-}  // namespace rp::desk::economy
+}  // namespace rp::dashboard::economy

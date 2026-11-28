@@ -11,7 +11,7 @@
 
 #include "json_lite.hpp"
 
-namespace rp::desk::report {
+namespace rp::dashboard::report {
 
 struct Telemetry {
   int64_t runs = 0;
@@ -59,4 +59,4 @@ std::string summarize_telemetry(const Telemetry& t);
 // One summary line: "Gross $10.00 · cost $2.00 · net $8.00 · 4 ledger entries".
 std::string summarize_ledger(const LedgerSummary& l);
 
-}  // namespace rp::desk::report
+}  // namespace rp::dashboard::report

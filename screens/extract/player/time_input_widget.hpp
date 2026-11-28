@@ -6,7 +6,7 @@
 
 #include "time_format.hpp"
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 // Click-to-type editable timestamp widget (parity rows 20 & 21).
 // Displays `format_time_ms(ms, format)` while unfocused; typing does not get
@@ -44,4 +44,4 @@ class TimeInputWidget : public QLineEdit {
   bool editing_ = false;
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

@@ -22,8 +22,8 @@ bool eq(const std::vector<std::string>& a, const std::vector<std::string>& b) { 
 }  // namespace
 
 int main() {
-  using namespace rp::desk::review;
-  using namespace rp::desk::review::meta;
+  using namespace rp::dashboard::review;
+  using namespace rp::dashboard::review::meta;
 
   // addChip: split, trim, collapse whitespace, dedupe case-insensitively.
   expect(eq(add_chip({}, "wood, dummy"), {"wood", "dummy"}), "add_chip basic");
@@ -198,9 +198,9 @@ int main() {
     expect(suggest.tags.empty(), "suggest missing fields empty");
   }
 
-  // draft_key matches the web format rp.desk.mediaMeta.<root>::<tree>::<path>.
-  expect(draft_key("concepts", "a.png", std::nullopt) == "rp.desk.mediaMeta.concepts::::a.png", "draft key no tree");
-  expect(draft_key("concepts", "a.png", "wt") == "rp.desk.mediaMeta.concepts::wt::a.png", "draft key with tree");
+  // draft_key matches the web format rp.dashboard.mediaMeta.<root>::<tree>::<path>.
+  expect(draft_key("concepts", "a.png", std::nullopt) == "rp.dashboard.mediaMeta.concepts::::a.png", "draft key no tree");
+  expect(draft_key("concepts", "a.png", "wt") == "rp.dashboard.mediaMeta.concepts::wt::a.png", "draft key with tree");
 
   if (failures > 0) {
     std::cerr << failures << " meta core test(s) failed\n";

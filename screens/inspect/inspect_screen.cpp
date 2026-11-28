@@ -23,7 +23,7 @@
 
 #include <cstring>
 
-namespace rp::desk::inspect {
+namespace rp::dashboard::inspect {
 
 InspectCanvasWidget::InspectCanvasWidget(QWidget* parent) : QWidget(parent) {
     setMouseTracking(true);
@@ -356,7 +356,7 @@ void InspectWidget::set_base_url(const std::string& origin, const std::string& a
 }
 
 #if RP_INSPECT_HAS_API_CLIENT
-void InspectWidget::set_api_client(rp::desk::ApiClient* api) {
+void InspectWidget::set_api_client(rp::dashboard::ApiClient* api) {
     api_ = api;
     if (api_) {
         base_origin_ = api_->base_url().origin;
@@ -428,7 +428,7 @@ void InspectWidget::fetch_ref(bool is_a, const InspectRef& ref) {
     QPointer<InspectWidget> guard(this);
 #if RP_INSPECT_HAS_API_CLIENT
     if (api_) {
-        api_->get_bytes(route, [guard, is_a](const rp::desk::ApiResponse& r) {
+        api_->get_bytes(route, [guard, is_a](const rp::dashboard::ApiResponse& r) {
             if (!guard) return;
             if (!r.ok) {
                 guard->set_status("Failed to fetch image: " + r.error);
@@ -542,7 +542,7 @@ void InspectWidget::on_submit_verdict(const QString& verdict) {
 #if RP_INSPECT_HAS_API_CLIENT
     if (api_) {
         QPointer<InspectWidget> guard(this);
-        api_->post_json("/media/verdict", payload, [guard, verdict](const rp::desk::ApiResponse& r) {
+        api_->post_json("/media/verdict", payload, [guard, verdict](const rp::dashboard::ApiResponse& r) {
             if (!guard) return;
             if (!r.ok) guard->set_status("Verdict failed: " + r.error);
             else guard->set_status("Saved Inspect verdict (" + verdict + ") for Image B.");
@@ -556,7 +556,7 @@ void InspectWidget::on_submit_verdict(const QString& verdict) {
 #if RP_INSPECT_HAS_CORE_SCREEN
 InspectScreen::InspectScreen(QWidget* parent) : parent_(parent) {}
 
-rp::desk::ScreenDescriptor InspectScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor InspectScreen::descriptor() const {
     return {
         "inspect",
         "Inspect",
@@ -570,7 +570,7 @@ QWidget* InspectScreen::widget() {
     return widget_;
 }
 
-void InspectScreen::attach(const rp::desk::ScreenContext& ctx) {
+void InspectScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new InspectWidget(parent_);
 #if RP_INSPECT_HAS_API_CLIENT
@@ -581,7 +581,7 @@ void InspectScreen::attach(const rp::desk::ScreenContext& ctx) {
     });
 }
 
-void InspectScreen::on_activated(const rp::desk::NavigationRequest& request) {
+void InspectScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
     if (!widget_) return;
 #if RP_INSPECT_HAS_API_CLIENT
     if (ctx_.api) widget_->set_api_client(ctx_.api);
@@ -605,4 +605,4 @@ void InspectScreen::on_activated(const rp::desk::NavigationRequest& request) {
 void InspectScreen::on_deactivated() {}
 #endif
 
-}  // namespace rp::desk::inspect
+}  // namespace rp::dashboard::inspect

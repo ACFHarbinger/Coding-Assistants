@@ -8,9 +8,9 @@
 
 class QWidget;
 
-namespace rp::desk::crawl {
+namespace rp::dashboard::crawl {
 
-std::unique_ptr<rp::desk::Screen> create_crawl_screen(QWidget* parent = nullptr);
-rp::desk::ScreenFactory crawl_screen_factory();
+std::unique_ptr<rp::dashboard::Screen> create_crawl_screen(QWidget* parent = nullptr);
+rp::dashboard::ScreenFactory crawl_screen_factory();
 
-}  // namespace rp::desk::crawl
+}  // namespace rp::dashboard::crawl

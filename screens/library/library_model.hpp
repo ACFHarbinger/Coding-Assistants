@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace rp::desk::library {
+namespace rp::dashboard::library {
 
 struct WorkflowEntry {
   std::string name;
@@ -85,4 +85,4 @@ std::string ledger_row_status_label(const LedgerRow& row);
 std::string format_bytes(int64_t bytes);
 std::string build_hash_request_payload(const std::string& key);
 
-}  // namespace rp::desk::library
+}  // namespace rp::dashboard::library

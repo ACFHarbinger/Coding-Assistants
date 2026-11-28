@@ -7,7 +7,7 @@
 #include <map>
 #include <optional>
 
-namespace rp::desk::inspect {
+namespace rp::dashboard::inspect {
 
 namespace {
 
@@ -520,4 +520,4 @@ Img fit_to_size(const Img& img, int width, int height) {
   return out;
 }
 
-}  // namespace rp::desk::inspect
+}  // namespace rp::dashboard::inspect

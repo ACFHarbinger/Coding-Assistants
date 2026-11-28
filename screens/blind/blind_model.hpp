@@ -11,7 +11,7 @@
 
 #include "json_lite.hpp"
 
-namespace rp::desk::blind {
+namespace rp::dashboard::blind {
 
 enum class Choice { Left, Right, Neither, CannotTell };
 
@@ -76,4 +76,4 @@ json_lite::Value build_review_payload(const std::string& reviewer,
 // URL-encodes a query component (reviewer name).
 std::string url_encode(const std::string& raw);
 
-}  // namespace rp::desk::blind
+}  // namespace rp::dashboard::blind

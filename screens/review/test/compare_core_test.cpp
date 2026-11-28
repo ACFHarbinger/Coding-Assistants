@@ -20,11 +20,11 @@ void expect(bool condition, const std::string& name) {
 
 bool near(double a, double b) { return std::fabs(a - b) < 1e-9; }
 
-rp::desk::review::GridItem video(const std::string& name, const std::string& tree = "") {
-  rp::desk::review::GridItem item;
-  item.library = rp::desk::review::Library::Clips;
+rp::dashboard::review::GridItem video(const std::string& name, const std::string& tree = "") {
+  rp::dashboard::review::GridItem item;
+  item.library = rp::dashboard::review::Library::Clips;
   item.name = name;
-  item.kind = rp::desk::review::Kind::Video;
+  item.kind = rp::dashboard::review::Kind::Video;
   item.rel = name;
   if (!tree.empty()) item.worktree = tree;
   return item;
@@ -33,7 +33,7 @@ rp::desk::review::GridItem video(const std::string& name, const std::string& tre
 }  // namespace
 
 int main() {
-  using namespace rp::desk::review;
+  using namespace rp::dashboard::review;
 
   // clip_speeds matches the web SPEEDS row.
   expect(clip_speeds().size() == 5 && near(clip_speeds()[0], 0.1) && near(clip_speeds()[4], 2.0),

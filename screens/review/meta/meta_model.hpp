@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::review::meta {
+namespace rp::dashboard::review::meta {
 
 // ---------------------------------------------------------------------------
 // Fields
@@ -115,7 +115,7 @@ void flush_pending(MetaForm& form);
 JsonValue overrides_json(const MetaForm& form);
 
 // ---------------------------------------------------------------------------
-// Local draft (web: window.localStorage under rp.desk.mediaMeta.*)
+// Local draft (web: window.localStorage under rp.dashboard.mediaMeta.*)
 
 std::string draft_key(const std::string& root, const std::string& path,
                       const std::optional<std::string>& worktree);
@@ -137,4 +137,4 @@ std::string meta_save_request_json(const std::string& root, const std::string& p
 // Human text for MetaView.sync.status (SYNC_TEXT in MetaPanel.tsx).
 std::string sync_status_text(const std::string& status);
 
-}  // namespace rp::desk::review::meta
+}  // namespace rp::dashboard::review::meta

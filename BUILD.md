@@ -28,23 +28,23 @@ just dashboard-uninstall # remove ~/.local install (#238)
 the game core's `JOBS=2` OOM guard does not apply to this small project).
 
 #225 robustness: every configure step retries once after wiping its build
-tree, so a stale cache (generator or `RP_DESK_REQUIRE_QT` changed when the
+tree, so a stale cache (generator or `RP_DASHBOARD_REQUIRE_QT` changed when the
 owner installed ninja/Qt6 after a core-only build) self-heals instead of
-failing. `dashboard-pack` produces `dashboard/build/dist/rogue-play-desk-<sha>.tar.gz`
-with the release binary, a `bin/rogue-play-desk` launcher, a
-`rogue-play-desk.desktop` entry, and `README.md`/`BUILD.md` — pure build
+failing. `dashboard-pack` produces `dashboard/build/dist/rogue-play-dashboard-<sha>.tar.gz`
+with the release binary, a `bin/rogue-play-dashboard` launcher, a
+`rogue-play-dashboard.desktop` entry, and `README.md`/`BUILD.md` — pure build
 output, never committed.
 
 Both detect the toolchain:
 
 - **ninja + Qt6 Widgets/Network present** → CMake `debug` preset (Ninja,
-  `RP_DESK_REQUIRE_QT=ON`, tree `dashboard/build/debug`): full app `rogue_play_desk`,
-  `desk_api`, `desk_shell`, plus `desk_gui_smoke` run by ctest with
+  `RP_DASHBOARD_REQUIRE_QT=ON`, tree `dashboard/build/debug`): full app `rogue_play_dashboard`,
+  `dashboard_api`, `dashboard_shell`, plus `dashboard_gui_smoke` run by ctest with
   `QT_QPA_PLATFORM=offscreen`.
 - **Qt6 present, ninja missing** → same full build with the default generator
   into `dashboard/build/debug`.
 - **Qt6 missing** → Qt-free fallback into `dashboard/build/core-only`
-  (`RP_DESK_REQUIRE_QT=OFF`): builds `desk_core` + `desk_core_tests` only, so
+  (`RP_DASHBOARD_REQUIRE_QT=OFF`): builds `dashboard_core` + `dashboard_core_tests` only, so
   `just dashboard-test` still runs the Qt-free ctest on a bare machine. A warning
   prints the apt line for the full app.
 
@@ -55,7 +55,7 @@ Raw CMake (no just) works too — see `dashboard/README.md` for the preset comma
 
 ## CI
 
-`.github/workflows/desk.yml` runs on `dashboard/**`, the root `justfile`,
+`.github/workflows/dashboard.yml` runs on `dashboard/**`, the root `justfile`,
 `tools/build/justfile`, `tools/test/justfile` and itself:
 
 - job `full` — installs `just` + the prerequisites via apt, then
@@ -74,6 +74,6 @@ Raw CMake (no just) works too — see `dashboard/README.md` for the preset comma
 
 Never claim a UI fix without running the app in the real window
 (`docs/planning/native-desk-plan.md` §Rules). Report what was and was not
-verified — on a machine without `qt6-base-dev` only the Qt-free `desk_core`
+verified — on a machine without `qt6-base-dev` only the Qt-free `dashboard_core`
 tests and the configure fallback are verified locally; the full Qt build and
 the offscreen smoke are verified in the `desk.yml` `full` job.

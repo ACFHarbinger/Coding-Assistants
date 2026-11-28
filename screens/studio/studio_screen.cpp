@@ -20,7 +20,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-namespace rp::desk::studio {
+namespace rp::dashboard::studio {
 
 StudioWidget::StudioWidget(QWidget* parent) : QWidget(parent) {
     build_ui();
@@ -131,7 +131,7 @@ void StudioWidget::set_base_url(const std::string& origin, const std::string& au
 }
 
 #if RP_STUDIO_HAS_API_CLIENT
-void StudioWidget::set_api_client(rp::desk::ApiClient* api) {
+void StudioWidget::set_api_client(rp::dashboard::ApiClient* api) {
     api_ = api;
     if (api_) {
         base_origin_ = api_->base_url().origin;
@@ -151,7 +151,7 @@ void StudioWidget::get_raw(const std::string& path,
     QPointer<StudioWidget> guard(this);
 #if RP_STUDIO_HAS_API_CLIENT
     if (api_) {
-        api_->get_bytes(QString::fromStdString(path), [guard, cb = std::move(cb)](const rp::desk::ApiResponse& r) {
+        api_->get_bytes(QString::fromStdString(path), [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
             if (guard) cb(r.ok, r.raw_body, r.error);
         });
         return;
@@ -171,13 +171,13 @@ void StudioWidget::get_raw(const std::string& path,
 
 void StudioWidget::post_json_val(const std::string& path, const JsonValue& payload,
                                  std::function<void(bool, const std::string&, const QString&)> cb) {
-    const std::string raw = rp::desk::extract::json_stringify(payload);
+    const std::string raw = rp::dashboard::extract::json_stringify(payload);
     QPointer<StudioWidget> guard(this);
 #if RP_STUDIO_HAS_API_CLIENT
     if (api_) {
         const auto doc = QJsonDocument::fromJson(QByteArray::fromStdString(raw));
         api_->post_json(QString::fromStdString(path), doc.object(),
-                        [guard, cb = std::move(cb)](const rp::desk::ApiResponse& r) {
+                        [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
                             if (guard) cb(r.ok, r.raw_body.toStdString(), r.error);
                         });
         return;
@@ -216,14 +216,14 @@ void StudioWidget::refresh_all() {
 
 void StudioWidget::apply_workflows_json(const std::string& body) {
     JsonValue v;
-    if (!rp::desk::extract::json_parse(body, v)) return;
+    if (!rp::dashboard::extract::json_parse(body, v)) return;
     workflows_ = parse_workflows_response(v);
     rebuild_workflows_combo();
 }
 
 void StudioWidget::apply_boards_json(const std::string& body) {
     JsonValue v;
-    if (!rp::desk::extract::json_parse(body, v)) return;
+    if (!rp::dashboard::extract::json_parse(body, v)) return;
     boards_ = parse_boards_response(v);
     rebuild_boards_list();
     rebuild_variants_list();
@@ -330,7 +330,7 @@ void StudioWidget::on_save_board() {
                           return;
                       }
                       JsonValue v;
-                      if (rp::desk::extract::json_parse(body, v)) {
+                      if (rp::dashboard::extract::json_parse(body, v)) {
                           const auto created = StudioBoard::from_json(v);
                           selected_board_id_ = created.id;
                           selected_variant_id_.clear();
@@ -357,7 +357,7 @@ void StudioWidget::on_save_variant() {
                       }
                       selected_variant_id_.clear();
                       JsonValue v;
-                      if (rp::desk::extract::json_parse(body, v)) {
+                      if (rp::dashboard::extract::json_parse(body, v)) {
                           const auto updated = StudioBoard::from_json(v);
                           if (!updated.id.empty() && !updated.variants.empty()) {
                               selected_variant_id_ = updated.variants.back().id;
@@ -377,7 +377,7 @@ void StudioWidget::on_assist() {
                           return;
                       }
                       JsonValue v;
-                      if (rp::desk::extract::json_parse(body, v)) {
+                      if (rp::dashboard::extract::json_parse(body, v)) {
                           const auto reply = AssistReply::from_json(v);
                           if (!reply.suggestion.text.empty()) {
                               prompt_edit_->setPlainText(QString::fromStdString(reply.suggestion.text));
@@ -406,7 +406,7 @@ void StudioWidget::on_accept_variant(bool queue) {
                           return;
                       }
                       JsonValue v;
-                      if (rp::desk::extract::json_parse(body, v)) {
+                      if (rp::dashboard::extract::json_parse(body, v)) {
                           const auto reply = AcceptReply::from_json(v);
                           job_label_->setText(QString::fromStdString(reply.job_id));
                           set_status(queue && !reply.job_id.empty() ? "Accepted and queued."
@@ -456,7 +456,7 @@ void StudioWidget::on_filter_changed() {
 #if RP_STUDIO_HAS_CORE_SCREEN
 StudioScreen::StudioScreen(QWidget* parent) : parent_(parent) {}
 
-rp::desk::ScreenDescriptor StudioScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor StudioScreen::descriptor() const {
     return {
         "studio",
         "Studio",
@@ -470,7 +470,7 @@ QWidget* StudioScreen::widget() {
     return widget_;
 }
 
-void StudioScreen::attach(const rp::desk::ScreenContext& ctx) {
+void StudioScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new StudioWidget(parent_);
 #if RP_STUDIO_HAS_API_CLIENT
@@ -481,7 +481,7 @@ void StudioScreen::attach(const rp::desk::ScreenContext& ctx) {
     });
 }
 
-void StudioScreen::on_activated(const rp::desk::NavigationRequest& /*request*/) {
+void StudioScreen::on_activated(const rp::dashboard::NavigationRequest& /*request*/) {
     if (!widget_) return;
 #if RP_STUDIO_HAS_API_CLIENT
     if (ctx_.api) widget_->set_api_client(ctx_.api);
@@ -492,4 +492,4 @@ void StudioScreen::on_activated(const rp::desk::NavigationRequest& /*request*/) 
 void StudioScreen::on_deactivated() {}
 #endif
 
-}  // namespace rp::desk::studio
+}  // namespace rp::dashboard::studio

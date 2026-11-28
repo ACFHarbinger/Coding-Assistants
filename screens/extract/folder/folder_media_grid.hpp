@@ -12,7 +12,7 @@
 class QLabel;
 class QListWidget;
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 // Thumbnail gallery of all videos in the opened episode folder (parity rows 3, 4, 5, 6):
 // - 120 px thumbnails in a responsive wrapping grid (up to 12 cols), elided labels + tooltips
@@ -59,4 +59,4 @@ class FolderMediaGridWidget : public QWidget {
     std::thread worker_;
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

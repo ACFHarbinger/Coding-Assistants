@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 // Portable, Qt-free key codes for the Extract player shortcut resolver.
 enum class KeyCode {
@@ -90,4 +90,4 @@ const std::vector<double>& playback_speed_presets();
 double step_playback_speed(double current_speed, int direction);
 double clamp_playback_speed(double speed);
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

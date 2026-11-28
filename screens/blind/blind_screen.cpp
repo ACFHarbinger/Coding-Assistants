@@ -8,11 +8,11 @@
 
 #include "json_lite.hpp"
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::blind {
+namespace rp::dashboard::blind {
 
 BlindWidget::BlindWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
@@ -88,7 +88,7 @@ void BlindWidget::build_ui() {
   connect(save_btn_, &QPushButton::clicked, this, [this] { save(false); });
   connect(submit_btn_, &QPushButton::clicked, this, [this] { save(true); });
   connect(reveal_btn_, &QPushButton::clicked, this, [this] {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
     if (!api_ || pack_.empty()) return;
     api_->post_json(QString::fromStdString("/blind/" + pack_ + "/reveal"), QJsonObject{},
                     [this](const ApiResponse& resp) {
@@ -96,8 +96,8 @@ void BlindWidget::build_ui() {
                         error_label_->setText("reveal failed: " + resp.error);
                         return;
                       }
-                      rp::desk::json_lite::Value root;
-                      if (!rp::desk::json_lite::parse(
+                      rp::dashboard::json_lite::Value root;
+                      if (!rp::dashboard::json_lite::parse(
                               resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
                         return;
                       }
@@ -111,15 +111,15 @@ void BlindWidget::build_ui() {
 void BlindWidget::set_api(ApiClient* api) { api_ = api; }
 
 void BlindWidget::reload_packs() {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
   api_->get_json("/blind", [this](const ApiResponse& resp) {
     if (!resp.ok) {
       error_label_->setText("packs failed: " + resp.error);
       return;
     }
-    rp::desk::json_lite::Value root;
-    if (!rp::desk::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
+    rp::dashboard::json_lite::Value root;
+    if (!rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
       return;
     }
     error_label_->clear();
@@ -148,15 +148,15 @@ void BlindWidget::set_packs(const std::vector<std::string>& packs, const std::st
 void BlindWidget::load_info(const std::string& pack) {
   pack_ = pack;
   reveal_view_->clear();
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
   api_->get_json(QString::fromStdString("/blind/" + pack), [this](const ApiResponse& resp) {
     if (!resp.ok) {
       error_label_->setText("pack failed: " + resp.error);
       return;
     }
-    rp::desk::json_lite::Value root;
-    if (!rp::desk::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
+    rp::dashboard::json_lite::Value root;
+    if (!rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
       return;
     }
     PackInfo info;
@@ -190,7 +190,7 @@ void BlindWidget::set_reveal(const Reveal& reveal) {
 }
 
 void BlindWidget::save(bool submit) {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_ || pack_.empty()) return;
   const std::string reviewer = reviewer_edit_->text().trimmed().toStdString();
   if (reviewer.empty()) {
@@ -215,20 +215,20 @@ void BlindWidget::save(bool submit) {
 #endif
 }
 
-#if RP_DESK_BLIND_HAS_SCREEN_IFACE
+#if RP_DASHBOARD_BLIND_HAS_SCREEN_IFACE
 BlindScreen::BlindScreen(QWidget* parent) { widget_ = new BlindWidget(parent); }
 
-rp::desk::ScreenDescriptor BlindScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor BlindScreen::descriptor() const {
   return {"blind", "Blind", "Art Review",
           "Blind A/B stitch comparison: pair picks, review drafts, reveal CSV"};
 }
 
-void BlindScreen::attach(const rp::desk::ScreenContext& ctx) {
+void BlindScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   ctx_ = ctx;
   widget_->set_api(ctx.api);
 }
 
-void BlindScreen::on_activated(const rp::desk::NavigationRequest&) { widget_->reload_packs(); }
+void BlindScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload_packs(); }
 #endif
 
-}  // namespace rp::desk::blind
+}  // namespace rp::dashboard::blind

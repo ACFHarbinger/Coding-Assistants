@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::drafts {
+namespace rp::dashboard::drafts {
 
 struct Draft {
   std::string id;
@@ -51,4 +51,4 @@ bool parse_accept_json(const std::string& body, AcceptResult& out);
 // Web seed randomizer range: [100000000, 999999999].
 long long random_seed(std::mt19937& rng);
 
-}  // namespace rp::desk::drafts
+}  // namespace rp::dashboard::drafts

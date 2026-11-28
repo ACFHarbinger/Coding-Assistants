@@ -3,7 +3,7 @@
 // libmpv C API compatibility shim for the native Extract player (#217).
 //
 // When `libmpv-dev` is installed (CMake detects pkg-config `mpv` and defines
-// `RP_DESK_HAS_MPV_DEV=1`), this header includes the system `<mpv/client.h>`,
+// `RP_DASHBOARD_HAS_MPV_DEV=1`), this header includes the system `<mpv/client.h>`,
 // `<mpv/render.h>`, and `<mpv/render_gl.h>` directly.
 //
 // When `libmpv-dev` headers are not yet installed (e.g. only `libmpv2` runtime
@@ -11,7 +11,7 @@
 // exact ABI-compatible libmpv 2.5 declarations so `extract_player_core` and the
 // live `libmpv.so.2` integration tests compile and run cleanly via `dlopen`.
 
-#if defined(RP_DESK_HAS_MPV_DEV) && RP_DESK_HAS_MPV_DEV
+#if defined(RP_DASHBOARD_HAS_MPV_DEV) && RP_DASHBOARD_HAS_MPV_DEV
 
 #include <mpv/client.h>
 #include <mpv/render.h>
@@ -201,4 +201,4 @@ typedef struct mpv_opengl_fbo {
 
 }  // extern "C"
 
-#endif  // RP_DESK_HAS_MPV_DEV
+#endif  // RP_DASHBOARD_HAS_MPV_DEV

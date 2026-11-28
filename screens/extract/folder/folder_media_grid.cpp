@@ -18,7 +18,7 @@
 #include <algorithm>
 #include <filesystem>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
@@ -278,4 +278,4 @@ void FolderMediaGridWidget::apply_thumb_for_index(int index, const QString& thum
         QString("Thumbnails: %1/%2 cached").arg(cached_count_).arg(entries_.size()));
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

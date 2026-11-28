@@ -8,11 +8,11 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::media {
+namespace rp::dashboard::media {
 
-using rp::desk::extract::JsonArray;
-using rp::desk::extract::JsonObject;
-using rp::desk::extract::JsonValue;
+using rp::dashboard::extract::JsonArray;
+using rp::dashboard::extract::JsonObject;
+using rp::dashboard::extract::JsonValue;
 
 enum class MediaKind {
     Video,
@@ -140,4 +140,4 @@ std::vector<MediaFileEntry> filter_media_files(const std::vector<MediaFileEntry>
                                                bool unreviewed_only,
                                                const std::string& query);
 
-}  // namespace rp::desk::media
+}  // namespace rp::dashboard::media

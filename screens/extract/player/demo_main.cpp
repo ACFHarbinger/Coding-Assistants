@@ -15,10 +15,10 @@ int main(int argc, char** argv) {
   std::setlocale(LC_NUMERIC, "C");
 
   QMainWindow win;
-  win.setWindowTitle("Rogue Play Desk — Native Extract Player (libmpv)");
+  win.setWindowTitle("Rogue Play Dashboard — Native Extract Player (libmpv)");
   win.resize(1200, 780);
 
-  auto* player = new rp::desk::extract::ExtractPlayerWidget(&win);
+  auto* player = new rp::dashboard::extract::ExtractPlayerWidget(&win);
   win.setCentralWidget(player);
 
   for (int i = 1; i < argc; ++i) {

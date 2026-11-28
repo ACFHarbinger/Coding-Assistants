@@ -4,7 +4,7 @@ Port of `dashboard/src/screens/Overview.tsx` against `control/src/dashboard/over
 
 ## Targets
 - `overview_core` (Qt-free C++17): `overview_model.{hpp,cpp}`
-- `overview_qt` (Qt 6 `Widgets` + `Network`): `OverviewWidget`, `OverviewScreen` (`rp::desk::Screen`, id `"overview"`), `register.{hpp,cpp}` (`create_overview_screen`, `overview_screen_factory`)
+- `overview_qt` (Qt 6 `Widgets` + `Network`): `OverviewWidget`, `OverviewScreen` (`rp::dashboard::Screen`, id `"overview"`), `register.{hpp,cpp}` (`create_overview_screen`, `overview_screen_factory`)
 
 ## Build & Test
 ```bash

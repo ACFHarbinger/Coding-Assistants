@@ -13,7 +13,7 @@
 #include <cassert>
 #include <filesystem>
 
-using namespace rp::desk::extract;
+using namespace rp::dashboard::extract;
 
 int main(int argc, char** argv) {
     qputenv("QT_QPA_PLATFORM", "offscreen");

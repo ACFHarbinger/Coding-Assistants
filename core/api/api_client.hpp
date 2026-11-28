@@ -14,7 +14,7 @@
 #include "dashboard/core/auth.hpp"
 #include "dashboard/core/url_policy.hpp"
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 struct ApiResponse {
   int status = 0;  // HTTP status code (0 on network/transport error)
@@ -68,4 +68,4 @@ class ApiClient : public QObject {
   QNetworkAccessManager nam_;
 };
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

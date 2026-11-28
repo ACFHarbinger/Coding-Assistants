@@ -8,7 +8,7 @@
 #include "overview_screen.hpp"
 #include "register.hpp"
 
-using namespace rp::desk::overview;
+using namespace rp::dashboard::overview;
 
 namespace {
 

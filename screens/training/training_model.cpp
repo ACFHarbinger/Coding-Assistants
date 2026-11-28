@@ -3,11 +3,11 @@
 
 #include "../extract/options/json_util.hpp"
 
-namespace rp::desk::training {
+namespace rp::dashboard::training {
 
-using rp::desk::extract::JsonValue;
-using rp::desk::extract::json_parse;
-using rp::desk::extract::url_encode;
+using rp::dashboard::extract::JsonValue;
+using rp::dashboard::extract::json_parse;
+using rp::dashboard::extract::url_encode;
 
 bool parse_training_plan_json(const std::string& body, TrainingPlan& out) {
   JsonValue root;
@@ -86,4 +86,4 @@ std::string join_browse_path(const std::string& base, const std::string& name) {
   return clean + "/" + name;
 }
 
-}  // namespace rp::desk::training
+}  // namespace rp::dashboard::training

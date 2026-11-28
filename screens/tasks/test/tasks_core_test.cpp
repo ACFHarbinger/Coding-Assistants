@@ -5,7 +5,7 @@
 #include "json_lite.hpp"
 #include "tasks_model.hpp"
 
-using namespace rp::desk::tasks;
+using namespace rp::dashboard::tasks;
 
 namespace {
 
@@ -139,8 +139,8 @@ void test_parse_tasks_and_answers_payload() {
          "summary includes multi");
 
   const std::string body = build_answers_payload(*t.doc, vals, true);
-  rp::desk::json_lite::Value parsed;
-  expect(rp::desk::json_lite::parse(body, parsed) && parsed.is_object(), "answers payload valid JSON");
+  rp::dashboard::json_lite::Value parsed;
+  expect(rp::dashboard::json_lite::parse(body, parsed) && parsed.is_object(), "answers payload valid JSON");
   expect(parsed.bool_or("submit", false), "submit=true");
   const auto* ans = parsed.find("answers");
   expect(ans && ans->is_object(), "answers object present");
@@ -149,8 +149,8 @@ void test_parse_tasks_and_answers_payload() {
   expect(ans->string_or("q_yesno") == "yes", "yesno serialized as string");
 
   const std::string patch = build_patch_task_payload(TaskStatus::Done, "Approved", true);
-  rp::desk::json_lite::Value pval;
-  expect(rp::desk::json_lite::parse(patch, pval) && pval.string_or("status") == "done" &&
+  rp::dashboard::json_lite::Value pval;
+  expect(rp::dashboard::json_lite::parse(patch, pval) && pval.string_or("status") == "done" &&
              pval.string_or("note") == "Approved" && pval.bool_or("read", false),
          "patch payload valid");
 }

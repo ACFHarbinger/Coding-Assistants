@@ -6,7 +6,7 @@
 
 #include "json_lite.hpp"
 
-namespace rp::desk::overview {
+namespace rp::dashboard::overview {
 
 namespace {
 
@@ -106,4 +106,4 @@ std::vector<QuickJump> default_quick_jumps() {
   };
 }
 
-}  // namespace rp::desk::overview
+}  // namespace rp::dashboard::overview

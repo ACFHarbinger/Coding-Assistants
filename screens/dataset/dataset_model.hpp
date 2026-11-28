@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::dataset {
+namespace rp::dashboard::dataset {
 
 struct TagCount {
   std::string tag;
@@ -68,4 +68,4 @@ std::string url_encode(const std::string& raw);
 // /catalog/stats, optionally scoped to a dataset version id.
 std::string catalog_stats_url(const std::optional<std::string>& dataset);
 
-}  // namespace rp::desk::dataset
+}  // namespace rp::dashboard::dataset

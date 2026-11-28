@@ -5,7 +5,7 @@
 
 #include "player_session.hpp"
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 // Multi-video closable tab strip (parity rows 12-16).
 // Syncs with `PlayerSession` and emits user intent for switching/closing tabs.
@@ -31,4 +31,4 @@ class VideoTabsWidget : public QWidget {
   bool syncing_ = false;
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

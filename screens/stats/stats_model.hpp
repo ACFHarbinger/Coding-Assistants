@@ -12,7 +12,7 @@
 
 #include "json_lite.hpp"
 
-namespace rp::desk::stats {
+namespace rp::dashboard::stats {
 
 struct CardCount {
   std::string id;
@@ -66,4 +66,4 @@ std::string format_encounter_rate(int64_t wins, int64_t losses);
 // POST /stats/ingest payload: {"text": ...} or {"path": ...}; empty when both blank.
 json_lite::Value build_ingest_payload(const std::string& text, const std::string& path);
 
-}  // namespace rp::desk::stats
+}  // namespace rp::dashboard::stats

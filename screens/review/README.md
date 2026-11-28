@@ -26,7 +26,7 @@ same JSON routes the web screen used; nothing new was needed server-side.
   thumbs from `/media/file` / `/gallery/image`, viewer with zoom + verdict form,
   `#224` MetaPanel tag editor, embedded clip playback with blind compare,
   keyboard flow ←/→/Esc/`f`/`+`/`-`/`0`), plus `ReviewScreen`, an
-  `rp::desk::Screen` adapter compiled only when `dashboard/core/screen.h` (`#216`) is
+  `rp::dashboard::Screen` adapter compiled only when `dashboard/core/screen.h` (`#216`) is
   present — same `__has_include` pattern as `#218`.
 - `meta/meta_model.{hpp,cpp}` — Qt-free MetaPanel core (`#224`): field model,
   manual-vs-auto overrides, chip editing, draft round-trip, `/media/meta*`
@@ -41,7 +41,7 @@ same JSON routes the web screen used; nothing new was needed server-side.
 - `test/review_live_test.cpp` — POSIX loopback HTTP against a real isolated control
   server (all Review routes; see below).
 - `test/review_gui_smoke_test.cpp` — offscreen widget smoke.
-- `../../resources/icons/desk_icons.qrc` — the UI icon set as Qt resources.
+- `../../resources/icons/dashboard_icons.qrc` — the UI icon set as Qt resources.
 
 ## Build and test
 

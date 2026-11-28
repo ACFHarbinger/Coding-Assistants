@@ -1,6 +1,6 @@
 # Native Desk — Stitch & Stitch Workspace (`#218`)
 
-Qt 6 Widgets + Qt-free C++17 core porting both `Stitch` and `StitchWorkspace` natively behind `rp::desk::Screen` (auto-enabled via `__has_include("dashboard/core/screen.h")`), talking directly to the existing Python control server (`/jobs/pipeline`, `/extract/runs/{id}/frames`, `/stitch/workspace`, `/stitch/adjustments`, `/stitch/rerun`).
+Qt 6 Widgets + Qt-free C++17 core porting both `Stitch` and `StitchWorkspace` natively behind `rp::dashboard::Screen` (auto-enabled via `__has_include("dashboard/core/screen.h")`), talking directly to the existing Python control server (`/jobs/pipeline`, `/extract/runs/{id}/frames`, `/stitch/workspace`, `/stitch/adjustments`, `/stitch/rerun`).
 
 ## Features
 

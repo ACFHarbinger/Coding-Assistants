@@ -6,7 +6,7 @@
 #include <clocale>
 #include <iostream>
 
-using namespace rp::desk::training;
+using namespace rp::dashboard::training;
 
 int main(int argc, char** argv) {
   qputenv("QT_QPA_PLATFORM", "offscreen");

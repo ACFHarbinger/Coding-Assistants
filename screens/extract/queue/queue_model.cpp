@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <ctime>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
@@ -334,4 +334,4 @@ void ExtractQueueModel::load_state_json(const JsonValue& v) {
     }
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

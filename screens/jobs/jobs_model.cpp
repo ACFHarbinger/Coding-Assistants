@@ -5,7 +5,7 @@
 
 #include "json_lite.hpp"
 
-namespace rp::desk::jobs {
+namespace rp::dashboard::jobs {
 
 namespace {
 
@@ -179,4 +179,4 @@ std::string build_decision_payload(const std::string& decision, const std::strin
   }));
 }
 
-}  // namespace rp::desk::jobs
+}  // namespace rp::dashboard::jobs

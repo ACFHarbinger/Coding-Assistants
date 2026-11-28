@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 // Time display formats matching Image-Toolkit parity row 21.
 enum class TimeDisplayFormat {
@@ -50,4 +50,4 @@ int64_t skip_delta_ms(double amount, SkipUnit unit);
 // Returns `ms` unchanged if `fps <= 0`.
 int64_t snap_to_frame_ms(int64_t ms, double fps);
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

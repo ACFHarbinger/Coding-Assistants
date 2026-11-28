@@ -8,7 +8,7 @@
 #include <clocale>
 #include <iostream>
 
-using namespace rp::desk::presets;
+using namespace rp::dashboard::presets;
 
 int main(int argc, char** argv) {
   qputenv("QT_QPA_PLATFORM", "offscreen");

@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <vector>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
@@ -347,4 +347,4 @@ int64_t snap_to_frame_ms(int64_t ms, double fps) {
   return std::max<int64_t>(0, static_cast<int64_t>(std::llround(snapped)));
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

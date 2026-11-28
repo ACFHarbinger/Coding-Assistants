@@ -6,13 +6,13 @@
 
 #include "../extract/options/json_util.hpp"
 
-namespace rp::desk::search {
+namespace rp::dashboard::search {
 
-using rp::desk::extract::JsonArray;
-using rp::desk::extract::JsonObject;
-using rp::desk::extract::JsonValue;
-using rp::desk::extract::json_parse;
-using rp::desk::extract::json_stringify;
+using rp::dashboard::extract::JsonArray;
+using rp::dashboard::extract::JsonObject;
+using rp::dashboard::extract::JsonValue;
+using rp::dashboard::extract::json_parse;
+using rp::dashboard::extract::json_stringify;
 
 TagQueryDraft empty_query_draft() { return {}; }
 
@@ -205,4 +205,4 @@ std::string parse_session_role(const std::string& body) {
   return "owner";
 }
 
-}  // namespace rp::desk::search
+}  // namespace rp::dashboard::search

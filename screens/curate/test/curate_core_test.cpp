@@ -20,7 +20,7 @@ void expect(bool condition, const std::string& name) {
 }  // namespace
 
 int main() {
-  using namespace rp::desk::curate;
+  using namespace rp::dashboard::curate;
 
   // Buckets and filters.
   expect(bucket_id(Bucket::Kept) == "kept", "bucket id");

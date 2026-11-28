@@ -27,7 +27,7 @@
 #include "mpv_engine.hpp"
 #include "player_session.hpp"
 
-using namespace rp::desk::extract;
+using namespace rp::dashboard::extract;
 
 namespace {
 

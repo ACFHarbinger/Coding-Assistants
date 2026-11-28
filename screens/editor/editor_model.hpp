@@ -11,7 +11,7 @@
 
 #include "json_lite.hpp"
 
-namespace rp::desk::editor {
+namespace rp::dashboard::editor {
 
 struct Job {
   std::string id;
@@ -66,4 +66,4 @@ std::string job_image_path(const std::string& job_id);                       // 
 std::string set_image_path(const std::string& set_id, const std::string& name,
                            const std::string& bucket);                        // /sets/{id}/image?...
 
-}  // namespace rp::desk::editor
+}  // namespace rp::dashboard::editor

@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <filesystem>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
@@ -390,4 +390,4 @@ std::string stem_from_path(const std::string& raw_path) {
     return out.empty() ? "clip" : out;
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

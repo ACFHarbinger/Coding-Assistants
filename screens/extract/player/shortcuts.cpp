@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 PlayerAction resolve_player_shortcut(const KeyInput& input) {
   if (input.modal_open || input.in_text_input || input.meta) {
@@ -151,4 +151,4 @@ double step_playback_speed(double current_speed, int direction) {
   return cur;
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

@@ -10,7 +10,7 @@ int main(int argc, char* argv[]) {
   qputenv("QT_QPA_PLATFORM", "offscreen");
   QApplication app(argc, argv);
 
-  auto screen = rp::desk::economy::create_economy_screen();
+  auto screen = rp::dashboard::economy::create_economy_screen();
   int failures = 0;
   auto check = [&](bool cond, const char* msg) {
     if (!cond) {

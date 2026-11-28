@@ -31,7 +31,7 @@ class QSlider;
 class QSpinBox;
 class QTimer;
 
-namespace rp::desk::inspect {
+namespace rp::dashboard::inspect {
 
 class InspectCanvasWidget : public QWidget {
     Q_OBJECT
@@ -93,7 +93,7 @@ class InspectWidget : public QWidget {
 
     void set_base_url(const std::string& origin, const std::string& auth_header = "");
 #if RP_INSPECT_HAS_API_CLIENT
-    void set_api_client(rp::desk::ApiClient* api);
+    void set_api_client(rp::dashboard::ApiClient* api);
 #endif
 
     void load_local_pair(const QString& path_a, const QString& path_b);
@@ -130,7 +130,7 @@ class InspectWidget : public QWidget {
     std::string worktree_;
     QNetworkAccessManager nam_;
 #if RP_INSPECT_HAS_API_CLIENT
-    rp::desk::ApiClient* api_{nullptr};
+    rp::dashboard::ApiClient* api_{nullptr};
 #endif
 
     std::optional<InspectRef> ref_a_;
@@ -153,14 +153,14 @@ class InspectWidget : public QWidget {
 };
 
 #if RP_INSPECT_HAS_CORE_SCREEN
-class InspectScreen : public rp::desk::Screen {
+class InspectScreen : public rp::dashboard::Screen {
   public:
     explicit InspectScreen(QWidget* parent = nullptr);
 
-    rp::desk::ScreenDescriptor descriptor() const override;
+    rp::dashboard::ScreenDescriptor descriptor() const override;
     QWidget* widget() override;
-    void attach(const rp::desk::ScreenContext& ctx) override;
-    void on_activated(const rp::desk::NavigationRequest& request) override;
+    void attach(const rp::dashboard::ScreenContext& ctx) override;
+    void on_activated(const rp::dashboard::NavigationRequest& request) override;
     void on_deactivated() override;
 
     InspectWidget* inspect_widget() { return widget_; }
@@ -168,8 +168,8 @@ class InspectScreen : public rp::desk::Screen {
   private:
     QWidget* parent_{nullptr};
     InspectWidget* widget_{nullptr};
-    rp::desk::ScreenContext ctx_{};
+    rp::dashboard::ScreenContext ctx_{};
 };
 #endif
 
-}  // namespace rp::desk::inspect
+}  // namespace rp::dashboard::inspect

@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 enum class SheetArrangement {
     Vertical,
@@ -48,4 +48,4 @@ std::vector<SheetCutRect> compute_sheet_cut_rects(int img_w,
                                                   int img_h,
                                                   const ImageCutterConfig& cfg);
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 struct DroppedMediaClassification {
     std::vector<std::string> video_files;
@@ -52,4 +52,4 @@ struct ExtractScreenSession {
     static bool deserialize(const std::string& text, ExtractScreenSession& out);
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

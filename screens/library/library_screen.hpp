@@ -25,7 +25,7 @@
 #define RP_LIBRARY_HAS_SCREEN_IFACE 0
 #endif
 
-namespace rp::desk::library {
+namespace rp::dashboard::library {
 
 class LibraryWidget : public QWidget {
   Q_OBJECT
@@ -87,18 +87,18 @@ class LibraryWidget : public QWidget {
 };
 
 #if RP_LIBRARY_HAS_SCREEN_IFACE
-class LibraryScreen : public rp::desk::Screen {
+class LibraryScreen : public rp::dashboard::Screen {
  public:
   explicit LibraryScreen(QWidget* parent = nullptr);
 
-  rp::desk::ScreenDescriptor descriptor() const override;
+  rp::dashboard::ScreenDescriptor descriptor() const override;
   QWidget* widget() override { return widget_; }
-  void attach(const rp::desk::ScreenContext& ctx) override;
-  void on_activated(const rp::desk::NavigationRequest& request) override;
+  void attach(const rp::dashboard::ScreenContext& ctx) override;
+  void on_activated(const rp::dashboard::NavigationRequest& request) override;
 
  private:
   LibraryWidget* widget_ = nullptr;
 };
 #endif
 
-}  // namespace rp::desk::library
+}  // namespace rp::dashboard::library

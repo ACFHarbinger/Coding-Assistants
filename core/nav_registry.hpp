@@ -6,7 +6,7 @@
 
 #include "dashboard/core/screen.h"
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 // Canonical navigation groups matching the desk shell.
 std::vector<std::string> default_nav_groups();
@@ -21,4 +21,4 @@ std::string resolve_screen_alias(std::string_view screen_id);
 std::vector<ScreenDescriptor> filter_screens(const std::vector<ScreenDescriptor>& items,
                                              std::string_view query);
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

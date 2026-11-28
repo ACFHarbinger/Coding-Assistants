@@ -1,11 +1,11 @@
 #pragma once
 
-// Shared Screen interface for the native C++/Qt 6 Rogue Play Desk (#216).
+// Shared Screen interface for the native C++/Qt 6 Rogue Play Dashboard (#216).
 // Kept Qt-header-free (forward-declares QWidget) so Qt-free `dashboard/core/`
 // libraries and ctest unit tests can include it without Qt6 headers.
 //
 // Other lanes (#217 Extract player, #218 Extract side + Stitch, #219 Review)
-// implement `rp::desk::Screen` in their own files and register with MainWindow.
+// implement `rp::dashboard::Screen` in their own files and register with MainWindow.
 
 #include <functional>
 #include <map>
@@ -14,7 +14,7 @@
 
 class QWidget;
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 class ApiClient;
 class SettingsStore;
@@ -65,4 +65,4 @@ class Screen {
 
 using ScreenFactory = std::function<std::unique_ptr<Screen>(QWidget* parent)>;
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

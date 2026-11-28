@@ -13,7 +13,7 @@ class QRubberBand;
 class QSlider;
 class QTimer;
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 class LightboxDialog;
 
@@ -89,4 +89,4 @@ class ExtractGalleryPanel : public QWidget {
     LightboxDialog* lightbox_{nullptr};
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

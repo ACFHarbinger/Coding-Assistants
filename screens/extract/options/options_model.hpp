@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 enum class ExtractMode {
     V0,
@@ -116,4 +116,4 @@ std::string describe_active_mode(const ExtractOptionsState& options);
 std::string format_time_ms(int64_t ms);
 std::string stem_from_path(const std::string& raw_path);
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

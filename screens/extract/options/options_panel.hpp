@@ -12,7 +12,7 @@ class QLineEdit;
 class QPushButton;
 class QSpinBox;
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 class ExtractOptionsPanel : public QWidget {
     Q_OBJECT
@@ -31,10 +31,10 @@ class ExtractOptionsPanel : public QWidget {
     void set_cuts(const std::vector<CutSegmentMs>& cuts);
 
   signals:
-    void options_changed(const rp::desk::extract::ExtractOptionsState& opts);
+    void options_changed(const rp::dashboard::extract::ExtractOptionsState& opts);
     void out_dir_changed(const QString& new_out_dir);
     void open_out_dir_requested(const QString& out_dir);
-    void settings_applied(const rp::desk::extract::ExtractSettings& settings);
+    void settings_applied(const rp::dashboard::extract::ExtractSettings& settings);
 
   private slots:
     void on_browse_out_dir();
@@ -77,4 +77,4 @@ class ExtractOptionsPanel : public QWidget {
     bool syncing_{false};
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

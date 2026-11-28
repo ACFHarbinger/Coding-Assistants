@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace rp::desk::jobs {
+namespace rp::dashboard::jobs {
 
 enum class JobFilter {
   All,
@@ -82,4 +82,4 @@ std::string build_edit_job_payload(const CropEditParams& params);
 std::string build_rating_payload(int owner_rating, const std::string& note);
 std::string build_decision_payload(const std::string& decision, const std::string& note);
 
-}  // namespace rp::desk::jobs
+}  // namespace rp::dashboard::jobs

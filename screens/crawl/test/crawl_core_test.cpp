@@ -7,8 +7,8 @@
 #include "../crawl_model.hpp"
 #include "../json_lite.hpp"
 
-using namespace rp::desk::crawl;
-using rp::desk::json_lite::Value;
+using namespace rp::dashboard::crawl;
+using rp::dashboard::json_lite::Value;
 
 namespace {
 
@@ -53,11 +53,11 @@ int main() {
 
   // session role
   Value session;
-  expect(rp::desk::json_lite::parse(R"({"role": "partner"})", session), "parse session");
+  expect(rp::dashboard::json_lite::parse(R"({"role": "partner"})", session), "parse session");
   expect(parse_session_role(session) == DeskRole::Partner, "partner role");
   expect(parse_session_role(session, DeskRole::Owner) == DeskRole::Partner, "partner kept");
   Value empty_session;
-  expect(rp::desk::json_lite::parse("{}", empty_session), "parse empty session");
+  expect(rp::dashboard::json_lite::parse("{}", empty_session), "parse empty session");
   expect(parse_session_role(empty_session) == DeskRole::Owner, "default owner");
 
   std::cout << "crawl_core_test OK\n";

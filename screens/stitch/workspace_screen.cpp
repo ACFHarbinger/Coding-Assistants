@@ -33,7 +33,7 @@
 #include <cmath>
 #include <queue>
 
-namespace rp::desk::stitch {
+namespace rp::dashboard::stitch {
 
 // ============================================================================
 // MatchGraphWidget
@@ -776,7 +776,7 @@ void StitchWorkspaceWidget::set_base_url(const std::string& origin, const std::s
 }
 
 #if RP_WS_HAS_API_CLIENT
-void StitchWorkspaceWidget::set_api_client(rp::desk::ApiClient* api) {
+void StitchWorkspaceWidget::set_api_client(rp::dashboard::ApiClient* api) {
     api_ = api;
     if (api_) {
         base_origin_ = api_->base_url().origin;
@@ -796,7 +796,7 @@ void StitchWorkspaceWidget::get_raw(const std::string& path,
 #if RP_WS_HAS_API_CLIENT
     if (api_) {
         api_->get_bytes(QString::fromStdString(path),
-                        [guard, cb = std::move(cb)](const rp::desk::ApiResponse& r) {
+                        [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
                             if (guard) cb(r.ok, r.raw_body, r.error);
                         });
         return;
@@ -821,7 +821,7 @@ void StitchWorkspaceWidget::post_json_raw(const std::string& path, const std::st
     if (api_) {
         const auto doc = QJsonDocument::fromJson(QByteArray::fromStdString(body));
         api_->post_json(QString::fromStdString(path), doc.object(),
-                        [guard, cb = std::move(cb)](const rp::desk::ApiResponse& r) {
+                        [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
                             if (guard) cb(r.ok, r.raw_body.toStdString(), r.error);
                         });
         return;
@@ -850,7 +850,7 @@ void StitchWorkspaceWidget::load_workspace(const QString& output_path) {
     path_edit_->setText(trimmed);
     emit load_workspace_requested(trimmed);
     const std::string route = "/stitch/workspace?path=" +
-                              rp::desk::extract::url_encode(trimmed.toStdString());
+                              rp::dashboard::extract::url_encode(trimmed.toStdString());
     get_raw(route, [this](bool ok, const QByteArray& bytes, const QString& err) {
         if (!ok) {
             set_status("Workspace load failed: " + err);
@@ -863,7 +863,7 @@ void StitchWorkspaceWidget::load_workspace(const QString& output_path) {
 
 void StitchWorkspaceWidget::apply_workspace_json(const std::string& json_text) {
     JsonValue parsed;
-    if (!rp::desk::extract::json_parse(json_text, parsed)) return;
+    if (!rp::dashboard::extract::json_parse(json_text, parsed)) return;
     data_ = WorkspaceData::from_json(parsed);
     edits_.clear();
     disabled_edges_.clear();
@@ -917,7 +917,7 @@ void StitchWorkspaceWidget::apply_workspace_json(const std::string& json_text) {
 
 void StitchWorkspaceWidget::apply_saved_adjustments_json(const std::string& json_text) {
     JsonValue parsed;
-    if (!rp::desk::extract::json_parse(json_text, parsed)) return;
+    if (!rp::dashboard::extract::json_parse(json_text, parsed)) return;
     saved_ = SavedAdjustmentsResult::from_json(parsed);
     if (!saved_->adjustments_path.empty()) {
         const std::string vname = QFileInfo(QString::fromStdString(saved_->adjustments_path)).fileName().toStdString();
@@ -929,7 +929,7 @@ void StitchWorkspaceWidget::apply_saved_adjustments_json(const std::string& json
         for (const auto& v : data_.adjustment_versions) vs << QString::fromStdString(v);
         versions_label_->setText("Adjustment versions: " + vs.join(", "));
         const JsonValue body = build_rerun_payload(saved_->adjustments_path);
-        const std::string body_str = rp::desk::extract::json_stringify(body);
+        const std::string body_str = rp::dashboard::extract::json_stringify(body);
         emit rerun_requested(QString::fromStdString(body_str));
         set_status(QString("Saved adjustments v%1 — re-compositing panorama…").arg(saved_->version));
         post_json_raw("/stitch/rerun", body_str,
@@ -946,7 +946,7 @@ void StitchWorkspaceWidget::apply_saved_adjustments_json(const std::string& json
 
 void StitchWorkspaceWidget::apply_rerun_json(const std::string& json_text) {
     JsonValue parsed;
-    if (!rp::desk::extract::json_parse(json_text, parsed)) return;
+    if (!rp::dashboard::extract::json_parse(json_text, parsed)) return;
     rerun_ = RerunResult::from_json(parsed);
     result_label_->setText(
         QString("Re-run complete: %1 (%2×%3, %4/%5 frames enabled)")
@@ -1054,7 +1054,7 @@ void StitchWorkspaceWidget::on_reset_all() {
 void StitchWorkspaceWidget::on_save_and_rerun() {
     if (data_.output_path.empty() || !current_validation().ok()) return;
     const JsonValue body = build_adjustments_payload(data_, edits_, disabled_edges_);
-    const std::string body_str = rp::desk::extract::json_stringify(body);
+    const std::string body_str = rp::dashboard::extract::json_stringify(body);
     emit save_adjustments_requested(QString::fromStdString(body_str));
     set_status("Saving adjustments sidecar…");
     post_json_raw("/stitch/adjustments", body_str,
@@ -1738,11 +1738,11 @@ void StitchWorkspaceWidget::refresh_blind_ab_ui() {
 }
 
 // ============================================================================
-// StitchWorkspaceScreen (rp::desk::Screen adapter)
+// StitchWorkspaceScreen (rp::dashboard::Screen adapter)
 // ============================================================================
 
-#if RP_DESK_WS_HAS_CORE_SCREEN
-rp::desk::ScreenDescriptor StitchWorkspaceScreen::descriptor() const {
+#if RP_DASHBOARD_WS_HAS_CORE_SCREEN
+rp::dashboard::ScreenDescriptor StitchWorkspaceScreen::descriptor() const {
     return {"stitch-workspace", "Stitch Workspace", "Dataset & Models",
             "ASP Match Graph, Adjustments, Hybrid HITL, Animation Clusters, and Blind A/B"};
 }
@@ -1752,7 +1752,7 @@ QWidget* StitchWorkspaceScreen::widget() {
     return widget_;
 }
 
-void StitchWorkspaceScreen::attach(const rp::desk::ScreenContext& ctx) {
+void StitchWorkspaceScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new StitchWorkspaceWidget();
 #if RP_WS_HAS_API_CLIENT
@@ -1760,12 +1760,12 @@ void StitchWorkspaceScreen::attach(const rp::desk::ScreenContext& ctx) {
 #endif
     QObject::connect(widget_, &StitchWorkspaceWidget::inspect_ab_requested, widget_, [this](const QString& target) {
         if (ctx_.navigate) {
-            ctx_.navigate(rp::desk::parse_navigation_uri(target.toStdString()));
+            ctx_.navigate(rp::dashboard::parse_navigation_uri(target.toStdString()));
         }
     });
     QObject::connect(widget_, &StitchWorkspaceWidget::open_blind_packs_requested, widget_, [this]() {
         if (ctx_.navigate) {
-            ctx_.navigate(rp::desk::NavigationRequest{"blind", {}});
+            ctx_.navigate(rp::dashboard::NavigationRequest{"blind", {}});
         }
     });
     QObject::connect(widget_, &StitchWorkspaceWidget::status_message, widget_, [this](const QString& msg) {
@@ -1773,7 +1773,7 @@ void StitchWorkspaceScreen::attach(const rp::desk::ScreenContext& ctx) {
     });
 }
 
-void StitchWorkspaceScreen::on_activated(const rp::desk::NavigationRequest& req) {
+void StitchWorkspaceScreen::on_activated(const rp::dashboard::NavigationRequest& req) {
     if (!widget_) return;
 #if RP_WS_HAS_API_CLIENT
     if (ctx_.api) widget_->set_api_client(ctx_.api);
@@ -1787,4 +1787,4 @@ void StitchWorkspaceScreen::on_activated(const rp::desk::NavigationRequest& req)
 void StitchWorkspaceScreen::on_deactivated() {}
 #endif
 
-}  // namespace rp::desk::stitch
+}  // namespace rp::dashboard::stitch

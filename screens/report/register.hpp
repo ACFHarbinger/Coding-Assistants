@@ -8,9 +8,9 @@
 
 class QWidget;
 
-namespace rp::desk::report {
+namespace rp::dashboard::report {
 
-std::unique_ptr<rp::desk::Screen> create_report_screen(QWidget* parent = nullptr);
-rp::desk::ScreenFactory report_screen_factory();
+std::unique_ptr<rp::dashboard::Screen> create_report_screen(QWidget* parent = nullptr);
+rp::dashboard::ScreenFactory report_screen_factory();
 
-}  // namespace rp::desk::report
+}  // namespace rp::dashboard::report

@@ -4,7 +4,7 @@
 #include <optional>
 #include <string>
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 struct AuthResolution {
   bool accounts_initialized = false;
@@ -29,4 +29,4 @@ AuthResolution resolve_auth(
     const std::filesystem::path& data_root,
     std::optional<std::string> token_env_override = std::nullopt);
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

@@ -10,7 +10,7 @@
 
 #include "json_lite.hpp"
 
-namespace rp::desk::economy {
+namespace rp::dashboard::economy {
 
 struct SkuRow {
   std::string sku;
@@ -54,4 +54,4 @@ json_lite::Value build_entry_payload(const std::string& sku,
 
 int64_t dollars_to_cents(const std::string& dollars);
 
-}  // namespace rp::desk::economy
+}  // namespace rp::dashboard::economy

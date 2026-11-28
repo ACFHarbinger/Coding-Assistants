@@ -15,7 +15,7 @@
 #include <QTabWidget>
 #include <QVBoxLayout>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 ExtractOptionsPanel::ExtractOptionsPanel(QWidget* parent) : QWidget(parent) {
     auto* root = new QVBoxLayout(this);
@@ -315,4 +315,4 @@ void ExtractOptionsPanel::update_validation_ui() {
     }
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

@@ -7,8 +7,8 @@
 #include "../editor_model.hpp"
 #include "../json_lite.hpp"
 
-using namespace rp::desk::editor;
-using rp::desk::json_lite::Value;
+using namespace rp::dashboard::editor;
+using rp::dashboard::json_lite::Value;
 
 namespace {
 
@@ -23,7 +23,7 @@ void expect(bool cond, const char* msg) {
 
 int main() {
   Value root;
-  expect(rp::desk::json_lite::parse(R"({"jobs": [
+  expect(rp::dashboard::json_lite::parse(R"({"jobs": [
     {"id": "aaaa1111bbbb2222cccc3333dddd4444", "workflow": "card_art", "asset_id": "c1", "has_image": true},
     {"id": "eeee", "workflow": "other", "has_image": false}
   ]})", root), "jobs parse");
@@ -32,11 +32,11 @@ int main() {
   const auto editable = editable_jobs(jobs);
   expect(editable.size() == 1 && editable[0].asset_id == "c1", "editable filter");
 
-  expect(rp::desk::json_lite::parse(R"({"sets": [{"id": "s1", "name": "charlotte"}]})", root), "sets parse");
+  expect(rp::dashboard::json_lite::parse(R"({"sets": [{"id": "s1", "name": "charlotte"}]})", root), "sets parse");
   std::vector<ArtSet> sets;
   expect(parse_sets(root, sets) && sets[0].name == "charlotte", "parse sets");
 
-  expect(rp::desk::json_lite::parse(R"({"id": "s1", "name": "charlotte", "images": [
+  expect(rp::dashboard::json_lite::parse(R"({"id": "s1", "name": "charlotte", "images": [
     {"name": "a.png", "bucket": "inbox", "width": 1024, "height": 1024}
   ]})", root), "set parse");
   ArtSetDetail d;
@@ -47,7 +47,7 @@ int main() {
   expect(p1.int_or("x") == 10 && p1.int_or("w") == 300 && p1.int_or("rotate") == 90, "full payload");
   // empty crop fields -> no crop keys; empty rotate -> no rotate key
   const Value p2 = build_edit_payload("", "", "", "", "");
-  expect(rp::desk::json_lite::dump(p2) == "{}", "empty payload");
+  expect(rp::dashboard::json_lite::dump(p2) == "{}", "empty payload");
   const Value p3 = build_edit_payload("", "", "300", "200", "");
   expect(p3.find("x") && p3.find("w") && p3.find("rotate") == nullptr, "crop without rotate");
 

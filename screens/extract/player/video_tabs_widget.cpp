@@ -4,7 +4,7 @@
 #include <QHBoxLayout>
 #include <QMenu>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 VideoTabsWidget::VideoTabsWidget(QWidget* parent) : QWidget(parent) {
   auto* layout = new QHBoxLayout(this);
@@ -68,4 +68,4 @@ void VideoTabsWidget::show_tab_context_menu(const QPoint& pos) {
   }
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

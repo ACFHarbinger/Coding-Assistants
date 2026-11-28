@@ -6,9 +6,9 @@ class QWidget;
 
 #include "dashboard/core/screen.h"
 
-namespace rp::desk::provenance {
+namespace rp::dashboard::provenance {
 
-std::unique_ptr<rp::desk::Screen> create_provenance_screen(QWidget* parent);
-rp::desk::ScreenFactory provenance_screen_factory();
+std::unique_ptr<rp::dashboard::Screen> create_provenance_screen(QWidget* parent);
+rp::dashboard::ScreenFactory provenance_screen_factory();
 
-}  // namespace rp::desk::provenance
+}  // namespace rp::dashboard::provenance

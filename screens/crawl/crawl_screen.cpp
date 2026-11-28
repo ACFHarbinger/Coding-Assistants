@@ -6,11 +6,11 @@
 
 #include "json_lite.hpp"
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::crawl {
+namespace rp::dashboard::crawl {
 
 CrawlWidget::CrawlWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
@@ -52,7 +52,7 @@ void CrawlWidget::build_ui() {
   });
 
   connect(enqueue_btn_, &QPushButton::clicked, this, [this] {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
     if (!api_) return;
     const bool dry = dry_run_box_->isChecked();
     const auto payload =
@@ -77,12 +77,12 @@ void CrawlWidget::build_ui() {
 void CrawlWidget::set_api(ApiClient* api) { api_ = api; }
 
 void CrawlWidget::reload_session() {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_) return;
   api_->get_json("/session", [this](const ApiResponse& resp) {
     if (!resp.ok) return;  // default owner, per the web UI
-    rp::desk::json_lite::Value root;
-    if (!rp::desk::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
+    rp::dashboard::json_lite::Value root;
+    if (!rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(), root)) {
       return;
     }
     set_role(parse_session_role(root));
@@ -122,20 +122,20 @@ void CrawlWidget::set_role(DeskRole role) {
   enqueue_btn_->setText(dry_run_box_->isChecked() ? "Queue dry-run crawl" : "Queue crawl (owner)");
 }
 
-#if RP_DESK_CRAWL_HAS_SCREEN_IFACE
+#if RP_DASHBOARD_CRAWL_HAS_SCREEN_IFACE
 CrawlScreen::CrawlScreen(QWidget* parent) { widget_ = new CrawlWidget(parent); }
 
-rp::desk::ScreenDescriptor CrawlScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor CrawlScreen::descriptor() const {
   return {"crawl", "Crawl", "Dataset & Models",
           "Enqueue source crawls with a tag query; dry-run default, live needs owner"};
 }
 
-void CrawlScreen::attach(const rp::desk::ScreenContext& ctx) {
+void CrawlScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   ctx_ = ctx;
   widget_->set_api(ctx.api);
 }
 
-void CrawlScreen::on_activated(const rp::desk::NavigationRequest&) { widget_->reload_session(); }
+void CrawlScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload_session(); }
 #endif
 
-}  // namespace rp::desk::crawl
+}  // namespace rp::dashboard::crawl

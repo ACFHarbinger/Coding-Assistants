@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace rp::desk::overview {
+namespace rp::dashboard::overview {
 
 enum class BadgeTone {
   Ok,
@@ -60,4 +60,4 @@ int compute_job_pct(int value, int total);
 // Canonical quick-jump links rendered in the Review Queue card.
 std::vector<QuickJump> default_quick_jumps();
 
-}  // namespace rp::desk::overview
+}  // namespace rp::dashboard::overview

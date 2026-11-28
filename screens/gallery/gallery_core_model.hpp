@@ -6,9 +6,9 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::gallery {
+namespace rp::dashboard::gallery {
 
-using rp::desk::extract::JsonValue;
+using rp::dashboard::extract::JsonValue;
 
 struct GalleryImageEntry {
     std::string name;
@@ -76,4 +76,4 @@ class GalleryBrowserState {
     std::optional<size_t> open_idx_;
 };
 
-}  // namespace rp::desk::gallery
+}  // namespace rp::dashboard::gallery

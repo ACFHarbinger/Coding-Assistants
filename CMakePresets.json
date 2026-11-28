@@ -8,7 +8,7 @@
       "binaryDir": "${sourceDir}/build/debug",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "RP_DESK_REQUIRE_QT": "ON"
+        "RP_DASHBOARD_REQUIRE_QT": "ON"
       }
     },
     {
@@ -17,8 +17,8 @@
       "binaryDir": "${sourceDir}/build/core-only",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "RP_DESK_REQUIRE_QT": "OFF",
-        "RP_DESK_ENABLE_QT": "OFF"
+        "RP_DASHBOARD_REQUIRE_QT": "OFF",
+        "RP_DASHBOARD_ENABLE_QT": "OFF"
       }
     }
   ],

@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace rp::desk::review {
+namespace rp::dashboard::review {
 
 class JsonValue {
  public:
@@ -364,4 +364,4 @@ inline std::string json_stringify(const JsonValue& v) {
   return out;
 }
 
-}  // namespace rp::desk::review
+}  // namespace rp::dashboard::review

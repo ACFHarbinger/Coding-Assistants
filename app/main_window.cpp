@@ -53,7 +53,7 @@
 #include "dashboard/screens/tasks/tasks_screen.hpp"
 #include "dashboard/screens/training/training_screen.hpp"
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 namespace {
 
@@ -198,7 +198,7 @@ MainWindow::MainWindow(ApiClient* api,
       launcher_(launcher),
       data_root_(std::move(data_root)),
       repo_root_(std::move(repo_root)) {
-  setWindowTitle("Rogue Play Desk (Native)");
+  setWindowTitle("Rogue Play Dashboard (Native)");
   setWindowIcon(make_app_icon());
   build_ui();
 
@@ -377,7 +377,7 @@ void MainWindow::build_ui() {
   side_layout->setContentsMargins(10, 12, 10, 12);
   side_layout->setSpacing(8);
 
-  auto* brand = new QLabel("Rogue Play Desk", sidebar);
+  auto* brand = new QLabel("Rogue Play Dashboard", sidebar);
   QFont bf = brand->font();
   bf.setPointSize(bf.pointSize() + 2);
   bf.setBold(true);
@@ -443,10 +443,10 @@ void MainWindow::build_ui() {
   health_pill_ = new QLabel("Control: checking...", header);
   header_layout->addWidget(health_pill_);
 
-  check_desk_btn_ = new QPushButton("Check desk", header);
-  QObject::connect(check_desk_btn_, &QPushButton::clicked, this,
+  check_dashboard_btn_ = new QPushButton("Check dashboard", header);
+  QObject::connect(check_dashboard_btn_, &QPushButton::clicked, this,
                    [this]() { check_control_health(); });
-  header_layout->addWidget(check_desk_btn_);
+  header_layout->addWidget(check_dashboard_btn_);
 
   right_layout->addWidget(header);
 
@@ -833,9 +833,9 @@ void MainWindow::check_control_health() {
     health_check_in_flight_ = false;
     const bool is_desk_health = res.ok && res.json.isObject() &&
                                 res.json.object().value("ok").toBool() &&
-                                res.json.object().value("service").toString() == "rogue-play-desk";
+                                res.json.object().value("service").toString() == "rogue-play-dashboard";
     if (is_desk_health) {
-      const QString svc = res.json.object().value("service").toString("rogue-play-desk");
+      const QString svc = res.json.object().value("service").toString("rogue-play-dashboard");
       const bool was_online = control_online_;
       control_online_ = true;
       health_pill_->setText("Control: online (" + svc + ")");
@@ -859,7 +859,7 @@ void MainWindow::check_control_health() {
       reactivated_online_ = false;
       health_pill_->setText("Control: port busy");
       const int port = api_ ? api_->base_url().port : 8877;
-      const QString msg = QString("Port %1 is busy by another process (HTTP %2, not Rogue Play Desk)")
+      const QString msg = QString("Port %1 is busy by another process (HTTP %2, not Rogue Play Dashboard)")
                               .arg(port)
                               .arg(res.status);
       update_offline_banner(BannerMode::PortBusy, msg);
@@ -974,4 +974,4 @@ void MainWindow::closeEvent(QCloseEvent* event) {
   event->accept();
 }
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

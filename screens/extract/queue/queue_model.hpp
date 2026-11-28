@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 enum class HoldKind {
     Extract,
@@ -114,4 +114,4 @@ QueueExecutionMode parse_queue_execution_mode(const std::string& raw);
 bool is_terminal_job_state(const std::string& state);
 double parse_iso8601_epoch_seconds(const std::string& iso);
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

@@ -6,10 +6,10 @@
 
 #include "../extract/options/json_util.hpp"
 
-namespace rp::desk::provenance {
+namespace rp::dashboard::provenance {
 
-using rp::desk::extract::json_parse;
-using rp::desk::extract::json_stringify;
+using rp::dashboard::extract::json_parse;
+using rp::dashboard::extract::json_stringify;
 
 bool parse_provenance_json(const std::string& body, ProvenanceData& out) {
   JsonValue root;
@@ -84,4 +84,4 @@ std::string format_recorded(const JsonValue& row) {
   return "—";
 }
 
-}  // namespace rp::desk::provenance
+}  // namespace rp::dashboard::provenance

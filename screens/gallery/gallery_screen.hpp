@@ -27,7 +27,7 @@ class QLineEdit;
 class QListWidget;
 class QPushButton;
 
-namespace rp::desk::gallery {
+namespace rp::dashboard::gallery {
 
 class GalleryWidget : public QWidget {
     Q_OBJECT
@@ -37,7 +37,7 @@ class GalleryWidget : public QWidget {
 
     void set_base_url(const std::string& origin, const std::string& auth_header = "");
 #if RP_GALLERY_HAS_API_CLIENT
-    void set_api_client(rp::desk::ApiClient* api);
+    void set_api_client(rp::dashboard::ApiClient* api);
 #endif
 
     void load_dir(const std::string& rel = "", const std::string& worktree = "");
@@ -66,7 +66,7 @@ class GalleryWidget : public QWidget {
     std::string worktree_;
     QNetworkAccessManager nam_;
 #if RP_GALLERY_HAS_API_CLIENT
-    rp::desk::ApiClient* api_{nullptr};
+    rp::dashboard::ApiClient* api_{nullptr};
 #endif
 
     GalleryBrowserState browser_;
@@ -81,14 +81,14 @@ class GalleryWidget : public QWidget {
 };
 
 #if RP_GALLERY_HAS_CORE_SCREEN
-class GalleryScreen : public rp::desk::Screen {
+class GalleryScreen : public rp::dashboard::Screen {
   public:
     explicit GalleryScreen(QWidget* parent = nullptr);
 
-    rp::desk::ScreenDescriptor descriptor() const override;
+    rp::dashboard::ScreenDescriptor descriptor() const override;
     QWidget* widget() override;
-    void attach(const rp::desk::ScreenContext& ctx) override;
-    void on_activated(const rp::desk::NavigationRequest& request) override;
+    void attach(const rp::dashboard::ScreenContext& ctx) override;
+    void on_activated(const rp::dashboard::NavigationRequest& request) override;
     void on_deactivated() override;
 
     GalleryWidget* gallery_widget() { return widget_; }
@@ -96,8 +96,8 @@ class GalleryScreen : public rp::desk::Screen {
   private:
     QWidget* parent_{nullptr};
     GalleryWidget* widget_{nullptr};
-    rp::desk::ScreenContext ctx_{};
+    rp::dashboard::ScreenContext ctx_{};
 };
 #endif
 
-}  // namespace rp::desk::gallery
+}  // namespace rp::dashboard::gallery

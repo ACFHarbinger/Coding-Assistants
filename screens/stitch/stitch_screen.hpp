@@ -13,9 +13,9 @@
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DESK_HAS_CORE_SCREEN 1
+#define RP_DASHBOARD_HAS_CORE_SCREEN 1
 #else
-#define RP_DESK_HAS_CORE_SCREEN 0
+#define RP_DASHBOARD_HAS_CORE_SCREEN 0
 #endif
 
 #if __has_include("dashboard/core/api/api_client.hpp")
@@ -33,7 +33,7 @@ class QListWidget;
 class QPushButton;
 class QSpinBox;
 
-namespace rp::desk::stitch {
+namespace rp::dashboard::stitch {
 
 class StitchWidget : public QWidget {
     Q_OBJECT
@@ -43,7 +43,7 @@ class StitchWidget : public QWidget {
 
     void set_base_url(const std::string& origin, const std::string& auth_header = "");
 #if RP_STITCH_HAS_API_CLIENT
-    void set_api_client(rp::desk::ApiClient* api);
+    void set_api_client(rp::dashboard::ApiClient* api);
 #endif
 
     StitchFormState form_state() const;
@@ -105,7 +105,7 @@ class StitchWidget : public QWidget {
     std::string auth_header_;
     QNetworkAccessManager nam_;
 #if RP_STITCH_HAS_API_CLIENT
-    rp::desk::ApiClient* api_{nullptr};
+    rp::dashboard::ApiClient* api_{nullptr};
 #endif
 
     StitchFormState state_;
@@ -142,21 +142,21 @@ class StitchWidget : public QWidget {
     QPushButton* copy_out_btn_{nullptr};
 };
 
-#if RP_DESK_HAS_CORE_SCREEN
-class StitchScreen : public rp::desk::Screen {
+#if RP_DASHBOARD_HAS_CORE_SCREEN
+class StitchScreen : public rp::dashboard::Screen {
   public:
-    rp::desk::ScreenDescriptor descriptor() const override;
+    rp::dashboard::ScreenDescriptor descriptor() const override;
     QWidget* widget() override;
-    void attach(const rp::desk::ScreenContext& ctx) override;
-    void on_activated(const rp::desk::NavigationRequest& req) override;
+    void attach(const rp::dashboard::ScreenContext& ctx) override;
+    void on_activated(const rp::dashboard::NavigationRequest& req) override;
     void on_deactivated() override;
 
   private:
     StitchWidget* widget_{nullptr};
-    rp::desk::ScreenContext ctx_{};
+    rp::dashboard::ScreenContext ctx_{};
 };
 
-std::unique_ptr<rp::desk::Screen> create_stitch_screen(QWidget* parent = nullptr);
+std::unique_ptr<rp::dashboard::Screen> create_stitch_screen(QWidget* parent = nullptr);
 #endif
 
-}  // namespace rp::desk::stitch
+}  // namespace rp::dashboard::stitch

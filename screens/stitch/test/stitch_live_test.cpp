@@ -15,10 +15,10 @@
 #include <thread>
 #include <vector>
 
-using namespace rp::desk::stitch;
-using rp::desk::extract::json_parse;
-using rp::desk::extract::json_stringify;
-using rp::desk::extract::url_encode;
+using namespace rp::dashboard::stitch;
+using rp::dashboard::extract::json_parse;
+using rp::dashboard::extract::json_stringify;
+using rp::dashboard::extract::url_encode;
 
 namespace {
 

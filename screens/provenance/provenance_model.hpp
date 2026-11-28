@@ -8,9 +8,9 @@
 
 #include "../extract/options/json_util.hpp"
 
-namespace rp::desk::provenance {
+namespace rp::dashboard::provenance {
 
-using rp::desk::extract::JsonValue;
+using rp::dashboard::extract::JsonValue;
 
 struct ProvenanceData {
   bool missing = false;
@@ -33,4 +33,4 @@ std::string format_workflow(const JsonValue& row);
 std::string format_prompt_sha(const JsonValue& row);  // first 10 chars or "—"
 std::string format_recorded(const JsonValue& row);    // created_at || timestamp
 
-}  // namespace rp::desk::provenance
+}  // namespace rp::dashboard::provenance

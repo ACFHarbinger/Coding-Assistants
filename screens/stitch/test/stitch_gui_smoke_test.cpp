@@ -6,7 +6,7 @@
 #include <cassert>
 #include <clocale>
 
-using namespace rp::desk::stitch;
+using namespace rp::dashboard::stitch;
 
 int main(int argc, char** argv) {
     qputenv("QT_QPA_PLATFORM", "offscreen");

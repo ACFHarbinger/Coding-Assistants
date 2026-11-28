@@ -23,7 +23,7 @@
 #define RP_PROVENANCE_HAS_SCREEN_IFACE 0
 #endif
 
-namespace rp::desk::provenance {
+namespace rp::dashboard::provenance {
 
 class ProvenanceWidget : public QWidget {
   Q_OBJECT
@@ -60,18 +60,18 @@ class ProvenanceWidget : public QWidget {
 };
 
 #if RP_PROVENANCE_HAS_SCREEN_IFACE
-class ProvenanceScreen : public rp::desk::Screen {
+class ProvenanceScreen : public rp::dashboard::Screen {
  public:
   explicit ProvenanceScreen(QWidget* parent = nullptr);
 
-  rp::desk::ScreenDescriptor descriptor() const override;
+  rp::dashboard::ScreenDescriptor descriptor() const override;
   QWidget* widget() override { return widget_; }
-  void attach(const rp::desk::ScreenContext& ctx) override;
-  void on_activated(const rp::desk::NavigationRequest& request) override;
+  void attach(const rp::dashboard::ScreenContext& ctx) override;
+  void on_activated(const rp::dashboard::NavigationRequest& request) override;
 
  private:
   ProvenanceWidget* widget_ = nullptr;
 };
 #endif
 
-}  // namespace rp::desk::provenance
+}  // namespace rp::dashboard::provenance

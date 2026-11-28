@@ -13,11 +13,11 @@
 #include <functional>
 #include <utility>
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::presets {
+namespace rp::dashboard::presets {
 
 namespace {
 
@@ -159,24 +159,24 @@ void PresetsWidget::get_json(const QString& path, std::function<void(const QByte
 #if RP_PRESETS_HAS_SCREEN_IFACE
 PresetsScreen::PresetsScreen(QWidget* parent) : widget_(new PresetsWidget(parent)) {}
 
-rp::desk::ScreenDescriptor PresetsScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor PresetsScreen::descriptor() const {
   return {"presets", "Presets", "Creation & Pipeline",
           "Local model presets and the desk rules."};
 }
 
-void PresetsScreen::attach(const rp::desk::ScreenContext& ctx) {
+void PresetsScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   (void)ctx;
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (ctx.api) {
     widget_->set_control_endpoint(QString::fromStdString(ctx.api->base_url().origin));
   }
 #endif
 }
 
-void PresetsScreen::on_activated(const rp::desk::NavigationRequest& request) {
+void PresetsScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
   (void)request;
   widget_->reload();
 }
 #endif
 
-}  // namespace rp::desk::presets
+}  // namespace rp::dashboard::presets

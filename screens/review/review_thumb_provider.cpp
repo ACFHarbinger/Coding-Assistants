@@ -18,7 +18,7 @@
 
 #include "review_model.hpp"
 
-namespace rp::desk::review {
+namespace rp::dashboard::review {
 
 namespace {
 
@@ -203,4 +203,4 @@ void ThumbnailProvider::prune_disk_cache() {
   }
 }
 
-}  // namespace rp::desk::review
+}  // namespace rp::dashboard::review

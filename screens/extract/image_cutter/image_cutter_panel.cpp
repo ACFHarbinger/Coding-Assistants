@@ -25,7 +25,7 @@
 #include <ctime>
 #include <filesystem>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 // ---------------------------------------------------------------------------
 // SheetOverlayCanvas
@@ -489,4 +489,4 @@ void ImageCutterPanel::finish_cut(bool cancelled) {
     }
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

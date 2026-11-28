@@ -24,7 +24,7 @@
 #include "dashboard/core/screen.h"
 #include "dashboard/core/settings_store.hpp"
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 class MainWindow : public QMainWindow {
   Q_OBJECT
@@ -137,7 +137,7 @@ class MainWindow : public QMainWindow {
   QLabel* header_title_ = nullptr;
   QLabel* header_summary_ = nullptr;
   QLabel* health_pill_ = nullptr;
-  QPushButton* check_desk_btn_ = nullptr;
+  QPushButton* check_dashboard_btn_ = nullptr;
   QFrame* offline_banner_ = nullptr;
   QLabel* offline_banner_label_ = nullptr;
   QPushButton* start_server_btn_ = nullptr;
@@ -146,4 +146,4 @@ class MainWindow : public QMainWindow {
   QLabel* footer_status_ = nullptr;
 };
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

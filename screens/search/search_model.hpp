@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::search {
+namespace rp::dashboard::search {
 
 struct TagQueryDraft {
   std::vector<std::string> include;
@@ -98,4 +98,4 @@ bool parse_preview_response(const std::string& body, PreviewResponse& out);
 // "owner" (the web screen defaults to owner on any failure).
 std::string parse_session_role(const std::string& body);
 
-}  // namespace rp::desk::search
+}  // namespace rp::dashboard::search

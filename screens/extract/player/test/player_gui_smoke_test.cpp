@@ -9,7 +9,7 @@
 
 #include "extract_player_widget.hpp"
 
-using namespace rp::desk::extract;
+using namespace rp::dashboard::extract;
 
 namespace {
 

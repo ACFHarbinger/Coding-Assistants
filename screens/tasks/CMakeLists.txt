@@ -41,13 +41,13 @@ endif()
 # ---------------------------------------------------------------------------
 # 2. Qt 6 Widgets layer (`tasks_qt`) + registration + offscreen GUI smoke.
 # ---------------------------------------------------------------------------
-option(RP_DESK_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
-if(RP_DESK_ENABLE_QT)
+option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
+if(RP_DASHBOARD_ENABLE_QT)
   find_package(Qt6 QUIET COMPONENTS Widgets Network)
 else()
   set(Qt6_FOUND FALSE)
 endif()
-if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(tasks_qt STATIC
     register.cpp
     register.hpp
@@ -60,12 +60,12 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
     Qt6::Widgets
     Qt6::Network
   )
-  if(TARGET desk_core)
-    target_link_libraries(tasks_qt PUBLIC desk_core)
+  if(TARGET dashboard_core)
+    target_link_libraries(tasks_qt PUBLIC dashboard_core)
   endif()
-  if(TARGET desk_api)
-    target_link_libraries(tasks_qt PUBLIC desk_api)
-    target_compile_definitions(tasks_qt PRIVATE RP_DESK_HAS_API_CLIENT=1)
+  if(TARGET dashboard_api)
+    target_link_libraries(tasks_qt PUBLIC dashboard_api)
+    target_compile_definitions(tasks_qt PRIVATE RP_DASHBOARD_HAS_API_CLIENT=1)
   endif()
   target_compile_options(tasks_qt PRIVATE -Wall -Wextra -Wpedantic)
 

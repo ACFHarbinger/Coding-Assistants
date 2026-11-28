@@ -19,7 +19,7 @@ class QScrollArea;
 class QSpinBox;
 class QTimer;
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 // Interactive QPainter canvas showing the loaded sheet image + numbered cut grid overlay.
 class SheetOverlayCanvas : public QWidget {
@@ -70,7 +70,7 @@ class ImageCutterPanel : public QWidget {
 
   signals:
     void config_changed();
-    void cut_completed(const std::vector<rp::desk::extract::GalleryItem>& items);
+    void cut_completed(const std::vector<rp::dashboard::extract::GalleryItem>& items);
     void status_message(const QString& msg);
 
   protected:
@@ -118,4 +118,4 @@ class ImageCutterPanel : public QWidget {
     bool updating_ui_{false};
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

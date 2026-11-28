@@ -8,7 +8,7 @@
 #include "library_screen.hpp"
 #include "register.hpp"
 
-using namespace rp::desk::library;
+using namespace rp::dashboard::library;
 
 namespace {
 

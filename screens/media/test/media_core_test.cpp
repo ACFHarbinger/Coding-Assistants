@@ -3,8 +3,8 @@
 #include <cassert>
 #include <iostream>
 
-using namespace rp::desk::media;
-using rp::desk::extract::json_parse;
+using namespace rp::dashboard::media;
+using rp::dashboard::extract::json_parse;
 
 int main() {
     // 6 known roots + external outfits allowlist

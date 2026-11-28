@@ -8,7 +8,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   include(CTest)
 endif()
 
-option(RP_DESK_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
+option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
 
 # Qt-free core: Presets parsing (GET /presets, GET /bible shapes).
 set(PRESETS_CORE_SOURCES
@@ -46,12 +46,12 @@ if(BUILD_TESTING)
   endif()
 endif()
 
-if(RP_DESK_ENABLE_QT)
+if(RP_DASHBOARD_ENABLE_QT)
   find_package(Qt6 QUIET COMPONENTS Widgets Network)
 else()
   set(Qt6_FOUND FALSE)
 endif()
-if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(presets_qt STATIC
     presets_screen.cpp
     presets_screen.hpp
@@ -64,12 +64,12 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
     Qt6::Widgets
     Qt6::Network
   )
-  if(TARGET desk_core)
-    target_link_libraries(presets_qt PUBLIC desk_core)
+  if(TARGET dashboard_core)
+    target_link_libraries(presets_qt PUBLIC dashboard_core)
   endif()
-  if(TARGET desk_api)
-    target_link_libraries(presets_qt PUBLIC desk_api)
-    target_compile_definitions(presets_qt PRIVATE RP_DESK_HAS_API_CLIENT=1)
+  if(TARGET dashboard_api)
+    target_link_libraries(presets_qt PUBLIC dashboard_api)
+    target_compile_definitions(presets_qt PRIVATE RP_DASHBOARD_HAS_API_CLIENT=1)
   endif()
   target_compile_options(presets_qt PRIVATE -Wall -Wextra -Wpedantic)
 

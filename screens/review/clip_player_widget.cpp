@@ -14,12 +14,12 @@
 
 #include <cmath>
 
-namespace rp::desk::review {
+namespace rp::dashboard::review {
 
 ClipPlayerWidget::ClipPlayerWidget(QWidget* parent) : QWidget(parent) {
-  mpv_ = new rp::desk::extract::MpvWidget(this);
+  mpv_ = new rp::dashboard::extract::MpvWidget(this);
   mpv_->setMinimumHeight(280);
-  connect(mpv_, &rp::desk::extract::MpvWidget::state_updated, this, &ClipPlayerWidget::on_snapshot);
+  connect(mpv_, &rp::dashboard::extract::MpvWidget::state_updated, this, &ClipPlayerWidget::on_snapshot);
 
   auto* transport = new QHBoxLayout();
   auto* frame_back = new QPushButton(QStringLiteral("⏮ frame"), this);
@@ -95,7 +95,7 @@ void ClipPlayerWidget::seek_to_s(double seconds) {
 
 void ClipPlayerWidget::toggle_play() { mpv_->toggle_pause(); }
 
-void ClipPlayerWidget::on_snapshot(const rp::desk::extract::MpvSnapshot& snap) {
+void ClipPlayerWidget::on_snapshot(const rp::dashboard::extract::MpvSnapshot& snap) {
   play_btn_->setText(snap.paused ? QStringLiteral("Play") : QStringLiteral("Pause"));
   if (snap.eof_reached && !was_eof_) {
     watched_ = true;
@@ -119,4 +119,4 @@ void ClipPlayerWidget::update_counter() {
                         .arg(watched_ ? QStringLiteral(" · played to the end once") : QString()));
 }
 
-}  // namespace rp::desk::review
+}  // namespace rp::dashboard::review

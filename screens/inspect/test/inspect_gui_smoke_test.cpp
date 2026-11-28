@@ -6,7 +6,7 @@
 #include <cassert>
 #include <clocale>
 
-using namespace rp::desk::inspect;
+using namespace rp::dashboard::inspect;
 
 int main(int argc, char** argv) {
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {

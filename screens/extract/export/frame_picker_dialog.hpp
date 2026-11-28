@@ -13,7 +13,7 @@ class QSlider;
 class QSpinBox;
 class QTimer;
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 // Snapshot Frame Picker dialog (parity row 60):
 // Slider + spinbox by frame index, -10/-1/+1/+10 nudge, 180 ms debounced 380 px preview,
@@ -59,4 +59,4 @@ class FramePickerDialog : public QDialog {
     std::thread worker_;
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

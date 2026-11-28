@@ -6,9 +6,9 @@ class QWidget;
 
 #include "dashboard/core/screen.h"
 
-namespace rp::desk::drafts {
+namespace rp::dashboard::drafts {
 
-std::unique_ptr<rp::desk::Screen> create_drafts_screen(QWidget* parent);
-rp::desk::ScreenFactory drafts_screen_factory();
+std::unique_ptr<rp::dashboard::Screen> create_drafts_screen(QWidget* parent);
+rp::dashboard::ScreenFactory drafts_screen_factory();
 
-}  // namespace rp::desk::drafts
+}  // namespace rp::dashboard::drafts

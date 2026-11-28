@@ -18,7 +18,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
@@ -214,4 +214,4 @@ void FramePickerDialog::render_preview_now() {
     });
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

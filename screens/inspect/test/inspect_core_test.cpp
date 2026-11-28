@@ -20,8 +20,8 @@ void expect(bool condition, const std::string& name) {
 
 bool near(double a, double b, double eps = 1e-4) { return std::fabs(a - b) <= eps; }
 
-rp::desk::inspect::Img solid(int w, int h, int r, int g, int b, int a = 255) {
-  rp::desk::inspect::Img img;
+rp::dashboard::inspect::Img solid(int w, int h, int r, int g, int b, int a = 255) {
+  rp::dashboard::inspect::Img img;
   img.width = w;
   img.height = h;
   img.data.resize(static_cast<size_t>(w) * h * 4);
@@ -37,7 +37,7 @@ rp::desk::inspect::Img solid(int w, int h, int r, int g, int b, int a = 255) {
 }  // namespace
 
 int main() {
-  using namespace rp::desk::inspect;
+  using namespace rp::dashboard::inspect;
 
   // Refs and hashes.
   {

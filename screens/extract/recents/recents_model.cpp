@@ -4,7 +4,7 @@
 #include <cctype>
 #include <filesystem>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
@@ -235,4 +235,4 @@ void RecentsModel::load_json(const JsonValue& v, int recents_limit) {
     apply_limit(recents_limit);
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

@@ -2,14 +2,14 @@
 
 #include "economy_screen.hpp"
 
-namespace rp::desk::economy {
+namespace rp::dashboard::economy {
 
-std::unique_ptr<rp::desk::Screen> create_economy_screen(QWidget* parent) {
+std::unique_ptr<rp::dashboard::Screen> create_economy_screen(QWidget* parent) {
   return std::make_unique<EconomyScreen>(parent);
 }
 
-rp::desk::ScreenFactory economy_screen_factory() {
+rp::dashboard::ScreenFactory economy_screen_factory() {
   return [](QWidget* parent) { return create_economy_screen(parent); };
 }
 
-}  // namespace rp::desk::economy
+}  // namespace rp::dashboard::economy

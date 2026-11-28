@@ -13,7 +13,7 @@
 #include "player_session.hpp"
 #include "time_format.hpp"
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 // Full-duration timeline scrub bar (parity rows 19, 19b, 37-43):
 //   - Covers 0..duration_ms over the entire file without reloading.
@@ -81,4 +81,4 @@ class ScrubBarWidget : public QWidget {
   QLabel* popup_time_ = nullptr;
 };
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

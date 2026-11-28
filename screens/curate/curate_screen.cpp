@@ -29,7 +29,7 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-namespace rp::desk::curate {
+namespace rp::dashboard::curate {
 
 namespace {
 
@@ -270,7 +270,7 @@ void CurateWidget::set_base_url(const std::string& origin, const std::string& au
 }
 
 #if RP_CURATE_HAS_API_CLIENT
-void CurateWidget::set_api_client(rp::desk::ApiClient* api) {
+void CurateWidget::set_api_client(rp::dashboard::ApiClient* api) {
     api_ = api;
     if (api_) {
         base_origin_ = api_->base_url().origin;
@@ -289,7 +289,7 @@ void CurateWidget::get_raw(const std::string& path,
     QPointer<CurateWidget> guard(this);
 #if RP_CURATE_HAS_API_CLIENT
     if (api_) {
-        api_->get_bytes(QString::fromStdString(path), [guard, cb = std::move(cb)](const rp::desk::ApiResponse& r) {
+        api_->get_bytes(QString::fromStdString(path), [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
             if (!guard) return;
             cb(r.ok, r.raw_body, r.error);
         });
@@ -315,7 +315,7 @@ void CurateWidget::post_json_str(const std::string& path, const std::string& jso
     if (api_) {
         const auto doc = QJsonDocument::fromJson(QByteArray::fromStdString(json_body));
         api_->post_json(QString::fromStdString(path), doc.object(),
-                        [guard, cb = std::move(cb)](const rp::desk::ApiResponse& r) {
+                        [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
                             if (!guard) return;
                             cb(r.ok, r.raw_body.toStdString(), r.error);
                         });
@@ -727,7 +727,7 @@ void CurateWidget::on_export_dataset() {
 #if RP_CURATE_HAS_CORE_SCREEN
 CurateScreen::CurateScreen(QWidget* parent) : parent_(parent) {}
 
-rp::desk::ScreenDescriptor CurateScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor CurateScreen::descriptor() const {
     return {
         "curate",
         "Curate",
@@ -741,7 +741,7 @@ QWidget* CurateScreen::widget() {
     return widget_;
 }
 
-void CurateScreen::attach(const rp::desk::ScreenContext& ctx) {
+void CurateScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new CurateWidget(parent_);
 #if RP_CURATE_HAS_API_CLIENT
@@ -752,7 +752,7 @@ void CurateScreen::attach(const rp::desk::ScreenContext& ctx) {
     });
 }
 
-void CurateScreen::on_activated(const rp::desk::NavigationRequest& /*request*/) {
+void CurateScreen::on_activated(const rp::dashboard::NavigationRequest& /*request*/) {
     if (!widget_) return;
 #if RP_CURATE_HAS_API_CLIENT
     if (ctx_.api) widget_->set_api_client(ctx_.api);
@@ -763,4 +763,4 @@ void CurateScreen::on_activated(const rp::desk::NavigationRequest& /*request*/) 
 void CurateScreen::on_deactivated() {}
 #endif
 
-}  // namespace rp::desk::curate
+}  // namespace rp::dashboard::curate

@@ -6,7 +6,7 @@
 
 #include "dashboard/core/screen.h"
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 // Honest placeholder widget for screens whose native Qt implementation lands
 // in a sibling lane (#217 Extract player, #218 Extract side + Stitch, #219 Review).
@@ -25,4 +25,4 @@ class PlaceholderScreen final : public Screen {
   QLabel* params_label_ = nullptr;
 };
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

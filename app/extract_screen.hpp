@@ -28,7 +28,7 @@ class QSplitter;
 class QTabWidget;
 class QTimer;
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 class ApiClient;
 
@@ -110,18 +110,18 @@ class ExtractScreenWidget : public QWidget {
   void on_player_video_changed(const QString& path);
   void on_player_range_changed(qint64 start_ms, qint64 end_ms, bool valid, qint64 effective_ms);
   void on_player_cuts_changed();
-  void on_options_changed(const rp::desk::extract::ExtractOptionsState& opts);
-  void on_settings_applied(const rp::desk::extract::ExtractSettings& settings);
+  void on_options_changed(const rp::dashboard::extract::ExtractOptionsState& opts);
+  void on_settings_applied(const rp::dashboard::extract::ExtractSettings& settings);
   void on_snapshot_requested(const QString& json_payload);
   void on_extract_requested(const QString& json_body);
   void on_export_job_requested(const QString& format, const QString& json_payload);
-  void on_hold_current_requested(rp::desk::extract::HoldKind kind);
-  void on_start_hold_item(const rp::desk::extract::HoldItem& item);
+  void on_hold_current_requested(rp::dashboard::extract::HoldKind kind);
+  void on_start_hold_item(const rp::dashboard::extract::HoldItem& item);
   void on_cancel_server_job(const QString& job_id);
-  void on_load_job_config(const rp::desk::extract::ExtractOptionsState& opts);
+  void on_load_job_config(const rp::dashboard::extract::ExtractOptionsState& opts);
   void on_view_job_frames(const QString& job_id);
-  void on_load_recent_config(const rp::desk::extract::LoadedRecentConfig& cfg);
-  void on_add_recent_to_queue(const rp::desk::extract::RecentEntry& entry);
+  void on_load_recent_config(const rp::dashboard::extract::LoadedRecentConfig& cfg);
+  void on_add_recent_to_queue(const rp::dashboard::extract::RecentEntry& entry);
   void on_delete_paths_requested(const QString& json_payload);
   void on_hover_thumbnail_requested(qint64 ts_ms, int width);
 
@@ -165,7 +165,7 @@ class ExtractScreenWidget : public QWidget {
   ApiClient* api_ = nullptr;
 };
 
-// `rp::desk::Screen` adapter registered with MainWindow under id `"extract"`.
+// `rp::dashboard::Screen` adapter registered with MainWindow under id `"extract"`.
 class ExtractScreen final : public Screen {
  public:
   explicit ExtractScreen(QWidget* parent = nullptr);
@@ -209,4 +209,4 @@ class ExtractScreen final : public Screen {
   bool session_loaded_ = false;
 };
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

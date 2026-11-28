@@ -66,24 +66,24 @@ int main(int argc, char* argv[]) {
   std::filesystem::remove_all(tmp_root, ec);
   std::filesystem::create_directories(tmp_root, ec);
 
-  rp::desk::SettingsStore settings(rp::desk::SettingsStore::default_path(tmp_root));
-  rp::desk::ApiClient api(tmp_root);
+  rp::dashboard::SettingsStore settings(rp::dashboard::SettingsStore::default_path(tmp_root));
+  rp::dashboard::ApiClient api(tmp_root);
   api.set_base_url("http://127.0.0.1:18879");
-  rp::desk::ServerLauncher launcher(tmp_root, "127.0.0.1", 18879);
-  rp::desk::MainWindow window(&api, &settings, &launcher, tmp_root.string(), tmp_root.string());
+  rp::dashboard::ServerLauncher launcher(tmp_root, "127.0.0.1", 18879);
+  rp::dashboard::MainWindow window(&api, &settings, &launcher, tmp_root.string(), tmp_root.string());
 
-  // 1. Verify real screens replaced the placeholders through rp::desk::Screen.
-  auto* extract_scr = dynamic_cast<rp::desk::ExtractScreen*>(window.screen_by_id("extract"));
-  auto* review_scr = dynamic_cast<rp::desk::review::ReviewScreen*>(window.screen_by_id("review"));
-  auto* stitch_scr = dynamic_cast<rp::desk::stitch::StitchScreen*>(window.screen_by_id("stitch"));
-  auto* ws_scr = dynamic_cast<rp::desk::stitch::StitchWorkspaceScreen*>(
+  // 1. Verify real screens replaced the placeholders through rp::dashboard::Screen.
+  auto* extract_scr = dynamic_cast<rp::dashboard::ExtractScreen*>(window.screen_by_id("extract"));
+  auto* review_scr = dynamic_cast<rp::dashboard::review::ReviewScreen*>(window.screen_by_id("review"));
+  auto* stitch_scr = dynamic_cast<rp::dashboard::stitch::StitchScreen*>(window.screen_by_id("stitch"));
+  auto* ws_scr = dynamic_cast<rp::dashboard::stitch::StitchWorkspaceScreen*>(
       window.screen_by_id("stitch-workspace"));
-  auto* tasks_scr = dynamic_cast<rp::desk::tasks::TasksScreen*>(window.screen_by_id("tasks"));
+  auto* tasks_scr = dynamic_cast<rp::dashboard::tasks::TasksScreen*>(window.screen_by_id("tasks"));
   auto* overview_scr =
-      dynamic_cast<rp::desk::overview::OverviewScreen*>(window.screen_by_id("overview"));
-  auto* jobs_scr = dynamic_cast<rp::desk::jobs::JobQueueScreen*>(window.screen_by_id("jobs"));
+      dynamic_cast<rp::dashboard::overview::OverviewScreen*>(window.screen_by_id("overview"));
+  auto* jobs_scr = dynamic_cast<rp::dashboard::jobs::JobQueueScreen*>(window.screen_by_id("jobs"));
   auto* library_scr =
-      dynamic_cast<rp::desk::library::LibraryScreen*>(window.screen_by_id("library"));
+      dynamic_cast<rp::dashboard::library::LibraryScreen*>(window.screen_by_id("library"));
   check(extract_scr != nullptr && extract_scr->widget() != nullptr,
         "Extract screen is registered as real ExtractScreen");
   check(extract_scr && extract_scr->player() != nullptr && extract_scr->options_panel() != nullptr &&
@@ -104,28 +104,28 @@ int main(int argc, char* argv[]) {
         "Job Queue screen is registered as real JobQueueScreen");
   check(library_scr != nullptr && library_scr->widget() != nullptr,
         "Library screen is registered as real LibraryScreen");
-  check(dynamic_cast<rp::desk::curate::CurateScreen*>(window.screen_by_id("curate")) != nullptr,
+  check(dynamic_cast<rp::dashboard::curate::CurateScreen*>(window.screen_by_id("curate")) != nullptr,
         "Curate screen is registered as real CurateScreen");
-  check(dynamic_cast<rp::desk::dataset::DatasetScreen*>(window.screen_by_id("dataset")) != nullptr,
+  check(dynamic_cast<rp::dashboard::dataset::DatasetScreen*>(window.screen_by_id("dataset")) != nullptr,
         "Dataset screen is registered as real DatasetScreen");
-  check(dynamic_cast<rp::desk::inspect::InspectScreen*>(window.screen_by_id("inspect")) != nullptr,
+  check(dynamic_cast<rp::dashboard::inspect::InspectScreen*>(window.screen_by_id("inspect")) != nullptr,
         "Inspect screen is registered as real InspectScreen");
-  check(dynamic_cast<rp::desk::gallery::GalleryScreen*>(window.screen_by_id("gallery")) != nullptr,
+  check(dynamic_cast<rp::dashboard::gallery::GalleryScreen*>(window.screen_by_id("gallery")) != nullptr,
         "Gallery screen is registered as real GalleryScreen");
-  check(dynamic_cast<rp::desk::media::MediaScreen*>(window.screen_by_id("media")) != nullptr,
+  check(dynamic_cast<rp::dashboard::media::MediaScreen*>(window.screen_by_id("media")) != nullptr,
         "Media screen is registered as real MediaScreen");
-  check(dynamic_cast<rp::desk::studio::StudioScreen*>(window.screen_by_id("studio")) != nullptr,
+  check(dynamic_cast<rp::dashboard::studio::StudioScreen*>(window.screen_by_id("studio")) != nullptr,
         "Studio screen is registered as real StudioScreen");
   // #229: Training, Drafts, Presets, Provenance, Search registered as real
   // screens instead of placeholders.
   auto* training_scr =
-      dynamic_cast<rp::desk::training::TrainingScreen*>(window.screen_by_id("training"));
-  auto* drafts_scr = dynamic_cast<rp::desk::drafts::DraftsScreen*>(window.screen_by_id("drafts"));
+      dynamic_cast<rp::dashboard::training::TrainingScreen*>(window.screen_by_id("training"));
+  auto* drafts_scr = dynamic_cast<rp::dashboard::drafts::DraftsScreen*>(window.screen_by_id("drafts"));
   auto* presets_scr =
-      dynamic_cast<rp::desk::presets::PresetsScreen*>(window.screen_by_id("presets"));
+      dynamic_cast<rp::dashboard::presets::PresetsScreen*>(window.screen_by_id("presets"));
   auto* provenance_scr =
-      dynamic_cast<rp::desk::provenance::ProvenanceScreen*>(window.screen_by_id("provenance"));
-  auto* search_scr = dynamic_cast<rp::desk::search::SearchScreen*>(window.screen_by_id("search"));
+      dynamic_cast<rp::dashboard::provenance::ProvenanceScreen*>(window.screen_by_id("provenance"));
+  auto* search_scr = dynamic_cast<rp::dashboard::search::SearchScreen*>(window.screen_by_id("search"));
   check(training_scr != nullptr && training_scr->widget() != nullptr,
         "Training screen is registered as real TrainingScreen");
   check(drafts_scr != nullptr && drafts_scr->widget() != nullptr,
@@ -137,22 +137,22 @@ int main(int argc, char* argv[]) {
   check(search_scr != nullptr && search_scr->widget() != nullptr,
         "Search screen is registered as real SearchScreen");
   if (search_scr) {
-    auto* search_w = qobject_cast<rp::desk::search::SearchWidget*>(search_scr->widget());
+    auto* search_w = qobject_cast<rp::dashboard::search::SearchWidget*>(search_scr->widget());
     check(search_w != nullptr && search_w->source() == "danbooru",
           "Search widget keeps the web default source");
   }
-  auto* stats_scr = dynamic_cast<rp::desk::stats::StatsScreen*>(window.screen_by_id("stats"));
+  auto* stats_scr = dynamic_cast<rp::dashboard::stats::StatsScreen*>(window.screen_by_id("stats"));
   check(stats_scr != nullptr && stats_scr->widget() != nullptr,
         "Stats screen is registered as real StatsScreen");
-  check(dynamic_cast<rp::desk::economy::EconomyScreen*>(window.screen_by_id("economy")) != nullptr,
+  check(dynamic_cast<rp::dashboard::economy::EconomyScreen*>(window.screen_by_id("economy")) != nullptr,
         "Economy screen registered");
-  check(dynamic_cast<rp::desk::report::ReportScreen*>(window.screen_by_id("report")) != nullptr,
+  check(dynamic_cast<rp::dashboard::report::ReportScreen*>(window.screen_by_id("report")) != nullptr,
         "Report screen registered");
-  check(dynamic_cast<rp::desk::crawl::CrawlScreen*>(window.screen_by_id("crawl")) != nullptr,
+  check(dynamic_cast<rp::dashboard::crawl::CrawlScreen*>(window.screen_by_id("crawl")) != nullptr,
         "Crawl screen registered");
-  check(dynamic_cast<rp::desk::blind::BlindScreen*>(window.screen_by_id("blind")) != nullptr,
+  check(dynamic_cast<rp::dashboard::blind::BlindScreen*>(window.screen_by_id("blind")) != nullptr,
         "Blind screen registered");
-  check(dynamic_cast<rp::desk::editor::EditorScreen*>(window.screen_by_id("editor")) != nullptr,
+  check(dynamic_cast<rp::dashboard::editor::EditorScreen*>(window.screen_by_id("editor")) != nullptr,
         "Editor screen registered");
 
   // 2. Nav filter narrows cleanly.
@@ -178,7 +178,7 @@ int main(int argc, char* argv[]) {
 
   check(window.navigate_to("#/stitch?inputs=/tmp/a.png,/tmp/b.png"), "deep-link navigate to stitch");
   check(window.active_screen_id() == "stitch", "active screen updated to stitch");
-  auto* stitch_w = stitch_scr ? qobject_cast<rp::desk::stitch::StitchWidget*>(stitch_scr->widget())
+  auto* stitch_w = stitch_scr ? qobject_cast<rp::dashboard::stitch::StitchWidget*>(stitch_scr->widget())
                               : nullptr;
   check(stitch_w != nullptr && stitch_w->form_state().inputs.size() == 2,
         "StitchScreen received deep-link inputs");
@@ -194,10 +194,10 @@ int main(int argc, char* argv[]) {
         "deep-link navigate to tasks");
   check(window.active_screen_id() == "tasks", "active screen updated to tasks");
   if (tasks_scr) {
-    auto* tw = qobject_cast<rp::desk::tasks::TasksWidget*>(tasks_scr->widget());
-    rp::desk::tasks::TaskList tl;
+    auto* tw = qobject_cast<rp::dashboard::tasks::TasksWidget*>(tasks_scr->widget());
+    rp::dashboard::tasks::TaskList tl;
     const std::string sample = R"json({"unread":1,"pending":1,"open":1,"tasks":[{"id":"0123456789abcdef0123456789abcdef","title":"Ask Block Check","description":"Verify inline ask rendering","where":"Tasks","link":"#/tasks?open=0123456789abcdef0123456789abcdef","created_by":"claude","created_at":"2026-11-25T14:00:00Z","status":"pending","read_at":null,"items":[],"history":[],"doc":{"markdown":"# Note\n```ask\n{\"id\":\"q1\",\"type\":\"yesno\",\"prompt\":\"Approve?\"}\n```\n","questions":[{"id":"q1","type":"yesno","prompt":"Approve?","required":true}]},"answers":{"values":{},"saved_at":null,"submitted_at":null}}]})json";
-    check(rp::desk::tasks::parse_task_list_json(sample, tl), "parse sample ask-block task");
+    check(rp::dashboard::tasks::parse_task_list_json(sample, tl), "parse sample ask-block task");
     if (tw) {
       tw->set_task_list(tl);
       check(tw->open_note_reader("0123456789abcdef0123456789abcdef") != nullptr,
@@ -259,18 +259,18 @@ int main(int argc, char* argv[]) {
 
   // 6. Verify SingleInstanceGuard IPC round trip + MainWindow::activate_from_external.
   {
-    rp::desk::SingleInstanceGuard primary(tmp_root);
+    rp::dashboard::SingleInstanceGuard primary(tmp_root);
     check(primary.start_listening(), "SingleInstanceGuard listens cleanly");
     QString got_video;
-    QObject::connect(&primary, &rp::desk::SingleInstanceGuard::activation_requested,
+    QObject::connect(&primary, &rp::dashboard::SingleInstanceGuard::activation_requested,
                      &window, [&](const QString& v, const QString& s) {
                        got_video = v;
                        window.activate_from_external(v, s);
                      });
     bool sent = false;
     std::thread sender([&]() {
-      rp::desk::SingleInstanceGuard secondary(tmp_root);
-      rp::desk::SingleInstancePayload p;
+      rp::dashboard::SingleInstanceGuard secondary(tmp_root);
+      rp::dashboard::SingleInstancePayload p;
       p.video_path = "/tmp/second_launch_ep02.mkv";
       sent = secondary.try_send_to_existing(p, 1500);
     });
@@ -300,7 +300,7 @@ int main(int argc, char* argv[]) {
   window.close();
   app.processEvents();
 
-  rp::desk::SettingsStore reloaded_settings(rp::desk::SettingsStore::default_path(tmp_root));
+  rp::dashboard::SettingsStore reloaded_settings(rp::dashboard::SettingsStore::default_path(tmp_root));
   check(reloaded_settings.load(), "reloaded settings after MainWindow close");
   check(reloaded_settings.get_string("ui.last_screen") == "library",
         "last screen persisted on close");
@@ -311,7 +311,7 @@ int main(int argc, char* argv[]) {
         "window geometry persisted on close");
 
   {
-    rp::desk::MainWindow window2(&api, &reloaded_settings, &launcher,
+    rp::dashboard::MainWindow window2(&api, &reloaded_settings, &launcher,
                                  tmp_root.string(), tmp_root.string());
     check(window2.active_screen_id() == "library",
           "second MainWindow restores ui.last_screen");
@@ -321,6 +321,6 @@ int main(int argc, char* argv[]) {
 
   std::filesystem::remove_all(tmp_root, ec);
   if (g_failures > 0) return 1;
-  std::cout << "desk_gui_smoke: PASS\n";
+  std::cout << "dashboard_gui_smoke: PASS\n";
   return 0;
 }

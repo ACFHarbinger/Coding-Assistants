@@ -8,7 +8,7 @@
 #include <cstdio>
 #include <filesystem>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
@@ -102,4 +102,4 @@ std::vector<FolderVideoEntry> scan_folder_videos(const std::string& folder_path,
     return out;
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

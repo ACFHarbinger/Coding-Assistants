@@ -7,7 +7,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     include(CTest)
 endif()
 
-option(RP_DESK_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
+option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
 
 # Qt-free C++17 core: all Review decision logic + minimal JSON.
 add_library(review_core STATIC
@@ -57,12 +57,12 @@ endif()
 
 # Qt 6 Widgets layer: enabled automatically when Qt6 is installed (Widgets +
 # Network for the loopback JSON and thumbnail bytes).
-if(RP_DESK_ENABLE_QT)
+if(RP_DASHBOARD_ENABLE_QT)
     find_package(Qt6 COMPONENTS Widgets Network QUIET)
 else()
     set(Qt6_FOUND FALSE)
 endif()
-if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     set(CMAKE_AUTOMOC ON)
 
     # Embedded clip playback (#224) reuses the #217 libmpv player. In the
@@ -100,13 +100,13 @@ if(RP_DESK_ENABLE_QT AND Qt6_FOUND)
         target_compile_definitions(review_qt PRIVATE RP_REVIEW_WITH_PLAYER=1)
     endif()
     # Desk icon resources (#219): compiled into the widget layer via AUTORCC.
-    set(RP_DESK_ICONS_QRC ${CMAKE_CURRENT_SOURCE_DIR}/../../resources/icons/desk_icons.qrc)
-    if(EXISTS ${RP_DESK_ICONS_QRC})
+    set(RP_DASHBOARD_ICONS_QRC ${CMAKE_CURRENT_SOURCE_DIR}/../../resources/icons/dashboard_icons.qrc)
+    if(EXISTS ${RP_DASHBOARD_ICONS_QRC})
         set_target_properties(review_qt PROPERTIES AUTORCC ON)
-        target_sources(review_qt PRIVATE ${RP_DESK_ICONS_QRC})
+        target_sources(review_qt PRIVATE ${RP_DASHBOARD_ICONS_QRC})
     endif()
-    if(TARGET desk_api)
-        target_link_libraries(review_qt PUBLIC desk_api)
+    if(TARGET dashboard_api)
+        target_link_libraries(review_qt PUBLIC dashboard_api)
     elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../core/screen.h")
         target_include_directories(review_qt PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
     endif()

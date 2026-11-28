@@ -1,6 +1,6 @@
 # Desk icon resources (`#219`)
 
-`desk_icons.qrc` exposes the existing UI icon set — the SVG files under
+`dashboard_icons.qrc` exposes the existing UI icon set — the SVG files under
 `game/art/ui/` (Inkscape work: ability icons, card frames, widgets, badges, map
 nodes, feedback controls) — as Qt resources for the native desk.
 
@@ -36,8 +36,8 @@ The `review_qt` target compiles this file automatically via CMake `AUTORCC` (see
 `rcc` ships with `qt6-base-dev-tools` (already installed):
 
 ```bash
-/usr/lib/qt6/libexec/rcc --name desk_icons desk_icons.qrc -o /tmp/desk_icons.rcc
-/usr/lib/qt6/libexec/rcc --list desk_icons.qrc      # must list every SVG under game/art/ui
+/usr/lib/qt6/libexec/rcc --name dashboard_icons dashboard_icons.qrc -o /tmp/dashboard_icons.rcc
+/usr/lib/qt6/libexec/rcc --list dashboard_icons.qrc      # must list every SVG under game/art/ui
 ```
 
 When icons are added or removed under `game/art/ui/`, regenerate the qrc (from the
@@ -47,7 +47,7 @@ repo root):
 { echo '<!DOCTYPE RCC><RCC version="1.0">'; echo '  <qresource prefix="/">';
   find game/art/ui -name '*.svg' | sort | while read -r f; do
     rel="${f#game/art/ui/}"; echo "    <file alias=\"ui/$rel\">../../../$f</file>";
-  done; echo '  </qresource>'; echo '</RCC>'; } > dashboard/resources/icons/desk_icons.qrc
+  done; echo '  </qresource>'; echo '</RCC>'; } > dashboard/resources/icons/dashboard_icons.qrc
 ```
 
 Verified on 2026-11-25: 101 files, `rcc` compiles to a ~0.9 MB resource.

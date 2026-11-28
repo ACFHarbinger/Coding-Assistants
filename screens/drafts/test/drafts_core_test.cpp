@@ -5,7 +5,7 @@
 
 #include "drafts_model.hpp"
 
-using namespace rp::desk::drafts;
+using namespace rp::dashboard::drafts;
 
 namespace {
 int failures = 0;

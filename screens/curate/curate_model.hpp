@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::curate {
+namespace rp::dashboard::curate {
 
 // ---------------------------------------------------------------------------
 // Art sets mode (Curate.tsx)
@@ -150,4 +150,4 @@ std::string dataset_export_request_json(const std::vector<std::string>& image_id
                                         const std::string& purpose, const std::optional<std::string>& name,
                                         const std::string& trigger, bool adult_confirmed);
 
-}  // namespace rp::desk::curate
+}  // namespace rp::dashboard::curate

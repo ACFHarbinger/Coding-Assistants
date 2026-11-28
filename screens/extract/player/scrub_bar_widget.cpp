@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 constexpr int kTrackMarginX = 10;
@@ -284,4 +284,4 @@ void ScrubBarWidget::hide_hover_popup() {
   }
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

@@ -2,7 +2,7 @@
 
 #include <cstdio>
 
-namespace rp::desk::stats {
+namespace rp::dashboard::stats {
 
 bool parse_stats_report(const json_lite::Value& root, StatsReport& out) {
   if (!root.is_object()) return false;
@@ -85,4 +85,4 @@ json_lite::Value build_ingest_payload(const std::string& text, const std::string
   return json_lite::Value::object(std::move(fields));
 }
 
-}  // namespace rp::desk::stats
+}  // namespace rp::dashboard::stats

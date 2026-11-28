@@ -4,7 +4,7 @@
 #include "jobs_model.hpp"
 #include "json_lite.hpp"
 
-using namespace rp::desk::jobs;
+using namespace rp::dashboard::jobs;
 
 namespace {
 
@@ -74,17 +74,17 @@ int main() {
   expect(classify_job_status("pending") == StatusTone::Warn, "pending -> Warn");
 
   // Payload builders.
-  rp::desk::json_lite::Value v;
-  expect(rp::desk::json_lite::parse(build_create_job_payload("wf", "prompt", 7, ""), v) &&
+  rp::dashboard::json_lite::Value v;
+  expect(rp::dashboard::json_lite::parse(build_create_job_payload("wf", "prompt", 7, ""), v) &&
              v.find("asset_id") == nullptr,
          "empty asset_id omitted");
-  expect(rp::desk::json_lite::parse(build_create_job_payload("wf", "prompt", 7, "card.1"), v) &&
+  expect(rp::dashboard::json_lite::parse(build_create_job_payload("wf", "prompt", 7, "card.1"), v) &&
              v.string_or("asset_id") == "card.1",
          "non-empty asset_id included");
-  expect(rp::desk::json_lite::parse(build_rating_payload(99, "great"), v) &&
+  expect(rp::dashboard::json_lite::parse(build_rating_payload(99, "great"), v) &&
              v.int_or("owner_rating") == 5,
          "rating clamped to 5");
-  expect(rp::desk::json_lite::parse(build_decision_payload("keep", "ok"), v) &&
+  expect(rp::dashboard::json_lite::parse(build_decision_payload("keep", "ok"), v) &&
              v.string_or("decision") == "keep",
          "decision payload");
 
@@ -94,7 +94,7 @@ int main() {
   ep.w = 100;
   ep.h = 200;
   ep.rotate = 90;
-  expect(rp::desk::json_lite::parse(build_edit_job_payload(ep), v) &&
+  expect(rp::dashboard::json_lite::parse(build_edit_job_payload(ep), v) &&
              v.int_or("w") == 100 && v.int_or("rotate") == 90,
          "edit payload");
 

@@ -14,11 +14,11 @@
 
 #include "../extract/options/json_util.hpp"
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::drafts {
+namespace rp::dashboard::drafts {
 
 DraftsWidget::DraftsWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
@@ -31,8 +31,8 @@ void DraftsWidget::reload() {
     workflows_.clear();
     // The workflows list is small and stable: reuse the JSON core parser via
     // a drafts-shaped parse would be wrong, so parse inline with json_util.
-    rp::desk::extract::JsonValue root;
-    if (rp::desk::extract::json_parse(QString::fromUtf8(body).toStdString(), root) &&
+    rp::dashboard::extract::JsonValue root;
+    if (rp::dashboard::extract::json_parse(QString::fromUtf8(body).toStdString(), root) &&
         root.is_object()) {
       if (const auto* list = root.find("workflows"); list != nullptr && list->is_array()) {
         for (const auto& entry : *list->as_array()) {
@@ -277,24 +277,24 @@ void DraftsWidget::post_json(const QString& path, const std::string& body,
 #if RP_DRAFTS_HAS_SCREEN_IFACE
 DraftsScreen::DraftsScreen(QWidget* parent) : widget_(new DraftsWidget(parent)) {}
 
-rp::desk::ScreenDescriptor DraftsScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor DraftsScreen::descriptor() const {
   return {"drafts", "Drafts", "Creation & Pipeline",
           "Prompt drafts; the local 9B model may assist wording, the owner accepts into a job."};
 }
 
-void DraftsScreen::attach(const rp::desk::ScreenContext& ctx) {
+void DraftsScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   (void)ctx;
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (ctx.api) {
     widget_->set_control_endpoint(QString::fromStdString(ctx.api->base_url().origin));
   }
 #endif
 }
 
-void DraftsScreen::on_activated(const rp::desk::NavigationRequest& request) {
+void DraftsScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
   (void)request;
   widget_->reload();
 }
 #endif
 
-}  // namespace rp::desk::drafts
+}  // namespace rp::dashboard::drafts

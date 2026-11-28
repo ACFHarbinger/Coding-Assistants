@@ -6,7 +6,7 @@
 
 #include <utility>
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 ApiClient::ApiClient(std::filesystem::path data_root, QObject* parent)
     : QObject(parent), data_root_(std::move(data_root)) {
@@ -129,4 +129,4 @@ void ApiClient::send_request(const QByteArray& verb,
                    });
 }
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

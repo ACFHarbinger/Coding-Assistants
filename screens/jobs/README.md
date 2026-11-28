@@ -4,7 +4,7 @@ Port of `dashboard/src/screens/JobQueue.tsx` against `control/src/artlab/jobs.py
 
 ## Targets
 - `jobs_core` (Qt-free C++17): `jobs_model.{hpp,cpp}`
-- `jobs_qt` (Qt 6 `Widgets` + `Network`): `JobQueueWidget`, `JobQueueScreen` (`rp::desk::Screen`, id `"jobs"`), `register.{hpp,cpp}` (`create_jobs_screen`, `jobs_screen_factory`)
+- `jobs_qt` (Qt 6 `Widgets` + `Network`): `JobQueueWidget`, `JobQueueScreen` (`rp::dashboard::Screen`, id `"jobs"`), `register.{hpp,cpp}` (`create_jobs_screen`, `jobs_screen_factory`)
 
 ## Build & Test
 ```bash

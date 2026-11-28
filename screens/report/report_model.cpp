@@ -2,7 +2,7 @@
 
 #include <cstdio>
 
-namespace rp::desk::report {
+namespace rp::dashboard::report {
 
 std::string money(int64_t cents) {
   const int64_t abs_c = cents < 0 ? -cents : cents;
@@ -88,4 +88,4 @@ std::string summarize_ledger(const LedgerSummary& l) {
   return buf;
 }
 
-}  // namespace rp::desk::report
+}  // namespace rp::dashboard::report

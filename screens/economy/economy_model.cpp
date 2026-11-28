@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-namespace rp::desk::economy {
+namespace rp::dashboard::economy {
 
 bool parse_ledger(const json_lite::Value& root, Ledger& out) {
   if (!root.is_object()) return false;
@@ -64,4 +64,4 @@ json_lite::Value build_entry_payload(const std::string& sku,
   });
 }
 
-}  // namespace rp::desk::economy
+}  // namespace rp::dashboard::economy

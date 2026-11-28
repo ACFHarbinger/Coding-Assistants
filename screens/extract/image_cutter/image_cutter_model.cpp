@@ -6,7 +6,7 @@
 #include <cctype>
 #include <cstdio>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
@@ -135,4 +135,4 @@ std::vector<SheetCutRect> compute_sheet_cut_rects(int img_w,
     return out;
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

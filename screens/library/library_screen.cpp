@@ -13,11 +13,11 @@
 
 #include "json_lite.hpp"
 
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
-namespace rp::desk::library {
+namespace rp::dashboard::library {
 
 LibraryWidget::LibraryWidget(QWidget* parent) : QWidget(parent) {
   build_ui();
@@ -373,13 +373,13 @@ void LibraryWidget::hash_model_file(const std::string& key) {
 #if RP_LIBRARY_HAS_SCREEN_IFACE
 LibraryScreen::LibraryScreen(QWidget* parent) : widget_(new LibraryWidget(parent)) {}
 
-rp::desk::ScreenDescriptor LibraryScreen::descriptor() const {
+rp::dashboard::ScreenDescriptor LibraryScreen::descriptor() const {
   return {"library", "Library", "Dataset & Models",
           "Workflows, prompt recipes, style block, pinned custom nodes, and model ledger"};
 }
 
-void LibraryScreen::attach(const rp::desk::ScreenContext& ctx) {
-#if defined(RP_DESK_HAS_API_CLIENT) && RP_DESK_HAS_API_CLIENT
+void LibraryScreen::attach(const rp::dashboard::ScreenContext& ctx) {
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (ctx.api) {
     widget_->set_control_endpoint(
         QString::fromStdString(ctx.api->base_url().origin),
@@ -391,7 +391,7 @@ void LibraryScreen::attach(const rp::desk::ScreenContext& ctx) {
   }
 }
 
-void LibraryScreen::on_activated(const rp::desk::NavigationRequest&) { widget_->reload(); }
+void LibraryScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
 #endif
 
-}  // namespace rp::desk::library
+}  // namespace rp::dashboard::library

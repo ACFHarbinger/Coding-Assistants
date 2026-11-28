@@ -7,11 +7,11 @@
 #include <string>
 #include <vector>
 
-namespace rp::desk::stitch {
+namespace rp::dashboard::stitch {
 
-using rp::desk::extract::JsonArray;
-using rp::desk::extract::JsonObject;
-using rp::desk::extract::JsonValue;
+using rp::dashboard::extract::JsonArray;
+using rp::dashboard::extract::JsonObject;
+using rp::dashboard::extract::JsonValue;
 
 enum class StitchMode {
     Canvas,
@@ -174,4 +174,4 @@ bool can_open_in_workspace(const std::optional<StitchResult>& result);
 // Builds POST /jobs/pipeline body: {"kind": "stitch", "payload": {...}} with out_dir=null when default.
 JsonValue build_stitch_job_body(const StitchFormState& state);
 
-}  // namespace rp::desk::stitch
+}  // namespace rp::dashboard::stitch

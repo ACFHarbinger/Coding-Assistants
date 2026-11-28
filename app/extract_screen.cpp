@@ -32,7 +32,7 @@
 #include "dashboard/core/api/api_client.hpp"
 #include "dashboard/core/settings_store.hpp"
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 namespace {
 
@@ -1021,7 +1021,7 @@ void ExtractScreenWidget::set_status(const QString& msg) {
 }
 
 // ---------------------------------------------------------------------------
-// ExtractScreen (rp::desk::Screen adapter)
+// ExtractScreen (rp::dashboard::Screen adapter)
 // ---------------------------------------------------------------------------
 
 ExtractScreen::ExtractScreen(QWidget* parent) : widget_(new ExtractScreenWidget(parent)) {}
@@ -1134,4 +1134,4 @@ void ExtractScreen::load_persisted_session_once() {
   }
 }
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

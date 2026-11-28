@@ -10,7 +10,7 @@
 
 #include <utility>
 
-namespace rp::desk {
+namespace rp::dashboard {
 
 ServerLauncher::ServerLauncher(std::filesystem::path repo_root,
                                std::string host,
@@ -191,4 +191,4 @@ void ServerLauncher::stop_if_owned() {
   remove_server_pid_file_if_matches(pid_path_, pid_to_clean);
 }
 
-}  // namespace rp::desk
+}  // namespace rp::dashboard

@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <fstream>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 namespace {
 
@@ -628,4 +628,4 @@ void LightboxState::toggle_fullscreen() {
     fullscreen = !fullscreen;
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

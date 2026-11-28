@@ -16,7 +16,7 @@
 #include "clip_player_widget.hpp"
 #endif
 
-using namespace rp::desk::review;
+using namespace rp::dashboard::review;
 
 int main(int argc, char** argv) {
   qputenv("QT_QPA_PLATFORM", "offscreen");

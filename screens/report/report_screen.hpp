@@ -14,16 +14,16 @@
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DESK_REPORT_HAS_SCREEN_IFACE 1
+#define RP_DASHBOARD_REPORT_HAS_SCREEN_IFACE 1
 #else
-#define RP_DESK_REPORT_HAS_SCREEN_IFACE 0
+#define RP_DASHBOARD_REPORT_HAS_SCREEN_IFACE 0
 #endif
 
-namespace rp::desk {
+namespace rp::dashboard {
 class ApiClient;
 }
 
-namespace rp::desk::report {
+namespace rp::dashboard::report {
 
 class ReportWidget : public QWidget {
   Q_OBJECT
@@ -55,20 +55,20 @@ class ReportWidget : public QWidget {
   QListWidget* workflows_list_ = nullptr;
 };
 
-#if RP_DESK_REPORT_HAS_SCREEN_IFACE
-class ReportScreen : public rp::desk::Screen {
+#if RP_DASHBOARD_REPORT_HAS_SCREEN_IFACE
+class ReportScreen : public rp::dashboard::Screen {
  public:
   explicit ReportScreen(QWidget* parent = nullptr);
 
-  rp::desk::ScreenDescriptor descriptor() const override;
+  rp::dashboard::ScreenDescriptor descriptor() const override;
   QWidget* widget() override { return widget_; }
-  void attach(const rp::desk::ScreenContext& ctx) override;
-  void on_activated(const rp::desk::NavigationRequest& request) override;
+  void attach(const rp::dashboard::ScreenContext& ctx) override;
+  void on_activated(const rp::dashboard::NavigationRequest& request) override;
 
  private:
   ReportWidget* widget_ = nullptr;
-  rp::desk::ScreenContext ctx_{};
+  rp::dashboard::ScreenContext ctx_{};
 };
 #endif
 
-}  // namespace rp::desk::report
+}  // namespace rp::dashboard::report

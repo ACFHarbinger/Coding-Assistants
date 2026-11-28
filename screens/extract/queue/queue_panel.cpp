@@ -11,7 +11,7 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
-namespace rp::desk::extract {
+namespace rp::dashboard::extract {
 
 ExtractQueuePanel::ExtractQueuePanel(QWidget* parent) : QWidget(parent) {
     auto* root = new QVBoxLayout(this);
@@ -323,4 +323,4 @@ void ExtractQueuePanel::on_clear_finished() {
     }
 }
 
-}  // namespace rp::desk::extract
+}  // namespace rp::dashboard::extract

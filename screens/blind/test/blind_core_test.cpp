@@ -7,8 +7,8 @@
 #include "../blind_model.hpp"
 #include "../json_lite.hpp"
 
-using namespace rp::desk::blind;
-using rp::desk::json_lite::Value;
+using namespace rp::dashboard::blind;
+using rp::dashboard::json_lite::Value;
 
 namespace {
 
@@ -27,11 +27,11 @@ int main() {
   expect(parse_choice("bogus") == Choice::CannotTell, "choice fallback");
 
   Value root;
-  expect(rp::desk::json_lite::parse(R"({"packs": ["owner-pack-v2", "other"]})", root), "packs parse");
+  expect(rp::dashboard::json_lite::parse(R"({"packs": ["owner-pack-v2", "other"]})", root), "packs parse");
   std::vector<std::string> packs;
   expect(parse_pack_list(root, packs) && packs.size() == 2 && packs[0] == "owner-pack-v2", "pack list");
 
-  expect(rp::desk::json_lite::parse(R"({
+  expect(rp::dashboard::json_lite::parse(R"({
     "pack": "owner-pack-v2", "pairs": ["p1", "p2"],
     "reviewers": [{"name": "afonso", "submitted": true}],
     "revealed": false, "choices": ["left", "right"]
@@ -40,7 +40,7 @@ int main() {
   expect(parse_pack_info(root, info) && info.pairs.size() == 2, "pack info");
   expect(info.reviewers.size() == 1 && info.reviewers[0].submitted, "reviewers");
 
-  expect(rp::desk::json_lite::parse(R"({
+  expect(rp::dashboard::json_lite::parse(R"({
     "exists": true, "submitted": false, "criteria": ["seam", "ghost"],
     "picks": {"p1": {"choice": "left", "note": "n", "criteria": {"seam": "right"}}}
   })", root), "review parse");
@@ -50,7 +50,7 @@ int main() {
   expect(review.picks.at("p1").choice == Choice::Left, "pick choice");
   expect(review.picks.at("p1").criteria.at("seam") == Choice::Right, "pick criteria");
 
-  expect(rp::desk::json_lite::parse(R"({
+  expect(rp::dashboard::json_lite::parse(R"({
     "pairs": [{"pair": "p1", "left_is": "asp", "variant": "v0", "seed": "s1"}],
     "counts": {"left": {"p1": 3}}, "reviewers": ["afonso"], "csv": "a,b\n", "note": "n"
   })", root), "reveal parse");

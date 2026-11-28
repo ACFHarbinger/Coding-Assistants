@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-using namespace rp::desk::curate;
+using namespace rp::dashboard::curate;
 
 namespace {
 
@@ -184,8 +184,8 @@ int main(int argc, char** argv) {
     const auto r = http_request(host, port, "POST", set_url(set_id) + "/promote",
                                 promote_request_json(true));
     assert(r.status == 200);
-    rp::desk::review::JsonValue payload;
-    assert(rp::desk::review::json_parse(r.body, payload));
+    rp::dashboard::review::JsonValue payload;
+    assert(rp::dashboard::review::json_parse(r.body, payload));
     assert(!payload.at("ready_dir").as_string().empty());
     assert(payload.at("training_manifest").as_bool());
   }

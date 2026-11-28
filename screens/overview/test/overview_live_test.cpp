@@ -13,7 +13,7 @@
 
 #include "overview_model.hpp"
 
-using namespace rp::desk::overview;
+using namespace rp::dashboard::overview;
 
 namespace {
 

@@ -6,9 +6,9 @@
 
 class QWidget;
 
-namespace rp::desk::library {
+namespace rp::dashboard::library {
 
-std::unique_ptr<rp::desk::Screen> create_library_screen(QWidget* parent = nullptr);
-rp::desk::ScreenFactory library_screen_factory();
+std::unique_ptr<rp::dashboard::Screen> create_library_screen(QWidget* parent = nullptr);
+rp::dashboard::ScreenFactory library_screen_factory();
 
-}  // namespace rp::desk::library
+}  // namespace rp::dashboard::library

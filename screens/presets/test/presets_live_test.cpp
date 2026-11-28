@@ -12,7 +12,7 @@
 
 #include "presets_model.hpp"
 
-using namespace rp::desk::presets;
+using namespace rp::dashboard::presets;
 
 namespace {
 
