@@ -1,4 +1,4 @@
-// Qt-free core for the native desk Search screen (#229).
+// Qt-free core for the native dashboard Search screen (#229).
 // Ports the data handling of dashboard/src/screens/Search.tsx and its
 // QueryBuilder: the tag query draft, the /catalog/search payload + response,
 // the /pipeline/query/preview payload + response, and the /session role.

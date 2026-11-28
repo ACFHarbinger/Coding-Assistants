@@ -1,4 +1,4 @@
-# Native Desk — Extract Screen (`#217` + `#218` + `#223` + `#227`)
+# Native Dashboard — Extract Screen (`#217` + `#218` + `#223` + `#227`)
 
 Native C++17 + Qt 6 Widgets + `libmpv` Extract player, side panels, and shared session model, unified into `dashboard/app/extract_screen.{hpp,cpp}` (`rp::dashboard::ExtractScreen`) and talking directly to the existing Python control server (`http://127.0.0.1:8877`).
 
@@ -11,7 +11,7 @@ Native C++17 + Qt 6 Widgets + `libmpv` Extract player, side panels, and shared s
 
 ## Build & Test
 
-Run the full native desk build & tests from the repository root:
+Run the full native dashboard build & tests from the repository root:
 
 ```bash
 just dashboard-build

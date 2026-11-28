@@ -1,4 +1,4 @@
-# Native desk — Dataset screen core (`#224`)
+# Native dashboard — Dataset screen core (`#224`)
 
 Qt-free C++17 port of `dashboard/src/screens/Dataset.tsx`: the broker-backed
 `/catalog/stats` payload parsing, the 90% pass-rate alarm, the

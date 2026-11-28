@@ -1,4 +1,4 @@
-// Qt-free core for the native desk Drafts screen (#229).
+// Qt-free core for the native dashboard Drafts screen (#229).
 #include "drafts_model.hpp"
 
 #include <algorithm>

@@ -1,8 +1,8 @@
-# Native desk — Training screen (`#229`)
+# Native dashboard — Training screen (`#229`)
 
-Native C++/Qt 6 port of `dashboard/src/screens/Training.tsx` (frozen web desk,
+Native C++/Qt 6 port of `dashboard/src/screens/Training.tsx` (frozen web dashboard,
 read as the spec). Talks to the existing Python control server on
-`127.0.0.1:8877` over the same JSON routes the web screen used. The desk does
+`127.0.0.1:8877` over the same JSON routes the web screen used. The dashboard does
 not launch training; these are pinned module plans only.
 
 ## Layout
@@ -15,7 +15,7 @@ not launch training; these are pinned module plans only.
   `TrainingWidget` (network plan cards with available badges + copy-command
   buttons, pinned plan card, dataset directory browser) and `TrainingScreen`,
   an `rp::dashboard::Screen` adapter.
-- `register.{hpp,cpp}` — `rp::dashboard::Screen` factory for the desk shell.
+- `register.{hpp,cpp}` — `rp::dashboard::Screen` factory for the dashboard shell.
 - `test/training_live_test.cpp` — POSIX loopback HTTP against a real isolated
   control server.
 - `test/training_gui_smoke_test.cpp` — offscreen widget smoke.
@@ -23,7 +23,7 @@ not launch training; these are pinned module plans only.
 ## Build and test
 
 Works both standalone and via `add_subdirectory(dashboard/screens/training)` from
-the desk scaffold:
+the dashboard scaffold:
 
 ```bash
 cmake -S dashboard/screens/training -B /tmp/rp-training-build
@@ -31,7 +31,7 @@ cmake --build /tmp/rp-training-build --parallel
 ctest --test-dir /tmp/rp-training-build --output-on-failure
 ```
 
-Live test against a real local control server (see the desk README for the
+Live test against a real local control server (see the dashboard README for the
 full fixture recipe):
 
 ```bash

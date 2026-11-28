@@ -1,6 +1,6 @@
 #pragma once
 
-// Qt-free C++17 model for the native Desk Job Queue screen (#222).
+// Qt-free C++17 model for the native Dashboard Job Queue screen (#222).
 // Ports dashboard/src/screens/JobQueue.tsx against control/src/artlab/jobs.py.
 
 #include <cstdint>
@@ -73,7 +73,7 @@ std::vector<JobRecord> filter_jobs(const std::vector<JobRecord>& jobs,
                                    JobFilter status_filter,
                                    std::string_view query);
 
-// Request JSON builders matching control/src/artlab/{jobs,server}.py & desk/api.py.
+// Request JSON builders matching control/src/artlab/{jobs,server}.py & dashboard/api.py.
 std::string build_create_job_payload(const std::string& workflow,
                                      const std::string& prompt,
                                      int64_t seed,

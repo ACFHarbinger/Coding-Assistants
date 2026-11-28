@@ -125,7 +125,7 @@ void test_parse_tasks_and_answers_payload() {
   expect(is_answered(t.doc->questions[0], &vals["q_single"]), "filled other answered");
 
   vals["q_multi"] = AnswerValue::make_multi({"mpv", "tabs"}, "shortcuts");
-  vals["q_short"] = AnswerValue::make_text("NativeDesk", true);
+  vals["q_short"] = AnswerValue::make_text("NativeDashboard", true);
   vals["q_scale"] = AnswerValue::make_scale(5);
   vals["q_yesno"] = AnswerValue::make_yesno("yes");
 

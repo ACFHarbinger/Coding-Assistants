@@ -1,4 +1,4 @@
-// Qt-free C++17 core for the native desk Curate screen (#224). Ports the
+// Qt-free C++17 core for the native dashboard Curate screen (#224). Ports the
 // decision logic of dashboard/src/screens/Curate.tsx and
 // dashboard/src/components/CatalogCurate.tsx so it is unit-testable without
 // Qt6. The Qt widgets layer drives this over the existing /sets and
@@ -108,8 +108,8 @@ struct CatalogImage {
 };
 std::vector<CatalogImage> catalog_images_from_json(const std::string& body);
 
-enum class DeskRole { Owner, Partner };
-DeskRole desk_role_from_json(const std::string& body);
+enum class DashboardRole { Owner, Partner };
+DashboardRole dashboard_role_from_json(const std::string& body);
 
 // T1/T2 tiers require the owner adult-appearance review before export.
 bool tier_needs_adult(const CatalogImage& image);

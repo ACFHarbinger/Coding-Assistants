@@ -1,4 +1,4 @@
-// Qt-free core for the native desk Presets screen (#229).
+// Qt-free core for the native dashboard Presets screen (#229).
 #include "presets_model.hpp"
 
 #include "../extract/options/json_util.hpp"

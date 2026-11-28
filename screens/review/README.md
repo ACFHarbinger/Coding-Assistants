@@ -1,6 +1,6 @@
-# Native desk — Review screen (`#219`)
+# Native dashboard — Review screen (`#219`)
 
-Native C++/Qt 6 port of `dashboard/src/screens/Review.tsx` (frozen web desk, read as
+Native C++/Qt 6 port of `dashboard/src/screens/Review.tsx` (frozen web dashboard, read as
 the spec). Talks to the existing Python control server on `127.0.0.1:8877` over the
 same JSON routes the web screen used; nothing new was needed server-side.
 
@@ -11,7 +11,7 @@ same JSON routes the web screen used; nothing new was needed server-side.
   tree helpers, "include subfolders" BFS policy, mark-read notice text, URL/request
   builders, `#/review?...` deep-link parsing, keyboard map, JSON→struct parsing.
   Unit-tested without Qt in `test/review_core_test.cpp`.
-- `json.hpp` — minimal header-only JSON (the desk builds standalone before
+- `json.hpp` — minimal header-only JSON (the dashboard builds standalone before
   `#216`–`#218` merge, so this screen cannot reuse their `json_util`).
 - `review_thumb_provider.{hpp,cpp}` — off-UI-thread thumbnail pipeline (#240):
   local media roots are decoded at the requested size on a `QThreadPool`
@@ -59,7 +59,7 @@ without it the Qt-free core and its tests still build and run (verified state on
 2026-11-25: both the Qt-free cores and the full Qt 6 + libmpv layers compile
 with `-Wall -Wextra -Wpedantic` and pass ctest on a host with qt6-base-dev and
 libmpv-dev; embedded clip playback additionally needs the `#217` player
-target, which the integrated desk build provides and standalone builds pull in
+target, which the integrated dashboard build provides and standalone builds pull in
 automatically).
 
 ### Live test
@@ -105,7 +105,7 @@ Closed in `#224`:
   `MpvWidget`: play/pause, frame step at the take fps, speed presets
   (0.1/0.25/0.5/1/2×), loop switch, frame counter, "played to the end once"
   auto-ticks watched-all. Enabled when the `extract_player_qt` target is
-  available (integrated desk build or standalone via the player's
+  available (integrated dashboard build or standalone via the player's
   `add_subdirectory` guard).
 - **Blind compare "Play both / step both"** — `SyncedClipGroup` +
   `next_shared_time` in `review_model` (`compare_core_tests`), a "Compare

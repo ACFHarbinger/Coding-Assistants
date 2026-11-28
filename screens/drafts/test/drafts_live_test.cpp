@@ -89,7 +89,7 @@ int main(int argc, char** argv) {
   expect(!workflow.empty(), "at least one workflow on repo");
 
   const std::string payload = build_create_draft_payload("Live draft 229", workflow,
-                                                         "desk.live.229", "live prompt", 424242);
+                                                         "dashboard.live.229", "live prompt", 424242);
   auto [st_cr, body_cr] = http_call(host, port, "POST", "/drafts", payload);
   expect(st_cr == 201, "POST /drafts HTTP 201: " + body_cr);
   Draft created;

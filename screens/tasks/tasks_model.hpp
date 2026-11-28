@@ -1,6 +1,6 @@
 #pragma once
 
-// Qt-free C++17 model for the native Desk Tasks screen (#222).
+// Qt-free C++17 model for the native Dashboard Tasks screen (#222).
 // Ports dashboard/src/screens/Tasks.tsx + dashboard/src/components/NoteReader.tsx
 // against control/src/dashboard/{tasks,notes}.py.
 

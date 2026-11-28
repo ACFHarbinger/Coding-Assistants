@@ -1,4 +1,4 @@
-// Qt-free core for the native desk Presets screen (#229).
+// Qt-free core for the native dashboard Presets screen (#229).
 // Ports the data handling of dashboard/src/screens/Presets.tsx: parsing
 // GET /presets and GET /bible responses. The Qt layer renders and fetches.
 #pragma once

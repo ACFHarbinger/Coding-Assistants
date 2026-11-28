@@ -1,6 +1,6 @@
-// Minimal header-only JSON parser/serializer for the native desk Review screen (#219).
+// Minimal header-only JSON parser/serializer for the native dashboard Review screen (#219).
 // Qt-free and dependency-free so review_core and the live loopback test build with
-// plain C++17 (the desk builds standalone before #216-#218 merge, so this screen
+// plain C++17 (the dashboard builds standalone before #216-#218 merge, so this screen
 // cannot reuse dashboard/screens/extract/options/json_util.cpp).
 #pragma once
 

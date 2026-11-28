@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-    project(rp_desk_review LANGUAGES CXX)
+    project(rp_dashboard_review LANGUAGES CXX)
     set(CMAKE_CXX_STANDARD 17)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
     set(CMAKE_CXX_EXTENSIONS OFF)
@@ -66,7 +66,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     set(CMAKE_AUTOMOC ON)
 
     # Embedded clip playback (#224) reuses the #217 libmpv player. In the
-    # integrated desk build extract_player_qt already exists; standalone we
+    # integrated dashboard build extract_player_qt already exists; standalone we
     # pull the subproject in ourselves (same "if not already a target" guard
     # pattern the other lanes use).
     set(RP_REVIEW_WITH_PLAYER 0)
@@ -99,7 +99,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
         target_link_libraries(review_qt PUBLIC extract_player_qt)
         target_compile_definitions(review_qt PRIVATE RP_REVIEW_WITH_PLAYER=1)
     endif()
-    # Desk icon resources (#219): compiled into the widget layer via AUTORCC.
+    # Dashboard icon resources (#219): compiled into the widget layer via AUTORCC.
     set(RP_DASHBOARD_ICONS_QRC ${CMAKE_CURRENT_SOURCE_DIR}/../../resources/icons/dashboard_icons.qrc)
     if(EXISTS ${RP_DASHBOARD_ICONS_QRC})
         set_target_properties(review_qt PROPERTIES AUTORCC ON)

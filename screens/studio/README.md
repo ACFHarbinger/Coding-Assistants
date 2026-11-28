@@ -1,4 +1,4 @@
-# Native Desk — Asset Studio Core (`#223`)
+# Native Dashboard — Asset Studio Core (`#223`)
 
 Qt-free C++17 core porting `dashboard/src/screens/Studio.tsx` against `control/src/dashboard/studio.py`:
 - Workflow list (`GET /workflows`), board list (`GET /studio/boards`), board creation (`POST /studio/boards`) with client-side validation mirroring `studio.py` (`asset_id`, `brief <= 1000`, `prompt <= 4000`, `0 <= seed <= 2147483647`).

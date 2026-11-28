@@ -1,8 +1,8 @@
-# Native desk — Curate screen core (`#224`)
+# Native dashboard — Curate screen core (`#224`)
 
 Qt-free C++17 port of `dashboard/src/screens/Curate.tsx` (art sets mode) and
 `dashboard/src/components/CatalogCurate.tsx` (catalog curation mode). Talks to
-the existing Python control server over the same JSON routes the web desk
+the existing Python control server over the same JSON routes the web dashboard
 used; nothing new was needed server-side.
 
 ## Layout

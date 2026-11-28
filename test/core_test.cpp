@@ -244,7 +244,7 @@ void test_server_config_and_port_probe(const std::filesystem::path& tmp_root) {
   check(!std::filesystem::exists(pid_file),
         "remove_server_pid_file_if_matches removes file on matching PID");
 
-  // probe_control_port distinguishes RoguePlayDesk vs OccupiedByOther.
+  // probe_control_port distinguishes RoguePlayDashboard vs OccupiedByOther.
   auto run_mock_http_probe = [&](const std::string& http_response,
                                  rp::dashboard::PortProbeState expected,
                                  const std::string& label) {
@@ -278,10 +278,10 @@ void test_server_config_and_port_probe(const std::filesystem::path& tmp_root) {
   run_mock_http_probe(
       "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n"
       "{\"ok\": true, \"service\": \"rogue-play-dashboard\"}",
-      rp::dashboard::PortProbeState::RoguePlayDesk,
+      rp::dashboard::PortProbeState::RoguePlayDashboard,
       "probe_control_port recognizes rogue-play-dashboard /health");
   run_mock_http_probe(
-      "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\n\r\nnot desk",
+      "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\n\r\nnot dashboard",
       rp::dashboard::PortProbeState::OccupiedByOther,
       "probe_control_port flags foreign HTTP service as OccupiedByOther");
 }
@@ -302,7 +302,7 @@ void test_nav_registry() {
 
 int main() {
   const auto tmp_root = std::filesystem::temp_directory_path() /
-                        ("rp_desk_core_test_" + std::to_string(::getpid()));
+                        ("rp_dashboard_core_test_" + std::to_string(::getpid()));
   std::error_code ec;
   std::filesystem::remove_all(tmp_root, ec);
   std::filesystem::create_directories(tmp_root, ec);

@@ -38,7 +38,7 @@ class ApiClient : public QObject {
   bool set_base_url(const std::string& raw_url, std::string* error_out = nullptr);
   const ParsedControlUrl& base_url() const { return base_url_; }
 
-  // Re-reads `<data_root>/accounts/accounts.json` (and ROGUE_PLAY_DESK_TOKEN).
+  // Re-reads `<data_root>/accounts/accounts.json` (and ROGUE_PLAY_DASHBOARD_TOKEN).
   AuthResolution refresh_auth();
   const AuthResolution& auth() const { return auth_; }
 

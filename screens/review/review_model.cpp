@@ -1,4 +1,4 @@
-// Qt-free C++17 core for the native desk Review screen (#219). See review_model.hpp.
+// Qt-free C++17 core for the native dashboard Review screen (#219). See review_model.hpp.
 #include "review_model.hpp"
 
 #include <algorithm>

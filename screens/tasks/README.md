@@ -1,4 +1,4 @@
-# Native Desk Tasks Screen (`dashboard/screens/tasks`) — Issue `#222`
+# Native Dashboard Tasks Screen (`dashboard/screens/tasks`) — Issue `#222`
 
 Port of `dashboard/src/screens/Tasks.tsx` and `dashboard/src/components/NoteReader.tsx` against `control/src/dashboard/{tasks,notes}.py`.
 

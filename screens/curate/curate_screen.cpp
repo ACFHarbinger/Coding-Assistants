@@ -346,8 +346,8 @@ void CurateWidget::refresh_all() {
     });
     get_raw("/me", [this](bool ok, const QByteArray& bytes, const QString&) {
         if (!ok) return;
-        role_ = desk_role_from_json(bytes.toStdString());
-        role_label_->setText(role_ == DeskRole::Owner ? "Role: owner" : "Role: partner (read-only adult gate)");
+        role_ = dashboard_role_from_json(bytes.toStdString());
+        role_label_->setText(role_ == DashboardRole::Owner ? "Role: owner" : "Role: partner (read-only adult gate)");
     });
     on_refresh_catalog();
 }

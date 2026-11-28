@@ -228,7 +228,7 @@ std::string validate_output_dir(std::string_view out_dir) {
   // Reject any path segment equal to "game".
   std::string padded = "/" + norm + "/";
   if (padded.find("/game/") != std::string::npos) {
-    return "Desk outputs must not be written into game/.";
+    return "Dashboard outputs must not be written into game/.";
   }
   return "";
 }

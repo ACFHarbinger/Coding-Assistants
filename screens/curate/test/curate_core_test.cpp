@@ -121,9 +121,9 @@ int main() {
   }
 
   // Role, trigger preview.
-  expect(desk_role_from_json("{\"role\":\"partner\"}") == DeskRole::Partner, "partner role");
-  expect(desk_role_from_json("{\"role\":\"owner\"}") == DeskRole::Owner, "owner role");
-  expect(desk_role_from_json("junk") == DeskRole::Owner, "role default owner");
+  expect(dashboard_role_from_json("{\"role\":\"partner\"}") == DashboardRole::Partner, "partner role");
+  expect(dashboard_role_from_json("{\"role\":\"owner\"}") == DashboardRole::Owner, "owner role");
+  expect(dashboard_role_from_json("junk") == DashboardRole::Owner, "role default owner");
   expect(trigger_preview("charlotte") == "rp_charlotte", "trigger preview");
   expect(trigger_preview("") == "rp_name", "trigger preview empty");
   expect(trigger_preview("  ") == "rp_name", "trigger preview blank");

@@ -1,4 +1,4 @@
-// Qt-free C++17 core for the native desk Review screen (#219).
+// Qt-free C++17 core for the native dashboard Review screen (#219).
 // Ports the decision logic of dashboard/src/screens/Review.tsx (main revision:
 // media/seen/dir mark-all-read, right-click folder menus, include-subfolders
 // expansion) so it is unit-testable without Qt6. The Qt widgets layer

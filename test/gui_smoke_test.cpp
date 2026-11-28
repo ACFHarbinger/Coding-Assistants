@@ -61,7 +61,7 @@ int main(int argc, char* argv[]) {
   std::setlocale(LC_NUMERIC, "C");
 
   const auto tmp_root = std::filesystem::temp_directory_path() /
-                        ("rp_desk_gui_smoke_" + std::to_string(::getpid()));
+                        ("rp_dashboard_gui_smoke_" + std::to_string(::getpid()));
   std::error_code ec;
   std::filesystem::remove_all(tmp_root, ec);
   std::filesystem::create_directories(tmp_root, ec);

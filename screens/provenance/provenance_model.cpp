@@ -1,4 +1,4 @@
-// Qt-free core for the native desk Provenance screen (#229).
+// Qt-free core for the native dashboard Provenance screen (#229).
 #include "provenance_model.hpp"
 
 #include <algorithm>

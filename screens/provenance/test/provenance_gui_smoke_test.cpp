@@ -1,4 +1,4 @@
-// Offscreen GUI smoke for the native desk Provenance screen (#229).
+// Offscreen GUI smoke for the native dashboard Provenance screen (#229).
 // The base URL points at a closed port: network failures must surface as the
 // error signal, not a crash.
 #include "provenance_screen.hpp"

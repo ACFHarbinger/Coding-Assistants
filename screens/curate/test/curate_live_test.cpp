@@ -1,4 +1,4 @@
-// Live loopback integration test for the native desk Curate screen core (#224).
+// Live loopback integration test for the native dashboard Curate screen core (#224).
 // Runs against a real isolated control server (fresh ROGUE_PLAY_DATA) and
 // exercises the whole /sets route family: create, image upload, caption/tags/
 // rating, move, warnings, diversity, promote with the adult confirmation.

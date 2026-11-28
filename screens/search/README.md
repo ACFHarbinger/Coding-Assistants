@@ -1,7 +1,7 @@
-# Native desk — Search screen (`#229`)
+# Native dashboard — Search screen (`#229`)
 
 Native C++/Qt 6 port of `dashboard/src/screens/Search.tsx` and its
-`components/QueryBuilder.tsx` (search mode; frozen web desk, read as the
+`components/QueryBuilder.tsx` (search mode; frozen web dashboard, read as the
 spec). Talks to the existing Python control server on `127.0.0.1:8877` over
 the same JSON routes the web screen used (`POST /catalog/search`,
 `POST /pipeline/query/preview`, optional `GET /session`).
@@ -17,7 +17,7 @@ the same JSON routes the web screen used (`POST /catalog/search`,
   permanent-filter badges, QSettings presets, debounced compile preview with
   the effective-query panel, NL/graph stubs, results table with the server
   estimate) and `SearchScreen`, an `rp::dashboard::Screen` adapter.
-- `register.{hpp,cpp}` — `rp::dashboard::Screen` factory for the desk shell.
+- `register.{hpp,cpp}` — `rp::dashboard::Screen` factory for the dashboard shell.
 - `test/search_live_test.cpp` — POSIX loopback HTTP against a real isolated
   control server (asserts the locked permanent filters are never removable).
 - `test/search_gui_smoke_test.cpp` — offscreen widget smoke.
@@ -25,7 +25,7 @@ the same JSON routes the web screen used (`POST /catalog/search`,
 ## Build and test
 
 Works both standalone and via `add_subdirectory(dashboard/screens/search)` from
-the desk scaffold:
+the dashboard scaffold:
 
 ```bash
 cmake -S dashboard/screens/search -B /tmp/rp-search-build
@@ -33,7 +33,7 @@ cmake --build /tmp/rp-search-build --parallel
 ctest --test-dir /tmp/rp-search-build --output-on-failure
 ```
 
-Live test against a real local control server (see the desk README for the
+Live test against a real local control server (see the dashboard README for the
 full fixture recipe):
 
 ```bash

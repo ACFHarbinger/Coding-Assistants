@@ -1,6 +1,6 @@
 #pragma once
 
-// Qt-free C++17 model for the native Desk Library screen (#222).
+// Qt-free C++17 model for the native Dashboard Library screen (#222).
 // Ports dashboard/src/screens/Library.tsx against control/src/dashboard/{catalog,ledger}.py.
 
 #include <cstdint>

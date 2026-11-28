@@ -1,4 +1,4 @@
-# Native Desk — Pack Gallery Core (`#223`)
+# Native Dashboard — Pack Gallery Core (`#223`)
 
 Qt-free C++17 core porting `control/src/dashboard/gallery.py` & `dashboard/src/screens/Gallery.tsx`:
 - Read-only `game/build/art_samples` pack browser (`GET /gallery`, `GET /gallery/image`), strictly excluding `PRIVATE` and `reviews` folders and rejecting path traversal.

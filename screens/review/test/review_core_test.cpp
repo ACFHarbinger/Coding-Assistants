@@ -1,4 +1,4 @@
-// Qt-free unit tests for the native desk Review screen core (#219).
+// Qt-free unit tests for the native dashboard Review screen core (#219).
 // Mirrors the decision logic ported from dashboard/src/screens/Review.tsx (main).
 #include "review_model.hpp"
 
@@ -250,7 +250,7 @@ void test_parse_review_nav() {
   assert(nav.unreviewed_only);
   ReviewNav multi = parse_review_nav("review?paths=a.png,b.png&worktrees=kimi,grok&worktree=cursor");
   assert((multi.paths == std::vector<std::string>{"a.png", "b.png"}));
-  assert((multi.worktrees == std::vector<std::string>{"cursor", "kimi", "grok"}));  // getAll("worktree") first, like deskHash
+  assert((multi.worktrees == std::vector<std::string>{"cursor", "kimi", "grok"}));  // getAll("worktree") first, like dashboardHash
   ReviewNav sanitized = parse_review_nav("#/review?dir=..%2Fsecret/./x");
   assert(sanitized.dir == "secret/x");
   ReviewNav unknown = parse_review_nav("#/review?library=nope&type=nope&unreviewed=yes");

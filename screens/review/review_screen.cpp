@@ -1,4 +1,4 @@
-// Qt 6 Widgets layer for the native desk Review screen (#219). See review_screen.hpp.
+// Qt 6 Widgets layer for the native dashboard Review screen (#219). See review_screen.hpp.
 #include "review_screen.hpp"
 
 #include <QCheckBox>
@@ -1040,7 +1040,7 @@ void ReviewWidget::rebuild_folder_tree() { rebuild_folder_tree_with({}); }
 void ReviewWidget::rebuild_library_tabs() {
   // The library set is static, so update buttons in place: deleting and
   // recreating them on every refresh raced real clicks (a button could be
-  // destroyed between press and release, crashing the desk) — #240.
+  // destroyed between press and release, crashing the dashboard) — #240.
   QLayout* layout = library_tabs_->layout();
   for (Library lib : all_libraries()) {
     const auto existing = library_buttons_.find(lib);

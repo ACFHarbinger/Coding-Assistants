@@ -1,7 +1,7 @@
 #pragma once
 
 // Off-UI-thread thumbnail generation with a two-level cache (memory + disk)
-// for the native desk Review screen (#240). Local media roots are decoded
+// for the native dashboard Review screen (#240). Local media roots are decoded
 // directly at the requested size; anything unresolved falls back to the
 // control server's loopback HTTP. All results arrive via thumbReady(); the
 // widget keeps QPointer guards on its cells.

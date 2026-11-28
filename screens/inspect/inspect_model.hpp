@@ -1,4 +1,4 @@
-// Qt-free C++17 core for the native desk Inspect screen (#224). Ports the
+// Qt-free C++17 core for the native dashboard Inspect screen (#224). Ports the
 // pure decision logic of dashboard/src/inspect/helpers.ts and
 // dashboard/src/inspect/metrics.ts: hash parsing, view transform math, pixel
 // probe formatting and the DOM-free image metrics (MAE, PSNR, SSIM, GMSD,

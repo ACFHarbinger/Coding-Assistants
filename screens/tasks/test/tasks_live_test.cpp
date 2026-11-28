@@ -110,7 +110,7 @@ int main(int argc, char** argv) {
 
   // 1. Create a real note task with inline ```ask blocks covering all 6 question types.
   const std::string markdown =
-      "# Native Desk Decision\n\n"
+      "# Native Dashboard Decision\n\n"
       "```ask\n"
       "[\n"
       "  {\"id\":\"q_single\",\"type\":\"single\",\"prompt\":\"Toolkit\",\"options\":[\"Qt 6\",\"GTK 4\"],\"other\":true},\n"
@@ -161,7 +161,7 @@ int main(int argc, char** argv) {
 
   // 4. Fill remaining required answers and submit (submit=true).
   vals["q_text"] = AnswerValue::make_text("Looks great.", false);
-  vals["q_short"] = AnswerValue::make_text("Ship native desk", true);
+  vals["q_short"] = AnswerValue::make_text("Ship native dashboard", true);
   vals["q_scale"] = AnswerValue::make_scale(5);
   vals["q_yesno"] = AnswerValue::make_yesno("yes");
   auto sub_resp = http_request(host, port, "PUT", "/tasks/" + created.id + "/answers",

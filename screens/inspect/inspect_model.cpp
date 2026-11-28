@@ -1,4 +1,4 @@
-// Qt-free C++17 core for the native desk Inspect screen (#224). See inspect_model.hpp.
+// Qt-free C++17 core for the native dashboard Inspect screen (#224). See inspect_model.hpp.
 #include "inspect_model.hpp"
 
 #include <algorithm>

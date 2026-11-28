@@ -1,15 +1,15 @@
-# Desk icon resources (`#219`)
+# Dashboard icon resources (`#219`)
 
 `dashboard_icons.qrc` exposes the existing UI icon set — the SVG files under
 `game/art/ui/` (Inkscape work: ability icons, card frames, widgets, badges, map
-nodes, feedback controls) — as Qt resources for the native desk.
+nodes, feedback controls) — as Qt resources for the native dashboard.
 
 ## Why references instead of copies
 
 The `.qrc` lists each SVG **in place** (`<file alias="ui/...">../../../game/art/ui/...</file>`)
 rather than copying bytes into `dashboard/resources/icons/`: the game art tree stays the
 single source of truth, so an icon updated under `game/art/ui/` is picked up the
-next desk build with nothing to sync. The desk only ever builds from inside the
+next dashboard build with nothing to sync. The dashboard only ever builds from inside the
 repo, so the relative `../../../` paths always resolve.
 
 Every alias keeps its path below `game/art/ui/`, e.g.:
@@ -28,7 +28,7 @@ button->setIcon(QIcon(":/ui/feedback/checkbox_checked.svg"));
 ```
 
 The `review_qt` target compiles this file automatically via CMake `AUTORCC` (see
-`dashboard/screens/review/CMakeLists.txt`); any other desk target can add the same
+`dashboard/screens/review/CMakeLists.txt`); any other dashboard target can add the same
 `.qrc` to its sources the same way.
 
 ## Verify / regenerate

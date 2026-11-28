@@ -8,7 +8,7 @@
 
 namespace rp::dashboard {
 
-// Canonical navigation groups matching the desk shell.
+// Canonical navigation groups matching the dashboard shell.
 std::vector<std::string> default_nav_groups();
 
 // Default screen descriptors (used by MainWindow for left navigation).

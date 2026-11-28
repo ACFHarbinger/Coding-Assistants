@@ -38,14 +38,14 @@ class CrawlWidget : public QWidget {
   // Applies the current form as a draft (offline tests).
   TagQueryDraft current_draft() const;
   void set_draft(const TagQueryDraft& q);
-  DeskRole role() const { return role_; }
-  void set_role(DeskRole role);
+  DashboardRole role() const { return role_; }
+  void set_role(DashboardRole role);
 
  private:
   void build_ui();
 
   ApiClient* api_ = nullptr;
-  DeskRole role_ = DeskRole::Owner;
+  DashboardRole role_ = DashboardRole::Owner;
 
   QComboBox* source_box_ = nullptr;
   QLineEdit* include_edit_ = nullptr;

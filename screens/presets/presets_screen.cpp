@@ -129,7 +129,7 @@ void PresetsWidget::rebuild_rules() {
     delete item->widget();
     delete item;
   }
-  auto* title = new QLabel(QStringLiteral("Desk rules"), rules_host_);
+  auto* title = new QLabel(QStringLiteral("Dashboard rules"), rules_host_);
   title->setStyleSheet(QStringLiteral("font-weight: bold;"));
   layout->addWidget(title);
   for (const std::string& rule : bible_.rules) {
@@ -161,7 +161,7 @@ PresetsScreen::PresetsScreen(QWidget* parent) : widget_(new PresetsWidget(parent
 
 rp::dashboard::ScreenDescriptor PresetsScreen::descriptor() const {
   return {"presets", "Presets", "Creation & Pipeline",
-          "Local model presets and the desk rules."};
+          "Local model presets and the dashboard rules."};
 }
 
 void PresetsScreen::attach(const rp::dashboard::ScreenContext& ctx) {

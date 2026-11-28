@@ -58,7 +58,7 @@ void TrainingWidget::reload() {
 void TrainingWidget::build_ui() {
   auto* root = new QVBoxLayout(this);
   auto* intro = new QLabel(
-      QStringLiteral("The desk does not launch training. These are pinned module plans only."),
+      QStringLiteral("The dashboard does not launch training. These are pinned module plans only."),
       this);
   root->addWidget(intro);
 
@@ -244,7 +244,7 @@ TrainingScreen::TrainingScreen(QWidget* parent) : widget_(new TrainingWidget(par
 
 rp::dashboard::ScreenDescriptor TrainingScreen::descriptor() const {
   return {"training", "Training", "Creation & Pipeline",
-          "Pinned LoRA training plan and network variants; the desk never starts a run."};
+          "Pinned LoRA training plan and network variants; the dashboard never starts a run."};
 }
 
 void TrainingScreen::attach(const rp::dashboard::ScreenContext& ctx) {

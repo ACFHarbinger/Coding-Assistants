@@ -33,7 +33,7 @@ struct NavigationRequest {
 
 struct ScreenContext {
   ApiClient* api = nullptr;          // Loopback control API client (null in Qt-free tests)
-  SettingsStore* settings = nullptr; // Persistent local desk settings
+  SettingsStore* settings = nullptr; // Persistent local dashboard settings
   std::string data_root;             // Resolved $ROGUE_PLAY_DATA (default ~/RoguePlay-Data)
   std::string repo_root;             // Resolved repository root
   std::function<void(const NavigationRequest&)> navigate;

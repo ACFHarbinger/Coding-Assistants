@@ -181,7 +181,7 @@ PortProbeResult probe_control_port(const std::string& host, int port, int timeou
                       resp.find("\"ok\":true") != std::string::npos;
   const bool has_service = resp.find("rogue-play-dashboard") != std::string::npos;
   if (is_http_200 && has_ok && has_service) {
-    out.state = PortProbeState::RoguePlayDesk;
+    out.state = PortProbeState::RoguePlayDashboard;
     out.detail = "Rogue Play Dashboard control server is responding";
   } else {
     out.state = PortProbeState::OccupiedByOther;

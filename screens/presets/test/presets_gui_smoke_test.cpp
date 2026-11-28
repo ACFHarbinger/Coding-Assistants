@@ -1,4 +1,4 @@
-// Offscreen GUI smoke for the native desk Presets screen (#229).
+// Offscreen GUI smoke for the native dashboard Presets screen (#229).
 // The base URL points at a closed port: network failures must surface as the
 // error signal, not a crash.
 #include "presets_screen.hpp"

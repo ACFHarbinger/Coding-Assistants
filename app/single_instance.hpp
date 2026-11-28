@@ -14,7 +14,7 @@ struct SingleInstancePayload {
 };
 
 // Single-instance coordinator over Qt QLocalServer / QLocalSocket, scoped per
-// ROGUE_PLAY_DATA directory so normal launches reuse one desk window while
+// ROGUE_PLAY_DATA directory so normal launches reuse one dashboard window while
 // isolated test runs stay independent.
 class SingleInstanceGuard : public QObject {
   Q_OBJECT

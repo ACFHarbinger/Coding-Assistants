@@ -1,7 +1,7 @@
-# Building and testing the native desk (`dashboard/`) — #220
+# Building and testing the native dashboard (`dashboard/`) — #220
 
-Build/CI glue for the native desk planned in
-[docs/planning/native-desk-plan.md](../docs/planning/native-desk-plan.md).
+Build/CI glue for the native dashboard planned in
+[docs/planning/native-dashboard-plan.md](../docs/planning/native-dashboard-plan.md).
 The app code lives in `dashboard/` (scaffold `#216`, screens `#217`–`#219`); this
 file documents only how it is built, tested, linted and gated in CI.
 
@@ -97,7 +97,7 @@ Raw CMake (no just) works too — see `dashboard/README.md` for the preset comma
 ## Rule
 
 Never claim a UI fix without running the app in the real window
-(`docs/planning/native-desk-plan.md` §Rules). Report what was and was not
+(`docs/planning/native-dashboard-plan.md` §Rules). Report what was and was not
 verified — on a machine without `qt6-base-dev` only the Qt-free `dashboard_core`
 tests and the configure fallback are verified locally; the full Qt build and
-the offscreen smoke are verified in the `desk.yml` `full` job.
+the offscreen smoke are verified in the `dashboard.yml` `full` job.

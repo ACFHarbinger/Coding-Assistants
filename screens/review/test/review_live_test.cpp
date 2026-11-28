@@ -1,4 +1,4 @@
-// Live loopback integration test for the native desk Review screen (#219).
+// Live loopback integration test for the native dashboard Review screen (#219).
 // Runs against a real isolated control server (fresh ROGUE_PLAY_DATA, media
 // roots pointed at fixture dirs via ROUGE_PLAY_MEDIA_* env overrides) and
 // exercises every route the Review screen uses: /media, /media/list,

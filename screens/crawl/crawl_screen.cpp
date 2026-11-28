@@ -113,9 +113,9 @@ void CrawlWidget::set_draft(const TagQueryDraft& q) {
   rating_edit_->setText(q.rating ? QString::fromStdString(*q.rating) : QString());
 }
 
-void CrawlWidget::set_role(DeskRole role) {
+void CrawlWidget::set_role(DashboardRole role) {
   role_ = role;
-  const bool partner = role == DeskRole::Partner;
+  const bool partner = role == DashboardRole::Partner;
   dry_run_box_->setEnabled(!partner);
   enqueue_btn_->setEnabled(!partner);
   if (partner) dry_run_box_->setChecked(true);

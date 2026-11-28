@@ -1,4 +1,4 @@
-// Offscreen GUI smoke for the native desk Training screen (#229).
+// Offscreen GUI smoke for the native dashboard Training screen (#229).
 #include "training_screen.hpp"
 
 #include <QApplication>

@@ -1,4 +1,4 @@
-# Native Desk Overview Screen (`dashboard/screens/overview`) — Issue `#222`
+# Native Dashboard Overview Screen (`dashboard/screens/overview`) — Issue `#222`
 
 Port of `dashboard/src/screens/Overview.tsx` against `control/src/dashboard/overview.py` (`GET /overview`).
 

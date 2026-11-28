@@ -13,7 +13,7 @@
 namespace rp::dashboard {
 
 // Starts `python3 -m src.main serve` if the control loopback port is free,
-// detects stale PID files, port conflicts with non-desk processes, and server
+// detects stale PID files, port conflicts with non-dashboard processes, and server
 // crashes, and stops the child on exit ONLY if this process launched it.
 class ServerLauncher : public QObject {
   Q_OBJECT

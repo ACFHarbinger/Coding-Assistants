@@ -3,7 +3,7 @@
   "configurePresets": [
     {
       "name": "debug",
-      "displayName": "Native Desk Debug (Ninja)",
+      "displayName": "Native Dashboard Debug (Ninja)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/debug",
       "cacheVariables": {
@@ -13,7 +13,7 @@
     },
     {
       "name": "core-only",
-      "displayName": "Native Desk Core Only (Qt-free)",
+      "displayName": "Native Dashboard Core Only (Qt-free)",
       "binaryDir": "${sourceDir}/build/core-only",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",

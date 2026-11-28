@@ -1,4 +1,4 @@
-// Qt-free C++17 core for the native desk Dataset screen (#224). Ports the
+// Qt-free C++17 core for the native dashboard Dataset screen (#224). Ports the
 // decision logic of dashboard/src/screens/Dataset.tsx so it is unit-testable
 // without Qt6. The stats payload comes from the broker-backed
 // /catalog/stats route; the core parses, validates and derives the alarm

@@ -1,4 +1,4 @@
-// Qt-free core for the native desk Training screen (#229).
+// Qt-free core for the native dashboard Training screen (#229).
 #include "training_model.hpp"
 
 #include "../extract/options/json_util.hpp"

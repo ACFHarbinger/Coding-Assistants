@@ -1,4 +1,4 @@
-// Qt-free core for the native desk Drafts screen (#229).
+// Qt-free core for the native dashboard Drafts screen (#229).
 // Ports the data handling of dashboard/src/screens/Drafts.tsx: listing,
 // filtering, creating, assisting and accepting prompt drafts.
 #pragma once

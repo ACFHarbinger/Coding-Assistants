@@ -1,4 +1,4 @@
-// Qt-free C++17 core for the native desk Dataset screen (#224). See dataset_model.hpp.
+// Qt-free C++17 core for the native dashboard Dataset screen (#224). See dataset_model.hpp.
 #include "dataset_model.hpp"
 
 #include "json.hpp"

@@ -1,4 +1,4 @@
-// Offscreen GUI smoke for the native desk Drafts screen (#229).
+// Offscreen GUI smoke for the native dashboard Drafts screen (#229).
 #include "drafts_screen.hpp"
 
 #include <QApplication>

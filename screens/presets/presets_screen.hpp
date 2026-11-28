@@ -1,7 +1,7 @@
 #pragma once
 
 // Qt 6 Widgets Presets screen (#229): local model presets from GET /presets
-// and the desk rules from GET /bible. Ports dashboard/src/screens/Presets.tsx.
+// and the dashboard rules from GET /bible. Ports dashboard/src/screens/Presets.tsx.
 
 #include <QLabel>
 #include <QNetworkAccessManager>

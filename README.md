@@ -1,8 +1,8 @@
-# Native Desk (`dashboard/`)
+# Native Dashboard (`dashboard/`)
 
 Native C++17 / Qt 6 Widgets + libmpv desktop shell talking to the existing local
 Python control server (`http://127.0.0.1:8877`). See
-`docs/planning/native-desk-plan.md`.
+`docs/planning/native-dashboard-plan.md`.
 
 ## Build prerequisites (Ubuntu/Debian)
 
@@ -15,7 +15,7 @@ sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-conf
 Full Qt 6 build (once prerequisites are installed):
 
 ```bash
-cd desk
+cd dashboard
 cmake --preset debug
 cmake --build --preset debug
 ctest --preset debug
@@ -24,7 +24,7 @@ ctest --preset debug
 Qt-free `dashboard_core` library & unit tests (works without Qt6 or Ninja):
 
 ```bash
-cd desk
+cd dashboard
 cmake --preset core-only
 cmake --build --preset core-only
 ctest --preset core-only

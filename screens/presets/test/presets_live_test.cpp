@@ -73,7 +73,7 @@ int main(int argc, char** argv) {
   expect(st_b == 200, "GET /bible HTTP 200");
   Bible bible;
   expect(parse_bible_json(body_b, bible), "parse /bible body");
-  expect(!bible.rules.empty(), "desk rules present");
+  expect(!bible.rules.empty(), "dashboard rules present");
 
   std::cout << "presets_live_test: ALL LIVE CONTROL-SERVER CHECKS PASS\n";
   return 0;

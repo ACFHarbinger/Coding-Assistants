@@ -1,4 +1,4 @@
-// Offscreen GUI smoke for the native desk Review screen (#219).
+// Offscreen GUI smoke for the native dashboard Review screen (#219).
 // Runs with QT_QPA_PLATFORM=offscreen. It exercises construction, deep-link
 // application and the model-facing accessors without a server (the base URL
 // points at a closed port; network failures must surface as the error label,

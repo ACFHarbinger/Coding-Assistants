@@ -85,7 +85,7 @@ void ServerLauncher::ensure_running() {
   }
 
   const PortProbeResult probe = probe_control_port(host_, port_, 250);
-  if (probe.state == PortProbeState::RoguePlayDesk) {
+  if (probe.state == PortProbeState::RoguePlayDashboard) {
     ownership_.mark_reused_existing();
     emit status_changed("Connected to existing control server");
     emit server_ready(false);
@@ -129,7 +129,7 @@ void ServerLauncher::ensure_running() {
   process_.setWorkingDirectory(QString::fromStdString(spec.working_directory.string()));
   process_.setProcessChannelMode(QProcess::MergedChannels);
 #if defined(__linux__)
-  // Ensure the owned control server terminates cleanly even if the desk exits via SIGTERM/SIGKILL.
+  // Ensure the owned control server terminates cleanly even if the dashboard exits via SIGTERM/SIGKILL.
   process_.setChildProcessModifier([]() { ::prctl(PR_SET_PDEATHSIG, SIGTERM); });
 #endif
 
@@ -155,7 +155,7 @@ void ServerLauncher::restart_server() {
 void ServerLauncher::poll_ready() {
   ++ready_attempts_;
   const PortProbeResult probe = probe_control_port(host_, port_, 150);
-  if (probe.state == PortProbeState::RoguePlayDesk) {
+  if (probe.state == PortProbeState::RoguePlayDashboard) {
     ready_timer_.stop();
     emit status_changed("Control server ready");
     emit server_ready(true);

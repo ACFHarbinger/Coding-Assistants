@@ -1,6 +1,6 @@
 #pragma once
 
-// Minimal, dependency-free C++17 JSON parser and serializer for Qt-free desk
+// Minimal, dependency-free C++17 JSON parser and serializer for Qt-free dashboard
 // screen cores (#222). Handles full RFC 8259 JSON (objects, arrays, strings
 // with escapes including \uXXXX -> UTF-8, numbers, booleans, null).
 

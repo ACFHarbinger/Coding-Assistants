@@ -1,4 +1,4 @@
-// Qt-free C++17 core for the native desk Curate screen (#224). See curate_model.hpp.
+// Qt-free C++17 core for the native dashboard Curate screen (#224). See curate_model.hpp.
 #include "curate_model.hpp"
 
 #include "json.hpp"
@@ -266,10 +266,10 @@ std::vector<CatalogImage> catalog_images_from_json(const std::string& body) {
   return out;
 }
 
-DeskRole desk_role_from_json(const std::string& body) {
+DashboardRole dashboard_role_from_json(const std::string& body) {
   JsonValue root;
-  if (json_parse(body, root) && root.at("role").as_string() == "partner") return DeskRole::Partner;
-  return DeskRole::Owner;
+  if (json_parse(body, root) && root.at("role").as_string() == "partner") return DashboardRole::Partner;
+  return DashboardRole::Owner;
 }
 
 bool tier_needs_adult(const CatalogImage& image) {

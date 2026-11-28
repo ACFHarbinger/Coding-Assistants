@@ -22,7 +22,7 @@ std::filesystem::path resolve_data_root(
 // Resolves control server auth matching `control/src/artlab/accounts.py`:
 // - If `<data_root>/accounts/accounts.json` does NOT exist: sends NO Authorization
 //   header (sending one before bootstrap causes HTTP 401 on the control server).
-// - If `accounts.json` exists: uses `token_env_override` (or ROGUE_PLAY_DESK_TOKEN)
+// - If `accounts.json` exists: uses `token_env_override` (or ROGUE_PLAY_DASHBOARD_TOKEN)
 //   if non-empty, otherwise reads the first enabled `"owner"` token from
 //   `accounts.json` (verifying mode 0600).
 AuthResolution resolve_auth(

@@ -29,7 +29,7 @@ bool is_loopback_port_open(const std::string& host, int port, int timeout_ms = 2
 
 enum class PortProbeState {
   Free,
-  RoguePlayDesk,
+  RoguePlayDashboard,
   OccupiedByOther,
 };
 
@@ -69,7 +69,7 @@ ServerLaunchSpec build_server_launch_spec(const std::filesystem::path& repo_root
                                           int port = 8877,
                                           const std::string& python_exe = "python3");
 
-// Tracks whether the desk launched the control server process itself.
+// Tracks whether the dashboard launched the control server process itself.
 // Invariant: only stop the server on exit when `should_stop_on_exit()` is true.
 class ServerOwnership {
  public:

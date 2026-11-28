@@ -80,7 +80,7 @@ int main(int argc, char** argv) {
 
   auto [st_cr, body_cr] = http_call(
       host, port, "POST", "/jobs",
-      build_create_job_payload(wfs[0], "live smoke prompt", 12345, "desk.smoke.222"));
+      build_create_job_payload(wfs[0], "live smoke prompt", 12345, "dashboard.smoke.222"));
   expect(st_cr == 200 || st_cr == 201,
          "POST /jobs HTTP " + std::to_string(st_cr) + " " + body_cr);
   JobRecord created;

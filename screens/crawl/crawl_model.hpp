@@ -36,10 +36,10 @@ bool query_from_json(const json_lite::Value& v, TagQueryDraft& out);
 // Splits a comma/space separated line edit into tags ("a, b  c" -> {a,b,c}).
 std::vector<std::string> split_tags(const std::string& raw);
 
-enum class DeskRole { Owner, Partner };
+enum class DashboardRole { Owner, Partner };
 
 // GET /session -> role (defaults to owner when the call fails, per the web UI).
-DeskRole parse_session_role(const json_lite::Value& root, DeskRole fallback = DeskRole::Owner);
+DashboardRole parse_session_role(const json_lite::Value& root, DashboardRole fallback = DashboardRole::Owner);
 
 // POST /jobs/pipeline body for a crawl. confirm = !dry_run (owner-only live).
 json_lite::Value build_enqueue_payload(const std::string& source,

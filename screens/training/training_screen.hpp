@@ -2,7 +2,7 @@
 
 // Qt 6 Widgets Training screen (#229): pinned LoRA plan (GET /training),
 // network plans (GET /training/networks), dataset browser (GET /browse).
-// The desk does not launch training. Ports dashboard/src/screens/Training.tsx.
+// The dashboard does not launch training. Ports dashboard/src/screens/Training.tsx.
 
 #include <QLabel>
 #include <QLineEdit>

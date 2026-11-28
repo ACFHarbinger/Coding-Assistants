@@ -1,4 +1,4 @@
-// Qt-free core for the native desk Provenance screen (#229).
+// Qt-free core for the native dashboard Provenance screen (#229).
 // Ports the data handling of dashboard/src/screens/Provenance.tsx: parsing
 // GET /provenance responses and the row filtering/formatting helpers.
 #pragma once
@@ -18,7 +18,7 @@ struct ProvenanceData {
 };
 
 // Parses {"rows": [...], "missing": bool}. Keeps rows as generic JSON values
-// (the log schema is the art runner's; the desk only formats it). Returns
+// (the log schema is the art runner's; the dashboard only formats it). Returns
 // false on malformed JSON or a non-array "rows" member.
 bool parse_provenance_json(const std::string& body, ProvenanceData& out);
 

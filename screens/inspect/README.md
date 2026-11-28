@@ -1,4 +1,4 @@
-# Native desk — Inspect screen core (`#224`)
+# Native dashboard — Inspect screen core (`#224`)
 
 Qt-free C++17 port of the pure logic in `dashboard/src/inspect/helpers.ts` and
 `dashboard/src/inspect/metrics.ts`: `#/inspect` hash parsing/building, the

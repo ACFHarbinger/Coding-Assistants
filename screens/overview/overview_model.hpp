@@ -1,6 +1,6 @@
 #pragma once
 
-// Qt-free C++17 model for the native Desk Overview screen (#222).
+// Qt-free C++17 model for the native Dashboard Overview screen (#222).
 // Ports dashboard/src/screens/Overview.tsx against control/src/dashboard/overview.py.
 
 #include <string>

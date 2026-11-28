@@ -233,7 +233,7 @@ JsonValue build_rerun_payload(const std::string& adjustments_path);
 // Review media root mapping -> `root:relative/path` or empty.
 std::string review_ref(const std::string& path);
 std::string inspect_ab_target(const std::string& before_path, const std::string& after_path);
-// Native desk Inspect target supporting both media-root refs and local stitched file paths.
+// Native dashboard Inspect target supporting both media-root refs and local stitched file paths.
 std::string inspect_local_ab_target(const std::string& before_path, const std::string& after_path);
 
 }  // namespace rp::dashboard::stitch

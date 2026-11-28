@@ -1,4 +1,4 @@
-// Qt-free core for the native desk Search screen (#229).
+// Qt-free core for the native dashboard Search screen (#229).
 #include "search_model.hpp"
 
 #include <algorithm>

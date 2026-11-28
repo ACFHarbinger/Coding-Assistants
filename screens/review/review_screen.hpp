@@ -1,4 +1,4 @@
-// Qt 6 Widgets layer for the native desk Review screen (#219).
+// Qt 6 Widgets layer for the native dashboard Review screen (#219).
 // ReviewWidget is the drop-in widget (works standalone and under the #216 shell);
 // ReviewScreen adapts it to rp::dashboard::Screen when dashboard/core/screen.h is present
 // (same __has_include pattern as #218). Decision logic lives in review_model

@@ -1,4 +1,4 @@
-// Qt-free core for the native desk Training screen (#229).
+// Qt-free core for the native dashboard Training screen (#229).
 // Ports the data handling of dashboard/src/screens/Training.tsx: the pinned
 // plan (GET /training), network plans (GET /training/networks) and the
 // one-level dataset browser (GET /browse?path=).

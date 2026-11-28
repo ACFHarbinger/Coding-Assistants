@@ -1,4 +1,4 @@
-// Offscreen GUI smoke for the native desk Search screen (#229).
+// Offscreen GUI smoke for the native dashboard Search screen (#229).
 #include "search_screen.hpp"
 
 #include <QApplication>

@@ -70,7 +70,7 @@ std::vector<ScreenDescriptor> default_screen_descriptors() {
       {"drafts", "Drafts", "Creation & Pipeline",
        "Scratch prompts with optional local 9B wording assist"},
       {"presets", "Presets", "Creation & Pipeline",
-       "Local LLM roles and desk working rules"},
+       "Local LLM roles and dashboard working rules"},
       {"training", "Training", "Creation & Pipeline",
        "Pinned LoRA network plans and dataset preflight gate"},
       {"provenance", "Provenance", "Creation & Pipeline",

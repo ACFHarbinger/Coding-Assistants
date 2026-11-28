@@ -143,7 +143,7 @@ AuthResolution resolve_auth(const std::filesystem::path& data_root,
   std::string env_token;
   if (token_env_override.has_value()) {
     env_token = *token_env_override;
-  } else if (const char* env = std::getenv("ROGUE_PLAY_DESK_TOKEN"); env != nullptr) {
+  } else if (const char* env = std::getenv("ROGUE_PLAY_DASHBOARD_TOKEN"); env != nullptr) {
     env_token = env;
   }
   if (!env_token.empty()) {

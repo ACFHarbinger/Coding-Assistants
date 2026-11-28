@@ -323,7 +323,7 @@ void MainWindow::register_default_screens() {
       [this]() { return curate::create_curate_screen(stack_); });
   reg(desc_or("drafts", "Drafts", "Creation & Pipeline", "Prompt drafts and assistant"),
       [this]() { return std::make_unique<drafts::DraftsScreen>(stack_); });
-  reg(desc_or("presets", "Presets", "Creation & Pipeline", "Local model cards and desk rules"),
+  reg(desc_or("presets", "Presets", "Creation & Pipeline", "Local model cards and dashboard rules"),
       [this]() { return std::make_unique<presets::PresetsScreen>(stack_); });
   reg(desc_or("training", "Training", "Creation & Pipeline",
               "Training plan, network variants, and dataset browser"),
@@ -642,7 +642,7 @@ void MainWindow::activate_from_external(const QString& video_path, const QString
 
   if (!video_path.isEmpty()) {
     navigate_to(NavigationRequest{"extract", {{"video", video_path.toStdString()}}});
-    footer_status_->setText("Opened video in existing desk window");
+    footer_status_->setText("Opened video in existing dashboard window");
   } else if (!screen_uri.isEmpty()) {
     navigate_to(screen_uri.toStdString());
   }
@@ -831,10 +831,10 @@ void MainWindow::check_control_health() {
   }
   api_->check_health([this](const ApiResponse& res) {
     health_check_in_flight_ = false;
-    const bool is_desk_health = res.ok && res.json.isObject() &&
+    const bool is_dashboard_health = res.ok && res.json.isObject() &&
                                 res.json.object().value("ok").toBool() &&
                                 res.json.object().value("service").toString() == "rogue-play-dashboard";
-    if (is_desk_health) {
+    if (is_dashboard_health) {
       const QString svc = res.json.object().value("service").toString("rogue-play-dashboard");
       const bool was_online = control_online_;
       control_online_ = true;

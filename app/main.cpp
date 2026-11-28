@@ -31,7 +31,7 @@ int main(int argc, char* argv[]) {
   app.setWindowIcon(rp::dashboard::MainWindow::make_app_icon());
 
   QCommandLineParser parser;
-  parser.setApplicationDescription("Rogue Play Native Desk (Qt 6 + libmpv)");
+  parser.setApplicationDescription("Rogue Play Native Dashboard (Qt 6 + libmpv)");
   parser.addHelpOption();
   QCommandLineOption no_autostart("no-autostart", "Do not spawn the local Python control server.");
   QCommandLineOption screen_opt("screen", "Initial screen id or URI (e.g. extract).", "uri");
@@ -72,7 +72,7 @@ int main(int argc, char* argv[]) {
       rp::dashboard::resolve_repo_root(std::filesystem::current_path(), exe_path);
 
   // Single-instance handoff: unless `--smoke-exit` or `--new-instance` is set,
-  // focus the already-running desk for this ROGUE_PLAY_DATA and forward `--video` / `--screen`.
+  // focus the already-running dashboard for this ROGUE_PLAY_DATA and forward `--video` / `--screen`.
   rp::dashboard::SingleInstanceGuard instance_guard(data_root);
   const bool use_single_instance = !parser.isSet(smoke_exit) && !parser.isSet(new_instance);
   if (use_single_instance) {

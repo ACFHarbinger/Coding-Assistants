@@ -106,7 +106,7 @@ class CurateWidget : public QWidget {
     std::vector<SetWarning> warnings_;
     std::optional<DiversitySpread> diversity_;
     std::vector<CatalogImage> catalog_images_;
-    DeskRole role_{DeskRole::Owner};
+    DashboardRole role_{DashboardRole::Owner};
 
     QTabWidget* tabs_{nullptr};
 

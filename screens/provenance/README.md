@@ -1,7 +1,7 @@
-# Native desk — Provenance screen (`#229`)
+# Native dashboard — Provenance screen (`#229`)
 
 Native C++/Qt 6 port of `dashboard/src/screens/Provenance.tsx` (frozen web
-desk, read as the spec). Talks to the existing Python control server on
+dashboard, read as the spec). Talks to the existing Python control server on
 `127.0.0.1:8877` over the same JSON routes the web screen used.
 
 ## Layout
@@ -14,7 +14,7 @@ desk, read as the spec). Talks to the existing Python control server on
   `ProvenanceWidget` (filter box, 40/100/200-row limit, refresh, four-column
   table, missing-log notice) and `ProvenanceScreen`, an `rp::dashboard::Screen`
   adapter.
-- `register.{hpp,cpp}` — `rp::dashboard::Screen` factory for the desk shell.
+- `register.{hpp,cpp}` — `rp::dashboard::Screen` factory for the dashboard shell.
 - `test/provenance_live_test.cpp` — POSIX loopback HTTP against a real
   isolated control server.
 - `test/provenance_gui_smoke_test.cpp` — offscreen widget smoke.
@@ -22,7 +22,7 @@ desk, read as the spec). Talks to the existing Python control server on
 ## Build and test
 
 Works both standalone and via `add_subdirectory(dashboard/screens/provenance)`
-from the desk scaffold:
+from the dashboard scaffold:
 
 ```bash
 cmake -S dashboard/screens/provenance -B /tmp/rp-provenance-build
@@ -30,7 +30,7 @@ cmake --build /tmp/rp-provenance-build --parallel
 ctest --test-dir /tmp/rp-provenance-build --output-on-failure
 ```
 
-Live test against a real local control server (see the desk README for the
+Live test against a real local control server (see the dashboard README for the
 full fixture recipe):
 
 ```bash

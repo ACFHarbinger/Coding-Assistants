@@ -78,8 +78,8 @@ std::vector<std::string> split_tags(const std::string& raw) {
   return out;
 }
 
-DeskRole parse_session_role(const json_lite::Value& root, DeskRole fallback) {
-  if (root.is_object() && root.string_or("role") == "partner") return DeskRole::Partner;
+DashboardRole parse_session_role(const json_lite::Value& root, DashboardRole fallback) {
+  if (root.is_object() && root.string_or("role") == "partner") return DashboardRole::Partner;
   return fallback;
 }
 

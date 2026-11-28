@@ -1,4 +1,4 @@
-# Native Desk Library Screen (`dashboard/screens/library`) — Issue `#222`
+# Native Dashboard Library Screen (`dashboard/screens/library`) — Issue `#222`
 
 Port of `dashboard/src/screens/Library.tsx` against `control/src/dashboard/{catalog,ledger}.py` (`GET /catalog`, `GET /ledger`, `POST /ledger/hash`).
 

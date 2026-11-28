@@ -301,7 +301,7 @@ std::string validate_extract_output_dir(const std::string& out_dir, const std::s
         return "Output folder cannot be under Rogue-Play-Datasets (read-only dataset root).";
     }
     if (path_has_segment(lower, "game")) {
-        return "Desk extract outputs must not be written into game/.";
+        return "Dashboard extract outputs must not be written into game/.";
     }
 
     const std::string src_trim = trim(source_path);
