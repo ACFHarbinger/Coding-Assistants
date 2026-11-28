@@ -41,6 +41,7 @@
 #include <QVariantAnimation>
 
 #include <algorithm>
+#include <iterator>
 #include <cmath>
 #include <utility>
 
@@ -2145,9 +2146,8 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     if (!ch->lore.quote.empty()) {
       desc_lines << QString::fromStdString(clean_lore_prose_for_display(ch->lore.quote));
     }
-    if (!ch->brief.quote.empty() && ch->brief.quote != ch->lore.quote) {
-      desc_lines << QString::fromStdString(clean_lore_prose_for_display(ch->brief.quote));
-    }
+    // The brief quote is the brief's heading ("Character 1 Design Brief — …"); it is cited
+    // under Source Citation, not repeated as prose.
     if (!ch->aliases.empty()) {
       QStringList al;
       for (const auto& a : ch->aliases) al << QString::fromStdString(a);
@@ -2190,9 +2190,28 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     links_group_->show();
 
     // §7 Relationships with peer 36 px circular portraits & clean 2-line rows.
-    const auto edges = edges_for_entity(index_, ch->id);
+    // Several §7 edges between the same pair in the same direction and style (e.g. Sabine ->
+    // Charlotte: a story label and a mechanics-only label) fold into one row; labels join,
+    // and a label that is empty with GDD off adds nothing.
+    struct EdgeRow {
+      const AtlasGraphEdge* first = nullptr;
+      QStringList texts;
+    };
+    std::vector<EdgeRow> edge_rows;
+    for (const auto* e : edges_for_entity(index_, ch->id)) {
+      const QString text = edge_text(e->label);
+      auto same = std::find_if(edge_rows.begin(), edge_rows.end(), [&](const EdgeRow& r) {
+        return r.first->from == e->from && r.first->to == e->to && r.first->style == e->style;
+      });
+      if (same == edge_rows.end()) {
+        edge_rows.push_back({e, {}});
+        same = std::prev(edge_rows.end());
+      }
+      if (!text.isEmpty() && !same->texts.contains(text)) same->texts << text;
+    }
     int shown_edges = 0;
-    for (const auto* e : edges) {
+    for (const auto& row : edge_rows) {
+      const auto* e = row.first;
       const bool outgoing = (e->from == ch->id);
       const std::string peer_id = outgoing ? e->to : e->from;
       const auto* peer = find_character(index_, peer_id);
@@ -2201,7 +2220,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
       const QString arrow = outgoing ? QStringLiteral("→") : QStringLiteral("←");
       const QString style_tag =
           (e->style == "dashed") ? QStringLiteral("inferred") : QString::fromStdString(e->style);
-      const QString rel_text = edge_text(e->label);
+      const QString rel_text = row.texts.join(QStringLiteral("; "));
 
       auto* row_frame = new ClickableCardFrame(edges_group_);
       row_frame->setStyleSheet(
