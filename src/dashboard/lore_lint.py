@@ -1,0 +1,253 @@
+"""Lore lint for the atlas (#262, Mistral Cross half of lane A).
+
+Consumes Kimi Cross's ``build_index(repo)`` (``control/src/dashboard/lore_index.py``)
+and adds the repo-hygiene checks the issue lists:
+
+- index build failure (broken §7 mermaid fence, renamed section header,
+  unknown pin character id, missing brief, missing plate field) → FAILURE
+  "index not servable" (the parser fails loudly; the lint must too)
+- plate hash/size mismatch: sha256 + PNG IHDR size of the actual plate file
+  vs ``world_map.json`` → FAILURE
+- playable/boss/elite characters with no brief → FAILURE
+- squad-2 members without a lore-bible §5 section (derived from index data:
+  ``lore is None``) → GAP, reported as an open gap, NOT a failure
+- untyped pin link roles (``role: null``) → GAP
+- box-only ``/workspace/...`` paths in the lore source files → WARNING
+  "not yet in repo"
+
+Report shape: ``{"ok", "failures", "gaps", "warnings", "counts"}`` — exit 1
+only on failures; gaps and warnings never fail the run. Stdlib only. The
+lint never writes to the docs (roadmap rule 1).
+
+CLI (from ``control/`` with ``PYTHONPATH=.``)::
+
+    python3 -m src.dashboard.lore_lint [--repo PATH] [--json]
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import struct
+import sys
+from pathlib import Path
+
+from src.dashboard.lore_index import (
+    CHARACTERS_DIR_REL,
+    LORE_BIBLE_REL,
+    LoreIndexError,
+    SQUAD2_DOC_REL,
+    WORLD_MAP_REL,
+    build_index,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+# Character kinds that must have a brief file. Figures and anonymous
+# entities (Izumi, Tsuki, the Bailiff, the client, the childhood friend)
+# are allowed to have ``brief: null``; they become gaps, not failures.
+BRIEF_KINDS = ("playable", "boss", "elite")
+BOX_PATH_PREFIX = "/workspace/"
+
+# Lore source files scanned for box-only paths.
+LORE_SCAN_FILES = (LORE_BIBLE_REL, SQUAD2_DOC_REL, WORLD_MAP_REL)
+
+
+def _finding(rule: str, message: str, **extra) -> dict:
+    f = {"rule": rule, "message": message}
+    f.update(extra)
+    return f
+
+
+def _png_size(path: Path) -> tuple[int, int]:
+    """Read (width, height) from a PNG IHDR chunk, stdlib only."""
+    with path.open("rb") as fh:
+        header = fh.read(24)
+    if len(header) < 24 or header[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"{path}: not a PNG")
+    if header[12:16] != b"IHDR":
+        raise ValueError(f"{path}: first chunk is not IHDR")
+    width, height = struct.unpack(">II", header[16:24])
+    return width, height
+
+
+def _check_plate(repo: Path) -> list[dict]:
+    """Plate hash + size must match the actual asset (roadmap rule 5)."""
+    findings = []
+    wm_path = repo / WORLD_MAP_REL
+    try:
+        data = json.loads(wm_path.read_text(encoding="utf-8"))
+        continent = data["continent"]
+        plate = {
+            "path": continent["plate_path"],
+            "size": continent["plate_size"],
+            "sha256": continent["plate_sha256"],
+        }
+    except (OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        return [_finding("world-map-parse", f"{WORLD_MAP_REL}: cannot read plate fields: {exc}")]
+
+    plate_path = repo / plate["path"]
+    if not plate_path.is_file():
+        return [_finding("plate-missing", f"plate asset not in repo: {plate['path']}")]
+    digest = hashlib.sha256(plate_path.read_bytes()).hexdigest()
+    if digest != plate["sha256"]:
+        findings.append(_finding(
+            "plate-hash",
+            f"plate hash mismatch: {plate['path']} is {digest}, "
+            f"world_map.json says {plate['sha256']} — pins would land wrong; "
+            f"re-lock or re-hash before drawing",
+            file=plate["path"]))
+    try:
+        actual_size = list(_png_size(plate_path))
+    except ValueError as exc:
+        findings.append(_finding("plate-size", str(exc), file=plate["path"]))
+    else:
+        if actual_size != list(plate["size"]):
+            findings.append(_finding(
+                "plate-size",
+                f"plate size mismatch: {plate['path']} is {actual_size}, "
+                f"world_map.json says {plate['size']}",
+                file=plate["path"]))
+    return findings
+
+
+def _check_briefs(index: dict) -> tuple[list[dict], list[dict]]:
+    """playable/boss/elite without a brief → failure; figure/anonymous → gap."""
+    failures, gaps = [], []
+    for c in index.get("characters", []):
+        if c.get("brief") is None:
+            if c.get("kind") in BRIEF_KINDS:
+                failures.append(_finding(
+                    "missing-brief",
+                    f"{c['id']} ({c.get('kind')}) has no brief file under "
+                    f"{CHARACTERS_DIR_REL}/",
+                    character=c["id"]))
+            else:
+                gaps.append(_finding(
+                    "no-brief",
+                    f"{c['id']} ({c.get('kind')}) has no brief file — allowed "
+                    f"for figures/anonymous, but it cannot be pinned to art",
+                    character=c["id"]))
+    return failures, gaps
+
+
+def _check_squad2_gaps(index: dict) -> list[dict]:
+    """Squad-2 members with no lore_bible §5 entry: open gap, not a failure."""
+    gaps = []
+    for c in index.get("characters", []):
+        if c.get("squad") == 2 and c.get("lore") is None:
+            src = c.get("squad_source") or {}
+            gaps.append(_finding(
+                "squad2-bible-gap",
+                f"{c['id']} (squad 2) has no lore_bible §5 section "
+                f"(squad membership source: {src.get('file', '?')}) — open gap",
+                character=c["id"], source=src))
+    return gaps
+
+
+def _check_untyped_pin_roles(index: dict) -> list[dict]:
+    gaps = []
+    for r in index.get("regions", []):
+        for link in r.get("characters", []):
+            if link.get("role") is None:
+                gaps.append(_finding(
+                    "untyped-pin-role",
+                    f"pin {r['id']} links {link.get('id')} with role null — "
+                    f"render as '?' until typed",
+                    region=r["id"], character=link.get("id")))
+    return gaps
+
+
+def _check_box_paths(repo: Path) -> list[dict]:
+    """Box-only /workspace/... paths in the lore sources → warning."""
+    warnings = []
+    scan = list(LORE_SCAN_FILES)
+    chars_dir = repo / CHARACTERS_DIR_REL
+    if chars_dir.is_dir():
+        scan.extend(str(p.relative_to(repo)) for p in sorted(chars_dir.glob("*.md")))
+    for rel in scan:
+        path = repo / rel
+        if not path.is_file():
+            continue
+        for i, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if BOX_PATH_PREFIX in line:
+                warnings.append(_finding(
+                    "box-only-path",
+                    f"{rel}:{i}: box-only path not yet in repo: "
+                    f"{line.strip()[:120]}",
+                    file=rel, line=i))
+    return warnings
+
+
+def lint(repo: Path) -> dict:
+    """Run all lore lint rules against the checkout at ``repo``."""
+    repo = Path(repo)
+    failures: list[dict] = []
+    gaps: list[dict] = []
+    warnings: list[dict] = []
+
+    index = None
+    try:
+        index = build_index(repo)
+    except LoreIndexError as exc:
+        failures.append(_finding("index-build", f"lore index is not servable: {exc}"))
+
+    failures.extend(_check_plate(repo))
+
+    if index is not None:
+        brief_failures, brief_gaps = _check_briefs(index)
+        failures.extend(brief_failures)
+        gaps.extend(brief_gaps)
+        gaps.extend(_check_squad2_gaps(index))
+        gaps.extend(_check_untyped_pin_roles(index))
+
+    warnings.extend(_check_box_paths(repo))
+
+    return {
+        "ok": not failures,
+        "failures": failures,
+        "gaps": gaps,
+        "warnings": warnings,
+        "counts": {
+            "failures": len(failures),
+            "gaps": len(gaps),
+            "warnings": len(warnings),
+            "characters": len(index["characters"]) if index else 0,
+            "regions": len(index["regions"]) if index else 0,
+            "edges": len(index["graph"]["edges"]) if index else 0,
+        },
+    }
+
+
+def _print_human(report: dict, repo: Path) -> None:
+    print(f"lore lint on {repo}")
+    for f in report["failures"]:
+        print(f"  FAIL  [{f['rule']}] {f['message']}")
+    for g in report["gaps"]:
+        print(f"  GAP   [{g['rule']}] {g['message']}")
+    for w in report["warnings"]:
+        print(f"  WARN  [{w['rule']}] {w['message']}")
+    c = report["counts"]
+    print(f"  -> ok={report['ok']}  failures={c['failures']} gaps={c['gaps']} "
+          f"warnings={c['warnings']} (index: {c['characters']} characters, "
+          f"{c['regions']} regions, {c['edges']} edges)")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Lore lint (#262 lane A)")
+    parser.add_argument("--repo", default=str(REPO_ROOT), help="checkout to lint")
+    parser.add_argument("--json", action="store_true", help="print the JSON report")
+    args = parser.parse_args(argv)
+
+    repo = Path(args.repo).resolve()
+    report = lint(repo)
+    if args.json:
+        print(json.dumps(report, indent=2, sort_keys=True))
+    else:
+        _print_human(report, repo)
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
