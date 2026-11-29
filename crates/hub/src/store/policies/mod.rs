@@ -284,7 +284,8 @@ impl HubStore {
         let handoffs_dir = self.data_dir.join("markdown").join("handoffs");
         fs::create_dir_all(&handoffs_dir)?;
         let stamp = now.replace([':', '.'], "-");
-        let summary_path = handoffs_dir.join(format!("{stamp}-{agent_id}.md"));
+        let safe_agent = agent_id.replace('/', "__");
+        let summary_path = handoffs_dir.join(format!("{stamp}-{safe_agent}.md"));
         fs::write(&summary_path, &summary)?;
 
         let message = self.send_message(
@@ -328,7 +329,8 @@ impl HubStore {
         let handoffs_dir = self.data_dir.join("markdown").join("handoffs");
         fs::create_dir_all(&handoffs_dir)?;
         let stamp = now.replace([':', '.'], "-");
-        let summary_path = handoffs_dir.join(format!("{stamp}-{agent_id}-shutdown.md"));
+        let safe_agent = agent_id.replace('/', "__");
+        let summary_path = handoffs_dir.join(format!("{stamp}-{safe_agent}-shutdown.md"));
         fs::write(&summary_path, &summary)?;
         let message = self.send_message(
             agent_id,

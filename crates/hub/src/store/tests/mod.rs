@@ -14,6 +14,7 @@ mod handoff_filter;
 mod integration;
 mod memory_recall;
 mod memory_tool_scope;
+mod memory_update;
 mod oversight;
 mod peer_dispatch;
 mod peer_dispatch_retry;

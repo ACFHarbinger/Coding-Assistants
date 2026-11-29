@@ -170,6 +170,26 @@ impl HubStore {
         Ok(record)
     }
 
+    /// Patch-style edit: any `None` field keeps the stored value. An empty
+    /// `title` clears it. Re-embeds via [`HubStore::update_memory`].
+    pub fn patch_memory(
+        &self,
+        id: &str,
+        title: Option<&str>,
+        body: Option<&str>,
+        tags: Option<&[String]>,
+    ) -> Result<MemoryRecord, HubError> {
+        let current = self
+            .get_memory(id)?
+            .ok_or_else(|| HubError::NotFound(id.to_string()))?;
+        let new_title = match title {
+            Some("") => None,
+            Some(t) => Some(t),
+            None => current.title.as_deref(),
+        };
+        self.update_memory(id, new_title, body.unwrap_or(&current.body), tags)
+    }
+
     pub fn list_memories(
         &self,
         scope: Option<MemoryScope>,

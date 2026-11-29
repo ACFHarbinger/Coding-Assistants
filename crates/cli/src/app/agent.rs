@@ -17,6 +17,17 @@ pub(crate) enum AgentCommand {
         #[arg(long)]
         id: String,
     },
+    /// Register a new agent identity. With --team, the stored id is
+    /// `<team>/<id>` (an id that already starts with `<team>/` is kept).
+    Register {
+        id: String,
+        /// Display name, e.g. "Claude Cross"
+        #[arg(long)]
+        name: String,
+        /// Team namespace, e.g. "cross"
+        #[arg(long)]
+        team: Option<String>,
+    },
     /// Register an A2A Agent Card for discovery.
     RegisterCard {
         #[arg(long)]
