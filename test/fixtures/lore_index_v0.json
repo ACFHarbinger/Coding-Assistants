@@ -929,6 +929,7 @@
     },
     {
       "aliases": [
+        "Bailiff",
         "Cord-Bound Bailiff"
       ],
       "brief": null,
@@ -950,37 +951,6 @@
         }
       ],
       "lore": {
-        "anchor": "#42-the-iron-conservatory--inferred-grouping",
-        "file": "docs/design/bibles/lore_bible.md",
-        "line": null,
-        "quote": "a salon enforcer (Cord-Bound Bailiff)"
-      },
-      "name": "Cord-Bound Bailiff",
-      "portrait": {
-        "available": true,
-        "crop": null,
-        "path": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg",
-        "source": {
-          "file": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg",
-          "manifest": "concept.portrait.cord_bound_bailiff"
-        },
-        "tier": "T1",
-        "url_full": "/lore/portrait/cord_bound_bailiff?size=full&safe=0",
-        "url_thumb": "/lore/portrait/cord_bound_bailiff?size=thumb&safe=0"
-      },
-      "squad": null,
-      "squad_source": null
-    },
-    {
-      "aliases": [
-        "Bailiff"
-      ],
-      "brief": null,
-      "confidence": "doc",
-      "id": "bailiff",
-      "kind": "figure",
-      "links": [],
-      "lore": {
         "anchor": "#64-other-named-figures",
         "file": "docs/design/bibles/lore_bible.md",
         "line": null,
@@ -996,8 +966,8 @@
           "manifest": "concept.portrait.cord_bound_bailiff"
         },
         "tier": "T1",
-        "url_full": "/lore/portrait/bailiff?size=full&safe=0",
-        "url_thumb": "/lore/portrait/bailiff?size=thumb&safe=0"
+        "url_full": "/lore/portrait/cord_bound_bailiff?size=full&safe=0",
+        "url_thumb": "/lore/portrait/cord_bound_bailiff?size=thumb&safe=0"
       },
       "squad": null,
       "squad_source": null

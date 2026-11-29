@@ -58,7 +58,6 @@ PORTRAITS = {
     "tsuki": {"path": "game/art/concepts/elite-3/necromancer/necromancer-combat.jpg",
               "crop": [0.10, 0.58, 0.24, 0.35]},
     "cord_bound_bailiff": {"path": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg"},
-    "bailiff": {"path": "game/art/concepts/mob-1/cord_bound_bailiff-draft.jpg"},
 }
 
 # Deliberate gaps, kept in code so the lint can quote intent:

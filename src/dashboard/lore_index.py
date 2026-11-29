@@ -98,10 +98,9 @@ _CHARACTERS = (
      "### 6.4 Other named figures", "**Izumi Uma**", "doc"),
     ("tsuki", "Tsuki", "figure", None, None,
      "### 6.4 Other named figures", "The hound is named **Tsuki**", "doc"),
+    # One entity (#322, overseer 2026-11-29): her own §6.4 entry is the citation;
+    # §4.2 only names her role in a list. "Bailiff" stays an alias.
     ("cord_bound_bailiff", "Cord-Bound Bailiff", "figure", None, None,
-     "### 4.2 The Iron Conservatory — inferred grouping",
-     "a salon enforcer (Cord-Bound Bailiff)", "doc"),
-    ("bailiff", "Cord-Bound Bailiff", "figure", None, None,
      "### 6.4 Other named figures",
      "Once beaten, she joins the Annex in the Fixer wing", "doc"),
     ("client", "Scarlett's client", "anonymous", None, None,
@@ -147,6 +146,27 @@ _SQUAD2_QUOTE = "Squad 2, complete (overseer)"
 # and NOT typos: the concordance reports them as `retired`, never `near_miss`
 # (#305). Rows: (retired name, current id of the slot it belonged to, quote
 # from the §1 rule that retires it).
+# Display names that may deliberately belong to more than one entity (#322).
+# Empty today: two entities with one name showed up twice on the cast sheet.
+_SHARED_NAMES: frozenset[str] = frozenset()
+
+
+def _check_unique_names(index: dict) -> None:
+    """Fail loudly when two characters, regions or factions share a display name."""
+    owners: dict[str, str] = {}
+    for group in ("characters", "regions", "factions"):
+        for row in index[group]:
+            name = (row.get("name") or row.get("title") or "").strip()
+            key = name.casefold()
+            if not key or key in _SHARED_NAMES:
+                continue
+            if key in owners:
+                raise LoreIndexError(
+                    f"duplicate display name {name!r}: {owners[key]} and {row['id']} "
+                    "(merge them, or allowlist the name in _SHARED_NAMES)")
+            owners[key] = row["id"]
+
+
 _RETIRED_HEADER = "## 1. Canon rules"
 _RETIRED_NAMES = (
     ("Starlit Weaver-Duelist", "charlotte", "Charlotte's \"Starlit Weaver-Duelist\""),
@@ -213,7 +233,7 @@ _ALIASES = {
     "Izumi Uma": "izumi",
     "Tsuki": "tsuki",
     "Cord-Bound Bailiff": "cord_bound_bailiff",
-    "Bailiff": "bailiff",
+    "Bailiff": "cord_bound_bailiff",
     "Client": "client",
     "Scarlett's client": "client",
     "Friend": "childhood_friend",
@@ -632,6 +652,7 @@ def build_index(repo: Path, *, include_lines: bool = True) -> dict:
             ],
         },
     }
+    _check_unique_names(index)
     return index
 
 

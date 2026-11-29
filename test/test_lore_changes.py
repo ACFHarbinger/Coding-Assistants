@@ -11,6 +11,7 @@ import os
 import re
 import tempfile
 import time
+import subprocess
 import unittest
 import urllib.error
 import urllib.request
@@ -50,14 +51,20 @@ class ChangeFeedTests(unittest.TestCase):
             self.assertRegex(lc["sha"], r"^[0-9a-f]{40}$")
 
     def test_since_feed_lists_commits_with_entities(self):
-        feed = change_feed(REPO, since="HEAD~30")
-        self.assertEqual(feed["since"], "HEAD~30")
+        # Anchor the window on the last commit that touched lore data, so the
+        # test does not depend on how many commits happened since (#322).
+        last = subprocess.run(
+            ["git", "-C", str(REPO), "log", "-1", "--format=%H", "--",
+             "game/data/world_map/world_map.json", "docs/design/bibles/lore_bible.md"],
+            capture_output=True, text=True, check=True).stdout.strip()
+        since = f"{last}~1"
+        feed = change_feed(REPO, since=since)
+        self.assertEqual(feed["since"], since)
         self.assertIn("changes", feed)
         for ch in feed["changes"]:
             self.assertRegex(ch["commit"], r"^[0-9a-f]{40}$")
             self.assertIsInstance(ch["files"], list)
             self.assertIsInstance(ch["entities"], list)
-        # HEAD~30 surely contains commits touching world_map.json or briefs
         touched = {f for ch in feed["changes"] for f in ch["files"]}
         self.assertTrue(any("world_map.json" in f or "lore_bible" in f for f in touched),
                         touched)

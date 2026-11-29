@@ -34,7 +34,7 @@ EXPECTED_CHARACTER_IDS = [
     "louise", "maelis", "kestra", "victoria",
     "vaelen", "nyxara",
     "rose", "verity", "michiko", "izumi", "tsuki",
-    "cord_bound_bailiff", "bailiff", "client", "childhood_friend",
+    "cord_bound_bailiff", "client", "childhood_friend",
 ]
 EXPECTED_REGION_IDS = [
     "feline_homeland", "human_homeland", "eastern_empire",
@@ -230,6 +230,26 @@ class LoudFailureTests(unittest.TestCase):
         shutil.copytree(src / "docs/design/characters",
                         self.repo / "docs/design/characters",
                         dirs_exist_ok=True)
+
+    def test_duplicate_display_name_fails(self) -> None:
+        # #322: the cast sheet showed the Cord-Bound Bailiff twice.
+        from unittest import mock
+        from src.dashboard import lore_index, lore_portraits
+        dup = ("bailiff_twin", "Cord-Bound Bailiff", "figure", None, None, None, None, "doc")
+        portraits = dict(lore_portraits.PORTRAITS)
+        portraits["bailiff_twin"] = portraits["cord_bound_bailiff"]
+        with mock.patch.object(lore_index, "_CHARACTERS", lore_index._CHARACTERS + (dup,)), \
+                mock.patch.object(lore_portraits, "PORTRAITS", portraits):
+            with self.assertRaisesRegex(LoreIndexError, "duplicate display name"):
+                lore_index.build_index(repo_root())
+
+    def test_bailiff_is_one_entity_with_alias(self) -> None:
+        from src.dashboard import lore_index
+        index = lore_index.build_index(repo_root())
+        rows = [c for c in index["characters"] if c["name"] == "Cord-Bound Bailiff"]
+        self.assertEqual([c["id"] for c in rows], ["cord_bound_bailiff"])
+        self.assertIn("Bailiff", rows[0]["aliases"])
+        self.assertEqual(rows[0]["lore"]["anchor"], "#64-other-named-figures")
 
     def _mutate(self, rel: str, old: str, new: str) -> None:
         path = self.repo / rel

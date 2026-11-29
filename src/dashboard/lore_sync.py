@@ -92,15 +92,24 @@ def build_sync_report(repo: Path) -> dict:
                            for r in lvl.get("residents_added", [])})
     index_error = None
     known_ids: set[str] = set()
+    alias_ids: dict[str, str] = {}
     try:
         index = build_index(repo)
         known_ids = {c["id"] for c in index["characters"]}
+        # Engine ids may be a character's alias (annex_wings.json uses "bailiff"
+        # for cord_bound_bailiff, #322); resolve them, and report the mapping.
+        alias_ids = {alias.casefold(): c["id"]
+                     for c in index["characters"] for alias in c.get("aliases", [])}
     except LoreIndexError as exc:
         index_error = str(exc)
+    by_alias = {r: alias_ids[r.casefold()] for r in resident_ids
+                if r not in known_ids and r.casefold() in alias_ids}
     report["residents"] = {
         "engine_ids": resident_ids,
-        "known_in_lore_index": sorted(r for r in resident_ids if r in known_ids),
-        "unknown_in_lore_index": sorted(r for r in resident_ids if r not in known_ids),
+        "known_in_lore_index": sorted(r for r in resident_ids if r in known_ids or r in by_alias),
+        "resolved_by_alias": dict(sorted(by_alias.items())),
+        "unknown_in_lore_index": sorted(r for r in resident_ids
+                                        if r not in known_ids and r not in by_alias),
         "index_error": index_error,
     }
     return report

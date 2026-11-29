@@ -95,6 +95,9 @@ class LiveRepoTests(unittest.TestCase):
         # Circlet Guard officers and the Annex Bailiff id are indexed
         self.assertTrue(report["residents"]["known_in_lore_index"])
         self.assertEqual(report["residents"]["unknown_in_lore_index"], [])
+        # #322: the engine's "bailiff" resolves through the index alias.
+        self.assertEqual(report["residents"]["resolved_by_alias"].get("bailiff"),
+                         "cord_bound_bailiff")
         self.assertEqual(report["annex_wings"]["missing_in_docs"], [])
         self.assertIsNone(report["residents"]["index_error"])
 
