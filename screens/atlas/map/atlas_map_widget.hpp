@@ -30,6 +30,7 @@
 #include <thread>
 #include <vector>
 
+#include "atlas_change_highlight.hpp"
 #include "atlas_model.hpp"
 
 class QCheckBox;
@@ -141,6 +142,13 @@ class AtlasMapWidget : public QWidget {
   void set_pin_medallions_enabled(bool enabled);
   bool pin_medallions_enabled() const { return layout_opts_.show_pin_medallions; }
 
+  // #303: "Changed since…" highlight layer from GET /lore/changes.
+  void set_changed_since_enabled(bool enabled);
+  bool changed_since_enabled() const { return changed_since_enabled_; }
+  void set_change_highlights(MapChangeHighlights highlights);
+  const MapChangeHighlights& change_highlights() const { return change_highlights_; }
+  QString changed_since_layers_label() const;
+
   // U8b (#284): deep-zoom building layer toggle & selection/hover helpers.
   void set_buildings_enabled(bool enabled);
   bool buildings_enabled() const { return buildings_enabled_; }
@@ -183,6 +191,8 @@ class AtlasMapWidget : public QWidget {
     bool region_art_enabled = true;
     double region_art_opacity = 0.80;
     bool buildings_enabled = true;
+    bool changed_since_enabled = false;
+    MapChangeHighlights change_highlights;
     bool nudge_mode = false;
     std::string selected_building_region_id;
     std::string selected_building_id;
@@ -216,6 +226,10 @@ class AtlasMapWidget : public QWidget {
   int drawn_region_art_count() const { return last_drawn_region_art_count_; }
   int drawn_building_count() const { return last_drawn_building_count_; }
   int drawn_portrait_pip_count() const { return last_drawn_pip_count_; }
+  int drawn_changed_pin_count() const { return last_drawn_changed_pin_count_; }
+  int drawn_changed_building_count() const { return last_drawn_changed_building_count_; }
+  bool pulse_timer_active() const;
+  QString last_hover_change_text() const { return last_hover_change_text_; }
   double hover_anim_progress() const { return hover_anim_progress_; }
   double cluster_fan_progress() const { return cluster_fan_progress_; }
 
@@ -237,6 +251,7 @@ class AtlasMapWidget : public QWidget {
   void region_art_toggled(bool enabled);
   void buildings_layer_toggled(bool enabled);
   void pin_portraits_toggled(bool enabled);
+  void changed_since_toggled(bool enabled);
 
  protected:
   void paintEvent(QPaintEvent* event) override;
@@ -253,6 +268,7 @@ class AtlasMapWidget : public QWidget {
   void rebuild_layout(bool trigger_cluster_anim = false);
   void position_hud();
   void update_hud_label();
+  void update_changed_since_checkbox_label();
   void apply_plate_result(uint64_t gen, const PlateValidation& validation, QImage image);
   void load_region_assets_async();
   void request_character_portrait(const std::string& char_id);
@@ -296,6 +312,9 @@ class AtlasMapWidget : public QWidget {
   int last_drawn_region_art_count_ = 0;
   int last_drawn_building_count_ = 0;
   int last_drawn_pip_count_ = 0;
+  int last_drawn_changed_pin_count_ = 0;
+  int last_drawn_changed_building_count_ = 0;
+  QString last_hover_change_text_;
 
   bool hover_card_visible_ = false;
   QRect hover_card_rect_;
@@ -312,6 +331,8 @@ class AtlasMapWidget : public QWidget {
   bool region_art_enabled_ = true;
   double region_art_opacity_ = 0.80;
   bool buildings_enabled_ = true;
+  bool changed_since_enabled_ = false;
+  MapChangeHighlights change_highlights_;
   std::string selected_building_region_id_;
   std::string selected_building_id_;
   std::string hovered_building_region_id_;
@@ -385,6 +406,7 @@ class AtlasMapWidget : public QWidget {
   QCheckBox* region_art_chk_ = nullptr;
   QCheckBox* buildings_chk_ = nullptr;
   QCheckBox* pin_portraits_chk_ = nullptr;
+  QCheckBox* changed_since_chk_ = nullptr;
   QCheckBox* confidence_locked_chk_ = nullptr;
   QSlider* region_opacity_slider_ = nullptr;
   QLabel* region_opacity_label_ = nullptr;

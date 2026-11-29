@@ -161,6 +161,35 @@ void AtlasChangesPanel::build_ui() {
   summary_label_->setStyleSheet(
       "QLabel { background: transparent; border: none; color: #9e8a78; font-size: 11px; }");
   flay->addWidget(summary_label_);
+
+  // Active single-commit highlight indicator bar (#303).
+  selected_commit_bar_ = new QWidget(filter_card);
+  selected_commit_bar_->setStyleSheet(
+      "QWidget { background: #162b25; border: 1px solid #48e0a8; border-radius: 6px; }");
+  auto* sel_row = new QHBoxLayout(selected_commit_bar_);
+  sel_row->setContentsMargins(7, 4, 7, 4);
+  sel_row->setSpacing(6);
+  selected_commit_label_ = new QLabel(selected_commit_bar_);
+  selected_commit_label_->setWordWrap(true);
+  selected_commit_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
+  selected_commit_label_->setStyleSheet(
+      "QLabel { background: transparent; border: none; color: #9ff5d3; font-size: 11px; "
+      "font-weight: bold; }");
+  sel_row->addWidget(selected_commit_label_, 1);
+  clear_commit_btn_ = new QPushButton(QStringLiteral("All commits"), selected_commit_bar_);
+  clear_commit_btn_->setCursor(Qt::PointingHandCursor);
+  clear_commit_btn_->setToolTip(
+      QStringLiteral("Clear single-commit map filter and highlight all commits since ref"));
+  clear_commit_btn_->setStyleSheet(
+      "QPushButton { background: #1e3d34; color: #d8fff0; border: 1px solid #48e0a8; "
+      "border-radius: 5px; padding: 2px 7px; font-size: 10px; font-weight: bold; }"
+      "QPushButton:hover { background: #285246; }");
+  connect(clear_commit_btn_, &QPushButton::clicked, this,
+          &AtlasChangesPanel::clear_selected_commit);
+  sel_row->addWidget(clear_commit_btn_);
+  selected_commit_bar_->setVisible(false);
+  flay->addWidget(selected_commit_bar_);
+
   root->addWidget(filter_card);
 
   // Scrollable list of commit cards (never clips horizontally).
@@ -216,6 +245,45 @@ void AtlasChangesPanel::reset_layout() {
   restoring_ = false;
   rp::dashboard::common::LayoutStore::save_filter_string(kScreenId, kSinceFilterKey,
                                                          QString::fromLatin1(kDefaultSince));
+  clear_selected_commit();
+}
+
+QString AtlasChangesPanel::active_since_label() const {
+  if (!active_date_cutoff_.trimmed().isEmpty()) return active_date_cutoff_.trimmed();
+  const QString typed = since_input();
+  if (!typed.isEmpty()) return typed;
+  if (!last_feed_.since.empty()) return QString::fromStdString(last_feed_.since);
+  return QString::fromLatin1(kDefaultSince);
+}
+
+void AtlasChangesPanel::set_selected_commit_sha(const QString& full_sha) {
+  const QString cleaned = full_sha.trimmed();
+  if (selected_commit_sha_ == cleaned) return;
+  selected_commit_sha_ = cleaned;
+  update_selected_commit_banner();
+  rebuild_cards();
+  emit commit_selected(selected_commit_sha_);
+}
+
+void AtlasChangesPanel::clear_selected_commit() {
+  if (selected_commit_sha_.isEmpty()) return;
+  selected_commit_sha_.clear();
+  update_selected_commit_banner();
+  rebuild_cards();
+  emit commit_selected(QString());
+}
+
+void AtlasChangesPanel::update_selected_commit_banner() {
+  if (!selected_commit_bar_ || !selected_commit_label_) return;
+  if (selected_commit_sha_.isEmpty()) {
+    selected_commit_bar_->setVisible(false);
+    return;
+  }
+  const QString short_sha =
+      QString::fromStdString(format_short_sha(selected_commit_sha_.toStdString()));
+  selected_commit_label_->setText(
+      QStringLiteral("Map highlight: commit %1 only").arg(short_sha));
+  selected_commit_bar_->setVisible(true);
 }
 
 void AtlasChangesPanel::ensure_loaded() {
@@ -274,12 +342,16 @@ void AtlasChangesPanel::fetch_with_plan(const SinceQueryPlan& plan, int fallback
       const std::string msg =
           format_changes_fetch_error(resp.status, resp.error.toStdString(), body, plan.raw_input);
       displayed_changes_.clear();
+      raw_feed_json_.clear();
+      selected_commit_sha_.clear();
+      update_selected_commit_banner();
       rebuild_cards();
       status_strip_->set_error(QString::fromStdString(msg));
       summary_label_->setText(
           resp.status == 400
               ? QStringLiteral("Invalid revision — enter a valid git ref or YYYY-MM-DD date, or pick a preset.")
               : QStringLiteral("Control server unavailable — start the server and click Retry."));
+      emit feed_changed();
       emit feed_load_completed(false);
       return;
     }
@@ -307,13 +379,27 @@ bool AtlasChangesPanel::load_recent_changes_json(const std::string& json_text,
   }
   loaded_once_ = true;
   last_feed_ = std::move(parsed);
+  raw_feed_json_ = json_text;
+  active_date_cutoff_ = date_cutoff.trimmed();
 
-  const std::string cutoff = date_cutoff.trimmed().toStdString();
+  const std::string cutoff = active_date_cutoff_.toStdString();
   if (!cutoff.empty()) {
     displayed_changes_ = filter_changes_since_date(last_feed_.changes, cutoff);
   } else {
     displayed_changes_ = last_feed_.changes;
   }
+
+  // Clear stale commit selection if the newly loaded window no longer contains it.
+  if (!selected_commit_sha_.isEmpty()) {
+    const std::string want = selected_commit_sha_.toStdString();
+    const bool still_present = std::any_of(
+        displayed_changes_.begin(), displayed_changes_.end(),
+        [&](const LoreChangeEntry& e) { return e.commit == want; });
+    if (!still_present) {
+      selected_commit_sha_.clear();
+    }
+  }
+  update_selected_commit_banner();
 
   const QString head_short = QString::fromStdString(format_short_sha(last_feed_.head));
   const QString filter_desc =
@@ -342,6 +428,7 @@ bool AtlasChangesPanel::load_recent_changes_json(const std::string& json_text,
   }
 
   rebuild_cards();
+  emit feed_changed();
   return true;
 }
 
@@ -394,18 +481,25 @@ void AtlasChangesPanel::rebuild_cards() {
   if (!cards_layout_) return;
 
   for (const auto& entry : displayed_changes_) {
+    const QString full_sha = QString::fromStdString(entry.commit);
+    const bool is_selected_commit =
+        !selected_commit_sha_.isEmpty() && full_sha == selected_commit_sha_;
+
     auto* card = new QFrame(cards_host_);
     card->setStyleSheet(
-        "QFrame { background: #221712; border: 1px solid #4d3627; border-radius: 8px; }");
+        is_selected_commit
+            ? QStringLiteral(
+                  "QFrame { background: #192924; border: 1.5px solid #48e0a8; border-radius: 8px; }")
+            : QStringLiteral(
+                  "QFrame { background: #221712; border: 1px solid #4d3627; border-radius: 8px; }"));
     auto* clay = new QVBoxLayout(card);
     clay->setContentsMargins(10, 8, 10, 8);
     clay->setSpacing(5);
 
-    // Row 1: clickable short SHA pill + date + author.
+    // Row 1: clickable short SHA pill + date + author + "Highlight on map" toggle (#303).
     auto* meta_row = new QHBoxLayout();
     meta_row->setSpacing(6);
 
-    const QString full_sha = QString::fromStdString(entry.commit);
     const QString short_sha = QString::fromStdString(format_short_sha(entry.commit));
     auto* sha_btn = new QPushButton(short_sha, card);
     sha_btn->setCursor(Qt::PointingHandCursor);
@@ -432,6 +526,35 @@ void AtlasChangesPanel::rebuild_cards() {
     meta_lbl->setStyleSheet(
         "QLabel { background: transparent; border: none; color: #b8a391; font-size: 11px; }");
     meta_row->addWidget(meta_lbl, 1);
+
+    if (!full_sha.isEmpty()) {
+      auto* map_btn = new QPushButton(
+          is_selected_commit ? QStringLiteral("On Map ✓") : QStringLiteral("Map"), card);
+      map_btn->setCursor(Qt::PointingHandCursor);
+      map_btn->setToolTip(
+          is_selected_commit
+              ? QStringLiteral("Click to clear single-commit filter and show all commits since ref")
+              : QStringLiteral("Highlight only this commit's pins and buildings on the map (#303)"));
+      map_btn->setStyleSheet(
+          is_selected_commit
+              ? QStringLiteral(
+                    "QPushButton { background: #1f4d3e; color: #d8fff0; border: 1px solid #48e0a8; "
+                    "border-radius: 6px; padding: 1px 7px; font-size: 10px; font-weight: bold; }"
+                    "QPushButton:hover { background: #296350; }")
+              : QStringLiteral(
+                    "QPushButton { background: #261a14; color: #a8e8ce; border: 1px solid #3c6958; "
+                    "border-radius: 6px; padding: 1px 7px; font-size: 10px; font-weight: bold; }"
+                    "QPushButton:hover { background: #1c362d; border-color: #48e0a8; }"));
+      connect(map_btn, &QPushButton::clicked, this, [this, full_sha, is_selected_commit]() {
+        if (is_selected_commit) {
+          clear_selected_commit();
+        } else {
+          set_selected_commit_sha(full_sha);
+        }
+      });
+      meta_row->addWidget(map_btn);
+    }
+
     clay->addLayout(meta_row);
 
     // Row 2: commit subject.

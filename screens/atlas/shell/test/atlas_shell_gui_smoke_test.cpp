@@ -1110,6 +1110,55 @@ int main(int argc, char* argv[]) {
     if (w->active_source_dialog()) w->active_source_dialog()->close();
   }
 
+  // 7e. "Changed since…" map highlight + single-commit selection from Changes tab (#303).
+  {
+    auto* mw = w->map_widget();
+    check(mw != nullptr, "map_widget present for #303 checks");
+    if (mw) {
+      w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Map);
+      w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Changes);
+      check(cp->displayed_commit_count() == 2, "Changes panel has 2 commits loaded");
+
+      // Turning on Layers "Changed since…" maps all commits in the Changes tab feed.
+      mw->set_changed_since_enabled(true);
+      check(mw->changed_since_enabled(), "Changed since layer toggles ON");
+      check(!mw->change_highlights().empty(), "Map change highlights populated from Changes tab");
+      const size_t full_pins = mw->change_highlights().pins.size();
+      const size_t full_bldgs = mw->change_highlights().buildings.size();
+      check(full_pins >= 1 || full_bldgs >= 1,
+            "At least one pin or building highlighted across Changes window");
+
+      // Selecting the second commit in Changes tab restricts map highlight to ONLY that commit.
+      const QString second_sha = QString::fromStdString(cp->displayed_changes()[1].commit);
+      mw->set_changed_since_enabled(false);
+      cp->set_selected_commit_sha(second_sha);
+      check(mw->changed_since_enabled(),
+            "Selecting a commit in Changes tab automatically enables map highlight");
+      check(mw->change_highlights().has_selected_commit() &&
+                QString::fromStdString(mw->change_highlights().selected_commit_sha) == second_sha,
+            "Map highlights restricted to selected commit SHA");
+
+      // Clearing the commit filter restores the full Changes-tab window.
+      cp->clear_selected_commit();
+      check(!mw->change_highlights().has_selected_commit() &&
+                mw->change_highlights().pins.size() == full_pins &&
+                mw->change_highlights().buildings.size() == full_bldgs,
+            "Clearing commit filter restores full Changes-tab ref highlights");
+
+      // Ctrl+K command toggles map Changed Since highlight.
+      bool found_changed_cmd = false;
+      for (const auto& cmd : screen.commands()) {
+        if (cmd.id == "atlas.map.changed_since") {
+          found_changed_cmd = true;
+          cmd.invoke();
+          break;
+        }
+      }
+      check(found_changed_cmd && !mw->changed_since_enabled(),
+            "Ctrl+K 'atlas.map.changed_since' command toggles highlight OFF");
+    }
+  }
+
   // 8. Empty state on third /lore/index response.
   w->reload();
   wait_until(app, [&]() { return w->status_strip()->state() == StripState::Empty; });

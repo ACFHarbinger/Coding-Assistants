@@ -48,7 +48,52 @@ QColor color_inferred_fill() { return QColor(224, 122, 95, 210); }  // amber-cor
 QColor color_inferred_rim() { return QColor(246, 173, 120); }       // warm dashed rim
 QColor color_open_fill() { return QColor(156, 136, 214, 220); }     // muted violet "?"
 QColor color_selected_halo() { return QColor(255, 240, 175, 235); }
+QColor color_changed_ring() { return QColor(72, 224, 168); }  // luminous emerald-jade (#303)
 QColor color_panel_bg() { return QColor(22, 18, 28, 242); }
+
+void paint_pin_changed_glow(QPainter& p, const QPointF& center, double radius, bool also_selected,
+                            double glow_strength) {
+  const double ring_r = radius + (also_selected ? 8.6 : 6.2);
+  const double glow_outer = ring_r + 6.5;
+  const double s = std::clamp(glow_strength, 0.0, 1.0);
+
+  p.save();
+  QRadialGradient grad(center, glow_outer);
+  grad.setColorAt(0.0, QColor(72, 224, 168, 0));
+  grad.setColorAt(std::clamp((radius + 1.0) / glow_outer, 0.0, 0.85), QColor(72, 224, 168, 0));
+  grad.setColorAt(std::clamp(ring_r / glow_outer, 0.1, 0.92),
+                  QColor(72, 224, 168, static_cast<int>(std::llround(86.0 * s))));
+  grad.setColorAt(1.0, QColor(72, 224, 168, 0));
+  p.setPen(Qt::NoPen);
+  p.setBrush(grad);
+  p.drawEllipse(center, glow_outer, glow_outer);
+
+  QColor ring = color_changed_ring();
+  ring.setAlpha(static_cast<int>(std::llround(226.0 * s)));
+  p.setBrush(Qt::NoBrush);
+  p.setPen(QPen(ring, 2.0, Qt::SolidLine));
+  p.drawEllipse(center, ring_r, ring_r);
+  p.restore();
+}
+
+void paint_building_changed_glow(QPainter& p, const QRectF& box, bool also_selected,
+                                 double glow_strength) {
+  const double pad = also_selected ? 6.0 : 4.0;
+  const double s = std::clamp(glow_strength, 0.0, 1.0);
+
+  p.save();
+  p.setBrush(Qt::NoBrush);
+  QColor outer = color_changed_ring();
+  outer.setAlpha(static_cast<int>(std::llround(68.0 * s)));
+  p.setPen(QPen(outer, 5.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+  p.drawRoundedRect(box.adjusted(-pad - 1.2, -pad - 1.2, pad + 1.2, pad + 1.2), 8.5, 8.5);
+
+  QColor ring = color_changed_ring();
+  ring.setAlpha(static_cast<int>(std::llround(224.0 * s)));
+  p.setPen(QPen(ring, 1.9, Qt::SolidLine));
+  p.drawRoundedRect(box.adjusted(-pad, -pad, pad, pad), 7.5, 7.5);
+  p.restore();
+}
 QColor color_panel_text() { return QColor(242, 236, 226); }
 QColor color_panel_muted() { return QColor(180, 172, 164); }
 
@@ -579,7 +624,9 @@ AtlasMapWidget::AtlasMapWidget(QWidget* parent) : QWidget(parent) {
   pulse_timer_ = new QTimer(this);
   pulse_timer_->setInterval(33);
   connect(pulse_timer_, &QTimer::timeout, this, [this]() {
-    if (!animations_enabled_ || layout_opts_.selected_pin_id.empty() || !plate_valid()) {
+    const bool has_changed_glow = changed_since_enabled_ && !change_highlights_.empty();
+    if (!animations_enabled_ || (layout_opts_.selected_pin_id.empty() && !has_changed_glow) ||
+        !plate_valid()) {
       pulse_timer_->stop();
       selection_pulse_alpha_ = 0.92;
       return;
@@ -678,6 +725,15 @@ AtlasMapWidget::AtlasMapWidget(QWidget* parent) : QWidget(parent) {
   connect(pin_portraits_chk_, &QCheckBox::toggled, this,
           &AtlasMapWidget::set_pin_portraits_enabled);
   pop_l->addWidget(pin_portraits_chk_);
+
+  changed_since_chk_ = new QCheckBox("Changed since…", layers_popover_);
+  changed_since_chk_->setChecked(changed_since_enabled_);
+  changed_since_chk_->setToolTip(
+      "Highlight pins and buildings whose lore changed since the chosen ref in the Changes tab "
+      "(#303).");
+  connect(changed_since_chk_, &QCheckBox::toggled, this,
+          &AtlasMapWidget::set_changed_since_enabled);
+  pop_l->addWidget(changed_since_chk_);
 
   confidence_locked_chk_ = new QCheckBox("Confidence Rings (Locked)", layers_popover_);
   confidence_locked_chk_->setChecked(true);
@@ -1196,7 +1252,9 @@ void AtlasMapWidget::start_hover_animation(bool showing) {
 
 void AtlasMapWidget::sync_selection_pulse_timer() {
   if (!pulse_timer_) return;
-  if (animations_enabled_ && !layout_opts_.selected_pin_id.empty() && plate_valid()) {
+  const bool has_changed_glow = changed_since_enabled_ && !change_highlights_.empty();
+  if (animations_enabled_ && (!layout_opts_.selected_pin_id.empty() || has_changed_glow) &&
+      plate_valid()) {
     if (!pulse_timer_->isActive()) {
       pulse_clock_.restart();
       pulse_timer_->start();
@@ -1205,6 +1263,10 @@ void AtlasMapWidget::sync_selection_pulse_timer() {
     pulse_timer_->stop();
     selection_pulse_alpha_ = 0.92;
   }
+}
+
+bool AtlasMapWidget::pulse_timer_active() const {
+  return pulse_timer_ && pulse_timer_->isActive();
 }
 
 QPointF AtlasMapWidget::animated_item_pos(const LaidOutItem& item) const {
@@ -1442,6 +1504,41 @@ void AtlasMapWidget::set_pin_medallions_enabled(bool enabled) {
   layout_opts_.show_pin_medallions = enabled;
   rebuild_layout();
   update();
+}
+
+void AtlasMapWidget::set_changed_since_enabled(bool enabled) {
+  if (changed_since_enabled_ == enabled) return;
+  changed_since_enabled_ = enabled;
+  if (changed_since_chk_ && changed_since_chk_->isChecked() != enabled) {
+    changed_since_chk_->blockSignals(true);
+    changed_since_chk_->setChecked(enabled);
+    changed_since_chk_->blockSignals(false);
+  }
+  update_changed_since_checkbox_label();
+  sync_selection_pulse_timer();
+  emit changed_since_toggled(enabled);
+  update();
+}
+
+void AtlasMapWidget::set_change_highlights(MapChangeHighlights highlights) {
+  change_highlights_ = std::move(highlights);
+  update_changed_since_checkbox_label();
+  sync_selection_pulse_timer();
+  update();
+}
+
+QString AtlasMapWidget::changed_since_layers_label() const {
+  return changed_since_chk_ ? changed_since_chk_->text()
+                            : QString::fromStdString(format_change_layers_label(change_highlights_));
+}
+
+void AtlasMapWidget::update_changed_since_checkbox_label() {
+  if (!changed_since_chk_) return;
+  const QString lbl = QString::fromStdString(format_change_layers_label(change_highlights_));
+  if (changed_since_chk_->text() != lbl) {
+    changed_since_chk_->setText(lbl);
+    position_hud();
+  }
 }
 
 void AtlasMapWidget::set_buildings_enabled(bool enabled) {
@@ -1735,6 +1832,9 @@ void AtlasMapWidget::paintEvent(QPaintEvent* /*event*/) {
   last_drawn_region_art_count_ = 0;
   last_drawn_building_count_ = 0;
   last_drawn_pip_count_ = 0;
+  last_drawn_changed_pin_count_ = 0;
+  last_drawn_changed_building_count_ = 0;
+  last_hover_change_text_.clear();
   hover_card_visible_ = false;
   hover_card_rect_ = QRect();
 
@@ -1901,6 +2001,14 @@ void AtlasMapWidget::paint_building_layer(QPainter& p) {
     } else if (is_drafted) {
       frame_col = color_draft_ring();
       frame_style = Qt::DashLine;
+    }
+
+    // #303: "Changed since…" subtle ring/glow on changed buildings (static when Motion OFF).
+    if (changed_since_enabled_ && change_highlights_.find_building(b.region_id, b.building_id)) {
+      const double glow =
+          animations_enabled_ ? (0.68 + 0.32 * ((selection_pulse_alpha_ - 0.55) / 0.45)) : 0.88;
+      paint_building_changed_glow(p, box, b.selected || b.hovered, glow);
+      ++last_drawn_changed_building_count_;
     }
 
     // Hover / selection highlight halo (selection uses pulse alpha when animations enabled).
@@ -2197,6 +2305,14 @@ void AtlasMapWidget::paint_item(QPainter& p, const LaidOutItem& item) {
   const QPointF delta = center - QPointF(item.sx, item.sy);
   const double r = item.marker_rect.w * 0.5;
 
+  // #303: "Changed since…" subtle ring/glow on changed pins/clusters (static when Motion OFF).
+  if (changed_since_enabled_ && change_highlights_.find_item(item)) {
+    const double glow =
+        animations_enabled_ ? (0.68 + 0.32 * ((selection_pulse_alpha_ - 0.55) / 0.45)) : 0.88;
+    paint_pin_changed_glow(p, center, r, item.selected || item.hovered, glow);
+    ++last_drawn_changed_pin_count_;
+  }
+
   // L3: Selection / hover halo (animated 2400 ms InOutSine pulse when animations_enabled_).
   if (item.selected || item.hovered) {
     QColor halo = item.selected ? color_selected_halo() : QColor(255, 255, 255, 195);
@@ -2491,6 +2607,21 @@ void AtlasMapWidget::paint_hover_card(QPainter& p, const LaidOutItem& item) {
   const int blurb_h =
       blurb.isEmpty() ? 0
                       : std::min(144, body_fm.boundingRect(0, 0, inner_w, 240, Qt::TextWordWrap, blurb).height());
+  QString change_hdr;
+  QString change_subj;
+  int change_box_h = 0;
+  if (changed_since_enabled_) {
+    if (const ChangeHighlightInfo* chi = change_highlights_.find_item(item)) {
+      change_hdr = QString::fromStdString(format_change_hover_header(*chi));
+      change_subj = QString::fromStdString(format_change_hover_subject(*chi, 110));
+      last_hover_change_text_ = change_hdr + "\n" + change_subj;
+      const int ch_hdr_h =
+          meta_fm.boundingRect(0, 0, inner_w - 14, 32, Qt::TextWordWrap, change_hdr).height();
+      const int ch_subj_h =
+          meta_fm.boundingRect(0, 0, inner_w - 14, 54, Qt::TextWordWrap, change_subj).height();
+      change_box_h = 8 + ch_hdr_h + 2 + ch_subj_h + 6;
+    }
+  }
   const int src_h =
       source_line.isEmpty()
           ? 0
@@ -2498,6 +2629,7 @@ void AtlasMapWidget::paint_hover_card(QPainter& p, const LaidOutItem& item) {
 
   const int card_h = 12 + title_h + 6 + chips_h +
                      (portrait_strip_h > 0 ? portrait_strip_h + 8 : 0) +
+                     (change_box_h > 0 ? change_box_h + 8 : 0) +
                      (blurb_h > 0 ? blurb_h + 8 : 0) + src_h + 10;
 
   const QPointF center = animated_item_pos(item);
@@ -2615,6 +2747,27 @@ void AtlasMapWidget::paint_hover_card(QPainter& p, const LaidOutItem& item) {
     cy += portrait_strip_h - 15 + 8;
   }
 
+  if (change_box_h > 0) {
+    const QRect cbox(card.left() + 12, cy, inner_w, change_box_h);
+    p.setBrush(QColor(22, 46, 38, 224));
+    p.setPen(QPen(color_changed_ring(), 1.1));
+    p.drawRoundedRect(cbox, 5.0, 5.0);
+    QFont ch_hdr_f = meta_f;
+    ch_hdr_f.setBold(true);
+    p.setFont(ch_hdr_f);
+    p.setPen(color_changed_ring());
+    const int ch_hdr_h =
+        meta_fm.boundingRect(0, 0, inner_w - 14, 32, Qt::TextWordWrap, change_hdr).height();
+    p.drawText(QRect(cbox.left() + 7, cbox.top() + 4, inner_w - 14, ch_hdr_h + 2),
+               Qt::TextWordWrap, change_hdr);
+    p.setFont(meta_f);
+    p.setPen(color_panel_text());
+    p.drawText(QRect(cbox.left() + 7, cbox.top() + 4 + ch_hdr_h + 2, inner_w - 14,
+                     change_box_h - ch_hdr_h - 8),
+               Qt::TextWordWrap, change_subj);
+    cy += change_box_h + 8;
+  }
+
   if (blurb_h > 0) {
     p.setFont(body_f);
     p.setPen(color_panel_text());
@@ -2672,13 +2825,30 @@ void AtlasMapWidget::paint_building_hover_card(QPainter& p, const LaidOutBuildin
   const int chips_h = 20;
   const int hint_h =
       meta_fm.boundingRect(0, 0, inner_w, 44, Qt::TextWordWrap, action_hint).height() + 2;
+  QString change_hdr;
+  QString change_subj;
+  int change_box_h = 0;
+  if (changed_since_enabled_) {
+    if (const ChangeHighlightInfo* chi =
+            change_highlights_.find_building(bldg.region_id, bldg.building_id)) {
+      change_hdr = QString::fromStdString(format_change_hover_header(*chi));
+      change_subj = QString::fromStdString(format_change_hover_subject(*chi, 110));
+      last_hover_change_text_ = change_hdr + "\n" + change_subj;
+      const int ch_hdr_h =
+          meta_fm.boundingRect(0, 0, inner_w - 14, 32, Qt::TextWordWrap, change_hdr).height();
+      const int ch_subj_h =
+          meta_fm.boundingRect(0, 0, inner_w - 14, 54, Qt::TextWordWrap, change_subj).height();
+      change_box_h = 8 + ch_hdr_h + 2 + ch_subj_h + 6;
+    }
+  }
   const int src_h =
       source_line.isEmpty()
           ? 0
           : std::min(84, meta_fm.boundingRect(0, 0, inner_w, 120, Qt::TextWordWrap, source_line).height()) +
                 6;
 
-  const int card_h = 10 + title_h + 2 + sub_h + 6 + chips_h + 6 + hint_h + src_h + 10;
+  const int card_h = 10 + title_h + 2 + sub_h + 6 + chips_h +
+                     (change_box_h > 0 ? change_box_h + 6 : 0) + 6 + hint_h + src_h + 10;
 
   int x = static_cast<int>(std::llround(bldg.sx + bldg.rect.w * 0.5 + 14.0));
   int y = static_cast<int>(std::llround(bldg.sy - card_h * 0.40));
@@ -2762,6 +2932,27 @@ void AtlasMapWidget::paint_building_hover_card(QPainter& p, const LaidOutBuildin
   draw_chip(card.left() + 18 + pw_chip, c_txt, c_col, c_st);
   cy += chips_h + 6;
 
+  if (change_box_h > 0) {
+    const QRect cbox(card.left() + 12, cy, inner_w, change_box_h);
+    p.setBrush(QColor(22, 46, 38, 224));
+    p.setPen(QPen(color_changed_ring(), 1.1));
+    p.drawRoundedRect(cbox, 5.0, 5.0);
+    QFont ch_hdr_f = meta_f;
+    ch_hdr_f.setBold(true);
+    p.setFont(ch_hdr_f);
+    p.setPen(color_changed_ring());
+    const int ch_hdr_h =
+        meta_fm.boundingRect(0, 0, inner_w - 14, 32, Qt::TextWordWrap, change_hdr).height();
+    p.drawText(QRect(cbox.left() + 7, cbox.top() + 4, inner_w - 14, ch_hdr_h + 2),
+               Qt::TextWordWrap, change_hdr);
+    p.setFont(meta_f);
+    p.setPen(color_panel_text());
+    p.drawText(QRect(cbox.left() + 7, cbox.top() + 4 + ch_hdr_h + 2, inner_w - 14,
+                     change_box_h - ch_hdr_h - 8),
+               Qt::TextWordWrap, change_subj);
+    cy += change_box_h + 6;
+  }
+
   p.setFont(meta_f);
   p.setPen(QColor(227, 198, 128));
   p.drawText(QRect(card.left() + 12, cy, inner_w, hint_h + 2), Qt::TextWordWrap, action_hint);
@@ -2777,8 +2968,9 @@ void AtlasMapWidget::paint_building_hover_card(QPainter& p, const LaidOutBuildin
 void AtlasMapWidget::paint_legend(QPainter& p) {
   if (width() < 360 || height() < 240) return;
 
-  const int leg_w = 252;
-  const int leg_h = 124;
+  const bool show_changed_row = changed_since_enabled_ && !change_highlights_.empty();
+  const int leg_w = show_changed_row ? 276 : 252;
+  const int leg_h = show_changed_row ? 146 : 124;
   const QRect box(12, height() - leg_h - 12, leg_w, leg_h);
 
   p.save();
@@ -2846,6 +3038,17 @@ void AtlasMapWidget::paint_legend(QPainter& p) {
   p.setPen(color_panel_text());
   p.drawText(x_text, y + 4, "Building icon / sprite (1.8x+)");
 
+  if (show_changed_row) {
+    y += step;
+    p.setBrush(QColor(72, 224, 168, 42));
+    p.setPen(QPen(color_changed_ring(), 1.8, Qt::SolidLine));
+    p.drawEllipse(QPointF(x_icon, y), 7.0, 7.0);
+    p.setPen(color_changed_ring());
+    const QFontMetrics lfm(f);
+    const QString ch_lbl = QString::fromStdString(format_change_legend_label(change_highlights_));
+    p.drawText(x_text, y + 4, lfm.elidedText(ch_lbl, Qt::ElideRight, leg_w - 42));
+  }
+
   p.restore();
 }
 
@@ -2868,6 +3071,8 @@ AtlasMapWidget::ExportSnapshot AtlasMapWidget::capture_export_snapshot() const {
   snap.region_art_enabled = region_art_enabled_;
   snap.region_art_opacity = region_art_opacity_;
   snap.buildings_enabled = buildings_enabled_;
+  snap.changed_since_enabled = changed_since_enabled_;
+  snap.change_highlights = change_highlights_;
   snap.nudge_mode = nudge_mode_;
   snap.selected_building_region_id = selected_building_region_id_;
   snap.selected_building_id = selected_building_id_;
@@ -3056,6 +3261,11 @@ void AtlasMapWidget::render_export_snapshot(
         } else if (is_drafted) {
           frame_col = color_draft_ring();
           frame_style = Qt::DashLine;
+        }
+
+        if (snap.changed_since_enabled &&
+            snap.change_highlights.find_building(b.region_id, b.building_id)) {
+          paint_building_changed_glow(p, box, b.selected, 0.88);
         }
 
         if (b.selected) {
@@ -3270,6 +3480,9 @@ void AtlasMapWidget::render_export_snapshot(
 
     const QPointF center(item.sx, item.sy);
     const double r = item.marker_rect.w * 0.5;
+    if (snap.changed_since_enabled && snap.change_highlights.find_item(item)) {
+      paint_pin_changed_glow(p, center, r, item.selected, 0.88);
+    }
     if (item.selected) {
       p.setBrush(Qt::NoBrush);
       p.setPen(QPen(color_selected_halo(), 3.0));
@@ -3478,8 +3691,9 @@ void AtlasMapWidget::render_export_snapshot(
   // Optional bottom-left confidence legend (mirrors paint_legend exactly).
   report(90, QStringLiteral("Drawing confidence legend…"));
   if (include_legend && lw >= 360.0 && lh >= 240.0) {
-    const int leg_w = 252;
-    const int leg_h = 124;
+    const bool show_changed_row = snap.changed_since_enabled && !snap.change_highlights.empty();
+    const int leg_w = show_changed_row ? 276 : 252;
+    const int leg_h = show_changed_row ? 146 : 124;
     const QRect box(12, static_cast<int>(std::llround(lh)) - leg_h - 12, leg_w, leg_h);
 
     p.save();
@@ -3541,6 +3755,18 @@ void AtlasMapWidget::render_export_snapshot(
                              QColor(227, 184, 87, 45), snap.base_font);
     p.setPen(color_panel_text());
     p.drawText(x_text, y + 4, "Building icon / sprite (1.8x+)");
+
+    if (show_changed_row) {
+      y += step;
+      p.setBrush(QColor(72, 224, 168, 42));
+      p.setPen(QPen(color_changed_ring(), 1.8, Qt::SolidLine));
+      p.drawEllipse(QPointF(x_icon, y), 7.0, 7.0);
+      p.setPen(color_changed_ring());
+      const QFontMetrics lfm(f);
+      const QString ch_lbl =
+          QString::fromStdString(format_change_legend_label(snap.change_highlights));
+      p.drawText(x_text, y + 4, lfm.elidedText(ch_lbl, Qt::ElideRight, leg_w - 42));
+    }
 
     p.restore();
   }
