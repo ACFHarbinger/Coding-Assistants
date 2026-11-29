@@ -34,6 +34,7 @@
 #include "dashboard/core/screen.h"
 #include "dashboard/screens/atlas/shell/atlas_changes_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_index_model.hpp"
+#include "dashboard/screens/atlas/shell/atlas_open_questions_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_saved_views.hpp"
 #include "dashboard/screens/common/screen_status_strip.hpp"
 
@@ -84,6 +85,7 @@ namespace rp::dashboard::atlas_shell {
 
 class AtlasAvatarWidget;
 class AtlasChangesPanel;
+class AtlasOpenQuestionsPanel;
 
 enum class SelectionKind { None, Region, Building, Character, Faction };
 enum class DrawerTab { Inspector = 0, Directory = 1, OpenGaps = 2, Changes = 3 };
@@ -136,6 +138,11 @@ class AtlasWidget : public QWidget {
   bool load_index_json(const std::string& json_text, std::string* error_out = nullptr);
   void refresh_entity_changes();
   bool load_entity_changes_json(const std::string& json_text, std::string* error_out = nullptr);
+  void refresh_open_questions();
+  bool load_open_questions_json(const std::string& json_text, std::string* error_out = nullptr);
+  bool open_question_source(const QString& file_rel, const QString& anchor, const QString& quote,
+                            int line, bool show_dialog = true);
+  void open_entity_open_questions(const QString& group_id = {});
   void simulate_fetch_error(int http_status, const QString& message);
   void set_plate_path_override(const QString& path);
 
@@ -216,6 +223,9 @@ class AtlasWidget : public QWidget {
   QString inspector_description() const;
   QString inspector_last_changed_summary() const;
   QString inspector_last_changed_sha() const;
+  QString inspector_open_questions_summary() const;
+  int open_questions_total_count() const { return open_questions_.total_questions; }
+  AtlasOpenQuestionsPanel* open_questions_panel() const { return open_questions_panel_; }
   QString selected_building_region_id() const { return selected_building_region_id_; }
   QString last_copied_commit_sha() const { return last_copied_commit_sha_; }
   AtlasChangesPanel* changes_panel() const { return changes_panel_; }
@@ -235,6 +245,7 @@ class AtlasWidget : public QWidget {
   void source_open_requested(const QString& file_rel, const QString& anchor, int line);
   void index_load_completed(bool ok);
   void entity_changes_load_completed(bool ok);
+  void open_questions_load_completed(bool ok);
   void commit_hash_copied(const QString& full_sha);
   void safe_share_changed(bool enabled);
   void animations_enabled_changed(bool enabled);
@@ -263,6 +274,9 @@ class AtlasWidget : public QWidget {
   QString edge_text(const std::string& label) const;
   void refresh_directory();
   void refresh_open_gaps();
+  void refresh_inspector_open_questions_row();
+  void focus_entity_from_open_question(const QString& group_id, const QString& group_label,
+                                       const QString& anchor);
   void refresh_last_changed_row();
   void copy_commit_sha(const QString& full_sha);
   void populate_causeway_list(const QStringList& member_ids);
@@ -297,6 +311,12 @@ class AtlasWidget : public QWidget {
   bool entity_changes_loading_ = false;
   QString entity_changes_error_;
   uint64_t changes_generation_ = 0;
+  OpenQuestionsReport open_questions_;
+  bool open_questions_loaded_ = false;
+  bool open_questions_loading_ = false;
+  QString open_questions_error_;
+  uint64_t open_questions_generation_ = 0;
+  QString active_open_questions_group_id_;
   QString plate_path_override_;
 
   AtlasViewMode view_mode_ = AtlasViewMode::Map;
@@ -392,6 +412,7 @@ class AtlasWidget : public QWidget {
   QPushButton* deeplink_btn_ = nullptr;
   QLabel* primary_conf_chip_ = nullptr;
   QLabel* secondary_conf_chip_ = nullptr;
+  QPushButton* inspector_open_questions_btn_ = nullptr;
   QLabel* description_label_ = nullptr;
 
   QGroupBox* buildings_group_ = nullptr;
@@ -420,8 +441,11 @@ class AtlasWidget : public QWidget {
   // Tab 1: Directory
   QListWidget* directory_list_ = nullptr;
 
-  // Tab 2: Open Gaps
+  // Tab 2: Open Gaps (existing lint gaps + #302 Open questions sub-list)
+  QSplitter* gaps_splitter_ = nullptr;
+  QLabel* lint_gaps_header_label_ = nullptr;
   QListWidget* gaps_list_ = nullptr;
+  AtlasOpenQuestionsPanel* open_questions_panel_ = nullptr;
 
   // Tab 3: Recent lore changes (#296)
   AtlasChangesPanel* changes_panel_ = nullptr;

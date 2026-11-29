@@ -4,6 +4,7 @@
 //   atlas_shell_demo --repo <repo_root> [--fixture <path>] --capture-dir ~/RoguePlay-Data/screenshots/gemini-2
 
 #include <QApplication>
+#include <QDialog>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
@@ -24,6 +25,7 @@
 #include "dashboard/core/url_policy.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
+#include "dashboard/screens/atlas/shell/atlas_open_questions_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
@@ -58,12 +60,14 @@ int main(int argc, char* argv[]) {
   std::filesystem::path fixture_override;
   QString api_url;
   QString capture_dir;
+  QString mode;
   for (int i = 1; i + 1 < argc; ++i) {
     const std::string arg = argv[i];
     if (arg == "--repo") repo_root = argv[++i];
     if (arg == "--fixture") fixture_override = argv[++i];
     if (arg == "--api-url") api_url = QString::fromLocal8Bit(argv[++i]);
     if (arg == "--capture-dir") capture_dir = QString::fromLocal8Bit(argv[++i]);
+    if (arg == "--mode") mode = QString::fromLocal8Bit(argv[++i]);
   }
 
   // Isolate QSettings during demo capture so user layout isn't modified.
@@ -104,8 +108,59 @@ int main(int argc, char* argv[]) {
 
     bool index_ready = false;
     bool changes_ready = false;
+    bool open_questions_ready = false;
     bool started_capture = false;
     auto maybe_run = [&]() {
+      if (mode == QStringLiteral("302")) {
+        if (!index_ready || !open_questions_ready || started_capture) return;
+        started_capture = true;
+        QTimer::singleShot(350, &app, [&app, &grab, w]() {
+          std::cout << "QPA platform: " << QGuiApplication::platformName().toStdString() << "\n";
+          w->set_animations_enabled(false);
+          w->fit_map();
+
+          // 1. Live Charlotte Inspector showing "Open questions: N (oldest X days) ▸".
+          w->select_character(QStringLiteral("charlotte"), true);
+          QTimer::singleShot(300, &app, [&app, &grab, w]() {
+            grab("302_01_inspector_charlotte_open_questions.png");
+
+            // 2. Live Gaps tab: existing Index & Lint Gaps + Open Questions grouped oldest-first.
+            w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::OpenGaps);
+            if (auto* oqp = w->open_questions_panel()) oqp->clear_entity_focus();
+            QTimer::singleShot(200, &app, [&app, &grab, w]() {
+              grab("302_02_gaps_tab_open_questions_live.png");
+
+              // 3. Click Inspector link -> focused on Charlotte's open questions group.
+              w->open_entity_open_questions(QStringLiteral("charlotte"));
+              QTimer::singleShot(200, &app, [&app, &grab, w]() {
+                grab("302_03_inspector_link_charlotte_focused.png");
+
+                // 4. Focus region open question (twins_homeland) on map + open source preview.
+                if (auto* oqp = w->open_questions_panel()) {
+                  oqp->focus_entity_group(QStringLiteral("twins_homeland"));
+                  emit oqp->question_row_clicked(QStringLiteral("twins_homeland"),
+                                                 QStringLiteral("Twin Sovereigns' homeland"),
+                                                 QStringLiteral("twins_homeland"));
+                }
+                QTimer::singleShot(250, &app, [&app, &grab, w]() {
+                  grab("302_04_gaps_row_focus_region_live.png");
+                  w->open_question_source(QStringLiteral("docs/design/characters/character_1_brief.md"),
+                                          QStringLiteral("#94-relationships-foils-and-pair-gates"),
+                                          QStringLiteral("TODO(overseer)"), 259, true);
+                  QTimer::singleShot(200, &app, [&app, &grab, w]() {
+                    if (auto* dlg = w->active_source_dialog()) {
+                      dlg->close();
+                    }
+                    app.quit();
+                  });
+                });
+              });
+            });
+          });
+        });
+        return;
+      }
+
       if (!index_ready || !changes_ready || started_capture) return;
       started_capture = true;
       QTimer::singleShot(350, [&]() {
@@ -178,6 +233,16 @@ int main(int argc, char* argv[]) {
                          return;
                        }
                        changes_ready = true;
+                       maybe_run();
+                     });
+    QObject::connect(w, &rp::dashboard::atlas_shell::AtlasWidget::open_questions_load_completed,
+                     &app, [&](bool ok) {
+                       if (!ok && mode == QStringLiteral("302")) {
+                         std::cerr << "atlas_shell_demo: live /lore/open-questions fetch failed\n";
+                         app.exit(1);
+                         return;
+                       }
+                       open_questions_ready = ok;
                        maybe_run();
                      });
     QTimer::singleShot(15000, &app, [&]() {
