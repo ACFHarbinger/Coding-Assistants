@@ -4,6 +4,7 @@
 #include <QBuffer>
 #include <QEventLoop>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QTimer>
 #include <QWheelEvent>
 
@@ -405,6 +406,115 @@ int main(int argc, char** argv) {
     map.set_nudge_mode(false);
     map.clear_pin_uv_overrides();
     QObject::disconnect(nudge_conn);
+  }
+
+  // 5b. "Changed since…" highlight layer (#303): ring/glow on changed pins & buildings,
+  //     hover commit subject + date, Motion OFF (no pulse), Safe Share + poster export snapshot.
+  {
+    const char* kChangesJson = R"json({
+      "since": "HEAD~20",
+      "head": "fc45aa1200000000000000000000000000000000",
+      "changes": [
+        {
+          "commit": "717cd3c8aaaa1111bbbb2222cccc3333dddd4444",
+          "date": "2026-11-28T16:43:37+00:00",
+          "author": "Afonso",
+          "subject": "feat(data,atlas): add closed building kind vocabulary",
+          "files": ["game/data/world_map/world_map.json"],
+          "entities": [
+            {"id": "iron_conservatory", "kind": "region"},
+            {"id": "academy_courtyard", "kind": "building"}
+          ]
+        }
+      ]
+    })json";
+
+    MapChangeHighlights hl;
+    assert(parse_and_map_changes_json(kChangesJson, map.model(), hl));
+    assert(hl.find_pin("iron_conservatory") != nullptr);
+    assert(hl.find_building("iron_conservatory", "academy_courtyard") != nullptr);
+
+    map.set_animations_enabled(false);
+    map.set_selected_pin("");
+    map.set_selected_building("", "");
+    assert(map.focus_pin("iron_conservatory", 2.6));
+    map.set_selected_pin("");  // ensure pulse timer is only tested against change highlights
+    map.set_change_highlights(hl);
+    map.set_changed_since_enabled(true);
+    map.grab();
+
+    assert(map.changed_since_enabled());
+    assert(map.changed_since_layers_label() == "Changed since HEAD~20");
+    assert(map.drawn_changed_pin_count() >= 1);
+    assert(map.drawn_changed_building_count() >= 1);
+    // Motion OFF MUST keep pulse timer stopped (no animation).
+    assert(!map.pulse_timer_active());
+
+    // Hover changed pin -> hover card renders commit subject + date.
+    QPointF ic_pt;
+    bool found_ic = false;
+    for (const auto& item : map.laid_out_items()) {
+      if (item.id == "iron_conservatory") {
+        ic_pt = QPointF(item.sx, item.sy);
+        found_ic = true;
+        break;
+      }
+    }
+    assert(found_ic);
+    QMouseEvent hpin(QEvent::MouseMove, ic_pt, ic_pt, Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(&map, &hpin);
+    map.grab();
+    assert(map.hover_card_visible());
+    assert(map.last_hover_change_text().contains("2026-11-28"));
+    assert(map.last_hover_change_text().contains("closed building kind vocabulary"));
+
+    // Hover changed building -> building hover card also renders commit subject + date.
+    QPointF ac_pt;
+    bool found_ac = false;
+    for (const auto& b : map.laid_out_buildings()) {
+      if (b.building_id == "academy_courtyard") {
+        ac_pt = QPointF(b.sx, b.sy);
+        found_ac = true;
+        break;
+      }
+    }
+    assert(found_ac);
+    QMouseEvent hbldg(QEvent::MouseMove, ac_pt, ac_pt, Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(&map, &hbldg);
+    map.grab();
+    assert(map.hover_card_visible());
+    assert(map.last_hover_change_text().contains("2026-11-28"));
+    assert(map.last_hover_change_text().contains("717cd3c8"));
+
+    // Poster export snapshot (#297) carries changed highlights AND respects Safe Share (Rule 7).
+    map.set_safe_share(true);
+    const auto snap_on = map.capture_export_snapshot();
+    assert(snap_on.changed_since_enabled);
+    assert(snap_on.safe_share);
+    assert(snap_on.change_highlights.find_pin("iron_conservatory") != nullptr);
+    assert(snap_on.change_highlights.find_building("iron_conservatory", "academy_courtyard") !=
+           nullptr);
+
+    auto snap_off = snap_on;
+    snap_off.changed_since_enabled = false;
+
+    auto render_snap = [&](const AtlasMapWidget::ExportSnapshot& s) {
+      QImage img(640, 420, QImage::Format_ARGB32_Premultiplied);
+      img.fill(QColor(20, 17, 25));
+      QPainter p(&img);
+      AtlasMapWidget::render_export_snapshot(p, s, map.view_state(), QRectF(0, 0, 640, 420), 1.0,
+                                             {}, true);
+      p.end();
+      return img;
+    };
+    const QImage poster_on = render_snap(snap_on);
+    const QImage poster_off = render_snap(snap_off);
+    assert(poster_on != poster_off);  // emerald changed rings + legend row rendered in poster!
+
+    // Clean up state for section 6.
+    map.set_safe_share(false);
+    map.set_changed_since_enabled(false);
+    map.set_animations_enabled(true);
   }
 
   // 6. Tampered plate SHA-256 MUST refuse region art, buildings, AND pins (Roadmap Rule 6).

@@ -24,6 +24,8 @@ get_filename_component(RP_ATLAS_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../
 #    causeway clustering, pure OutCubic/InOutSine animation interpolation.
 # ---------------------------------------------------------------------------
 add_library(atlas_core STATIC
+  atlas_change_highlight.cpp
+  atlas_change_highlight.hpp
   atlas_model.cpp
   atlas_model.hpp
 )
@@ -43,6 +45,13 @@ if(BUILD_TESTING)
   )
   target_compile_options(atlas_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_core_tests COMMAND atlas_core_tests)
+
+  add_executable(atlas_change_highlight_core_tests
+    test/atlas_change_highlight_core_test.cpp
+  )
+  target_link_libraries(atlas_change_highlight_core_tests PRIVATE atlas_core)
+  target_compile_options(atlas_change_highlight_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_change_highlight_core_tests COMMAND atlas_change_highlight_core_tests)
 
   # #298: Qt-free perf benchmark (100/1k/10k synthetic pins + buildings +
   # hit testing + parser, optional live index via --index-file, optional
