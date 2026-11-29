@@ -97,10 +97,46 @@ class MarkerCalibrationTests(unittest.TestCase):
         self.assertIn("todo-overseer", alpha["markers"])
         hyp = next(e for e in self.entries() if "[H]" in e["quote"])
         self.assertIn("hypothesis", hyp["markers"])
-        still = next(e for e in self.entries() if e["quote"].startswith("## Still open"))
-        self.assertIn("open", still["markers"])
+        # #311: a heading only labels the section; it is not a question.
+        self.assertFalse(any(e["quote"].startswith("## Still open") for e in self.entries()))
         for entry in self.entries():
             self.assertTrue(entry["markers"])
+
+
+class MetaLineTests(unittest.TestCase):
+    """#311: headings, TOC links, table headers and pointers are not questions."""
+
+    def markers(self, line):
+        return lore_open_questions._line_markers(line, is_json=False)
+
+    def test_headings_drop_open_and_question_mark_but_keep_tags(self):
+        self.assertEqual(self.markers("## 11. Open decisions, and what is not open"), [])
+        self.assertEqual(self.markers("### 9.6 Still open"), [])
+        self.assertEqual(self.markers("## 13. Open items"), [])
+        self.assertEqual(self.markers("## Why now?"), [])
+        self.assertEqual(self.markers("## 7. Co-op scaling [H]"), ["hypothesis"])
+        self.assertEqual(self.markers("### Names TODO(overseer)"), ["todo-overseer"])
+
+    def test_toc_table_header_and_pointer_lines(self):
+        self.assertEqual(self.markers("- [11. Open questions](#11-open-questions)"), [])
+        self.assertEqual(self.markers("| Phase | What is decided | What is open |"), [])
+        self.assertEqual(self.markers(
+            "> **Status**: draft. Open items are marked `TODO(overseer)`. Order follows x."), [])
+        self.assertEqual(self.markers(
+            "The rule, pairings and open questions are in [`gdd.md`](../gdd.md) §6."), [])
+
+    def test_true_positives_survive(self):
+        self.assertEqual(self.markers("**Still open.**"), ["open"])
+        self.assertEqual(self.markers("Still open: the species' name."), ["open"])
+        self.assertEqual(self.markers("Sample lines and audio remain open."), ["open"])
+        self.assertEqual(self.markers("- **Lore still open**: `TODO(overseer)` - any tie."),
+                         ["todo-overseer", "open"])
+        self.assertEqual(self.markers("| Phase 2 | decided | still open, numbers |"), ["open"])
+
+    def test_json_lines_are_never_meta(self):
+        self.assertEqual(lore_open_questions._line_markers(
+            '"notes": "Open items are marked TODO(overseer)"', is_json=True),
+            ["todo-overseer", "open"])
 
 
 class AgingTests(unittest.TestCase):
@@ -256,6 +292,14 @@ class LiveRepoTests(unittest.TestCase):
         self.assertGreater(counts["aged"], 100)
         self.assertGreater(counts["lint_gaps"], 0)
         self.assertTrue(self.report["lint_ok"], self.report.get("lint_error"))
+
+    def test_no_heading_or_toc_rows_on_live_repo(self):
+        for group in self.report["groups"]:
+            for q in group["questions"]:
+                if q.get("source") != "doc" or "lint" in q.get("markers", []):
+                    continue
+                self.assertFalse(q["quote"].startswith("#") and set(q["markers"]) <= {"open", "question-mark"}, q)
+                self.assertNotRegex(q["quote"], r"^\s*[-*]\s+\[[^\]]*\]\(#", q)
 
     def test_circlet_guard_joint_group(self):
         joint = next(g for g in self.report["groups"]

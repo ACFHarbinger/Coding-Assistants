@@ -80,6 +80,49 @@ def _open_marker(line: str) -> bool:
         return False
     return bool(_OPEN_STATE.search(line) or _OPEN_NOUN_RE.search(line))
 
+
+# Meta-lines that only *name* the open-questions machinery (#311). They label,
+# link to, or explain where open questions live; they are not questions.
+_HEADING_LINE = re.compile(r"^ {0,3}#{1,6}\s")
+_TOC_LINK = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+\[[^\]]*\]\(#[^)]*\)\s*$")
+_TABLE_OPEN_HEADER = re.compile(r"\|\s*What is open\s*\|", re.IGNORECASE)
+_POINTER = re.compile(
+    rf"\b[Oo]pen\s+(?:{_OPEN_NOUN})\s+(?:are|is)\s+(?:marked|in|listed|tracked)\b")
+
+
+def _meta_kind(line: str) -> str | None:
+    """Return why a Markdown line is meta (never a question), else None.
+
+    - ``heading``: section titles ("## 11. Open decisions…", "### 9.6 Still
+      open"); only "open" and "?" are dropped there, so a heading tagged
+      ``[H]`` or ``TODO(overseer)`` still counts.
+    - ``toc``: a table-of-contents bullet linking to an in-page anchor.
+    - ``table-header``: a "| … | What is open |" column header.
+    - ``pointer``: "Open items are marked `TODO(overseer)`", "open questions
+      are in [doc] §6" — conventions and cross-references; all markers drop.
+    """
+    if _HEADING_LINE.match(line):
+        return "heading"
+    if _TOC_LINK.match(line):
+        return "toc"
+    if _TABLE_OPEN_HEADER.search(line):
+        return "table-header"
+    if _POINTER.search(line):
+        return "pointer"
+    return None
+
+
+def _line_markers(line: str, *, is_json: bool) -> list[str]:
+    hits = [name for name, pattern in MARKERS if pattern.search(line)]
+    if _open_marker(line):
+        hits.append("open")
+    meta = None if is_json else _meta_kind(line)
+    if meta == "pointer":
+        return []
+    if meta is not None:
+        hits = [h for h in hits if h not in ("open", "question-mark")]
+    return hits
+
 _QUOTE = 140
 _COMMIT_RE = re.compile(r"^([0-9a-f]{40})\x00(.+?)\x00(.*)$")
 _JSON_ID_RE = re.compile(r'"id"\s*:\s*"([^"]+)"')
@@ -120,9 +163,7 @@ def scan_sources(repo: Path) -> list[dict]:
                 match = _JSON_ID_RE.search(line)
                 if match:
                     last_id = match.group(1)
-            hits = [name for name, pattern in MARKERS if pattern.search(line)]
-            if _open_marker(line):
-                hits.append("open")
+            hits = _line_markers(line, is_json=is_json)
             if not hits:
                 continue
             anchor = "#" + rel.rsplit("/", 1)[-1]

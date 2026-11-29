@@ -65,6 +65,33 @@ class LoreConcordanceTests(unittest.TestCase):
         entity = next(e for e in report["entities"] if e["id"] == "thalassa")
         self.assertEqual([m["line"] for m in entity["occurrences"]], [4])
 
+    def test_retired_names_are_retired_not_near_miss(self):
+        # #305: lore_bible §1 rule 5 retires names; they are not typos.
+        index = dict(self.index)
+        index["characters"] = self.index["characters"] + [
+            {"id": "seraphine", "name": "Seraphine", "aliases": ["Seraphine"]},
+            {"id": "aster", "name": "Aster Kensington", "aliases": ["Aster"]}]
+        index["retired_names"] = [
+            {"name": "Lady Séraphine", "former_of": "aster"},
+            {"name": "Séraphine", "former_of": "aster"},
+            {"name": "Quicksilver Mirror", "former_of": "aster"}]
+        path = self.write("docs/design/run_structure.md",
+                          "# Names\nBoss 2 was Lady Séraphine / Quicksilver Mirror.\n"
+                          "Plain Séraphine too. Seraphin is a typo.\n")
+        report = lore_concordance.scan(self.repo, [path], index)
+        self.assertEqual([(f["kind"], f["text"], f["entity_ids"]) for f in report["findings"]], [
+            ("retired", "Lady Séraphine", ["aster"]),
+            ("retired", "Quicksilver Mirror", ["aster"]),
+            ("retired", "Séraphine", ["aster"]),
+            ("near_miss", "Seraphin", ["seraphine"])])
+
+    def test_live_repo_has_no_near_miss_for_retired_names(self):
+        repo = Path(__file__).resolve().parents[2]
+        report = lore_concordance.concordance(repo)
+        near = [f for f in report["findings"] if f["kind"] == "near_miss"]
+        self.assertFalse([f for f in near if "raphine" in f["text"]], near)
+        self.assertTrue(any(f["kind"] == "retired" for f in report["findings"]))
+
     def test_repeated_headings_and_mermaid_anchor(self):
         path = self.write(self.brief, "# Summary\n## Time\n```mermaid\n# Not a heading\n"
                           "Thalassa\n```\n## Time\nCharlotte\n")

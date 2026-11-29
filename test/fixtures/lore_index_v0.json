@@ -2264,6 +2264,48 @@
       ]
     }
   ],
+  "retired_names": [
+    {
+      "former_of": "charlotte",
+      "name": "Starlit Weaver-Duelist",
+      "source": {
+        "anchor": "#1-canon-rules",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "Charlotte's \"Starlit Weaver-Duelist\""
+      }
+    },
+    {
+      "former_of": "aster",
+      "name": "Lady Séraphine",
+      "source": {
+        "anchor": "#1-canon-rules",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "Boss 2's Lady Séraphine / Quicksilver Mirror"
+      }
+    },
+    {
+      "former_of": "aster",
+      "name": "Séraphine",
+      "source": {
+        "anchor": "#1-canon-rules",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "Boss 2's Lady Séraphine / Quicksilver Mirror"
+      }
+    },
+    {
+      "former_of": "aster",
+      "name": "Quicksilver Mirror",
+      "source": {
+        "anchor": "#1-canon-rules",
+        "file": "docs/design/bibles/lore_bible.md",
+        "line": null,
+        "quote": "Boss 2's Lady Séraphine / Quicksilver Mirror"
+      }
+    }
+  ],
   "sources": {
     "characters_dir": "docs/design/characters",
     "lore_bible": "docs/design/bibles/lore_bible.md",

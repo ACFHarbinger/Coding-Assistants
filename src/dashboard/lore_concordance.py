@@ -124,6 +124,13 @@ def scan(repo: Path, paths: list[Path], index: dict) -> dict:
         re.escape(word) for word in sorted(names, key=lambda word: (-len(word), word))
     ) + r")(?!\w)")
     edits = _near_spellings(entities, names)
+    # Retired fiction (#305): reported as `retired`, never as `near_miss`.
+    retired = {_normalize(row["name"]): row["former_of"]
+               for row in index.get("retired_names") or []}
+    retired_pattern = re.compile(r"(?<!\w)(?:" + "|".join(
+        re.escape(word) for word in sorted(retired, key=lambda word: (-len(word), word))
+    ) + r")(?!\w)") if retired else None
+    retired_words = {word for name in retired for word in _NAME.findall(name)}
     occurrences = defaultdict(list)
     findings = []
     for path in paths:
@@ -144,11 +151,16 @@ def scan(repo: Path, paths: list[Path], index: dict) -> dict:
             for hit in pattern.finditer(normalized):
                 for key in sorted(names[hit[0]]):
                     occurrences[key].append({**source, "text": visible[hit.start():hit.end()]})
+            if retired_pattern:
+                for hit in retired_pattern.finditer(normalized):
+                    findings.append({**source, "kind": "retired",
+                                     "text": visible[hit.start():hit.end()],
+                                     "entity_ids": [retired[hit[0]]]})
             for word in sorted(set(_NAME.findall(visible))):
                 if len(word) < 5 or not word.istitle():
                     continue
                 spelling = _normalize(word)
-                if spelling in names:
+                if spelling in names or spelling in retired_words:
                     continue
                 candidates = _suggest(spelling, edits)
                 if len(candidates) == 1:

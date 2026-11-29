@@ -176,6 +176,20 @@ class LoreIndexShapeTests(unittest.TestCase):
         thalassa_regions = {link["region_id"] for link in by_id["thalassa"]["links"]}
         self.assertEqual(thalassa_regions, {"iron_conservatory"})
 
+    def test_retired_names_cite_canon_rule_5(self) -> None:
+        # #305: retired fiction is listed with its slot and §1 source, and is
+        # never a live alias.
+        rows = {r["name"]: r for r in self.index["retired_names"]}
+        self.assertEqual(sorted(rows), ["Lady Séraphine", "Quicksilver Mirror",
+                                        "Starlit Weaver-Duelist", "Séraphine"])
+        self.assertEqual(rows["Starlit Weaver-Duelist"]["former_of"], "charlotte")
+        self.assertEqual(rows["Lady Séraphine"]["former_of"], "aster")
+        aliases = {a.lower() for c in self.index["characters"] for a in c["aliases"]}
+        for name, row in rows.items():
+            self.assertNotIn(name.lower(), aliases)
+            self.assertEqual(row["source"]["anchor"], "#1-canon-rules")
+            self.assertIsInstance(row["source"]["line"], int)
+
     def test_deterministic_output(self) -> None:
         self.assertEqual(dumps(build_index(self.repo)), dumps(self.index))
 
@@ -255,6 +269,12 @@ class LoudFailureTests(unittest.TestCase):
     def test_removed_quote_fails(self) -> None:
         self._mutate(LORE_BIBLE_REL, "Rose Halo's former star student",
                      "a rewritten identity line")
+        with self.assertRaises(LoreIndexError):
+            build_index(self.repo)
+
+    def test_removed_retired_rule_fails(self) -> None:
+        self._mutate(LORE_BIBLE_REL, "Boss 2's Lady Séraphine / Quicksilver Mirror",
+                     "Boss 2's old names")
         with self.assertRaises(LoreIndexError):
             build_index(self.repo)
 

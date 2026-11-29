@@ -142,6 +142,19 @@ _FACTIONS = (
 # Squad 2 has no lore_bible §5 section; membership evidence is the roster doc.
 _SQUAD2_QUOTE = "Squad 2, complete (overseer)"
 
+# Retired fiction (lore_bible §1 canon rule 5): names that used to belong to a
+# slot and must stay retired. They are NOT aliases (search never resolves them)
+# and NOT typos: the concordance reports them as `retired`, never `near_miss`
+# (#305). Rows: (retired name, current id of the slot it belonged to, quote
+# from the §1 rule that retires it).
+_RETIRED_HEADER = "## 1. Canon rules"
+_RETIRED_NAMES = (
+    ("Starlit Weaver-Duelist", "charlotte", "Charlotte's \"Starlit Weaver-Duelist\""),
+    ("Lady Séraphine", "aster", "Boss 2's Lady Séraphine / Quicksilver Mirror"),
+    ("Séraphine", "aster", "Boss 2's Lady Séraphine / Quicksilver Mirror"),
+    ("Quicksilver Mirror", "aster", "Boss 2's Lady Séraphine / Quicksilver Mirror"),
+)
+
 # Surface-name -> canonical id, for §7 graph nodes and search aliases.
 # "Conservatory" resolves to the faction (the institution), never the region;
 # the region carries its own title from world_map.json.
@@ -578,8 +591,22 @@ def build_index(repo: Path, *, include_lines: bool = True) -> dict:
     if len(keys) != len(set(keys)):
         raise LoreIndexError(f"{LORE_BIBLE_REL} §7: duplicate edge keys")
 
+    retired_names = []
+    for name, former_of, quote in _RETIRED_NAMES:
+        if former_of not in characters:
+            raise LoreIndexError(f"retired name {name!r}: unknown slot id {former_of!r}")
+        if name in _ALIASES or _resolve_alias(name):
+            raise LoreIndexError(f"retired name {name!r} is also a live alias")
+        retired_names.append({
+            "name": name,
+            "former_of": former_of,
+            "source": _bible_source(bible, _RETIRED_HEADER, quote, LORE_BIBLE_REL,
+                                    include_lines),
+        })
+
     continent = world_map["continent"]
     index = {
+        "retired_names": retired_names,
         "index_version": INDEX_VERSION,
         "sources": {
             "lore_bible": LORE_BIBLE_REL,
