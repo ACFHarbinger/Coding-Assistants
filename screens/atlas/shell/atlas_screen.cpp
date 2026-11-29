@@ -3046,18 +3046,49 @@ void AtlasWidget::sync_map_change_highlights() {
   if (!map_widget_) return;
   rp::dashboard::atlas::MapChangeHighlights hl;
   if (changes_panel_) {
-    const std::string& raw = changes_panel_->raw_feed_json();
+    const std::string& filtered = changes_panel_->filtered_feed_json();
     const std::string sel_sha = changes_panel_->selected_commit_sha().toStdString();
-    const std::string cutoff = changes_panel_->active_date_cutoff().toStdString();
-    const std::string since_lbl = changes_panel_->active_since_label().toStdString();
-    if (!raw.empty()) {
+    const std::string since_lbl = changes_panel_->active_highlight_label().toStdString();
+    if (!filtered.empty()) {
       rp::dashboard::atlas::parse_and_map_changes_json(
-          raw, map_widget_->model(), hl, sel_sha, cutoff, since_lbl);
+          filtered, map_widget_->model(), hl, sel_sha, {}, since_lbl);
     } else {
       hl.since_label = since_lbl;
     }
   }
   map_widget_->set_change_highlights(std::move(hl));
+}
+
+void AtlasWidget::sync_changes_panel_selection() {
+  if (!changes_panel_) return;
+  if (selection_kind_ == SelectionKind::None || selected_id_.isEmpty()) {
+    changes_panel_->set_current_selection({}, {}, {});
+    return;
+  }
+  const std::string sid = selected_id_.toStdString();
+  if (selection_kind_ == SelectionKind::Character) {
+    const auto* ch = find_character(index_, sid);
+    changes_panel_->set_current_selection(
+        QStringLiteral("character"), selected_id_,
+        ch ? QString::fromStdString(ch->name) : selected_id_);
+  } else if (selection_kind_ == SelectionKind::Region) {
+    const auto* r = find_region(index_, sid);
+    changes_panel_->set_current_selection(
+        QStringLiteral("region"), selected_id_,
+        r ? QString::fromStdString(r->title) : selected_id_);
+  } else if (selection_kind_ == SelectionKind::Building) {
+    const auto fb = find_building(index_, sid, selected_building_region_id_.toStdString());
+    changes_panel_->set_current_selection(
+        QStringLiteral("building"), selected_id_,
+        fb.building ? QString::fromStdString(fb.building->title) : selected_id_);
+  } else if (selection_kind_ == SelectionKind::Faction) {
+    const auto* f = find_faction(index_, sid);
+    changes_panel_->set_current_selection(
+        QStringLiteral("faction"), selected_id_,
+        f ? QString::fromStdString(f->name) : selected_id_);
+  } else {
+    changes_panel_->set_current_selection({}, {}, {});
+  }
 }
 
 void AtlasWidget::copy_commit_sha(const QString& full_sha) {
@@ -3176,6 +3207,7 @@ void AtlasWidget::refresh_mentions_section() {
 }
 
 void AtlasWidget::refresh_inspector(bool animate_crossfade) {
+  sync_changes_panel_selection();
   clear_layout(links_layout_);
   clear_layout(edges_layout_);
   clear_layout(buildings_list_layout_);

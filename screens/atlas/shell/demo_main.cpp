@@ -111,6 +111,76 @@ int main(int argc, char* argv[]) {
     bool open_questions_ready = false;
     bool started_capture = false;
     auto maybe_run = [&]() {
+      if (mode == QStringLiteral("308")) {
+        if (!index_ready || !changes_ready || started_capture) return;
+        started_capture = true;
+        QTimer::singleShot(350, &app, [&app, &grab, w]() {
+          std::cout << "QPA platform: " << QGuiApplication::platformName().toStdString() << "\n";
+          w->set_animations_enabled(false);
+          w->fit_map();
+          w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Changes);
+          auto* cp = w->changes_panel();
+          auto* mw = w->map_widget();
+          if (!cp) {
+            app.exit(1);
+            return;
+          }
+          if (mw) mw->set_changed_since_enabled(true);
+
+          QObject::connect(
+              cp, &rp::dashboard::atlas_shell::AtlasChangesPanel::feed_load_completed, &app,
+              [&app, &grab, w, cp](bool ok) {
+                if (!ok) {
+                  std::cerr << "atlas_shell_demo (308): live /lore/changes?since=HEAD~50 failed\n";
+                  app.exit(1);
+                  return;
+                }
+                QTimer::singleShot(250, &app, [&app, &grab, w, cp]() {
+                  // 1. Default view: entity-less merge commit hidden (1 entity-less hidden),
+                  //    current selection chip offered ("Filter: The Iron Conservatory").
+                  w->select_pin(QStringLiteral("iron_conservatory"), false);
+                  w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Changes);
+                  grab("308_01_changes_default_merge_hidden_live.png");
+
+                  // 2. Toggle Entity-less ON -> reveals "Merge branch 'agent/cursor' into main".
+                  cp->set_show_entityless(true);
+                  grab("308_02_changes_show_entityless_live.png");
+                  cp->set_show_entityless(false);
+
+                  // 3. Apply Entity filter chip ("The Iron Conservatory") -> narrows commits
+                  //    + drives #303 map highlight strictly to The Iron Conservatory!
+                  cp->set_entity_filter(QStringLiteral("region"),
+                                        QStringLiteral("iron_conservatory"));
+                  grab("308_03_changes_entity_filter_and_map_highlight_live.png");
+                  cp->clear_entity_filter();
+
+                  // 4. Filter by File category ("Briefs") over HEAD~200 -> narrows to brief
+                  //    commits + drives #303 map highlight to linked character pins!
+                  QObject::connect(
+                      cp, &rp::dashboard::atlas_shell::AtlasChangesPanel::feed_load_completed, &app,
+                      [&app, &grab, cp](bool ok2) {
+                        if (!ok2) {
+                          app.exit(1);
+                          return;
+                        }
+                        QTimer::singleShot(200, &app, [&app, &grab, cp]() {
+                          cp->set_file_category_filter(
+                              rp::dashboard::atlas_shell::ChangeFileCategory::Briefs);
+                          grab("308_04_changes_file_filter_briefs_and_map_live.png");
+                          cp->reset_layout();
+                          app.quit();
+                        });
+                      },
+                      Qt::SingleShotConnection);
+                  cp->set_since_input(QStringLiteral("HEAD~200"), true);
+                });
+              },
+              Qt::SingleShotConnection);
+          cp->set_since_input(QStringLiteral("HEAD~50"), true);
+        });
+        return;
+      }
+
       if (mode == QStringLiteral("302")) {
         if (!index_ready || !open_questions_ready || started_capture) return;
         started_capture = true;

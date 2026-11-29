@@ -201,6 +201,291 @@ std::vector<LoreChangeEntry> filter_changes_since_date(const std::vector<LoreCha
   return out;
 }
 
+bool is_entityless_change(const LoreChangeEntry& entry) { return entry.entities.empty(); }
+
+ChangeFileCategory classify_lore_change_file(std::string_view path) {
+  std::string norm = to_lower(trim(path));
+  for (char& ch : norm) {
+    if (ch == '\\') ch = '/';
+  }
+  if (norm.empty()) return ChangeFileCategory::All;
+
+  if (norm == "world_map.json" ||
+      (norm.size() >= 15 && norm.compare(norm.size() - 15, 15, "/world_map.json") == 0)) {
+    return ChangeFileCategory::WorldMap;
+  }
+  if (norm.rfind("docs/design/bibles/", 0) == 0 ||
+      norm.find("/bibles/") != std::string::npos ||
+      norm == "lore_bible.md" ||
+      (norm.size() >= 14 && norm.compare(norm.size() - 14, 14, "/lore_bible.md") == 0)) {
+    return ChangeFileCategory::LoreBible;
+  }
+  if (norm.rfind("docs/design/characters/", 0) == 0 ||
+      norm.find("/characters/") != std::string::npos ||
+      (norm.size() >= 9 && norm.compare(norm.size() - 9, 9, "_brief.md") == 0)) {
+    return ChangeFileCategory::Briefs;
+  }
+  return ChangeFileCategory::All;
+}
+
+bool change_matches_file_category(const LoreChangeEntry& entry, ChangeFileCategory category) {
+  if (category == ChangeFileCategory::All) return true;
+  for (const auto& f : entry.files) {
+    if (classify_lore_change_file(f) == category) return true;
+  }
+  return false;
+}
+
+std::string change_file_category_id(ChangeFileCategory category) {
+  switch (category) {
+    case ChangeFileCategory::All:
+      return "all";
+    case ChangeFileCategory::LoreBible:
+      return "lore_bible";
+    case ChangeFileCategory::Briefs:
+      return "briefs";
+    case ChangeFileCategory::WorldMap:
+      return "world_map";
+  }
+  return "all";
+}
+
+ChangeFileCategory parse_change_file_category(std::string_view raw) {
+  const std::string s = to_lower(trim(raw));
+  if (s == "lore_bible" || s == "bible" || s == "lore bible") {
+    return ChangeFileCategory::LoreBible;
+  }
+  if (s == "briefs" || s == "brief" || s == "characters") {
+    return ChangeFileCategory::Briefs;
+  }
+  if (s == "world_map" || s == "world_map.json" || s == "worldmap") {
+    return ChangeFileCategory::WorldMap;
+  }
+  return ChangeFileCategory::All;
+}
+
+std::string change_file_category_label(ChangeFileCategory category) {
+  switch (category) {
+    case ChangeFileCategory::All:
+      return "All files";
+    case ChangeFileCategory::LoreBible:
+      return "Lore bible";
+    case ChangeFileCategory::Briefs:
+      return "Briefs";
+    case ChangeFileCategory::WorldMap:
+      return "world_map.json";
+  }
+  return "All files";
+}
+
+bool change_matches_entity(const LoreChangeEntry& entry,
+                           std::string_view entity_id,
+                           std::string_view entity_kind) {
+  const std::string want_id = to_lower(trim(entity_id));
+  if (want_id.empty()) return true;
+  const std::string want_kind = to_lower(trim(entity_kind));
+  for (const auto& ref : entry.entities) {
+    if (to_lower(trim(ref.id)) != want_id) continue;
+    if (!want_kind.empty() && to_lower(trim(ref.kind)) != want_kind) continue;
+    return true;
+  }
+  return false;
+}
+
+bool change_matches_author(const LoreChangeEntry& entry, std::string_view author) {
+  const std::string want = to_lower(trim(author));
+  if (want.empty()) return true;
+  return to_lower(trim(entry.author)) == want;
+}
+
+bool has_active_changes_filters(const ChangesFilterOptions& opts) {
+  return !trim(opts.entity_id).empty() || !trim(opts.author).empty() ||
+         opts.file_category != ChangeFileCategory::All;
+}
+
+ChangesFilterResult filter_lore_changes(const std::vector<LoreChangeEntry>& entries,
+                                        const ChangesFilterOptions& opts,
+                                        std::string_view date_cutoff_yyyy_mm_dd) {
+  const std::vector<LoreChangeEntry> windowed =
+      is_iso_date_string(date_cutoff_yyyy_mm_dd)
+          ? filter_changes_since_date(entries, date_cutoff_yyyy_mm_dd)
+          : entries;
+
+  ChangesFilterResult res;
+  res.total_in_window = windowed.size();
+  const std::string want_entity = trim(opts.entity_id);
+  const std::string want_kind = trim(opts.entity_kind);
+  const std::string want_author = trim(opts.author);
+
+  for (const auto& e : windowed) {
+    const bool entityless = is_entityless_change(e);
+    if (entityless) {
+      ++res.entityless_in_window;
+      if (!opts.show_entityless) {
+        ++res.hidden_entityless;
+        continue;
+      }
+    }
+    if (!want_entity.empty() && !change_matches_entity(e, want_entity, want_kind)) {
+      continue;
+    }
+    if (!want_author.empty() && !change_matches_author(e, want_author)) {
+      continue;
+    }
+    if (opts.file_category != ChangeFileCategory::All &&
+        !change_matches_file_category(e, opts.file_category)) {
+      continue;
+    }
+    res.entries.push_back(e);
+  }
+  return res;
+}
+
+std::vector<std::string> collect_distinct_authors(const std::vector<LoreChangeEntry>& entries) {
+  std::vector<std::string> out;
+  std::vector<std::string> seen_lower;
+  for (const auto& e : entries) {
+    const std::string a = trim(e.author);
+    if (a.empty()) continue;
+    const std::string low = to_lower(a);
+    if (std::find(seen_lower.begin(), seen_lower.end(), low) == seen_lower.end()) {
+      seen_lower.push_back(low);
+      out.push_back(a);
+    }
+  }
+  std::sort(out.begin(), out.end(), [](const std::string& a, const std::string& b) {
+    const std::string la = to_lower(a);
+    const std::string lb = to_lower(b);
+    if (la != lb) return la < lb;
+    return a < b;
+  });
+  return out;
+}
+
+namespace {
+
+void append_json_escaped(std::string& out, std::string_view sv) {
+  out.push_back('"');
+  for (unsigned char c : sv) {
+    switch (c) {
+      case '"':
+        out += "\\\"";
+        break;
+      case '\\':
+        out += "\\\\";
+        break;
+      case '\b':
+        out += "\\b";
+        break;
+      case '\f':
+        out += "\\f";
+        break;
+      case '\n':
+        out += "\\n";
+        break;
+      case '\r':
+        out += "\\r";
+        break;
+      case '\t':
+        out += "\\t";
+        break;
+      default:
+        if (c < 0x20) {
+          char buf[7];
+          std::snprintf(buf, sizeof(buf), "\\u%04x", static_cast<unsigned>(c));
+          out += buf;
+        } else {
+          out.push_back(static_cast<char>(c));
+        }
+        break;
+    }
+  }
+  out.push_back('"');
+}
+
+}  // namespace
+
+std::string serialize_changes_for_map_highlight_json(
+    const LoreRecentChangesFeed& feed,
+    const std::vector<LoreChangeEntry>& filtered_entries,
+    const ChangesFilterOptions& opts) {
+  const std::string want_entity = to_lower(trim(opts.entity_id));
+  const std::string want_kind = to_lower(trim(opts.entity_kind));
+
+  std::string out;
+  out.reserve(256 + filtered_entries.size() * 256);
+  out += "{\"since\":";
+  append_json_escaped(out, feed.since);
+  out += ",\"head\":";
+  append_json_escaped(out, feed.head);
+  out += ",\"changes\":[";
+
+  for (size_t i = 0; i < filtered_entries.size(); ++i) {
+    const auto& e = filtered_entries[i];
+    if (i > 0) out.push_back(',');
+    out += "{\"commit\":";
+    append_json_escaped(out, e.commit);
+    out += ",\"date\":";
+    append_json_escaped(out, e.date);
+    out += ",\"author\":";
+    append_json_escaped(out, e.author);
+    out += ",\"subject\":";
+    append_json_escaped(out, e.subject);
+
+    out += ",\"files\":[";
+    for (size_t fi = 0; fi < e.files.size(); ++fi) {
+      if (fi > 0) out.push_back(',');
+      append_json_escaped(out, e.files[fi]);
+    }
+    out += "],\"entities\":[";
+
+    bool first_ent = true;
+    for (const auto& ref : e.entities) {
+      if (!want_entity.empty()) {
+        if (to_lower(trim(ref.id)) != want_entity) continue;
+        if (!want_kind.empty() && to_lower(trim(ref.kind)) != want_kind) continue;
+      }
+      if (!first_ent) out.push_back(',');
+      first_ent = false;
+      out += "{\"id\":";
+      append_json_escaped(out, ref.id);
+      out += ",\"kind\":";
+      append_json_escaped(out, ref.kind);
+      out.push_back('}');
+    }
+    out += "]}";
+  }
+
+  out += "]}";
+  return out;
+}
+
+std::string format_changes_highlight_label(std::string_view since_label,
+                                           const ChangesFilterOptions& opts,
+                                           std::string_view entity_display_label) {
+  std::string base = trim(since_label);
+  if (base.empty()) base = "HEAD~20";
+
+  std::vector<std::string> parts;
+  const std::string eid = trim(opts.entity_id);
+  if (!eid.empty()) {
+    const std::string disp = trim(entity_display_label);
+    parts.push_back(disp.empty() ? eid : disp);
+  }
+  if (opts.file_category != ChangeFileCategory::All) {
+    parts.push_back(change_file_category_label(opts.file_category));
+  }
+  const std::string auth = trim(opts.author);
+  if (!auth.empty()) {
+    parts.push_back(auth);
+  }
+
+  for (const auto& p : parts) {
+    base += " · " + p;
+  }
+  return base;
+}
+
 std::string format_short_sha(std::string_view sha) {
   const std::string s = trim(sha);
   if (s.empty()) return "?";

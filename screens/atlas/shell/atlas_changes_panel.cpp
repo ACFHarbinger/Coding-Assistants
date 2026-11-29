@@ -2,6 +2,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QComboBox>
 #include <QDate>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -25,6 +26,11 @@ namespace {
 
 constexpr const char* kScreenId = "atlas";
 constexpr const char* kSinceFilterKey = "changes_since";
+constexpr const char* kShowEntitylessKey = "changes_show_entityless";
+constexpr const char* kEntityIdKey = "changes_entity_id";
+constexpr const char* kEntityKindKey = "changes_entity_kind";
+constexpr const char* kAuthorKey = "changes_author";
+constexpr const char* kFileCategoryKey = "changes_file_category";
 constexpr const char* kDefaultSince = "HEAD~20";
 
 constexpr std::array<const char*, 4> kDateWindowFallbacks = {
@@ -39,6 +45,27 @@ QString preset_btn_style() {
       "QPushButton { background: #261a14; color: #d8c6b2; border: 1px solid #4e3729; "
       "border-radius: 9px; padding: 2px 7px; font-size: 11px; font-weight: bold; }"
       "QPushButton:hover { background: #36241b; color: #f6d37b; border-color: #e5b254; }");
+}
+
+QString filter_pill_style() {
+  return QStringLiteral(
+      "QPushButton { background: #241913; color: #cbb6a2; border: 1px solid #4c3528; "
+      "border-radius: 9px; padding: 2px 7px; font-size: 10px; font-weight: bold; }"
+      "QPushButton:hover { background: #34231a; color: #f6d37b; border-color: #c89b44; }"
+      "QPushButton:checked { background: #3a2b12; color: #f6d37b; border-color: #e5b254; }");
+}
+
+QString entityless_toggle_style() {
+  return QStringLiteral(
+      "QPushButton { background: #221712; color: #a7927e; border: 1px solid #463226; "
+      "border-radius: 9px; padding: 2px 7px; font-size: 10px; font-weight: bold; }"
+      "QPushButton:hover { background: #312119; color: #f0decb; border-color: #8f6b4b; }"
+      "QPushButton:checked { background: #332515; color: #f7c97e; border-color: #d99b43; }");
+}
+
+QString elide_chip_text(const QString& text, int max_chars = 22) {
+  if (text.size() <= max_chars) return text;
+  return text.left(max_chars - 1) + QStringLiteral("…");
 }
 
 QString entity_chip_style(const std::string& kind) {
@@ -79,6 +106,23 @@ void AtlasChangesPanel::set_api_client(rp::dashboard::ApiClient* api) { api_ = a
 void AtlasChangesPanel::set_entity_display_resolver(
     std::function<QString(const QString& kind, const QString& id)> resolver) {
   entity_resolver_ = std::move(resolver);
+  refresh_entity_chip_row();
+}
+
+void AtlasChangesPanel::set_current_selection(const QString& kind,
+                                              const QString& id,
+                                              const QString& display_label) {
+  const QString k = kind.trimmed();
+  const QString i = id.trimmed();
+  const QString lbl = display_label.trimmed().isEmpty() ? i : display_label.trimmed();
+  if (current_selection_kind_ == k && current_selection_id_ == i &&
+      current_selection_label_ == lbl) {
+    return;
+  }
+  current_selection_kind_ = k;
+  current_selection_id_ = i;
+  current_selection_label_ = lbl;
+  refresh_entity_chip_row();
 }
 
 void AtlasChangesPanel::build_ui() {
@@ -154,6 +198,123 @@ void AtlasChangesPanel::build_ui() {
   preset_row->addStretch(1);
   flay->addLayout(preset_row);
 
+  // Row 3: File category filter pills (#308).
+  auto* file_row = new QHBoxLayout();
+  file_row->setSpacing(4);
+  auto make_file_pill = [&](const QString& label, const QString& tip, ChangeFileCategory cat) {
+    auto* btn = new QPushButton(label, filter_card);
+    btn->setCheckable(true);
+    btn->setCursor(Qt::PointingHandCursor);
+    btn->setToolTip(tip);
+    btn->setStyleSheet(filter_pill_style());
+    connect(btn, &QPushButton::clicked, this, [this, cat]() { set_file_category_filter(cat); });
+    file_row->addWidget(btn);
+    return btn;
+  };
+  file_all_btn_ = make_file_pill(QStringLiteral("All"),
+                                 QStringLiteral("Show commits touching any lore file"),
+                                 ChangeFileCategory::All);
+  file_bible_btn_ = make_file_pill(QStringLiteral("Lore bible"),
+                                   QStringLiteral("Show commits touching docs/design/bibles/*"),
+                                   ChangeFileCategory::LoreBible);
+  file_briefs_btn_ = make_file_pill(QStringLiteral("Briefs"),
+                                    QStringLiteral("Show commits touching docs/design/characters/*"),
+                                    ChangeFileCategory::Briefs);
+  file_wmap_btn_ = make_file_pill(QStringLiteral("world_map.json"),
+                                  QStringLiteral("Show commits touching game/data/world_map/world_map.json"),
+                                  ChangeFileCategory::WorldMap);
+  file_row->addStretch(1);
+  flay->addLayout(file_row);
+
+  // Row 4: Author dropdown + entity-less commit toggle (#308).
+  auto* author_row = new QHBoxLayout();
+  author_row->setSpacing(5);
+  auto* author_lbl = new QLabel(QStringLiteral("Author:"), filter_card);
+  author_lbl->setStyleSheet(
+      "QLabel { background: transparent; border: none; color: #b8a391; font-size: 11px; "
+      "font-weight: bold; }");
+  author_row->addWidget(author_lbl);
+
+  author_combo_ = new QComboBox(filter_card);
+  author_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+  author_combo_->setMinimumContentsLength(8);
+  author_combo_->setToolTip(QStringLiteral("Filter lore commits by git commit author"));
+  author_combo_->setStyleSheet(
+      "QComboBox { background: #120c09; color: #f2e6d6; border: 1px solid #4e3729; "
+      "border-radius: 6px; padding: 2px 6px; font-size: 11px; }"
+      "QComboBox::drop-down { border: none; width: 18px; }"
+      "QComboBox QAbstractItemView { background: #1c130f; color: #f2e6d6; "
+      "selection-background-color: #3a2b12; selection-color: #f6d37b; }");
+  author_combo_->addItem(QStringLiteral("All authors"), QString());
+  connect(author_combo_, &QComboBox::currentIndexChanged, this, [this](int idx) {
+    if (restoring_ || !author_combo_) return;
+    set_author_filter(idx >= 0 ? author_combo_->itemData(idx).toString() : QString());
+  });
+  author_row->addWidget(author_combo_, 1);
+
+  show_entityless_btn_ = new QPushButton(QStringLiteral("Entity-less"), filter_card);
+  show_entityless_btn_->setCheckable(true);
+  show_entityless_btn_->setChecked(false);
+  show_entityless_btn_->setCursor(Qt::PointingHandCursor);
+  show_entityless_btn_->setToolTip(QStringLiteral(
+      "Show commits with no touched lore entities (e.g. merge commits). Hidden by default."));
+  show_entityless_btn_->setStyleSheet(entityless_toggle_style());
+  connect(show_entityless_btn_, &QPushButton::toggled, this, [this](bool checked) {
+    if (restoring_) return;
+    set_show_entityless(checked);
+  });
+  author_row->addWidget(show_entityless_btn_);
+  flay->addLayout(author_row);
+
+  // Row 5: Entity filter chip (from current Atlas selection) + Clear filters (#308).
+  entity_filter_bar_ = new QWidget(filter_card);
+  entity_filter_bar_->setStyleSheet("QWidget { background: transparent; border: none; }");
+  auto* ent_row = new QHBoxLayout(entity_filter_bar_);
+  ent_row->setContentsMargins(0, 0, 0, 0);
+  ent_row->setSpacing(5);
+
+  active_entity_chip_ = new QPushButton(entity_filter_bar_);
+  active_entity_chip_->setCursor(Qt::PointingHandCursor);
+  active_entity_chip_->setVisible(false);
+  connect(active_entity_chip_, &QPushButton::clicked, this,
+          &AtlasChangesPanel::clear_entity_filter);
+  ent_row->addWidget(active_entity_chip_);
+
+  selection_entity_chip_ = new QPushButton(entity_filter_bar_);
+  selection_entity_chip_->setCursor(Qt::PointingHandCursor);
+  selection_entity_chip_->setVisible(false);
+  connect(selection_entity_chip_, &QPushButton::clicked, this, [this]() {
+    if (!current_selection_id_.isEmpty()) {
+      set_entity_filter(current_selection_kind_, current_selection_id_);
+    }
+  });
+  ent_row->addWidget(selection_entity_chip_);
+
+  entity_hint_label_ =
+      new QLabel(QStringLiteral("Select a pin, building, or character to filter by entity."),
+                 entity_filter_bar_);
+  entity_hint_label_->setWordWrap(true);
+  entity_hint_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
+  entity_hint_label_->setStyleSheet(
+      "QLabel { background: transparent; border: none; color: #7e6c5c; font-size: 10px; }");
+  ent_row->addWidget(entity_hint_label_, 1);
+
+  ent_row->addStretch(1);
+
+  clear_filters_btn_ = new QPushButton(QStringLiteral("Clear filters"), entity_filter_bar_);
+  clear_filters_btn_->setCursor(Qt::PointingHandCursor);
+  clear_filters_btn_->setToolTip(
+      QStringLiteral("Clear entity, author, file, and entity-less filters"));
+  clear_filters_btn_->setStyleSheet(
+      "QPushButton { background: #2c1b16; color: #f4b4a8; border: 1px solid #6b3b32; "
+      "border-radius: 8px; padding: 2px 7px; font-size: 10px; font-weight: bold; }"
+      "QPushButton:hover { background: #3f241d; border-color: #e06a5c; }");
+  clear_filters_btn_->setVisible(false);
+  connect(clear_filters_btn_, &QPushButton::clicked, this,
+          &AtlasChangesPanel::clear_all_filters);
+  ent_row->addWidget(clear_filters_btn_);
+  flay->addWidget(entity_filter_bar_);
+
   summary_label_ = new QLabel(QStringLiteral("Ready · click Go or a preset to load lore history."),
                               filter_card);
   summary_label_->setWordWrap(true);
@@ -217,7 +378,43 @@ void AtlasChangesPanel::restore_persisted_filter() {
     QSignalBlocker b(since_edit_);
     since_edit_->setText(saved.trimmed().isEmpty() ? QString::fromLatin1(kDefaultSince) : saved);
   }
+  filter_opts_.show_entityless =
+      rp::dashboard::common::LayoutStore::load_filter_bool(kScreenId, kShowEntitylessKey, false);
+  filter_opts_.entity_id = rp::dashboard::common::LayoutStore::load_filter_string(
+                               kScreenId, kEntityIdKey, QString())
+                               .trimmed()
+                               .toStdString();
+  filter_opts_.entity_kind = rp::dashboard::common::LayoutStore::load_filter_string(
+                                 kScreenId, kEntityKindKey, QString())
+                                 .trimmed()
+                                 .toStdString();
+  filter_opts_.author = rp::dashboard::common::LayoutStore::load_filter_string(
+                            kScreenId, kAuthorKey, QString())
+                            .trimmed()
+                            .toStdString();
+  filter_opts_.file_category = parse_change_file_category(
+      rp::dashboard::common::LayoutStore::load_filter_string(kScreenId, kFileCategoryKey,
+                                                             QStringLiteral("all"))
+          .toStdString());
+  refresh_filter_controls();
+  refresh_author_combo();
+  refresh_entity_chip_row();
   restoring_ = false;
+}
+
+void AtlasChangesPanel::save_persisted_filters() {
+  if (restoring_) return;
+  rp::dashboard::common::LayoutStore::save_filter_bool(
+      kScreenId, kShowEntitylessKey, filter_opts_.show_entityless);
+  rp::dashboard::common::LayoutStore::save_filter_string(
+      kScreenId, kEntityIdKey, QString::fromStdString(filter_opts_.entity_id));
+  rp::dashboard::common::LayoutStore::save_filter_string(
+      kScreenId, kEntityKindKey, QString::fromStdString(filter_opts_.entity_kind));
+  rp::dashboard::common::LayoutStore::save_filter_string(
+      kScreenId, kAuthorKey, QString::fromStdString(filter_opts_.author));
+  rp::dashboard::common::LayoutStore::save_filter_string(
+      kScreenId, kFileCategoryKey,
+      QString::fromStdString(change_file_category_id(filter_opts_.file_category)));
 }
 
 void AtlasChangesPanel::set_since_input(const QString& value, bool trigger_fetch) {
@@ -236,16 +433,72 @@ QString AtlasChangesPanel::since_input() const {
   return since_edit_ ? since_edit_->text().trimmed() : QString::fromLatin1(kDefaultSince);
 }
 
+void AtlasChangesPanel::set_show_entityless(bool show) {
+  if (filter_opts_.show_entityless == show) {
+    refresh_filter_controls();
+    return;
+  }
+  filter_opts_.show_entityless = show;
+  save_persisted_filters();
+  apply_filters_and_rebuild();
+}
+
+void AtlasChangesPanel::set_entity_filter(const QString& kind, const QString& id) {
+  const std::string new_id = id.trimmed().toStdString();
+  const std::string new_kind = new_id.empty() ? std::string() : kind.trimmed().toStdString();
+  if (filter_opts_.entity_id == new_id && filter_opts_.entity_kind == new_kind) {
+    refresh_entity_chip_row();
+    return;
+  }
+  filter_opts_.entity_id = new_id;
+  filter_opts_.entity_kind = new_kind;
+  save_persisted_filters();
+  apply_filters_and_rebuild();
+}
+
+void AtlasChangesPanel::clear_entity_filter() { set_entity_filter(QString(), QString()); }
+
+void AtlasChangesPanel::set_author_filter(const QString& author) {
+  const std::string cleaned = author.trimmed().toStdString();
+  if (filter_opts_.author == cleaned) {
+    refresh_author_combo();
+    return;
+  }
+  filter_opts_.author = cleaned;
+  save_persisted_filters();
+  apply_filters_and_rebuild();
+}
+
+void AtlasChangesPanel::set_file_category_filter(ChangeFileCategory category) {
+  if (filter_opts_.file_category == category) {
+    refresh_filter_controls();
+    return;
+  }
+  filter_opts_.file_category = category;
+  save_persisted_filters();
+  apply_filters_and_rebuild();
+}
+
+void AtlasChangesPanel::clear_all_filters() {
+  filter_opts_ = ChangesFilterOptions{};
+  save_persisted_filters();
+  apply_filters_and_rebuild();
+}
+
 void AtlasChangesPanel::reset_layout() {
   restoring_ = true;
   if (since_edit_) {
     QSignalBlocker b(since_edit_);
     since_edit_->setText(QString::fromLatin1(kDefaultSince));
   }
+  filter_opts_ = ChangesFilterOptions{};
   restoring_ = false;
   rp::dashboard::common::LayoutStore::save_filter_string(kScreenId, kSinceFilterKey,
                                                          QString::fromLatin1(kDefaultSince));
-  clear_selected_commit();
+  save_persisted_filters();
+  selected_commit_sha_.clear();
+  update_selected_commit_banner();
+  apply_filters_and_rebuild();
 }
 
 QString AtlasChangesPanel::active_since_label() const {
@@ -254,6 +507,29 @@ QString AtlasChangesPanel::active_since_label() const {
   if (!typed.isEmpty()) return typed;
   if (!last_feed_.since.empty()) return QString::fromStdString(last_feed_.since);
   return QString::fromLatin1(kDefaultSince);
+}
+
+QString AtlasChangesPanel::display_label_for_entity_filter() const {
+  if (filter_opts_.entity_id.empty()) return {};
+  const QString qid = QString::fromStdString(filter_opts_.entity_id);
+  const QString qkind = QString::fromStdString(filter_opts_.entity_kind);
+  if (entity_resolver_) {
+    const QString resolved = entity_resolver_(qkind, qid);
+    if (!resolved.isEmpty()) return resolved;
+  }
+  if (!current_selection_id_.isEmpty() &&
+      current_selection_id_.compare(qid, Qt::CaseInsensitive) == 0 &&
+      !current_selection_label_.isEmpty()) {
+    return current_selection_label_;
+  }
+  return qid;
+}
+
+QString AtlasChangesPanel::active_highlight_label() const {
+  const std::string since_lbl = active_since_label().toStdString();
+  const std::string entity_lbl = display_label_for_entity_filter().toStdString();
+  return QString::fromStdString(
+      format_changes_highlight_label(since_lbl, filter_opts_, entity_lbl));
 }
 
 void AtlasChangesPanel::set_selected_commit_sha(const QString& full_sha) {
@@ -341,10 +617,18 @@ void AtlasChangesPanel::fetch_with_plan(const SinceQueryPlan& plan, int fallback
       const std::string body(resp.raw_body.constData(), static_cast<size_t>(resp.raw_body.size()));
       const std::string msg =
           format_changes_fetch_error(resp.status, resp.error.toStdString(), body, plan.raw_input);
+      last_feed_ = LoreRecentChangesFeed{};
       displayed_changes_.clear();
       raw_feed_json_.clear();
+      filtered_feed_json_.clear();
+      total_in_window_ = 0;
+      entityless_in_window_ = 0;
+      hidden_entityless_ = 0;
       selected_commit_sha_.clear();
       update_selected_commit_banner();
+      refresh_filter_controls();
+      refresh_author_combo();
+      refresh_entity_chip_row();
       rebuild_cards();
       status_strip_->set_error(QString::fromStdString(msg));
       summary_label_->setText(
@@ -381,15 +665,39 @@ bool AtlasChangesPanel::load_recent_changes_json(const std::string& json_text,
   last_feed_ = std::move(parsed);
   raw_feed_json_ = json_text;
   active_date_cutoff_ = date_cutoff.trimmed();
+  apply_filters_and_rebuild();
+  return true;
+}
 
-  const std::string cutoff = active_date_cutoff_.toStdString();
-  if (!cutoff.empty()) {
-    displayed_changes_ = filter_changes_since_date(last_feed_.changes, cutoff);
-  } else {
-    displayed_changes_ = last_feed_.changes;
+void AtlasChangesPanel::apply_filters_and_rebuild() {
+  refresh_filter_controls();
+  refresh_author_combo();
+  refresh_entity_chip_row();
+
+  if (raw_feed_json_.empty()) {
+    displayed_changes_.clear();
+    filtered_feed_json_.clear();
+    total_in_window_ = 0;
+    entityless_in_window_ = 0;
+    hidden_entityless_ = 0;
+    rebuild_cards();
+    emit feed_changed();
+    return;
   }
 
-  // Clear stale commit selection if the newly loaded window no longer contains it.
+  const std::string cutoff = active_date_cutoff_.toStdString();
+  const ChangesFilterResult res = filter_lore_changes(last_feed_.changes, filter_opts_, cutoff);
+  total_in_window_ = res.total_in_window;
+  entityless_in_window_ = res.entityless_in_window;
+  hidden_entityless_ = res.hidden_entityless;
+  displayed_changes_ = res.entries;
+  filtered_feed_json_ =
+      serialize_changes_for_map_highlight_json(last_feed_, displayed_changes_, filter_opts_);
+
+  // Refresh toggle label with live entity-less count in the active date window.
+  refresh_filter_controls();
+
+  // Clear stale commit selection if the newly filtered set no longer contains it.
   if (!selected_commit_sha_.isEmpty()) {
     const std::string want = selected_commit_sha_.toStdString();
     const bool still_present = std::any_of(
@@ -411,25 +719,148 @@ bool AtlasChangesPanel::load_recent_changes_json(const std::string& json_text,
           : QStringLiteral("since %1")
                 .arg(QString::fromStdString(last_feed_.since.empty() ? active_plan_.raw_input
                                                                      : last_feed_.since));
+  const QString hidden_note =
+      hidden_entityless_ > 0
+          ? QStringLiteral(" · %1 entity-less hidden").arg(hidden_entityless_)
+          : QString();
 
   if (displayed_changes_.empty()) {
-    status_strip_->set_empty(
-        QStringLiteral("No lore changes %1").arg(filter_desc),
-        QStringLiteral("Try an earlier revision (e.g. HEAD~50) or date, or click Reload after committing lore edits."));
+    if (total_in_window_ > 0) {
+      status_strip_->set_empty(
+          QStringLiteral("No commits match the active Changes filters (%1)").arg(filter_desc),
+          QStringLiteral("Clear a filter, toggle 'Entity-less', or widen the Since range."));
+    } else {
+      status_strip_->set_empty(
+          QStringLiteral("No lore changes %1").arg(filter_desc),
+          QStringLiteral("Try an earlier revision (e.g. HEAD~50) or date, or click Reload after committing lore edits."));
+    }
     summary_label_->setText(
-        QStringLiteral("0 lore commits · %1 · HEAD %2").arg(filter_desc, head_short));
+        QStringLiteral("0 lore commits%1 · %2 · HEAD %3").arg(hidden_note, filter_desc, head_short));
   } else {
     status_strip_->clear();
     summary_label_->setText(
-        QStringLiteral("%1 lore commit%2 · %3 · HEAD %4")
+        QStringLiteral("%1 lore commit%2%3 · %4 · HEAD %5")
             .arg(displayed_changes_.size())
             .arg(displayed_changes_.size() == 1 ? QString() : QStringLiteral("s"))
-            .arg(filter_desc, head_short));
+            .arg(hidden_note, filter_desc, head_short));
   }
 
   rebuild_cards();
   emit feed_changed();
-  return true;
+}
+
+void AtlasChangesPanel::refresh_filter_controls() {
+  auto sync_checked = [](QPushButton* btn, bool checked) {
+    if (!btn) return;
+    QSignalBlocker b(btn);
+    btn->setChecked(checked);
+  };
+  sync_checked(file_all_btn_, filter_opts_.file_category == ChangeFileCategory::All);
+  sync_checked(file_bible_btn_, filter_opts_.file_category == ChangeFileCategory::LoreBible);
+  sync_checked(file_briefs_btn_, filter_opts_.file_category == ChangeFileCategory::Briefs);
+  sync_checked(file_wmap_btn_, filter_opts_.file_category == ChangeFileCategory::WorldMap);
+
+  if (show_entityless_btn_) {
+    QSignalBlocker b(show_entityless_btn_);
+    show_entityless_btn_->setChecked(filter_opts_.show_entityless);
+    if (entityless_in_window_ > 0) {
+      show_entityless_btn_->setText(
+          QStringLiteral("Entity-less (%1)").arg(entityless_in_window_));
+    } else {
+      show_entityless_btn_->setText(QStringLiteral("Entity-less"));
+    }
+  }
+
+  if (clear_filters_btn_) {
+    const bool any_non_default =
+        has_active_changes_filters(filter_opts_) || filter_opts_.show_entityless;
+    clear_filters_btn_->setVisible(any_non_default);
+  }
+}
+
+void AtlasChangesPanel::refresh_author_combo() {
+  if (!author_combo_) return;
+  QSignalBlocker b(author_combo_);
+
+  const std::string cutoff = active_date_cutoff_.toStdString();
+  const auto windowed = is_iso_date_string(cutoff)
+                            ? filter_changes_since_date(last_feed_.changes, cutoff)
+                            : last_feed_.changes;
+  std::vector<std::string> authors = collect_distinct_authors(windowed);
+
+  const QString active_author = QString::fromStdString(filter_opts_.author).trimmed();
+  bool found_active = active_author.isEmpty();
+  for (const auto& a : authors) {
+    if (QString::fromStdString(a).compare(active_author, Qt::CaseInsensitive) == 0) {
+      found_active = true;
+      break;
+    }
+  }
+
+  author_combo_->clear();
+  author_combo_->addItem(QStringLiteral("All authors"), QString());
+  int select_idx = 0;
+  for (const auto& a : authors) {
+    const QString qa = QString::fromStdString(a);
+    author_combo_->addItem(qa, qa);
+    if (!active_author.isEmpty() && qa.compare(active_author, Qt::CaseInsensitive) == 0) {
+      select_idx = author_combo_->count() - 1;
+    }
+  }
+  if (!found_active && !active_author.isEmpty()) {
+    author_combo_->addItem(QStringLiteral("%1 (0 in window)").arg(active_author), active_author);
+    select_idx = author_combo_->count() - 1;
+  }
+  author_combo_->setCurrentIndex(select_idx);
+}
+
+void AtlasChangesPanel::refresh_entity_chip_row() {
+  if (!active_entity_chip_ || !selection_entity_chip_ || !entity_hint_label_) return;
+
+  const bool has_active_entity = !filter_opts_.entity_id.empty();
+  const QString active_id = QString::fromStdString(filter_opts_.entity_id);
+  const QString active_kind = QString::fromStdString(filter_opts_.entity_kind);
+  const QString active_name = display_label_for_entity_filter();
+
+  if (has_active_entity) {
+    active_entity_chip_->setText(
+        QStringLiteral("Entity: %1 ×").arg(elide_chip_text(active_name, 18)));
+    active_entity_chip_->setToolTip(
+        QStringLiteral("Filtering commits touching %1 (%2). Click to clear.")
+            .arg(active_name, active_kind.isEmpty() ? QStringLiteral("entity") : active_kind));
+    active_entity_chip_->setStyleSheet(entity_chip_style(filter_opts_.entity_kind));
+    active_entity_chip_->setVisible(true);
+  } else {
+    active_entity_chip_->setVisible(false);
+  }
+
+  const bool has_selection = !current_selection_id_.isEmpty();
+  const bool selection_differs =
+      has_selection &&
+      (!has_active_entity ||
+       current_selection_id_.compare(active_id, Qt::CaseInsensitive) != 0);
+
+  if (selection_differs) {
+    const QString sel_name =
+        current_selection_label_.isEmpty() ? current_selection_id_ : current_selection_label_;
+    selection_entity_chip_->setText(
+        QStringLiteral("Filter: %1").arg(elide_chip_text(sel_name, has_active_entity ? 14 : 22)));
+    selection_entity_chip_->setToolTip(
+        QStringLiteral("Filter Changes & map highlights to commits touching %1 (%2)")
+            .arg(sel_name, current_selection_kind_));
+    selection_entity_chip_->setStyleSheet(
+        entity_chip_style(current_selection_kind_.toStdString()));
+    selection_entity_chip_->setVisible(true);
+  } else {
+    selection_entity_chip_->setVisible(false);
+  }
+
+  entity_hint_label_->setVisible(!has_active_entity && !selection_differs);
+  if (clear_filters_btn_) {
+    const bool any_non_default =
+        has_active_changes_filters(filter_opts_) || filter_opts_.show_entityless;
+    clear_filters_btn_->setVisible(any_non_default);
+  }
 }
 
 void AtlasChangesPanel::simulate_error(int http_status, const QString& message) {
@@ -527,7 +958,7 @@ void AtlasChangesPanel::rebuild_cards() {
         "QLabel { background: transparent; border: none; color: #b8a391; font-size: 11px; }");
     meta_row->addWidget(meta_lbl, 1);
 
-    if (!full_sha.isEmpty()) {
+    if (!full_sha.isEmpty() && !is_entityless_change(entry)) {
       auto* map_btn = new QPushButton(
           is_selected_commit ? QStringLiteral("On Map ✓") : QStringLiteral("Map"), card);
       map_btn->setCursor(Qt::PointingHandCursor);
@@ -553,6 +984,12 @@ void AtlasChangesPanel::rebuild_cards() {
         }
       });
       meta_row->addWidget(map_btn);
+    } else if (is_entityless_change(entry)) {
+      auto* empty_badge = new QLabel(QStringLiteral("no lore entities"), card);
+      empty_badge->setStyleSheet(
+          "QLabel { background: #281e18; color: #9c8774; border: 1px solid #4a372a; "
+          "border-radius: 6px; padding: 1px 6px; font-size: 10px; }");
+      meta_row->addWidget(empty_badge);
     }
 
     clay->addLayout(meta_row);

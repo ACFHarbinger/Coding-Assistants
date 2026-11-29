@@ -170,12 +170,197 @@ void test_since_query_plan_and_error_formatting() {
   assert(trunc.find("…") != std::string::npos);
 }
 
+void test_changes_filters_and_merge_noise() {
+  constexpr const char* kMixedFeedJson = R"json({
+    "since": "HEAD~50",
+    "head": "33c878201234567890abcdef1234567890abcdef",
+    "changes": [
+      {
+        "commit": "a0922c2700000000000000000000000000000001",
+        "date": "2026-11-29T12:00:00+00:00",
+        "author": "ACFHarbinger",
+        "subject": "Merge branch 'agent/cursor' into main",
+        "files": [],
+        "entities": []
+      },
+      {
+        "commit": "717cd3c800000000000000000000000000000002",
+        "date": "2026-11-28T17:07:29+00:00",
+        "author": "Gemini Cross B",
+        "subject": "feat(data,atlas): add \"kind\" field to world_map",
+        "files": ["game/data/world_map/world_map.json"],
+        "entities": [
+          {"id": "iron_conservatory", "kind": "region"},
+          {"id": "academy_courtyard", "kind": "building"}
+        ]
+      },
+      {
+        "commit": "354f09be00000000000000000000000000000003",
+        "date": "2026-11-28T11:30:00+00:00",
+        "author": "Rogue Play Cross",
+        "subject": "docs(brief): update Charlotte stance notes",
+        "files": ["docs/design/characters/character_1_brief.md"],
+        "entities": [
+          {"id": "charlotte", "kind": "character"}
+        ]
+      },
+      {
+        "commit": "d7e570ed00000000000000000000000000000004",
+        "date": "2026-11-26T09:15:00+00:00",
+        "author": "ACFHarbinger",
+        "subject": "feat(lore): Circlet Guard and Bailiff entries",
+        "files": [
+          "docs/design/bibles/lore_bible.md",
+          "game/data/world_map/world_map.json"
+        ],
+        "entities": [
+          {"id": "charlotte", "kind": "character"},
+          {"id": "quicksilver_gallery", "kind": "region"}
+        ]
+      },
+      {
+        "commit": "05073f2600000000000000000000000000000005",
+        "date": "2026-11-24T08:00:00+00:00",
+        "author": "acfharbinger",
+        "subject": "Merge branch 'agent/mistral'",
+        "files": [],
+        "entities": []
+      }
+    ]
+  })json";
+
+  LoreRecentChangesFeed feed;
+  std::string err;
+  assert(parse_lore_recent_changes_json(kMixedFeedJson, feed, &err));
+  assert(feed.changes.size() == 5);
+  assert(is_entityless_change(feed.changes[0]));
+  assert(!is_entityless_change(feed.changes[1]));
+
+  // File classification & token round-tripping.
+  assert(classify_lore_change_file("docs/design/bibles/lore_bible.md") ==
+         ChangeFileCategory::LoreBible);
+  assert(classify_lore_change_file("docs/design/bibles/enemy_bible.md") ==
+         ChangeFileCategory::LoreBible);
+  assert(classify_lore_change_file("docs/design/characters/character_1_brief.md") ==
+         ChangeFileCategory::Briefs);
+  assert(classify_lore_change_file("docs/design/characters/boss_2_brief.md") ==
+         ChangeFileCategory::Briefs);
+  assert(classify_lore_change_file("game/data/world_map/world_map.json") ==
+         ChangeFileCategory::WorldMap);
+  assert(classify_lore_change_file("docs/planning/other.md") == ChangeFileCategory::All);
+  for (ChangeFileCategory cat : {ChangeFileCategory::All, ChangeFileCategory::LoreBible,
+                                 ChangeFileCategory::Briefs, ChangeFileCategory::WorldMap}) {
+    assert(parse_change_file_category(change_file_category_id(cat)) == cat);
+  }
+  assert(parse_change_file_category("nonsense") == ChangeFileCategory::All);
+
+  // Distinct authors deduplicated case-insensitively and sorted.
+  const auto authors = collect_distinct_authors(feed.changes);
+  assert(authors.size() == 3);
+  assert(authors[0] == "ACFHarbinger");
+  assert(authors[1] == "Gemini Cross B");
+  assert(authors[2] == "Rogue Play Cross");
+
+  // Default filter hides both entity-less merge commits.
+  ChangesFilterOptions defaults;
+  assert(!has_active_changes_filters(defaults));
+  const auto r_default = filter_lore_changes(feed.changes, defaults);
+  assert(r_default.total_in_window == 5);
+  assert(r_default.entityless_in_window == 2);
+  assert(r_default.hidden_entityless == 2);
+  assert(r_default.entries.size() == 3);
+  for (const auto& e : r_default.entries) {
+    assert(!e.entities.empty());
+  }
+
+  // Toggle show_entityless reveals both merge commits.
+  ChangesFilterOptions show_merges;
+  show_merges.show_entityless = true;
+  const auto r_merges = filter_lore_changes(feed.changes, show_merges);
+  assert(r_merges.entries.size() == 5);
+  assert(r_merges.entityless_in_window == 2);
+  assert(r_merges.hidden_entityless == 0);
+
+  // Filter by entity (case-insensitive) matches Charlotte across brief + bible commits.
+  ChangesFilterOptions by_charlotte;
+  by_charlotte.entity_id = "Charlotte";
+  by_charlotte.entity_kind = "character";
+  assert(has_active_changes_filters(by_charlotte));
+  const auto r_charlotte = filter_lore_changes(feed.changes, by_charlotte);
+  assert(r_charlotte.entries.size() == 2);
+  assert(r_charlotte.entries[0].commit.rfind("354f09be", 0) == 0);
+  assert(r_charlotte.entries[1].commit.rfind("d7e570ed", 0) == 0);
+
+  // Filter by file category: LoreBible, Briefs, WorldMap.
+  ChangesFilterOptions by_bible;
+  by_bible.file_category = ChangeFileCategory::LoreBible;
+  const auto r_bible = filter_lore_changes(feed.changes, by_bible);
+  assert(r_bible.entries.size() == 1);
+  assert(r_bible.entries[0].commit.rfind("d7e570ed", 0) == 0);
+
+  ChangesFilterOptions by_briefs;
+  by_briefs.file_category = ChangeFileCategory::Briefs;
+  const auto r_briefs = filter_lore_changes(feed.changes, by_briefs);
+  assert(r_briefs.entries.size() == 1);
+  assert(r_briefs.entries[0].commit.rfind("354f09be", 0) == 0);
+
+  ChangesFilterOptions by_wmap;
+  by_wmap.file_category = ChangeFileCategory::WorldMap;
+  const auto r_wmap = filter_lore_changes(feed.changes, by_wmap);
+  assert(r_wmap.entries.size() == 2);
+
+  // Filter by author + date cutoff combined.
+  ChangesFilterOptions by_author;
+  by_author.author = "  acfharbinger ";
+  const auto r_author = filter_lore_changes(feed.changes, by_author);
+  assert(r_author.entries.size() == 1);  // Entity-less merges hidden by default
+  assert(r_author.entries[0].commit.rfind("d7e570ed", 0) == 0);
+
+  const auto r_author_recent = filter_lore_changes(feed.changes, by_author, "2026-11-28");
+  assert(r_author_recent.total_in_window == 3);
+  assert(r_author_recent.entityless_in_window == 1);
+  assert(r_author_recent.entries.empty());
+
+  // Map highlight serialization: entity filter narrows emitted entities to Charlotte only,
+  // while keeping valid escaped JSON round-trippable through parse_lore_recent_changes_json.
+  const std::string charlotte_json =
+      serialize_changes_for_map_highlight_json(feed, r_charlotte.entries, by_charlotte);
+  LoreRecentChangesFeed reparsed_charlotte;
+  assert(parse_lore_recent_changes_json(charlotte_json, reparsed_charlotte, &err));
+  assert(reparsed_charlotte.changes.size() == 2);
+  // Second commit originally had charlotte + quicksilver_gallery; narrowed to charlotte only.
+  assert(reparsed_charlotte.changes[1].entities.size() == 1);
+  assert(reparsed_charlotte.changes[1].entities[0].id == "charlotte");
+
+  // Without entity filter, escaped quotes in subject round-trip and all entities stay intact.
+  const std::string wmap_json =
+      serialize_changes_for_map_highlight_json(feed, r_wmap.entries, by_wmap);
+  LoreRecentChangesFeed reparsed_wmap;
+  assert(parse_lore_recent_changes_json(wmap_json, reparsed_wmap, &err));
+  assert(reparsed_wmap.changes.size() == 2);
+  assert(reparsed_wmap.changes[0].subject.find("\"kind\"") != std::string::npos);
+  assert(reparsed_wmap.changes[0].entities.size() == 2);
+  assert(reparsed_wmap.changes[1].entities.size() == 2);
+
+  // Highlight label formatting.
+  assert(format_changes_highlight_label("HEAD~50", defaults) == "HEAD~50");
+  assert(format_changes_highlight_label("HEAD~50", by_charlotte, "Charlotte") ==
+         "HEAD~50 · Charlotte");
+  ChangesFilterOptions combined;
+  combined.entity_id = "charlotte";
+  combined.file_category = ChangeFileCategory::Briefs;
+  combined.author = "Rogue Play Cross";
+  assert(format_changes_highlight_label("HEAD~50", combined, "Charlotte") ==
+         "HEAD~50 · Charlotte · Briefs · Rogue Play Cross");
+}
+
 }  // namespace
 
 int main() {
   test_entity_feed_parsing_and_lookup();
   test_recent_feed_and_date_filtering();
   test_since_query_plan_and_error_formatting();
+  test_changes_filters_and_merge_noise();
   std::cout << "atlas_changes_core_tests: PASS\n";
   return 0;
 }
