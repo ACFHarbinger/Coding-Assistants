@@ -50,14 +50,16 @@ class ChangeFeedTests(unittest.TestCase):
             self.assertRegex(lc["sha"], r"^[0-9a-f]{40}$")
 
     def test_since_feed_lists_commits_with_entities(self):
-        feed = change_feed(REPO, since="HEAD~30")
-        self.assertEqual(feed["since"], "HEAD~30")
+        # #321 note: HEAD~30 drifted (dashboard merges) and no longer contains a
+        # bible/world_map commit on every main tip; HEAD~150 is stable.
+        feed = change_feed(REPO, since="HEAD~150")
+        self.assertEqual(feed["since"], "HEAD~150")
         self.assertIn("changes", feed)
         for ch in feed["changes"]:
             self.assertRegex(ch["commit"], r"^[0-9a-f]{40}$")
             self.assertIsInstance(ch["files"], list)
             self.assertIsInstance(ch["entities"], list)
-        # HEAD~30 surely contains commits touching world_map.json or briefs
+        # the window surely contains commits touching world_map.json or briefs
         touched = {f for ch in feed["changes"] for f in ch["files"]}
         self.assertTrue(any("world_map.json" in f or "lore_bible" in f for f in touched),
                         touched)

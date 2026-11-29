@@ -17,6 +17,11 @@ and adds the repo-hygiene checks the issue lists:
 - index coverage (#294): every ``world_map.json`` region/building/link key
   must reach the built index or sit on an explicit commented skip list
   (today: region ``unlock_rules``, link ``id``) → FAILURE
+- retired-name leak (#321): a ``retired_names`` entry (lore_bible §1 canon
+  rule 5, #305) appearing in any ``docs/design/**/*.md`` outside the §1
+  section itself → FAILURE, unless the mention is allowlisted in
+  ``control/config/retired-name-allowlist.txt`` (deliberate documentation of
+  the retirement); ``docs/archive/`` is out of scope
 - portrait gaps (U1 #273): characters with ``available: false`` in
   ``lore_portraits.portrait_map(repo, ids)`` → GAP (never a failure);
   mapped portraits whose tier is not in ``game/data/assets/manifest.json``
@@ -37,6 +42,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -74,6 +80,81 @@ LINK_KEY_SKIP = {
 # Buildings pass through whole-dict since #284, so new keys (e.g. `kind`, #291)
 # flow automatically; keep this list empty and commented if one must be dropped.
 BUILDING_KEY_SKIP: dict[str, str] = {}
+
+# #321: retired-name leak rule. Allowlist file, one entry per line:
+#   <repo-relative file>\t<retired name>\t<quote substring (optional)>
+# An entry matches a hit when file and name match and the substring (if given)
+# appears in the offending line. Blank lines and `#` comments are ignored.
+RETIRED_LEAK_ALLOWLIST_REL = "control/config/retired-name-allowlist.txt"
+CANON_RULES_HEADER = "## 1. Canon rules"
+
+
+def _load_retired_allowlist(repo: Path) -> set[tuple[str, str, str]]:
+    path = repo / RETIRED_LEAK_ALLOWLIST_REL
+    out: set[tuple[str, str, str]] = set()
+    if not path.is_file():
+        return out
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = raw.rstrip("\n").split("\t")
+        if len(parts) < 2 or not parts[0].strip() or not parts[1].strip():
+            continue
+        sub = parts[2].strip() if len(parts) > 2 else ""
+        out.add((parts[0].strip(), parts[1].strip(), sub))
+    return out
+
+
+def _canon_rules_span(lines: list[str]) -> tuple[int, int] | None:
+    """[start, end) 0-based line indices of the lore_bible §1 section, or None."""
+    start = None
+    for i, line in enumerate(lines):
+        if line.strip() == CANON_RULES_HEADER:
+            start = i
+            break
+    if start is None:
+        return None
+    end = len(lines)
+    for j in range(start + 1, len(lines)):
+        if lines[j].startswith("## "):
+            end = j
+            break
+    return start, end
+
+
+def _check_retired_name_leaks(repo: Path, index: dict) -> list[dict]:
+    """#321: retired names must not leak into design docs outside lore_bible §1."""
+    retired = {r["name"]: r.get("former_of", "") for r in index.get("retired_names", [])}
+    if not retired:
+        return []
+    allow = _load_retired_allowlist(repo)
+    findings: list[dict] = []
+    scope = repo / "docs" / "design"
+    if not scope.is_dir():
+        return findings
+    for path in sorted(scope.rglob("*.md")):
+        rel = path.relative_to(repo).as_posix()
+        lines = path.read_text(encoding="utf-8").splitlines()
+        skip = _canon_rules_span(lines) if rel == LORE_BIBLE_REL else None
+        for lineno, line in enumerate(lines, 1):
+            if skip is not None and skip[0] <= lineno - 1 < skip[1]:
+                continue
+            for name, former_of in retired.items():
+                pat = re.compile(r"(?<![0-9A-Za-z_])" + re.escape(name) +
+                                 r"(?![0-9A-Za-z_])")
+                if not pat.search(line):
+                    continue
+                if any(a == rel and b == name and (not sub or sub in line)
+                       for a, b, sub in allow):
+                    continue
+                findings.append(_finding(
+                    "retired-name-leak",
+                    f"{rel}:{lineno}: retired name {name!r} (former slot "
+                    f"{former_of!r}) outside lore_bible §1 rule 5 — deliberate "
+                    f"mentions belong in {RETIRED_LEAK_ALLOWLIST_REL}",
+                    file=rel, line=lineno, name=name, former_of=former_of))
+    return findings
 
 
 def check_index_coverage(world_map: dict, index: dict) -> list[dict]:
@@ -321,11 +402,14 @@ def lint(repo: Path) -> dict:
             failures.append(_finding("world-map-parse", f"{WORLD_MAP_REL}: {exc}"))
         else:
             failures.extend(check_index_coverage(wm, index))
+        # #321: retired names must not leak into design docs outside §1
+        failures.extend(_check_retired_name_leaks(repo, index))
 
     warnings.extend(_check_box_paths(repo))
 
     portrait_gaps = sum(1 for g in gaps if g["rule"] == "portrait-gap")
     tier_warnings = sum(1 for w in warnings if w["rule"] == "portrait-tier-null")
+    retired_leaks = sum(1 for f in failures if f["rule"] == "retired-name-leak")
     return {
         "ok": not failures,
         "failures": failures,
@@ -340,6 +424,7 @@ def lint(repo: Path) -> dict:
             "edges": len(index["graph"]["edges"]) if index else 0,
             "portrait_gaps": portrait_gaps,
             "portrait_tier_unknown": tier_warnings,
+            "retired_name_leaks": retired_leaks,
         },
     }
 

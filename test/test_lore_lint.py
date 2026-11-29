@@ -26,6 +26,7 @@ COPY_PATHS = (
     "game/art/concepts/world-map/base-map-locked.png",
     "game/data/assets/manifest.json",
     "game/art/concepts/manifest.json",
+    "control/config/retired-name-allowlist.txt",  # #321 leak allowlist
 )
 
 
@@ -208,6 +209,69 @@ class RuleUnitTests(unittest.TestCase):
         gaps = lore_lint._check_untyped_pin_roles(index)
         self.assertEqual(len(gaps), 1)
         self.assertEqual(gaps[0]["region"], "r1")
+
+
+class RetiredNameLeakTests(unittest.TestCase):
+    """#321 retired-name leak rule on synthetic docs + stub index."""
+
+    INDEX = {"retired_names": [
+        {"name": "Quicksilver Mirror", "former_of": "aster"},
+        {"name": "Starlit Weaver-Duelist", "former_of": "charlotte"},
+    ]}
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        (self.root / "docs/design/bibles").mkdir(parents=True)
+        (self.root / "docs/design/characters").mkdir(parents=True)
+        (self.root / "control/config").mkdir(parents=True)
+        # lore_bible with a §1 canon-rules section (allowed to mention them)
+        (self.root / "docs/design/bibles/lore_bible.md").write_text(
+            "# Lore Bible\n\n## 1. Canon rules\n\n"
+            "5. Retired fiction stays retired: the Quicksilver Mirror.\n\n"
+            "## 2. World\n\n- Boss 2 was the Quicksilver Mirror once (not allowlisted).\n",
+            encoding="utf-8")
+
+    def check(self):
+        return lore_lint._check_retired_name_leaks(self.root, self.INDEX)
+
+    def test_hit_outside_s1_fails_and_s1_is_exempt(self):
+        findings = self.check()
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["rule"], "retired-name-leak")
+        self.assertEqual(findings[0]["file"], "docs/design/bibles/lore_bible.md")
+        self.assertEqual(findings[0]["line"], 9)  # §1 line 5 is exempt
+        self.assertEqual(findings[0]["name"], "Quicksilver Mirror")
+
+    def test_other_design_doc_hit(self):
+        (self.root / "docs/design/characters/boss_2_brief.md").write_text(
+            "# Boss 2\n\nShe was the Quicksilver Mirror (draft).\n", encoding="utf-8")
+        findings = self.check()
+        self.assertEqual({(f["file"], f["line"]) for f in findings},
+                         {("docs/design/bibles/lore_bible.md", 9),
+                          ("docs/design/characters/boss_2_brief.md", 3)})
+
+    def test_allowlist_with_quote_substring(self):
+        (self.root / "control/config/retired-name-allowlist.txt").write_text(
+            "# comment\n"
+            "docs/design/bibles/lore_bible.md\tQuicksilver Mirror\tnot allowlisted\n"
+            "docs/design/characters/boss_2_brief.md\tQuicksilver Mirror\twas the\n",
+            encoding="utf-8")
+        (self.root / "docs/design/characters/boss_2_brief.md").write_text(
+            "# Boss 2\n\nShe was the Quicksilver Mirror (draft).\n", encoding="utf-8")
+        findings = self.check()
+        # §1-exempt line stays exempt; both outside-§1 hits allowlisted by
+        # their quote substrings.
+        self.assertEqual(findings, [])
+
+    def test_live_repo_has_zero_unallowlisted_leaks(self):
+        # The live allowlist covers today's deliberate mentions; the live lint
+        # must stay green (rule fires only on NEW leaks).
+        from src.dashboard.lore_index import build_index
+        index = build_index(REPO)
+        findings = lore_lint._check_retired_name_leaks(REPO, index)
+        self.assertEqual(findings, [])
 
 
 class CliTests(unittest.TestCase):
