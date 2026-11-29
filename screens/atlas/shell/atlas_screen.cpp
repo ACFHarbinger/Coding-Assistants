@@ -1,5 +1,6 @@
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 
+#include "dashboard/screens/atlas/shell/atlas_completeness_card.hpp"
 #include "dashboard/screens/atlas/shell/atlas_connection_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_docs_health_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_mentions_section.hpp"
@@ -957,6 +958,15 @@ void AtlasWidget::build_ui() {
   card_lay->addWidget(description_label_);
   right_lay->addWidget(inspector_card_);
 
+  // Inspector "What's missing" completeness checklist card (#318).
+  completeness_card_ = new AtlasCompletenessCard(inspector_body_);
+  connect(completeness_card_, &AtlasCompletenessCard::open_source_requested, this,
+          [this](const QString& file_rel, const QString& anchor, int line) {
+            open_source_location(file_rel, anchor, line, true);
+          });
+  completeness_card_->hide();
+  right_lay->addWidget(completeness_card_);
+
   // 3D Buildings & Sites card (Region view hook for lane U6 #278).
   buildings_group_ = new QGroupBox(QStringLiteral("3D Buildings && Sites (U6 · Qt Quick 3D)"),
                                    inspector_body_);
@@ -1177,11 +1187,30 @@ void AtlasWidget::build_ui() {
   auto* lint_gaps_lay = new QVBoxLayout(lint_gaps_pane);
   lint_gaps_lay->setContentsMargins(0, 0, 0, 0);
   lint_gaps_lay->setSpacing(4);
+  auto* lint_gaps_hdr_row = new QHBoxLayout();
+  lint_gaps_hdr_row->setContentsMargins(0, 0, 0, 0);
+  lint_gaps_hdr_row->setSpacing(6);
   lint_gaps_header_label_ = new QLabel(QStringLiteral("Index & Lint Gaps (0)"), lint_gaps_pane);
   lint_gaps_header_label_->setStyleSheet(
       "QLabel { background: #1c130f; color: #f7ba74; border: 1px solid #463022; "
       "border-radius: 7px; padding: 4px 8px; font-weight: bold; font-size: 11px; }");
-  lint_gaps_lay->addWidget(lint_gaps_header_label_);
+  lint_gaps_hdr_row->addWidget(lint_gaps_header_label_, 1);
+
+  gaps_sort_missing_btn_ = new QPushButton(QStringLiteral("Most missing"), lint_gaps_pane);
+  gaps_sort_missing_btn_->setObjectName(QStringLiteral("atlasGapsSortMissingBtn"));
+  gaps_sort_missing_btn_->setCheckable(true);
+  gaps_sort_missing_btn_->setCursor(Qt::PointingHandCursor);
+  gaps_sort_missing_btn_->setToolTip(
+      QStringLiteral("Sort entities by how many checklist items they miss (#318)"));
+  gaps_sort_missing_btn_->setStyleSheet(
+      "QPushButton { background: #261b15; color: #d9c6b2; border: 1px solid #593e2e; "
+      "border-radius: 7px; padding: 4px 9px; font-size: 11px; font-weight: bold; }"
+      "QPushButton:hover { border-color: #c99a42; color: #f6e7cf; }"
+      "QPushButton:checked { background: #4a3519; color: #f6d37b; border-color: #e5b254; }");
+  connect(gaps_sort_missing_btn_, &QPushButton::toggled, this,
+          [this](bool checked) { set_gaps_sort_by_missing(checked); });
+  lint_gaps_hdr_row->addWidget(gaps_sort_missing_btn_);
+  lint_gaps_lay->addLayout(lint_gaps_hdr_row);
 
   gaps_list_ = new QListWidget(lint_gaps_pane);
   gaps_list_->setWordWrap(true);
@@ -1201,6 +1230,11 @@ void AtlasWidget::build_ui() {
       select_pin(id, true);
     } else if (kind == "who") {
       select_character(id, true);
+    } else if (kind == "faction") {
+      select_faction(id);
+    } else if (kind == "building") {
+      const QString rid = item->data(Qt::UserRole + 2).toString();
+      select_building(rid, id, true);
     }
   });
   lint_gaps_lay->addWidget(gaps_list_, 1);
@@ -1724,6 +1758,8 @@ bool AtlasWidget::load_open_questions_json(const std::string& json_text, std::st
   open_questions_error_.clear();
   if (open_questions_panel_) open_questions_panel_->set_report(open_questions_);
   refresh_inspector_open_questions_row();
+  refresh_completeness_card();
+  if (sort_gaps_by_missing_) refresh_open_gaps();
   if (tab_gaps_btn_) {
     tab_gaps_btn_->setToolTip(
         QStringLiteral("Open Gaps (%1 lint gaps · %2 open questions across %3 groups)")
@@ -1791,6 +1827,8 @@ bool AtlasWidget::load_docs_health_json(const std::string& json_text, std::strin
   docs_health_loading_ = false;
   docs_health_error_.clear();
   if (docs_health_panel_) docs_health_panel_->set_report(docs_health_);
+  refresh_completeness_card();
+  if (sort_gaps_by_missing_) refresh_open_gaps();
   return true;
 }
 
@@ -2099,6 +2137,8 @@ bool AtlasWidget::load_concordance_json(const std::string& json_text, std::strin
   concordance_loading_ = false;
   concordance_error_.clear();
   refresh_mentions_section();
+  refresh_completeness_card();
+  if (sort_gaps_by_missing_) refresh_open_gaps();
   return true;
 }
 
@@ -2784,6 +2824,12 @@ void AtlasWidget::reset_layout() {
     docs_health_panel_->set_include_archive(false);
     docs_health_panel_->clear_entity_filter();
     docs_health_panel_->set_search_query({});
+  }
+  sort_gaps_by_missing_ = false;
+  if (gaps_sort_missing_btn_) {
+    gaps_sort_missing_btn_->blockSignals(true);
+    gaps_sort_missing_btn_->setChecked(false);
+    gaps_sort_missing_btn_->blockSignals(false);
   }
   if (gaps_splitter_) gaps_splitter_->setSizes({140, 310, 260});
   sync_map_change_highlights();
@@ -3635,6 +3681,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     source_group_->hide();
     open_review_btn_->hide();
     if (export_char_sheet_btn_) export_char_sheet_btn_->hide();
+    refresh_completeness_card();
     refresh_mentions_section();
     return;
   }
@@ -3642,6 +3689,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
   deeplink_btn_->setText(active_deep_link());
   deeplink_btn_->show();
   refresh_inspector_open_questions_row();
+  refresh_completeness_card();
 
   if (selection_kind_ == SelectionKind::Region) {
     const auto* r = find_region(index_, selected_id_.toStdString());
@@ -4175,12 +4223,102 @@ void AtlasWidget::refresh_directory() {
   }
 }
 
+CompletenessFeeds AtlasWidget::current_completeness_feeds() const {
+  CompletenessFeeds feeds;
+  feeds.open_questions = &open_questions_;
+  feeds.open_questions_loaded = open_questions_loaded_;
+  feeds.concordance = &concordance_;
+  feeds.concordance_loaded = concordance_loaded_;
+  feeds.docs_health = &docs_health_;
+  feeds.docs_health_loaded = docs_health_loaded_;
+  feeds.ref_date_iso = QDate::currentDate().toString(Qt::ISODate).toStdString();
+  return feeds;
+}
+
+void AtlasWidget::refresh_completeness_card() {
+  if (!completeness_card_) return;
+  if (!index_loaded_ || selection_kind_ == SelectionKind::None || selected_id_.isEmpty()) {
+    completeness_card_->clear();
+    completeness_card_->hide();
+    return;
+  }
+  CompletenessEntityKind k = CompletenessEntityKind::Character;
+  if (selection_kind_ == SelectionKind::Region) {
+    k = CompletenessEntityKind::Region;
+  } else if (selection_kind_ == SelectionKind::Faction) {
+    k = CompletenessEntityKind::Faction;
+  } else if (selection_kind_ == SelectionKind::Building) {
+    k = CompletenessEntityKind::Building;
+  }
+  const EntityCompleteness data = evaluate_entity_completeness(
+      index_, k, selected_id_.toStdString(), selected_building_region_id_.toStdString(),
+      current_completeness_feeds());
+  completeness_card_->set_completeness(data);
+  completeness_card_->show();
+}
+
+void AtlasWidget::set_gaps_sort_by_missing(bool enabled) {
+  sort_gaps_by_missing_ = enabled;
+  if (gaps_sort_missing_btn_ && gaps_sort_missing_btn_->isChecked() != enabled) {
+    gaps_sort_missing_btn_->blockSignals(true);
+    gaps_sort_missing_btn_->setChecked(enabled);
+    gaps_sort_missing_btn_->blockSignals(false);
+  }
+  refresh_open_gaps();
+}
+
+QStringList AtlasWidget::gaps_list_items() const {
+  QStringList out;
+  if (!gaps_list_) return out;
+  out.reserve(gaps_list_->count());
+  for (int i = 0; i < gaps_list_->count(); ++i) {
+    if (auto* item = gaps_list_->item(i)) out << item->text();
+  }
+  return out;
+}
+
 void AtlasWidget::refresh_open_gaps() {
   if (!gaps_list_) return;
   gaps_list_->clear();
   const QString q = normalize_q(search_query());
-  const auto gaps = collect_open_gaps(index_);
   int count = 0;
+
+  if (sort_gaps_by_missing_) {
+    const auto ranked = build_completeness_ranking(index_, current_completeness_feeds(), true);
+    for (const auto& c : ranked) {
+      const std::string row_text = format_ranking_row_text(c);
+      if (!q.isEmpty() && !matches_query(q, c.display_name) && !matches_query(q, c.id) &&
+          !matches_query(q, row_text)) {
+        continue;
+      }
+      auto* item = new QListWidgetItem(QString::fromStdString(row_text));
+      QString target_kind = QStringLiteral("who");
+      if (c.kind == CompletenessEntityKind::Region) {
+        target_kind = QStringLiteral("pin");
+      } else if (c.kind == CompletenessEntityKind::Faction) {
+        target_kind = QStringLiteral("faction");
+      } else if (c.kind == CompletenessEntityKind::Building) {
+        target_kind = QStringLiteral("building");
+      }
+      item->setData(Qt::UserRole, target_kind);
+      item->setData(Qt::UserRole + 1, QString::fromStdString(c.id));
+      if (c.kind == CompletenessEntityKind::Building) {
+        item->setData(Qt::UserRole + 2, QString::fromStdString(c.parent_region_id));
+      }
+      gaps_list_->addItem(item);
+      ++count;
+    }
+    open_gaps_count_ = count;
+    if (lint_gaps_header_label_) {
+      lint_gaps_header_label_->setText(QStringLiteral("Entities by Most Missing (%1)").arg(count));
+    }
+    if (tab_gaps_btn_) {
+      tab_gaps_btn_->setText(QStringLiteral("Gaps (%1)").arg(count));
+    }
+    return;
+  }
+
+  const auto gaps = collect_open_gaps(index_);
   for (const auto& g : gaps) {
     if (!q.isEmpty() && !matches_query(q, g.title) && !matches_query(q, g.reason) &&
         !matches_query(q, g.target_id)) {
@@ -4358,6 +4496,12 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
                  "atlas open gaps missing portrait undecided", [this]() {
                    widget_->set_drawer_collapsed(false);
                    widget_->set_drawer_tab(DrawerTab::OpenGaps);
+                 }});
+  out.push_back({"atlas.gaps.sort_missing", "Toggle Gaps Tab: Sort by Most Missing", "Atlas", "",
+                 "atlas gaps sort most missing completeness checklist whats missing", [this]() {
+                   widget_->set_drawer_collapsed(false);
+                   widget_->set_drawer_tab(DrawerTab::OpenGaps);
+                   widget_->set_gaps_sort_by_missing(!widget_->gaps_sort_by_missing());
                  }});
   out.push_back({"atlas.drawer.changes", "Show Recent Lore Changes Tab", "Atlas", "",
                  "atlas recent lore changes git history feed commits", [this]() {

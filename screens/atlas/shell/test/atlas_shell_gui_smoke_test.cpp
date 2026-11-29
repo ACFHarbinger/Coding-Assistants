@@ -27,6 +27,7 @@
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_commit_diff_dialog.hpp"
+#include "dashboard/screens/atlas/shell/atlas_completeness_card.hpp"
 #include "dashboard/screens/atlas/shell/atlas_connection_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_docs_health_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_mentions_section.hpp"
@@ -1551,6 +1552,72 @@ int main(int argc, char* argv[]) {
     check(s1_snaps.size() == 1 && s1_snaps[0].data.id == "charlotte",
           "capture_cast_sheet_snapshots honors squad=1 filter");
     w->set_safe_share(false);
+  }
+
+  // 7l. (runs before 7i, which swaps in the full lore fixture) Inspector "What's missing"
+  //     completeness checklist & Gaps-tab "Most missing" sort toggle (#318).
+  {
+    auto* card = w->completeness_card();
+    check(card != nullptr, "#318 exposes AtlasCompletenessCard");
+
+    w->select_character(QStringLiteral("charlotte"), false);
+    app.processEvents();
+    check(!card->isHidden() && card->rendered_row_count() == 8 &&
+              card->completeness().id == "charlotte" &&
+              card->header_text().contains(QStringLiteral("What's missing")),
+          "#318 shows 8-item 'What's missing' checklist for character Charlotte");
+
+    // Clicking an Open Source button inside the checklist opens read-only preview.
+    bool clicked_open = false;
+    for (auto* btn : card->findChildren<QPushButton*>()) {
+      if (btn->objectName() == QStringLiteral("atlasCompletenessOpenSourceBtn")) {
+        btn->click();
+        clicked_open = true;
+        break;
+      }
+    }
+    app.processEvents();
+    check(clicked_open && !w->last_opened_source_file().isEmpty(),
+          "#318 completeness Open Source button opens cited file read-only");
+    if (auto* dlg = w->active_source_dialog()) dlg->close();
+    app.processEvents();
+
+    // Region & Building selections update checklist with kind-appropriate rows.
+    w->select_pin(QStringLiteral("sovereign_sanctum"), false);
+    app.processEvents();
+    check(card->completeness().kind == rp::dashboard::atlas_shell::CompletenessEntityKind::Region &&
+              card->rendered_row_count() == 6 && card->completeness().missing_count >= 2,
+          "#318 evaluates inferred/drafted region sovereign_sanctum cleanly");
+
+    w->select_building(QStringLiteral("iron_conservatory"), QStringLiteral("academy_courtyard"),
+                       false);
+    app.processEvents();
+    check(card->completeness().kind ==
+                  rp::dashboard::atlas_shell::CompletenessEntityKind::Building &&
+              card->rendered_row_count() == 5,
+          "#318 evaluates building academy_courtyard cleanly");
+
+    // Gaps-tab "Most missing" sort toggle + Ctrl+K command.
+    bool found_sort_cmd = false;
+    for (const auto& cmd : screen.commands()) {
+      if (cmd.id == "atlas.gaps.sort_missing") {
+        found_sort_cmd = true;
+        cmd.invoke();
+        break;
+      }
+    }
+    app.processEvents();
+    check(found_sort_cmd && w->gaps_sort_by_missing() &&
+              w->drawer_tab() == rp::dashboard::atlas_shell::DrawerTab::OpenGaps,
+          "#318 Ctrl+K toggles Gaps-tab 'Most missing' sort");
+    const QStringList ranked_rows = w->gaps_list_items();
+    check(!ranked_rows.isEmpty() && ranked_rows.first().contains(QStringLiteral("missing")),
+          "#318 Gaps-tab 'Most missing' lists entities sorted by missing count");
+
+    w->set_gaps_sort_by_missing(false);
+    w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Inspector);
+    app.processEvents();
+    check(!w->gaps_sort_by_missing(), "#318 disabling 'Most missing' restores lint gaps");
   }
 
   // 7i. §7 Graph "How are they connected?" shortest-path finder (#313):

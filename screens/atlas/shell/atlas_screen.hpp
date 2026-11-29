@@ -35,6 +35,7 @@
 #include "dashboard/screens/atlas/shell/atlas_cast_export.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_char_sheet_export.hpp"
+#include "dashboard/screens/atlas/shell/atlas_completeness_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_concordance_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_docs_health_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_index_model.hpp"
@@ -90,6 +91,7 @@ namespace rp::dashboard::atlas_shell {
 class AtlasAvatarWidget;
 class AtlasChangesPanel;
 class AtlasCommitDiffDialog;
+class AtlasCompletenessCard;
 class AtlasConnectionPanel;
 class AtlasDocsHealthPanel;
 class AtlasMentionsSection;
@@ -265,7 +267,11 @@ class AtlasWidget : public QWidget {
   QString selected_building_region_id() const { return selected_building_region_id_; }
   QString last_copied_commit_sha() const { return last_copied_commit_sha_; }
   AtlasChangesPanel* changes_panel() const { return changes_panel_; }
+  AtlasCompletenessCard* completeness_card() const { return completeness_card_; }
   AtlasMentionsSection* mentions_section() const { return mentions_section_; }
+  void set_gaps_sort_by_missing(bool enabled);
+  bool gaps_sort_by_missing() const { return sort_gaps_by_missing_; }
+  QStringList gaps_list_items() const;
   PortraitVisualState hero_portrait_state() const;
   bool hero_portrait_has_image() const;
   int open_gaps_count() const { return open_gaps_count_; }
@@ -324,6 +330,8 @@ class AtlasWidget : public QWidget {
   void focus_entity_from_open_question(const QString& group_id, const QString& group_label,
                                        const QString& anchor);
   void refresh_last_changed_row();
+  void refresh_completeness_card();
+  CompletenessFeeds current_completeness_feeds() const;
   void refresh_mentions_section();
   void sync_docs_health_entity_filter();
   void sync_map_change_highlights();
@@ -469,6 +477,7 @@ class AtlasWidget : public QWidget {
   AtlasConnectionPanel* connection_panel_ = nullptr;
 
   QFrame* inspector_card_ = nullptr;
+  AtlasCompletenessCard* completeness_card_ = nullptr;
   AtlasAvatarWidget* hero_avatar_ = nullptr;
   QLabel* title_label_ = nullptr;
   QLabel* kind_chip_ = nullptr;
@@ -509,6 +518,8 @@ class AtlasWidget : public QWidget {
   // Tab 2: Open Gaps (existing lint gaps + #302 Open questions + #307 Docs health)
   QSplitter* gaps_splitter_ = nullptr;
   QLabel* lint_gaps_header_label_ = nullptr;
+  QPushButton* gaps_sort_missing_btn_ = nullptr;
+  bool sort_gaps_by_missing_ = false;
   QListWidget* gaps_list_ = nullptr;
   AtlasOpenQuestionsPanel* open_questions_panel_ = nullptr;
   AtlasDocsHealthPanel* docs_health_panel_ = nullptr;
