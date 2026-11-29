@@ -94,6 +94,7 @@ class AtlasConnectionPanel;
 class AtlasDocsHealthPanel;
 class AtlasMentionsSection;
 class AtlasOpenQuestionsPanel;
+class AtlasRetiredNamesPanel;
 
 enum class SelectionKind { None, Region, Building, Character, Faction };
 enum class DrawerTab { Inspector = 0, Directory = 1, OpenGaps = 2, Changes = 3 };
@@ -262,6 +263,9 @@ class AtlasWidget : public QWidget {
   int open_questions_total_count() const { return open_questions_.total_questions; }
   AtlasOpenQuestionsPanel* open_questions_panel() const { return open_questions_panel_; }
   AtlasDocsHealthPanel* docs_health_panel() const { return docs_health_panel_; }
+  AtlasRetiredNamesPanel* retired_names_panel() const { return retired_names_panel_; }
+  QStringList directory_item_labels() const;
+  bool click_directory_item_at(int row);
   QString selected_building_region_id() const { return selected_building_region_id_; }
   QString last_copied_commit_sha() const { return last_copied_commit_sha_; }
   AtlasChangesPanel* changes_panel() const { return changes_panel_; }
@@ -325,6 +329,7 @@ class AtlasWidget : public QWidget {
                                        const QString& anchor);
   void refresh_last_changed_row();
   void refresh_mentions_section();
+  void refresh_retired_names_panel();
   void sync_docs_health_entity_filter();
   void sync_map_change_highlights();
   void sync_changes_panel_selection();
@@ -506,12 +511,13 @@ class AtlasWidget : public QWidget {
   // Tab 1: Directory
   QListWidget* directory_list_ = nullptr;
 
-  // Tab 2: Open Gaps (existing lint gaps + #302 Open questions + #307 Docs health)
+  // Tab 2: Open Gaps (existing lint gaps + #302 Open questions + #307 Docs health + #320 Retired names)
   QSplitter* gaps_splitter_ = nullptr;
   QLabel* lint_gaps_header_label_ = nullptr;
   QListWidget* gaps_list_ = nullptr;
   AtlasOpenQuestionsPanel* open_questions_panel_ = nullptr;
   AtlasDocsHealthPanel* docs_health_panel_ = nullptr;
+  AtlasRetiredNamesPanel* retired_names_panel_ = nullptr;
 
   // Tab 3: Recent lore changes (#296)
   AtlasChangesPanel* changes_panel_ = nullptr;

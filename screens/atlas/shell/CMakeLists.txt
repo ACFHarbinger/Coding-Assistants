@@ -21,6 +21,8 @@ add_library(atlas_shell_core STATIC
   atlas_index_model.hpp
   atlas_open_questions_model.cpp
   atlas_open_questions_model.hpp
+  atlas_retired_names_model.cpp
+  atlas_retired_names_model.hpp
   atlas_saved_views.cpp
   atlas_saved_views.hpp
 )
@@ -87,6 +89,15 @@ if(BUILD_TESTING)
   target_link_libraries(atlas_cast_export_core_tests PRIVATE atlas_shell_core)
   target_compile_options(atlas_cast_export_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_cast_export_core_tests COMMAND atlas_cast_export_core_tests)
+
+  add_executable(atlas_retired_names_core_tests test/atlas_retired_names_core_test.cpp)
+  target_link_libraries(atlas_retired_names_core_tests PRIVATE atlas_shell_core)
+  target_compile_definitions(atlas_retired_names_core_tests PRIVATE
+    RP_ATLAS_LORE_INDEX_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/../../../../control/test/fixtures/lore_index_v0.json"
+    RP_ATLAS_CONCORDANCE_RETIRED_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures/lore_concordance_retired_sample.json"
+  )
+  target_compile_options(atlas_retired_names_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_retired_names_core_tests COMMAND atlas_retired_names_core_tests)
 endif()
 
 if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
@@ -109,6 +120,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     atlas_mentions_section.hpp
     atlas_open_questions_panel.cpp
     atlas_open_questions_panel.hpp
+    atlas_retired_names_panel.cpp
+    atlas_retired_names_panel.hpp
     atlas_screen.cpp
     atlas_screen.hpp
     register.cpp

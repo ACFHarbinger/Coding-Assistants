@@ -281,6 +281,18 @@ bool parse_lore_index_json(std::string_view json_text, AtlasIndex& out, std::str
     }
   }
 
+  // Retired fiction names (#305, #320): kept strictly separate from live aliases.
+  if (const auto* rets = root.get("retired_names"); rets && rets->is_array()) {
+    for (const auto& item : *rets->as_array()) {
+      if (!item.is_object()) continue;
+      AtlasRetiredName r;
+      if (const auto* v = item.get("name")) r.name = v->as_string();
+      if (const auto* v = item.get("former_of")) r.former_of = v->as_string();
+      r.source = parse_source_value(item.get("source"));
+      if (!r.name.empty()) parsed.retired_names.push_back(std::move(r));
+    }
+  }
+
   // Relationship graph (§7).
   if (const auto* g = root.get("graph"); g && g->is_object()) {
     if (const auto* v = g->get("source_anchor")) parsed.graph_source_anchor = v->as_string();

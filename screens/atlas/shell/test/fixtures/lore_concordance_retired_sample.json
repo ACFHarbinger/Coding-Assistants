@@ -1,0 +1,203 @@
+{
+  "entities": [
+    {
+      "id": "aster",
+      "name": "Aster Kensington",
+      "group": "characters",
+      "aliases": [
+        "Aster",
+        "Aster Kensington",
+        "Aster Kensington, PhD"
+      ],
+      "occurrences": []
+    },
+    {
+      "id": "charlotte",
+      "name": "Charlotte",
+      "group": "characters",
+      "aliases": [
+        "Charlotte",
+        "Lieutenant Commander Charlotte"
+      ],
+      "occurrences": []
+    }
+  ],
+  "findings": [
+    {
+      "file": "docs/design/bibles/enemy_bible.md",
+      "anchor": "#12-dropped-do-not-carry-forward",
+      "line": 302,
+      "context": "| Boss 2 as the Quicksilver Mirror: silver hair, glass rapier, levitating mercury mirror, opaque silver-and-amethyst fencing dress, mirror-crack phase silhouette, the epithet \"the Quicksilver Mirror\", the stated age 30 | replaced by Aster (v18a); the slot and Reflection rules stay |",
+      "kind": "retired",
+      "text": "Quicksilver Mirror",
+      "entity_ids": [
+        "aster"
+      ]
+    },
+    {
+      "file": "docs/design/bibles/enemy_bible.md",
+      "anchor": "#12-dropped-do-not-carry-forward",
+      "line": 302,
+      "context": "| Boss 2 as the Quicksilver Mirror: silver hair, glass rapier, levitating mercury mirror, opaque silver-and-amethyst fencing dress, mirror-crack phase silhouette, the epithet \"the Quicksilver Mirror\", the stated age 30 | replaced by Aster (v18a); the slot and Reflection rules stay |",
+      "kind": "retired",
+      "text": "Quicksilver Mirror",
+      "entity_ids": [
+        "aster"
+      ]
+    },
+    {
+      "file": "docs/design/bibles/lore_bible.md",
+      "anchor": "#1-canon-rules",
+      "line": 27,
+      "context": "5. Retired fiction stays retired: Charlotte's \"Starlit Weaver-Duelist\" and Boss 2's Lady Séraphine / Quicksilver Mirror.",
+      "kind": "retired",
+      "text": "Starlit Weaver-Duelist",
+      "entity_ids": [
+        "charlotte"
+      ]
+    },
+    {
+      "file": "docs/design/bibles/lore_bible.md",
+      "anchor": "#1-canon-rules",
+      "line": 27,
+      "context": "5. Retired fiction stays retired: Charlotte's \"Starlit Weaver-Duelist\" and Boss 2's Lady Séraphine / Quicksilver Mirror.",
+      "kind": "retired",
+      "text": "Lady Séraphine",
+      "entity_ids": [
+        "aster"
+      ]
+    },
+    {
+      "file": "docs/design/bibles/lore_bible.md",
+      "anchor": "#1-canon-rules",
+      "line": 27,
+      "context": "5. Retired fiction stays retired: Charlotte's \"Starlit Weaver-Duelist\" and Boss 2's Lady Séraphine / Quicksilver Mirror.",
+      "kind": "retired",
+      "text": "Quicksilver Mirror",
+      "entity_ids": [
+        "aster"
+      ]
+    },
+    {
+      "file": "docs/design/characters/boss_1_brief.md",
+      "anchor": "#91-identity",
+      "line": 172,
+      "context": "- **Name**: **Thalassa** (overseer). Final. Greek, the sea; first letter T, distinct from Aster Kensington, Vaelen and Nyxara. Aster Kensington, PhD, was formerly Séraphine. Title in use: **Grand Arbiter**. Epithet in the bible: **the Iron Tide**. **Overseer, 2026-11-13:** she is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths (the Aster–Vaelen collaboration is the precedent). The brand need not be hidden (`enemy_bible.md` §13; [`lore_bible.md`](../bibles/lore_bible.md) §4.2 and §11.0).",
+      "kind": "retired",
+      "text": "Séraphine",
+      "entity_ids": [
+        "aster"
+      ]
+    },
+    {
+      "file": "docs/design/characters/boss_2_brief.md",
+      "anchor": "#boss-2-design-brief--aster-kensington-phd--draft",
+      "line": 6,
+      "context": "> **Who she is**: Boss 2, stage 2, The Quicksilver Gallery. Display name **Aster Kensington, PhD**. Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. A mad-scientist/engineer woman, the machine boss. She fights with technology: blue electricity, ground drones, and aerial drones. Cute-plus-hot: freckles and a big grin, plus a curvy figure. This replaces the silver-haired mirror virtuoso and that personality. The slot number stays.",
+      "kind": "retired",
+      "text": "Lady Séraphine",
+      "entity_ids": [
+        "aster"
+      ]
+    },
+    {
+      "file": "docs/design/characters/boss_2_brief.md",
+      "anchor": "#boss-2-design-brief--aster-kensington-phd--draft",
+      "line": 8,
+      "context": "This file is `boss_2_brief.md` because `enemy_bible.md` §4 and §6.1 number this woman Boss 2. The old Quicksilver Mirror appearance and personality are replaced. The stage and the boss number stay.",
+      "kind": "retired",
+      "text": "Quicksilver Mirror",
+      "entity_ids": [
+        "aster"
+      ]
+    },
+    {
+      "file": "docs/design/characters/boss_2_brief.md",
+      "anchor": "#9-non-visual-material--draft",
+      "line": 162,
+      "context": "> **Status**: The slot, the name Aster Kensington, PhD, the new look, and the new personality are overseer decisions from 2026-11-12. She was formerly the Lady Séraphine slot. Reflection and the phase rows are the slot's rules from `enemy_bible.md` §6.1. Hypothesis numbers are marked **[H]** and are not locks. The session does not replace those numbers.",
+      "kind": "retired",
+      "text": "Lady Séraphine",
+      "entity_ids": [
+        "aster"
+      ]
+    },
+    {
+      "file": "docs/design/characters/boss_2_brief.md",
+      "anchor": "#91-identity",
+      "line": 166,
+      "context": "- **Name**: **Aster Kensington, PhD** (overseer). Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. That working name is retired. The epithet \"the Quicksilver Mirror\" is retired.",
+      "kind": "retired",
+      "text": "Lady Séraphine",
+      "entity_ids": [
+        "aster"
+      ]
+    },
+    {
+      "file": "docs/design/characters/boss_2_brief.md",
+      "anchor": "#91-identity",
+      "line": 166,
+      "context": "- **Name**: **Aster Kensington, PhD** (overseer). Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. That working name is retired. The epithet \"the Quicksilver Mirror\" is retired.",
+      "kind": "retired",
+      "text": "Quicksilver Mirror",
+      "entity_ids": [
+        "aster"
+      ]
+    },
+    {
+      "file": "docs/design/characters/boss_2_brief.md",
+      "anchor": "#97-old-appearance-and-personality--replaced",
+      "line": 259,
+      "context": "- **Name.** **Aster Kensington, PhD.** Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. That working name is retired.",
+      "kind": "retired",
+      "text": "Lady Séraphine",
+      "entity_ids": [
+        "aster"
+      ]
+    },
+    {
+      "file": "docs/design/characters/boss_2_brief.md",
+      "anchor": "#97-old-appearance-and-personality--replaced",
+      "line": 260,
+      "context": "- **Epithet.** \"The Quicksilver Mirror\" is retired. The stage name The Quicksilver Gallery stays.",
+      "kind": "retired",
+      "text": "Quicksilver Mirror",
+      "entity_ids": [
+        "aster"
+      ]
+    },
+    {
+      "file": "docs/design/characters/character_1_brief.md",
+      "anchor": "#character-1-design-brief--lieutenant-commander-charlotte--visual-canon",
+      "line": 12,
+      "context": "This visual recast replaces the earlier “Starlit Weaver-Duelist” appearance (bronze-tan skin, waist-length crimson-garnet hair, three couture outfit directions A/B/C). Locked card art elsewhere in the catalog is unchanged and may continue to depict other duelists.",
+      "kind": "retired",
+      "text": "Starlit Weaver-Duelist",
+      "entity_ids": [
+        "charlotte"
+      ]
+    },
+    {
+      "file": "docs/design/characters/character_1_brief.md",
+      "anchor": "#11-open-decisions-and-what-is-not-open",
+      "line": 290,
+      "context": "- The retired \"Starlit Weaver-Duelist\" fiction stays retired.",
+      "kind": "retired",
+      "text": "Starlit Weaver-Duelist",
+      "entity_ids": [
+        "charlotte"
+      ]
+    },
+    {
+      "file": "docs/design/characters/character_2_brief.md",
+      "anchor": "#94-relationships-foils-and-pair-gates",
+      "line": 253,
+      "context": "**Stage 2 and the Conservatory.** Stage 2 is the Quicksilver Gallery and its boss is **Aster Kensington, PhD**, formerly Lady Séraphine, the machine boss (`enemy_bible.md` §6.1, `boss_2_brief.md`). Short form Aster. The silver mirror and the vanity double are replaced. `TODO(overseer): any tie between Scarlett and Aster. The earlier \"taught her / the one she refuses to become\" note belonged to that old personality and is not fact.`",
+      "kind": "retired",
+      "text": "Lady Séraphine",
+      "entity_ids": [
+        "aster"
+      ]
+    }
+  ]
+}
