@@ -8,6 +8,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QColor>
+#include <QDate>
 #include <QDesktopServices>
 #include <QDialog>
 #include <QEasingCurve>
@@ -1078,6 +1079,20 @@ void AtlasWidget::build_ui() {
   open_review_btn_->hide();
   src_btns->addWidget(open_review_btn_);
   src_lay->addLayout(src_btns);
+
+  export_char_sheet_btn_ = new QPushButton(QStringLiteral("Export character sheet…"), source_group_);
+  export_char_sheet_btn_->setCursor(Qt::PointingHandCursor);
+  export_char_sheet_btn_->setToolTip(QStringLiteral(
+      "Render a PNG character sheet card to ~/RoguePlay-Data/atlas/exports/ (honours Safe Share, #309)"));
+  export_char_sheet_btn_->setStyleSheet(
+      "QPushButton { background: #2c2013; color: #f6d37b; border: 1px solid #c99a42; "
+      "border-radius: 5px; padding: 5px 10px; font-weight: bold; }"
+      "QPushButton:hover { background: #3d2c19; border-color: #f6d37b; }");
+  connect(export_char_sheet_btn_, &QPushButton::clicked, this,
+          [this]() { open_character_sheet_export_dialog(); });
+  export_char_sheet_btn_->hide();
+  src_lay->addWidget(export_char_sheet_btn_);
+
   source_group_->hide();
   right_lay->addWidget(source_group_);
 
@@ -1402,6 +1417,90 @@ void AtlasWidget::open_poster_export_dialog() {
             }
           });
   dlg.exec();
+}
+
+CharacterSheetExportSnapshot AtlasWidget::capture_character_sheet_snapshot(
+    const QString& char_id, bool force_safe_share) const {
+  CharacterSheetExportSnapshot snap;
+  const bool eff_safe = safe_share_ || force_safe_share;
+  snap.safe_share = eff_safe;
+  snap.show_mechanics = show_mechanics_;
+  snap.base_font = font();
+
+  const std::string cid = char_id.trimmed().toStdString();
+  const std::string today = QDate::currentDate().toString(Qt::ISODate).toStdString();
+  const OpenQuestionsReport* oq_ptr = open_questions_loaded_ ? &open_questions_ : nullptr;
+  if (!build_character_sheet_data(index_, cid, oq_ptr, today, eff_safe, show_mechanics_,
+                                  snap.data)) {
+    return snap;
+  }
+
+  const auto* ch = find_character(index_, cid);
+  if (!ch || snap.data.portrait_state == PortraitVisualState::Missing) {
+    return snap;
+  }
+
+  auto cache_key_for = [&](const QString& sz, bool safe_flag) {
+    return QStringLiteral("%1|%2|safe=%3")
+        .arg(QString::fromStdString(ch->id), sz, safe_flag ? "1" : "0");
+  };
+
+  if (snap.data.portrait_state == PortraitVisualState::SafeMasked) {
+    // Rule 7 hard boundary: NEVER copy safe=0 pixels for above-T0 / unknown-tier portraits!
+    QImage masked = portrait_cache_.value(cache_key_for(QStringLiteral("full"), true));
+    if (masked.isNull()) {
+      masked = portrait_cache_.value(cache_key_for(QStringLiteral("thumb"), true));
+    }
+    if (!masked.isNull()) {
+      snap.portrait_image = masked;
+      snap.portrait_is_server_mask = true;
+    }
+    return snap;
+  }
+
+  // NormalT0 or NormalHigherTier (when Safe Share is OFF).
+  QImage img = portrait_cache_.value(cache_key_for(QStringLiteral("full"), false));
+  if (img.isNull()) img = portrait_cache_.value(cache_key_for(QStringLiteral("thumb"), false));
+  if (img.isNull() && snap.data.portrait_state == PortraitVisualState::NormalT0) {
+    img = portrait_cache_.value(cache_key_for(QStringLiteral("full"), true));
+  }
+  if (img.isNull() && !ch->portrait.path.empty()) {
+    const auto resolved = resolve_source_path(repo_root_, ch->portrait.path);
+    if (resolved.ok && resolved.exists) {
+      img.load(QString::fromStdString(resolved.absolute_path.string()));
+    }
+  }
+  snap.portrait_image = img;
+  return snap;
+}
+
+void AtlasWidget::open_character_sheet_export_dialog() {
+  if (selection_kind_ != SelectionKind::Character || selected_id_.isEmpty()) {
+    if (status_cb_) {
+      status_cb_("Select a character in the Lore Atlas first to export a character sheet.");
+    }
+    return;
+  }
+  const CharacterSheetExportSnapshot snap = capture_character_sheet_snapshot(selected_id_);
+  if (snap.data.id.empty()) {
+    if (status_cb_) status_cb_("Could not prepare character sheet snapshot for current selection.");
+    return;
+  }
+  AtlasCharacterSheetExportDialog dlg(snap, repo_root_, data_root_, this);
+  connect(&dlg, &AtlasCharacterSheetExportDialog::export_finished, this,
+          [this](bool ok, const QString& saved_path, const QString& error) {
+            if (!status_cb_) return;
+            if (ok) {
+              status_cb_(("Atlas character sheet saved: " + saved_path).toStdString());
+            } else if (!error.isEmpty()) {
+              status_cb_(("Atlas character sheet export failed: " + error).toStdString());
+            }
+          });
+  dlg.exec();
+}
+
+bool AtlasWidget::export_character_sheet_button_visible() const {
+  return export_char_sheet_btn_ && !export_char_sheet_btn_->isHidden();
 }
 
 void AtlasWidget::set_repo_root(std::filesystem::path repo_root) {
@@ -3357,6 +3456,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     mechanics_group_->hide();
     source_group_->hide();
     open_review_btn_->hide();
+    if (export_char_sheet_btn_) export_char_sheet_btn_->hide();
     refresh_mentions_section();
     return;
   }
@@ -3416,6 +3516,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     }
     buildings_group_->show();
     open_review_btn_->hide();
+    if (export_char_sheet_btn_) export_char_sheet_btn_->hide();
 
     // Linked characters with 36 px circular portraits & wrapped layout (no truncation!).
     links_group_->setTitle(QStringLiteral("Linked Characters (%1)").arg(r->characters.size()));
@@ -3562,6 +3663,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
 
     buildings_group_->show();
     open_review_btn_->hide();
+    if (export_char_sheet_btn_) export_char_sheet_btn_->hide();
 
     links_group_->setTitle(QStringLiteral("Parent Region"));
     auto* rbtn = new QPushButton(QString::fromStdString(r.title), links_group_);
@@ -3643,6 +3745,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     buildings_group_->hide();
     open_review_btn_->setVisible(ch->portrait.available && !ch->portrait.path.empty() &&
                                  navigate_cb_ != nullptr);
+    if (export_char_sheet_btn_) export_char_sheet_btn_->show();
 
     // Linked Regions.
     const auto regs = regions_for_character(index_, ch->id);
@@ -3823,6 +3926,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
 
     buildings_group_->hide();
     open_review_btn_->hide();
+    if (export_char_sheet_btn_) export_char_sheet_btn_->hide();
 
     links_group_->setTitle(QStringLiteral("Members (%1)").arg(fac->members.size()));
     for (const auto& mid : fac->members) {
@@ -4094,6 +4198,12 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
                  "atlas export poster png 2x 4x highres safe share", [this]() {
                    widget_->set_view_mode(AtlasViewMode::Map);
                    widget_->open_poster_export_dialog();
+                 }});
+  out.push_back({"atlas.export_char_sheet", "Export Character Sheet (PNG)…", "Atlas", "",
+                 "atlas export character sheet card png portrait safe share", [this]() {
+                   widget_->set_drawer_collapsed(false);
+                   widget_->set_drawer_tab(DrawerTab::Inspector);
+                   widget_->open_character_sheet_export_dialog();
                  }});
   out.push_back({"atlas.reload", "Reload Lore Index", "Atlas", "F5", "atlas reload refresh lore",
                  [this]() { widget_->reload(); }});

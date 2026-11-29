@@ -1436,6 +1436,36 @@ int main(int argc, char* argv[]) {
     if (mw) mw->set_changed_since_enabled(false);
   }
 
+  // 7h. Character sheet PNG export (#309): Inspector button visibility, snapshot Safe Share,
+  //     open-questions count inclusion, and Ctrl+K command presence.
+  {
+    w->select_pin(QStringLiteral("iron_conservatory"), false);
+    check(!w->export_character_sheet_button_visible(),
+          "Export character sheet button hidden when a region pin is selected");
+
+    w->select_character(QStringLiteral("charlotte"), false);
+    check(w->export_character_sheet_button_visible(),
+          "Export character sheet button visible when a character is selected");
+
+    w->set_safe_share(true);
+    const auto snap = w->capture_character_sheet_snapshot(QStringLiteral("charlotte"));
+    check(snap.data.id == "charlotte" && snap.safe_share &&
+              snap.data.portrait_state == rp::dashboard::atlas_shell::PortraitVisualState::SafeMasked &&
+              snap.data.open_questions_count == 2 &&
+              !snap.data.source_citations.empty(),
+          "Character sheet snapshot carries Safe Share mask, #302 open questions, and citations");
+
+    bool found_sheet_cmd = false;
+    for (const auto& cmd : screen.commands()) {
+      if (cmd.id == "atlas.export_char_sheet") {
+        found_sheet_cmd = true;
+        break;
+      }
+    }
+    check(found_sheet_cmd, "Ctrl+K exposes 'atlas.export_char_sheet' command");
+    w->set_safe_share(false);
+  }
+
   // 8. Empty state on third /lore/index response.
   w->reload();
   wait_until(app, [&]() { return w->status_strip()->state() == StripState::Empty; });
