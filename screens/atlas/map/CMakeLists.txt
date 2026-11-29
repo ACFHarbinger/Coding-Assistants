@@ -43,6 +43,20 @@ if(BUILD_TESTING)
   )
   target_compile_options(atlas_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_core_tests COMMAND atlas_core_tests)
+
+  # #298: Qt-free perf benchmark (100/1k/10k synthetic pins + buildings +
+  # hit testing + parser, optional live index via --index-file, optional
+  # 1k-pin worst-zoom layout budget via --budget-1k-layout-ms). Built but NOT a ctest
+  # test — `just ci dashboard` runs it with the budget from
+  # docs/planning/atlas/perf-baseline.md.
+  add_executable(atlas_perf_bench
+    test/atlas_perf_bench.cpp
+  )
+  target_link_libraries(atlas_perf_bench PRIVATE atlas_core)
+  target_compile_definitions(atlas_perf_bench PRIVATE
+    RP_ATLAS_REPO_ROOT="${RP_ATLAS_REPO_ROOT}"
+  )
+  target_compile_options(atlas_perf_bench PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 # ---------------------------------------------------------------------------
