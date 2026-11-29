@@ -32,6 +32,7 @@
 #include <vector>
 
 #include "dashboard/core/screen.h"
+#include "dashboard/screens/atlas/shell/atlas_cast_export.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_char_sheet_export.hpp"
 #include "dashboard/screens/atlas/shell/atlas_concordance_model.hpp"
@@ -143,6 +144,12 @@ class AtlasWidget : public QWidget {
       const QString& char_id, bool force_safe_share = false) const;
   void open_character_sheet_export_dialog();
   bool export_character_sheet_button_visible() const;
+
+  // Cast batch sheet + contact sheet export (#315, building on #309 & #297).
+  std::vector<CharacterSheetExportSnapshot> capture_cast_sheet_snapshots(
+      const CastExportFilter& filter = {}, bool force_safe_share = false) const;
+  void open_cast_export_dialog();
+  QAction* tools_export_cast_action() const { return tools_export_cast_act_; }
 
   // Data loading: live async fetch from GET /lore/index or direct injection (tests/demo).
   void reload();
@@ -412,6 +419,7 @@ class AtlasWidget : public QWidget {
   QAction* tools_nudge_act_ = nullptr;
   QAction* tools_drawer_act_ = nullptr;
   QAction* tools_export_act_ = nullptr;
+  QAction* tools_export_cast_act_ = nullptr;
   QAction* tools_reload_act_ = nullptr;
   QPushButton* reopen_drawer_btn_ = nullptr;
   QFrame* saved_view_notice_bar_ = nullptr;

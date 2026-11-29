@@ -589,6 +589,9 @@ void AtlasWidget::build_ui() {
   tools_export_act_ = tools_menu_->addAction(QStringLiteral("Export view…"));
   connect(tools_export_act_, &QAction::triggered, this,
           [this]() { open_poster_export_dialog(); });
+  tools_export_cast_act_ = tools_menu_->addAction(QStringLiteral("Export cast sheets…"));
+  connect(tools_export_cast_act_, &QAction::triggered, this,
+          [this]() { open_cast_export_dialog(); });
   tools_menu_->addSeparator();
   tools_reload_act_ = tools_menu_->addAction(QStringLiteral("Reload Lore Index (F5)"));
   connect(tools_reload_act_, &QAction::triggered, this, [this]() { reload(); });
@@ -1501,6 +1504,53 @@ void AtlasWidget::open_character_sheet_export_dialog() {
 
 bool AtlasWidget::export_character_sheet_button_visible() const {
   return export_char_sheet_btn_ && !export_char_sheet_btn_->isHidden();
+}
+
+std::vector<CharacterSheetExportSnapshot> AtlasWidget::capture_cast_sheet_snapshots(
+    const CastExportFilter& filter, bool force_safe_share) const {
+  std::vector<CharacterSheetExportSnapshot> out;
+  const auto matched = filter_cast_for_export(index_, filter);
+  out.reserve(matched.size());
+  for (const auto* ch : matched) {
+    if (!ch) continue;
+    auto snap =
+        capture_character_sheet_snapshot(QString::fromStdString(ch->id), force_safe_share);
+    if (!snap.data.id.empty()) {
+      out.push_back(std::move(snap));
+    }
+  }
+  return out;
+}
+
+void AtlasWidget::open_cast_export_dialog() {
+  if (!index_loaded_ || index_.characters.empty()) {
+    if (status_cb_) {
+      status_cb_("Load the Lore Atlas index first to export cast sheets.");
+    }
+    return;
+  }
+  auto count_provider = [this](const CastExportFilter& filter) -> int {
+    return static_cast<int>(filter_cast_for_export(index_, filter).size());
+  };
+  auto snapshot_provider = [this](const CastExportFilter& filter,
+                                  bool force_safe_share) -> std::vector<CharacterSheetExportSnapshot> {
+    return capture_cast_sheet_snapshots(filter, force_safe_share);
+  };
+  AtlasCastExportDialog dlg(std::move(count_provider), std::move(snapshot_provider), safe_share_,
+                            show_mechanics_, repo_root_, data_root_, this);
+  connect(&dlg, &AtlasCastExportDialog::export_finished, this,
+          [this](const CastExportResult& res) {
+            if (!status_cb_) return;
+            if (res.ok) {
+              status_cb_(QStringLiteral("Atlas cast export saved (%1 sheets + contact sheet): %2")
+                             .arg(res.sheet_paths.size())
+                             .arg(res.output_dir)
+                             .toStdString());
+            } else if (!res.error.isEmpty()) {
+              status_cb_(("Atlas cast export: " + res.error).toStdString());
+            }
+          });
+  dlg.exec();
 }
 
 void AtlasWidget::set_repo_root(std::filesystem::path repo_root) {
@@ -4205,6 +4255,9 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
                    widget_->set_drawer_tab(DrawerTab::Inspector);
                    widget_->open_character_sheet_export_dialog();
                  }});
+  out.push_back({"atlas.export_cast_sheets", "Export Cast Sheets & Contact Sheet…", "Atlas", "",
+                 "atlas export cast sheets contact sheet batch png squad kind safe share",
+                 [this]() { widget_->open_cast_export_dialog(); }});
   out.push_back({"atlas.reload", "Reload Lore Index", "Atlas", "F5", "atlas reload refresh lore",
                  [this]() { widget_->reload(); }});
   out.push_back({"atlas.views.save", "Save Current Atlas View…", "Atlas — Views", "",
