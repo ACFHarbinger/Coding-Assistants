@@ -9,6 +9,7 @@
 #include <cassert>
 #include <clocale>
 #include <cmath>
+#include "dashboard/testutil/isolated_settings.hpp"
 
 using namespace rp::dashboard::inspect;
 
@@ -22,6 +23,7 @@ QImage grab_canvas(InspectCanvasWidget* canvas) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
         qputenv("QT_QPA_PLATFORM", "offscreen");
     }

@@ -26,6 +26,7 @@
 #include <string>
 #include <vector>
 
+#include "dashboard/testutil/isolated_settings.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
 
@@ -213,6 +214,7 @@ int run_real_window_demo(int argc, char** argv, const std::filesystem::path& liv
 }  // namespace
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   for (int i = 1; i + 3 < argc; ++i) {
     if (std::string(argv[i]) == "--real-window-demo") {
       return run_real_window_demo(argc, argv, argv[i + 1], argv[i + 2],

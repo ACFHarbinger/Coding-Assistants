@@ -16,6 +16,7 @@
 #include <iterator>
 #include <string>
 
+#include "dashboard/testutil/isolated_settings.hpp"
 #include "dashboard/screens/atlas/graph/atlas_graph_widget.hpp"
 
 namespace {
@@ -34,6 +35,7 @@ const char* kVelvet = R"(
 }  // namespace
 
 int main(int argc, char* argv[]) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   QApplication app(argc, argv);
   std::setlocale(LC_NUMERIC, "C");
   app.setStyleSheet(kVelvet);

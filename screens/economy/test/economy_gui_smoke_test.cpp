@@ -3,10 +3,12 @@
 #include <QApplication>
 #include <iostream>
 
+#include "dashboard/testutil/isolated_settings.hpp"
 #include "../register.hpp"
 #include "../economy_screen.hpp"
 
 int main(int argc, char* argv[]) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   qputenv("QT_QPA_PLATFORM", "offscreen");
   QApplication app(argc, argv);
 

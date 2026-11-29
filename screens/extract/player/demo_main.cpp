@@ -6,10 +6,12 @@
 #include <QMainWindow>
 
 #include <clocale>
+#include "dashboard/testutil/isolated_settings.hpp"
 
 #include "extract_player_widget.hpp"
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   QApplication app(argc, argv);
   // libmpv requires C numeric locale after QApplication construction.
   std::setlocale(LC_NUMERIC, "C");

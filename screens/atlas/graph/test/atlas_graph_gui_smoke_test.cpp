@@ -8,6 +8,7 @@
 #include <iterator>
 #include <string>
 
+#include "dashboard/testutil/isolated_settings.hpp"
 #include "dashboard/screens/atlas/graph/atlas_graph_widget.hpp"
 
 namespace {
@@ -46,6 +47,7 @@ bool image_not_blank(const QImage& img) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   qputenv("QT_QPA_PLATFORM", "offscreen");
   QApplication app(argc, argv);
   std::setlocale(LC_NUMERIC, "C");

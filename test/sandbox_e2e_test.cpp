@@ -15,6 +15,7 @@
 #include <iostream>
 #include <string>
 
+#include "dashboard/testutil/isolated_settings.hpp"
 #include "dashboard/app/main_window.hpp"
 #include "dashboard/core/api/api_client.hpp"
 #include "dashboard/core/settings_store.hpp"
@@ -82,6 +83,7 @@ void maybe_grab(QWidget* win, const std::string& shots_dir, const std::string& f
 }  // namespace
 
 int main(int argc, char* argv[]) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   int port = 0;
   std::string data_root;
   std::string repo_root;

@@ -6,6 +6,7 @@
 #include <cassert>
 #include <cstdlib>
 #include <iostream>
+#include "dashboard/testutil/isolated_settings.hpp"
 
 #include "extract_player_widget.hpp"
 
@@ -23,6 +24,7 @@ void expect(bool cond, const char* msg) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   QApplication app(argc, argv);
 
   ExtractPlayerWidget player;

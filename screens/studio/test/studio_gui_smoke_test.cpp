@@ -3,10 +3,12 @@
 #include <QApplication>
 #include <cassert>
 #include <clocale>
+#include "dashboard/testutil/isolated_settings.hpp"
 
 using namespace rp::dashboard::studio;
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
         qputenv("QT_QPA_PLATFORM", "offscreen");
     }

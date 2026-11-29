@@ -4,6 +4,7 @@
 
 #include <cstdlib>
 #include <iostream>
+#include "dashboard/testutil/isolated_settings.hpp"
 
 #include "library_screen.hpp"
 #include "register.hpp"
@@ -22,6 +23,7 @@ void expect(bool cond, const char* msg) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   QApplication app(argc, argv);
 
   auto screen = create_library_screen();

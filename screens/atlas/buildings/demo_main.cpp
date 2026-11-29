@@ -19,6 +19,7 @@
 #include <iostream>
 #include <string>
 
+#include "dashboard/testutil/isolated_settings.hpp"
 #include "dashboard/screens/atlas/buildings/atlas_building_model.hpp"
 #include "dashboard/screens/atlas/buildings/atlas_building_viewer.hpp"
 
@@ -43,6 +44,7 @@ void capture_window(rp::dashboard::atlas_buildings::AtlasBuildingViewerWindow& w
 }  // namespace
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   QApplication app(argc, argv);
   std::setlocale(LC_NUMERIC, "C");
 
