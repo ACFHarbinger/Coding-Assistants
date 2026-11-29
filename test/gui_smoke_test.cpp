@@ -270,6 +270,43 @@ int main(int argc, char* argv[]) {
   check(window.nav_item_text("tasks") == "Tasks",
         "Tasks nav item clears badge when unread == 0");
 
+  // 5b. Floating task tray: lists open tasks (in progress first) with ask-block
+  //     steps, header click collapses/expands, row click opens the task.
+  {
+    auto* tray = window.task_tray();
+    check(tray != nullptr, "task tray exists");
+    rp::dashboard::tasks::TaskList list;
+    const std::string json = R"({"tasks":[
+      {"id":"t1","title":"Review round","status":"pending","where":"Atlas","created_by":"claude",
+       "doc":{"markdown":"x","questions":[
+         {"id":"a","type":"single","prompt":"Path finder","options":["Approve","Reject"]},
+         {"id":"b","type":"text","prompt":"Notes","required":false}]},
+       "answers":{"values":{"a":{"choice":"Approve"}}}},
+      {"id":"t2","title":"Pick icons","status":"in_progress","description":"Choose building icons"},
+      {"id":"t3","title":"Old","status":"done"}],
+      "unread":0,"pending":1,"open":2})";
+    std::string err;
+    check(rp::dashboard::tasks::parse_task_list_json(json, list, &err), "tray fixture parses");
+    tray->set_task_list(list);
+    app.processEvents();
+    check(tray->in_progress_count() == 1 && tray->waiting_count() == 1 && tray->row_count() == 2,
+          "tray shows only open tasks (done hidden)");
+    check(tray->header_text().contains("1 in progress") && tray->header_text().contains("1 waiting"),
+          "tray header counts in-progress and waiting tasks");
+    check(tray->step_count() == 3 && tray->answered_step_count() == 1,
+          "tray lists each task's steps and ticks answered questions");
+    check(tray->header_button()->parentWidget() != tray,
+          "tray toggle lives in the header bar");
+    const bool was_collapsed = tray->is_collapsed();
+    tray->header_button()->click();
+    check(tray->is_collapsed() != was_collapsed, "header click toggles the tray");
+    tray->header_button()->click();
+    check(tray->is_collapsed() == was_collapsed, "second header click restores the tray");
+    emit tray->task_activated(QStringLiteral("t1"));
+    app.processEvents();
+    check(window.active_screen_id() == "tasks", "clicking a tray task opens the Tasks screen");
+  }
+
   // 6. Verify SingleInstanceGuard IPC round trip + MainWindow::activate_from_external.
   {
     rp::dashboard::SingleInstanceGuard primary(tmp_root);
@@ -411,6 +448,12 @@ int main(int argc, char* argv[]) {
   window.navigate_to("library");
   window.resize(1420, 820);
   window.show();
+  app.processEvents();
+  if (auto* tray = window.task_tray()) {
+    check(tray->isVisible() && tray->x() > 0 &&
+              tray->geometry().right() < tray->parentWidget()->width(),
+          "task tray is visible top-right inside the content area");
+  }
   app.processEvents();
   const int saved_w = window.width();
   const int saved_h = window.height();

@@ -136,6 +136,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     app/shortcut_help_dialog.hpp
     app/single_instance.cpp
     app/single_instance.hpp
+    app/task_tray_widget.cpp
+    app/task_tray_widget.hpp
   )
   set_target_properties(dashboard_shell PROPERTIES AUTOMOC ON)
   target_link_libraries(dashboard_shell PUBLIC

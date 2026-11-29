@@ -25,6 +25,7 @@
 #include "dashboard/app/command_palette_dialog.hpp"
 #include "dashboard/app/server_launcher.hpp"
 #include "dashboard/app/shortcut_help_dialog.hpp"
+#include "dashboard/app/task_tray_widget.hpp"
 #include "dashboard/core/api/api_client.hpp"
 #include "dashboard/core/command_palette.hpp"
 #include "dashboard/core/screen.h"
@@ -81,6 +82,8 @@ class MainWindow : public QMainWindow {
   void refresh_tasks_unread();
   void set_tasks_unread_count(int unread);
   int tasks_unread_count() const { return tasks_unread_count_; }
+  // Floating open-tasks tray over every screen (collapsible).
+  TaskTrayWidget* task_tray() const { return task_tray_; }
 
   void apply_theme(const std::string& theme_id);
   std::string current_theme() const { return current_theme_; }
@@ -113,6 +116,7 @@ class MainWindow : public QMainWindow {
  protected:
   void closeEvent(QCloseEvent* event) override;
   void paintEvent(QPaintEvent* event) override;
+  bool eventFilter(QObject* watched, QEvent* event) override;
 
  private:
   struct LazyFactory {
@@ -129,6 +133,7 @@ class MainWindow : public QMainWindow {
   void update_offline_banner(BannerMode mode, const QString& detail);
   void restore_window_geometry();
   void save_window_geometry();
+  void place_task_tray();
   ScreenContext make_context() const;
 
   ApiClient* api_ = nullptr;
@@ -171,6 +176,7 @@ class MainWindow : public QMainWindow {
   QPushButton* retry_now_btn_ = nullptr;
   QStackedWidget* stack_ = nullptr;
   QLabel* footer_status_ = nullptr;
+  TaskTrayWidget* task_tray_ = nullptr;
 
   QPointer<CommandPaletteDialog> palette_dialog_;
   QPointer<ShortcutHelpDialog> shortcut_help_dialog_;

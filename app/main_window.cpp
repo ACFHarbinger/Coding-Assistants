@@ -513,6 +513,21 @@ void MainWindow::build_ui() {
   stack_ = new QStackedWidget(right);
   right_layout->addWidget(stack_, 1);
 
+  // Floating open-tasks tray: overlays the top-right of the screen area on every
+  // screen; the header click drops it down / rolls it up (state kept in settings).
+  task_tray_ = new TaskTrayWidget(right);
+  // The toggle sits in the header bar next to Commands; the panel drops below it.
+  header_layout->insertWidget(header_layout->indexOf(palette_btn_), task_tray_->header_button());
+  task_tray_->set_collapsed(settings_ ? settings_->get_bool("ui.task_tray_collapsed", false)
+                                      : false);
+  QObject::connect(task_tray_, &TaskTrayWidget::collapsed_changed, this, [this](bool collapsed) {
+    if (settings_) settings_->set_bool("ui.task_tray_collapsed", collapsed);
+  });
+  QObject::connect(task_tray_, &TaskTrayWidget::task_activated, this, [this](const QString& id) {
+    navigate_to(NavigationRequest{"tasks", {{"open", id.toStdString()}}});
+  });
+  stack_->installEventFilter(this);
+
   splitter->addWidget(sidebar);
   splitter->addWidget(right);
   splitter->setStretchFactor(0, 0);
@@ -587,7 +602,10 @@ void MainWindow::register_screen(std::unique_ptr<Screen> screen) {
     if (desc.id == "tasks") {
       if (auto* tw = qobject_cast<tasks::TasksWidget*>(w)) {
         QObject::connect(tw, &tasks::TasksWidget::tasks_loaded, this,
-                         [this](int, int, int unread) { set_tasks_unread_count(unread); });
+                         [this](int, int, int unread) {
+                           set_tasks_unread_count(unread);
+                           refresh_tasks_unread();  // keep the task tray in step
+                         });
       }
     }
   }
@@ -619,7 +637,10 @@ Screen* MainWindow::ensure_screen_materialized(const std::string& resolved_id) c
       if (auto* tw = qobject_cast<tasks::TasksWidget*>(w)) {
         auto* self = const_cast<MainWindow*>(this);
         QObject::connect(tw, &tasks::TasksWidget::tasks_loaded, self,
-                         [self](int, int, int unread) { self->set_tasks_unread_count(unread); });
+                         [self](int, int, int unread) {
+                           self->set_tasks_unread_count(unread);
+                           self->refresh_tasks_unread();  // keep the task tray in step
+                         });
       }
     }
   }
@@ -808,8 +829,28 @@ void MainWindow::refresh_tasks_unread() {
     tasks_unread_in_flight_ = false;
     if (res.ok && res.json.isObject()) {
       set_tasks_unread_count(res.json.object().value("unread").toInt(0));
+      if (task_tray_) {
+        tasks::TaskList list;
+        if (tasks::parse_task_list_json(res.raw_body.toStdString(), list)) {
+          task_tray_->set_task_list(list);
+          place_task_tray();
+        }
+      }
     }
   });
+}
+
+void MainWindow::place_task_tray() {
+  if (task_tray_ && stack_) task_tray_->reposition(stack_->y() + 8);
+}
+
+bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
+  if (watched == stack_ &&
+      (event->type() == QEvent::Resize || event->type() == QEvent::Move ||
+       event->type() == QEvent::Show)) {
+    place_task_tray();
+  }
+  return QMainWindow::eventFilter(watched, event);
 }
 
 bool MainWindow::is_offline_banner_visible() const {
