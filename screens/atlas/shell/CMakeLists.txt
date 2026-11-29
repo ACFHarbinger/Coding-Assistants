@@ -9,6 +9,8 @@ add_library(atlas_shell_core STATIC
   atlas_changes_model.hpp
   atlas_concordance_model.cpp
   atlas_concordance_model.hpp
+  atlas_docs_health_model.cpp
+  atlas_docs_health_model.hpp
   atlas_index_model.cpp
   atlas_index_model.hpp
   atlas_open_questions_model.cpp
@@ -53,6 +55,15 @@ if(BUILD_TESTING)
   target_link_libraries(atlas_open_questions_core_tests PRIVATE atlas_shell_core)
   target_compile_options(atlas_open_questions_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_open_questions_core_tests COMMAND atlas_open_questions_core_tests)
+
+  add_executable(atlas_docs_health_core_tests test/atlas_docs_health_core_test.cpp)
+  target_link_libraries(atlas_docs_health_core_tests PRIVATE atlas_shell_core)
+  target_compile_definitions(atlas_docs_health_core_tests PRIVATE
+    RP_ATLAS_DOCS_LINKS_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures/lore_docs_links_sample.json"
+    RP_ATLAS_CONCORDANCE_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures/lore_concordance_sample.json"
+  )
+  target_compile_options(atlas_docs_health_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_docs_health_core_tests COMMAND atlas_docs_health_core_tests)
 endif()
 
 if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
@@ -61,6 +72,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     atlas_saved_views_panel.hpp
     atlas_changes_panel.cpp
     atlas_changes_panel.hpp
+    atlas_docs_health_panel.cpp
+    atlas_docs_health_panel.hpp
     atlas_mentions_section.cpp
     atlas_mentions_section.hpp
     atlas_open_questions_panel.cpp

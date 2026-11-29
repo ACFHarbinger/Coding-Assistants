@@ -1,0 +1,134 @@
+{
+  "counts": {
+    "documents": 292,
+    "local_links": 1791,
+    "fragments": 789,
+    "art_citations": 20,
+    "missing-anchor": 21,
+    "missing-file": 199,
+    "broken": 17,
+    "new": 0,
+    "baseline": 17
+  },
+  "findings": [
+    {
+      "source": "docs/design/art_pipeline_v0.md",
+      "line": 11,
+      "kind": "missing-anchor",
+      "target": "../ARCHITECTURE.md#4-art-dashboard-control-service-control-dashboard",
+      "baseline": true
+    },
+    {
+      "source": "docs/design/art_pipeline_v0.md",
+      "line": 11,
+      "kind": "missing-anchor",
+      "target": "../DEVELOPMENT.md#art-dashboard-control-service-control-dashboard",
+      "baseline": true
+    },
+    {
+      "source": "docs/design/boss_voice_lines.md",
+      "line": 25,
+      "kind": "missing-anchor",
+      "target": "#5-duo-banter-vaelen-and-aster",
+      "baseline": true
+    },
+    {
+      "source": "docs/design/boss_voice_lines.md",
+      "line": 26,
+      "kind": "missing-anchor",
+      "target": "#6-duo-banter-nyxara-and-thalassa",
+      "baseline": true
+    },
+    {
+      "source": "docs/design/guides/image_gen/womens_clothing_design_guide.md",
+      "line": 45,
+      "kind": "missing-anchor",
+      "target": "#93-lingerie-on-the-t1-t2-line",
+      "baseline": true
+    },
+    {
+      "source": "docs/design/guides/image_gen/womens_clothing_design_guide.md",
+      "line": 67,
+      "kind": "missing-anchor",
+      "target": "#136-rivethead-industrial",
+      "baseline": true
+    },
+    {
+      "source": "docs/design/guides/image_gen/womens_clothing_design_guide.md",
+      "line": 77,
+      "kind": "missing-anchor",
+      "target": "#1316-witchy-occult",
+      "baseline": true
+    },
+    {
+      "source": "docs/design/guides/image_gen/womens_clothing_design_guide.md",
+      "line": 85,
+      "kind": "missing-anchor",
+      "target": "#1324-sporty-athleisure",
+      "baseline": true
+    },
+    {
+      "source": "docs/design/guides/image_gen/womens_clothing_design_guide.md",
+      "line": 88,
+      "kind": "missing-anchor",
+      "target": "#1327-cowgirl-western",
+      "baseline": true
+    },
+    {
+      "source": "docs/design/guides/image_gen/womens_clothing_design_guide.md",
+      "line": 120,
+      "kind": "missing-anchor",
+      "target": "#172-the-military-overcoat-greatcoat",
+      "baseline": true
+    },
+    {
+      "source": "docs/planning/hardware/six-gpu-rig-build-checklist.md",
+      "line": 9,
+      "kind": "missing-anchor",
+      "target": "#sources",
+      "baseline": true
+    },
+    {
+      "source": "docs/planning/research/task-board/round-1-crosscheck-mistral.md",
+      "line": 66,
+      "kind": "missing-file",
+      "target": "LICENSE",
+      "baseline": true
+    },
+    {
+      "source": "docs/planning/research/task-board/round-1-crosscheck-mistral.md",
+      "line": 66,
+      "kind": "missing-file",
+      "target": "LICENSE.GPLv2",
+      "baseline": true
+    },
+    {
+      "source": "docs/archive/moon/reports/written-plan-bc-d60925d3/REPO_README.md",
+      "line": 26,
+      "kind": "missing-file",
+      "target": "docs/02-distribution-and-monetization.md",
+      "baseline": true
+    },
+    {
+      "source": "docs/archive/moon/reports/written-plan-bc-d60925d3/docs/01-market-analysis.md",
+      "line": 114,
+      "kind": "missing-file",
+      "target": "02-distribution-and-monetization.md",
+      "baseline": true
+    },
+    {
+      "source": "docs/archive/moon/reports/written-plan-bc-d60925d3/docs/03-tech-stack.md",
+      "line": 68,
+      "kind": "missing-file",
+      "target": "02-distribution-and-monetization.md",
+      "baseline": true
+    },
+    {
+      "source": "docs/TROUBLESHOOTING.md",
+      "line": 9,
+      "kind": "missing-anchor",
+      "target": "#godot-engine-c-gdextension-game",
+      "baseline": true
+    }
+  ]
+}

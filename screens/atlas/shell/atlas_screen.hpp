@@ -34,6 +34,7 @@
 #include "dashboard/core/screen.h"
 #include "dashboard/screens/atlas/shell/atlas_changes_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_concordance_model.hpp"
+#include "dashboard/screens/atlas/shell/atlas_docs_health_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_index_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_open_questions_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_saved_views.hpp"
@@ -86,6 +87,7 @@ namespace rp::dashboard::atlas_shell {
 
 class AtlasAvatarWidget;
 class AtlasChangesPanel;
+class AtlasDocsHealthPanel;
 class AtlasMentionsSection;
 class AtlasOpenQuestionsPanel;
 
@@ -145,6 +147,9 @@ class AtlasWidget : public QWidget {
   bool concordance_loaded() const { return concordance_loaded_; }
   void refresh_open_questions();
   bool load_open_questions_json(const std::string& json_text, std::string* error_out = nullptr);
+  void refresh_docs_health();
+  bool load_docs_health_json(const std::string& json_text, std::string* error_out = nullptr);
+  bool docs_health_loaded() const { return docs_health_loaded_; }
   bool open_question_source(const QString& file_rel, const QString& anchor, const QString& quote,
                             int line, bool show_dialog = true);
   void open_entity_open_questions(const QString& group_id = {});
@@ -234,6 +239,7 @@ class AtlasWidget : public QWidget {
   QString inspector_open_questions_summary() const;
   int open_questions_total_count() const { return open_questions_.total_questions; }
   AtlasOpenQuestionsPanel* open_questions_panel() const { return open_questions_panel_; }
+  AtlasDocsHealthPanel* docs_health_panel() const { return docs_health_panel_; }
   QString selected_building_region_id() const { return selected_building_region_id_; }
   QString last_copied_commit_sha() const { return last_copied_commit_sha_; }
   AtlasChangesPanel* changes_panel() const { return changes_panel_; }
@@ -256,6 +262,7 @@ class AtlasWidget : public QWidget {
   void entity_changes_load_completed(bool ok);
   void concordance_load_completed(bool ok);
   void open_questions_load_completed(bool ok);
+  void docs_health_load_completed(bool ok);
   void commit_hash_copied(const QString& full_sha);
   void safe_share_changed(bool enabled);
   void animations_enabled_changed(bool enabled);
@@ -289,6 +296,7 @@ class AtlasWidget : public QWidget {
                                        const QString& anchor);
   void refresh_last_changed_row();
   void refresh_mentions_section();
+  void sync_docs_health_entity_filter();
   void sync_map_change_highlights();
   void copy_commit_sha(const QString& full_sha);
   void populate_causeway_list(const QStringList& member_ids);
@@ -334,6 +342,11 @@ class AtlasWidget : public QWidget {
   QString open_questions_error_;
   uint64_t open_questions_generation_ = 0;
   QString active_open_questions_group_id_;
+  DocsHealthReport docs_health_;
+  bool docs_health_loaded_ = false;
+  bool docs_health_loading_ = false;
+  QString docs_health_error_;
+  uint64_t docs_health_generation_ = 0;
   QString plate_path_override_;
 
   AtlasViewMode view_mode_ = AtlasViewMode::Map;
@@ -459,11 +472,12 @@ class AtlasWidget : public QWidget {
   // Tab 1: Directory
   QListWidget* directory_list_ = nullptr;
 
-  // Tab 2: Open Gaps (existing lint gaps + #302 Open questions sub-list)
+  // Tab 2: Open Gaps (existing lint gaps + #302 Open questions + #307 Docs health)
   QSplitter* gaps_splitter_ = nullptr;
   QLabel* lint_gaps_header_label_ = nullptr;
   QListWidget* gaps_list_ = nullptr;
   AtlasOpenQuestionsPanel* open_questions_panel_ = nullptr;
+  AtlasDocsHealthPanel* docs_health_panel_ = nullptr;
 
   // Tab 3: Recent lore changes (#296)
   AtlasChangesPanel* changes_panel_ = nullptr;

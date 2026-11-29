@@ -1,5 +1,6 @@
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 
+#include "dashboard/screens/atlas/shell/atlas_docs_health_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_mentions_section.hpp"
 #include "dashboard/screens/atlas/shell/atlas_saved_views_panel.hpp"
 
@@ -481,6 +482,7 @@ void AtlasWidget::build_ui() {
     refresh_directory();
     refresh_open_gaps();
     if (open_questions_panel_) open_questions_panel_->set_search_query(q);
+    if (docs_health_panel_) docs_health_panel_->set_search_query(q);
   });
   bar->addWidget(search_edit_, 1);
 
@@ -1168,9 +1170,19 @@ void AtlasWidget::build_ui() {
             open_question_source(file_rel, anchor, quote, line, true);
           });
   gaps_splitter_->addWidget(open_questions_panel_);
+
+  docs_health_panel_ = new AtlasDocsHealthPanel(gaps_splitter_);
+  connect(docs_health_panel_, &AtlasDocsHealthPanel::retry_requested, this,
+          [this]() { refresh_docs_health(); });
+  connect(docs_health_panel_, &AtlasDocsHealthPanel::open_source_requested, this,
+          [this](const QString& file_rel, int line) {
+            open_source_location(file_rel, QString(), line, true);
+          });
+  gaps_splitter_->addWidget(docs_health_panel_);
   gaps_splitter_->setStretchFactor(0, 2);
-  gaps_splitter_->setStretchFactor(1, 5);
-  gaps_splitter_->setSizes({170, 500});
+  gaps_splitter_->setStretchFactor(1, 4);
+  gaps_splitter_->setStretchFactor(2, 4);
+  gaps_splitter_->setSizes({140, 310, 260});
   drawer_stack_->addWidget(gaps_splitter_);
 
   // ---- Drawer Tab 3: Recent Lore Changes (#296) ----
@@ -1467,6 +1479,8 @@ void AtlasWidget::reload() {
   }
   // Fetch read-only concordance once per index load and cache client-side (#301).
   refresh_concordance();
+  // Fetch read-only docs link health once per index load (#307 / #312).
+  refresh_docs_health();
 }
 
 void AtlasWidget::refresh_open_questions() {
@@ -1533,6 +1547,66 @@ bool AtlasWidget::load_open_questions_json(const std::string& json_text, std::st
             .arg(open_questions_.total_questions)
             .arg(open_questions_.groups.size()));
   }
+  return true;
+}
+
+void AtlasWidget::refresh_docs_health() {
+  if (!api_) {
+    docs_health_loading_ = false;
+    docs_health_loaded_ = false;
+    docs_health_error_ =
+        QStringLiteral("Control API client not attached; cannot fetch /lore/docs-links.");
+    if (docs_health_panel_) docs_health_panel_->set_error(docs_health_error_);
+    emit docs_health_load_completed(false);
+    return;
+  }
+
+  docs_health_loading_ = true;
+  docs_health_error_.clear();
+  const uint64_t gen = ++docs_health_generation_;
+  if (docs_health_panel_) {
+    docs_health_panel_->set_loading(
+        QStringLiteral("Loading docs link health from /lore/docs-links…"));
+  }
+
+  api_->get_json(QStringLiteral("/lore/docs-links"),
+                 [this, gen](const rp::dashboard::ApiResponse& resp) {
+                   if (gen != docs_health_generation_) return;
+                   docs_health_loading_ = false;
+                   const std::string raw(resp.raw_body.constData(),
+                                         static_cast<size_t>(resp.raw_body.size()));
+                   if (!resp.ok || resp.status >= 400) {
+                     docs_health_loaded_ = false;
+                     docs_health_error_ = QString::fromStdString(
+                         format_docs_health_fetch_error(resp.status, resp.error.toStdString(), raw));
+                     if (docs_health_panel_) docs_health_panel_->set_error(docs_health_error_);
+                     emit docs_health_load_completed(false);
+                     return;
+                   }
+
+                   std::string parse_err;
+                   if (!load_docs_health_json(raw, &parse_err)) {
+                     docs_health_loaded_ = false;
+                     docs_health_error_ = QStringLiteral("Invalid /lore/docs-links payload: %1")
+                                              .arg(QString::fromStdString(parse_err));
+                     if (docs_health_panel_) docs_health_panel_->set_error(docs_health_error_);
+                     emit docs_health_load_completed(false);
+                     return;
+                   }
+                   emit docs_health_load_completed(true);
+                 });
+}
+
+bool AtlasWidget::load_docs_health_json(const std::string& json_text, std::string* error_out) {
+  DocsHealthReport parsed;
+  if (!parse_lore_docs_links_json(json_text, parsed, error_out)) {
+    return false;
+  }
+  docs_health_ = std::move(parsed);
+  docs_health_loaded_ = true;
+  docs_health_loading_ = false;
+  docs_health_error_.clear();
+  if (docs_health_panel_) docs_health_panel_->set_report(docs_health_);
   return true;
 }
 
@@ -2461,7 +2535,12 @@ void AtlasWidget::reset_layout() {
     open_questions_panel_->clear_entity_focus();
     open_questions_panel_->set_search_query({});
   }
-  if (gaps_splitter_) gaps_splitter_->setSizes({170, 500});
+  if (docs_health_panel_) {
+    docs_health_panel_->set_include_archive(false);
+    docs_health_panel_->clear_entity_filter();
+    docs_health_panel_->set_search_query({});
+  }
+  if (gaps_splitter_) gaps_splitter_->setSizes({140, 310, 260});
   sync_map_change_highlights();
   refresh_directory();
   refresh_open_gaps();
@@ -3135,22 +3214,26 @@ void AtlasWidget::refresh_mentions_section() {
   if (selection_kind_ == SelectionKind::None || selected_id_.isEmpty()) {
     mentions_section_->clear_selection();
     mentions_section_->hide();
+    sync_docs_health_entity_filter();
     return;
   }
   mentions_section_->show();
 
   if (concordance_loading_ && !concordance_loaded_) {
     mentions_section_->set_loading();
+    sync_docs_health_entity_filter();
     return;
   }
   if (!concordance_error_.isEmpty() && !concordance_loaded_) {
     mentions_section_->set_error(concordance_error_);
+    sync_docs_health_entity_filter();
     return;
   }
   if (!concordance_loaded_) {
     ConcordanceEntityMentions empty;
     empty.entity_id = selected_id_.toStdString();
     mentions_section_->set_mentions(empty);
+    sync_docs_health_entity_filter();
     return;
   }
 
@@ -3173,6 +3256,52 @@ void AtlasWidget::refresh_mentions_section() {
   }
   mentions_section_->set_mentions(
       collect_entity_mentions(concordance_, selected_id_.toStdString(), group_hint));
+  sync_docs_health_entity_filter();
+}
+
+void AtlasWidget::sync_docs_health_entity_filter() {
+  if (!docs_health_panel_) return;
+  if (selection_kind_ == SelectionKind::None || selected_id_.isEmpty() || !concordance_loaded_) {
+    docs_health_panel_->clear_entity_filter();
+    return;
+  }
+
+  std::string group_hint;
+  QString display_label = selected_id_;
+  switch (selection_kind_) {
+    case SelectionKind::Region:
+      group_hint = "regions";
+      if (const auto* r = find_region(index_, selected_id_.toStdString())) {
+        display_label = QString::fromStdString(r->title);
+      }
+      break;
+    case SelectionKind::Building:
+      group_hint = "buildings";
+      if (const auto fb = find_building(index_, selected_id_.toStdString(),
+                                        selected_building_region_id_.toStdString());
+          fb.building) {
+        display_label = QString::fromStdString(fb.building->title);
+      }
+      break;
+    case SelectionKind::Character:
+      group_hint = "characters";
+      if (const auto* ch = find_character(index_, selected_id_.toStdString())) {
+        display_label = QString::fromStdString(ch->name);
+      }
+      break;
+    case SelectionKind::Faction:
+      group_hint = "factions";
+      if (const auto* fac = find_faction(index_, selected_id_.toStdString())) {
+        display_label = QString::fromStdString(fac->name);
+      }
+      break;
+    case SelectionKind::None:
+      break;
+  }
+
+  const auto files =
+      mentioned_files_for_entity(concordance_, selected_id_.toStdString(), group_hint);
+  docs_health_panel_->set_entity_filter(selected_id_, display_label, files);
 }
 
 void AtlasWidget::refresh_inspector(bool animate_crossfade) {

@@ -24,6 +24,7 @@
 #include "dashboard/core/url_policy.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
+#include "dashboard/screens/atlas/shell/atlas_docs_health_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_mentions_section.hpp"
 #include "dashboard/screens/atlas/shell/atlas_open_questions_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
@@ -427,7 +428,51 @@ constexpr const char* kOpenQuestionsJson = R"json({
   ]
 })json";
 
-// Loopback mock server serving /lore/index, /lore/portrait/<id>, /lore/changes, /lore/concordance, and /lore/open-questions.
+constexpr const char* kDocsLinksJson = R"json({
+  "counts": {
+    "documents": 12,
+    "local_links": 40,
+    "fragments": 12,
+    "art_citations": 2,
+    "missing-anchor": 2,
+    "missing-file": 2,
+    "broken": 4,
+    "new": 1,
+    "baseline": 3
+  },
+  "findings": [
+    {
+      "source": "docs/design/bibles/lore_bible.md",
+      "line": 2,
+      "kind": "missing-anchor",
+      "target": "#broken-charlotte-anchor",
+      "baseline": false
+    },
+    {
+      "source": "docs/planning/research/sample.md",
+      "line": 14,
+      "kind": "missing-file",
+      "target": "MISSING.md",
+      "baseline": true
+    },
+    {
+      "source": "docs/archive/old_notes.md",
+      "line": 9,
+      "kind": "missing-file",
+      "target": "gone.md",
+      "baseline": true
+    },
+    {
+      "source": "docs/TROUBLESHOOTING.md",
+      "line": 5,
+      "kind": "missing-anchor",
+      "target": "#ignored-root-doc",
+      "baseline": true
+    }
+  ]
+})json";
+
+// Loopback mock server serving /lore/index, /lore/portrait/<id>, /lore/changes, /lore/concordance, /lore/open-questions, and /lore/docs-links.
 class MockLoreServer {
  public:
   MockLoreServer() {
@@ -457,6 +502,7 @@ class MockLoreServer {
   int safe_portrait_requests() const { return safe_portrait_requests_.load(); }
   int concordance_requests() const { return concordance_requests_.load(); }
   void set_fail_concordance(bool fail) { fail_concordance_.store(fail); }
+  void set_fail_docs_links(bool fail) { fail_docs_links_.store(fail); }
 
   void start(std::vector<std::pair<int, std::string>> index_responses, std::string normal_png,
              std::string masked_png) {
@@ -518,6 +564,14 @@ class MockLoreServer {
             code = 200;
             body = kConcordanceJson;
           }
+        } else if (req.find("GET /lore/docs-links") != std::string::npos) {
+          if (fail_docs_links_.load()) {
+            code = 500;
+            body = R"({"error":"docs links report unavailable"})";
+          } else {
+            code = 200;
+            body = kDocsLinksJson;
+          }
         } else if (idx_pos < index_responses_.size()) {
           code = index_responses_[idx_pos].first;
           body = index_responses_[idx_pos].second;
@@ -557,6 +611,7 @@ class MockLoreServer {
   std::atomic<int> safe_portrait_requests_{0};
   std::atomic<int> concordance_requests_{0};
   std::atomic<bool> fail_concordance_{false};
+  std::atomic<bool> fail_docs_links_{false};
   std::vector<std::pair<int, std::string>> index_responses_;
   std::string normal_png_;
   std::string masked_png_;
@@ -1159,6 +1214,77 @@ int main(int argc, char* argv[]) {
     }
   }
 
+  // 7f. "Docs health" sub-list in the Gaps tab (#307): design/planning default scope, archive
+  //     hidden behind toggle, entity filtering via #301 concordance cache, Open Source, & Retry.
+  {
+    auto* dhp = w->docs_health_panel();
+    check(dhp != nullptr, "AtlasWidget exposes Docs health panel in the Gaps tab");
+    wait_until(app, [&]() { return w->docs_health_loaded(); });
+    check(w->docs_health_loaded(), "/lore/docs-links fetched on reload()");
+
+    w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::OpenGaps);
+    dhp->clear_entity_filter();
+    check(!dhp->include_archive(), "Docs health hides archive by default");
+    check(dhp->visible_finding_count() == 2 && dhp->visible_file_count() == 2 &&
+              dhp->hidden_archive_count() == 1,
+          "Docs health default view shows only docs/design/ & docs/planning/ and tracks 1 hidden archive");
+
+    // Toggle archive ON -> reveals docs/archive/old_notes.md (3 findings across 3 files).
+    dhp->set_include_archive(true);
+    check(dhp->visible_finding_count() == 3 && dhp->visible_file_count() == 3 &&
+              dhp->hidden_archive_count() == 0,
+          "Docs health Archive toggle reveals docs/archive/ findings");
+    dhp->set_include_archive(false);
+
+    // Selecting Charlotte filters Docs health via cached concordance to docs mentioning Charlotte!
+    const int conc_reqs_before = server.concordance_requests();
+    w->select_character(QStringLiteral("charlotte"), false);
+    w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::OpenGaps);
+    check(dhp->entity_filter_active() && dhp->entity_filter_id() == QStringLiteral("charlotte") &&
+              dhp->visible_finding_count() == 1 && dhp->visible_file_count() == 1,
+          "Selecting Charlotte filters Docs health to docs/design/bibles/lore_bible.md via concordance cache");
+    check(server.concordance_requests() == conc_reqs_before,
+          "Docs health entity filtering reuses cached /lore/concordance with 0 extra HTTP requests");
+
+    // Open Source on the Charlotte-mentioned broken link opens read-only preview at exact line 2.
+    bool clicked_dh_open = false;
+    for (auto* btn : dhp->findChildren<QPushButton*>()) {
+      if (btn->text() == QStringLiteral("Open Source")) {
+        btn->click();
+        clicked_dh_open = true;
+        break;
+      }
+    }
+    check(clicked_dh_open &&
+              w->last_opened_source_file() == QStringLiteral("docs/design/bibles/lore_bible.md") &&
+              w->last_opened_source_line() == 2 && w->active_source_dialog() != nullptr,
+          "Open Source on a Docs health row opens read-only preview at the exact file:line");
+    if (w->active_source_dialog()) w->active_source_dialog()->close();
+
+    // Selecting Thalassa (0 mentions) -> Empty state strip ("No broken links in docs mentioning...").
+    w->select_character(QStringLiteral("thalassa"), false);
+    check(dhp->visible_finding_count() == 0 && dhp->status_strip()->state() == StripState::Empty,
+          "Entity with no broken-link docs enters Empty state in Docs health ScreenStatusStrip");
+
+    // Clearing entity filter restores all design/planning broken links.
+    dhp->clear_entity_filter();
+    check(!dhp->entity_filter_active() && dhp->visible_finding_count() == 2,
+          "Show all clears entity filter and restores all design/planning broken links");
+
+    // Error + Retry recovery via shared ScreenStatusStrip.
+    server.set_fail_docs_links(true);
+    w->refresh_docs_health();
+    wait_until(app, [&]() { return dhp->status_strip()->state() == StripState::Error; });
+    check(dhp->status_strip()->state() == StripState::Error &&
+              dhp->status_strip()->text().contains("HTTP 500"),
+          "Docs health ScreenStatusStrip surfaces HTTP 500 error");
+    server.set_fail_docs_links(false);
+    emit dhp->status_strip()->retry_clicked();
+    wait_until(app, [&]() { return w->docs_health_loaded(); });
+    check(w->docs_health_loaded() && dhp->visible_finding_count() == 2,
+          "Docs health Retry recovers cleanly from HTTP 500");
+  }
+
   // 8. Empty state on third /lore/index response.
   w->reload();
   wait_until(app, [&]() { return w->status_strip()->state() == StripState::Empty; });
@@ -1182,6 +1308,12 @@ int main(int argc, char* argv[]) {
   });
   check(w->open_questions_panel()->status_strip()->state() == StripState::Error,
         "Open questions ScreenStatusStrip enters Error state when control server is down");
+  w->refresh_docs_health();
+  wait_until(app, [&]() {
+    return w->docs_health_panel()->status_strip()->state() == StripState::Error;
+  });
+  check(w->docs_health_panel()->status_strip()->state() == StripState::Error,
+        "Docs health ScreenStatusStrip enters Error state when control server is down");
 
   std::filesystem::remove_all(tmp, ec);
   if (g_failures > 0) {
