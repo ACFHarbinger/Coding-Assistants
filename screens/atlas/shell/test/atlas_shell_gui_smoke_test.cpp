@@ -24,6 +24,7 @@
 #include "dashboard/core/url_policy.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
+#include "dashboard/screens/atlas/shell/atlas_commit_diff_dialog.hpp"
 #include "dashboard/screens/atlas/shell/atlas_docs_health_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_mentions_section.hpp"
 #include "dashboard/screens/atlas/shell/atlas_open_questions_panel.hpp"
@@ -532,6 +533,45 @@ class MockLoreServer {
           } else {
             body = normal_png_;
           }
+        } else if (req.find("GET /lore/changes/111122223333444455556666777788889999aaaa/diff") !=
+                   std::string::npos) {
+          code = 200;
+          body = R"json({
+            "commit": "111122223333444455556666777788889999aaaa",
+            "date": "2026-11-28T16:43:37+00:00",
+            "author": "Gemini Cross B",
+            "subject": "docs(lore): refine Charlotte brief",
+            "truncated": false,
+            "files": [
+              {
+                "path": "docs/design/bibles/lore_bible.md",
+                "added": 1,
+                "removed": 1,
+                "truncated": false,
+                "hunks": [
+                  {
+                    "header": "@@ -1,4 +1,4 @@ # Lore Bible",
+                    "old_start": 1,
+                    "old_count": 4,
+                    "new_start": 1,
+                    "new_count": 4,
+                    "lines": [
+                      {"op": "context", "old_line": 1, "new_line": 1, "text": "# Lore Bible"},
+                      {"op": "remove", "old_line": 2, "new_line": null, "text": "Old draft sentence."},
+                      {"op": "add", "old_line": null, "new_line": 2, "text": "**Charlotte** leads Squad 1."}
+                    ]
+                  }
+                ]
+              }
+            ]
+          })json";
+        } else if (req.find("GET /lore/changes/deadbeef00000000000000000000000000000001/diff") !=
+                   std::string::npos) {
+          code = 200;
+          body = R"({"commit":"deadbeef00000000000000000000000000000001","truncated":false,"files":[]})";
+        } else if (req.find("GET /lore/changes/404040404040/diff") != std::string::npos) {
+          code = 404;
+          body = R"({"error":"commit not found"})";
         } else if (req.find("GET /lore/changes?since=nonexistent_rev") != std::string::npos) {
           code = 400;
           body = R"({"error":"lore changes not servable: bad revision 'nonexistent_rev..HEAD'"})";
@@ -1464,6 +1504,86 @@ int main(int argc, char* argv[]) {
     }
     check(found_sheet_cmd, "Ctrl+K exposes 'atlas.export_char_sheet' command");
     w->set_safe_share(false);
+  }
+
+  // 7j. Commit diff preview in the Changes tab (#314): clicking a commit opens read-only
+  //     unified hunks, Open Source at new line, large-diff per-file collapse, empty merge
+  //     commit notice, and HTTP 404 error handling.
+  {
+    w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Changes);
+    emit cp->commit_diff_requested(
+        QStringLiteral("111122223333444455556666777788889999aaaa"),
+        QStringLiteral("2026-11-28T16:43:37+00:00"),
+        QStringLiteral("Gemini Cross B"),
+        QStringLiteral("docs(lore): refine Charlotte brief"));
+
+    auto* dlg = w->active_commit_diff_dialog();
+    check(dlg != nullptr && dlg->isVisible(),
+          "#314 clicking a commit in Changes tab opens read-only AtlasCommitDiffDialog");
+    if (dlg) {
+      wait_until(app, [&]() {
+        return dlg->file_count() == 1 && dlg->status_strip()->state() == StripState::Hidden;
+      });
+      check(dlg->file_count() == 1 && !dlg->is_file_collapsed(0),
+            "#314 single-file lore diff loads 1 expanded file with unified hunks");
+      check(dlg->payload().total_added() == 1 && dlg->payload().total_removed() == 1,
+            "#314 diff counts +1 / -1 lines accurately");
+
+      // Open Source from diff preview jumps read-only source preview to the exact new line.
+      emit dlg->open_source_requested(QStringLiteral("docs/design/bibles/lore_bible.md"), 2);
+      check(w->last_opened_source_file() == QStringLiteral("docs/design/bibles/lore_bible.md") &&
+                w->last_opened_source_line() == 2 && w->active_source_dialog() != nullptr,
+            "#314 Open Source in commit diff opens read-only source preview at exact new line");
+      if (w->active_source_dialog()) w->active_source_dialog()->close();
+
+      // Large multi-file diff collapses per file automatically, with Expand/Collapse all.
+      constexpr const char* kLargeDiffJson = R"json({
+        "commit": "bbbb11112222",
+        "truncated": true,
+        "cap_bytes": 65536,
+        "files": [
+          {"path": "docs/design/bibles/lore_bible.md", "hunks": [{"old_start":1,"old_count":1,"new_start":1,"new_count":1,"lines":["+line a"]}]},
+          {"path": "docs/design/characters/character_1_brief.md", "hunks": [{"old_start":1,"old_count":1,"new_start":1,"new_count":1,"lines":["+line b"]}]},
+          {"path": "docs/design/characters/character_2_brief.md", "hunks": [{"old_start":1,"old_count":1,"new_start":1,"new_count":1,"lines":["+line c"]}]},
+          {"path": "game/data/world_map/world_map.json", "hunks": [{"old_start":1,"old_count":1,"new_start":1,"new_count":1,"lines":["+line d"]}]}
+        ]
+      })json";
+      std::string derr;
+      check(dlg->load_diff_json(kLargeDiffJson, &derr), "#314 large multi-file diff loads");
+      check(dlg->file_count() == 4 && dlg->is_truncated(),
+            "#314 large diff tracks 4 files and truncation flag");
+      check(!dlg->is_file_collapsed(0) && dlg->is_file_collapsed(1) && dlg->is_file_collapsed(3),
+            "#314 large diff automatically collapses subsequent files per file");
+      dlg->expand_all_files();
+      check(!dlg->is_file_collapsed(1) && !dlg->is_file_collapsed(3),
+            "#314 Expand all opens collapsed files");
+      dlg->collapse_all_files();
+      check(dlg->is_file_collapsed(0) && dlg->is_file_collapsed(3),
+            "#314 Collapse all collapses every file");
+
+      // Empty merge commit diff shows Empty ScreenStatusStrip cleanly.
+      dlg->load_commit(QStringLiteral("deadbeef00000000000000000000000000000001"),
+                       QStringLiteral("2026-11-29T12:00:00+00:00"),
+                       QStringLiteral("ACFHarbinger"),
+                       QStringLiteral("Merge branch 'agent/cursor' into main"), true);
+      wait_until(app, [&]() { return dlg->status_strip()->state() == StripState::Empty; });
+      check(dlg->status_strip()->state() == StripState::Empty && dlg->file_count() == 0,
+            "#314 merge/non-lore commit enters Empty state with 0 lore files");
+
+      // HTTP 404 shows clear Error state on ScreenStatusStrip.
+      dlg->load_commit(QStringLiteral("404040404040"), {}, {}, {}, true);
+      wait_until(app, [&]() { return dlg->status_strip()->state() == StripState::Error; });
+      check(dlg->status_strip()->state() == StripState::Error,
+            "#314 HTTP 404 on /lore/changes/<sha>/diff enters Error state");
+
+      // Invalid non-hex SHA refused client-side before sending HTTP request.
+      dlg->load_commit(QStringLiteral("../bad-sha"), {}, {}, {}, true);
+      check(dlg->status_strip()->state() == StripState::Error,
+            "#314 non-hex SHA refused client-side");
+
+      dlg->close();
+      app.processEvents();
+    }
   }
 
   // 8. Empty state on third /lore/index response.

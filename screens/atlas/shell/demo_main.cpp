@@ -25,6 +25,7 @@
 #include "dashboard/core/url_policy.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
+#include "dashboard/screens/atlas/shell/atlas_commit_diff_dialog.hpp"
 #include "dashboard/screens/atlas/shell/atlas_open_questions_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
@@ -111,6 +112,106 @@ int main(int argc, char* argv[]) {
     bool open_questions_ready = false;
     bool started_capture = false;
     auto maybe_run = [&]() {
+      if (mode == QStringLiteral("314")) {
+        if (!index_ready || !changes_ready || started_capture) return;
+        started_capture = true;
+        QTimer::singleShot(350, &app, [&app, &grab, w, capture_dir]() {
+          std::cout << "QPA platform: " << QGuiApplication::platformName().toStdString() << "\n";
+          w->set_animations_enabled(false);
+          w->fit_map();
+          w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Changes);
+          auto* cp = w->changes_panel();
+          if (!cp) {
+            app.exit(1);
+            return;
+          }
+
+          auto grab_widget = [&app, capture_dir](QWidget* target, const QString& filename) {
+            app.processEvents();
+            app.processEvents();
+            const QPixmap pm = target->grab();
+            const QString out = QDir(capture_dir).filePath(filename);
+            pm.save(out, "PNG");
+            std::cout << "Captured: " << out.toStdString() << " (" << pm.width() << "x"
+                      << pm.height() << ")\n";
+          };
+
+          QObject::connect(
+              cp, &rp::dashboard::atlas_shell::AtlasChangesPanel::feed_load_completed, &app,
+              [&app, &grab, grab_widget, w, cp](bool ok) {
+                if (!ok) {
+                  std::cerr << "atlas_shell_demo (314): live /lore/changes?since=HEAD~50 failed\n";
+                  app.exit(1);
+                  return;
+                }
+                QTimer::singleShot(250, &app, [&app, &grab, grab_widget, w, cp]() {
+                  // 1. Changes tab showing clickable commit subjects + Diff buttons on live commits.
+                  grab("314_01_changes_tab_with_diff_buttons_live.png");
+
+                  // Find a multi-file commit (prefer d7e570ed) from the live Changes feed.
+                  const auto& entries = cp->displayed_changes();
+                  if (entries.empty()) {
+                    std::cerr << "atlas_shell_demo (314): no live commits found\n";
+                    app.exit(1);
+                    return;
+                  }
+                  const rp::dashboard::atlas_shell::LoreChangeEntry* picked = &entries.front();
+                  for (const auto& e : entries) {
+                    if (e.commit.rfind("d7e570ed", 0) == 0 || e.files.size() >= 2) {
+                      picked = &e;
+                      break;
+                    }
+                  }
+
+                  auto* dlg = w->open_commit_diff_preview(
+                      QString::fromStdString(picked->commit),
+                      QString::fromStdString(picked->date),
+                      QString::fromStdString(picked->author),
+                      QString::fromStdString(picked->subject), true);
+
+                  QObject::connect(
+                      dlg, &rp::dashboard::atlas_shell::AtlasCommitDiffDialog::diff_load_completed,
+                      &app,
+                      [&app, grab_widget, w, dlg](bool diff_ok) {
+                        if (!diff_ok) {
+                          std::cerr << "atlas_shell_demo (314): commit diff fetch failed\n";
+                          app.exit(1);
+                          return;
+                        }
+                        QTimer::singleShot(250, &app, [&app, grab_widget, w, dlg]() {
+                          // 2. Live read-only unified diff preview (multi-file: bible + world_map.json).
+                          grab_widget(dlg, "314_02_commit_diff_preview_live.png");
+
+                          // 3. Collapse all files to verify per-file collapse UI cleanly.
+                          dlg->collapse_all_files();
+                          grab_widget(dlg, "314_03_commit_diff_collapsed_per_file_live.png");
+                          dlg->expand_all_files();
+
+                          // 4. Open Source at exact new line from the first file/hunk.
+                          if (!dlg->payload().files.empty()) {
+                            const auto& f0 = dlg->payload().files.front();
+                            emit dlg->open_source_requested(
+                                QString::fromStdString(f0.path), f0.first_open_source_line());
+                          }
+                          QTimer::singleShot(250, &app, [&app, grab_widget, w, dlg]() {
+                            if (auto* sd = w->active_source_dialog()) {
+                              grab_widget(sd, "314_04_commit_diff_open_source_line_live.png");
+                              sd->close();
+                            }
+                            dlg->close();
+                            app.quit();
+                          });
+                        });
+                      },
+                      Qt::SingleShotConnection);
+                });
+              },
+              Qt::SingleShotConnection);
+          cp->set_since_input(QStringLiteral("HEAD~50"), true);
+        });
+        return;
+      }
+
       if (mode == QStringLiteral("308")) {
         if (!index_ready || !changes_ready || started_capture) return;
         started_capture = true;

@@ -9,6 +9,8 @@ add_library(atlas_shell_core STATIC
   atlas_changes_model.hpp
   atlas_char_sheet_model.cpp
   atlas_char_sheet_model.hpp
+  atlas_commit_diff_model.cpp
+  atlas_commit_diff_model.hpp
   atlas_concordance_model.cpp
   atlas_concordance_model.hpp
   atlas_docs_health_model.cpp
@@ -46,6 +48,14 @@ if(BUILD_TESTING)
   target_compile_options(atlas_changes_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_changes_core_tests COMMAND atlas_changes_core_tests)
 
+  add_executable(atlas_commit_diff_core_tests test/atlas_commit_diff_core_test.cpp)
+  target_link_libraries(atlas_commit_diff_core_tests PRIVATE atlas_shell_core)
+  target_compile_definitions(atlas_commit_diff_core_tests PRIVATE
+    RP_ATLAS_COMMIT_DIFF_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures/lore_commit_diff_sample.json"
+  )
+  target_compile_options(atlas_commit_diff_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_commit_diff_core_tests COMMAND atlas_commit_diff_core_tests)
+
   add_executable(atlas_concordance_core_tests test/atlas_concordance_core_test.cpp)
   target_link_libraries(atlas_concordance_core_tests PRIVATE atlas_shell_core)
   target_compile_definitions(atlas_concordance_core_tests PRIVATE
@@ -80,6 +90,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     atlas_saved_views_panel.hpp
     atlas_changes_panel.cpp
     atlas_changes_panel.hpp
+    atlas_commit_diff_dialog.cpp
+    atlas_commit_diff_dialog.hpp
     atlas_docs_health_panel.cpp
     atlas_docs_health_panel.hpp
     atlas_mentions_section.cpp
