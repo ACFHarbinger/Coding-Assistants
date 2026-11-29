@@ -5,6 +5,7 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
+from difflib import get_close_matches
 from functools import lru_cache
 import html
 import json
@@ -42,6 +43,7 @@ class Finding:
     line: int
     kind: str
     target: str
+    suggestion: str | None = None
 
     @property
     def key(self) -> tuple[str, str, str]:
@@ -207,13 +209,13 @@ def scan(repo: Path, *, scope: str = "all", include_archive: bool = True) -> dic
                 counts["fragments"] += 1
                 fragment = unquote(dest.fragment)
                 if _GITHUB_LINE.fullmatch(fragment) and target.is_file():
-                    valid = True
-                elif target.suffix.lower() == ".md":
-                    valid = fragment in anchors(target)
-                else:
-                    valid = False
-                if not valid:
-                    findings.append(Finding(rel, number, "missing-anchor", raw))
+                    continue
+                slugs = anchors(target) if target.suffix.lower() == ".md" else set()
+                if fragment not in slugs:
+                    matches = get_close_matches(fragment, sorted(slug for slug in slugs if slug),
+                                                n=1, cutoff=0)
+                    findings.append(Finding(rel, number, "missing-anchor", raw,
+                                            suggestion=matches[0] if matches else None))
             if rel.startswith("docs/design/bibles/"):
                 for citation in dict.fromkeys(_art_citations(line)):
                     if any(ch in citation for ch in "*?{}") or "..." in citation:

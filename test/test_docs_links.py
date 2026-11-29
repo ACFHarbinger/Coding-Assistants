@@ -137,3 +137,19 @@ class DocsLinkTests(unittest.TestCase):
                 with self.assertRaises(api.JobError) as error:
                     get(query)
                 self.assertEqual(error.exception.status, 400)
+
+    def test_route_suggests_a_slug_in_the_link_target_only(self):
+        self.write("docs/design/notes.md",
+                   "# Combat & Tactics\n[Cross-doc](../target.md#combat-tactic)\n"
+                   "[Missing](missing.md#anchor)\n[Empty](../empty.md#section)\n")
+        self.write("docs/target.md", "# Combat Tactics\n## Map Navigation\n")
+        self.write("docs/empty.md", "No headings here.\n")
+        with patch.object(api, "repo_root", return_value=self.repo):
+            code, report, _ = api.handle(
+                "GET", "/lore/docs-links", {"scope": ["design"]}, None, b"", None)
+        self.assertEqual(code, 200)
+        self.assertEqual([(f["kind"], f["suggestion"]) for f in report["findings"]], [
+            ("missing-anchor", "combat-tactics"),
+            ("missing-file", None),
+            ("missing-anchor", None),
+        ])
