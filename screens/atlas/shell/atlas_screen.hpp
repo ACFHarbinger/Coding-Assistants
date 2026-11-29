@@ -88,6 +88,7 @@ namespace rp::dashboard::atlas_shell {
 
 class AtlasAvatarWidget;
 class AtlasChangesPanel;
+class AtlasConnectionPanel;
 class AtlasDocsHealthPanel;
 class AtlasMentionsSection;
 class AtlasOpenQuestionsPanel;
@@ -115,6 +116,12 @@ class AtlasWidget : public QWidget {
   // Hosted sibling views.
   rp::dashboard::atlas_graph::AtlasGraphWidget* graph_widget() const { return graph_widget_; }
   rp::dashboard::atlas::AtlasMapWidget* map_widget() const { return map_widget_; }
+
+  // §7 Graph "How are they connected?" shortest-path finder (#313).
+  void connect_entities(const QString& from_id, const QString& to_id, bool decided_only = false);
+  void clear_entity_connection();
+  void open_connect_entities_dialog();
+  AtlasConnectionPanel* connection_panel() const { return connection_panel_; }
 
   // Lane U2 (#274): lazy on-demand 3D relationship graph pop-out window (Qt Quick 3D).
   // Opening Atlas never constructs this window (Roadmap Rule 9).
@@ -290,6 +297,7 @@ class AtlasWidget : public QWidget {
   void apply_index_to_views();
   void sync_graph_filters();
   void sync_graph_selection();
+  void sync_connection_panel_visibility();
   void on_graph_entity_clicked(const QString& id);
   void refresh_inspector(bool animate_crossfade = false);
   void trigger_inspector_crossfade();
@@ -442,6 +450,7 @@ class AtlasWidget : public QWidget {
   QWidget* inspector_body_ = nullptr;
   QGroupBox* causeway_group_ = nullptr;
   QVBoxLayout* causeway_list_layout_ = nullptr;
+  AtlasConnectionPanel* connection_panel_ = nullptr;
 
   QFrame* inspector_card_ = nullptr;
   AtlasAvatarWidget* hero_avatar_ = nullptr;

@@ -22,8 +22,10 @@
 
 #include "dashboard/core/api/api_client.hpp"
 #include "dashboard/core/url_policy.hpp"
+#include "dashboard/screens/atlas/graph/atlas_graph_widget.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
+#include "dashboard/screens/atlas/shell/atlas_connection_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_docs_health_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_mentions_section.hpp"
 #include "dashboard/screens/atlas/shell/atlas_open_questions_panel.hpp"
@@ -1464,6 +1466,109 @@ int main(int argc, char* argv[]) {
     }
     check(found_sheet_cmd, "Ctrl+K exposes 'atlas.export_char_sheet' command");
     w->set_safe_share(false);
+  }
+
+  // 7i. §7 Graph "How are they connected?" shortest-path finder (#313):
+  //     Ctrl+K "Connect X and Y", 2D graph path highlight, side-panel edge label/style/quote,
+  //     decided-only toggle, 3-hop ties vs plain no-path, and clear/reset.
+  {
+    auto* conn = w->connection_panel();
+    auto* gw = w->graph_widget();
+    check(conn != nullptr && gw != nullptr, "#313 exposes AtlasConnectionPanel and AtlasGraphWidget");
+
+    // Load the real lore_index_v0.json fixture to verify full §7 topology end-to-end.
+    const std::filesystem::path repo_root =
+        std::filesystem::path(__FILE__)
+            .parent_path()
+            .parent_path()
+            .parent_path()
+            .parent_path()
+            .parent_path()
+            .parent_path();
+    const std::filesystem::path lore_fix =
+        repo_root / "control" / "test" / "fixtures" / "lore_index_v0.json";
+    std::ifstream in(lore_fix, std::ios::binary);
+    const std::string lore_json((std::istreambuf_iterator<char>(in)),
+                                std::istreambuf_iterator<char>());
+    std::string parse_err;
+    check(!lore_json.empty() && w->load_index_json(lore_json, &parse_err),
+          "#313 loaded lore_index_v0.json into AtlasWidget: " + parse_err);
+
+    // Ctrl+K exposes Connect dialog command + direct "Connect Scarlett and Thalassa" command.
+    bool found_dialog_cmd = false;
+    bool found_scarlett_thalassa_cmd = false;
+    for (const auto& cmd : screen.commands()) {
+      if (cmd.id == "atlas.graph.connect") found_dialog_cmd = true;
+      if (cmd.id == "atlas.connect.scarlett.thalassa") {
+        found_scarlett_thalassa_cmd = true;
+        cmd.invoke();
+      }
+    }
+    app.processEvents();
+    check(found_dialog_cmd && found_scarlett_thalassa_cmd,
+          "#313 Ctrl+K exposes Connect dialog and 'Connect Scarlett and Thalassa'");
+    check(w->view_mode() == rp::dashboard::atlas_shell::AtlasViewMode::Graph &&
+              !conn->isHidden() && conn->isVisibleTo(w) && conn->has_active_query(),
+          "#313 Connect command switches to 2D Graph and opens side-panel connection card");
+    check(conn->result().found && conn->result().hop_count == 1 &&
+              gw->has_highlighted_paths() && gw->highlighted_edge_count() == 1 &&
+              gw->highlighted_node_count() == 2,
+          "#313 highlights Scarlett <-> Thalassa 1-hop §7 path on the graph");
+
+    // Verify rendered side-panel card carries label, decided style, and source quote.
+    bool saw_label = false;
+    bool saw_style = false;
+    bool saw_quote = false;
+    for (auto* lbl : conn->findChildren<QLabel*>()) {
+      const QString t = lbl->text();
+      if (t.contains(QStringLiteral("contract on"))) saw_label = true;
+      if (t.contains(QStringLiteral("decided · solid"))) saw_style = true;
+      if (t.contains(QStringLiteral("Scarlett -->|contract on| Thalassa"))) saw_quote = true;
+    }
+    check(saw_label && saw_style && saw_quote && conn->rendered_edge_card_count() == 1,
+          "#313 side panel displays edge label, decided/solid style pill, and verbatim source quote");
+
+    // Clicking Open Source on the path edge card opens lore_bible.md read-only.
+    bool clicked_open_src = false;
+    for (auto* btn : conn->findChildren<QPushButton*>()) {
+      if (btn->objectName() == QStringLiteral("atlasConnectOpenSourceBtn")) {
+        btn->click();
+        clicked_open_src = true;
+        break;
+      }
+    }
+    app.processEvents();
+    check(clicked_open_src &&
+              w->last_opened_source_file() == QStringLiteral("docs/design/bibles/lore_bible.md"),
+          "#313 Open Source on path edge card opens lore_bible.md read-only");
+    if (auto* dlg = w->active_source_dialog()) dlg->close();
+    app.processEvents();
+
+    // 3-hop shortest-path ties vs decided-only plain no-path: childhood_friend <-> vaelen.
+    w->connect_entities(QStringLiteral("childhood_friend"), QStringLiteral("vaelen"), false);
+    app.processEvents();
+    check(conn->result().found && conn->result().hop_count == 3 &&
+              conn->result().paths.size() == 2 && gw->highlighted_edge_count() >= 5,
+          "#313 highlights both tied 3-hop paths for childhood_friend <-> vaelen");
+
+    conn->set_decided_only(true);
+    app.processEvents();
+    check(!conn->result().found && conn->result().paths.empty() &&
+              gw->highlighted_edge_count() == 0 &&
+              conn->summary_text().contains(QStringLiteral("No decided-only")),
+          "#313 decided-only reports no path plainly and highlights zero edges (never infers one)");
+
+    // Clear & reset layout leave graph and panel clean.
+    w->clear_entity_connection();
+    app.processEvents();
+    check(!conn->has_active_query() && !gw->has_highlighted_paths(),
+          "#313 clear_entity_connection removes graph highlight");
+
+    w->reset_layout();
+    app.processEvents();
+    check(w->view_mode() == rp::dashboard::atlas_shell::AtlasViewMode::Map &&
+              conn->isHidden() && !gw->has_highlighted_paths(),
+          "#313 reset_layout restores Map view and hides connection panel");
   }
 
   // 8. Empty state on third /lore/index response.

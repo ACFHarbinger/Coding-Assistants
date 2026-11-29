@@ -1,5 +1,6 @@
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 
+#include "dashboard/screens/atlas/shell/atlas_connection_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_docs_health_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_mentions_section.hpp"
 #include "dashboard/screens/atlas/shell/atlas_saved_views_panel.hpp"
@@ -33,6 +34,7 @@
 #include <QPropertyAnimation>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSet>
 #include <QShortcut>
 #include <QSplitter>
@@ -824,6 +826,32 @@ void AtlasWidget::build_ui() {
   cw_outer->addLayout(causeway_list_layout_);
   causeway_group_->hide();
   right_lay->addWidget(causeway_group_);
+
+  // §7 Graph "How are they connected?" shortest-path finder card (#313).
+  // Shown in 2D Graph view (or whenever a path query is active).
+  connection_panel_ = new AtlasConnectionPanel(inspector_body_);
+  connection_panel_->hide();
+  connect(connection_panel_, &AtlasConnectionPanel::path_changed, this,
+          [this](const rp::dashboard::atlas_graph::PathFindResult& res) {
+            if (graph_widget_) {
+              if (res.active()) {
+                graph_widget_->set_highlighted_paths(res);
+              } else {
+                graph_widget_->clear_highlighted_paths();
+              }
+            }
+            sync_connection_panel_visibility();
+            if (res.active() && status_cb_) status_cb_(res.summary);
+          });
+  connect(connection_panel_, &AtlasConnectionPanel::entity_selected, this,
+          [this](const QString& id) {
+            if (!id.isEmpty()) on_graph_entity_clicked(id);
+          });
+  connect(connection_panel_, &AtlasConnectionPanel::source_requested, this,
+          [this](const QString& file_rel, const QString& anchor, int line) {
+            open_source_location(file_rel, anchor, line, true);
+          });
+  right_lay->addWidget(connection_panel_);
 
   // Hero Inspector Card (Portrait / Medallion + Title + Split Confidence + Deep Link + Prose).
   inspector_card_ = new QFrame(inspector_body_);
@@ -2063,6 +2091,12 @@ void AtlasWidget::apply_index_to_views() {
     graph_widget_->set_index(&index_);
     graph_widget_->set_filters(search_query(), undecided_only_, show_mechanics_);
   }
+  if (connection_panel_) {
+    connection_panel_->set_show_mechanics(show_mechanics_);
+    connection_panel_->set_index(&index_);
+    connection_panel_->set_selected_entity_hint(selected_id_);
+  }
+  sync_connection_panel_visibility();
 #ifdef RP_ATLAS_HAS_GRAPH_3D
   if (auto* w = graph_3d_window()) {
     w->set_index(index_);
@@ -2085,11 +2119,58 @@ void AtlasWidget::sync_graph_filters() {
 
 void AtlasWidget::sync_graph_selection() {
   if (graph_widget_) graph_widget_->set_selected_entity(selected_id_);
+  if (connection_panel_) connection_panel_->set_selected_entity_hint(selected_id_);
 #ifdef RP_ATLAS_HAS_GRAPH_3D
   if (auto* w = graph_3d_window()) {
     w->set_selected_id(selected_id_);
   }
 #endif
+}
+
+void AtlasWidget::sync_connection_panel_visibility() {
+  if (!connection_panel_) return;
+  const bool show = (view_mode_ == AtlasViewMode::Graph) || connection_panel_->has_active_query();
+  connection_panel_->setVisible(show);
+}
+
+void AtlasWidget::connect_entities(const QString& from_id, const QString& to_id,
+                                   bool decided_only) {
+  set_view_mode(AtlasViewMode::Graph);
+  set_drawer_collapsed(false);
+  set_drawer_tab(DrawerTab::Inspector);
+  // Clear search/undecided filters that could hide the queried endpoints or decided edges.
+  if (!search_query().isEmpty()) set_search_query({});
+  if (undecided_only_) set_undecided_only(false);
+  if (connection_panel_) {
+    connection_panel_->set_endpoints(from_id, to_id, decided_only);
+  }
+  sync_connection_panel_visibility();
+  if (inspector_scroll_ && inspector_scroll_->verticalScrollBar()) {
+    inspector_scroll_->verticalScrollBar()->setValue(0);
+  }
+}
+
+void AtlasWidget::clear_entity_connection() {
+  if (connection_panel_) connection_panel_->clear_connection();
+  if (graph_widget_) graph_widget_->clear_highlighted_paths();
+  sync_connection_panel_visibility();
+}
+
+void AtlasWidget::open_connect_entities_dialog() {
+  if (!index_loaded_ || index_.graph_nodes.empty()) {
+    if (status_cb_) status_cb_("No §7 graph entities loaded yet.");
+    return;
+  }
+  QString init_a = connection_panel_ ? connection_panel_->from_id() : QString{};
+  QString init_b = connection_panel_ ? connection_panel_->to_id() : QString{};
+  const bool init_dec = connection_panel_ && connection_panel_->decided_only();
+  if (init_a.isEmpty() && !selected_id_.isEmpty()) {
+    init_a = selected_id_;
+  }
+  AtlasConnectDialog dlg(index_, init_a, init_b, init_dec, this);
+  if (dlg.exec() == QDialog::Accepted) {
+    connect_entities(dlg.selected_from_id(), dlg.selected_to_id(), dlg.decided_only());
+  }
 }
 
 void AtlasWidget::open_3d_graph_window() {
@@ -2447,6 +2528,7 @@ void AtlasWidget::set_view_mode(AtlasViewMode mode) {
   view_mode_ = mode;
   if (mode != AtlasViewMode::Map && nudge_mode()) set_nudge_mode(false);
   sync_toolbar_state();
+  sync_connection_panel_visibility();
   if (!restoring_filters_) {
     rp::dashboard::common::LayoutStore::save_filter_string(
         kScreenId, "view", mode == AtlasViewMode::Graph ? QStringLiteral("graph") : QStringLiteral("map"));
@@ -2475,6 +2557,7 @@ void AtlasWidget::set_show_mechanics(bool enabled) {
     rp::dashboard::common::LayoutStore::save_filter_bool(kScreenId, "show_mechanics", enabled);
   }
   sync_graph_filters();
+  if (connection_panel_) connection_panel_->set_show_mechanics(enabled);
   refresh_inspector(false);
 }
 
@@ -2627,8 +2710,14 @@ void AtlasWidget::reset_layout() {
   }
   if (graph_widget_) {
     graph_widget_->set_filters({}, false, false);
+    graph_widget_->clear_highlighted_paths();
     graph_widget_->fit_to_window();
   }
+  if (connection_panel_) {
+    connection_panel_->set_show_mechanics(false);
+    connection_panel_->clear_connection();
+  }
+  sync_connection_panel_visibility();
   if (changes_panel_) changes_panel_->reset_layout();
   if (open_questions_panel_) {
     open_questions_panel_->clear_entity_focus();
@@ -4134,6 +4223,14 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
                                               ? AtlasViewMode::Graph
                                               : AtlasViewMode::Map);
                  }});
+  out.push_back({"atlas.graph.connect", "Connect two entities… (How are they connected?)", "Atlas",
+                 "", "atlas connect path how are they connected shortest hops graph relationship",
+                 [this]() { widget_->open_connect_entities_dialog(); }});
+  if (widget_->connection_panel() && widget_->connection_panel()->has_active_query()) {
+    out.push_back({"atlas.graph.connect.clear", "Clear Graph Path Highlight", "Atlas", "",
+                   "atlas clear path connect highlight graph",
+                   [this]() { widget_->clear_entity_connection(); }});
+  }
   out.push_back({"atlas.graph3d.open", "Open 3D Relationship Graph (Pop-out)", "Atlas", "Shift+M",
                  "atlas 3d relationship graph popout quick3d window",
                  [this]() { widget_->open_3d_graph_window(); }});
@@ -4243,6 +4340,51 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
     const QString cid = QString::fromStdString(ch.id);
     out.push_back({"atlas.who." + ch.id, "Go to Character: " + ch.name, "Atlas — Characters", "",
                    std::move(kw), [this, cid]() { widget_->select_character(cid, true); }});
+  }
+
+  // Dynamic Ctrl+K "Connect X and Y" commands (#313).
+  // For compact §7 graphs (<= 32 nodes), expose every unordered pair so typing
+  // "Connect Scarlett and Thalassa" works from any selection state. For larger graphs,
+  // expose pairs anchored on the currently selected entity alongside the Connect dialog.
+  const auto& gnodes = widget_->index().graph_nodes;
+  if (gnodes.size() >= 2) {
+    std::vector<std::pair<std::string, std::string>> sorted_nodes;
+    sorted_nodes.reserve(gnodes.size());
+    for (const auto& n : gnodes) {
+      sorted_nodes.emplace_back(n.id, rp::dashboard::atlas_graph::graph_node_display(
+                                          widget_->index(), n.id));
+    }
+    std::sort(sorted_nodes.begin(), sorted_nodes.end(),
+              [](const auto& a, const auto& b) { return a.second < b.second; });
+
+    auto push_connect_pair = [&](const std::pair<std::string, std::string>& a,
+                                 const std::pair<std::string, std::string>& b) {
+      const QString aid = QString::fromStdString(a.first);
+      const QString bid = QString::fromStdString(b.first);
+      const std::string cid = "atlas.connect." + a.first + "." + b.first;
+      const std::string title = "Connect " + a.second + " and " + b.second;
+      const std::string kw = "atlas connect path how are they connected graph " + a.first + " " +
+                             b.first + " " + b.second + " and " + a.second;
+      out.push_back({cid, title, "Atlas — Connect", "", kw,
+                     [this, aid, bid]() { widget_->connect_entities(aid, bid, false); }});
+    };
+
+    if (sorted_nodes.size() <= 32) {
+      for (std::size_t i = 0; i < sorted_nodes.size(); ++i) {
+        for (std::size_t j = i + 1; j < sorted_nodes.size(); ++j) {
+          push_connect_pair(sorted_nodes[i], sorted_nodes[j]);
+        }
+      }
+    } else {
+      const std::string sel = widget_->selected_id().toStdString();
+      for (const auto& a : sorted_nodes) {
+        if (a.first != sel) continue;
+        for (const auto& b : sorted_nodes) {
+          if (b.first != sel) push_connect_pair(a, b);
+        }
+        break;
+      }
+    }
   }
 
   return out;

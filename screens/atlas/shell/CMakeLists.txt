@@ -76,6 +76,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(atlas_shell_qt STATIC
     atlas_char_sheet_export.cpp
     atlas_char_sheet_export.hpp
+    atlas_connection_panel.cpp
+    atlas_connection_panel.hpp
     atlas_saved_views_panel.cpp
     atlas_saved_views_panel.hpp
     atlas_changes_panel.cpp
