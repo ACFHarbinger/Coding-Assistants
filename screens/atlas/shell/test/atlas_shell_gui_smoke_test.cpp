@@ -1285,6 +1285,157 @@ int main(int argc, char* argv[]) {
           "Docs health Retry recovers cleanly from HTTP 500");
   }
 
+  // 7g. Changes tab filters, entity-less merge commit hiding, LayoutStore persistence,
+  //     and #303 map-highlight coupling (#308).
+  {
+    constexpr const char* kFilteredChangesJson = R"json({
+      "since": "HEAD~50",
+      "head": "33c878200123456789abcdef0123456789abcdef",
+      "changes": [
+        {
+          "commit": "deadbeef00000000000000000000000000000001",
+          "date": "2026-11-29T12:00:00+00:00",
+          "author": "ACFHarbinger",
+          "subject": "Merge branch 'agent/cursor' into main",
+          "files": [],
+          "entities": []
+        },
+        {
+          "commit": "111122223333444455556666777788889999aaaa",
+          "date": "2026-11-28T16:43:37+00:00",
+          "author": "Gemini Cross B",
+          "subject": "docs(lore): refine Charlotte brief",
+          "files": ["docs/design/characters/character_1_brief.md"],
+          "entities": [{"id": "charlotte", "kind": "character"}]
+        },
+        {
+          "commit": "22223333444455556666777788889999aaaabbbb",
+          "date": "2026-11-27T11:20:00+00:00",
+          "author": "Rogue Play Cross",
+          "subject": "docs(bible): update Thalassa entry",
+          "files": ["docs/design/bibles/lore_bible.md"],
+          "entities": [{"id": "thalassa", "kind": "character"}]
+        },
+        {
+          "commit": "aaaa1111bbbb2222cccc3333dddd4444eeee5555",
+          "date": "2026-11-20T10:12:00+00:00",
+          "author": "Overseer Cross",
+          "subject": "feat(map): add Academy Courtyard building",
+          "files": ["game/data/world_map/world_map.json"],
+          "entities": [
+            {"id": "academy_courtyard", "kind": "building"},
+            {"id": "sovereign_sanctum", "kind": "region"}
+          ]
+        }
+      ]
+    })json";
+
+    auto* mw = w->map_widget();
+    w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Changes);
+    std::string load_err;
+    check(cp->load_recent_changes_json(kFilteredChangesJson, {}, &load_err),
+          "#308 mixed Changes payload loads cleanly");
+    check(!cp->show_entityless(), "#308 entity-less commits hidden by default");
+    check(cp->entityless_in_window_count() == 1 && cp->hidden_entityless_count() == 1,
+          "#308 reports 1 entity-less merge commit hidden");
+    check(cp->displayed_commit_count() == 3,
+          "#308 hides merge commit with no entities (3 of 4 shown)");
+    check(cp->feed_summary().contains(QStringLiteral("1 entity-less hidden")),
+          "#308 summary notes hidden entity-less commits");
+
+    // Toggle entity-less ON reveals the merge commit.
+    cp->set_show_entityless(true);
+    check(cp->displayed_commit_count() == 4 && cp->hidden_entityless_count() == 0,
+          "#308 toggling Show entity-less reveals merge commit (4 shown)");
+    cp->set_show_entityless(false);
+    check(cp->displayed_commit_count() == 3,
+          "#308 toggling Show entity-less OFF hides merge commit again");
+
+    // Current selection updates the Changes tab entity chip and drives #303 map highlight.
+    w->select_pin(QStringLiteral("sovereign_sanctum"), false);
+    check(cp->current_selection_id() == QStringLiteral("sovereign_sanctum") &&
+              cp->current_selection_kind() == QStringLiteral("region"),
+          "#308 Changes panel tracks current Atlas pin selection for entity chip");
+
+    if (mw) mw->set_changed_since_enabled(true);
+    cp->set_entity_filter(QStringLiteral("region"), QStringLiteral("sovereign_sanctum"));
+    check(cp->displayed_commit_count() == 1,
+          "#308 entity filter narrows Changes tab to sovereign_sanctum commit");
+    if (mw) {
+      check(mw->change_highlights().find_pin("sovereign_sanctum") != nullptr &&
+                mw->change_highlights().find_pin("iron_conservatory") == nullptr &&
+                mw->change_highlights().buildings.empty(),
+            "#308 entity filter drives #303 map highlight strictly to sovereign_sanctum");
+    }
+    cp->clear_entity_filter();
+    check(cp->displayed_commit_count() == 3, "#308 clearing entity filter restores 3 commits");
+
+    // File category filter (Briefs / Lore bible / world_map.json) drives #303 map highlight.
+    cp->set_file_category_filter(rp::dashboard::atlas_shell::ChangeFileCategory::LoreBible);
+    check(cp->displayed_commit_count() == 1 &&
+              cp->displayed_changes()[0].commit.rfind("22223333", 0) == 0,
+          "#308 Lore bible file filter matches lore_bible.md commit only");
+    if (mw) {
+      // Thalassa links to iron_conservatory in mock index; sovereign_sanctum is excluded.
+      check(mw->change_highlights().find_pin("iron_conservatory") != nullptr &&
+                mw->change_highlights().find_pin("sovereign_sanctum") == nullptr,
+            "#308 Lore bible filter drives #303 map highlight to Thalassa's linked pin only");
+    }
+
+    cp->set_file_category_filter(rp::dashboard::atlas_shell::ChangeFileCategory::WorldMap);
+    check(cp->displayed_commit_count() == 1 &&
+              cp->displayed_changes()[0].commit.rfind("aaaa1111", 0) == 0,
+          "#308 world_map.json filter matches world_map.json commit only");
+    if (mw) {
+      check(mw->change_highlights().find_pin("sovereign_sanctum") != nullptr &&
+                mw->change_highlights().find_building("iron_conservatory", "academy_courtyard") !=
+                    nullptr,
+            "#308 world_map.json filter drives #303 map highlight to region & building");
+    }
+
+    cp->set_file_category_filter(rp::dashboard::atlas_shell::ChangeFileCategory::Briefs);
+    check(cp->displayed_commit_count() == 1 &&
+              cp->displayed_changes()[0].commit.rfind("11112222", 0) == 0,
+          "#308 Briefs filter matches character_1_brief.md commit only");
+
+    // Author filter + LayoutStore persistence round-trip.
+    cp->set_file_category_filter(rp::dashboard::atlas_shell::ChangeFileCategory::All);
+    cp->set_author_filter(QStringLiteral("Rogue Play Cross"));
+    check(cp->displayed_commit_count() == 1 &&
+              cp->displayed_changes()[0].author == "Rogue Play Cross",
+          "#308 author filter narrows Changes tab to Rogue Play Cross");
+    if (mw) {
+      check(mw->change_highlights().find_pin("iron_conservatory") != nullptr &&
+                mw->change_highlights().find_pin("sovereign_sanctum") == nullptr,
+            "#308 author filter drives #303 map highlight");
+    }
+
+    // Persist combination of filters and verify a fresh AtlasChangesPanel restores all of them.
+    cp->set_show_entityless(true);
+    cp->set_entity_filter(QStringLiteral("character"), QStringLiteral("thalassa"));
+    cp->set_file_category_filter(rp::dashboard::atlas_shell::ChangeFileCategory::LoreBible);
+    {
+      rp::dashboard::atlas_shell::AtlasChangesPanel restored_panel;
+      check(restored_panel.show_entityless(), "#308 LayoutStore persists show_entityless");
+      check(restored_panel.entity_filter_id() == QStringLiteral("thalassa") &&
+                restored_panel.entity_filter_kind() == QStringLiteral("character"),
+            "#308 LayoutStore persists entity filter");
+      check(restored_panel.author_filter() == QStringLiteral("Rogue Play Cross"),
+            "#308 LayoutStore persists author filter");
+      check(restored_panel.file_category_filter() ==
+                rp::dashboard::atlas_shell::ChangeFileCategory::LoreBible,
+            "#308 LayoutStore persists file category filter");
+    }
+
+    // Reset layout restores all #308 filters cleanly back to defaults.
+    cp->reset_layout();
+    check(!cp->show_entityless() && cp->entity_filter_id().isEmpty() &&
+              cp->author_filter().isEmpty() &&
+              cp->file_category_filter() == rp::dashboard::atlas_shell::ChangeFileCategory::All,
+          "#308 reset_layout clears all persisted Changes filters back to defaults");
+    if (mw) mw->set_changed_since_enabled(false);
+  }
+
   // 8. Empty state on third /lore/index response.
   w->reload();
   wait_until(app, [&]() { return w->status_strip()->state() == StripState::Empty; });

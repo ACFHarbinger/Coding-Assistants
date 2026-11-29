@@ -298,6 +298,7 @@ class AtlasWidget : public QWidget {
   void refresh_mentions_section();
   void sync_docs_health_entity_filter();
   void sync_map_change_highlights();
+  void sync_changes_panel_selection();
   void copy_commit_sha(const QString& full_sha);
   void populate_causeway_list(const QStringList& member_ids);
   void apply_pending_navigation();

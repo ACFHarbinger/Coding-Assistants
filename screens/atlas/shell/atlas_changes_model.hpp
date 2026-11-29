@@ -92,6 +92,69 @@ SinceQueryPlan build_since_query_plan(std::string_view raw_input,
 std::vector<LoreChangeEntry> filter_changes_since_date(const std::vector<LoreChangeEntry>& entries,
                                                        std::string_view iso_date_yyyy_mm_dd);
 
+// File category buckets for the Changes tab filter (#308).
+enum class ChangeFileCategory {
+  All,
+  LoreBible,  // docs/design/bibles/* (lore_bible.md, enemy_bible.md, etc.)
+  Briefs,     // docs/design/characters/* (character/boss/elite briefs)
+  WorldMap,   // game/data/world_map/world_map.json
+};
+
+struct ChangesFilterOptions {
+  bool show_entityless = false;  // Default false: hide entity-less merge commits
+  std::string entity_id;         // Optional canonical entity id filter (case-insensitive)
+  std::string entity_kind;       // Optional kind hint ("character"|"region"|"building"|"faction")
+  std::string author;            // Optional author filter (case-insensitive, trimmed)
+  ChangeFileCategory file_category = ChangeFileCategory::All;
+};
+
+struct ChangesFilterResult {
+  std::vector<LoreChangeEntry> entries;
+  size_t total_in_window = 0;       // Commits remaining after date cutoff, before #308 filters
+  size_t entityless_in_window = 0;  // Commits in date window with zero touched lore entities
+  size_t hidden_entityless = 0;     // Commits hidden specifically because !show_entityless
+};
+
+// True when a commit touched zero lore entities (e.g. "Merge branch 'agent/cursor'").
+bool is_entityless_change(const LoreChangeEntry& entry);
+
+// File category classification and stable LayoutStore tokens ("all"|"lore_bible"|"briefs"|"world_map").
+ChangeFileCategory classify_lore_change_file(std::string_view path);
+bool change_matches_file_category(const LoreChangeEntry& entry, ChangeFileCategory category);
+std::string change_file_category_id(ChangeFileCategory category);
+ChangeFileCategory parse_change_file_category(std::string_view raw);
+std::string change_file_category_label(ChangeFileCategory category);
+
+// Individual filter predicates (case-insensitive, trimmed).
+bool change_matches_entity(const LoreChangeEntry& entry,
+                           std::string_view entity_id,
+                           std::string_view entity_kind = {});
+bool change_matches_author(const LoreChangeEntry& entry, std::string_view author);
+bool has_active_changes_filters(const ChangesFilterOptions& opts);
+
+// Applies optional ISO date cutoff plus #308 filters (hide entity-less, entity, author, file).
+ChangesFilterResult filter_lore_changes(const std::vector<LoreChangeEntry>& entries,
+                                        const ChangesFilterOptions& opts,
+                                        std::string_view date_cutoff_yyyy_mm_dd = {});
+
+// Returns sorted, case-insensitively deduplicated non-empty author names from `entries`.
+std::vector<std::string> collect_distinct_authors(const std::vector<LoreChangeEntry>& entries);
+
+// Serializes the filtered change entries back into /lore/changes?since= JSON so #303's map
+// highlight consumes the exact filtered set without touching map code. When `opts.entity_id`
+// is set, narrows each emitted commit's `entities` array to that entity so co-committed
+// unrelated regions do not light up on the map.
+std::string serialize_changes_for_map_highlight_json(
+    const LoreRecentChangesFeed& feed,
+    const std::vector<LoreChangeEntry>& filtered_entries,
+    const ChangesFilterOptions& opts);
+
+// Builds a compact label for #303's map Layers/legend when filters are active, e.g.
+// "HEAD~20" or "HEAD~20 · Charlotte · Briefs".
+std::string format_changes_highlight_label(std::string_view since_label,
+                                           const ChangesFilterOptions& opts,
+                                           std::string_view entity_display_label = {});
+
 // Display formatters.
 std::string format_short_sha(std::string_view sha);
 std::string format_commit_date_short(std::string_view iso_date);
