@@ -13,6 +13,8 @@ add_library(atlas_shell_core STATIC
   atlas_char_sheet_model.hpp
   atlas_commit_diff_model.cpp
   atlas_commit_diff_model.hpp
+  atlas_completeness_model.cpp
+  atlas_completeness_model.hpp
   atlas_concordance_model.cpp
   atlas_concordance_model.hpp
   atlas_docs_health_model.cpp
@@ -87,6 +89,11 @@ if(BUILD_TESTING)
   target_link_libraries(atlas_cast_export_core_tests PRIVATE atlas_shell_core)
   target_compile_options(atlas_cast_export_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_cast_export_core_tests COMMAND atlas_cast_export_core_tests)
+
+  add_executable(atlas_completeness_core_tests test/atlas_completeness_core_test.cpp)
+  target_link_libraries(atlas_completeness_core_tests PRIVATE atlas_shell_core)
+  target_compile_options(atlas_completeness_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_completeness_core_tests COMMAND atlas_completeness_core_tests)
 endif()
 
 if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
@@ -95,6 +102,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     atlas_cast_export.hpp
     atlas_char_sheet_export.cpp
     atlas_char_sheet_export.hpp
+    atlas_completeness_card.cpp
+    atlas_completeness_card.hpp
     atlas_connection_panel.cpp
     atlas_connection_panel.hpp
     atlas_saved_views_panel.cpp
