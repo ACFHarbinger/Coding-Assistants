@@ -7,6 +7,8 @@ cmake_minimum_required(VERSION 3.22)
 add_library(atlas_shell_core STATIC
   atlas_changes_model.cpp
   atlas_changes_model.hpp
+  atlas_char_sheet_model.cpp
+  atlas_char_sheet_model.hpp
   atlas_concordance_model.cpp
   atlas_concordance_model.hpp
   atlas_index_model.cpp
@@ -53,10 +55,17 @@ if(BUILD_TESTING)
   target_link_libraries(atlas_open_questions_core_tests PRIVATE atlas_shell_core)
   target_compile_options(atlas_open_questions_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_open_questions_core_tests COMMAND atlas_open_questions_core_tests)
+
+  add_executable(atlas_char_sheet_core_tests test/atlas_char_sheet_core_test.cpp)
+  target_link_libraries(atlas_char_sheet_core_tests PRIVATE atlas_shell_core)
+  target_compile_options(atlas_char_sheet_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_char_sheet_core_tests COMMAND atlas_char_sheet_core_tests)
 endif()
 
 if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(atlas_shell_qt STATIC
+    atlas_char_sheet_export.cpp
+    atlas_char_sheet_export.hpp
     atlas_saved_views_panel.cpp
     atlas_saved_views_panel.hpp
     atlas_changes_panel.cpp
@@ -93,5 +102,11 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     target_compile_options(atlas_shell_gui_smoke PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME atlas_shell_gui_smoke COMMAND atlas_shell_gui_smoke)
     set_tests_properties(atlas_shell_gui_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(atlas_char_sheet_gui_smoke test/atlas_char_sheet_gui_smoke_test.cpp)
+    target_link_libraries(atlas_char_sheet_gui_smoke PRIVATE atlas_shell_qt)
+    target_compile_options(atlas_char_sheet_gui_smoke PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME atlas_char_sheet_gui_smoke COMMAND atlas_char_sheet_gui_smoke)
+    set_tests_properties(atlas_char_sheet_gui_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
   endif()
 endif()

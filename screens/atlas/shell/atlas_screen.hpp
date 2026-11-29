@@ -33,6 +33,7 @@
 
 #include "dashboard/core/screen.h"
 #include "dashboard/screens/atlas/shell/atlas_changes_model.hpp"
+#include "dashboard/screens/atlas/shell/atlas_char_sheet_export.hpp"
 #include "dashboard/screens/atlas/shell/atlas_concordance_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_index_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_open_questions_model.hpp"
@@ -134,6 +135,12 @@ class AtlasWidget : public QWidget {
   void set_nudge_mode(bool on);
   bool nudge_mode() const;
   void open_poster_export_dialog();
+
+  // Character sheet PNG card export (#309, reusing #297 exporter & Safe Share rules).
+  CharacterSheetExportSnapshot capture_character_sheet_snapshot(
+      const QString& char_id, bool force_safe_share = false) const;
+  void open_character_sheet_export_dialog();
+  bool export_character_sheet_button_visible() const;
 
   // Data loading: live async fetch from GET /lore/index or direct injection (tests/demo).
   void reload();
@@ -454,6 +461,7 @@ class AtlasWidget : public QWidget {
   QPushButton* last_changed_retry_btn_ = nullptr;
   QPushButton* open_source_btn_ = nullptr;
   QPushButton* open_review_btn_ = nullptr;
+  QPushButton* export_char_sheet_btn_ = nullptr;
   AtlasMentionsSection* mentions_section_ = nullptr;
 
   // Tab 1: Directory
