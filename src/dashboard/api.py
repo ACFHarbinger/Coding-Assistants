@@ -75,7 +75,7 @@ def claims(method: str, path: str) -> bool:
         return True
     if path in {"/overview", "/catalog", "/ledger", "/provenance", "/bible", "/training", "/drafts", "/sets", "/browse"}:
         return method == "GET" or path in {"/ledger", "/training", "/drafts", "/sets"} and method == "POST"
-    if path in {"/lore/index", "/lore/concordance"} and method == "GET":
+    if path in {"/lore/index", "/lore/concordance", "/lore/docs-links"} and method == "GET":
         return True
     if path == "/lore/changes" and method == "GET":  # Mistral Cross #294
         return True
@@ -291,6 +291,19 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
             report = lore_concordance.concordance(repo_root(), term)
         except (lore_index.LoreIndexError, OSError, UnicodeError) as exc:
             raise JobError(f"lore concordance is not servable: {exc}", 500) from exc
+        return 200, report, "application/json; charset=utf-8"
+    if method == "GET" and path == "/lore/docs-links":
+        from src.dashboard import docs_links
+        scope = (query.get("scope") or ["all"])[0]
+        archive = (query.get("include_archive") or ["0"])[0]
+        if scope not in docs_links.SCOPES:
+            raise JobError("scope must be design, planning, or all", 400)
+        if archive not in {"0", "1"}:
+            raise JobError("include_archive must be 0 or 1", 400)
+        try:
+            report = docs_links.report(repo_root(), scope=scope, include_archive=archive == "1")
+        except (OSError, ValueError) as exc:
+            raise JobError(f"docs links report not servable: {exc}", 500) from exc
         return 200, report, "application/json; charset=utf-8"
     if method == "GET" and path == "/lore/changes":
         since = (query.get("since") or [None])[0]

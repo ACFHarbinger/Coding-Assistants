@@ -8,12 +8,16 @@ from dataclasses import asdict, dataclass
 from functools import lru_cache
 import html
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
 from urllib.parse import unquote, urlsplit
 
 
 BASELINE = Path("control/config/docs-links-baseline.json")
+SCOPES = frozenset({"design", "planning", "all"})
+_FALLBACK_EXCLUDED = {"node_modules", ".venv", "venv", "build", "_build", "dist", "out", "site"}
 _ATX = re.compile(r"^ {0,3}#{1,6}(?:[ \t]+(.*)|$)")
 _SETEXT = re.compile(r"^ {0,3}(?:=+|-+)[ \t]*$")
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
@@ -121,9 +125,48 @@ def _art_citations(line: str):
         yield path.rstrip(":.!?")
 
 
-def scan(repo: Path) -> dict:
+def _markdown_sources(repo: Path) -> list[Path]:
+    """Use the index for discovery and the current checkout for file contents."""
+    try:
+        tracked = subprocess.run(
+            ["git", "-C", repo, "ls-files", "--cached", "-z", "--", "docs/"],
+            capture_output=True, check=True,
+        )
+    except FileNotFoundError:
+        if (repo / ".git").exists():
+            raise
+    except subprocess.CalledProcessError as exc:
+        if (repo / ".git").exists():
+            raise OSError("cannot list tracked documentation") from exc
+    else:
+        paths = {repo / os.fsdecode(name) for name in tracked.stdout.split(b"\0") if name}
+        return sorted(path for path in paths if path.suffix.lower() == ".md"
+                      and path.resolve().is_relative_to(repo) and path.is_file())
+
+    paths = []
+    for folder, dirs, filenames in os.walk(repo / "docs"):
+        dirs[:] = [name for name in dirs if name not in _FALLBACK_EXCLUDED
+                   and not name.startswith(("build-", "cmake-build-"))]
+        for name in filenames:
+            path = Path(folder) / name
+            if path.suffix.lower() == ".md" and path.resolve().is_relative_to(repo):
+                paths.append(path)
+    return sorted(paths)
+
+
+def scan(repo: Path, *, scope: str = "all", include_archive: bool = True) -> dict:
     repo = repo.resolve()
-    docs = sorted((repo / "docs").rglob("*.md"))
+    if scope not in SCOPES:
+        raise ValueError("scope must be design, planning, or all")
+    docs = []
+    for source in _markdown_sources(repo):
+        parts = source.relative_to(repo / "docs").parts
+        if parts[0] == "archive":
+            selected = include_archive
+        else:
+            selected = scope == "all" or parts[0] == scope
+        if selected:
+            docs.append(source)
 
     @lru_cache(maxsize=None)
     def lines(file: Path):
@@ -190,8 +233,8 @@ def baseline_rows(findings: list[Finding]) -> list[dict]:
             in sorted(Counter(finding.key for finding in findings).items())]
 
 
-def report(repo: Path) -> dict:
-    result = scan(repo)
+def report(repo: Path, *, scope: str = "all", include_archive: bool = True) -> dict:
+    result = scan(repo, scope=scope, include_archive=include_archive)
     baseline = repo / BASELINE
     rows = json.loads(baseline.read_text(encoding="utf-8")) if baseline.is_file() else []
     known = Counter({(row["source"], row["kind"], row["target"]): row["count"]

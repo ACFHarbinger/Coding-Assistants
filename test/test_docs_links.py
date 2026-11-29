@@ -4,11 +4,12 @@ from contextlib import redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from src.dashboard import docs_links
+from src.dashboard import api, docs_links
 from src import main
 
 
@@ -91,3 +92,48 @@ class DocsLinkTests(unittest.TestCase):
             self.assertEqual(json.loads(output.getvalue())["counts"]["new"], 1)
             with redirect_stdout(StringIO()):
                 self.assertEqual(main.main(["docs-links", "--strict"]), 1)
+
+
+    def test_git_index_excludes_untracked_docs_and_reads_worktree_edits(self):
+        subprocess.run(["git", "init", "-q", self.repo], check=True)
+        self.write("docs/design/notes.md", "[Original](old.md)\n")
+        self.write("docs/website/node_modules/dependency/README.md", "[Ignored](missing.md)\n")
+        self.write("docs/work-in-progress.md", "[Also ignored](absent.md)\n")
+        subprocess.run(["git", "-C", self.repo, "add", "--", "docs/design/notes.md"], check=True)
+        self.write("docs/design/notes.md", "[Edited](new.md)\n")
+        report = docs_links.report(self.repo)
+        self.assertEqual(report["counts"]["documents"], 1)
+        self.assertEqual([f["target"] for f in report["findings"]], ["new.md"])
+
+    def test_exported_tree_prunes_dependency_and_build_dirs(self):
+        for folder in ("node_modules/dep", ".venv/pkg", "build-debug", "dist"):
+            self.write(f"docs/website/{folder}/README.md", "[Ignored](missing.md)\n")
+        self.write("docs/design/notes.md", "# Only source\n")
+        report = docs_links.report(self.repo)
+        self.assertEqual(report["counts"]["documents"], 1)
+        self.assertEqual(report["findings"], [])
+
+    def test_route_scopes_counts_and_rejects_invalid_options(self):
+        for name in ("design", "planning", "archive"):
+            self.write(f"docs/{name}/notes.md", f"[{name}](missing.md)\n")
+        self.write("docs/README.md", "# Overview\n")
+
+        def get(query):
+            return api.handle("GET", "/lore/docs-links", query, None, b"", None)
+
+        with patch.object(api, "repo_root", return_value=self.repo):
+            self.assertTrue(api.claims("GET", "/lore/docs-links"))
+            self.assertFalse(api.claims("POST", "/lore/docs-links"))
+            status, result, content_type = get({})
+            self.assertEqual((status, content_type), (200, "application/json; charset=utf-8"))
+            self.assertEqual(result["counts"]["documents"], 3)
+            self.assertEqual(result["counts"]["broken"], 2)
+            for scope in ("design", "planning"):
+                _, result, _ = get({"scope": [scope], "include_archive": ["1"]})
+                self.assertEqual(result["counts"]["documents"], 2)
+                self.assertEqual({f["source"] for f in result["findings"]},
+                                 {f"docs/{scope}/notes.md", "docs/archive/notes.md"})
+            for query in ({"scope": ["typo"]}, {"include_archive": ["yes"]}):
+                with self.assertRaises(api.JobError) as error:
+                    get(query)
+                self.assertEqual(error.exception.status, 400)
