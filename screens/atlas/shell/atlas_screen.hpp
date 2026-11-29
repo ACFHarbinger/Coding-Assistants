@@ -33,6 +33,7 @@
 
 #include "dashboard/core/screen.h"
 #include "dashboard/screens/atlas/shell/atlas_changes_model.hpp"
+#include "dashboard/screens/atlas/shell/atlas_concordance_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_index_model.hpp"
 #include "dashboard/screens/atlas/shell/atlas_saved_views.hpp"
 #include "dashboard/screens/common/screen_status_strip.hpp"
@@ -84,6 +85,7 @@ namespace rp::dashboard::atlas_shell {
 
 class AtlasAvatarWidget;
 class AtlasChangesPanel;
+class AtlasMentionsSection;
 
 enum class SelectionKind { None, Region, Building, Character, Faction };
 enum class DrawerTab { Inspector = 0, Directory = 1, OpenGaps = 2, Changes = 3 };
@@ -136,6 +138,9 @@ class AtlasWidget : public QWidget {
   bool load_index_json(const std::string& json_text, std::string* error_out = nullptr);
   void refresh_entity_changes();
   bool load_entity_changes_json(const std::string& json_text, std::string* error_out = nullptr);
+  void refresh_concordance();
+  bool load_concordance_json(const std::string& json_text, std::string* error_out = nullptr);
+  bool concordance_loaded() const { return concordance_loaded_; }
   void simulate_fetch_error(int http_status, const QString& message);
   void set_plate_path_override(const QString& path);
 
@@ -180,6 +185,9 @@ class AtlasWidget : public QWidget {
   // Opens the cited source for the active selection in a read-only preview dialog
   // (never modifies markdown). Returns true when a repo-relative file was opened.
   bool open_selected_source(bool show_dialog = true);
+  // Opens an arbitrary repo-relative markdown location (e.g. a concordance mention) read-only.
+  bool open_source_location(const QString& file_rel, const QString& anchor = {}, int line = 0,
+                            bool show_dialog = true);
 
   // Reset layout/filter state for LayoutStore Reset Layout (#258).
   void reset_layout();
@@ -219,6 +227,7 @@ class AtlasWidget : public QWidget {
   QString selected_building_region_id() const { return selected_building_region_id_; }
   QString last_copied_commit_sha() const { return last_copied_commit_sha_; }
   AtlasChangesPanel* changes_panel() const { return changes_panel_; }
+  AtlasMentionsSection* mentions_section() const { return mentions_section_; }
   PortraitVisualState hero_portrait_state() const;
   bool hero_portrait_has_image() const;
   int open_gaps_count() const { return open_gaps_count_; }
@@ -235,6 +244,7 @@ class AtlasWidget : public QWidget {
   void source_open_requested(const QString& file_rel, const QString& anchor, int line);
   void index_load_completed(bool ok);
   void entity_changes_load_completed(bool ok);
+  void concordance_load_completed(bool ok);
   void commit_hash_copied(const QString& full_sha);
   void safe_share_changed(bool enabled);
   void animations_enabled_changed(bool enabled);
@@ -264,6 +274,7 @@ class AtlasWidget : public QWidget {
   void refresh_directory();
   void refresh_open_gaps();
   void refresh_last_changed_row();
+  void refresh_mentions_section();
   void copy_commit_sha(const QString& full_sha);
   void populate_causeway_list(const QStringList& member_ids);
   void apply_pending_navigation();
@@ -297,6 +308,11 @@ class AtlasWidget : public QWidget {
   bool entity_changes_loading_ = false;
   QString entity_changes_error_;
   uint64_t changes_generation_ = 0;
+  LoreConcordance concordance_;
+  bool concordance_loaded_ = false;
+  bool concordance_loading_ = false;
+  QString concordance_error_;
+  uint64_t concordance_generation_ = 0;
   QString plate_path_override_;
 
   AtlasViewMode view_mode_ = AtlasViewMode::Map;
@@ -416,6 +432,7 @@ class AtlasWidget : public QWidget {
   QPushButton* last_changed_retry_btn_ = nullptr;
   QPushButton* open_source_btn_ = nullptr;
   QPushButton* open_review_btn_ = nullptr;
+  AtlasMentionsSection* mentions_section_ = nullptr;
 
   // Tab 1: Directory
   QListWidget* directory_list_ = nullptr;

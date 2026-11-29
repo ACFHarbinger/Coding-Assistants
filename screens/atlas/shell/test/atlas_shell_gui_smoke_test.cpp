@@ -24,6 +24,7 @@
 #include "dashboard/core/url_policy.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
+#include "dashboard/screens/atlas/shell/atlas_mentions_section.hpp"
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
 
@@ -293,7 +294,82 @@ constexpr const char* kRecentChangesJson = R"json({
   ]
 })json";
 
-// Loopback mock server serving /lore/index sequence, /lore/portrait/<id>, and /lore/changes.
+constexpr const char* kConcordanceJson = R"json({
+  "entities": [
+    {
+      "id": "charlotte",
+      "name": "Charlotte",
+      "group": "characters",
+      "aliases": ["Charlotte"],
+      "occurrences": [
+        {
+          "file": "docs/design/characters/character_1_brief.md",
+          "anchor": "#charlotte",
+          "line": 2,
+          "context": "Charlotte is the squad leader of Squad 1.",
+          "text": "Charlotte"
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#51-charlotte",
+          "line": 2,
+          "context": "Charlotte leads the squad into The Iron Conservatory.",
+          "text": "Charlotte"
+        }
+      ]
+    },
+    {
+      "id": "academy_courtyard",
+      "name": "Academy Courtyard",
+      "group": "buildings",
+      "aliases": ["academy courtyard"],
+      "occurrences": [
+        {
+          "file": "docs/design/characters/boss_1_brief.md",
+          "anchor": "#courtyard",
+          "line": 2,
+          "context": "The academy courtyard sits inside the Conservatory.",
+          "text": "academy courtyard"
+        }
+      ]
+    },
+    {
+      "id": "iron_conservatory",
+      "name": "The Iron Conservatory",
+      "group": "regions",
+      "aliases": ["Iron Conservatory"],
+      "occurrences": [
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#iron-conservatory",
+          "line": 1,
+          "context": "The Iron Conservatory stands on the causeway island.",
+          "text": "Iron Conservatory"
+        }
+      ]
+    },
+    {
+      "id": "thalassa",
+      "name": "Thalassa",
+      "group": "characters",
+      "aliases": ["Thalassa"],
+      "occurrences": []
+    }
+  ],
+  "findings": [
+    {
+      "kind": "near_miss",
+      "file": "docs/design/bibles/lore_bible.md",
+      "anchor": "#51-charlotte",
+      "line": 2,
+      "context": "Possible misspelling Charlote noted in draft.",
+      "text": "Charlote",
+      "entity_ids": ["charlotte"]
+    }
+  ]
+})json";
+
+// Loopback mock server serving /lore/index sequence, /lore/portrait/<id>, /lore/changes, and /lore/concordance.
 class MockLoreServer {
  public:
   MockLoreServer() {
@@ -321,6 +397,8 @@ class MockLoreServer {
   int port() const { return port_; }
   int portrait_requests() const { return portrait_requests_.load(); }
   int safe_portrait_requests() const { return safe_portrait_requests_.load(); }
+  int concordance_requests() const { return concordance_requests_.load(); }
+  void set_fail_concordance(bool fail) { fail_concordance_.store(fail); }
 
   void start(std::vector<std::pair<int, std::string>> index_responses, std::string normal_png,
              std::string masked_png) {
@@ -366,6 +444,15 @@ class MockLoreServer {
         } else if (req.find("GET /lore/changes ") != std::string::npos) {
           code = 200;
           body = kEntityChangesJson;
+        } else if (req.find("GET /lore/concordance") != std::string::npos) {
+          ++concordance_requests_;
+          if (fail_concordance_.load()) {
+            code = 500;
+            body = R"({"error":"lore concordance is not servable: simulated failure"})";
+          } else {
+            code = 200;
+            body = kConcordanceJson;
+          }
         } else if (idx_pos < index_responses_.size()) {
           code = index_responses_[idx_pos].first;
           body = index_responses_[idx_pos].second;
@@ -403,6 +490,8 @@ class MockLoreServer {
   std::atomic<bool> running_{false};
   std::atomic<int> portrait_requests_{0};
   std::atomic<int> safe_portrait_requests_{0};
+  std::atomic<int> concordance_requests_{0};
+  std::atomic<bool> fail_concordance_{false};
   std::vector<std::pair<int, std::string>> index_responses_;
   std::string normal_png_;
   std::string masked_png_;
@@ -826,6 +915,82 @@ int main(int argc, char* argv[]) {
               w->delete_saved_view(QStringLiteral("Stale Site")) && w->saved_views().empty(),
           "delete_saved_view removes views from LayoutStore");
     w->dismiss_saved_view_notice();
+  }
+
+  // 7c. Concordance "Mentions (N)" section (#301): fetch-once cache, file grouping, Open Source,
+  //     near-miss warning row ("possible misspelling"), empty state, and error + Retry recovery.
+  {
+    auto* ms = w->mentions_section();
+    check(ms != nullptr, "AtlasWidget exposes collapsible Mentions section");
+    wait_until(app, [&]() { return w->concordance_loaded(); });
+    check(w->concordance_loaded(), "/lore/concordance fetched and cached on reload()");
+    const int reqs_before = server.concordance_requests();
+
+    // Select Charlotte -> 2 mentions across 2 files + 1 near-miss warning ("possible misspelling").
+    w->select_character(QStringLiteral("charlotte"), false);
+    check(ms->occurrence_count() == 2 && ms->file_group_count() == 2 && ms->near_miss_count() == 1,
+          "Charlotte Mentions counts 2 occurrences across 2 files and 1 near-miss warning");
+    check(!ms->is_expanded() && ms->header_text().contains("Mentions (2)") &&
+              ms->header_text().contains("1 warning"),
+          "Mentions starts collapsed with occurrence + warning count in header");
+
+    ms->set_expanded(true);
+    check(ms->is_expanded() && ms->status_strip()->state() == StripState::Hidden,
+          "Expanded Mentions clears status strip when occurrences exist");
+    bool saw_misspelling_badge = false;
+    for (auto* lbl : ms->findChildren<QLabel*>()) {
+      if (lbl->text() == QStringLiteral("possible misspelling")) {
+        saw_misspelling_badge = true;
+        break;
+      }
+    }
+    check(saw_misspelling_badge,
+          "Near-miss finding renders report-only 'possible misspelling' warning badge");
+
+    // Click an Open Source button inside Mentions -> opens read-only preview at exact line.
+    bool clicked_open = false;
+    for (auto* btn : ms->findChildren<QPushButton*>()) {
+      if (btn->text() == QStringLiteral("Open Source")) {
+        btn->click();
+        clicked_open = true;
+        break;
+      }
+    }
+    check(clicked_open && !w->last_opened_source_file().isEmpty() && w->last_opened_source_line() > 0,
+          "Clicking Open Source on a Mentions row opens read-only source preview at exact line");
+    if (w->active_source_dialog()) w->active_source_dialog()->close();
+
+    // Switch to building ("academy_courtyard") -> 1 mention across 1 file, ZERO extra HTTP fetches!
+    w->select_building(QStringLiteral("iron_conservatory"), QStringLiteral("academy_courtyard"),
+                       false);
+    check(ms->occurrence_count() == 1 && ms->file_group_count() == 1 && ms->near_miss_count() == 0,
+          "Building Inspector shows grouped Mentions for academy_courtyard");
+
+    // Switch to entity with 0 mentions ("thalassa") -> Empty state via shared ScreenStatusStrip.
+    w->select_character(QStringLiteral("thalassa"), false);
+    check(ms->occurrence_count() == 0 && ms->status_strip()->state() == StripState::Empty,
+          "Entity with 0 mentions displays Empty state in Mentions ScreenStatusStrip");
+
+    // Confirm client-side cache: switching across Charlotte, building, and Thalassa sent 0 extra requests!
+    check(server.concordance_requests() == reqs_before,
+          "/lore/concordance is cached client-side across entity switches");
+
+    // Error + Retry recovery via shared ScreenStatusStrip.
+    server.set_fail_concordance(true);
+    w->refresh_concordance();
+    wait_until(app, [&]() { return ms->status_strip()->state() == StripState::Error; });
+    check(ms->status_strip()->state() == StripState::Error &&
+              ms->status_strip()->text().contains("HTTP 500"),
+          "Mentions ScreenStatusStrip surfaces HTTP 500 error on /lore/concordance failure");
+
+    server.set_fail_concordance(false);
+    emit ms->status_strip()->retry_clicked();
+    wait_until(app, [&]() { return w->concordance_loaded(); });
+    w->select_character(QStringLiteral("charlotte"), false);
+    check(w->concordance_loaded() && ms->occurrence_count() == 2 &&
+              ms->status_strip()->state() == StripState::Hidden,
+          "Mentions Retry button recovers cleanly from error state");
+    ms->set_expanded(false);
   }
 
   // 8. Empty state on third /lore/index response.

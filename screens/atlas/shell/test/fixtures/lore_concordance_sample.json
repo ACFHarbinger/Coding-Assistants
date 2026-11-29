@@ -1,0 +1,434 @@
+{
+  "entities": [
+    {
+      "id": "charlotte",
+      "name": "Charlotte",
+      "group": "characters",
+      "aliases": [
+        "Charlotte",
+        "Lieutenant Commander Charlotte"
+      ],
+      "occurrences": [
+        {
+          "file": "docs/design/bibles/enemy_bible.md",
+          "anchor": "#1-world-and-tone",
+          "line": 10,
+          "context": "**Stage 1 palette:** ash rose, cold iron, ember amber on a near-black ground. Every stage-1 enemy uses that family with one dominant named colour of its own. Royal blue, navy and gold are Charlotte's and are never an enemy's dominant colour.",
+          "text": "Charlotte"
+        },
+        {
+          "file": "docs/design/bibles/enemy_bible.md",
+          "anchor": "#51-boss-1-grand-arbiter-thalassa-the-iron-tide-demo-boss",
+          "line": 123,
+          "context": "- **Identity:** the Conservatory's chief examiner: a fully human-bodied, tomboyish ex-soldier with violet suckered kraken tentacles fanning from her back (the tentacles are the non-human part, not a kraken body below the waist). Charlotte's former mentor, captured and remade by the Twin Sovereigns, and Nyxara's willing favourite. Her tentacles are Nyx's gift, not a Flesh-Smith graft. Story, foil and the bond with Nyxara: [`lore_bible.md`](lore_bible.md) §6.1.",
+          "text": "Charlotte"
+        },
+        {
+          "file": "docs/design/bibles/enemy_bible.md",
+          "anchor": "#51-boss-1-grand-arbiter-thalassa-the-iron-tide-demo-boss",
+          "line": 124,
+          "context": "- **Presentation:** frame the fight as an exam she still runs, not a rant. Bitterness is one or two lines at the phase change. Every party hears \"I only ever saw one of them\". With Scarlett in the party, one bark: the contract was on this woman, and Scarlett now stands between her and Charlotte.",
+          "text": "Charlotte"
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#1-canon-rules",
+          "line": 27,
+          "context": "5. Retired fiction stays retired: Charlotte's \"Starlit Weaver-Duelist\" and Boss 2's Lady Séraphine / Quicksilver Mirror.",
+          "text": "Charlotte"
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#41-charlottes-squad--inferred-grouping",
+          "line": 82,
+          "context": "A military team including **Charlotte**, her mentor **Thalassa**, and **Sabine**, who stayed with the wounded on the mission Thalassa was lost on. \"A team that did not know she was alive\" left Thalassa for dead; whether that is exactly this squad or a larger unit is not stated. **Scarlett** is not a prior member: she is recruited after the loss as a stand-in. Character 3 is an open seat, not Thalassa returned.",
+          "text": "Charlotte"
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#51-lieutenant-commander-charlotte--draft-lore",
+          "line": 100,
+          "context": "### 5.1 Lieutenant Commander Charlotte — draft lore",
+          "text": "Lieutenant Commander Charlotte"
+        },
+        {
+          "file": "docs/design/characters/boss_1_brief.md",
+          "anchor": "#boss-1-design-brief--grand-arbiter-thalassa--draft",
+          "line": 6,
+          "context": "> **Who she is**: stage-1 boss of The Iron Conservatory, and the demo boss. A fully human-bodied tomboyish ex-soldier with violet kraken tentacles. Two phases. Charlotte's mentor and foil. Devoted to Nyxara (§9.8).",
+          "text": "Charlotte"
+        },
+        {
+          "file": "docs/design/characters/boss_1_brief.md",
+          "anchor": "#1-proportions--bearing",
+          "line": 14,
+          "context": "- **Stated age**: **32** (overseer, 2026-11-16, same session as Rose's 33; recorded from [`elite_1_brief.md`](elite_1_brief.md)). The range is 18–60 (overseer). Existing roster ages that are not hers: Verdigris Sabreur 27, Vaelen and Nyxara 30 (overseer), Cord-Bound Bailiff 31, Thalassa's own lock is 32 (overseer, 2026-11-16), Rose-Halo Prelate 33 (overseer, 2026-11-16), Louise Chevallier 33, Dr. Verity Nightshade 40 (overseer). Charlotte is 28. Sabine is 24. The Circlet Guard also takes Maelis 25, Kestra 23, and Lady Victoria 22. The old Aster identity's 30 is retired and is not hers.",
+          "text": "Charlotte"
+        },
+        {
+          "file": "docs/design/characters/boss_1_brief.md",
+          "anchor": "#1-proportions--bearing",
+          "line": 18,
+          "context": "> 1. **32 (now the overseer decision, 2026-11-16).** Four years older than Charlotte. Senior enough to have mentored a lieutenant commander and to have a full military career before the capture, still a peer. Rose is 33, one year older. The earlier \"clear of the Prelate's 29\" wording is retired.",
+          "text": "Charlotte"
+        },
+        {
+          "file": "docs/design/characters/boss_2_brief.md",
+          "anchor": "#2-hair-face--constant-signature-features-tier-steam-base",
+          "line": 23,
+          "context": "> **Proposal.** Freckles are already on file (v18a). Charlotte is warm fair white. Thalassa and Sabine are tan.",
+          "text": "Charlotte"
+        },
+        {
+          "file": "docs/design/characters/boss_2_brief.md",
+          "anchor": "#2-hair-face--constant-signature-features-tier-steam-base",
+          "line": 25,
+          "context": "> 1. **Fair with warm peach and visible freckles.** Matches the cute-plus-hot, freckled v18a read. Distinct from Thalassa's tan and from Charlotte's rose-flushed warm fair white by the peach and the freckles.",
+          "text": "Charlotte"
+        },
+        {
+          "file": "docs/design/characters/boss_2_brief.md",
+          "anchor": "#2-hair-face--constant-signature-features-tier-steam-base",
+          "line": 26,
+          "context": "> 2. **Light olive / warm light tan**, with freckles. More contrast against the white lab coat. Distinct from Charlotte. Closer to Thalassa and Sabine, but lighter.",
+          "text": "Charlotte"
+        }
+      ]
+    },
+    {
+      "id": "charlottes_squad",
+      "name": "Charlotte's squad",
+      "group": "factions",
+      "aliases": [
+        "Charlotte's squad"
+      ],
+      "occurrences": [
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#41-charlottes-squad--inferred-grouping",
+          "line": 80,
+          "context": "### 4.1 Charlotte's squad — inferred grouping",
+          "text": "Charlotte's squad"
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#61-grand-arbiter-thalassa-the-iron-tide--demo-boss",
+          "line": 163,
+          "context": "- **Annex and the sparring-examiner fiction (overseer decision 2026-11-24).** \"Not returning\" (§8) means she does not rejoin Charlotte's squad; she still appears as the exam boss each run. Confirmed **staged path** (overseer, 2026-11-24): Thalassa arrives as a **visiting Annex guest** after the squad's first Stage 4 defeat, is promoted to a **full Annex resident** (*Arbiter's Alcove*) after completing a **Truce Assessment**, and **Nyxara may make occasional truce visits** in late-game scenes (draft beat sheet: [`thalassa-guest-to-resident-beat-sheet.md`](../../planning/thalassa-guest-to-resident-beat-sheet.md)). Her loyalty to Nyxara stays canon, her staying is her own choice, and she is **never coerced**, captured as a trophy or ordered to join; her post-defeat in-run barks turn proud and stern, in examiner style.",
+          "text": "Charlotte's squad"
+        }
+      ]
+    },
+    {
+      "id": "dead_capital",
+      "name": "Dead Capital",
+      "group": "buildings",
+      "aliases": [],
+      "occurrences": []
+    },
+    {
+      "id": "iron_conservatory",
+      "name": "The Iron Conservatory",
+      "group": "regions",
+      "aliases": [
+        "Iron Conservatory",
+        "The Iron Conservatory"
+      ],
+      "occurrences": [
+        {
+          "file": "docs/design/bibles/enemy_bible.md",
+          "anchor": "#1-world-and-tone",
+          "line": 8,
+          "context": "**Stage 1: The Iron Conservatory.** A nocturnal duelling academy and velvet salon where officers and courtesan-fencers test poise against each other and against clockwork sparring constructs, which is why automata and duellists share a room. The three-stage arc: **The Iron Conservatory** (form, Charge, block discipline), **The Quicksilver Gallery** (stance reading), **The Sovereign Sanctum** (two targets, linked authority).",
+          "text": "The Iron Conservatory"
+        },
+        {
+          "file": "docs/design/bibles/enemy_bible.md",
+          "anchor": "#1-world-and-tone",
+          "line": 8,
+          "context": "**Stage 1: The Iron Conservatory.** A nocturnal duelling academy and velvet salon where officers and courtesan-fencers test poise against each other and against clockwork sparring constructs, which is why automata and duellists share a room. The three-stage arc: **The Iron Conservatory** (form, Charge, block discipline), **The Quicksilver Gallery** (stance reading), **The Sovereign Sanctum** (two targets, linked authority).",
+          "text": "The Iron Conservatory"
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#21-geography-and-era",
+          "line": 52,
+          "context": "- **The causeway island** (overseer, 2026-11-28): the Iron Conservatory, the Quicksilver Gallery and the Annex stand on the island on the causeway between the Europe-like and Asia-like continents. Their exact spots on the island are a Rogue Play draft.",
+          "text": "the Iron Conservatory"
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#31-stage-1--the-iron-conservatory-demo-stage",
+          "line": 62,
+          "context": "### 3.1 Stage 1 — The Iron Conservatory (demo stage)",
+          "text": "The Iron Conservatory"
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#42-the-iron-conservatory--inferred-grouping",
+          "line": 84,
+          "context": "### 4.2 The Iron Conservatory — inferred grouping",
+          "text": "The Iron Conservatory"
+        },
+        {
+          "file": "docs/design/characters/boss_1_brief.md",
+          "anchor": "#boss-1-design-brief--grand-arbiter-thalassa--draft",
+          "line": 6,
+          "context": "> **Who she is**: stage-1 boss of The Iron Conservatory, and the demo boss. A fully human-bodied tomboyish ex-soldier with violet kraken tentacles. Two phases. Charlotte's mentor and foil. Devoted to Nyxara (§9.8).",
+          "text": "The Iron Conservatory"
+        },
+        {
+          "file": "docs/design/characters/elite_1_brief.md",
+          "anchor": "#elite-1-design-brief--rose-halo-the-rose-halo-prelate--draft",
+          "line": 11,
+          "context": "> **Who she is**: the first stage elite, an optional branch on stage 1 before Boss 1 (`enemy_bible.md` §2); she can also appear as an elite after stage 1. A senior instructor of the Iron Conservatory ([`lore_bible.md`](../bibles/lore_bible.md) §4.2, §6.4) who raced Thalassa for Arbiter, went to Nyx of her own free will, and later rampaged through part of the academy.",
+          "text": "the Iron Conservatory"
+        },
+        {
+          "file": "docs/design/run_structure.md",
+          "anchor": "#2-act-and-stage-layout",
+          "line": 53,
+          "context": "**Demo:** one full stage with its boss. That stage is **The Iron Conservatory**, and the boss is **Grand Arbiter Thalassa**.",
+          "text": "The Iron Conservatory"
+        },
+        {
+          "file": "docs/design/run_structure.md",
+          "anchor": "#2-act-and-stage-layout",
+          "line": 59,
+          "context": "| 1 (demo) | The Iron Conservatory | Form, Charge, block discipline; the exam that gathers every mob lesson | Grand Arbiter Thalassa, the Iron Tide | Documented encounter order in the enemy bible §2. Optional elite branch to the Rose-Halo Prelate. **Dr. Verity Nightshade** is a random elite, not a fixed step. After the boss, the post-exam field note (§7). Both elites can also appear after stage 1 (overseer). |",
+          "text": "The Iron Conservatory"
+        },
+        {
+          "file": "docs/design/run_structure.md",
+          "anchor": "#9-vertical-slice-planned-month-4-built-months-58",
+          "line": 291,
+          "context": "> 1. **Iron Conservatory only, Charlotte and Scarlett, a short branching map.** The two characters are the first pair; their relationship meter and the Thalassa side-quest are already designed. About 25 cards each, as the roadmap says. Node graph **[H]:** the stage-1 mobs as the fight pool, on a short branching map in the option-1 shape of [§2](#2-act-and-stage-layout); one optional Rose-Halo Prelate branch; one mid-stage rest (the [H] one-third heal); two card-reward nodes; Thalassa as the boss; a post-boss node that presents the field note and does not give a second heal ([§4](#4-rest-node-actions) option 2, [§7](#7-thalassas-warning-and-the-post-exam-field-note)). **Out of the slice:** Verity (or at most a single test roll), shops, currency, the potion pool, the full artifact pool (the energy-banking relic may appear as one test object), event nodes, stage 2, stage 3, and duo bosses. The three bosses remain developed for experiments, but only Thalassa is fought in the slice. Co-op hot-seat is the month-4 `rp_sim` test, not a requirement of this map.",
+          "text": "Iron Conservatory"
+        }
+      ]
+    },
+    {
+      "id": "seraphine",
+      "name": "Seraphine",
+      "group": "characters",
+      "aliases": [
+        "Seraphine"
+      ],
+      "occurrences": [
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#53-sabine--draft",
+          "line": 117,
+          "context": "- **Before the squad:** she studied on the Conservatory's surgery track in Seraphine's class, and the two were rivals for top student. On the day of Rose's courtyard fire she treated Seraphine's wounds and they grew closer; afterwards she left for the military as the squad's stitcher. Fair skin (overseer, 2026-11-19).",
+          "text": "Seraphine"
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#53-sabine--draft",
+          "line": 117,
+          "context": "- **Before the squad:** she studied on the Conservatory's surgery track in Seraphine's class, and the two were rivals for top student. On the day of Rose's courtyard fire she treated Seraphine's wounds and they grew closer; afterwards she left for the military as the squad's stitcher. Fair skin (overseer, 2026-11-19).",
+          "text": "Seraphine"
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#54-seraphine--draft",
+          "line": 119,
+          "context": "### 5.4 Seraphine — draft",
+          "text": "Seraphine"
+        },
+        {
+          "file": "docs/design/characters/character_2_brief.md",
+          "anchor": "#92-personality-voice-and-preferences",
+          "line": 172,
+          "context": "> 3. Priority: do her table first among the playable gaps, then Seraphine, then Sabine and Aurora's sample lines.",
+          "text": "Seraphine"
+        },
+        {
+          "file": "docs/design/characters/character_2_brief.md",
+          "anchor": "#94-relationships-foils-and-pair-gates",
+          "line": 259,
+          "context": "**Seraphine.** Pair gate with Scarlett is `TBD` in the lore bible.",
+          "text": "Seraphine"
+        },
+        {
+          "file": "docs/design/characters/character_3_brief.md",
+          "anchor": "#91-identity-and-backstory",
+          "line": 166,
+          "context": "- **Before the squad** (overseer, 2026-11-19): she studied on the Conservatory's surgery track in Seraphine's class, and the two were rivals for top student. On the day of Rose's courtyard fire she treated Seraphine's wounds and they grew closer; afterwards she left for the military as the squad's stitcher. Fair skin (overseer, 2026-11-19).",
+          "text": "Seraphine"
+        },
+        {
+          "file": "docs/design/characters/character_3_brief.md",
+          "anchor": "#91-identity-and-backstory",
+          "line": 166,
+          "context": "- **Before the squad** (overseer, 2026-11-19): she studied on the Conservatory's surgery track in Seraphine's class, and the two were rivals for top student. On the day of Rose's courtyard fire she treated Seraphine's wounds and they grew closer; afterwards she left for the military as the squad's stitcher. Fair skin (overseer, 2026-11-19).",
+          "text": "Seraphine"
+        },
+        {
+          "file": "docs/design/characters/character_3_brief.md",
+          "anchor": "#92-personality-voice-and-preferences",
+          "line": 182,
+          "context": "> 3. Priority: do her table after Scarlett and Seraphine, with Aurora's sample lines.",
+          "text": "Seraphine"
+        },
+        {
+          "file": "docs/design/characters/character_4_brief.md",
+          "anchor": "#character-4-design-brief--seraphine--draft",
+          "line": 1,
+          "context": "# Character 4 Design Brief — Seraphine — DRAFT",
+          "text": "Seraphine"
+        },
+        {
+          "file": "docs/design/characters/character_4_brief.md",
+          "anchor": "#character-4-design-brief--seraphine--draft",
+          "line": 6,
+          "context": "> **Who she is**: **Seraphine**, an original character, **25**, one year older than Sabine. Rose Halo's former star student and the investigator who proved Rose acted alone. A composed scholar day to day, a smug teasing duellist in combat, and a cold clinical avenger when Rose comes up.",
+          "text": "Seraphine"
+        },
+        {
+          "file": "docs/design/characters/character_4_brief.md",
+          "anchor": "#1-identity-card-proportions--bearing",
+          "line": 15,
+          "context": "- **Display name**: **Seraphine**. Short form **Seraphine**. The game and the barks use the full given name. Playable Character 4.",
+          "text": "Seraphine"
+        },
+        {
+          "file": "docs/design/characters/character_5_brief.md",
+          "anchor": "#2-hair-face--constant-signature-features-tier-t1",
+          "line": 33,
+          "context": "- **Eyes**: **Teal / Sea-Green** in both personas (proposed lock, t537s4089). Stage lighting in the wig stills can read bluer; the lock stays teal so she does not collide with Seraphine’s or Scarlett’s blue. Guideline (proposed, t539u): heart-shaped pupils appear in the `teasing` and `climax_adjacent` stances only. Every other stance keeps ordinary pupils. Eye colour stays teal unless Saturated shifts it to violet; the heart pupils, when present, follow that colour. This is a state-specific eye detail, not a constant species trait. Sabine’s heart pupils are a constant motif; Aurora’s are only in those two stances.",
+          "text": "Seraphine"
+        },
+        {
+          "file": "docs/design/characters/character_5_brief.md",
+          "anchor": "#21-aurora-rory-and-the-roster--keep-them-distinct",
+          "line": 49,
+          "context": "- **Seraphine**: teal / sea-green eyes, not blue; staff, not scholar.",
+          "text": "Seraphine"
+        },
+        {
+          "file": "docs/design/characters/character_5_brief.md",
+          "anchor": "#92-voice-defaults",
+          "line": 268,
+          "context": "> 3. Priority: after Scarlett and Seraphine, with Sabine’s table.",
+          "text": "Seraphine"
+        }
+      ]
+    },
+    {
+      "id": "velvet_salon",
+      "name": "Velvet Salon",
+      "group": "buildings",
+      "aliases": [],
+      "occurrences": [
+        {
+          "file": "docs/design/bibles/enemy_bible.md",
+          "anchor": "#1-world-and-tone",
+          "line": 8,
+          "context": "**Stage 1: The Iron Conservatory.** A nocturnal duelling academy and velvet salon where officers and courtesan-fencers test poise against each other and against clockwork sparring constructs, which is why automata and duellists share a room. The three-stage arc: **The Iron Conservatory** (form, Charge, block discipline), **The Quicksilver Gallery** (stance reading), **The Sovereign Sanctum** (two targets, linked authority).",
+          "text": "velvet salon"
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#2-world-premise-and-tone",
+          "line": 34,
+          "context": "The stages are staged duelling spaces set in an invented world (§2.1); no city or calendar is named. Stage 1 is a nocturnal duelling academy and velvet salon; later stages extend that exam structure. Tone: anime cel-shaded illustration, formal military and salon manners under pressure, telegraphed duels, and relationships written as willing and consensual.",
+          "text": "velvet salon"
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#31-stage-1--the-iron-conservatory-demo-stage",
+          "line": 64,
+          "context": "A nocturnal duelling academy and velvet salon where officers and courtesan-fencers test poise against each other and against clockwork sparring constructs. Thalassa is its chief examiner, and the stage-1 fight is an exam she still runs. She can hold that office while devoted to Nyxara because the halls are already entangled with the Flesh-Smiths (§4.2).",
+          "text": "velvet salon"
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#10-glossary-of-in-world-terms",
+          "line": 347,
+          "context": "| The Iron Conservatory | Stage 1, a nocturnal duelling academy and velvet salon. |",
+          "text": "velvet salon"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "file": "docs/design/bibles/lore_bible.md",
+      "anchor": "#1-canon-rules",
+      "line": 27,
+      "context": "5. Retired fiction stays retired: Charlotte's \"Starlit Weaver-Duelist\" and Boss 2's Lady Séraphine / Quicksilver Mirror.",
+      "kind": "near_miss",
+      "text": "Séraphine",
+      "entity_ids": [
+        "seraphine"
+      ]
+    },
+    {
+      "file": "docs/design/characters/boss_1_brief.md",
+      "anchor": "#91-identity",
+      "line": 172,
+      "context": "- **Name**: **Thalassa** (overseer). Final. Greek, the sea; first letter T, distinct from Aster Kensington, Vaelen and Nyxara. Aster Kensington, PhD, was formerly Séraphine. Title in use: **Grand Arbiter**. Epithet in the bible: **the Iron Tide**. **Overseer, 2026-11-13:** she is both Grand Arbiter and devoted to Nyxara because the Conservatory halls are already entangled with the Flesh-Smiths (the Aster–Vaelen collaboration is the precedent). The brand need not be hidden (`enemy_bible.md` §13; [`lore_bible.md`](../bibles/lore_bible.md) §4.2 and §11.0).",
+      "kind": "near_miss",
+      "text": "Séraphine",
+      "entity_ids": [
+        "seraphine"
+      ]
+    },
+    {
+      "file": "docs/design/characters/boss_2_brief.md",
+      "anchor": "#boss-2-design-brief--aster-kensington-phd--draft",
+      "line": 6,
+      "context": "> **Who she is**: Boss 2, stage 2, The Quicksilver Gallery. Display name **Aster Kensington, PhD**. Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. A mad-scientist/engineer woman, the machine boss. She fights with technology: blue electricity, ground drones, and aerial drones. Cute-plus-hot: freckles and a big grin, plus a curvy figure. This replaces the silver-haired mirror virtuoso and that personality. The slot number stays.",
+      "kind": "near_miss",
+      "text": "Séraphine",
+      "entity_ids": [
+        "seraphine"
+      ]
+    },
+    {
+      "file": "docs/design/characters/boss_2_brief.md",
+      "anchor": "#9-non-visual-material--draft",
+      "line": 162,
+      "context": "> **Status**: The slot, the name Aster Kensington, PhD, the new look, and the new personality are overseer decisions from 2026-11-12. She was formerly the Lady Séraphine slot. Reflection and the phase rows are the slot's rules from `enemy_bible.md` §6.1. Hypothesis numbers are marked **[H]** and are not locks. The session does not replace those numbers.",
+      "kind": "near_miss",
+      "text": "Séraphine",
+      "entity_ids": [
+        "seraphine"
+      ]
+    },
+    {
+      "file": "docs/design/characters/boss_2_brief.md",
+      "anchor": "#91-identity",
+      "line": 166,
+      "context": "- **Name**: **Aster Kensington, PhD** (overseer). Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. That working name is retired. The epithet \"the Quicksilver Mirror\" is retired.",
+      "kind": "near_miss",
+      "text": "Séraphine",
+      "entity_ids": [
+        "seraphine"
+      ]
+    },
+    {
+      "file": "docs/design/characters/boss_2_brief.md",
+      "anchor": "#97-old-appearance-and-personality--replaced",
+      "line": 259,
+      "context": "- **Name.** **Aster Kensington, PhD.** Full name Aster Kensington. She is a doctor. Short form Aster. She was formerly the Lady Séraphine slot. That working name is retired.",
+      "kind": "near_miss",
+      "text": "Séraphine",
+      "entity_ids": [
+        "seraphine"
+      ]
+    },
+    {
+      "file": "docs/design/characters/character_2_brief.md",
+      "anchor": "#94-relationships-foils-and-pair-gates",
+      "line": 253,
+      "context": "**Stage 2 and the Conservatory.** Stage 2 is the Quicksilver Gallery and its boss is **Aster Kensington, PhD**, formerly Lady Séraphine, the machine boss (`enemy_bible.md` §6.1, `boss_2_brief.md`). Short form Aster. The silver mirror and the vanity double are replaced. `TODO(overseer): any tie between Scarlett and Aster. The earlier \"taught her / the one she refuses to become\" note belonged to that old personality and is not fact.`",
+      "kind": "near_miss",
+      "text": "Séraphine",
+      "entity_ids": [
+        "seraphine"
+      ]
+    }
+  ]
+}

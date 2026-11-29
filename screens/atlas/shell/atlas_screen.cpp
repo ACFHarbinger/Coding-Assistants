@@ -1,5 +1,6 @@
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 
+#include "dashboard/screens/atlas/shell/atlas_mentions_section.hpp"
 #include "dashboard/screens/atlas/shell/atlas_saved_views_panel.hpp"
 
 #include <QAction>
@@ -1048,6 +1049,17 @@ void AtlasWidget::build_ui() {
   source_group_->hide();
   right_lay->addWidget(source_group_);
 
+  // Collapsible "Mentions (N)" section (#301, from GET /lore/concordance #300).
+  mentions_section_ = new AtlasMentionsSection(inspector_body_);
+  connect(mentions_section_, &AtlasMentionsSection::open_source_requested, this,
+          [this](const QString& file_rel, const QString& anchor, int line) {
+            open_source_location(file_rel, anchor, line, true);
+          });
+  connect(mentions_section_, &AtlasMentionsSection::retry_requested, this,
+          [this]() { refresh_concordance(); });
+  mentions_section_->hide();
+  right_lay->addWidget(mentions_section_);
+
   right_lay->addStretch(1);
   inspector_scroll_->setWidget(inspector_body_);
   drawer_stack_->addWidget(inspector_scroll_);
@@ -1377,6 +1389,8 @@ void AtlasWidget::reload() {
   if (changes_panel_ && (drawer_tab_ == DrawerTab::Changes || changes_panel_->loaded_once())) {
     changes_panel_->refresh();
   }
+  // Fetch read-only concordance once per index load and cache client-side (#301).
+  refresh_concordance();
 }
 
 void AtlasWidget::refresh_entity_changes() {
@@ -1427,6 +1441,63 @@ bool AtlasWidget::load_entity_changes_json(const std::string& json_text, std::st
   entity_changes_loading_ = false;
   entity_changes_error_.clear();
   refresh_last_changed_row();
+  return true;
+}
+
+void AtlasWidget::refresh_concordance() {
+  if (!api_) {
+    concordance_loading_ = false;
+    concordance_loaded_ = false;
+    concordance_error_ =
+        QStringLiteral("Control API client not attached; cannot fetch /lore/concordance.");
+    refresh_mentions_section();
+    emit concordance_load_completed(false);
+    return;
+  }
+
+  concordance_loading_ = true;
+  concordance_error_.clear();
+  const uint64_t gen = ++concordance_generation_;
+  refresh_mentions_section();
+
+  api_->get_json(QStringLiteral("/lore/concordance"),
+                 [this, gen](const rp::dashboard::ApiResponse& resp) {
+                   if (gen != concordance_generation_) return;
+                   concordance_loading_ = false;
+                   const std::string raw(resp.raw_body.constData(),
+                                         static_cast<size_t>(resp.raw_body.size()));
+                   if (!resp.ok || resp.status >= 400) {
+                     concordance_loaded_ = false;
+                     concordance_error_ = QString::fromStdString(
+                         format_concordance_fetch_error(resp.status, resp.error.toStdString(), raw));
+                     refresh_mentions_section();
+                     emit concordance_load_completed(false);
+                     return;
+                   }
+
+                   std::string parse_err;
+                   if (!load_concordance_json(raw, &parse_err)) {
+                     concordance_loaded_ = false;
+                     concordance_error_ = QStringLiteral("Invalid /lore/concordance payload: %1")
+                                              .arg(QString::fromStdString(parse_err));
+                     refresh_mentions_section();
+                     emit concordance_load_completed(false);
+                     return;
+                   }
+                   emit concordance_load_completed(true);
+                 });
+}
+
+bool AtlasWidget::load_concordance_json(const std::string& json_text, std::string* error_out) {
+  LoreConcordance parsed;
+  if (!parse_lore_concordance_json(json_text, parsed, error_out)) {
+    return false;
+  }
+  concordance_ = std::move(parsed);
+  concordance_loaded_ = true;
+  concordance_loading_ = false;
+  concordance_error_.clear();
+  refresh_mentions_section();
   return true;
 }
 
@@ -2524,6 +2595,30 @@ bool AtlasWidget::open_selected_source(bool show_dialog) {
   return true;
 }
 
+bool AtlasWidget::open_source_location(const QString& file_rel, const QString& anchor, int line,
+                                       bool show_dialog) {
+  SourceRef ref;
+  ref.file = file_rel.toStdString();
+  ref.anchor = anchor.toStdString();
+  ref.line = line;
+
+  const auto resolved = resolve_source_path(repo_root_, ref.file);
+  if (!resolved.ok || !resolved.exists) {
+    if (status_cb_) status_cb_(resolved.reason);
+    return false;
+  }
+
+  const int resolved_line = (line > 0) ? line : locate_source_line(resolved.absolute_path, ref);
+  last_opened_source_file_ = QString::fromStdString(ref.file);
+  last_opened_source_line_ = resolved_line;
+  emit source_open_requested(last_opened_source_file_, anchor, resolved_line);
+
+  if (show_dialog) {
+    show_source_preview_dialog(resolved.absolute_path, ref, resolved_line);
+  }
+  return true;
+}
+
 void AtlasWidget::show_source_preview_dialog(const std::filesystem::path& abs_path,
                                              const SourceRef& ref, int line) {
   if (active_source_dialog_) {
@@ -2666,6 +2761,51 @@ void AtlasWidget::refresh_last_changed_row() {
   last_changed_label_->setText(QString::fromStdString(format_last_changed_summary(commit)));
 }
 
+void AtlasWidget::refresh_mentions_section() {
+  if (!mentions_section_) return;
+  if (selection_kind_ == SelectionKind::None || selected_id_.isEmpty()) {
+    mentions_section_->clear_selection();
+    mentions_section_->hide();
+    return;
+  }
+  mentions_section_->show();
+
+  if (concordance_loading_ && !concordance_loaded_) {
+    mentions_section_->set_loading();
+    return;
+  }
+  if (!concordance_error_.isEmpty() && !concordance_loaded_) {
+    mentions_section_->set_error(concordance_error_);
+    return;
+  }
+  if (!concordance_loaded_) {
+    ConcordanceEntityMentions empty;
+    empty.entity_id = selected_id_.toStdString();
+    mentions_section_->set_mentions(empty);
+    return;
+  }
+
+  std::string group_hint;
+  switch (selection_kind_) {
+    case SelectionKind::Region:
+      group_hint = "regions";
+      break;
+    case SelectionKind::Building:
+      group_hint = "buildings";
+      break;
+    case SelectionKind::Character:
+      group_hint = "characters";
+      break;
+    case SelectionKind::Faction:
+      group_hint = "factions";
+      break;
+    case SelectionKind::None:
+      break;
+  }
+  mentions_section_->set_mentions(
+      collect_entity_mentions(concordance_, selected_id_.toStdString(), group_hint));
+}
+
 void AtlasWidget::refresh_inspector(bool animate_crossfade) {
   clear_layout(links_layout_);
   clear_layout(edges_layout_);
@@ -2686,6 +2826,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     mechanics_group_->hide();
     source_group_->hide();
     open_review_btn_->hide();
+    refresh_mentions_section();
     return;
   }
 
@@ -2851,6 +2992,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     source_text_label_->setText(QString::fromStdString(format_source_summary(r->source)));
     refresh_last_changed_row();
     source_group_->show();
+    refresh_mentions_section();
     if (animate_crossfade) trigger_inspector_crossfade();
     return;
   }
@@ -2921,6 +3063,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     source_text_label_->setText(QString::fromStdString(format_source_summary(b.source)));
     refresh_last_changed_row();
     source_group_->show();
+    refresh_mentions_section();
     if (animate_crossfade) trigger_inspector_crossfade();
     return;
   }
@@ -3119,6 +3262,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     source_text_label_->setText(sources.join("\n"));
     refresh_last_changed_row();
     source_group_->show();
+    refresh_mentions_section();
     if (animate_crossfade) trigger_inspector_crossfade();
     return;
   }
@@ -3164,6 +3308,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     source_text_label_->setText(QString::fromStdString(format_source_summary(fac->source)));
     refresh_last_changed_row();
     source_group_->show();
+    refresh_mentions_section();
     if (animate_crossfade) trigger_inspector_crossfade();
   }
 }

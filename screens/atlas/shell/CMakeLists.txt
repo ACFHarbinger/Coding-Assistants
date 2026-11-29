@@ -7,6 +7,8 @@ cmake_minimum_required(VERSION 3.22)
 add_library(atlas_shell_core STATIC
   atlas_changes_model.cpp
   atlas_changes_model.hpp
+  atlas_concordance_model.cpp
+  atlas_concordance_model.hpp
   atlas_index_model.cpp
   atlas_index_model.hpp
   atlas_saved_views.cpp
@@ -37,6 +39,14 @@ if(BUILD_TESTING)
   target_link_libraries(atlas_changes_core_tests PRIVATE atlas_shell_core)
   target_compile_options(atlas_changes_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_changes_core_tests COMMAND atlas_changes_core_tests)
+
+  add_executable(atlas_concordance_core_tests test/atlas_concordance_core_test.cpp)
+  target_link_libraries(atlas_concordance_core_tests PRIVATE atlas_shell_core)
+  target_compile_definitions(atlas_concordance_core_tests PRIVATE
+    RP_ATLAS_CONCORDANCE_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures/lore_concordance_sample.json"
+  )
+  target_compile_options(atlas_concordance_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_concordance_core_tests COMMAND atlas_concordance_core_tests)
 endif()
 
 if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
@@ -45,6 +55,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     atlas_saved_views_panel.hpp
     atlas_changes_panel.cpp
     atlas_changes_panel.hpp
+    atlas_mentions_section.cpp
+    atlas_mentions_section.hpp
     atlas_screen.cpp
     atlas_screen.hpp
     register.cpp
