@@ -141,5 +141,166 @@ class ChangesRouteTests(unittest.TestCase):
         self.assertIn(b"not servable", body)
 
 
+# --- #316: GET /lore/changes/<sha>/diff ---------------------------------------
+
+SYNTHETIC_DIFF = """diff --git a/docs/design/bibles/lore_bible.md b/docs/design/bibles/lore_bible.md
+index 1111111..2222222 100644
+--- a/docs/design/bibles/lore_bible.md
++++ b/docs/design/bibles/lore_bible.md
+@@ -10,4 +10,5 @@ section
+ context line ten
+-removed line eleven
++added line eleven
++added line twelve
+ context line thirteen
+"""
+
+
+class ParseUnifiedDiffTests(unittest.TestCase):
+    def test_line_numbers_and_ops(self):
+        files, truncated = lore_changes._parse_unified_diff(SYNTHETIC_DIFF)
+        self.assertFalse(truncated)
+        self.assertEqual(len(files), 1)
+        f = files[0]
+        self.assertEqual(f["path"], "docs/design/bibles/lore_bible.md")
+        self.assertEqual((f["added"], f["removed"]), (2, 1))
+        self.assertEqual(len(f["hunks"]), 1)
+        h = f["hunks"][0]
+        self.assertEqual((h["old_start"], h["old_count"]), (10, 4))
+        self.assertEqual((h["new_start"], h["new_count"]), (10, 5))
+        ops = [(ln["op"], ln["old_line"], ln["new_line"]) for ln in h["lines"]]
+        self.assertEqual(ops, [
+            ("context", 10, 10),
+            ("remove", 11, None),
+            ("add", None, 11),
+            ("add", None, 12),
+            ("context", 12, 13),
+        ])
+        self.assertEqual(h["lines"][1]["text"], "removed line eleven")
+
+    def test_size_cap_marks_truncated(self):
+        files, truncated = lore_changes._parse_unified_diff(SYNTHETIC_DIFF, max_bytes=80)
+        self.assertTrue(truncated)
+        self.assertTrue(files)  # parsed what fit
+
+    def test_hunk_cap_marks_file_truncated(self):
+        hunks = "".join(
+            f"@@ -{10 + i * 10},3 +{10 + i * 10},3 @@\n ctx\n" for i in range(5))
+        text = ("diff --git a/docs/design/bibles/lore_bible.md "
+                "b/docs/design/bibles/lore_bible.md\n--- a/x\n+++ b/x\n" + hunks)
+        files, _ = lore_changes._parse_unified_diff(text, max_hunks=2)
+        self.assertEqual(len(files), 1)
+        self.assertEqual(len(files[0]["hunks"]), 2)
+        self.assertTrue(files[0]["truncated"])
+
+
+class CommitDiffTests(unittest.TestCase):
+    """#316 route logic against the LIVE repo git history."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": self._tmp.name})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def _shas(self, *args):
+        return lore_changes._git(REPO, "log", "--format=%H", *args).split()
+
+    def test_non_hex_sha_rejected(self):
+        for bad in ("nothex!", "zzz", "", "0x123", "g" * 40):
+            with self.assertRaises(lore_changes.LoreChangesError, msg=bad):
+                lore_changes.commit_diff(REPO, bad)
+
+    def test_unknown_hex_sha_is_not_found(self):
+        with self.assertRaises(lore_changes.CommitNotFoundError):
+            lore_changes.commit_diff(REPO, "0" * 40)
+
+    def test_merge_commit_gives_empty_files(self):
+        merges = self._shas("--merges", "-n1")
+        self.assertTrue(merges, "repo has no merge commit to test with")
+        d = lore_changes.commit_diff(REPO, merges[0])
+        self.assertEqual(d["files"], [])
+        self.assertRegex(d["commit"], r"^[0-9a-f]{40}$")
+
+    def test_non_lore_commit_gives_empty_files(self):
+        shas = self._shas("-n200")
+        non_lore = [s for s in shas
+                    if not lore_changes.commit_diff(REPO, s)["files"]]
+        self.assertTrue(non_lore, "no non-lore commit in the last 200")
+        d = lore_changes.commit_diff(REPO, non_lore[0])
+        self.assertEqual(d["files"], [])
+        self.assertFalse(d["truncated"])
+
+    def test_lore_commit_shape_and_hunk_consistency(self):
+        shas = self._shas("-n300")
+        lore = [s for s in shas if lore_changes.commit_diff(REPO, s)["files"]]
+        self.assertTrue(lore, "no lore commit in the last 300")
+        d = lore_changes.commit_diff(REPO, lore[0])
+        self.assertEqual(d["commit"], lore[0])
+        for key in ("date", "author", "subject"):
+            self.assertIn(key, d)
+        for f in d["files"]:
+            self.assertTrue(
+                f["path"].startswith("docs/design/")
+                or f["path"] == "game/data/world_map/world_map.json",
+                f["path"])
+            added = removed = 0
+            for h in f["hunks"]:
+                old_line, new_line = h["old_start"], h["new_start"]
+                for ln in h["lines"]:
+                    if ln["op"] == "context":
+                        self.assertEqual((ln["old_line"], ln["new_line"]),
+                                         (old_line, new_line))
+                        old_line += 1
+                        new_line += 1
+                    elif ln["op"] == "add":
+                        self.assertIsNone(ln["old_line"])
+                        self.assertEqual(ln["new_line"], new_line)
+                        new_line += 1
+                        added += 1
+                    else:
+                        self.assertEqual(ln["op"], "remove")
+                        self.assertEqual(ln["old_line"], old_line)
+                        self.assertIsNone(ln["new_line"])
+                        old_line += 1
+                        removed += 1
+            self.assertEqual((f["added"], f["removed"]), (added, removed))
+
+
+class CommitDiffRouteTests(ChangesRouteTests):
+    """Same live server fixture as ChangesRouteTests, exercising the #316 route."""
+
+    def _some_sha(self, *args):
+        return lore_changes._git(REPO, "log", "--format=%H", *args).split()
+
+    def test_diff_route_lore_commit_200(self):
+        shas = self._some_sha("-n300")
+        lore = next(s for s in shas
+                    if lore_changes.commit_diff(REPO, s)["files"])
+        status, body, ctype = self._get(f"/lore/changes/{lore}/diff")
+        self.assertEqual(status, 200)
+        self.assertEqual(ctype, "application/json")
+        d = json.loads(body)
+        self.assertEqual(d["commit"], lore)
+        self.assertTrue(d["files"])
+        self.assertIn("hunks", d["files"][0])
+
+    def test_diff_route_non_hex_is_400(self):
+        status, body, _ = self._get("/lore/changes/nothex/diff")
+        self.assertEqual(status, 400)
+        self.assertIn(b"not servable", body)
+
+    def test_diff_route_unknown_hex_is_404(self):
+        status, body, _ = self._get("/lore/changes/" + "0" * 40 + "/diff")
+        self.assertEqual(status, 404)
+
+    def test_diff_route_merge_commit_empty(self):
+        merges = self._some_sha("--merges", "-n1")
+        status, body, _ = self._get(f"/lore/changes/{merges[0]}/diff")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["files"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

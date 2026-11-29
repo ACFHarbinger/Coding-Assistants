@@ -14,10 +14,19 @@ Routes (registered in ``api.py``)::
         → {"since", "head", "changes": [{"commit","date","author","subject",
                                           "files", "entities": [{"id","kind"}]}]}
         commits in ``since..HEAD`` touching lore source files, mapped to entities
+    GET /lore/changes/<sha>/diff   (#316)
+        → {"commit","date","author","subject","truncated",
+           "files": [{"path","added","removed","truncated",
+                      "hunks": [{"header","old_start","old_count","new_start",
+                                 "new_count",
+                                 "lines": [{"op","old_line","new_line","text"}]}]}]}
+        unified diff of one commit restricted to the lore source files, with
+        old/new line numbers per line. Non-hex sha → 400, unknown hex sha →
+        404, merge / non-lore commit → 200 with ``files: []``.
 
 CLI twin (from ``control/`` with ``PYTHONPATH=.``)::
 
-    python3 -m src.dashboard.lore_changes [--repo PATH] [--since REV]
+    python3 -m src.dashboard.lore_changes [--repo PATH] [--since REV] [--diff SHA]
 
 Performance: one ``git log --name-only`` call per computation, then results
 are cached under ``$ROGUE_PLAY_DATA/lore/changes-<headsha>-<since>.json`` and
@@ -29,6 +38,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -48,6 +58,127 @@ LOG_LIMIT = 2000
 
 class LoreChangesError(Exception):
     """Bad revision or git failure — surfaced as a 400, never a stale feed."""
+
+
+class CommitNotFoundError(LoreChangesError):
+    """Hex sha that git does not know — surfaced as a 404 (#316)."""
+
+
+# --- #316: GET /lore/changes/<sha>/diff --------------------------------------
+
+_SHA_RE = re.compile(r"^[0-9a-fA-F]{4,40}$")
+_HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+_DIFF_GIT_RE = re.compile(r"^diff --git a/(.*?) b/(.*)$")
+# Size caps: raw patch text and per-file hunk count. Past the cap the response
+# is cut and flagged "truncated" so a giant commit can never blow up the desk.
+MAX_DIFF_BYTES = 256 * 1024
+MAX_HUNKS_PER_FILE = 200
+
+
+def _parse_unified_diff(diff_text: str,
+                        max_bytes: int = MAX_DIFF_BYTES,
+                        max_hunks: int = MAX_HUNKS_PER_FILE
+                        ) -> tuple[list[dict], bool]:
+    """Parse unified-diff text into the #314 contract shape.
+
+    Returns (files, truncated). Line numbers: context lines advance both
+    counters, "add" only new_line, "remove" only old_line.
+    """
+    truncated = len(diff_text) > max_bytes
+    if truncated:
+        diff_text = diff_text[:max_bytes]
+    files: list[dict] = []
+    cur_file: dict | None = None
+    cur_hunk: dict | None = None
+    old_line = new_line = 0
+    for line in diff_text.splitlines():
+        if line.startswith("diff --git "):
+            m = _DIFF_GIT_RE.match(line)
+            path = m.group(2) if m else line[len("diff --git "):]
+            cur_file = {"path": path, "added": 0, "removed": 0,
+                        "truncated": False, "hunks": []}
+            files.append(cur_file)
+            cur_hunk = None
+            continue
+        if cur_file is None:
+            continue
+        if line.startswith("@@"):
+            m = _HUNK_RE.match(line)
+            if not m:
+                continue
+            old_start = int(m.group(1))
+            old_count = int(m.group(2)) if m.group(2) is not None else 1
+            new_start = int(m.group(3))
+            new_count = int(m.group(4)) if m.group(4) is not None else 1
+            cur_hunk = {"header": line, "old_start": old_start,
+                         "old_count": old_count, "new_start": new_start,
+                         "new_count": new_count, "lines": []}
+            cur_file["hunks"].append(cur_hunk)
+            old_line, new_line = old_start, new_start
+            continue
+        if cur_hunk is None:
+            continue  # file headers: index/---/+++ lines
+        if line.startswith(("+++", "---", "index ", "\\")):
+            continue
+        op = line[:1]
+        if op == "+":
+            cur_hunk["lines"].append({"op": "add", "old_line": None,
+                                      "new_line": new_line, "text": line[1:]})
+            new_line += 1
+            cur_file["added"] += 1
+        elif op == "-":
+            cur_hunk["lines"].append({"op": "remove", "old_line": old_line,
+                                      "new_line": None, "text": line[1:]})
+            old_line += 1
+            cur_file["removed"] += 1
+        else:  # context (a truly empty line arrives as "")
+            cur_hunk["lines"].append({"op": "context", "old_line": old_line,
+                                      "new_line": new_line,
+                                      "text": line[1:] if line else ""})
+            old_line += 1
+            new_line += 1
+    for f in files:
+        if len(f["hunks"]) > max_hunks:
+            f["hunks"] = f["hunks"][:max_hunks]
+            f["truncated"] = True
+    return files, truncated
+
+
+def commit_diff(repo: Path, sha: str) -> dict:
+    """#316: unified diff of one commit restricted to the lore source files.
+
+    Non-hex sha → LoreChangesError (400). Unknown hex sha →
+    CommitNotFoundError (404). Merge or non-lore commit → files: [].
+    """
+    repo = Path(repo)
+    sha = (sha or "").strip()
+    if not _SHA_RE.fullmatch(sha):
+        raise LoreChangesError(f"not a hex sha: {sha!r}")
+    index = build_index(repo)  # live index: never a hand-made fixture
+    lore_files = sorted({f for _, f in entity_files(index).values()})
+    head = head_sha(repo)
+
+    cache = _cache_dir() / f"diff-{sha.lower()}-{head}.json"
+    cached = _load_cache(cache)
+    if cached is not None and cached.get("commit", "").lower() == sha.lower():
+        return cached
+
+    try:
+        meta = _git(repo, "show", "-s", "--format=%H%x1f%cI%x1f%an%x1f%s",
+                    sha).splitlines()[0]
+    except LoreChangesError as exc:
+        raise CommitNotFoundError(f"unknown commit: {sha}") from exc
+    full_sha, date, author, subject = meta.split("\x1f", 3)
+    # No -m/--cc: merge commits produce an empty patch → files: [].
+    out = _git(repo, "show", "--no-color", "--format=%H%x1f%cI%x1f%an%x1f%s",
+               sha, "--", *lore_files)
+    lines = out.splitlines()
+    patch = "\n".join(lines[1:]) if lines else ""  # first line = meta
+    files, truncated = _parse_unified_diff(patch)
+    result = {"commit": full_sha, "date": date, "author": author,
+              "subject": subject, "truncated": truncated, "files": files}
+    _save_cache(cache, result)
+    return result
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -171,10 +302,26 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Lore change feed (#294, read-only)")
     parser.add_argument("--repo", default=str(REPO_ROOT))
     parser.add_argument("--since", default=None, help="revision range start (since..HEAD)")
+    parser.add_argument("--diff", default=None, metavar="SHA",
+                        help="#316: print the lore-restricted commit diff as JSON")
     args = parser.parse_args(argv)
 
     repo = Path(args.repo).resolve()
     t0 = time.perf_counter()
+    if args.diff is not None:
+        try:
+            diff = commit_diff(repo, args.diff)
+        except CommitNotFoundError as exc:
+            print(f"lore-changes: {exc}", file=sys.stderr)
+            return 3
+        except LoreChangesError as exc:
+            print(f"lore-changes: {exc}", file=sys.stderr)
+            return 2
+        dt = (time.perf_counter() - t0) * 1000
+        print(json.dumps(diff, indent=2))
+        print(f"# {diff['commit'][:12]} {len(diff['files'])} lore file(s), "
+              f"truncated={diff['truncated']} ({dt:.0f} ms)", file=sys.stderr)
+        return 0
     try:
         feed = change_feed(repo, since=args.since)
     except LoreChangesError as exc:

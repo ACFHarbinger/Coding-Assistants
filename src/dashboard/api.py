@@ -56,6 +56,7 @@ _BOARD = re.compile(r"^/studio/boards/([a-f0-9]{32})/(variant|assist|accept)$")
 _EXTRACT_RUN = re.compile(r"^/extract/runs/([a-f0-9]{32})/frames$")
 _EXTRACT_PREVIEW_STATUS = re.compile(r"^/extract/preview/([^/]+)/status$")
 _PORTRAIT = re.compile(r"^/lore/portrait/([a-z0-9_]{1,48})$")
+_CHANGES_DIFF = re.compile(r"^/lore/changes/([^/]+)/diff$")  # Mistral Cross #316
 
 
 def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
@@ -78,6 +79,8 @@ def claims(method: str, path: str) -> bool:
     if path in {"/lore/index", "/lore/concordance", "/lore/docs-links"} and method == "GET":
         return True
     if path == "/lore/changes" and method == "GET":  # Mistral Cross #294
+        return True
+    if _CHANGES_DIFF.fullmatch(path) and method == "GET":  # Mistral Cross #316
         return True
     if path == "/lore/open-questions" and method == "GET":  # Kimi Cross #299
         return True
@@ -312,6 +315,15 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         except lore_changes.LoreChangesError as exc:
             raise JobError(f"lore changes not servable: {exc}", 400) from exc
         return 200, feed, "application/json; charset=utf-8"
+    changes_diff = _CHANGES_DIFF.fullmatch(path)
+    if changes_diff and method == "GET":  # Mistral Cross #316
+        try:
+            diff = lore_changes.commit_diff(repo_root(), changes_diff.group(1))
+        except lore_changes.CommitNotFoundError as exc:
+            raise JobError(str(exc), 404) from exc
+        except lore_changes.LoreChangesError as exc:
+            raise JobError(f"commit diff not servable: {exc}", 400) from exc
+        return 200, diff, "application/json; charset=utf-8"
     if method == "GET" and path == "/lore/open-questions":
         try:
             report = lore_open_questions.build_report(repo_root())
