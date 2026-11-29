@@ -56,6 +56,7 @@
 #include "dashboard/screens/atlas/graph/atlas_graph_widget.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
+#include "dashboard/screens/atlas/shell/atlas_commit_diff_dialog.hpp"
 #include "dashboard/screens/atlas/shell/atlas_open_questions_panel.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_poster_export.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
@@ -401,6 +402,7 @@ AtlasWidget::~AtlasWidget() {
 void AtlasWidget::set_api_client(rp::dashboard::ApiClient* api) {
   api_ = api;
   if (changes_panel_) changes_panel_->set_api_client(api_);
+  if (active_commit_diff_dialog_) active_commit_diff_dialog_->set_api_client(api_);
 #if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
   if (map_widget_) map_widget_->set_api_client(api_);  // U4 pin portraits via /lore/portrait
 #endif
@@ -1275,6 +1277,11 @@ void AtlasWidget::build_ui() {
               map_widget_->set_changed_since_enabled(true);
             }
             sync_map_change_highlights();
+          });
+  connect(changes_panel_, &AtlasChangesPanel::commit_diff_requested, this,
+          [this](const QString& full_sha, const QString& date_iso, const QString& author,
+                 const QString& subject) {
+            open_commit_diff_preview(full_sha, date_iso, author, subject, true);
           });
   drawer_stack_->addWidget(changes_panel_);
 
@@ -3307,6 +3314,38 @@ void AtlasWidget::show_source_preview_dialog(const std::filesystem::path& abs_pa
     if (active_source_dialog_ == dlg) active_source_dialog_ = nullptr;
   });
   dlg->show();
+}
+
+AtlasCommitDiffDialog* AtlasWidget::open_commit_diff_preview(const QString& full_sha,
+                                                             const QString& date_iso,
+                                                             const QString& author,
+                                                             const QString& subject,
+                                                             bool trigger_fetch) {
+  if (!active_commit_diff_dialog_) {
+    auto* dlg = new AtlasCommitDiffDialog(this);
+    dlg->setAttribute(Qt::WA_DeleteOnClose, true);
+    dlg->set_api_client(api_);
+    connect(dlg, &AtlasCommitDiffDialog::open_source_requested, this,
+            [this](const QString& file_rel, int new_line) {
+              open_source_location(file_rel, QString(), new_line, true);
+            });
+    connect(dlg, &AtlasCommitDiffDialog::commit_hash_copied, this,
+            [this](const QString& sha) {
+              last_copied_commit_sha_ = sha;
+              emit commit_hash_copied(sha);
+              if (status_cb_) status_cb_("Copied commit SHA: " + sha.toStdString());
+            });
+    connect(dlg, &QObject::destroyed, this, [this, dlg]() {
+      if (active_commit_diff_dialog_ == dlg) active_commit_diff_dialog_ = nullptr;
+    });
+    active_commit_diff_dialog_ = dlg;
+  } else {
+    active_commit_diff_dialog_->set_api_client(api_);
+  }
+  active_commit_diff_dialog_->load_commit(full_sha, date_iso, author, subject, trigger_fetch);
+  active_commit_diff_dialog_->show();
+  active_commit_diff_dialog_->raise();
+  return active_commit_diff_dialog_;
 }
 
 void AtlasWidget::sync_map_change_highlights() {

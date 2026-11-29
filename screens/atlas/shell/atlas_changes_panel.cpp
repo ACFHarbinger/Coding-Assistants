@@ -913,6 +913,9 @@ void AtlasChangesPanel::rebuild_cards() {
 
   for (const auto& entry : displayed_changes_) {
     const QString full_sha = QString::fromStdString(entry.commit);
+    const QString date_iso = QString::fromStdString(entry.date);
+    const QString raw_author = QString::fromStdString(entry.author);
+    const QString raw_subject = QString::fromStdString(entry.subject);
     const bool is_selected_commit =
         !selected_commit_sha_.isEmpty() && full_sha == selected_commit_sha_;
 
@@ -958,6 +961,22 @@ void AtlasChangesPanel::rebuild_cards() {
         "QLabel { background: transparent; border: none; color: #b8a391; font-size: 11px; }");
     meta_row->addWidget(meta_lbl, 1);
 
+    if (!full_sha.isEmpty()) {
+      auto* diff_btn = new QPushButton(QStringLiteral("Diff"), card);
+      diff_btn->setCursor(Qt::PointingHandCursor);
+      diff_btn->setToolTip(
+          QStringLiteral("Open read-only unified lore diff preview for %1 (#314)").arg(short_sha));
+      diff_btn->setStyleSheet(
+          "QPushButton { background: #261a14; color: #f4d896; border: 1px solid #6b522c; "
+          "border-radius: 6px; padding: 1px 7px; font-size: 10px; font-weight: bold; }"
+          "QPushButton:hover { background: #3a2b12; border-color: #e5b254; }");
+      connect(diff_btn, &QPushButton::clicked, this,
+              [this, full_sha, date_iso, raw_author, raw_subject]() {
+                emit commit_diff_requested(full_sha, date_iso, raw_author, raw_subject);
+              });
+      meta_row->addWidget(diff_btn);
+    }
+
     if (!full_sha.isEmpty() && !is_entityless_change(entry)) {
       auto* map_btn = new QPushButton(
           is_selected_commit ? QStringLiteral("On Map ✓") : QStringLiteral("Map"), card);
@@ -994,11 +1013,29 @@ void AtlasChangesPanel::rebuild_cards() {
 
     clay->addLayout(meta_row);
 
-    // Row 2: commit subject.
-    auto* subj_lbl = new QLabel(
-        entry.subject.empty() ? QStringLiteral("?") : QString::fromStdString(entry.subject), card);
+    // Row 2: clickable commit subject (opens read-only lore diff preview #314).
+    const QString subj_text =
+        entry.subject.empty() ? QStringLiteral("?") : QString::fromStdString(entry.subject);
+    auto* subj_lbl = new QLabel(card);
     subj_lbl->setWordWrap(true);
     subj_lbl->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
+    if (!full_sha.isEmpty()) {
+      subj_lbl->setTextFormat(Qt::RichText);
+      subj_lbl->setTextInteractionFlags(Qt::TextBrowserInteraction);
+      subj_lbl->setOpenExternalLinks(false);
+      subj_lbl->setCursor(Qt::PointingHandCursor);
+      subj_lbl->setToolTip(
+          QStringLiteral("Click to open read-only lore diff preview for %1 (#314)").arg(short_sha));
+      subj_lbl->setText(
+          QStringLiteral("<a href=\"diff\" style=\"color:#f2e6d6; text-decoration:none;\">%1</a>")
+              .arg(subj_text.toHtmlEscaped()));
+      connect(subj_lbl, &QLabel::linkActivated, this,
+              [this, full_sha, date_iso, raw_author, raw_subject](const QString&) {
+                emit commit_diff_requested(full_sha, date_iso, raw_author, raw_subject);
+              });
+    } else {
+      subj_lbl->setText(subj_text);
+    }
     subj_lbl->setStyleSheet(
         "QLabel { background: transparent; border: none; color: #f2e6d6; font-weight: bold; "
         "font-size: 12px; }");

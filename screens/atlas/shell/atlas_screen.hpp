@@ -88,6 +88,7 @@ namespace rp::dashboard::atlas_shell {
 
 class AtlasAvatarWidget;
 class AtlasChangesPanel;
+class AtlasCommitDiffDialog;
 class AtlasConnectionPanel;
 class AtlasDocsHealthPanel;
 class AtlasMentionsSection;
@@ -266,6 +267,12 @@ class AtlasWidget : public QWidget {
   QString last_opened_source_file() const { return last_opened_source_file_; }
   int last_opened_source_line() const { return last_opened_source_line_; }
   QDialog* active_source_dialog() const { return active_source_dialog_; }
+  AtlasCommitDiffDialog* open_commit_diff_preview(const QString& full_sha,
+                                                  const QString& date_iso = {},
+                                                  const QString& author = {},
+                                                  const QString& subject = {},
+                                                  bool trigger_fetch = true);
+  AtlasCommitDiffDialog* active_commit_diff_dialog() const { return active_commit_diff_dialog_; }
   rp::dashboard::common::ScreenStatusStrip* status_strip() const { return status_strip_; }
   QSplitter* main_splitter() const { return main_splitter_; }
 
@@ -388,6 +395,7 @@ class AtlasWidget : public QWidget {
   QString last_opened_source_file_;
   int last_opened_source_line_ = 0;
   QDialog* active_source_dialog_ = nullptr;
+  AtlasCommitDiffDialog* active_commit_diff_dialog_ = nullptr;
   QStringList causeway_titles_;
   std::vector<SavedAtlasView> saved_views_;
   QString active_saved_view_name_;

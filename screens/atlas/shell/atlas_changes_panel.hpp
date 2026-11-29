@@ -95,6 +95,10 @@ class AtlasChangesPanel : public QWidget {
  signals:
   void entity_selected(const QString& kind, const QString& id);
   void commit_selected(const QString& full_sha);
+  void commit_diff_requested(const QString& full_sha,
+                             const QString& date_iso,
+                             const QString& author,
+                             const QString& subject);
   void feed_changed();
   void commit_hash_copied(const QString& full_sha);
   void feed_load_completed(bool ok);

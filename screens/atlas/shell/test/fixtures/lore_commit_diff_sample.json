@@ -1,0 +1,291 @@
+{
+  "commit": "d7e570ed3292a362c8761d6ecbe6fc8271f1653a",
+  "date": "2026-11-28T13:28:04Z",
+  "author": "ACFHarbinger",
+  "subject": "feat(lore): #277 Circlet Guard and Bailiff entries, Arbiter's Alcove, Gallery wording",
+  "truncated": false,
+  "files": [
+    {
+      "path": "docs/design/bibles/enemy_bible.md",
+      "added": 1,
+      "removed": 1,
+      "truncated": false,
+      "hunks": [
+        {
+          "header": "@@ -47,7 +47,7 @@",
+          "old_start": 47,
+          "old_count": 7,
+          "new_start": 47,
+          "new_count": 7,
+          "lines": [
+            {
+              "op": "context",
+              "old_line": 47,
+              "new_line": 47,
+              "text": "| Mob (pair) | **Verdigris Sabreur** | human | 28 | Attack 7, Weak (1 turn), Attack 10 | Weak |"
+            },
+            {
+              "op": "context",
+              "old_line": 48,
+              "new_line": 48,
+              "text": "| Mob (pair) | **Thrall** | human | 20 | Attack 5, Block 5, Attack 7 | a second body; chip if left alive |"
+            },
+            {
+              "op": "context",
+              "old_line": 49,
+              "new_line": 49,
+              "text": "| Mob | **Scissor-Glaive Dancer** | construct | 30 | Attack 5×2, Block 8, Attack 12 | two hits in one step |"
+            },
+            {
+              "op": "remove",
+              "old_line": 50,
+              "new_line": null,
+              "text": "| Mob | **Cord-Bound Bailiff** | human | 32 | Block 10, Attack 8, Weak (1 turn) | enemy block survives your turn |"
+            },
+            {
+              "op": "add",
+              "old_line": null,
+              "new_line": 50,
+              "text": "| Mob | **Cord-Bound Bailiff** | human | 31 | Block 10, Attack 8, Weak (1 turn) | enemy block survives your turn |"
+            },
+            {
+              "op": "context",
+              "old_line": 51,
+              "new_line": 51,
+              "text": "| Mob | **Ember-Retort Still** | construct | 34 | Block 8 + Attack 6, Attack 11, Block 6 | Block and a hit in one step |"
+            },
+            {
+              "op": "context",
+              "old_line": 52,
+              "new_line": 52,
+              "text": "| Elite | **Rose-Halo Prelate** (was Rival Adept) | human | 45–50, provisional; encounter data currently uses 45 | Attack 9, Block 10 + Attack 6, Charge, Attack 16 | compound step and Charge, the mob lessons in one cycle |"
+            },
+            {
+              "op": "context",
+              "old_line": 53,
+              "new_line": 53,
+              "text": "| Elite (random) | **Dr. Verity Nightshade** | woman | 52 **[H]** | §5.0 | brew telegraph, Toxin, and a Draught-buffed hit |"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/design/bibles/lore_bible.md",
+      "added": 7,
+      "removed": 2,
+      "truncated": false,
+      "hunks": [
+        {
+          "header": "@@ -83,7 +83,7 @@ A military team including **Charlotte**, her mentor **Thalassa**, and **Sabine**",
+          "old_start": 83,
+          "old_count": 7,
+          "new_start": 83,
+          "new_count": 7,
+          "lines": [
+            {
+              "op": "context",
+              "old_line": 83,
+              "new_line": 83,
+              "text": ""
+            },
+            {
+              "op": "context",
+              "old_line": 84,
+              "new_line": 84,
+              "text": "### 4.2 The Iron Conservatory — inferred grouping"
+            },
+            {
+              "op": "context",
+              "old_line": 85,
+              "new_line": 85,
+              "text": ""
+            },
+            {
+              "op": "remove",
+              "old_line": 86,
+              "new_line": null,
+              "text": "Named roles: Grand Arbiter and chief examiner (Thalassa), a senior instructor (Rose-Halo Prelate — she raced Thalassa for Arbiter, went to Nyx of her own free will, then rampaged through part of the academy), a salon enforcer (Cord-Bound Bailiff), Gallery exam crew, sparring constructs, and **Aster**, its employee. The Circlet Guard is a rotating stage-2 boss; whether the Conservatory employs them is `TODO(overseer)`. The salon's honour custom treats poison as dishonourable and guns as fair play, so its duellists hate Scarlett for the poison, not for a pistol ([`character_2_brief.md`](../characters/character_2_brief.md) §5)."
+            },
+            {
+              "op": "add",
+              "old_line": null,
+              "new_line": 86,
+              "text": "Named roles: Grand Arbiter and chief examiner (Thalassa), a senior instructor (Rose-Halo Prelate — she raced Thalassa for Arbiter, went to Nyx of her own free will, then rampaged through part of the academy), a salon enforcer (Cord-Bound Bailiff), Gallery exam crew, sparring constructs, and **Aster**, its employee. The Circlet Guard is a rotating stage-2 boss; they are Quicksilver Gallery officers, not Conservatory staff (overseer, 2026-11-28). The salon's honour custom treats poison as dishonourable and guns as fair play, so its duellists hate Scarlett for the poison, not for a pistol ([`character_2_brief.md`](../characters/character_2_brief.md) §5)."
+            },
+            {
+              "op": "context",
+              "old_line": 87,
+              "new_line": 87,
+              "text": ""
+            },
+            {
+              "op": "context",
+              "old_line": 88,
+              "new_line": 88,
+              "text": "The Conservatory is **already entangled with the Flesh-Smiths**, enough that Nyxara's willing favourite holds the examining chair in public; the Aster–Vaelen collaboration is the precedent. The brand need not be hidden. Whether the Conservatory employs the military squad is undefined."
+            },
+            {
+              "op": "context",
+              "old_line": 89,
+              "new_line": 89,
+              "text": ""
+            }
+          ]
+        },
+        {
+          "header": "@@ -191,7 +191,12 @@ A commander and three lieutenants who share one fight. Each run picks them or As",
+          "old_start": 191,
+          "old_count": 7,
+          "new_start": 191,
+          "new_count": 12,
+          "lines": [
+            {
+              "op": "context",
+              "old_line": 191,
+              "new_line": 191,
+              "text": "### 6.4 Other named figures"
+            },
+            {
+              "op": "context",
+              "old_line": 192,
+              "new_line": 192,
+              "text": ""
+            },
+            {
+              "op": "context",
+              "old_line": 193,
+              "new_line": 193,
+              "text": "- **Rose-Halo Prelate (Rose Halo):** a **33-year-old** senior instructor of average height (overseer, 2026-11-16; this replaces the earlier 29). Her broken iron ring is hers, not Boss 1's. She keeps a thin iron circlet; the shared word with the Circlet Guard is not a conflict. She raced Thalassa for Arbiter and went to Nyx of her own free will for the power to beat her, becoming one of Nyx's pets on the condition that she only spy on the Conservatory and report its dealings. She lost the post anyway, snapped, and burned and damaged part of the academy, against Nyx's wishes (§8). Today she is content as Nyx's pet and envious that Thalassa is the favourite. Brief: [`elite_1_brief.md`](../characters/elite_1_brief.md). She keeps her halo tentacles (Nyx's gift, as are Thalassa's), halo, and backless battle leotard (overseer, 2026-11-18)."
+            },
+            {
+              "op": "remove",
+              "old_line": 194,
+              "new_line": null,
+              "text": "- **The Circlet Guard:** a four-woman unit. Each run picks them or Aster at random for stage 2 (§6.2a). **Louise Chevallier** 33, **Maelis** 25, **Kestra** 23, **Lady Victoria** 22 (overseer, 2026-11-14). Brief: [`boss_4_brief.md`](../characters/boss_4_brief.md)."
+            },
+            {
+              "op": "add",
+              "old_line": null,
+              "new_line": 194,
+              "text": "- **The Circlet Guard:** a four-woman unit of Quicksilver Gallery officers. Each run picks them or Aster at random for stage 2 (§6.2a). **Louise Chevallier** 33, **Maelis** 25, **Kestra** 23, **Lady Victoria** 22 (overseer, 2026-11-14). They began as rivals and became lovers, and they chose their brands out of loyalty and affection. Once beaten, they join the Annex's Sparring wing together, and meeting the run is both a hunt and a rivalry. Brief: [`boss_4_brief.md`](../characters/boss_4_brief.md)."
+            },
+            {
+              "op": "add",
+              "old_line": null,
+              "new_line": 195,
+              "text": "  - **Louise Chevallier, Rogue Knight-Commander:** 33, tall and blue-eyed, the unit's leader. Her crimson command sigils came from an experiment by The Anointed Hand, a zealot offshoot the Conservatory banished, meant to control her and boost her powers; instead it let her control and empower others. She rebelled, and now brands only people who choose it. She loves her three lieutenants equally."
+            },
+            {
+              "op": "add",
+              "old_line": null,
+              "new_line": 196,
+              "text": "  - **Maelis, the Foxfire Cantor:** 25, the unit's priestess, a support and zone caster with dark navy hair; her sigil is on her left breast. A lieutenant who is both willing and bound."
+            },
+            {
+              "op": "add",
+              "old_line": null,
+              "new_line": 197,
+              "text": "  - **Kestra, the White-Edge:** 23, the unit's swordswoman and aggressive melee fighter; her sigil is at the centre of her chest. She once saved Victoria's life."
+            },
+            {
+              "op": "add",
+              "old_line": null,
+              "new_line": 198,
+              "text": "  - **Lady Victoria, the Violet Lash:** 22, the unit's whip fighter for mid-range control, with violet eyes; her sigil is on her left breast. Kestra saved her life."
+            },
+            {
+              "op": "add",
+              "old_line": null,
+              "new_line": 199,
+              "text": "- **Cord-Bound Bailiff:** a 31-year-old salon enforcer of the Iron Conservatory (overseer, 2026-11-28: 31 everywhere). Lean, tan skin, short dark wavy hair, a scar under her left eye, and a white-taped right hand on a spherical stanchion mace ([`enemy_bible.md`](enemy_bible.md) §5). In combat she teaches that enemy block lasts through your turn. Once beaten, she joins the Annex in the Fixer wing (room level 3) and returns in runs as a sparring examiner. Backstory: `?`."
+            },
+            {
+              "op": "context",
+              "old_line": 195,
+              "new_line": 200,
+              "text": "- **Empress Michiko Kawashima, the Necromancer:** a revolutionary princess who deposed herself. She appears on stage 3, the Sanctum, with **Izumi Uma** and a bone-and-shadow hound as two further pre-placed bodies. Her empire was an eastern empire beyond the Sanctum. Her parents, the emperor and empress, wanted her a shut-in, studying magic and kept to her dog, and ordered the dog killed. Izumi, her lady-in-waiting, carried out the order so the death would be merciful. Michiko saw the killing without the whole story, killed Izumi, revived her, and heard the truth. Her hatred spread from Izumi to her parents and, by proxy, to the empire. She killed her parents and brought the empire down, beginning at 18. She is now in her early twenties; Izumi is in her late twenties. The hound is named **Tsuki**, that dog revived. She raised only the capital: the court, the nobles and the privileged, not the common people (overseer, 2026-11-28). The capital is the dead city and the source of the zombie menace. The provinces live on as a free country with no emperor, and the Sanctum absorbed only the border. She now raises the Sanctum's dead to grow her army, believing her duty is to take down all human hierarchies. Brief: [`elite_3_brief.md`](../characters/elite_3_brief.md). `TODO(overseer)`: any personal tie to Vaelen, Nyxara, or the Flesh-Smiths."
+            },
+            {
+              "op": "context",
+              "old_line": 196,
+              "new_line": 201,
+              "text": "- **Dr. Verity Nightshade:** a 40-year-old senior alchemist-scientist, a random elite ([`elite_2_brief.md`](../characters/elite_2_brief.md)). **Canon (overseer decision 2026-11-24):** Conservatory-affiliated, and the Annex's first alchemist resident, running the Apothecary once defeated (the overseer selected Verity as an initial base resident). Her quiet reagent tie to Vaelen stays as a lore hook; she is not a member of the Flesh-Smiths. Her earlier \"proposal, not canon\" status is lifted for the affiliation and the Apothecary role only; her backstory stays unplaced (§8)."
+            },
+            {
+              "op": "context",
+              "old_line": 197,
+              "new_line": 202,
+              "text": "- **Mobs:** names, ages and lessons are in [`enemy_bible.md`](enemy_bible.md) §5.0 and §6.0."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "game/data/world_map/world_map.json",
+      "added": 1,
+      "removed": 1,
+      "truncated": false,
+      "hunks": [
+        {
+          "header": "@@ -249,7 +249,7 @@",
+          "old_start": 249,
+          "old_count": 7,
+          "new_start": 249,
+          "new_count": 7,
+          "lines": [
+            {
+              "op": "context",
+              "old_line": 249,
+              "new_line": 249,
+              "text": "      {"
+            },
+            {
+              "op": "context",
+              "old_line": 250,
+              "new_line": 250,
+              "text": "        \"id\": \"quicksilver_gallery\","
+            },
+            {
+              "op": "context",
+              "old_line": 251,
+              "new_line": 251,
+              "text": "        \"title\": \"The Quicksilver Gallery\","
+            },
+            {
+              "op": "remove",
+              "old_line": 252,
+              "new_line": null,
+              "text": "        \"description\": \"Stage 2. Conservatory testing floor (stance exam). Placed on the island on the causeway between the Europe-like and Asia-like continents (overseer, chat 2026-11-28); exact spots are a Rogue Play draft.\","
+            },
+            {
+              "op": "add",
+              "old_line": null,
+              "new_line": 252,
+              "text": "        \"description\": \"Stage 2. Stance-exam testing floor, crewed by Conservatory exam staff; the Circlet Guard are Quicksilver Gallery officers, not Conservatory staff (overseer, 2026-11-28). Placed on the island on the causeway between the Europe-like and Asia-like continents (overseer, chat 2026-11-28); exact spots are a Rogue Play draft.\","
+            },
+            {
+              "op": "context",
+              "old_line": 253,
+              "new_line": 253,
+              "text": "        \"world_uv\": ["
+            },
+            {
+              "op": "context",
+              "old_line": 254,
+              "new_line": 254,
+              "text": "          0.571,"
+            },
+            {
+              "op": "context",
+              "old_line": 255,
+              "new_line": 255,
+              "text": "          0.269"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
