@@ -1,8 +1,10 @@
 #include <QApplication>
 #include <QBuffer>
+#include <QClipboard>
 #include <QDialog>
 #include <QImage>
 #include <QLabel>
+#include <QPushButton>
 #include <QSplitter>
 
 #include <arpa/inet.h>
@@ -21,6 +23,7 @@
 #include "dashboard/core/api/api_client.hpp"
 #include "dashboard/core/url_policy.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
+#include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
 
@@ -75,6 +78,17 @@ constexpr const char* kFixtureJson = R"json({
           "role": "",
           "confidence": "open",
           "source": "open lore question"
+        }
+      ],
+      "buildings": [
+        {
+          "id": "academy_courtyard",
+          "title": "Academy Courtyard",
+          "kind": "courtyard",
+          "world_uv": [0.594, 0.241],
+          "placement_confidence": "overseer",
+          "coord_confidence": "drafted",
+          "source": "docs/design/characters/boss_1_brief.md (academy courtyard)"
         }
       ]
     },
@@ -208,7 +222,78 @@ constexpr const char* kFixtureJson = R"json({
   }
 })json";
 
-// Loopback mock server serving /lore/index sequence AND /lore/portrait/<id> bytes.
+constexpr const char* kEntityChangesJson = R"json({
+  "head": "ef02c0640123456789abcdef0123456789abcdef",
+  "entities": [
+    {
+      "id": "charlotte",
+      "kind": "character",
+      "source_file": "docs/design/characters/character_1_brief.md",
+      "last_commit": {
+        "sha": "111122223333444455556666777788889999aaaa",
+        "date": "2026-11-28T16:43:37+00:00",
+        "author": "Gemini Cross B",
+        "subject": "docs(lore): refine Charlotte brief"
+      }
+    },
+    {
+      "id": "sovereign_sanctum",
+      "kind": "region",
+      "source_file": "game/data/world_map/world_map.json",
+      "last_commit": {
+        "sha": "aaaa1111bbbb2222cccc3333dddd4444eeee5555",
+        "date": "2026-11-20T10:12:00+00:00",
+        "author": "Overseer Cross",
+        "subject": "feat(map): review Sovereign Sanctum pin"
+      }
+    },
+    {
+      "id": "academy_courtyard",
+      "kind": "building",
+      "source_file": "game/data/world_map/world_map.json",
+      "last_commit": {
+        "sha": "aaaa1111bbbb2222cccc3333dddd4444eeee5555",
+        "date": "2026-11-20T10:12:00+00:00",
+        "author": "Overseer Cross",
+        "subject": "feat(map): add Academy Courtyard building"
+      }
+    },
+    {
+      "id": "thalassa",
+      "kind": "character",
+      "source_file": "docs/design/characters/boss_1_brief.md",
+      "last_commit": null
+    }
+  ]
+})json";
+
+constexpr const char* kRecentChangesJson = R"json({
+  "since": "HEAD~20",
+  "head": "ef02c0640123456789abcdef0123456789abcdef",
+  "changes": [
+    {
+      "commit": "111122223333444455556666777788889999aaaa",
+      "date": "2026-11-28T16:43:37+00:00",
+      "author": "Gemini Cross B",
+      "subject": "docs(lore): refine Charlotte brief",
+      "files": ["docs/design/characters/character_1_brief.md"],
+      "entities": [{"id": "charlotte", "kind": "character"}]
+    },
+    {
+      "commit": "aaaa1111bbbb2222cccc3333dddd4444eeee5555",
+      "date": "2026-11-20T10:12:00+00:00",
+      "author": "Overseer Cross",
+      "subject": "feat(map): add Academy Courtyard building",
+      "files": ["game/data/world_map/world_map.json"],
+      "entities": [
+        {"id": "academy_courtyard", "kind": "building"},
+        {"id": "sovereign_sanctum", "kind": "region"}
+      ]
+    }
+  ]
+})json";
+
+// Loopback mock server serving /lore/index sequence, /lore/portrait/<id>, and /lore/changes.
 class MockLoreServer {
  public:
   MockLoreServer() {
@@ -265,6 +350,22 @@ class MockLoreServer {
           } else {
             body = normal_png_;
           }
+        } else if (req.find("GET /lore/changes?since=nonexistent_rev") != std::string::npos) {
+          code = 400;
+          body = R"({"error":"lore changes not servable: bad revision 'nonexistent_rev..HEAD'"})";
+        } else if (req.find("GET /lore/changes?since=HEAD~200") != std::string::npos) {
+          // Simulate a short repo where HEAD~200 fails and AtlasChangesPanel steps down to HEAD~50.
+          code = 400;
+          body = R"({"error":"lore changes not servable: bad revision 'HEAD~200..HEAD'"})";
+        } else if (req.find("GET /lore/changes?since=HEAD~1") != std::string::npos) {
+          code = 200;
+          body = R"({"since":"HEAD~1","head":"ef02c0640123456789abcdef0123456789abcdef","changes":[]})";
+        } else if (req.find("GET /lore/changes?since=") != std::string::npos) {
+          code = 200;
+          body = kRecentChangesJson;
+        } else if (req.find("GET /lore/changes ") != std::string::npos) {
+          code = 200;
+          body = kEntityChangesJson;
         } else if (idx_pos < index_responses_.size()) {
           code = index_responses_[idx_pos].first;
           body = index_responses_[idx_pos].second;
@@ -274,7 +375,8 @@ class MockLoreServer {
           body = R"({"index_version":0,"regions":[],"characters":[],"factions":[],"graph":{"nodes":[],"edges":[]}})";
         }
 
-        const std::string status_text = (code == 200) ? "OK" : "Internal Server Error";
+        const std::string status_text =
+            (code == 200) ? "OK" : ((code == 400) ? "Bad Request" : "Internal Server Error");
         const std::string reply = "HTTP/1.1 " + std::to_string(code) + " " + status_text +
                                   "\r\nContent-Type: " + content_type +
                                   "\r\nContent-Length: " + std::to_string(body.size()) +
@@ -457,6 +559,101 @@ int main(int argc, char* argv[]) {
         "Drawer switches cleanly to Open Gaps tab");
   w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Inspector);
 
+  // 4b. #296 Lore change feed: Inspector "Last changed" (character, region, building, null->?)
+  //     + "Recent changes" drawer tab (rev, ISO date fallback, copy SHA, chip jump, empty, error).
+  wait_until(app, [&]() { return !w->inspector_last_changed_sha().isEmpty(); });
+  check(w->inspector_last_changed_sha() == "111122223333444455556666777788889999aaaa" &&
+            w->inspector_last_changed_summary().contains("2026-11-28") &&
+            w->inspector_last_changed_summary().contains("Gemini Cross B") &&
+            w->inspector_last_changed_summary().contains("refine Charlotte brief"),
+        "Character inspector shows Last changed date, author, subject, and full commit SHA");
+
+  w->select_pin("sovereign_sanctum", false);
+  check(w->inspector_last_changed_sha() == "aaaa1111bbbb2222cccc3333dddd4444eeee5555" &&
+            w->inspector_last_changed_summary().contains("Overseer Cross"),
+        "Region inspector shows Last changed commit metadata");
+
+  check(w->select_building("iron_conservatory", "academy_courtyard", false),
+        "select_building selects building inside parent region");
+  check(w->selection_kind() == rp::dashboard::atlas_shell::SelectionKind::Building &&
+            w->inspector_title() == "Academy Courtyard" &&
+            w->inspector_last_changed_sha() == "aaaa1111bbbb2222cccc3333dddd4444eeee5555" &&
+            w->inspector_last_changed_summary().contains("Academy Courtyard"),
+        "Building inspector shows building title and Last changed provenance");
+
+  w->select_character("thalassa", false);
+  check(w->inspector_last_changed_sha().isEmpty() &&
+            w->inspector_last_changed_summary().contains("?"),
+        "Entity with null last_commit renders '?' cleanly (Rule 5)");
+
+  // Switch to Recent Changes tab: auto-loads /lore/changes?since=HEAD~20.
+  auto* cp = w->changes_panel();
+  check(cp != nullptr, "AtlasWidget exposes AtlasChangesPanel");
+  w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Changes);
+  wait_until(app, [&]() { return cp->displayed_commit_count() == 2; });
+  check(cp->displayed_commit_count() == 2 &&
+            cp->status_strip()->state() == StripState::Hidden,
+        "Recent changes tab loads 2 commits from /lore/changes?since=HEAD~20");
+
+  // Click a short SHA pill inside Recent changes -> copies full 40-char SHA + emits signal.
+  QString copied_sha;
+  QObject::connect(w, &rp::dashboard::atlas_shell::AtlasWidget::commit_hash_copied,
+                   [&](const QString& sha) { copied_sha = sha; });
+  bool clicked_sha_btn = false;
+  for (auto* btn : cp->findChildren<QPushButton*>()) {
+    if (btn->text() == "11112222") {
+      btn->click();
+      clicked_sha_btn = true;
+      break;
+    }
+  }
+  check(clicked_sha_btn && copied_sha == "111122223333444455556666777788889999aaaa" &&
+            w->last_copied_commit_sha() == copied_sha,
+        "Clicking commit hash pill copies full 40-char SHA and emits commit_hash_copied");
+
+  // Click affected-entity chip ("Academy Courtyard") -> jumps to that building in Inspector!
+  bool clicked_entity_chip = false;
+  for (auto* btn : cp->findChildren<QPushButton*>()) {
+    if (btn->text() == "Academy Courtyard") {
+      btn->click();
+      clicked_entity_chip = true;
+      break;
+    }
+  }
+  check(clicked_entity_chip &&
+            w->selection_kind() == rp::dashboard::atlas_shell::SelectionKind::Building &&
+            w->selected_id() == "academy_courtyard" &&
+            w->drawer_tab() == rp::dashboard::atlas_shell::DrawerTab::Inspector,
+        "Clicking affected building chip in Recent changes jumps straight to Building Inspector");
+
+  // ISO date filter ("2026-11-27"): HEAD~200 returns 400, panel falls back to HEAD~50 and filters to 1 commit.
+  w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Changes);
+  cp->set_since_input("2026-11-27", true);
+  wait_until(app, [&]() {
+    return cp->status_strip()->state() == StripState::Hidden && cp->displayed_commit_count() == 1;
+  });
+  check(cp->displayed_commit_count() == 1 &&
+            cp->displayed_changes()[0].commit == "111122223333444455556666777788889999aaaa",
+        "ISO date filter falls back from HEAD~200 to HEAD~50 on 400 and filters commits by date");
+
+  // Empty state on HEAD~1.
+  cp->set_since_input("HEAD~1", true);
+  wait_until(app, [&]() { return cp->status_strip()->state() == StripState::Empty; });
+  check(cp->status_strip()->state() == StripState::Empty && cp->displayed_commit_count() == 0,
+        "Recent changes panel enters Empty state when 0 lore commits match");
+
+  // Error state on invalid revision (HTTP 400).
+  cp->set_since_input("nonexistent_rev", true);
+  wait_until(app, [&]() { return cp->status_strip()->state() == StripState::Error; });
+  check(cp->status_strip()->state() == StripState::Error &&
+            cp->status_strip()->text().contains("bad revision"),
+        "Recent changes panel surfaces HTTP 400 bad-revision error in ScreenStatusStrip");
+
+  // Restore clean default since filter before Ctrl+K / LayoutStore checks.
+  cp->set_since_input("HEAD~20", true);
+  wait_until(app, [&]() { return cp->displayed_commit_count() == 2; });
+  w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Inspector);
+
   // 5. Ctrl+K commands & F1 shortcuts (incl. Motion & Safe Share).
   const auto cmds = screen.commands();
   bool found_sanctum_cmd = false;
@@ -465,20 +662,22 @@ int main(int argc, char* argv[]) {
   bool found_motion_cmd = false;
   bool found_safe_cmd = false;
   bool found_nudge_cmd = false;
+  bool found_changes_cmd = false;
   for (const auto& cmd : cmds) {
     if (cmd.id == "atlas.pin.sovereign_sanctum") found_sanctum_cmd = true;
     if (cmd.id == "atlas.who.thalassa") found_thalassa_cmd = true;
     if (cmd.id == "atlas.motion") found_motion_cmd = true;
     if (cmd.id == "atlas.safe_share") found_safe_cmd = true;
     if (cmd.id == "atlas.nudge") found_nudge_cmd = true;
+    if (cmd.id == "atlas.drawer.changes") found_changes_cmd = true;
     if (cmd.id == "atlas.filter.mechanics") {
       found_mech_cmd = true;
       cmd.invoke();
     }
   }
   check(found_sanctum_cmd && found_thalassa_cmd && found_mech_cmd && found_motion_cmd &&
-            found_safe_cmd && found_nudge_cmd,
-        "Ctrl+K exposes dynamic pins, characters, mechanics, motion, safe_share, and nudge");
+            found_safe_cmd && found_nudge_cmd && found_changes_cmd,
+        "Ctrl+K exposes dynamic pins, characters, mechanics, motion, safe_share, nudge, and changes");
   check(w->show_mechanics() && w->mechanics_section_visible(),
         "Ctrl+K mechanics toggle reveals GDD/Mechanics section");
   check(screen.shortcuts().size() >= 7, "F1 shortcuts list Atlas bindings");
@@ -637,11 +836,15 @@ int main(int argc, char* argv[]) {
 
   server.stop();
 
-  // 9. Server-down transport error on closed port.
+  // 9. Server-down transport error on closed port (both /lore/index and /lore/changes).
   w->reload();
   wait_until(app, [&]() { return w->status_strip()->state() == StripState::Error; });
   check(w->status_strip()->state() == StripState::Error,
         "ScreenStatusStrip enters Error state when control server is down");
+  cp->refresh();
+  wait_until(app, [&]() { return cp->status_strip()->state() == StripState::Error; });
+  check(cp->status_strip()->state() == StripState::Error,
+        "Recent changes ScreenStatusStrip enters Error state when control server is down");
 
   std::filesystem::remove_all(tmp, ec);
   if (g_failures > 0) {
