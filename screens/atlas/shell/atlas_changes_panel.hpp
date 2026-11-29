@@ -60,12 +60,20 @@ class AtlasChangesPanel : public QWidget {
   bool loaded_once() const { return loaded_once_; }
   int displayed_commit_count() const { return static_cast<int>(displayed_changes_.size()); }
   const std::vector<LoreChangeEntry>& displayed_changes() const { return displayed_changes_; }
+  const std::string& raw_feed_json() const { return raw_feed_json_; }
+  QString active_date_cutoff() const { return active_date_cutoff_; }
+  QString active_since_label() const;
+  QString selected_commit_sha() const { return selected_commit_sha_; }
+  void set_selected_commit_sha(const QString& full_sha);
+  void clear_selected_commit();
   QString feed_summary() const;
   QString last_copied_sha() const { return last_copied_sha_; }
   rp::dashboard::common::ScreenStatusStrip* status_strip() const { return status_strip_; }
 
  signals:
   void entity_selected(const QString& kind, const QString& id);
+  void commit_selected(const QString& full_sha);
+  void feed_changed();
   void commit_hash_copied(const QString& full_sha);
   void feed_load_completed(bool ok);
 
@@ -75,6 +83,7 @@ class AtlasChangesPanel : public QWidget {
   void fetch_with_plan(const SinceQueryPlan& plan, int fallback_step);
   void rebuild_cards();
   void clear_cards();
+  void update_selected_commit_banner();
   void copy_sha_to_clipboard(const QString& full_sha);
   QString display_label_for_entity(const LoreChangedEntityRef& ref) const;
 
@@ -86,6 +95,9 @@ class AtlasChangesPanel : public QWidget {
   uint64_t fetch_generation_ = 0;
 
   LoreRecentChangesFeed last_feed_;
+  std::string raw_feed_json_;
+  QString active_date_cutoff_;
+  QString selected_commit_sha_;
   SinceQueryPlan active_plan_;
   std::vector<LoreChangeEntry> displayed_changes_;
   QString last_copied_sha_;
@@ -94,6 +106,9 @@ class AtlasChangesPanel : public QWidget {
   QLineEdit* since_edit_ = nullptr;
   QPushButton* refresh_btn_ = nullptr;
   QLabel* summary_label_ = nullptr;
+  QWidget* selected_commit_bar_ = nullptr;
+  QLabel* selected_commit_label_ = nullptr;
+  QPushButton* clear_commit_btn_ = nullptr;
   QScrollArea* scroll_area_ = nullptr;
   QWidget* cards_host_ = nullptr;
   QVBoxLayout* cards_layout_ = nullptr;

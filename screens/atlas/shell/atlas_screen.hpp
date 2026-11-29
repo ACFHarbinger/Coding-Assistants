@@ -264,6 +264,7 @@ class AtlasWidget : public QWidget {
   void refresh_directory();
   void refresh_open_gaps();
   void refresh_last_changed_row();
+  void sync_map_change_highlights();
   void copy_commit_sha(const QString& full_sha);
   void populate_causeway_list(const QStringList& member_ids);
   void apply_pending_navigation();

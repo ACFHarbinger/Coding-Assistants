@@ -651,6 +651,17 @@ void AtlasWidget::build_ui() {
           [this](bool ok, const QString& msg) {
             if (!ok && status_cb_) status_cb_(msg.toStdString());
           });
+  connect(map_widget_, &rp::dashboard::atlas::AtlasMapWidget::changed_since_toggled, this,
+          [this](bool enabled) {
+            if (!restoring_filters_) {
+              rp::dashboard::common::LayoutStore::save_filter_bool(
+                  kScreenId, "changed_since_highlight", enabled);
+            }
+            if (enabled && changes_panel_ && changes_panel_->raw_feed_json().empty()) {
+              changes_panel_->ensure_loaded();
+            }
+            sync_map_change_highlights();
+          });
   view_stack_->addWidget(map_widget_);
 
   // Lane B (#263): smooth multi-scale plate pyramid off the UI thread after hash guard.
@@ -1139,6 +1150,15 @@ void AtlasWidget::build_ui() {
             emit commit_hash_copied(full_sha);
             if (status_cb_) status_cb_("Copied commit SHA: " + full_sha.toStdString());
           });
+  connect(changes_panel_, &AtlasChangesPanel::feed_changed, this,
+          [this]() { sync_map_change_highlights(); });
+  connect(changes_panel_, &AtlasChangesPanel::commit_selected, this,
+          [this](const QString& full_sha) {
+            if (!full_sha.isEmpty() && map_widget_ && !map_widget_->changed_since_enabled()) {
+              map_widget_->set_changed_since_enabled(true);
+            }
+            sync_map_change_highlights();
+          });
   drawer_stack_->addWidget(changes_panel_);
 
   drawer_root->addWidget(drawer_stack_, 1);
@@ -1221,6 +1241,9 @@ void AtlasWidget::restore_persisted_filters() {
   const QString saved_search =
       rp::dashboard::common::LayoutStore::load_filter_string(kScreenId, "search", "");
   if (search_edit_) search_edit_->setText(saved_search);
+  const bool saved_changed_since = rp::dashboard::common::LayoutStore::load_filter_bool(
+      kScreenId, "changed_since_highlight", false);
+  if (map_widget_) map_widget_->set_changed_since_enabled(saved_changed_since);
   restoring_filters_ = false;
 }
 
@@ -1374,7 +1397,9 @@ void AtlasWidget::reload() {
 
   // Fetch per-entity last-changed provenance alongside /lore/index (#296).
   refresh_entity_changes();
-  if (changes_panel_ && (drawer_tab_ == DrawerTab::Changes || changes_panel_->loaded_once())) {
+  if (changes_panel_ &&
+      (drawer_tab_ == DrawerTab::Changes || changes_panel_->loaded_once() ||
+       (map_widget_ && map_widget_->changed_since_enabled()))) {
     changes_panel_->refresh();
   }
 }
@@ -1470,6 +1495,7 @@ void AtlasWidget::apply_index_to_views() {
     if (workbench_ && workbench_->pending_count() == 0) map_widget_->clear_pin_uv_overrides();
     map_widget_->set_undecided_only(undecided_only_);
     map_widget_->set_search_query(search_query());
+    sync_map_change_highlights();
   }
   if (graph_widget_) {
     graph_widget_->set_index(&index_);
@@ -2034,6 +2060,7 @@ void AtlasWidget::reset_layout() {
   if (map_widget_) {
     map_widget_->set_undecided_only(false);
     map_widget_->set_search_query({});
+    map_widget_->set_changed_since_enabled(false);
     map_widget_->fit_to_window();
   }
   if (graph_widget_) {
@@ -2041,6 +2068,7 @@ void AtlasWidget::reset_layout() {
     graph_widget_->fit_to_window();
   }
   if (changes_panel_) changes_panel_->reset_layout();
+  sync_map_change_highlights();
   refresh_directory();
   refresh_open_gaps();
   refresh_inspector(false);
@@ -2594,6 +2622,24 @@ void AtlasWidget::show_source_preview_dialog(const std::filesystem::path& abs_pa
     if (active_source_dialog_ == dlg) active_source_dialog_ = nullptr;
   });
   dlg->show();
+}
+
+void AtlasWidget::sync_map_change_highlights() {
+  if (!map_widget_) return;
+  rp::dashboard::atlas::MapChangeHighlights hl;
+  if (changes_panel_) {
+    const std::string& raw = changes_panel_->raw_feed_json();
+    const std::string sel_sha = changes_panel_->selected_commit_sha().toStdString();
+    const std::string cutoff = changes_panel_->active_date_cutoff().toStdString();
+    const std::string since_lbl = changes_panel_->active_since_label().toStdString();
+    if (!raw.empty()) {
+      rp::dashboard::atlas::parse_and_map_changes_json(
+          raw, map_widget_->model(), hl, sel_sha, cutoff, since_lbl);
+    } else {
+      hl.since_label = since_lbl;
+    }
+  }
+  map_widget_->set_change_highlights(std::move(hl));
 }
 
 void AtlasWidget::copy_commit_sha(const QString& full_sha) {
@@ -3389,6 +3435,13 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
                  "atlas recent lore changes git history feed commits", [this]() {
                    widget_->set_drawer_collapsed(false);
                    widget_->set_drawer_tab(DrawerTab::Changes);
+                 }});
+  out.push_back({"atlas.map.changed_since", "Toggle Map 'Changed Since' Highlight", "Atlas", "",
+                 "atlas changed since highlight ring glow commits diff map", [this]() {
+                   widget_->set_view_mode(AtlasViewMode::Map);
+                   if (auto* mw = widget_->map_widget()) {
+                     mw->set_changed_since_enabled(!mw->changed_since_enabled());
+                   }
                  }});
   out.push_back({"atlas.open_source", "Open Source for Current Selection", "Atlas", "O",
                  "atlas open source markdown citation",
