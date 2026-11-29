@@ -5,6 +5,8 @@ cmake_minimum_required(VERSION 3.22)
 # lane B's map canvas (`atlas_map_qt`) and lane D's relationship graph (`atlas_graph_qt`).
 
 add_library(atlas_shell_core STATIC
+  atlas_cast_export_model.cpp
+  atlas_cast_export_model.hpp
   atlas_changes_model.cpp
   atlas_changes_model.hpp
   atlas_char_sheet_model.cpp
@@ -80,10 +82,17 @@ if(BUILD_TESTING)
   target_link_libraries(atlas_char_sheet_core_tests PRIVATE atlas_shell_core)
   target_compile_options(atlas_char_sheet_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_char_sheet_core_tests COMMAND atlas_char_sheet_core_tests)
+
+  add_executable(atlas_cast_export_core_tests test/atlas_cast_export_core_test.cpp)
+  target_link_libraries(atlas_cast_export_core_tests PRIVATE atlas_shell_core)
+  target_compile_options(atlas_cast_export_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_cast_export_core_tests COMMAND atlas_cast_export_core_tests)
 endif()
 
 if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(atlas_shell_qt STATIC
+    atlas_cast_export.cpp
+    atlas_cast_export.hpp
     atlas_char_sheet_export.cpp
     atlas_char_sheet_export.hpp
     atlas_connection_panel.cpp
@@ -134,5 +143,11 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     target_compile_options(atlas_char_sheet_gui_smoke PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME atlas_char_sheet_gui_smoke COMMAND atlas_char_sheet_gui_smoke)
     set_tests_properties(atlas_char_sheet_gui_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    add_executable(atlas_cast_export_gui_smoke test/atlas_cast_export_gui_smoke_test.cpp)
+    target_link_libraries(atlas_cast_export_gui_smoke PRIVATE atlas_shell_qt)
+    target_compile_options(atlas_cast_export_gui_smoke PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME atlas_cast_export_gui_smoke COMMAND atlas_cast_export_gui_smoke)
+    set_tests_properties(atlas_cast_export_gui_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
   endif()
 endif()

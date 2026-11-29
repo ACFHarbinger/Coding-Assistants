@@ -1,3 +1,4 @@
+#include <QAction>
 #include <QApplication>
 #include <QBuffer>
 #include <QClipboard>
@@ -1689,6 +1690,50 @@ int main(int argc, char* argv[]) {
       dlg->close();
       app.processEvents();
     }
+  }
+
+  // 7k. Cast batch sheet + contact sheet export (#315): Tools ▾ entry, Ctrl+K command,
+  //     kind/squad filtering, and Safe Share propagation across captured cast snapshots.
+  {
+    check(w->tools_export_cast_action() != nullptr &&
+              w->tools_export_cast_action()->text().contains(QStringLiteral("Export cast sheets")),
+          "Tools menu exposes 'Export cast sheets…' action (#315)");
+
+    bool found_cast_cmd = false;
+    for (const auto& cmd : screen.commands()) {
+      if (cmd.id == "atlas.export_cast_sheets") {
+        found_cast_cmd = true;
+        break;
+      }
+    }
+    check(found_cast_cmd, "Ctrl+K exposes 'atlas.export_cast_sheets' command (#315)");
+
+    w->select_pin(QStringLiteral("iron_conservatory"), false);
+    w->set_safe_share(true);
+    const auto all_snaps = w->capture_cast_sheet_snapshots();
+    check(all_snaps.size() == 2 && all_snaps[0].data.id == "charlotte" &&
+              all_snaps[1].data.id == "thalassa",
+          "capture_cast_sheet_snapshots returns deterministic Playable-then-Boss cast order");
+    check(all_snaps[0].safe_share &&
+              all_snaps[0].data.portrait_state ==
+                  rp::dashboard::atlas_shell::PortraitVisualState::SafeMasked &&
+              all_snaps[1].safe_share &&
+              all_snaps[1].data.portrait_state ==
+                  rp::dashboard::atlas_shell::PortraitVisualState::Missing,
+          "capture_cast_sheet_snapshots propagates Safe Share (masks Charlotte, preserves Missing Thalassa)");
+
+    rp::dashboard::atlas_shell::CastExportFilter boss_only;
+    boss_only.kind = "boss";
+    const auto boss_snaps = w->capture_cast_sheet_snapshots(boss_only);
+    check(boss_snaps.size() == 1 && boss_snaps[0].data.id == "thalassa",
+          "capture_cast_sheet_snapshots honors kind='boss' filter");
+
+    rp::dashboard::atlas_shell::CastExportFilter squad1_only;
+    squad1_only.squad = 1;
+    const auto s1_snaps = w->capture_cast_sheet_snapshots(squad1_only);
+    check(s1_snaps.size() == 1 && s1_snaps[0].data.id == "charlotte",
+          "capture_cast_sheet_snapshots honors squad=1 filter");
+    w->set_safe_share(false);
   }
 
   // 8. Empty state on third /lore/index response.
