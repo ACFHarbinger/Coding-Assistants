@@ -12,6 +12,7 @@
 #pragma once
 
 #include <QElapsedTimer>
+#include <QFont>
 #include <QImage>
 #include <QMap>
 #include <QPointF>
@@ -157,7 +158,7 @@ class AtlasMapWidget : public QWidget {
   void set_layers_popover_visible(bool visible);
   bool layers_popover_visible() const;
 
-  // Extension hooks for tiles/ (AtlasPlatePyramid + PinNudgeWorkbench).
+  // Extension hooks for tiles/ (AtlasPlatePyramid + PinNudgeWorkbench + Poster Export #297).
   void set_tile_overlay_provider(TileOverlayProvider provider, bool replaces_plate = false);
   QImage validated_plate() const { return plate_valid() ? plate_image_ : QImage(); }
   void set_nudge_mode(bool enabled);
@@ -167,6 +168,44 @@ class AtlasMapWidget : public QWidget {
   void set_building_uv_override(const QString& region_id, const QString& building_id,
                                 double u, double v);
   void clear_building_uv_overrides();
+
+  // Thread-safe value snapshot for off-UI-thread CPU QPainter poster export (#297).
+  // When safe_share == true, portrait_cache NEVER contains unmasked safe=0 images for
+  // characters not provably T0 (Roadmap Rule 7).
+  struct ExportSnapshot {
+    AtlasMapModel model;
+    QImage plate_image;
+    bool plate_valid = false;
+    std::string plate_sha256;
+    LayoutOptions layout_opts;
+    std::map<std::string, Point2D> building_uv_overrides;
+    bool safe_share = false;
+    bool region_art_enabled = true;
+    double region_art_opacity = 0.80;
+    bool buildings_enabled = true;
+    bool nudge_mode = false;
+    std::string selected_building_region_id;
+    std::string selected_building_id;
+    QFont base_font;
+    QMap<QString, QImage> portrait_cache;       // keyed by lowercase char_id (already Safe-Share filtered!)
+    QMap<QString, QImage> medallion_cache;
+    QMap<QString, QImage> medallion_desat_cache;
+    QMap<QString, QImage> region_vignette_cache;
+    QMap<QString, QImage> region_vignette_desat;
+    QMap<QString, QImage> building_sprite_cache;
+    QMap<QString, QImage> building_sprite_desat;
+  };
+  ExportSnapshot capture_export_snapshot() const;
+  static void render_export_snapshot(
+      QPainter& p,
+      const ExportSnapshot& snap,
+      const MapView& logical_view,
+      const QRectF& logical_viewport,
+      double scale,
+      const TileOverlayProvider& plate_painter,
+      bool include_legend,
+      const std::function<void(int percent, const QString& stage)>& progress_cb = {},
+      const std::atomic<bool>* cancel_flag = nullptr);
 
   // Read-only inspection helpers (used by GUI smoke tests & accessibility).
   const std::vector<LaidOutItem>& laid_out_items() const { return laid_out_; }

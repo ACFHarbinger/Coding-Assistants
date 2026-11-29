@@ -51,6 +51,7 @@
 #include "dashboard/screens/atlas/graph/atlas_graph_widget.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
+#include "dashboard/screens/atlas/tiles/atlas_poster_export.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
 #ifdef RP_ATLAS_HAS_GRAPH_3D
@@ -579,6 +580,9 @@ void AtlasWidget::build_ui() {
   tools_drawer_act_ = tools_menu_->addAction(QStringLiteral("Toggle Inspector Drawer"));
   connect(tools_drawer_act_, &QAction::triggered, this,
           [this]() { set_drawer_collapsed(!drawer_collapsed_); });
+  tools_export_act_ = tools_menu_->addAction(QStringLiteral("Export view…"));
+  connect(tools_export_act_, &QAction::triggered, this,
+          [this]() { open_poster_export_dialog(); });
   tools_menu_->addSeparator();
   tools_reload_act_ = tools_menu_->addAction(QStringLiteral("Reload Lore Index (F5)"));
   connect(tools_reload_act_, &QAction::triggered, this, [this]() { reload(); });
@@ -1278,6 +1282,30 @@ void AtlasWidget::set_nudge_mode(bool on) {
 }
 
 bool AtlasWidget::nudge_mode() const { return workbench_ && workbench_->active(); }
+
+void AtlasWidget::open_poster_export_dialog() {
+  if (!map_widget_) return;
+  QString focus;
+  if (!selected_id_.isEmpty()) {
+    focus = selected_id_;
+  } else if (map_widget_->view_state().zoom >= 1.8) {
+    focus = QStringLiteral("detail");
+  } else {
+    focus = QStringLiteral("world");
+  }
+  rp::dashboard::atlas_tiles::AtlasPosterExportDialog dlg(map_widget_, pyramid_, repo_root_,
+                                                          data_root_, focus, this);
+  connect(&dlg, &rp::dashboard::atlas_tiles::AtlasPosterExportDialog::export_finished, this,
+          [this](bool ok, const QString& saved_path, const QString& error) {
+            if (!status_cb_) return;
+            if (ok) {
+              status_cb_(("Atlas poster saved: " + saved_path).toStdString());
+            } else if (!error.isEmpty()) {
+              status_cb_(("Atlas poster export failed: " + error).toStdString());
+            }
+          });
+  dlg.exec();
+}
 
 void AtlasWidget::set_repo_root(std::filesystem::path repo_root) {
   repo_root_ = std::move(repo_root);
@@ -3370,6 +3398,11 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
                    widget_->set_drawer_collapsed(false);
                    widget_->set_drawer_tab(DrawerTab::Inspector);
                    widget_->open_causeway_cluster_list();
+                 }});
+  out.push_back({"atlas.export_poster", "Export Map View as Poster…", "Atlas", "",
+                 "atlas export poster png 2x 4x highres safe share", [this]() {
+                   widget_->set_view_mode(AtlasViewMode::Map);
+                   widget_->open_poster_export_dialog();
                  }});
   out.push_back({"atlas.reload", "Reload Lore Index", "Atlas", "F5", "atlas reload refresh lore",
                  [this]() { widget_->reload(); }});

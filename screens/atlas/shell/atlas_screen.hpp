@@ -124,11 +124,12 @@ class AtlasWidget : public QWidget {
   bool is_building_viewer_open() const;
   rp::dashboard::atlas_buildings::AtlasBuildingViewerWindow* building_viewer_window() const;
 
-  // Lane B (#263): pin-nudge workbench and the plate pyramid.
+  // Lane B (#263): pin-nudge workbench, plate pyramid, and poster export (#297).
   rp::dashboard::atlas_tiles::PinNudgeWorkbench* nudge_workbench() const { return workbench_; }
   rp::dashboard::atlas_tiles::AtlasPlatePyramid* plate_pyramid() const { return pyramid_; }
   void set_nudge_mode(bool on);
   bool nudge_mode() const;
+  void open_poster_export_dialog();
 
   // Data loading: live async fetch from GET /lore/index or direct injection (tests/demo).
   void reload();
@@ -352,6 +353,7 @@ class AtlasWidget : public QWidget {
   QAction* tools_causeway_act_ = nullptr;
   QAction* tools_nudge_act_ = nullptr;
   QAction* tools_drawer_act_ = nullptr;
+  QAction* tools_export_act_ = nullptr;
   QAction* tools_reload_act_ = nullptr;
   QPushButton* reopen_drawer_btn_ = nullptr;
   QFrame* saved_view_notice_bar_ = nullptr;
