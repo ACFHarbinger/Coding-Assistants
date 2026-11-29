@@ -26,6 +26,7 @@
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_commit_diff_dialog.hpp"
+#include "dashboard/screens/atlas/shell/atlas_decisions_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_open_questions_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
@@ -112,6 +113,54 @@ int main(int argc, char* argv[]) {
     bool open_questions_ready = false;
     bool started_capture = false;
     auto maybe_run = [&]() {
+      if (mode == QStringLiteral("319")) {
+        if (!index_ready || started_capture) return;
+        started_capture = true;
+        QTimer::singleShot(350, &app, [&app, &grab, w]() {
+          std::cout << "QPA platform: " << QGuiApplication::platformName().toStdString() << "\n";
+          w->set_animations_enabled(false);
+          w->fit_map();
+          w->select_character(QStringLiteral("rose"), false);
+          auto* dp = w->decisions_panel();
+          if (!dp) {
+            app.exit(1);
+            return;
+          }
+          QObject::connect(
+              dp, &rp::dashboard::atlas_shell::AtlasDecisionsPanel::decisions_load_completed, &app,
+              [&app, &grab, w, dp](bool ok) {
+                if (!ok) {
+                  std::cerr << "atlas_shell_demo (319): live /lore/decisions fetch failed\n";
+                  app.exit(1);
+                  return;
+                }
+                QTimer::singleShot(250, &app, [&app, &grab, w, dp]() {
+                  // 1. Default live Decisions tab (newest first, 156 decisions, Filter: Rose chip).
+                  grab("319_01_decisions_tab_newest_first_live.png");
+
+                  // 2. Filter by entity ("rose") -> shows Supersedes + Superseded decisions for Rose.
+                  dp->set_entity_filter(QStringLiteral("rose"));
+                  grab("319_02_decisions_entity_rose_superseded_live.png");
+                  dp->clear_entity_filter();
+
+                  // 3. Filter by date range (2026-11-24 .. 2026-11-28).
+                  dp->set_date_range(QStringLiteral("2026-11-24"), QStringLiteral("2026-11-28"));
+                  grab("319_03_decisions_date_range_live.png");
+
+                  // 4. Filter §1 Rules -> shows canon rules incl. Rule 5 Retired badge.
+                  dp->set_canon_rules_only(true);
+                  grab("319_04_decisions_canon_rules_retired_live.png");
+
+                  dp->reset_layout();
+                  app.quit();
+                });
+              },
+              Qt::SingleShotConnection);
+          w->set_drawer_tab(rp::dashboard::atlas_shell::DrawerTab::Decisions);
+        });
+        return;
+      }
+
       if (mode == QStringLiteral("314")) {
         if (!index_ready || !changes_ready || started_capture) return;
         started_capture = true;

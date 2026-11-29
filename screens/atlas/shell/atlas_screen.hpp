@@ -91,12 +91,13 @@ class AtlasAvatarWidget;
 class AtlasChangesPanel;
 class AtlasCommitDiffDialog;
 class AtlasConnectionPanel;
+class AtlasDecisionsPanel;
 class AtlasDocsHealthPanel;
 class AtlasMentionsSection;
 class AtlasOpenQuestionsPanel;
 
 enum class SelectionKind { None, Region, Building, Character, Faction };
-enum class DrawerTab { Inspector = 0, Directory = 1, OpenGaps = 2, Changes = 3 };
+enum class DrawerTab { Inspector = 0, Directory = 1, OpenGaps = 2, Changes = 3, Decisions = 4 };
 
 class AtlasWidget : public QWidget {
   Q_OBJECT
@@ -265,6 +266,7 @@ class AtlasWidget : public QWidget {
   QString selected_building_region_id() const { return selected_building_region_id_; }
   QString last_copied_commit_sha() const { return last_copied_commit_sha_; }
   AtlasChangesPanel* changes_panel() const { return changes_panel_; }
+  AtlasDecisionsPanel* decisions_panel() const { return decisions_panel_; }
   AtlasMentionsSection* mentions_section() const { return mentions_section_; }
   PortraitVisualState hero_portrait_state() const;
   bool hero_portrait_has_image() const;
@@ -458,6 +460,7 @@ class AtlasWidget : public QWidget {
   QPushButton* tab_directory_btn_ = nullptr;
   QPushButton* tab_gaps_btn_ = nullptr;
   QPushButton* tab_changes_btn_ = nullptr;
+  QPushButton* tab_decisions_btn_ = nullptr;
   QPushButton* collapse_drawer_btn_ = nullptr;
   QStackedWidget* drawer_stack_ = nullptr;
 
@@ -515,6 +518,9 @@ class AtlasWidget : public QWidget {
 
   // Tab 3: Recent lore changes (#296)
   AtlasChangesPanel* changes_panel_ = nullptr;
+
+  // Tab 4: Canon decision ledger (#319)
+  AtlasDecisionsPanel* decisions_panel_ = nullptr;
 };
 
 class AtlasScreen final : public rp::dashboard::Screen {
