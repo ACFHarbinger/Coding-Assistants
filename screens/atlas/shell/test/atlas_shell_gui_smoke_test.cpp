@@ -25,6 +25,7 @@
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_mentions_section.hpp"
+#include "dashboard/screens/atlas/shell/atlas_open_questions_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
 
@@ -369,7 +370,64 @@ constexpr const char* kConcordanceJson = R"json({
   ]
 })json";
 
-// Loopback mock server serving /lore/index sequence, /lore/portrait/<id>, /lore/changes, and /lore/concordance.
+constexpr const char* kOpenQuestionsJson = R"json({
+  "head": "fc45aa12",
+  "files_scanned": 2,
+  "lint_ok": true,
+  "lint_error": null,
+  "counts": {
+    "questions": 3,
+    "groups": 2,
+    "aged": 3,
+    "markers": {"todo-overseer": 2, "open": 1, "hypothesis": 0, "question-mark": 0, "lint-gap": 0},
+    "lint_gaps": 0
+  },
+  "groups": [
+    {
+      "id": "charlotte",
+      "label": "Charlotte",
+      "oldest": "2026-11-07T10:00:53Z",
+      "questions": [
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": 4,
+          "anchor": "#charlotte",
+          "quote": "TODO(overseer) — Charlotte origin region still open.",
+          "markers": ["todo-overseer"],
+          "source": "doc",
+          "age": {"commit": "bff57685", "date": "2026-11-07T10:00:53Z", "subject": "add brief"}
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": 3,
+          "anchor": "#charlotte",
+          "quote": "Still open for review.",
+          "markers": ["open"],
+          "source": "doc",
+          "age": {"commit": "cb1edc88", "date": "2026-11-25T10:00:00Z", "subject": "recheck"}
+        }
+      ]
+    },
+    {
+      "id": "sovereign_sanctum",
+      "label": "The Sovereign Sanctum",
+      "oldest": "2026-11-28T05:11:39Z",
+      "questions": [
+        {
+          "file": "docs/design/characters/boss_1_brief.md",
+          "line": 2,
+          "anchor": "sovereign_sanctum",
+          "quote": "TODO(overseer): confirm Sovereign Sanctum placement.",
+          "markers": ["todo-overseer"],
+          "source": "json",
+          "age": {"commit": "84705441", "date": "2026-11-28T05:11:39Z", "subject": "draft pins"}
+        }
+      ]
+    }
+  ]
+})json";
+
+// Loopback mock server serving /lore/index, /lore/portrait/<id>, /lore/changes, /lore/concordance, and /lore/open-questions.
 class MockLoreServer {
  public:
   MockLoreServer() {
@@ -441,6 +499,13 @@ class MockLoreServer {
         } else if (req.find("GET /lore/changes?since=") != std::string::npos) {
           code = 200;
           body = kRecentChangesJson;
+        } else if (req.find("GET /lore/open-questions?format=json") != std::string::npos) {
+          code = 200;
+          body = kOpenQuestionsJson;
+        } else if (req.find("GET /lore/open-questions") != std::string::npos) {
+          code = 200;
+          content_type = "text/markdown; charset=utf-8";
+          body = "# Lore open questions\n";
         } else if (req.find("GET /lore/changes ") != std::string::npos) {
           code = 200;
           body = kEntityChangesJson;
@@ -993,6 +1058,58 @@ int main(int argc, char* argv[]) {
     ms->set_expanded(false);
   }
 
+  // 7d. Open Questions in Gaps tab & Inspector (#302): grouped oldest-first, age formatting,
+  //     Inspector summary link -> Gaps focus, row click -> entity select, Open Source, and error.
+  {
+    w->set_search_query({});
+    auto* oqp = w->open_questions_panel();
+    check(oqp != nullptr, "AtlasWidget exposes AtlasOpenQuestionsPanel in Gaps tab");
+    oqp->set_reference_date_override(QStringLiteral("2026-11-29"));
+    wait_until(app, [&]() { return w->open_questions_total_count() == 3; });
+    check(w->open_questions_total_count() == 3 && oqp->visible_group_count() == 2 &&
+              oqp->status_strip()->state() == StripState::Hidden,
+          "Open questions sub-list loads 3 questions across 2 groups from /lore/open-questions");
+    check(w->open_gaps_count() >= 2,
+          "Existing lint gaps in the Gaps tab remain intact alongside Open questions");
+
+    // Inspector shows "Open questions: 2 (oldest 22 days)" for Charlotte and links into Gaps.
+    w->select_character(QStringLiteral("charlotte"), false);
+    check(w->inspector_open_questions_summary().contains(
+              QStringLiteral("Open questions: 2 (oldest 22 days)")),
+          "Charlotte Inspector displays exact Open questions count and oldest age");
+
+    w->open_entity_open_questions(QStringLiteral("charlotte"));
+    check(w->drawer_tab() == rp::dashboard::atlas_shell::DrawerTab::OpenGaps &&
+              oqp->focused_group_id() == QStringLiteral("charlotte") &&
+              oqp->visible_group_count() == 1 && oqp->visible_question_row_count() == 2,
+          "Inspector open-questions link switches to Gaps tab focused on Charlotte's group");
+
+    // Clicking a question row for sovereign_sanctum selects it on map/graph while staying on Gaps.
+    oqp->clear_entity_focus();
+    check(oqp->visible_group_count() == 2, "Show all restores all open-question groups");
+    emit oqp->question_row_clicked(QStringLiteral("sovereign_sanctum"),
+                                   QStringLiteral("The Sovereign Sanctum"),
+                                   QStringLiteral("sovereign_sanctum"));
+    check(w->selection_kind() == rp::dashboard::atlas_shell::SelectionKind::Region &&
+              w->selected_id() == QStringLiteral("sovereign_sanctum") &&
+              w->drawer_tab() == rp::dashboard::atlas_shell::DrawerTab::OpenGaps,
+          "Clicking an open-question row selects the entity on map/graph without leaving Gaps");
+
+    // Clicking Open Source on a question row opens read-only preview at the exact line.
+    bool clicked_oq_open = false;
+    for (auto* btn : oqp->findChildren<QPushButton*>()) {
+      if (btn->text() == QStringLiteral("Open Source")) {
+        btn->click();
+        clicked_oq_open = true;
+        break;
+      }
+    }
+    check(clicked_oq_open && w->last_opened_source_file() == QStringLiteral("docs/design/bibles/lore_bible.md") &&
+              w->last_opened_source_line() == 4 && w->active_source_dialog() != nullptr,
+          "Open Source on an open-question row opens read-only preview at the exact file:line");
+    if (w->active_source_dialog()) w->active_source_dialog()->close();
+  }
+
   // 8. Empty state on third /lore/index response.
   w->reload();
   wait_until(app, [&]() { return w->status_strip()->state() == StripState::Empty; });
@@ -1010,6 +1127,12 @@ int main(int argc, char* argv[]) {
   wait_until(app, [&]() { return cp->status_strip()->state() == StripState::Error; });
   check(cp->status_strip()->state() == StripState::Error,
         "Recent changes ScreenStatusStrip enters Error state when control server is down");
+  w->refresh_open_questions();
+  wait_until(app, [&]() {
+    return w->open_questions_panel()->status_strip()->state() == StripState::Error;
+  });
+  check(w->open_questions_panel()->status_strip()->state() == StripState::Error,
+        "Open questions ScreenStatusStrip enters Error state when control server is down");
 
   std::filesystem::remove_all(tmp, ec);
   if (g_failures > 0) {

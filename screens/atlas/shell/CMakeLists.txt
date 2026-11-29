@@ -11,6 +11,8 @@ add_library(atlas_shell_core STATIC
   atlas_concordance_model.hpp
   atlas_index_model.cpp
   atlas_index_model.hpp
+  atlas_open_questions_model.cpp
+  atlas_open_questions_model.hpp
   atlas_saved_views.cpp
   atlas_saved_views.hpp
 )
@@ -47,6 +49,10 @@ if(BUILD_TESTING)
   )
   target_compile_options(atlas_concordance_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_concordance_core_tests COMMAND atlas_concordance_core_tests)
+  add_executable(atlas_open_questions_core_tests test/atlas_open_questions_core_test.cpp)
+  target_link_libraries(atlas_open_questions_core_tests PRIVATE atlas_shell_core)
+  target_compile_options(atlas_open_questions_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_open_questions_core_tests COMMAND atlas_open_questions_core_tests)
 endif()
 
 if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
@@ -57,6 +63,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     atlas_changes_panel.hpp
     atlas_mentions_section.cpp
     atlas_mentions_section.hpp
+    atlas_open_questions_panel.cpp
+    atlas_open_questions_panel.hpp
     atlas_screen.cpp
     atlas_screen.hpp
     register.cpp
