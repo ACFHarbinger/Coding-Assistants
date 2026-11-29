@@ -8,9 +8,11 @@
 #include <QWidget>
 
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "atlas_graph_model.hpp"
+#include "atlas_graph_path.hpp"
 #include "dashboard/screens/atlas/shell/atlas_index_model.hpp"
 
 class QLabel;
@@ -35,6 +37,14 @@ class AtlasGraphWidget : public QWidget {
 
   void set_selected_entity(const QString& id);
   QString selected_entity() const { return selected_id_; }
+
+  // Shortest-path overlay (#313): highlights path nodes/edges and dims non-path items.
+  void set_highlighted_paths(const PathFindResult& result);
+  void clear_highlighted_paths();
+  bool has_highlighted_paths() const { return path_result_.active(); }
+  const PathFindResult& highlighted_paths() const { return path_result_; }
+  int highlighted_node_count() const { return static_cast<int>(path_node_ids_.size()); }
+  int highlighted_edge_count() const { return static_cast<int>(path_edge_ids_.size()); }
 
   void fit_to_window();
   void zoom_in();
@@ -67,13 +77,18 @@ class AtlasGraphWidget : public QWidget {
   void rebuild_layout();
   void rebuild_view();
   void rebuild_labels();
+  void update_summary_banner();
+  bool is_path_edge(const GraphLayoutEdge& e) const;
+  bool is_path_node(const GraphLayoutNode& n) const;
   QPointF world_to_view(QPointF world) const;
   QPointF view_to_world(QPointF view) const;
   void apply_zoom_at(QPointF view_pos, double new_zoom);
-  void paint_edge(class QPainter& p, const GraphLayoutEdge& e, bool selected, bool hovered) const;
-  void paint_node(class QPainter& p, const GraphLayoutNode& n, bool selected, bool hovered) const;
+  void paint_edge(class QPainter& p, const GraphLayoutEdge& e, bool selected, bool hovered,
+                  bool highlighted, bool dimmed) const;
+  void paint_node(class QPainter& p, const GraphLayoutNode& n, bool selected, bool hovered,
+                  bool highlighted, bool dimmed, const QString& endpoint_badge) const;
   void paint_label(class QPainter& p, const QString& text, QPointF centre, double box_w,
-                   const QColor& color, bool emphasised) const;
+                   const QColor& color, bool emphasised, bool highlighted, bool dimmed) const;
 
   rp::dashboard::atlas_shell::AtlasIndex owned_index_;
   const rp::dashboard::atlas_shell::AtlasIndex* index_ = nullptr;
@@ -84,6 +99,10 @@ class AtlasGraphWidget : public QWidget {
   QString selected_id_;
   int hovered_node_ = -1;
   int hovered_edge_ = -1;
+
+  PathFindResult path_result_;
+  std::unordered_set<std::string> path_node_ids_;
+  std::unordered_set<std::string> path_edge_ids_;
 
   double zoom_ = 1.0;
   QPointF pan_{0.0, 0.0};

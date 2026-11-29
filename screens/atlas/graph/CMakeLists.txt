@@ -7,6 +7,8 @@ cmake_minimum_required(VERSION 3.22)
 add_library(atlas_graph_core STATIC
   atlas_graph_model.cpp
   atlas_graph_model.hpp
+  atlas_graph_path.cpp
+  atlas_graph_path.hpp
 )
 target_include_directories(atlas_graph_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../../../..)
 target_link_libraries(atlas_graph_core PUBLIC atlas_shell_core)
@@ -17,6 +19,11 @@ if(BUILD_TESTING)
   target_link_libraries(atlas_graph_core_tests PRIVATE atlas_graph_core)
   target_compile_options(atlas_graph_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_graph_core_tests COMMAND atlas_graph_core_tests)
+
+  add_executable(atlas_graph_path_core_tests test/atlas_graph_path_core_test.cpp)
+  target_link_libraries(atlas_graph_path_core_tests PRIVATE atlas_graph_core)
+  target_compile_options(atlas_graph_path_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_graph_path_core_tests COMMAND atlas_graph_path_core_tests)
 endif()
 
 if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)

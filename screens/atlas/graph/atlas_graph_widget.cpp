@@ -95,6 +95,9 @@ bool AtlasGraphWidget::set_index_json(const std::string& json_text, std::string*
   }
   owned_index_ = std::move(parsed);
   index_ = &owned_index_;
+  path_result_ = {};
+  path_node_ids_.clear();
+  path_edge_ids_.clear();
   fitted_once_ = false;
   rebuild_layout();
   rebuild_view();
@@ -106,6 +109,9 @@ void AtlasGraphWidget::set_index(const rp::dashboard::atlas_shell::AtlasIndex* i
   if (idx && idx != &owned_index_) owned_index_ = *idx;
   if (!idx) owned_index_ = {};
   index_ = idx ? &owned_index_ : nullptr;
+  path_result_ = {};
+  path_node_ids_.clear();
+  path_edge_ids_.clear();
   fitted_once_ = false;
   rebuild_layout();
   rebuild_view();
@@ -138,9 +144,88 @@ void AtlasGraphWidget::set_selected_entity(const QString& id) {
   update();
 }
 
+void AtlasGraphWidget::set_highlighted_paths(const PathFindResult& result) {
+  path_result_ = result;
+  path_node_ids_.clear();
+  path_edge_ids_.clear();
+  if (path_result_.active()) {
+    for (const auto& nid : path_result_.highlighted_node_ids) path_node_ids_.insert(nid);
+    for (const auto& eid : path_result_.highlighted_edge_keys) path_edge_ids_.insert(eid);
+  }
+  rebuild_labels();
+  update_summary_banner();
+  update();
+}
+
+void AtlasGraphWidget::clear_highlighted_paths() {
+  if (!path_result_.active() && path_node_ids_.empty() && path_edge_ids_.empty()) return;
+  path_result_ = {};
+  path_node_ids_.clear();
+  path_edge_ids_.clear();
+  rebuild_labels();
+  update_summary_banner();
+  update();
+}
+
+bool AtlasGraphWidget::is_path_edge(const GraphLayoutEdge& e) const {
+  if (path_edge_ids_.empty()) return false;
+  if (!e.key.empty() && path_edge_ids_.find(e.key) != path_edge_ids_.end()) return true;
+  if (!e.id.empty() && path_edge_ids_.find(e.id) != path_edge_ids_.end()) return true;
+  return false;
+}
+
+bool AtlasGraphWidget::is_path_node(const GraphLayoutNode& n) const {
+  return !path_node_ids_.empty() && path_node_ids_.find(n.id) != path_node_ids_.end();
+}
+
+void AtlasGraphWidget::update_summary_banner() {
+  if (!summary_) return;
+  if (!index_) {
+    summary_->setText(QStringLiteral("§7 Relationship Graph — no index loaded"));
+    summary_->setStyleSheet(
+        QStringLiteral("QLabel { color: #f0e2d0; background: #1a110e; padding: 8px 12px; "
+                       "border-bottom: 1px solid #463022; font-weight: bold; }"));
+    return;
+  }
+  if (path_result_.active()) {
+    const QString border = path_result_.found ? QStringLiteral("#c49a45") : QStringLiteral("#a15242");
+    const QString bg = path_result_.found ? QStringLiteral("#241a10") : QStringLiteral("#261412");
+    summary_->setStyleSheet(
+        QStringLiteral("QLabel { color: #f6e7cf; background: %1; padding: 8px 12px; "
+                       "border-bottom: 2px solid %2; font-weight: bold; }")
+            .arg(bg, border));
+    summary_->setText(QStringLiteral("§7 Path Finder — %1")
+                          .arg(QString::fromStdString(path_result_.summary)));
+    const int w = std::max(width(), 200);
+    const int h = summary_->hasHeightForWidth() ? summary_->heightForWidth(w)
+                                                : summary_->sizeHint().height();
+    summary_->setGeometry(0, 0, width(), std::max(h, 32));
+    return;
+  }
+  summary_->setStyleSheet(
+      QStringLiteral("QLabel { color: #f0e2d0; background: #1a110e; padding: 8px 12px; "
+                     "border-bottom: 1px solid #463022; font-weight: bold; }"));
+  summary_->setText(
+      QStringLiteral("§7 Relationship Graph — %1/%2 nodes · %3/%4 edges  ·  "
+                     "solid = decided  ·  dashed = open  ·  click a node to inspect")
+          .arg(view_.visible_nodes.size())
+          .arg(layout_.nodes.size())
+          .arg(view_.visible_edges.size())
+          .arg(layout_.edges.size()));
+  const int w = std::max(width(), 200);
+  const int h = summary_->hasHeightForWidth() ? summary_->heightForWidth(w)
+                                              : summary_->sizeHint().height();
+  summary_->setGeometry(0, 0, width(), std::max(h, 32));
+}
+
 void AtlasGraphWidget::rebuild_labels() {
-  // Edges of the selected node, and the hovered edge, get their full label placed first.
+  // Highlighted path edges first, then hovered edge, then edges of the selected/hovered node.
   std::vector<std::size_t> priority;
+  if (!path_edge_ids_.empty()) {
+    for (std::size_t idx : view_.visible_edges) {
+      if (is_path_edge(layout_.edges[idx])) priority.push_back(idx);
+    }
+  }
   if (hovered_edge_ >= 0) priority.push_back(static_cast<std::size_t>(hovered_edge_));
   const std::string sel = selected_id_.toStdString();
   std::string hov;
@@ -166,20 +251,12 @@ void AtlasGraphWidget::rebuild_layout() {
 void AtlasGraphWidget::rebuild_view() {
   if (!index_) {
     view_ = {};
-    if (summary_) summary_->setText(QStringLiteral("§7 Relationship Graph — no index loaded"));
+    update_summary_banner();
     return;
   }
   apply_graph_filter(*index_, layout_, filter_, view_);
   rebuild_labels();
-  if (summary_) {
-    summary_->setText(
-        QStringLiteral("§7 Relationship Graph — %1/%2 nodes · %3/%4 edges  ·  "
-                       "solid = decided  ·  dashed = open  ·  click a node to inspect")
-            .arg(view_.visible_nodes.size())
-            .arg(layout_.nodes.size())
-            .arg(view_.visible_edges.size())
-            .arg(layout_.edges.size()));
-  }
+  update_summary_banner();
 }
 
 QPointF AtlasGraphWidget::world_to_view(QPointF world) const {
@@ -256,71 +333,124 @@ void AtlasGraphWidget::paintEvent(QPaintEvent*) {
   }
 
   const std::string sel_id = selected_id_.toStdString();
+  const bool path_active = path_result_.active();
+
+  // Pass 1: non-highlighted edges (dimmed when path overlay is active).
   for (std::size_t idx : view_.visible_edges) {
     const auto& e = layout_.edges[idx];
+    if (path_active && is_path_edge(e)) continue;
     const bool sel = !sel_id.empty() && (e.from == sel_id || e.to == sel_id);
-    paint_edge(p, e, sel, static_cast<int>(idx) == hovered_edge_);
+    paint_edge(p, e, sel, static_cast<int>(idx) == hovered_edge_, false, path_active);
   }
+  // Pass 2: highlighted path edges on top so they are never obscured by background curves.
+  if (path_active) {
+    for (std::size_t idx : view_.visible_edges) {
+      const auto& e = layout_.edges[idx];
+      if (!is_path_edge(e)) continue;
+      const bool sel = !sel_id.empty() && (e.from == sel_id || e.to == sel_id);
+      paint_edge(p, e, sel, static_cast<int>(idx) == hovered_edge_, true, false);
+    }
+  }
+
   for (std::size_t idx : view_.visible_nodes) {
     const auto& n = layout_.nodes[idx];
     const bool sel = (n.id == sel_id);
-    paint_node(p, n, sel, static_cast<int>(idx) == hovered_node_);
+    const bool hi = path_active && is_path_node(n);
+    const bool dim = path_active && !hi;
+    QString badge;
+    if (path_active) {
+      if (n.id == path_result_.from_id && n.id == path_result_.to_id) {
+        badge = QStringLiteral("A=B");
+      } else if (n.id == path_result_.from_id) {
+        badge = QStringLiteral("A");
+      } else if (n.id == path_result_.to_id) {
+        badge = QStringLiteral("B");
+      }
+    }
+    paint_node(p, n, sel, static_cast<int>(idx) == hovered_node_, hi, dim, badge);
   }
 
   // Labels last, so nodes never cover them. Placed labels never overlap nodes or each other;
-  // the selected / hovered node's labels are placed first and shown in full.
+  // highlighted path edges and selected/hovered edges are placed first and shown in full.
   for (const auto& lab : labels_) {
-    if (!lab.full && zoom_ < 0.45) continue;
     const auto& e = layout_.edges[lab.edge];
-    QColor color = edge_color(e.style, e.mechanics);
-    if (lab.full) color = color.lighter(130);
+    const bool hi = path_active && is_path_edge(e);
+    const bool dim = path_active && !hi;
+    if (!lab.full && !hi && zoom_ < 0.45) continue;
+    QColor color = hi ? (e.style == "dashed" ? QColor("#ffbe76") : QColor("#fce19c"))
+                      : edge_color(e.style, e.mechanics);
+    if (!hi && lab.full) color = color.lighter(130);
     paint_label(p, QString::fromStdString(lab.text), world_to_view(QPointF(lab.x, lab.y)),
-                lab.w * zoom_, color, lab.full);
+                lab.w * zoom_, color, lab.full || hi, hi, dim);
   }
 }
 
 void AtlasGraphWidget::paint_label(QPainter& p, const QString& text, QPointF centre, double box_w,
-                                   const QColor& color, bool emphasised) const {
+                                   const QColor& color, bool emphasised, bool highlighted,
+                                   bool dimmed) const {
+  p.save();
+  if (dimmed) p.setOpacity(0.18);
   QFont lf = font();
   // Scales with zoom like the placement estimate, so a label stays inside its placed box.
-  lf.setPointSizeF(std::max(6.0, 8.5 * zoom_));
+  lf.setPointSizeF(std::max(6.0, (highlighted ? 8.8 : 8.5) * zoom_));
+  if (highlighted) lf.setBold(true);
   p.setFont(lf);
   const QFontMetrics fm(lf);
-  // Elide to the placed box (its world width at this zoom).
+  // Elide to the placed box (highlighted path labels get generous room so short phrases read cleanly).
+  const double effective_w = highlighted ? std::max(box_w * 1.35, 110.0) : box_w;
   const QString shown =
-      fm.elidedText(text, Qt::ElideRight, static_cast<int>(std::max(16.0, box_w)));
+      fm.elidedText(text, Qt::ElideRight, static_cast<int>(std::max(16.0, effective_w)));
   const QRect br = fm.boundingRect(shown);
-  const QRectF box(centre.x() - br.width() * 0.5 - 4, centre.y() - br.height() * 0.5 - 2,
-                   br.width() + 8, br.height() + 4);
-  p.setPen(Qt::NoPen);
-  p.setBrush(QColor(20, 13, 10, emphasised ? 240 : 215));
-  p.drawRoundedRect(box, 3.0, 3.0);
+  const QRectF box(centre.x() - br.width() * 0.5 - 5, centre.y() - br.height() * 0.5 - 2,
+                   br.width() + 10, br.height() + 4);
+  if (highlighted) {
+    p.setPen(QPen(color, 1.1));
+    p.setBrush(QColor(34, 23, 14, 248));
+  } else {
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(20, 13, 10, emphasised ? 240 : 215));
+  }
+  p.drawRoundedRect(box, 3.5, 3.5);
   p.setPen(color);
   p.drawText(box, Qt::AlignCenter, shown);
+  p.restore();
 }
 
 void AtlasGraphWidget::paint_edge(QPainter& p, const GraphLayoutEdge& e, bool selected,
-                                 bool hovered) const {
+                                 bool hovered, bool highlighted, bool dimmed) const {
+  p.save();
+  if (dimmed) p.setOpacity(0.17);
   const QPointF a = world_to_view(QPointF(e.x0, e.y0));
   const QPointF b = world_to_view(QPointF(e.x1, e.y1));
   const QPointF c1((a.x() * 0.55 + b.x() * 0.45), a.y());
   const QPointF c2((a.x() * 0.45 + b.x() * 0.55), b.y());
-  QColor color = edge_color(e.style, e.mechanics);
-  if (hovered || selected) color = color.lighter(130);
-  QPen pen(color, selected ? 2.6 : 1.6);
+  QPainterPath path;
+  path.moveTo(a);
+  path.cubicTo(c1, c2, b);
+
+  QColor color = highlighted ? (e.style == "dashed" ? QColor("#ffad5c") : QColor("#f6d37b"))
+                             : edge_color(e.style, e.mechanics);
+  if (!highlighted && (hovered || selected)) color = color.lighter(130);
+
+  if (highlighted) {
+    QColor glow = color;
+    glow.setAlpha(82);
+    QPen glow_pen(glow, 7.6, Qt::SolidLine, Qt::RoundCap);
+    p.setPen(glow_pen);
+    p.drawPath(path);
+  }
+
+  QPen pen(color, highlighted ? 3.2 : (selected ? 2.6 : 1.6));
   if (e.style == "dashed") {
     pen.setStyle(Qt::DashLine);
-    pen.setDashPattern({6, 4});
+    pen.setDashPattern(highlighted ? QList<qreal>{7, 4} : QList<qreal>{6, 4});
   } else if (e.style == "undirected") {
     pen.setStyle(Qt::SolidLine);
-    pen.setWidthF(selected ? 3.0 : 2.2);
+    pen.setWidthF(highlighted ? 3.4 : (selected ? 3.0 : 2.2));
   } else {
     pen.setStyle(Qt::SolidLine);
   }
   p.setPen(pen);
-  QPainterPath path;
-  path.moveTo(a);
-  path.cubicTo(c1, c2, b);
   p.drawPath(path);
 
   if (e.style != "undirected") {
@@ -329,10 +459,14 @@ void AtlasGraphWidget::paint_edge(QPainter& p, const GraphLayoutEdge& e, bool se
   if (e.style == "bidirectional") {
     draw_arrow_head(p, c1, a, color);
   }
+  p.restore();
 }
 
 void AtlasGraphWidget::paint_node(QPainter& p, const GraphLayoutNode& n, bool selected,
-                                 bool hovered) const {
+                                 bool hovered, bool highlighted, bool dimmed,
+                                 const QString& endpoint_badge) const {
+  p.save();
+  if (dimmed) p.setOpacity(0.24);
   const QPointF c = world_to_view(QPointF(n.x, n.y));
   const double w = n.w * zoom_;
   const double h = n.h * zoom_;
@@ -340,9 +474,19 @@ void AtlasGraphWidget::paint_node(QPainter& p, const GraphLayoutNode& n, bool se
   QColor fill = kind_fill(n.kind);
   QColor stroke = kind_stroke(n.kind);
   if (hovered) fill = fill.lighter(130);
-  if (selected) stroke = QColor("#f6d37b");
+  if (highlighted) {
+    fill = fill.lighter(122);
+    stroke = !endpoint_badge.isEmpty() ? QColor("#f6d37b") : QColor("#8ae6c1");
+    QColor halo = stroke;
+    halo.setAlpha(68);
+    p.setPen(QPen(halo, 5.5));
+    p.setBrush(Qt::NoBrush);
+    p.drawRoundedRect(box.adjusted(-1.5, -1.5, 1.5, 1.5), 9.0 * zoom_, 9.0 * zoom_);
+  } else if (selected) {
+    stroke = QColor("#f6d37b");
+  }
   p.setBrush(fill);
-  QPen pen(stroke, selected ? 2.4 : 1.4);
+  QPen pen(stroke, (highlighted || selected) ? 2.6 : 1.4);
   if (n.undecided) pen.setStyle(Qt::DashLine);
   p.setPen(pen);
   p.drawRoundedRect(box, 8.0 * zoom_, 8.0 * zoom_);
@@ -363,12 +507,31 @@ void AtlasGraphWidget::paint_node(QPainter& p, const GraphLayoutNode& n, bool se
   p.setFont(nf);
   p.setPen(kind_text(n.kind));
   p.drawText(text_box, Qt::AlignCenter | Qt::TextWordWrap, name);
+
+  if (!endpoint_badge.isEmpty()) {
+    QFont bf = font();
+    bf.setBold(true);
+    bf.setPointSizeF(std::clamp(8.5 * zoom_, 7.0, 10.0));
+    p.setFont(bf);
+    const QFontMetrics bfm(bf);
+    const double bw = std::max(18.0, static_cast<double>(bfm.horizontalAdvance(endpoint_badge)) + 10.0);
+    const double bh = std::max(16.0, static_cast<double>(bfm.height()) + 3.0);
+    const QRectF pill(box.left() - 4.0, box.top() - bh * 0.55, bw, bh);
+    p.setPen(QPen(QColor("#1a110e"), 1.2));
+    p.setBrush(QColor("#f6d37b"));
+    p.drawRoundedRect(pill, 4.0, 4.0);
+    p.setPen(QColor("#1a110e"));
+    p.drawText(pill, Qt::AlignCenter, endpoint_badge);
+  }
+  p.restore();
 }
 
 void AtlasGraphWidget::resizeEvent(QResizeEvent* event) {
   QWidget::resizeEvent(event);
   if (summary_) {
-    const int h = summary_->sizeHint().height();
+    const int w = std::max(width(), 200);
+    const int h = summary_->hasHeightForWidth() ? summary_->heightForWidth(w)
+                                                : summary_->sizeHint().height();
     summary_->setGeometry(0, 0, width(), std::max(h, 32));
   }
   // Keep the graph fitted (the stack resizes hidden pages too) until the user pans or zooms.

@@ -102,6 +102,34 @@ int main(int argc, char** argv) {
   }
   check(saw_sanctum, "search sanctum keeps the region node");
 
+  // #313: path-finder highlight overlay & clear.
+  w.set_search_query({});
+  app.processEvents();
+  const auto st_path =
+      rp::dashboard::atlas_graph::find_shortest_paths(w.index(), "scarlett", "thalassa");
+  w.set_highlighted_paths(st_path);
+  app.processEvents();
+  check(w.has_highlighted_paths() && w.highlighted_node_count() == 2 &&
+            w.highlighted_edge_count() == 1,
+        "#313 highlights Scarlett <-> Thalassa 1-hop path");
+  const QImage path_grab = w.grab().toImage();
+  check(image_not_blank(path_grab), "#313 highlighted path renders cleanly");
+
+  rp::dashboard::atlas_graph::PathFindOptions dec_opts;
+  dec_opts.decided_only = true;
+  const auto no_dec_path = rp::dashboard::atlas_graph::find_shortest_paths(
+      w.index(), "childhood_friend", "vaelen", dec_opts);
+  w.set_highlighted_paths(no_dec_path);
+  app.processEvents();
+  check(w.has_highlighted_paths() && !w.highlighted_paths().found &&
+            w.highlighted_node_count() == 2 && w.highlighted_edge_count() == 0,
+        "#313 decided-only no-path highlights zero edges (never infers one)");
+
+  w.clear_highlighted_paths();
+  app.processEvents();
+  check(!w.has_highlighted_paths() && w.highlighted_edge_count() == 0,
+        "#313 clear_highlighted_paths resets overlay");
+
   if (g_failures == 0) {
     std::cout << "ATLAS GRAPH GUI SMOKE PASS\n";
   }
