@@ -11,6 +11,7 @@
 
 #include <cassert>
 #include <iostream>
+#include "dashboard/testutil/isolated_settings.hpp"
 
 #if defined(RP_REVIEW_WITH_PLAYER) && RP_REVIEW_WITH_PLAYER
 #include "clip_player_widget.hpp"
@@ -19,6 +20,7 @@
 using namespace rp::dashboard::review;
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   qputenv("QT_QPA_PLATFORM", "offscreen");
   QApplication app(argc, argv);
 

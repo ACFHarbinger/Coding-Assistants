@@ -12,10 +12,12 @@
 #include <QImage>
 #include <cassert>
 #include <filesystem>
+#include "dashboard/testutil/isolated_settings.hpp"
 
 using namespace rp::dashboard::extract;
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QApplication app(argc, argv);
 

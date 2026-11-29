@@ -21,6 +21,7 @@
 #include <sstream>
 #include <string>
 
+#include "dashboard/testutil/isolated_settings.hpp"
 #include "dashboard/screens/atlas/graph3d/atlas_graph_3d_window.hpp"
 
 namespace {
@@ -63,6 +64,7 @@ void capture_window(rp::dashboard::atlas_graph_3d::AtlasGraph3DWindow& win,
 }  // namespace
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   QApplication app(argc, argv);
   std::setlocale(LC_NUMERIC, "C");
 

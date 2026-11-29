@@ -7,6 +7,7 @@
 #include <string>
 #include <thread>
 
+#include "dashboard/testutil/isolated_settings.hpp"
 #include "dashboard/app/extract_screen.hpp"
 #include "dashboard/app/main_window.hpp"
 #include "dashboard/app/server_launcher.hpp"
@@ -58,6 +59,7 @@ void check(bool cond, const char* msg) {
 }  // namespace
 
 int main(int argc, char* argv[]) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   qputenv("QT_QPA_PLATFORM", "offscreen");
   QApplication app(argc, argv);
   std::setlocale(LC_NUMERIC, "C");

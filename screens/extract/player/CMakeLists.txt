@@ -114,3 +114,13 @@ else()
     "sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config"
   )
 endif()
+
+# #304: tests/demos isolate LayoutStore via dashboard/testutil/isolated_settings.hpp
+if(TARGET screen_common_qt)
+  if(TARGET extract_player_demo)
+    target_link_libraries(extract_player_demo PRIVATE screen_common_qt)
+  endif()
+  if(TARGET extract_player_gui_smoke)
+    target_link_libraries(extract_player_gui_smoke PRIVATE screen_common_qt)
+  endif()
+endif()

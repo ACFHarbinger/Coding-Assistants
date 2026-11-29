@@ -5,10 +5,12 @@
 #include <QTest>
 #include <clocale>
 #include <iostream>
+#include "dashboard/testutil/isolated_settings.hpp"
 
 using namespace rp::dashboard::training;
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   qputenv("QT_QPA_PLATFORM", "offscreen");
   QApplication app(argc, argv);
   std::setlocale(LC_NUMERIC, "C");

@@ -54,3 +54,13 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND AND RP_DASHBOARD_HAS_QT_QUICK3D)
     set_tests_properties(atlas_graph_3d_gui_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
   endif()
 endif()
+
+# #304: tests/demos isolate LayoutStore via dashboard/testutil/isolated_settings.hpp
+if(TARGET screen_common_qt)
+  if(TARGET atlas_graph_3d_demo)
+    target_link_libraries(atlas_graph_3d_demo PRIVATE screen_common_qt)
+  endif()
+  if(TARGET atlas_graph_3d_gui_smoke)
+    target_link_libraries(atlas_graph_3d_gui_smoke PRIVATE screen_common_qt)
+  endif()
+endif()
