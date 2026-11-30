@@ -58,6 +58,7 @@
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/shell/atlas_changes_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_commit_diff_dialog.hpp"
+#include "dashboard/screens/atlas/shell/atlas_decisions_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_open_questions_panel.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_poster_export.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
@@ -403,6 +404,7 @@ AtlasWidget::~AtlasWidget() {
 void AtlasWidget::set_api_client(rp::dashboard::ApiClient* api) {
   api_ = api;
   if (changes_panel_) changes_panel_->set_api_client(api_);
+  if (decisions_panel_) decisions_panel_->set_api_client(api_);
   if (active_commit_diff_dialog_) active_commit_diff_dialog_->set_api_client(api_);
 #if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
   if (map_widget_) map_widget_->set_api_client(api_);  // U4 pin portraits via /lore/portrait
@@ -489,6 +491,7 @@ void AtlasWidget::build_ui() {
     refresh_open_gaps();
     if (open_questions_panel_) open_questions_panel_->set_search_query(q);
     if (docs_health_panel_) docs_health_panel_->set_search_query(q);
+    if (decisions_panel_) decisions_panel_->set_search_query(q);
   });
   bar->addWidget(search_edit_, 1);
 
@@ -700,14 +703,14 @@ void AtlasWidget::build_ui() {
       "QFrame { background: #1c130f; border: 1px solid #463022; border-radius: 8px; }");
   auto* tab_lay = new QHBoxLayout(tab_bar);
   tab_lay->setContentsMargins(6, 5, 6, 5);
-  tab_lay->setSpacing(4);
+  tab_lay->setSpacing(3);
 
   auto compact_tab_style = [](const QString& bg, const QString& fg, const QString& border,
                               const QString& checked_bg, const QString& checked_fg,
                               const QString& checked_border) {
     return QStringLiteral(
                "QPushButton { background: %1; color: %2; border: 1px solid %3; "
-               "border-radius: 10px; padding: 3px 8px; font-weight: bold; font-size: 11px; }"
+               "border-radius: 10px; padding: 3px 6px; font-weight: bold; font-size: 11px; }"
                "QPushButton:hover { border-color: #e5b254; }"
                "QPushButton:checked { background: %4; color: %5; border: 1px solid %6; }")
         .arg(bg, fg, border, checked_bg, checked_fg, checked_border);
@@ -752,6 +755,17 @@ void AtlasWidget::build_ui() {
   connect(tab_changes_btn_, &QPushButton::clicked, this,
           [this]() { set_drawer_tab(DrawerTab::Changes); });
   tab_lay->addWidget(tab_changes_btn_);
+
+  tab_decisions_btn_ = new QPushButton(QStringLiteral("Decisions"), tab_bar);
+  tab_decisions_btn_->setCheckable(true);
+  tab_decisions_btn_->setCursor(Qt::PointingHandCursor);
+  tab_decisions_btn_->setToolTip(
+      QStringLiteral("Canon decision ledger — dated overseer decisions & §1 rules (#319)"));
+  tab_decisions_btn_->setStyleSheet(
+      compact_tab_style("#261a14", "#d6c5ff", "#4e3729", "#281e3d", "#e4d8ff", "#9b82e0"));
+  connect(tab_decisions_btn_, &QPushButton::clicked, this,
+          [this]() { set_drawer_tab(DrawerTab::Decisions); });
+  tab_lay->addWidget(tab_decisions_btn_);
 
   tab_lay->addStretch(1);
 
@@ -1322,6 +1336,36 @@ void AtlasWidget::build_ui() {
           });
   drawer_stack_->addWidget(changes_panel_);
 
+  // ---- Drawer Tab 4: Canon Decision Ledger (#319) ----
+  decisions_panel_ = new AtlasDecisionsPanel(drawer_stack_);
+  decisions_panel_->set_entity_display_resolver([this](const QString& id) {
+    const std::string sid = id.toStdString();
+    if (const auto* ch = find_character(index_, sid)) return QString::fromStdString(ch->name);
+    if (const auto* r = find_region(index_, sid)) return QString::fromStdString(r->title);
+    const auto fb = find_building(index_, sid);
+    if (fb.building) return QString::fromStdString(fb.building->title);
+    if (const auto* f = find_faction(index_, sid)) return QString::fromStdString(f->name);
+    return id;
+  });
+  connect(decisions_panel_, &AtlasDecisionsPanel::entity_selected, this,
+          [this](const QString& id) {
+            set_drawer_collapsed(false);
+            if (select_character(id, true)) return;
+            if (select_pin(id, true)) return;
+            const auto fb = find_building(index_, id.toStdString());
+            if (fb.region && fb.building) {
+              select_building(QString::fromStdString(fb.region->id),
+                              QString::fromStdString(fb.building->id), true);
+              return;
+            }
+            select_faction(id);
+          });
+  connect(decisions_panel_, &AtlasDecisionsPanel::open_source_requested, this,
+          [this](const QString& file_rel, const QString& anchor, int line) {
+            open_source_location(file_rel, anchor, line, true);
+          });
+  drawer_stack_->addWidget(decisions_panel_);
+
   drawer_root->addWidget(drawer_stack_, 1);
 
   main_splitter_->addWidget(view_stack_);
@@ -1445,6 +1489,7 @@ void AtlasWidget::sync_drawer_tabs() {
   if (tab_directory_btn_) tab_directory_btn_->setChecked(drawer_tab_ == DrawerTab::Directory);
   if (tab_gaps_btn_) tab_gaps_btn_->setChecked(drawer_tab_ == DrawerTab::OpenGaps);
   if (tab_changes_btn_) tab_changes_btn_->setChecked(drawer_tab_ == DrawerTab::Changes);
+  if (tab_decisions_btn_) tab_decisions_btn_->setChecked(drawer_tab_ == DrawerTab::Decisions);
 }
 
 void AtlasWidget::set_nudge_mode(bool on) {
@@ -1694,6 +1739,10 @@ void AtlasWidget::reload() {
       (drawer_tab_ == DrawerTab::Changes || changes_panel_->loaded_once() ||
        (map_widget_ && map_widget_->changed_since_enabled()))) {
     changes_panel_->refresh();
+  }
+  if (decisions_panel_ &&
+      (drawer_tab_ == DrawerTab::Decisions || decisions_panel_->loaded_once())) {
+    decisions_panel_->refresh();
   }
   // Fetch read-only concordance once per index load and cache client-side (#301).
   refresh_concordance();
@@ -2741,6 +2790,8 @@ void AtlasWidget::set_drawer_tab(DrawerTab tab) {
   sync_drawer_tabs();
   if (tab == DrawerTab::Changes && changes_panel_) {
     changes_panel_->ensure_loaded();
+  } else if (tab == DrawerTab::Decisions && decisions_panel_) {
+    decisions_panel_->ensure_loaded();
   }
 }
 
@@ -2816,6 +2867,10 @@ void AtlasWidget::reset_layout() {
   }
   sync_connection_panel_visibility();
   if (changes_panel_) changes_panel_->reset_layout();
+  if (decisions_panel_) {
+    decisions_panel_->reset_layout();
+    decisions_panel_->set_search_query({});
+  }
   if (open_questions_panel_) {
     open_questions_panel_->clear_entity_focus();
     open_questions_panel_->set_search_query({});
@@ -3462,34 +3517,33 @@ void AtlasWidget::sync_map_change_highlights() {
 }
 
 void AtlasWidget::sync_changes_panel_selection() {
-  if (!changes_panel_) return;
+  auto push = [this](const QString& kind, const QString& id, const QString& label) {
+    if (changes_panel_) changes_panel_->set_current_selection(kind, id, label);
+    if (decisions_panel_) decisions_panel_->set_current_selection(kind, id, label);
+  };
   if (selection_kind_ == SelectionKind::None || selected_id_.isEmpty()) {
-    changes_panel_->set_current_selection({}, {}, {});
+    push({}, {}, {});
     return;
   }
   const std::string sid = selected_id_.toStdString();
   if (selection_kind_ == SelectionKind::Character) {
     const auto* ch = find_character(index_, sid);
-    changes_panel_->set_current_selection(
-        QStringLiteral("character"), selected_id_,
-        ch ? QString::fromStdString(ch->name) : selected_id_);
+    push(QStringLiteral("character"), selected_id_,
+         ch ? QString::fromStdString(ch->name) : selected_id_);
   } else if (selection_kind_ == SelectionKind::Region) {
     const auto* r = find_region(index_, sid);
-    changes_panel_->set_current_selection(
-        QStringLiteral("region"), selected_id_,
-        r ? QString::fromStdString(r->title) : selected_id_);
+    push(QStringLiteral("region"), selected_id_,
+         r ? QString::fromStdString(r->title) : selected_id_);
   } else if (selection_kind_ == SelectionKind::Building) {
     const auto fb = find_building(index_, sid, selected_building_region_id_.toStdString());
-    changes_panel_->set_current_selection(
-        QStringLiteral("building"), selected_id_,
-        fb.building ? QString::fromStdString(fb.building->title) : selected_id_);
+    push(QStringLiteral("building"), selected_id_,
+         fb.building ? QString::fromStdString(fb.building->title) : selected_id_);
   } else if (selection_kind_ == SelectionKind::Faction) {
     const auto* f = find_faction(index_, sid);
-    changes_panel_->set_current_selection(
-        QStringLiteral("faction"), selected_id_,
-        f ? QString::fromStdString(f->name) : selected_id_);
+    push(QStringLiteral("faction"), selected_id_,
+         f ? QString::fromStdString(f->name) : selected_id_);
   } else {
-    changes_panel_->set_current_selection({}, {}, {});
+    push({}, {}, {});
   }
 }
 
@@ -4507,6 +4561,11 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
                  "atlas recent lore changes git history feed commits", [this]() {
                    widget_->set_drawer_collapsed(false);
                    widget_->set_drawer_tab(DrawerTab::Changes);
+                 }});
+  out.push_back({"atlas.drawer.decisions", "Show Canon Decisions Ledger Tab", "Atlas", "",
+                 "atlas canon decisions ledger overseer rules superseded", [this]() {
+                   widget_->set_drawer_collapsed(false);
+                   widget_->set_drawer_tab(DrawerTab::Decisions);
                  }});
   out.push_back({"atlas.map.changed_since", "Toggle Map 'Changed Since' Highlight", "Atlas", "",
                  "atlas changed since highlight ring glow commits diff map", [this]() {

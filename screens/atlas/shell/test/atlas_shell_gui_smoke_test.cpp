@@ -29,6 +29,7 @@
 #include "dashboard/screens/atlas/shell/atlas_commit_diff_dialog.hpp"
 #include "dashboard/screens/atlas/shell/atlas_completeness_card.hpp"
 #include "dashboard/screens/atlas/shell/atlas_connection_panel.hpp"
+#include "dashboard/screens/atlas/shell/atlas_decisions_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_docs_health_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_mentions_section.hpp"
 #include "dashboard/screens/atlas/shell/atlas_open_questions_panel.hpp"
@@ -589,6 +590,50 @@ class MockLoreServer {
         } else if (req.find("GET /lore/changes?since=") != std::string::npos) {
           code = 200;
           body = kRecentChangesJson;
+        } else if (req.find("GET /lore/decisions") != std::string::npos) {
+          code = 200;
+          body = R"json({
+            "count": 4,
+            "decisions": [
+              {
+                "date": "2026-11-16",
+                "text": "Earlier Charlotte uniform note.",
+                "quote": "Earlier Charlotte uniform note (overseer, 2026-11-16).",
+                "file": "docs/design/bibles/lore_bible.md",
+                "anchor": "#charlotte",
+                "line": 2,
+                "entity_ids": ["charlotte"]
+              },
+              {
+                "date": "2026-11-28",
+                "text": "Charlotte leads Squad 1; this replaces the earlier uniform note.",
+                "quote": "Charlotte leads Squad 1 (overseer, 2026-11-28; replaces earlier).",
+                "file": "docs/design/bibles/lore_bible.md",
+                "anchor": "#charlotte",
+                "line": 4,
+                "entity_ids": ["charlotte", "iron_conservatory"],
+                "supersedes": ["docs/design/bibles/lore_bible.md:2"]
+              },
+              {
+                "date": "2026-11-24",
+                "text": "Thalassa rules the Iron Conservatory exam floor.",
+                "quote": "Thalassa rules the Iron Conservatory exam floor (overseer, 2026-11-24).",
+                "file": "docs/design/bibles/lore_bible.md",
+                "anchor": "#61-grand-arbiter-thalassa",
+                "line": 3,
+                "entity_ids": ["thalassa", "iron_conservatory"]
+              },
+              {
+                "date": null,
+                "text": "Retired fiction: old names stay retired.",
+                "quote": "5. Retired fiction: old names stay retired.",
+                "file": "docs/design/bibles/lore_bible.md",
+                "anchor": "#1-canon-rules",
+                "line": 1,
+                "entity_ids": ["charlotte"]
+              }
+            ]
+          })json";
         } else if (req.find("GET /lore/open-questions?format=json") != std::string::npos) {
           code = 200;
           body = kOpenQuestionsJson;
@@ -1620,6 +1665,85 @@ int main(int argc, char* argv[]) {
     check(!w->gaps_sort_by_missing(), "#318 disabling 'Most missing' restores lint gaps");
   }
 
+  // 7m. (runs before 7i, which swaps in the full lore fixture) Canon Decisions drawer tab (#319):
+  //     newest-first ordering, superseded/retired marks, selection-driven entity filter chip,
+  //     date-range filter, LayoutStore persistence, Ctrl+K command, and read-only Open Source.
+  {
+    auto* dp = w->decisions_panel();
+    check(dp != nullptr, "#319 exposes AtlasDecisionsPanel");
+    if (dp) {
+      w->select_character(QStringLiteral("charlotte"), false);
+      check(dp->current_selection_id() == QStringLiteral("charlotte"),
+            "#319 Decisions panel tracks current Atlas selection for entity chip");
+
+      bool found_dec_cmd = false;
+      for (const auto& cmd : screen.commands()) {
+        if (cmd.id == "atlas.drawer.decisions") {
+          found_dec_cmd = true;
+          cmd.invoke();
+          break;
+        }
+      }
+      check(found_dec_cmd && w->drawer_tab() == rp::dashboard::atlas_shell::DrawerTab::Decisions,
+            "#319 Ctrl+K 'atlas.drawer.decisions' opens Decisions tab");
+
+      wait_until(app, [&]() {
+        return dp->loaded_once() && dp->status_strip()->state() == StripState::Hidden &&
+               dp->displayed_decisions_count() == 4;
+      });
+      check(dp->displayed_decisions_count() == 4,
+            "#319 loads all 4 decisions from GET /lore/decisions");
+      check(dp->displayed_decisions()[0].date.has_value() &&
+                *dp->displayed_decisions()[0].date == "2026-11-28" &&
+                dp->displayed_decisions()[0].has_supersedes(),
+            "#319 sorts newest dated decision first with supersedes metadata");
+      check(dp->displayed_decisions()[2].is_superseded() &&
+                dp->displayed_decisions()[3].is_canon_rule() &&
+                dp->displayed_decisions()[3].mentions_retired,
+            "#319 computes reverse Superseded mark and Retired §1 canon rule mark");
+
+      // Filter by entity ("thalassa") narrows to 1 decision.
+      dp->set_entity_filter(QStringLiteral("thalassa"));
+      check(dp->displayed_decisions_count() == 1 &&
+                dp->displayed_decisions()[0].date.has_value() &&
+                *dp->displayed_decisions()[0].date == "2026-11-24",
+            "#319 entity filter narrows decisions to selected entity");
+      dp->clear_entity_filter();
+      check(dp->displayed_decisions_count() == 4,
+            "#319 clearing entity filter restores all 4 decisions");
+
+      // Filter by date range excludes undated §1 rules and out-of-range dates.
+      dp->set_date_range(QStringLiteral("2026-11-20"), QStringLiteral("2026-11-28"));
+      check(dp->displayed_decisions_count() == 2,
+            "#319 date-range filter keeps strictly in-range dated decisions (2 of 4)");
+
+      // LayoutStore persistence round-trip.
+      dp->set_entity_filter(QStringLiteral("charlotte"));
+      {
+        rp::dashboard::atlas_shell::AtlasDecisionsPanel restored;
+        check(restored.entity_filter_id() == QStringLiteral("charlotte") &&
+                  restored.date_from() == QStringLiteral("2026-11-20") &&
+                  restored.date_to() == QStringLiteral("2026-11-28"),
+              "#319 LayoutStore persists entity and date-range filters");
+      }
+
+      // Open Source jumps read-only source preview to exact line.
+      emit dp->open_source_requested(QStringLiteral("docs/design/bibles/lore_bible.md"),
+                                     QStringLiteral("#charlotte"), 4);
+      check(w->last_opened_source_file() == QStringLiteral("docs/design/bibles/lore_bible.md") &&
+                w->last_opened_source_line() == 4 && w->active_source_dialog() != nullptr,
+            "#319 Open Source opens read-only source preview at exact decision line");
+      if (w->active_source_dialog()) w->active_source_dialog()->close();
+
+      // Reset layout clears persisted filters cleanly.
+      dp->reset_layout();
+      check(dp->entity_filter_id().isEmpty() && dp->date_from().isEmpty() &&
+                dp->date_to().isEmpty() && !dp->canon_rules_only() &&
+                dp->displayed_decisions_count() == 4,
+            "#319 reset_layout restores default Decisions filters");
+    }
+  }
+
   // 7i. §7 Graph "How are they connected?" shortest-path finder (#313):
   //     Ctrl+K "Connect X and Y", 2D graph path highlight, side-panel edge label/style/quote,
   //     decided-only toggle, 3-hop ties vs plain no-path, and clear/reset.
@@ -1832,6 +1956,12 @@ int main(int argc, char* argv[]) {
   });
   check(w->docs_health_panel()->status_strip()->state() == StripState::Error,
         "Docs health ScreenStatusStrip enters Error state when control server is down");
+  if (auto* dp = w->decisions_panel()) {
+    dp->refresh();
+    wait_until(app, [&]() { return dp->status_strip()->state() == StripState::Error; });
+    check(dp->status_strip()->state() == StripState::Error,
+          "Decisions ScreenStatusStrip enters Error state when control server is down");
+  }
 
   std::filesystem::remove_all(tmp, ec);
   if (g_failures > 0) {

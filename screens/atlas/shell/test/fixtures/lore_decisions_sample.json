@@ -1,0 +1,472 @@
+{
+  "count": 33,
+  "decisions": [
+    {
+      "anchor": "#312-elite-1--rose-halo-the-rose-halo-prelate",
+      "date": "2026-11-18",
+      "entity_ids": [
+        "circlet_guard",
+        "nyxara",
+        "thalassa"
+      ],
+      "file": "docs/design/bibles/art_bible.md",
+      "line": 92,
+      "quote": "Approved key art from [PR #86](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/86), merge `03c7c86`, under `game/art/concepts/elite-1/prelate/`. Brief: [`elite_1_brief.md`](../characters/elite_1_brief.md). She is 33 and average height. She keeps her dark-violet halo tentacles (Nyx's gift, as are Thalassa's), her thin iron circlet, her broken iron ring, and her backless oxblood-crimson battle leotard (overseer, 2026-11-18); the cassock register in the clothing guide does not apply to her combat body. The shared word with the Circlet Guard is not a conflict.",
+      "text": "Approved key art from PR #86, merge `03c7c86`, under `game/art/concepts/elite-1/prelate/`. Brief: `elite1brief.md`. She is 33 and average height. She keeps her dark-violet halo tentacles (Nyx's gift, as are Thalassa's), her thin iron circlet, her broken iron ring, and her backless oxblood-crimson battle leotard (overseer, 2026-11-18); the cassock register in the clothing guide does not apply to her combat body. The shared word with the Circlet Guard is not a conflict."
+    },
+    {
+      "anchor": "#50-mobs-and-elites",
+      "date": "2026-11-16",
+      "entity_ids": [
+        "circlet_guard",
+        "nyxara",
+        "rose",
+        "thalassa"
+      ],
+      "file": "docs/design/bibles/enemy_bible.md",
+      "line": 94,
+      "quote": "**Rose-Halo Prelate (elite).** A **33-year-old** senior instructor (overseer, 2026-11-16; this replaces the earlier 29). Brief: [`elite_1_brief.md`](../characters/elite_1_brief.md). She is a Conservatory instructor who raced Thalassa for Arbiter, went to Nyx of her own free will, lost, and rampaged. Look, from the approved art ([PR #86](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/86)): long loose dark rose-red hair; a narrow **broken iron ring** set with a rose-quartz gem (the ring stays with her; Boss 1 has none), with a crown of dark-violet suckered halo tentacles; a backless oxblood-crimson high-cut battle leotard, not a cassock. She keeps the tentacles, the halo, that leotard, and a thin iron circlet on her brow (overseer, 2026-11-18). The shared word with the Circlet Guard is not a conflict. The halo tentacles are Nyx's gift, as are Thalassa's. She is average height. The burning academy courtyard in the combat art is the rampage: she burned and damaged part of the academy, against Nyx's wishes. Charge fills the ring with ember. Her \"Master NYX\" mark glows violet; the Brand-Kept Acolyte's Nyx mark stays crimson. Violet here is a guideline reservation, not a hard rule — her tentacles and mark stand. No phases, no Brace: the elite is where a well-timed Climax visibly eats the whole Block 10 + Attack 6 step, and that is a success, not a bug. **Numbers:** solo HP is **45–50**, provisional until playtesting (overseer, 2026-11-18). The §4 row uses that range. Co-op stays 85 [H] (the Attack 16 becomes `all` at 10 each) and is provisional with the solo range. `game/data/encounters/p_a/elite_rival_adept.json` currently uses 45, inside the range, and that file stays at 45 until playtesting picks one value. Drop tests: if she is beaten in under 4 turns with Attack 16 unseen in more than half of runs, raise the tested HP before any cycle change; if she is confused with the boss at ship size, restyle the ring before anything else. Key art: [`prelate-combat.jpg`](../../../game/art/concepts/elite-1/prelate/prelate-combat.jpg), [`prelate-allure-t1-defiant.jpg`](../../../game/art/concepts/elite-1/prelate/prelate-allure-t1-defiant.jpg), [`prelate-allure-t1-devoted.jpg`](../../../game/art/concepts/elite-1/prelate/prelate-allure-t1-devoted.jpg).",
+      "supersedes": [
+        "docs/design/bibles/art_bible.md:92"
+      ],
+      "text": "Rose-Halo Prelate (elite). A 33-year-old senior instructor (overseer, 2026-11-16; this replaces the earlier 29). Brief: `elite1brief.md`. She is a Conservatory instructor who raced Thalassa for Arbiter, went to Nyx of her own free will, lost, and rampaged. Look, from the approved art (PR #86): long loose dark rose-red hair; a narrow broken iron ring set with a rose-quartz gem (the ring stays with her; Boss 1 has none), with a crown of dark-violet suckered halo tentacles; a backless oxblood-crimson high-cut battle leotard, not a cassock. She keeps the tentacles, the halo, that leotard, and a thin iron circlet on her brow (overseer, 2026-11-18). The shared word with the Circlet Guard is not a conflict. The halo tentacles are Nyx's gift, as are Thalassa's. She is average height. The burning academy courtyard in the combat art is the rampage: she burned and damaged part of the academy, against Nyx's wishes. Charge fills the ring with ember. Her \"Master NYX\" mark glows violet; the Brand-Kept Acolyte's Nyx mark stays crimson. Violet here is a guideline reservation, not a hard rule — her tentacles and mark stand. No phases, no Brace: the elite is where a well-timed Climax visibly eats the whole Block 10 + Attack 6 step, and that is a success, not a bug. Numbers: solo HP is 45–50, provisional until playtesting (overseer, 2026-11-18). The §4 row uses that range. Co-op stays 85 [H] (the Attack 16 becomes `all` at 10 each) and is provisional with the solo range. `game/data/encounters/pa/eliterivaladept.json` currently uses 45, inside the range, and that file stays at 45 until playtesting picks one value. Drop tests: if she is beaten in under 4 turns with Attack 16 unseen in more than half of runs, raise the tested HP before any cycle change; if she is confused with the boss at ship size, restyle the ring before anything else. Key art: `prelate-combat.jpg`, `prelate-allure-t1-defiant.jpg`, `prelate-allure-t1-devoted.jpg`."
+    },
+    {
+      "anchor": "#50-mobs-and-elites",
+      "date": "2026-11-28",
+      "entity_ids": [
+        "izumi",
+        "michiko",
+        "nyxara",
+        "sovereign_sanctum",
+        "thalassa",
+        "tsuki"
+      ],
+      "file": "docs/design/bibles/enemy_bible.md",
+      "line": 118,
+      "quote": "**Empress Michiko Kawashima, the Necromancer (elite, three bodies).** A self-deposed \"empress of the dead\" — cold, driven by revenge and domination — with two bound followers planted beside her at the start: **Izumi Uma**, her undead lady-in-waiting, and her own revived dog, the bone-and-shadow hound **Tsuki**. Brief: [`elite_3_brief.md`](../characters/elite_3_brief.md). Key art ([PR #85](https://github.com/ACFHarbinger/Project-Rogue-Play/pull/85)): [`necromancer-combat.jpg`](../../../game/art/concepts/elite-3/necromancer/necromancer-combat.jpg), [`necromancer-allure-t1.jpg`](../../../game/art/concepts/elite-3/necromancer/necromancer-allure-t1.jpg). **Decided (overseer):** Option B. The three bodies are pre-placed and independent: no shared HP, no link, nothing is summoned, and nothing is revived mid-fight, so the no-summons guideline in §12 still holds. Elites may be three bodies. She appears on stage 3, the Sanctum. Michiko is in her early twenties and began destroying her empire at 18; her eyes are violet, her skin is fair, and she is tall. Izumi Uma is in her late twenties, grey-pale as in the art, and short. Fight numbers are not locked; a provisional set inside the elite bands is in the brief §9.3, to be calibrated by playtesting. **Teaches:** kill order across three readable silhouettes (a crowned woman in a tattered robe, a woman in a pale kimono, a low bone hound). No phases and no Brace on any body. Her power is jet-black smoke with a dark purple edge-glow on smoke and eyes, not violet flesh; that sits beside the violet guideline for Thalassa and Nyxara's grafted arm, and it stands. Her empire was an eastern empire beyond the Sanctum (the combat art's torii and gothic ruin are that fallen place). She deposed herself. She raised only its capital, meaning the court, nobles and privileged; the capital is the dead city and the source of the zombie menace, the provinces live on as a free country with no emperor, and the Sanctum absorbed only the border (overseer, 2026-11-28). She now raises the Sanctum's dead to grow her army. The three fight bodies stay pre-placed.",
+      "text": "Empress Michiko Kawashima, the Necromancer (elite, three bodies). A self-deposed \"empress of the dead\" — cold, driven by revenge and domination — with two bound followers planted beside her at the start: Izumi Uma, her undead lady-in-waiting, and her own revived dog, the bone-and-shadow hound Tsuki. Brief: `elite3brief.md`. Key art (PR #85): `necromancer-combat.jpg`, `necromancer-allure-t1.jpg`. Decided (overseer): Option B. The three bodies are pre-placed and independent: no shared HP, no link, nothing is summoned, and nothing is revived mid-fight, so the no-summons guideline in §12 still holds. Elites may be three bodies. She appears on stage 3, the Sanctum. Michiko is in her early twenties and began destroying her empire at 18; her eyes are violet, her skin is fair, and she is tall. Izumi Uma is in her late twenties, grey-pale as in the art, and short. Fight numbers are not locked; a provisional set inside the elite bands is in the brief §9.3, to be calibrated by playtesting. Teaches: kill order across three readable silhouettes (a crowned woman in a tattered robe, a woman in a pale kimono, a low bone hound). No phases and no Brace on any body. Her power is jet-black smoke with a dark purple edge-glow on smoke and eyes, not violet flesh; that sits beside the violet guideline for Thalassa and Nyxara's grafted arm, and it stands. Her empire was an eastern empire beyond the Sanctum (the combat art's torii and gothic ruin are that fallen place). She deposed herself. She raised only its capital, meaning the court, nobles and privileged; the capital is the dead city and the source of the zombie menace, the provinces live on as a free country with no emperor, and the Sanctum absorbed only the border (overseer, 2026-11-28). She now raises the Sanctum's dead to grow her army. The three fight bodies stay pre-placed."
+    },
+    {
+      "anchor": "#1-canon-rules",
+      "date": null,
+      "entity_ids": [],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 23,
+      "quote": "1. A dated overseer decision is fact until a later one replaces it.",
+      "text": "A dated overseer decision is fact until a later one replaces it."
+    },
+    {
+      "anchor": "#1-canon-rules",
+      "date": null,
+      "entity_ids": [],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 24,
+      "quote": "2. Conflicts between sources with no overseer decision stay open (§11) and this file reports both sides.",
+      "text": "Conflicts between sources with no overseer decision stay open (§11) and this file reports both sides."
+    },
+    {
+      "anchor": "#1-canon-rules",
+      "date": null,
+      "entity_ids": [
+        "aster",
+        "nyxara",
+        "sabine",
+        "thalassa"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 25,
+      "quote": "3. Visual drafts (Thalassa v85c, Aster v18a, Nyxara v17a, the twins' duo v3d, Sabine v37j) are approved concepts, not locks ([`art_bible.md`](art_bible.md) §3.5–§3.9).",
+      "text": "Visual drafts (Thalassa v85c, Aster v18a, Nyxara v17a, the twins' duo v3d, Sabine v37j) are approved concepts, not locks (`artbible.md` §3.5–§3.9)."
+    },
+    {
+      "anchor": "#1-canon-rules",
+      "date": null,
+      "entity_ids": [],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 26,
+      "quote": "4. **[H]** numbers are not lore.",
+      "text": "[H] numbers are not lore."
+    },
+    {
+      "anchor": "#1-canon-rules",
+      "date": null,
+      "entity_ids": [
+        "charlotte"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 27,
+      "quote": "5. Retired fiction stays retired: Charlotte's \"Starlit Weaver-Duelist\" and Boss 2's Lady Séraphine / Quicksilver Mirror.",
+      "text": "Retired fiction stays retired: Charlotte's \"Starlit Weaver-Duelist\" and Boss 2's Lady Séraphine / Quicksilver Mirror."
+    },
+    {
+      "anchor": "#1-canon-rules",
+      "date": null,
+      "entity_ids": [],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 28,
+      "quote": "6. Proposal boxes are not canon.",
+      "text": "Proposal boxes are not canon."
+    },
+    {
+      "anchor": "#2-world-premise-and-tone",
+      "date": "2026-11-24",
+      "entity_ids": [
+        "annex",
+        "aster",
+        "bailiff",
+        "circlet_guard",
+        "cord_bound_bailiff",
+        "verity"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 38,
+      "quote": "**Sparring examiners and the True Final Boss (overseer decision 2026-11-24).** Enemies defeated and recruited to the Annex (Verity, Aster, the Circlet Guard, the Cord-Bound Bailiff) keep appearing in runs as methodical **sparring examiners**, sharpening the squad for a **True Final Boss**, an endgame threat the squad is not yet meant to beat. Higher Ascension means the examiners hold nothing back. The True Final Boss is the **overseer's own design** (with Codex and Grok Bot; overseer, 2026-11-24); no agent-designed lore is set for it here. Run-side detail: [`run_structure.md`](../run_structure.md) §2 and §8; hub: [`docs/planning/home-base-and-romance-spec-v0.md`](../../planning/home-base-and-romance-spec-v0.md) §2.2.",
+      "text": "Sparring examiners and the True Final Boss (overseer decision 2026-11-24). Enemies defeated and recruited to the Annex (Verity, Aster, the Circlet Guard, the Cord-Bound Bailiff) keep appearing in runs as methodical sparring examiners, sharpening the squad for a True Final Boss, an endgame threat the squad is not yet meant to beat. Higher Ascension means the examiners hold nothing back. The True Final Boss is the overseer's own design (with Codex and Grok Bot; overseer, 2026-11-24); no agent-designed lore is set for it here. Run-side detail: `runstructure.md` §2 and §8; hub: `docs/planning/home-base-and-romance-spec-v0.md` §2.2."
+    },
+    {
+      "anchor": "#21-geography-and-era",
+      "date": "2026-11-20",
+      "entity_ids": [
+        "human_homeland"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 48,
+      "quote": "- **Asia-like continent** (overseer, 2026-11-20, #96): humanity's homeland.",
+      "text": "Asia-like continent (overseer, 2026-11-20, #96): humanity's homeland."
+    },
+    {
+      "anchor": "#21-geography-and-era",
+      "date": "2026-11-20",
+      "entity_ids": [
+        "feline_homeland",
+        "sabine"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 49,
+      "quote": "- **North America-like continent** (overseer, 2026-11-20, #96): home of Sabine's feline species, the first non-humans found.",
+      "text": "North America-like continent (overseer, 2026-11-20, #96): home of Sabine's feline species, the first non-humans found."
+    },
+    {
+      "anchor": "#21-geography-and-era",
+      "date": "2026-11-28",
+      "entity_ids": [
+        "species_meeting_ground"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 50,
+      "quote": "- **Europe-like continent** (overseer, 2026-11-28): where human and feline nations meet. A nation of both species is born there.",
+      "text": "Europe-like continent (overseer, 2026-11-28): where human and feline nations meet. A nation of both species is born there."
+    },
+    {
+      "anchor": "#21-geography-and-era",
+      "date": "2026-11-28",
+      "entity_ids": [
+        "annex",
+        "iron_conservatory",
+        "quicksilver_gallery"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 52,
+      "quote": "- **The causeway island** (overseer, 2026-11-28): the Iron Conservatory, the Quicksilver Gallery and the Annex stand on the island on the causeway between the Europe-like and Asia-like continents. Their exact spots on the island are a Rogue Play draft.",
+      "text": "The causeway island (overseer, 2026-11-28): the Iron Conservatory, the Quicksilver Gallery and the Annex stand on the island on the causeway between the Europe-like and Asia-like continents. Their exact spots on the island are a Rogue Play draft."
+    },
+    {
+      "anchor": "#42-the-iron-conservatory--inferred-grouping",
+      "date": "2026-11-28",
+      "entity_ids": [
+        "aster",
+        "bailiff",
+        "circlet_guard",
+        "cord_bound_bailiff",
+        "nyxara",
+        "quicksilver_gallery",
+        "rose",
+        "scarlett",
+        "thalassa"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 86,
+      "quote": "Named roles: Grand Arbiter and chief examiner (Thalassa), a senior instructor (Rose-Halo Prelate — she raced Thalassa for Arbiter, went to Nyx of her own free will, then rampaged through part of the academy), a salon enforcer (Cord-Bound Bailiff), Gallery exam crew, sparring constructs, and **Aster**, its employee. The Circlet Guard is a rotating stage-2 boss; they are Quicksilver Gallery officers, not Conservatory staff (overseer, 2026-11-28). The salon's honour custom treats poison as dishonourable and guns as fair play, so its duellists hate Scarlett for the poison, not for a pistol ([`character_2_brief.md`](../characters/character_2_brief.md) §5).",
+      "text": "Named roles: Grand Arbiter and chief examiner (Thalassa), a senior instructor (Rose-Halo Prelate — she raced Thalassa for Arbiter, went to Nyx of her own free will, then rampaged through part of the academy), a salon enforcer (Cord-Bound Bailiff), Gallery exam crew, sparring constructs, and Aster, its employee. The Circlet Guard is a rotating stage-2 boss; they are Quicksilver Gallery officers, not Conservatory staff (overseer, 2026-11-28). The salon's honour custom treats poison as dishonourable and guns as fair play, so its duellists hate Scarlett for the poison, not for a pistol (`character2brief.md` §5)."
+    },
+    {
+      "anchor": "#53-sabine--draft",
+      "date": "2026-11-19",
+      "entity_ids": [
+        "rose",
+        "seraphine"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 117,
+      "quote": "- **Before the squad:** she studied on the Conservatory's surgery track in Seraphine's class, and the two were rivals for top student. On the day of Rose's courtyard fire she treated Seraphine's wounds and they grew closer; afterwards she left for the military as the squad's stitcher. Fair skin (overseer, 2026-11-19).",
+      "text": "Before the squad: she studied on the Conservatory's surgery track in Seraphine's class, and the two were rivals for top student. On the day of Rose's courtyard fire she treated Seraphine's wounds and they grew closer; afterwards she left for the military as the squad's stitcher. Fair skin (overseer, 2026-11-19)."
+    },
+    {
+      "anchor": "#56-tsubaki-kurogane--draft-squad-2",
+      "date": "2026-11-28",
+      "entity_ids": [
+        "annex",
+        "izumi",
+        "michiko",
+        "rose"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 134,
+      "quote": "- **Before the squad:** born to a poor family, she rose through the ranks to become the imperial court's fencing master. When the court fell to Michiko's revenge, Michiko spared her because she was not born privileged (overseer, 2026-11-28). The rest is `TODO(overseer)`: With no throne left to serve, she came west to the Conservatory's halls, and Squad 2 finds her in the Annex's Barracks Wing. Whether she knew Izumi Uma is open.",
+      "text": "Before the squad: born to a poor family, she rose through the ranks to become the imperial court's fencing master. When the court fell to Michiko's revenge, Michiko spared her because she was not born privileged (overseer, 2026-11-28). The rest is `TODO(overseer)`: With no throne left to serve, she came west to the Conservatory's halls, and Squad 2 finds her in the Annex's Barracks Wing. Whether she knew Izumi Uma is open."
+    },
+    {
+      "anchor": "#58-yuzuki-the-hydra--draft-squad-2",
+      "date": "2026-11-28",
+      "entity_ids": [
+        "eastern_empire",
+        "nyxara",
+        "vaelen"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 145,
+      "quote": "- **Identity:** 22, the youngest playable. A hybrid: half human from the eastern empire's island offshoot that was never destroyed, and half from Vaelen and Nyxara's ageless alchemist species, the people who invented the alchemic grafts. She has no graft herself `PROPOSED`, and her non-human side is the **Hermeti** (overseer, 28 Nov 2026), after Hermetic alchemy ([`character_8_brief.md`](../characters/character_8_brief.md) §1, §9.1).",
+      "text": "Identity: 22, the youngest playable. A hybrid: half human from the eastern empire's island offshoot that was never destroyed, and half from Vaelen and Nyxara's ageless alchemist species, the people who invented the alchemic grafts. She has no graft herself `PROPOSED`, and her non-human side is the Hermeti (overseer, 28 Nov 2026), after Hermetic alchemy (`character8brief.md` §1, §9.1)."
+    },
+    {
+      "anchor": "#61-grand-arbiter-thalassa-the-iron-tide--demo-boss",
+      "date": "2026-11-24",
+      "entity_ids": [
+        "annex",
+        "charlotte",
+        "charlottes_squad",
+        "nyxara",
+        "thalassa"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 163,
+      "quote": "- **Annex and the sparring-examiner fiction (overseer decision 2026-11-24).** \"Not returning\" (§8) means she does not rejoin Charlotte's squad; she still appears as the exam boss each run. Confirmed **staged path** (overseer, 2026-11-24): Thalassa arrives as a **visiting Annex guest** after the squad's first Stage 4 defeat, is promoted to a **full Annex resident** (*Arbiter's Alcove*) after completing a **Truce Assessment**, and **Nyxara may make occasional truce visits** in late-game scenes (draft beat sheet: [`thalassa-guest-to-resident-beat-sheet.md`](../../planning/thalassa-guest-to-resident-beat-sheet.md)). Her loyalty to Nyxara stays canon, her staying is her own choice, and she is **never coerced**, captured as a trophy or ordered to join; her post-defeat in-run barks turn proud and stern, in examiner style.",
+      "text": "Annex and the sparring-examiner fiction (overseer decision 2026-11-24). \"Not returning\" (§8) means she does not rejoin Charlotte's squad; she still appears as the exam boss each run. Confirmed staged path (overseer, 2026-11-24): Thalassa arrives as a visiting Annex guest after the squad's first Stage 4 defeat, is promoted to a full Annex resident (Arbiter's Alcove) after completing a Truce Assessment, and Nyxara may make occasional truce visits in late-game scenes (draft beat sheet: `thalassa-guest-to-resident-beat-sheet.md`). Her loyalty to Nyxara stays canon, her staying is her own choice, and she is never coerced, captured as a trophy or ordered to join; her post-defeat in-run barks turn proud and stern, in examiner style."
+    },
+    {
+      "anchor": "#64-other-named-figures",
+      "date": "2026-11-16",
+      "entity_ids": [
+        "circlet_guard",
+        "nyxara",
+        "rose",
+        "thalassa"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 193,
+      "quote": "- **Rose-Halo Prelate (Rose Halo):** a **33-year-old** senior instructor of average height (overseer, 2026-11-16; this replaces the earlier 29). Her broken iron ring is hers, not Boss 1's. She keeps a thin iron circlet; the shared word with the Circlet Guard is not a conflict. She raced Thalassa for Arbiter and went to Nyx of her own free will for the power to beat her, becoming one of Nyx's pets on the condition that she only spy on the Conservatory and report its dealings. She lost the post anyway, snapped, and burned and damaged part of the academy, against Nyx's wishes (§8). Today she is content as Nyx's pet and envious that Thalassa is the favourite. Brief: [`elite_1_brief.md`](../characters/elite_1_brief.md). She keeps her halo tentacles (Nyx's gift, as are Thalassa's), halo, and backless battle leotard (overseer, 2026-11-18).",
+      "supersedes": [
+        "docs/design/bibles/art_bible.md:92",
+        "docs/design/bibles/enemy_bible.md:94",
+        "docs/design/bibles/enemy_bible.md:118",
+        "docs/design/bibles/lore_bible.md:25",
+        "docs/design/bibles/lore_bible.md:38",
+        "docs/design/bibles/lore_bible.md:86",
+        "docs/design/bibles/lore_bible.md:117",
+        "docs/design/bibles/lore_bible.md:134",
+        "docs/design/bibles/lore_bible.md:145",
+        "docs/design/bibles/lore_bible.md:163"
+      ],
+      "text": "Rose-Halo Prelate (Rose Halo): a 33-year-old senior instructor of average height (overseer, 2026-11-16; this replaces the earlier 29). Her broken iron ring is hers, not Boss 1's. She keeps a thin iron circlet; the shared word with the Circlet Guard is not a conflict. She raced Thalassa for Arbiter and went to Nyx of her own free will for the power to beat her, becoming one of Nyx's pets on the condition that she only spy on the Conservatory and report its dealings. She lost the post anyway, snapped, and burned and damaged part of the academy, against Nyx's wishes (§8). Today she is content as Nyx's pet and envious that Thalassa is the favourite. Brief: `elite1brief.md`. She keeps her halo tentacles (Nyx's gift, as are Thalassa's), halo, and backless battle leotard (overseer, 2026-11-18)."
+    },
+    {
+      "anchor": "#64-other-named-figures",
+      "date": "2026-11-14",
+      "entity_ids": [
+        "annex",
+        "aster",
+        "circlet_guard",
+        "kestra",
+        "louise",
+        "maelis",
+        "quicksilver_gallery",
+        "victoria"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 194,
+      "quote": "- **The Circlet Guard:** a four-woman unit of Quicksilver Gallery officers. Each run picks them or Aster at random for stage 2 (§6.2a). **Louise Chevallier** 33, **Maelis** 25, **Kestra** 23, **Lady Victoria** 22 (overseer, 2026-11-14). They began as rivals and became lovers, and they chose their brands out of loyalty and affection. Once beaten, they join the Annex's Sparring wing together, and meeting the run is both a hunt and a rivalry. Brief: [`boss_4_brief.md`](../characters/boss_4_brief.md).",
+      "text": "The Circlet Guard: a four-woman unit of Quicksilver Gallery officers. Each run picks them or Aster at random for stage 2 (§6.2a). Louise Chevallier 33, Maelis 25, Kestra 23, Lady Victoria 22 (overseer, 2026-11-14). They began as rivals and became lovers, and they chose their brands out of loyalty and affection. Once beaten, they join the Annex's Sparring wing together, and meeting the run is both a hunt and a rivalry. Brief: `boss4brief.md`."
+    },
+    {
+      "anchor": "#64-other-named-figures",
+      "date": "2026-11-28",
+      "entity_ids": [
+        "annex",
+        "bailiff",
+        "cord_bound_bailiff",
+        "iron_conservatory"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 199,
+      "quote": "- **Cord-Bound Bailiff:** a 31-year-old salon enforcer of the Iron Conservatory (overseer, 2026-11-28: 31 everywhere). Lean, tan skin, short dark wavy hair, a scar under her left eye, and a white-taped right hand on a spherical stanchion mace ([`enemy_bible.md`](enemy_bible.md) §5). In combat she teaches that enemy block lasts through your turn. Once beaten, she joins the Annex in the Fixer wing (room level 3) and returns in runs as a sparring examiner. Backstory: `?`.",
+      "text": "Cord-Bound Bailiff: a 31-year-old salon enforcer of the Iron Conservatory (overseer, 2026-11-28: 31 everywhere). Lean, tan skin, short dark wavy hair, a scar under her left eye, and a white-taped right hand on a spherical stanchion mace (`enemybible.md` §5). In combat she teaches that enemy block lasts through your turn. Once beaten, she joins the Annex in the Fixer wing (room level 3) and returns in runs as a sparring examiner. Backstory: `?`."
+    },
+    {
+      "anchor": "#64-other-named-figures",
+      "date": "2026-11-24",
+      "entity_ids": [
+        "annex",
+        "vaelen",
+        "verity"
+      ],
+      "file": "docs/design/bibles/lore_bible.md",
+      "line": 201,
+      "quote": "- **Dr. Verity Nightshade:** a 40-year-old senior alchemist-scientist, a random elite ([`elite_2_brief.md`](../characters/elite_2_brief.md)). **Canon (overseer decision 2026-11-24):** Conservatory-affiliated, and the Annex's first alchemist resident, running the Apothecary once defeated (the overseer selected Verity as an initial base resident). Her quiet reagent tie to Vaelen stays as a lore hook; she is not a member of the Flesh-Smiths. Her earlier \"proposal, not canon\" status is lifted for the affiliation and the Apothecary role only; her backstory stays unplaced (§8).",
+      "text": "Dr. Verity Nightshade: a 40-year-old senior alchemist-scientist, a random elite (`elite2brief.md`). Canon (overseer decision 2026-11-24): Conservatory-affiliated, and the Annex's first alchemist resident, running the Apothecary once defeated (the overseer selected Verity as an initial base resident). Her quiet reagent tie to Vaelen stays as a lore hook; she is not a member of the Flesh-Smiths. Her earlier \"proposal, not canon\" status is lifted for the affiliation and the Apothecary role only; her backstory stays unplaced (§8)."
+    },
+    {
+      "anchor": "#94-relationships-foils-and-pair-gates",
+      "date": "2026-11-24",
+      "entity_ids": [
+        "annex",
+        "charlotte",
+        "scarlett"
+      ],
+      "file": "docs/design/characters/character_2_brief.md",
+      "line": 235,
+      "quote": "- **Fill:** fights won with both in the party, plus a small bonus for each combo above actually performed and for each hit Scarlett intercepts for Charlotte. A strict 1-character solo run fills nothing; a single-player run with a 2-character party or relay fills it exactly as local co-op does (fix 12, proposed, applied on the overseer's blanket approval 2026-11-24). A capped `1/run` hub gift or hangout in the Annex may add a small bonus; the Threshold 4 side-quest lock still stands (overseer decision 2026-11-24).",
+      "text": "Fill: fights won with both in the party, plus a small bonus for each combo above actually performed and for each hit Scarlett intercepts for Charlotte. A strict 1-character solo run fills nothing; a single-player run with a 2-character party or relay fills it exactly as local co-op does (fix 12, proposed, applied on the overseer's blanket approval 2026-11-24). A capped `1/run` hub gift or hangout in the Annex may add a small bonus; the Threshold 4 side-quest lock still stands (overseer decision 2026-11-24)."
+    },
+    {
+      "anchor": "#94-relationships-foils-and-pair-gates",
+      "date": "2026-11-24",
+      "entity_ids": [
+        "annex"
+      ],
+      "file": "docs/design/characters/character_2_brief.md",
+      "line": 244,
+      "quote": "- **Where it lives in the rules:** a per-pair integer in the save profile, threshold events the same way Allure emits `allure_threshold_crossed`, and a `relationship >= n` requirement on combo cards. The meter is party-only, so it rides on the hook (e) party and local co-op decisions (ROADMAP D6). Single-player runs default to a player-controlled 2-character party or relay, so it fills there too; an optional 1-character solo challenge fills zero pair meters (fix 12, proposed, applied on the overseer's blanket approval 2026-11-24). Save profile: `rp-profile@1`, key `pair:<a>+<b>` in `relationships` (`game/src/rules/meta/profile.hpp`, persisted under `user://profile.json` by `game/scripts/ui/profile_store.gd`, `#182`; fix 6). \"Camp\" in this brief means the Annex hub (GDD §3.3).",
+      "text": "Where it lives in the rules: a per-pair integer in the save profile, threshold events the same way Allure emits `allurethresholdcrossed`, and a `relationship >= n` requirement on combo cards. The meter is party-only, so it rides on the hook (e) party and local co-op decisions (ROADMAP D6). Single-player runs default to a player-controlled 2-character party or relay, so it fills there too; an optional 1-character solo challenge fills zero pair meters (fix 12, proposed, applied on the overseer's blanket approval 2026-11-24). Save profile: `rp-profile@1`, key `pair:<a>+<b>` in `relationships` (`game/src/rules/meta/profile.hpp`, persisted under `user://profile.json` by `game/scripts/ui/profilestore.gd`, `#182`; fix 6). \"Camp\" in this brief means the Annex hub (GDD §3.3)."
+    },
+    {
+      "anchor": "#94-relationships-foils-and-pair-gates",
+      "date": "2026-11-24",
+      "entity_ids": [
+        "annex"
+      ],
+      "file": "docs/design/characters/character_3_brief.md",
+      "line": 233,
+      "quote": "> **Where pair scenes play (fix 7, overseer decision 2026-11-24).** Any \"at the next rest\" beat is a **free pre-menu micro-beat** of 3–6 lines at a rest node (the Heal / Smith / Train pick stays available; [`run_structure.md`](../run_structure.md) §4). Full threshold and date scenes play in the Annex hub (Parlour and venues, [`docs/planning/home-base-and-romance-spec-v0.md`](../../planning/home-base-and-romance-spec-v0.md) §5.1). Every unlock is identical for Comrades and for romance (platonic parity, overseer decision 2026-11-24).",
+      "text": "> Where pair scenes play (fix 7, overseer decision 2026-11-24). Any \"at the next rest\" beat is a free pre-menu micro-beat of 3–6 lines at a rest node (the Heal / Smith / Train pick stays available; `runstructure.md` §4). Full threshold and date scenes play in the Annex hub (Parlour and venues, `docs/planning/home-base-and-romance-spec-v0.md` §5.1). Every unlock is identical for Comrades and for romance (platonic parity, overseer decision 2026-11-24)."
+    },
+    {
+      "anchor": "#1-identity-card-proportions--bearing",
+      "date": "2026-11-25",
+      "entity_ids": [
+        "annex",
+        "aurora",
+        "melisande",
+        "tsubaki"
+      ],
+      "file": "docs/design/characters/character_7_brief.md",
+      "line": 15,
+      "quote": "- **Display name / rank**: **Melisande** (overseer, 25 Nov 2026; a healer's name, chosen over sun names). Rank (overseer, 25 Nov 2026): **Surgeon Commander Melisande**, the fleet's senior medical officer. Short form **Melisande**: combat, menus and every other character use **Melisande**. **\"Mel\"** (overseer, 25 Nov 2026) belongs to Tsubaki and Aurora, who call her Mel in pair barks and Annex hub scenes once their meter with her reaches \"Leaned on\" (Threshold 3).",
+      "text": "Display name / rank: Melisande (overseer, 25 Nov 2026; a healer's name, chosen over sun names). Rank (overseer, 25 Nov 2026): Surgeon Commander Melisande, the fleet's senior medical officer. Short form Melisande: combat, menus and every other character use Melisande. \"Mel\" (overseer, 25 Nov 2026) belongs to Tsubaki and Aurora, who call her Mel in pair barks and Annex hub scenes once their meter with her reaches \"Leaned on\" (Threshold 3)."
+    },
+    {
+      "anchor": "#91-identity",
+      "date": "2026-11-24",
+      "entity_ids": [
+        "annex",
+        "vaelen"
+      ],
+      "file": "docs/design/characters/elite_2_brief.md",
+      "line": 132,
+      "quote": "- **Lore (canon affiliation, overseer 2026-11-24; Vaelen tie stays a lore hook).** An established, senior Conservatory-affiliated alchemist who runs the Annex's Apothecary once defeated ([`lore_bible.md`](../bibles/lore_bible.md) §6.4; fix 13). Her quiet reagent supply tie to **Vaelen's grafts** stays a lore hook without membership in the Flesh-Smiths; her earlier backstory placement remains unplaced.",
+      "text": "Lore (canon affiliation, overseer 2026-11-24; Vaelen tie stays a lore hook). An established, senior Conservatory-affiliated alchemist who runs the Annex's Apothecary once defeated (`lorebible.md` §6.4; fix 13). Her quiet reagent supply tie to Vaelen's grafts stays a lore hook without membership in the Flesh-Smiths; her earlier backstory placement remains unplaced."
+    },
+    {
+      "anchor": "#96-still-open",
+      "date": "2026-11-24",
+      "entity_ids": [
+        "annex",
+        "client",
+        "vaelen"
+      ],
+      "file": "docs/design/characters/elite_2_brief.md",
+      "line": 231,
+      "quote": "11. ~~Faction sentence, if the Conservatory-affiliate / Vaelen-client proposal is accepted~~ **Resolved (overseer 2026-11-24, fix 13):** Conservatory affiliation and Annex Apothecary role are canon in [`lore_bible.md`](../bibles/lore_bible.md) §6.4; her quiet Vaelen reagent tie stays a lore hook and her backstory stays unplaced.",
+      "text": "~~Faction sentence, if the Conservatory-affiliate / Vaelen-client proposal is accepted~~ Resolved (overseer 2026-11-24, fix 13): Conservatory affiliation and Annex Apothecary role are canon in `lorebible.md` §6.4; her quiet Vaelen reagent tie stays a lore hook and her backstory stays unplaced."
+    },
+    {
+      "anchor": "#1-high-concept--genre",
+      "date": "2026-11-24",
+      "entity_ids": [
+        "annex"
+      ],
+      "file": "docs/design/game_design_document.md",
+      "line": 16,
+      "quote": "**Hub and romance design inspiration (overseer decision 2026-11-24).** The persistent hub follows a Hamlet-style model (two currencies, small capped power, a multi-room upgradable hub, vendors, character-unlock buildings, romance unlocks), expanded with the multi-room upgradable hub of *Ship of Fools* (Tendrils) and romance venues (Annex & Courtship). Free-grid base placement in the style of *Fallout 4* and *The Riftbreaker* is parked as a post-launch stretch only. Research: [`docs/planning/research/meta-economy/`](../planning/research/meta-economy/final.md) and [`docs/planning/research/romance/`](../planning/research/romance/final.md); spec: [`docs/planning/home-base-and-romance-spec-v0.md`](../planning/home-base-and-romance-spec-v0.md).",
+      "text": "Hub and romance design inspiration (overseer decision 2026-11-24). The persistent hub follows a Hamlet-style model (two currencies, small capped power, a multi-room upgradable hub, vendors, character-unlock buildings, romance unlocks), expanded with the multi-room upgradable hub of Ship of Fools (Tendrils) and romance venues (Annex & Courtship). Free-grid base placement in the style of Fallout 4 and The Riftbreaker is parked as a post-launch stretch only. Research: `docs/planning/research/meta-economy/` and `docs/planning/research/romance/`; spec: `docs/planning/home-base-and-romance-spec-v0.md`."
+    },
+    {
+      "anchor": "#33-the-annex-home-hub",
+      "date": "2026-11-24",
+      "entity_ids": [
+        "annex"
+      ],
+      "file": "docs/design/game_design_document.md",
+      "line": 46,
+      "quote": "*Overseer decision 2026-11-24 (Hamlet-style hub; romance Option 3 \"Annex & Courtship\", with full platonic parity).* \"Camp\" in older briefs means **The Annex**, the squad's persistent home between runs (in the vertical slice, a T0 camp screen: Command Table plus Parlour pair-meter board and Gallery). It is a multi-room upgradable hub with vendors, character-unlock buildings and romance unlocks. It uses two persistent currencies, separate from the run-only Conservatory marks: **Annex Scrip** (`points`, paid on a win and on a loss) and **Exam Seals** (`wins`, which unlock Ascension). Permanent power is small and capped, about +20–25% at a maxed hub (starting loadout plus room and decor comfort), offset by a steeper Ascension ladder; every number is **[H]** pending `rp_sim`. Save data is `rp-profile@1` (`game/src/rules/meta/profile.hpp`), persisted atomically under `user://profile.json` (`game/scripts/ui/profile_store.gd`, `#182`), validated against hub data under `game/data/hub/{annex_wings,capped_power,ascension}.json` (`#175`/`#179`/`#181`), and surfaced in the T0 Annex camp screen (`game/scenes/ui/annex_camp.tscn`, `#176`/`#185`). Full design: [`docs/planning/home-base-and-romance-spec-v0.md`](../planning/home-base-and-romance-spec-v0.md) §2–§4. *(Fix 6, resolved by #163, #167, #175–#185; updated 2026-11-25.)*",
+      "text": "Overseer decision 2026-11-24 (Hamlet-style hub; romance Option 3 \"Annex & Courtship\", with full platonic parity). \"Camp\" in older briefs means The Annex, the squad's persistent home between runs (in the vertical slice, a T0 camp screen: Command Table plus Parlour pair-meter board and Gallery). It is a multi-room upgradable hub with vendors, character-unlock buildings and romance unlocks. It uses two persistent currencies, separate from the run-only Conservatory marks: Annex Scrip (`points`, paid on a win and on a loss) and Exam Seals (`wins`, which unlock Ascension). Permanent power is small and capped, about +20–25% at a maxed hub (starting loadout plus room and decor comfort), offset by a steeper Ascension ladder; every number is [H] pending `rpsim`. Save data is `rp-profile@1` (`game/src/rules/meta/profile.hpp`), persisted atomically under `user://profile.json` (`game/scripts/ui/profilestore.gd`, `#182`), validated against hub data under `game/data/hub/{annexwings,cappedpower,ascension}.json` (`#175`/`#179`/`#181`), and surfaced in the T0 Annex camp screen (`game/scenes/ui/annexcamp.tscn`, `#176`/`#185`). Full design: `docs/planning/home-base-and-romance-spec-v0.md` §2–§4. (Fix 6, resolved by #163, #167, #175–#185; updated 2026-11-25.)"
+    },
+    {
+      "anchor": "#4-content-tiers",
+      "date": "2026-11-24",
+      "entity_ids": [
+        "annex"
+      ],
+      "file": "docs/design/game_design_document.md",
+      "line": 57,
+      "quote": "**Distribution (overseer decision 2026-11-24, supersedes the 2026-11-12 base-game wording).** Every scene is built as a layered slot: a mandatory T1 layer plus an optional T2 overlay on the same composition, so a missing T2 layer never blocks meters, unlocks or Annex Scrip. On Steam, T1 ships in the base game; T2 ships as a separate Steam DLC depot, with an off-Steam uncensored backup. Rationale and store rules: [`docs/planning/steam-adult-dlc-research.md`](../planning/steam-adult-dlc-research.md); layered slots: [`docs/planning/home-base-and-romance-spec-v0.md`](../planning/home-base-and-romance-spec-v0.md) §5.2. *(Fix 4.)*",
+      "supersedes": [
+        "docs/design/bibles/lore_bible.md:38",
+        "docs/design/bibles/lore_bible.md:52",
+        "docs/design/bibles/lore_bible.md:134",
+        "docs/design/bibles/lore_bible.md:163",
+        "docs/design/bibles/lore_bible.md:194",
+        "docs/design/bibles/lore_bible.md:199",
+        "docs/design/bibles/lore_bible.md:201",
+        "docs/design/characters/character_2_brief.md:235",
+        "docs/design/characters/character_2_brief.md:244",
+        "docs/design/characters/character_3_brief.md:233",
+        "docs/design/characters/character_7_brief.md:15",
+        "docs/design/characters/elite_2_brief.md:132",
+        "docs/design/characters/elite_2_brief.md:231",
+        "docs/design/game_design_document.md:16",
+        "docs/design/game_design_document.md:46"
+      ],
+      "text": "Distribution (overseer decision 2026-11-24, supersedes the 2026-11-12 base-game wording). Every scene is built as a layered slot: a mandatory T1 layer plus an optional T2 overlay on the same composition, so a missing T2 layer never blocks meters, unlocks or Annex Scrip. On Steam, T1 ships in the base game; T2 ships as a separate Steam DLC depot, with an off-Steam uncensored backup. Rationale and store rules: `docs/planning/steam-adult-dlc-research.md`; layered slots: `docs/planning/home-base-and-romance-spec-v0.md` §5.2. (Fix 4.)"
+    },
+    {
+      "anchor": "#run-structure-project-rogue-play",
+      "date": "2026-11-24",
+      "entity_ids": [
+        "annex"
+      ],
+      "file": "docs/design/run_structure.md",
+      "line": 13,
+      "quote": "> **Overseer decisions 2026-11-24 (home hub; recorded here, not reopened).** **Supersedes** the 2026-11-12 base-game wording above for Steam: T1 ships in the Steam base game, T2 ships as a separate Steam DLC depot, with an off-Steam uncensored backup; scenes are layered slots (mandatory T1 layer plus optional T2 overlay), see [`game_design_document.md`](game_design_document.md) §4 and [`docs/planning/home-base-and-romance-spec-v0.md`](../planning/home-base-and-romance-spec-v0.md) §5.2. The squad's persistent home is **The Annex** (GDD §3.3; \"camp\" in older text means the Annex). Two persistent hub currencies, **Annex Scrip** (points, win or loss) and **Exam Seals** (wins, for Ascension), are separate from the run-only Conservatory marks of §5.4. Hub save data is `rp-profile@1` (`game/src/rules/meta/profile.hpp`), persisted under `user://profile.json` (`game/scripts/ui/profile_store.gd`, `#182`) alongside validated hub data under `game/data/hub/{annex_wings,capped_power,ascension}.json` (`#175`/`#179`/`#181`). *(Fixes 4 and 6; updated 2026-11-25.)*",
+      "supersedes": [
+        "docs/design/bibles/lore_bible.md:38",
+        "docs/design/bibles/lore_bible.md:52",
+        "docs/design/bibles/lore_bible.md:134",
+        "docs/design/bibles/lore_bible.md:163",
+        "docs/design/bibles/lore_bible.md:194",
+        "docs/design/bibles/lore_bible.md:199",
+        "docs/design/bibles/lore_bible.md:201",
+        "docs/design/characters/character_2_brief.md:235",
+        "docs/design/characters/character_2_brief.md:244",
+        "docs/design/characters/character_3_brief.md:233",
+        "docs/design/characters/character_7_brief.md:15",
+        "docs/design/characters/elite_2_brief.md:132",
+        "docs/design/characters/elite_2_brief.md:231",
+        "docs/design/game_design_document.md:16",
+        "docs/design/game_design_document.md:46",
+        "docs/design/game_design_document.md:57"
+      ],
+      "text": "> Overseer decisions 2026-11-24 (home hub; recorded here, not reopened). Supersedes the 2026-11-12 base-game wording above for Steam: T1 ships in the Steam base game, T2 ships as a separate Steam DLC depot, with an off-Steam uncensored backup; scenes are layered slots (mandatory T1 layer plus optional T2 overlay), see `gamedesigndocument.md` §4 and `docs/planning/home-base-and-romance-spec-v0.md` §5.2. The squad's persistent home is The Annex (GDD §3.3; \"camp\" in older text means the Annex). Two persistent hub currencies, Annex Scrip (points, win or loss) and Exam Seals (wins, for Ascension), are separate from the run-only Conservatory marks of §5.4. Hub save data is `rp-profile@1` (`game/src/rules/meta/profile.hpp`), persisted under `user://profile.json` (`game/scripts/ui/profilestore.gd`, `#182`) alongside validated hub data under `game/data/hub/{annexwings,cappedpower,ascension}.json` (`#175`/`#179`/`#181`). (Fixes 4 and 6; updated 2026-11-25.)"
+    }
+  ]
+}
