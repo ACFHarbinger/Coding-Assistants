@@ -222,6 +222,62 @@ def _sig_label(run: Path) -> str | None:
     return sig if sig in ("real", "noise", "mixed") else None
 
 
+def _sig_splits(run: Path) -> dict | None:
+    """Per-split noise-floor labels, ``{"dev": "real"|"noise"|None, "eval": ...}``, or None."""
+    data = _significance(run)
+    if not data:
+        return None
+    out = {}
+    for split in ("dev", "eval"):
+        block = data.get(split)
+        noise = block.get("noise") if isinstance(block, dict) else None
+        label = noise.get("label") if isinstance(noise, dict) else None
+        out[split] = label if label in ("real", "noise") else None
+    return out
+
+
+def _slot_dict(value) -> dict | None:
+    """A slot record reduced to its known fields, or None."""
+    if not isinstance(value, dict):
+        return None
+    index, cuda = value.get("index"), value.get("cuda")
+    return {"index": index if isinstance(index, int) and not isinstance(index, bool) else None,
+            "url": value["url"] if isinstance(value.get("url"), str) else None,
+            "cuda": str(cuda) if isinstance(cuda, (str, int)) and not isinstance(cuda, bool) else None,
+            "render_mode": value["render_mode"] if isinstance(value.get("render_mode"), str) else None}
+
+
+def _slot_fields(run: Path, summary: dict | None) -> dict:
+    """What a run recorded about GPU slots: ``slot`` (``summary.json``, else ``gpu_slot.txt``
+    as ``<index> <url> [<cuda>]``), ``base_slot``, ``base_rebased`` (the same-slot re-render
+    the run was compared against) and ``slot_warning``. Each is None when not recorded."""
+    summary = summary if isinstance(summary, dict) else {}
+    slot = _slot_dict(summary.get("slot"))
+    if slot is None:
+        try:
+            parts = (run / "gpu_slot.txt").read_text(encoding="utf-8").split()
+        except (OSError, UnicodeError):
+            parts = []
+        if len(parts) >= 2 and parts[0].isdigit():
+            slot = {"index": int(parts[0]), "url": parts[1], "cuda": parts[2] if len(parts) > 2 else None,
+                    "render_mode": None}
+    rebased, warning = summary.get("base_rebased"), summary.get("slot_warning")
+    return {"slot": slot, "base_slot": _slot_dict(summary.get("base_slot")),
+            "base_rebased": rebased if isinstance(rebased, str) and rebased else None,
+            "slot_warning": warning if isinstance(warning, str) and warning else None}
+
+
+def _n_scored(run: Path | None, split: str) -> int | None:
+    """How many images a run's score file of ``split`` covers, or None when unknown."""
+    score = _load_json(run / _SCORE_FILES[split]) if run is not None else None
+    if not isinstance(score, dict):
+        return None
+    if isinstance(score.get("per_image"), list):
+        return len(score["per_image"])
+    n = score.get("n_cand")
+    return n if isinstance(n, int) and not isinstance(n, bool) else None
+
+
 def _is_run(path: Path) -> bool:
     if not path.is_dir() or path.name == LAB_DIR or not _RUN_NAME.fullmatch(path.name):
         return False
@@ -260,6 +316,8 @@ def list_runs(prefix: str = "") -> dict:
                 "sfw": {"checked": sum(1 for f in images if sfw.get(f) is True), "total": len(images)},
                 "has_sfw_note": (path / "SFW_NOTE.txt").is_file(),
                 "sig": _sig_label(path),
+                "sig_splits": _sig_splits(path),
+                **_slot_fields(path, summary),
             })
     return {"root": str(root), "runs": runs}
 
@@ -292,6 +350,7 @@ def get_run(name: str) -> dict:
             scores[split] = {k: [None, score[k]] for k in METRICS if isinstance(score.get(k), (int, float))}
     base, base_via = _resolved_base(run, summary)
     base_images: list[str] = []
+    base_run = None
     if base:
         try:
             base_run = run_dir(base)
@@ -324,6 +383,9 @@ def get_run(name: str) -> dict:
         "notes": notes,
         "graphs": _graphs(run),
         "significance": _significance(run),
+        "scored": {split: {"run": _n_scored(run, split), "base": _n_scored(base_run, split)}
+                   for split in ("dev", "eval")},
+        **_slot_fields(run, summary),
     }
 
 
@@ -603,6 +665,8 @@ def lineage(journals: list[dict] | None = None) -> dict:
             "seeds": seeds, "standard_seeds": None if seeds is None else tuple(seeds) == STANDARD_SEEDS,
             "verdict": cite.get("verdict"), "verdict_text": cite.get("verdict_text"),
             "journal": cite.get("journal"), "row_id": cite.get("id"),
+            "sig": r["sig"], "sig_splits": r["sig_splits"], "slot": r["slot"],
+            "slot_warning": r["slot_warning"], "base_rebased": r["base_rebased"],
         }
     # Break cycles: walk up from each node; a revisit drops the edge that closes the loop.
     for name in sorted(nodes):
@@ -735,8 +799,14 @@ def comfy_interrupt(slot: dict, timeout: float = 3.0) -> None:
 
 
 def default_command(job: dict) -> list[str]:
-    return [style_python(), str(repo_root() / "harness" / "src" / "style_lab" / "exp.py"),
-            job["request"]["name"], job["request"]["shots"], job["request"]["edit"]]
+    cmd = [style_python(), str(repo_root() / "harness" / "src" / "style_lab" / "exp.py"),
+           job["request"]["name"], job["request"]["shots"], job["request"]["edit"]]
+    # Optional exp.py flags the launch form can tick (both default to off).
+    if job["request"].get("rebase"):
+        cmd.append("--rebase")
+    if job["request"].get("extra"):
+        cmd.append("--extra")
+    return cmd
 
 
 _PHASE = re.compile(r"^\[style_lab\] phase=(\w+)")
@@ -833,7 +903,7 @@ class RunLauncher:
             raise JobError("name must be letters, digits, _ . - (up to 80)", 400)
         requests = []
         for i, text in enumerate(texts, start=1):
-            one = {k: payload.get(k) for k in ("agent", "base", "shots")}
+            one = {k: payload.get(k) for k in ("agent", "base", "shots", "rebase", "extra")}
             one["name"] = f"{name}_{i}"
             one["edit"] = template.replace("{v}", text)
             requests.append(self._validate(one))
@@ -928,11 +998,17 @@ class RunLauncher:
         edit = payload.get("edit")
         if not isinstance(edit, str) or not edit.strip() or len(edit) > 8000:
             raise JobError("edit must be a non-empty python statement (up to 8000 chars)", 400)
+        flags = {}
+        for flag in ("rebase", "extra"):  # optional: exp.py --rebase / --extra
+            value = payload.get(flag)
+            if value is not None and not isinstance(value, bool):
+                raise JobError(f"{flag} must be true or false", 400)
+            flags[flag] = bool(value)
         run = f"_agent_{agent}_{name}"
         out = run_dir(run, must_exist=False)
         if out.exists():
             raise JobError(f"run {run} already exists", 409)
-        return {"name": name, "agent": agent, "base": base, "shots": shots, "edit": edit, "run": run}
+        return {"name": name, "agent": agent, "base": base, "shots": shots, "edit": edit, "run": run, **flags}
 
     def _ensure_worker(self) -> None:
         """One worker per slot in the pool (the caller holds the mutex)."""
