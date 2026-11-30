@@ -7,7 +7,7 @@
 //
 // Usage: put `rp::dashboard::test::IsolatedSettings isolated_settings;` as the
 // first statement of any test/demo main that constructs a QApplication/screen.
-// `tools/helper/settings_guard.py --scan` (wired into `just ci guards`) fails
+// `git/helper/settings_guard.py --scan` (wired into `just ci guards`) fails
 // if such a main is missing this helper (or an explicit set_backing_file call).
 
 #include <QDir>
