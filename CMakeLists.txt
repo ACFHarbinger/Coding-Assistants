@@ -103,6 +103,7 @@ add_subdirectory(screens/atlas/shell)
 add_subdirectory(screens/atlas/graph)
 add_subdirectory(screens/atlas/graph3d)
 add_subdirectory(screens/atlas/buildings)
+add_subdirectory(screens/research/graphs)
 # Lane D (#265), Lane U2 (#274), and Lane U6 (#278) are added after the shell so their cores can
 # link atlas_shell_core. The Qt links are made here once those targets exist.
 if(TARGET atlas_shell_qt)
