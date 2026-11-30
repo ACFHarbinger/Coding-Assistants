@@ -156,6 +156,9 @@ class ReferenceOptionTests(ReferenceCase):
             {"refs": ["a.png"], "node": "tiled"},
             {"refs": [f"r{i}.png" for i in range(17)]},
             {"node": "advanced", "sharpening": 0.2},
+            {"ref_crops": [0, 0, 10, 10]},      # misspelt keys are refused, not ignored
+            {"refz": ["a.png"]},
+            {"node": "tiled", "sharpen": 0.1},
         ]
         for block in bad:
             with self.subTest(block=block):
@@ -191,7 +194,8 @@ class ColorTransferGraphTests(ReferenceCase):
         self.assertEqual(graph.color_transfer_refs(step, {"ipadapter_ref": "z.png"}), ["a.png", "b.png"])
         self.assertEqual(graph.post_list({"post": [{"type": "color_transfer"}]})[0],
                          {"type": "color_transfer", "channels": "lab", "strength": 1.0, "ref": None})
-        for bad in ({"channels": "l"}, {"strength": "0.5"}, {"ref": []}, {"ref": [1]}, {"method": "mkl"}):
+        for bad in ({"channels": "l"}, {"strength": "0.5"}, {"ref": []}, {"ref": [1]}, {"method": "mkl"},
+                    {"channel": "ab"}, {"strenght": 0.5}):
             with self.subTest(bad=bad), self.assertRaises(graph.ConfigError):
                 graph.post_list({"post": [{"type": "color_transfer", **bad}]})
 
@@ -210,6 +214,32 @@ class ColorTransferGraphTests(ReferenceCase):
             self.assertEqual(names, ["shot_a_s101.p1.json", "shot_a_s202.p1.json",
                                      "shot_b_s101.json", "shot_b_s202.json"])
             self.assertValid(json.loads((out / "graphs" / "shot_a_s101.p1.json").read_text()))
+
+
+class RunConfigTests(ReferenceCase):
+    """The shapes the x3 runs used load on the engine with the unknown-key check on."""
+
+    def test_run_shaped_configs_resolve_and_a_typo_in_them_raises(self):
+        cfg = config()
+        cfg["shots"]["shot_a"]["ipadapter"] = {"refs": [{"image": "style_lab/a.png", "crop": [290, 0, 900, 900]},
+                                                        {"image": "style_lab/b.png", "crop": [300, 130, 950, 950]}]}
+        cfg["shots"]["shot_b"].update({"post": [{"type": "color_transfer", "channels": "ab", "strength": 0.5,
+                                                 "ref": "style_lab/b.png"}], "post_input": "base"})
+        for shot in cfg["shots"]:
+            graph.resolve(cfg["workflow_defaults"], cfg["shots"][shot], 101)
+        self.assertValid(build(cfg))
+        typo = copy.deepcopy(cfg)
+        typo["shots"]["shot_a"]["ipadapter"]["reffs"] = typo["shots"]["shot_a"]["ipadapter"].pop("refs")
+        with self.assertRaises(graph.ConfigError):
+            graph.resolve(typo["workflow_defaults"], typo["shots"]["shot_a"], 101)
+        typo = copy.deepcopy(cfg)
+        typo["shots"]["shot_b"]["post"][0]["chanels"] = "ab"
+        with self.assertRaises(graph.ConfigError):
+            graph.resolve(typo["workflow_defaults"], typo["shots"]["shot_b"], 101)
+        typo = copy.deepcopy(cfg)
+        typo["shots"]["shot_a"]["ipadapter"]["refs"][0]["crp"] = [0, 0, 1, 1]
+        with self.assertRaises(graph.ConfigError):
+            graph.resolve(typo["workflow_defaults"], typo["shots"]["shot_a"], 101)
 
 
 class ColorMathTests(unittest.TestCase):
