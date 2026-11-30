@@ -72,10 +72,7 @@ class FakeControl : public QObject {
     QObject::connect(&server_, &QTcpServer::newConnection, this, [this]() {
       while (QTcpSocket* s = server_.nextPendingConnection()) {
         QObject::connect(s, &QTcpSocket::readyRead, this, [this, s]() { on_data(s); });
-        QObject::connect(s, &QTcpSocket::disconnected, this, [this, s]() {
-          pending_.remove(s);
-          s->deleteLater();
-        });
+        QObject::connect(s, &QTcpSocket::disconnected, s, &QObject::deleteLater);
       }
     });
     QImage img(64, 36, QImage::Format_RGB32);
@@ -93,8 +90,9 @@ class FakeControl : public QObject {
 
  private:
   void on_data(QTcpSocket* s) {
-    QByteArray& buf = pending_[s];
-    buf += s->readAll();
+    // A copy, not a reference into the hash: writing the reply can re-enter this slot.
+    pending_[s] += s->readAll();
+    const QByteArray buf = pending_.value(s);
     const int hdr_end = buf.indexOf("\r\n\r\n");
     if (hdr_end < 0) return;
     const QList<QByteArray> lines = buf.left(hdr_end).split('\n');

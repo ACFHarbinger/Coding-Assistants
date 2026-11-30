@@ -135,6 +135,8 @@ LineageView::LineageView(QWidget* parent) : QWidget(parent) {
   tree_->setColumnWidth(3, 120);
   tree_->setColumnWidth(4, 90);
   tree_->setColumnWidth(5, 60);
+  // Shown right after the run name, so a narrow pane does not cut it off.
+  tree_->header()->moveSection(5, 1);
   tree_->headerItem()->setToolTip(5, tr("Is the delta outside the noise floor? real / noise / mixed "
                                         "(significance.json). Deltas inside the floor are not coloured."));
   v->addWidget(tree_, 1);
