@@ -408,7 +408,7 @@ def comfy_up(timeout: float = 3.0) -> bool:
 
 
 def default_command(job: dict) -> list[str]:
-    return [style_python(), str(repo_root() / "tools" / "style_lab" / "exp.py"),
+    return [style_python(), str(repo_root() / "harness" / "src" / "style_lab" / "exp.py"),
             job["request"]["name"], job["request"]["shots"], job["request"]["edit"]]
 
 

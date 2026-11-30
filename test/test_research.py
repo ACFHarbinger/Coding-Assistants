@@ -626,7 +626,7 @@ class ExpScriptTests(RunsBase):
         env = dict(os.environ, ROGUE_PLAY_STYLE_PYTHON=str(fake), BASE="base_v2", AGENT="tester")
         env.pop("ROGUE_PLAY_GPU_LOCK_HELD", None)
         edit = "w['cfg'] = 3.0; add_neg('dev3_gym', 'calm'); rep('dev3_gym', 'positive', 'p', 'q')"
-        proc = subprocess.run([sys.executable, str(REPO / "tools" / "style_lab" / "exp.py"), "e1", "dev3_gym", edit],
+        proc = subprocess.run([sys.executable, str(REPO / "harness" / "src" / "style_lab" / "exp.py"), "e1", "dev3_gym", edit],
                               env=env, capture_output=True, text=True, timeout=60, check=False)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         out = self.runs / "_agent_tester_e1"
