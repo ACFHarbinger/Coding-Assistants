@@ -45,6 +45,7 @@ DEFAULT_BASE = "_dev8_sfw_baseline_v2_20261130"
 
 _RUN_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$")
 _IMAGE_FILE = re.compile(r"^[A-Za-z0-9_.-]+\.png$")
+_GRAPH_FILE = re.compile(r"^[A-Za-z0-9_.-]+\.json$")
 _SHOT = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 _AGENT = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 _EXP_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
@@ -293,7 +294,29 @@ def get_run(name: str) -> dict:
         "og": og_frames(),
         "sfw": _sfw_map(run),
         "notes": notes,
+        "graphs": _graphs(run),
     }
+
+
+def _graphs(run: Path) -> list[str]:
+    gdir = run / "graphs"
+    if not gdir.is_dir():
+        return []
+    return sorted(p.name for p in gdir.iterdir() if p.is_file() and _GRAPH_FILE.fullmatch(p.name))
+
+
+def graph_bytes(name: str, file: str) -> bytes:
+    """API-format workflow JSON the runner wrote for one shot and seed."""
+    run = run_dir(name)
+    if not isinstance(file, str) or not _GRAPH_FILE.fullmatch(file) or file.startswith("."):
+        raise JobError("bad graph file name", 400)
+    root = run / "graphs"
+    path = root / file
+    if not _inside(path, root):
+        raise JobError("path escapes its root", 400)
+    if not path.is_file():
+        raise JobError("graph not found", 404)
+    return path.read_bytes()
 
 
 def image_file(name: str, file: str, which: str = "run") -> Path:

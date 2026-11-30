@@ -399,6 +399,22 @@ class RunsReadTests(RunsBase):
         self.assertEqual(old["shot_deltas"], {"dev": {}, "eval": {}})
         self.assertEqual(old["base_images"], [])
 
+    def test_graph_listing_serving_and_traversal(self):
+        run = self.runs / "_agent_claude_g_cfg30"
+        self.assertEqual(rr.get_run("_agent_claude_g_cfg30")["graphs"], [])
+        graph = {"3": {"class_type": "KSampler", "inputs": {"seed": 101}}}
+        _write(run / "graphs" / "dev3_gym_s101.json", graph)
+        _write(run / "graphs" / "notes.txt", "ignored")
+        self.assertEqual(rr.get_run("_agent_claude_g_cfg30")["graphs"], ["dev3_gym_s101.json"])
+        self.assertEqual(json.loads(rr.graph_bytes("_agent_claude_g_cfg30", "dev3_gym_s101.json")), graph)
+        _write(self.tmp / "secret.json", {"x": 1})
+        os.symlink(self.tmp / "secret.json", run / "graphs" / "evil.json")
+        for bad, code in (("../secret.json", 400), ("x.png", 400), (".h.json", 400),
+                          ("evil.json", 400), ("missing.json", 404)):
+            with self.assertRaises(rr.JobError) as ctx:
+                rr.graph_bytes("_agent_claude_g_cfg30", bad)
+            self.assertEqual(ctx.exception.status, code, bad)
+
     def test_image_serving_and_traversal(self):
         self.assertEqual(rr.image_bytes("_agent_claude_g_cfg30", "dev3_gym_s101.png"), PNG + b"new")
         self.assertEqual(rr.image_bytes("_agent_claude_g_cfg30", "dev3_gym_s101.png", "full16"), PNG)
