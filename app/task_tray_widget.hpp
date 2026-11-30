@@ -41,6 +41,8 @@ class TaskTrayWidget : public QFrame {
   int row_count() const { return row_count_; }
   int answered_step_count() const { return answered_steps_; }
   int step_count() const { return steps_; }
+  // Whether the drop-down panel should be on screen (expanded with open tasks).
+  bool panel_shown() const;
   // The toggle. MainWindow moves it into the header bar; the panel follows it.
   QPushButton* header_button() const { return header_btn_; }
 
@@ -54,6 +56,7 @@ class TaskTrayWidget : public QFrame {
  private:
   void rebuild();
   void update_header();
+  void apply_visibility();
   QWidget* make_row(const tasks::Task& task, QWidget* parent);
 
   tasks::TaskList list_;

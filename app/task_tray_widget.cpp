@@ -98,12 +98,20 @@ void TaskTrayWidget::set_collapsed(bool collapsed) {
   if (collapsed_ == collapsed) return;
   collapsed_ = collapsed;
   scroll_->setVisible(!collapsed_);
-  // With the toggle moved out (header bar), a collapsed tray disappears entirely.
-  if (header_btn_->parentWidget() != this) setVisible(!collapsed_);
+  apply_visibility();
   update_header();
   reposition(top_);
   emit collapsed_changed(collapsed_);
 }
+
+bool TaskTrayWidget::panel_shown() const {
+  // With the toggle in the header bar, the panel only drops down when it is
+  // expanded and has something to show; "nothing open" covers nothing.
+  if (header_btn_->parentWidget() == this) return true;
+  return !collapsed_ && row_count_ > 0;
+}
+
+void TaskTrayWidget::apply_visibility() { setVisible(panel_shown()); }
 
 QString TaskTrayWidget::header_text() const { return header_btn_->text(); }
 
@@ -206,6 +214,7 @@ void TaskTrayWidget::rebuild() {
   body_layout_->addStretch(1);
 
   update_header();
+  apply_visibility();
   reposition(top_);
   QTimer::singleShot(0, this, [this]() { reposition(top_); });
 }

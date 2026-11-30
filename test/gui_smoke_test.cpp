@@ -302,6 +302,18 @@ int main(int argc, char* argv[]) {
     check(tray->is_collapsed() != was_collapsed, "header click toggles the tray");
     tray->header_button()->click();
     check(tray->is_collapsed() == was_collapsed, "second header click restores the tray");
+    tray->set_collapsed(false);
+    check(tray->panel_shown(), "expanded tray with open tasks shows its panel");
+    rp::dashboard::tasks::TaskList none;
+    tray->set_task_list(none);
+    app.processEvents();
+    check(!tray->panel_shown() && tray->isHidden() &&
+              tray->header_text().contains("nothing open"),
+          "tray with nothing open hides its panel and covers nothing");
+    tray->set_task_list(list);
+    app.processEvents();
+    check(tray->panel_shown(), "tray panel returns when tasks open again");
+    tray->set_collapsed(was_collapsed);
     emit tray->task_activated(QStringLiteral("t1"));
     app.processEvents();
     check(window.active_screen_id() == "tasks", "clicking a tray task opens the Tasks screen");
