@@ -209,8 +209,23 @@ def _sfw_map(run: Path) -> dict:
     return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, bool)}
 
 
+def _significance(run: Path) -> dict | None:
+    """``significance.json`` as ``harness/src/style_lab/significance.py`` wrote it, or None."""
+    data = _load_json(run / "significance.json")
+    return data if isinstance(data, dict) else None
+
+
+def _sig_label(run: Path) -> str | None:
+    """Compact noise-floor label for the runs list: ``real``, ``noise``, ``mixed`` or None."""
+    data = _significance(run)
+    sig = data.get("sig") if data else None
+    return sig if sig in ("real", "noise", "mixed") else None
+
+
 def _is_run(path: Path) -> bool:
     if not path.is_dir() or path.name == LAB_DIR or not _RUN_NAME.fullmatch(path.name):
+        return False
+    if path.name in _RESERVED or path.is_symlink():  # run_dir() refuses these: never list them
         return False
     return (path / "config.json").is_file() or any(path.glob("score*.json"))
 
@@ -244,6 +259,7 @@ def list_runs(prefix: str = "") -> dict:
                 "n_images": len(images),
                 "sfw": {"checked": sum(1 for f in images if sfw.get(f) is True), "total": len(images)},
                 "has_sfw_note": (path / "SFW_NOTE.txt").is_file(),
+                "sig": _sig_label(path),
             })
     return {"root": str(root), "runs": runs}
 
@@ -307,6 +323,7 @@ def get_run(name: str) -> dict:
         "sfw": _sfw_map(run),
         "notes": notes,
         "graphs": _graphs(run),
+        "significance": _significance(run),
     }
 
 
@@ -401,7 +418,7 @@ def graph_bytes(name: str, file: str) -> bytes:
         raise JobError("bad graph file name", 400)
     root = run / "graphs"
     path = root / file
-    if not _inside(path, root):
+    if not _inside(path, root) or not _inside(path, runs_root()):  # graphs/ itself may be a symlink
         raise JobError("path escapes its root", 400)
     if not path.is_file():
         raise JobError("graph not found", 404)
@@ -438,6 +455,8 @@ def image_file(name: str, file: str, which: str = "run") -> Path:
         if root is None:
             raise JobError("no such image set", 404)
         path = root / file
+        if not _inside(path, runs_root()):  # the image folder itself may be a symlink
+            raise JobError("path escapes its root", 400)
     if not _inside(path, root):
         raise JobError("path escapes its root", 400)
     if not path.is_file():
@@ -640,24 +659,36 @@ def comfy_queue(timeout: float = 2.0) -> dict:
     return {"running": len(running), "pending": len(pending), "items": (running + pending)[:25]}
 
 
-def gpu_lock_state() -> dict:
-    """``held`` when someone holds an exclusive flock on the GPU lock file, else ``free``."""
-    path = gpu_lock_path()
+def _lock_state(path: Path) -> str:
+    """``held`` when someone holds an exclusive flock on ``path``, else ``free``."""
     try:
         fd = os.open(path, os.O_RDONLY | getattr(os, "O_CLOEXEC", 0))
     except FileNotFoundError:
-        return {"lock": "free"}
+        return "free"
     except OSError as exc:
         raise JobError(f"cannot read the GPU lock: {exc.strerror}", 500) from exc
     try:
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            return {"lock": "held"}
+            return "held"
         fcntl.flock(fd, fcntl.LOCK_UN)
-        return {"lock": "free"}
+        return "free"
     finally:
         os.close(fd)
+
+
+def gpu_lock_state() -> dict:
+    """Lock state of every GPU slot: ``{"lock", "slots": [{"index", "url", "cuda", "lock"}]}``.
+
+    ``lock`` is the first slot's state (``gpu.lock``; what older clients read); each entry of
+    ``slots`` is ``held`` or ``free`` for that slot's own lock file."""
+    try:
+        pool = pool_slots()
+    except ValueError as exc:
+        raise JobError(f"bad GPU pool: {exc}", 500) from exc
+    slots = [dict(_slot_view(slot), lock=_lock_state(slot["lock"])) for slot in pool]
+    return {"lock": _lock_state(gpu_lock_path()), "slots": slots}
 
 
 # --------------------------------------------------------------------- launcher
@@ -695,6 +726,14 @@ def comfy_up(timeout: float = 3.0, url: str | None = None) -> bool:
         return False
 
 
+def comfy_interrupt(slot: dict, timeout: float = 3.0) -> None:
+    """``POST <slot url>/interrupt``: stop the prompt that ComfyUI is running now."""
+    req = urllib.request.Request(f"{slot['url']}/interrupt", data=b"{}",
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        resp.read()
+
+
 def default_command(job: dict) -> list[str]:
     return [style_python(), str(repo_root() / "harness" / "src" / "style_lab" / "exp.py"),
             job["request"]["name"], job["request"]["shots"], job["request"]["edit"]]
@@ -715,12 +754,15 @@ class RunLauncher:
     jobs off one queue, and each job takes the first free slot through
     ``lab_paths.acquire_slot``. ``lock_path`` alone (the older signature) means a single slot
     with that lock. ``slot_up`` tells whether a slot's ComfyUI answers; slots that do not are
-    skipped (default: checked for the pool, not for an explicit ``slots``/``lock_path``)."""
+    skipped (default: checked for the pool, not for an explicit ``slots``/``lock_path``).
+    ``interrupt`` stops the prompt a cancelled job left running on its slot's ComfyUI (default
+    for the pool: ``POST <url>/interrupt``; none for an explicit ``slots``/``lock_path``)."""
 
     def __init__(self, *, command: Callable[[dict], list[str]] = default_command,
                  health: Callable[[], bool] = comfy_up, lock_path: Callable[[], Path] | None = None,
                  slots: Callable[[], list[dict]] | None = None,
                  slot_up: Callable[[dict], bool] | None = None,
+                 interrupt: Callable[[dict], None] | None = None,
                  tail: int = 60, lock_poll: float = 0.5) -> None:
         self._command = command
         self._health = health
@@ -732,11 +774,14 @@ class RunLauncher:
             if slot_up is None:
                 def slot_up(slot: dict) -> bool:
                     return comfy_up(url=slot["url"])
+            if interrupt is None:
+                interrupt = comfy_interrupt
             if health is comfy_up:  # a job can run when any slot's ComfyUI answers
                 def health() -> bool:
                     return any(comfy_up(url=slot["url"]) for slot in pool_slots())
         self._slots = slots
         self._slot_up = slot_up
+        self._interrupt = interrupt
         self._workers: list[threading.Thread] = []
         self._tail = tail
         self._lock_poll = lock_poll
@@ -948,12 +993,12 @@ class RunLauncher:
             return
         try:
             self._set(jid, slot=_slot_view(slot))
-            self._run_locked(jid, slot, pool)
+            self._run_locked(jid, slot, pool, lock.fileno())
         finally:
             fcntl.flock(lock, fcntl.LOCK_UN)
             lock.close()
 
-    def _run_locked(self, jid: str, slot: dict, pool: list[dict]) -> None:
+    def _run_locked(self, jid: str, slot: dict, pool: list[dict], lock_fd: int | None = None) -> None:
         with self._mutex:
             job = self._jobs[jid]
             request = dict(job["request"])
@@ -970,7 +1015,11 @@ class RunLauncher:
         self._set(jid, status="running")
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                 env=env, cwd=str(repo_root()), text=True, errors="replace",
-                                start_new_session=True)
+                                start_new_session=True,
+                                # The experiment inherits the lock's descriptor: it runs in its own
+                                # session, so if this server dies it keeps rendering, and the flock
+                                # must stay held until it exits, not until we do.
+                                pass_fds=() if lock_fd is None else (lock_fd,))
         with self._mutex:
             self._procs[jid] = proc
             cancel_now = jid in self._cancel
@@ -989,6 +1038,13 @@ class RunLauncher:
         with self._mutex:
             self._procs.pop(jid, None)
         if self._cancelled(jid):
+            # The experiment is gone but its prompt may still be sampling. Stop it while the
+            # slot's lock is still ours, so the next job does not queue behind it.
+            if self._interrupt is not None:
+                try:
+                    self._interrupt(slot)
+                except Exception as exc:  # noqa: BLE001 — a failed interrupt never fails the cancel
+                    self._log(jid, f"[launcher] could not interrupt ComfyUI at {slot.get('url')}: {exc}")
             self._set(jid, status="cancelled", ended=time.time(), returncode=rc)
             return
         if rc != 0:

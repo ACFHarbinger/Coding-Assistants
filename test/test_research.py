@@ -862,6 +862,55 @@ class SlotPoolLauncherTests(RunsBase):
         self.assertEqual([self.launcher.wait(j["id"], timeout=15)["status"] for j in busy], ["cancelled"] * 2)
         self.assertEqual(len([e for e in self._events() if e["event"] == "start"]), 2)
 
+    def test_gpu_lock_state_reports_every_slot(self):
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:9=0,http://127.0.0.1:10=1"}):
+            second = rr.pool_slots()[1]["lock"]
+            second.parent.mkdir(parents=True, exist_ok=True)
+            holder = open(second, "a+")  # noqa: SIM115 — held across the check
+            self.addCleanup(holder.close)
+            fcntl.flock(holder, fcntl.LOCK_EX)
+            state = rr.gpu_lock_state()
+            fcntl.flock(holder, fcntl.LOCK_UN)
+        self.assertEqual(state, {"lock": "free", "slots": [
+            {"index": 0, "url": "http://127.0.0.1:9", "cuda": "0", "lock": "free"},
+            {"index": 1, "url": "http://127.0.0.1:10", "cuda": "1", "lock": "held"}]})
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "nonsense"}), self.assertRaises(JobError) as ctx:
+            rr.gpu_lock_state()
+        self.assertEqual(ctx.exception.status, 500)
+
+    def test_cancel_interrupts_the_slots_comfyui_and_a_finished_job_does_not(self):
+        calls = []
+        self.launcher._interrupt = lambda slot: calls.append(slot["url"])
+        self.sleep = "0.05"
+        self.assertEqual(self.launcher.wait(self._submit("i0")["id"])["status"], "done")
+        self.assertEqual(calls, [])
+        self.sleep = "30"
+        job = self._submit("i1")
+        deadline = time.time() + 10
+        while not [e for e in self._events() if e.get("name") == "i1"] and time.time() < deadline:
+            time.sleep(0.02)
+        self.launcher.cancel(job["id"])
+        done = self.launcher.wait(job["id"], timeout=15)
+        self.assertEqual(done["status"], "cancelled")
+        self.assertEqual(calls, [self.pool[done["slot"]["index"]]["url"]])
+
+        def boom(slot):
+            raise OSError("down")
+
+        self.launcher._interrupt = boom  # a ComfyUI that is down never fails the cancel
+        job = self._submit("i2")
+        while not [e for e in self._events() if e.get("name") == "i2"] and time.time() < deadline + 10:
+            time.sleep(0.02)
+        self.launcher.cancel(job["id"])
+        done = self.launcher.wait(job["id"], timeout=15)
+        self.assertEqual(done["status"], "cancelled")
+        self.assertTrue(any("could not interrupt ComfyUI" in line for line in done["log_tail"]))
+
+    def test_explicit_launchers_never_touch_a_real_comfyui(self):
+        self.assertIsNone(rr.RunLauncher(command=lambda job: ["true"], lock_path=lambda: self.tmp / "x.lock")._interrupt)
+        self.assertIsNone(rr.RunLauncher(command=lambda job: ["true"], slots=lambda: list(self.pool))._interrupt)
+        self.assertIs(rr.RunLauncher()._interrupt, rr.comfy_interrupt)
+
     def test_default_pool_comes_from_lab_paths(self):
         with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:9=0,http://127.0.0.1:10=1"}):
             slots = rr.pool_slots()
@@ -1026,7 +1075,8 @@ class ResearchApiTests(RunsBase):
         self.assertEqual((out["running"], out["pending"]), (1, 0))
         self.assertEqual(out["items"][0], {"state": "running", "number": 7, "prompt_id": "abc", "nodes": 2})
         status, out = self._req("GET", "/research/gpu-lock")
-        self.assertEqual((status, out), (200, {"lock": "free"}))
+        self.assertEqual((status, out["lock"]), (200, "free"))
+        self.assertEqual([slot["lock"] for slot in out["slots"]], ["free"] * len(out["slots"]))
         status, _ = self._req("POST", "/research/gpu-lock", {})
         self.assertIn(status, {401, 403, 404, 405})
 
@@ -1209,15 +1259,17 @@ class QueueWatcherTests(RunsBase):
 
     def test_gpu_lock_held_and_free(self):
         lock = rr.gpu_lock_path()
-        self.assertEqual(rr.gpu_lock_state(), {"lock": "free"})
+        free = {"lock": "free", "slots": [{"index": 0, "url": rr.comfy_url(), "cuda": None, "lock": "free"}]}
+        self.assertEqual(rr.gpu_lock_state(), free)
         self.assertFalse(lock.exists(), "probing never creates the lock file")
         lock.parent.mkdir(parents=True, exist_ok=True)
         holder = open(lock, "a+")  # noqa: SIM115 — closed by cleanup
         self.addCleanup(holder.close)
         fcntl.flock(holder, fcntl.LOCK_EX)
-        self.assertEqual(rr.gpu_lock_state(), {"lock": "held"})
+        self.assertEqual(rr.gpu_lock_state()["lock"], "held")
+        self.assertEqual(rr.gpu_lock_state()["slots"][0]["lock"], "held")
         fcntl.flock(holder, fcntl.LOCK_UN)
-        self.assertEqual(rr.gpu_lock_state(), {"lock": "free"})
+        self.assertEqual(rr.gpu_lock_state(), free)
 
 
 class SweepTests(RunsBase):
