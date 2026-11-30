@@ -4,6 +4,7 @@
 #include <QTabWidget>
 #include <QVBoxLayout>
 
+#include "research_insights.hpp"
 #include "research_journals_panel.hpp"
 #include "research_net.hpp"
 #include "research_runs_panel.hpp"
@@ -37,6 +38,9 @@ ResearchWidget::ResearchWidget(QWidget* parent) : QWidget(parent) {
   };
   connect(journals_, &JournalsPanel::status_message, this, relay);
   connect(runs_, &RunsPanel::status_message, this, relay);
+  connect(runs_, &RunsPanel::add_to_journal_requested, this, [this](const QString& run) {
+    add_result_from_run(run);
+  });
   connect(runs_, &RunsPanel::graph_requested, this, [this, relay](const QByteArray& json, const QString& name) {
     if (!graphs_widget_) {
       relay(tr("The graph editor is not built into this dashboard."));
@@ -104,6 +108,24 @@ void ResearchWidget::add_result() {
   journals_->focus_add_result();
 }
 
+void ResearchWidget::add_result_from_run(const QString& run) {
+  if (runs_->detail().name != run.toStdString()) return;
+  RunDetail detail = runs_->detail();
+  if (detail.base.empty()) {
+    // No recorded base: use the lineage parent (resolved through the journal).
+    for (const auto& n : runs_->lineage_nodes()) {
+      if (n.name == detail.name) detail.base = n.parent;
+    }
+  }
+  const AddRowForm form = journal_row_from_run(detail, journals_->detail().all_rows());
+  show_tab(JournalsTab);
+  journals_->fill_add_result(form);
+  journals_->focus_add_result();
+  if (status_cb_) {
+    status_cb_(tr("Research: Add result prefilled from %1; pick a verdict").arg(run).toStdString());
+  }
+}
+
 void ResearchWidget::launch_experiment() {
   show_tab(RunsTab);
   runs_->open_launch_dialog();
@@ -150,6 +172,13 @@ void ResearchScreen::on_activated(const rp::dashboard::NavigationRequest& reques
     widget_->show_tab(ResearchWidget::RunsTab);
     widget_->runs()->select_run(r);
   }
+  if (const QString v = param("view"); !v.isEmpty()) {
+    static const QStringList views = {"list", "lineage", "leaderboard", "queue"};
+    if (const int i = views.indexOf(v); i >= 0) {
+      widget_->show_tab(ResearchWidget::RunsTab);
+      widget_->runs()->show_side_view(static_cast<RunsPanel::SideView>(i));
+    }
+  }
 }
 
 std::vector<rp::dashboard::ScreenCommand> ResearchScreen::commands() {
@@ -172,6 +201,8 @@ std::vector<rp::dashboard::ShortcutHint> ResearchScreen::shortcuts() const {
       {"Click Run cell", "Open that run in the Runs tab", "Journals"},
       {"Click column header", "Sort the experiment table", "Journals"},
       {"Click image", "Zoom to full resolution", "Runs"},
+      {"Click lineage / leaderboard row", "Show that run in the browser", "Runs"},
+      {"Click leaderboard header", "Sort by that column", "Runs"},
   };
 }
 

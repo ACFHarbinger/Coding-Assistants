@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <regex>
@@ -401,9 +402,12 @@ StatusTone journal_status_tone(std::string_view status) {
 }
 
 std::string format_score(double value, int decimals) {
+  // Locale-independent: Qt sets LC_NUMERIC from the environment, and a comma
+  // decimal (e.g. pt_PT) would break the journal's score format.
   char buf[64];
-  std::snprintf(buf, sizeof buf, "%.*f", decimals, value);
-  return buf;
+  const auto res = std::to_chars(buf, buf + sizeof buf, value, std::chars_format::fixed, decimals);
+  if (res.ec != std::errc()) return "nan";
+  return std::string(buf, res.ptr);
 }
 
 std::string format_delta(double delta, int decimals) {
@@ -621,6 +625,7 @@ bool parse_run_detail_json(std::string_view json, RunDetail& out, std::string* e
   out.name = str_or_empty(root, "name");
   out.change = str_or_empty(root, "change");
   out.base = str_or_empty(root, "base");
+  out.shots = str_or_empty(root, "shots");
   if (const auto* cfg = root.find("config"); cfg && !cfg->is_null()) {
     pretty_into(out.config_json, *cfg, 0);
   }

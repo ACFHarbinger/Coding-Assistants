@@ -23,6 +23,7 @@
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSplitter>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QTimer>
 #include <QToolButton>
@@ -32,6 +33,7 @@
 
 #include "../common/layout_store.hpp"
 #include "../common/screen_status_strip.hpp"
+#include "research_insights_panels.hpp"
 #include "research_net.hpp"
 
 namespace rp::dashboard::research {
@@ -160,6 +162,32 @@ LaunchDialog::LaunchDialog(QWidget* parent) : QDialog(parent) {
   edit_->setFont(mono);
   form->addRow(tr("Edit"), edit_);
 
+  sweep_ = new QCheckBox(tr("Sweep: run the edit once per value, with {v} replaced"), this);
+  sweep_->setObjectName("researchSweepToggle");
+  form->addRow(QString(), sweep_);
+  values_row_ = new QWidget(this);
+  auto* values_layout = new QHBoxLayout(values_row_);
+  values_layout->setContentsMargins(0, 0, 0, 0);
+  values_layout->addWidget(new QLabel(tr("Values"), values_row_));
+  values_ = new QLineEdit(values_row_);
+  values_->setObjectName("researchSweepValues");
+  values_->setPlaceholderText(tr("3.0, 3.5, 4.0   (up to %1; jobs are named <name>_1, _2, …)").arg(kSweepMax));
+  values_layout->addWidget(values_, 1);
+  values_row_->hide();
+  form->addRow(QString(), values_row_);
+  connect(sweep_, &QCheckBox::toggled, this, [this](bool on) {
+    values_row_->setVisible(on);
+    edit_->setPlaceholderText(on ? tr("Edit template with {v}, e.g.  w['cfg']={v}")
+                                 : tr("Python edit on the base config, e.g.  w['cfg']=3.0\n"
+                                      "Names: d (config), w (workflow_defaults), add_pos, add_neg, rep"));
+    launch_->setText(on ? tr("Queue sweep") : tr("Launch"));
+    update_preview();
+  });
+  connect(values_, &QLineEdit::textChanged, this, [this]() { update_preview(); });
+  connect(edit_, &QPlainTextEdit::textChanged, this, [this]() {
+    if (sweep_->isChecked()) update_preview();
+  });
+
   name_ = new QLineEdit(this);
   name_->setPlaceholderText(tr("short experiment name, e.g. g_cfg30b"));
   form->addRow(tr("Name"), name_);
@@ -238,9 +266,33 @@ LaunchForm LaunchDialog::form() const {
 
 void LaunchDialog::update_preview() {
   const LaunchForm f = form();
+  if (sweep_ && sweep_->isChecked()) {
+    const auto values = sweep_values();
+    if (f.name.empty() || values.empty()) {
+      preview_->setText(tr("Sweep: one job per value, named <name>_1, <name>_2, …"));
+      return;
+    }
+    const auto jobs = expand_sweep(f, values);
+    QStringList lines;
+    lines << tr("Queues %n job(s), one at a time:", nullptr, static_cast<int>(jobs.size()));
+    for (size_t i = 0; i < jobs.size() && i < 4; ++i) {
+      lines << QStringLiteral("  %1   %2").arg(qs(launch_run_dir(jobs[i])), qs(jobs[i].edit).simplified());
+    }
+    if (jobs.size() > 4) lines << QStringLiteral("  …");
+    preview_->setText(lines.join("\n"));
+    return;
+  }
   preview_->setText(f.name.empty() ? tr("Output: temp/ref-frames/runs/<run dir>")
                                    : tr("Output: temp/ref-frames/runs/%1/").arg(qs(launch_run_dir(f))));
 }
+
+void LaunchDialog::set_sweep(bool on) { sweep_->setChecked(on); }
+bool LaunchDialog::is_sweep() const { return sweep_->isChecked(); }
+void LaunchDialog::set_sweep_values(const QString& values) { values_->setText(values); }
+std::vector<std::string> LaunchDialog::sweep_values() const {
+  return split_sweep_values(values_->text().toStdString());
+}
+QString LaunchDialog::preview_text() const { return preview_->text(); }
 
 void LaunchDialog::show_error(const QString& text) {
   error_->setText(text);
@@ -251,13 +303,25 @@ QString LaunchDialog::error_text() const { return error_->isVisible() ? error_->
 
 void LaunchDialog::set_busy(bool busy) {
   launch_->setEnabled(!busy);
-  launch_->setText(busy ? tr("Launching…") : tr("Launch"));
+  const bool sweep = sweep_ && sweep_->isChecked();
+  launch_->setText(busy ? tr("Launching…") : (sweep ? tr("Queue sweep") : tr("Launch")));
 }
 
 void LaunchDialog::submit() {
   LaunchForm f = form();
   if (!all_shots_->isChecked() && f.shots.empty()) {
     show_error(tr("Tick at least one shot, or All shots."));
+    return;
+  }
+  if (sweep_->isChecked()) {
+    const auto values = sweep_values();
+    const std::string err = validate_sweep(f, values, existing_);
+    if (!err.empty()) {
+      show_error(qs(err));
+      return;
+    }
+    show_error(QString());
+    if (on_submit_sweep) on_submit_sweep(f, values);
     return;
   }
   const std::string err = validate_launch(f, existing_);
@@ -288,8 +352,11 @@ void RunsPanel::build_ui() {
   splitter_ = new QSplitter(Qt::Horizontal, this);
   root->addWidget(splitter_, 1);
 
-  // --- left: run list + job --------------------------------------------------
-  auto* left = new QWidget(splitter_);
+  // --- left: run list + job, lineage, leaderboard, queue ---------------------
+  side_tabs_ = new QTabWidget(splitter_);
+  side_tabs_->setObjectName("researchRunsSideTabs");
+  side_tabs_->setDocumentMode(true);
+  auto* left = new QWidget(side_tabs_);
   auto* lv = new QVBoxLayout(left);
   lv->setContentsMargins(0, 0, 0, 0);
   auto* filters = new QHBoxLayout();
@@ -353,21 +420,57 @@ void RunsPanel::build_ui() {
   connect(job_timer_, &QTimer::timeout, this, &RunsPanel::poll_job);
   connect(job_cancel_, &QPushButton::clicked, this, &RunsPanel::cancel_job);
 
+  side_tabs_->addTab(left, tr("Runs"));
+  lineage_ = new LineageView(side_tabs_);
+  side_tabs_->addTab(lineage_, tr("Lineage"));
+  leaderboard_ = new LeaderboardView(side_tabs_);
+  side_tabs_->addTab(leaderboard_, tr("Leaderboard"));
+  queue_ = new QueueWatcher(client_, side_tabs_);
+  side_tabs_->addTab(queue_, tr("Queue"));
+  connect(lineage_, &LineageView::run_activated, this, [this](const QString& run) { select_run(run); });
+  connect(leaderboard_, &LeaderboardView::run_activated, this, [this](const QString& run) { select_run(run); });
+  connect(queue_, &QueueWatcher::run_activated, this, [this](const QString& run) { select_run(run); });
+  connect(queue_, &QueueWatcher::job_cancelled, this, [this](const QString& id) {
+    if (id.toStdString() == job_.id) poll_job();
+  });
+  connect(side_tabs_, &QTabWidget::currentChanged, this, [this](int index) {
+    // The tree and the leaderboard want room; widen the side pane once if it is narrow.
+    if (index != ListView && index != QueueSide) {
+      const QList<int> sizes = splitter_->sizes();
+      const int total = sizes.value(0) + sizes.value(1);
+      if (sizes.size() == 2 && sizes[0] < 640 && total > 1200) splitter_->setSizes({640, total - 640});
+    }
+    common::LayoutStore::save_filter_string(kScreenId, "runs_side_view", QString::number(index));
+  });
+
   // --- right: detail ----------------------------------------------------------
-  detail_scroll_ = new QScrollArea(splitter_);
+  // The header row (title, compare, graph, journal) stays above the scroll area so
+  // its buttons remain reachable when the image grid is wider than the pane.
+  auto* right = new QWidget(splitter_);
+  auto* rv = new QVBoxLayout(right);
+  rv->setContentsMargins(0, 0, 0, 0);
+  rv->setSpacing(2);
+  auto* head_host = new QWidget(right);
+  rv->addWidget(head_host);
+  detail_scroll_ = new QScrollArea(right);
   detail_scroll_->setWidgetResizable(true);
+  rv->addWidget(detail_scroll_, 1);
   auto* detail = new QWidget(detail_scroll_);
   auto* dv = new QVBoxLayout(detail);
   detail_empty_ = new QLabel(tr("Select a run to see its images and scores."), detail);
   detail_empty_->setStyleSheet("color: #8f9bb3;");
   dv->addWidget(detail_empty_);
-  auto* head = new QHBoxLayout();
+  auto* head = new QHBoxLayout(head_host);
+  head->setContentsMargins(9, 4, 9, 0);
   title_ = new QLabel(detail);
   QFont tf = title_->font();
   tf.setPointSize(tf.pointSize() + 2);
   tf.setBold(true);
   title_->setFont(tf);
   title_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  // Long run names must not push the compare / graph / journal controls off screen.
+  title_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+  title_->setMinimumWidth(120);
   head->addWidget(title_, 1);
   head->addWidget(new QLabel(tr("Compare with"), detail));
   compare_combo_ = new QComboBox(detail);
@@ -383,7 +486,12 @@ void RunsPanel::build_ui() {
   graph_btn_->setObjectName("researchOpenGraph");
   head->addWidget(graph_btn_);
   connect(graph_btn_, &QPushButton::clicked, this, &RunsPanel::open_selected_graph);
-  dv->addLayout(head);
+  journal_btn_ = new QPushButton(tr("Add to journal…"), detail);
+  journal_btn_->setObjectName("researchAddToJournal");
+  journal_btn_->setToolTip(tr("Open the journal's Add result form prefilled from this run "
+                              "(ID, base, shots, change, DEV/EVAL); you pick the verdict"));
+  head->addWidget(journal_btn_);
+  connect(journal_btn_, &QPushButton::clicked, this, &RunsPanel::request_add_to_journal);
   meta_ = new QLabel(detail);
   meta_->setWordWrap(true);
   meta_->setStyleSheet("color: #8f9bb3;");
@@ -467,12 +575,52 @@ void RunsPanel::build_ui() {
     filter_.agent = common::LayoutStore::load_filter_string(kScreenId, "runs_agent").toStdString();
     search_->setText(qs(filter_.text));
   }
+  {
+    bool ok = false;
+    const int view = common::LayoutStore::load_filter_string(kScreenId, "runs_side_view").toInt(&ok);
+    QSignalBlocker b(side_tabs_);
+    if (ok && view >= 0 && view < side_tabs_->count()) side_tabs_->setCurrentIndex(view);
+  }
   rebuild_detail();
+}
+
+void RunsPanel::show_side_view(SideView view) { side_tabs_->setCurrentIndex(static_cast<int>(view)); }
+
+RunsPanel::SideView RunsPanel::side_view() const {
+  return static_cast<SideView>(side_tabs_->currentIndex());
+}
+
+void RunsPanel::request_add_to_journal() {
+  if (!has_detail_ || detail_.name.empty()) return;
+  emit add_to_journal_requested(qs(detail_.name));
+}
+
+void RunsPanel::reload_lineage() {
+  if (!client_) return;
+  client_->get("/research/runs/lineage", this, [this](const HttpResult& r) {
+    if (!r.ok) {
+      lineage_->set_error(r.status == 404 ? tr("Lineage needs a newer control server (GET /research/runs/lineage).")
+                                          : tr("Could not load lineage: %1").arg(r.error));
+      return;
+    }
+    std::vector<LineageNode> nodes;
+    std::string err;
+    if (!parse_lineage_json(r.body_str(), nodes, &err)) {
+      lineage_->set_error(tr("Lineage reply is malformed: %1").arg(qs(err)));
+      return;
+    }
+    lineage_nodes_ = nodes;
+    lineage_->set_nodes(nodes);
+    leaderboard_->set_nodes(nodes);
+    if (!selected_.empty()) lineage_->mark_selected(qs(selected_));
+    emit lineage_loaded(static_cast<int>(nodes.size()));
+  });
 }
 
 void RunsPanel::reset_layout_state() {
   splitter_->setSizes({430, 1100});
   set_filter(RunFilter{});
+  show_side_view(ListView);
 }
 
 void RunsPanel::reload() {
@@ -493,6 +641,7 @@ void RunsPanel::reload() {
     set_runs(list);
   });
   fetch_jobs();
+  reload_lineage();
 }
 
 void RunsPanel::fetch_jobs() {
@@ -620,6 +769,7 @@ void RunsPanel::select_run(const QString& name) {
   for (const auto& r : runs_) known = known || r.name == n;
   if (known && !visible) set_filter(RunFilter{});
   selected_ = n;
+  lineage_->mark_selected(name);
   for (int i = 0; i < run_table_->rowCount(); ++i) {
     auto* item = run_table_->item(i, 0);
     if (item && item->data(kRoleName).toString() == name) {
@@ -725,11 +875,13 @@ void RunsPanel::rebuild_detail() {
   const bool has_graphs = graph_combo_->count() > 0;
   graph_combo_->setVisible(has_graphs);
   graph_btn_->setVisible(has_graphs);
+  journal_btn_->setVisible(has_detail_);
   if (!has_detail_) {
     notes_->hide();
     return;
   }
   title_->setText(qs(detail_.name));
+  title_->setToolTip(qs(detail_.name));
   QStringList meta;
   if (!detail_.change.empty()) meta << tr("Change: %1").arg(qs(detail_.change));
   meta << tr("Base: %1").arg(detail_.base.empty() ? tr("(none recorded)") : qs(detail_.base));
@@ -1031,6 +1183,9 @@ void RunsPanel::open_launch_dialog() {
   if (!launch_dialog_) {
     launch_dialog_ = new LaunchDialog(this);
     launch_dialog_->on_submit = [this](const LaunchForm& f) { submit_launch(f); };
+    launch_dialog_->on_submit_sweep = [this](const LaunchForm& f, const std::vector<std::string>& values) {
+      submit_sweep(f, values);
+    };
   }
   std::vector<std::string> names;
   for (const auto& r : runs_) names.push_back(r.name);
@@ -1073,6 +1228,33 @@ void RunsPanel::submit_launch(const LaunchForm& form) {
   });
 }
 
+void RunsPanel::submit_sweep(const LaunchForm& form, const std::vector<std::string>& values) {
+  if (!client_) return;
+  launch_dialog_->set_busy(true);
+  client_->post("/research/runs/sweep", sweep_body_json(form, values), this, [this](const HttpResult& r) {
+    if (launch_dialog_) launch_dialog_->set_busy(false);
+    if (!r.ok) {
+      const QString msg = qs(launch_error_text(r.status, r.body_str()));
+      if (launch_dialog_) launch_dialog_->show_error(msg);
+      emit status_message(msg);
+      return;
+    }
+    std::vector<LaunchJob> jobs;
+    std::string err;
+    if (!parse_jobs_json(r.body_str(), jobs, &err) || jobs.empty()) {
+      if (launch_dialog_) {
+        launch_dialog_->show_error(tr("Queued, but the sweep reply was unreadable: %1").arg(qs(err)));
+      }
+      return;
+    }
+    if (launch_dialog_) launch_dialog_->accept();
+    // The job box follows the first job; the Queue view shows them all.
+    if (job_.id.empty() || job_is_terminal(job_.status)) show_job(jobs.front());
+    emit status_message(tr("Research: sweep queued %n job(s)", nullptr, static_cast<int>(jobs.size())));
+    if (queue_->isVisible()) queue_->poll();
+  });
+}
+
 QString RunsPanel::job_status_text() const {
   return job_box_->isVisible() ? job_status_->text() : QString();
 }
@@ -1103,7 +1285,9 @@ void RunsPanel::show_job(const LaunchJob& job) {
     job_timer_->stop();
     if (job.status == "done" && (!was_terminal || prev_id != job.id)) {
       pending_select_ = job.name;
-      reload();
+      reload();  // also picks up the next queued job (a sweep)
+    } else if (!was_terminal || prev_id != job.id) {
+      fetch_jobs();  // follow the next queued job, if any
     }
   } else if (!job_timer_->isActive()) {
     job_timer_->start();

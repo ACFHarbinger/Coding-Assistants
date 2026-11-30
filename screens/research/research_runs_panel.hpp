@@ -4,7 +4,10 @@
 // per-run detail with OG / base / run images per shot (loaded asynchronously),
 // per-shot dino_cos deltas, a metrics panel, per-image SFW checkboxes, SFW
 // notes, side-by-side compare of two runs, and the "Launch experiment…"
-// dialog with live job status, log tail and cancel.
+// dialog (one edit, or a sweep of one template over up to 12 values) with
+// live job status, log tail and cancel. Next to the run list: the lineage
+// tree, the leaderboard and the queue watcher (research_insights_panels).
+// "Add to journal…" asks the screen to prefill the journal's Add result form.
 
 #include <QDialog>
 #include <QWidget>
@@ -15,6 +18,7 @@
 #include <string>
 #include <vector>
 
+#include "research_insights.hpp"
 #include "research_model.hpp"
 
 class QCheckBox;
@@ -27,6 +31,7 @@ class QPlainTextEdit;
 class QPushButton;
 class QScrollArea;
 class QSplitter;
+class QTabWidget;
 class QTableWidget;
 class QTimer;
 
@@ -37,6 +42,9 @@ class ScreenStatusStrip;
 namespace rp::dashboard::research {
 
 class ResearchClient;
+class LeaderboardView;
+class LineageView;
+class QueueWatcher;
 
 class LaunchDialog : public QDialog {
  public:
@@ -49,8 +57,18 @@ class LaunchDialog : public QDialog {
   QString error_text() const;
   void set_busy(bool busy);
 
+  // Sweep mode: the edit box holds a template with {v}; `values` lists the
+  // values ("3.0, 3.5, 4.0"); one job per value, named <name>_<i>.
+  void set_sweep(bool on);
+  bool is_sweep() const;
+  void set_sweep_values(const QString& values);
+  std::vector<std::string> sweep_values() const;
+  QString preview_text() const;
+
   // Called with a locally valid form when the overseer presses Launch.
   std::function<void(const LaunchForm&)> on_submit;
+  // Sweep mode: the template form (edit = template) and the values.
+  std::function<void(const LaunchForm&, const std::vector<std::string>&)> on_submit_sweep;
   void submit();  // also bound to the Launch button
 
  private:
@@ -66,6 +84,9 @@ class LaunchDialog : public QDialog {
   QLabel* preview_ = nullptr;
   QLabel* error_ = nullptr;
   QPushButton* launch_ = nullptr;
+  QCheckBox* sweep_ = nullptr;
+  QLineEdit* values_ = nullptr;
+  QWidget* values_row_ = nullptr;
 };
 
 class RunsPanel : public QWidget {
@@ -88,6 +109,13 @@ class RunsPanel : public QWidget {
   void cancel_job();
   void reset_layout_state();
   void open_selected_graph();
+  void request_add_to_journal();  // emits add_to_journal_requested for the shown run
+  void reload_lineage();
+
+  // Side views next to the run list.
+  enum SideView { ListView = 0, LineageSide = 1, LeaderboardSide = 2, QueueSide = 3 };
+  void show_side_view(SideView view);
+  SideView side_view() const;
 
   // Inspection helpers for tests.
   const std::vector<RunSummary>& runs() const { return runs_; }
@@ -106,6 +134,11 @@ class RunsPanel : public QWidget {
   bool toggle_sfw(const QString& file, bool checked);  // as if the box was clicked
   QString notes_text() const;
   common::ScreenStatusStrip* status_strip() const { return status_strip_; }
+  QTabWidget* side_tabs() const { return side_tabs_; }
+  LineageView* lineage_view() const { return lineage_; }
+  LeaderboardView* leaderboard_view() const { return leaderboard_; }
+  QueueWatcher* queue_watcher() const { return queue_; }
+  const std::vector<LineageNode>& lineage_nodes() const { return lineage_nodes_; }
 
  signals:
   void runs_loaded(int count);
@@ -116,6 +149,9 @@ class RunsPanel : public QWidget {
   void status_message(const QString& text);
   // A run's API-format workflow, fetched for the Graphs tab.
   void graph_requested(const QByteArray& json, const QString& display_name);
+  void lineage_loaded(int count);
+  // "Add to journal…" on the shown run (the screen opens the Add result form).
+  void add_to_journal_requested(const QString& run);
 
  private:
   void build_ui();
@@ -129,6 +165,7 @@ class RunsPanel : public QWidget {
                      const RunDetail* owner, bool with_delta, bool with_sfw);
   void open_zoom(const QString& title, const QString& path);
   void submit_launch(const LaunchForm& form);
+  void submit_sweep(const LaunchForm& form, const std::vector<std::string>& values);
   void show_job(const LaunchJob& job);
   void poll_job();
   void fetch_jobs();
@@ -169,6 +206,7 @@ class RunsPanel : public QWidget {
   QComboBox* compare_combo_ = nullptr;
   QComboBox* graph_combo_ = nullptr;
   QPushButton* graph_btn_ = nullptr;
+  QPushButton* journal_btn_ = nullptr;
   QTableWidget* metrics_ = nullptr;
   QWidget* grid_host_ = nullptr;
   QGridLayout* grid_ = nullptr;
@@ -178,6 +216,12 @@ class RunsPanel : public QWidget {
   std::map<std::string, QCheckBox*> sfw_boxes_;
 
   LaunchDialog* launch_dialog_ = nullptr;
+
+  QTabWidget* side_tabs_ = nullptr;
+  LineageView* lineage_ = nullptr;
+  LeaderboardView* leaderboard_ = nullptr;
+  QueueWatcher* queue_ = nullptr;
+  std::vector<LineageNode> lineage_nodes_;
 };
 
 }  // namespace rp::dashboard::research

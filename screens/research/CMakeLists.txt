@@ -12,6 +12,8 @@ endif()
 add_library(research_core STATIC
   research_model.cpp
   research_model.hpp
+  research_insights.cpp
+  research_insights.hpp
   json_lite.hpp
 )
 target_include_directories(research_core PUBLIC
@@ -27,6 +29,13 @@ if(BUILD_TESTING)
     RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
   target_compile_options(research_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME research_core_tests COMMAND research_core_tests)
+
+  add_executable(research_insights_tests test/research_insights_test.cpp)
+  target_link_libraries(research_insights_tests PRIVATE research_core)
+  target_compile_definitions(research_insights_tests PRIVATE
+    RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
+  target_compile_options(research_insights_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME research_insights_tests COMMAND research_insights_tests)
 endif()
 
 option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
@@ -43,6 +52,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     research_journals_panel.hpp
     research_runs_panel.cpp
     research_runs_panel.hpp
+    research_insights_panels.cpp
+    research_insights_panels.hpp
     research_screen.cpp
     research_screen.hpp
     register.cpp

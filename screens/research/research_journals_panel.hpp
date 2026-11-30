@@ -70,6 +70,7 @@ class JournalsPanel : public QWidget {
 
   // Add-result form fields (tests fill these directly).
   void fill_add_result(const AddRowForm& form);
+  AddRowForm add_result_form() const;  // what the form holds now
   void fill_new_session(const NewSessionForm& form);
 
  signals:

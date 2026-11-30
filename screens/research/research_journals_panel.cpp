@@ -736,6 +736,7 @@ void JournalsPanel::fill_add_result(const AddRowForm& form) {
   add_eval_->setText(qs(form.eval));
   const int v = add_verdict_->findData(qs(form.verdict));
   if (v >= 0) add_verdict_->setCurrentIndex(v);
+  else if (form.verdict.empty()) add_verdict_->setCurrentIndex(-1);  // the user picks
   add_run_->setText(qs(form.run));
 }
 
@@ -746,11 +747,7 @@ void JournalsPanel::fill_new_session(const NewSessionForm& form) {
   sess_narrative_->setPlainText(qs(form.narrative));
 }
 
-void JournalsPanel::submit_add_result() {
-  if (detail_.id.empty()) {
-    set_form_message(add_message_, tr("Open a journal first."), true);
-    return;
-  }
+AddRowForm JournalsPanel::add_result_form() const {
   AddRowForm f;
   f.session_anchor = add_session_->currentData().toString().toStdString();
   f.id = add_id_->text().toStdString();
@@ -761,6 +758,15 @@ void JournalsPanel::submit_add_result() {
   f.eval = add_eval_->text().toStdString();
   f.verdict = add_verdict_->currentData().toString().toStdString();
   f.run = add_run_->text().toStdString();
+  return f;
+}
+
+void JournalsPanel::submit_add_result() {
+  if (detail_.id.empty()) {
+    set_form_message(add_message_, tr("Open a journal first."), true);
+    return;
+  }
+  const AddRowForm f = add_result_form();
   const std::string err = validate_add_row(f, existing_ids());
   if (!err.empty()) {
     set_form_message(add_message_, qs(err), true);

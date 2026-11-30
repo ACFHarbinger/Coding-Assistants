@@ -3,7 +3,9 @@
 // PNGs per the research API contract, so the whole client path runs: lists,
 // detail, filters, append forms (incl. server errors), run-cell jump, async
 // image tiles, SFW PUT, compare, launch (503 and 202), job poll and cancel,
-// Ctrl+K commands, and the Graphs hook.
+// Ctrl+K commands, and the Graphs hook. Round 11m: lineage tree, leaderboard,
+// queue watcher (incl. ComfyUI 503 and cancel), sweep launch and "Add to
+// journal…".
 
 #include <QApplication>
 #include <QBuffer>
@@ -20,6 +22,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTimer>
+#include <QTreeWidget>
 #include <QUrl>
 #include <QUrlQuery>
 
@@ -34,6 +37,7 @@
 #include "dashboard/screens/common/screen_status_strip.hpp"
 #include "dashboard/testutil/isolated_settings.hpp"
 #include "register.hpp"
+#include "research_insights_panels.hpp"
 #include "research_journals_panel.hpp"
 #include "research_net.hpp"
 #include "research_runs_panel.hpp"
@@ -99,6 +103,8 @@ class FakeControl : public QObject {
   QString url() const { return QStringLiteral("http://127.0.0.1:%1").arg(server_.serverPort()); }
 
   bool comfy_down = false;
+  bool lock_held = true;
+  QByteArray jobs_list = "{\"jobs\":[]}";
   std::vector<Request> log;
   int image_requests = 0;
 
@@ -173,7 +179,24 @@ class FakeControl : public QObject {
       return "{\"session\":{}}";
     }
     if (r.method == "GET" && p == "/research/runs") return fixture("runs.json");
-    if (r.method == "GET" && p == "/research/runs/jobs") return "{\"jobs\":[]}";
+    if (r.method == "GET" && p == "/research/runs/jobs") return jobs_list;
+    if (r.method == "GET" && p == "/research/runs/lineage") return fixture("lineage.json");
+    if (r.method == "GET" && p == "/research/gpu-lock") {
+      return lock_held ? "{\"lock\":\"held\"}" : "{\"lock\":\"free\"}";
+    }
+    if (r.method == "GET" && p == "/research/comfy/queue") {
+      if (comfy_down) {
+        status = 503;
+        return "{\"error\":\"ComfyUI is not answering at http://127.0.0.1:8188/queue (URLError)\"}";
+      }
+      return fixture("comfy_queue.json");
+    }
+    if (r.method == "POST" && p == "/research/runs/sweep") {
+      status = 202;
+      return "{\"jobs\":[{\"id\":\"sweep-1\",\"status\":\"queued\",\"name\":\"_agent_claude_sw_1\"},"
+             "{\"id\":\"sweep-2\",\"status\":\"queued\",\"name\":\"_agent_claude_sw_2\"},"
+             "{\"id\":\"sweep-3\",\"status\":\"queued\",\"name\":\"_agent_claude_sw_3\"}]}";
+    }
     if (r.method == "POST" && p == "/research/runs") {
       if (comfy_down) {
         status = 503;
@@ -478,6 +501,155 @@ int main(int argc, char** argv) {
   expect(wait_until([&] { return rp_->job_id() == "job-2"; }), "second launch");
   expect(wait_until([&] { return rp_->job_status_text().contains("done"); }, 6000),
          "job polled to done");
+
+  // --- round 11m: lineage, leaderboard, queue watcher, sweep, add to journal --
+  // The finished job reloads the runs and selects its run; let that settle first.
+  expect(wait_until([&] { return rp_->detail().name == "_agent_claude_smoke"; }), "finished job's run selected");
+  expect(wait_until([&] { return rp_->lineage_nodes().size() == 12; }), "lineage loaded with the runs");
+  auto* side = rp_->side_tabs();
+  expect(side && side->count() == 4 && side->tabText(1) == "Lineage" && side->tabText(2) == "Leaderboard" &&
+             side->tabText(3) == "Queue",
+         "four side views next to the run list");
+  rp_->show_side_view(RunsPanel::LineageSide);
+  LineageView* lv = rp_->lineage_view();
+  expect(lv->isVisible() && lv->tree()->topLevelItemCount() == 3, "three lineage roots");
+  QTreeWidgetItem* c3_item = lv->item_for("_agent_claude_c3_d4a_d5a");
+  expect(c3_item && c3_item->parent() &&
+             c3_item->parent()->data(0, Qt::UserRole + 1).toString() == "_dev8_sfw_baseline_v2_20261130" &&
+             c3_item->childCount() == 4,
+         "c3 sits under the v2 baseline with its four children");
+  expect(c3_item->text(4) == "candidate" && c3_item->foreground(4).color() == QColor("#f39c12") &&
+             c3_item->background(0).color().alpha() > 0,
+         "candidate verdict coloured");
+  expect(c3_item->text(2) == "0.7549 (+0.0041)", "node shows DEV with Δ vs base: " + c3_item->text(2).toStdString());
+  QTreeWidgetItem* g30_item = lv->item_for("_agent_claude_g_cfg30");
+  expect(g30_item && g30_item->foreground(2).color().red() > g30_item->foreground(2).color().green(),
+         "negative DEV delta red in the tree");
+  lv->tree()->itemClicked(g30_item, 0);
+  expect(rp_->selected_run() == "_agent_claude_g_cfg30", "lineage click selects the run in the browser");
+  expect(wait_until([&] { return rp_->detail().name == "_agent_claude_g_cfg30"; }), "lineage click loads detail");
+
+  rp_->show_side_view(RunsPanel::LeaderboardSide);
+  LeaderboardView* lb = rp_->leaderboard_view();
+  expect(lb->visible_rows().size() == 12 && lb->table()->rowCount() == 12, "leaderboard lists every run");
+  expect(lb->visible_rows().front().name == "_agent_claude_g_cfg30", "leaderboard defaults to EVAL desc");
+  lb->table()->horizontalHeader()->sectionClicked(static_cast<int>(BoardColumn::DevDelta));
+  expect(lb->visible_rows().front().name == "_agent_claude_c3_d4a_d5a", "header click sorts by Δ DEV desc");
+  int x1_row = -1;
+  for (int i = 0; i < lb->table()->rowCount(); ++i) {
+    if (lb->table()->item(i, 0)->data(Qt::UserRole + 1).toString() == "_agent_x1_t1_cfg50_s4") x1_row = i;
+  }
+  expect(x1_row >= 0 &&
+             lb->table()->item(x1_row, static_cast<int>(BoardColumn::Seeds))->text() == "303/404/505/606" &&
+             lb->table()->item(x1_row, static_cast<int>(BoardColumn::Seeds))->foreground().color() ==
+                 QColor("#f39c12"),
+         "other seeds shown in amber");
+  auto* seeds_combo = lb->findChild<QComboBox*>("researchBoardSeeds");
+  seeds_combo->setCurrentIndex(seeds_combo->findData(1));
+  expect(lb->visible_rows().size() == 11, "only 101/202 filter");
+  seeds_combo->setCurrentIndex(seeds_combo->findData(0));
+  auto* verdict_combo = lb->findChild<QComboBox*>("researchBoardVerdict");
+  verdict_combo->setCurrentIndex(verdict_combo->findData("drop"));
+  expect(lb->visible_rows().size() == 2, "verdict filter (drop)");
+  LeaderboardFilter lbf;
+  lbf.agent = "co";
+  lb->set_filter(lbf);
+  expect(lb->visible_rows().size() == 1 && lb->visible_rows()[0].name == "_agent_codex_c3_bikini_frame",
+         "agent prefix filter");
+  lb->table()->cellClicked(0, 0);
+  expect(rp_->selected_run() == "_agent_codex_c3_bikini_frame", "leaderboard click selects the run");
+  lb->set_filter(LeaderboardFilter{});
+
+  fake.jobs_list =
+      "{\"jobs\":[{\"id\":\"qjob1\",\"status\":\"running\",\"name\":\"_agent_claude_sw_1\",\"log_tail\":[],"
+      "\"started\":1,\"ended\":null,\"result\":null},{\"id\":\"qjob0\",\"status\":\"done\",\"name\":"
+      "\"_agent_claude_g_cfg30\",\"log_tail\":[],\"started\":1,\"ended\":61,\"result\":{\"dev\":{\"base\":"
+      "0.75,\"value\":0.76,\"delta\":0.01},\"eval\":null}}]}";
+  rp_->show_side_view(RunsPanel::QueueSide);
+  QueueWatcher* qw = rp_->queue_watcher();
+  expect(qw->is_polling() && qw->poll_interval_ms() == 2000, "queue watcher polls every 2 s while visible");
+  expect(wait_until([&] { return qw->jobs_table()->rowCount() == 2 && qw->comfy_text().contains("1 running"); }),
+         "launcher jobs + ComfyUI queue shown");
+  expect(wait_until([&] { return qw->gpu_text().startsWith("held"); }), "GPU lock held shown");
+  expect(qw->jobs_table()->item(1, 2)->text() == "1:00" && qw->jobs_table()->item(1, 3)->text().contains("+0.0100"),
+         "elapsed + result columns");
+  qw->jobs_table()->selectRow(1);
+  expect(!qw->cancel_button()->isEnabled(), "cancel disabled for a finished job");
+  qw->jobs_table()->selectRow(0);
+  expect(qw->cancel_button()->isEnabled(), "cancel enabled for a running job");
+  const int cancels_before = fake.count("POST", "/research/runs/jobs/qjob1/cancel");
+  qw->cancel_button()->click();
+  expect(wait_until([&] { return fake.count("POST", "/research/runs/jobs/qjob1/cancel") == cancels_before + 1; }),
+         "queue Cancel posts to the overseer cancel route");
+  fake.comfy_down = true;
+  fake.lock_held = false;
+  const int polls_before = fake.count("GET", "/research/comfy/queue");
+  expect(wait_until([&] { return fake.count("GET", "/research/comfy/queue") > polls_before + 0; }, 4000),
+         "timer polls again within ~2 s");
+  expect(wait_until([&] { return qw->comfy_text().contains("not answering") && qw->gpu_text() == "free"; }),
+         "ComfyUI 503 + free lock shown");
+  fake.comfy_down = false;
+  fake.jobs_list = "{\"jobs\":[]}";
+  rp_->show_side_view(RunsPanel::ListView);
+  expect(!qw->is_polling(), "queue watcher stops polling when hidden");
+
+  // Sweep launch.
+  w->launch_experiment();
+  LaunchForm sw;
+  sw.name = "sw";
+  sw.agent = "claude";
+  sw.base = "_agent_claude_c3_d4a_d5a";
+  sw.shots = "all";
+  sw.edit = "w['cfg']={v}";
+  dlg->set_form(sw);
+  dlg->set_sweep(true);
+  dlg->set_sweep_values("3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0");
+  const int sweeps_before = fake.count("POST", "/research/runs/sweep");
+  dlg->submit();
+  expect(dlg->error_text().contains("capped at 12") && fake.count("POST", "/research/runs/sweep") == sweeps_before,
+         "13 values refused locally (cap 12)");
+  dlg->set_sweep_values("3.0, 3.5, 4.0");
+  expect(dlg->preview_text().contains("_agent_claude_sw_3") && dlg->preview_text().contains("w['cfg']=3.5"),
+         "sweep preview lists the jobs");
+  dlg->submit();
+  expect(wait_until([&] { return fake.count("POST", "/research/runs/sweep") == sweeps_before + 1; }),
+         "sweep POSTed");
+  const Request* swp = fake.last("POST", "/research/runs/sweep");
+  expect(swp && swp->body.contains("\"template\":\"w['cfg']={v}\"") &&
+             swp->body.contains("\"values\":[\"3.0\",\"3.5\",\"4.0\"]"),
+         "sweep body: template + values");
+  expect(wait_until([&] { return !dlg->isVisible(); }), "dialog closes after the sweep is queued");
+  dlg->set_sweep(false);
+
+  // Add to journal from a run.
+  rp_->select_run("_agent_claude_d3n_neg_calm");
+  expect(wait_until([&] { return rp_->detail().name == "_agent_claude_d3n_neg_calm"; }), "run for journal row");
+  auto* add_btn = rp_->findChild<QPushButton*>("researchAddToJournal");
+  expect(add_btn && add_btn->isVisibleTo(rp_), "Add to journal… shown in the run detail");
+  add_btn->click();
+  expect(w->current_tab() == ResearchWidget::JournalsTab && jp->inner_tabs()->currentIndex() == 2,
+         "Add to journal… opens the Add result form");
+  const AddRowForm pre = jp->add_result_form();
+  expect(pre.id == "d3n_neg_calm" && pre.base == "c3" && pre.run == "_agent_claude_d3n_neg_calm",
+         "prefill: ID without _agent_claude_, base as journal ID, run");
+  expect(pre.dev == "0.7546 (\xe2\x88\x92" "0.0003)" && pre.eval == "0.6740 (+0.0072)",
+         "prefill: DEV/EVAL in journal format with U+2212");
+  expect(pre.change.find("add_neg") != std::string::npos && pre.verdict.empty(),
+         "prefill: change from change.txt, verdict left for the user");
+  AddRowForm with_shots = pre;
+  with_shots.shots = "dev3_gym";  // the fixture's run detail has no shots field
+  jp->fill_add_result(with_shots);
+  const int row_posts = fake.count("POST", "/research/journals/");
+  jp->submit_add_result();
+  expect(jp->add_result_message().contains("Pick a verdict") &&
+             fake.count("POST", "/research/journals/") == row_posts,
+         "verdict still required");
+  w->show_tab(ResearchWidget::RunsTab);
+
+  // Deep link to a side view.
+  screen->on_activated({"research", {{"tab", "runs"}, {"view", "leaderboard"}}});
+  expect(rp_->side_view() == RunsPanel::LeaderboardSide, "deep link view=leaderboard");
+  rp_->show_side_view(RunsPanel::ListView);
 
   // Ctrl+K open journal.
   find_cmd("Research: open journal")->invoke();

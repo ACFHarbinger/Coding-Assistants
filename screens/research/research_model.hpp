@@ -248,6 +248,7 @@ struct RunDetail {
   std::string name;
   std::string change;
   std::string base;
+  std::string shots;        // "all" or a comma list (empty when unknown)
   std::string config_json;  // pretty-ish dump of the config object
   // split ("dev"/"eval") -> metric -> pair, metrics in server order.
   std::map<std::string, std::vector<std::pair<std::string, MetricPair>>> scores;

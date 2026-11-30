@@ -50,6 +50,8 @@ class ResearchWidget : public QWidget {
   void add_result();
   void launch_experiment();
   void reset_layout_state();
+  // "Add to journal…": prefill the Add result form from the shown run's detail.
+  void add_result_from_run(const QString& run);
 
   JournalsPanel* journals() const { return journals_; }
   RunsPanel* runs() const { return runs_; }
@@ -76,7 +78,8 @@ class ResearchScreen : public rp::dashboard::Screen {
   rp::dashboard::ScreenDescriptor descriptor() const override;
   QWidget* widget() override { return widget_; }
   void attach(const rp::dashboard::ScreenContext& ctx) override;
-  // Deep link params: tab=journals|runs|graphs, journal=<id>, run=<name>.
+  // Deep link params: tab=journals|runs|graphs, journal=<id>, run=<name>,
+  // view=list|lineage|leaderboard|queue (the Runs tab's side view).
   void on_activated(const rp::dashboard::NavigationRequest& request) override;
   std::vector<rp::dashboard::ScreenCommand> commands() override;
   std::vector<rp::dashboard::ShortcutHint> shortcuts() const override;
