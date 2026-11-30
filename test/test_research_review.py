@@ -86,6 +86,8 @@ FAKE_PYTHON = textwrap.dedent("""\
         cfg = json.loads(Path(opt("--config")).read_text())
         out = Path(opt("--out-dir"))
         shots = [s.strip() for s in opt("--shots", "").split(",") if s.strip()] or list(cfg["shots"])
+        if cfg["workflow_defaults"]["cfg"] == 666:
+            sys.exit("render failed")
         for s in shots:
             for seed in cfg["workflow_defaults"]["seeds"]:
                 (out / "images" / f"{{s}}_s{{seed}}.png").write_bytes(b"new")
@@ -102,7 +104,7 @@ FAKE_PYTHON = textwrap.dedent("""\
 
 
 class ExpScriptTests(RunsBase):
-    def exp(self, name: str, shots: str, edit: str = "w['cfg'] = 3.0") -> Path:
+    def exp(self, name: str, shots: str, edit: str = "w['cfg'] = 3.0", ok: bool = True) -> Path:
         fake = self.tmp / "fakepython"
         fake.write_text(FAKE_PYTHON.format(python=sys.executable))
         fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
@@ -110,7 +112,7 @@ class ExpScriptTests(RunsBase):
         env.pop("ROGUE_PLAY_GPU_LOCK_HELD", None)
         proc = subprocess.run([sys.executable, str(REPO / "harness" / "src" / "style_lab" / "exp.py"),
                                name, shots, edit], env=env, capture_output=True, text=True, timeout=60, check=False)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(proc.returncode == 0, ok, proc.stdout + proc.stderr)
         return self.runs / f"_agent_tester_{name}"
 
     def test_reused_run_folder_does_not_score_the_previous_attempts_images(self):
@@ -124,6 +126,19 @@ class ExpScriptTests(RunsBase):
         self.assertEqual((out / "full16" / "dev5_cheer_stand_s101.png").read_bytes(), b"new")
         per = {x["file"]: x["dino_cos"] for x in json.loads((out / "score_dev_sfw.json").read_text())["per_image"]}
         self.assertEqual(per["dev3_gym_s101.png"], 0.7)
+
+    def test_failed_rerun_does_not_keep_the_previous_attempts_results(self):
+        out = self.exp("e3", "dev3_gym", "w['cfg'] = 3.0")
+        rr.save_sfw("_agent_tester_e3", {"dev3_gym_s101.png": True})
+        self.exp("e3", "dev3_gym", "w['cfg'] = 666", ok=False)
+        self.assertEqual((out / "change.txt").read_text(), "w['cfg'] = 666\n")
+        # The folder now describes the cfg 666 attempt: the cfg 3.0 scores are not its scores,
+        # and the SFW check was made on an image that no longer exists.
+        for stale in ("summary.json", "score_dev_sfw.json", "score_eval_sfw.json", "sfw_checked.json"):
+            self.assertFalse((out / stale).exists(), stale)
+        listed = {r["name"]: r for r in rr.list_runs()["runs"]}["_agent_tester_e3"]
+        self.assertIsNone(listed["dev"])
+        self.assertEqual(listed["sfw"], {"checked": 0, "total": 0})
 
     def test_shot_list_with_spaces_keeps_every_shot_in_the_summary(self):
         out = self.exp("e2", "dev3_gym, dev5_cheer_stand")
