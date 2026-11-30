@@ -216,7 +216,8 @@ class CrossSiteTests(RunsBase):
 
     def test_a_web_page_cannot_launch_an_experiment(self):
         body = {"name": "pwn", "base": "base_v2", "edit": "__import__('os').system('true')"}
-        for origin in ("https://evil.example", "http://evil.example:8877", "null"):
+        # Another page on loopback (the retired Vite dashboard's port, say) is a foreign origin too.
+        for origin in ("https://evil.example", "http://evil.example:8877", "null", "http://127.0.0.1:5177"):
             with self.subTest(origin=origin):
                 self.assertEqual(self._post("/research/runs", body, origin), 403)
                 self.assertEqual(self._post("/research/runs/sweep",
@@ -225,9 +226,9 @@ class CrossSiteTests(RunsBase):
         self.assertEqual(rr.launcher().list()["jobs"], [])
         self.assertFalse(self.marker.exists())
 
-    def test_the_app_and_loopback_pages_still_can(self):
+    def test_the_app_and_the_servers_own_pages_still_can(self):
         host, port = self.server.server_address[:2]
-        for i, origin in enumerate((None, "http://127.0.0.1:5177", f"http://{host}:{port}", "http://localhost:5177")):
+        for i, origin in enumerate((None, f"http://{host}:{port}")):
             with self.subTest(origin=origin):
                 body = {"name": f"ok{i}", "base": "base_v2", "edit": "pass"}
                 self.assertEqual(self._post("/research/runs", body, origin), 202)

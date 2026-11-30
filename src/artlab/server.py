@@ -33,6 +33,7 @@ from src.artlab.jobs import (
 )
 from src.artlab.presets import describe_presets
 from src.artlab.settings_routes import handle as settings_handle
+from src.config import allowed as config_allowed
 from src.dashboard.api import claims as dashboard_claims
 from src.dashboard.api import handle as dashboard_handle
 from src.dashboard.api import query_map
@@ -43,8 +44,8 @@ from src.pipeline.supervisor import Supervisor
 from src.pipeline.training_routes import handle as training_handle
 
 _STUDIO = Path(__file__).with_name("studio.html")
-_CORS_ORIGIN = re.compile(r"http://(127\.0\.0\.1|localhost):5177\Z")
-_LOCAL_ORIGIN = re.compile(r"https?://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\Z")
+_HOST_HEADER = re.compile(r"(127\.0\.0\.1|localhost|\[::1\])(?::(\d{1,5}))?\Z")
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 _JOB_PATH = re.compile(r"^/jobs/([a-f0-9]{32})(?:/(image|edit|undo|decision|comfy))?$")
 _PIPELINE_PATH = re.compile(
     r"^/jobs/pipeline(?:/([a-f0-9]{32})(/(?:cancel|heartbeat))?)?$"
@@ -66,6 +67,42 @@ def _static(path: str) -> tuple[bytes, str] | None:
 _PREVIEW_FILE = re.compile(r"/extract/preview/([a-f0-9]{32})\.(mp4|ogv)")
 
 
+def _host_allowed(server, host: str) -> bool:
+    """DNS-rebinding defence: a loopback server answers only to a loopback name on its own port.
+
+    A page that rebinds its own name to 127.0.0.1 still sends that name in Host. An
+    ``ssh-forwarded`` session is reached through a local port the server cannot know, so only
+    the name is checked there. A server bound to a non-loopback address is not checked.
+    """
+    bound_host, bound_port = server.server_address[:2]
+    if bound_host not in _LOOPBACK or host in getattr(server, "allowed_hosts", ()):
+        return True
+    match = _HOST_HEADER.fullmatch(host)
+    if match is None:
+        return False
+    if getattr(server, "session_kind", "loopback") == "ssh-forwarded":
+        return True
+    return int(match.group(2) or 80) == bound_port
+
+
+def _same_origin_write(server, headers, host: str) -> bool:
+    """False for a state-changing request that a page on another origin made the browser send.
+
+    A browser names the page in Origin on every cross-origin write (Referer and Sec-Fetch-Site
+    are the fallbacks), and a text/plain POST needs no preflight. The desktop app, the CLI and
+    the job workers send none of the three.
+    """
+    source = headers.get("Origin", "").strip().lower()
+    if not source and headers.get("Referer"):
+        referer = urlparse(headers.get("Referer", "").strip().lower())
+        source = f"{referer.scheme}://{referer.netloc}"
+    if source:
+        own = {f"http://{host}"} if host else {f"http://{name}:{server.server_address[1]}"
+                                                for name in ("127.0.0.1", "localhost", "[::1]")}
+        return source in own or source in getattr(server, "allowed_origins", ())
+    return headers.get("Sec-Fetch-Site", "same-origin").strip().lower() in {"same-origin", "none"}
+
+
 class ArtLabHandler(BaseHTTPRequestHandler):
     server_version = "RoguePlayArtLab/1.0"
 
@@ -85,6 +122,10 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         self._dispatch("PATCH")
 
     def do_OPTIONS(self) -> None:
+        host = self.headers.get("Host", "").strip().lower()
+        if host and not _host_allowed(self.server, host):
+            self._send(403, {"error": "host not allowed"})
+            return
         self.send_response(204)
         self._cors()
         self.end_headers()
@@ -101,6 +142,13 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             path = parsed.path
             if ".." in path or "\\" in path:
                 raise JobError("not found", 404)
+            # The request gate, before any route: see _host_allowed and _same_origin_write.
+            # An HTTP/1.0 client sends no Host; a browser always does.
+            host = self.headers.get("Host", "").strip().lower()
+            if host and not _host_allowed(self.server, host):
+                raise JobError("host not allowed", 403)
+            if method not in _SAFE_METHODS and not _same_origin_write(self.server, self.headers, host):
+                raise JobError("cross-site request refused", 403)
             static = _static(path) if method == "GET" else None
             if static is not None:
                 self._send(200, static[0], static[1])
@@ -140,12 +188,6 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 require_role(self.account)
                 # Record the attempt before any privileged side effect.
                 audit(self.account["name"], self.privileged_action, "attempt")
-                # A browser sends Origin on every cross-site POST, and a text/plain POST needs
-                # no preflight. The research writes execute a Python edit, so a page that is
-                # not served from loopback must never reach them (the desktop app sends none).
-                origin = self.headers.get("Origin", "")
-                if path.startswith("/research/") and origin and not _LOCAL_ORIGIN.fullmatch(origin):
-                    raise JobError("cross-site request refused", 403)
             if self._admin(method, path):
                 return
             if method == "GET" and path == "/health":
@@ -442,7 +484,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
 
     def _cors(self) -> None:
         origin = self.headers.get("Origin", "")
-        if _CORS_ORIGIN.fullmatch(origin):
+        # Only origins the overseer listed (allowed_origins) may read responses; never a wildcard.
+        if origin.strip().lower() in getattr(self.server, "allowed_origins", ()):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Access-Control-Allow-Headers", "content-type, x-image-name, authorization")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, OPTIONS")
@@ -468,6 +511,8 @@ class DashboardHTTPServer(ThreadingHTTPServer):
     def __init__(self, address, *, supervisor=None, cpu_job_cap=2, catalog_bridge=None):
         super().__init__(address, ArtLabHandler)
         try:
+            self.allowed_origins = config_allowed("allowed_origins")
+            self.allowed_hosts = config_allowed("allowed_hosts")
             self.supervisor = supervisor or Supervisor(cpu_job_cap=cpu_job_cap)
             host, port = self.server_address[:2]
             self.supervisor.control_url = f"http://{host}:{port}"
