@@ -1339,6 +1339,99 @@ class SweepTests(RunsBase):
         for job in out["jobs"]:
             self.launcher.wait(job["id"])
 
+    def test_sweep_passes_the_rebase_and_extra_flags_to_every_job(self):
+        out = self.launcher.submit_sweep({**self.payload, "name": "fl", "values": ["3.0", "3.5"],
+                                          "rebase": True, "extra": True})
+        self.assertTrue(all(j["request"]["rebase"] and j["request"]["extra"] for j in out["jobs"]))
+        with self.assertRaises(JobError) as ctx:
+            self.launcher.submit_sweep({**self.payload, "name": "fl2", "extra": "yes"})
+        self.assertEqual(ctx.exception.status, 400)
+        for job in out["jobs"]:
+            self.launcher.wait(job["id"])
+
+
+class SlotAndSignificanceViewTests(RunsBase):
+    """What the Research screen reads on top of the scores: slot record, noise labels, score
+    coverage and the two optional launch flags."""
+
+    SLOT = {"index": 1, "url": "http://127.0.0.1:8189", "cuda": "1", "render_mode": "dynamic", "warmup": True}
+
+    def _summary(self, **extra) -> None:
+        path = self.runs / "_agent_claude_g_cfg30" / "summary.json"
+        data = json.loads(path.read_text())
+        data.update(extra)
+        _write(path, data)
+
+    def test_runs_without_a_slot_record_report_none(self):
+        row = {r["name"]: r for r in rr.list_runs()["runs"]}["_agent_claude_g_cfg30"]
+        for key in ("slot", "base_slot", "base_rebased", "slot_warning", "sig", "sig_splits"):
+            self.assertIsNone(row[key], key)
+        d = rr.get_run("_agent_claude_g_cfg30")
+        self.assertIsNone(d["slot"])
+        self.assertIsNone(d["slot_warning"])
+        self.assertEqual(d["scored"], {"dev": {"run": None, "base": 16}, "eval": {"run": None, "base": 16}})
+
+    def test_slot_record_warning_and_rebase_reach_list_detail_and_lineage(self):
+        self._summary(slot=self.SLOT, base_slot=None, slot_warning="base rendered on another or an unknown slot")
+        slot = {"index": 1, "url": "http://127.0.0.1:8189", "cuda": "1", "render_mode": "dynamic"}
+        row = {r["name"]: r for r in rr.list_runs()["runs"]}["_agent_claude_g_cfg30"]
+        self.assertEqual(row["slot"], slot)
+        self.assertEqual(row["slot_warning"], "base rendered on another or an unknown slot")
+        self.assertIsNone(row["base_rebased"])
+        d = rr.get_run("_agent_claude_g_cfg30")
+        self.assertEqual((d["slot"], d["base_slot"], d["base_via"]), (slot, None, "run"))
+        node = {n["name"]: n for n in rr.lineage(journals=[])["nodes"]}["_agent_claude_g_cfg30"]
+        self.assertEqual((node["slot"], node["slot_warning"]), (slot, row["slot_warning"]))
+        self._summary(slot=self.SLOT, base_slot={"index": 0, "url": "http://127.0.0.1:8188", "cuda": 0},
+                      slot_warning=None, base_rebased="base_v2/_slot1_full16")
+        d = rr.get_run("_agent_claude_g_cfg30")
+        self.assertEqual(d["base_slot"], {"index": 0, "url": "http://127.0.0.1:8188", "cuda": "0",
+                                          "render_mode": None})
+        self.assertEqual((d["base_rebased"], d["slot_warning"]), ("base_v2/_slot1_full16", None))
+
+    def test_gpu_slot_txt_is_the_fallback(self):
+        _write(self.runs / "_agent_gemini_a_old" / "gpu_slot.txt", "0 http://127.0.0.1:8188 0\n")
+        row = {r["name"]: r for r in rr.list_runs()["runs"]}["_agent_gemini_a_old"]
+        self.assertEqual(row["slot"], {"index": 0, "url": "http://127.0.0.1:8188", "cuda": "0",
+                                       "render_mode": None})
+
+    def test_noise_labels_per_split(self):
+        _write(self.runs / "_agent_claude_g_cfg30" / "significance.json", {
+            "sig": "mixed", "dev": {"noise": {"label": "noise"}}, "eval": {"noise": {"label": "real"}}})
+        row = {r["name"]: r for r in rr.list_runs()["runs"]}["_agent_claude_g_cfg30"]
+        self.assertEqual((row["sig"], row["sig_splits"]), ("mixed", {"dev": "noise", "eval": "real"}))
+        node = {n["name"]: n for n in rr.lineage(journals=[])["nodes"]}["_agent_claude_g_cfg30"]
+        self.assertEqual((node["sig"], node["sig_splits"]), ("mixed", {"dev": "noise", "eval": "real"}))
+        _write(self.runs / "_agent_claude_g_cfg30" / "significance.json", {"sig": "real", "dev": "x"})
+        row = {r["name"]: r for r in rr.list_runs()["runs"]}["_agent_claude_g_cfg30"]
+        self.assertEqual(row["sig_splits"], {"dev": None, "eval": None})
+
+    def test_score_coverage_counts_the_scored_images(self):
+        run = self.runs / "_agent_claude_g_cfg30"
+        _write(run / "score_dev_sfw.json", _score(0.75, SHOT_FILES[:15]))
+        _write(run / "score_eval_sfw.json", {"composite_score": 0.66, "n_cand": 15})
+        self.assertEqual(rr.get_run("_agent_claude_g_cfg30")["scored"],
+                         {"dev": {"run": 15, "base": 16}, "eval": {"run": 15, "base": 16}})
+
+    def test_launch_flags_are_optional_booleans_that_reach_exp(self):
+        launcher = rr.RunLauncher(command=lambda job: ["true"], health=lambda: True,
+                                  lock_path=lambda: self.tmp / "lab" / "gpu.lock")
+        plain = launcher._validate({"name": "p1", "base": "base_v2", "edit": "pass"})
+        self.assertEqual((plain["rebase"], plain["extra"]), (False, False))
+        both = launcher._validate({"name": "p2", "base": "base_v2", "edit": "pass", "rebase": True, "extra": True})
+        self.assertEqual((both["rebase"], both["extra"]), (True, True))
+        for bad in ("yes", 1, []):
+            with self.assertRaises(JobError) as ctx:
+                launcher._validate({"name": "p3", "base": "base_v2", "edit": "pass", "rebase": bad})
+            self.assertEqual(ctx.exception.status, 400)
+        self.assertEqual(rr.default_command({"request": plain})[-3:], ["p1", "all", "pass"])
+        self.assertEqual(rr.default_command({"request": both})[-5:], ["p2", "all", "pass", "--rebase", "--extra"])
+        only_extra = dict(plain, extra=True)
+        self.assertEqual(rr.default_command({"request": only_extra})[-1], "--extra")
+        job = launcher.submit({"name": "p4", "base": "base_v2", "edit": "pass", "extra": True})
+        self.assertEqual((job["request"]["rebase"], job["request"]["extra"]), (False, True))
+        launcher.wait(job["id"])
+
 
 if __name__ == "__main__":
     unittest.main()
