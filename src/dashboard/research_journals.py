@@ -463,6 +463,7 @@ def append_session(journal_id: str, payload: dict, repo: Path | None = None) -> 
     with _WRITE_LOCK:
         path, journal = _find(journal_id, repo)
         text = path.read_bytes().decode("utf-8")
+        journal = parse_text(text, journal["path"])  # line numbers of the bytes we rewrite
         nl = _newline(text)
         lines = text.splitlines(keepends=True)
         log = next((s for s in journal["sections"] if s["heading"].strip().lower() == "log"), None)
@@ -514,6 +515,8 @@ def append_row(journal_id: str, payload: dict, repo: Path | None = None) -> dict
     anchor = payload.get("session_anchor")
     with _WRITE_LOCK:
         path, journal = _find(journal_id, repo)
+        text = path.read_bytes().decode("utf-8")
+        journal = parse_text(text, journal["path"])  # line numbers of the bytes we rewrite
         if not journal["sessions"]:
             raise JobError("journal has no log session; add a session first", 409)
         if anchor:
@@ -526,7 +529,6 @@ def append_row(journal_id: str, payload: dict, repo: Path | None = None) -> dict
         for s in journal["sessions"]:
             if any(r["id"] == rid for r in s["rows"]):
                 raise JobError(f"experiment ID {rid!r} already exists", 409)
-        text = path.read_bytes().decode("utf-8")
         nl = _newline(text)
         lines = text.splitlines(keepends=True)
         row_line = "| " + " | ".join(_cell(fields[k]) for k in ("id", "base", "shots", "change", "dev", "eval",

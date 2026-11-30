@@ -263,6 +263,35 @@ class JournalAppendGuardTests(unittest.TestCase):
         self.assertEqual([len(s["rows"]) for s in after["sessions"]], [1, 1, 1])
         self.assertEqual([s["heading"] for s in after["sections"]], ["Goal", "Log", "What worked"])
 
+    def _with_edit_after_parse(self, call, payload: dict) -> dict:
+        """Run an append while another writer (an agent's editor) adds a line between the
+        parse and the rewrite."""
+        real_find = rj._find
+
+        def find_then_concurrent_edit(journal_id, repo=None):
+            found = real_find(journal_id, repo)
+            self.path.write_text(self.path.read_text(encoding="utf-8").replace(
+                "Find a recipe.\n", "Find a recipe.\nAnd write it down.\n"), encoding="utf-8")
+            return found
+
+        with patch.object(rj, "_find", side_effect=find_then_concurrent_edit):
+            out = call("review-line", payload, self.repo)
+        self.assertIn("And write it down.", self.path.read_text(encoding="utf-8"))
+        self.assertEqual(rj.get_journal("review-line", self.repo)["errors"], [])
+        return out
+
+    def test_row_is_placed_by_the_bytes_that_are_rewritten(self):
+        row = self._with_edit_after_parse(rj.append_row, dict(ROW))["row"]
+        self.assertEqual(row["id"], "n1")
+        after = rj.get_journal("review-line", self.repo)
+        self.assertEqual([r["id"] for r in after["sessions"][0]["rows"]], ["a1", "n1"])
+
+    def test_session_is_placed_by_the_bytes_that_are_rewritten(self):
+        self._with_edit_after_parse(rj.append_session, {"date": "2026-12-01", "title": "Next"})
+        after = rj.get_journal("review-line", self.repo)
+        self.assertEqual([s["title"] for s in after["sessions"]], ["Next", "Newest", "Older"])
+        self.assertEqual([len(s["rows"]) for s in after["sessions"]], [0, 1, 1])
+
 
 if __name__ == "__main__":
     unittest.main()
