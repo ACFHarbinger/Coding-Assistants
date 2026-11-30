@@ -1,0 +1,13 @@
+{
+  "job": {
+    "id": "job-0001",
+    "status": "queued",
+    "name": "_agent_claude_g_cfg30b",
+    "log_tail": [
+      "queued: waiting for the GPU lock"
+    ],
+    "started": null,
+    "ended": null,
+    "result": null
+  }
+}

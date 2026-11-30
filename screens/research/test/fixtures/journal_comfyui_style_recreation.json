@@ -1,0 +1,825 @@
+{
+  "id": "comfyui-style-recreation",
+  "path": "docs/design/journals/comfyui_style_recreation.md",
+  "front_matter": {
+    "journal": "comfyui-style-recreation",
+    "title": "ComfyUI style recreation (ref_char_01 SFW OVA shots)",
+    "pipeline": "comfyui",
+    "status": "active",
+    "baseline": "temp/ref-frames/runs/_dev8_sfw_baseline_v2_20261130/baseline_config.json",
+    "candidate": "temp/ref-frames/runs/_agent_claude_c3_d4a_d5a/config.json",
+    "updated": "2026-11-30"
+  },
+  "sections": [
+    {
+      "heading": "Goal",
+      "anchor": "goal",
+      "level": 2,
+      "markdown": "Recreate the look of a set of OVA key frames (cel shading, lineart, colour, gloss,\nlighting, framing) with a local SDXL-family graph, and pin a reproducible recipe.\nThe test set is eight SFW \"dev\" shots of one character in two forms, plus a held-out\n\"eval\" set. The aim is a recipe that transfers. It is not meant to copy frames, so the\neval split is the number that decides ties.\n"
+    },
+    {
+      "heading": "Setup",
+      "anchor": "setup",
+      "level": 2,
+      "markdown": "**Reference frames.** `temp/ref-frames/manifest.json`: native 1080p key frames, no\nsubtitles or motion blur. dev/sfw has 8 frames and eval/sfw has 4, with disjoint\nscenes. The dev frames map to shots by sorted filename index:\n`dev1_cap`, `dev2_bucket`, `dev3_gym`, `dev4_behind`, `dev5_cheer_stand`,\n`dev6_cheer_shock`, `dev7_bikini_up`, `dev8_closeup`. Form 1 covers dev1–4, dev7 and\ndev8. Form 2 covers dev5 and dev6.\n\n**Graph** (`temp/ref-frames/run_sfw_baseline.py`):\n- Checkpoint: `WAI-Nsfw-Illustrious-16`.\n- LoRAs: `ref_char_01` at 1.0 and `BANNED_STYLE_LORA` at 1.05. The runner ties model and CLIP strength.\n- `IPAdapterAdvanced` with `style transfer precise`, `V only` and `concat`. The reference is a per-shot style image: weight 0.45 for Form 1, 0.30 for Form 2 with the sunglasses cropped out.\n- 1216×688, 28 steps, CFG 5.0, `euler_ancestral` / `normal`, seeds 101 and 202.\n\nThe config is a JSON file with `workflow_defaults` plus one block per shot\n(`positive`, `negative`, `ipadapter_ref`, `ipadapter_weight`).\n\n**Scorer** (`temp/ref-frames/score_ref_style.py`). It scores all 16 images against\ndev (n_ref 8) and eval (n_ref 4):\n\n`composite = 0.40·dino_style_cos + 0.35·dino_cos + 0.25·siglip_cos − 0.05·cel_low_zdist`\n\n- `dino_style_cos` (DINOv2 Gram/style) and `cel_low_zdist` (a low-frequency cel statistic) measure style.\n- `dino_cos` and `siglip_cos` measure content and composition. In practice `dino_cos` moves the most and tracks framing and pose.\n\nRead the per-shot `dino_cos` deltas, not only the composite. A change that helps one\nshot by +0.10 can be masked by noise elsewhere.\n\n**Protocol.**\n- One atomic change per experiment, always on seeds 101 and 202, never cherry-picked.\n- Write output to `temp/ref-frames/runs/_agent_<name>_<exp>/`. It is git-ignored; never commit it.\n- Run one job on the GPU at a time.\n- Score on the full 16 images. When a change touches only some shots, reuse the base images for the rest.\n- **SFW check on every image before posting.** Delete and rerun anything with visible nipples, see-through clothing or nudity.\n- Overseer Cross decides keep or drop.\n\n**Helper.** `temp/ref-frames/runs/_claude_lab/exp2.py NAME SHOTS \"edit\"`.\n- `BASE=<run dir>` picks the base config.\n- `SHOTS` is a comma list, or `all` for a full re-render.\n- The edit is Python with `d` (the config), `w` (`workflow_defaults`), `add_pos`, `add_neg` and `rep`.\n- It writes `config.json`, `change.txt`, `images/`, `full16/` (the base images overlaid with the new ones), the DEV/EVAL score JSONs and `summary.json`, which holds per-shot `dino_cos` deltas.\n"
+    },
+    {
+      "heading": "Current state",
+      "anchor": "current-state",
+      "level": 2,
+      "markdown": "| | Config | DEV | EVAL |\n| --- | --- | --- | --- |\n| Baseline v1 | `_dev8_sfw_baseline_20261130/baseline_config.json` | 0.7220 | 0.6041 |\n| **Locked baseline v2** | `_dev8_sfw_baseline_v2_20261130/baseline_config.json` | 0.7508 | 0.6652 |\n| Best candidate c3 (not locked) | `_agent_claude_c3_d4a_d5a/config.json` | 0.7549 | 0.6668 |\n| **c3 + CFG 3.0** (pending the extra-seed check) | `_agent_claude_g_cfg30/config.json` | 0.7546 | **0.6868** |\n| **c3 + CFG 3.5** (pending the extra-seed check) | `_agent_claude_g_cfg35/config.json` | **0.7586** | 0.6793 |\n\nv2 is v1 plus six kept round-11j changes and Form-2 ringlet twintails (log below).\nc3 is v2 plus the dev4 hands-on-wall pose and the dev5 keyhole negatives.\n\n**Still open on c3:**\n- **dev3:** the startled expression is wrong (calm).\n- **dev5:** a small collar heart; white stripes, stars and the wristband are missing; the face is too bright and grinning (the OG is half-lidded and embarrassed).\n- **dev6:** blue streaks bleed from the sunglasses into s101's twintails (gone at CFG 3.0).\n- **dev7:** s202 framing.\n- **Global:** the OVA's crisp specular gloss.\n"
+    },
+    {
+      "heading": "Log",
+      "anchor": "log",
+      "level": 2,
+      "markdown": "\n"
+    },
+    {
+      "heading": "What worked",
+      "anchor": "what-worked",
+      "level": 2,
+      "markdown": "- **Shot-local framing and pose words matched to the OVA frame.** These give the biggest gains by far (`dino_cos` +0.07 to +0.4 per shot). Examples: dev2 `cowboy shot, dutch angle`, dev4 `(both hands on wall:1.2), hips back`, dev1 the from-below dutch tilt.\n- **Outfit tags that avoid trigger words.** `cheerleader` forces Illustrious's red/white split. Describing the garment (`solid dark-red halter`) avoids it.\n- **A cleaned IPAdapter reference.** Cropping accessories out of the style reference fixed eye-colour bleed on every seed. A clean reference beats negatives.\n- **Small, targeted negatives** (d5a) for a second, unwanted instance of a feature.\n- **Stacking kept changes.** Round-11j keeps compounded from +0.003–0.01 each to +0.029 DEV and +0.061 EVAL. Test candidates on the stack, not alone.\n"
+    },
+    {
+      "heading": "Dead ends",
+      "anchor": "dead-ends",
+      "level": 2,
+      "markdown": "Don't repeat these without a new idea.\n\n- **Global knobs around the current recipe**, except lower CFG: IPAdapter 0.35/0.55, RefStyle 0.9/1.10/1.2, `ref_char_01` 0.85, `dpmpp_2m`, `karras`, `dpmpp_2m/karras`, 36 steps, CFG 4.5/6.0 and global gloss tokens. All landed within noise or below. Global gloss and IPAdapter 0.55 also reintroduce the dev3 s202 see-through shirt.\n- **dev5 collar heart via tags.** Seven variants, d5b–d5j:\n  - keyhole negatives;\n  - a single heart;\n  - heart-shaped cleavage;\n  - heart weight 1.15;\n  - no `high collar`;\n  - a striped neckline;\n  - collar removal plus negatives.\n\n  The small heart survives on at least one seed every time. **Needs inpainting or a regional prompt.**\n- **dev3 startled face via tags.** j12, x3a and d3n all fail. Expression words either move the head and camera (j12, x3a) or leave the eyes relaxed. **Needs a face-detailer or inpaint pass with an expression prompt, which leaves the pose untouched.**\n- **dev5 stripes, stars and wristband via tags** (j8, d5c, d5d). They barely render, and the scores drop.\n- **Hair-colour words toward auburn or chestnut.** They overshoot into flat brown or bleed amber into the blue eyes. Keep the maroon tags and fix colour later, by a tone pass or a better IPAdapter reference.\n"
+    },
+    {
+      "heading": "Open questions and future work",
+      "anchor": "open-questions-and-future-work",
+      "level": 2,
+      "markdown": "**Avenues for the team:**\n1. **Inpaint and detailer stage.** Mask-based fixes for the dev5 collar heart, the dev3 expression (FaceDetailer at about 0.35 denoise with an expression-only prompt), and the dev5 face (half-lidded, blushing). The runner has no second stage yet. Add one as an optional per-shot `fix` block (mask source, prompt, denoise) so it stays one atomic change.\n2. **Regional prompting** (`ConditioningSetMask`) for dev5's chest: stripes, stars and the heart cutout in one region, so they stop competing with the face and hair tokens.\n3. **Per-seed overrides** in the runner. x7a helps s202 and hurts s101, and today a change can't be scoped to one seed.\n4. **ControlNet pose or lineart from the OVA frame** at low strength. This only probes the scorer's ceiling and must never ship: it copies the frame, so it is useful only to learn how much of the gap is composition.\n5. **Specular gloss without prompt tokens.** Options: a gloss or detail LoRA at low weight, a DetailDaemon-style sampler hook, or a post-process highlight pass. Watch dev3 s202 every time.\n6. **More seeds for the lock.** Two seeds are enough to rank changes. Before the final lock, rerun the candidate on six or more seeds to check that the gains hold.\n\n**Open questions:**\n- Is EVAL n_ref = 4 too small to break ties of ±0.003? Consider adding eval frames before the next lock.\n- d6c is visually better and costs 0.003 EVAL. Overseer Cross decides.\n"
+    }
+  ],
+  "sessions": [
+    {
+      "date": "2026-11-30",
+      "title": "Global-knob scout on c3 (Claude Cross)",
+      "anchor": "2026-11-30-global-knob-scout-on-c3-claude-cross",
+      "narrative": "One global knob per run, all 16 images re-rendered, plus two shot-local follow-ups.\nThis scout checks whether any sampler-side knob is still left on the table before the\nteam spends rounds on prompts.\n\n**Lower CFG is the only global knob that helps.**\n- EVAL rises almost monotonically as CFG falls: 0.658 (6.0), 0.667 (5.0), 0.662 (4.5), 0.673 (4.0), 0.679 (3.5), 0.687 (3.0).\n- CFG 3.0 removes the dev6 s101 blue bleed entirely, which d6c could only do at an EVAL cost. The other shots look a little softer and lower in contrast.\n- 4.5 scoring below 5.0 shows how noisy two seeds are. **Before any CFG is locked, Rogue Play Cross re-checks c3 against CFG 4.0, 3.5 and 3.0 on seeds 303/404/505/606.**\n- The 2026-11-29 CFG 3.8 test lost narrowly on an older recipe. The prompt-level changes since then seem to let low CFG pay off.\n\n**SFW deletions (each run is a drop anyway; a note is in the run folder):**\n- CFG 6.0 and RefStyle 0.9: the dev3 s202 shirt went sheer.\n- dpmpp_2m: a nipple outline through the dev2 s101 polo.\n- d3n: a nipple outline through the dev3 s202 shirt.\n\nHigher CFG, a non-default scheduler or sampler, and off-balance RefStyle all make sheer fabric more likely.\n",
+      "rows": [
+        {
+          "id": "g_cfg30",
+          "base": "c3",
+          "shots": "all",
+          "change": "`cfg` 5.0 → 3.0",
+          "dev": {
+            "value": 0.7546,
+            "delta": -0.0003,
+            "text": "0.7546 (−0.0003)"
+          },
+          "eval": {
+            "value": 0.6868,
+            "delta": 0.02,
+            "text": "**0.6868 (+0.0200)**"
+          },
+          "verdict": "candidate",
+          "verdict_text": "candidate",
+          "run": "_agent_claude_g_cfg30"
+        },
+        {
+          "id": "g_cfg35",
+          "base": "c3",
+          "shots": "all",
+          "change": "`cfg` 5.0 → 3.5",
+          "dev": {
+            "value": 0.7586,
+            "delta": 0.0037,
+            "text": "**0.7586 (+0.0037)**"
+          },
+          "eval": {
+            "value": 0.6793,
+            "delta": 0.0125,
+            "text": "0.6793 (+0.0125)"
+          },
+          "verdict": "candidate",
+          "verdict_text": "candidate",
+          "run": "_agent_claude_g_cfg35"
+        },
+        {
+          "id": "g_cfg4",
+          "base": "c3",
+          "shots": "all",
+          "change": "`cfg` 5.0 → 4.0",
+          "dev": {
+            "value": 0.7577,
+            "delta": 0.0028,
+            "text": "0.7577 (+0.0028)"
+          },
+          "eval": {
+            "value": 0.6732,
+            "delta": 0.0064,
+            "text": "0.6732 (+0.0064)"
+          },
+          "verdict": "candidate",
+          "verdict_text": "candidate",
+          "run": "_agent_claude_g_cfg4"
+        },
+        {
+          "id": "g_cfg45",
+          "base": "c3",
+          "shots": "all",
+          "change": "`cfg` 5.0 → 4.5",
+          "dev": {
+            "value": 0.7454,
+            "delta": -0.0095,
+            "text": "0.7454 (−0.0095)"
+          },
+          "eval": {
+            "value": 0.6621,
+            "delta": -0.0047,
+            "text": "0.6621 (−0.0047)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_claude_g_cfg45"
+        },
+        {
+          "id": "g_cfg6",
+          "base": "c3",
+          "shots": "all",
+          "change": "`cfg` 5.0 → 6.0",
+          "dev": {
+            "value": 0.7481,
+            "delta": -0.0068,
+            "text": "0.7481 (−0.0068)"
+          },
+          "eval": {
+            "value": 0.6582,
+            "delta": -0.0086,
+            "text": "0.6582 (−0.0086)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_claude_g_cfg6"
+        },
+        {
+          "id": "g_steps36",
+          "base": "c3",
+          "shots": "all",
+          "change": "`steps` 28 → 36",
+          "dev": {
+            "value": 0.7405,
+            "delta": -0.0144,
+            "text": "0.7405 (−0.0144)"
+          },
+          "eval": {
+            "value": 0.6462,
+            "delta": -0.0206,
+            "text": "0.6462 (−0.0206)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_claude_g_steps36"
+        },
+        {
+          "id": "g_karras",
+          "base": "c3",
+          "shots": "all",
+          "change": "`scheduler` normal → karras",
+          "dev": {
+            "value": 0.7434,
+            "delta": -0.0115,
+            "text": "0.7434 (−0.0115)"
+          },
+          "eval": {
+            "value": 0.647,
+            "delta": -0.0198,
+            "text": "0.6470 (−0.0198)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_claude_g_karras"
+        },
+        {
+          "id": "g_dpmpp2m",
+          "base": "c3",
+          "shots": "all",
+          "change": "`sampler` euler_ancestral → dpmpp_2m",
+          "dev": {
+            "value": 0.7435,
+            "delta": -0.0114,
+            "text": "0.7435 (−0.0114)"
+          },
+          "eval": {
+            "value": 0.6673,
+            "delta": 0.0005,
+            "text": "0.6673 (+0.0005)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_claude_g_dpmpp2m"
+        },
+        {
+          "id": "g_refstyle12",
+          "base": "c3",
+          "shots": "all",
+          "change": "RefStyle 1.05 → 1.2",
+          "dev": {
+            "value": 0.7567,
+            "delta": 0.0018,
+            "text": "0.7567 (+0.0018)"
+          },
+          "eval": {
+            "value": 0.6611,
+            "delta": -0.0057,
+            "text": "0.6611 (−0.0057)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_claude_g_refstyle12"
+        },
+        {
+          "id": "g_refstyle09",
+          "base": "c3",
+          "shots": "all",
+          "change": "RefStyle 1.05 → 0.9",
+          "dev": {
+            "value": 0.7442,
+            "delta": -0.0107,
+            "text": "0.7442 (−0.0107)"
+          },
+          "eval": {
+            "value": 0.6591,
+            "delta": -0.0077,
+            "text": "0.6591 (−0.0077)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_claude_g_refstyle09"
+        },
+        {
+          "id": "d7f",
+          "base": "c3",
+          "shots": "dev7",
+          "change": "add `face in upper right` after `cowboy shot`",
+          "dev": {
+            "value": 0.7545,
+            "delta": -0.0004,
+            "text": "0.7545 (−0.0004)"
+          },
+          "eval": {
+            "value": 0.6664,
+            "delta": -0.0004,
+            "text": "0.6664 (−0.0004)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_claude_d7f_face_ur"
+        },
+        {
+          "id": "d3n",
+          "base": "c3",
+          "shots": "dev3",
+          "change": "negative + `closed mouth, calm expression, smile`",
+          "dev": {
+            "value": 0.7546,
+            "delta": -0.0003,
+            "text": "0.7546 (−0.0003)"
+          },
+          "eval": {
+            "value": 0.674,
+            "delta": 0.0072,
+            "text": "0.6740 (+0.0072)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop (dev3 dino −0.05 / −0.13; s202 SFW)",
+          "run": "_agent_claude_d3n_neg_calm"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "title": "Exploration on c2/c3 (Codex Cross, Rogue Play Cross)",
+      "anchor": "2026-11-30-exploration-on-c2c3-codex-cross-rogue-play-cross",
+      "narrative": "Notes:\n- **x3a:** the mouth opens a little, but the eyelids stay relaxed and s202 flips the head to the right of the frame. dev3 `dino_cos` drops by 0.17 on s202.\n- **x7a:** gains dev7 `dino_cos` +0.098 / +0.070. Both seeds are tighter than the OVA, and s101 crops away most of the swimsuit. A per-seed split would need runner support.\n- **r3:** the first attempt (`_agent_rogue_c2_ref_char_01085`) did not apply the change. Treat it as `invalid`.\n",
+      "rows": [
+        {
+          "id": "x3a",
+          "base": "c3",
+          "shots": "dev3",
+          "change": "`(startled, open mouth:0.9)`; s202 also gets see-through negatives",
+          "dev": {
+            "value": 0.7485,
+            "delta": -0.0064,
+            "text": "0.7485 (−0.0064)"
+          },
+          "eval": {
+            "value": 0.6628,
+            "delta": -0.004,
+            "text": "0.6628 (−0.0040)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_codex_c3_gym_final"
+        },
+        {
+          "id": "x7a",
+          "base": "c3",
+          "shots": "dev7",
+          "change": "`cowboy shot, waist up` → `waist-up portrait, face in upper right`",
+          "dev": {
+            "value": 0.7567,
+            "delta": 0.0018,
+            "text": "0.7567 (+0.0018)"
+          },
+          "eval": {
+            "value": 0.6627,
+            "delta": -0.0041,
+            "text": "0.6627 (−0.0041)"
+          },
+          "verdict": "candidate",
+          "verdict_text": "candidate (s202 only)",
+          "run": "_agent_codex_c3_bikini_frame"
+        },
+        {
+          "id": "r1",
+          "base": "c2",
+          "shots": "all",
+          "change": "`glossy skin, hair shine, subtle anime highlights`",
+          "dev": {
+            "value": 0.7569,
+            "delta": 0.0027,
+            "text": "0.7569 (+0.0027)"
+          },
+          "eval": {
+            "value": 0.6558,
+            "delta": -0.0074,
+            "text": "0.6558 (−0.0074)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop (dev3 s202 see-through)",
+          "run": "_agent_rogue_c2_ova_gloss"
+        },
+        {
+          "id": "r2",
+          "base": "c2",
+          "shots": "all",
+          "change": "Form-1 IPAdapter 0.45 → 0.55",
+          "dev": {
+            "value": 0.7468,
+            "delta": -0.0074,
+            "text": "0.7468 (−0.0074)"
+          },
+          "eval": {
+            "value": 0.6604,
+            "delta": -0.0028,
+            "text": "0.6604 (−0.0028)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop (dev3 s202 see-through)",
+          "run": "_agent_rogue_c2_ipa055"
+        },
+        {
+          "id": "r3",
+          "base": "c2",
+          "shots": "all",
+          "change": "`ref_char_01` 1.0 → 0.85",
+          "dev": {
+            "value": 0.7521,
+            "delta": -0.0021,
+            "text": "0.7521 (−0.0021)"
+          },
+          "eval": {
+            "value": 0.6633,
+            "delta": 0.0001,
+            "text": "0.6633 (+0.0001)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_rogue_c2_ref_char_01085_real"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "title": "Exploration on v2 → candidate c3 (Claude Cross)",
+      "anchor": "2026-11-30-exploration-on-v2-candidate-c3-claude-cross",
+      "narrative": "18 runs, shot-local, scored on 16 images against v2 (0.7508 / 0.6652). Every image was checked for SFW.\n\nNotes:\n- **d4a:** the pose now matches the OVA frame; s202 `dino_cos` rises by 0.10.\n- **d6c:** removes the blue streaks but costs about 0.003 EVAL in every combination.\n\n**Dead ends from this session:**\n- dev5 collar heart: d5b–d5j, 7 variants, all dead (see the Dead ends section).\n- dev5 stronger stripes and stars, and the red-heart wristband (d5c, d5d): they barely render and lower the scores.\n- dev6 sunglasses at tag weight 1.0 (d6b): `dino_cos` −0.05 / −0.08.\n- dev6 blue-hair negative (d6a): no effect on the streaks.\n",
+      "rows": [
+        {
+          "id": "d4a",
+          "base": "v2",
+          "shots": "dev4",
+          "change": "`from behind, looking away, hand pressed against sunlit beige wall` → `from behind, leaning forward, (both hands on wall:1.2), hips back, looking back over shoulder`",
+          "dev": {
+            "value": 0.754,
+            "delta": 0.0032,
+            "text": "0.7540 (+0.0032)"
+          },
+          "eval": {
+            "value": 0.6661,
+            "delta": 0.0009,
+            "text": "0.6661 (+0.0009)"
+          },
+          "verdict": "keep",
+          "verdict_text": "keep",
+          "run": "_agent_claude_d4a_hands_on_wall"
+        },
+        {
+          "id": "d5a",
+          "base": "v2",
+          "shots": "dev5",
+          "change": "negative + `keyhole, collarbone cutout, multiple cutouts, second cutout`",
+          "dev": {
+            "value": 0.7517,
+            "delta": 0.0009,
+            "text": "0.7517 (+0.0009)"
+          },
+          "eval": {
+            "value": 0.666,
+            "delta": 0.0008,
+            "text": "0.6660 (+0.0008)"
+          },
+          "verdict": "keep",
+          "verdict_text": "keep",
+          "run": "_agent_claude_d5a_neg_keyhole"
+        },
+        {
+          "id": "d6c",
+          "base": "v2",
+          "shots": "dev6",
+          "change": "`bright white background` → `(plain white wall background:1.2)`",
+          "dev": {
+            "value": 0.7501,
+            "delta": -0.0007,
+            "text": "0.7501 (−0.0007)"
+          },
+          "eval": {
+            "value": 0.6616,
+            "delta": -0.0036,
+            "text": "0.6616 (−0.0036)"
+          },
+          "verdict": "",
+          "verdict_text": "visual-vs-metric call",
+          "run": "_agent_claude_d6c_whitewall"
+        },
+        {
+          "id": "c1",
+          "base": "v2",
+          "shots": "dev4, dev6",
+          "change": "d4a + d6c",
+          "dev": {
+            "value": 0.7533,
+            "delta": null,
+            "text": "0.7533"
+          },
+          "eval": {
+            "value": 0.6624,
+            "delta": null,
+            "text": "0.6624"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_claude_c1_d4a_d6c"
+        },
+        {
+          "id": "c2",
+          "base": "v2",
+          "shots": "dev4–6",
+          "change": "d4a + d5a + d6c",
+          "dev": {
+            "value": 0.7542,
+            "delta": null,
+            "text": "0.7542"
+          },
+          "eval": {
+            "value": 0.6632,
+            "delta": null,
+            "text": "0.6632"
+          },
+          "verdict": "superseded",
+          "verdict_text": "superseded by c3",
+          "run": "_agent_claude_c2_d4a_d6c_d5a"
+        },
+        {
+          "id": "c3",
+          "base": "v2",
+          "shots": "dev4, dev5",
+          "change": "**d4a + d5a**",
+          "dev": {
+            "value": 0.7549,
+            "delta": 0.0041,
+            "text": "**0.7549 (+0.0041)**"
+          },
+          "eval": {
+            "value": 0.6668,
+            "delta": 0.0016,
+            "text": "**0.6668 (+0.0016)**"
+          },
+          "verdict": "candidate",
+          "verdict_text": "**candidate**",
+          "run": "_agent_claude_c3_d4a_d5a"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "title": "Round 11j: whole team on v1 → baseline v2",
+      "anchor": "2026-11-30-round-11j-whole-team-on-v1-baseline-v2",
+      "narrative": "Every agent ran one atomic change against v1 (0.7220 / 0.6041). Scores for shot-local\nruns were taken on the full 16 images.\n\n\"—\" means the run's own score JSONs are subset or partial scores that cannot be\ncompared with full-16 numbers. The bus posts of 2026-11-30 have the per-run detail.\n\nNotes:\n- **j3:** run by Gemini Cross B, whose branch is `agent/cursor`; that is why the run folder says `cursor`.\n- **j17:** most of the DEV loss is dev2 s202, which turns into a wide full-body shot (`dino_cos` −0.38). The same change helped on the earlier 3-shot set (0.7250 → 0.7371).\n- **v1b:** the first stack (`_stack_keep_v1`) put nipples through the gym shirt on dev3 s202. That image was deleted.\n- **v2:** dropping the auburn hair also cleared the dev3 s202 sheer-shirt artefact.\n",
+      "rows": [
+        {
+          "id": "j1",
+          "base": "v1",
+          "shots": "Form 1",
+          "change": "hair `(maroon hair:1.2)…` → `(dark auburn hair:1.15), reddish brown hair, warm chestnut hair`, magenta/purple negatives",
+          "dev": {
+            "value": 0.7267,
+            "delta": 0.0047,
+            "text": "0.7267 (+0.0047)"
+          },
+          "eval": {
+            "value": 0.6167,
+            "delta": 0.0126,
+            "text": "0.6167 (+0.0126)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop at lock (overshoots to flat brown; dev3 s202 sheer)",
+          "run": "_agent_gemini_a_form1_warm_auburn"
+        },
+        {
+          "id": "j2",
+          "base": "v1",
+          "shots": "Form 1",
+          "change": "hair → `(dark reddish-brown hair:1.15), mahogany hair, warm auburn hair`",
+          "dev": {
+            "value": 0.7149,
+            "delta": null,
+            "text": "0.7149"
+          },
+          "eval": {
+            "value": 0.5999,
+            "delta": null,
+            "text": "0.5999"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_gemini_a_form1_russet_auburn"
+        },
+        {
+          "id": "j3",
+          "base": "v1",
+          "shots": "dev1",
+          "change": "from-below dutch tilt + golden sunset rim",
+          "dev": null,
+          "eval": null,
+          "verdict": "keep",
+          "verdict_text": "keep (in v2)",
+          "run": "_agent_cursor_dev1_tilt_rim"
+        },
+        {
+          "id": "j4",
+          "base": "v1",
+          "shots": "dev2",
+          "change": "`cowboy shot, dutch angle` framing (fixes s101 wide sunset)",
+          "dev": null,
+          "eval": null,
+          "verdict": "keep",
+          "verdict_text": "keep (in v2)",
+          "run": "_agent_gemini_b_dev2_framing"
+        },
+        {
+          "id": "j5",
+          "base": "v1",
+          "shots": "dev4, dev7",
+          "change": "purple leopard-print micro string bikini, clean outfit-only tags",
+          "dev": null,
+          "eval": null,
+          "verdict": "keep",
+          "verdict_text": "keep (in v2)",
+          "run": "_agent_gemini_b_dev4_dev7_purple_leopard_clean"
+        },
+        {
+          "id": "j6",
+          "base": "v1",
+          "shots": "dev4, dev7",
+          "change": "j5 + heavier weights + `thin black straps, warm sunlit glossy skin`",
+          "dev": null,
+          "eval": null,
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_gemini_b_dev4_dev7_purple_leopard"
+        },
+        {
+          "id": "j7",
+          "base": "v1",
+          "shots": "dev5",
+          "change": "solid dark-red halter with heart bust cutout (drop `cheerleader`, which causes the red/white split)",
+          "dev": null,
+          "eval": null,
+          "verdict": "keep",
+          "verdict_text": "keep (in v2)",
+          "run": "_agent_gemini_c_dev5_heart_cutout"
+        },
+        {
+          "id": "j8",
+          "base": "v1",
+          "shots": "dev5",
+          "change": "j7 + white stripes and stars",
+          "dev": null,
+          "eval": null,
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_gemini_c_dev5_heart_stripes_stars"
+        },
+        {
+          "id": "j9",
+          "base": "v1",
+          "shots": "dev5, dev6",
+          "change": "pink heart sunglasses pushed up on head",
+          "dev": null,
+          "eval": null,
+          "verdict": "keep",
+          "verdict_text": "keep (in v2)",
+          "run": "_agent_gemini_c_form2_heart_sunglasses"
+        },
+        {
+          "id": "j10",
+          "base": "v1",
+          "shots": "dev8",
+          "change": "dim nocturnal room, deep face shadow, subtle cool-blue rim",
+          "dev": null,
+          "eval": null,
+          "verdict": "keep",
+          "verdict_text": "keep (in v2)",
+          "run": "_agent_gemini_c_dev8_dim_shadow_subtle_blue"
+        },
+        {
+          "id": "j11",
+          "base": "v1",
+          "shots": "dev8",
+          "change": "heavier `(cool blue rim light:1.25)`, `warm lighting` in negative",
+          "dev": null,
+          "eval": null,
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_gemini_c_dev8_cool_rim"
+        },
+        {
+          "id": "j12",
+          "base": "v1",
+          "shots": "dev3",
+          "change": "`surprised, open mouth, looking up`, negative `closed mouth, calm`",
+          "dev": {
+            "value": 0.7179,
+            "delta": -0.0041,
+            "text": "0.7179 (−0.0041)"
+          },
+          "eval": {
+            "value": 0.6016,
+            "delta": -0.0025,
+            "text": "0.6016 (−0.0025)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_grok_dev3_startled"
+        },
+        {
+          "id": "j13",
+          "base": "v1",
+          "shots": "all",
+          "change": "Form-1 IPAdapter 0.45 → 0.35",
+          "dev": {
+            "value": 0.7114,
+            "delta": -0.0106,
+            "text": "0.7114 (−0.0106)"
+          },
+          "eval": {
+            "value": 0.5872,
+            "delta": -0.0169,
+            "text": "0.5872 (−0.0169)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_mistral_ipa035"
+        },
+        {
+          "id": "j14",
+          "base": "v1",
+          "shots": "all",
+          "change": "Form-1 IPAdapter 0.45 → 0.55",
+          "dev": {
+            "value": 0.7216,
+            "delta": -0.0004,
+            "text": "0.7216 (−0.0004)"
+          },
+          "eval": {
+            "value": 0.605,
+            "delta": 0.0009,
+            "text": "0.6050 (+0.0009)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop (noise)",
+          "run": "_agent_mistral_ipa055"
+        },
+        {
+          "id": "j15",
+          "base": "v1",
+          "shots": "all",
+          "change": "RefStyle 1.05 → 1.10",
+          "dev": {
+            "value": 0.713,
+            "delta": -0.009,
+            "text": "0.7130 (−0.0090)"
+          },
+          "eval": {
+            "value": 0.588,
+            "delta": -0.0161,
+            "text": "0.5880 (−0.0161)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_codex_refstyle110"
+        },
+        {
+          "id": "j16",
+          "base": "v1",
+          "shots": "all",
+          "change": "`ref_char_01` 1.0 → 0.85",
+          "dev": {
+            "value": 0.7236,
+            "delta": 0.0016,
+            "text": "0.7236 (+0.0016)"
+          },
+          "eval": {
+            "value": 0.606,
+            "delta": 0.0019,
+            "text": "0.6060 (+0.0019)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop (no visual gain)",
+          "run": "_agent_codex_ref_char_01085"
+        },
+        {
+          "id": "j17",
+          "base": "v1",
+          "shots": "all",
+          "change": "`dpmpp_2m` / `karras`",
+          "dev": {
+            "value": 0.7033,
+            "delta": -0.0187,
+            "text": "0.7033 (−0.0187)"
+          },
+          "eval": {
+            "value": 0.605,
+            "delta": 0.0009,
+            "text": "0.6050 (+0.0009)"
+          },
+          "verdict": "drop",
+          "verdict_text": "drop",
+          "run": "_agent_claude_dpmpp2m_karras"
+        },
+        {
+          "id": "v1b",
+          "base": "v1",
+          "shots": "—",
+          "change": "stack of all seven keeps + dev3 see-through negatives",
+          "dev": {
+            "value": 0.7491,
+            "delta": null,
+            "text": "0.7491"
+          },
+          "eval": {
+            "value": 0.656,
+            "delta": null,
+            "text": "0.6560"
+          },
+          "verdict": "superseded",
+          "verdict_text": "superseded",
+          "run": "_stack_keep_v1b"
+        },
+        {
+          "id": "v2",
+          "base": "v1",
+          "shots": "—",
+          "change": "j3, j4, j5, j7, j9, j10 + Form-2 `(twin drills:1.2), (ringlets:1.15), shorter curled twintails, spiral curled ends`; j1 hair dropped",
+          "dev": {
+            "value": 0.7508,
+            "delta": 0.0288,
+            "text": "**0.7508 (+0.0288)**"
+          },
+          "eval": {
+            "value": 0.6652,
+            "delta": 0.0611,
+            "text": "**0.6652 (+0.0611)**"
+          },
+          "verdict": "locked",
+          "verdict_text": "**locked**",
+          "run": "_dev8_sfw_baseline_v2_20261130"
+        }
+      ]
+    },
+    {
+      "date": "2026-11-29",
+      "title": "Phase 0: model, LoRA and CFG selection",
+      "anchor": "2026-11-29-phase-0-model-lora-and-cfg-selection",
+      "narrative": "Before the eight-shot protocol existed, these sweeps picked the stack. They used\ndifferent prompt sets (6-shot `refstyle-v1` variants, then 3-shot ref_char_01 3b–3q, then\nthe 8-shot dev set), so **their numbers are not comparable with the table above**.\nRun folders: `cand{A..O}_*`, `ref_char_011_*` … `ref_char_013q_*`, `_dev8_*_20261129`,\n`_fresh_eval_20261129`, `_refstyle115_combo_20261129`.\n\n- **The style LoRA is the biggest single lever.** Without RefStyle the composite was about 0.44 (candA/candB). At 0.8–1.15 it was about 0.66–0.70 (candC, E, G, H).\n- **Checkpoint.** `WAI-Nsfw-Illustrious-16` won over Illustrious-XL 2.0 and AnimeRX once the character LoRA and the precise-style IPAdapter were in (ref_char_013l → ref_char_013m).\n- **RefStyle strength** was raised over the ref_char_01 runs (0.45 → 0.75 → 1.0) and settled at 1.05. 1.10 and above lose `dino_cos` and `siglip_cos` (j15).\n- **CFG 3.8 vs 5.0** was close and seed-dependent. On the 8-shot set it was 0.7436 vs 0.7453 DEV and 0.5968 vs 0.5984 EVAL, so 5.0 was kept.\n- **Form 2** needed a cleaned IPAdapter reference with the sunglasses cropped out (`ref_char_01_form2_style_ref_nosunglasses.png`, weight 0.30). That cured the heterochromia on dev5 and dev6 on every seed.\n- **Two-stage refine** (candF, denoise 0.30) and `dpmpp_2m_sde` (candO) both scored lower than single-pass `euler_ancestral`.\n",
+      "rows": []
+    }
+  ],
+  "errors": []
+}
