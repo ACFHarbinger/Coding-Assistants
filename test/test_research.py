@@ -620,7 +620,9 @@ FAKE_PYTHON = textwrap.dedent("""\
                "cel_low_zdist": 2.0, "per_image": per}}
         Path(opt("--json-out")).write_text(json.dumps(res))
     elif script == "score_extra.py":
-        assert args[0] == "score" and "--no-lock" in args, args
+        # The slot was released after the render: score_extra takes it itself (gpu_slot).
+        assert args[0] == "score" and "--no-lock" not in args, args
+        assert __import__("os").environ.get("ROGUE_PLAY_GPU_SLOT") == "0"
         for folder, role in ((Path(args[1]), "run"), (Path(opt("--base")), "base")):
             sub = next(d for d in (("images", "full16") if role == "run" else ("full16", "images"))
                        if (folder / d).is_dir() and any((folder / d).glob("*.png")))
