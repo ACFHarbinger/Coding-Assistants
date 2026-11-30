@@ -6,6 +6,7 @@ python that stands in for the runner and the scorer. No ComfyUI, no GPU.
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import stat
@@ -13,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -229,6 +231,42 @@ class CrossSiteTests(RunsBase):
             with self.subTest(origin=origin):
                 body = {"name": f"ok{i}", "base": "base_v2", "edit": "pass"}
                 self.assertEqual(self._post("/research/runs", body, origin), 202)
+
+
+# --------------------------------------------------------------------- launcher and the GPU lock
+
+ORPHANING_SERVER = textwrap.dedent("""\
+    import os, sys, time
+    from src.dashboard import research_runs as rr
+    launcher = rr.RunLauncher(command=lambda job: [sys.executable, "-c", "import time; time.sleep(3)"],
+                              health=lambda: True)
+    job = launcher.submit({"name": "orphan", "base": "base_v2", "edit": "pass"})
+    while launcher.get(job["id"])["status"] != "running":
+        time.sleep(0.02)
+    time.sleep(0.2)
+    os._exit(0)  # the server dies; the experiment runs in its own session and keeps rendering
+    """)
+
+
+class LauncherLockTests(RunsBase):
+    def _lock_is_free(self) -> bool:
+        with open(self.runs / "_claude_lab" / "gpu.lock", "a+") as handle:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return False
+            return True
+
+    def test_gpu_lock_outlives_the_server_while_its_experiment_still_runs(self):
+        env = dict(os.environ, PYTHONPATH=str(REPO / "control"))
+        subprocess.run([sys.executable, "-c", ORPHANING_SERVER], env=env, check=True, timeout=30)
+        # The experiment was told the lock is held (ROGUE_PLAY_GPU_LOCK_HELD=1) and is still
+        # rendering. If the lock were free now, another exp.py would take the same GPU slot.
+        self.assertFalse(self._lock_is_free())
+        deadline = time.time() + 15
+        while not self._lock_is_free() and time.time() < deadline:
+            time.sleep(0.1)
+        self.assertTrue(self._lock_is_free(), "the lock must be released when the experiment exits")
 
 
 # --------------------------------------------------------------------- runs root containment

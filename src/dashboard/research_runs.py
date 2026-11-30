@@ -814,11 +814,11 @@ class RunLauncher:
                 except BlockingIOError:
                     time.sleep(self._lock_poll)
             try:
-                self._run_locked(jid)
+                self._run_locked(jid, lock.fileno())
             finally:
                 fcntl.flock(lock, fcntl.LOCK_UN)
 
-    def _run_locked(self, jid: str) -> None:
+    def _run_locked(self, jid: str, lock_fd: int | None = None) -> None:
         with self._mutex:
             job = self._jobs[jid]
             request = dict(job["request"])
@@ -830,7 +830,11 @@ class RunLauncher:
         self._set(jid, status="running")
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                 env=env, cwd=str(repo_root()), text=True, errors="replace",
-                                start_new_session=True)
+                                start_new_session=True,
+                                # The experiment inherits the lock's descriptor: it runs in its own
+                                # session, so if this server dies it keeps rendering, and the flock
+                                # must stay held until it exits, not until we do.
+                                pass_fds=() if lock_fd is None else (lock_fd,))
         with self._mutex:
             self._procs[jid] = proc
             cancel_now = jid in self._cancel
