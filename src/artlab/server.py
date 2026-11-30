@@ -44,6 +44,7 @@ from src.pipeline.training_routes import handle as training_handle
 
 _STUDIO = Path(__file__).with_name("studio.html")
 _CORS_ORIGIN = re.compile(r"http://(127\.0\.0\.1|localhost):5177\Z")
+_LOCAL_ORIGIN = re.compile(r"https?://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\Z")
 _JOB_PATH = re.compile(r"^/jobs/([a-f0-9]{32})(?:/(image|edit|undo|decision|comfy))?$")
 _PIPELINE_PATH = re.compile(
     r"^/jobs/pipeline(?:/([a-f0-9]{32})(/(?:cancel|heartbeat))?)?$"
@@ -139,6 +140,12 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 require_role(self.account)
                 # Record the attempt before any privileged side effect.
                 audit(self.account["name"], self.privileged_action, "attempt")
+                # A browser sends Origin on every cross-site POST, and a text/plain POST needs
+                # no preflight. The research writes execute a Python edit, so a page that is
+                # not served from loopback must never reach them (the desktop app sends none).
+                origin = self.headers.get("Origin", "")
+                if path.startswith("/research/") and origin and not _LOCAL_ORIGIN.fullmatch(origin):
+                    raise JobError("cross-site request refused", 403)
             if self._admin(method, path):
                 return
             if method == "GET" and path == "/health":

@@ -14,8 +14,13 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import urllib.error
+import urllib.request
 from pathlib import Path
 from unittest.mock import patch
+
+from src.artlab.server import serve
+from src.dashboard import research_runs as rr
 
 REPO = Path(__file__).resolve().parents[2]
 PNG = b"\x89PNG\r\n\x1a\nfake"
@@ -124,6 +129,60 @@ class ExpScriptTests(RunsBase):
         self.assertEqual(sorted(summary["dev_shots"]),
                          ["dev3_gym_s101.png", "dev3_gym_s202.png",
                           "dev5_cheer_stand_s101.png", "dev5_cheer_stand_s202.png"])
+
+
+# --------------------------------------------------------------------- cross-site writes
+
+class CrossSiteTests(RunsBase):
+    """Before the first overseer is bootstrapped an unauthenticated loopback request is
+    the overseer. A web page can send such a request as a "simple" cross-site POST (no
+    preflight), and the launch body carries Python that exp.py executes."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.marker = self.tmp / "launched.txt"
+        launcher = rr.RunLauncher(
+            command=lambda job: [sys.executable, "-c",
+                                 f"open({str(self.marker)!r}, 'w').write('ran')"],
+            health=lambda: True, lock_path=lambda: self.tmp / "lab" / "gpu.lock")
+        rr.set_launcher(launcher)
+        self.addCleanup(rr.set_launcher, None)
+        self.server = serve("127.0.0.1", 0)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        host, port = self.server.server_address[:2]
+        self.base = f"http://{host}:{port}"
+
+    def _post(self, path: str, payload: dict, origin: str | None) -> int:
+        headers = {"Content-Type": "text/plain;charset=UTF-8"}  # what a no-cors fetch() sends
+        if origin is not None:
+            headers["Origin"] = origin
+        req = urllib.request.Request(self.base + path, data=json.dumps(payload).encode(), method="POST",
+                                     headers=headers)
+        try:
+            with urllib.request.urlopen(req) as response:
+                return response.status
+        except urllib.error.HTTPError as exc:
+            exc.close()
+            return exc.code
+
+    def test_a_web_page_cannot_launch_an_experiment(self):
+        body = {"name": "pwn", "base": "base_v2", "edit": "__import__('os').system('true')"}
+        for origin in ("https://evil.example", "http://evil.example:8877", "null"):
+            with self.subTest(origin=origin):
+                self.assertEqual(self._post("/research/runs", body, origin), 403)
+                self.assertEqual(self._post("/research/runs/sweep",
+                                            {"name": "s", "base": "base_v2", "template": "w['cfg']={v}",
+                                             "values": [1]}, origin), 403)
+        self.assertEqual(rr.launcher().list()["jobs"], [])
+        self.assertFalse(self.marker.exists())
+
+    def test_the_app_and_loopback_pages_still_can(self):
+        host, port = self.server.server_address[:2]
+        for i, origin in enumerate((None, "http://127.0.0.1:5177", f"http://{host}:{port}", "http://localhost:5177")):
+            with self.subTest(origin=origin):
+                body = {"name": f"ok{i}", "base": "base_v2", "edit": "pass"}
+                self.assertEqual(self._post("/research/runs", body, origin), 202)
 
 
 if __name__ == "__main__":
