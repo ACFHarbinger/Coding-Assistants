@@ -77,6 +77,7 @@ add_subdirectory(screens/review)
 add_subdirectory(screens/tasks)
 add_subdirectory(screens/overview)
 add_subdirectory(screens/jobs)
+add_subdirectory(screens/research)
 add_subdirectory(screens/library)
 add_subdirectory(screens/curate)
 add_subdirectory(screens/dataset)
@@ -104,6 +105,11 @@ add_subdirectory(screens/atlas/graph)
 add_subdirectory(screens/atlas/graph3d)
 add_subdirectory(screens/atlas/buildings)
 add_subdirectory(screens/research/graphs)
+# Round 11l: the graph editor fills the Research screen's Graphs tab.
+if(TARGET research_qt AND TARGET research_graphs_qt)
+  target_link_libraries(research_qt PUBLIC research_graphs_qt)
+  target_compile_definitions(research_qt PRIVATE RP_RESEARCH_HAS_GRAPHS=1)
+endif()
 # Lane D (#265), Lane U2 (#274), and Lane U6 (#278) are added after the shell so their cores can
 # link atlas_shell_core. The Qt links are made here once those targets exist.
 if(TARGET atlas_shell_qt)
@@ -151,6 +157,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     tasks_qt
     overview_qt
     jobs_qt
+    research_qt
     library_qt
     curate_qt
     dataset_qt

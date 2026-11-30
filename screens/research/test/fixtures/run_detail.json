@@ -1,0 +1,123 @@
+{
+  "name": "_agent_claude_d3n_neg_calm",
+  "change": "add_neg('dev3_gym', 'closed mouth, calm expression, smile')",
+  "config": {
+    "workflow_defaults": {
+      "cfg": 5.0,
+      "steps": 28,
+      "sampler": "euler_ancestral"
+    }
+  },
+  "base": "_agent_claude_c3_d4a_d5a",
+  "scores": {
+    "dev": {
+      "composite_score": [
+        0.7549,
+        0.7546
+      ],
+      "dino_style_cos": [
+        0.8012,
+        0.801
+      ],
+      "siglip_cos": [
+        0.7731,
+        0.7725
+      ],
+      "dino_cos": [
+        0.662,
+        0.6601
+      ],
+      "cel_low_zdist": [
+        0.412,
+        0.415
+      ]
+    },
+    "eval": {
+      "composite_score": [
+        0.6668,
+        0.674
+      ],
+      "dino_style_cos": [
+        0.7302,
+        0.735
+      ],
+      "siglip_cos": [
+        0.7011,
+        0.706
+      ],
+      "dino_cos": [
+        0.552,
+        0.561
+      ],
+      "cel_low_zdist": [
+        0.501,
+        0.498
+      ]
+    }
+  },
+  "shot_deltas": {
+    "dev": {
+      "dev3_gym_s101.png": -0.05,
+      "dev3_gym_s202.png": -0.131
+    },
+    "eval": {
+      "dev3_gym_s101.png": 0.012,
+      "dev3_gym_s202.png": 0.004
+    }
+  },
+  "images": [
+    "dev3_gym_s101.png"
+  ],
+  "full16": [
+    "dev1_cap_s101.png",
+    "dev1_cap_s202.png",
+    "dev2_bucket_s101.png",
+    "dev2_bucket_s202.png",
+    "dev3_gym_s101.png",
+    "dev3_gym_s202.png",
+    "dev4_behind_s101.png",
+    "dev4_behind_s202.png",
+    "dev5_cheer_stand_s101.png",
+    "dev5_cheer_stand_s202.png",
+    "dev6_cheer_shock_s101.png",
+    "dev6_cheer_shock_s202.png",
+    "dev7_bikini_up_s101.png",
+    "dev7_bikini_up_s202.png",
+    "dev8_closeup_s101.png",
+    "dev8_closeup_s202.png"
+  ],
+  "base_images": [
+    "dev1_cap_s101.png",
+    "dev1_cap_s202.png",
+    "dev2_bucket_s101.png",
+    "dev2_bucket_s202.png",
+    "dev3_gym_s101.png",
+    "dev3_gym_s202.png",
+    "dev4_behind_s101.png",
+    "dev4_behind_s202.png",
+    "dev5_cheer_stand_s101.png",
+    "dev5_cheer_stand_s202.png",
+    "dev6_cheer_shock_s101.png",
+    "dev6_cheer_shock_s202.png",
+    "dev7_bikini_up_s101.png",
+    "dev7_bikini_up_s202.png",
+    "dev8_closeup_s101.png",
+    "dev8_closeup_s202.png"
+  ],
+  "og": {
+    "dev1_cap": "dev/sfw/00_dev1_cap.png",
+    "dev2_bucket": "dev/sfw/01_dev2_bucket.png",
+    "dev3_gym": "dev/sfw/02_dev3_gym.png",
+    "dev4_behind": "dev/sfw/03_dev4_behind.png",
+    "dev5_cheer_stand": "dev/sfw/04_dev5_cheer_stand.png",
+    "dev6_cheer_shock": "dev/sfw/05_dev6_cheer_shock.png",
+    "dev7_bikini_up": "dev/sfw/06_dev7_bikini_up.png",
+    "dev8_closeup": "dev/sfw/07_dev8_closeup.png"
+  },
+  "sfw": {
+    "dev3_gym_s101.png": true
+  },
+  "notes": [
+    "dev3_gym_s202.png deleted: nipple outline through the shirt (SFW check)."
+  ]
+}

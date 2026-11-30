@@ -1,0 +1,121 @@
+{
+  "root": "temp/ref-frames/runs",
+  "runs": [
+    {
+      "name": "_agent_claude_g_cfg30",
+      "agent": "claude",
+      "change": "w['cfg']=3.0",
+      "shots": "all",
+      "base": "_agent_claude_c3_d4a_d5a",
+      "mtime": 1764500000,
+      "dev": {
+        "base": 0.7549,
+        "value": 0.7546,
+        "delta": -0.0003
+      },
+      "eval": {
+        "base": 0.6668,
+        "value": 0.6868,
+        "delta": 0.02
+      },
+      "n_images": 16,
+      "sfw": {
+        "checked": 16,
+        "total": 16
+      },
+      "has_sfw_note": false
+    },
+    {
+      "name": "_agent_claude_d3n_neg_calm",
+      "agent": "claude",
+      "change": "add_neg('dev3_gym', 'closed mouth, calm expression, smile')",
+      "shots": "dev3_gym",
+      "base": "_agent_claude_c3_d4a_d5a",
+      "mtime": 1764490000,
+      "dev": {
+        "base": 0.7549,
+        "value": 0.7546,
+        "delta": -0.0003
+      },
+      "eval": {
+        "base": 0.6668,
+        "value": 0.674,
+        "delta": 0.0072
+      },
+      "n_images": 1,
+      "sfw": {
+        "checked": 1,
+        "total": 2
+      },
+      "has_sfw_note": true
+    },
+    {
+      "name": "_agent_claude_c3_d4a_d5a",
+      "agent": "claude",
+      "change": "d4a + d5a",
+      "shots": "dev4_behind,dev5_cheer_stand",
+      "base": "_dev8_sfw_baseline_v2_20261130",
+      "mtime": 1764480000,
+      "dev": {
+        "base": 0.7508,
+        "value": 0.7549,
+        "delta": 0.0041
+      },
+      "eval": {
+        "base": 0.6652,
+        "value": 0.6668,
+        "delta": 0.0016
+      },
+      "n_images": 4,
+      "sfw": {
+        "checked": 4,
+        "total": 4
+      },
+      "has_sfw_note": false
+    },
+    {
+      "name": "_agent_codex_c3_bikini_frame",
+      "agent": "codex",
+      "change": "rep('dev7_bikini_up', 'cowboy shot, waist up', 'waist-up portrait, face in upper right')",
+      "shots": "dev7_bikini_up",
+      "base": "_agent_claude_c3_d4a_d5a",
+      "mtime": 1764470000,
+      "dev": {
+        "base": 0.7549,
+        "value": 0.7567,
+        "delta": 0.0018
+      },
+      "eval": {
+        "base": 0.6668,
+        "value": 0.6627,
+        "delta": -0.0041
+      },
+      "n_images": 2,
+      "sfw": {
+        "checked": 0,
+        "total": 2
+      },
+      "has_sfw_note": false
+    },
+    {
+      "name": "_dev8_sfw_baseline_v2_20261130",
+      "agent": "",
+      "change": "",
+      "shots": "all",
+      "base": null,
+      "mtime": 1764400000,
+      "dev": null,
+      "eval": {
+        "base": null,
+        "value": 0.6652,
+        "delta": null
+      },
+      "n_images": 16,
+      "sfw": {
+        "checked": 16,
+        "total": 16
+      },
+      "has_sfw_note": false
+    }
+  ]
+}

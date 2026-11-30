@@ -1,0 +1,1114 @@
+#include "research_runs_panel.hpp"
+
+#include <QCheckBox>
+#include <QColor>
+#include <QComboBox>
+#include <QDateTime>
+#include <QDialogButtonBox>
+#include <QFont>
+#include <QFormLayout>
+#include <QFrame>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMouseEvent>
+#include <QPixmap>
+#include <QPlainTextEdit>
+#include <QPointer>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QSignalBlocker>
+#include <QSplitter>
+#include <QTableWidget>
+#include <QTimer>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+#include <algorithm>
+
+#include "../common/layout_store.hpp"
+#include "../common/screen_status_strip.hpp"
+#include "research_net.hpp"
+
+namespace rp::dashboard::research {
+
+namespace {
+
+constexpr const char* kScreenId = "research";
+constexpr int kRoleName = Qt::UserRole + 1;
+const QSize kThumb(232, 131);
+
+QString qs(const std::string& s) { return QString::fromStdString(s); }
+
+QColor tone_color(DeltaTone tone) {
+  switch (tone) {
+    case DeltaTone::Positive: return QColor("#26a65b");
+    case DeltaTone::Negative: return QColor("#e0435e");
+    default: return QColor();
+  }
+}
+
+QString tone_css(DeltaTone tone) {
+  const QColor c = tone_color(tone);
+  return c.isValid() ? QStringLiteral("color: %1;").arg(c.name()) : QStringLiteral("color: #8f9bb3;");
+}
+
+QString triple_text(const ScoreTriple& t) {
+  if (!t.present || !t.value) return QStringLiteral("—");
+  QString s = qs(format_score(*t.value));
+  if (t.delta) s += " (" + qs(format_delta(*t.delta)) + ")";
+  return s;
+}
+
+QString short_run(const std::string& name) {
+  static const std::string prefix = "_agent_";
+  if (name.compare(0, prefix.size(), prefix) == 0) {
+    const size_t us = name.find('_', prefix.size());
+    if (us != std::string::npos) return qs(name.substr(us + 1));
+  }
+  return qs(name);
+}
+
+// Clickable image tile: thumbnail, caption, optional delta line and SFW box.
+class ImageTile : public QFrame {
+ public:
+  explicit ImageTile(QWidget* parent) : QFrame(parent) {
+    setFrameShape(QFrame::StyledPanel);
+    setCursor(Qt::PointingHandCursor);
+    auto* v = new QVBoxLayout(this);
+    v->setContentsMargins(4, 4, 4, 4);
+    v->setSpacing(2);
+    image = new QLabel(this);
+    image->setObjectName("researchTileImage");
+    image->setFixedSize(kThumb);
+    image->setAlignment(Qt::AlignCenter);
+    image->setStyleSheet("background: rgba(127,127,127,0.12); color: #8f9bb3;");
+    v->addWidget(image);
+    caption = new QLabel(this);
+    caption->setStyleSheet("color: #8f9bb3; font-size: 11px;");
+    caption->setWordWrap(true);
+    caption->setMaximumWidth(kThumb.width());
+    v->addWidget(caption);
+  }
+  std::function<void()> on_click;
+  QLabel* image = nullptr;
+  QLabel* caption = nullptr;
+
+ protected:
+  void mouseReleaseEvent(QMouseEvent* e) override {
+    if (e->button() == Qt::LeftButton && on_click) on_click();
+    QFrame::mouseReleaseEvent(e);
+  }
+};
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// LaunchDialog
+// ---------------------------------------------------------------------------
+
+LaunchDialog::LaunchDialog(QWidget* parent) : QDialog(parent) {
+  setWindowTitle(tr("Launch experiment"));
+  setObjectName("researchLaunchDialog");
+  auto* root = new QVBoxLayout(this);
+  auto* intro = new QLabel(
+      tr("Runs one atomic change on seeds 101 and 202 with the lab helper, then scores the "
+         "full 16 images. One job at a time; it waits for the GPU lock."),
+      this);
+  intro->setWordWrap(true);
+  intro->setStyleSheet("color: #8f9bb3;");
+  root->addWidget(intro);
+
+  auto* form = new QFormLayout();
+  base_ = new QComboBox(this);
+  base_->setEditable(true);
+  base_->setMinimumWidth(320);
+  form->addRow(tr("Base run"), base_);
+
+  auto* shots_host = new QWidget(this);
+  auto* shots_grid = new QGridLayout(shots_host);
+  shots_grid->setContentsMargins(0, 0, 0, 0);
+  all_shots_ = new QCheckBox(tr("All shots (full re-render)"), shots_host);
+  all_shots_->setChecked(true);
+  shots_grid->addWidget(all_shots_, 0, 0, 1, 4);
+  int i = 0;
+  for (const auto& s : dev_shots()) {
+    auto* box = new QCheckBox(qs(s), shots_host);
+    box->setEnabled(false);
+    shots_grid->addWidget(box, 1 + i / 4, i % 4);
+    shot_boxes_.push_back(box);
+    connect(box, &QCheckBox::toggled, this, [this]() { update_preview(); });
+    ++i;
+  }
+  connect(all_shots_, &QCheckBox::toggled, this, [this](bool all) {
+    for (auto* b : shot_boxes_) b->setEnabled(!all);
+    update_preview();
+  });
+  form->addRow(tr("Shots"), shots_host);
+
+  edit_ = new QPlainTextEdit(this);
+  edit_->setPlaceholderText(
+      tr("Python edit on the base config, e.g.  w['cfg']=3.0\n"
+         "Names: d (config), w (workflow_defaults), add_pos, add_neg, rep"));
+  edit_->setMaximumHeight(110);
+  QFont mono("monospace");
+  mono.setStyleHint(QFont::Monospace);
+  edit_->setFont(mono);
+  form->addRow(tr("Edit"), edit_);
+
+  name_ = new QLineEdit(this);
+  name_->setPlaceholderText(tr("short experiment name, e.g. g_cfg30b"));
+  form->addRow(tr("Name"), name_);
+  agent_ = new QLineEdit(QStringLiteral("claude"), this);
+  form->addRow(tr("Agent"), agent_);
+  root->addLayout(form);
+
+  preview_ = new QLabel(this);
+  preview_->setStyleSheet("color: #8f9bb3;");
+  preview_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  root->addWidget(preview_);
+  error_ = new QLabel(this);
+  error_->setObjectName("researchLaunchError");
+  error_->setWordWrap(true);
+  error_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  error_->setStyleSheet(
+      "color: #eb3b5a; font-weight: bold; border: 1px solid #eb3b5a; border-radius: 4px; "
+      "padding: 6px;");
+  error_->hide();
+  root->addWidget(error_);
+
+  auto* buttons = new QDialogButtonBox(this);
+  launch_ = buttons->addButton(tr("Launch"), QDialogButtonBox::AcceptRole);
+  buttons->addButton(QDialogButtonBox::Cancel);
+  connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+  connect(launch_, &QPushButton::clicked, this, [this]() { submit(); });
+  root->addWidget(buttons);
+
+  connect(name_, &QLineEdit::textChanged, this, [this]() { update_preview(); });
+  connect(agent_, &QLineEdit::textChanged, this, [this]() { update_preview(); });
+  update_preview();
+}
+
+void LaunchDialog::set_runs(const std::vector<std::string>& run_names, const QString& preferred) {
+  existing_ = run_names;
+  const QString prev = base_->currentText();
+  base_->clear();
+  for (const auto& n : run_names) base_->addItem(qs(n));
+  const QString want = preferred.isEmpty() ? prev : preferred;
+  if (!want.isEmpty()) base_->setCurrentText(want);
+}
+
+void LaunchDialog::set_form(const LaunchForm& f) {
+  name_->setText(qs(f.name));
+  if (!f.agent.empty()) agent_->setText(qs(f.agent));
+  if (!f.base.empty()) base_->setCurrentText(qs(f.base));
+  const std::string shots = normalize_shots(f.shots);
+  all_shots_->setChecked(shots == "all");
+  for (auto* b : shot_boxes_) {
+    b->setChecked(shots != "all" &&
+                  ("," + shots + ",").find("," + b->text().toStdString() + ",") != std::string::npos);
+  }
+  edit_->setPlainText(qs(f.edit));
+  update_preview();
+}
+
+LaunchForm LaunchDialog::form() const {
+  LaunchForm f;
+  f.name = name_->text().trimmed().toStdString();
+  f.agent = agent_->text().trimmed().toStdString();
+  f.base = base_->currentText().trimmed().toStdString();
+  if (all_shots_->isChecked()) {
+    f.shots = "all";
+  } else {
+    std::string s;
+    for (auto* b : shot_boxes_) {
+      if (!b->isChecked()) continue;
+      if (!s.empty()) s += ",";
+      s += b->text().toStdString();
+    }
+    f.shots = s;
+  }
+  f.edit = edit_->toPlainText().trimmed().toStdString();
+  return f;
+}
+
+void LaunchDialog::update_preview() {
+  const LaunchForm f = form();
+  preview_->setText(f.name.empty() ? tr("Output: temp/ref-frames/runs/<run dir>")
+                                   : tr("Output: temp/ref-frames/runs/%1/").arg(qs(launch_run_dir(f))));
+}
+
+void LaunchDialog::show_error(const QString& text) {
+  error_->setText(text);
+  error_->setVisible(!text.isEmpty());
+}
+
+QString LaunchDialog::error_text() const { return error_->isVisible() ? error_->text() : QString(); }
+
+void LaunchDialog::set_busy(bool busy) {
+  launch_->setEnabled(!busy);
+  launch_->setText(busy ? tr("Launching…") : tr("Launch"));
+}
+
+void LaunchDialog::submit() {
+  LaunchForm f = form();
+  if (!all_shots_->isChecked() && f.shots.empty()) {
+    show_error(tr("Tick at least one shot, or All shots."));
+    return;
+  }
+  const std::string err = validate_launch(f, existing_);
+  if (!err.empty()) {
+    show_error(qs(err));
+    return;
+  }
+  show_error(QString());
+  if (on_submit) on_submit(f);
+}
+
+// ---------------------------------------------------------------------------
+// RunsPanel
+// ---------------------------------------------------------------------------
+
+RunsPanel::RunsPanel(ResearchClient* client, QWidget* parent) : QWidget(parent), client_(client) {
+  build_ui();
+}
+
+void RunsPanel::build_ui() {
+  auto* root = new QVBoxLayout(this);
+  root->setContentsMargins(0, 0, 0, 0);
+  root->setSpacing(6);
+  status_strip_ = new common::ScreenStatusStrip(this);
+  root->addWidget(status_strip_);
+  connect(status_strip_, &common::ScreenStatusStrip::retry_clicked, this, &RunsPanel::reload);
+
+  splitter_ = new QSplitter(Qt::Horizontal, this);
+  root->addWidget(splitter_, 1);
+
+  // --- left: run list + job --------------------------------------------------
+  auto* left = new QWidget(splitter_);
+  auto* lv = new QVBoxLayout(left);
+  lv->setContentsMargins(0, 0, 0, 0);
+  auto* filters = new QHBoxLayout();
+  search_ = new QLineEdit(left);
+  search_->setPlaceholderText(tr("Search runs (name, change, base)…"));
+  search_->setClearButtonEnabled(true);
+  agent_ = new QComboBox(left);
+  agent_->addItem(tr("All agents"), QString());
+  filters->addWidget(search_, 1);
+  filters->addWidget(agent_);
+  lv->addLayout(filters);
+
+  run_table_ = new QTableWidget(left);
+  run_table_->setObjectName("researchRunTable");
+  run_table_->setColumnCount(8);
+  run_table_->setHorizontalHeaderLabels(
+      {tr("Name"), tr("Agent"), tr("Change"), tr("DEV"), tr("EVAL"), tr("Imgs"), tr("SFW"), QString()});
+  run_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+  run_table_->setSelectionBehavior(QAbstractItemView::SelectRows);
+  run_table_->setSelectionMode(QAbstractItemView::SingleSelection);
+  run_table_->verticalHeader()->hide();
+  run_table_->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+  run_table_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+  run_table_->setColumnWidth(0, 190);
+  run_table_->setColumnWidth(1, 60);
+  run_table_->setColumnWidth(3, 120);
+  run_table_->setColumnWidth(4, 120);
+  run_table_->setColumnWidth(5, 40);
+  run_table_->setColumnWidth(6, 50);
+  run_table_->setColumnWidth(7, 28);
+  lv->addWidget(run_table_, 1);
+
+  auto* bottom = new QHBoxLayout();
+  count_label_ = new QLabel(left);
+  count_label_->setStyleSheet("color: #8f9bb3;");
+  bottom->addWidget(count_label_, 1);
+  launch_button_ = new QPushButton(tr("Launch experiment…"), left);
+  launch_button_->setObjectName("researchLaunchButton");
+  bottom->addWidget(launch_button_);
+  lv->addLayout(bottom);
+
+  job_box_ = new QGroupBox(tr("Experiment job"), left);
+  auto* jv = new QVBoxLayout(job_box_);
+  job_status_ = new QLabel(job_box_);
+  job_status_->setWordWrap(true);
+  job_status_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  jv->addWidget(job_status_);
+  job_log_ = new QPlainTextEdit(job_box_);
+  job_log_->setReadOnly(true);
+  job_log_->setMaximumHeight(130);
+  QFont mono("monospace");
+  mono.setStyleHint(QFont::Monospace);
+  job_log_->setFont(mono);
+  jv->addWidget(job_log_);
+  job_cancel_ = new QPushButton(tr("Cancel job"), job_box_);
+  jv->addWidget(job_cancel_, 0, Qt::AlignRight);
+  job_box_->hide();
+  lv->addWidget(job_box_);
+  job_timer_ = new QTimer(this);
+  job_timer_->setInterval(1500);
+  connect(job_timer_, &QTimer::timeout, this, &RunsPanel::poll_job);
+  connect(job_cancel_, &QPushButton::clicked, this, &RunsPanel::cancel_job);
+
+  // --- right: detail ----------------------------------------------------------
+  detail_scroll_ = new QScrollArea(splitter_);
+  detail_scroll_->setWidgetResizable(true);
+  auto* detail = new QWidget(detail_scroll_);
+  auto* dv = new QVBoxLayout(detail);
+  detail_empty_ = new QLabel(tr("Select a run to see its images and scores."), detail);
+  detail_empty_->setStyleSheet("color: #8f9bb3;");
+  dv->addWidget(detail_empty_);
+  auto* head = new QHBoxLayout();
+  title_ = new QLabel(detail);
+  QFont tf = title_->font();
+  tf.setPointSize(tf.pointSize() + 2);
+  tf.setBold(true);
+  title_->setFont(tf);
+  title_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  head->addWidget(title_, 1);
+  head->addWidget(new QLabel(tr("Compare with"), detail));
+  compare_combo_ = new QComboBox(detail);
+  compare_combo_->setObjectName("researchCompareCombo");
+  compare_combo_->setMinimumWidth(220);
+  compare_combo_->addItem(tr("— base images —"), QString());
+  head->addWidget(compare_combo_);
+  dv->addLayout(head);
+  meta_ = new QLabel(detail);
+  meta_->setWordWrap(true);
+  meta_->setStyleSheet("color: #8f9bb3;");
+  meta_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  dv->addWidget(meta_);
+  notes_ = new QLabel(detail);
+  notes_->setWordWrap(true);
+  notes_->setStyleSheet(
+      "color: #f39c12; border: 1px solid #f39c12; border-radius: 4px; padding: 6px;");
+  notes_->hide();
+  dv->addWidget(notes_);
+
+  metrics_ = new QTableWidget(detail);
+  metrics_->setObjectName("researchMetricsTable");
+  metrics_->setColumnCount(6);
+  metrics_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+  metrics_->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+  metrics_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+  metrics_->setMinimumHeight(190);
+  metrics_->setMaximumHeight(230);
+  dv->addWidget(metrics_);
+
+  grid_host_ = new QWidget(detail);
+  grid_ = new QGridLayout(grid_host_);
+  grid_->setContentsMargins(0, 0, 0, 0);
+  grid_->setHorizontalSpacing(6);
+  grid_->setVerticalSpacing(6);
+  dv->addWidget(grid_host_);
+
+  auto* cfg_toggle = new QToolButton(detail);
+  cfg_toggle->setText(tr("Show config"));
+  cfg_toggle->setCheckable(true);
+  dv->addWidget(cfg_toggle, 0, Qt::AlignLeft);
+  config_view_ = new QPlainTextEdit(detail);
+  config_view_->setReadOnly(true);
+  config_view_->setFont(mono);
+  config_view_->setMinimumHeight(220);
+  config_view_->hide();
+  dv->addWidget(config_view_);
+  connect(cfg_toggle, &QToolButton::toggled, this, [this, cfg_toggle](bool on) {
+    config_view_->setVisible(on);
+    cfg_toggle->setText(on ? tr("Hide config") : tr("Show config"));
+  });
+  dv->addStretch(1);
+  detail_scroll_->setWidget(detail);
+
+  splitter_->setStretchFactor(0, 0);
+  splitter_->setStretchFactor(1, 1);
+  common::LayoutStore::bind_splitter(kScreenId, "runs", splitter_, {430, 1100});
+
+  connect(search_, &QLineEdit::textChanged, this, [this](const QString& t) {
+    if (updating_) return;
+    filter_.text = t.trimmed().toStdString();
+    common::LayoutStore::save_filter_string(kScreenId, "runs_search", t);
+    rebuild_run_table();
+  });
+  connect(agent_, &QComboBox::currentIndexChanged, this, [this](int) {
+    if (updating_) return;
+    filter_.agent = agent_->currentData().toString().toStdString();
+    common::LayoutStore::save_filter_string(kScreenId, "runs_agent", qs(filter_.agent));
+    rebuild_run_table();
+  });
+  connect(run_table_, &QTableWidget::currentCellChanged, this, [this](int row, int, int, int) {
+    if (updating_ || row < 0) return;
+    auto* item = run_table_->item(row, 0);
+    if (!item) return;
+    const std::string name = item->data(kRoleName).toString().toStdString();
+    if (name == selected_) return;
+    selected_ = name;
+    load_detail(name, false);
+  });
+  connect(compare_combo_, &QComboBox::currentIndexChanged, this, [this](int) {
+    if (updating_) return;
+    set_compare(compare_combo_->currentData().toString());
+  });
+  connect(launch_button_, &QPushButton::clicked, this, &RunsPanel::open_launch_dialog);
+
+  {
+    QSignalBlocker b(search_);
+    filter_.text = common::LayoutStore::load_filter_string(kScreenId, "runs_search").toStdString();
+    filter_.agent = common::LayoutStore::load_filter_string(kScreenId, "runs_agent").toStdString();
+    search_->setText(qs(filter_.text));
+  }
+  rebuild_detail();
+}
+
+void RunsPanel::reset_layout_state() {
+  splitter_->setSizes({430, 1100});
+  set_filter(RunFilter{});
+}
+
+void RunsPanel::reload() {
+  if (!client_) return;
+  status_strip_->set_loading(tr("Loading experiment runs…"));
+  client_->get("/research/runs", this, [this](const HttpResult& r) {
+    if (!r.ok) {
+      status_strip_->set_error(tr("Could not load runs: %1").arg(r.error));
+      emit status_message(r.error);
+      return;
+    }
+    std::vector<RunSummary> list;
+    std::string err;
+    if (!parse_runs_json(r.body_str(), list, nullptr, &err)) {
+      status_strip_->set_error(tr("Run list is malformed: %1").arg(qs(err)));
+      return;
+    }
+    set_runs(list);
+  });
+  fetch_jobs();
+}
+
+void RunsPanel::fetch_jobs() {
+  if (!client_ || job_timer_->isActive()) return;
+  client_->get("/research/runs/jobs", this, [this](const HttpResult& r) {
+    if (!r.ok) return;  // optional: older servers have no job route
+    std::vector<LaunchJob> jobs;
+    if (!parse_jobs_json(r.body_str(), jobs)) return;
+    for (auto it = jobs.rbegin(); it != jobs.rend(); ++it) {
+      if (!job_is_terminal(it->status)) {
+        show_job(*it);
+        return;
+      }
+    }
+  });
+}
+
+void RunsPanel::set_runs(const std::vector<RunSummary>& runs) {
+  runs_ = runs;
+  sort_runs_newest_first(runs_);
+  if (runs_.empty()) {
+    status_strip_->set_empty(tr("No experiment runs found"),
+                             tr("Runs live under the research runs root "
+                                "(ROGUE_PLAY_RESEARCH_RUNS). Launch one with “Launch experiment…”."));
+  } else {
+    status_strip_->settle();
+  }
+  // Agent combo.
+  updating_ = true;
+  const QString want_agent = qs(filter_.agent);
+  agent_->clear();
+  agent_->addItem(tr("All agents"), QString());
+  for (const auto& a : run_agents(runs_)) {
+    agent_->addItem(a == "(other)" ? tr("(no agent)") : qs(a), qs(a));
+  }
+  const int ai = agent_->findData(want_agent);
+  agent_->setCurrentIndex(ai >= 0 ? ai : 0);
+  if (ai < 0) filter_.agent.clear();
+  // Compare combo.
+  const QString want_cmp = qs(compare_name_);
+  compare_combo_->clear();
+  compare_combo_->addItem(tr("— base images —"), QString());
+  for (const auto& r : runs_) compare_combo_->addItem(qs(r.name), qs(r.name));
+  const int ci = compare_combo_->findData(want_cmp);
+  compare_combo_->setCurrentIndex(ci >= 0 ? ci : 0);
+  updating_ = false;
+
+  rebuild_run_table();
+  emit runs_loaded(static_cast<int>(runs_.size()));
+  if (!pending_select_.empty()) {
+    const std::string p = pending_select_;
+    pending_select_.clear();
+    select_run(qs(p));
+  } else if (!selected_.empty()) {
+    load_detail(selected_, false);
+  }
+}
+
+void RunsPanel::set_filter(const RunFilter& filter) {
+  updating_ = true;
+  filter_ = filter;
+  search_->setText(qs(filter.text));
+  agent_->setCurrentIndex(std::max(0, agent_->findData(qs(filter.agent))));
+  updating_ = false;
+  rebuild_run_table();
+}
+
+void RunsPanel::rebuild_run_table() {
+  visible_ = filter_runs(runs_, filter_);
+  updating_ = true;
+  run_table_->setRowCount(static_cast<int>(visible_.size()));
+  int select_row = -1;
+  for (int i = 0; i < static_cast<int>(visible_.size()); ++i) {
+    const auto& r = visible_[i];
+    auto set = [&](int col, const QString& text, const QString& tip = QString()) {
+      auto* item = new QTableWidgetItem(text);
+      if (!tip.isEmpty()) item->setToolTip(tip);
+      run_table_->setItem(i, col, item);
+      return item;
+    };
+    auto* name = set(0, qs(r.name), qs(r.name));
+    name->setData(kRoleName, qs(r.name));
+    const std::string agent = run_agent_of(r);
+    set(1, qs(agent));
+    set(2, qs(r.change), qs(r.change) + (r.base.empty() ? QString() : "\nbase: " + qs(r.base)));
+    auto* dev = set(3, triple_text(r.dev));
+    auto* ev = set(4, triple_text(r.eval));
+    const QColor dc = tone_color(delta_tone(r.dev.delta));
+    const QColor ec = tone_color(delta_tone(r.eval.delta));
+    if (dc.isValid()) dev->setForeground(dc);
+    if (ec.isValid()) ev->setForeground(ec);
+    set(5, QString::number(r.n_images));
+    auto* sfw = set(6, QStringLiteral("%1/%2").arg(r.sfw_checked).arg(r.sfw_total),
+                    tr("SFW checked %1 of %2 images").arg(r.sfw_checked).arg(r.sfw_total));
+    if (r.sfw_checked < r.sfw_total) sfw->setForeground(QColor("#f39c12"));
+    if (run_needs_attention(r)) {
+      QStringList why;
+      if (r.sfw_checked < r.sfw_total) {
+        why << tr("%n image(s) not SFW-checked", nullptr, r.sfw_total - r.sfw_checked);
+      }
+      if (r.has_sfw_note) why << tr("has an SFW note (SFW_NOTE.txt)");
+      auto* badge = set(7, QStringLiteral("⚠"), why.join("\n"));
+      badge->setForeground(QColor("#f39c12"));
+      badge->setTextAlignment(Qt::AlignCenter);
+    } else {
+      set(7, QString());
+    }
+    if (r.name == selected_) select_row = i;
+  }
+  if (select_row >= 0) run_table_->setCurrentCell(select_row, 0);
+  updating_ = false;
+  count_label_->setText(visible_.size() == runs_.size()
+                            ? tr("%n run(s)", nullptr, static_cast<int>(runs_.size()))
+                            : tr("%1 of %2 runs").arg(visible_.size()).arg(runs_.size()));
+}
+
+void RunsPanel::select_run(const QString& name) {
+  const std::string n = name.toStdString();
+  if (n.empty()) return;
+  if (runs_.empty()) pending_select_ = n;
+  // Make sure the run is visible: clear filters that hide it.
+  bool visible = false;
+  for (const auto& r : visible_) visible = visible || r.name == n;
+  bool known = false;
+  for (const auto& r : runs_) known = known || r.name == n;
+  if (known && !visible) set_filter(RunFilter{});
+  selected_ = n;
+  for (int i = 0; i < run_table_->rowCount(); ++i) {
+    auto* item = run_table_->item(i, 0);
+    if (item && item->data(kRoleName).toString() == name) {
+      QSignalBlocker b(run_table_);
+      run_table_->setCurrentCell(i, 0);
+      run_table_->scrollToItem(item);
+      break;
+    }
+  }
+  load_detail(n, false);
+}
+
+void RunsPanel::load_detail(const std::string& name, bool compare) {
+  if (!client_ || name.empty()) return;
+  if (!compare) status_strip_->set_loading(tr("Loading run %1…").arg(qs(name)));
+  client_->get("/research/runs/" + qs(url_encode_component(name)), this,
+               [this, name, compare](const HttpResult& r) {
+                 if (compare ? name != compare_name_ : name != selected_) return;  // stale
+                 if (!r.ok) {
+                   if (r.status == 404) {
+                     status_strip_->set_error(
+                         tr("Run %1 was not found under the runs root (it may not have been "
+                            "scored yet).").arg(qs(name)));
+                   } else {
+                     status_strip_->set_error(tr("Could not load run %1: %2").arg(qs(name), r.error));
+                   }
+                   return;
+                 }
+                 RunDetail d;
+                 std::string err;
+                 if (!parse_run_detail_json(r.body_str(), d, &err)) {
+                   status_strip_->set_error(tr("Run %1 is malformed: %2").arg(qs(name), qs(err)));
+                   return;
+                 }
+                 if (d.name.empty()) d.name = name;
+                 status_strip_->settle();
+                 if (compare) set_compare_detail(d);
+                 else set_run_detail(d);
+               });
+}
+
+void RunsPanel::set_run_detail(const RunDetail& detail) {
+  detail_ = detail;
+  has_detail_ = true;
+  selected_ = detail.name;
+  rebuild_detail();
+  emit run_loaded(qs(detail.name));
+}
+
+void RunsPanel::set_compare(const QString& other_run) {
+  compare_name_ = other_run.toStdString();
+  has_compare_ = false;
+  {
+    QSignalBlocker b(compare_combo_);
+    const int i = compare_combo_->findData(other_run);
+    if (i >= 0) compare_combo_->setCurrentIndex(i);
+    else if (!other_run.isEmpty()) {
+      compare_combo_->addItem(other_run, other_run);
+      compare_combo_->setCurrentIndex(compare_combo_->count() - 1);
+    } else compare_combo_->setCurrentIndex(0);
+  }
+  if (compare_name_.empty()) {
+    rebuild_detail();
+  } else {
+    load_detail(compare_name_, true);
+  }
+}
+
+void RunsPanel::set_compare_detail(const RunDetail& detail) {
+  compare_ = detail;
+  compare_name_ = detail.name;
+  has_compare_ = true;
+  rebuild_detail();
+}
+
+void RunsPanel::rebuild_detail() {
+  detail_empty_->setVisible(!has_detail_);
+  title_->setVisible(has_detail_);
+  meta_->setVisible(has_detail_);
+  metrics_->setVisible(has_detail_);
+  grid_host_->setVisible(has_detail_);
+  compare_combo_->setEnabled(has_detail_);
+  if (!has_detail_) {
+    notes_->hide();
+    return;
+  }
+  title_->setText(qs(detail_.name));
+  QStringList meta;
+  if (!detail_.change.empty()) meta << tr("Change: %1").arg(qs(detail_.change));
+  meta << tr("Base: %1").arg(detail_.base.empty() ? tr("(none recorded)") : qs(detail_.base));
+  meta << tr("%n new image(s)", nullptr, static_cast<int>(detail_.images.size()));
+  int checked = 0;
+  for (const auto& f : detail_.images) {
+    auto it = detail_.sfw.find(f);
+    if (it != detail_.sfw.end() && it->second) ++checked;
+  }
+  meta << tr("SFW checked %1/%2").arg(checked).arg(detail_.images.size());
+  meta_->setText(meta.join("   ·   "));
+  if (!detail_.notes.empty()) {
+    QStringList n;
+    for (const auto& s : detail_.notes) n << qs(s).trimmed();
+    notes_->setText(tr("SFW note:\n") + n.join("\n"));
+    notes_->show();
+  } else {
+    notes_->hide();
+  }
+  config_view_->setPlainText(qs(detail_.config_json));
+  rebuild_metrics();
+  rebuild_grid();
+}
+
+void RunsPanel::rebuild_metrics() {
+  const bool cmp = has_compare_;
+  const QString a = cmp ? short_run(detail_.name) : tr("base");
+  const QString b = cmp ? short_run(compare_.name) : tr("run");
+  metrics_->setHorizontalHeaderLabels({tr("DEV %1").arg(a), tr("DEV %1").arg(b), tr("Δ DEV"),
+                                       tr("EVAL %1").arg(a), tr("EVAL %1").arg(b), tr("Δ EVAL")});
+  std::vector<std::string> order = metric_order(detail_);
+  if (cmp) {
+    for (const auto& m : metric_order(compare_)) {
+      if (std::find(order.begin(), order.end(), m) == order.end()) order.push_back(m);
+    }
+  }
+  metrics_->setRowCount(static_cast<int>(order.size()));
+  QStringList vlabels;
+  for (int row = 0; row < static_cast<int>(order.size()); ++row) {
+    const std::string& m = order[row];
+    vlabels << (m == "composite_score" ? tr("composite") : qs(m));
+    int col = 0;
+    for (const char* split : {"dev", "eval"}) {
+      std::optional<double> left;
+      std::optional<double> right;
+      const auto pa = detail_.metric(split, m);
+      if (cmp) {
+        const auto pb = compare_.metric(split, m);
+        if (pa) left = pa->value;
+        if (pb) right = pb->value;
+      } else if (pa) {
+        left = pa->base;
+        right = pa->value;
+      }
+      std::optional<double> delta;
+      if (left && right) delta = *right - *left;
+      auto cell = [&](const QString& text) {
+        auto* it = new QTableWidgetItem(text);
+        it->setTextAlignment(Qt::AlignCenter);
+        metrics_->setItem(row, col++, it);
+        return it;
+      };
+      cell(left ? qs(format_score(*left)) : QStringLiteral("—"));
+      cell(right ? qs(format_score(*right)) : QStringLiteral("—"));
+      auto* d = cell(delta ? qs(format_delta(*delta)) : QStringLiteral("—"));
+      const QColor c = tone_color(metric_delta_tone(m, delta));
+      if (c.isValid()) d->setForeground(c);
+      if (m == "composite_score") {
+        for (int k = col - 3; k < col; ++k) {
+          QFont f = metrics_->item(row, k)->font();
+          f.setBold(true);
+          metrics_->item(row, k)->setFont(f);
+        }
+      }
+    }
+  }
+  metrics_->setVerticalHeaderLabels(vlabels);
+  metrics_->setToolTip(cmp ? tr("Δ = %1 − %2").arg(b, a)
+                           : tr("Δ = run − base. cel_low_zdist is subtracted in the composite, "
+                                "so a drop there is green."));
+}
+
+void RunsPanel::clear_grid() {
+  sfw_boxes_.clear();
+  while (QLayoutItem* item = grid_->takeAt(0)) {
+    if (QWidget* w = item->widget()) w->deleteLater();
+    delete item;
+  }
+}
+
+QWidget* RunsPanel::make_tile(const QString& caption, const std::string& run_name,
+                              const ImageRef& ref, const RunDetail* owner, bool with_delta,
+                              bool with_sfw) {
+  auto* tile = new ImageTile(grid_host_);
+  tile->caption->setText(caption);
+  if (ref.set == ImageSet::None) {
+    tile->image->setText(tr("no image"));
+    tile->setCursor(Qt::ArrowCursor);
+    return tile;
+  }
+  tile->image->setText(tr("loading…"));
+  const QString path = qs(image_route(run_name, ref));
+  const QString key = qs(run_name + "/" + image_set_param(ref.set) + "/" + ref.file);
+  tile->setToolTip(qs(ref.file) + "  [" + qs(image_set_param(ref.set)) + "]");
+  QPointer<QLabel> label(tile->image);
+  if (client_) {
+    client_->load_image(path, kThumb, tile->image,
+                        [this, label, key](const QImage& img, const QString& err) {
+                          if (!label) return;
+                          if (img.isNull()) {
+                            label->setText(tr("image failed\n%1").arg(err));
+                            return;
+                          }
+                          label->setPixmap(QPixmap::fromImage(img));
+                          ++loaded_images_;
+                          emit image_loaded(key);
+                        });
+  }
+  const QString title = qs(run_name) + " — " + qs(ref.file);
+  tile->on_click = [this, title, path]() { open_zoom(title, path); };
+
+  auto* v = static_cast<QVBoxLayout*>(tile->layout());
+  if (with_delta && owner) {
+    const std::string file = ref.file;
+    const auto dd = owner->shot_delta("dev", file);
+    const auto de = owner->shot_delta("eval", file);
+    if (dd || de) {
+      auto* delta = new QLabel(tile);
+      QStringList parts;
+      if (dd) {
+        parts << QStringLiteral("<span style='%1'>dino dev %2</span>")
+                     .arg(tone_css(delta_tone(dd)), qs(format_delta(*dd, 3)));
+      }
+      if (de) {
+        parts << QStringLiteral("<span style='%1'>eval %2</span>")
+                     .arg(tone_css(delta_tone(de)), qs(format_delta(*de, 3)));
+      }
+      delta->setText(parts.join(" · "));
+      delta->setToolTip(tr("Per-shot dino_cos delta against the base"));
+      v->addWidget(delta);
+    }
+  }
+  if (with_sfw && owner && ref.set == ImageSet::Run) {
+    auto* box = new QCheckBox(tr("SFW checked"), tile);
+    auto it = owner->sfw.find(ref.file);
+    box->setChecked(it != owner->sfw.end() && it->second);
+    const std::string file = ref.file;
+    connect(box, &QCheckBox::toggled, this, [this, file](bool on) { put_sfw(file, on); });
+    sfw_boxes_[file] = box;
+    v->addWidget(box);
+  }
+  return tile;
+}
+
+void RunsPanel::rebuild_grid() {
+  clear_grid();
+  loaded_images_ = 0;
+  const bool cmp = has_compare_;
+  const RunDetail& a = detail_;
+  std::vector<std::string> shots = shots_for(a);
+  if (cmp) {
+    for (const auto& s : shots_for(compare_)) {
+      if (std::find(shots.begin(), shots.end(), s) == shots.end()) shots.push_back(s);
+    }
+  }
+  const auto& seeds = run_seeds();
+  QStringList headers;
+  headers << tr("Shot") << tr("OG");
+  const QString left_name = cmp ? short_run(a.name) : tr("base");
+  const QString right_name = cmp ? short_run(compare_.name) : tr("run");
+  for (int seed : seeds) headers << QStringLiteral("%1 s%2").arg(left_name).arg(seed);
+  for (int seed : seeds) headers << QStringLiteral("%1 s%2").arg(right_name).arg(seed);
+  for (int c = 0; c < headers.size(); ++c) {
+    auto* h = new QLabel(headers[c], grid_host_);
+    QFont f = h->font();
+    f.setBold(true);
+    h->setFont(f);
+    grid_->addWidget(h, 0, c, Qt::AlignLeft | Qt::AlignBottom);
+  }
+  int row = 1;
+  for (const auto& shot : shots) {
+    auto* shot_label = new QLabel(qs(shot), grid_host_);
+    shot_label->setWordWrap(true);
+    shot_label->setMaximumWidth(90);
+    grid_->addWidget(shot_label, row, 0, Qt::AlignTop);
+    const ImageRef og = og_image_for(a, shot);
+    grid_->addWidget(make_tile(tr("OVA frame"), a.name, og, nullptr, false, false), row, 1);
+    int col = 2;
+    for (int seed : seeds) {
+      if (cmp) {
+        const ImageRef ref = run_image_for(a, shot, seed);
+        const QString cap = ref.set == ImageSet::Full16 ? tr("s%1 · base image reused").arg(seed)
+                                                        : tr("s%1").arg(seed);
+        grid_->addWidget(make_tile(cap, a.name, ref, &a, true, true), row, col++);
+      } else {
+        const ImageRef ref = base_image_for(a, shot, seed);
+        grid_->addWidget(make_tile(tr("base s%1").arg(seed), a.name, ref, nullptr, false, false),
+                         row, col++);
+      }
+    }
+    const RunDetail& b = cmp ? compare_ : a;
+    for (int seed : seeds) {
+      const ImageRef ref = run_image_for(b, shot, seed);
+      QString cap = ref.set == ImageSet::Full16 ? tr("s%1 · base image reused").arg(seed)
+                                                : tr("s%1 · new render").arg(seed);
+      if (ref.set == ImageSet::None) cap = tr("s%1").arg(seed);
+      grid_->addWidget(make_tile(cap, b.name, ref, &b, true, !cmp), row, col++);
+    }
+    ++row;
+  }
+}
+
+int RunsPanel::image_tile_count() const {
+  int n = 0;
+  for (int i = 0; i < grid_->count(); ++i) {
+    if (grid_->itemAt(i)->widget() && dynamic_cast<QFrame*>(grid_->itemAt(i)->widget()) &&
+        grid_->itemAt(i)->widget()->findChild<QLabel*>("researchTileImage")) {
+      ++n;
+    }
+  }
+  return n;
+}
+
+int RunsPanel::sfw_checkbox_count() const { return static_cast<int>(sfw_boxes_.size()); }
+
+bool RunsPanel::toggle_sfw(const QString& file, bool checked) {
+  auto it = sfw_boxes_.find(file.toStdString());
+  if (it == sfw_boxes_.end()) return false;
+  it->second->setChecked(checked);
+  return true;
+}
+
+QString RunsPanel::notes_text() const { return notes_->isVisible() ? notes_->text() : QString(); }
+
+void RunsPanel::put_sfw(const std::string& file, bool checked) {
+  if (!client_ || detail_.name.empty()) return;
+  const std::string run = detail_.name;
+  const QString path = "/research/runs/" + qs(url_encode_component(run)) + "/sfw";
+  client_->put(path, sfw_put_body_json({{file, checked}}), this,
+               [this, run, file, checked](const HttpResult& r) {
+                 auto box = sfw_boxes_.find(file);
+                 if (!r.ok) {
+                   if (run == detail_.name && box != sfw_boxes_.end()) {
+                     QSignalBlocker b(box->second);
+                     box->second->setChecked(!checked);
+                     box->second->setToolTip(tr("Not saved: %1").arg(r.error));
+                   }
+                   status_strip_->set_error(tr("SFW check not saved: %1").arg(r.error));
+                   return;
+                 }
+                 if (run == detail_.name) {
+                   detail_.sfw[file] = checked;
+                   if (box != sfw_boxes_.end()) box->second->setToolTip(QString());
+                 }
+                 for (auto& s : runs_) {
+                   if (s.name != run) continue;
+                   int c = 0;
+                   for (const auto& f : detail_.images) {
+                     auto it = detail_.sfw.find(f);
+                     if (it != detail_.sfw.end() && it->second) ++c;
+                   }
+                   if (run == detail_.name) s.sfw_checked = c;
+                 }
+                 rebuild_run_table();
+                 emit sfw_saved(qs(file), checked);
+               });
+}
+
+void RunsPanel::open_zoom(const QString& title, const QString& path) {
+  auto* dlg = new QDialog(this);
+  dlg->setAttribute(Qt::WA_DeleteOnClose);
+  dlg->setWindowTitle(title);
+  dlg->resize(1240, 760);
+  auto* v = new QVBoxLayout(dlg);
+  auto* scroll = new QScrollArea(dlg);
+  scroll->setAlignment(Qt::AlignCenter);
+  auto* label = new QLabel(tr("loading…"), scroll);
+  label->setAlignment(Qt::AlignCenter);
+  scroll->setWidget(label);
+  scroll->setWidgetResizable(true);
+  v->addWidget(scroll, 1);
+  auto* hint = new QLabel(tr("Full resolution. Esc closes."), dlg);
+  hint->setStyleSheet("color: #8f9bb3;");
+  v->addWidget(hint);
+  if (client_) {
+    QPointer<QLabel> lp(label);
+    client_->load_image(path, QSize(), label, [lp](const QImage& img, const QString& err) {
+      if (!lp) return;
+      if (img.isNull()) lp->setText(QObject::tr("image failed: %1").arg(err));
+      else lp->setPixmap(QPixmap::fromImage(img));
+    });
+  }
+  dlg->show();
+}
+
+// --- launch & job -------------------------------------------------------------
+
+void RunsPanel::open_launch_dialog() {
+  if (!launch_dialog_) {
+    launch_dialog_ = new LaunchDialog(this);
+    launch_dialog_->on_submit = [this](const LaunchForm& f) { submit_launch(f); };
+  }
+  std::vector<std::string> names;
+  for (const auto& r : runs_) names.push_back(r.name);
+  launch_dialog_->set_runs(names, qs(selected_));
+  launch_dialog_->show_error(QString());
+  launch_dialog_->set_busy(false);
+  launch_dialog_->show();
+  launch_dialog_->raise();
+  launch_dialog_->activateWindow();
+}
+
+void RunsPanel::submit_launch(const LaunchForm& form) {
+  if (!client_) return;
+  if (job_timer_->isActive() && !job_is_terminal(job_.status)) {
+    launch_dialog_->show_error(
+        tr("A job is already running (%1). One job at a time; cancel it or wait.")
+            .arg(qs(job_.name)));
+    return;
+  }
+  launch_dialog_->set_busy(true);
+  client_->post("/research/runs", launch_body_json(form), this, [this](const HttpResult& r) {
+    if (launch_dialog_) launch_dialog_->set_busy(false);
+    if (!r.ok) {
+      const QString msg = qs(launch_error_text(r.status, r.body_str()));
+      if (launch_dialog_) launch_dialog_->show_error(msg);
+      emit status_message(msg);
+      return;
+    }
+    LaunchJob job;
+    std::string err;
+    if (!parse_job_json(r.body_str(), job, &err)) {
+      if (launch_dialog_) {
+        launch_dialog_->show_error(tr("Launched, but the job reply was unreadable: %1").arg(qs(err)));
+      }
+      return;
+    }
+    if (launch_dialog_) launch_dialog_->accept();
+    show_job(job);
+    emit status_message(tr("Research: experiment %1 %2").arg(qs(job.name), qs(job.status)));
+  });
+}
+
+QString RunsPanel::job_status_text() const {
+  return job_box_->isVisible() ? job_status_->text() : QString();
+}
+
+void RunsPanel::show_job(const LaunchJob& job) {
+  const bool was_terminal = job_is_terminal(job_.status);
+  const std::string prev_id = job_.id;
+  job_ = job;
+  job_box_->show();
+  QString status = tr("%1 — %2").arg(qs(job.name.empty() ? job.id : job.name), qs(job.status));
+  if (job.status == "waiting_gpu") status += tr(" (another job holds the GPU lock)");
+  if (job.has_result) {
+    status += "\n" + tr("DEV %1   EVAL %2").arg(triple_text(job.result_dev), triple_text(job.result_eval));
+  }
+  QString css = "font-weight: bold;";
+  if (job.status == "failed") css += "color: #eb3b5a;";
+  else if (job.status == "done") css += "color: #26a65b;";
+  else if (job.status == "cancelled") css += "color: #8f9bb3;";
+  job_status_->setStyleSheet(css);
+  job_status_->setText(status);
+  QStringList lines;
+  for (const auto& l : job.log_tail) lines << qs(l);
+  job_log_->setPlainText(lines.join("\n"));
+  job_log_->moveCursor(QTextCursor::End);
+  const bool terminal = job_is_terminal(job.status);
+  job_cancel_->setEnabled(!terminal);
+  if (terminal) {
+    job_timer_->stop();
+    if (job.status == "done" && (!was_terminal || prev_id != job.id)) {
+      pending_select_ = job.name;
+      reload();
+    }
+  } else if (!job_timer_->isActive()) {
+    job_timer_->start();
+  }
+  emit job_updated(qs(job.status));
+}
+
+void RunsPanel::poll_job() {
+  if (!client_ || job_.id.empty()) {
+    job_timer_->stop();
+    return;
+  }
+  client_->get("/research/runs/jobs/" + qs(url_encode_component(job_.id)), this,
+               [this](const HttpResult& r) {
+                 if (!r.ok) {
+                   job_status_->setText(tr("Job status unavailable: %1").arg(r.error));
+                   return;
+                 }
+                 LaunchJob job;
+                 if (parse_job_json(r.body_str(), job)) show_job(job);
+               });
+}
+
+void RunsPanel::cancel_job() {
+  if (!client_ || job_.id.empty() || job_is_terminal(job_.status)) return;
+  job_cancel_->setEnabled(false);
+  client_->post("/research/runs/jobs/" + qs(url_encode_component(job_.id)) + "/cancel", "{}", this,
+                [this](const HttpResult& r) {
+                  if (!r.ok) {
+                    job_cancel_->setEnabled(true);
+                    job_status_->setText(tr("Cancel failed: %1").arg(r.error));
+                    return;
+                  }
+                  LaunchJob job;
+                  if (parse_job_json(r.body_str(), job)) show_job(job);
+                  else poll_job();
+                });
+}
+
+}  // namespace rp::dashboard::research

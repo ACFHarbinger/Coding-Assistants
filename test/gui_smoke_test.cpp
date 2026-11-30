@@ -23,6 +23,7 @@
 #include "dashboard/screens/drafts/drafts_screen.hpp"
 #include "dashboard/screens/presets/presets_screen.hpp"
 #include "dashboard/screens/provenance/provenance_screen.hpp"
+#include "dashboard/screens/research/research_screen.hpp"
 #include "dashboard/screens/review/review_screen.hpp"
 #include "dashboard/screens/search/search_screen.hpp"
 #include "dashboard/screens/stitch/stitch_screen.hpp"
@@ -162,6 +163,10 @@ int main(int argc, char* argv[]) {
       dynamic_cast<rp::dashboard::atlas_shell::AtlasScreen*>(window.screen_by_id("atlas"));
   check(atlas_scr != nullptr && atlas_scr->widget() != nullptr,
         "Atlas screen is registered as real AtlasScreen");
+  auto* research_scr =
+      dynamic_cast<rp::dashboard::research::ResearchScreen*>(window.screen_by_id("research"));
+  check(research_scr != nullptr && research_scr->widget() != nullptr,
+        "Research screen is registered as real ResearchScreen");
 
   // 2. Nav filter narrows cleanly.
   window.set_nav_filter("Extract");
@@ -224,6 +229,18 @@ int main(int argc, char* argv[]) {
   check(window.active_screen_id() == "dataset", "active screen updated to dataset");
   check(window.navigate_to("#/inspect?a=concepts:a.png&b=concepts:b.png"), "navigate to inspect");
   check(window.active_screen_id() == "inspect", "active screen updated to inspect");
+  check(window.navigate_to("#/research?tab=runs"), "deep-link navigate to research");
+  check(window.active_screen_id() == "research", "active screen updated to research");
+  {
+    bool open_journal = false, add_result = false, launch = false;
+    for (const auto& e : window.collect_palette_entries()) {
+      open_journal = open_journal || e.label == "Research: open journal";
+      add_result = add_result || e.label == "Research: add result";
+      launch = launch || e.label == "Research: launch experiment";
+    }
+    check(open_journal && add_result && launch,
+          "Ctrl+K palette lists the three Research commands on the Research screen");
+  }
   check(window.navigate_to("gallery"), "navigate to gallery");
   check(window.active_screen_id() == "gallery", "active screen updated to gallery");
   check(window.navigate_to("media"), "navigate to media");

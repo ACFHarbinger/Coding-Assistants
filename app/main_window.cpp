@@ -47,6 +47,7 @@
 #include "dashboard/screens/overview/register.hpp"
 #include "dashboard/screens/presets/presets_screen.hpp"
 #include "dashboard/screens/provenance/provenance_screen.hpp"
+#include "dashboard/screens/research/register.hpp"
 #include "dashboard/screens/report/report_screen.hpp"
 #include "dashboard/screens/review/review_screen.hpp"
 #include "dashboard/screens/search/search_screen.hpp"
@@ -348,6 +349,9 @@ void MainWindow::register_default_screens() {
       [this]() { return std::make_unique<training::TrainingScreen>(stack_); });
   reg(desc_or("provenance", "Provenance", "Creation & Pipeline", "Provenance log table"),
       [this]() { return std::make_unique<provenance::ProvenanceScreen>(stack_); });
+  reg(desc_or("research", "Research", "Creation & Pipeline",
+              "Research journals, experiment runs with side-by-side images, and launching new runs"),
+      [this]() { return research::create_research_screen(stack_); });
 
   reg(desc_or("crawl", "Crawl", "Dataset & Models", "Dataset source crawl runner"),
       []() { return std::make_unique<crawl::CrawlScreen>(); });

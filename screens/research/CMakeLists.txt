@@ -1,0 +1,78 @@
+cmake_minimum_required(VERSION 3.22)
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  project(rp_dashboard_research LANGUAGES CXX)
+  set(CMAKE_CXX_STANDARD 17)
+  set(CMAKE_CXX_STANDARD_REQUIRED ON)
+  set(CMAKE_CXX_EXTENSIONS OFF)
+  include(CTest)
+endif()
+
+# Qt-free model: journals, runs, filters, colouring decisions, form validation.
+add_library(research_core STATIC
+  research_model.cpp
+  research_model.hpp
+  json_lite.hpp
+)
+target_include_directories(research_core PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}
+  ${CMAKE_CURRENT_SOURCE_DIR}/../../..
+)
+target_compile_options(research_core PRIVATE -Wall -Wextra -Wpedantic)
+
+if(BUILD_TESTING)
+  add_executable(research_core_tests test/research_core_test.cpp)
+  target_link_libraries(research_core_tests PRIVATE research_core)
+  target_compile_definitions(research_core_tests PRIVATE
+    RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
+  target_compile_options(research_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME research_core_tests COMMAND research_core_tests)
+endif()
+
+option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
+if(RP_DASHBOARD_ENABLE_QT)
+  find_package(Qt6 QUIET COMPONENTS Widgets Network)
+else()
+  set(Qt6_FOUND FALSE)
+endif()
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
+  add_library(research_qt STATIC
+    research_net.cpp
+    research_net.hpp
+    research_journals_panel.cpp
+    research_journals_panel.hpp
+    research_runs_panel.cpp
+    research_runs_panel.hpp
+    research_screen.cpp
+    research_screen.hpp
+    register.cpp
+    register.hpp
+  )
+  set_target_properties(research_qt PROPERTIES AUTOMOC ON)
+  target_link_libraries(research_qt PUBLIC
+    screen_common_qt
+    research_core
+    Qt6::Widgets
+    Qt6::Network
+  )
+  if(TARGET dashboard_core)
+    target_link_libraries(research_qt PUBLIC dashboard_core)
+  endif()
+  if(TARGET dashboard_api)
+    target_link_libraries(research_qt PUBLIC dashboard_api)
+    target_compile_definitions(research_qt PRIVATE RP_DASHBOARD_HAS_API_CLIENT=1)
+  endif()
+  target_compile_options(research_qt PRIVATE -Wall -Wextra -Wpedantic)
+
+  if(BUILD_TESTING)
+    add_executable(research_gui_smoke_test test/research_gui_smoke_test.cpp)
+    target_link_libraries(research_gui_smoke_test PRIVATE research_qt)
+    target_compile_definitions(research_gui_smoke_test PRIVATE
+      RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
+    target_compile_options(research_gui_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME research_gui_smoke_test COMMAND research_gui_smoke_test)
+    set_tests_properties(research_gui_smoke_test PROPERTIES
+      ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+      TIMEOUT 60)
+  endif()
+endif()
