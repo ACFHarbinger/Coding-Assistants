@@ -258,7 +258,8 @@ void test_journal_row_from_run() {
   check(f.id == "d3n_neg_calm", "prefill ID");
   check(f.base == "c3", "base mapped to the journal ID that cites the base run");
   check(f.shots == "dev3_gym", "prefill shots");
-  check(f.change == "add_neg('dev3_gym', 'calm'); w['cfg']=3.0 / x", "change on one line, no pipes");
+  // The pipe stays: the server escapes it when it writes the row (it is not turned into '/').
+  check(f.change == "add_neg('dev3_gym', 'calm'); w['cfg']=3.0 | x", "change on one line, pipe kept: " + f.change);
   check(f.dev == "0.7546 (\xe2\x88\x92" "0.0003)", "prefill DEV: " + f.dev);
   check(f.eval == "0.6740 (+0.0072)", "prefill EVAL: " + f.eval);
   check(f.run == "_agent_claude_d3n_neg_calm" && f.verdict.empty(), "run set, verdict left empty");

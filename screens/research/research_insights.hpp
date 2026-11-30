@@ -45,6 +45,12 @@ struct LineageNode {
   std::string verdict_text;
   std::string journal;
   std::string row_id;
+  SigLabel sig = SigLabel::None;  // noise-floor verdict (significance.json)
+  SigLabel sig_dev = SigLabel::None;
+  SigLabel sig_eval = SigLabel::None;
+  SlotInfo slot;
+  std::string slot_warning;
+  std::string base_rebased;
 };
 
 bool parse_lineage_json(std::string_view json, std::vector<LineageNode>& out,
@@ -78,9 +84,10 @@ struct LeaderboardFilter {
   std::string verdict;  // empty = any; "(none)" = no journal verdict
   enum class Seeds { Any, StandardOnly, OtherOnly } seeds = Seeds::Any;
   std::string text;  // substring over name / change
+  std::string sig;   // empty = any; "real" | "noise" | "mixed" | "(none)" = not analysed
 };
 
-enum class BoardColumn { Run = 0, Agent, Dev, DevDelta, Eval, EvalDelta, Seeds, Verdict, Count };
+enum class BoardColumn { Run = 0, Agent, Dev, DevDelta, Eval, EvalDelta, Seeds, Verdict, Sig, Slot, Count };
 const char* board_column_label(BoardColumn column);
 
 std::vector<LineageNode> leaderboard(const std::vector<LineageNode>& nodes,
@@ -110,6 +117,17 @@ struct ComfyQueue {
 bool parse_comfy_queue_json(std::string_view json, ComfyQueue& out, std::string* error = nullptr);
 // "held", "free", or empty when the body is not understood.
 std::string parse_gpu_lock_json(std::string_view json);
+
+// Every slot of the GPU pool with its own lock (GET /research/gpu-lock `slots`).
+struct SlotLock {
+  SlotInfo slot;
+  std::string lock;  // "held" | "free" | ""
+};
+struct GpuLockState {
+  std::string lock;  // the first slot's lock (what older servers send alone)
+  std::vector<SlotLock> pool;  // not "slots": that is a Qt macro
+};
+bool parse_gpu_lock_state_json(std::string_view json, GpuLockState& out);
 // One-line summary for the ComfyUI row of the watcher.
 std::string comfy_queue_text(const ComfyQueue& queue);
 

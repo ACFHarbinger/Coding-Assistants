@@ -90,6 +90,132 @@ std::vector<std::string> string_array(const jl::Value* v) {
   return out;
 }
 
+SlotInfo parse_slot(const jl::Value* v) {
+  SlotInfo s;
+  if (!v || !v->is_object()) return s;
+  if (const auto* i = v->find("index"); i && i->is_number()) s.index = static_cast<int>(i->int_val);
+  s.url = str_or_empty(*v, "url");
+  if (const auto* c = v->find("cuda")) {
+    if (c->is_string()) s.cuda = c->str_val;
+    else if (c->is_number()) s.cuda = std::to_string(c->int_val);
+  }
+  s.render_mode = str_or_empty(*v, "render_mode");
+  s.known = s.index.has_value() || !s.url.empty();
+  return s;
+}
+
+SigLabel split_label(const jl::Value* splits, std::string_view split) {
+  if (!splits || !splits->is_object()) return SigLabel::None;
+  const SigLabel l = sig_label_from(str_or_empty(*splits, split));
+  return l == SigLabel::Mixed ? SigLabel::None : l;
+}
+
+SigMetric parse_sig_metric(const jl::Value* v) {
+  SigMetric m;
+  if (!v || !v->is_object()) return m;
+  m.n_images = static_cast<int>(v->int_or("n_images", 0));
+  m.n_shots = static_cast<int>(v->int_or("n_shots", 0));
+  m.delta = opt_number(*v, "delta");
+  m.present = m.delta.has_value();
+  if (const auto* ci = v->find("ci95"); ci && ci->is_array() && ci->arr_val.size() == 2) {
+    m.ci_lo = opt_number(&ci->arr_val[0]);
+    m.ci_hi = opt_number(&ci->arr_val[1]);
+  }
+  m.ci_excludes_zero = v->bool_or("ci_excludes_zero", false);
+  m.shots_improved = static_cast<int>(v->int_or("shots_improved", 0));
+  m.shots_worsened = static_cast<int>(v->int_or("shots_worsened", 0));
+  m.shots_unchanged = static_cast<int>(v->int_or("shots_unchanged", 0));
+  m.top_shot = str_or_empty(*v, "top_shot");
+  m.top_shot_contrib = opt_number(*v, "top_shot_contrib");
+  m.delta_without_top_shot = opt_number(*v, "delta_without_top_shot");
+  m.one_shot_carries = v->bool_or("one_shot_carries", false);
+  return m;
+}
+
+SigSplit parse_sig_split(const jl::Value* v) {
+  SigSplit s;
+  if (!v || !v->is_object()) return s;
+  s.present = true;
+  s.n_images = static_cast<int>(v->int_or("n_images", 0));
+  s.n_changed = static_cast<int>(v->int_or("n_changed", 0));
+  if (const auto* c = v->find("composite")) s.metrics.emplace_back("composite", parse_sig_metric(c));
+  for (const auto& kv : v->obj_val) {
+    // A metric block is an object that carries a delta; `noise`, `recon_err` are not.
+    if (kv.first == "composite" || kv.first == "noise" || !kv.second.is_object()) continue;
+    if (!kv.second.find("delta") && !kv.second.find("ci95")) continue;
+    s.metrics.emplace_back(kv.first, parse_sig_metric(&kv.second));
+  }
+  if (const auto* n = v->find("noise"); n && n->is_object()) {
+    const SigLabel l = sig_label_from(str_or_empty(*n, "label"));
+    s.label = l == SigLabel::Mixed ? SigLabel::None : l;
+    s.floor95 = opt_number(*n, "floor95");
+    s.se = opt_number(*n, "se");
+    s.z = opt_number(*n, "z");
+  }
+  s.reported_delta = opt_number(*v, "reported_delta");
+  return s;
+}
+
+Significance parse_significance(const jl::Value* v) {
+  Significance s;
+  if (!v || !v->is_object()) return s;
+  s.present = true;
+  s.sig = sig_label_from(str_or_empty(*v, "sig"));
+  s.base = str_or_empty(*v, "base");
+  s.noise_source = str_or_empty(*v, "noise_source");
+  if (const auto* slots = v->find("slots"); slots && slots->is_object()) {
+    s.cross_slot_possible = slots->bool_or("cross_slot_possible", false);
+  }
+  s.dev = parse_sig_split(v->find("dev"));
+  s.eval = parse_sig_split(v->find("eval"));
+  return s;
+}
+
+ExtraSplit parse_extra_split(const jl::Value* v) {
+  ExtraSplit s;
+  if (!v || !v->is_object()) return s;
+  s.present = true;
+  if (const auto n = v->opt_int("n_images")) s.n_images = static_cast<int>(*n);
+  s.image_dir = str_or_empty(*v, "image_dir");
+  const std::vector<std::string> lower = string_array(v->find("lower_is_better"));
+  auto is_lower = [&lower](const std::string& m) {
+    return std::find(lower.begin(), lower.end(), m) != lower.end();
+  };
+  auto slot_for = [&s, &is_lower](const std::string& name) -> ExtraMetric& {
+    for (auto& m : s.metrics) {
+      if (m.name == name) return m;
+    }
+    ExtraMetric m;
+    m.name = name;
+    m.lower_is_better = is_lower(name);
+    s.metrics.push_back(std::move(m));
+    return s.metrics.back();
+  };
+  if (const auto* mean = v->find("mean"); mean && mean->is_object()) {
+    for (const auto& kv : mean->obj_val) {
+      if (kv.second.is_number()) slot_for(kv.first).mean = kv.second.double_val;
+    }
+  }
+  if (const auto* pairs = v->find("pairs"); pairs && pairs->is_object()) {
+    for (const auto& kv : pairs->obj_val) {
+      if (!kv.second.is_array() || kv.second.arr_val.size() != 2) continue;
+      ExtraMetric& m = slot_for(kv.first);
+      m.base = opt_number(&kv.second.arr_val[0]);
+      m.value = opt_number(&kv.second.arr_val[1]);
+    }
+  }
+  return s;
+}
+
+ScoreCoverage parse_coverage(const jl::Value* scored, std::string_view split) {
+  ScoreCoverage c;
+  const jl::Value* v = scored && scored->is_object() ? scored->find(split) : nullptr;
+  if (!v || !v->is_object()) return c;
+  if (const auto n = v->opt_int("run")) c.run = static_cast<int>(*n);
+  if (const auto n = v->opt_int("base")) c.base = static_cast<int>(*n);
+  return c;
+}
+
 void put(std::vector<std::pair<std::string, jl::Value>>& fields, const char* key,
          const std::string& value) {
   fields.emplace_back(key, jl::Value::string(value));
@@ -422,14 +548,14 @@ std::string format_delta(double delta, int decimals) {
 
 std::string validate_add_row(const AddRowForm& form, const std::vector<std::string>& existing_ids) {
   if (trim(form.id).empty()) return "ID is required.";
+  // The Change cell may carry a pipe (python edits do): the server escapes it.
   if (trim(form.id).find('|') != std::string::npos ||
-      trim(form.change).find('|') != std::string::npos ||
       trim(form.base).find('|') != std::string::npos ||
       trim(form.shots).find('|') != std::string::npos ||
       trim(form.run).find('|') != std::string::npos ||
       trim(form.dev).find('|') != std::string::npos ||
       trim(form.eval).find('|') != std::string::npos) {
-    return "Cells cannot contain '|' (it would break the journal table).";
+    return "Only the Change cell can contain '|' (elsewhere it would break the journal table).";
   }
   for (const auto& id : existing_ids) {
     if (lower(id) == lower(trim(form.id))) {
@@ -507,6 +633,43 @@ const std::vector<int>& run_seeds() {
   return v;
 }
 
+SigLabel sig_label_from(std::string_view text) {
+  if (text == "real") return SigLabel::Real;
+  if (text == "noise") return SigLabel::Noise;
+  if (text == "mixed") return SigLabel::Mixed;
+  return SigLabel::None;
+}
+
+const char* sig_label_key(SigLabel label) {
+  switch (label) {
+    case SigLabel::Real: return "real";
+    case SigLabel::Noise: return "noise";
+    case SigLabel::Mixed: return "mixed";
+    case SigLabel::None: break;
+  }
+  return "";
+}
+
+bool sig_matches(SigLabel label, std::string_view filter) {
+  if (filter.empty()) return true;
+  if (filter == "(none)") return label == SigLabel::None;
+  return label != SigLabel::None && filter == sig_label_key(label);
+}
+
+const SigMetric* SigSplit::metric(std::string_view name) const {
+  for (const auto& kv : metrics) {
+    if (kv.first == name) return &kv.second;
+  }
+  return nullptr;
+}
+
+const ExtraMetric* ExtraSplit::find(std::string_view name) const {
+  for (const auto& m : metrics) {
+    if (m.name == name) return &m;
+  }
+  return nullptr;
+}
+
 bool parse_runs_json(std::string_view json, std::vector<RunSummary>& out, std::string* root_out,
                      std::string* error) {
   jl::Value root;
@@ -536,6 +699,13 @@ bool parse_runs_json(std::string_view json, std::vector<RunSummary>& out, std::s
       s.sfw_total = static_cast<int>(sfw->int_or("total", 0));
     }
     s.has_sfw_note = r.bool_or("has_sfw_note", false);
+    s.sig = sig_label_from(str_or_empty(r, "sig"));
+    s.sig_dev = split_label(r.find("sig_splits"), "dev");
+    s.sig_eval = split_label(r.find("sig_splits"), "eval");
+    s.slot = parse_slot(r.find("slot"));
+    s.base_slot = parse_slot(r.find("base_slot"));
+    s.slot_warning = str_or_empty(r, "slot_warning");
+    s.base_rebased = str_or_empty(r, "base_rebased");
     out.push_back(std::move(s));
   }
   return true;
@@ -585,6 +755,7 @@ std::vector<RunSummary> filter_runs(const std::vector<RunSummary>& runs, const R
         !contains_ci(r.name + "\n" + r.change + "\n" + r.base, filter.text)) {
       continue;
     }
+    if (!sig_matches(r.sig, filter.sig)) continue;
     out.push_back(r);
   }
   return out;
@@ -675,6 +846,19 @@ bool parse_run_detail_json(std::string_view json, RunDetail& out, std::string* e
   }
   out.notes = string_array(root.find("notes"));
   out.graphs = string_array(root.find("graphs"));
+  out.base_via = str_or_empty(root, "base_via");
+  out.significance = parse_significance(root.find("significance"));
+  if (const auto* extra = root.find("extra"); extra && extra->is_object()) {
+    out.extra.dev = parse_extra_split(extra->find("dev"));
+    out.extra.eval = parse_extra_split(extra->find("eval"));
+    out.extra.present = out.extra.dev.present || out.extra.eval.present;
+  }
+  out.slot = parse_slot(root.find("slot"));
+  out.base_slot = parse_slot(root.find("base_slot"));
+  out.slot_warning = str_or_empty(root, "slot_warning");
+  out.base_rebased = str_or_empty(root, "base_rebased");
+  out.scored_dev = parse_coverage(root.find("scored"), "dev");
+  out.scored_eval = parse_coverage(root.find("scored"), "eval");
   return true;
 }
 
@@ -747,23 +931,72 @@ ImageRef og_image_for(const RunDetail& run, std::string_view shot) {
   return {};
 }
 
+std::optional<ShotSeed> parse_shot_file(std::string_view file) {
+  static const std::string_view ext = ".png";
+  if (file.size() <= ext.size() || file.substr(file.size() - ext.size()) != ext) return std::nullopt;
+  const std::string_view stem = file.substr(0, file.size() - ext.size());
+  const size_t cut = stem.rfind("_s");
+  if (cut == std::string_view::npos || cut == 0) return std::nullopt;
+  const std::string_view digits = stem.substr(cut + 2);
+  if (digits.empty() || digits.size() > 9) return std::nullopt;
+  int seed = 0;
+  for (char c : digits) {
+    if (c < '0' || c > '9') return std::nullopt;
+    seed = seed * 10 + (c - '0');
+  }
+  return ShotSeed{std::string(stem.substr(0, cut)), seed};
+}
+
+std::vector<int> seeds_for(const RunDetail& run) {
+  std::set<int> seeds;
+  for (const auto* list : {&run.images, &run.full16}) {
+    for (const auto& f : *list) {
+      if (const auto ss = parse_shot_file(f)) seeds.insert(ss->seed);
+    }
+  }
+  if (seeds.empty()) {
+    for (const auto& f : run.base_images) {
+      if (const auto ss = parse_shot_file(f)) seeds.insert(ss->seed);
+    }
+  }
+  if (seeds.empty()) return run_seeds();
+  return std::vector<int>(seeds.begin(), seeds.end());
+}
+
+std::vector<std::string> other_images(const RunDetail& run) {
+  std::vector<std::string> out;
+  for (const auto* list : {&run.images, &run.full16}) {
+    for (const auto& f : *list) {
+      if (!parse_shot_file(f) && !has(out, f)) out.push_back(f);
+    }
+  }
+  return out;
+}
+
 std::vector<std::string> shots_for(const RunDetail& run) {
   std::vector<std::string> out;
-  auto mentioned = [&run](const std::string& shot) {
+  std::vector<std::string> in_files;  // shots named by any image, first-seen order
+  for (const auto* list : {&run.images, &run.full16, &run.base_images}) {
+    for (const auto& f : *list) {
+      const auto ss = parse_shot_file(f);
+      if (ss && !has(in_files, ss->shot)) in_files.push_back(ss->shot);
+    }
+  }
+  auto mentioned = [&run, &in_files](const std::string& shot) {
     for (const auto& kv : run.og) {
       if (kv.first == shot) return true;
     }
-    for (int seed : run_seeds()) {
-      const std::string f = shot_file(shot, seed);
-      if (has(run.images, f) || has(run.full16, f) || has(run.base_images, f)) return true;
-    }
-    return false;
+    return has(in_files, shot);
   };
   for (const auto& s : dev_shots()) {
     if (mentioned(s)) out.push_back(s);
   }
   for (const auto& kv : run.og) {
     if (std::find(out.begin(), out.end(), kv.first) == out.end()) out.push_back(kv.first);
+  }
+  std::sort(in_files.begin(), in_files.end());
+  for (const auto& s : in_files) {
+    if (!has(out, s)) out.push_back(s);
   }
   return out;
 }
@@ -876,6 +1109,9 @@ std::string launch_body_json(const LaunchForm& form) {
   put(f, "base", trim(form.base));
   put(f, "shots", normalize_shots(form.shots));
   put(f, "edit", trim(form.edit));
+  // Optional flags: sent only when ticked, so the body is unchanged otherwise.
+  if (form.rebase) f.emplace_back("rebase", jl::Value::boolean(true));
+  if (form.extra) f.emplace_back("extra", jl::Value::boolean(true));
   return jl::dump(jl::Value::object(std::move(f)));
 }
 
@@ -896,6 +1132,11 @@ bool parse_job_value(const jl::Value& j, LaunchJob& out) {
     out.has_result = true;
     out.result_dev = parse_triple(res->find("dev"));
     out.result_eval = parse_triple(res->find("eval"));
+  }
+  out.slot = parse_slot(j.find("slot"));
+  if (const auto* req = j.find("request"); req && req->is_object()) {
+    out.rebase = req->bool_or("rebase", false);
+    out.extra = req->bool_or("extra", false);
   }
   return !out.id.empty();
 }

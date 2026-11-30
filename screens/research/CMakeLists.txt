@@ -14,6 +14,8 @@ add_library(research_core STATIC
   research_model.hpp
   research_insights.cpp
   research_insights.hpp
+  research_evidence.cpp
+  research_evidence.hpp
   json_lite.hpp
 )
 target_include_directories(research_core PUBLIC
@@ -36,6 +38,13 @@ if(BUILD_TESTING)
     RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
   target_compile_options(research_insights_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME research_insights_tests COMMAND research_insights_tests)
+
+  add_executable(research_evidence_tests test/research_evidence_test.cpp)
+  target_link_libraries(research_evidence_tests PRIVATE research_core)
+  target_compile_definitions(research_evidence_tests PRIVATE
+    RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
+  target_compile_options(research_evidence_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME research_evidence_tests COMMAND research_evidence_tests)
 endif()
 
 option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
@@ -85,5 +94,21 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     set_tests_properties(research_gui_smoke_test PROPERTIES
       ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
       TIMEOUT 60)
+
+    add_executable(research_evidence_gui_smoke_test test/research_evidence_gui_smoke_test.cpp)
+    target_link_libraries(research_evidence_gui_smoke_test PRIVATE research_qt)
+    target_compile_definitions(research_evidence_gui_smoke_test PRIVATE
+      RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
+    target_compile_options(research_evidence_gui_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME research_evidence_gui_smoke_test COMMAND research_evidence_gui_smoke_test)
+    set_tests_properties(research_evidence_gui_smoke_test PROPERTIES
+      ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+      TIMEOUT 90)
+
+    # Not a test: renders the screen offscreen (QWidget::grab) against a control
+    # server you start yourself. See the header of the source file.
+    add_executable(research_offscreen_shots test/research_offscreen_shots.cpp)
+    target_link_libraries(research_offscreen_shots PRIVATE research_qt)
+    target_compile_options(research_offscreen_shots PRIVATE -Wall -Wextra -Wpedantic)
   endif()
 endif()

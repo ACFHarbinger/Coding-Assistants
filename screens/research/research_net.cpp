@@ -28,6 +28,8 @@ void ResearchClient::set_endpoint(const QString& base_url, const QString& auth_h
   auth_header_ = auth_header;
 }
 
+void ResearchClient::set_transfer_timeout_ms(int ms) { timeout_ms_ = ms > 0 ? ms : 0; }
+
 void ResearchClient::get(const QString& path, QObject* context, HttpCallback cb) {
   send("GET", path, {}, context, std::move(cb));
 }
@@ -49,20 +51,30 @@ void ResearchClient::send(const QByteArray& verb, const QString& path, const QBy
   req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                    QNetworkRequest::ManualRedirectPolicy);
   req.setRawHeader("Cache-Control", "no-store");
+  if (timeout_ms_ > 0) req.setTransferTimeout(timeout_ms_);
   if (!auth_header_.isEmpty()) req.setRawHeader("Authorization", auth_header_.toUtf8());
   if (verb != "GET") req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
   QNetworkReply* reply = verb == "GET" ? nam_.get(req) : nam_.sendCustomRequest(req, verb, body);
   ++in_flight_;
   QPointer<QObject> guard(context ? context : this);
-  connect(reply, &QNetworkReply::finished, this, [this, reply, guard, cb = std::move(cb)]() {
+  const int timeout_ms = timeout_ms_;
+  connect(reply, &QNetworkReply::finished, this, [this, reply, guard, timeout_ms, cb = std::move(cb)]() {
     --in_flight_;
     HttpResult r;
     r.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    r.body = reply->readAll();
+    if (reply->isOpen()) r.body = reply->readAll();  // an aborted reply is closed
     r.ok = r.status >= 200 && r.status < 300;
     if (!r.ok) {
       const std::string msg = server_error_message(r.body_str());
-      if (r.status == 0) {
+      // Qt reports its own transfer-timeout abort as TimeoutError (OperationCanceledError
+      // in older releases).
+      r.timed_out = r.status == 0 && timeout_ms > 0 &&
+                    (reply->error() == QNetworkReply::TimeoutError ||
+                     reply->error() == QNetworkReply::OperationCanceledError);
+      if (r.timed_out) {
+        r.error = QStringLiteral("Control server did not answer within %1 s (request aborted)")
+                      .arg(QString::number(timeout_ms / 1000.0, 'g', 3));
+      } else if (r.status == 0) {
         r.error = QStringLiteral("Control server unreachable (%1)").arg(reply->errorString());
       } else if (!msg.empty()) {
         r.error = QStringLiteral("HTTP %1: %2").arg(r.status).arg(QString::fromStdString(msg));

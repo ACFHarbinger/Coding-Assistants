@@ -1,0 +1,558 @@
+{
+ "name": "_agent_claude_c3_d4a_d5a",
+ "change": "rep('dev4_behind','positive','from behind, looking away, hand pressed against sunlit beige wall','from behind, leaning forward, (both hands …",
+ "config": {
+  "workflow_defaults": {
+   "cfg": 5.0,
+   "steps": 28,
+   "seeds": [
+    101,
+    202
+   ]
+  }
+ },
+ "base": "_dev8_sfw_baseline_v2_20261130",
+ "base_via": "journal",
+ "shots": "dev4_behind,dev5_cheer_stand",
+ "scores": {
+  "dev": {
+   "composite_score": [
+    0.7508,
+    0.7549
+   ],
+   "dino_style_cos": [
+    0.9588,
+    0.9598
+   ],
+   "siglip_cos": [
+    0.8708,
+    0.8723
+   ],
+   "dino_cos": [
+    0.7287,
+    0.7345
+   ],
+   "cel_low_zdist": [
+    2.11,
+    2.084
+   ]
+  },
+  "eval": {
+   "composite_score": [
+    0.6652,
+    0.6668
+   ],
+   "dino_style_cos": [
+    0.9567,
+    0.9578
+   ],
+   "siglip_cos": [
+    0.8481,
+    0.852
+   ],
+   "dino_cos": [
+    0.6996,
+    0.7084
+   ],
+   "cel_low_zdist": [
+    3.486,
+    3.545
+   ]
+  }
+ },
+ "extra": {
+  "dev": {
+   "mean": {
+    "aesthetic": 0.7997,
+    "ccip_set": 0.22147,
+    "cel_low_z": 2.08419,
+    "composite_v1": 0.75483,
+    "csd_cos": 0.79924,
+    "csd_cos_pair": 0.80178,
+    "dino_cos": 0.73442,
+    "dino_style_cos": 0.95979,
+    "dreamsim_pair": 0.31334,
+    "dreamsim_set": 0.44813,
+    "edge_chamfer_pair": 8.92008,
+    "edge_f1_pair": 0.0438,
+    "edge_precision_pair": 0.0603,
+    "edge_recall_pair": 0.04499,
+    "face_area": 0.18429,
+    "face_dino_pair": 0.80371,
+    "face_dino_set": 0.8491,
+    "gram_pair": 0.54338,
+    "gram_set": 0.50629,
+    "siglip_cos": 0.8723
+   },
+   "n_images": 16,
+   "image_dir": "full16",
+   "lower_is_better": [
+    "ccip_set",
+    "cel_low_z",
+    "dreamsim_pair",
+    "dreamsim_set",
+    "edge_chamfer_pair",
+    "gram_pair",
+    "gram_set"
+   ]
+  },
+  "eval": {
+   "mean": {
+    "aesthetic": 0.7997,
+    "ccip_set": 0.24804,
+    "cel_low_z": 3.54472,
+    "composite_v1": 0.66685,
+    "csd_cos": 0.79597,
+    "dino_cos": 0.70843,
+    "dino_style_cos": 0.95783,
+    "dreamsim_set": 0.45588,
+    "face_area": 0.18429,
+    "face_dino_set": 0.84147,
+    "gram_set": 0.5416,
+    "siglip_cos": 0.852
+   },
+   "n_images": 16,
+   "image_dir": "full16",
+   "lower_is_better": [
+    "ccip_set",
+    "cel_low_z",
+    "dreamsim_set",
+    "gram_set"
+   ]
+  }
+ },
+ "shot_deltas": {
+  "dev": {
+   "dev4_behind_s101.png": -0.006,
+   "dev4_behind_s202.png": 0.104,
+   "dev5_cheer_stand_s101.png": -0.036,
+   "dev5_cheer_stand_s202.png": 0.031
+  },
+  "eval": {
+   "dev4_behind_s101.png": 0.029,
+   "dev4_behind_s202.png": 0.105,
+   "dev5_cheer_stand_s101.png": -0.025,
+   "dev5_cheer_stand_s202.png": 0.032
+  }
+ },
+ "images": [
+  "dev4_behind_s101.png",
+  "dev4_behind_s202.png",
+  "dev5_cheer_stand_s101.png",
+  "dev5_cheer_stand_s202.png"
+ ],
+ "full16": [
+  "dev1_cap_s101.png",
+  "dev1_cap_s202.png",
+  "dev2_bucket_s101.png",
+  "dev2_bucket_s202.png",
+  "dev3_gym_s101.png",
+  "dev4_behind_s101.png",
+  "dev4_behind_s202.png",
+  "dev5_cheer_stand_s101.png",
+  "dev5_cheer_stand_s202.png",
+  "dev6_cheer_shock_s101.png",
+  "dev6_cheer_shock_s202.png",
+  "dev7_bikini_up_s101.png",
+  "dev7_bikini_up_s202.png",
+  "dev8_closeup_s101.png",
+  "dev8_closeup_s202.png"
+ ],
+ "base_images": [
+  "dev1_cap_s101.png",
+  "dev1_cap_s202.png",
+  "dev2_bucket_s101.png",
+  "dev2_bucket_s202.png",
+  "dev3_gym_s101.png",
+  "dev4_behind_s101.png",
+  "dev4_behind_s202.png",
+  "dev5_cheer_stand_s101.png",
+  "dev5_cheer_stand_s202.png",
+  "dev6_cheer_shock_s101.png",
+  "dev6_cheer_shock_s202.png",
+  "dev7_bikini_up_s101.png",
+  "dev7_bikini_up_s202.png",
+  "dev8_closeup_s101.png",
+  "dev8_closeup_s202.png"
+ ],
+ "og": {
+  "dev1_cap": "dev/sfw/frame_0.png",
+  "dev2_bucket": "dev/sfw/frame_1.png",
+  "dev3_gym": "dev/sfw/frame_2.png",
+  "dev4_behind": "dev/sfw/frame_3.png",
+  "dev5_cheer_stand": "dev/sfw/frame_4.png",
+  "dev6_cheer_shock": "dev/sfw/frame_5.png",
+  "dev7_bikini_up": "dev/sfw/frame_6.png",
+  "dev8_closeup": "dev/sfw/frame_7.png"
+ },
+ "sfw": {},
+ "notes": [
+  "2026-11-30 dev3_gym_s202.png removed from full16 after the SFW check: deleted, not re-rendered. Scores computed before the deletion are unchanged."
+ ],
+ "graphs": [
+  "dev1_cap_s101.json",
+  "dev1_cap_s202.json",
+  "dev2_bucket_s101.json",
+  "dev2_bucket_s202.json"
+ ],
+ "significance": {
+  "version": 1,
+  "run": "_agent_claude_c3_d4a_d5a",
+  "base": "_dev8_sfw_baseline_v2_20261130",
+  "slots": {
+   "run": null,
+   "base": null,
+   "cross_slot_possible": true
+  },
+  "noise_source": "measured 2026-11-30 from c3/c4a and their CFG variants on seeds 101-606",
+  "dev": {
+   "n_images": 16,
+   "n_changed": 4,
+   "composite": {
+    "n_images": 16,
+    "n_shots": 8,
+    "delta": 0.00407,
+    "ci95": [
+     0.0,
+     0.01043
+    ],
+    "ci_excludes_zero": false,
+    "shots_improved": 2,
+    "shots_worsened": 0,
+    "shots_unchanged": 6,
+    "sign_p": 0.5,
+    "wilcoxon_p": 0.5,
+    "shot_contrib": {
+     "dev1_cap": 0.0,
+     "dev2_bucket": 0.0,
+     "dev3_gym": 0.0,
+     "dev4_behind": 0.00318,
+     "dev5_cheer_stand": 0.00089,
+     "dev6_cheer_shock": 0.0,
+     "dev7_bikini_up": 0.0,
+     "dev8_closeup": 0.0
+    },
+    "top_shot": "dev4_behind",
+    "top_shot_contrib": 0.00318,
+    "delta_without_top_shot": 0.00089,
+    "one_shot_carries": true
+   },
+   "dino_style_cos": {
+    "n_images": 16,
+    "n_shots": 8,
+    "delta": 0.00099,
+    "ci95": [
+     0.0,
+     0.00285
+    ],
+    "ci_excludes_zero": false,
+    "shots_improved": 2,
+    "shots_worsened": 0,
+    "shots_unchanged": 6,
+    "sign_p": 0.5,
+    "wilcoxon_p": 0.5,
+    "shot_contrib": {
+     "dev1_cap": 0.0,
+     "dev2_bucket": 0.0,
+     "dev3_gym": 0.0,
+     "dev4_behind": 0.00093,
+     "dev5_cheer_stand": 6e-05,
+     "dev6_cheer_shock": 0.0,
+     "dev7_bikini_up": 0.0,
+     "dev8_closeup": 0.0
+    },
+    "top_shot": "dev4_behind",
+    "top_shot_contrib": 0.00093,
+    "delta_without_top_shot": 6e-05,
+    "one_shot_carries": true
+   },
+   "dino_cos": {
+    "n_images": 16,
+    "n_shots": 8,
+    "delta": 0.00579,
+    "ci95": [
+     -0.00107,
+     0.01843
+    ],
+    "ci_excludes_zero": false,
+    "shots_improved": 1,
+    "shots_worsened": 1,
+    "shots_unchanged": 6,
+    "sign_p": 1.0,
+    "wilcoxon_p": 1.0,
+    "shot_contrib": {
+     "dev1_cap": 0.0,
+     "dev2_bucket": 0.0,
+     "dev3_gym": 0.0,
+     "dev4_behind": 0.00614,
+     "dev5_cheer_stand": -0.00036,
+     "dev6_cheer_shock": 0.0,
+     "dev7_bikini_up": 0.0,
+     "dev8_closeup": 0.0
+    },
+    "top_shot": "dev4_behind",
+    "top_shot_contrib": 0.00614,
+    "delta_without_top_shot": -0.00036,
+    "one_shot_carries": true
+   },
+   "siglip_cos": {
+    "n_images": 16,
+    "n_shots": 8,
+    "delta": 0.00151,
+    "ci95": [
+     -0.00097,
+     0.00549
+    ],
+    "ci_excludes_zero": false,
+    "shots_improved": 1,
+    "shots_worsened": 1,
+    "shots_unchanged": 6,
+    "sign_p": 1.0,
+    "wilcoxon_p": 1.0,
+    "shot_contrib": {
+     "dev1_cap": 0.0,
+     "dev2_bucket": 0.0,
+     "dev3_gym": 0.0,
+     "dev4_behind": 0.00183,
+     "dev5_cheer_stand": -0.00032,
+     "dev6_cheer_shock": 0.0,
+     "dev7_bikini_up": 0.0,
+     "dev8_closeup": 0.0
+    },
+    "top_shot": "dev4_behind",
+    "top_shot_contrib": 0.00183,
+    "delta_without_top_shot": -0.00032,
+    "one_shot_carries": true
+   },
+   "cel_low_z": {
+    "n_images": 16,
+    "n_shots": 8,
+    "delta": -0.02541,
+    "ci95": [
+     -0.06824,
+     0.0
+    ],
+    "ci_excludes_zero": false,
+    "shots_improved": 2,
+    "shots_worsened": 0,
+    "shots_unchanged": 6,
+    "sign_p": 0.5,
+    "wilcoxon_p": 0.5,
+    "shot_contrib": {
+     "dev1_cap": 0.0,
+     "dev2_bucket": 0.0,
+     "dev3_gym": 0.0,
+     "dev4_behind": -0.004,
+     "dev5_cheer_stand": -0.02142,
+     "dev6_cheer_shock": 0.0,
+     "dev7_bikini_up": 0.0,
+     "dev8_closeup": 0.0
+    },
+    "top_shot": "dev5_cheer_stand",
+    "top_shot_contrib": -0.02142,
+    "delta_without_top_shot": -0.004,
+    "one_shot_carries": true
+   },
+   "noise": {
+    "se": 0.00286,
+    "state_allowance": 0.00041,
+    "floor95": 0.00601,
+    "z": 1.42,
+    "label": "noise",
+    "se_own": 0.00425,
+    "df_own": 2
+   },
+   "recon_err": {
+    "run": 2e-05,
+    "base": 1e-05
+   },
+   "low_src": [
+    "extra",
+    "image"
+   ],
+   "reported_delta": 0.0041
+  },
+  "eval": {
+   "n_images": 16,
+   "n_changed": 4,
+   "composite": {
+    "n_images": 16,
+    "n_shots": 8,
+    "delta": 0.0016,
+    "ci95": [
+     0.0,
+     0.00387
+    ],
+    "ci_excludes_zero": false,
+    "shots_improved": 2,
+    "shots_worsened": 0,
+    "shots_unchanged": 6,
+    "sign_p": 0.5,
+    "wilcoxon_p": 0.5,
+    "shot_contrib": {
+     "dev1_cap": 0.0,
+     "dev2_bucket": 0.0,
+     "dev3_gym": 0.0,
+     "dev4_behind": 0.00084,
+     "dev5_cheer_stand": 0.00076,
+     "dev6_cheer_shock": 0.0,
+     "dev7_bikini_up": 0.0,
+     "dev8_closeup": 0.0
+    },
+    "top_shot": "dev4_behind",
+    "top_shot_contrib": 0.00084,
+    "delta_without_top_shot": 0.00076,
+    "one_shot_carries": true
+   },
+   "dino_style_cos": {
+    "n_images": 16,
+    "n_shots": 8,
+    "delta": 0.00116,
+    "ci95": [
+     0.0,
+     0.00326
+    ],
+    "ci_excludes_zero": false,
+    "shots_improved": 2,
+    "shots_worsened": 0,
+    "shots_unchanged": 6,
+    "sign_p": 0.5,
+    "wilcoxon_p": 0.5,
+    "shot_contrib": {
+     "dev1_cap": 0.0,
+     "dev2_bucket": 0.0,
+     "dev3_gym": 0.0,
+     "dev4_behind": 0.00105,
+     "dev5_cheer_stand": 0.00011,
+     "dev6_cheer_shock": 0.0,
+     "dev7_bikini_up": 0.0,
+     "dev8_closeup": 0.0
+    },
+    "top_shot": "dev4_behind",
+    "top_shot_contrib": 0.00105,
+    "delta_without_top_shot": 0.00011,
+    "one_shot_carries": true
+   },
+   "dino_cos": {
+    "n_images": 16,
+    "n_shots": 8,
+    "delta": 0.00882,
+    "ci95": [
+     0.0,
+     0.02552
+    ],
+    "ci_excludes_zero": false,
+    "shots_improved": 2,
+    "shots_worsened": 0,
+    "shots_unchanged": 6,
+    "sign_p": 0.5,
+    "wilcoxon_p": 0.5,
+    "shot_contrib": {
+     "dev1_cap": 0.0,
+     "dev2_bucket": 0.0,
+     "dev3_gym": 0.0,
+     "dev4_behind": 0.00835,
+     "dev5_cheer_stand": 0.00047,
+     "dev6_cheer_shock": 0.0,
+     "dev7_bikini_up": 0.0,
+     "dev8_closeup": 0.0
+    },
+    "top_shot": "dev4_behind",
+    "top_shot_contrib": 0.00835,
+    "delta_without_top_shot": 0.00047,
+    "one_shot_carries": true
+   },
+   "siglip_cos": {
+    "n_images": 16,
+    "n_shots": 8,
+    "delta": 0.00386,
+    "ci95": [
+     -0.00156,
+     0.01313
+    ],
+    "ci_excludes_zero": false,
+    "shots_improved": 1,
+    "shots_worsened": 1,
+    "shots_unchanged": 6,
+    "sign_p": 1.0,
+    "wilcoxon_p": 1.0,
+    "shot_contrib": {
+     "dev1_cap": 0.0,
+     "dev2_bucket": 0.0,
+     "dev3_gym": 0.0,
+     "dev4_behind": 0.00438,
+     "dev5_cheer_stand": -0.00052,
+     "dev6_cheer_shock": 0.0,
+     "dev7_bikini_up": 0.0,
+     "dev8_closeup": 0.0
+    },
+    "top_shot": "dev4_behind",
+    "top_shot_contrib": 0.00438,
+    "delta_without_top_shot": -0.00052,
+    "one_shot_carries": true
+   },
+   "cel_low_z": {
+    "n_images": 16,
+    "n_shots": 8,
+    "delta": 0.05838,
+    "ci95": [
+     -0.04079,
+     0.21592
+    ],
+    "ci_excludes_zero": false,
+    "shots_improved": 1,
+    "shots_worsened": 1,
+    "shots_unchanged": 6,
+    "sign_p": 1.0,
+    "wilcoxon_p": 1.0,
+    "shot_contrib": {
+     "dev1_cap": 0.0,
+     "dev2_bucket": 0.0,
+     "dev3_gym": 0.0,
+     "dev4_behind": 0.07197,
+     "dev5_cheer_stand": -0.0136,
+     "dev6_cheer_shock": 0.0,
+     "dev7_bikini_up": 0.0,
+     "dev8_closeup": 0.0
+    },
+    "top_shot": "dev4_behind",
+    "top_shot_contrib": 0.07197,
+    "delta_without_top_shot": -0.0136,
+    "one_shot_carries": true
+   },
+   "noise": {
+    "se": 0.00321,
+    "state_allowance": 0.00047,
+    "floor95": 0.00677,
+    "z": 0.5,
+    "label": "noise",
+    "se_own": 0.00449,
+    "df_own": 2
+   },
+   "recon_err": {
+    "run": 3e-05,
+    "base": 3e-05
+   },
+   "low_src": [
+    "extra",
+    "image"
+   ],
+   "reported_delta": 0.0016
+  },
+  "sig": "noise"
+ },
+ "scored": {
+  "dev": {
+   "run": 16,
+   "base": 16
+  },
+  "eval": {
+   "run": 16,
+   "base": 16
+  }
+ },
+ "slot": null,
+ "base_slot": null,
+ "base_rebased": null,
+ "slot_warning": null
+}

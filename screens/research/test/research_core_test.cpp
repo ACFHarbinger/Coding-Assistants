@@ -202,7 +202,11 @@ void test_forms() {
   check(validate_add_row(bad).find("Verdict") != std::string::npos, "bad verdict");
   bad = f;
   bad.change = "a | b";
-  check(!validate_add_row(bad).empty(), "pipe rejected");
+  check(validate_add_row(bad).empty(), "pipe allowed in Change (the server escapes it)");
+  check(add_row_body_json(bad).find("\"change\":\"a | b\"") != std::string::npos, "pipe sent as written");
+  bad = f;
+  bad.id = "a|b";
+  check(!validate_add_row(bad).empty(), "pipe rejected in the other cells");
   bad = f;
   bad.run = " ";
   check(!validate_add_row(bad).empty(), "run required");

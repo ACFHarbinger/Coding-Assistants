@@ -23,6 +23,7 @@ namespace rp::dashboard::research {
 struct HttpResult {
   int status = 0;        // HTTP status (0 on transport error)
   bool ok = false;       // 2xx
+  bool timed_out = false;  // no byte moved for the transfer timeout; the request was aborted
   QByteArray body;
   QString error;         // plain-language error when !ok
   std::string body_str() const { return std::string(body.constData(), static_cast<size_t>(body.size())); }
@@ -40,6 +41,12 @@ class ResearchClient : public QObject {
 
   void set_endpoint(const QString& base_url, const QString& auth_header = QString());
   QString base_url() const { return base_url_; }
+
+  // Every request is aborted when no byte moves for this long, and its callback
+  // runs with status 0 and `timed_out`. Without it one hung request never
+  // finishes, and a poller waiting for it stops for good.
+  void set_transfer_timeout_ms(int ms);
+  int transfer_timeout_ms() const { return timeout_ms_; }
 
   // `context` guards the callback: it is not called once context is destroyed.
   void get(const QString& path, QObject* context, HttpCallback cb);
@@ -67,6 +74,7 @@ class ResearchClient : public QObject {
   QHash<QString, QByteArray> cache_;
   QStringList cache_order_;
   int in_flight_ = 0;
+  int timeout_ms_ = 20000;
 };
 
 }  // namespace rp::dashboard::research

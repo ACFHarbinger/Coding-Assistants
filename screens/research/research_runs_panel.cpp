@@ -19,6 +19,7 @@
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QUrl>
 #include <QScrollArea>
 #include <QSignalBlocker>
@@ -75,6 +76,27 @@ QString short_run(const std::string& name) {
   return qs(name);
 }
 
+QString slot_cell(const SlotInfo& slot, SlotCompare cmp) {
+  if (!slot.known) return QStringLiteral("–");
+  const QString t = slot.index ? QString::number(*slot.index) : QStringLiteral("?");
+  if (cmp == SlotCompare::Mismatch) return t + QStringLiteral(" ⚠");
+  if (cmp == SlotCompare::Rebased) return t + QObject::tr(" rebased");
+  return t;
+}
+
+QTableWidgetItem* centered(const QString& text) {
+  auto* it = new QTableWidgetItem(text);
+  it->setTextAlignment(Qt::AlignCenter);
+  return it;
+}
+
+// Height that shows every row of a small table without its own scroll bar.
+void fit_table_height(QTableWidget* t) {
+  int h = t->horizontalHeader()->sizeHint().height() + 2 * t->frameWidth() + 2;
+  for (int r = 0; r < t->rowCount(); ++r) h += t->rowHeight(r);
+  t->setFixedHeight(h);
+}
+
 // Clickable image tile: thumbnail, caption, optional delta line and SFW box.
 class ImageTile : public QFrame {
  public:
@@ -118,8 +140,8 @@ LaunchDialog::LaunchDialog(QWidget* parent) : QDialog(parent) {
   setObjectName("researchLaunchDialog");
   auto* root = new QVBoxLayout(this);
   auto* intro = new QLabel(
-      tr("Runs one atomic change on seeds 101 and 202 with the lab helper, then scores the "
-         "full 16 images. One job at a time; it waits for the GPU lock."),
+      tr("Runs one atomic change on the base's seeds with the lab helper, then scores the full "
+         "set. One job per GPU slot; a job waits for a free slot."),
       this);
   intro->setWordWrap(true);
   intro->setStyleSheet("color: #8f9bb3;");
@@ -188,6 +210,19 @@ LaunchDialog::LaunchDialog(QWidget* parent) : QDialog(parent) {
     if (sweep_->isChecked()) update_preview();
   });
 
+  rebase_ = new QCheckBox(tr("Rebase: when the base came from another slot, re-render it on this "
+                             "job's slot first and compare against that"),
+                          this);
+  rebase_->setObjectName("researchLaunchRebase");
+  rebase_->setToolTip(tr("exp.py --rebase. Without it a run on another slot is compared with images from a "
+                         "different render state and carries a slot warning."));
+  form->addRow(QString(), rebase_);
+  extra_ = new QCheckBox(tr("Extra diagnostics: also score CSD, DreamSim, Gram, face-crop DINO and lineart edges"),
+                         this);
+  extra_->setObjectName("researchLaunchExtra");
+  extra_->setToolTip(tr("exp.py --extra. Slower: scores the run and its base once more on the same slot."));
+  form->addRow(QString(), extra_);
+
   name_ = new QLineEdit(this);
   name_->setPlaceholderText(tr("short experiment name, e.g. g_cfg30b"));
   form->addRow(tr("Name"), name_);
@@ -241,6 +276,8 @@ void LaunchDialog::set_form(const LaunchForm& f) {
                   ("," + shots + ",").find("," + b->text().toStdString() + ",") != std::string::npos);
   }
   edit_->setPlainText(qs(f.edit));
+  rebase_->setChecked(f.rebase);
+  extra_->setChecked(f.extra);
   update_preview();
 }
 
@@ -261,6 +298,8 @@ LaunchForm LaunchDialog::form() const {
     f.shots = s;
   }
   f.edit = edit_->toPlainText().trimmed().toStdString();
+  f.rebase = rebase_ && rebase_->isChecked();
+  f.extra = extra_ && extra_->isChecked();
   return f;
 }
 
@@ -365,28 +404,52 @@ void RunsPanel::build_ui() {
   search_->setClearButtonEnabled(true);
   agent_ = new QComboBox(left);
   agent_->addItem(tr("All agents"), QString());
+  sig_filter_ = new QComboBox(left);
+  sig_filter_->setObjectName("researchRunSigFilter");
+  sig_filter_->addItem(tr("Any noise label"), QString());
+  for (const auto& choice : sig_filter_choices()) {
+    sig_filter_->addItem(choice == "(none)" ? tr("(not analysed)") : qs(choice), qs(choice));
+  }
+  sig_filter_->setToolTip(tr("real = the delta clears the noise floor · noise = inside it · "
+                             "mixed = one split of each · not analysed = no significance.json"));
   filters->addWidget(search_, 1);
   filters->addWidget(agent_);
+  filters->addWidget(sig_filter_);
   lv->addLayout(filters);
 
   run_table_ = new QTableWidget(left);
   run_table_->setObjectName("researchRunTable");
-  run_table_->setColumnCount(8);
-  run_table_->setHorizontalHeaderLabels(
-      {tr("Name"), tr("Agent"), tr("Change"), tr("DEV"), tr("EVAL"), tr("Imgs"), tr("SFW"), QString()});
+  run_table_->setColumnCount(10);
+  run_table_->setHorizontalHeaderLabels({tr("Name"), tr("Agent"), tr("Change"), tr("DEV"), tr("EVAL"), tr("Imgs"),
+                                         tr("SFW"), QString(), tr("Noise"), tr("Slot")});
+  run_table_->horizontalHeaderItem(NoiseColumn)->setToolTip(
+      tr("Is the delta outside the noise floor? real / noise / mixed (significance.json)"));
+  run_table_->horizontalHeaderItem(SlotColumn)->setToolTip(
+      tr("GPU slot the run rendered on. ⚠ = its base came from another slot and was not rebased"));
   run_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
   run_table_->setSelectionBehavior(QAbstractItemView::SelectRows);
   run_table_->setSelectionMode(QAbstractItemView::SingleSelection);
   run_table_->verticalHeader()->hide();
   run_table_->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
   run_table_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-  run_table_->setColumnWidth(0, 190);
+  run_table_->setColumnWidth(0, 170);
   run_table_->setColumnWidth(1, 60);
   run_table_->setColumnWidth(3, 120);
   run_table_->setColumnWidth(4, 120);
   run_table_->setColumnWidth(5, 40);
   run_table_->setColumnWidth(6, 50);
   run_table_->setColumnWidth(7, 28);
+  run_table_->setColumnWidth(NoiseColumn, 56);
+  run_table_->setColumnWidth(SlotColumn, 74);
+  // Shown order: Name, Noise, DEV, EVAL, Slot, then the rest, so the verdict on the
+  // numbers sits next to them in a narrow pane. The logical columns keep their numbers.
+  run_table_->horizontalHeader()->moveSection(NoiseColumn, 1);
+  run_table_->horizontalHeader()->moveSection(run_table_->horizontalHeader()->visualIndex(3), 2);
+  run_table_->horizontalHeader()->moveSection(run_table_->horizontalHeader()->visualIndex(4), 3);
+  run_table_->horizontalHeader()->moveSection(run_table_->horizontalHeader()->visualIndex(SlotColumn), 4);
+  run_table_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Interactive);
+  run_table_->setColumnWidth(2, 220);
+  run_table_->horizontalHeader()->setStretchLastSection(false);
   lv->addWidget(run_table_, 1);
 
   auto* bottom = new QHBoxLayout();
@@ -503,6 +566,14 @@ void RunsPanel::build_ui() {
       "color: #f39c12; border: 1px solid #f39c12; border-radius: 4px; padding: 6px;");
   notes_->hide();
   dv->addWidget(notes_);
+  alerts_ = new QLabel(detail);
+  alerts_->setObjectName("researchRunAlerts");
+  alerts_->setWordWrap(true);
+  alerts_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  alerts_->setStyleSheet(
+      "color: #f39c12; font-weight: bold; border: 1px solid #f39c12; border-radius: 4px; padding: 6px;");
+  alerts_->hide();
+  dv->addWidget(alerts_);
 
   metrics_ = new QTableWidget(detail);
   metrics_->setObjectName("researchMetricsTable");
@@ -513,6 +584,57 @@ void RunsPanel::build_ui() {
   metrics_->setMinimumHeight(190);
   metrics_->setMaximumHeight(230);
   dv->addWidget(metrics_);
+
+  // Noise floor: is each delta real, and how wide is its interval over shots?
+  sig_box_ = new QGroupBox(tr("Noise floor and significance"), detail);
+  sig_box_->setObjectName("researchSigBox");
+  auto* sv = new QVBoxLayout(sig_box_);
+  sig_lines_ = new QLabel(sig_box_);
+  sig_lines_->setObjectName("researchSigLines");
+  sig_lines_->setWordWrap(true);
+  sig_lines_->setTextFormat(Qt::RichText);
+  sig_lines_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  sv->addWidget(sig_lines_);
+  sig_table_ = new QTableWidget(sig_box_);
+  sig_table_->setObjectName("researchSigTable");
+  sig_table_->setColumnCount(4);
+  sig_table_->setHorizontalHeaderLabels({tr("Δ DEV"), tr("DEV 95% CI"), tr("Δ EVAL"), tr("EVAL 95% CI")});
+  sig_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+  sig_table_->setSelectionMode(QAbstractItemView::NoSelection);
+  sig_table_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+  sig_table_->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+  sig_table_->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  sig_table_->setToolTip(tr("Paired run − base per metric, with a bootstrap 95% interval over shots "
+                            "(would it hold on other shots?). A split inside the noise floor is not coloured."));
+  sv->addWidget(sig_table_);
+  sig_footer_ = new QLabel(sig_box_);
+  sig_footer_->setWordWrap(true);
+  sig_footer_->setStyleSheet("color: #8f9bb3;");
+  sig_footer_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  sv->addWidget(sig_footer_);
+  sig_box_->hide();
+  dv->addWidget(sig_box_);
+
+  // Extra style diagnostics (exp.py --extra / score_extra.py).
+  extra_box_ = new QGroupBox(tr("Diagnostics (extra style metrics)"), detail);
+  extra_box_->setObjectName("researchExtraBox");
+  auto* ev = new QVBoxLayout(extra_box_);
+  extra_table_ = new QTableWidget(extra_box_);
+  extra_table_->setObjectName("researchExtraTable");
+  extra_table_->setColumnCount(7);
+  extra_table_->setHorizontalHeaderLabels({tr("Better"), tr("DEV base"), tr("DEV run"), tr("Δ DEV"),
+                                           tr("EVAL base"), tr("EVAL run"), tr("Δ EVAL")});
+  extra_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+  extra_table_->setSelectionMode(QAbstractItemView::NoSelection);
+  extra_table_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+  extra_table_->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  ev->addWidget(extra_table_);
+  extra_note_ = new QLabel(extra_box_);
+  extra_note_->setWordWrap(true);
+  extra_note_->setStyleSheet("color: #8f9bb3;");
+  ev->addWidget(extra_note_);
+  extra_box_->hide();
+  dv->addWidget(extra_box_);
 
   grid_host_ = new QWidget(detail);
   grid_ = new QGridLayout(grid_host_);
@@ -554,6 +676,12 @@ void RunsPanel::build_ui() {
     common::LayoutStore::save_filter_string(kScreenId, "runs_agent", qs(filter_.agent));
     rebuild_run_table();
   });
+  connect(sig_filter_, &QComboBox::currentIndexChanged, this, [this](int) {
+    if (updating_) return;
+    filter_.sig = sig_filter_->currentData().toString().toStdString();
+    common::LayoutStore::save_filter_string(kScreenId, "runs_sig", qs(filter_.sig));
+    rebuild_run_table();
+  });
   connect(run_table_, &QTableWidget::currentCellChanged, this, [this](int row, int, int, int) {
     if (updating_ || row < 0) return;
     auto* item = run_table_->item(row, 0);
@@ -574,6 +702,12 @@ void RunsPanel::build_ui() {
     filter_.text = common::LayoutStore::load_filter_string(kScreenId, "runs_search").toStdString();
     filter_.agent = common::LayoutStore::load_filter_string(kScreenId, "runs_agent").toStdString();
     search_->setText(qs(filter_.text));
+    QSignalBlocker bs(sig_filter_);
+    const int si = sig_filter_->findData(common::LayoutStore::load_filter_string(kScreenId, "runs_sig"));
+    if (si > 0) {
+      sig_filter_->setCurrentIndex(si);
+      filter_.sig = sig_filter_->currentData().toString().toStdString();
+    }
   }
   {
     bool ok = false;
@@ -705,6 +839,7 @@ void RunsPanel::set_filter(const RunFilter& filter) {
   filter_ = filter;
   search_->setText(qs(filter.text));
   agent_->setCurrentIndex(std::max(0, agent_->findData(qs(filter.agent))));
+  sig_filter_->setCurrentIndex(std::max(0, sig_filter_->findData(qs(filter.sig))));
   updating_ = false;
   rebuild_run_table();
 }
@@ -729,16 +864,40 @@ void RunsPanel::rebuild_run_table() {
     set(2, qs(r.change), qs(r.change) + (r.base.empty() ? QString() : "\nbase: " + qs(r.base)));
     auto* dev = set(3, triple_text(r.dev));
     auto* ev = set(4, triple_text(r.eval));
-    const QColor dc = tone_color(delta_tone(r.dev.delta));
-    const QColor ec = tone_color(delta_tone(r.eval.delta));
+    // A delta inside the noise floor is not a win or a loss: no colour.
+    const QColor dc = tone_color(noise_aware_tone(r.dev.delta, r.sig_dev));
+    const QColor ec = tone_color(noise_aware_tone(r.eval.delta, r.sig_eval));
     if (dc.isValid()) dev->setForeground(dc);
     if (ec.isValid()) ev->setForeground(ec);
+    if (r.sig_dev == SigLabel::Noise && r.dev.delta) dev->setToolTip(tr("DEV delta is within noise: not coloured"));
+    if (r.sig_eval == SigLabel::Noise && r.eval.delta) ev->setToolTip(tr("EVAL delta is within noise: not coloured"));
+    auto* chip = set(NoiseColumn, qs(sig_chip_text(r.sig)), qs(sig_chip_tip(r.sig, r.sig_dev, r.sig_eval)));
+    chip->setTextAlignment(Qt::AlignCenter);
+    if (*sig_chip_hex(r.sig)) {
+      chip->setForeground(QColor(sig_chip_hex(r.sig)));
+      QFont cf = chip->font();
+      cf.setBold(true);
+      chip->setFont(cf);
+    }
+    const SlotCompare slot_cmp = slot_compare(r);
+    QString slot_why = qs(slot_tip(r.slot));
+    if (slot_cmp == SlotCompare::Mismatch) {
+      slot_why += "\n" + tr("Base from another or an unknown slot, not rebased: a small delta can be the "
+                            "render-state offset, not the change.");
+    } else if (slot_cmp == SlotCompare::Rebased) {
+      slot_why += "\n" + tr("Compared against a re-render of the base on this slot (%1).").arg(qs(r.base_rebased));
+    }
+    auto* slot = set(SlotColumn, slot_cell(r.slot, slot_cmp), slot_why);
+    slot->setTextAlignment(Qt::AlignCenter);
+    if (slot_cmp == SlotCompare::Mismatch) slot->setForeground(QColor("#f39c12"));
+    else if (!r.slot.known) slot->setForeground(QColor("#8f9bb3"));
     set(5, QString::number(r.n_images));
     auto* sfw = set(6, QStringLiteral("%1/%2").arg(r.sfw_checked).arg(r.sfw_total),
                     tr("SFW checked %1 of %2 images").arg(r.sfw_checked).arg(r.sfw_total));
     if (r.sfw_checked < r.sfw_total) sfw->setForeground(QColor("#f39c12"));
-    if (run_needs_attention(r)) {
+    if (run_needs_attention(r) || slot_cmp == SlotCompare::Mismatch) {
       QStringList why;
+      if (slot_cmp == SlotCompare::Mismatch) why << tr("base from a different slot, not rebased");
       if (r.sfw_checked < r.sfw_total) {
         why << tr("%n image(s) not SFW-checked", nullptr, r.sfw_total - r.sfw_checked);
       }
@@ -878,13 +1037,26 @@ void RunsPanel::rebuild_detail() {
   journal_btn_->setVisible(has_detail_);
   if (!has_detail_) {
     notes_->hide();
+    alerts_->hide();
+    sig_box_->hide();
+    extra_box_->hide();
     return;
   }
   title_->setText(qs(detail_.name));
   title_->setToolTip(qs(detail_.name));
   QStringList meta;
   if (!detail_.change.empty()) meta << tr("Change: %1").arg(qs(detail_.change));
-  meta << tr("Base: %1").arg(detail_.base.empty() ? tr("(none recorded)") : qs(detail_.base));
+  meta << qs(base_text(detail_));
+  if (detail_.slot.known) {
+    QString where = tr("Rendered on %1").arg(qs(slot_badge(detail_.slot)));
+    QStringList how;
+    if (!detail_.slot.cuda.empty()) how << tr("cuda %1").arg(qs(detail_.slot.cuda));
+    if (!detail_.slot.render_mode.empty()) how << qs(detail_.slot.render_mode);
+    if (!how.isEmpty()) where += " (" + how.join(", ") + ")";
+    meta << where;
+  }
+  const std::string rebased = slot_rebased_text(detail_);
+  if (!rebased.empty()) meta << qs(rebased);
   meta << tr("%n new image(s)", nullptr, static_cast<int>(detail_.images.size()));
   int checked = 0;
   for (const auto& f : detail_.images) {
@@ -901,9 +1073,146 @@ void RunsPanel::rebuild_detail() {
   } else {
     notes_->hide();
   }
+  // What makes this run's numbers less than they look: a base from another slot,
+  // images an SFW check removed, and scores that cover a different set of images.
+  QStringList alerts;
+  for (const std::string& line : {slot_warning_text(detail_), missing_images_text(detail_), coverage_text(detail_)}) {
+    if (!line.empty()) alerts << QStringLiteral("⚠ ") + qs(line);
+  }
+  alerts_->setText(alerts.join("\n"));
+  alerts_->setVisible(!alerts.isEmpty());
   config_view_->setPlainText(qs(detail_.config_json));
   rebuild_metrics();
+  rebuild_evidence();
   rebuild_grid();
+}
+
+void RunsPanel::rebuild_evidence() {
+  // --- noise floor ---
+  const Significance& sig = detail_.significance;
+  sig_box_->show();
+  sig_box_->setTitle(has_compare_ ? tr("Noise floor and significance — %1 against its base").arg(short_run(detail_.name))
+                                  : tr("Noise floor and significance"));
+  if (!sig.present) {
+    sig_lines_->setText(
+        tr("<b>Not analysed.</b> This run has no significance.json, so its deltas were not checked against the "
+           "noise floor and are coloured by sign only. "
+           "<span style='color:#8f9bb3'>(significance.py run &lt;run&gt; --write)</span>"));
+    sig_table_->hide();
+    sig_footer_->hide();
+  } else {
+    QStringList lines;
+    const auto text = significance_lines(sig);
+    for (size_t i = 0; i < text.size(); ++i) {
+      if (i == 0) {
+        lines << QStringLiteral("<span style='color:%1; font-weight:bold'>%2</span> &nbsp;<b>%3</b>")
+                     .arg(QString::fromLatin1(sig_chip_hex(sig.sig)), qs(sig_chip_text(sig.sig)).toHtmlEscaped(),
+                          qs(text[i]).toHtmlEscaped());
+      } else {
+        lines << qs(text[i]).toHtmlEscaped();
+      }
+    }
+    sig_lines_->setText(lines.join("<br>"));
+    const auto rows = significance_rows(sig);
+    sig_table_->setRowCount(static_cast<int>(rows.size()));
+    QStringList labels;
+    for (int r = 0; r < static_cast<int>(rows.size()); ++r) {
+      labels << qs(rows[r].metric);
+      int col = 0;
+      for (const SigCell* cell : {&rows[r].dev, &rows[r].eval}) {
+        auto* d = centered(cell->present ? qs(cell->delta) : QStringLiteral("—"));
+        const QColor c = tone_color(cell->tone);
+        if (c.isValid()) d->setForeground(c);
+        else if (cell->tone == DeltaTone::Neutral) d->setToolTip(tr("Within noise: not coloured"));
+        auto* ci = centered(cell->present && !cell->ci.empty() ? qs(cell->ci) : QStringLiteral("—"));
+        if (rows[r].metric == "composite") {
+          QFont f = d->font();
+          f.setBold(true);
+          d->setFont(f);
+          ci->setFont(f);
+        }
+        sig_table_->setItem(r, col++, d);
+        sig_table_->setItem(r, col++, ci);
+      }
+    }
+    sig_table_->setVerticalHeaderLabels(labels);
+    sig_table_->resizeRowsToContents();
+    fit_table_height(sig_table_);
+    sig_table_->show();
+    sig_footer_->setText(qs(significance_footer(sig)));
+    sig_footer_->show();
+  }
+
+  // --- extra diagnostics ---
+  const auto extra = extra_rows(detail_.extra);
+  extra_box_->setVisible(!extra.empty());
+  if (extra.empty()) return;
+  extra_table_->setRowCount(static_cast<int>(extra.size()));
+  QStringList labels;
+  bool any_pair = false;
+  for (int r = 0; r < static_cast<int>(extra.size()); ++r) {
+    const ExtraRow& row = extra[r];
+    labels << qs(row.label);
+    auto* better = centered(row.lower_is_better ? tr("lower ↓") : tr("higher ↑"));
+    better->setForeground(QColor("#8f9bb3"));
+    extra_table_->setItem(r, 0, better);
+    int col = 1;
+    for (const ExtraCell* cell : {&row.dev, &row.eval}) {
+      extra_table_->setItem(r, col++, centered(cell->base ? qs(format_score(*cell->base)) : QStringLiteral("—")));
+      extra_table_->setItem(r, col++, centered(cell->value ? qs(format_score(*cell->value)) : QStringLiteral("—")));
+      auto* d = centered(cell->delta ? qs(format_delta(*cell->delta)) : QStringLiteral("—"));
+      // Green = better for this metric: a drop where lower is better, a rise otherwise.
+      const QColor c = tone_color(cell->tone);
+      if (c.isValid()) d->setForeground(c);
+      any_pair = any_pair || cell->delta.has_value();
+      extra_table_->setItem(r, col++, d);
+    }
+  }
+  extra_table_->setVerticalHeaderLabels(labels);
+  for (int r = 0; r < static_cast<int>(extra.size()); ++r) {
+    if (auto* h = extra_table_->verticalHeaderItem(r)) h->setToolTip(qs(extra[r].name));
+  }
+  extra_table_->resizeRowsToContents();
+  fit_table_height(extra_table_);
+  QStringList note;
+  auto split_note = [&note](const QString& name, const ExtraSplit& s) {
+    if (!s.present) return;
+    QString t = name;
+    if (s.n_images) t += tr(": mean over %n image(s)", nullptr, *s.n_images);
+    if (!s.image_dir.empty()) t += tr(" of %1/").arg(qs(s.image_dir));
+    note << t;
+  };
+  split_note(tr("DEV"), detail_.extra.dev);
+  split_note(tr("EVAL"), detail_.extra.eval);
+  note << (any_pair ? tr("Δ = run − base; green is better for that metric (see “Better”). "
+                         "These metrics have no measured noise floor yet.")
+                    : tr("No base values: launch with “Extra diagnostics” to get base and Δ."));
+  extra_note_->setText(note.join("   ·   "));
+}
+
+QString RunsPanel::significance_text() const {
+  if (!sig_box_ || sig_box_->isHidden()) return QString();
+  QString t = sig_lines_->text();
+  t.replace("<br>", "\n");
+  t.remove(QRegularExpression("<[^>]*>"));
+  t.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
+  return t;
+}
+
+QString RunsPanel::alerts_text() const { return alerts_->isHidden() ? QString() : alerts_->text(); }
+QString RunsPanel::meta_text() const { return meta_->text(); }
+
+QStringList RunsPanel::tile_placeholders() const {
+  QStringList out;
+  // Through the layout, not findChildren: tiles of the previous run may still await deletion.
+  for (int i = 0; i < grid_->count(); ++i) {
+    QWidget* tile = grid_->itemAt(i)->widget();
+    auto* label = tile ? tile->findChild<QLabel*>("researchTileImage") : nullptr;
+    if (label && label->pixmap().isNull() && !label->text().isEmpty() && label->text() != tr("loading…")) {
+      out << label->text();
+    }
+  }
+  return out;
 }
 
 void RunsPanel::rebuild_metrics() {
@@ -947,8 +1256,12 @@ void RunsPanel::rebuild_metrics() {
       cell(left ? qs(format_score(*left)) : QStringLiteral("—"));
       cell(right ? qs(format_score(*right)) : QStringLiteral("—"));
       auto* d = cell(delta ? qs(format_delta(*delta)) : QStringLiteral("—"));
-      const QColor c = tone_color(metric_delta_tone(m, delta));
+      // Against its base, a split inside the noise floor is not coloured. Two runs put
+      // side by side were never analysed as a pair: those keep the sign's colour.
+      const SigLabel label = cmp ? SigLabel::None : detail_.significance.split(split).label;
+      const QColor c = tone_color(noise_aware_metric_tone(m, delta, label));
       if (c.isValid()) d->setForeground(c);
+      else if (label == SigLabel::Noise && delta) d->setToolTip(tr("Within noise: not coloured"));
       if (m == "composite_score") {
         for (int k = col - 3; k < col; ++k) {
           QFont f = metrics_->item(row, k)->font();
@@ -959,9 +1272,9 @@ void RunsPanel::rebuild_metrics() {
     }
   }
   metrics_->setVerticalHeaderLabels(vlabels);
-  metrics_->setToolTip(cmp ? tr("Δ = %1 − %2").arg(b, a)
+  metrics_->setToolTip(cmp ? tr("Δ = %1 − %2. This pair was not checked against the noise floor.").arg(b, a)
                            : tr("Δ = run − base. cel_low_zdist is subtracted in the composite, "
-                                "so a drop there is green."));
+                                "so a drop there is green. Deltas inside the noise floor are not coloured."));
 }
 
 void RunsPanel::clear_grid() {
@@ -974,11 +1287,16 @@ void RunsPanel::clear_grid() {
 
 QWidget* RunsPanel::make_tile(const QString& caption, const std::string& run_name,
                               const ImageRef& ref, const RunDetail* owner, bool with_delta,
-                              bool with_sfw) {
+                              bool with_sfw, const QString& placeholder) {
   auto* tile = new ImageTile(grid_host_);
   tile->caption->setText(caption);
   if (ref.set == ImageSet::None) {
-    tile->image->setText(tr("no image"));
+    tile->image->setText(placeholder.isEmpty() ? tr("no image") : placeholder);
+    if (!placeholder.isEmpty()) {
+      // An image that should be here and is not: say so, do not look like a blank tile.
+      tile->image->setStyleSheet(
+          "background: rgba(243,156,18,0.10); color: #f39c12; border: 1px dashed #f39c12;");
+    }
     tile->setCursor(Qt::ArrowCursor);
     return tile;
   }
@@ -1013,14 +1331,14 @@ QWidget* RunsPanel::make_tile(const QString& caption, const std::string& run_nam
       QStringList parts;
       if (dd) {
         parts << QStringLiteral("<span style='%1'>dino dev %2</span>")
-                     .arg(tone_css(delta_tone(dd)), qs(format_delta(*dd, 3)));
+                     .arg(tone_css(noise_aware_tone(dd, owner->significance.dev.label)), qs(format_delta(*dd, 3)));
       }
       if (de) {
         parts << QStringLiteral("<span style='%1'>eval %2</span>")
-                     .arg(tone_css(delta_tone(de)), qs(format_delta(*de, 3)));
+                     .arg(tone_css(noise_aware_tone(de, owner->significance.eval.label)), qs(format_delta(*de, 3)));
       }
       delta->setText(parts.join(" · "));
-      delta->setToolTip(tr("Per-shot dino_cos delta against the base"));
+      delta->setToolTip(tr("Per-shot dino_cos delta against the base (grey when the split is within noise)"));
       v->addWidget(delta);
     }
   }
@@ -1042,17 +1360,68 @@ void RunsPanel::rebuild_grid() {
   const bool cmp = has_compare_;
   const RunDetail& a = detail_;
   std::vector<std::string> shots = shots_for(a);
+  // Seeds come from the images themselves, so a run on 303/404/… shows (and can
+  // SFW-check) every image it rendered, not only seeds 101 and 202.
+  std::vector<int> seeds = seeds_for(a);
   if (cmp) {
     for (const auto& s : shots_for(compare_)) {
       if (std::find(shots.begin(), shots.end(), s) == shots.end()) shots.push_back(s);
     }
+    for (int seed : seeds_for(compare_)) {
+      if (std::find(seeds.begin(), seeds.end(), seed) == seeds.end()) seeds.push_back(seed);
+    }
+    std::sort(seeds.begin(), seeds.end());
   }
-  const auto& seeds = run_seeds();
+  const std::vector<MissingImage> missing_a = missing_images(a);
+  const std::vector<MissingImage> missing_b = cmp ? missing_images(compare_) : missing_a;
+  // Caption and placeholder for a run's own tile: reused base image, new render,
+  // or an image that is gone (deleted after an SFW check, or just not there).
+  struct TileText {
+    QString caption;
+    QString placeholder;
+  };
+  auto describe = [this](const ImageRef& ref, const std::vector<MissingImage>& missing, const std::string& shot,
+                         int seed, bool label_new) {
+    TileText out;
+    if (ref.set == ImageSet::Full16) out.caption = tr("s%1 · base image reused").arg(seed);
+    else if (ref.set == ImageSet::Run) out.caption = label_new ? tr("s%1 · new render").arg(seed) : tr("s%1").arg(seed);
+    else out.caption = tr("s%1").arg(seed);
+    if (ref.set != ImageSet::None) return out;
+    const std::string file = shot_file(shot, seed);
+    for (const auto& m : missing) {
+      if (m.file != file) continue;
+      out.caption = m.in_note ? tr("s%1 · deleted").arg(seed) : tr("s%1 · missing").arg(seed);
+      out.placeholder = m.in_note ? tr("deleted\n(see the SFW note)") : tr("missing\n(not in the run folder)");
+    }
+    return out;
+  };
   QStringList headers;
   headers << tr("Shot") << tr("OG");
   const QString left_name = cmp ? short_run(a.name) : tr("base");
   const QString right_name = cmp ? short_run(compare_.name) : tr("run");
-  for (int seed : seeds) headers << QStringLiteral("%1 s%2").arg(left_name).arg(seed);
+  // Against the base, only the seeds the base has get a column (a run on extra seeds
+  // would otherwise show a wall of empty base tiles).
+  std::vector<int> left_seeds = seeds;
+  if (!cmp) {
+    std::vector<int> base_seeds;
+    for (const auto& f : a.base_images) {
+      const auto ss = parse_shot_file(f);
+      if (ss && std::find(base_seeds.begin(), base_seeds.end(), ss->seed) == base_seeds.end()) {
+        base_seeds.push_back(ss->seed);
+      }
+    }
+    if (!base_seeds.empty()) {
+      left_seeds.clear();
+      for (int seed : seeds) {
+        if (std::find(base_seeds.begin(), base_seeds.end(), seed) != base_seeds.end()) left_seeds.push_back(seed);
+      }
+      for (int seed : base_seeds) {  // a base on seeds the run does not have
+        if (std::find(seeds.begin(), seeds.end(), seed) == seeds.end()) left_seeds.push_back(seed);
+      }
+      std::sort(left_seeds.begin(), left_seeds.end());
+    }
+  }
+  for (int seed : left_seeds) headers << QStringLiteral("%1 s%2").arg(left_name).arg(seed);
   for (int seed : seeds) headers << QStringLiteral("%1 s%2").arg(right_name).arg(seed);
   for (int c = 0; c < headers.size(); ++c) {
     auto* h = new QLabel(headers[c], grid_host_);
@@ -1065,18 +1434,17 @@ void RunsPanel::rebuild_grid() {
   for (const auto& shot : shots) {
     auto* shot_label = new QLabel(qs(shot), grid_host_);
     shot_label->setWordWrap(true);
-    shot_label->setMaximumWidth(90);
+    shot_label->setMaximumWidth(130);
     grid_->addWidget(shot_label, row, 0, Qt::AlignTop);
     const ImageRef og = og_image_for(a, shot);
     grid_->addWidget(make_tile(tr("OVA frame"), a.name, og, nullptr, false, false), row, 1);
     int col = 2;
-    for (int seed : seeds) {
+    for (int seed : left_seeds) {
       if (cmp) {
         const ImageRef ref = run_image_for(a, shot, seed);
-        const QString cap = ref.set == ImageSet::Full16 ? tr("s%1 · base image reused").arg(seed)
-                                                        : tr("s%1").arg(seed);
-        grid_->addWidget(make_tile(cap, a.name, ref, &a, true, true), row, col++);
-      } else {
+        const TileText d = describe(ref, missing_a, shot, seed, false);
+        grid_->addWidget(make_tile(d.caption, a.name, ref, &a, true, true, d.placeholder), row, col++);
+      } else if (std::find(left_seeds.begin(), left_seeds.end(), seed) != left_seeds.end()) {
         const ImageRef ref = base_image_for(a, shot, seed);
         grid_->addWidget(make_tile(tr("base s%1").arg(seed), a.name, ref, nullptr, false, false),
                          row, col++);
@@ -1085,12 +1453,32 @@ void RunsPanel::rebuild_grid() {
     const RunDetail& b = cmp ? compare_ : a;
     for (int seed : seeds) {
       const ImageRef ref = run_image_for(b, shot, seed);
-      QString cap = ref.set == ImageSet::Full16 ? tr("s%1 · base image reused").arg(seed)
-                                                : tr("s%1 · new render").arg(seed);
-      if (ref.set == ImageSet::None) cap = tr("s%1").arg(seed);
-      grid_->addWidget(make_tile(cap, b.name, ref, &b, true, !cmp), row, col++);
+      const TileText d = describe(ref, missing_b, shot, seed, true);
+      grid_->addWidget(make_tile(d.caption, b.name, ref, &b, true, !cmp, d.placeholder), row, col++);
     }
     ++row;
+  }
+  // Images that are not named <shot>_s<seed>.png have no cell above: list them below,
+  // so they can be looked at and SFW-checked too.
+  const RunDetail& b = cmp ? compare_ : a;
+  const std::vector<std::string> others = other_images(b);
+  if (!others.empty()) {
+    auto* h = new QLabel(tr("Other images of %1 (%2)").arg(right_name).arg(others.size()), grid_host_);
+    QFont f = h->font();
+    f.setBold(true);
+    h->setFont(f);
+    const int span = std::max(1, static_cast<int>(headers.size()) - 1);
+    grid_->addWidget(h, row++, 1, 1, span, Qt::AlignLeft | Qt::AlignBottom);
+    int col = 1;
+    for (const auto& file : others) {
+      const bool own = std::find(b.images.begin(), b.images.end(), file) != b.images.end();
+      const ImageRef ref{own ? ImageSet::Run : ImageSet::Full16, file};
+      grid_->addWidget(make_tile(qs(file), b.name, ref, &b, true, !cmp), row, col++);
+      if (col > span) {
+        col = 1;
+        ++row;
+      }
+    }
   }
 }
 
@@ -1199,12 +1587,8 @@ void RunsPanel::open_launch_dialog() {
 
 void RunsPanel::submit_launch(const LaunchForm& form) {
   if (!client_) return;
-  if (job_timer_->isActive() && !job_is_terminal(job_.status)) {
-    launch_dialog_->show_error(
-        tr("A job is already running (%1). One job at a time; cancel it or wait.")
-            .arg(qs(job_.name)));
-    return;
-  }
+  // No "one job at a time" refusal here: the launcher runs one job per GPU slot and
+  // queues the rest, so a launch while another job runs is fine.
   launch_dialog_->set_busy(true);
   client_->post("/research/runs", launch_body_json(form), this, [this](const HttpResult& r) {
     if (launch_dialog_) launch_dialog_->set_busy(false);
@@ -1223,7 +1607,9 @@ void RunsPanel::submit_launch(const LaunchForm& form) {
       return;
     }
     if (launch_dialog_) launch_dialog_->accept();
-    show_job(job);
+    // The job box keeps following a job that is still going; the Queue view shows them all.
+    if (job_.id.empty() || job_is_terminal(job_.status)) show_job(job);
+    else if (queue_->isVisible()) queue_->poll();
     emit status_message(tr("Research: experiment %1 %2").arg(qs(job.name), qs(job.status)));
   });
 }
@@ -1265,7 +1651,8 @@ void RunsPanel::show_job(const LaunchJob& job) {
   job_ = job;
   job_box_->show();
   QString status = tr("%1 — %2").arg(qs(job.name.empty() ? job.id : job.name), qs(job.status));
-  if (job.status == "waiting_gpu") status += tr(" (another job holds the GPU lock)");
+  if (job.status == "waiting_gpu") status += tr(" (waiting for a free GPU slot)");
+  if (job.slot.known) status += tr(" on %1").arg(qs(slot_badge(job.slot)));
   if (job.has_result) {
     status += "\n" + tr("DEV %1   EVAL %2").arg(triple_text(job.result_dev), triple_text(job.result_eval));
   }

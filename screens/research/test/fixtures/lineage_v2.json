@@ -1,0 +1,449 @@
+{
+ "root": "temp/ref-frames/runs",
+ "nodes": [
+  {
+   "name": "_agent_claude_c3_d4a_d5a",
+   "agent": "claude",
+   "change": "rep('dev4_behind','positive','from behind, looking away, hand pressed against sunlit beige wall','from behind, leaning forward, (both hands …",
+   "shots": "dev4_behind,dev5_cheer_stand",
+   "base": null,
+   "base_label": "v2",
+   "parent": "_dev8_sfw_baseline_v2_20261130",
+   "parent_via": "journal",
+   "mtime": 1796074247,
+   "dev": {
+    "value": 0.7549,
+    "delta": 0.0041,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.6668,
+    "delta": 0.0016,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "candidate",
+   "verdict_text": "**candidate**",
+   "journal": "comfyui-style-recreation",
+   "row_id": "c3",
+   "sig": "noise",
+   "sig_splits": {
+    "dev": "noise",
+    "eval": "noise"
+   },
+   "slot": null,
+   "slot_warning": null,
+   "base_rebased": null
+  },
+  {
+   "name": "_agent_claude_d3n_neg_calm",
+   "agent": "claude",
+   "change": "add_neg('dev3_gym','closed mouth, calm expression, smile')",
+   "shots": "dev3_gym",
+   "base": null,
+   "base_label": "c3",
+   "parent": "_agent_claude_c3_d4a_d5a",
+   "parent_via": "journal",
+   "mtime": 1796073906,
+   "dev": {
+    "value": 0.7546,
+    "delta": -0.0003,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.674,
+    "delta": 0.0072,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "drop",
+   "verdict_text": "drop (dev3 dino −0.05 / −0.13; s202 SFW)",
+   "journal": "comfyui-style-recreation",
+   "row_id": "d3n",
+   "sig": "mixed",
+   "sig_splits": {
+    "dev": "noise",
+    "eval": "real"
+   },
+   "slot": null,
+   "slot_warning": null,
+   "base_rebased": null
+  },
+  {
+   "name": "_agent_claude_g_cfg30",
+   "agent": "claude",
+   "change": "w['cfg']=3.0",
+   "shots": "all",
+   "base": null,
+   "base_label": "c3",
+   "parent": "_agent_claude_c3_d4a_d5a",
+   "parent_via": "journal",
+   "mtime": 1796073911,
+   "dev": {
+    "value": 0.7546,
+    "delta": -0.0003,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.6868,
+    "delta": 0.02,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "candidate",
+   "verdict_text": "candidate",
+   "journal": "comfyui-style-recreation",
+   "row_id": "g_cfg30",
+   "sig": "mixed",
+   "sig_splits": {
+    "dev": "noise",
+    "eval": "real"
+   },
+   "slot": null,
+   "slot_warning": null,
+   "base_rebased": null
+  },
+  {
+   "name": "_agent_claude_g_steps36",
+   "agent": "claude",
+   "change": "w['steps']=36",
+   "shots": "all",
+   "base": null,
+   "base_label": "c3",
+   "parent": "_agent_claude_c3_d4a_d5a",
+   "parent_via": "journal",
+   "mtime": 1796073914,
+   "dev": {
+    "value": 0.7405,
+    "delta": -0.0144,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.6462,
+    "delta": -0.0206,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "drop",
+   "verdict_text": "drop",
+   "journal": "comfyui-style-recreation",
+   "row_id": "g_steps36",
+   "sig": "real",
+   "sig_splits": {
+    "dev": "real",
+    "eval": "real"
+   },
+   "slot": null,
+   "slot_warning": null,
+   "base_rebased": null
+  },
+  {
+   "name": "_agent_lab3_slotdemo_ctl",
+   "agent": "lab3",
+   "change": "pass",
+   "shots": "dev1_cap",
+   "base": "_agent_claude_c3_d4a_d5a",
+   "base_label": "_agent_claude_c3_d4a_d5a",
+   "parent": "_agent_claude_c3_d4a_d5a",
+   "parent_via": "run",
+   "mtime": 1796077966,
+   "dev": {
+    "value": 0.7535,
+    "delta": 0.0,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.669,
+    "delta": 0.0,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": null,
+   "verdict_text": null,
+   "journal": null,
+   "row_id": null,
+   "sig": null,
+   "sig_splits": null,
+   "slot": {
+    "index": 0,
+    "url": "http://127.0.0.1:8188",
+    "cuda": "0",
+    "render_mode": "dynamic"
+   },
+   "slot_warning": null,
+   "base_rebased": "_agent_claude_c3_d4a_d5a/_slot0_full16"
+  },
+  {
+   "name": "_agent_lab3_slotdemo_same",
+   "agent": "lab3",
+   "change": "pass",
+   "shots": "dev2_bucket",
+   "base": "_agent_lab3_slotdemo_ctl",
+   "base_label": "_agent_lab3_slotdemo_ctl",
+   "parent": "_agent_lab3_slotdemo_ctl",
+   "parent_via": "run",
+   "mtime": 1796077966,
+   "dev": {
+    "value": 0.7535,
+    "delta": 0.0,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.669,
+    "delta": 0.0,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": null,
+   "verdict_text": null,
+   "journal": null,
+   "row_id": null,
+   "sig": null,
+   "sig_splits": null,
+   "slot": {
+    "index": 0,
+    "url": "http://127.0.0.1:8188",
+    "cuda": "0",
+    "render_mode": "dynamic"
+   },
+   "slot_warning": null,
+   "base_rebased": null
+  },
+  {
+   "name": "_agent_lab3_slotdemo_warn",
+   "agent": "lab3",
+   "change": "pass",
+   "shots": "dev1_cap",
+   "base": "_agent_claude_c3_d4a_d5a",
+   "base_label": "_agent_claude_c3_d4a_d5a",
+   "parent": "_agent_claude_c3_d4a_d5a",
+   "parent_via": "run",
+   "mtime": 1796077966,
+   "dev": {
+    "value": 0.7535,
+    "delta": -0.0014,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.669,
+    "delta": 0.0022,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": null,
+   "verdict_text": null,
+   "journal": null,
+   "row_id": null,
+   "sig": null,
+   "sig_splits": null,
+   "slot": {
+    "index": 0,
+    "url": "http://127.0.0.1:8188",
+    "cuda": "0",
+    "render_mode": "dynamic"
+   },
+   "slot_warning": "base rendered on another or an unknown slot",
+   "base_rebased": null
+  },
+  {
+   "name": "_agent_x2_c4a",
+   "agent": "x2",
+   "change": "w.pop('graph_patch',None); d['shots']['dev3_gym']['post']=[{'type': 'face_detailer', 'positive': 'ref_style_tag, highres, best quality, masterpi …",
+   "shots": "all",
+   "base": "_agent_x1_c4p3_slot1",
+   "base_label": "_agent_x1_c4p3_slot1",
+   "parent": null,
+   "parent_via": null,
+   "mtime": 1796077147,
+   "dev": {
+    "value": 0.7626,
+    "delta": 0.001,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.6761,
+    "delta": 0.0014,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": null,
+   "verdict_text": null,
+   "journal": null,
+   "row_id": null,
+   "sig": "noise",
+   "sig_splits": {
+    "dev": "noise",
+    "eval": "noise"
+   },
+   "slot": {
+    "index": 0,
+    "url": "http://127.0.0.1:8189",
+    "cuda": null,
+    "render_mode": null
+   },
+   "slot_warning": null,
+   "base_rebased": null
+  },
+  {
+   "name": "_agent_x2_c4a_s4",
+   "agent": "x2",
+   "change": "w['seeds']=[303,404,505,606]",
+   "shots": "all",
+   "base": "_agent_x2_c4a",
+   "base_label": "_agent_x2_c4a",
+   "parent": "_agent_x2_c4a",
+   "parent_via": "run",
+   "mtime": 1796077613,
+   "dev": {
+    "value": 0.7542,
+    "delta": -0.0084,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.67,
+    "delta": -0.0061,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    303,
+    404,
+    505,
+    606
+   ],
+   "standard_seeds": false,
+   "verdict": null,
+   "verdict_text": null,
+   "journal": null,
+   "row_id": null,
+   "sig": "noise",
+   "sig_splits": {
+    "dev": "noise",
+    "eval": "noise"
+   },
+   "slot": {
+    "index": 0,
+    "url": "http://127.0.0.1:8189",
+    "cuda": null,
+    "render_mode": null
+   },
+   "slot_warning": null,
+   "base_rebased": null
+  },
+  {
+   "name": "_dev8_sfw_baseline_v2_20261130",
+   "agent": null,
+   "change": null,
+   "shots": "all",
+   "base": null,
+   "base_label": "v1",
+   "parent": null,
+   "parent_via": null,
+   "mtime": 1796073966,
+   "dev": {
+    "value": 0.7508,
+    "delta": null,
+    "delta_from": null
+   },
+   "eval": {
+    "value": 0.6652,
+    "delta": null,
+    "delta_from": null
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "locked",
+   "verdict_text": "**locked**",
+   "journal": "comfyui-style-recreation",
+   "row_id": "v2",
+   "sig": "real",
+   "sig_splits": {
+    "dev": "real",
+    "eval": "real"
+   },
+   "slot": null,
+   "slot_warning": null,
+   "base_rebased": null
+  }
+ ],
+ "edges": [
+  {
+   "from": "_dev8_sfw_baseline_v2_20261130",
+   "to": "_agent_claude_c3_d4a_d5a",
+   "via": "journal"
+  },
+  {
+   "from": "_agent_claude_c3_d4a_d5a",
+   "to": "_agent_claude_d3n_neg_calm",
+   "via": "journal"
+  },
+  {
+   "from": "_agent_claude_c3_d4a_d5a",
+   "to": "_agent_claude_g_cfg30",
+   "via": "journal"
+  },
+  {
+   "from": "_agent_claude_c3_d4a_d5a",
+   "to": "_agent_claude_g_steps36",
+   "via": "journal"
+  },
+  {
+   "from": "_agent_claude_c3_d4a_d5a",
+   "to": "_agent_lab3_slotdemo_ctl",
+   "via": "run"
+  },
+  {
+   "from": "_agent_lab3_slotdemo_ctl",
+   "to": "_agent_lab3_slotdemo_same",
+   "via": "run"
+  },
+  {
+   "from": "_agent_claude_c3_d4a_d5a",
+   "to": "_agent_lab3_slotdemo_warn",
+   "via": "run"
+  },
+  {
+   "from": "_agent_x2_c4a",
+   "to": "_agent_x2_c4a_s4",
+   "via": "run"
+  }
+ ],
+ "roots": [
+  "_agent_x2_c4a",
+  "_dev8_sfw_baseline_v2_20261130"
+ ]
+}

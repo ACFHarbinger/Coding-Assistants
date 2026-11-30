@@ -1,0 +1,23 @@
+{
+ "lock": "held",
+ "slots": [
+  {
+   "index": 0,
+   "url": "http://127.0.0.1:8188",
+   "cuda": "0",
+   "lock": "held"
+  },
+  {
+   "index": 1,
+   "url": "http://127.0.0.1:8189",
+   "cuda": "1",
+   "lock": "held"
+  },
+  {
+   "index": 2,
+   "url": "http://127.0.0.1:8190",
+   "cuda": "2",
+   "lock": "held"
+  }
+ ]
+}

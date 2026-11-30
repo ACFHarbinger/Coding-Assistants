@@ -36,6 +36,42 @@ the journal's Add result form, prefilled with: ID (the run name without `_agent_
 Base (the journal ID of the base run when a row cites it), Shots, Change, and DEV/EVAL as
 `0.7549 (+0.0001)`, with U+2212 for a negative delta. You pick the verdict.
 
+## What the numbers are worth (round 11n)
+
+The Runs tab shows whether a delta means anything. The journal sections "Noise floor and
+significance" and "Slot drift root cause and the warm-up" explain the numbers; the model is
+`research_evidence.{hpp,cpp}` (Qt-free).
+
+- **Noise chip** (`real`, `noise`, `mixed`, or `–` when the run has no `significance.json`):
+  a column in the run list, the leaderboard and the lineage tree, with a filter in the first
+  two. A DEV or EVAL delta inside the noise floor is never coloured green or red, in any
+  table or tile. A run that was not analysed keeps the colour of its sign.
+- **Noise floor and significance** (run detail): one sentence for the run, one line per split
+  (`EVAL real: +0.0199 [95% CI −0.0035, +0.0458], floor ±0.0167 · shots ↑6 ↓2 · one shot (dev3)
+  carries 57% of this`), a table of every metric's delta with its interval over shots, and the
+  minimum detectable delta.
+- **Diagnostics** (run detail, when the run has `score_extra_*.json`): CSD, DreamSim, Gram,
+  face-crop DINO, lineart edge metrics and the rest, with base → run deltas when
+  `summary.json` has the pairs. The "Better" column says which way is good; the colour
+  follows it.
+- **Slots**: a Slot column in the run list and the leaderboard, the slot in the detail's
+  header line and in the job box, and a Slot column in the queue's job table. A run compared
+  with a base from another slot that was not rebased gets `⚠` in the list and an amber
+  warning in the detail; a rebased run gets a plain note. The Queue view lists every slot of
+  the pool with its lock and the job that holds it (`GET /research/gpu-lock` `slots`).
+- **Launch dialog**: `Rebase` and `Extra diagnostics` boxes (`exp.py --rebase` / `--extra`),
+  for one launch or for every job of a sweep. The body is unchanged when neither is ticked.
+  A launch is no longer refused while another job runs: the launcher has one worker per slot.
+- **Image grid**: the seed columns come from the run's own images, so a run on seeds
+  303/404/… shows all of them, each with its SFW box. Images whose names are not
+  `<shot>_s<seed>.png` are listed under "Other images". An image that should be there and is
+  not gets a marked tile ("deleted (see the SFW note)" or "missing"), and the amber box above
+  names it and says when the score covers a different number of images than the folder or
+  the base.
+- **HTTP client**: every request has a transfer timeout (20 s by default,
+  `ResearchClient::set_transfer_timeout_ms`). The queue watcher also gives up on a round
+  whose reply never comes (`PollGate`), so one hung request cannot stop it.
+
 ## Graphs hook
 `ResearchWidget::set_graphs_widget(QWidget*)` (also `ResearchScreen::set_graphs_widget`)
 replaces the Graphs placeholder page. The tab takes ownership, and `nullptr` restores the
@@ -53,3 +89,14 @@ placeholder. The editor itself lives in `graphs/`.
   real journal and follow the research API contract.
 - `research_gui_smoke_test` (offscreen) runs against an in-process fake control server
   that serves those fixtures.
+- `research_evidence_tests` (Qt-free) covers the noise labels and the no-colour rule, the
+  significance text, the diagnostics rows, slots, the per-slot queue rows, the launch flags,
+  seeds taken from the images, deleted images and score coverage, and the poll gate. Its
+  fixtures (`runs_v2.json`, `lineage_v2.json`, `run_*.json`, `gpu_lock_slots.json`,
+  `jobs_slots.json`) are replies of the control server on a scratch copy of a few real run
+  folders, with the root, reference frame names, prompts and ports rewritten.
+- `research_evidence_gui_smoke_test` (offscreen) drives the same through the widgets,
+  including a request that never answers.
+- `research_offscreen_shots` is not a test. It renders the screen with `QWidget::grab()` on
+  the offscreen platform against a control server you start yourself, and writes PNGs to a
+  folder outside the repo. No window is opened.

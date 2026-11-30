@@ -47,6 +47,26 @@ SplitScore parse_split(const jl::Value* v) {
   return s;
 }
 
+SlotInfo slot_of(const jl::Value* v) {
+  SlotInfo s;
+  if (!v || !v->is_object()) return s;
+  if (const auto* i = v->find("index"); i && i->is_number()) s.index = static_cast<int>(i->int_val);
+  s.url = str_of(*v, "url");
+  if (const auto* c = v->find("cuda")) {
+    if (c->is_string()) s.cuda = c->str_val;
+    else if (c->is_number()) s.cuda = std::to_string(c->int_val);
+  }
+  s.render_mode = str_of(*v, "render_mode");
+  s.known = s.index.has_value() || !s.url.empty();
+  return s;
+}
+
+SigLabel split_label_of(const jl::Value* splits, std::string_view split) {
+  if (!splits || !splits->is_object()) return SigLabel::None;
+  const SigLabel l = sig_label_from(str_of(*splits, split));
+  return l == SigLabel::Mixed ? SigLabel::None : l;
+}
+
 bool parse_root(std::string_view json, jl::Value& root, std::string* error) {
   if (!jl::parse(json, root)) {
     if (error) *error = "invalid JSON";
@@ -110,6 +130,12 @@ bool parse_lineage_json(std::string_view json, std::vector<LineageNode>& out, st
     node.verdict_text = str_of(n, "verdict_text");
     node.journal = str_of(n, "journal");
     node.row_id = str_of(n, "row_id");
+    node.sig = sig_label_from(str_of(n, "sig"));
+    node.sig_dev = split_label_of(n.find("sig_splits"), "dev");
+    node.sig_eval = split_label_of(n.find("sig_splits"), "eval");
+    node.slot = slot_of(n.find("slot"));
+    node.slot_warning = str_of(n, "slot_warning");
+    node.base_rebased = str_of(n, "base_rebased");
     out.push_back(std::move(node));
   }
   return true;
@@ -220,6 +246,8 @@ const char* board_column_label(BoardColumn column) {
     case BoardColumn::EvalDelta: return "Δ EVAL";
     case BoardColumn::Seeds: return "Seeds";
     case BoardColumn::Verdict: return "Verdict";
+    case BoardColumn::Sig: return "Noise";
+    case BoardColumn::Slot: return "Slot";
     case BoardColumn::Count: break;
   }
   return "";
@@ -250,6 +278,7 @@ std::vector<LineageNode> leaderboard(const std::vector<LineageNode>& nodes,
     if (filter.seeds == LeaderboardFilter::Seeds::StandardOnly && sc != SeedClass::Standard) continue;
     if (filter.seeds == LeaderboardFilter::Seeds::OtherOnly && sc == SeedClass::Standard) continue;
     if (!text_f.empty() && lower(n.name + "\n" + n.change).find(text_f) == std::string::npos) continue;
+    if (!sig_matches(n.sig, filter.sig)) continue;
     out.push_back(n);
   }
   return out;
@@ -278,6 +307,11 @@ void sort_leaderboard(std::vector<LineageNode>& rows, BoardColumn column, bool a
         break;
       case BoardColumn::Seeds: c = text_cmp(seeds_text(a), seeds_text(b)); break;
       case BoardColumn::Verdict: c = text_cmp(a.verdict, b.verdict); break;
+      case BoardColumn::Sig: c = text_cmp(sig_label_key(a.sig), sig_label_key(b.sig)); break;
+      case BoardColumn::Slot:
+        c = cmp_missing_last(a.slot.known ? a.slot.index : std::nullopt,
+                             b.slot.known ? b.slot.index : std::nullopt, ascending);
+        break;
       case BoardColumn::Count: break;
     }
     return c < 0;
@@ -348,6 +382,27 @@ std::string parse_gpu_lock_json(std::string_view json) {
   if (!jl::parse(json, root) || !root.is_object()) return {};
   const std::string lock = str_of(root, "lock");
   return (lock == "held" || lock == "free") ? lock : std::string();
+}
+
+bool parse_gpu_lock_state_json(std::string_view json, GpuLockState& out) {
+  jl::Value root;
+  out = GpuLockState{};
+  if (!jl::parse(json, root) || !root.is_object()) return false;
+  auto lock_of = [](const jl::Value& v) {
+    const std::string lock = str_of(v, "lock");
+    return (lock == "held" || lock == "free") ? lock : std::string();
+  };
+  out.lock = lock_of(root);
+  if (const auto* slots = root.find("slots"); slots && slots->is_array()) {
+    for (const auto& s : slots->arr_val) {
+      if (!s.is_object()) continue;
+      SlotLock sl;
+      sl.slot = slot_of(&s);
+      sl.lock = lock_of(s);
+      out.pool.push_back(std::move(sl));
+    }
+  }
+  return !out.lock.empty() || !out.pool.empty();
 }
 
 std::string comfy_queue_text(const ComfyQueue& q) {
@@ -437,6 +492,9 @@ std::string sweep_body_json(const LaunchForm& tmpl, const std::vector<std::strin
   f.emplace_back("shots", jl::Value::string(normalize_shots(tmpl.shots)));
   f.emplace_back("template", jl::Value::string(trim(tmpl.edit)));
   f.emplace_back("values", jl::Value::array(std::move(vals)));
+  // Optional flags for every job of the sweep: sent only when ticked.
+  if (tmpl.rebase) f.emplace_back("rebase", jl::Value::boolean(true));
+  if (tmpl.extra) f.emplace_back("extra", jl::Value::boolean(true));
   return jl::dump(jl::Value::object(std::move(f)));
 }
 
@@ -492,7 +550,8 @@ AddRowForm journal_row_from_run(const RunDetail& run, const std::vector<Experime
     }
   }
   f.shots = run.shots.empty() ? std::string() : journal_shots_text(run.shots);
-  // One table cell: lines joined, pipes are not allowed in a cell.
+  // One table cell: lines joined. Pipes stay as written: the server escapes them
+  // when it writes the row, so `a | b` in an edit survives the round trip.
   std::string change;
   size_t start = 0;
   while (start <= run.change.size()) {
@@ -502,7 +561,7 @@ AddRowForm journal_row_from_run(const RunDetail& run, const std::vector<Experime
     if (!line.empty()) change += (change.empty() ? "" : "; ") + line;
     start = nl + 1;
   }
-  f.change = replace_all(change, "|", "/");
+  f.change = change;
   f.dev = journal_score_text(run.metric("dev", "composite_score"));
   f.eval = journal_score_text(run.metric("eval", "composite_score"));
   f.run = run.name;

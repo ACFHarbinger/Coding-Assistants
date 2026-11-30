@@ -1,0 +1,250 @@
+{
+ "name": "_agent_lab3_slotdemo_ctl",
+ "change": "pass",
+ "config": {
+  "workflow_defaults": {
+   "cfg": 5.0,
+   "steps": 28,
+   "seeds": [
+    101,
+    202
+   ]
+  }
+ },
+ "base": "_agent_claude_c3_d4a_d5a",
+ "base_via": "run",
+ "shots": "dev1_cap",
+ "scores": {
+  "dev": {
+   "composite_score": [
+    0.7535,
+    0.7535
+   ],
+   "dino_style_cos": [
+    0.96,
+    0.96
+   ],
+   "siglip_cos": [
+    0.8713,
+    0.8713
+   ],
+   "dino_cos": [
+    0.731,
+    0.731
+   ],
+   "cel_low_zdist": [
+    2.083,
+    2.083
+   ]
+  },
+  "eval": {
+   "composite_score": [
+    0.669,
+    0.669
+   ],
+   "dino_style_cos": [
+    0.9579,
+    0.9579
+   ],
+   "siglip_cos": [
+    0.8509,
+    0.8509
+   ],
+   "dino_cos": [
+    0.702,
+    0.702
+   ],
+   "cel_low_zdist": [
+    3.451,
+    3.451
+   ]
+  }
+ },
+ "extra": {
+  "dev": {
+   "mean": {
+    "aesthetic": 0.7735,
+    "ccip_set": 0.19781,
+    "cel_low_z": 1.7208,
+    "composite_v1": 0.79109,
+    "csd_cos": 0.84168,
+    "csd_cos_pair": 0.83648,
+    "dino_cos": 0.7566,
+    "dino_style_cos": 0.96966,
+    "dreamsim_pair": 0.26461,
+    "dreamsim_set": 0.41686,
+    "edge_chamfer_pair": 9.56385,
+    "edge_f1_pair": 0.02045,
+    "edge_precision_pair": 0.02461,
+    "edge_recall_pair": 0.01749,
+    "face_area": 0.18119,
+    "face_dino_pair": 0.74223,
+    "face_dino_set": 0.87041,
+    "gram_pair": 0.46082,
+    "gram_set": 0.40627,
+    "siglip_cos": 0.8978
+   },
+   "n_images": 2,
+   "image_dir": "images",
+   "lower_is_better": [
+    "ccip_set",
+    "cel_low_z",
+    "dreamsim_pair",
+    "dreamsim_set",
+    "edge_chamfer_pair",
+    "gram_pair",
+    "gram_set"
+   ],
+   "pairs": {
+    "csd_cos": [
+     0.79796,
+     0.79796
+    ],
+    "csd_cos_pair": [
+     0.80449,
+     0.80449
+    ],
+    "gram_set": [
+     0.51532,
+     0.51532
+    ],
+    "gram_pair": [
+     0.54942,
+     0.54942
+    ],
+    "face_dino_set": [
+     0.84711,
+     0.84711
+    ],
+    "face_dino_pair": [
+     0.8035,
+     0.8035
+    ]
+   }
+  },
+  "eval": {
+   "mean": {
+    "aesthetic": 0.7735,
+    "ccip_set": 0.24019,
+    "cel_low_z": 3.85831,
+    "composite_v1": 0.65441,
+    "csd_cos": 0.77501,
+    "dino_cos": 0.7215,
+    "dino_style_cos": 0.9651,
+    "dreamsim_set": 0.46301,
+    "face_area": 0.18119,
+    "face_dino_set": 0.82952,
+    "gram_set": 0.52405,
+    "siglip_cos": 0.83505
+   },
+   "n_images": 2,
+   "image_dir": "images",
+   "lower_is_better": [
+    "ccip_set",
+    "cel_low_z",
+    "dreamsim_set",
+    "gram_set"
+   ],
+   "pairs": {
+    "csd_cos": [
+     0.79377,
+     0.79377
+    ],
+    "gram_set": [
+     0.54854,
+     0.54854
+    ],
+    "face_dino_set": [
+     0.83984,
+     0.83984
+    ]
+   }
+  }
+ },
+ "shot_deltas": {
+  "dev": {
+   "dev1_cap_s101.png": 0.0,
+   "dev1_cap_s202.png": 0.0
+  },
+  "eval": {
+   "dev1_cap_s101.png": 0.0,
+   "dev1_cap_s202.png": 0.0
+  }
+ },
+ "images": [
+  "dev1_cap_s101.png",
+  "dev1_cap_s202.png"
+ ],
+ "full16": [
+  "dev1_cap_s101.png",
+  "dev1_cap_s202.png",
+  "dev2_bucket_s101.png",
+  "dev2_bucket_s202.png",
+  "dev3_gym_s101.png",
+  "dev4_behind_s101.png",
+  "dev4_behind_s202.png",
+  "dev5_cheer_stand_s101.png",
+  "dev5_cheer_stand_s202.png",
+  "dev6_cheer_shock_s101.png",
+  "dev6_cheer_shock_s202.png",
+  "dev7_bikini_up_s101.png",
+  "dev7_bikini_up_s202.png",
+  "dev8_closeup_s101.png",
+  "dev8_closeup_s202.png"
+ ],
+ "base_images": [
+  "dev1_cap_s101.png",
+  "dev1_cap_s202.png",
+  "dev2_bucket_s101.png",
+  "dev2_bucket_s202.png",
+  "dev3_gym_s101.png",
+  "dev4_behind_s101.png",
+  "dev4_behind_s202.png",
+  "dev5_cheer_stand_s101.png",
+  "dev5_cheer_stand_s202.png",
+  "dev6_cheer_shock_s101.png",
+  "dev6_cheer_shock_s202.png",
+  "dev7_bikini_up_s101.png",
+  "dev7_bikini_up_s202.png",
+  "dev8_closeup_s101.png",
+  "dev8_closeup_s202.png"
+ ],
+ "og": {
+  "dev1_cap": "dev/sfw/frame_0.png",
+  "dev2_bucket": "dev/sfw/frame_1.png",
+  "dev3_gym": "dev/sfw/frame_2.png",
+  "dev4_behind": "dev/sfw/frame_3.png",
+  "dev5_cheer_stand": "dev/sfw/frame_4.png",
+  "dev6_cheer_shock": "dev/sfw/frame_5.png",
+  "dev7_bikini_up": "dev/sfw/frame_6.png",
+  "dev8_closeup": "dev/sfw/frame_7.png"
+ },
+ "sfw": {},
+ "notes": [
+  "SFW check by eye on contact sheets: none removed."
+ ],
+ "graphs": [
+  "dev1_cap_s101.json",
+  "dev1_cap_s202.json"
+ ],
+ "significance": null,
+ "scored": {
+  "dev": {
+   "run": 15,
+   "base": 16
+  },
+  "eval": {
+   "run": 15,
+   "base": 16
+  }
+ },
+ "slot": {
+  "index": 0,
+  "url": "http://127.0.0.1:8188",
+  "cuda": "0",
+  "render_mode": "dynamic"
+ },
+ "base_slot": null,
+ "base_rebased": "_agent_claude_c3_d4a_d5a/_slot0_full16",
+ "slot_warning": null
+}

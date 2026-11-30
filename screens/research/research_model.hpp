@@ -196,13 +196,28 @@ std::string server_error_message(std::string_view body);
 
 // The eight dev shots in sorted-frame order (contract: shot i -> dev/sfw[i]).
 const std::vector<std::string>& dev_shots();
-const std::vector<int>& run_seeds();  // {101, 202}
+const std::vector<int>& run_seeds();  // the standard seeds {101, 202}
 
 struct ScoreTriple {
   bool present = false;
   std::optional<double> base;
   std::optional<double> value;
   std::optional<double> delta;
+};
+
+// Noise-floor verdict of a delta (significance.json): `real` clears the floor,
+// `noise` is inside it, `mixed` = one split of each. None = not analysed.
+enum class SigLabel { None, Real, Noise, Mixed };
+SigLabel sig_label_from(std::string_view text);
+const char* sig_label_key(SigLabel label);  // "real" | "noise" | "mixed" | ""
+
+// The GPU slot a run rendered on (summary.json `slot`) or a job holds.
+struct SlotInfo {
+  bool known = false;
+  std::optional<int> index;
+  std::string url;
+  std::string cuda;
+  std::string render_mode;
 };
 
 struct RunSummary {
@@ -218,6 +233,13 @@ struct RunSummary {
   int sfw_checked = 0;
   int sfw_total = 0;
   bool has_sfw_note = false;
+  SigLabel sig = SigLabel::None;       // both splits together
+  SigLabel sig_dev = SigLabel::None;   // per split (Real | Noise | None)
+  SigLabel sig_eval = SigLabel::None;
+  SlotInfo slot;
+  SlotInfo base_slot;
+  std::string slot_warning;  // set by exp.py when the base came from another/unknown slot
+  std::string base_rebased;  // "<base>/<cache>" when compared against a same-slot re-render
 };
 
 bool parse_runs_json(std::string_view json, std::vector<RunSummary>& out,
@@ -234,7 +256,10 @@ std::string run_agent_of(const RunSummary& run);
 struct RunFilter {
   std::string agent;  // empty = any; "(other)" = runs without an agent
   std::string text;   // substring over name / change / base (case-insensitive)
+  std::string sig;    // empty = any; "real" | "noise" | "mixed" | "(none)" = not analysed
 };
+// True when a noise label passes a filter value ("" any, "(none)" = not analysed).
+bool sig_matches(SigLabel label, std::string_view filter);
 std::vector<RunSummary> filter_runs(const std::vector<RunSummary>& runs, const RunFilter& filter);
 // Newest first by mtime, name as tiebreak.
 void sort_runs_newest_first(std::vector<RunSummary>& runs);
@@ -242,6 +267,81 @@ void sort_runs_newest_first(std::vector<RunSummary>& runs);
 struct MetricPair {
   std::optional<double> base;
   std::optional<double> value;
+};
+
+// One metric of one split in significance.json (paired run − base statistics).
+struct SigMetric {
+  bool present = false;
+  int n_images = 0;
+  int n_shots = 0;
+  std::optional<double> delta;
+  std::optional<double> ci_lo;  // paired bootstrap 95% interval over shots
+  std::optional<double> ci_hi;
+  bool ci_excludes_zero = false;
+  int shots_improved = 0;
+  int shots_worsened = 0;
+  int shots_unchanged = 0;
+  std::string top_shot;
+  std::optional<double> top_shot_contrib;
+  std::optional<double> delta_without_top_shot;
+  bool one_shot_carries = false;
+};
+
+struct SigSplit {
+  bool present = false;
+  int n_images = 0;
+  int n_changed = 0;
+  // "composite" first, then the components in file order.
+  std::vector<std::pair<std::string, SigMetric>> metrics;
+  SigLabel label = SigLabel::None;  // of the composite, against the floor
+  std::optional<double> floor95;    // minimum detectable |delta| at 95%
+  std::optional<double> se;
+  std::optional<double> z;
+  std::optional<double> reported_delta;
+
+  const SigMetric* metric(std::string_view name) const;
+};
+
+struct Significance {
+  bool present = false;
+  SigLabel sig = SigLabel::None;
+  std::string base;
+  std::string noise_source;
+  bool cross_slot_possible = false;
+  SigSplit dev;
+  SigSplit eval;
+
+  const SigSplit& split(std::string_view name) const { return name == "eval" ? eval : dev; }
+};
+
+// Extra style diagnostics (score_extra_{dev,eval}.json; CSD, DreamSim, Gram, …).
+struct ExtraMetric {
+  std::string name;
+  std::optional<double> mean;   // the run's mean over n_images of image_dir
+  std::optional<double> base;   // [base, new] pair from summary.json, when there
+  std::optional<double> value;
+  bool lower_is_better = false;
+};
+
+struct ExtraSplit {
+  bool present = false;
+  std::optional<int> n_images;
+  std::string image_dir;
+  std::vector<ExtraMetric> metrics;  // server order
+
+  const ExtraMetric* find(std::string_view name) const;
+};
+
+struct ExtraDiagnostics {
+  bool present = false;
+  ExtraSplit dev;
+  ExtraSplit eval;
+};
+
+// How many images a score file covers, for the run and for its base.
+struct ScoreCoverage {
+  std::optional<int> run;
+  std::optional<int> base;
 };
 
 struct RunDetail {
@@ -260,6 +360,15 @@ struct RunDetail {
   std::map<std::string, bool> sfw;
   std::vector<std::string> notes;
   std::vector<std::string> graphs;  // graphs/<shot>_s<seed>.json written by the runner
+  std::string base_via;             // "run" | "journal" | "" (how the base was resolved)
+  Significance significance;
+  ExtraDiagnostics extra;
+  SlotInfo slot;
+  SlotInfo base_slot;
+  std::string slot_warning;
+  std::string base_rebased;
+  ScoreCoverage scored_dev;
+  ScoreCoverage scored_eval;
 
   std::optional<MetricPair> metric(std::string_view split, std::string_view name) const;
   std::optional<double> shot_delta(std::string_view split, std::string_view file) const;
@@ -291,8 +400,21 @@ ImageRef base_image_for(const RunDetail& run, std::string_view shot, int seed);
 ImageRef og_image_for(const RunDetail& run, std::string_view shot);
 std::string shot_file(std::string_view shot, int seed);
 
-// Shots to show: dev shots that appear in og or any image list, in canonical
-// order, then any other shot found in the og map.
+// "<shot>_s<seed>.png" split into its parts; nullopt for any other file name.
+struct ShotSeed {
+  std::string shot;
+  int seed = 0;
+};
+std::optional<ShotSeed> parse_shot_file(std::string_view file);
+// Seeds to show for a run, ascending: every seed its own images (new renders
+// and the scored overlay) use; the base's seeds when it has none; {101, 202}
+// when nothing is named by seed.
+std::vector<int> seeds_for(const RunDetail& run);
+// The run's own images whose names are not "<shot>_s<seed>.png", in list order.
+std::vector<std::string> other_images(const RunDetail& run);
+
+// Shots to show: dev shots that appear in og or any image list (on any seed),
+// in canonical order, then any other shot found in the og map or the files.
 std::vector<std::string> shots_for(const RunDetail& run);
 
 // Image route path for a run: /research/runs/<name>/image?file=…&set=…
@@ -309,6 +431,8 @@ struct LaunchForm {
   std::string base;   // base run directory
   std::string shots;  // "all" or comma list of dev shots
   std::string edit;   // python edit expression for the helper
+  bool rebase = false;  // exp.py --rebase: re-render the base on the job's slot first
+  bool extra = false;   // exp.py --extra: also score the extra style diagnostics
 };
 
 // The run directory the helper will create: _agent_<agent>_<name>.
@@ -328,6 +452,9 @@ struct LaunchJob {
   ScoreTriple result_dev;
   ScoreTriple result_eval;
   bool has_result = false;
+  SlotInfo slot;  // the slot the job holds (unknown while it is queued)
+  bool rebase = false;
+  bool extra = false;
 };
 
 // Accepts {"job": {...}} or the bare job object.

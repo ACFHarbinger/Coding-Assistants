@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "research_evidence.hpp"
 #include "research_insights.hpp"
 
 class QCheckBox;
@@ -20,6 +21,7 @@ class QTableWidget;
 class QTimer;
 class QTreeWidget;
 class QTreeWidgetItem;
+class QVBoxLayout;
 
 namespace rp::dashboard::research {
 
@@ -79,13 +81,15 @@ class LeaderboardView : public QWidget {
   QComboBox* agent_ = nullptr;
   QComboBox* verdict_ = nullptr;
   QComboBox* seeds_ = nullptr;
+  QComboBox* sig_ = nullptr;
   QLineEdit* text_ = nullptr;
   QLabel* count_ = nullptr;
   QTableWidget* table_ = nullptr;
 };
 
-// Live view of the launcher's jobs, ComfyUI's own queue and the GPU lock.
-// Polls every 2 s while visible; stops when hidden.
+// Live view of the launcher's jobs, ComfyUI's own queue and every GPU slot's
+// lock. Polls every 2 s while visible; stops when hidden. A round whose reply
+// never comes is abandoned (PollGate), so one hung request cannot stop it.
 class QueueWatcher : public QWidget {
   Q_OBJECT
 
@@ -102,6 +106,10 @@ class QueueWatcher : public QWidget {
   QString comfy_text() const;
   QString gpu_text() const;
   QPushButton* cancel_button() const { return cancel_; }
+  // One line per GPU slot (empty until the first lock reply).
+  QStringList slot_texts() const;
+  const std::vector<SlotStatus>& slot_statuses_shown() const { return slots_; }
+  int abandoned_rounds() const { return gate_.abandoned; }
 
  signals:
   void polled();
@@ -115,10 +123,18 @@ class QueueWatcher : public QWidget {
  private:
   void set_jobs(const std::vector<LaunchJob>& jobs);
   void update_cancel();
+  void refresh_slots();
 
   ResearchClient* client_ = nullptr;
   std::vector<LaunchJob> jobs_data_;
-  int pending_ = 0;
+  PollGate gate_;
+  GpuLockState lock_state_;
+  bool lock_known_ = false;
+  bool lock_replied_ = false;
+  QString lock_error_;
+  std::vector<SlotStatus> slots_;
+  QVBoxLayout* slots_layout_ = nullptr;
+  std::vector<QLabel*> slot_labels_;
   QTimer* timer_ = nullptr;
   QLabel* gpu_ = nullptr;
   QLabel* comfy_ = nullptr;
