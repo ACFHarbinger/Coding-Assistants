@@ -1,0 +1,123 @@
+"""Regression tests from the 2026-11-30 review of the Research tooling.
+
+Synthetic journals and a synthetic runs root in tmp dirs; exp.py runs against a fake
+python that stands in for the runner and the scorer. No ComfyUI, no GPU.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import stat
+import subprocess
+import sys
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+REPO = Path(__file__).resolve().parents[2]
+PNG = b"\x89PNG\r\n\x1a\nfake"
+SHOTS = ("dev1_cap", "dev2_bucket", "dev3_gym", "dev4_behind", "dev5_cheer_stand",
+         "dev6_cheer_shock", "dev7_bikini_up", "dev8_closeup")
+SHOT_FILES = [f"{s}_s{seed}.png" for s in SHOTS for seed in (101, 202)]
+METRICS = ("composite_score", "dino_style_cos", "siglip_cos", "dino_cos", "cel_low_zdist")
+
+
+def _write(path: Path, data) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(data, bytes):
+        path.write_bytes(data)
+    elif isinstance(data, str):
+        path.write_text(data, encoding="utf-8")
+    else:
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def _score(composite: float, files: list[str]) -> dict:
+    out = dict.fromkeys(METRICS, 0.7)
+    out.update({"composite_score": composite, "per_image": [{"file": f, "dino_cos": 0.7} for f in files]})
+    return out
+
+
+class RunsBase(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+        self.ref = self.tmp / "ref"
+        self.runs = self.ref / "runs"
+        self.runs.mkdir(parents=True)
+        env = patch.dict(os.environ, {"ROGUE_PLAY_RESEARCH_RUNS": str(self.runs),
+                                      "ROGUE_PLAY_REF_FRAMES": str(self.ref),
+                                      "ROGUE_PLAY_DATA": str(self.tmp / "data"),
+                                      "ROGUE_PLAY_HOT": str(self.tmp / "hot")})
+        env.start()
+        self.addCleanup(env.stop)
+        self.cfg = {"workflow_defaults": {"cfg": 5.0, "seeds": [101, 202]},
+                    "shots": {s: {"positive": "p", "negative": "n"} for s in SHOTS}}
+        base = self.runs / "base_v2"
+        _write(base / "baseline_config.json", self.cfg)
+        for f in SHOT_FILES:
+            _write(base / "images" / f, PNG)
+        _write(base / "score_dev_sfw.json", _score(0.75, SHOT_FILES))
+        _write(base / "score_eval_sfw.json", _score(0.66, SHOT_FILES))
+
+
+# --------------------------------------------------------------------- exp.py
+
+# Stands in for the runner and the scorer. Like the real runner it strips the shot names.
+FAKE_PYTHON = textwrap.dedent("""\
+    #!{python}
+    import json, sys
+    from pathlib import Path
+    script, args = Path(sys.argv[1]).name, sys.argv[2:]
+    def opt(name, default=None):
+        return args[args.index(name) + 1] if name in args else default
+    if script == "run_sfw_baseline.py":
+        cfg = json.loads(Path(opt("--config")).read_text())
+        out = Path(opt("--out-dir"))
+        shots = [s.strip() for s in opt("--shots", "").split(",") if s.strip()] or list(cfg["shots"])
+        for s in shots:
+            for seed in cfg["workflow_defaults"]["seeds"]:
+                (out / "images" / f"{{s}}_s{{seed}}.png").write_bytes(b"new")
+    elif script == "score_ref_style.py":
+        cand = Path(opt("--cand"))
+        files = sorted(p.name for p in cand.glob("*.png"))
+        per = [{{"file": f, "dino_cos": 0.8 if (cand / f).read_bytes() == b"new" else 0.7}} for f in files]
+        res = {{"composite_score": 0.8, "dino_style_cos": 0.9, "siglip_cos": 0.8, "dino_cos": 0.72,
+               "cel_low_zdist": 2.0, "per_image": per}}
+        Path(opt("--json-out")).write_text(json.dumps(res))
+    else:
+        sys.exit("unexpected script " + script)
+    """)
+
+
+class ExpScriptTests(RunsBase):
+    def exp(self, name: str, shots: str, edit: str = "w['cfg'] = 3.0") -> Path:
+        fake = self.tmp / "fakepython"
+        fake.write_text(FAKE_PYTHON.format(python=sys.executable))
+        fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+        env = dict(os.environ, ROGUE_PLAY_STYLE_PYTHON=str(fake), BASE="base_v2", AGENT="tester")
+        env.pop("ROGUE_PLAY_GPU_LOCK_HELD", None)
+        proc = subprocess.run([sys.executable, str(REPO / "harness" / "src" / "style_lab" / "exp.py"),
+                               name, shots, edit], env=env, capture_output=True, text=True, timeout=60, check=False)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        return self.runs / f"_agent_tester_{name}"
+
+    def test_reused_run_folder_does_not_score_the_previous_attempts_images(self):
+        # First attempt renders dev3 with one edit, the second renders dev5 with another.
+        self.exp("e1", "dev3_gym", "w['cfg'] = 3.0")
+        out = self.exp("e1", "dev5_cheer_stand", "w['cfg'] = 4.0")
+        self.assertEqual(sorted(p.name for p in (out / "images").glob("*.png")),
+                         ["dev5_cheer_stand_s101.png", "dev5_cheer_stand_s202.png"])
+        # dev3 was not rendered with cfg 4.0, so full16 must hold the base image for it.
+        self.assertEqual((out / "full16" / "dev3_gym_s101.png").read_bytes(), PNG)
+        self.assertEqual((out / "full16" / "dev5_cheer_stand_s101.png").read_bytes(), b"new")
+        per = {x["file"]: x["dino_cos"] for x in json.loads((out / "score_dev_sfw.json").read_text())["per_image"]}
+        self.assertEqual(per["dev3_gym_s101.png"], 0.7)
+
+
+if __name__ == "__main__":
+    unittest.main()
