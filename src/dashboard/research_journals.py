@@ -437,7 +437,8 @@ def _refuse_damage(before: dict, new_text: str, *, sessions: int = 0, rows: int 
             or len(after["sessions"]) != len(before["sessions"]) + sessions
             or n_rows(after) != n_rows(before) + rows
             or [s["heading"] for s in after["sections"]] != [s["heading"] for s in before["sections"]]):
-        new = [e["message"] for e in after["errors"] if e not in before["errors"]]
+        known = [e["message"] for e in before["errors"]]  # line numbers shift, messages do not
+        new = [e["message"] for e in after["errors"] if e["message"] not in known]
         raise JobError("this text would break the journal's layout"
                        + (f": {new[0]}" if new else " (check backticks and code fences)"), 400)
 

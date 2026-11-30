@@ -367,6 +367,13 @@ class JournalAppendGuardTests(unittest.TestCase):
         # The backtick opens a code span that swallows the rest of the row's pipes.
         self.assertRefusedUnchanged(rj.append_row, dict(ROW, change="use ` in the prompt"))
 
+    def test_refusal_names_the_new_problem_not_an_older_one_further_down(self):
+        _write(self.path, JOURNAL.replace("| b1 | v1 | all | older | — | — |", "| b1 | v1 | all | older | n/a | — |"))
+        with self.assertRaises(JobError) as ctx:
+            rj.append_row("review-line", dict(ROW, change="use ` in the prompt"), self.repo)
+        self.assertIn("cells", str(ctx.exception))
+        self.assertNotIn("n/a", str(ctx.exception))
+
     def test_row_whose_id_is_only_markup_is_refused(self):
         self.assertRefusedUnchanged(rj.append_row, dict(ROW, id="``"))
 
