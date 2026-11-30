@@ -1,5 +1,5 @@
 """Research runs: list and inspect style-lab run folders, serve their images, record SFW
-checks, and launch new experiments through ``tools/style_lab/exp.py``.
+checks, and launch new experiments through ``harness/src/style_lab/exp.py``.
 
 Roots come from the environment (never hard-coded home paths):
 
