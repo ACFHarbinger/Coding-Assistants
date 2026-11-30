@@ -208,6 +208,19 @@ def _sfw_map(run: Path) -> dict:
     return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, bool)}
 
 
+def _significance(run: Path) -> dict | None:
+    """``significance.json`` as ``harness/src/style_lab/significance.py`` wrote it, or None."""
+    data = _load_json(run / "significance.json")
+    return data if isinstance(data, dict) else None
+
+
+def _sig_label(run: Path) -> str | None:
+    """Compact noise-floor label for the runs list: ``real``, ``noise``, ``mixed`` or None."""
+    data = _significance(run)
+    sig = data.get("sig") if data else None
+    return sig if sig in ("real", "noise", "mixed") else None
+
+
 def _is_run(path: Path) -> bool:
     if not path.is_dir() or path.name == LAB_DIR or not _RUN_NAME.fullmatch(path.name):
         return False
@@ -243,6 +256,7 @@ def list_runs(prefix: str = "") -> dict:
                 "n_images": len(images),
                 "sfw": {"checked": sum(1 for f in images if sfw.get(f) is True), "total": len(images)},
                 "has_sfw_note": (path / "SFW_NOTE.txt").is_file(),
+                "sig": _sig_label(path),
             })
     return {"root": str(root), "runs": runs}
 
@@ -304,6 +318,7 @@ def get_run(name: str) -> dict:
         "sfw": _sfw_map(run),
         "notes": notes,
         "graphs": _graphs(run),
+        "significance": _significance(run),
     }
 
 
