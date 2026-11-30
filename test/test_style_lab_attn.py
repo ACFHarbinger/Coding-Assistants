@@ -374,6 +374,29 @@ class RunnerSideTests(AttnTestCase):
         self.assertNotIn("SaveImage", classes(wf))
         self.assertNotIn("IPAdapterAdvanced", classes(wf))
 
+    def test_misspelt_keys_inside_the_blocks_raise(self):
+        cases = [("regional", {"regions": [BOX], "base_promt": "x"}),
+                 ("regional", {"regions": [dict(BOX, strenght=2.0)]}),
+                 ("regional", {"regions": [dict(BOX, mask={"source": "detector", "dilate": 8})]}),
+                 ("style_aligned", {"ref": "my_ref.png", "share_norms": "both"}),
+                 ("style_aligned", {"mode": "batch", "batchsize": 2})]
+        for key, value in cases:
+            for where in ("defaults", "shot", "seed"):
+                with self.subTest(key=key, value=value, where=where):
+                    cfg = config()
+                    if where == "defaults":
+                        cfg["workflow_defaults"][key] = value
+                    elif where == "shot":
+                        cfg["shots"]["shot_a"][key] = value
+                    else:
+                        cfg["shots"]["shot_a"]["seed_overrides"] = {"101": {key: value}}
+                    with self.assertRaises(graph.ConfigError):
+                        build(cfg)
+        cfg = config()
+        cfg["workflow_defaults"]["regionals"] = {"regions": [BOX]}     # a misspelt block name
+        with self.assertRaises(graph.ConfigError):
+            build(cfg)
+
     def test_resolve_style_ref(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -383,6 +406,8 @@ class RunnerSideTests(AttnTestCase):
             self.assertEqual(graph_attn.resolve_style_ref("og", "dev2_bucket", root).name, "b.png")
             self.assertEqual(graph_attn.resolve_style_ref("dev/sfw/c.png", "dev2_bucket", root).name, "c.png")
             self.assertIsNone(graph_attn.resolve_style_ref("comfy_input.png", "dev2_bucket", root))
+            with self.assertRaisesRegex(graph.ConfigError, "eval"):
+                graph_attn.resolve_style_ref("eval/sfw/a.png", "dev2_bucket", root)
             for shot in ("dev4_behind", "shot_a"):
                 with self.assertRaises(graph.ConfigError):
                     graph_attn.resolve_style_ref("og", shot, root)
