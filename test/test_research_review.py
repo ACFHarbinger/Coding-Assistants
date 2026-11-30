@@ -118,6 +118,13 @@ class ExpScriptTests(RunsBase):
         per = {x["file"]: x["dino_cos"] for x in json.loads((out / "score_dev_sfw.json").read_text())["per_image"]}
         self.assertEqual(per["dev3_gym_s101.png"], 0.7)
 
+    def test_shot_list_with_spaces_keeps_every_shot_in_the_summary(self):
+        out = self.exp("e2", "dev3_gym, dev5_cheer_stand")
+        summary = json.loads((out / "summary.json").read_text())
+        self.assertEqual(sorted(summary["dev_shots"]),
+                         ["dev3_gym_s101.png", "dev3_gym_s202.png",
+                          "dev5_cheer_stand_s101.png", "dev5_cheer_stand_s202.png"])
+
 
 if __name__ == "__main__":
     unittest.main()
