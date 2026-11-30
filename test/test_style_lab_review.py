@@ -88,6 +88,20 @@ class UnknownKeyTests(unittest.TestCase):
         self.assertIn("60", build(cfg))
 
 
+class PostInputTests(unittest.TestCase):
+    def test_post_input_base_never_reads_the_shots_prompt(self):
+        # The graph starts from the uploaded base image: a prompt edit on that shot has no
+        # effect, which is why exp.py refuses an inherited, unchanged second pass.
+        cfg = config()
+        cfg["shots"]["shot_a"].update({"post": [{"type": "color_match"}], "post_input": "base",
+                                       "positive": "an edit that cannot matter"})
+        wf = graph.build_graph(cfg["workflow_defaults"], cfg["shots"]["shot_a"], 101, "p", source_image="style_lab/in.png")
+        self.assertEqual(wf["40"], {"class_type": "LoadImage", "inputs": {"image": "style_lab/in.png"}})
+        self.assertEqual(wf["101"]["inputs"]["image_target"], ["40", 0])
+        self.assertFalse({"30", "33", "34"} & set(wf))
+        self.assertNotIn("an edit that cannot matter", json.dumps(wf))
+
+
 class GpuPoolTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()

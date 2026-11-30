@@ -150,6 +150,25 @@ class ExpScriptTests(RunsBase):
         out = self.exp("e4", "dev3_gym", ok=False, base="unscored")
         self.assertFalse(out.exists())
 
+    def test_inherited_second_pass_on_the_base_image_is_not_applied_twice(self):
+        # second_pass was itself made with post_input "base": its dev3 image already has the
+        # colour match. Using it as a base with an unrelated edit would skip the render
+        # (dropping the edit for that shot) and colour-match the matched image again.
+        cfg = json.loads(json.dumps(self.cfg))
+        cfg["shots"]["dev3_gym"].update({"post": [{"type": "color_match", "strength": 0.5}], "post_input": "base"})
+        base = self.runs / "second_pass"
+        _write(base / "config.json", cfg)
+        for f in SHOT_FILES:
+            _write(base / "images" / f, PNG)
+        _write(base / "score_dev_sfw.json", _score(0.75, SHOT_FILES))
+        _write(base / "score_eval_sfw.json", _score(0.66, SHOT_FILES))
+        out = self.exp("e5", "dev3_gym", "add_pos('dev3_gym', 'smile')", ok=False, base="second_pass")
+        self.assertEqual(list((out / "images").glob("*.png")), [])
+        # Shots without the inherited pass, a changed pass and a fresh render are all fine.
+        self.exp("e6", "dev5_cheer_stand", base="second_pass")
+        self.exp("e7", "dev3_gym", "d['shots']['dev3_gym']['post'][0]['strength'] = 0.75", base="second_pass")
+        self.exp("e8", "dev3_gym", "d['shots']['dev3_gym']['post_input'] = 'render'", base="second_pass")
+
     def test_shot_list_with_spaces_keeps_every_shot_in_the_summary(self):
         out = self.exp("e2", "dev3_gym, dev5_cheer_stand")
         summary = json.loads((out / "summary.json").read_text())
