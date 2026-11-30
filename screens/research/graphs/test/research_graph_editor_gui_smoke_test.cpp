@@ -2,6 +2,7 @@
 // edit a value through the form, save to a temp dir, refuse the UI format,
 // refuse overwriting the opened file and refuse saving an invalid graph.
 
+#include "dashboard/testutil/isolated_settings.hpp"
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
@@ -63,6 +64,7 @@ bool pump_until(QApplication& app, Pred pred, int ms) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   qputenv("QT_QPA_PLATFORM", "offscreen");
   // Never talk to a real ComfyUI from the test: loopback discard port.
   if (qEnvironmentVariableIsEmpty("COMFYUI_URL")) qputenv("COMFYUI_URL", "http://127.0.0.1:9");

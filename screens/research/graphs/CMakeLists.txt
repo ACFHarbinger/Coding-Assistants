@@ -37,7 +37,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
 
   if(BUILD_TESTING)
     add_executable(research_graphs_gui_smoke test/research_graph_editor_gui_smoke_test.cpp)
-    target_link_libraries(research_graphs_gui_smoke PRIVATE research_graphs_qt)
+    target_link_libraries(research_graphs_gui_smoke PRIVATE research_graphs_qt screen_common_qt)
     target_compile_options(research_graphs_gui_smoke PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME research_graphs_gui_smoke COMMAND research_graphs_gui_smoke)
     # Port 9 (discard) on loopback: the object_info fetch fails fast and the

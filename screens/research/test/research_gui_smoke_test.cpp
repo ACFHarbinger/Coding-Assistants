@@ -257,8 +257,9 @@ int main(int argc, char** argv) {
   // Graphs placeholder + hook.
   auto* tabs = w->tabs();
   expect(tabs->count() == 3 && tabs->tabText(2) == "Graphs", "three tabs");
-  auto* placeholder = tabs->widget(2)->findChild<QLabel*>();
-  expect(placeholder && placeholder->text().contains("coming in this round"), "graphs placeholder");
+// register.cpp wires the graph editor in when it is built; otherwise the
+  // placeholder stays. Either way the tab holds a widget.
+  expect(tabs->widget(2) != nullptr, "graphs tab present");
 
   // --- journals -------------------------------------------------------------
   JournalsPanel* jp = w->journals();
