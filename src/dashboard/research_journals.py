@@ -422,6 +422,26 @@ def _header_lines(nl: str) -> list[str]:
             "| " + " | ".join("---" for _ in COLUMNS) + " |" + nl]
 
 
+def _refuse_damage(before: dict, new_text: str, *, sessions: int = 0, rows: int = 0) -> None:
+    """Raise 400 unless ``new_text`` parses to ``before`` plus exactly what is being appended.
+
+    An unpaired backtick in a cell swallows the row's pipes, and an unclosed code fence in
+    a narrative hides every later heading. Neither may reach the file: it is append-only.
+    """
+    after = parse_text(new_text, before["path"])
+
+    def n_rows(journal: dict) -> int:
+        return sum(len(s["rows"]) for s in journal["sessions"])
+
+    if (len(after["errors"]) > len(before["errors"])
+            or len(after["sessions"]) != len(before["sessions"]) + sessions
+            or n_rows(after) != n_rows(before) + rows
+            or [s["heading"] for s in after["sections"]] != [s["heading"] for s in before["sections"]]):
+        new = [e["message"] for e in after["errors"] if e not in before["errors"]]
+        raise JobError("this text would break the journal's layout"
+                       + (f": {new[0]}" if new else " (check backticks and code fences)"), 400)
+
+
 def append_session(journal_id: str, payload: dict, repo: Path | None = None) -> dict:
     """Insert a new ``### date · title`` session with an empty table at the top of ``## Log``."""
     payload = payload or {}
@@ -464,6 +484,7 @@ def append_session(journal_id: str, payload: dict, repo: Path | None = None) -> 
                 lines[at - 1] = lines[at - 1] + nl
             block = [nl] + block
         new = lines[:at] + block + lines[at:]
+        _refuse_damage(journal, "".join(new), sessions=1)
         _atomic_write(path, "".join(new).encode("utf-8"))
         after = parse_file(path, repo)
     return {"session": after["sessions"][0]}
@@ -527,6 +548,7 @@ def append_row(journal_id: str, payload: dict, repo: Path | None = None) -> dict
                 lines[at - 1] = lines[at - 1] + nl
             insert = [nl] + _header_lines(nl) + [row_line]
         new = lines[:at] + insert + lines[at:]
+        _refuse_damage(journal, "".join(new), rows=1)
         _atomic_write(path, "".join(new).encode("utf-8"))
         after = parse_file(path, repo)
     for s in after["sessions"]:

@@ -19,7 +19,9 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
+from src.artlab.jobs import JobError
 from src.artlab.server import serve
+from src.dashboard import research_journals as rj
 from src.dashboard import research_runs as rr
 
 REPO = Path(__file__).resolve().parents[2]
@@ -183,6 +185,83 @@ class CrossSiteTests(RunsBase):
             with self.subTest(origin=origin):
                 body = {"name": f"ok{i}", "base": "base_v2", "edit": "pass"}
                 self.assertEqual(self._post("/research/runs", body, origin), 202)
+
+
+# --------------------------------------------------------------------- journal appends
+
+JOURNAL = textwrap.dedent("""\
+    ---
+    journal: review-line
+    title: Review line
+    status: active
+    ---
+
+    ## Goal
+
+    Find a recipe.
+
+    ## Log
+
+    ### 2026-11-30 · Newest
+
+    | ID | Base | Shots | Change | DEV | EVAL | Verdict | Run |
+    | --- | --- | --- | --- | --- | --- | --- | --- |
+    | a1 | v2 | all | first | 0.7500 (+0.0010) | 0.6600 (+0.0010) | keep | `_agent_x_a1` |
+
+    ### 2026-11-29 · Older
+
+    | ID | Base | Shots | Change | DEV | EVAL | Verdict | Run |
+    | --- | --- | --- | --- | --- | --- | --- | --- |
+    | b1 | v1 | all | older | — | — | drop | `_agent_x_b1` |
+
+    ## What worked
+
+    Nothing yet.
+    """)
+
+ROW = {"id": "n1", "base": "a1", "shots": "all", "change": "cfg 3.0", "dev": "0.7510 (+0.0010)",
+       "eval": "—", "verdict": "pending", "run": "_agent_x_n1"}
+
+
+class JournalAppendGuardTests(unittest.TestCase):
+    """An append must never leave the journal worse than it found it: the file is
+    append-only by rule, and `just ci docs` fails on any journal error."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.repo = Path(self._tmp.name)
+        self.path = self.repo / "docs" / "design" / "journals" / "review_line.md"
+        _write(self.path, JOURNAL)
+
+    def assertRefusedUnchanged(self, call, payload: dict) -> None:
+        before = self.path.read_bytes()
+        with self.assertRaises(JobError) as ctx:
+            call("review-line", payload, self.repo)
+        self.assertEqual(ctx.exception.status, 400, str(ctx.exception))
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_row_with_an_unpaired_backtick_is_refused_not_written(self):
+        # The backtick opens a code span that swallows the rest of the row's pipes.
+        self.assertRefusedUnchanged(rj.append_row, dict(ROW, change="use ` in the prompt"))
+
+    def test_row_whose_id_is_only_markup_is_refused(self):
+        self.assertRefusedUnchanged(rj.append_row, dict(ROW, id="``"))
+
+    def test_session_with_an_unclosed_code_fence_is_refused(self):
+        # The open fence would hide every later session and section from the parser.
+        self.assertRefusedUnchanged(rj.append_session, {"date": "2026-12-01", "title": "Fence",
+                                                         "narrative": "```python\nw['cfg'] = 3.0"})
+
+    def test_well_formed_appends_still_land(self):
+        rj.append_session("review-line", {"date": "2026-12-01", "title": "Fence",
+                                          "narrative": "```python\nw['cfg'] = 3.0\n```"}, self.repo)
+        row = rj.append_row("review-line", dict(ROW, change="`cfg` 5.0 → 3.0"), self.repo)["row"]
+        self.assertEqual(row["id"], "n1")
+        after = rj.get_journal("review-line", self.repo)
+        self.assertEqual(after["errors"], [])
+        self.assertEqual([len(s["rows"]) for s in after["sessions"]], [1, 1, 1])
+        self.assertEqual([s["heading"] for s in after["sections"]], ["Goal", "Log", "What worked"])
 
 
 if __name__ == "__main__":
