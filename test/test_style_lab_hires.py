@@ -282,6 +282,31 @@ class ConfigErrorTests(HiresTestCase):
                 with self.assertRaises(graph.ConfigError):
                     build(cfg)
 
+    def test_misspelt_keys_raise(self):
+        for where, cfg in (
+            ("hires key", config(hires={"denoise_strength": 0.3})),
+            ("hires.controlnet key", config(hires={"controlnet": dict(LINEART, strenght=0.4)})),
+            ("controlnet key", config(controlnet=dict(LINEART, image="a.png", end_percentage=0.5))),
+            ("block name in workflow_defaults", config(hi_res={"denoise": 0.3})),
+        ):
+            with self.subTest(where=where):
+                with self.assertRaises(graph.ConfigError):
+                    build(cfg)
+        cfg = config()
+        cfg["shots"]["shot_a"]["hires_pass"] = {"denoise": 0.3}        # block name in a shot
+        with self.assertRaises(graph.ConfigError):
+            build(cfg)
+        cfg = config()
+        cfg["shots"]["shot_a"]["seed_overrides"] = {"202": {"hires": {"upscale_by": 1.5}}}
+        with self.assertRaises(graph.ConfigError):
+            build(cfg, seed=202)
+        # the right spellings are accepted at every level
+        cfg = config(hires={"denoise": 0.3, "controlnet": LINEART})
+        cfg["shots"]["shot_a"]["controlnet"] = dict(LINEART, image="a.png")
+        cfg["shots"]["shot_a"]["seed_overrides"] = {"202": {"hires": {"upscale": "none"}}}
+        self.assertValid(build(cfg))
+        self.assertValid(build(cfg, seed=202))
+
     def test_hires_size_rounds_to_eight(self):
         d = {"width": 1216, "height": 688}
         self.assertEqual(graph.hires_size(d, {"scale": 1.5}), (1824, 1032))

@@ -9,6 +9,9 @@ _DEFAULTS = {
     "port": "8877",
     "comfy_url": "http://127.0.0.1:8188",
     "llama_port": "9933",
+    # Comma-separated. Empty means only the server's own loopback origin and loopback Host names.
+    "allowed_origins": "",
+    "allowed_hosts": "",
 }
 
 
@@ -39,3 +42,9 @@ def port() -> int:
 
 def host() -> str:
     return load_config()["host"]
+
+
+def allowed(key: str) -> frozenset[str]:
+    """The ``allowed_origins`` or ``allowed_hosts`` list, lower-cased, without trailing slashes."""
+    items = load_config()[key].split(",")
+    return frozenset(item.strip().lower().rstrip("/") for item in items if item.strip())

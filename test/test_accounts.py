@@ -194,11 +194,18 @@ class AccountTests(unittest.TestCase):
                          ["--session-kind", "ssh-forwarded"])
 
     def test_preflight_allows_authorization(self):
+        # CORS is granted only to origins listed in allowed_origins (control/config/default.yaml).
+        with patch.object(self.server, "allowed_origins", frozenset({"http://localhost:5177"})):
+            status, headers, _ = self.call("/accounts", method="OPTIONS", headers={
+                "Origin": "http://localhost:5177",
+            })
+        self.assertEqual(status, 204)
+        self.assertIn("authorization", headers["Access-Control-Allow-Headers"])
         status, headers, _ = self.call("/accounts", method="OPTIONS", headers={
             "Origin": "http://localhost:5177",
         })
         self.assertEqual(status, 204)
-        self.assertIn("authorization", headers["Access-Control-Allow-Headers"])
+        self.assertNotIn("Access-Control-Allow-Origin", headers)
 
 
 if __name__ == "__main__":

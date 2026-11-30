@@ -141,7 +141,8 @@ This prints the new bearer token once. Store it privately; API requests use
 loopback dashboard runs as the implicit local overseer (`local` in the audit log), so
 `just dashboard` keeps working before the dashboard client can send a token.
 Once an overseer is bootstrapped every request needs a valid token; a wrong or
-disabled token is 401. Static UI files and CORS preflight remain public.
+disabled token is 401. Static UI files and CORS preflight remain public
+(see Request gate below for which origins get CORS headers).
 Overseer-only `GET /accounts` lists names, roles and enabled flags (never tokens);
 overseer-only `POST /accounts` accepts `name`, `role` (`overseer` or `partner`) and
 optional `enabled` (default true). Updating an account rotates its token. The
@@ -167,6 +168,32 @@ connection from a local one and does not trust forwarding headers. `session`
 also reports `accounts_initialized`. The dashboard API client is unchanged;
 token entry is a separate UI integration, so bootstrap the first overseer only
 once the client can attach the header (or when a partner needs access).
+
+### Request gate
+
+Every request passes two checks before any route runs (`_host_allowed` and
+`_same_origin_write` in `src/artlab/server.py`):
+
+- **Host.** A request whose `Host` header is not `127.0.0.1`, `localhost` or `[::1]`
+  on the listening port gets `403 host not allowed`. This stops a web page that
+  rebinds its own name to loopback, and it covers reads too. With
+  `--session-kind ssh-forwarded` any port is accepted, because the forwarded local
+  port is not known to the server. A request with no `Host` header (HTTP/1.0) is
+  served: browsers always send one.
+- **Writes from another origin.** A `POST`, `PUT`, `PATCH` or `DELETE` whose `Origin`
+  (or, without one, `Referer`) is not the origin the request was sent to gets
+  `403 cross-site request refused`. With neither header, `Sec-Fetch-Site` must be
+  `same-origin`, `none` or absent. The desktop app, the CLI and the job workers send
+  none of these headers. The bundled `/studio` page sends the server's own origin.
+
+CORS headers are sent only to origins listed in `allowed_origins`; there is no
+wildcard. `control/config/default.yaml` holds the two allow-lists, both empty by
+default and read when the server starts:
+
+```yaml
+allowed_origins: moz-extension://<id>, http://localhost:5177   # may write and read (CORS)
+allowed_hosts: desk.example:8443                              # extra Host values to serve
+```
 
 ## Pipeline jobs
 
