@@ -48,6 +48,9 @@ def main(argv: list[str] | None = None) -> int:
                             help="print the JSON report instead of the summary")
     loq_parser.add_argument("--top", type=int, default=0,
                             help="print only the N oldest questions plus group counts")
+    sub.add_parser(
+        "lore-decisions",
+        help="Print the dated overseer-decision ledger over the design docs (#321)")
     docs_links_parser = sub.add_parser(
         "docs-links", help="Report broken relative links, anchors and art citations")
     docs_links_parser.add_argument("--json", action="store_true", help="Print JSON")
@@ -93,6 +96,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.top:
             argv += ["--top", str(args.top)]
         return lore_open_questions.main(argv)
+    if args.command == "lore-decisions":
+        from src.dashboard import lore_decisions
+        print(json.dumps(lore_decisions.decisions(repo_root()),
+                         ensure_ascii=False, indent=2, sort_keys=True))
+        return 0
     if args.command == "docs-links":
         from src.dashboard import docs_links
         return docs_links.run(repo_root(), as_json=args.json, strict=args.strict)

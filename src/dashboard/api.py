@@ -20,6 +20,7 @@ from src.dashboard import stitch_ws
 from src.dashboard import lore_index
 from src.dashboard import lore_portraits
 from src.dashboard import lore_changes  # Mistral Cross #294: GET /lore/changes route only
+from src.dashboard import lore_decisions  # Mistral Cross #321: GET /lore/decisions route only
 from src.dashboard import lore_open_questions  # Kimi Cross #299: GET /lore/open-questions route only
 from src.dashboard.ledger import hash_model, ledger_rows
 from src.dashboard.overview import overview
@@ -76,7 +77,7 @@ def claims(method: str, path: str) -> bool:
         return True
     if path in {"/overview", "/catalog", "/ledger", "/provenance", "/bible", "/training", "/drafts", "/sets", "/browse"}:
         return method == "GET" or path in {"/ledger", "/training", "/drafts", "/sets"} and method == "POST"
-    if path in {"/lore/index", "/lore/concordance", "/lore/docs-links"} and method == "GET":
+    if path in {"/lore/index", "/lore/concordance", "/lore/docs-links", "/lore/decisions"} and method == "GET":
         return True
     if path == "/lore/changes" and method == "GET":  # Mistral Cross #294
         return True
@@ -324,6 +325,8 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         except lore_changes.LoreChangesError as exc:
             raise JobError(f"commit diff not servable: {exc}", 400) from exc
         return 200, diff, "application/json; charset=utf-8"
+    if method == "GET" and path == "/lore/decisions":  # Mistral Cross #321
+        return 200, lore_decisions.decisions(repo_root()), "application/json; charset=utf-8"
     if method == "GET" and path == "/lore/open-questions":
         try:
             report = lore_open_questions.build_report(repo_root())
