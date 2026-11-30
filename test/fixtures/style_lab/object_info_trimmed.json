@@ -30,6 +30,27 @@
    "MODEL"
   ]
  },
+ "AnimeLineArtPreprocessor": {
+  "input": {
+   "optional": {
+    "resolution": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   },
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
+  ]
+ },
  "BasicScheduler": {
   "input": {
    "required": {
@@ -185,6 +206,69 @@
   },
   "output": [
    "IMAGE"
+  ]
+ },
+ "ControlNetApplyAdvanced": {
+  "input": {
+   "optional": {
+    "vae": [
+     "VAE",
+     {}
+    ]
+   },
+   "required": {
+    "control_net": [
+     "CONTROL_NET",
+     {}
+    ],
+    "end_percent": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "negative": [
+     "CONDITIONING",
+     {}
+    ],
+    "positive": [
+     "CONDITIONING",
+     {}
+    ],
+    "start_percent": [
+     "FLOAT",
+     {
+      "default": 0.0
+     }
+    ],
+    "strength": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ]
+   }
+  },
+  "output": [
+   "CONDITIONING",
+   "CONDITIONING"
+  ]
+ },
+ "ControlNetLoader": {
+  "input": {
+   "required": {
+    "control_net_name": [
+     "COMBO",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "CONTROL_NET"
   ]
  },
  "DetailDaemonSamplerNode": {
@@ -858,6 +942,48 @@
    "IMAGE"
   ]
  },
+ "ImageScale": {
+  "input": {
+   "required": {
+    "crop": [
+     [
+      "disabled",
+      "center"
+     ],
+     {}
+    ],
+    "height": [
+     "INT",
+     {
+      "default": 512
+     }
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "upscale_method": [
+     [
+      "nearest-exact",
+      "bilinear",
+      "area",
+      "bicubic",
+      "lanczos"
+     ],
+     {}
+    ],
+    "width": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
+  ]
+ },
  "ImageToMask": {
   "input": {
    "required": {
@@ -880,6 +1006,23 @@
   },
   "output": [
    "MASK"
+  ]
+ },
+ "ImageUpscaleWithModel": {
+  "input": {
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "upscale_model": [
+     "UPSCALE_MODEL",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
   ]
  },
  "KSampler": {
@@ -1054,6 +1197,111 @@
   },
   "output": [
    "SAMPLER"
+  ]
+ },
+ "LatentUpscale": {
+  "input": {
+   "required": {
+    "crop": [
+     [
+      "disabled",
+      "center"
+     ],
+     {}
+    ],
+    "height": [
+     "INT",
+     {
+      "default": 512
+     }
+    ],
+    "samples": [
+     "LATENT",
+     {}
+    ],
+    "upscale_method": [
+     [
+      "nearest-exact",
+      "bilinear",
+      "area",
+      "bicubic",
+      "bislerp"
+     ],
+     {}
+    ],
+    "width": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   }
+  },
+  "output": [
+   "LATENT"
+  ]
+ },
+ "LineArtPreprocessor": {
+  "input": {
+   "optional": {
+    "coarse": [
+     [
+      "disable",
+      "enable"
+     ],
+     {
+      "default": "disable"
+     }
+    ],
+    "resolution": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   },
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
+  ]
+ },
+ "LineartStandardPreprocessor": {
+  "input": {
+   "optional": {
+    "guassian_sigma": [
+     "FLOAT",
+     {
+      "default": 6.0
+     }
+    ],
+    "intensity_threshold": [
+     "INT",
+     {
+      "default": 8
+     }
+    ],
+    "resolution": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   },
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
   ]
  },
  "LoadImage": {
@@ -1260,6 +1508,27 @@
   },
   "output": [
    "SAMPLER"
+  ]
+ },
+ "Manga2Anime_LineArt_Preprocessor": {
+  "input": {
+   "optional": {
+    "resolution": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   },
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
   ]
  },
  "MaskToImage": {
@@ -1495,6 +1764,19 @@
   "output": [
    "BBOX_DETECTOR",
    "SEGM_DETECTOR"
+  ]
+ },
+ "UpscaleModelLoader": {
+  "input": {
+   "required": {
+    "model_name": [
+     "COMBO",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "UPSCALE_MODEL"
   ]
  },
  "VAEDecode": {
