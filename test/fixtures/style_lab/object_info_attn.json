@@ -1,0 +1,576 @@
+{
+ "AttentionCouplePPM": {
+  "input": {
+   "optional": {
+    "cond_1": [
+     "CONDITIONING",
+     {}
+    ],
+    "cond_2": [
+     "CONDITIONING",
+     {}
+    ],
+    "cond_3": [
+     "CONDITIONING",
+     {}
+    ],
+    "cond_4": [
+     "CONDITIONING",
+     {}
+    ],
+    "cond_5": [
+     "CONDITIONING",
+     {}
+    ],
+    "cond_6": [
+     "CONDITIONING",
+     {}
+    ],
+    "cond_7": [
+     "CONDITIONING",
+     {}
+    ],
+    "cond_8": [
+     "CONDITIONING",
+     {}
+    ],
+    "mask_1": [
+     "MASK",
+     {}
+    ],
+    "mask_2": [
+     "MASK",
+     {}
+    ],
+    "mask_3": [
+     "MASK",
+     {}
+    ],
+    "mask_4": [
+     "MASK",
+     {}
+    ],
+    "mask_5": [
+     "MASK",
+     {}
+    ],
+    "mask_6": [
+     "MASK",
+     {}
+    ],
+    "mask_7": [
+     "MASK",
+     {}
+    ],
+    "mask_8": [
+     "MASK",
+     {}
+    ]
+   },
+   "required": {
+    "base_cond": [
+     "CONDITIONING",
+     {}
+    ],
+    "base_mask": [
+     "MASK",
+     {}
+    ],
+    "model": [
+     "MODEL",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "MODEL"
+  ]
+ },
+ "BboxDetectorCombined_v2": {
+  "input": {
+   "required": {
+    "bbox_detector": [
+     "BBOX_DETECTOR",
+     {}
+    ],
+    "dilation": [
+     "INT",
+     {
+      "default": 4
+     }
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "threshold": [
+     "FLOAT",
+     {
+      "default": 0.5
+     }
+    ]
+   }
+  },
+  "output": [
+   "MASK"
+  ]
+ },
+ "ConditioningCombine": {
+  "input": {
+   "required": {
+    "conditioning_1": [
+     "CONDITIONING",
+     {}
+    ],
+    "conditioning_2": [
+     "CONDITIONING",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "CONDITIONING"
+  ]
+ },
+ "ConditioningSetMask": {
+  "input": {
+   "required": {
+    "conditioning": [
+     "CONDITIONING",
+     {}
+    ],
+    "mask": [
+     "MASK",
+     {}
+    ],
+    "set_cond_area": [
+     [
+      "default",
+      "mask bounds"
+     ],
+     {}
+    ],
+    "strength": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ]
+   }
+  },
+  "output": [
+   "CONDITIONING"
+  ]
+ },
+ "FeatherMask": {
+  "input": {
+   "required": {
+    "bottom": [
+     "INT",
+     {
+      "default": 0
+     }
+    ],
+    "left": [
+     "INT",
+     {
+      "default": 0
+     }
+    ],
+    "mask": [
+     "MASK",
+     {}
+    ],
+    "right": [
+     "INT",
+     {
+      "default": 0
+     }
+    ],
+    "top": [
+     "INT",
+     {
+      "default": 0
+     }
+    ]
+   }
+  },
+  "output": [
+   "MASK"
+  ]
+ },
+ "GrowMaskWithBlur": {
+  "input": {
+   "optional": {
+    "fill_holes": [
+     "BOOLEAN",
+     {
+      "default": false
+     }
+    ]
+   },
+   "required": {
+    "blur_radius": [
+     "FLOAT",
+     {
+      "default": 0.0
+     }
+    ],
+    "decay_factor": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ],
+    "expand": [
+     "INT",
+     {
+      "default": 0
+     }
+    ],
+    "flip_input": [
+     "BOOLEAN",
+     {
+      "default": false
+     }
+    ],
+    "incremental_expandrate": [
+     "FLOAT",
+     {
+      "default": 0.0
+     }
+    ],
+    "lerp_alpha": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ],
+    "mask": [
+     "MASK",
+     {}
+    ],
+    "tapered_corners": [
+     "BOOLEAN",
+     {
+      "default": true
+     }
+    ]
+   }
+  },
+  "output": [
+   "MASK",
+   "MASK"
+  ]
+ },
+ "ImageFromBatch": {
+  "input": {
+   "required": {
+    "batch_index": [
+     "INT",
+     {
+      "default": 0
+     }
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "length": [
+     "INT",
+     {
+      "default": 1
+     }
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
+  ]
+ },
+ "ImageScale": {
+  "input": {
+   "required": {
+    "crop": [
+     [
+      "disabled",
+      "center"
+     ],
+     {}
+    ],
+    "height": [
+     "INT",
+     {
+      "default": 512
+     }
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "upscale_method": [
+     [
+      "nearest-exact",
+      "bilinear",
+      "area",
+      "bicubic",
+      "lanczos"
+     ],
+     {}
+    ],
+    "width": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
+  ]
+ },
+ "MaskComposite": {
+  "input": {
+   "required": {
+    "destination": [
+     "MASK",
+     {}
+    ],
+    "operation": [
+     "COMBO",
+     {
+      "options": [
+       "multiply",
+       "add",
+       "subtract",
+       "and",
+       "or",
+       "xor"
+      ]
+     }
+    ],
+    "source": [
+     "MASK",
+     {}
+    ],
+    "x": [
+     "INT",
+     {
+      "default": 0
+     }
+    ],
+    "y": [
+     "INT",
+     {
+      "default": 0
+     }
+    ]
+   }
+  },
+  "output": [
+   "MASK"
+  ]
+ },
+ "PreviewImage": {
+  "input": {
+   "required": {
+    "images": [
+     "IMAGE",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
+  ]
+ },
+ "SolidMask": {
+  "input": {
+   "required": {
+    "height": [
+     "INT",
+     {
+      "default": 512
+     }
+    ],
+    "value": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ],
+    "width": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   }
+  },
+  "output": [
+   "MASK"
+  ]
+ },
+ "StyleAlignedBatchAlign": {
+  "input": {
+   "required": {
+    "model": [
+     "MODEL",
+     {}
+    ],
+    "scale": [
+     "FLOAT",
+     {
+      "default": 1
+     }
+    ],
+    "share_attn": [
+     [
+      "q+k",
+      "q+k+v",
+      "disabled"
+     ],
+     {}
+    ],
+    "share_norm": [
+     [
+      "both",
+      "group",
+      "layer",
+      "disabled"
+     ],
+     {}
+    ]
+   }
+  },
+  "output": [
+   "MODEL"
+  ]
+ },
+ "StyleAlignedReferenceSampler": {
+  "input": {
+   "required": {
+    "batch_size": [
+     "INT",
+     {
+      "default": 2
+     }
+    ],
+    "cfg": [
+     "FLOAT",
+     {
+      "default": 8.0
+     }
+    ],
+    "model": [
+     "MODEL",
+     {}
+    ],
+    "negative": [
+     "CONDITIONING",
+     {}
+    ],
+    "noise_seed": [
+     "INT",
+     {
+      "default": 0
+     }
+    ],
+    "positive": [
+     "CONDITIONING",
+     {}
+    ],
+    "ref_latents": [
+     "STEP_LATENTS",
+     {}
+    ],
+    "ref_positive": [
+     "CONDITIONING",
+     {}
+    ],
+    "sampler": [
+     "SAMPLER",
+     {}
+    ],
+    "scale": [
+     "FLOAT",
+     {
+      "default": 1
+     }
+    ],
+    "share_attn": [
+     [
+      "q+k",
+      "q+k+v",
+      "disabled"
+     ],
+     {}
+    ],
+    "share_norm": [
+     [
+      "both",
+      "group",
+      "layer",
+      "disabled"
+     ],
+     {}
+    ],
+    "sigmas": [
+     "SIGMAS",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "LATENT",
+   "LATENT"
+  ]
+ },
+ "StyleAlignedSampleReferenceLatents": {
+  "input": {
+   "required": {
+    "cfg": [
+     "FLOAT",
+     {
+      "default": 8.0
+     }
+    ],
+    "latent_image": [
+     "LATENT",
+     {}
+    ],
+    "model": [
+     "MODEL",
+     {}
+    ],
+    "negative": [
+     "CONDITIONING",
+     {}
+    ],
+    "noise_seed": [
+     "INT",
+     {
+      "default": 0
+     }
+    ],
+    "positive": [
+     "CONDITIONING",
+     {}
+    ],
+    "sampler": [
+     "SAMPLER",
+     {}
+    ],
+    "sigmas": [
+     "SIGMAS",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "STEP_LATENTS",
+   "LATENT"
+  ]
+ }
+}
