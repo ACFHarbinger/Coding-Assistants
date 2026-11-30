@@ -224,6 +224,8 @@ def _sig_label(run: Path) -> str | None:
 def _is_run(path: Path) -> bool:
     if not path.is_dir() or path.name == LAB_DIR or not _RUN_NAME.fullmatch(path.name):
         return False
+    if path.name in _RESERVED or path.is_symlink():  # run_dir() refuses these: never list them
+        return False
     return (path / "config.json").is_file() or any(path.glob("score*.json"))
 
 
@@ -336,7 +338,7 @@ def graph_bytes(name: str, file: str) -> bytes:
         raise JobError("bad graph file name", 400)
     root = run / "graphs"
     path = root / file
-    if not _inside(path, root):
+    if not _inside(path, root) or not _inside(path, runs_root()):  # graphs/ itself may be a symlink
         raise JobError("path escapes its root", 400)
     if not path.is_file():
         raise JobError("graph not found", 404)
@@ -373,6 +375,8 @@ def image_file(name: str, file: str, which: str = "run") -> Path:
         if root is None:
             raise JobError("no such image set", 404)
         path = root / file
+        if not _inside(path, runs_root()):  # the image folder itself may be a symlink
+            raise JobError("path escapes its root", 400)
     if not _inside(path, root):
         raise JobError("path escapes its root", 400)
     if not path.is_file():
@@ -825,11 +829,11 @@ class RunLauncher:
                 except BlockingIOError:
                     time.sleep(self._lock_poll)
             try:
-                self._run_locked(jid)
+                self._run_locked(jid, lock.fileno())
             finally:
                 fcntl.flock(lock, fcntl.LOCK_UN)
 
-    def _run_locked(self, jid: str) -> None:
+    def _run_locked(self, jid: str, lock_fd: int | None = None) -> None:
         with self._mutex:
             job = self._jobs[jid]
             request = dict(job["request"])
@@ -841,7 +845,11 @@ class RunLauncher:
         self._set(jid, status="running")
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                 env=env, cwd=str(repo_root()), text=True, errors="replace",
-                                start_new_session=True)
+                                start_new_session=True,
+                                # The experiment inherits the lock's descriptor: it runs in its own
+                                # session, so if this server dies it keeps rendering, and the flock
+                                # must stay held until it exits, not until we do.
+                                pass_fds=() if lock_fd is None else (lock_fd,))
         with self._mutex:
             self._procs[jid] = proc
             cancel_now = jid in self._cancel
