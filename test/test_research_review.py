@@ -217,6 +217,15 @@ class RunsContainmentTests(RunsBase):
         os.symlink(self.runs / "base_v2" / "images", self.run / "full16")
         self.assertEqual(rr.image_bytes("_agent_claude_r1", SHOT_FILES[0], "full16"), PNG)
 
+    def test_folders_that_cannot_be_opened_as_runs_do_not_break_the_lineage(self):
+        # A reserved route name and a symlinked folder both look like runs on disk, but
+        # run_dir() refuses them: one such folder used to turn the whole lineage into a 400.
+        _write(self.runs / "sweep" / "config.json", self.cfg)
+        os.symlink(self.runs / "base_v2", self.runs / "latest")
+        tree = rr.lineage(journals=[])
+        self.assertEqual([n["name"] for n in tree["nodes"]], ["_agent_claude_r1", "base_v2"])
+        self.assertEqual([r["name"] for r in rr.list_runs()["runs"]], ["_agent_claude_r1", "base_v2"])
+
 
 # --------------------------------------------------------------------- journal appends
 

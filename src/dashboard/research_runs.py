@@ -211,6 +211,8 @@ def _sfw_map(run: Path) -> dict:
 def _is_run(path: Path) -> bool:
     if not path.is_dir() or path.name == LAB_DIR or not _RUN_NAME.fullmatch(path.name):
         return False
+    if path.name in _RESERVED or path.is_symlink():  # run_dir() refuses these: never list them
+        return False
     return (path / "config.json").is_file() or any(path.glob("score*.json"))
 
 
