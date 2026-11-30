@@ -7,15 +7,21 @@ the runner and the scorer with in-process fakes.
 from __future__ import annotations
 
 import copy
+import fcntl
 import json
+import os
 import sys
+import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 
-from harness.src.style_lab import graph  # noqa: E402
+from harness.src.style_lab import graph, lab_paths  # noqa: E402
 
 FIX = Path(__file__).resolve().parent / "fixtures" / "style_lab"
 GOLDEN = json.loads((FIX / "default_graphs.json").read_text())
@@ -80,6 +86,55 @@ class UnknownKeyTests(unittest.TestCase):
         cfg["shots"]["shot_a"]["seed_overrides"] = {"202": {"positive": "other", "post_input": "render"}}
         self.assertEqual(build(cfg, seed=202)["30"]["inputs"]["text"], "other")
         self.assertIn("60", build(cfg))
+
+
+class GpuPoolTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.env = {"ROGUE_PLAY_RESEARCH_RUNS": self._tmp.name}
+
+    def slots(self, spec: str) -> list[dict]:
+        with patch.dict(os.environ, {**self.env, "ROGUE_PLAY_GPU_POOL": spec}):
+            return lab_paths.gpu_slots()
+
+    def test_pool_spec(self):
+        slots = self.slots("http://127.0.0.1:8188=0, http://127.0.0.1:8189/=1")
+        self.assertEqual([(s["index"], s["url"], s["cuda"], s["lock"].name) for s in slots],
+                         [(0, "http://127.0.0.1:8188", "0", "gpu.lock"), (1, "http://127.0.0.1:8189", "1", "gpu-1.lock")])
+        self.assertEqual(self.slots("http://127.0.0.1:8188")[0]["cuda"], None)
+
+    def test_one_comfyui_listed_twice_is_refused(self):
+        # Two slots on one ComfyUI are two locks for one GPU: two jobs would render at once.
+        with self.assertRaises(ValueError):
+            self.slots("http://127.0.0.1:8188=0,http://127.0.0.1:8188=1")
+
+    def test_malformed_entries_are_refused_not_turned_into_slots(self):
+        # "url = 0" used to become three slots, two of them with the URLs "" and "0".
+        for spec in ("http://127.0.0.1:8188 = 0", "http://127.0.0.1:8188=cpu", "127.0.0.1:8188=0"):
+            with self.subTest(spec=spec), self.assertRaises(ValueError):
+                self.slots(spec)
+
+    def test_two_holders_never_share_a_slot_and_a_third_waits(self):
+        with patch.dict(os.environ, {**self.env, "ROGUE_PLAY_GPU_POOL": "http://a:1=0,http://b:2=1"}):
+            h1, s1 = lab_paths.acquire_slot(poll=0.02)
+            h2, s2 = lab_paths.acquire_slot(poll=0.02)
+            self.addCleanup(h1.close)
+            self.assertEqual((s1["index"], s2["index"]), (0, 1))
+            got: list = []
+            waiter = threading.Thread(target=lambda: got.append(lab_paths.acquire_slot(poll=0.02, announce=got.append)))
+            waiter.start()
+            time.sleep(0.2)
+            self.assertEqual(got, ["waiting for a free GPU slot (2 in the pool)..."])
+            fcntl.flock(h2, fcntl.LOCK_UN)
+            h2.close()
+            waiter.join(5)
+            self.assertEqual(got[-1][1]["index"], 1)
+            got[-1][0].close()
+
+    def test_slot_env_binds_the_url_and_the_device(self):
+        env = lab_paths.slot_env({"url": "http://b:2", "cuda": "1"}, {"COMFYUI_URL": "http://a:1", "CUDA_VISIBLE_DEVICES": "0"})
+        self.assertEqual((env["COMFYUI_URL"], env["CUDA_VISIBLE_DEVICES"]), ("http://b:2", "1"))
 
 
 if __name__ == "__main__":
