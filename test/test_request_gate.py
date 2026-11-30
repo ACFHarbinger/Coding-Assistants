@@ -1,0 +1,339 @@
+"""The request gate: cross-site writes and foreign Host headers are refused on every route.
+
+Before accounts are bootstrapped an unauthenticated loopback request acts as the overseer,
+and the JSON reader accepts any Content-Type, so a page in the overseer's browser could
+send a preflight-free text/plain POST to any write route. These tests send the requests a
+browser would send for such a page (and for a DNS-rebinding page) and the requests each
+real client sends. Everything runs against a server on a free port with a tmp data root.
+"""
+
+from __future__ import annotations
+
+import http.client
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from src.artlab.accounts import accounts_initialized, bootstrap_overseer
+from src.artlab.server import DashboardHTTPServer, _host_allowed, serve
+from src.dashboard import tasks
+
+EVIL = "https://evil.example"
+REFUSED = "cross-site request refused"
+BAD_HOST = "host not allowed"
+ID = "0" * 32
+TASK = {"title": "t", "description": "d", "by": "tester"}
+
+# One or more of each class of write route: (method, path, body).
+WRITES = [
+    ("POST", "/tasks", TASK),
+    ("POST", "/tasks/read", {}),
+    ("PATCH", f"/tasks/{ID}", {"status": "done"}),
+    ("PUT", f"/tasks/{ID}/answers", {}),
+    ("POST", "/accounts", {"name": "evil", "role": "overseer"}),
+    ("PUT", "/accounts", {"name": "evil", "role": "overseer"}),
+    ("PUT", "/settings/cloud", {"cloud": {"wandb": True}}),
+    ("POST", "/settings/x", {}),
+    ("POST", "/filters/x", {}),
+    ("POST", "/sources/x", {}),
+    ("PUT", "/worktree", {}),
+    ("POST", "/jobs", {"workflow": "x", "prompt": "p", "seed": 1}),
+    ("POST", f"/jobs/{ID}/image", {}),
+    ("POST", f"/jobs/{ID}/edit", {}),
+    ("POST", f"/jobs/{ID}/undo", {}),
+    ("POST", f"/jobs/{ID}/decision", {"decision": "keep"}),
+    ("POST", f"/jobs/{ID}/comfy", {}),
+    ("POST", f"/jobs/{ID}/rating", {}),
+    ("POST", "/jobs/pipeline", {"kind": "crawl"}),
+    ("POST", f"/jobs/pipeline/{ID}/cancel", {}),
+    ("POST", f"/jobs/pipeline/{ID}/heartbeat", {}),
+    ("POST", "/pipeline/query/preview", {}),
+    ("POST", "/catalog/datasets", {}),
+    ("POST", "/catalog/search", {}),
+    ("POST", "/sets", {"name": "evil"}),
+    ("POST", "/sets/evil/image", {}),
+    ("POST", "/sets/evil/promote", {}),
+    ("POST", "/media/verdict", {}),
+    ("POST", "/media/seen", {}),
+    ("POST", "/media/seen/dir", {}),
+    ("POST", "/media/meta", {}),
+    ("POST", "/media/meta/sync", {}),
+    ("POST", "/blind/pack/review", {}),
+    ("POST", "/blind/pack/reveal", {}),
+    ("POST", "/ledger", {}),
+    ("POST", "/ledger/hash", {}),
+    ("POST", "/training", {}),
+    ("POST", "/stats/ingest", {}),
+    ("POST", "/economy/entries", {}),
+    ("POST", "/studio/boards", {}),
+    ("POST", f"/studio/boards/{ID}/accept", {}),
+    ("POST", "/drafts", {}),
+    ("POST", f"/drafts/{ID}/accept", {}),
+    ("POST", "/extract/probe", {}),
+    ("POST", "/extract/snapshot", {}),
+    ("POST", "/extract/export", {}),
+    ("POST", "/extract/preview", {}),
+    ("POST", "/extract/still", {}),
+    ("POST", "/extract/delete", {}),
+    ("POST", "/extract/export-job", {}),
+    ("POST", "/stitch/adjustments", {}),
+    ("POST", "/stitch/rerun", {}),
+    ("POST", "/research/journals/j/rows", {}),
+    ("POST", "/research/journals/j/sessions", {}),
+    ("POST", "/research/runs", {}),
+    ("POST", "/research/runs/sweep", {}),
+    ("POST", f"/research/runs/jobs/{ID}/cancel", {}),
+    ("PUT", "/research/runs/r/sfw", {}),
+    ("POST", "/no/such/route", {}),
+]
+
+
+class GateBase(unittest.TestCase):
+    session_kind = "loopback"
+    config = ""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+        env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": str(self.tmp / "data"),
+                                      "ROGUE_PLAY_HOT": str(self.tmp / "hot"),
+                                      "ROGUE_PLAY_RESEARCH_RUNS": str(self.tmp / "runs"),
+                                      "ROGUE_PLAY_REF_FRAMES": str(self.tmp / "ref")})
+        env.start()
+        self.addCleanup(env.stop)
+        conf = self.tmp / "default.yaml"
+        conf.write_text(self.config, encoding="utf-8")
+        cfg = patch("src.config.config_path", return_value=conf)
+        cfg.start()
+        self.addCleanup(cfg.stop)
+        self.server = serve(port=0, session_kind=self.session_kind)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.port = self.server.server_port
+        self.own = f"http://127.0.0.1:{self.port}"
+
+    def send(self, method: str, path: str, body: dict | bytes | None = None, *, host: str | None = "",
+             content_type: str = "text/plain;charset=UTF-8", **headers: str):
+        """One raw request. ``host=""`` sends the usual Host, ``host=None`` sends none (HTTP/1.0)."""
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+        self.addCleanup(conn.close)
+        if host is None:
+            conn._http_vsn, conn._http_vsn_str = 10, "HTTP/1.0"
+        conn.putrequest(method, path, skip_host=True, skip_accept_encoding=True)
+        if host is not None:
+            conn.putheader("Host", host or f"127.0.0.1:{self.port}")
+        data = body if isinstance(body, bytes) else (None if body is None else json.dumps(body).encode())
+        if data is not None:
+            conn.putheader("Content-Type", content_type)
+            conn.putheader("Content-Length", str(len(data)))
+        for name, value in headers.items():
+            conn.putheader(name.replace("_", "-"), value)
+        conn.endheaders(data)
+        response = conn.getresponse()
+        raw = response.read()
+        try:
+            parsed = json.loads(raw) if raw else {}
+        except ValueError:
+            parsed = {"raw": raw}
+        return response.status, parsed, response.headers
+
+    def refused(self, method: str, path: str, body=None, **kw) -> None:
+        status, parsed, _ = self.send(method, path, body, **kw)
+        self.assertEqual((status, parsed.get("error")), (403, REFUSED), f"{method} {path} {kw}")
+
+    def not_refused(self, method: str, path: str, body=None, **kw):
+        status, parsed, headers = self.send(method, path, body, **kw)
+        error = parsed.get("error") if isinstance(parsed, dict) else None
+        self.assertNotIn(error, (REFUSED, BAD_HOST), f"{method} {path} {kw}")
+        return status, parsed, headers
+
+
+class CrossSiteWriteTests(GateBase):
+    def test_a_web_page_cannot_reach_any_write_route(self):
+        for method, path, body in WRITES:
+            with self.subTest(route=f"{method} {path}"):
+                self.refused(method, path, body, Origin=EVIL)
+        self.assertEqual(tasks.list_tasks()["tasks"], [])
+        self.assertFalse(accounts_initialized())
+        self.assertEqual(self.server.supervisor.store.list(), [])
+        self.assertFalse((self.tmp / "data" / "settings" / "cloud.json").exists())
+
+    def test_every_shape_of_foreign_origin_is_refused(self):
+        other_port = self.port + 1 if self.port < 65535 else self.port - 1
+        for origin in (EVIL, f"http://evil.example:{self.port}", "null", f"https://127.0.0.1:{self.port}",
+                       f"http://127.0.0.1:{other_port}", f"http://localhost:{other_port}",
+                       "http://127.0.0.1:5177", f"http://127.0.0.1.evil.example:{self.port}",
+                       f"http://localhost:{self.port}"):  # not the origin the request was sent to
+            with self.subTest(origin=origin):
+                self.refused("POST", "/tasks", TASK, Origin=origin)
+                self.refused("POST", "/tasks", TASK, Origin=origin, content_type="application/json")
+        self.assertEqual(tasks.list_tasks()["tasks"], [])
+
+    def test_referer_stands_in_when_origin_is_absent(self):
+        self.refused("POST", "/tasks", TASK, Referer=EVIL + "/page?x=1")
+        self.refused("POST", "/tasks", TASK, Referer="not a url")
+        self.assertEqual(self.not_refused("POST", "/tasks", TASK, Referer=self.own + "/studio")[0], 201)
+        # Origin wins when both are sent.
+        self.refused("POST", "/tasks", TASK, Origin=EVIL, Referer=self.own + "/studio")
+
+    def test_fetch_metadata_stands_in_when_both_are_absent(self):
+        self.refused("POST", "/tasks", TASK, Sec_Fetch_Site="cross-site")
+        self.refused("POST", "/tasks", TASK, Sec_Fetch_Site="same-site")  # another port on loopback
+        for site in ("same-origin", "none"):
+            self.assertEqual(self.not_refused("POST", "/tasks", TASK, Sec_Fetch_Site=site)[0], 201)
+
+    def test_a_cross_site_write_is_refused_with_a_valid_token_too(self):
+        token = bootstrap_overseer("overseer")
+        self.refused("POST", "/tasks", TASK, Origin=EVIL, Authorization="Bearer " + token)
+        self.assertEqual(self.not_refused("POST", "/tasks", TASK, Authorization="Bearer " + token)[0], 201)
+
+    def test_reads_from_another_origin_get_no_cors_grant(self):
+        for path in ("/health", "/tasks", "/jobs", "/studio"):
+            with self.subTest(path=path):
+                status, _, headers = self.not_refused("GET", path, Origin=EVIL)
+                self.assertEqual(status, 200)
+                self.assertIsNone(headers.get("Access-Control-Allow-Origin"))
+        for origin in (EVIL, "http://127.0.0.1:5177", "http://localhost:5177", self.own):
+            status, _, headers = self.send("OPTIONS", "/tasks", Origin=origin,
+                                           Access_Control_Request_Method="POST")
+            self.assertEqual(status, 204)
+            self.assertIsNone(headers.get("Access-Control-Allow-Origin"), origin)
+
+
+class LegitimateClientTests(GateBase):
+    def test_the_desktop_app_and_cli_shapes(self):
+        # Qt's QNetworkAccessManager, urllib and curl: Host is the URL's host:port, no Origin.
+        for host in (f"127.0.0.1:{self.port}", f"localhost:{self.port}", f"LocalHost:{self.port}",
+                     f"[::1]:{self.port}"):
+            with self.subTest(host=host):
+                self.assertEqual(self.not_refused("GET", "/health", host=host)[0], 200)
+                status, created, _ = self.not_refused("POST", "/tasks", TASK, host=host,
+                                                      content_type="application/json")
+                self.assertEqual(status, 201)
+                status, _, _ = self.not_refused("PATCH", f"/tasks/{created['id']}", {"status": "in_progress"},
+                                                host=host, content_type="application/json")
+                self.assertEqual(status, 200)
+        self.assertEqual(self.not_refused("PUT", "/settings/cloud", {"cloud": {"wandb": False}},
+                                          content_type="application/json")[0], 200)
+        self.assertEqual(self.not_refused("POST", f"/jobs/{ID}/image", b"\x89PNG", content_type="image/png",
+                                          X_Image_Name="a.png")[0], 400)  # reached the job store
+
+    def test_an_http_1_0_client_without_a_host_header(self):
+        self.assertEqual(self.not_refused("GET", "/health", host=None)[0], 200)
+        self.assertEqual(self.not_refused("POST", "/tasks", TASK, host=None)[0], 201)
+
+    def test_the_servers_own_studio_page(self):
+        # fetch() from http://<host>:<port>/studio: Origin is the origin the page was loaded from.
+        for name in ("127.0.0.1", "localhost"):
+            host = f"{name}:{self.port}"
+            with self.subTest(host=host):
+                self.assertEqual(self.not_refused("GET", "/studio", host=host, Sec_Fetch_Site="none")[0], 200)
+                self.assertEqual(self.not_refused("GET", "/jobs", host=host, Referer=f"http://{host}/studio",
+                                                  Sec_Fetch_Site="same-origin")[0], 200)
+                status, _, _ = self.not_refused(
+                    "POST", "/jobs", {"workflow": "nope", "prompt": "p", "seed": 1}, host=host,
+                    content_type="application/json", Origin=f"http://{host}",
+                    Referer=f"http://{host}/studio", Sec_Fetch_Site="same-origin")
+                self.assertEqual(status, 400)  # reached create_job, which rejects the workflow name
+
+    def test_a_job_worker_heartbeat(self):
+        status, parsed, _ = self.not_refused("POST", f"/jobs/pipeline/{ID}/heartbeat", {},
+                                             content_type="application/json", Authorization="Bearer nope")
+        self.assertEqual((status, parsed["error"]), (401, "invalid job token"))
+
+    def test_a_link_from_another_site_can_still_open_a_page(self):
+        status, _, _ = self.not_refused("GET", "/studio", Referer=EVIL + "/", Sec_Fetch_Site="cross-site")
+        self.assertEqual(status, 200)
+
+
+class HostHeaderTests(GateBase):
+    def bad_host(self, method: str, path: str, host: str, body=None) -> None:
+        status, parsed, _ = self.send(method, path, body, host=host)
+        self.assertEqual((status, parsed.get("error")), (403, BAD_HOST), f"{method} {path} {host}")
+
+    def test_a_rebound_name_is_refused_for_reads_and_writes(self):
+        other_port = self.port + 1 if self.port < 65535 else self.port - 1
+        for host in (f"evil.example:{self.port}", "evil.example", f"127.0.0.1.evil.example:{self.port}",
+                     f"localhost.evil.example:{self.port}", f"127.0.0.1:{other_port}", "127.0.0.1", "localhost",
+                     f"192.168.1.10:{self.port}", f"0.0.0.0:{self.port}", f"localhost.:{self.port}",
+                     f"127.0.0.1:{self.port}:1", f"user@127.0.0.1:{self.port}"):
+            with self.subTest(host=host):
+                for path in ("/health", "/studio", "/tasks", "/jobs", "/fs/roots", "/accounts"):
+                    self.bad_host("GET", path, host)
+                self.assertEqual(self.send("HEAD", "/media/file", host=host)[0], 403)  # no body on HEAD
+                self.bad_host("POST", "/tasks", host, TASK)
+                self.bad_host("OPTIONS", "/tasks", host)
+        self.assertEqual(tasks.list_tasks()["tasks"], [])
+
+    def test_a_rebound_page_with_a_matching_origin_is_still_refused(self):
+        host = f"evil.example:{self.port}"
+        status, parsed, _ = self.send("POST", "/tasks", TASK, host=host, Origin=f"http://{host}")
+        self.assertEqual((status, parsed.get("error")), (403, BAD_HOST))
+        self.assertEqual(tasks.list_tasks()["tasks"], [])
+
+
+class SshForwardedTests(GateBase):
+    session_kind = "ssh-forwarded"
+
+    def test_a_forwarded_port_differs_from_the_listening_port(self):
+        host = "localhost:9000" if self.port != 9000 else "localhost:9001"
+        self.assertEqual(self.not_refused("GET", "/health", host=host)[0], 200)
+        self.assertEqual(self.not_refused("POST", "/tasks", TASK, host=host)[0], 201)
+        self.assertEqual(self.not_refused("POST", "/tasks", TASK, host=host, Origin=f"http://{host}")[0], 201)
+        # Still a loopback name only, and still the same origin only.
+        self.assertEqual(self.send("GET", "/health", host="evil.example:9000")[0], 403)
+        self.refused("POST", "/tasks", TASK, host=host, Origin=EVIL)
+        self.refused("POST", "/tasks", TASK, host=host, Origin=f"http://127.0.0.1:{self.port}")
+
+
+class AllowListTests(GateBase):
+    config = ("allowed_origins: http://localhost:5177, moz-extension://ABC-123\n"
+              "allowed_hosts: desk.example:8443\n")
+
+    def test_listed_origins_may_write_and_get_cors(self):
+        for origin in ("http://localhost:5177", "moz-extension://abc-123"):
+            with self.subTest(origin=origin):
+                status, _, headers = self.not_refused("POST", "/tasks", TASK, Origin=origin,
+                                                      Sec_Fetch_Site="cross-site")
+                self.assertEqual(status, 201)
+                self.assertEqual(headers.get("Access-Control-Allow-Origin"), origin)
+                self.assertEqual(headers.get("Vary"), "Origin")
+                status, _, headers = self.send("OPTIONS", "/tasks", Origin=origin)
+                self.assertEqual(status, 204)
+                self.assertEqual(headers.get("Access-Control-Allow-Origin"), origin)
+                self.assertIn("authorization", headers["Access-Control-Allow-Headers"])
+        self.refused("POST", "/tasks", TASK, Origin="http://127.0.0.1:5177")  # not the listed spelling
+        self.refused("POST", "/tasks", TASK, Origin=EVIL)
+        self.assertNotEqual(self.send("GET", "/health", Origin=EVIL)[2].get("Access-Control-Allow-Origin"), EVIL)
+
+    def test_listed_hosts_are_served(self):
+        self.assertEqual(self.not_refused("GET", "/health", host="desk.example:8443")[0], 200)
+        self.assertEqual(self.not_refused("POST", "/tasks", TASK, host="Desk.Example:8443",
+                                          Origin="http://desk.example:8443")[0], 201)
+        self.assertEqual(self.send("GET", "/health", host="desk.example:8444")[0], 403)
+        self.assertEqual(self.send("GET", "/health", host="evil.example:8443")[0], 403)
+
+
+class NonLoopbackBindTests(unittest.TestCase):
+    """serve() refuses a non-loopback bind; a server built directly on one skips the Host check."""
+
+    def test_the_host_check_is_for_loopback_binds(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": tmp.name, "ROGUE_PLAY_HOT": tmp.name + "/hot"})
+        env.start()
+        self.addCleanup(env.stop)
+        server = DashboardHTTPServer(("127.0.0.1", 0))
+        self.addCleanup(server.server_close)
+        with patch.object(server, "server_address", ("0.0.0.0", server.server_port)):
+            self.assertTrue(_host_allowed(server, "desk.lan:8877"))
+            self.assertTrue(_host_allowed(server, "anything"))
+        self.assertFalse(_host_allowed(server, "desk.lan:8877"))
+
+
+if __name__ == "__main__":
+    unittest.main()
