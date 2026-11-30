@@ -162,12 +162,21 @@ struct AtlasGraphSubgraph {
   std::vector<std::string> members;
 };
 
+// Retired fiction entry from /lore/index `retired_names` (#305, #320).
+// Stored separately from live aliases so retired names NEVER resolve as live aliases.
+struct AtlasRetiredName {
+  std::string name;       // e.g. "Lady Séraphine", "Starlit Weaver-Duelist"
+  std::string former_of;  // Canonical id of the current entity (e.g. "aster", "charlotte")
+  SourceRef source;       // Citation to lore_bible §1 rule 5
+};
+
 struct AtlasIndex {
   int index_version = 0;
   AtlasPlate plate;
   std::vector<AtlasRegion> regions;
   std::vector<AtlasCharacter> characters;
   std::vector<AtlasFaction> factions;
+  std::vector<AtlasRetiredName> retired_names;
   std::string graph_source_anchor;
   std::vector<AtlasGraphNode> graph_nodes;
   std::vector<AtlasGraphEdge> graph_edges;

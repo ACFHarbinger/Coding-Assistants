@@ -33,6 +33,7 @@
 #include "dashboard/screens/atlas/shell/atlas_docs_health_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_mentions_section.hpp"
 #include "dashboard/screens/atlas/shell/atlas_open_questions_panel.hpp"
+#include "dashboard/screens/atlas/shell/atlas_retired_names_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
 
@@ -205,6 +206,28 @@ constexpr const char* kFixtureJson = R"json({
     }
   ],
   "factions": [],
+  "retired_names": [
+    {
+      "name": "Starlit Weaver-Duelist",
+      "former_of": "charlotte",
+      "source": {
+        "file": "docs/design/bibles/lore_bible.md",
+        "anchor": "#1-canon-rules",
+        "line": null,
+        "quote": "Charlotte's \"Starlit Weaver-Duelist\""
+      }
+    },
+    {
+      "name": "Lady Séraphine",
+      "former_of": "thalassa",
+      "source": {
+        "file": "docs/design/bibles/lore_bible.md",
+        "anchor": "#1-canon-rules",
+        "line": null,
+        "quote": "Boss 2's Lady Séraphine / Quicksilver Mirror"
+      }
+    }
+  ],
   "graph": {
     "source_anchor": "#7-relationship-map",
     "nodes": [
@@ -1742,6 +1765,118 @@ int main(int argc, char* argv[]) {
                 dp->displayed_decisions_count() == 4,
             "#319 reset_layout restores default Decisions filters");
     }
+  }
+
+  // 7n. (runs before 7i, which swaps in the full lore fixture) Retired-fiction panel in Gaps tab
+  //     and muted retired-name search / Ctrl+K hits (#320): grouped by name, Open Source at exact
+  //     line, jump to current entity, and retired names never resolve as live aliases.
+  {
+    auto* rp = w->retired_names_panel();
+    check(rp != nullptr, "#320 exposes AtlasRetiredNamesPanel in Gaps tab");
+
+    // Inject concordance payload carrying `kind: "retired"` occurrences for both retired names.
+    constexpr const char* kRetiredConcJson = R"json({
+      "entities": [],
+      "findings": [
+        {
+          "kind": "retired",
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#1-canon-rules",
+          "line": 2,
+          "context": "Retired fiction stays retired: Charlotte's Starlit Weaver-Duelist and Boss 2's Lady Séraphine.",
+          "text": "Lady Séraphine",
+          "entity_ids": ["thalassa"]
+        },
+        {
+          "kind": "retired",
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#1-canon-rules",
+          "line": 3,
+          "context": "Boss 2's Lady Séraphine stays retired.",
+          "text": "Lady Séraphine",
+          "entity_ids": ["thalassa"]
+        },
+        {
+          "kind": "retired",
+          "file": "docs/design/bibles/lore_bible.md",
+          "anchor": "#1-canon-rules",
+          "line": 4,
+          "context": "Charlotte's Starlit Weaver-Duelist stays retired.",
+          "text": "Starlit Weaver-Duelist",
+          "entity_ids": ["charlotte"]
+        }
+      ]
+    })json";
+    check(w->load_concordance_json(kRetiredConcJson), "#320 loads retired-rows concordance payload");
+    check(rp->visible_group_count() == 2 && rp->visible_occurrence_count() == 3,
+          "#320 Retired Names panel groups 3 retired occurrences across 2 retired names");
+    const QStringList titles = rp->group_titles();
+    check(titles.size() == 2 && titles[0] == QStringLiteral("Lady Séraphine → now Thalassa") &&
+              titles[1] == QStringLiteral("Starlit Weaver-Duelist → now Charlotte"),
+          "#320 Retired Names group titles show '<Retired> → now <Current>' ordered by count desc");
+
+    // Verify Open Source button inside Retired Names panel opens exact file & line read-only.
+    bool clicked_open = false;
+    for (auto* btn : rp->findChildren<QPushButton*>()) {
+      if (btn->text() == QStringLiteral("Open Source")) {
+        btn->click();
+        clicked_open = true;
+        break;
+      }
+    }
+    check(clicked_open &&
+              w->last_opened_source_file() == QStringLiteral("docs/design/bibles/lore_bible.md") &&
+              w->last_opened_source_line() == 2,
+          "#320 Open Source in Retired Names panel opens exact file:line read-only");
+    if (auto* dlg = w->active_source_dialog()) dlg->close();
+
+    // Hard check: retired name NEVER resolves as a live alias.
+    check(rp::dashboard::atlas_shell::find_character(w->index(), "Lady Séraphine") == nullptr &&
+              rp::dashboard::atlas_shell::find_character(w->index(), "Starlit Weaver-Duelist") ==
+                  nullptr,
+          "#320 retired names never resolve via find_character live alias lookup");
+
+    // Blank search shows 0 retired hits in Directory.
+    w->set_search_query({});
+    bool any_retired_blank = false;
+    for (const QString& lbl : w->directory_item_labels()) {
+      if (lbl.startsWith(QStringLiteral("Retired ·"))) any_retired_blank = true;
+    }
+    check(!any_retired_blank, "#320 empty search shows no retired hits in Directory");
+
+    // Typing ASCII "Lady Seraphine" shows muted retired hit and clicking it jumps to Thalassa.
+    w->select_character(QStringLiteral("charlotte"), false);
+    w->set_search_query(QStringLiteral("Lady Seraphine"));
+    int retired_row = -1;
+    const QStringList labels = w->directory_item_labels();
+    for (int i = 0; i < labels.size(); ++i) {
+      if (labels[i].contains(QStringLiteral("retired: was Boss 2's name → Thalassa"))) {
+        retired_row = i;
+        break;
+      }
+    }
+    check(retired_row >= 0,
+          "#320 ASCII search 'Lady Seraphine' surfaces muted 'retired: was Boss 2's name → Thalassa' hit");
+    check(w->click_directory_item_at(retired_row) &&
+              w->selected_id() == QStringLiteral("thalassa"),
+          "#320 clicking muted retired search hit jumps directly to current entity");
+
+    // Ctrl+K exposes retired-name command jumping to current entity.
+    w->select_character(QStringLiteral("charlotte"), false);
+    bool invoked_retired_cmd = false;
+    for (const auto& cmd : screen.commands()) {
+      if (cmd.id == "atlas.retired.lady_seraphine" && cmd.category == "Atlas — Retired") {
+        cmd.invoke();
+        invoked_retired_cmd = true;
+        break;
+      }
+    }
+    check(invoked_retired_cmd && w->selected_id() == QStringLiteral("thalassa"),
+          "#320 Ctrl+K retired command jumps directly to current entity");
+
+    // Restore clean search & original synthetic concordance before 7i.
+    w->set_search_query({});
+    w->load_concordance_json(kConcordanceJson);
   }
 
   // 7i. §7 Graph "How are they connected?" shortest-path finder (#313):

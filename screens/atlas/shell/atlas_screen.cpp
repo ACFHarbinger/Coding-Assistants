@@ -4,6 +4,7 @@
 #include "dashboard/screens/atlas/shell/atlas_connection_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_docs_health_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_mentions_section.hpp"
+#include "dashboard/screens/atlas/shell/atlas_retired_names_panel.hpp"
 #include "dashboard/screens/atlas/shell/atlas_saved_views_panel.hpp"
 
 #include <QAction>
@@ -492,6 +493,7 @@ void AtlasWidget::build_ui() {
     if (open_questions_panel_) open_questions_panel_->set_search_query(q);
     if (docs_health_panel_) docs_health_panel_->set_search_query(q);
     if (decisions_panel_) decisions_panel_->set_search_query(q);
+    if (retired_names_panel_) retired_names_panel_->set_search_query(q);
   });
   bar->addWidget(search_edit_, 1);
 
@@ -1183,11 +1185,11 @@ void AtlasWidget::build_ui() {
     const QString kind = item->data(Qt::UserRole).toString();
     const QString id = item->data(Qt::UserRole + 1).toString();
     set_drawer_tab(DrawerTab::Inspector);
-    if (kind == "pin") {
+    if (kind == "pin" || kind == "retired_pin") {
       select_pin(id, true);
-    } else if (kind == "who") {
+    } else if (kind == "who" || kind == "retired_who") {
       select_character(id, true);
-    } else if (kind == "faction") {
+    } else if (kind == "faction" || kind == "retired_faction") {
       select_faction(id);
     }
   });
@@ -1275,10 +1277,32 @@ void AtlasWidget::build_ui() {
             open_source_location(file_rel, QString(), line, true);
           });
   gaps_splitter_->addWidget(docs_health_panel_);
+
+  retired_names_panel_ = new AtlasRetiredNamesPanel(gaps_splitter_);
+  connect(retired_names_panel_, &AtlasRetiredNamesPanel::retry_requested, this,
+          [this]() { refresh_concordance(); });
+  connect(retired_names_panel_, &AtlasRetiredNamesPanel::open_source_requested, this,
+          [this](const QString& file_rel, const QString& anchor, int line) {
+            open_source_location(file_rel, anchor, line, true);
+          });
+  connect(retired_names_panel_, &AtlasRetiredNamesPanel::entity_jump_requested, this,
+          [this](const QString& entity_kind, const QString& entity_id) {
+            set_drawer_collapsed(false);
+            set_drawer_tab(DrawerTab::Inspector);
+            if (entity_kind == QStringLiteral("character")) {
+              select_character(entity_id, true);
+            } else if (entity_kind == QStringLiteral("region")) {
+              select_pin(entity_id, true);
+            } else if (entity_kind == QStringLiteral("faction")) {
+              select_faction(entity_id);
+            }
+          });
+  gaps_splitter_->addWidget(retired_names_panel_);
   gaps_splitter_->setStretchFactor(0, 2);
-  gaps_splitter_->setStretchFactor(1, 4);
-  gaps_splitter_->setStretchFactor(2, 4);
-  gaps_splitter_->setSizes({140, 310, 260});
+  gaps_splitter_->setStretchFactor(1, 3);
+  gaps_splitter_->setStretchFactor(2, 3);
+  gaps_splitter_->setStretchFactor(3, 3);
+  gaps_splitter_->setSizes({120, 220, 200, 210});
   drawer_stack_->addWidget(gaps_splitter_);
 
   // ---- Drawer Tab 3: Recent Lore Changes (#296) ----
@@ -2139,6 +2163,7 @@ void AtlasWidget::refresh_concordance() {
     concordance_error_ =
         QStringLiteral("Control API client not attached; cannot fetch /lore/concordance.");
     refresh_mentions_section();
+    refresh_retired_names_panel();
     emit concordance_load_completed(false);
     return;
   }
@@ -2147,6 +2172,7 @@ void AtlasWidget::refresh_concordance() {
   concordance_error_.clear();
   const uint64_t gen = ++concordance_generation_;
   refresh_mentions_section();
+  refresh_retired_names_panel();
 
   api_->get_json(QStringLiteral("/lore/concordance"),
                  [this, gen](const rp::dashboard::ApiResponse& resp) {
@@ -2159,6 +2185,7 @@ void AtlasWidget::refresh_concordance() {
                      concordance_error_ = QString::fromStdString(
                          format_concordance_fetch_error(resp.status, resp.error.toStdString(), raw));
                      refresh_mentions_section();
+                     refresh_retired_names_panel();
                      emit concordance_load_completed(false);
                      return;
                    }
@@ -2169,6 +2196,7 @@ void AtlasWidget::refresh_concordance() {
                      concordance_error_ = QStringLiteral("Invalid /lore/concordance payload: %1")
                                               .arg(QString::fromStdString(parse_err));
                      refresh_mentions_section();
+                     refresh_retired_names_panel();
                      emit concordance_load_completed(false);
                      return;
                    }
@@ -2188,6 +2216,7 @@ bool AtlasWidget::load_concordance_json(const std::string& json_text, std::strin
   refresh_mentions_section();
   refresh_completeness_card();
   if (sort_gaps_by_missing_) refresh_open_gaps();
+  refresh_retired_names_panel();
   return true;
 }
 
@@ -2220,6 +2249,7 @@ bool AtlasWidget::load_index_json(const std::string& json_text, std::string* err
   resolve_and_load_plate();
   refresh_directory();
   refresh_open_gaps();
+  refresh_retired_names_panel();
   apply_pending_navigation();
   refresh_inspector(false);
   return true;
@@ -2886,7 +2916,10 @@ void AtlasWidget::reset_layout() {
     gaps_sort_missing_btn_->setChecked(false);
     gaps_sort_missing_btn_->blockSignals(false);
   }
-  if (gaps_splitter_) gaps_splitter_->setSizes({140, 310, 260});
+  if (retired_names_panel_) {
+    retired_names_panel_->set_search_query({});
+  }
+  if (gaps_splitter_) gaps_splitter_->setSizes({120, 220, 200, 210});
   sync_map_change_highlights();
   refresh_directory();
   refresh_open_gaps();
@@ -3667,6 +3700,21 @@ void AtlasWidget::refresh_mentions_section() {
   sync_docs_health_entity_filter();
 }
 
+void AtlasWidget::refresh_retired_names_panel() {
+  if (!retired_names_panel_) return;
+  if (concordance_loading_ && !concordance_loaded_) {
+    retired_names_panel_->set_loading();
+    return;
+  }
+  if (!concordance_error_.isEmpty() && !concordance_loaded_) {
+    retired_names_panel_->set_error(concordance_error_);
+    return;
+  }
+  const LoreConcordance* conc_ptr = concordance_loaded_ ? &concordance_ : nullptr;
+  retired_names_panel_->set_summary(build_retired_names_summary(index_, conc_ptr));
+  retired_names_panel_->set_search_query(search_query());
+}
+
 void AtlasWidget::sync_docs_health_entity_filter() {
   if (!docs_health_panel_) return;
   if (selection_kind_ == SelectionKind::None || selected_id_.isEmpty() || !concordance_loaded_) {
@@ -4272,6 +4320,31 @@ void AtlasWidget::refresh_directory() {
     ++count;
   }
 
+  // Muted retired-name search hits (#320): shown only when searching, jumping to the current
+  // live entity without ever resolving as a live alias.
+  if (!q.isEmpty()) {
+    const auto retired_hits = search_retired_names(index_, search_query().toStdString());
+    for (const auto& hit : retired_hits) {
+      if (hit.former_of_id.empty() || hit.current_entity_kind.empty()) continue;
+      auto* item = new QListWidgetItem(QString::fromStdString(hit.directory_label));
+      item->setForeground(QColor(158, 142, 174));
+      QFont f = item->font();
+      f.setItalic(true);
+      item->setFont(f);
+      item->setToolTip(QString::fromStdString(hit.subtitle));
+      if (hit.current_entity_kind == "character") {
+        item->setData(Qt::UserRole, QStringLiteral("retired_who"));
+      } else if (hit.current_entity_kind == "region") {
+        item->setData(Qt::UserRole, QStringLiteral("retired_pin"));
+      } else if (hit.current_entity_kind == "faction") {
+        item->setData(Qt::UserRole, QStringLiteral("retired_faction"));
+      }
+      item->setData(Qt::UserRole + 1, QString::fromStdString(hit.former_of_id));
+      directory_list_->addItem(item);
+      ++count;
+    }
+  }
+
   if (tab_directory_btn_) {
     tab_directory_btn_->setText(QStringLiteral("Directory (%1)").arg(count));
   }
@@ -4329,6 +4402,25 @@ QStringList AtlasWidget::gaps_list_items() const {
     if (auto* item = gaps_list_->item(i)) out << item->text();
   }
   return out;
+}
+
+QStringList AtlasWidget::directory_item_labels() const {
+  QStringList out;
+  if (!directory_list_) return out;
+  for (int i = 0; i < directory_list_->count(); ++i) {
+    if (auto* item = directory_list_->item(i)) {
+      out.push_back(item->text());
+    }
+  }
+  return out;
+}
+
+bool AtlasWidget::click_directory_item_at(int row) {
+  if (!directory_list_ || row < 0 || row >= directory_list_->count()) return false;
+  auto* item = directory_list_->item(row);
+  if (!item) return false;
+  emit directory_list_->itemClicked(item);
+  return true;
 }
 
 void AtlasWidget::refresh_open_gaps() {
@@ -4635,6 +4727,25 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
     const QString cid = QString::fromStdString(ch.id);
     out.push_back({"atlas.who." + ch.id, "Go to Character: " + ch.name, "Atlas — Characters", "",
                    std::move(kw), [this, cid]() { widget_->select_character(cid, true); }});
+  }
+
+  // Muted Ctrl+K retired-name hits (#320): jump to the current live entity without ever
+  // resolving as a live alias.
+  for (const auto& hit : build_retired_name_commands(widget_->index())) {
+    if (hit.former_of_id.empty() || hit.current_entity_kind.empty()) continue;
+    const QString tid = QString::fromStdString(hit.former_of_id);
+    const std::string tkind = hit.current_entity_kind;
+    out.push_back({"atlas.retired." + retired_name_slug(hit.retired_name), hit.command_label,
+                   "Atlas — Retired", "", hit.command_keywords, [this, tid, tkind]() {
+                     if (tkind == "character") {
+                       widget_->select_character(tid, true);
+                     } else if (tkind == "region") {
+                       widget_->set_view_mode(AtlasViewMode::Map);
+                       widget_->select_pin(tid, true);
+                     } else if (tkind == "faction") {
+                       widget_->select_faction(tid);
+                     }
+                   }});
   }
 
   // Dynamic Ctrl+K "Connect X and Y" commands (#313).
