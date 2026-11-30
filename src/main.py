@@ -14,7 +14,7 @@ from src.dashboard.networks import network_plans
 from src.dashboard.stats import current_report
 from src.metrics.report import weekly_report
 from src.pipeline.store import JobStore
-from src.dashboard import meta, tasks
+from src.dashboard import meta, research_journals, research_runs, tasks
 from src.workflows.check import check_workflows
 
 
@@ -56,6 +56,8 @@ def main(argv: list[str] | None = None) -> int:
     docs_links_parser.add_argument("--json", action="store_true", help="Print JSON")
     docs_links_parser.add_argument(
         "--strict", action="store_true", help="Fail on breaks outside the baseline")
+    research_journals.add_cli_parser(sub)
+    research_runs.add_cli_parser(sub)
     tasks.add_cli_parsers(sub)
     meta.add_cli_parsers(sub)
     args = parser.parse_args(argv)
@@ -104,6 +106,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "docs-links":
         from src.dashboard import docs_links
         return docs_links.run(repo_root(), as_json=args.json, strict=args.strict)
+    if args.command == "research-journals":
+        return research_journals.run_cli(args)
+    if args.command == "research-runs":
+        return research_runs.run_cli(args)
     if args.command == "task":
         return tasks.run_cli(args)
     if args.command == "meta":

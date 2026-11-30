@@ -22,6 +22,7 @@ from src.dashboard import lore_portraits
 from src.dashboard import lore_changes  # Mistral Cross #294: GET /lore/changes route only
 from src.dashboard import lore_decisions  # Mistral Cross #321: GET /lore/decisions route only
 from src.dashboard import lore_open_questions  # Kimi Cross #299: GET /lore/open-questions route only
+from src.dashboard import research_journals, research_runs  # round 11l: Research screen
 from src.dashboard.ledger import hash_model, ledger_rows
 from src.dashboard.overview import overview
 from src.dashboard.provenance_view import provenance
@@ -58,6 +59,10 @@ _EXTRACT_RUN = re.compile(r"^/extract/runs/([a-f0-9]{32})/frames$")
 _EXTRACT_PREVIEW_STATUS = re.compile(r"^/extract/preview/([^/]+)/status$")
 _PORTRAIT = re.compile(r"^/lore/portrait/([a-z0-9_]{1,48})$")
 _CHANGES_DIFF = re.compile(r"^/lore/changes/([^/]+)/diff$")  # Mistral Cross #316
+# Round 11l Research screen: journals and style-lab runs (writes are overseer routes).
+_R_JOURNAL = re.compile(r"^/research/journals/([a-z0-9][a-z0-9-]{0,63})(?:/(sessions|rows))?$")
+_R_JOB = re.compile(r"^/research/runs/jobs/([a-f0-9]{32})(/cancel)?$")
+_R_RUN = re.compile(r"^/research/runs/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})(?:/(image|sfw))?$")
 
 
 def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
@@ -70,7 +75,69 @@ def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
         raise JobError(f"{key} must be an integer") from exc
 
 
+def _research_claims(method: str, path: str) -> bool:
+    if path == "/research/journals":
+        return method == "GET"
+    journal = _R_JOURNAL.fullmatch(path)
+    if journal:
+        return method == ("GET" if journal.group(2) is None else "POST")
+    if path == "/research/runs":
+        return method in {"GET", "POST"}
+    if path == "/research/runs/jobs":
+        return method == "GET"
+    job = _R_JOB.fullmatch(path)
+    if job:
+        return method == ("POST" if job.group(2) else "GET")
+    run = _R_RUN.fullmatch(path)
+    if run and run.group(1) != "jobs":
+        action = run.group(2)
+        return (method == "GET" and action in {None, "image"}) or (method == "PUT" and action == "sfw")
+    return False
+
+
+def _research(method: str, path: str, query: dict[str, list[str]], body: dict | None):
+    json_type = "application/json; charset=utf-8"
+    if method == "GET" and path == "/research/journals":
+        return 200, research_journals.list_journals(), json_type
+    journal = _R_JOURNAL.fullmatch(path)
+    if journal:
+        jid, action = journal.groups()
+        if method == "GET" and action is None:
+            return 200, research_journals.get_journal(jid), json_type
+        if method == "POST" and action == "sessions":
+            return 201, research_journals.append_session(jid, body or {}), json_type
+        if method == "POST" and action == "rows":
+            return 201, research_journals.append_row(jid, body or {}), json_type
+        return None
+    if method == "GET" and path == "/research/runs":
+        return 200, research_runs.list_runs((query.get("prefix") or [""])[0]), json_type
+    if method == "POST" and path == "/research/runs":
+        return 202, {"job": research_runs.launcher().submit(body or {})}, json_type
+    if method == "GET" and path == "/research/runs/jobs":
+        return 200, research_runs.launcher().list(), json_type
+    job = _R_JOB.fullmatch(path)
+    if job:
+        if method == "POST" and job.group(2):
+            return 200, {"job": research_runs.launcher().cancel(job.group(1))}, json_type
+        if method == "GET" and not job.group(2):
+            return 200, {"job": research_runs.launcher().get(job.group(1))}, json_type
+        return None
+    run = _R_RUN.fullmatch(path)
+    if run and run.group(1) != "jobs":
+        name, action = run.groups()
+        if method == "GET" and action is None:
+            return 200, research_runs.get_run(name), json_type
+        if method == "GET" and action == "image":
+            data = research_runs.image_bytes(name, (query.get("file") or [""])[0], (query.get("set") or ["run"])[0])
+            return 200, data, "image/png"
+        if method == "PUT" and action == "sfw":
+            return 200, research_runs.save_sfw(name, body or {}), json_type
+    return None
+
+
 def claims(method: str, path: str) -> bool:
+    if path.startswith("/research/"):
+        return _research_claims(method, path)
     if path == "/worktrees" and method == "GET":
         return True
     if path == "/worktree" and method == "PUT":
@@ -159,6 +226,8 @@ def claims(method: str, path: str) -> bool:
 
 def handle(method: str, path: str, query: dict[str, list[str]], body: dict | None, raw: bytes, image_name: str | None):
     """Return (status, payload, content_type) or None."""
+    if path.startswith("/research/"):
+        return _research(method, path, query, body)
     if method == "GET" and path == "/worktrees":
         return 200, worktrees.state(), "application/json; charset=utf-8"
     if method == "PUT" and path == "/worktree":

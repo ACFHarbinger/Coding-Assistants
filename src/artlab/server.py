@@ -298,6 +298,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             return False
         return (path in {"/filters", "/settings", "/sources", "/training", "/comfy", "/worktree", "/tasks", "/tasks/read"}
                 or path.startswith(("/filters/", "/settings/", "/sources/", "/training/", "/comfy/", "/tasks/"))
+                or path.startswith("/research/")  # round 11l: journal appends, SFW checks, run launches
                 or path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview",
                             "/extract/still", "/extract/export-job", "/extract/delete"}  # #202: overseer-only
                 or path.endswith(("/promote", "/adult-confirm")))
