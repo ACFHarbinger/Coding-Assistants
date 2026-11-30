@@ -6,6 +6,7 @@ No metrics venv, GPU or run folders needed. The edge tests skip when numpy is ab
 
 from __future__ import annotations
 
+import os
 import sys
 import textwrap
 import unittest
@@ -202,6 +203,53 @@ class PairDeltaTests(unittest.TestCase):
     def test_shot_index(self):
         self.assertEqual(sx.shot_index("dev5_cheer_stand_s101.png"), 4)
         self.assertIsNone(sx.shot_index("eval_x.png"))
+
+
+class SlotPoolTests(unittest.TestCase):
+    def test_slot_device(self):
+        self.assertEqual(sx.slot_device({"cuda": "1"}, {}), "cuda:1")
+        self.assertEqual(sx.slot_device({"cuda": "1"}, {"CUDA_VISIBLE_DEVICES": "1"}), "cuda")
+        self.assertEqual(sx.slot_device({"cuda": "1"}, {"ROGUE_PLAY_METRICS_DEVICE": "cpu"}), "cpu")
+        self.assertIsNone(sx.slot_device({"cuda": None}, {}))
+        self.assertIsNone(sx.slot_device(None, {}))
+
+    def test_hold_takes_a_pool_slot_then_keeps_it_and_drops_models_on_release(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            lock = Path(tmp) / "gpu-1.lock"
+            slot = {"index": 1, "url": "http://127.0.0.1:8189", "cuda": "1", "lock": lock}
+            calls = []
+
+            def acquire():
+                calls.append(1)
+                return open(lock, "a+"), slot  # noqa: SIM115 — closed by release()
+
+            hold = sx.GpuHold(acquire=acquire)
+            built = []
+            scorer = sx.LazyScorer(hold, factory=lambda device: built.append(device) or _FakeScorer())
+            self.assertEqual(scorer.settings, sx.cpu_settings())
+            self.assertEqual(built, [])  # nothing loaded or locked until a feature is needed
+            self.assertIsNone(hold.fh)
+            scorer.features(Path("a.png"))
+            self.assertEqual(built, ["cuda:1"] if "CUDA_VISIBLE_DEVICES" not in os.environ else ["cuda"])
+            hold.release()
+            self.assertIsNone(scorer._real)  # models dropped with the slot
+            hold.ensure()  # a later hold waits for the same slot, not the pool
+            self.assertEqual(calls, [1])
+            self.assertIs(hold.slot, slot)
+            hold.release()
+
+
+class _FakeScorer:
+    def refs(self, split):
+        return {}
+
+    def features(self, path):
+        return {}
+
+    def metrics(self, feat, split, filename):
+        return {}
 
 
 if __name__ == "__main__":
