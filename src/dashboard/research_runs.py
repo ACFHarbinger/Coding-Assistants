@@ -321,7 +321,7 @@ def graph_bytes(name: str, file: str) -> bytes:
         raise JobError("bad graph file name", 400)
     root = run / "graphs"
     path = root / file
-    if not _inside(path, root):
+    if not _inside(path, root) or not _inside(path, runs_root()):  # graphs/ itself may be a symlink
         raise JobError("path escapes its root", 400)
     if not path.is_file():
         raise JobError("graph not found", 404)
@@ -358,6 +358,8 @@ def image_file(name: str, file: str, which: str = "run") -> Path:
         if root is None:
             raise JobError("no such image set", 404)
         path = root / file
+        if not _inside(path, runs_root()):  # the image folder itself may be a symlink
+            raise JobError("path escapes its root", 400)
     if not _inside(path, root):
         raise JobError("path escapes its root", 400)
     if not path.is_file():

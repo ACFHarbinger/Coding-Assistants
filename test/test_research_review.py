@@ -187,6 +187,37 @@ class CrossSiteTests(RunsBase):
                 self.assertEqual(self._post("/research/runs", body, origin), 202)
 
 
+# --------------------------------------------------------------------- runs root containment
+
+class RunsContainmentTests(RunsBase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.run = self.runs / "_agent_claude_r1"
+        _write(self.run / "config.json", self.cfg)
+        _write(self.run / "summary.json", {"base": "base_v2", "shots": "all"})
+        self.outside = self.tmp / "outside"
+        _write(self.outside / "secret.png", b"secret")
+        _write(self.outside / "secret.json", {"token": "secret"})
+
+    def test_image_set_folder_that_is_a_symlink_out_of_the_runs_root(self):
+        os.symlink(self.outside, self.run / "images")
+        os.symlink(self.outside, self.run / "full16")
+        for which in ("run", "full16"):
+            with self.subTest(which=which), self.assertRaises(JobError) as ctx:
+                rr.image_bytes("_agent_claude_r1", "secret.png", which)
+            self.assertEqual(ctx.exception.status, 400)
+
+    def test_graphs_folder_that_is_a_symlink_out_of_the_runs_root(self):
+        os.symlink(self.outside, self.run / "graphs")
+        with self.assertRaises(JobError) as ctx:
+            rr.graph_bytes("_agent_claude_r1", "secret.json")
+        self.assertEqual(ctx.exception.status, 400)
+
+    def test_image_set_symlinked_to_another_run_still_serves(self):
+        os.symlink(self.runs / "base_v2" / "images", self.run / "full16")
+        self.assertEqual(rr.image_bytes("_agent_claude_r1", SHOT_FILES[0], "full16"), PNG)
+
+
 # --------------------------------------------------------------------- journal appends
 
 JOURNAL = textwrap.dedent("""\
