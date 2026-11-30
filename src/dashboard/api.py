@@ -83,13 +83,15 @@ def _research_claims(method: str, path: str) -> bool:
         return method == ("GET" if journal.group(2) is None else "POST")
     if path == "/research/runs":
         return method in {"GET", "POST"}
-    if path == "/research/runs/jobs":
+    if path in {"/research/runs/jobs", "/research/runs/lineage", "/research/comfy/queue", "/research/gpu-lock"}:
         return method == "GET"
+    if path == "/research/runs/sweep":
+        return method == "POST"
     job = _R_JOB.fullmatch(path)
     if job:
         return method == ("POST" if job.group(2) else "GET")
     run = _R_RUN.fullmatch(path)
-    if run and run.group(1) != "jobs":
+    if run and run.group(1) not in {"jobs", "lineage", "sweep"}:
         action = run.group(2)
         return (method == "GET" and action in {None, "image", "graph"}) or (method == "PUT" and action == "sfw")
     return False
@@ -115,6 +117,14 @@ def _research(method: str, path: str, query: dict[str, list[str]], body: dict | 
         return 202, {"job": research_runs.launcher().submit(body or {})}, json_type
     if method == "GET" and path == "/research/runs/jobs":
         return 200, research_runs.launcher().list(), json_type
+    if method == "GET" and path == "/research/runs/lineage":
+        return 200, research_runs.lineage(), json_type
+    if method == "POST" and path == "/research/runs/sweep":
+        return 202, research_runs.launcher().submit_sweep(body or {}), json_type
+    if method == "GET" and path == "/research/comfy/queue":
+        return 200, research_runs.comfy_queue(), json_type
+    if method == "GET" and path == "/research/gpu-lock":
+        return 200, research_runs.gpu_lock_state(), json_type
     job = _R_JOB.fullmatch(path)
     if job:
         if method == "POST" and job.group(2):
@@ -123,7 +133,7 @@ def _research(method: str, path: str, query: dict[str, list[str]], body: dict | 
             return 200, {"job": research_runs.launcher().get(job.group(1))}, json_type
         return None
     run = _R_RUN.fullmatch(path)
-    if run and run.group(1) != "jobs":
+    if run and run.group(1) not in {"jobs", "lineage", "sweep"}:
         name, action = run.groups()
         if method == "GET" and action is None:
             return 200, research_runs.get_run(name), json_type

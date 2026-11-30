@@ -12,6 +12,11 @@ Roots come from the environment (never hard-coded home paths):
 The launcher is an in-process queue with one worker thread: one job at a time. The
 worker holds ``<runs root>/_claude_lab/gpu.lock`` (``fcntl.flock`` LOCK_EX) for the whole
 render and score, and tells ``exp.py`` it already holds it (``ROGUE_PLAY_GPU_LOCK_HELD=1``).
+
+Read-only views for the Runs tab: ``lineage()`` (runs as a forest by base, joined with
+the journal rows that cite them; the leaderboard reads the same nodes), ``comfy_queue()``
+(ComfyUI ``/queue`` summary, 503 when ComfyUI is down) and ``gpu_lock_state()``.
+``RunLauncher.submit_sweep`` queues one edit template over up to 12 values.
 """
 
 from __future__ import annotations
@@ -50,6 +55,10 @@ _SHOT = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 _AGENT = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 _EXP_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
 _AGENT_RUN = re.compile(r"^_agent_(gemini_[a-c]|[a-z0-9]+)_")
+# Names the routes use under /research/runs/ that can never be run folders.
+_RESERVED = {LAB_DIR, "jobs", "lineage", "sweep"}
+STANDARD_SEEDS = (101, 202)
+SWEEP_MAX = 12
 _SCORE_FILES = {"dev": "score_dev_sfw.json", "eval": "score_eval_sfw.json"}
 _NOTE_FILES = ("SFW_NOTE.txt", "SUPERSEDED.txt")
 
@@ -96,7 +105,7 @@ def _inside(path: Path, root: Path) -> bool:
 
 
 def run_dir(name: str, *, must_exist: bool = True) -> Path:
-    if not isinstance(name, str) or not _RUN_NAME.fullmatch(name) or name in {LAB_DIR, "jobs"} or ".." in name:
+    if not isinstance(name, str) or not _RUN_NAME.fullmatch(name) or name in _RESERVED or ".." in name:
         raise JobError("bad run name", 400)
     root = runs_root()
     path = root / name
@@ -397,6 +406,180 @@ def save_sfw(name: str, payload: dict) -> dict:
     return merged
 
 
+# --------------------------------------------------------------------- lineage + leaderboard
+
+def _seeds(config: dict | None) -> list[int] | None:
+    if not isinstance(config, dict) or not isinstance(config.get("workflow_defaults"), dict):
+        return None
+    seeds = config["workflow_defaults"].get("seeds")
+    if not isinstance(seeds, list) or not all(isinstance(x, int) and not isinstance(x, bool) for x in seeds):
+        return None
+    return list(seeds)
+
+
+def _cited_run(cell: str | None) -> str | None:
+    """Run folder a journal Run cell names (a bare name or a path ending in it)."""
+    if not isinstance(cell, str):
+        return None
+    name = cell.strip().rstrip("/").rsplit("/", 1)[-1]
+    return name if _RUN_NAME.fullmatch(name or "-") and name not in _RESERVED else None
+
+
+def journal_index(journals: list[dict] | None = None) -> dict:
+    """Journal rows keyed by the run they cite, plus each journal's ID -> run map.
+
+    Returns ``{"by_run": {run: {journal, id, verdict, verdict_text, base}},
+    "id_runs": {journal: {row id: run}}}``. Sessions are newest first, so the first
+    row that cites a run (the newest) wins. A journal that fails to load is skipped.
+    """
+    from src.dashboard import research_journals  # local: keeps the runs CLI light
+
+    if journals is None:
+        journals = []
+        try:
+            listed = research_journals.list_journals()["journals"]
+        except (JobError, OSError, KeyError):
+            listed = []
+        for summary in listed:
+            try:
+                journals.append(research_journals.get_journal(summary["id"]))
+            except (JobError, OSError, KeyError):
+                continue
+    by_run: dict = {}
+    id_runs: dict = {}
+    for journal in journals:
+        jid = journal.get("id") or ""
+        ids = id_runs.setdefault(jid, {})
+        for session in journal.get("sessions") or []:
+            for row in session.get("rows") or []:
+                run = _cited_run(row.get("run"))
+                if not run:
+                    continue
+                ids.setdefault(row.get("id") or "", run)
+                by_run.setdefault(run, {"journal": jid, "id": row.get("id"), "verdict": row.get("verdict"),
+                                        "verdict_text": row.get("verdict_text"), "base": row.get("base")})
+    return {"by_run": by_run, "id_runs": id_runs}
+
+
+def _split_node(pair: dict | None) -> dict | None:
+    if not isinstance(pair, dict) or not isinstance(pair.get("value"), (int, float)):
+        return None
+    has_delta = isinstance(pair.get("delta"), (int, float))
+    return {"value": pair["value"], "delta": pair["delta"] if has_delta else None,
+            "delta_from": "summary" if has_delta else None}
+
+
+def lineage(journals: list[dict] | None = None) -> dict:
+    """Runs as a forest by base, for the lineage view and the leaderboard.
+
+    A node's parent is its recorded base (summary.json, change.txt ``BASE=`` or the
+    config) when that run exists. Otherwise, when a journal row cites the run, its Base
+    cell is resolved through the same journal's row IDs to the run that row cites. No
+    parent (or a cycle) makes the node a root. DEV/EVAL deltas come from summary.json,
+    or are computed against the parent's score when the summary has none.
+    """
+    listed = list_runs()
+    index = journal_index(journals)
+    runs = listed["runs"]
+    names = {r["name"] for r in runs}
+    nodes: dict[str, dict] = {}
+    for r in runs:
+        seeds = _seeds(_config(run_dir(r["name"])))
+        cite = index["by_run"].get(r["name"]) or {}
+        ids = index["id_runs"].get(cite.get("journal", ""), {})
+        parent, via = None, None
+        if r["base"] in names and r["base"] != r["name"]:
+            parent, via = r["base"], "run"
+        else:
+            for label in (cite.get("base"), r["base"]):
+                target = ids.get(label) if label else None
+                if target in names and target != r["name"]:
+                    parent, via = target, "journal"
+                    break
+        nodes[r["name"]] = {
+            "name": r["name"], "agent": r["agent"], "change": r["change"], "shots": r["shots"],
+            "base": r["base"], "base_label": r["base"] or cite.get("base"),
+            "parent": parent, "parent_via": via, "mtime": r["mtime"],
+            "dev": _split_node(r["dev"]), "eval": _split_node(r["eval"]),
+            "seeds": seeds, "standard_seeds": None if seeds is None else tuple(seeds) == STANDARD_SEEDS,
+            "verdict": cite.get("verdict"), "verdict_text": cite.get("verdict_text"),
+            "journal": cite.get("journal"), "row_id": cite.get("id"),
+        }
+    # Break cycles: walk up from each node; a revisit drops the edge that closes the loop.
+    for name in sorted(nodes):
+        seen = {name}
+        cur = nodes[name]
+        while cur["parent"] is not None:
+            if cur["parent"] in seen:
+                cur["parent"], cur["parent_via"] = None, None
+                break
+            seen.add(cur["parent"])
+            cur = nodes[cur["parent"]]
+    # Fill missing deltas from the parent's score.
+    for node in nodes.values():
+        parent = nodes.get(node["parent"]) if node["parent"] else None
+        for split in ("dev", "eval"):
+            mine = node[split]
+            theirs = parent[split] if parent else None
+            if mine and mine["delta"] is None and theirs:
+                mine["delta"] = round(mine["value"] - theirs["value"], 4)
+                mine["delta_from"] = "parent"
+    ordered = [nodes[r["name"]] for r in runs]
+    edges = [{"from": n["parent"], "to": n["name"], "via": n["parent_via"]} for n in ordered if n["parent"]]
+    roots = [n["name"] for n in ordered if not n["parent"]]
+    return {"root": listed["root"], "nodes": ordered, "edges": edges, "roots": roots}
+
+
+# --------------------------------------------------------------------- queue watcher
+
+def comfy_queue(timeout: float = 2.0) -> dict:
+    """Compact summary of ComfyUI's own ``/queue`` (read-only). 503 when it does not answer."""
+    try:
+        with urllib.request.urlopen(f"{comfy_url()}/queue", timeout=timeout) as resp:
+            data = json.loads(resp.read(4 * 1024 * 1024).decode("utf-8"))
+    except (urllib.error.URLError, OSError, ValueError, UnicodeError) as exc:
+        raise JobError(f"ComfyUI is not answering at {comfy_url()}/queue ({type(exc).__name__})", 503) from exc
+    if not isinstance(data, dict):
+        raise JobError("ComfyUI /queue reply is not an object", 502)
+
+    def items(key: str, state: str) -> list[dict]:
+        out = []
+        entries = data.get(key)
+        for entry in entries if isinstance(entries, list) else []:
+            if not isinstance(entry, list) or len(entry) < 2:
+                continue
+            number, prompt_id = entry[0], entry[1]
+            graph = entry[2] if len(entry) > 2 and isinstance(entry[2], dict) else {}
+            ok = isinstance(number, (int, float)) and not isinstance(number, bool)
+            out.append({"state": state, "number": number if ok else None,
+                        "prompt_id": str(prompt_id)[:64], "nodes": len(graph)})
+        return out
+
+    running = items("queue_running", "running")
+    pending = sorted(items("queue_pending", "pending"), key=lambda i: (i["number"] is None, i["number"] or 0))
+    return {"running": len(running), "pending": len(pending), "items": (running + pending)[:25]}
+
+
+def gpu_lock_state() -> dict:
+    """``held`` when someone holds an exclusive flock on the GPU lock file, else ``free``."""
+    path = gpu_lock_path()
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_CLOEXEC", 0))
+    except FileNotFoundError:
+        return {"lock": "free"}
+    except OSError as exc:
+        raise JobError(f"cannot read the GPU lock: {exc.strerror}", 500) from exc
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return {"lock": "held"}
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        return {"lock": "free"}
+    finally:
+        os.close(fd)
+
+
 # --------------------------------------------------------------------- launcher
 
 def comfy_up(timeout: float = 3.0) -> bool:
@@ -445,15 +628,49 @@ class RunLauncher:
                 job = self._jobs[jid]
                 if job["name"] == request["run"] and job["status"] not in _TERMINAL:
                     raise JobError(f"a job for {request['run']} is already queued", 409)
-            jid = uuid.uuid4().hex
-            job = {"id": jid, "status": "queued", "name": request["run"], "request": request,
-                   "log_tail": collections.deque(maxlen=self._tail), "created": time.time(),
-                   "started": None, "ended": None, "result": None, "error": None, "returncode": None}
-            self._jobs[jid] = job
-            self._order.append(jid)
-            self._ensure_worker()
-            self._queue.put(jid)
-            return self._view(job)
+            return self._enqueue(request)
+
+    def submit_sweep(self, payload: dict) -> dict:
+        """Queue one edit template over a list of values: jobs ``<name>_<i>`` (1-based).
+
+        Every job is validated before any is queued; nothing is queued on a refusal.
+        """
+        payload = payload or {}
+        template = payload.get("template")
+        if not isinstance(template, str) or "{v}" not in template:
+            raise JobError("template must be a python edit containing {v}", 400)
+        values = payload.get("values")
+        if not isinstance(values, list) or not values:
+            raise JobError("values must be a non-empty list", 400)
+        if len(values) > SWEEP_MAX:
+            raise JobError(f"a sweep is capped at {SWEEP_MAX} values", 400)
+        texts = []
+        for v in values:
+            if isinstance(v, bool) or not isinstance(v, (str, int, float)):
+                raise JobError("each value must be a string or a number", 400)
+            text = str(v).strip()
+            if not text or len(text) > 200 or "\n" in text or "\r" in text:
+                raise JobError(f"bad sweep value {str(v)[:40]!r}", 400)
+            texts.append(text)
+        if len(set(texts)) != len(texts):
+            raise JobError("sweep values must be distinct", 400)
+        name = payload.get("name")
+        if not isinstance(name, str) or not _EXP_NAME.fullmatch(name):
+            raise JobError("name must be letters, digits, _ . - (up to 80)", 400)
+        requests = []
+        for i, text in enumerate(texts, start=1):
+            one = {k: payload.get(k) for k in ("agent", "base", "shots")}
+            one["name"] = f"{name}_{i}"
+            one["edit"] = template.replace("{v}", text)
+            requests.append(self._validate(one))
+        if not self._health():
+            raise JobError(f"ComfyUI is not answering at {comfy_url()}/system_stats", 503)
+        with self._mutex:
+            active = {self._jobs[j]["name"] for j in self._order if self._jobs[j]["status"] not in _TERMINAL}
+            clash = [r["run"] for r in requests if r["run"] in active]
+            if clash:
+                raise JobError(f"a job for {clash[0]} is already queued", 409)
+            return {"jobs": [self._enqueue(request) for request in requests]}
 
     def list(self) -> dict:
         with self._mutex:
@@ -492,6 +709,18 @@ class RunLauncher:
         return self.get(job_id)
 
     # -- internals
+    def _enqueue(self, request: dict) -> dict:
+        """Add one validated job (the caller holds the mutex)."""
+        jid = uuid.uuid4().hex
+        job = {"id": jid, "status": "queued", "name": request["run"], "request": request,
+               "log_tail": collections.deque(maxlen=self._tail), "created": time.time(),
+               "started": None, "ended": None, "result": None, "error": None, "returncode": None}
+        self._jobs[jid] = job
+        self._order.append(jid)
+        self._ensure_worker()
+        self._queue.put(jid)
+        return self._view(job)
+
     def _validate(self, payload: dict) -> dict:
         name = payload.get("name")
         if not isinstance(name, str) or not _EXP_NAME.fullmatch(name):

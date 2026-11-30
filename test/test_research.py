@@ -758,5 +758,271 @@ class ResearchApiTests(RunsBase):
         self.assertIn("ComfyUI", out["error"])
 
 
+    # -- round 11m: lineage, sweep, queue watcher routes
+
+    def test_lineage_route_joins_journal_verdicts(self):
+        status, out = self._req("GET", "/research/runs/lineage")
+        self.assertEqual(status, 200)
+        nodes = {n["name"]: n for n in out["nodes"]}
+        self.assertEqual(nodes["_agent_claude_g_cfg30"]["verdict"], "candidate")
+        self.assertEqual(nodes["_agent_claude_g_cfg30"]["row_id"], "g_cfg30")
+        self.assertEqual(nodes["_agent_claude_g_cfg30"]["parent"], "base_v2")
+        self.assertIn({"from": "base_v2", "to": "_agent_claude_g_cfg30", "via": "run"}, out["edges"])
+        self.assertIn("base_v2", out["roots"])
+        # "lineage" and "sweep" are route names, never run folders.
+        for path in ("/research/runs/lineage/image?file=a.png", "/research/runs/sweep"):
+            status, _ = self._req("GET", path)
+            self.assertEqual(status, 404, path)
+
+    def test_sweep_route_is_overseer_only_and_atomic(self):
+        payload = {"name": "sw", "agent": "claude", "base": "base_v2", "shots": "all",
+                   "template": "w['cfg']={v}", "values": ["3.0", "3.5"]}
+        status, _ = self._req("POST", "/research/runs/sweep", payload, auth=False)
+        self.assertEqual(status, 401)
+        for bad, code in (({**payload, "base": "../etc"}, 400), ({**payload, "template": "w['cfg']=3"}, 400),
+                          ({**payload, "values": [str(i) for i in range(13)]}, 400)):
+            status, out = self._req("POST", "/research/runs/sweep", bad)
+            self.assertEqual(status, code, out)
+        self.assertEqual(rr.launcher().list()["jobs"], [])
+        status, out = self._req("POST", "/research/runs/sweep", payload)
+        self.assertEqual(status, 202, out)
+        self.assertEqual([j["name"] for j in out["jobs"]], ["_agent_claude_sw_1", "_agent_claude_sw_2"])
+        self.assertEqual([j["request"]["edit"] for j in out["jobs"]], ["w['cfg']=3.0", "w['cfg']=3.5"])
+        for job in out["jobs"]:
+            rr.launcher().wait(job["id"])
+
+    def test_comfy_queue_route_and_gpu_lock(self):
+        with patch.dict(os.environ, {"COMFYUI_URL": f"http://127.0.0.1:{_dead_port()}"}):
+            status, out = self._req("GET", "/research/comfy/queue")
+        self.assertEqual(status, 503)
+        self.assertIn("ComfyUI", out["error"])
+        fake = _FakeComfy({"queue_running": [[7, "abc", {"1": {}, "2": {}}, {}, []]], "queue_pending": []})
+        self.addCleanup(fake.close)
+        with patch.dict(os.environ, {"COMFYUI_URL": fake.url}):
+            status, out = self._req("GET", "/research/comfy/queue")
+        self.assertEqual(status, 200)
+        self.assertEqual((out["running"], out["pending"]), (1, 0))
+        self.assertEqual(out["items"][0], {"state": "running", "number": 7, "prompt_id": "abc", "nodes": 2})
+        status, out = self._req("GET", "/research/gpu-lock")
+        self.assertEqual((status, out), (200, {"lock": "free"}))
+        status, _ = self._req("POST", "/research/gpu-lock", {})
+        self.assertIn(status, {401, 403, 404, 405})
+
+
+# --------------------------------------------------------------------- round 11m: lineage, queue, sweep
+
+def _dead_port() -> int:
+    import socket
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+class _FakeComfy:
+    """Tiny ComfyUI stand-in: answers /queue and /system_stats on a loopback port."""
+
+    def __init__(self, queue: dict) -> None:
+        import http.server
+        import threading
+
+        body = json.dumps(queue).encode()
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802 — http.server API
+                payload = body if self.path == "/queue" else b"{}"
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *args):
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def close(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+
+
+def _journal(rows: list[dict], jid: str = "line") -> dict:
+    return {"id": jid, "sessions": [{"rows": [{"verdict_text": r.get("verdict"), **r} for r in rows]}]}
+
+
+class LineageTests(RunsBase):
+    def setUp(self) -> None:
+        super().setUp()
+        std = {"workflow_defaults": {"seeds": [101, 202]}, "shots": {}}
+        # c3: score-only child of base_v2 through the journal (v2 -> base_v2).
+        _write(self.runs / "_agent_claude_c3" / "config.json", std)
+        _write(self.runs / "_agent_claude_c3" / "score_dev_sfw.json", _score(0.7549, SHOT_FILES))
+        # A child recorded in change.txt (BASE=) without a summary: delta comes from the parent.
+        _write(self.runs / "_agent_claude_child" / "config.json", std)
+        _write(self.runs / "_agent_claude_child" / "change.txt", "# BASE=_agent_claude_c3\nw['steps']=36\n")
+        _write(self.runs / "_agent_claude_child" / "score_dev_sfw.json", _score(0.7500, SHOT_FILES))
+        # Other seeds.
+        _write(self.runs / "_agent_codex_seeds" / "config.json", {"workflow_defaults": {"seeds": [303, 404]}})
+        _write(self.runs / "_agent_codex_seeds" / "score_dev_sfw.json", _score(0.70, SHOT_FILES))
+        # A base cycle.
+        for a, b in (("_agent_claude_loop_a", "_agent_claude_loop_b"), ("_agent_claude_loop_b", "_agent_claude_loop_a")):
+            _write(self.runs / a / "config.json", std)
+            _write(self.runs / a / "summary.json", {"base": b, "dev": {"composite_score": [0.7, 0.71]}})
+        self.journals = [_journal([
+            {"id": "g_cfg30", "base": "c3", "run": "_agent_claude_g_cfg30", "verdict": "candidate"},
+            {"id": "c3", "base": "v2", "run": "_agent_claude_c3", "verdict": "keep"},
+            {"id": "v2", "base": "v1", "run": "temp/ref-frames/runs/base_v2/", "verdict": "locked"},
+            {"id": "old", "base": "v1", "run": "_agent_gemini_a_old", "verdict": "drop"},
+            {"id": "dup", "base": "v1", "run": "_agent_claude_c3", "verdict": "drop"},  # older row loses
+            {"id": "bad", "base": "v1", "run": "../../etc", "verdict": "drop"},
+        ])]
+
+    def test_tree_edges_and_verdicts(self):
+        out = rr.lineage(self.journals)
+        nodes = {n["name"]: n for n in out["nodes"]}
+        self.assertEqual((nodes["_agent_claude_g_cfg30"]["parent"], nodes["_agent_claude_g_cfg30"]["parent_via"]),
+                         ("base_v2", "run"))  # the recorded base wins over the journal's Base cell
+        self.assertEqual((nodes["_agent_claude_c3"]["parent"], nodes["_agent_claude_c3"]["parent_via"]),
+                         ("base_v2", "journal"))
+        self.assertEqual(nodes["_agent_claude_c3"]["verdict"], "keep")
+        self.assertEqual(nodes["_agent_claude_c3"]["base_label"], "v2")
+        self.assertEqual(nodes["base_v2"]["verdict"], "locked")  # path-style Run cell
+        self.assertIsNone(nodes["base_v2"]["parent"])
+        self.assertEqual(nodes["_agent_claude_child"]["parent"], "_agent_claude_c3")
+        self.assertEqual(nodes["_agent_claude_child"]["dev"],
+                         {"value": 0.75, "delta": round(0.75 - 0.7549, 4), "delta_from": "parent"})
+        self.assertEqual(nodes["_agent_claude_g_cfg30"]["dev"]["delta_from"], "summary")
+        self.assertIsNone(nodes["_agent_claude_child"]["verdict"])
+        loops = [nodes["_agent_claude_loop_a"]["parent"], nodes["_agent_claude_loop_b"]["parent"]]
+        self.assertEqual(loops.count(None), 1, "a base cycle is broken exactly once")
+        self.assertEqual(set(out["roots"]), {n for n, v in nodes.items() if v["parent"] is None})
+        self.assertEqual(len(out["edges"]), len(nodes) - len(out["roots"]))
+        for edge in out["edges"]:
+            self.assertIn(edge["from"], nodes)
+        self.assertNotIn("etc", nodes)
+
+    def test_seeds_classification(self):
+        nodes = {n["name"]: n for n in rr.lineage(self.journals)["nodes"]}
+        self.assertEqual((nodes["_agent_claude_c3"]["seeds"], nodes["_agent_claude_c3"]["standard_seeds"]),
+                         ([101, 202], True))
+        self.assertEqual((nodes["_agent_codex_seeds"]["seeds"], nodes["_agent_codex_seeds"]["standard_seeds"]),
+                         ([303, 404], False))
+        self.assertEqual((nodes["_agent_gemini_a_old"]["seeds"], nodes["_agent_gemini_a_old"]["standard_seeds"]),
+                         (None, None))
+        self.assertEqual(nodes["base_v2"]["seeds"], [101, 202])  # from baseline_config.json
+
+    def test_reads_journals_from_the_repo_when_not_given(self):
+        repo = self.tmp / "repo"
+        jdir = repo / "docs" / "design" / "journals"
+        jdir.mkdir(parents=True)
+        (jdir / "test_line.md").write_text(JOURNAL, encoding="utf-8")
+        with patch.object(rj, "repo_root", return_value=repo):
+            nodes = {n["name"]: n for n in rr.lineage()["nodes"]}
+        self.assertEqual(nodes["_agent_claude_g_cfg30"]["journal"], "test-line")
+        self.assertEqual(nodes["_agent_claude_g_cfg30"]["verdict"], "candidate")
+
+
+class QueueWatcherTests(RunsBase):
+    def test_comfy_queue_summary(self):
+        fake = _FakeComfy({"queue_running": [[12, "run-1", {"1": {}}, {"client_id": "x"}, []]],
+                           "queue_pending": [[14, "p-b", {}, {}, []], [13, "p-a", {"1": {}, "2": {}}, {}, []],
+                                             "junk", [None]]})
+        self.addCleanup(fake.close)
+        with patch.dict(os.environ, {"COMFYUI_URL": fake.url}):
+            out = rr.comfy_queue()
+        self.assertEqual((out["running"], out["pending"]), (1, 2))
+        self.assertEqual([i["prompt_id"] for i in out["items"]], ["run-1", "p-a", "p-b"])
+        self.assertEqual(out["items"][1], {"state": "pending", "number": 13, "prompt_id": "p-a", "nodes": 2})
+
+    def test_comfy_down_is_503(self):
+        with patch.dict(os.environ, {"COMFYUI_URL": f"http://127.0.0.1:{_dead_port()}"}):
+            with self.assertRaises(JobError) as ctx:
+                rr.comfy_queue(timeout=0.5)
+        self.assertEqual(ctx.exception.status, 503)
+
+    def test_gpu_lock_held_and_free(self):
+        lock = rr.gpu_lock_path()
+        self.assertEqual(rr.gpu_lock_state(), {"lock": "free"})
+        self.assertFalse(lock.exists(), "probing never creates the lock file")
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        holder = open(lock, "a+")  # noqa: SIM115 — closed by cleanup
+        self.addCleanup(holder.close)
+        fcntl.flock(holder, fcntl.LOCK_EX)
+        self.assertEqual(rr.gpu_lock_state(), {"lock": "held"})
+        fcntl.flock(holder, fcntl.LOCK_UN)
+        self.assertEqual(rr.gpu_lock_state(), {"lock": "free"})
+
+
+class SweepTests(RunsBase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.script = self.tmp / "fake_exp.py"
+        self.script.write_text(FAKE_EXP)
+        self.trace = self.tmp / "trace.txt"
+        self.lock = self.tmp / "lab" / "gpu.lock"
+        self.health = True
+
+        def command(job):
+            req = job["request"]
+            return [sys.executable, str(self.script), req["name"], req["shots"], req["edit"], str(self.trace), "0.05"]
+
+        self.launcher = rr.RunLauncher(command=command, health=lambda: self.health, lock_path=lambda: self.lock,
+                                       lock_poll=0.05)
+        self.payload = {"name": "sw", "agent": "claude", "base": "base_v2", "shots": "dev3_gym",
+                        "template": "w['cfg']={v}", "values": ["3.0", 3.5, "4.0"]}
+
+    def test_sweep_queues_named_jobs_in_order(self):
+        out = self.launcher.submit_sweep(self.payload)
+        self.assertEqual([j["name"] for j in out["jobs"]], ["_agent_claude_sw_1", "_agent_claude_sw_2",
+                                                             "_agent_claude_sw_3"])
+        self.assertEqual([j["request"]["edit"] for j in out["jobs"]],
+                         ["w['cfg']=3.0", "w['cfg']=3.5", "w['cfg']=4.0"])
+        self.assertTrue(all(j["request"]["shots"] == "dev3_gym" for j in out["jobs"]))
+        for job in out["jobs"]:
+            self.assertEqual(self.launcher.wait(job["id"])["status"], "done")
+        starts = [ln.split()[1] for ln in self.trace.read_text().splitlines() if ln.startswith("start")]
+        self.assertEqual(starts, ["sw_1", "sw_2", "sw_3"])
+
+    def test_refusals_queue_nothing(self):
+        _write(self.runs / "_agent_claude_sw_2" / "config.json", {})
+        cases = [
+            ({"template": "w['cfg']=3.0"}, 400),
+            ({"values": []}, 400),
+            ({"values": "3.0, 3.5"}, 400),
+            ({"values": [str(i) for i in range(rr.SWEEP_MAX + 1)]}, 400),
+            ({"values": ["3.0", "3.0"]}, 400),
+            ({"values": ["3.0", "a\nb"]}, 400),
+            ({"values": [True]}, 400),
+            ({"name": "../x"}, 400),
+            ({"base": "nope"}, 404),
+            ({"base": "../etc"}, 400),
+            ({"shots": "dev9_none"}, 400),
+            ({"values": ["1", "2"]}, 409),  # _agent_claude_sw_2 already exists
+        ]
+        for patch_, status in cases:
+            with self.subTest(patch=patch_):
+                with self.assertRaises(JobError) as ctx:
+                    self.launcher.submit_sweep({**self.payload, **patch_})
+                self.assertEqual(ctx.exception.status, status)
+        self.health = False
+        with self.assertRaises(JobError) as ctx:
+            self.launcher.submit_sweep({**self.payload, "name": "fresh"})
+        self.assertEqual(ctx.exception.status, 503)
+        self.assertEqual(self.launcher.list()["jobs"], [])
+
+    def test_cap_is_twelve(self):
+        out = self.launcher.submit_sweep({**self.payload, "name": "cap",
+                                          "values": [f"{3 + i / 10:.1f}" for i in range(rr.SWEEP_MAX)]})
+        self.assertEqual(len(out["jobs"]), 12)
+        self.assertEqual(out["jobs"][-1]["name"], "_agent_claude_cap_12")
+        for job in out["jobs"]:
+            self.launcher.cancel(job["id"])
+        for job in out["jobs"]:
+            self.launcher.wait(job["id"])
+
+
 if __name__ == "__main__":
     unittest.main()
