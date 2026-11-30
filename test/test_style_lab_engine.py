@@ -286,6 +286,149 @@ class EditAndRunnerTests(EngineTestCase):
             self.assertFalse((out / "images").exists())
 
 
+class SlotTests(unittest.TestCase):
+    def setUp(self):
+        import os
+        from unittest.mock import patch
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.runs = Path(self._tmp.name)
+        env = patch.dict(os.environ, {"ROGUE_PLAY_RESEARCH_RUNS": str(self.runs)})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_locks_follow_the_cuda_device(self):
+        import os
+        from unittest.mock import patch
+
+        from harness.src.style_lab import lab_paths
+
+        lab = self.runs.resolve() / "_claude_lab"
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:8188=0,http://127.0.0.1:8189=1"}):
+            self.assertEqual([s["lock"] for s in lab_paths.gpu_slots()], [lab / "gpu.lock", lab / "gpu-1.lock"])
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:8189=1"}):
+            (slot,) = lab_paths.gpu_slots()
+            self.assertEqual((slot["index"], slot["lock"]), (0, lab / "gpu-1.lock"))
+            self.assertEqual(lab_paths.slot_tag(slot), "slot1")
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://a:1,http://b:2"}):
+            self.assertEqual([s["lock"].name for s in lab_paths.gpu_slots()], ["gpu.lock", "gpu-1.lock"])
+            self.assertEqual(lab_paths.slot_tag(lab_paths.gpu_slots()[1]), "slot1")
+
+    def test_read_and_compare_slot_records(self):
+        from harness.src.style_lab import exp, lab_paths
+
+        run = self.runs / "r"
+        run.mkdir()
+        self.assertIsNone(lab_paths.read_slot(run))
+        (run / "gpu_slot.txt").write_text("1 http://127.0.0.1:8189\n")
+        old = lab_paths.read_slot(run)
+        self.assertEqual(old, {"index": 1, "url": "http://127.0.0.1:8189", "cuda": None})
+        (run / "summary.json").write_text(json.dumps({"slot": {"index": 0, "url": "http://127.0.0.1:8188", "cuda": "0"}}))
+        new = lab_paths.read_slot(run)
+        self.assertEqual(new["url"], "http://127.0.0.1:8188")
+        self.assertFalse(lab_paths.same_slot(old, new))
+        self.assertTrue(lab_paths.same_slot(new, {"url": "http://127.0.0.1:8188/"}))
+        self.assertFalse(lab_paths.same_slot(None, new))
+        slot0 = {"index": 0, "url": "http://127.0.0.1:8188", "cuda": "0"}
+        self.assertFalse(exp.slot_mismatch(new, slot0))
+        self.assertTrue(exp.slot_mismatch(old, slot0))
+        self.assertTrue(exp.slot_mismatch(None, slot0))
+        self.assertFalse(lab_paths.same_slot(dict(slot0, render_mode="static"), dict(slot0, render_mode="dynamic")))
+
+    def test_held_slot_and_cancellable_acquire(self):
+        import fcntl
+        import os
+        from unittest.mock import patch
+
+        from harness.src.style_lab import lab_paths
+
+        pool = {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:8188=0,http://127.0.0.1:8189=1"}
+        with patch.dict(os.environ, pool):
+            os.environ.pop("ROGUE_PLAY_GPU_SLOT", None)
+            self.assertEqual(lab_paths.held_slot()["url"], "http://127.0.0.1:8188")
+            with patch.dict(os.environ, {"ROGUE_PLAY_GPU_SLOT": "1"}):
+                self.assertEqual(lab_paths.held_slot()["cuda"], "1")
+            with patch.dict(os.environ, {"ROGUE_PLAY_GPU_SLOT": "5"}), self.assertRaises(SystemExit):
+                lab_paths.held_slot()
+            first, s0 = lab_paths.acquire_slot(announce=lambda m: None)
+            second, s1 = lab_paths.acquire_slot(announce=lambda m: None)
+            self.assertEqual((s0["index"], s1["index"]), (0, 1))  # one job per slot
+            polls = []
+            none = lab_paths.acquire_slot(poll=0.01, announce=lambda m: None,
+                                          cancelled=lambda: polls.append(1) or len(polls) > 2)
+            self.assertEqual(none, (None, None))  # pool full: a cancelled wait gives up
+            for fh in (first, second):
+                fcntl.flock(fh, fcntl.LOCK_UN)
+                fh.close()
+
+    def test_rebase_plan(self):
+        from harness.src.style_lab import exp
+
+        base = self.runs / "b"
+        (base / "full16").mkdir(parents=True)
+        for f in ("x_s101.png", "x_s202.png"):
+            (base / "full16" / f).write_bytes(b"p")
+        slot = {"index": 1, "url": "http://127.0.0.1:8189", "cuda": "1"}
+        cache = base / "_slot1_full16"
+        self.assertEqual(exp.rebase_plan(base, cache, "sha", slot), ["x_s101.png", "x_s202.png"])
+        (cache / "images").mkdir(parents=True)
+        (cache / "images" / "x_s101.png").write_bytes(b"q")
+        (cache / "images" / "x_s202.png").write_bytes(b"q")
+        for sp in ("dev", "eval"):
+            (cache / f"score_{sp}_sfw.json").write_text("{}")
+        (cache / "slot.json").write_text(json.dumps({"url": slot["url"], "config_sha": "sha"}))
+        self.assertEqual(exp.rebase_plan(base, cache, "sha", slot), [])
+        self.assertEqual(len(exp.rebase_plan(base, cache, "other", slot)), 2)  # base config changed
+        self.assertEqual(len(exp.rebase_plan(base, cache, "sha", dict(slot, url="http://x"))), 2)
+
+    def test_warmup_graph_is_a_one_step_copy_with_other_prompt_texts(self):
+        from harness.src.style_lab import run_sfw_baseline as runner
+
+        real = build(config(), "shot_b")
+        wf = runner.warmup_graph(real, "w")
+        ks = [nid for nid, n in real.items() if n["class_type"] == "KSampler"]
+        self.assertTrue(ks)
+        for nid in ks:
+            self.assertEqual(wf[nid]["inputs"]["steps"], 1)
+            self.assertNotEqual(real[nid]["inputs"]["steps"], 1)  # the real graph is untouched
+        loaders = [nid for nid, n in real.items() if n["class_type"] in ("CheckpointLoaderSimple", "LoraLoader")]
+        self.assertTrue(loaders)
+        for nid in loaders:
+            self.assertEqual(wf[nid], real[nid])  # the same model chain, so ComfyUI loads the same patch set
+        texts = [nid for nid, n in real.items() if n["class_type"] == "CLIPTextEncode"]
+        self.assertTrue(texts)
+        for nid in texts:  # same texts would keep the first-load conditioning cached
+            self.assertEqual(wf[nid]["inputs"]["text"], runner.WARMUP_TEXT + real[nid]["inputs"]["text"])
+        self.assertEqual(wf[graph.FINAL_SAVE]["inputs"]["filename_prefix"], "w")
+        self.assertIsNone(runner.warmup_graph({"1": {"class_type": "LoadImage", "inputs": {"image": "x"}}}, "w"))
+
+    def test_warmer_runs_once_per_model_chain(self):
+        from harness.src.style_lab import run_sfw_baseline as runner
+
+        queued = []
+        warmer = runner.Warmer(self.runs / "run", queue=lambda wf, out: queued.append(wf))
+        a = build(config(), "shot_a")
+        b = build(config(), "shot_b")
+        self.assertEqual(runner.model_chain(a), runner.model_chain(b))
+        warmer.before(a)
+        warmer.before(b)
+        self.assertEqual(len(queued), 1)
+        other = copy.deepcopy(b)
+        lora = next(n for n in other.values() if n["class_type"] == "LoraLoader")
+        lora["inputs"]["strength_model"] = 0.123
+        warmer.before(other)  # another LoRA mix: warm up again
+        warmer.before(a)      # and again when the chain goes back
+        self.assertEqual((len(queued), warmer.count), (3, 3))
+
+        def boom(wf, out):
+            raise SystemExit("ComfyUI rejected the prompt")
+
+        failing = runner.Warmer(self.runs / "run2", queue=boom)
+        failing.before(a)  # best effort: a failed warm-up never stops the run
+        self.assertEqual(failing.count, 0)
+
+
 class MaskTests(unittest.TestCase):
     def setUp(self):
         try:

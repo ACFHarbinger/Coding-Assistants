@@ -60,6 +60,7 @@ _RESERVED = {LAB_DIR, "jobs", "lineage", "sweep"}
 STANDARD_SEEDS = (101, 202)
 SWEEP_MAX = 12
 _SCORE_FILES = {"dev": "score_dev_sfw.json", "eval": "score_eval_sfw.json"}
+_EXTRA_FILES = {"dev": "score_extra_dev.json", "eval": "score_extra_eval.json"}
 _NOTE_FILES = ("SFW_NOTE.txt", "SUPERSEDED.txt")
 
 
@@ -289,7 +290,7 @@ def get_run(name: str) -> dict:
         score = _load_json(run / _SCORE_FILES[split])
         if isinstance(score, dict):
             scores[split] = {k: [None, score[k]] for k in METRICS if isinstance(score.get(k), (int, float))}
-    base = _base(run, summary)
+    base, base_via = _resolved_base(run, summary)
     base_images: list[str] = []
     if base:
         try:
@@ -310,8 +311,10 @@ def get_run(name: str) -> dict:
         "change": _change(run),
         "config": _config(run),
         "base": base,
+        "base_via": base_via,
         "shots": _shots(run, summary, images, _config(run)),
         "scores": scores,
+        "extra": _extra(run, summary),
         "shot_deltas": shot_deltas,
         "images": images,
         "full16": _pngs(_full16_dir(run)),
@@ -322,6 +325,83 @@ def get_run(name: str) -> dict:
         "graphs": _graphs(run),
         "significance": _significance(run),
     }
+
+
+def _number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value
+
+
+def _extra(run: Path, summary: dict | None) -> dict | None:
+    """Extra style metrics of a run: ``{"dev": {...} | None, "eval": {...} | None}``, read from
+    ``score_extra_{dev,eval}.json`` (``score_extra.py`` / ``exp.py --extra``). ``None`` when
+    neither file is there.
+
+    Each split has ``mean`` (metric -> the run's mean over ``n_images`` images of
+    ``image_dir``), ``lower_is_better`` (metrics where less is better) and, when
+    ``summary.json`` has them, ``pairs`` (metric -> ``[base, new]`` on the full-16 scale)."""
+    pairs = summary.get("extra") if isinstance(summary, dict) else None
+    pairs = pairs if isinstance(pairs, dict) else {}
+    out: dict = {}
+    for split, fname in _EXTRA_FILES.items():
+        data = _load_json(run / fname)
+        if not isinstance(data, dict):
+            out[split] = None
+            continue
+        raw_mean = data.get("mean") if isinstance(data.get("mean"), dict) else {}
+        mean = {m: v for m, v in raw_mean.items() if isinstance(m, str) and _number(v)}
+        orient = data.get("orientation") if isinstance(data.get("orientation"), dict) else {}
+        n_images, image_dir = data.get("n_images"), data.get("image_dir")
+        row: dict = {"mean": mean,
+                     "n_images": n_images if isinstance(n_images, int) and not isinstance(n_images, bool) else None,
+                     "image_dir": image_dir if isinstance(image_dir, str) else None,
+                     "lower_is_better": sorted(m for m in mean if orient.get(m) == -1)}
+        rows = pairs.get(split)
+        clean = {m: [pair[0], pair[1]] for m, pair in (rows.items() if isinstance(rows, dict) else ())
+                 if isinstance(m, str) and isinstance(pair, (list, tuple)) and len(pair) == 2
+                 and all(v is None or _number(v) for v in pair)}
+        if clean:
+            row["pairs"] = clean
+        out[split] = row
+    return out if any(v is not None for v in out.values()) else None
+
+
+def journal_base(name: str, recorded: str | None = None, journals: list[dict] | None = None) -> str | None:
+    """The base run the lineage view resolves through the journal for run ``name``.
+
+    Same rule as ``lineage()``: the Base cell of the newest journal row citing the run (or
+    the recorded base label) is looked up among that journal's row IDs, and the run that
+    row cites is the base when it exists and is not the run itself."""
+    index = journal_index(journals)
+    cite = index["by_run"].get(name) or {}
+    ids = index["id_runs"].get(cite.get("journal", ""), {})
+    for label in (cite.get("base"), recorded):
+        target = ids.get(label) if label else None
+        if target and target != name:
+            try:
+                run_dir(target)
+            except JobError:
+                continue
+            return target
+    return None
+
+
+def _resolved_base(run: Path, summary: dict | None, journals: list[dict] | None = None) -> tuple[str | None, str | None]:
+    """``(base, via)``: the recorded base when that run exists (``via`` ``"run"``), else the
+    journal-resolved one (``"journal"``), else the recorded label as is (``None``)."""
+    base = _base(run, summary)
+    if base:
+        try:
+            run_dir(base)
+            return base, "run"
+        except JobError:
+            pass
+    try:
+        target = journal_base(run.name, base, journals)
+    except (JobError, OSError, ValueError):  # a broken journal never breaks the run view
+        target = None
+    if target:
+        return target, "journal"
+    return base, None
 
 
 def _graphs(run: Path) -> list[str]:
@@ -367,7 +447,7 @@ def image_file(name: str, file: str, which: str = "run") -> Path:
         elif which == "full16":
             root = _full16_dir(run)
         else:
-            base = _base(run, _load_json(run / "summary.json"))
+            base, _via = _resolved_base(run, _load_json(run / "summary.json"))
             if not base:
                 raise JobError("run has no recorded base", 404)
             base_run = run_dir(base)
@@ -579,34 +659,79 @@ def comfy_queue(timeout: float = 2.0) -> dict:
     return {"running": len(running), "pending": len(pending), "items": (running + pending)[:25]}
 
 
-def gpu_lock_state() -> dict:
-    """``held`` when someone holds an exclusive flock on the GPU lock file, else ``free``."""
-    path = gpu_lock_path()
+def _lock_state(path: Path) -> str:
+    """``held`` when someone holds an exclusive flock on ``path``, else ``free``."""
     try:
         fd = os.open(path, os.O_RDONLY | getattr(os, "O_CLOEXEC", 0))
     except FileNotFoundError:
-        return {"lock": "free"}
+        return "free"
     except OSError as exc:
         raise JobError(f"cannot read the GPU lock: {exc.strerror}", 500) from exc
     try:
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            return {"lock": "held"}
+            return "held"
         fcntl.flock(fd, fcntl.LOCK_UN)
-        return {"lock": "free"}
+        return "free"
     finally:
         os.close(fd)
 
 
+def gpu_lock_state() -> dict:
+    """Lock state of every GPU slot: ``{"lock", "slots": [{"index", "url", "cuda", "lock"}]}``.
+
+    ``lock`` is the first slot's state (``gpu.lock``; what older clients read); each entry of
+    ``slots`` is ``held`` or ``free`` for that slot's own lock file."""
+    try:
+        pool = pool_slots()
+    except ValueError as exc:
+        raise JobError(f"bad GPU pool: {exc}", 500) from exc
+    slots = [dict(_slot_view(slot), lock=_lock_state(slot["lock"])) for slot in pool]
+    return {"lock": _lock_state(gpu_lock_path()), "slots": slots}
+
+
 # --------------------------------------------------------------------- launcher
 
-def comfy_up(timeout: float = 3.0) -> bool:
+_LAB_PATHS = None
+
+
+def lab_paths():
+    """The style lab's ``lab_paths`` module (stdlib only), loaded from the harness by path:
+    the GPU slot pool, its lock files and ``acquire_slot`` are defined there once."""
+    global _LAB_PATHS
+    if _LAB_PATHS is None:
+        import importlib.util
+
+        path = repo_root() / "harness" / "src" / "style_lab" / "lab_paths.py"
+        spec = importlib.util.spec_from_file_location("_style_lab_paths", path)
+        if spec is None or spec.loader is None:
+            raise JobError("the style lab's lab_paths.py is missing", 500)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _LAB_PATHS = module
+    return _LAB_PATHS
+
+
+def pool_slots() -> list[dict]:
+    """The GPU slot pool (``lab_paths.gpu_slots``): one ComfyUI and lock file per slot."""
+    return lab_paths().gpu_slots()
+
+
+def comfy_up(timeout: float = 3.0, url: str | None = None) -> bool:
     try:
-        with urllib.request.urlopen(f"{comfy_url()}/system_stats", timeout=timeout) as resp:
+        with urllib.request.urlopen(f"{url or comfy_url()}/system_stats", timeout=timeout) as resp:
             return 200 <= resp.status < 300
     except (urllib.error.URLError, OSError, ValueError):
         return False
+
+
+def comfy_interrupt(slot: dict, timeout: float = 3.0) -> None:
+    """``POST <slot url>/interrupt``: stop the prompt that ComfyUI is running now."""
+    req = urllib.request.Request(f"{slot['url']}/interrupt", data=b"{}",
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        resp.read()
 
 
 def default_command(job: dict) -> list[str]:
@@ -618,15 +743,46 @@ _PHASE = re.compile(r"^\[style_lab\] phase=(\w+)")
 _TERMINAL = {"done", "failed", "cancelled"}
 
 
+def _slot_view(slot: dict) -> dict:
+    return {"index": slot.get("index"), "url": slot.get("url"), "cuda": slot.get("cuda")}
+
+
 class RunLauncher:
-    """One worker thread, one job at a time, GPU lock held for the whole job."""
+    """Up to one job per GPU slot at a time; a job holds its slot's lock from start to end.
+
+    ``slots`` returns the pool (default: ``pool_slots``); one worker thread per slot takes
+    jobs off one queue, and each job takes the first free slot through
+    ``lab_paths.acquire_slot``. ``lock_path`` alone (the older signature) means a single slot
+    with that lock. ``slot_up`` tells whether a slot's ComfyUI answers; slots that do not are
+    skipped (default: checked for the pool, not for an explicit ``slots``/``lock_path``).
+    ``interrupt`` stops the prompt a cancelled job left running on its slot's ComfyUI (default
+    for the pool: ``POST <url>/interrupt``; none for an explicit ``slots``/``lock_path``)."""
 
     def __init__(self, *, command: Callable[[dict], list[str]] = default_command,
-                 health: Callable[[], bool] = comfy_up, lock_path: Callable[[], Path] = gpu_lock_path,
+                 health: Callable[[], bool] = comfy_up, lock_path: Callable[[], Path] | None = None,
+                 slots: Callable[[], list[dict]] | None = None,
+                 slot_up: Callable[[dict], bool] | None = None,
+                 interrupt: Callable[[dict], None] | None = None,
                  tail: int = 60, lock_poll: float = 0.5) -> None:
         self._command = command
         self._health = health
-        self._lock_path = lock_path
+        if slots is None and lock_path is not None:
+            def slots() -> list[dict]:
+                return [{"index": 0, "url": comfy_url(), "cuda": None, "lock": lock_path()}]
+        elif slots is None:
+            slots = pool_slots
+            if slot_up is None:
+                def slot_up(slot: dict) -> bool:
+                    return comfy_up(url=slot["url"])
+            if interrupt is None:
+                interrupt = comfy_interrupt
+            if health is comfy_up:  # a job can run when any slot's ComfyUI answers
+                def health() -> bool:
+                    return any(comfy_up(url=slot["url"]) for slot in pool_slots())
+        self._slots = slots
+        self._slot_up = slot_up
+        self._interrupt = interrupt
+        self._workers: list[threading.Thread] = []
         self._tail = tail
         self._lock_poll = lock_poll
         self._jobs: dict[str, dict] = {}
@@ -635,7 +791,6 @@ class RunLauncher:
         self._cancel: set[str] = set()
         self._queue: queue.Queue[str] = queue.Queue()
         self._mutex = threading.Lock()
-        self._worker: threading.Thread | None = None
 
     # -- public API
     def submit(self, payload: dict) -> dict:
@@ -733,7 +888,8 @@ class RunLauncher:
         jid = uuid.uuid4().hex
         job = {"id": jid, "status": "queued", "name": request["run"], "request": request,
                "log_tail": collections.deque(maxlen=self._tail), "created": time.time(),
-               "started": None, "ended": None, "result": None, "error": None, "returncode": None}
+               "started": None, "ended": None, "result": None, "error": None, "returncode": None,
+               "slot": None}
         self._jobs[jid] = job
         self._order.append(jid)
         self._ensure_worker()
@@ -779,9 +935,16 @@ class RunLauncher:
         return {"name": name, "agent": agent, "base": base, "shots": shots, "edit": edit, "run": run}
 
     def _ensure_worker(self) -> None:
-        if self._worker is None or not self._worker.is_alive():
-            self._worker = threading.Thread(target=self._loop, name="research-runs", daemon=True)
-            self._worker.start()
+        """One worker per slot in the pool (the caller holds the mutex)."""
+        try:
+            want = max(1, len(self._slots()))
+        except Exception:  # noqa: BLE001 — an unreadable pool still gets one worker; the job reports it
+            want = 1
+        self._workers = [w for w in self._workers if w.is_alive()]
+        while len(self._workers) < want:
+            worker = threading.Thread(target=self._loop, name=f"research-runs-{len(self._workers)}", daemon=True)
+            worker.start()
+            self._workers.append(worker)
 
     def _view(self, job: dict) -> dict:
         out = {k: v for k, v in job.items() if k != "log_tail"}
@@ -816,30 +979,37 @@ class RunLauncher:
             self._set(jid, status="cancelled", ended=self._jobs[jid]["ended"] or time.time())
             return
         self._set(jid, status="waiting_gpu", started=time.time())
-        lock_path = self._lock_path()
-        lock_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(lock_path, "a+") as lock:
-            while True:
-                if self._cancelled(jid):
-                    self._set(jid, status="cancelled", ended=time.time())
-                    return
-                try:
-                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    break
-                except BlockingIOError:
-                    time.sleep(self._lock_poll)
-            try:
-                self._run_locked(jid, lock.fileno())
-            finally:
-                fcntl.flock(lock, fcntl.LOCK_UN)
+        pool = list(self._slots())
+        slots = pool
+        if self._slot_up is not None:
+            slots = [slot for slot in pool if self._slot_up(slot)]
+            if not slots:
+                self._set(jid, status="failed", ended=time.time(), error="no ComfyUI in the GPU pool is answering")
+                return
+        lock, slot = lab_paths().acquire_slot(poll=self._lock_poll, announce=lambda message: None,
+                                              cancelled=lambda: self._cancelled(jid), slots=slots)
+        if lock is None:
+            self._set(jid, status="cancelled", ended=time.time())
+            return
+        try:
+            self._set(jid, slot=_slot_view(slot))
+            self._run_locked(jid, slot, pool, lock.fileno())
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+            lock.close()
 
-    def _run_locked(self, jid: str, lock_fd: int | None = None) -> None:
+    def _run_locked(self, jid: str, slot: dict, pool: list[dict], lock_fd: int | None = None) -> None:
         with self._mutex:
             job = self._jobs[jid]
             request = dict(job["request"])
-        cmd = self._command({"id": jid, "request": request})
-        env = dict(os.environ)
+        cmd = self._command({"id": jid, "request": request, "slot": _slot_view(slot)})
+        # The child gets the launcher's pool and the index of the slot it holds, so exp.py
+        # renders and scores on that slot (ComfyUI URL + CUDA device) and records it.
+        env = lab_paths().slot_env(slot)
         env.update({"BASE": request["base"], "AGENT": request["agent"], "ROGUE_PLAY_GPU_LOCK_HELD": "1",
+                    "ROGUE_PLAY_GPU_SLOT": str(pool.index(slot)),
+                    "ROGUE_PLAY_GPU_POOL": ",".join(
+                        f"{x['url']}={x['cuda']}" if x.get("cuda") is not None else str(x["url"]) for x in pool),
                     "ROGUE_PLAY_RESEARCH_RUNS": str(runs_root()), "ROGUE_PLAY_REF_FRAMES": str(ref_root()),
                     "ROGUE_PLAY_STYLE_PYTHON": style_python(), "PYTHONUNBUFFERED": "1"})
         self._set(jid, status="running")
@@ -868,6 +1038,13 @@ class RunLauncher:
         with self._mutex:
             self._procs.pop(jid, None)
         if self._cancelled(jid):
+            # The experiment is gone but its prompt may still be sampling. Stop it while the
+            # slot's lock is still ours, so the next job does not queue behind it.
+            if self._interrupt is not None:
+                try:
+                    self._interrupt(slot)
+                except Exception as exc:  # noqa: BLE001 — a failed interrupt never fails the cancel
+                    self._log(jid, f"[launcher] could not interrupt ComfyUI at {slot.get('url')}: {exc}")
             self._set(jid, status="cancelled", ended=time.time(), returncode=rc)
             return
         if rc != 0:
