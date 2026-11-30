@@ -104,11 +104,12 @@ FAKE_PYTHON = textwrap.dedent("""\
 
 
 class ExpScriptTests(RunsBase):
-    def exp(self, name: str, shots: str, edit: str = "w['cfg'] = 3.0", ok: bool = True) -> Path:
+    def exp(self, name: str, shots: str, edit: str = "w['cfg'] = 3.0", ok: bool = True,
+            base: str = "base_v2") -> Path:
         fake = self.tmp / "fakepython"
         fake.write_text(FAKE_PYTHON.format(python=sys.executable))
         fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
-        env = dict(os.environ, ROGUE_PLAY_STYLE_PYTHON=str(fake), BASE="base_v2", AGENT="tester")
+        env = dict(os.environ, ROGUE_PLAY_STYLE_PYTHON=str(fake), BASE=base, AGENT="tester")
         env.pop("ROGUE_PLAY_GPU_LOCK_HELD", None)
         proc = subprocess.run([sys.executable, str(REPO / "harness" / "src" / "style_lab" / "exp.py"),
                                name, shots, edit], env=env, capture_output=True, text=True, timeout=60, check=False)
@@ -139,6 +140,15 @@ class ExpScriptTests(RunsBase):
         listed = {r["name"]: r for r in rr.list_runs()["runs"]}["_agent_tester_e3"]
         self.assertIsNone(listed["dev"])
         self.assertEqual(listed["sfw"], {"checked": 0, "total": 0})
+
+    def test_base_without_scores_is_refused_before_anything_is_rendered(self):
+        # There is nothing to compare against: this used to fail in summarize(), after the
+        # whole render and both scoring passes had held the GPU.
+        _write(self.runs / "unscored" / "config.json", self.cfg)
+        _write(self.runs / "unscored" / "images" / SHOT_FILES[0], PNG)
+        _write(self.runs / "unscored" / "score_dev_sfw.json", _score(0.75, SHOT_FILES))
+        out = self.exp("e4", "dev3_gym", ok=False, base="unscored")
+        self.assertFalse(out.exists())
 
     def test_shot_list_with_spaces_keeps_every_shot_in_the_summary(self):
         out = self.exp("e2", "dev3_gym, dev5_cheer_stand")
