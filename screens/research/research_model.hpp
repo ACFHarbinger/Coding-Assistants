@@ -258,6 +258,7 @@ struct RunDetail {
   std::vector<std::pair<std::string, std::string>> og;  // shot -> relpath
   std::map<std::string, bool> sfw;
   std::vector<std::string> notes;
+  std::vector<std::string> graphs;  // graphs/<shot>_s<seed>.json written by the runner
 
   std::optional<MetricPair> metric(std::string_view split, std::string_view name) const;
   std::optional<double> shot_delta(std::string_view split, std::string_view file) const;

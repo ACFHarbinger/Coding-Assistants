@@ -51,6 +51,10 @@ class ResearchGraphEditor : public QWidget {
   ~ResearchGraphEditor() override;
 
   bool open_file(const QString& path, QString* error = nullptr);
+  // Opens a workflow received over the network (e.g. a run's graphs/<shot>_s<seed>.json
+  // from the Research Runs tab). Nothing is on disk yet, so Save As starts in the
+  // workflows directory. Invokable so the Research screen can call it without linking.
+  Q_INVOKABLE bool open_json(const QByteArray& bytes, const QString& display_name);
   // Writes the edited workflow to `path`. Refuses the opened file itself and
   // any workflow with validation errors.
   bool save_as(const QString& path, QString* error = nullptr);

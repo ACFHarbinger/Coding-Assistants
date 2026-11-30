@@ -87,6 +87,7 @@ class RunsPanel : public QWidget {
   void open_launch_dialog();
   void cancel_job();
   void reset_layout_state();
+  void open_selected_graph();
 
   // Inspection helpers for tests.
   const std::vector<RunSummary>& runs() const { return runs_; }
@@ -113,6 +114,8 @@ class RunsPanel : public QWidget {
   void sfw_saved(const QString& file, bool checked);
   void job_updated(const QString& status);
   void status_message(const QString& text);
+  // A run's API-format workflow, fetched for the Graphs tab.
+  void graph_requested(const QByteArray& json, const QString& display_name);
 
  private:
   void build_ui();
@@ -164,6 +167,8 @@ class RunsPanel : public QWidget {
   QLabel* meta_ = nullptr;
   QLabel* notes_ = nullptr;
   QComboBox* compare_combo_ = nullptr;
+  QComboBox* graph_combo_ = nullptr;
+  QPushButton* graph_btn_ = nullptr;
   QTableWidget* metrics_ = nullptr;
   QWidget* grid_host_ = nullptr;
   QGridLayout* grid_ = nullptr;

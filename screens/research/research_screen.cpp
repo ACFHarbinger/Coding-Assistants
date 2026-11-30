@@ -37,6 +37,17 @@ ResearchWidget::ResearchWidget(QWidget* parent) : QWidget(parent) {
   };
   connect(journals_, &JournalsPanel::status_message, this, relay);
   connect(runs_, &RunsPanel::status_message, this, relay);
+  connect(runs_, &RunsPanel::graph_requested, this, [this, relay](const QByteArray& json, const QString& name) {
+    if (!graphs_widget_) {
+      relay(tr("The graph editor is not built into this dashboard."));
+      return;
+    }
+    bool ok = false;
+    QMetaObject::invokeMethod(graphs_widget_, "open_json", Qt::DirectConnection, Q_RETURN_ARG(bool, ok),
+                              Q_ARG(QByteArray, json), Q_ARG(QString, name));
+    if (!ok) relay(tr("Could not open %1 in the graph editor.").arg(name));
+    tabs_->setCurrentIndex(GraphsTab);
+  });
 }
 
 QWidget* ResearchWidget::make_graphs_placeholder() {

@@ -201,6 +201,10 @@ class FakeControl : public QObject {
         return png_;
       }
       if (r.method == "PUT" && rest.endsWith("/sfw")) return r.body;
+      if (rest.endsWith("/graph")) {
+        return "{\"3\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 101, \"model\": [\"4\", 0]}},"
+               " \"4\": {\"class_type\": \"CheckpointLoaderSimple\", \"inputs\": {\"ckpt_name\": \"placeholder.safetensors\"}}}";
+      }
       if (r.method == "GET") {
         QByteArray d = fixture("run_detail.json");
         d.replace("\"name\": \"_agent_claude_d3n_neg_calm\"",
@@ -403,6 +407,23 @@ int main(int argc, char** argv) {
          "SFW PUT body");
   const Request* img = fake.last("GET", "/research/runs/_agent_claude_d3n_neg_calm/image");
   expect(img && !img->query.queryItemValue("set").isEmpty(), "image route carries set=");
+
+  // Open graph: fetches the run's API-format graph and hands it to the Graphs tab.
+  {
+    auto* gbtn = rp_->findChild<QPushButton*>("researchOpenGraph");
+    expect(gbtn && gbtn->isVisibleTo(rp_), "Open graph button shown when the run has graphs");
+    QByteArray got;
+    QString got_name;
+    QObject::connect(rp_, &RunsPanel::graph_requested, rp_, [&](const QByteArray& j, const QString& n) {
+      got = j;
+      got_name = n;
+    });
+    if (gbtn) gbtn->click();
+    expect(wait_until([&] { return !got.isEmpty(); }), "graph fetched");
+    const Request* g = fake.last("GET", "/research/runs/_agent_claude_d3n_neg_calm/graph");
+    expect(g && g->query.queryItemValue("file") == "dev3_gym_s101.json", "graph route carries file=");
+    expect(got.contains("KSampler") && got_name.endsWith("dev3_gym_s101.json"), "graph payload + name");
+  }
 
   rp_->set_compare("_agent_claude_g_cfg30");
   expect(wait_until([&] {

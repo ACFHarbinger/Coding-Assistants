@@ -19,6 +19,7 @@
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QPushButton>
+#include <QUrl>
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSplitter>
@@ -374,6 +375,14 @@ void RunsPanel::build_ui() {
   compare_combo_->setMinimumWidth(220);
   compare_combo_->addItem(tr("— base images —"), QString());
   head->addWidget(compare_combo_);
+  graph_combo_ = new QComboBox(detail);
+  graph_combo_->setObjectName("researchGraphCombo");
+  graph_combo_->setToolTip(tr("The exact ComfyUI graph the runner sent for this shot and seed"));
+  head->addWidget(graph_combo_);
+  graph_btn_ = new QPushButton(tr("Open graph"), detail);
+  graph_btn_->setObjectName("researchOpenGraph");
+  head->addWidget(graph_btn_);
+  connect(graph_btn_, &QPushButton::clicked, this, &RunsPanel::open_selected_graph);
   dv->addLayout(head);
   meta_ = new QLabel(detail);
   meta_->setWordWrap(true);
@@ -660,6 +669,22 @@ void RunsPanel::set_run_detail(const RunDetail& detail) {
   emit run_loaded(qs(detail.name));
 }
 
+void RunsPanel::open_selected_graph() {
+  if (!client_ || !has_detail_ || graph_combo_->count() == 0) return;
+  const QString run = qs(detail_.name);
+  const QString file = graph_combo_->currentData().toString();
+  const QString path = QStringLiteral("/research/runs/%1/graph?file=%2")
+                           .arg(QString::fromUtf8(QUrl::toPercentEncoding(run)),
+                                QString::fromUtf8(QUrl::toPercentEncoding(file)));
+  client_->get(path, this, [this, run, file](const HttpResult& r) {
+    if (!r.ok) {
+      emit status_message(tr("Could not load graph %1 (HTTP %2)").arg(file).arg(r.status));
+      return;
+    }
+    emit graph_requested(r.body, run + QStringLiteral(" · ") + file);
+  });
+}
+
 void RunsPanel::set_compare(const QString& other_run) {
   compare_name_ = other_run.toStdString();
   has_compare_ = false;
@@ -693,6 +718,13 @@ void RunsPanel::rebuild_detail() {
   metrics_->setVisible(has_detail_);
   grid_host_->setVisible(has_detail_);
   compare_combo_->setEnabled(has_detail_);
+  graph_combo_->clear();
+  if (has_detail_) {
+    for (const auto& g : detail_.graphs) graph_combo_->addItem(qs(g), qs(g));
+  }
+  const bool has_graphs = graph_combo_->count() > 0;
+  graph_combo_->setVisible(has_graphs);
+  graph_btn_->setVisible(has_graphs);
   if (!has_detail_) {
     notes_->hide();
     return;

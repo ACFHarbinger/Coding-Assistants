@@ -153,6 +153,15 @@ int main(int argc, char** argv) {
   check(!ed->open_file(fixture("ui_format.json"), &err) && err.contains("UI-format"), "UI format refused");
   check(ed->has_workflow() && ed->workflow().nodes().size() == 7, "previous workflow kept");
 
+  // A graph received over the network (Research Runs tab → Graphs tab).
+  {
+    QFile jf(fixture("small_api.json"));
+    check(jf.open(QIODevice::ReadOnly), "read small fixture");
+    check(ed->open_json(jf.readAll(), QStringLiteral("_agent_x_run · dev3_gym_s101.json")), "open_json");
+    check(!ed->open_json(QByteArray("{\"nodes\": [], \"links\": []}"), QStringLiteral("ui.json")),
+          "open_json refuses UI format");
+  }
+
   // Runner-shaped graph renders.
   check(ed->open_file(fixture("runner_shape_api.json"), &err), "open runner: " + err.toStdString());
   ed->fit_to_view();

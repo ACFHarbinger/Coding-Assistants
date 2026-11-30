@@ -496,6 +496,31 @@ void ResearchGraphEditor::set_info_status(const QString& text) {
 }
 
 // --- files -----------------------------------------------------------------
+bool ResearchGraphEditor::open_json(const QByteArray& bytes, const QString& display_name) {
+  Workflow wf;
+  std::string perr;
+  if (!parse_workflow(bytes.toStdString(), &wf, &perr)) {
+    set_status(QStringLiteral("%1: %2").arg(display_name, qs(perr)), true);
+    return false;
+  }
+  workflow_ = std::move(wf);
+  workflow_.apply_categories(info_available_ ? &info_ : nullptr);
+  loaded_ = true;
+  // No file behind it: Save As suggests <workflows dir>/<display name>.edited.json.
+  opened_path_ = QDir(workflows_dir_).filePath(QFileInfo(display_name).fileName());
+  selected_id_.clear();
+  file_label_->setText(display_name);
+  file_label_->setToolTip(tr("Loaded from the control server; not saved yet"));
+  save_action_->setEnabled(true);
+  rebuild_scene();
+  rebuild_form();
+  refresh_issues();
+  refresh_changes();
+  fit_to_view();
+  set_status(tr("Opened %1 — %2 nodes").arg(display_name).arg(static_cast<int>(workflow_.nodes().size())));
+  return true;
+}
+
 bool ResearchGraphEditor::open_file(const QString& path, QString* error) {
   std::string text;
   QString err;

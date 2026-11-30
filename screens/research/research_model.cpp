@@ -669,6 +669,7 @@ bool parse_run_detail_json(std::string_view json, RunDetail& out, std::string* e
     }
   }
   out.notes = string_array(root.find("notes"));
+  out.graphs = string_array(root.find("graphs"));
   return true;
 }
 
