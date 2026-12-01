@@ -9,9 +9,16 @@ from __future__ import annotations
 
 import re
 
-from src.dashboard import bench_annotations, bench_launch, bench_runs
+from src.dashboard import (
+    bench_analytics,
+    bench_annotations,
+    bench_launch,
+    bench_runs,
+    bench_training,
+)
 
 JSON = "application/json; charset=utf-8"
+_TRAIN = re.compile(r"^/research/bench/training/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})$")
 _RUN = re.compile(r"^/research/bench/runs/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})(?:/(image|image_info|annotations))?$")
 
 
@@ -20,7 +27,8 @@ def _q(query: dict[str, list[str]], key: str) -> str:
 
 
 def claims(method: str, path: str) -> bool:
-    if path == "/research/bench/configs":
+    if path in {"/research/bench/configs", "/research/bench/analytics", "/research/bench/embedding",
+                "/research/bench/training"} or _TRAIN.fullmatch(path):
         return method == "GET"
     run = _RUN.fullmatch(path)
     if run:
@@ -31,6 +39,17 @@ def claims(method: str, path: str) -> bool:
 def handle(method: str, path: str, query: dict[str, list[str]], body: dict | None):
     if method == "GET" and path == "/research/bench/configs":
         return 200, bench_launch.list_configs(), JSON
+    if method == "GET" and path == "/research/bench/analytics":
+        return 200, bench_analytics.analytics(), JSON
+    if method == "GET" and path == "/research/bench/embedding":
+        runs = [r for r in _q(query, "runs").split(",") if r]
+        dims = int(_q(query, "dims") or 3) if (_q(query, "dims") or "3").isdigit() else 0
+        return 200, bench_analytics.embedding(runs, dims), JSON
+    if method == "GET" and path == "/research/bench/training":
+        return 200, bench_training.list_training(), JSON
+    train = _TRAIN.fullmatch(path)
+    if method == "GET" and train:
+        return 200, bench_training.get_training(train.group(1)), JSON
     run = _RUN.fullmatch(path)
     if run:
         name, action = run.groups()

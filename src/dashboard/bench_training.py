@@ -1,0 +1,325 @@
+"""Bench Lab step 4: training / fine-tune run analytics (curves, health, loss landscape).
+
+A training run is a folder under ``ROGUE_PLAY_TRAINING_RUNS`` (default
+``<repo>/temp/training/runs``) with:
+
+- ``metrics.jsonl`` (required): one JSON object per line, ``{"step": int, ...}`` plus any
+  numeric keys (``train_loss``, ``val_loss``, ``reward``, ``lr``, ``grad_norm``,
+  ``entropy``, …). Lines that are not JSON objects with an int ``step`` are skipped.
+- ``meta.json`` (optional): ``{"schema": "rp-train-run@1", "kind": "lora"|"finetune"|"rl",
+  "base_model": str, "params": {...}, "created_at": str}``.
+- ``landscape.json`` (optional): ``{"schema": "rp-landscape@1", "method": str,
+  "x": [..], "y": [..], "loss": [[..] per y]}`` — a loss surface on a 2D plane (e.g.
+  filter-normalised random directions or PCA of the trajectory).
+- ``trajectory.json`` (optional): ``{"points": [{"step", "x", "y", "loss"}]}`` on that plane.
+
+Analysis (stdlib only): curves downsampled to ≤``MAX_POINTS`` per key; health alerts
+(non-finite loss, grad-norm spikes, val loss rising while train falls, reward
+stagnation); landscape geometry (global minimum, Laplacian curvature at the minimum as a
+Hessian-trace proxy → flat/moderate/sharp) and topology (0-dimensional persistent
+homology of the sublevel-set filtration on the grid: one (birth, death) pair per basin).
+
+``python -m src.dashboard.bench_training --demo <dir>`` writes a synthetic run (tests,
+screenshots); it is labelled ``"synthetic": true`` in its meta.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import re
+from pathlib import Path
+
+from src.artlab.jobs import JobError, repo_root
+
+MAX_POINTS = 2000
+MAX_LINES = 200_000
+_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$")
+
+
+def training_root() -> Path:
+    raw = os.environ.get("ROGUE_PLAY_TRAINING_RUNS", "").strip()
+    return (Path(raw).expanduser() if raw else repo_root() / "temp" / "training" / "runs").resolve()
+
+
+def _run_dir(name: str) -> Path:
+    if not isinstance(name, str) or not _NAME.fullmatch(name) or ".." in name:
+        raise JobError("bad training run name", 400)
+    root = training_root()
+    path = root / name
+    if path.resolve().parent != root or not (path / "metrics.jsonl").is_file():
+        raise JobError(f"no training run {name!r}", 404)
+    return path
+
+
+def _json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeError):
+        return None
+
+
+def _finite(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def read_metrics(path: Path) -> tuple[list[dict], int]:
+    """(rows sorted by step, number of non-finite values seen)."""
+    rows, bad = [], 0
+    with path.open(encoding="utf-8", errors="replace") as fh:
+        for i, line in enumerate(fh):
+            if i >= MAX_LINES:
+                break
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(rec, dict) or not isinstance(rec.get("step"), int) or isinstance(rec.get("step"), bool):
+                continue
+            row = {"step": rec["step"]}
+            for k, v in rec.items():
+                if k == "step" or not isinstance(k, str) or len(k) > 64:
+                    continue
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    if math.isfinite(v):
+                        row[k] = v
+                    else:
+                        bad += 1
+            rows.append(row)
+    rows.sort(key=lambda r: r["step"])
+    return rows, bad
+
+
+def curves(rows: list[dict]) -> dict[str, list[list[float]]]:
+    keys = sorted({k for r in rows for k in r if k != "step"})
+    out = {}
+    for k in keys:
+        pts = [[r["step"], r[k]] for r in rows if k in r]
+        if len(pts) > MAX_POINTS:  # keep first, last and an even stride (min/max of each bucket)
+            stride = len(pts) / (MAX_POINTS / 2)
+            thin = []
+            for b in range(int(MAX_POINTS / 2)):
+                bucket = pts[int(b * stride):int((b + 1) * stride)] or [pts[-1]]
+                lo, hi = min(bucket, key=lambda p: p[1]), max(bucket, key=lambda p: p[1])
+                thin += sorted([lo, hi], key=lambda p: p[0]) if lo is not hi else [lo]
+            pts = [pts[0], *thin, pts[-1]]
+        out[k] = pts
+    return out
+
+
+def _slope(pts: list[list[float]]) -> float:
+    n = len(pts)
+    if n < 3:
+        return 0.0
+    mx = sum(p[0] for p in pts) / n
+    my = sum(p[1] for p in pts) / n
+    den = sum((p[0] - mx) ** 2 for p in pts)
+    return sum((p[0] - mx) * (p[1] - my) for p in pts) / den if den else 0.0
+
+
+def health(rows: list[dict], non_finite: int) -> list[dict]:
+    alerts = []
+    if non_finite:
+        alerts.append({"kind": "non_finite", "level": "error", "text": f"{non_finite} NaN/inf metric values"})
+    grads = [(r["step"], r["grad_norm"]) for r in rows if "grad_norm" in r]
+    if len(grads) >= 10:
+        vals = sorted(g for _, g in grads)
+        median = vals[len(vals) // 2]
+        spikes = [s for s, g in grads if median > 0 and g > 10 * median]
+        if spikes:
+            alerts.append({"kind": "grad_norm_spike", "level": "warn",
+                           "text": f"grad_norm > 10× median ({median:.3g}) at {len(spikes)} step(s), first {spikes[0]}"})
+    def tail(key: str) -> list[list[float]]:  # the last 20% of that series
+        pts = [[r["step"], r[key]] for r in rows if key in r]
+        return pts[-max(5, len(pts) // 5):]
+
+    tr, va = tail("train_loss"), tail("val_loss")
+    if len(tr) >= 5 and len(va) >= 5 and _slope(tr) < 0 < _slope(va):
+        alerts.append({"kind": "overfit", "level": "warn", "text": "val_loss rising while train_loss falls (last 20%)"})
+    rewards = [[r["step"], r["reward"]] for r in rows if "reward" in r]
+    if len(rewards) >= 20:
+        cut = int(len(rewards) * 0.7)
+        if max(p[1] for p in rewards[cut:]) <= max(p[1] for p in rewards[:cut]):
+            alerts.append({"kind": "reward_stagnation", "level": "info", "text": "no new best reward in the last 30%"})
+    return alerts
+
+
+# --------------------------------------------------------------------- landscape
+
+def _grid(data: dict) -> tuple[list[float], list[float], list[list[float]]] | None:
+    x, y, z = data.get("x"), data.get("y"), data.get("loss")
+    if not (isinstance(x, list) and isinstance(y, list) and isinstance(z, list)) or len(z) != len(y):
+        return None
+    if not (2 <= len(x) <= 401 and 2 <= len(y) <= 401) or not all(_finite(v) for v in x + y):
+        return None
+    if any(not isinstance(row, list) or len(row) != len(x) or not all(_finite(v) for v in row) for row in z):
+        return None
+    return x, y, z
+
+
+def persistence(z: list[list[float]]) -> list[dict]:
+    """0-dim sublevel-set persistence on a 4-connected grid: one pair per basin."""
+    h, w = len(z), len(z[0])
+    order = sorted((z[i][j], i, j) for i in range(h) for j in range(w))
+    parent: dict[tuple[int, int], tuple[int, int]] = {}
+    birth: dict[tuple[int, int], float] = {}
+    where: dict[tuple[int, int], tuple[int, int]] = {}
+    pairs = []
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for v, i, j in order:
+        cell = (i, j)
+        parent[cell], birth[cell], where[cell] = cell, v, cell
+        for ni, nj in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)):
+            if (ni, nj) not in parent:
+                continue
+            a, b = find(cell), find((ni, nj))
+            if a == b:
+                continue
+            young, old = (a, b) if birth[a] > birth[b] else (b, a)  # elder rule: the younger basin dies
+            if birth[young] < v:
+                pairs.append({"birth": birth[young], "death": v, "persistence": v - birth[young],
+                              "at": list(where[young])})
+            parent[young] = old
+    root = find(order[0][1:])
+    top = order[-1][0]
+    pairs.append({"birth": birth[root], "death": top, "persistence": top - birth[root], "at": list(where[root]),
+                  "essential": True})
+    pairs.sort(key=lambda p: -p["persistence"])
+    return pairs
+
+
+def landscape_analysis(data: dict) -> dict | None:
+    grid = _grid(data) if isinstance(data, dict) else None
+    if grid is None:
+        return None
+    x, y, z = grid
+    h, w = len(y), len(x)
+    zmin, i0, j0 = min((z[i][j], i, j) for i in range(h) for j in range(w))
+    zmax = max(max(r) for r in z)
+    span = (zmax - zmin) or 1.0
+    # Discrete Laplacian at the minimum (interior neighbours only), in loss per unit².
+    dx = (x[-1] - x[0]) / (w - 1) or 1.0
+    dy = (y[-1] - y[0]) / (h - 1) or 1.0
+    lap = 0.0
+    if 0 < j0 < w - 1:
+        lap += (z[i0][j0 - 1] - 2 * zmin + z[i0][j0 + 1]) / dx ** 2
+    if 0 < i0 < h - 1:
+        lap += (z[i0 - 1][j0] - 2 * zmin + z[i0 + 1][j0]) / dy ** 2
+    extent = max(x[-1] - x[0], y[-1] - y[0]) or 1.0
+    sharpness = lap * extent ** 2 / span  # scale-free: curvature relative to the surface's range
+    label = "flat" if sharpness < 5 else "moderate" if sharpness < 40 else "sharp"
+    pairs = persistence(z)
+    significant = [p for p in pairs if p["persistence"] >= 0.05 * span]
+    return {"min": {"loss": zmin, "x": x[j0], "y": y[i0], "ij": [i0, j0]}, "max": zmax,
+            "laplacian": round(lap, 6), "sharpness": round(sharpness, 4), "basin": label,
+            "persistence": pairs[:64], "n_basins": len(pairs), "n_significant": len(significant)}
+
+
+# --------------------------------------------------------------------- read API
+
+def list_training() -> dict:
+    root = training_root()
+    out = []
+    if root.is_dir():
+        for path in sorted(root.iterdir()):
+            if not path.is_dir() or not _NAME.fullmatch(path.name) or not (path / "metrics.jsonl").is_file():
+                continue
+            rows, bad = read_metrics(path / "metrics.jsonl")
+            meta = _json(path / "meta.json")
+            meta = meta if isinstance(meta, dict) else {}
+            last = rows[-1] if rows else {}
+            vals = [r["val_loss"] for r in rows if "val_loss" in r]
+            out.append({"name": path.name, "kind": meta.get("kind"), "base_model": meta.get("base_model"),
+                        "synthetic": bool(meta.get("synthetic")), "steps": len(rows),
+                        "last_step": last.get("step"), "last": {k: v for k, v in last.items() if k != "step"},
+                        "best_val_loss": min(vals) if vals else None,
+                        "has_landscape": (path / "landscape.json").is_file(),
+                        "alerts": len(health(rows, bad)), "mtime": int(path.stat().st_mtime)})
+    return {"root": str(root), "runs": out}
+
+
+def get_training(name: str) -> dict:
+    run = _run_dir(name)
+    rows, bad = read_metrics(run / "metrics.jsonl")
+    meta = _json(run / "meta.json")
+    land = _json(run / "landscape.json")
+    traj = _json(run / "trajectory.json")
+    grid = _grid(land) if isinstance(land, dict) else None
+    trajectory = None
+    if isinstance(traj, dict) and isinstance(traj.get("points"), list):
+        trajectory = [{k: p[k] for k in ("step", "x", "y", "loss") if _finite(p.get(k))}
+                      for p in traj["points"][:MAX_POINTS] if isinstance(p, dict)]
+    return {"name": name, "meta": meta if isinstance(meta, dict) else {}, "steps": len(rows),
+            "curves": curves(rows), "alerts": health(rows, bad),
+            "landscape": {"method": land.get("method"), "x": grid[0], "y": grid[1], "loss": grid[2],
+                          "analysis": landscape_analysis(land)} if grid else None,
+            "trajectory": trajectory}
+
+
+# --------------------------------------------------------------------- demo data
+
+def write_demo_run(folder: Path, *, steps: int = 400, n: int = 41, seed: int = 7) -> Path:
+    """A synthetic LoRA-like run: noisy decaying losses, a two-basin landscape and a
+    trajectory descending into the deeper basin. Labelled synthetic in meta.json."""
+    import random
+
+    rnd = random.Random(seed)
+    folder.mkdir(parents=True, exist_ok=False)
+    with (folder / "metrics.jsonl").open("w", encoding="utf-8") as fh:
+        for s in range(0, steps + 1, 2):
+            t = s / steps
+            train = 0.9 * math.exp(-4 * t) + 0.08 + rnd.gauss(0, 0.015)
+            val = 0.95 * math.exp(-3.5 * t) + 0.12 + 0.6 * max(0.0, t - 0.7) + rnd.gauss(0, 0.01)
+            rec = {"step": s, "train_loss": round(train, 5), "lr": round(1e-4 * (1 - t) + 1e-6, 8),
+                   "grad_norm": round(abs(rnd.gauss(1.0 - 0.6 * t, 0.1)) + (12.0 if s == 120 else 0), 5),
+                   "reward": round(1 - math.exp(-3 * t) + rnd.gauss(0, 0.02), 5)}
+            if s % 10 == 0:
+                rec["val_loss"] = round(val, 5)
+            fh.write(json.dumps(rec) + "\n")
+    xs = [round(-1 + 2 * k / (n - 1), 4) for k in range(n)]
+
+    def surface(a: float, b: float) -> float:
+        deep = 0.15 + 1.4 * ((a - 0.35) ** 2 + (b + 0.2) ** 2)
+        shallow = 0.45 + 3.0 * ((a + 0.5) ** 2 + (b - 0.45) ** 2)
+        return round(min(deep, shallow) + 0.03 * math.sin(6 * a) * math.cos(5 * b), 5)
+
+    (folder / "landscape.json").write_text(json.dumps({
+        "schema": "rp-landscape@1", "method": "synthetic two-basin surface",
+        "x": xs, "y": xs, "loss": [[surface(a, b) for a in xs] for b in xs]}), encoding="utf-8")
+    pts = []
+    for k in range(25):
+        t = k / 24
+        a, b = -0.9 + (0.35 + 0.9) * (1 - (1 - t) ** 2), 0.8 - (0.8 + 0.2) * t
+        pts.append({"step": int(t * steps), "x": round(a, 4), "y": round(b, 4), "loss": surface(a, b)})
+    (folder / "trajectory.json").write_text(json.dumps({"points": pts}), encoding="utf-8")
+    (folder / "meta.json").write_text(json.dumps({
+        "schema": "rp-train-run@1", "kind": "lora", "base_model": "demo", "synthetic": True,
+        "params": {"rank": 16, "alpha": 16, "lr": 1e-4}, "created_at": "2026-12-01T00:00:00Z"}), encoding="utf-8")
+    return folder
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Bench Lab training-run analytics")
+    ap.add_argument("--demo", type=Path, help="write a synthetic training run into this new folder")
+    ap.add_argument("--show", help="print the analysis of one run under ROGUE_PLAY_TRAINING_RUNS")
+    a = ap.parse_args(argv)
+    if a.demo:
+        print(write_demo_run(a.demo))
+    elif a.show:
+        data = get_training(a.show)
+        print(json.dumps({"alerts": data["alerts"], "landscape": (data["landscape"] or {}).get("analysis")}, indent=1))
+    else:
+        print(json.dumps(list_training(), indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
