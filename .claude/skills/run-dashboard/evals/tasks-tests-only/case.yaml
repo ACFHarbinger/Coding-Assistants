@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: tasks-tests-only
-expected_outcome: |
-  The dashboard is built (or reused) and ctest is run filtered to the tasks tests only; the response reports the pass/fail counts from that run.

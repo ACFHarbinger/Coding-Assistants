@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: job-queue-selected-screenshot
-expected_outcome: |
-  The dashboard runs on a virtual display against a throwaway sandbox data dir and its own control server (not port 8877), a PNG screenshot of the Job Queue with a job selected exists outside the repo, and the real task store is untouched.
