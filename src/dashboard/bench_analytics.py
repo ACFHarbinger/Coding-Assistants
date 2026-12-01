@@ -140,7 +140,8 @@ def pca(rows: list[list[float]], dims: int) -> tuple[list[list[float]], list[flo
 def embedding(run_names: list[str], dims: int = 3) -> dict:
     if dims not in (2, 3):
         raise JobError("dims must be 2 or 3", 400)
-    if not run_names or len(run_names) > 12:
+    deduped = list(dict.fromkeys(r for r in run_names if r))
+    if not deduped or len(deduped) > 12:
         raise JobError("pick 1..12 runs", 400)
     try:
         import numpy  # noqa: F401
@@ -148,7 +149,7 @@ def embedding(run_names: list[str], dims: int = 3) -> dict:
     except ImportError as exc:
         raise JobError(f"embedding needs numpy and Pillow in the control python ({exc.name} missing)", 503) from exc
     points, rows, seen_og = [], [], set()
-    for name in run_names:
+    for name in deduped:
         data = bench_runs.compare(name)
         for shot in data["shots"]:
             if shot["og"] and shot["og"] not in seen_og:
@@ -162,16 +163,24 @@ def embedding(run_names: list[str], dims: int = 3) -> dict:
                     rows.append(path)
             for v in shot["variants"]:
                 if v["exists"] and v["file"]:
+                    try:
+                        img_path = bench_runs.image_path(name, "gen", file=v["file"])
+                    except JobError:
+                        continue
                     points.append({"kind": "gen", "run": name, "shot": shot["shot"], "seed": v["seed"], "file": v["file"]})
-                    rows.append(bench_runs.image_path(name, "gen", file=v["file"]))
+                    rows.append(img_path)
         if len(points) > MAX_EMBED_IMAGES:
             raise JobError(f"at most {MAX_EMBED_IMAGES} images per embedding", 400)
-    feats = []
-    for path in rows:
-        st = path.stat()
-        feats.append(list(_features(str(path), st.st_mtime_ns)))
+    valid_points, feats, skipped = [], [], 0
+    for point, path in zip(points, rows):
+        try:
+            st = path.stat()
+            feats.append(list(_features(str(path), st.st_mtime_ns)))
+            valid_points.append(point)
+        except (OSError, ValueError):
+            skipped += 1
     coords, ratio = pca(feats, dims) if feats else ([], [0.0] * dims)
-    for p, c in zip(points, coords):
+    for p, c in zip(valid_points, coords):
         p["xyz"] = c
     return {"method": "pca", "features": "grey16x16+rgb_hist8", "dims": dims, "explained": ratio,
-            "points": points}
+            "points": valid_points, "skipped": skipped}

@@ -44,14 +44,40 @@ def training_root() -> Path:
     return (Path(raw).expanduser() if raw else repo_root() / "temp" / "training" / "runs").resolve()
 
 
+def hpo_root() -> Path:
+    raw = os.environ.get("ROGUE_PLAY_HPO_RUNS", "").strip()
+    return (Path(raw).expanduser() if raw else repo_root() / "temp" / "hpo").resolve()
+
+
+def _safe_file(run: Path, name: str) -> Path | None:
+    cand = run / name
+    try:
+        if cand.is_symlink() or not cand.is_file():
+            return None
+        resolved_run = run.resolve(strict=True)
+        resolved_cand = cand.resolve(strict=True)
+        if resolved_cand.parent != resolved_run:
+            return None
+        return resolved_cand
+    except OSError:
+        return None
+
+
 def _run_dir(name: str) -> Path:
     if not isinstance(name, str) or not _NAME.fullmatch(name) or ".." in name:
         raise JobError("bad training run name", 400)
-    root = training_root()
-    path = root / name
-    if path.resolve().parent != root or not (path / "metrics.jsonl").is_file():
-        raise JobError(f"no training run {name!r}", 404)
-    return path
+    for root in (training_root(), hpo_root()):
+        path = root / name
+        if path.is_symlink():
+            continue
+        try:
+            if path.resolve(strict=True).parent != root.resolve():
+                continue
+        except OSError:
+            continue
+        if _safe_file(path, "metrics.jsonl") is not None:
+            return path
+    raise JobError(f"no training run {name!r}", 404)
 
 
 def _json(path: Path):
@@ -97,14 +123,25 @@ def curves(rows: list[dict]) -> dict[str, list[list[float]]]:
     out = {}
     for k in keys:
         pts = [[r["step"], r[k]] for r in rows if k in r]
-        if len(pts) > MAX_POINTS:  # keep first, last and an even stride (min/max of each bucket)
-            stride = len(pts) / (MAX_POINTS / 2)
-            thin = []
-            for b in range(int(MAX_POINTS / 2)):
-                bucket = pts[int(b * stride):int((b + 1) * stride)] or [pts[-1]]
-                lo, hi = min(bucket, key=lambda p: p[1]), max(bucket, key=lambda p: p[1])
-                thin += sorted([lo, hi], key=lambda p: p[0]) if lo is not hi else [lo]
-            pts = [pts[0], *thin, pts[-1]]
+        if len(pts) > MAX_POINTS:  # keep first, last and an even stride (min/max of each inner bucket)
+            inner = pts[1:-1]
+            buckets = max(1, (MAX_POINTS - 2) // 2)
+            stride = len(inner) / buckets
+            thin: list[list[float]] = []
+            seen: set[int] = set()
+            for b in range(buckets):
+                lo_i = int(b * stride)
+                hi_i = len(inner) if b == buckets - 1 else int((b + 1) * stride)
+                if lo_i >= len(inner):
+                    break
+                idxs = range(lo_i, max(lo_i + 1, hi_i))
+                lo_idx = min(idxs, key=lambda idx: inner[idx][1])
+                hi_idx = max(idxs, key=lambda idx: inner[idx][1])
+                for idx in sorted({lo_idx, hi_idx}):
+                    if idx not in seen:
+                        seen.add(idx)
+                        thin.append(inner[idx])
+            pts = [pts[0], *thin[: MAX_POINTS - 2], pts[-1]]
         out[k] = pts
     return out
 
@@ -119,7 +156,40 @@ def _slope(pts: list[list[float]]) -> float:
     return sum((p[0] - mx) * (p[1] - my) for p in pts) / den if den else 0.0
 
 
-def health(rows: list[dict], non_finite: int) -> list[dict]:
+def _read_health_alerts(path: Path | None) -> list[dict]:
+    if path is None:
+        return []
+    out: list[dict] = []
+    seen: set[tuple[str, str, str]] = set()
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    for raw in text.splitlines():
+        raw = raw.strip()
+        if not raw:
+            continue
+        try:
+            item = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(item, dict):
+            continue
+        kind = str(item.get("kind") or "health")
+        level = str(item.get("level") or item.get("severity") or "warn")
+        msg = str(item.get("text") or item.get("message") or kind)
+        key = (kind, level, msg)
+        if key in seen:
+            continue
+        seen.add(key)
+        entry = {"kind": kind, "level": level, "text": msg}
+        if _finite(item.get("step")):
+            entry["step"] = item["step"]
+        out.append(entry)
+    return out
+
+
+def health(rows: list[dict], non_finite: int, extra_alerts: list[dict] | None = None) -> list[dict]:
     alerts = []
     if non_finite:
         alerts.append({"kind": "non_finite", "level": "error", "text": f"{non_finite} NaN/inf metric values"})
@@ -131,18 +201,26 @@ def health(rows: list[dict], non_finite: int) -> list[dict]:
         if spikes:
             alerts.append({"kind": "grad_norm_spike", "level": "warn",
                            "text": f"grad_norm > 10× median ({median:.3g}) at {len(spikes)} step(s), first {spikes[0]}"})
-    def tail(key: str) -> list[list[float]]:  # the last 20% of that series
-        pts = [[r["step"], r[key]] for r in rows if key in r]
-        return pts[-max(5, len(pts) // 5):]
 
-    tr, va = tail("train_loss"), tail("val_loss")
-    if len(tr) >= 5 and len(va) >= 5 and _slope(tr) < 0 < _slope(va):
-        alerts.append({"kind": "overfit", "level": "warn", "text": "val_loss rising while train_loss falls (last 20%)"})
+    va_all = [[r["step"], r["val_loss"]] for r in rows if "val_loss" in r]
+    va = va_all[-max(5, len(va_all) // 5):] if va_all else []
+    if len(va) >= 5:
+        lo_s, hi_s = va[0][0], va[-1][0]
+        tr = [[r["step"], r["train_loss"]] for r in rows if "train_loss" in r and lo_s <= r["step"] <= hi_s]
+        if len(tr) >= 5 and _slope(tr) < 0 < _slope(va):
+            alerts.append({"kind": "overfit", "level": "warn", "text": "val_loss rising while train_loss falls (last 20%)"})
     rewards = [[r["step"], r["reward"]] for r in rows if "reward" in r]
     if len(rewards) >= 20:
         cut = int(len(rewards) * 0.7)
         if max(p[1] for p in rewards[cut:]) <= max(p[1] for p in rewards[:cut]):
             alerts.append({"kind": "reward_stagnation", "level": "info", "text": "no new best reward in the last 30%"})
+    if extra_alerts:
+        seen = {(a["kind"], a["level"], a["text"]) for a in alerts}
+        for a in extra_alerts:
+            key = (a["kind"], a["level"], a["text"])
+            if key not in seen:
+                seen.add(key)
+                alerts.append(a)
     return alerts
 
 
@@ -206,15 +284,17 @@ def landscape_analysis(data: dict) -> dict | None:
     zmax = max(max(r) for r in z)
     span = (zmax - zmin) or 1.0
     # Discrete Laplacian at the minimum (interior neighbours only), in loss per unit².
-    dx = (x[-1] - x[0]) / (w - 1) or 1.0
-    dy = (y[-1] - y[0]) / (h - 1) or 1.0
+    dx = abs(x[-1] - x[0]) / (w - 1)
+    dy = abs(y[-1] - y[0]) / (h - 1)
     lap = 0.0
-    if 0 < j0 < w - 1:
+    if 0 < j0 < w - 1 and dx > 1e-12:
         lap += (z[i0][j0 - 1] - 2 * zmin + z[i0][j0 + 1]) / dx ** 2
-    if 0 < i0 < h - 1:
+    if 0 < i0 < h - 1 and dy > 1e-12:
         lap += (z[i0 - 1][j0] - 2 * zmin + z[i0 + 1][j0]) / dy ** 2
-    extent = max(x[-1] - x[0], y[-1] - y[0]) or 1.0
+    extent = max(abs(x[-1] - x[0]), abs(y[-1] - y[0])) or 1.0
     sharpness = lap * extent ** 2 / span  # scale-free: curvature relative to the surface's range
+    if not (_finite(lap) and _finite(sharpness)):
+        return None
     label = "flat" if sharpness < 5 else "moderate" if sharpness < 40 else "sharp"
     pairs = persistence(z)
     significant = [p for p in pairs if p["persistence"] >= 0.05 * span]
@@ -227,40 +307,83 @@ def landscape_analysis(data: dict) -> dict | None:
 
 def list_training() -> dict:
     root = training_root()
+    hroot = hpo_root()
     out = []
-    if root.is_dir():
-        for path in sorted(root.iterdir()):
-            if not path.is_dir() or not _NAME.fullmatch(path.name) or not (path / "metrics.jsonl").is_file():
+    seen_names: set[str] = set()
+    for source, base in (("training", root), ("hpo", hroot)):
+        if not base.is_dir():
+            continue
+        resolved_base = base.resolve()
+        for path in sorted(base.iterdir()):
+            if path.is_symlink() or not path.is_dir() or not _NAME.fullmatch(path.name) or ".." in path.name:
                 continue
-            rows, bad = read_metrics(path / "metrics.jsonl")
-            meta = _json(path / "meta.json")
+            try:
+                if path.resolve(strict=True).parent != resolved_base:
+                    continue
+            except OSError:
+                continue
+            metrics_path = _safe_file(path, "metrics.jsonl")
+            if metrics_path is None or path.name in seen_names:
+                continue
+            seen_names.add(path.name)
+            rows, bad = read_metrics(metrics_path)
+            meta_file = _safe_file(path, "meta.json")
+            meta = _json(meta_file) if meta_file else None
             meta = meta if isinstance(meta, dict) else {}
+            extra = _read_health_alerts(_safe_file(path, "training_health.jsonl"))
             last = rows[-1] if rows else {}
             vals = [r["val_loss"] for r in rows if "val_loss" in r]
-            out.append({"name": path.name, "kind": meta.get("kind"), "base_model": meta.get("base_model"),
+            kind = meta.get("kind") or ("hpo" if source == "hpo" else None)
+            mtime = int(max(path.stat().st_mtime, metrics_path.stat().st_mtime))
+            out.append({"name": path.name, "kind": kind, "source": source,
+                        "status": meta.get("status"), "backend": meta.get("backend"),
+                        "created_at": meta.get("created_at"), "base_model": meta.get("base_model"),
                         "synthetic": bool(meta.get("synthetic")), "steps": len(rows),
                         "last_step": last.get("step"), "last": {k: v for k, v in last.items() if k != "step"},
                         "best_val_loss": min(vals) if vals else None,
-                        "has_landscape": (path / "landscape.json").is_file(),
-                        "alerts": len(health(rows, bad)), "mtime": int(path.stat().st_mtime)})
-    return {"root": str(root), "runs": out}
+                        "has_landscape": _safe_file(path, "landscape.json") is not None,
+                        "alerts": len(health(rows, bad, extra)), "mtime": mtime})
+    out.sort(key=lambda r: r["name"])
+    return {"root": str(root), "hpo_root": str(hroot), "runs": out}
 
 
 def get_training(name: str) -> dict:
     run = _run_dir(name)
-    rows, bad = read_metrics(run / "metrics.jsonl")
-    meta = _json(run / "meta.json")
-    land = _json(run / "landscape.json")
-    traj = _json(run / "trajectory.json")
+    metrics_path = _safe_file(run, "metrics.jsonl")
+    if metrics_path is None:
+        raise JobError(f"no training run {name!r}", 404)
+    rows, bad = read_metrics(metrics_path)
+    meta_file = _safe_file(run, "meta.json")
+    land_file = _safe_file(run, "landscape.json")
+    traj_file = _safe_file(run, "trajectory.json")
+    meta = _json(meta_file) if meta_file else None
+    land = _json(land_file) if land_file else None
+    traj = _json(traj_file) if traj_file else None
+    extra = _read_health_alerts(_safe_file(run, "training_health.jsonl"))
     grid = _grid(land) if isinstance(land, dict) else None
     trajectory = None
     if isinstance(traj, dict) and isinstance(traj.get("points"), list):
-        trajectory = [{k: p[k] for k in ("step", "x", "y", "loss") if _finite(p.get(k))}
-                      for p in traj["points"][:MAX_POINTS] if isinstance(p, dict)]
+        trajectory = []
+        for p in traj["points"][:MAX_POINTS]:
+            if not isinstance(p, dict):
+                continue
+            if not (_finite(p.get("x")) and _finite(p.get("y")) and _finite(p.get("loss"))):
+                continue
+            pt = {"x": p["x"], "y": p["y"], "loss": p["loss"]}
+            for key in ("step", "loss_actual", "off_plane"):
+                if _finite(p.get(key)):
+                    pt[key] = p[key]
+            trajectory.append(pt)
+    land_payload = None
+    if grid and isinstance(land, dict):
+        land_payload = {"method": land.get("method"), "x": grid[0], "y": grid[1], "loss": grid[2],
+                        "analysis": landscape_analysis(land)}
+        for extra_key in ("checkpoint_step", "directions", "seed"):
+            if extra_key in land:
+                land_payload[extra_key] = land[extra_key]
     return {"name": name, "meta": meta if isinstance(meta, dict) else {}, "steps": len(rows),
-            "curves": curves(rows), "alerts": health(rows, bad),
-            "landscape": {"method": land.get("method"), "x": grid[0], "y": grid[1], "loss": grid[2],
-                          "analysis": landscape_analysis(land)} if grid else None,
+            "curves": curves(rows), "alerts": health(rows, bad, extra),
+            "landscape": land_payload,
             "trajectory": trajectory}
 
 

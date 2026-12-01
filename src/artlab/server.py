@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -51,8 +52,20 @@ _PIPELINE_PATH = re.compile(
     r"^/jobs/pipeline(?:/([a-f0-9]{32})(/(?:cancel|heartbeat))?)?$"
 )
 _JSON_LIMIT = 65_536
+_ANNOTATIONS_LIMIT = 1_048_576  # MAX_ITEMS=2000 fits easily inside 1 MiB
 _IMAGE_LIMIT = 32 * 1024 * 1024
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+
+
+def _sanitize_json(value):
+    """Replace non-finite floats (NaN/Inf) with None so responses are strict RFC 8259 JSON."""
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {k: _sanitize_json(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_json(v) for v in value]
+    return value
 
 
 def _static(path: str) -> tuple[bytes, str] | None:
@@ -239,7 +252,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 if method == "POST" and path.endswith("/image"):
                     raw = self._read_bytes()
                 elif method in {"POST", "PUT", "PATCH"}:
-                    body = self._read_json()
+                    limit = _ANNOTATIONS_LIMIT if (method == "PUT" and path.startswith("/research/bench/runs/") and path.endswith("/annotations")) else _JSON_LIMIT
+                    body = self._read_json(limit)
                 dashboard = dashboard_handle(method, path, query, body, raw, image_name)
                 if dashboard is None:
                     raise JobError("not found", 404)
@@ -344,13 +358,14 @@ class ArtLabHandler(BaseHTTPRequestHandler):
     def _overseer_route(method: str, path: str) -> bool:
         if path in {"/stitch/workspace", "/stitch/adjustments", "/stitch/rerun"}:
             return True  # overseer-only: reads and writes pipeline output sidecars
+        if path.startswith("/research/bench/"):
+            return True  # overseer-only: reads and writes benchmark/training runs & OG frames
         if path == "/accounts" or path.startswith("/accounts/"):
             return True
         if method not in {"POST", "PUT", "PATCH", "DELETE"}:
             return False
         return (path in {"/filters", "/settings", "/sources", "/training", "/comfy", "/worktree", "/tasks", "/tasks/read"}
-                or path.startswith(("/filters/", "/settings/", "/sources/", "/training/", "/comfy/", "/tasks/"))
-                or path.startswith("/research/")  # round 11l: journal appends, T1 checks, run launches
+                or path.startswith(("/filters/", "/settings/", "/sources/", "/training/", "/comfy/", "/tasks/", "/research/"))  # round 11l: journal appends, T1 checks, run launches
                 or path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview",
                             "/extract/still", "/extract/export-job", "/extract/delete"}  # #202: overseer-only
                 or path.endswith(("/promote", "/adult-confirm")))
@@ -461,8 +476,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             return
         raise JobError("not found", 404)
 
-    def _read_json(self) -> dict:
-        raw = self._read_limited(_JSON_LIMIT)
+    def _read_json(self, limit: int = _JSON_LIMIT) -> dict:
+        raw = self._read_limited(limit)
         if not raw:
             return {}
         try:
@@ -499,7 +514,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             action = self.privileged_action
             self.privileged_action = None
             audit(self.account["name"], action, str(status))
-        data = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8")
+        data = body if isinstance(body, bytes) else json.dumps(_sanitize_json(body), allow_nan=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))

@@ -167,6 +167,64 @@ class CompareTests(BenchBase):
         with self.assertRaises(JobError):
             bench_runs.image_info("_agent_claude_bench_child", "gen", file="../run_meta.json")
 
+    def test_file_info_webp_png_trns_past_4kb_and_jpeg_fill_bytes(self):
+        import struct
+        import zlib
+
+        def chunk(tag: bytes, data: bytes) -> bytes:
+            return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+        # Paletted PNG with a >4 KiB iTXt chunk before tRNS.
+        long_text = chunk(b"iTXt", b"Comment\x00\x00\x00\x00\x00" + b"x" * 5000)
+        png_trns = (
+            b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", 4, 4, 8, 3, 0, 0, 0))
+            + chunk(b"PLTE", b"\x00\x00\x00\xff\xff\xff")
+            + long_text
+            + chunk(b"tRNS", b"\x00\xff")
+            + chunk(b"IEND", b"")
+        )
+        info = bench_runs.file_info(png_trns)
+        self.assertEqual((info["format"], info["width"], info["height"], info["colour"], info["alpha"]),
+                         ("png", 4, 4, "palette", True))
+
+        # JPEG with extra 0xff fill bytes before SOF0.
+        jpeg_fill = bytes.fromhex("ffd8ffe000104a46494600010100000100010000ffffffc0001108001e00280301220002110103110100")
+        jinfo = bench_runs.file_info(jpeg_fill)
+        self.assertEqual((jinfo["format"], jinfo["width"], jinfo["height"]), ("jpeg", 40, 30))
+
+        # Lossless VP8L WebP header (12x8).
+        packed = (12 - 1) | ((8 - 1) << 14) | (1 << 28)
+        vp8l = b"VP8L" + struct.pack("<I", 5) + b"\x2f" + struct.pack("<I", packed)
+        webp = b"RIFF" + struct.pack("<I", len(vp8l) + 4) + b"WEBP" + vp8l
+        winfo = bench_runs.file_info(webp)
+        self.assertEqual((winfo["format"], winfo["width"], winfo["height"], winfo["alpha"]), ("webp", 12, 8, True))
+
+    def test_symlink_escapes_refused(self):
+        outside = self.tmp / "secret.png"
+        outside.write_bytes(PNG)
+        # Symlinked sheet
+        (self.base / "contact_sheet.jpg").symlink_to(outside)
+        with self.assertRaises(JobError):
+            bench_runs.image_path("_agent_claude_bench_base", "sheet")
+        # Symlinked generated image
+        (self.base / "images" / "sym.png").symlink_to(outside)
+        meta = json.loads((self.base / "run_meta.json").read_text())
+        meta["images"].append({"shot": "dev1_cap", "seed": 303, "file": "images/sym.png", "og_ref": "dev/t1/dev_t1_01.png"})
+        (self.base / "run_meta.json").write_text(json.dumps(meta))
+        with self.assertRaises(JobError):
+            bench_runs.image_path("_agent_claude_bench_base", "gen", file="sym.png")
+        # Symlinked og_ref
+        sym_og = self.ref / "dev" / "t1" / "sym_og.png"
+        sym_og.symlink_to(outside)
+        for rec in meta["images"]:
+            if rec["shot"] == "dev1_cap":
+                rec["og_ref"] = "dev/t1/sym_og.png"
+        (self.base / "run_meta.json").write_text(json.dumps(meta))
+        with self.assertRaises(JobError):
+            bench_runs.image_path("_agent_claude_bench_base", "og", shot="dev1_cap")
+        self.assertIsNone(bench_runs.compare("_agent_claude_bench_base")["shots"][0]["og"])
+
     def test_og_ref_pointing_at_key_or_outside_is_refused(self):
         meta = json.loads((self.child / "run_meta.json").read_text())
         meta["images"][0]["og_ref"] = "../sets_KEY.csv"
@@ -207,13 +265,61 @@ class LaunchTests(BenchBase):
             {"name": "b", "config": "cfg_a", "seeds": [1, 1]},
             {"name": "b", "config": "cfg_a", "overrides": {"positive": "new prompt"}},
             {"name": "b", "config": "cfg_a", "overrides": {"width": 513}},
+            {"name": "b", "config": "cfg_a", "overrides": {"cfg": True}},
+            {"name": "b", "config": "cfg_a", "overrides": {"cfg": float("nan")}},
             {"name": "b", "config": "cfg_a", "shots": "dev9_x"},
+            {"name": "b", "config": "cfg_a", "shots": ["dev1_cap", "dev1_cap"]},
             {"name": "b", "config": "cfg_a", "split": "heldout"},
             {"name": "bench_base", "config": "cfg_a"},  # run exists
         ]
         for payload in bad:
-            with self.assertRaises(JobError, msg=json.dumps(payload)):
+            with self.assertRaises(JobError, msg=json.dumps(payload, allow_nan=True)):
                 bench_launch.validate(payload)
+
+    def test_launch_supports_splits_dotted_shots_subdir_loras_and_symlinks(self):
+        cfg = _cfg()
+        cfg["shots"]["shot-1.a"] = {"positive": "p", "negative": "n", "og_ref": "dev/t1/dev_t1_01.png"}
+        _write(self.configs / "cfg_b.json", cfg)
+        sym_cfg = self.configs / "cfg_sym.json"
+        sym_cfg.symlink_to(self.configs / "cfg_a.json")
+        with self.assertRaises(JobError):
+            bench_launch.validate({"name": "b_sym", "config": "cfg_sym"})
+        sym_base = self.tmp / "sym_base"
+        sym_base.mkdir()
+        (sym_base / "config.json").symlink_to(self.configs / "cfg_a.json")
+        (self.runs / "_agent_claude_symbase").mkdir()
+        (self.runs / "_agent_claude_symbase" / "config.json").symlink_to(self.configs / "cfg_a.json")
+        with self.assertRaises(JobError):
+            bench_launch.validate({"name": "b_sym2", "config": "cfg_a", "base": "_agent_claude_symbase"})
+
+        req = bench_launch.validate({
+            "kind": "benchmark",
+            "name": "evalrun",
+            "config": "cfg_b",
+            "base": "_agent_claude_bench_base",
+            "split": "eval",
+            "shots": "shot-1.a",
+            "overrides": {"loras": [{"name": "styles/ref_char_01_v2.safetensors", "strength": 0.8}],
+                          "denoise": 0.75, "ipadapter_weight": 0.3},
+        })
+        self.assertEqual(req["split"], "eval")
+        self.assertEqual(req["shots"], "shot-1.a")
+        # bench_job passes --baseline-score to pipeline.benchmark score when base score exists
+        from src.dashboard import bench_job
+        calls: list[list[str]] = []
+        with patch.object(bench_job, "step", side_effect=lambda args: calls.append(args) or 0):
+            rc = bench_job.main([
+                "--config", str(self.configs / "cfg_b.json"),
+                "--out-dir", str(self.runs / "_agent_claude_evalrun"),
+                "--split", "dev",
+                "--tier", "t1",
+                "--seeds", "101,202",
+                "--base-config", str(self.base / "config.json"),
+            ])
+        self.assertEqual(rc, 0)
+        score_args = next(c for c in calls if c[0] == "score")
+        self.assertIn("--baseline-score", score_args)
+        self.assertIn(str(self.base / "score_dev_t1.json"), score_args)
 
     def test_configs_listing_hides_prompts_and_keys(self):
         listed = bench_launch.list_configs()
@@ -295,6 +401,28 @@ class RouteTests(BenchBase):
         self.assertEqual(json.loads(body)["configs"][0]["name"], "cfg_a")
         status, _, _ = self._get("/research/bench/runs/_agent_claude_bench_child", auth=False)
         self.assertIn(status, (401, 403))
+
+        # Partner token is forbidden from all /research/bench/* routes
+        from src.artlab.accounts import save_account
+        partner = save_account("partner", "partner")["token"]
+        for p in ("/research/bench/runs/_agent_claude_bench_child", "/research/bench/configs"):
+            req = urllib.request.Request(self.url + p, headers={"Authorization": "Bearer " + partner})
+            try:
+                with urllib.request.urlopen(req):
+                    self.fail(f"expected 403 for partner on {p}")
+            except urllib.error.HTTPError as exc:
+                exc.close()
+                self.assertEqual(exc.code, 403, p)
+
+        # NaN in score file must serialize as strict RFC 8259 JSON (no NaN token)
+        score_path = self.child / "score_dev_t2.json"
+        raw_score = score_path.read_text().replace("0.85", "NaN", 1)
+        score_path.write_text(raw_score)
+        status, _, body = self._get("/research/bench/analytics")
+        self.assertEqual(status, 200)
+        parsed = json.loads(body, parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))
+        child_row = next(r for r in parsed["runs"] if r["name"] == "_agent_claude_bench_child")
+        self.assertNotIn("siglip_cos", child_row["scores"]["dev_t2"])
 
 
 if __name__ == "__main__":
