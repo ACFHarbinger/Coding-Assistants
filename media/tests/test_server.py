@@ -1,4 +1,4 @@
-"""Tests for audio-video-mcp (unit + real FFmpeg/FFprobe roundtrip tests)."""
+"""Tests for the media MCP server (unit + real FFmpeg/FFprobe roundtrip tests)."""
 
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ class TestHealthAndInfo:
         info = server.media_info()
         assert h["ok"] is True
         assert info["ok"] is True
-        assert h["server"] == "audio-video-mcp"
+        assert h["server"] == "media"
         assert h["binary"] is not None
         assert h["version"] is not None
         assert h["ffmpeg"]["path"] is not None

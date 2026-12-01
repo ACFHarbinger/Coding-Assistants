@@ -1,4 +1,4 @@
-"""Unit and integration tests for krita-mcp."""
+"""Unit and integration tests for the krita MCP server."""
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ def test_health_and_krita_info_contract(monkeypatch: pytest.MonkeyPatch) -> None
     info = server.krita_info()
     assert h == info
     assert h["ok"] is True
-    assert h["server"] == "krita-mcp"
+    assert h["server"] == "krita"
     assert h["binary"] == "/fake/krita"
     assert h["version"] == "krita 5.x (test)"
     assert isinstance(h["capabilities"], list)
@@ -352,7 +352,7 @@ def test_mcp_stdio_initialize_and_list_tools() -> None:
         proc.stdin.flush()
         init_resp = json.loads(proc.stdout.readline())
         assert init_resp["id"] == 1
-        assert init_resp["result"]["serverInfo"]["name"] == "krita-mcp"
+        assert init_resp["result"]["serverInfo"]["name"] == "krita"
 
         proc.stdin.write(
             json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"

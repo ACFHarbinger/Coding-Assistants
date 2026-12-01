@@ -1,4 +1,4 @@
-"""Toolchain binary discovery and status reporting for sprites-godot-mcp."""
+"""Toolchain binary discovery and status reporting for the godot MCP server."""
 
 from __future__ import annotations
 

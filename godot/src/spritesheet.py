@@ -1,4 +1,4 @@
-"""Spritesheet packing and slicing logic for sprites-godot-mcp."""
+"""Spritesheet packing and slicing logic for the godot MCP server."""
 
 from __future__ import annotations
 

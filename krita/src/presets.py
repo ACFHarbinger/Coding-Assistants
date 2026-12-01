@@ -101,7 +101,7 @@ def list_krita_presets_impl(
             finally:
                 conn.close()
         except (sqlite3.Error, OSError) as exc:
-            print(f"[krita-mcp] sqlite read warning: {exc}", file=sys.stderr)
+            print(f"[krita mcp] sqlite read warning: {exc}", file=sys.stderr)
 
     total_matched = len(items)
     return ok_response(

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-SERVER_NAME = "inkscape-mcp"
+SERVER_NAME = "inkscape"
 SUPPORTED_EXPORT_FORMATS = ("png", "svg", "pdf", "eps", "ps", "emf", "wmf", "xaml")
 DEFAULT_ICON_SIZES = [16, 32, 64, 128, 256, 512]
 MAX_STDERR_CHARS = 2000

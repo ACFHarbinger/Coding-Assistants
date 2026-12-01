@@ -36,7 +36,7 @@ def test_health_and_toolchain_info_schema() -> None:
     h = server.health()
     t = server.toolchain_info()
     assert h["ok"] is True
-    assert h["server"] == "sprites-godot-mcp"
+    assert h["server"] == "godot"
     assert isinstance(h["capabilities"], list) and len(h["capabilities"]) > 0
     assert "health" in h["tools"]
     assert "pack_spritesheet" in h["tools"]

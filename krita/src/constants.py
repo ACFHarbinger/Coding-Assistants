@@ -1,4 +1,4 @@
-"""Constants and optional Pillow dependency flags for krita-mcp."""
+"""Constants and optional Pillow dependency flags for the krita MCP server."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ except ImportError:  # pragma: no cover
     Image = None  # type: ignore[assignment]
     PIL_AVAILABLE = False
 
-SERVER_NAME = "krita-mcp"
+SERVER_NAME = "krita"
 TILE_SIZE = 64
 MAX_OUTPUT_TAIL_CHARS = 4000
 

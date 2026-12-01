@@ -1,5 +1,5 @@
 {
-  "server_name": "audio-video-mcp",
+  "server_name": "media",
   "checked_codecs": [
     "libtheora",
     "libvorbis",

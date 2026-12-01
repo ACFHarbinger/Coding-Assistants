@@ -1,4 +1,4 @@
-"""Unit and live Inkscape smoke tests for inkscape-mcp."""
+"""Unit and live Inkscape smoke tests for the inkscape MCP server."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def test_health_and_inkscape_info_live() -> None:
     info = server.inkscape_info()
     assert h == info
     assert h["ok"] is True
-    assert h["server"] == "inkscape-mcp"
+    assert h["server"] == "inkscape"
     assert h["binary"] is not None
     assert Path(h["binary"]).is_file()
     assert h["version"] is not None
@@ -332,7 +332,7 @@ def test_mcp_stdio_initialize_and_list_tools() -> None:
         init_resp = json.loads(init_line)
         assert init_resp["id"] == 1
         assert "result" in init_resp
-        assert init_resp["result"]["serverInfo"]["name"] == "inkscape-mcp"
+        assert init_resp["result"]["serverInfo"]["name"] == "inkscape"
 
         initialized_notif = {
             "jsonrpc": "2.0",

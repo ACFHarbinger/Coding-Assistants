@@ -1,4 +1,4 @@
-"""Unit and integration tests for opentoonz-mcp."""
+"""Unit and integration tests for the opentoonz MCP server."""
 
 from __future__ import annotations
 
@@ -298,7 +298,7 @@ def test_create_level_from_frames_and_tnz_roundtrip(tmp_path: Path) -> None:
 
 def test_health_and_opentoonz_info_real_discovery() -> None:
     info = server.health()
-    assert info["server"] == "opentoonz-mcp"
+    assert info["server"] == "opentoonz"
     assert set(server.TOOLS).issubset(set(info["tools"]))
     assert "tcomposer" in info
     assert "directories" in info

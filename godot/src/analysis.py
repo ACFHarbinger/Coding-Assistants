@@ -1,4 +1,4 @@
-"""Sprite inspection and analysis helpers for sprites-godot-mcp."""
+"""Sprite inspection and analysis helpers for the godot MCP server."""
 
 from __future__ import annotations
 

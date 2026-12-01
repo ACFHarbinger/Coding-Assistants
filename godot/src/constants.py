@@ -1,8 +1,8 @@
-"""Shared constants for sprites-godot-mcp."""
+"""Shared constants for the godot MCP server."""
 
 from __future__ import annotations
 
-SERVER_NAME = "sprites-godot-mcp"
+SERVER_NAME = "godot"
 MAX_TEXT_CHARS = 4000
 MAX_LIST_ITEMS = 200
 

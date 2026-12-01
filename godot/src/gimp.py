@@ -1,4 +1,4 @@
-"""Headless GIMP batch conversion runner for sprites-godot-mcp."""
+"""Headless GIMP batch conversion runner for the godot MCP server."""
 
 from __future__ import annotations
 

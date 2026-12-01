@@ -1,4 +1,4 @@
-"""Shared low-level helpers for opentoonz-mcp."""
+"""Shared low-level helpers for the opentoonz MCP server."""
 
 from __future__ import annotations
 

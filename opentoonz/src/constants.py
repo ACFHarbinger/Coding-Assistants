@@ -1,10 +1,10 @@
-"""Shared constants and regex patterns for opentoonz-mcp."""
+"""Shared constants and regex patterns for the opentoonz MCP server."""
 
 from __future__ import annotations
 
 import re
 
-SERVER_NAME = "opentoonz-mcp"
+SERVER_NAME = "opentoonz"
 DEFAULT_FLATPAK_ID = "io.github.OpenToonz"
 MAX_OUTPUT_CHARS = 4000
 MAX_LIST_ITEMS = 200

@@ -1,4 +1,4 @@
-"""Unit and live headless smoke tests for blender-mcp."""
+"""Unit and live headless smoke tests for the blender MCP server."""
 
 from __future__ import annotations
 
@@ -172,7 +172,7 @@ def test_health_when_binary_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(runner, "find_blender_binary", lambda: None)
     res = server.health()
     assert res["ok"] is False
-    assert res["server"] == "blender-mcp"
+    assert res["server"] == "blender"
     assert res["binary"] is None
     assert "error" in res
 
@@ -214,7 +214,7 @@ def test_bundled_scripts_and_constants_exist() -> None:
 def test_live_health_and_blender_info() -> None:
     h = server.health(probe_engines=False)
     assert h["ok"] is True
-    assert h["server"] == "blender-mcp"
+    assert h["server"] == "blender"
     assert h["binary"] is not None
     assert h["version"] is not None
     assert "inspect_blend" in h["tools"]

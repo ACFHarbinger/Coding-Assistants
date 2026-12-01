@@ -1,5 +1,5 @@
 {
-  "server_name": "blender-mcp",
+  "server_name": "blender",
   "json_sentinel": "__BLENDER_MCP_JSON__:",
   "max_output_tail": 4000,
   "valid_engines": ["BLENDER_EEVEE", "CYCLES", "BLENDER_WORKBENCH"],
