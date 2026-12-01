@@ -51,8 +51,8 @@ class ReferenceNameLintTests(unittest.TestCase):
             self.assertIsInstance(n, int)
             self.assertEqual(len(digest), 64)
 
-    def test_bus_and_keys_are_excluded(self) -> None:
-        self.assertIn(".agent/cache/AGENT_BUS.md", lint.EXCLUDED_PREFIXES)
+    def test_keys_excluded_bus_linted(self) -> None:
+        self.assertNotIn(".agent/cache/AGENT_BUS.md", lint.EXCLUDED_PREFIXES)
         self.assertIn("generation/benchmark/keys/", lint.EXCLUDED_PREFIXES)
 
 
