@@ -185,6 +185,7 @@ class BenchLabWidget : public QWidget {
   AnnotateView* annotate() const { return annotate_; }
   InspectView* inspect() const { return inspect_; }
   WebPanel* analytics() const { return analytics_; }
+  WebPanel* lab() const { return lab_; }
   QTabWidget* tabs() const { return tabs_; }
   BenchLaunchDialog* launch_dialog() const { return dialog_; }
 
@@ -198,6 +199,7 @@ class BenchLabWidget : public QWidget {
   AnnotateView* annotate_ = nullptr;
   InspectView* inspect_ = nullptr;
   WebPanel* analytics_ = nullptr;
+  WebPanel* lab_ = nullptr;
   BenchLaunchDialog* dialog_ = nullptr;
 };
 

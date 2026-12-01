@@ -353,6 +353,9 @@ int main(int argc, char** argv) {
   av->delete_selected();
   expect(av->annotations().items.size() == 2 && av->dirty(), "delete marks dirty");
 
+  expect(lab->tabs()->count() == 5 && lab->tabs()->tabText(3) == "Analytics" && lab->tabs()->tabText(4) == "Lab",
+         "Bench Lab tabs: Compare, Annotate, Inspect, Analytics, Lab");
+
   // --- step 3: Inspect -------------------------------------------------------
   lab->tabs()->setCurrentWidget(lab->inspect());
   InspectView* iv = lab->inspect();

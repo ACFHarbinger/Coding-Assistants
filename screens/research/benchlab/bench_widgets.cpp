@@ -619,14 +619,18 @@ BenchLabWidget::BenchLabWidget(ResearchClient* client, QWidget* parent) : QWidge
   tabs_->addTab(inspect_, tr("Inspect"));
   analytics_ = new WebPanel("analytics.html", tabs_);
   tabs_->addTab(analytics_, tr("Analytics"));
+  lab_ = new WebPanel("lab.html", tabs_);
+  tabs_->addTab(lab_, tr("Lab"));
   root->addWidget(tabs_);
   connect(annotate_, &AnnotateView::status_message, this, &BenchLabWidget::status_message);
   connect(inspect_, &InspectView::status_message, this, &BenchLabWidget::status_message);
   // Annotate follows Compare's run A (unless it has unsaved work).
   connect(tabs_, &QTabWidget::currentChanged, this, [this](int) {
-    if (tabs_->currentWidget() == analytics_) {
-      analytics_->set_endpoint(client_->base_url(), client_->auth_header());
-      analytics_->ensure_loaded();
+    for (WebPanel* web : {analytics_, lab_}) {
+      if (tabs_->currentWidget() == web) {
+        web->set_endpoint(client_->base_url(), client_->auth_header());
+        web->ensure_loaded();
+      }
     }
     if (tabs_->currentWidget() == annotate_ && !annotate_->dirty() && !compare_->run_a().name.empty() &&
         annotate_->run() != q(compare_->run_a().name)) {

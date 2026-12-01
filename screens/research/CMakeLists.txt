@@ -132,9 +132,10 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
         RP_BENCH_WEB_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../web/benchlab")
       target_compile_options(bench_web_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
       add_test(NAME bench_web_smoke_test COMMAND bench_web_smoke_test analytics.html)
+      add_test(NAME bench_web_lab_smoke_test COMMAND bench_web_smoke_test lab.html)
       # Offscreen, GPU off: the pages take their 2D fallbacks (SwiftShader WebGL crashes the
       # in-process GPU thread under the offscreen platform). The sandbox needs user namespaces.
-      set_tests_properties(bench_web_smoke_test PROPERTIES
+      set_tests_properties(bench_web_smoke_test bench_web_lab_smoke_test PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox --disable-gpu"
         TIMEOUT 120)
     endif()

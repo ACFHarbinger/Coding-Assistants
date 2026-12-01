@@ -7,6 +7,8 @@
 // Set RP_BENCH_SHOT_DIR to save a screenshot (QWidget::grab).
 
 #include <QApplication>
+#include <QBuffer>
+#include <QImage>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -74,6 +76,7 @@ class FakeControl : public QObject {
   QString url() const { return QStringLiteral("http://127.0.0.1:%1").arg(server_.serverPort()); }
   std::vector<Seen> seen;
   int jobs_polls = 0;
+  int images_served = 0;
 
  private:
   void on_data(QTcpSocket* s) {
@@ -133,7 +136,25 @@ class FakeControl : public QObject {
       ++jobs_polls;
       return fixture("bench_jobs.json");
     }
-    if (p == "/research/gpu-lock") return "{\"slots\":[{\"index\":0,\"held\":false}]}";
+    if (p == "/research/gpu-lock") {
+      return "{\"lock\":\"free\",\"slots\":[{\"index\":0,\"url\":\"http://127.0.0.1:8189\",\"cuda\":\"0\",\"lock\":\"held\"}]}";
+    }
+    if (p.startsWith("/research/bench/runs/")) {
+      const QString rest = p.mid(21);
+      if (rest.endsWith("/image")) {
+        type = "image/png";
+        QImage img(64, 36, QImage::Format_RGB32);
+        img.fill(u.query().contains("kind=og") ? QColor(40, 90, 200) : QColor(200, 120, 90));
+        QByteArray png;
+        QBuffer buf(&png);
+        buf.open(QIODevice::WriteOnly);
+        img.save(&buf, "PNG");
+        ++images_served;
+        return png;
+      }
+      if (rest == "_agent_claude_bench_child") return fixture("bench_compare_child.json");
+      return fixture("bench_compare_base.json");
+    }
     status = 404;
     return "{\"error\":\"not found\"}";
   }
@@ -198,8 +219,39 @@ int main(int argc, char** argv) {
     expect(wait_until([&] { return !sel.isEmpty(); }, 5000) && sel == "1,1", "store selection links table + parallel (" +
                                                                               sel.toStdString() + ")");
   } else {
-    expect(r.value("panels").toInt() >= 10, "lab renders at least 10 panels");
+    expect(r.value("panels").toInt() >= 12, "lab renders at least 12 panels");
+    expect(r.value("runs").toInt() == 3 && r.value("edges").toInt() == 2, "3 runs, 2 lineage edges");
     expect(wait_until([&] { return fake.jobs_polls >= 2; }, 12000), "lab polls the job queue live");
+    QString counts;
+    const auto probe = [&] {
+      counts.clear();
+      panel->run_js("JSON.stringify({nodes: document.querySelectorAll('#l-lineage .node').length,"
+                    " edges: document.querySelectorAll('#l-lineage .edge').length,"
+                    " kpis: document.querySelectorAll('#l-kpi .kpi').length,"
+                    " thumbs: document.querySelectorAll('#l-thumbs figure').length,"
+                    " og: document.querySelectorAll('#l-thumbs figure.og').length,"
+                    " jobs: document.querySelectorAll('#l-queue tbody tr').length,"
+                    " held: document.querySelectorAll('#l-gpu dd.held').length,"
+                    " radar: document.querySelectorAll('#l-radar .area').length,"
+                    " ages: [...document.querySelectorAll('.age')].filter(a => a.textContent.startsWith('live')).length})",
+                    [&](const QString& v) { counts = v; });
+      return wait_until([&] { return !counts.isEmpty(); }, 5000);
+    };
+    expect(probe(), "lab DOM counts");
+    std::cout << "dom = " << counts.toStdString() << "\n";
+    QJsonObject c = QJsonDocument::fromJson(counts.toUtf8()).object();
+    expect(c.value("nodes").toInt() == 3 && c.value("edges").toInt() == 2, "lineage constellation 3 nodes / 2 edges");
+    expect(c.value("kpis").toInt() == 6 && c.value("jobs").toInt() == 1 && c.value("held").toInt() == 1, "KPIs, job row, held slot");
+    expect(c.value("thumbs").toInt() == 6 && c.value("og").toInt() == 2, "thumbnails: OG first + every variant");
+    expect(c.value("ages").toInt() >= 10, "live age labels on the panels");
+    // Selecting the child run (has a base) links radar (2 series) and thumbnails (5: 1 missing placeholder kept).
+    panel->run_js("window.benchlab.store.set({selectedRun: '_agent_claude_bench_child'}); 'ok'", nullptr);
+    wait_until([] { return false; }, 800);
+    expect(probe(), "lab DOM counts after selection");
+    c = QJsonDocument::fromJson(counts.toUtf8()).object();
+    expect(c.value("radar").toInt() == 2, "radar: selected vs its base");
+    expect(c.value("thumbs").toInt() == 6, "child thumbnails incl. the missing placeholder");
+    expect(fake.images_served >= 5, "thumbnails fetched through control image routes");
   }
 
   int data_requests = 0, with_bearer = 0;
