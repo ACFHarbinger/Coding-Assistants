@@ -283,7 +283,8 @@ int main(int argc, char** argv) {
 
   // Graphs placeholder + hook.
   auto* tabs = w->tabs();
-  expect(tabs->count() == 3 && tabs->tabText(2) == "Graphs", "three tabs");
+  expect(tabs->count() == 4 && tabs->tabText(2) == "Graphs" && tabs->tabText(3) == "Bench Lab",
+         "four tabs (Bench Lab last)");
 // register.cpp wires the graph editor in when it is built; otherwise the
   // placeholder stays. Either way the tab holds a widget.
   expect(tabs->widget(2) != nullptr, "graphs tab present");

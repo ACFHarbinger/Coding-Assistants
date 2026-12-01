@@ -17,6 +17,8 @@ add_library(research_core STATIC
   research_evidence.cpp
   research_evidence.hpp
   json_lite.hpp
+  benchlab/bench_model.cpp
+  benchlab/bench_model.hpp
 )
 target_include_directories(research_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}
@@ -45,6 +47,14 @@ if(BUILD_TESTING)
     RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
   target_compile_options(research_evidence_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME research_evidence_tests COMMAND research_evidence_tests)
+
+  # Bench Lab (Qt-free core).
+  add_executable(bench_core_tests benchlab/test/bench_core_test.cpp)
+  target_link_libraries(bench_core_tests PRIVATE research_core)
+  target_compile_definitions(bench_core_tests PRIVATE
+    RP_BENCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/benchlab/test/fixtures")
+  target_compile_options(bench_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME bench_core_tests COMMAND bench_core_tests)
 endif()
 
 option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
@@ -67,6 +77,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     research_screen.hpp
     register.cpp
     register.hpp
+    benchlab/bench_widgets.cpp
+    benchlab/bench_widgets.hpp
   )
   set_target_properties(research_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(research_qt PUBLIC
@@ -102,6 +114,16 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     target_compile_options(research_evidence_gui_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME research_evidence_gui_smoke_test COMMAND research_evidence_gui_smoke_test)
     set_tests_properties(research_evidence_gui_smoke_test PROPERTIES
+      ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+      TIMEOUT 90)
+
+    add_executable(bench_gui_smoke_test benchlab/test/bench_gui_smoke_test.cpp)
+    target_link_libraries(bench_gui_smoke_test PRIVATE research_qt)
+    target_compile_definitions(bench_gui_smoke_test PRIVATE
+      RP_BENCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/benchlab/test/fixtures")
+    target_compile_options(bench_gui_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME bench_gui_smoke_test COMMAND bench_gui_smoke_test)
+    set_tests_properties(bench_gui_smoke_test PROPERTIES
       ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
       TIMEOUT 90)
 
