@@ -162,6 +162,10 @@ def _base(run: Path, summary: dict | None) -> str | None:
                 return m.group(1)
     except (OSError, UnicodeError):
         pass
+    from src.dashboard import bench_runs  # Bench Lab: the --base-config run is the parent
+    meta = bench_runs.run_meta(run)
+    if meta is not None:
+        return bench_runs.base_run(meta)
     for name in ("config_used.json", "config.json"):
         data = _load_json(run / name)
         if isinstance(data, dict):
@@ -199,6 +203,9 @@ def _score_pair(summary: dict | None, run: Path, split: str) -> dict | None:
             delta = round(v - b, 4) if isinstance(b, (int, float)) and isinstance(v, (int, float)) else None
             return {"base": b, "value": v, "delta": delta}
     score = _load_json(run / _SCORE_FILES[split])
+    if not (isinstance(score, dict) and isinstance(score.get("composite_score"), (int, float))):
+        from src.dashboard import bench_runs  # Bench Lab: score_<split>_<t1|t2|all>.json
+        score = bench_runs.split_score(run, split) if bench_runs.is_benchmark(run) else None
     if isinstance(score, dict) and isinstance(score.get("composite_score"), (int, float)):
         return {"base": None, "value": score["composite_score"], "delta": None}
     return None
@@ -291,6 +298,7 @@ def _is_run(path: Path) -> bool:
 # --------------------------------------------------------------------- read API
 
 def list_runs(prefix: str = "") -> dict:
+    from src.dashboard import bench_runs  # Bench Lab: kind + benchmark fields per run
     root = runs_root()
     runs = []
     if root.is_dir():
@@ -320,6 +328,7 @@ def list_runs(prefix: str = "") -> dict:
                 "sig": _sig_label(path),
                 "sig_splits": _sig_splits(path),
                 **_slot_fields(path, summary),
+                **bench_runs.list_fields(path),
             })
     return {"root": str(root), "runs": runs}
 
@@ -801,6 +810,9 @@ def comfy_interrupt(slot: dict, timeout: float = 3.0) -> None:
 
 
 def default_command(job: dict) -> list[str]:
+    if job["request"].get("kind") == "benchmark":  # Bench Lab: pipeline.benchmark run/score/sheet
+        from src.dashboard import bench_launch
+        return bench_launch.command(job)
     cmd = [style_python(), str(repo_root() / "harness" / "src" / "style_lab" / "exp.py"),
            job["request"]["name"], job["request"]["shots"], job["request"]["edit"]]
     # Optional exp.py flags the launch form can tick (both default to off).
@@ -969,6 +981,9 @@ class RunLauncher:
         return self._view(job)
 
     def _validate(self, payload: dict) -> dict:
+        if payload.get("kind") == "benchmark":
+            from src.dashboard import bench_launch
+            return bench_launch.validate(payload)
         name = payload.get("name")
         if not isinstance(name, str) or not _EXP_NAME.fullmatch(name):
             raise JobError("name must be letters, digits, _ . - (up to 80)", 400)
@@ -1141,6 +1156,10 @@ class RunLauncher:
         result = None
         try:
             run = run_dir(request["run"])
+            if request.get("kind") == "benchmark":
+                from src.dashboard import bench_runs
+                self._set(jid, status="done", ended=time.time(), returncode=rc, result=bench_runs.job_result(run))
+                return
             summary = _load_json(run / "summary.json")
             summary = summary if isinstance(summary, dict) else None
             result = {"dev": _score_pair(summary, run, "dev"), "eval": _score_pair(summary, run, "eval")}

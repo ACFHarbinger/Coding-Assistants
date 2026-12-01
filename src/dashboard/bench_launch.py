@@ -1,0 +1,195 @@
+"""Bench Lab launcher: a ``benchmark`` job kind for ``research_runs.RunLauncher``.
+
+A benchmark job runs ``python -m pipeline.benchmark run`` -> ``score --run-dir`` ->
+``sheet`` through ``control/src/dashboard/bench_job.py``, on the same queue, GPU pool,
+slot lock and cancel as the ``exp.py`` jobs. The job gives the slot back after the renders
+(``[style_lab] slot released``) and scores on the CPU by default.
+
+The config is a saved one (``generation/benchmark/configs/<name>.json``, override the
+folder with ``ROGUE_PLAY_BENCH_CONFIGS``) or an existing run's ``config.json``. A launch
+may change ``workflow_defaults`` sampling fields only, never a prompt: any new prompt
+needs Cross's approval first, so prompts are not editable here.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from pathlib import Path
+
+from src.artlab.jobs import JobError, repo_root
+from src.dashboard import research_runs as rr
+
+_CONFIG_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
+_SUITE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
+_TEXT = re.compile(r"^[A-Za-z0-9_.+-]{1,64}$")
+_MODEL = re.compile(r"^[A-Za-z0-9_. ()+-]{1,120}\.safetensors$")
+# The scorer reads dev and eval only (``pipeline.benchmark score --ref-split``).
+SPLITS = ("dev", "eval")
+TIERS = ("t1", "t2", "all")
+MAX_SEEDS = 8
+BENCH_DIR = "bench_configs"
+
+
+def configs_dir() -> Path:
+    raw = os.environ.get("ROGUE_PLAY_BENCH_CONFIGS", "").strip()
+    return (Path(raw).expanduser() if raw else repo_root() / "generation" / "benchmark" / "configs").resolve()
+
+
+def suites_dir() -> Path:
+    return repo_root() / "pipeline" / "data" / "comfyui" / "scene_composer" / "suites"
+
+
+def _config_file(name: str) -> Path:
+    if not isinstance(name, str) or not _CONFIG_NAME.fullmatch(name) or "key" in name.lower():
+        raise JobError("bad config name", 400)
+    path = configs_dir() / f"{name}.json"
+    if not rr._inside(path, configs_dir()) or not path.is_file():
+        raise JobError(f"no saved config {name!r}", 404)
+    return path
+
+
+def list_configs() -> dict:
+    """Saved configs: name, shot names and sampling defaults (prompts are not returned)."""
+    out = []
+    folder = configs_dir()
+    if folder.is_dir():
+        for path in sorted(folder.glob("*.json")):
+            if not _CONFIG_NAME.fullmatch(path.stem) or "key" in path.stem.lower():
+                continue
+            data = rr._load_json(path)
+            if not isinstance(data, dict):
+                continue
+            wd = data.get("workflow_defaults") if isinstance(data.get("workflow_defaults"), dict) else {}
+            shots = data.get("shots") if isinstance(data.get("shots"), dict) else {}
+            out.append({"name": path.stem, "shots": sorted(shots),
+                        "defaults": {k: wd[k] for k in ("ckpt", "loras", "width", "height", "steps", "cfg",
+                                                         "sampler", "scheduler", "seeds") if k in wd}})
+    suites = sorted(p.stem for p in suites_dir().glob("*.json")) if suites_dir().is_dir() else []
+    return {"configs": out, "suites": suites, "splits": list(SPLITS), "tiers": list(TIERS)}
+
+
+def _check_override(key: str, value):
+    ints = {"steps": (1, 150), "width": (256, 2048), "height": (256, 2048)}
+    if key in ints:
+        lo, hi = ints[key]
+        if isinstance(value, bool) or not isinstance(value, int) or not lo <= value <= hi:
+            raise JobError(f"{key} must be an integer {lo}..{hi}", 400)
+        if key in ("width", "height") and value % 8:
+            raise JobError(f"{key} must be a multiple of 8", 400)
+        return value
+    if key == "cfg":
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value <= 30:
+            raise JobError("cfg must be a number in (0, 30]", 400)
+        return float(value)
+    if key in ("sampler", "scheduler"):
+        if not isinstance(value, str) or not _TEXT.fullmatch(value):
+            raise JobError(f"{key} must be a sampler/scheduler name", 400)
+        return value
+    if key == "ckpt":
+        if not isinstance(value, str) or not _MODEL.fullmatch(value):
+            raise JobError("ckpt must be a .safetensors file name", 400)
+        return value
+    if key == "loras":
+        if not isinstance(value, list) or len(value) > 6:
+            raise JobError("loras must be a list of up to 6 [name, strength] pairs", 400)
+        out = []
+        for item in value:
+            if (not isinstance(item, list) or len(item) not in (2, 3) or not isinstance(item[0], str)
+                    or not _MODEL.fullmatch(item[0])
+                    or any(isinstance(x, bool) or not isinstance(x, (int, float)) or not -3 <= x <= 3 for x in item[1:])):
+                raise JobError("each lora must be [name.safetensors, strength(, clip strength)]", 400)
+            out.append(list(item))
+        return out
+    raise JobError(f"override {key!r} is not allowed (sampling fields only; prompts need Cross's approval)", 400)
+
+
+def validate(payload: dict) -> dict:
+    """A launcher request for a benchmark job, or JobError (nothing is written here)."""
+    name = payload.get("name")
+    if not isinstance(name, str) or not rr._EXP_NAME.fullmatch(name):
+        raise JobError("name must be letters, digits, _ . - (up to 80)", 400)
+    agent = payload.get("agent") or "claude"
+    if not isinstance(agent, str) or not rr._AGENT.fullmatch(agent):
+        raise JobError("agent must be lowercase letters, digits or _", 400)
+    source = payload.get("config")
+    if isinstance(source, str) and source.startswith("run:"):
+        src_run = rr.run_dir(source[4:])
+        cfg_path = src_run / "config.json"
+    else:
+        cfg_path = _config_file(source if isinstance(source, str) else "")
+    cfg = rr._load_json(cfg_path)
+    if not isinstance(cfg, dict) or not isinstance(cfg.get("shots"), dict) or not cfg["shots"]:
+        raise JobError("config has no shots", 400)
+    base = payload.get("base") or ""
+    base_cfg = None
+    if base:
+        base_cfg = rr.run_dir(base) / "config.json"
+        if not base_cfg.is_file():
+            raise JobError(f"base run {base} has no config.json", 400)
+    shots = payload.get("shots") or "all"
+    if not isinstance(shots, str):
+        raise JobError("shots must be 'all' or a comma list", 400)
+    shots = shots.replace(" ", "")
+    if shots != "all":
+        names = [s for s in shots.split(",") if s]
+        unknown = [s for s in names if s not in cfg["shots"]]
+        if not names or any(not rr._SHOT.fullmatch(s) for s in names) or unknown:
+            raise JobError("unknown shots for this config: " + ", ".join(unknown or names), 400)
+        shots = ",".join(names)
+    seeds = payload.get("seeds") or list(rr.STANDARD_SEEDS)
+    if (not isinstance(seeds, list) or len(seeds) < 2 or len(seeds) > MAX_SEEDS
+            or any(isinstance(s, bool) or not isinstance(s, int) or s < 0 for s in seeds) or len(set(seeds)) != len(seeds)):
+        raise JobError(f"seeds must be 2..{MAX_SEEDS} distinct non-negative integers", 400)
+    split = payload.get("split") or "dev"
+    tier = payload.get("tier") or "t1"
+    if split not in SPLITS or tier not in TIERS:
+        raise JobError("bad split or tier", 400)
+    overrides = payload.get("overrides") or {}
+    if not isinstance(overrides, dict):
+        raise JobError("overrides must be an object", 400)
+    overrides = {k: _check_override(k, v) for k, v in overrides.items()}
+    suite = payload.get("suite") or ""
+    if suite and (not isinstance(suite, str) or not _SUITE_NAME.fullmatch(suite) or not (suites_dir() / f"{suite}.json").is_file()):
+        raise JobError("unknown suite", 400)
+    device = payload.get("score_device") or "cpu"
+    if device not in ("cpu", "cuda", "none"):
+        raise JobError("score_device must be cpu, cuda or none", 400)
+    run = f"_agent_{agent}_{name}"
+    if rr.run_dir(run, must_exist=False).exists():
+        raise JobError(f"run {run} already exists", 409)
+    return {"kind": "benchmark", "name": name, "agent": agent, "base": base, "run": run,
+            "config": source, "config_path": str(cfg_path), "base_config": str(base_cfg) if base_cfg else "",
+            "shots": shots, "seeds": seeds, "split": split, "tier": tier, "overrides": overrides,
+            "suite": suite, "score_device": device}
+
+
+def merged_config(request: dict) -> Path:
+    """Write the config this job runs (source + overrides) under ``<runs>/_claude_lab/bench_configs/``."""
+    cfg = json.loads(Path(request["config_path"]).read_text(encoding="utf-8"))
+    if request.get("overrides"):
+        wd = dict(cfg.get("workflow_defaults") or {})
+        wd.update(request["overrides"])
+        cfg["workflow_defaults"] = wd
+    folder = rr.runs_root() / rr.LAB_DIR / BENCH_DIR
+    folder.mkdir(parents=True, exist_ok=True)
+    out = folder / f"{request['run']}.json"
+    out.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+    return out
+
+
+def command(job: dict) -> list[str]:
+    """The child command for one benchmark job (see ``bench_job.py``)."""
+    req = job["request"]
+    cmd = [rr.style_python(), str(repo_root() / "control" / "src" / "dashboard" / "bench_job.py"),
+           "--config", str(merged_config(req)), "--out-dir", str(rr.runs_root() / req["run"]),
+           "--split", req["split"], "--tier", req["tier"], "--seeds", ",".join(str(s) for s in req["seeds"]),
+           "--score-device", req["score_device"]]
+    if req.get("shots") and req["shots"] != "all":
+        cmd += ["--shots", req["shots"]]
+    if req.get("base_config"):
+        cmd += ["--base-config", req["base_config"]]
+    if req.get("suite"):
+        cmd += ["--suite", str(suites_dir() / f"{req['suite']}.json")]
+    return cmd

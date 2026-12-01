@@ -23,6 +23,7 @@ from src.dashboard import lore_changes  # Mistral Cross #294: GET /lore/changes 
 from src.dashboard import lore_decisions  # Mistral Cross #321: GET /lore/decisions route only
 from src.dashboard import lore_open_questions  # Kimi Cross #299: GET /lore/open-questions route only
 from src.dashboard import research_journals, research_runs  # round 11l: Research screen
+from src.dashboard import bench_api  # Bench Lab: /research/bench/*
 from src.dashboard.ledger import hash_model, ledger_rows
 from src.dashboard.overview import overview
 from src.dashboard.provenance_view import provenance
@@ -76,6 +77,8 @@ def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
 
 
 def _research_claims(method: str, path: str) -> bool:
+    if path.startswith("/research/bench/"):
+        return bench_api.claims(method, path)
     if path == "/research/journals":
         return method == "GET"
     journal = _R_JOURNAL.fullmatch(path)
@@ -99,6 +102,8 @@ def _research_claims(method: str, path: str) -> bool:
 
 def _research(method: str, path: str, query: dict[str, list[str]], body: dict | None):
     json_type = "application/json; charset=utf-8"
+    if path.startswith("/research/bench/"):
+        return bench_api.handle(method, path, query, body)
     if method == "GET" and path == "/research/journals":
         return 200, research_journals.list_journals(), json_type
     journal = _R_JOURNAL.fullmatch(path)

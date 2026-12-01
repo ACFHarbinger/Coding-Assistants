@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""One Bench Lab job: ``pipeline.benchmark`` run -> score -> sheet, for the Research launcher.
+
+Run by ``research_runs.RunLauncher`` (see ``bench_launch.command``) with the repo root as
+the working directory and the GPU slot env already set (``COMFYUI_URL``,
+``ROGUE_PLAY_GPU_*``). Prints ``[style_lab] phase=<name>`` lines the launcher reads, and
+``[style_lab] slot released`` once it unlocks ``ROGUE_PLAY_GPU_LOCK_FD`` (after the
+renders, or after scoring when scoring runs on CUDA).
+
+Standard library only; the steps run under this same interpreter.
+"""
+
+from __future__ import annotations
+
+import argparse
+import fcntl
+import os
+import subprocess
+import sys
+
+
+def phase(name: str) -> None:
+    print(f"[style_lab] phase={name}", flush=True)
+
+
+def release_slot() -> None:
+    raw = os.environ.get("ROGUE_PLAY_GPU_LOCK_FD", "").strip()
+    if raw.isdigit():
+        try:
+            fcntl.flock(int(raw), fcntl.LOCK_UN)
+        except OSError:
+            pass
+    print("[style_lab] slot released", flush=True)
+
+
+def step(args: list[str]) -> int:
+    cmd = [sys.executable, "-m", "pipeline.benchmark", *args]
+    print("[bench_job] $ " + " ".join(cmd), flush=True)
+    return subprocess.call(cmd)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--split", default="dev")
+    ap.add_argument("--tier", default="t1")
+    ap.add_argument("--seeds", required=True)
+    ap.add_argument("--shots", default="")
+    ap.add_argument("--base-config", default="")
+    ap.add_argument("--suite", default="")
+    ap.add_argument("--score-device", default="cpu", choices=("cpu", "cuda", "none"))
+    ap.add_argument("--dry-run", action="store_true", help="emit graphs only (tests, no GPU)")
+    a = ap.parse_args(argv)
+
+    phase("render")
+    run = ["run", "--config", a.config, "--out-dir", a.out_dir, "--ref-split", a.split, "--tier", a.tier,
+           "--seeds", a.seeds]
+    for flag, value in (("--shots", a.shots), ("--base-config", a.base_config), ("--suite", a.suite)):
+        if value:
+            run += [flag, value]
+    if os.environ.get("COMFYUI_URL"):
+        run += ["--comfy-url", os.environ["COMFYUI_URL"]]
+    if a.dry_run:
+        run.append("--dry-run")
+    rc = step(run)
+    holds_for_scoring = a.score_device == "cuda"
+    if not holds_for_scoring:
+        release_slot()
+    if rc != 0:
+        if holds_for_scoring:
+            release_slot()
+        return rc
+    if a.score_device != "none" and not a.dry_run:
+        phase("score")
+        rc = step(["score", "--run-dir", a.out_dir, "--ref-split", a.split, "--tier", a.tier,
+                   "--device", a.score_device])
+        if holds_for_scoring:
+            release_slot()
+        if rc != 0:
+            return rc
+    elif holds_for_scoring:
+        release_slot()
+    phase("sheet")
+    return step(["sheet", a.out_dir])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
