@@ -10,8 +10,10 @@ Roots come from the environment (never hard-coded home paths):
   when ``GET /system_stats`` does not answer.
 
 The launcher is an in-process queue with one worker thread: one job at a time. The
-worker holds ``<runs root>/_claude_lab/gpu.lock`` (``fcntl.flock`` LOCK_EX) for the whole
-render and score, and tells ``exp.py`` it already holds it (``ROGUE_PLAY_GPU_LOCK_HELD=1``).
+worker holds ``<runs root>/_claude_lab/gpu.lock`` (``fcntl.flock`` LOCK_EX) for the render,
+and tells ``exp.py`` it already holds it (``ROGUE_PLAY_GPU_LOCK_HELD=1``). ``exp.py``
+releases that hold when its renders are done (``ROGUE_PLAY_GPU_LOCK_FD``), so scoring does
+not block the slot.
 
 Read-only views for the Runs tab: ``lineage()`` (runs as a forest by base, joined with
 the journal rows that cite them; the leaderboard reads the same nodes), ``comfy_queue()``
@@ -1088,6 +1090,12 @@ class RunLauncher:
                         f"{x['url']}={x['cuda']}" if x.get("cuda") is not None else str(x["url"]) for x in pool),
                     "ROGUE_PLAY_RESEARCH_RUNS": str(runs_root()), "ROGUE_PLAY_REF_FRAMES": str(ref_root()),
                     "ROGUE_PLAY_STYLE_PYTHON": style_python(), "PYTHONUNBUFFERED": "1"})
+        if lock_fd is not None:
+            # exp.py unlocks this descriptor once its renders are done (the open file
+            # description is shared, so that ends our hold too): scoring is mostly CPU and
+            # must not block the slot. The scorers then take the slot themselves.
+            env["ROGUE_PLAY_GPU_LOCK_FD"] = str(lock_fd)
+        released = False
         self._set(jid, status="running")
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                 env=env, cwd=str(repo_root()), text=True, errors="replace",
@@ -1110,13 +1118,17 @@ class RunLauncher:
                 self._set(jid, status="running")
             elif m and m.group(1) == "score":
                 self._set(jid, status="scoring")
+            if line == "[style_lab] slot released":
+                released = True
         rc = proc.wait()
         with self._mutex:
             self._procs.pop(jid, None)
         if self._cancelled(jid):
             # The experiment is gone but its prompt may still be sampling. Stop it while the
             # slot's lock is still ours, so the next job does not queue behind it.
-            if self._interrupt is not None:
+            # Not after the experiment gave the slot back: a prompt sampling there now
+            # belongs to someone else.
+            if self._interrupt is not None and not released:
                 try:
                     self._interrupt(slot)
                 except Exception as exc:  # noqa: BLE001 — a failed interrupt never fails the cancel

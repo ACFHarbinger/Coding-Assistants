@@ -604,6 +604,20 @@ FAKE_PYTHON = textwrap.dedent("""\
     script, args = Path(sys.argv[1]).name, sys.argv[2:]
     def opt(name, default=None):
         return args[args.index(name) + 1] if name in args else default
+    def slot_held():
+        import fcntl, os
+        for lock in (Path(os.environ["ROGUE_PLAY_RESEARCH_RUNS"]) / "_claude_lab").glob("gpu*.lock"):
+            with open(lock, "a+") as fh:
+                try:
+                    fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    return True
+                fcntl.flock(fh, fcntl.LOCK_UN)
+        return False
+    # exp.py holds the GPU slot for the renders only; both scorers run after it is released.
+    # (A caller that says it holds the slot itself is not checked: nothing here locks then.)
+    if __import__("os").environ.get("ROGUE_PLAY_GPU_LOCK_HELD") != "1":
+        assert slot_held() == (script == "run_sfw_baseline.py"), (script, slot_held())
     if script == "run_sfw_baseline.py":
         cfg = json.loads(Path(opt("--config")).read_text())
         out = Path(opt("--out-dir"))
@@ -679,8 +693,8 @@ class ExpScriptTests(RunsBase):
         self.assertIn("Pass --rebase", proc.stdout)
         self.assertNotIn("extra", summary)
 
-    def _run_exp(self, name: str, *extra: str, shots: str = "dev3_gym",
-                 env_extra: dict | None = None) -> tuple[subprocess.CompletedProcess, Path]:
+    def _run_exp(self, name: str, *extra: str, shots: str = "dev3_gym", env_extra: dict | None = None,
+                 pass_fds: tuple = ()) -> tuple[subprocess.CompletedProcess, Path]:
         fake = self.tmp / "fakepython"
         fake.write_text(FAKE_PYTHON.format(python=sys.executable))
         fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
@@ -691,9 +705,57 @@ class ExpScriptTests(RunsBase):
         env.update(env_extra or {})
         proc = subprocess.run([sys.executable, str(REPO / "harness" / "src" / "style_lab" / "exp.py"), name,
                                shots, "w['cfg'] = 3.0", *extra],
-                              env=env, capture_output=True, text=True, timeout=60, check=False)
+                              env=env, capture_output=True, text=True, timeout=60, check=False, pass_fds=pass_fds)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         return proc, self.runs / f"_agent_tester_{name}"
+
+    def _slot_lock(self) -> Path:
+        """The lock file of the one slot ``_run_exp`` configures."""
+        sys.path.insert(0, str(REPO))
+        from harness.src.style_lab import lab_paths as lp
+
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:9=1"}):
+            lock = lp.gpu_slots()[0]["lock"]
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        return lock
+
+    def _free(self, lock: Path) -> bool:
+        with open(lock, "a+") as fh:
+            try:
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return False
+            fcntl.flock(fh, fcntl.LOCK_UN)
+            return True
+
+    def test_a_caller_hold_passed_down_is_released_after_the_render(self):
+        # The launcher holds the slot and hands exp.py the lock's descriptor. Scoring must not
+        # keep the slot: the fake scorer fails if any slot lock is held while it runs.
+        lock = self._slot_lock()
+        with open(lock, "a+") as held:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            proc, _ = self._run_exp("fd1", "--extra", pass_fds=(held.fileno(),), env_extra={
+                "ROGUE_PLAY_GPU_LOCK_HELD": "1", "ROGUE_PLAY_GPU_SLOT": "0",
+                "ROGUE_PLAY_GPU_LOCK_FD": str(held.fileno())})
+            out = proc.stdout
+            self.assertIn("[style_lab] slot released", out)
+            self.assertLess(out.index("[style_lab] phase=render"), out.index("[style_lab] slot released"))
+            self.assertLess(out.index("[style_lab] slot released"), out.index("[style_lab] phase=score"))
+            self.assertTrue(self._free(lock))  # our descriptor is still open, and no longer holds it
+
+    def test_a_caller_hold_without_a_descriptor_or_with_a_wrong_one_is_kept(self):
+        lock = self._slot_lock()
+        other = self.tmp / "not-the-lock"
+        other.write_text("")
+        with open(lock, "a+") as held, open(other, "a+") as wrong:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            base = {"ROGUE_PLAY_GPU_LOCK_HELD": "1", "ROGUE_PLAY_GPU_SLOT": "0"}
+            proc, _ = self._run_exp("fd2", env_extra=base)
+            self.assertNotIn("slot released", proc.stdout)
+            proc, _ = self._run_exp("fd3", pass_fds=(wrong.fileno(),),
+                                    env_extra=base | {"ROGUE_PLAY_GPU_LOCK_FD": str(wrong.fileno())})
+            self.assertNotIn("slot released", proc.stdout)
+            self.assertFalse(self._free(lock))
 
     def test_rebase_same_slot_renders_scores_and_reuses_a_cache(self):
         (self.runs / "base_v2" / "images" / "dev3_gym_s202.png").unlink()  # an SFW deletion stays deleted
@@ -879,6 +941,34 @@ class SlotPoolLauncherTests(RunsBase):
         with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "nonsense"}), self.assertRaises(JobError) as ctx:
             rr.gpu_lock_state()
         self.assertEqual(ctx.exception.status, 500)
+
+    def test_a_slot_the_experiment_gave_back_is_free_and_is_not_interrupted_on_cancel(self):
+        # exp.py unlocks the launcher's hold after its renders (ROGUE_PLAY_GPU_LOCK_FD). From
+        # then on the slot belongs to whoever takes it, so a cancel must not interrupt it.
+        code = ("import fcntl, os, sys, time\n"
+                "fd = int(os.environ['ROGUE_PLAY_GPU_LOCK_FD'])\n"
+                "assert os.environ['ROGUE_PLAY_GPU_LOCK_HELD'] == '1'\n"
+                "print('[style_lab] phase=render', flush=True)\n"
+                "fcntl.flock(fd, fcntl.LOCK_UN)\n"
+                "print('[style_lab] slot released', flush=True)\n"
+                "print('[style_lab] phase=score', flush=True)\n"
+                "time.sleep(30)\n")
+        calls = []
+        self.launcher._interrupt = lambda slot: calls.append(slot["url"])
+        self.launcher._command = lambda job: [sys.executable, "-c", code]
+        job = self._submit("g1")
+        deadline = time.time() + 10
+        while self.launcher.get(job["id"])["status"] != "scoring" and time.time() < deadline:
+            time.sleep(0.02)
+        running = self.launcher.get(job["id"])
+        self.assertEqual(running["status"], "scoring", running)
+        lock = self.pool[running["slot"]["index"]]["lock"]
+        with open(lock, "a+") as fh:  # free while the job is still scoring
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(fh, fcntl.LOCK_UN)
+        self.launcher.cancel(job["id"])
+        self.assertEqual(self.launcher.wait(job["id"], timeout=15)["status"], "cancelled")
+        self.assertEqual(calls, [])
 
     def test_cancel_interrupts_the_slots_comfyui_and_a_finished_job_does_not(self):
         calls = []

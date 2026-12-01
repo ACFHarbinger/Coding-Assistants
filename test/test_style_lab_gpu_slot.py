@@ -74,8 +74,17 @@ class GpuSlotTests(unittest.TestCase):
         self.assertFalse(gs.holder_file(slot).exists())
 
     def test_without_an_index_it_takes_the_first_free_slot(self):
-        with gs.gpu_slot(**QUIET) as a, gs.gpu_slot(**QUIET) as b:
-            self.assertEqual((a["index"], b["index"]), (0, 1))
+        got: list[int] = []
+
+        def other():  # a second job: slot 0 is taken, so it gets slot 1
+            with gs.gpu_slot(**QUIET) as b:
+                got.append(b["index"])
+
+        with gs.gpu_slot(**QUIET) as a:
+            t = threading.Thread(target=other)
+            t.start()
+            t.join(5)
+        self.assertEqual((a["index"], got), (0, [1]))
 
     def test_the_environment_names_the_default_slot(self):
         with patch.dict(os.environ, {"ROGUE_PLAY_GPU_SLOT": "1"}), gs.gpu_slot(**QUIET) as slot:
@@ -109,6 +118,16 @@ class GpuSlotTests(unittest.TestCase):
                 self.assertEqual(json.loads(gs.holder_file(outer).read_text())["purpose"], "outer")
             self.assertTrue(self.locked(1))  # the inner block did not release the outer hold
         self.assertFalse(self.locked(1))
+
+    def test_nested_use_without_an_index_reuses_the_held_slot(self):
+        # It used to take a second slot, and to wait on itself in a one-slot pool.
+        with gs.gpu_slot(1, **QUIET), gs.gpu_slot(**QUIET) as inner:
+            self.assertEqual(inner["index"], 1)
+            self.assertFalse(self.locked(0))
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://a:1=0"}), \
+                gs.gpu_slot(**QUIET) as outer, gs.gpu_slot(**QUIET) as inner:
+            self.assertEqual((outer["index"], inner["index"]), (0, 0))
+        self.assertFalse(self.locked(0))
 
     def test_a_caller_that_already_holds_the_lock_is_not_locked_again(self):
         with patch.dict(os.environ, {"ROGUE_PLAY_GPU_LOCK_HELD": "1"}), gs.gpu_slot(**QUIET) as slot:
