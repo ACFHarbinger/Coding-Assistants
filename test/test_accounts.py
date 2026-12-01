@@ -188,7 +188,7 @@ class AccountTests(unittest.TestCase):
     def test_cli_forwards_session_kind(self):
         from src.main import main
 
-        with patch("src.main.serve_main") as serve_main:
+        with patch("src.artlab.server.main") as serve_main:
             self.assertEqual(main(["serve", "--session-kind", "ssh-forwarded"]), 0)
         self.assertEqual(serve_main.call_args.args[0][-2:],
                          ["--session-kind", "ssh-forwarded"])
