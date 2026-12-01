@@ -415,12 +415,24 @@ class SupervisorTests(unittest.TestCase):
         self.assertEqual(err.exception.code, 401)
 
     def test_control_never_imports_pipeline_package(self):
+        # One exception (overseer's call, 2026-12-01): the stdlib-only shared contracts.
+        # pipeline/test/core/test_contracts.py keeps that package free of third-party imports.
+        allowed = "pipeline.src.core.contracts"
         for path in (repo_root() / "control/src").rglob("*.py"):
             tree = ast.parse(path.read_text())
             for node in ast.walk(tree):
-                modules = ([a.name for a in node.names] if isinstance(node, ast.Import)
-                           else [node.module or ""] if isinstance(node, ast.ImportFrom) else [])
-                self.assertFalse(any(m.startswith(("rogue_play_pipeline", "pipeline")) for m in modules), path)
+                if isinstance(node, ast.Import):
+                    modules = [a.name for a in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    base = node.module or ""
+                    # "from pipeline.src.core import contracts" names the allowed module too.
+                    modules = [f"{base}.{a.name}" for a in node.names] if base == "pipeline.src.core" else [base]
+                else:
+                    modules = []
+                for m in modules:
+                    if m == allowed or m.startswith(allowed + "."):
+                        continue
+                    self.assertFalse(m.startswith(("rogue_play_pipeline", "pipeline")), (path, m))
 
 
 class BrokerBridgeTests(unittest.TestCase):

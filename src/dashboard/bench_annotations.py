@@ -27,6 +27,8 @@ import threading
 import time
 from pathlib import Path
 
+from pipeline.src.core import contracts
+
 from src.artlab.jobs import JobError
 from src.dashboard import bench_runs
 from src.dashboard import research_runs as rr
@@ -162,6 +164,9 @@ def save(name: str, body: dict) -> dict:
             raise JobError("labels must be a list (up to 64)", 400)
         labels = [_text(lbl, "label", required=True) for lbl in labels]
         data = {"schema": SCHEMA, "run": name, "updated_at": _now(), "labels": labels, "items": items}
+        issues = contracts.validate(data, SCHEMA)  # the shared rp-bench-annotations@1 contract
+        if issues:
+            raise JobError("annotations refused: " + "; ".join(str(i) for i in issues[:5]), 400)
         fd, tmp = tempfile.mkstemp(prefix=".annotations.", suffix=".json", dir=run)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
