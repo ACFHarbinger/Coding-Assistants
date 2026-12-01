@@ -1,68 +1,68 @@
 {
   "mcpServers": {
-    "krita-mcp": {
+    "krita": {
       "command": "uv",
       "args": [
         "run",
         "--directory",
-        "/path/to/Project-Rogue-Play/mcp/krita-mcp",
+        "/path/to/Project-Rogue-Play/mcp/krita",
         "python",
-        "src/krita_mcp/server.py"
+        "src/server.py"
       ],
       "env": {}
     },
-    "opentoonz-mcp": {
+    "opentoonz": {
       "command": "uv",
       "args": [
         "run",
         "--directory",
-        "/path/to/Project-Rogue-Play/mcp/opentoonz-mcp",
+        "/path/to/Project-Rogue-Play/mcp/opentoonz",
         "python",
-        "src/opentoonz_mcp/server.py"
+        "src/server.py"
       ],
       "env": {}
     },
-    "blender-mcp": {
+    "blender": {
       "command": "uv",
       "args": [
         "run",
         "--directory",
-        "/path/to/Project-Rogue-Play/mcp/blender-mcp",
+        "/path/to/Project-Rogue-Play/mcp/blender",
         "python",
-        "src/blender_mcp/server.py"
+        "src/server.py"
       ],
       "env": {}
     },
-    "inkscape-mcp": {
+    "inkscape": {
       "command": "uv",
       "args": [
         "run",
         "--directory",
-        "/path/to/Project-Rogue-Play/mcp/inkscape-mcp",
+        "/path/to/Project-Rogue-Play/mcp/inkscape",
         "python",
-        "src/inkscape_mcp/server.py"
+        "src/server.py"
       ],
       "env": {}
     },
-    "audio-video-mcp": {
+    "media": {
       "command": "uv",
       "args": [
         "run",
         "--directory",
-        "/path/to/Project-Rogue-Play/mcp/audio-video-mcp",
+        "/path/to/Project-Rogue-Play/mcp/media",
         "python",
-        "src/audio_video_mcp/server.py"
+        "src/server.py"
       ],
       "env": {}
     },
-    "sprites-godot-mcp": {
+    "godot": {
       "command": "uv",
       "args": [
         "run",
         "--directory",
-        "/path/to/Project-Rogue-Play/mcp/sprites-godot-mcp",
+        "/path/to/Project-Rogue-Play/mcp/godot",
         "python",
-        "src/sprites_godot_mcp/server.py"
+        "src/server.py"
       ],
       "env": {}
     }

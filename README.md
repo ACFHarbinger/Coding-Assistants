@@ -10,12 +10,12 @@ All servers speak **MCP over `stdio`** using the official Python SDK (`mcp>=1.2,
 
 | Server | Directory | Entry Point | Toolchain | Primary Tools |
 | :--- | :--- | :--- | :--- | :--- |
-| **krita-mcp** | `mcp/krita-mcp/` | `src/krita_mcp/server.py` | Krita AppImage (`~/Downloads/Apps/krita-*-x86_64.appimage`) + `.kra` ZIP/XML | `health` / `krita_info`, `inspect_kra`, `extract_kra_merged`, `export_image`, `create_kra_from_layers`, `list_krita_presets`, `batch_export` |
-| **opentoonz-mcp** | `mcp/opentoonz-mcp/` | `src/opentoonz_mcp/server.py` | OpenToonz Flatpak (`io.github.OpenToonz`, `tcomposer`) + `.tnz`/`.tpl` XML | `health` / `opentoonz_info`, `inspect_tnz`, `list_scenes_and_levels`, `render_scene`, `create_level_from_frames`, `inspect_palette` |
-| **blender-mcp** | `mcp/blender-mcp/` | `src/blender_mcp/server.py` | Blender (`~/Downloads/Apps/blender-*-linux-x64/blender`, `--background`) | `health` / `blender_info`, `inspect_blend`, `export_glb`, `render_preview`, `run_blender_script`, `create_primitive_scene` |
-| **inkscape-mcp** | `mcp/inkscape-mcp/` | `src/inkscape_mcp/server.py` | Inkscape (`/usr/bin/inkscape`) + SVG XML | `health` / `inkscape_info`, `inspect_svg`, `export_svg`, `batch_export_icons`, `query_bounds`, `optimize_plain_svg` |
-| **audio-video-mcp** | `mcp/audio-video-mcp/` | `src/audio_video_mcp/server.py` | FFmpeg & FFprobe (`/usr/bin/ffmpeg`, `/usr/bin/ffprobe`) | `health` / `media_info`, `probe_media`, `process_sfx`, `generate_sfx_tone`, `mix_audio`, `convert_to_ogv`, `extract_frames`, `make_contact_sheet` |
-| **sprites-godot-mcp** | `mcp/sprites-godot-mcp/` | `src/sprites_godot_mcp/server.py` | Pillow, GIMP (`/usr/bin/gimp`), Godot (`~/Downloads/Apps/Godot_v*-stable_linux.x86_64`) | `health` / `toolchain_info`, `pack_spritesheet`, `slice_spritesheet`, `analyze_sprite`, `gimp_convert`, `godot_inspect_project`, `godot_headless_check` |
+| **krita** | `mcp/krita/` | `src/server.py` | Krita AppImage (`~/Downloads/Apps/krita-*-x86_64.appimage`) + `.kra` ZIP/XML | `health` / `krita_info`, `inspect_kra`, `extract_kra_merged`, `export_image`, `create_kra_from_layers`, `list_krita_presets`, `batch_export` |
+| **opentoonz** | `mcp/opentoonz/` | `src/server.py` | OpenToonz Flatpak (`io.github.OpenToonz`, `tcomposer`) + `.tnz`/`.tpl` XML | `health` / `opentoonz_info`, `inspect_tnz`, `list_scenes_and_levels`, `render_scene`, `create_level_from_frames`, `inspect_palette` |
+| **blender** | `mcp/blender/` | `src/server.py` | Blender (`~/Downloads/Apps/blender-*-linux-x64/blender`, `--background`) | `health` / `blender_info`, `inspect_blend`, `export_glb`, `render_preview`, `run_blender_script`, `create_primitive_scene` |
+| **inkscape** | `mcp/inkscape/` | `src/server.py` | Inkscape (`/usr/bin/inkscape`) + SVG XML | `health` / `inkscape_info`, `inspect_svg`, `export_svg`, `batch_export_icons`, `query_bounds`, `optimize_plain_svg` |
+| **media** | `mcp/media/` | `src/server.py` | FFmpeg & FFprobe (`/usr/bin/ffmpeg`, `/usr/bin/ffprobe`) | `health` / `media_info`, `probe_media`, `process_sfx`, `generate_sfx_tone`, `mix_audio`, `convert_to_ogv`, `extract_frames`, `make_contact_sheet` |
+| **godot** | `mcp/godot/` | `src/server.py` | Pillow, GIMP (`/usr/bin/gimp`), Godot (`~/Downloads/Apps/Godot_v*-stable_linux.x86_64`) | `health` / `toolchain_info`, `pack_spritesheet`, `slice_spritesheet`, `analyze_sprite`, `gimp_convert`, `godot_inspect_project`, `godot_headless_check` |
 
 Shared helpers (binary globbing, safe path validation, bounded subprocess execution, asset loading, response envelopes) live in `mcp/_common/src/mcp_common/`.
 
@@ -36,7 +36,7 @@ Merge the `mcpServers` entries from [`mcp_servers.example.json`](./mcp_servers.e
 
 ### 2. Claude Code & Claude Desktop
 
-- **Claude Code (project-scoped):** copy `mcp_servers.example.json` to `.mcp.json` at the repo root (or register a single server with `claude mcp add <name> -- uv run --directory /path/to/Project-Rogue-Play/mcp/<name> python src/<pkg>/server.py`).
+- **Claude Code (project-scoped):** copy `mcp_servers.example.json` to `.mcp.json` at the repo root (or register a single server with `claude mcp add <name> -- uv run --directory /path/to/Project-Rogue-Play/mcp/<name> python src/server.py`).
 - **Claude Desktop:** merge `mcpServers` into `~/.config/Claude/claude_desktop_config.json`.
 
 ### 3. Cursor
@@ -48,29 +48,29 @@ Copy or merge `mcpServers` from [`mcp_servers.example.json`](./mcp_servers.examp
 Add entries under `[mcp_servers.<name>]` in `~/.codex/config.toml`:
 
 ```toml
-[mcp_servers.krita-mcp]
+[mcp_servers.krita]
 command = "uv"
-args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/krita-mcp", "python", "src/krita_mcp/server.py"]
+args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/krita", "python", "src/server.py"]
 
-[mcp_servers.opentoonz-mcp]
+[mcp_servers.opentoonz]
 command = "uv"
-args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/opentoonz-mcp", "python", "src/opentoonz_mcp/server.py"]
+args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/opentoonz", "python", "src/server.py"]
 
-[mcp_servers.blender-mcp]
+[mcp_servers.blender]
 command = "uv"
-args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/blender-mcp", "python", "src/blender_mcp/server.py"]
+args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/blender", "python", "src/server.py"]
 
-[mcp_servers.inkscape-mcp]
+[mcp_servers.inkscape]
 command = "uv"
-args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/inkscape-mcp", "python", "src/inkscape_mcp/server.py"]
+args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/inkscape", "python", "src/server.py"]
 
-[mcp_servers.audio-video-mcp]
+[mcp_servers.media]
 command = "uv"
-args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/audio-video-mcp", "python", "src/audio_video_mcp/server.py"]
+args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/media", "python", "src/server.py"]
 
-[mcp_servers.sprites-godot-mcp]
+[mcp_servers.godot]
 command = "uv"
-args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/sprites-godot-mcp", "python", "src/sprites_godot_mcp/server.py"]
+args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/godot", "python", "src/server.py"]
 ```
 
 ---
@@ -95,25 +95,22 @@ You can override any binary path via the `env` block in your MCP client config:
 
 ## Shared Server Contract
 
-Every server under `mcp/<name>/` (with snake_case package `<pkg>`) follows one uniform standard:
+Every server under `mcp/<name>/` follows one uniform standard:
 
 1. **Directory layout:**
    ```text
    mcp/<name>/
    ├── pyproject.toml
    ├── README.md
-   ├── src/
-   │   └── <pkg>/
-   │       ├── __init__.py
-   │       ├── __main__.py
-   │       ├── server.py          # FastMCP entry point
-   │       ├── <module>.py        # modular Python implementation (<500 LoC/file)
-   │       ├── templates/         # non-code XML/SVG/TNZ/TSCN/JSON templates
-   │       └── scripts/           # separate-language / target-runtime scripts
+   ├── src/                   # flat: no package directory, src/ is on sys.path
+   │   ├── server.py          # FastMCP entry point (uv run python src/server.py)
+   │   ├── <module>.py        # modular Python implementation (<500 LoC/file)
+   │   ├── templates/         # non-code XML/SVG/TNZ/TSCN/JSON templates
+   │   └── scripts/           # separate-language / target-runtime scripts
    └── tests/
        └── test_*.py              # unit tests (<500 LoC/file)
    ```
-   Shared helpers live under `mcp/_common/src/mcp_common/` and are imported as `mcp_common` (added via `pyproject.toml` `pythonpath = ["src", "../_common/src"]` for pytest and a top-of-file `sys.path` bootstrap in `src/<pkg>/__init__.py` and `src/<pkg>/server.py`).
+   Shared helpers live under `mcp/_common/src/mcp_common/` and are imported as `mcp_common` (added via `pyproject.toml` `pythonpath = ["src", "../_common/src"]` for pytest and a top-of-file `sys.path` bootstrap in `src/server.py`, which also puts `src/` itself on the path). Server modules import each other as top-level modules (`from constants import ...`), so do not name a module after a stdlib or third-party top-level module.
 2. **SDK & transport:**
    - Pin `"mcp>=1.2,<2"` in `pyproject.toml` (`mcp` 2.x removed `mcp.server.fastmcp`), with `requires-python = ">=3.11"` and `[tool.uv] package = false` so each server runs standalone outside the root `uv` workspace.
    - Use `from mcp.server.fastmcp import FastMCP` and `mcp.run(transport="stdio")`.
@@ -136,17 +133,17 @@ Every server under `mcp/<name>/` (with snake_case package `<pkg>`) follows one u
 Run unit tests for any server (or `_common`):
 
 ```bash
-uv run --directory mcp/krita-mcp pytest
-uv run --directory mcp/opentoonz-mcp pytest
-uv run --directory mcp/blender-mcp pytest
-uv run --directory mcp/inkscape-mcp pytest
-uv run --directory mcp/audio-video-mcp pytest
-uv run --directory mcp/sprites-godot-mcp pytest
+uv run --directory mcp/krita pytest
+uv run --directory mcp/opentoonz pytest
+uv run --directory mcp/blender pytest
+uv run --directory mcp/inkscape pytest
+uv run --directory mcp/media pytest
+uv run --directory mcp/godot pytest
 uv run --directory mcp/_common pytest
 ```
 
 Verify a server launches cleanly over stdio:
 
 ```bash
-uv run --directory mcp/krita-mcp python src/krita_mcp/server.py
+uv run --directory mcp/krita python src/server.py
 ```
