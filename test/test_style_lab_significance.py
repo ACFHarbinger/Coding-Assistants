@@ -7,6 +7,8 @@ No GPU, style venv, cv2 or real run folders needed.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import math
 import os
@@ -265,6 +267,51 @@ class PerImageTests(FolderBase):
 
 
 class AnalyseTests(FolderBase):
+    def test_cuped_block_is_optional_and_keeps_the_plain_delta(self):
+        run, base = self.pair({s: 0.06 for s in SHOTS})
+        plain = sg.analyse(run, base, noise=NOISE, n_boot=100)
+        self.assertNotIn("cuped", plain["dev"])
+        with_cuped = sg.analyse(run, base, noise=NOISE, n_boot=100, cuped=True)
+        self.assertEqual(with_cuped["dev"]["composite"]["delta"],
+                         plain["dev"]["composite"]["delta"])
+        cup = with_cuped["dev"]["cuped"]
+        self.assertEqual(cup["n"], plain["dev"]["n_images"])
+        self.assertEqual(cup["n_folds"], 8)
+        self.assertFalse(cup["exploratory"])
+        self.assertAlmostEqual(cup["mean_delta"], plain["dev"]["composite"]["delta"], places=5)
+        self.assertEqual(with_cuped["sig"], plain["sig"])
+
+    def test_cross_fitted_cuped_matches_a_manual_computation(self):
+        groups = [f"shot{i}" for i in range(4) for _ in range(2)]
+        x = [0.4 + 0.03 * i for i in range(8)]
+        y = [1.5 * v + 0.002 * i for i, v in enumerate(x)]
+        got = sg.cuped_delta(x, y, groups)
+        self.assertEqual((got["n"], got["n_folds"]), (8, 4))
+        self.assertTrue(got["exploratory"])  # n < 16
+        adjusted, thetas = [], []
+        for group in dict.fromkeys(groups):
+            fit = [i for i, g in enumerate(groups) if g != group]
+            mx = sum(x[i] for i in fit) / len(fit)
+            my = sum(y[i] for i in fit) / len(fit)
+            var = sum((x[i] - mx) ** 2 for i in fit) / len(fit)
+            theta = sum((x[i] - mx) * (y[i] - my) for i in fit) / len(fit) / var
+            thetas.append(theta)
+            for i, g in enumerate(groups):
+                if g == group:
+                    adjusted.append((y[i] - x[i]) - (theta - 1.0) * (x[i] - mx))
+        self.assertAlmostEqual(got["theta"], sum(thetas) / len(thetas), places=6)
+        self.assertAlmostEqual(got["cuped_mean_delta"], sum(adjusted) / len(adjusted), places=6)
+        self.assertAlmostEqual(got["var_cuped"], sum(
+            (v - sum(adjusted) / len(adjusted)) ** 2 for v in adjusted) / len(adjusted), places=8)
+
+    def test_cuped_cli_flag(self):
+        run, _base = self.pair({s: 0.06 for s in SHOTS})
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = sg.main(["run", run.name, "--base", "base", "--cuped", "--json"])
+        self.assertEqual(rc, 0)
+        self.assertIn("cuped", json.loads(buf.getvalue())["dev"])
+
     def test_full_rerender_with_a_large_gain_is_real(self):
         run, base = self.pair({s: 0.06 for s in SHOTS})
         res = sg.analyse(run, base, noise=NOISE, n_boot=300)
