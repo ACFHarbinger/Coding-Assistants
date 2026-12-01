@@ -31,7 +31,9 @@ Options: `--tools clang-tidy` or `--tools clazy` to run one analyser,
 
 Exit codes: `0` no new findings (also when no analyser is found: it prints
 `SKIP` and checks nothing), `1` new findings (each printed with
-`file:line:col`), `2` setup error or a compiler error.
+`file:line:col`), `2` setup error or a compiler error. Any `error:` /
+`fatal error:` line from either analyser, or an analyser that exits non-zero
+without one, counts as a compiler error.
 
 ### How findings are keyed
 
@@ -111,7 +113,7 @@ only for a leak whose stack is entirely third-party, with a comment.
 ### Status (2026-12-01, GCC 15.2, Qt 6 system packages, local WebEngine unpack)
 
 `ctest --preset asan`: 86 of 96 tests passed before `lsan.supp` existed. With
-the suppressions above, 91 pass. The 5 still failing:
+the suppressions above, 89 pass and 7 fail:
 
 - `dashboard_gui_smoke`, `research_gui_smoke_test`, `bench_gui_smoke_test`,
   `bench_web_smoke_test`, `bench_web_lab_smoke_test`: ASan

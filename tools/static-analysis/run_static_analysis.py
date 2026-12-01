@@ -66,9 +66,13 @@ LOCAL_PREFIX_GLOBS = (
     "~/.local/opt/clang-tools-*/root/usr/bin/{name}",
 )
 
+ERROR_RE = re.compile(
+    r"^(?P<file>/[^:]+):(?P<line>\d+):(?P<col>\d+): "
+    r"(?P<sev>error|fatal error): (?P<msg>.*?)\s*$"
+)
 DIAG_RE = re.compile(
     r"^(?P<file>/[^:]+):(?P<line>\d+):(?P<col>\d+): "
-    r"(?P<sev>warning|error): (?P<msg>.*?) \[(?P<check>[^\]]+)\]\s*$"
+    r"(?P<sev>warning|error|fatal error): (?P<msg>.*?) \[(?P<check>[^\]]+)\]\s*$"
 )
 
 
@@ -181,9 +185,9 @@ def is_dashboard_source(path: Path) -> bool:
 # ---------------------------------------------------------------------------
 # Running the analysers
 # ---------------------------------------------------------------------------
-def run_one(cmd: list[str], env: dict[str, str] | None) -> str:
+def run_one(cmd: list[str], env: dict[str, str] | None) -> tuple[int, str]:
     proc = subprocess.run(cmd, capture_output=True, text=True, env=env)
-    return proc.stdout + proc.stderr
+    return proc.returncode, proc.stdout + proc.stderr
 
 
 def run_tool(tool: str, base_cmd: list[str], units: list[str], jobs: int,
@@ -196,13 +200,33 @@ def run_tool(tool: str, base_cmd: list[str], units: list[str], jobs: int,
             done += 1
             if done % 25 == 0 or done == len(units):
                 log(f"  {tool}: {done}/{len(units)} units")
-            for line in fut.result().splitlines():
+            rc, output = fut.result()
+            unit = futs[fut]
+            unit_errors = 0
+            for line in output.splitlines():
                 m = DIAG_RE.match(line)
                 if m:
                     d = m.groupdict()
-                    d["tool"] = tool
-                    d["unit"] = futs[fut]
-                    diags.append(d)
+                elif (m := ERROR_RE.match(line)):
+                    # clazy prints plain clang errors without a [check] suffix,
+                    # and fatal errors (missing include) have none either.
+                    d = m.groupdict()
+                else:
+                    continue
+                if d["sev"] != "warning":
+                    # WarningsAsErrors is empty, so any error is the compiler's.
+                    d["check"] = "clang-diagnostic-error"
+                    unit_errors += 1
+                d["tool"] = tool
+                d["unit"] = unit
+                diags.append(d)
+            if rc != 0 and unit_errors == 0:
+                # Backstop: an analyser that failed without a parsable error must
+                # not count as "no findings" (that would silently shrink the run).
+                diags.append({"tool": tool, "unit": unit, "file": unit, "line": "0", "col": "0",
+                              "sev": "error", "check": "clang-diagnostic-error",
+                              "msg": f"{tool} exited {rc} without a parsable diagnostic: "
+                                     + " | ".join(output.strip().splitlines()[-3:])[:300]})
     return diags
 
 
