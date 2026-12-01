@@ -721,7 +721,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "linear";
     c.kind = ComponentKind::Layer;
     c.name = "Linear Projection";
-    c.factory = "pipeline.src.zoo.layers:Linear";
+    c.factory = "pipeline.src.ml.layers:Linear";
     c.origin = "zoo";
     c.tags = {"ml", "dense"};
     c.description = "Fully connected affine layer (y = xW^T + b).";
@@ -741,7 +741,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "layer_norm";
     c.kind = ComponentKind::Layer;
     c.name = "LayerNorm";
-    c.factory = "pipeline.src.zoo.layers:LayerNorm";
+    c.factory = "pipeline.src.ml.layers:LayerNorm";
     c.origin = "zoo";
     c.tags = {"ml", "norm"};
     c.description = "Per-token feature normalization.";
@@ -760,7 +760,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "activation";
     c.kind = ComponentKind::Layer;
     c.name = "Activation";
-    c.factory = "pipeline.src.zoo.layers:Activation";
+    c.factory = "pipeline.src.ml.layers:Activation";
     c.origin = "zoo";
     c.tags = {"ml", "nonlinearity"};
     c.description = "Elementwise non-linear activation.";
@@ -778,7 +778,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "dropout";
     c.kind = ComponentKind::Layer;
     c.name = "Dropout";
-    c.factory = "pipeline.src.zoo.layers:Dropout";
+    c.factory = "pipeline.src.ml.layers:Dropout";
     c.origin = "zoo";
     c.tags = {"ml", "regularization"};
     c.description = "Stochastic feature dropout during training.";
@@ -796,7 +796,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "conv2d";
     c.kind = ComponentKind::Layer;
     c.name = "Conv2D";
-    c.factory = "pipeline.src.zoo.layers:Conv2D";
+    c.factory = "pipeline.src.ml.layers:Conv2D";
     c.origin = "zoo";
     c.tags = {"ml", "vision"};
     c.description = "2D spatial convolution over NCHW feature maps.";
@@ -819,7 +819,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "mlp_backbone";
     c.kind = ComponentKind::Model;
     c.name = "MLP Backbone";
-    c.factory = "pipeline.src.zoo.models:MlpBackbone";
+    c.factory = "pipeline.src.ml.models:MlpBackbone";
     c.origin = "zoo";
     c.tags = {"ml", "model"};
     c.description = "Multi-layer perceptron feature extractor.";
@@ -839,7 +839,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "classifier_head";
     c.kind = ComponentKind::Model;
     c.name = "Classifier Head";
-    c.factory = "pipeline.src.zoo.models:ClassifierHead";
+    c.factory = "pipeline.src.ml.models:ClassifierHead";
     c.origin = "zoo";
     c.tags = {"ml", "head"};
     c.description = "Linear classification head producing class logits.";

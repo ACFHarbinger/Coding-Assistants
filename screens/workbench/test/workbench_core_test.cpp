@@ -79,7 +79,7 @@ void test_l0_spec_rejections() {
       "id": "bad_layer",
       "kind": "layer",
       "name": "Bad Layer",
-      "factory": "pipeline.src.zoo:BadLayer",
+      "factory": "pipeline.src.ml:BadLayer",
       "params": {},
       "ports": [{"name": "x", "direction": "in", "dtype": "float32"}]
     })";
@@ -96,7 +96,7 @@ void test_l0_spec_rejections() {
       "id": "bad_shape",
       "kind": "layer",
       "name": "Bad Shape",
-      "factory": "pipeline.src.zoo:BadShape",
+      "factory": "pipeline.src.ml:BadShape",
       "params": {},
       "ports": [
         {"name": "x", "direction": "in", "dtype": "float32", "shape": [0, 64]},
