@@ -370,6 +370,78 @@ class AnalyseTests(FolderBase):
         self.assertAlmostEqual(res["dev"]["noise"]["se"], 0.02 / math.sqrt(32), places=5)
         self.assertEqual(res["dev"]["noise"]["df_own"], 24)
 
+    def six_seed_folders(self, extra: bool = True) -> None:
+        """r1/b1 on seeds 101/202; r2/b2 on 303/404 with their configs. Every image gains 0.007."""
+        def fresh(data):
+            return {f.replace("_s101", "_s303").replace("_s202", "_s404"): r for f, r in data.items()}
+        base, run = rows(), rows({s: 0.02 for s in SHOTS})
+        for name, data, seeds in (("b1", base, [101, 202]), ("b2", fresh(base), [303, 404]),
+                                  ("r1", run, [101, 202]), ("r2", fresh(run), [303, 404])):
+            for split in sg.SPLITS:
+                write_run(self.runs / name, data, split, extra=extra)
+            (self.runs / name / "config.json").write_text(json.dumps({"workflow_defaults": {"seeds": seeds}}))
+
+    def multi(self, run: str, base: str) -> dict | None:
+        return sg.analyse_multi(sg._folders(run, self.runs), sg._folders(base, self.runs), noise=NOISE, n_boot=100)
+
+    def test_multi_seed_merge_ignores_stale_copies_in_any_folder_order(self):
+        self.six_seed_folders()
+        # What exp.py used to leave behind: the fresh-seed run r2 also holds (and scored)
+        # the old base's s101/s202 images. Listed first, they replaced r1's own renders.
+        for split in sg.SPLITS:
+            stale = sg.per_image(self.runs / "b1", split)["rows"] | sg.per_image(self.runs / "r2", split)["rows"]
+            write_run(self.runs / "r2", stale, split, extra=True)
+        for run, base in (("r1+r2", "b1+b2"), ("r2+r1", "b2+b1")):
+            res = self.multi(run, base)["dev"]
+            self.assertEqual((res["n_images"], res["n_changed"]), (32, 32), run)
+            self.assertAlmostEqual(res["composite"]["delta"], 0.007, places=4)
+
+    def test_multi_seed_merge_says_why_it_cannot_measure_images(self):
+        # Without cv2 or score_extra the images on disk have no cel_low_z of their own.
+        # They were dropped silently: "no per-image scores to compare", or fewer seeds.
+        self.six_seed_folders(extra=False)
+        for name in ("r1", "r2", "b1", "b2"):
+            (self.runs / name / "images").mkdir()
+            for f in json.loads((self.runs / name / "score_dev_t1.json").read_text())["per_image"]:
+                (self.runs / name / "images" / f["file"]).write_bytes(b"not decoded")
+        with patch.object(sg, "ref_low", return_value=None):
+            with self.assertRaisesRegex(ValueError, "cel_low_z.*cv2"):
+                self.multi("r1+r2", "b1+b2")
+            with patch("sys.stderr") as err:
+                self.assertEqual(sg.main(["run", "r1+r2", "--base", "b1+b2"]), 1)
+            self.assertIn("cv2", "".join(str(c.args[0]) for c in err.write.call_args_list))
+            # Only one folder affected: an error, not a verdict on the other folder's seeds.
+            for name in ("r1", "b1"):
+                for split in sg.SPLITS:
+                    write_run(self.runs / name, rows(), split, extra=True)
+            with self.assertRaisesRegex(ValueError, "r2"):
+                self.multi("r1+r2", "b1+b2")
+
+    def test_multi_seed_merge_refuses_missing_or_unmatched_seed_sets(self):
+        self.six_seed_folders()
+        with self.assertRaisesRegex(ValueError, "r2_typo"):
+            self.multi("r1+r2_typo", "b1+b2")
+        with self.assertRaisesRegex(ValueError, "seeds differ"):
+            self.multi("r1+r2", "b1")
+        with self.assertRaisesRegex(ValueError, "r1_again"):  # two different renders of one image
+            write_run(self.runs / "r1_again", rows({s: 0.05 for s in SHOTS}), extra=True)
+            self.multi("r1+r1_again", "b1")
+        # A '+' only in --base is a merge too, not one folder called "b1+b2".
+        with patch("sys.stderr") as err:
+            self.assertEqual(sg.main(["run", "r1", "--base", "b1+b2"]), 1)
+        self.assertIn("seeds differ", "".join(str(c.args[0]) for c in err.write.call_args_list))
+
+    def test_multi_seed_merge_still_drops_an_image_deleted_from_disk(self):
+        self.six_seed_folders()
+        gone = "dev3_gym_s404.png"  # T1 deletion: still in the score file, gone everywhere else
+        for split in sg.SPLITS:
+            path = self.runs / "b2" / f"score_extra_{split}.json"
+            extra = json.loads(path.read_text())
+            del extra["per_image"][gone]
+            path.write_text(json.dumps(extra))
+        res = self.multi("r1+r2", "b1+b2")["dev"]
+        self.assertEqual((res["n_images"], res["seeds"]), (31, ["101", "202", "303", "404"]))
+
 
 class NoiseFromFoldersTests(FolderBase):
     def test_seed_pair_and_same_config_noise(self):
