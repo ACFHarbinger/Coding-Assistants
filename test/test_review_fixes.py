@@ -305,10 +305,10 @@ class WorkerPipeTests(unittest.TestCase):
         fake.run = run
         with mock.patch.object(sys, "stdout", Broken()), \
                 mock.patch.dict(sys.modules, {}), \
-                mock.patch("pipeline.src.extract.job.run", run, create=True), \
+                mock.patch("pipeline.src.operations.job.run", run, create=True), \
                 mock.patch.object(job_worker, "send_heartbeat"):
             self.assertEqual(job_worker._run_dashboard_job("extract", "j1", {}), 0)
-            with mock.patch("pipeline.src.extract.job.run", side_effect=ValueError("bad"), create=True):
+            with mock.patch("pipeline.src.operations.job.run", side_effect=ValueError("bad"), create=True):
                 self.assertEqual(job_worker._run_dashboard_job("extract", "j1", {}), 1)
 
 

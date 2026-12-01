@@ -1,7 +1,7 @@
 """Stitch workspace routes: overseer-only, path rules, versioned adjustments, rerun.
 
 The stitched output is real: a synthetic overlapping pan is run through
-``pipeline.src.stitch.job.run`` in a subprocess (needs numpy + Pillow; skipped
+``pipeline.src.anim.job.run`` in a subprocess (needs numpy + Pillow; skipped
 when no such interpreter is found).
 """
 
@@ -46,7 +46,7 @@ paths = []
 for i in range(4):
     p = frames_dir / f"f{i:02d}.png"
     Image.fromarray(a[:, i * STEP: i * STEP + FW]).save(p); paths.append(str(p))
-from pipeline.src.stitch.job import run
+from pipeline.src.anim.job import run
 print(json.dumps(run({"inputs": paths, "mode": "panorama", "pan_engine": "asp", "pan_mode": "skip",
                       "out_dir": str(out_dir), "stem": "synth", "catalog": False}), default=str))
 '''

@@ -438,8 +438,8 @@ class SupervisorTests(unittest.TestCase):
 class BrokerBridgeTests(unittest.TestCase):
     def test_real_pool_in_child_uses_fake_inventory_and_exit_guard(self):
         with tempfile.TemporaryDirectory() as root:
-            code = ("import sys; from pipeline.src.gpu import LeasePool,devices_from_csv; "
-                    "from pipeline.src.gpu.broker import serve; "
+            code = ("import sys; from pipeline.src.inventory import LeasePool,devices_from_csv; "
+                    "from pipeline.src.inventory.broker import serve; "
                     "serve(LeasePool(devices_from_csv('GPU-fake, NVIDIA GeForce RTX 3090 Ti, 24576 MiB\\n')), "
                     "sys.stdin,sys.stdout)")
             broker = GpuBroker(Path(root) / "jobs.sqlite3", command=[*pipeline_command()[:1], "-c", code])

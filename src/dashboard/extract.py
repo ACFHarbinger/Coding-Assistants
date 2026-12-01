@@ -3,9 +3,9 @@
 Routes ``POST /extract/probe``, ``POST /extract/snapshot``, ``POST /extract/export``
 (synchronous, small) and ``GET /extract/runs/{id}/frames``. The HTTP process
 never imports the pipeline (same rule as catalog_bridge): every extractor call
-is a stdlib-only subprocess ``python -m pipeline.src.extract ...`` run from the
+is a stdlib-only subprocess ``python -m pipeline.src.operations ...`` run from the
 pipeline package dir, exactly like the job worker. Output-root rules are
-enforced pipeline-side (``pipeline.src.extract.dashboard._check_out_dir``) and
+enforced pipeline-side (``pipeline.src.operations.dashboard._check_out_dir``) and
 re-checked here before spawning: outputs never go under ``~/Downloads/Data``,
 ``Rogue-Play-Datasets`` or the repo ``game/`` tree; sources are read-only local
 paths.
@@ -47,7 +47,7 @@ def _job_store() -> JobStore:
 
 def _check_out_arg(value: object, *, source: object = None) -> Path:
     """Reject forbidden output roots before any subprocess runs (mirrors the
-    pipeline-side check in pipeline.src.extract.dashboard._check_out_dir). #206:
+    pipeline-side check in pipeline.src.operations.dashboard._check_out_dir). #206:
     sources are read-only — out may not be inside the source or contain it."""
     raw = str(value or "").strip()
     if not raw:
@@ -93,8 +93,8 @@ def _check_source(value: object) -> str:
 
 
 def _cli(args: list[str], *, command: list[str] | None = None, timeout: int = _CLI_TIMEOUT) -> dict:
-    """Run ``python -m pipeline.src.extract <args>`` and parse its JSON stdout."""
-    cmd = command or [pipeline_command()[0], "-m", "pipeline.src.extract", *args]
+    """Run ``python -m pipeline.src.operations <args>`` and parse its JSON stdout."""
+    cmd = command or [pipeline_command()[0], "-m", "pipeline.src.operations", *args]
     env = worker_environment(database_path())
     try:
         proc = subprocess.run(

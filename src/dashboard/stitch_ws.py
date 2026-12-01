@@ -6,7 +6,7 @@
 overwrites the original or an earlier version). ``POST /stitch/rerun`` runs the
 pipeline's ``apply-adjustments`` CLI, which composites to the lowest unused
 ``{stem}_stitch{N}.png`` and never overwrites. Like extract.py this module is
-stdlib-only: all pixel work is a subprocess ``python -m pipeline.src.stitch``.
+stdlib-only: all pixel work is a subprocess ``python -m pipeline.src.anim``.
 
 Path rules: a path must resolve under ``$ROGUE_PLAY_DATA`` or under the
 ``out_dir`` of a stitch job in the job store, and never under the forbidden
@@ -221,7 +221,7 @@ def rerun(body: dict) -> dict:
         raise JobError("adjustments file not found", 404)
     result = _extract._cli(
         ["apply-adjustments", str(adj), "--out-dir", str(adj.parent)],
-        command=[pipeline_command()[0], "-m", "pipeline.src.stitch",
+        command=[pipeline_command()[0], "-m", "pipeline.src.anim",
                  "apply-adjustments", str(adj), "--out-dir", str(adj.parent)],
         timeout=_CLI_TIMEOUT,
     )
