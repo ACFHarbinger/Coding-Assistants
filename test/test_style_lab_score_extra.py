@@ -201,8 +201,18 @@ class PairDeltaTests(unittest.TestCase):
         self.assertIsNone(sx.pair_delta(run, {}, "m"))
 
     def test_shot_index(self):
-        self.assertEqual(sx.shot_index("dev5_cheer_stand_s101.png"), 4)
-        self.assertIsNone(sx.shot_index("eval_x.png"))
+        names = [f"dev_t1_{i:02d}.png" for i in range(1, 16)]
+        og = {"dev5_cheer_stand": "dev_t1_08.png", "dev1_cap": "dev_t1_04.png"}
+        self.assertEqual(sx.shot_index("dev5_cheer_stand_s101.png", names, og), 7)
+        self.assertEqual(sx.shot_index("dev1_cap_s303.png", names, og), 3)
+        self.assertIsNone(sx.shot_index("dev2_bucket_s101.png", names, og))
+        self.assertIsNone(sx.shot_index("eval_x.png", names, og))
+
+    def test_og_refs_suite(self):
+        og = sx.og_refs()
+        self.assertEqual(og["dev5_cheer_stand"], "dev_t1_08.png")
+        self.assertEqual(og["dev1_cap"], "dev_t1_04.png")
+        self.assertEqual(len(og), 8)
 
 
 class SlotPoolTests(unittest.TestCase):
