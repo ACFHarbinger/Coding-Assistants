@@ -276,7 +276,7 @@
   {
    "name": "_agent_x2_c4a",
    "agent": "x2",
-   "change": "w.pop('graph_patch',None); d['shots']['dev3_gym']['post']=[{'type': 'face_detailer', 'positive': 'ref_style_tag, highres, best quality, masterpi …",
+   "change": "w.pop('graph_patch',None); d['shots']['dev3_gym']['post']=[{'type': 'face_detailer', 'positive': 'highres, best quality, masterpi …",
    "shots": "all",
    "base": "_agent_x1_c4p3_slot1",
    "base_label": "_agent_x1_c4p3_slot1",
