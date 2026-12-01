@@ -21,6 +21,8 @@ add_library(research_core STATIC
   benchlab/bench_model.hpp
   benchlab/bench_annotate_model.cpp
   benchlab/bench_annotate_model.hpp
+  benchlab/bench_pixels.cpp
+  benchlab/bench_pixels.hpp
 )
 target_include_directories(research_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}
@@ -83,6 +85,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     benchlab/bench_widgets.hpp
     benchlab/bench_annotate.cpp
     benchlab/bench_annotate.hpp
+    benchlab/bench_inspect.cpp
+    benchlab/bench_inspect.hpp
   )
   set_target_properties(research_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(research_qt PUBLIC

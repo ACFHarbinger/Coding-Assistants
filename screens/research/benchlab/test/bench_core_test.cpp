@@ -11,6 +11,7 @@
 
 #include "benchlab/bench_annotate_model.hpp"
 #include "benchlab/bench_model.hpp"
+#include "benchlab/bench_pixels.hpp"
 #include "json_lite.hpp"
 
 #ifndef RP_BENCH_FIXTURE_DIR
@@ -219,6 +220,48 @@ void test_annotations() {
   check(child.shots[0].variants[0].annotations == 0, "no counts without a sidecar");
 }
 
+void test_pixels() {
+  // 3x2 RGBA: a red opaque, a half-transparent green, a fully transparent pixel...
+  const std::vector<uint8_t> img = {255, 0, 0, 255,   0, 255, 0, 128,  0, 0, 255, 0,
+                                    10, 20, 30, 255,  200, 200, 200, 255, 0, 0, 0, 255};
+  const RgbaView v{img.data(), 3, 2, 12};
+  const PixelSample s = sample(v, 1, 0);
+  check(s.valid && s.g == 255 && s.a == 128 && s.argb_hex() == "#8000FF00", "ARGB hex");
+  check(std::fabs(s.h - 120) < 1e-9 && std::fabs(s.s - 1) < 1e-9 && std::fabs(s.v - 1) < 1e-9, "HSV of green");
+  check(std::fabs(sample(v, 0, 0).luma - 0.2126 * 255) < 1e-9, "Rec.709 luma");
+  check(!sample(v, 3, 0).valid && !sample(v, -1, 0).valid, "outside pixels invalid");
+  const auto lp = loupe(v, 0, 0, 1);
+  check(lp.size() == 9 && !lp[0].valid && lp[4].valid && lp[4].r == 255 && lp[8].valid && lp[8].r == 200, "loupe grid");
+
+  const Histograms h = histograms(v);
+  check(h.pixels == 6 && h.transparent == 1 && h.translucent == 1 && h.has_alpha(), "alpha coverage");
+  check(h.bins[0][255] == 1 && h.bins[3][255] == 4 && h.bins[3][0] == 1, "channel bins");
+  check(h.stats[0].min == 0 && h.stats[0].max == 255, "R min/max");
+  check(std::fabs(h.stats[0].mean - (255 + 10 + 200) / 6.0) < 1e-9, "R mean");
+  check(histogram_js(h, h, Channel::Luma) == 0, "JS of identical = 0");
+  std::vector<uint8_t> black(4 * 6, 0), white(4 * 6, 255);
+  const Histograms hb = histograms({black.data(), 3, 2, 12}), hw = histograms({white.data(), 3, 2, 12});
+  check(std::fabs(histogram_js(hb, hw, Channel::R) - 1.0) < 1e-12, "JS of disjoint = 1 bit");
+
+  const auto alpha = channel_image(v, Channel::A);
+  check(alpha.size() == 24 && alpha[4] == 128 && alpha[5] == 128 && alpha[8] == 0 && alpha[11] == 255, "alpha channel as grey");
+  const auto red = channel_image(v, Channel::R, true);
+  check(red[0] == 255 && red[1] == 0 && red[2] == 0, "tinted red");
+  check(inferno(0) == (std::array<uint8_t, 3>{0, 0, 4}) && inferno(1) == (std::array<uint8_t, 3>{252, 255, 164}),
+        "inferno ends");
+  check(inferno(-1) == inferno(0) && inferno(2) == inferno(1), "inferno clamps");
+
+  DiffStats st;
+  const auto heat = diff_heatmap(v, {black.data(), 3, 2, 12}, 1.0, &st);
+  check(heat.size() == 24 && st.width == 3 && st.max == 255, "heatmap size + stats");
+  check(heat[0] == 252 && heat[1] == 255 && heat[2] == 164, "full diff is the hot end");
+  const auto alpha_only = diff_heatmap({black.data(), 3, 2, 12}, {white.data(), 3, 2, 12}, 1.0);
+  check(alpha_only[0] == 252, "black vs white is maximal");
+  const auto chk = over_checker(v, 1);
+  check(chk[8] == 120 && chk[3] == 255, "transparent pixel shows the checker");
+  check(chk[4] == (0 * 128 + 200 * 127 + 127) / 255, "half alpha blends");
+}
+
 }  // namespace
 
 int main() {
@@ -228,6 +271,7 @@ int main() {
   test_runs_and_configs();
   test_launch_form();
   test_annotations();
+  test_pixels();
   std::cout << "bench_core_tests: " << g_checks << " checks, " << g_failures << " failures\n";
   return g_failures == 0 ? 0 : 1;
 }

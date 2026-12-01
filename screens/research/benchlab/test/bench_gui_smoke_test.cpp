@@ -27,6 +27,7 @@
 #include <vector>
 
 #include "benchlab/bench_annotate.hpp"
+#include "benchlab/bench_inspect.hpp"
 #include "benchlab/bench_widgets.hpp"
 #include "dashboard/testutil/isolated_settings.hpp"
 #include "json_lite.hpp"
@@ -109,6 +110,13 @@ class FakeControl : public QObject {
     const uint h = qHash(key);
     img.fill(og ? QColor(40, 90, 200) : QColor(int(h % 200) + 30, int((h / 7) % 200) + 30, 90));
     for (int x = 0; x < 30; ++x) img.setPixelColor(x + 10, 20, QColor(250, 250, 250));
+    if (!og) {  // generated images carry alpha: a transparent and a half-transparent block
+      img = img.convertToFormat(QImage::Format_ARGB32);
+      for (int y = 40; y < 54; ++y) {
+        for (int x = 0; x < 8; ++x) img.setPixelColor(x, y, QColor(0, 0, 0, 0));
+        for (int x = 8; x < 16; ++x) img.setPixelColor(x, y, QColor(255, 255, 255, 128));
+      }
+    }
     QByteArray out;
     QBuffer buf(&out);
     buf.open(QIODevice::WriteOnly);
@@ -158,6 +166,10 @@ class FakeControl : public QObject {
     if (r.method == "GET" && p.startsWith(prefix)) {
       QString rest = p.mid(prefix.size());
       if (rest.endsWith("/annotations")) return annotations;
+      if (rest.endsWith("/image_info")) {
+        return "{\"name\":\"x.png\",\"format\":\"png\",\"width\":96,\"height\":54,\"colour\":\"RGBA\","
+               "\"bit_depth\":8,\"alpha\":true,\"bytes\":2048}";
+      }
       if (rest.endsWith("/image")) {
         const QString run = rest.chopped(6);
         type = "image/png";
@@ -340,6 +352,36 @@ int main(int argc, char** argv) {
   expect(canvas->selected() == 2, "select picks the point");
   av->delete_selected();
   expect(av->annotations().items.size() == 2 && av->dirty(), "delete marks dirty");
+
+  // --- step 3: Inspect -------------------------------------------------------
+  lab->tabs()->setCurrentWidget(lab->inspect());
+  InspectView* iv = lab->inspect();
+  expect(wait_until([&] { return iv->image_refs().size() == 5 && !iv->source().isNull(); }), "inspect loads the first variant");
+  expect(iv->image_refs()[0].kind == ImageRef::Kind::Og && iv->canvas()->caption().contains("dev1_cap_s101.png"),
+         "first generated image selected, OG listed first");
+  expect(wait_until([&] { return !iv->reference().isNull(); }), "reference (OG) loaded");
+  expect(wait_until([&] { return iv->info_text().contains("PNG 96×54 · RGBA 8-bit · has alpha"); }), "image_info header");
+  expect(iv->source_histograms().has_alpha() && iv->source_histograms().transparent == 8 * 14, "alpha coverage counted");
+  iv->inspect_pixel(2, 45);
+  expect(iv->current_sample().valid && iv->current_sample().a == 0, "transparent pixel readout");
+  expect(iv->readout_text().contains("ARGB  #00000000"), "ARGB readout");
+  iv->inspect_pixel(10, 45);
+  expect(iv->current_sample().a == 128 || iv->current_sample().a == 127, "half alpha readout");
+  expect(iv->readout_text().contains("ref   #FF285AC8"), "reference pixel + delta line");
+  expect(iv->loupe()->samples().size() == 15 * 15, "loupe 15x15");
+  iv->set_mode(InspectView::Mode::A);
+  expect(iv->canvas()->caption().endsWith("· A") && qGray(iv->canvas()->image().pixel(10, 45)) > 100 &&
+             qGray(iv->canvas()->image().pixel(2, 45)) == 0,
+         "alpha channel split");
+  iv->set_mode(InspectView::Mode::DiffHeatmap);
+  expect(iv->diff_stats().width == 96 && iv->diff_stats().max > 0, "diff heatmap vs OG");
+  expect(iv->js_luma() > 0.5, "JS divergence vs OG shown");
+  iv->pin_pixel(20, 20);
+  iv->inspect_pixel(30, 30);  // hover elsewhere is ignored while pinned only via the canvas signal
+  shot(w, "benchlab_step3_inspect_heatmap");
+  iv->set_mode(InspectView::Mode::Rgba);
+  iv->pin_pixel(10, 45);
+  shot(w, "benchlab_step3_inspect_rgba_alpha");
 
   std::cout << "bench_gui_smoke_test: " << g_checks << " checks passed\n";
   return 0;

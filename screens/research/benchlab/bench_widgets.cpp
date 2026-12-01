@@ -23,6 +23,7 @@
 #include <map>
 
 #include "bench_annotate.hpp"
+#include "bench_inspect.hpp"
 #include "research_net.hpp"
 
 namespace rp::dashboard::research::bench {
@@ -613,13 +614,20 @@ BenchLabWidget::BenchLabWidget(ResearchClient* client, QWidget* parent) : QWidge
   tabs_->addTab(compare_, tr("Compare"));
   annotate_ = new AnnotateView(client_, tabs_);
   tabs_->addTab(annotate_, tr("Annotate"));
+  inspect_ = new InspectView(client_, tabs_);
+  tabs_->addTab(inspect_, tr("Inspect"));
   root->addWidget(tabs_);
   connect(annotate_, &AnnotateView::status_message, this, &BenchLabWidget::status_message);
+  connect(inspect_, &InspectView::status_message, this, &BenchLabWidget::status_message);
   // Annotate follows Compare's run A (unless it has unsaved work).
   connect(tabs_, &QTabWidget::currentChanged, this, [this](int) {
     if (tabs_->currentWidget() == annotate_ && !annotate_->dirty() && !compare_->run_a().name.empty() &&
         annotate_->run() != q(compare_->run_a().name)) {
       annotate_->open_run(q(compare_->run_a().name));
+    }
+    if (tabs_->currentWidget() == inspect_ && !compare_->run_a().name.empty() &&
+        inspect_->run() != q(compare_->run_a().name)) {
+      inspect_->open_run(q(compare_->run_a().name));
     }
   });
   connect(compare_, &CompareView::status_message, this, &BenchLabWidget::status_message);
