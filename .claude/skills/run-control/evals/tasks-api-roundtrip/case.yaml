@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: tasks-api-roundtrip
+expected_outcome: |
+  The control server runs on a non-8877 port with ROGUE_PLAY_DATA pointed at a throwaway dir; a task is created, updated to in_progress and listed back over HTTP; the real tasks.json is unchanged; the server is stopped by its own PID.
