@@ -51,7 +51,7 @@ DEV_SHOTS = ("dev1_cap", "dev2_bucket", "dev3_gym", "dev4_behind", "dev5_cheer_s
              "dev6_cheer_shock", "dev7_bikini_up", "dev8_closeup")
 METRICS = ("composite_score", "dino_style_cos", "siglip_cos", "dino_cos", "cel_low_zdist")
 LAB_DIR = "_claude_lab"
-DEFAULT_BASE = "_dev8_t1_baseline_v2_20261130"
+DEFAULT_BASE = "_agent_rogueplay_pC1_v2refs"
 
 _RUN_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$")
 _IMAGE_FILE = re.compile(r"^[A-Za-z0-9_.-]+\.png$")
