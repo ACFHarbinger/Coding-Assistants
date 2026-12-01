@@ -22,6 +22,7 @@
 
 #include <map>
 
+#include "bench_annotate.hpp"
 #include "research_net.hpp"
 
 namespace rp::dashboard::research::bench {
@@ -291,8 +292,13 @@ void CompareView::rebuild_grid() {
   const auto rows = grid_rows(a_);
   const std::string run = a_.name;
   std::map<std::string, QString> tips;  // per-image scores as tooltips
+  std::map<std::string, int> notes;     // step 2: annotation counts per image
   for (const auto& sh : a_.shots) {
-    for (const auto& v : sh.variants) tips[v.file] = score_text(v.scores);
+    notes["og:" + sh.shot] = sh.og_annotations;
+    for (const auto& v : sh.variants) {
+      tips[v.file] = score_text(v.scores);
+      notes[v.file] = v.annotations;
+    }
   }
   for (int r = 0; r < static_cast<int>(rows.size()); ++r) {
     for (int c = 0; c < static_cast<int>(rows[static_cast<size_t>(r)].size()); ++c) {
@@ -306,7 +312,8 @@ void CompareView::rebuild_grid() {
       ++grid_tiles_;
       if (!t.available) continue;
       const QString route = t.kind == Tile::Kind::Og ? q(og_image_route(run, t.shot)) : q(gen_image_route(run, t.file));
-      const QString label = q(t.label);
+      const int n_notes = notes[t.kind == Tile::Kind::Og ? "og:" + t.shot : t.file];
+      const QString label = q(t.label) + (n_notes ? tr("  · %1 annotation(s)").arg(n_notes) : QString());
       client_->load_image(route, QSize(kThumb * 2, kThumb * 2), canvas, [canvas, label](const QImage& img, const QString& err) {
         if (img.isNull()) canvas->set_placeholder(label + " — " + err);
         else canvas->set_image(img, label);
@@ -604,7 +611,17 @@ BenchLabWidget::BenchLabWidget(ResearchClient* client, QWidget* parent) : QWidge
   tabs_->setObjectName("benchLabTabs");
   compare_ = new CompareView(client_, tabs_);
   tabs_->addTab(compare_, tr("Compare"));
+  annotate_ = new AnnotateView(client_, tabs_);
+  tabs_->addTab(annotate_, tr("Annotate"));
   root->addWidget(tabs_);
+  connect(annotate_, &AnnotateView::status_message, this, &BenchLabWidget::status_message);
+  // Annotate follows Compare's run A (unless it has unsaved work).
+  connect(tabs_, &QTabWidget::currentChanged, this, [this](int) {
+    if (tabs_->currentWidget() == annotate_ && !annotate_->dirty() && !compare_->run_a().name.empty() &&
+        annotate_->run() != q(compare_->run_a().name)) {
+      annotate_->open_run(q(compare_->run_a().name));
+    }
+  });
   connect(compare_, &CompareView::status_message, this, &BenchLabWidget::status_message);
   connect(compare_, &CompareView::launch_requested, this, &BenchLabWidget::open_launch_dialog);
 }

@@ -2,12 +2,14 @@
 // code (control/src/dashboard/bench_runs.py and bench_launch.py over a synthetic runs
 // root; see control/test/test_bench_runs.py).
 
+#include <clocale>
 #include <cmath>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
 
+#include "benchlab/bench_annotate_model.hpp"
 #include "benchlab/bench_model.hpp"
 #include "json_lite.hpp"
 
@@ -152,6 +154,71 @@ void test_launch_form() {
   check(!f.validate().empty(), "cfg 0 refused");
 }
 
+void test_annotations() {
+  AnnotationSet set;
+  std::string err;
+  check(parse_annotations(fixture("bench_annotations.json"), set, &err), "annotations parse: " + err);
+  check(set.items.size() == 3 && set.labels.size() == 14, "3 items, default vocabulary");
+  const ImageRef gen{ImageRef::Kind::Gen, "dev1_cap_s101.png"};
+  const ImageRef og{ImageRef::Kind::Og, "dev2_bucket"};
+  check(set.count_for(gen) == 2 && set.count_for(og) == 1, "per-image counts");
+  check(set.items[0].shape == Annotation::Shape::BBox && set.items[0].severity == 3 && set.items[0].defect == "extra finger",
+        "bbox fields");
+  check(set.items[2].note == "wobbly \"contour\"", "escaped note");
+  // Hits: inside the box, on the polyline, on the point; topmost wins.
+  check(set.hit(gen, 0.25, 0.35) == 0, "hit inside bbox");
+  check(set.hit(gen, 0.3, 0.8) == 2, "hit on polyline segment");
+  check(set.hit(gen, 0.7, 0.3) == -1, "miss");
+  check(set.hit(og, 0.505, 0.5) == 1, "hit point");
+  check(set.hit(og, 0.25, 0.35) == -1, "other image's box not hit");
+  check(set.next_id() == "a4", "next id unique");
+
+  AnnotationSet round;
+  check(parse_annotations("{\"run\":\"r\"," + annotations_put_json(set).substr(1), round, &err), "PUT body round-trips");
+  check(round.items.size() == 3 && round.items[2].points.size() == 3 && round.items[1].image == og &&
+            std::fabs(round.items[0].points[1].first - 0.4) < 1e-9 && round.items[2].note == set.items[2].note,
+        "round-trip fields");
+
+  Annotation a;
+  a.image = gen;
+  a.label = "hands";
+  a.shape = Annotation::Shape::BBox;
+  a.points = {{0.6, 0.7}, {0.2, 1.4}};
+  a = normalised(a);
+  check(a.points[0] == Point(0.2, 0.7) && a.points[1] == Point(0.6, 1.0), "bbox normalised + clamped");
+  check(validate_annotation(a).empty(), "valid bbox");
+  a.points = {{0.2, 0.7}, {0.2, 0.9}};
+  check(!validate_annotation(a).empty(), "empty bbox refused");
+  a.shape = Annotation::Shape::Polyline;
+  a.points = {{0.1, 0.1}};
+  check(!validate_annotation(a).empty(), "1-point polyline refused");
+  a.shape = Annotation::Shape::Point;
+  check(validate_annotation(a).empty(), "point valid");
+  a.label.clear();
+  check(!validate_annotation(a).empty(), "label required");
+  a.label = "x";
+  a.severity = 4;
+  check(!validate_annotation(a).empty(), "severity range");
+  // A comma-decimal LC_NUMERIC (Qt applies the user's locale) must not leak into JSON.
+  if (std::setlocale(LC_NUMERIC, "pt_PT.UTF-8") || std::setlocale(LC_NUMERIC, "de_DE.UTF-8")) {
+    const std::string body = annotations_put_json(set);
+    check(body.find("0.40000") != std::string::npos && body.find("0,40000") == std::string::npos,
+          "PUT body uses '.' decimals under a comma locale");
+    BenchLaunchForm f;
+    f.name = "n";
+    f.config = "c";
+    f.cfg = 4.5;
+    check(f.to_json().find("\"cfg\":4.5") != std::string::npos, "launch overrides use '.' decimals");
+    std::setlocale(LC_NUMERIC, "C");
+  }
+  check(std::fabs(distance_to_segment({0.5, 1}, {0, 0}, {1, 0}) - 1.0) < 1e-12, "segment distance");
+  check(label_colour(set.labels, "hands") != label_colour(set.labels, "anatomy"), "distinct label colours");
+
+  BenchCompare child;
+  check(parse_compare(fixture("bench_compare_child.json"), child), "compare parse (annotation counts default 0)");
+  check(child.shots[0].variants[0].annotations == 0, "no counts without a sidecar");
+}
+
 }  // namespace
 
 int main() {
@@ -160,6 +227,7 @@ int main() {
   test_diff();
   test_runs_and_configs();
   test_launch_form();
+  test_annotations();
   std::cout << "bench_core_tests: " << g_checks << " checks, " << g_failures << " failures\n";
   return g_failures == 0 ? 0 : 1;
 }

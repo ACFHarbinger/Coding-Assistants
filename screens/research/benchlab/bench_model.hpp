@@ -27,12 +27,14 @@ struct BenchVariant {
   std::string file;  // png name inside the run's image folder ("" when unknown)
   bool exists = false;
   ScoreMap scores;
+  int annotations = 0;  // step 2: defect annotations on this image
 };
 
 struct BenchShot {
   std::string shot;
   std::string og;  // "<split>/<tier>/<anon>.png" or "" when the run has none
   std::vector<BenchVariant> variants;
+  int og_annotations = 0;
 };
 
 struct BenchCompare {

@@ -26,6 +26,7 @@
 #include <string>
 #include <vector>
 
+#include "benchlab/bench_annotate.hpp"
 #include "benchlab/bench_widgets.hpp"
 #include "dashboard/testutil/isolated_settings.hpp"
 #include "json_lite.hpp"
@@ -95,6 +96,7 @@ class FakeControl : public QObject {
   }
   QString url() const { return QStringLiteral("http://127.0.0.1:%1").arg(server_.serverPort()); }
   std::vector<Request> log;
+  QByteArray annotations = fixture("bench_annotations_empty.json");
   int count(const QByteArray& method, const QString& prefix) const {
     int n = 0;
     for (const auto& r : log) n += (r.method == method && r.path.startsWith(prefix)) ? 1 : 0;
@@ -155,6 +157,7 @@ class FakeControl : public QObject {
     const QString prefix = "/research/bench/runs/";
     if (r.method == "GET" && p.startsWith(prefix)) {
       QString rest = p.mid(prefix.size());
+      if (rest.endsWith("/annotations")) return annotations;
       if (rest.endsWith("/image")) {
         const QString run = rest.chopped(6);
         type = "image/png";
@@ -164,6 +167,11 @@ class FakeControl : public QObject {
       }
       if (rest == "_agent_claude_bench_child") return fixture("bench_compare_child.json");
       if (rest == "_agent_claude_bench_base") return fixture("bench_compare_base.json");
+    }
+    if (r.method == "PUT" && p.endsWith("/annotations")) {
+      // Echo the body back the way the server stores it (schema + run added).
+      annotations = "{\"schema\":\"rp-bench-annotations@1\",\"run\":\"x\",\"updated_at\":\"now\"," + r.body.mid(1);
+      return annotations;
     }
     status = 404;
     return "{\"error\":\"not found\"}";
@@ -275,6 +283,63 @@ int main(int argc, char** argv) {
              body.string_or("base") == "_agent_claude_bench_base" && body.find("seeds")->arr_val.size() == 2,
          "launch body");
   expect(wait_until([&] { return !dlg->isVisible(); }), "dialog closes on 202");
+
+  // --- step 2: Annotate ------------------------------------------------------
+  cv->open_run("_agent_claude_bench_child");
+  lab->tabs()->setCurrentWidget(lab->annotate());
+  AnnotateView* av = lab->annotate();
+  expect(wait_until([&] { return av->image_refs().size() == 5 && av->annotations().labels.size() == 14; }),
+         "annotate lists OG per shot + every existing variant, vocabulary loaded");
+  expect(av->image_refs()[0].kind == ImageRef::Kind::Og, "OG first");
+  av->select_image(1);  // dev1_cap_s101.png
+  AnnotationCanvas* canvas = av->canvas();
+  expect(wait_until([&] { return !canvas->image().isNull(); }), "annotate image loaded");
+  av->set_label("hands");
+  av->set_defect("extra finger");
+  av->set_severity(3);
+  canvas->set_tool(AnnotationCanvas::Tool::BBox);
+  canvas->press_at(0.1, 0.2);
+  canvas->drag_to(0.3, 0.35);
+  canvas->release_at(0.45, 0.6);
+  expect(av->annotations().items.size() == 1 && av->dirty(), "bbox drawn");
+  const auto& box = av->annotations().items[0];
+  expect(box.label == "hands" && box.severity == 3 && box.points[1] == Point(0.45, 0.6), "bbox fields");
+  canvas->set_tool(AnnotationCanvas::Tool::Polyline);
+  canvas->press_at(0.6, 0.7);
+  canvas->press_at(0.7, 0.75);
+  canvas->press_at(0.8, 0.7);
+  canvas->finish_polyline();
+  av->set_label("lineart");
+  canvas->set_tool(AnnotationCanvas::Tool::Point);
+  canvas->press_at(0.5, 0.5);
+  expect(av->annotations().items.size() == 3 && av->item_list()->count() == 3, "polyline + point added");
+  expect(av->annotations().items[1].shape == Annotation::Shape::Polyline && av->annotations().items[1].points.size() == 3,
+         "polyline has 3 points");
+  // Select the box and change its severity.
+  canvas->set_tool(AnnotationCanvas::Tool::Select);
+  canvas->press_at(0.2, 0.3);
+  expect(canvas->selected() == 0, "select picks the box");
+  av->set_severity(1);
+  expect(av->annotations().items[0].severity == 1, "editing the selection updates it");
+  canvas->update();
+  shot(w, "benchlab_step2_annotate");
+  av->save();
+  expect(wait_until([&] { return !av->dirty(); }), "saved");
+  const Request* put = nullptr;
+  for (const auto& r : fake.log) {
+    if (r.method == "PUT") put = &r;
+  }
+  expect(put && put->path == "/research/bench/runs/_agent_claude_bench_child/annotations", "PUT route");
+  rp::dashboard::research::json_lite::Value sent;
+  expect(rp::dashboard::research::json_lite::parse(put->body.toStdString(), sent) && sent.find("items")->arr_val.size() == 3,
+         "PUT carries 3 items");
+  expect(sent.find("items")->arr_val[0].find("image")->string_or("file") == "dev1_cap_s101.png", "image ref in body");
+  // Delete the selected annotation (select the point, then delete).
+  expect(wait_until([&] { return !canvas->image().isNull(); }), "image back after save");
+  canvas->press_at(0.5, 0.5);
+  expect(canvas->selected() == 2, "select picks the point");
+  av->delete_selected();
+  expect(av->annotations().items.size() == 2 && av->dirty(), "delete marks dirty");
 
   std::cout << "bench_gui_smoke_test: " << g_checks << " checks passed\n";
   return 0;

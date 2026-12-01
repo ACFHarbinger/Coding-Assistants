@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <set>
+#include <locale>
 #include <sstream>
 
 #include "json_lite.hpp"
@@ -43,10 +44,12 @@ std::string json_string(std::string_view s) {
   return os.str();
 }
 
-std::string fmt_double(double v) {
-  char buf[32];
-  std::snprintf(buf, sizeof buf, "%.6g", v);
-  return buf;
+std::string fmt_double(double v) {  // locale-independent, see bench_annotate_model.cpp
+  std::ostringstream os;
+  os.imbue(std::locale::classic());
+  os.precision(6);
+  os << v;
+  return os.str();
 }
 
 }  // namespace
@@ -74,6 +77,7 @@ bool parse_compare(std::string_view json, BenchCompare& out, std::string* error)
     BenchShot shot;
     shot.shot = s.string_or("shot");
     shot.og = s.string_or("og");
+    shot.og_annotations = static_cast<int>(s.int_or("og_annotations"));
     if (const auto* vars = s.find("variants"); vars && vars->is_array()) {
       for (const auto& v : vars->arr_val) {
         if (!v.is_object()) continue;
@@ -82,6 +86,7 @@ bool parse_compare(std::string_view json, BenchCompare& out, std::string* error)
         var.file = v.string_or("file");
         var.exists = v.bool_or("exists");
         var.scores = parse_scores(v.find("scores"));
+        var.annotations = static_cast<int>(v.int_or("annotations"));
         shot.variants.push_back(std::move(var));
       }
     }

@@ -33,6 +33,8 @@ class ResearchClient;
 
 namespace rp::dashboard::research::bench {
 
+class AnnotateView;
+
 // Fit-to-widget image view with a caption. Reports the image pixel under the mouse.
 class ImageCanvas : public QWidget {
   Q_OBJECT
@@ -178,6 +180,7 @@ class BenchLabWidget : public QWidget {
   void open_run(const QString& run_a, const QString& run_b = QString());
   void open_launch_dialog();
   CompareView* compare() const { return compare_; }
+  AnnotateView* annotate() const { return annotate_; }
   QTabWidget* tabs() const { return tabs_; }
   BenchLaunchDialog* launch_dialog() const { return dialog_; }
 
@@ -188,6 +191,7 @@ class BenchLabWidget : public QWidget {
   ResearchClient* client_;
   QTabWidget* tabs_ = nullptr;
   CompareView* compare_ = nullptr;
+  AnnotateView* annotate_ = nullptr;
   BenchLaunchDialog* dialog_ = nullptr;
 };
 

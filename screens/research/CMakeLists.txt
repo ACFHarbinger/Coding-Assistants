@@ -19,6 +19,8 @@ add_library(research_core STATIC
   json_lite.hpp
   benchlab/bench_model.cpp
   benchlab/bench_model.hpp
+  benchlab/bench_annotate_model.cpp
+  benchlab/bench_annotate_model.hpp
 )
 target_include_directories(research_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}
@@ -79,6 +81,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     register.hpp
     benchlab/bench_widgets.cpp
     benchlab/bench_widgets.hpp
+    benchlab/bench_annotate.cpp
+    benchlab/bench_annotate.hpp
   )
   set_target_properties(research_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(research_qt PUBLIC
