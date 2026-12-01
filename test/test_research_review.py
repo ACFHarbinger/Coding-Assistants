@@ -178,6 +178,79 @@ class ExpScriptTests(RunsBase):
                          ["dev3_gym_s101.png", "dev3_gym_s202.png",
                           "dev5_cheer_stand_s101.png", "dev5_cheer_stand_s202.png"])
 
+    def full16(self, out: Path) -> list[str]:
+        return sorted(p.name for p in (out / "full16").glob("*.png"))
+
+    def scored(self, out: Path) -> list[str]:
+        return sorted(x["file"] for x in json.loads((out / "score_dev_sfw.json").read_text())["per_image"])
+
+    def test_fresh_seed_run_scores_only_its_own_seeds(self):
+        fresh = sorted(f"{s}_s{seed}.png" for s in SHOTS for seed in (303, 404, 505, 606))
+        out = self.exp("s4", "all", "w['seeds'] = [303, 404, 505, 606]")
+        self.assertEqual(self.full16(out), fresh)  # 32 images; it was 48 with the base's 16 copies
+        self.assertEqual(self.scored(out), fresh)
+        # Other seeds than the base: the run has a value, but no base value and no delta.
+        summary = json.loads((out / "summary.json").read_text())
+        self.assertEqual(summary["dev"]["composite_score"], [None, 0.8])
+        self.assertEqual(summary["dev_shots"], {})
+        self.assertEqual(summary["seed_mismatch"]["dev"],
+                         {"base": ["101", "202"], "run": ["303", "404", "505", "606"]})
+        listed = {r["name"]: r for r in rr.list_runs()["runs"]}["_agent_tester_s4"]
+        self.assertEqual(listed["dev"], {"base": None, "value": 0.8, "delta": None})
+        # A run on top of it has the same 32 images on both sides, and is a paired delta again.
+        nxt = self.exp("s4b", "all", base="_agent_tester_s4")
+        self.assertEqual(self.full16(nxt), fresh)
+        summary = json.loads((nxt / "summary.json").read_text())
+        self.assertEqual(summary["dev"]["composite_score"], [0.8, 0.8])
+        self.assertEqual(len(summary["dev_shots"]), 32)
+        self.assertNotIn("seed_mismatch", summary)
+
+    def test_old_mixed_seed_base_does_not_pass_its_stale_copies_on(self):
+        # A fresh-seed run made before the fix: its full16 still holds its base's s101/s202.
+        old = self.exp("old", "all", "w['seeds'] = [303, 404]")
+        files = self.full16(old) + SHOT_FILES
+        for f in SHOT_FILES:
+            _write(old / "full16" / f, PNG)
+        for split in ("dev", "eval"):
+            _write(old / f"score_{split}_sfw.json", _score(0.75, files))
+        out = self.exp("new", "dev3_gym", base="_agent_tester_old")
+        self.assertEqual(self.full16(out), sorted(f"{s}_s{seed}.png" for s in SHOTS for seed in (303, 404)))
+        self.assertEqual((out / "full16" / "dev5_cheer_stand_s303.png").read_bytes(), b"new")
+        # The base's stored mean covers the s101/s202 copies too, so it is not a paired base value.
+        self.assertIsNone(json.loads((out / "summary.json").read_text())["dev"]["composite_score"][0])
+
+    def test_shot_local_run_with_new_seeds_is_refused_before_rendering(self):
+        done = self.exp("local", "dev3_gym")
+        out = self.exp("local", "dev3_gym", "w['seeds'] = [101, 303]", ok=False)
+        self.assertEqual(out, done)
+        self.assertTrue((out / "summary.json").exists())  # refused before the old attempt was cleared
+        self.assertFalse((out / "images" / "dev3_gym_s303.png").exists())
+        # Naming every shot leaves nothing to reuse, so that is a full run.
+        out = self.exp("named", ",".join(SHOTS), "w['seeds'] = [303]")
+        self.assertEqual(self.full16(out), sorted(f"{s}_s303.png" for s in SHOTS))
+
+    def test_shot_local_run_on_fewer_seeds_reuses_only_those(self):
+        out = self.exp("fewer", "dev3_gym", "w['seeds'] = [202]")
+        self.assertEqual(self.full16(out), sorted(f"{s}_s202.png" for s in SHOTS))
+        self.assertEqual((out / "full16" / "dev5_cheer_stand_s202.png").read_bytes(), PNG)
+        self.assertIsNone(json.loads((out / "summary.json").read_text())["dev"]["composite_score"][0])
+
+    def test_second_pass_on_a_base_image_needs_the_bases_seeds(self):
+        post = "d['shots']['dev3_gym'].update(post=[{'type': 'color_match'}], post_input='base'); "
+        out = self.exp("pass2", "all", post + "w['seeds'] = [303]", ok=False)
+        self.assertEqual(list((out / "images").glob("*.png")), [])
+        override = "d['shots']['dev3_gym']['seed_overrides'] = {'303': {'post_input': 'base'}}; "
+        out = self.exp("pass2", "all", override + "w['seeds'] = [101, 303]", ok=False)
+        self.assertEqual(list((out / "images").glob("*.png")), [])
+        self.exp("pass2", "dev3_gym", post)  # the base's own seeds still work
+
+    def test_image_the_base_deleted_is_not_copied_back(self):
+        (self.runs / "base_v2" / "images" / "dev1_cap_s202.png").unlink()
+        out = self.exp("sfw", "dev3_gym")
+        self.assertEqual(self.full16(out), sorted(set(SHOT_FILES) - {"dev1_cap_s202.png"}))
+        summary = json.loads((out / "summary.json").read_text())
+        self.assertEqual(summary["dev"]["composite_score"], [0.75, 0.8])  # same seeds: still compared
+
 
 # --------------------------------------------------------------------- cross-site writes
 
