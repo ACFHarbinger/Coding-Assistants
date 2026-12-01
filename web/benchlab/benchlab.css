@@ -78,3 +78,21 @@ svg.chart .area { fill-opacity: .18; stroke-width: 1.8; }
 td.st.running, td.st.scoring { color: var(--accent); } td.st.failed { color: var(--err); } td.st.queued, td.st.waiting_gpu { color: var(--warn); }
 dd.held { color: var(--warn); }
 table.heat td { text-align: center; }
+/* L4 Analysis & Viz: significance forest plot, parameter importance, run compare, multi-run curves */
+svg.chart .sig-band { fill: #8f9bb31a; stroke: #8f9bb344; stroke-dasharray: 3 3; }
+svg.chart .sig-zero { stroke: #6b7a94; stroke-width: 1; }
+svg.chart .sig-ci { stroke: #9fb0cc; stroke-width: 1.5; }
+svg.chart .sig-row { cursor: pointer; transition: opacity 160ms; }
+svg.chart .imp-row { cursor: default; }
+.badge { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.badge.real { background: #009E7333; color: #5ce6b8; border: 1px solid #009E7388; }
+.badge.noise { background: #8f9bb322; color: var(--muted); border: 1px solid #8f9bb355; }
+.badge.mixed { background: #E69F0033; color: #f6c453; border: 1px solid #E69F0088; }
+.delta-pos { color: #5ce6b8; font-weight: 600; }
+.delta-neg { color: #e5737f; font-weight: 600; }
+.cmp-params { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.cmp-chip { background: #1a2234; border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.cmp-controls { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; font-size: 11px; }
+.curve-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; font-size: 11px; }
+.curve-chip { display: inline-flex; align-items: center; gap: 4px; background: #1a2234; border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; cursor: pointer; }
+.curve-chip input { margin: 0; }

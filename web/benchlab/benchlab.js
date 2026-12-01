@@ -93,6 +93,34 @@ export function ema(points, alpha) {
   return points.map(([x, y]) => [x, (m = m === null ? y : alpha * m + (1 - alpha) * y)]);
 }
 
+// Panel-body cleanup registry: call disposeContainer(el) before re-rendering so store
+// subscriptions and observers never accumulate across filter/poll updates.
+const _disposers = new WeakMap();
+export function disposeContainer(container) {
+  const fns = _disposers.get(container);
+  if (!fns) return;
+  for (const fn of fns) {
+    try { fn(); } catch (err) { console.error(err); }
+  }
+  _disposers.delete(container);
+}
+export function registerDisposer(container, fn) {
+  if (!container || typeof fn !== "function") return;
+  let fns = _disposers.get(container);
+  if (!fns) { fns = []; _disposers.set(container, fns); }
+  fns.push(fn);
+}
+
+// One visibility-aware 1s ticker shared by every panel's live age label.
+const _ageTickers = new Set();
+setInterval(() => {
+  if (document.visibilityState === "hidden") return;
+  for (const fn of _ageTickers) fn();
+}, 1000);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "hidden") for (const fn of _ageTickers) fn();
+});
+
 // A panel: header (title, provenance, live age), body. Returns {root, body, setStatus, touch}.
 export function panel(parent, title, { id, note, span = 1, rows = 1 } = {}) {
   const age = el("span", { class: "age", title: "time since this panel's data was fetched" });
@@ -109,7 +137,7 @@ export function panel(parent, title, { id, note, span = 1, rows = 1 } = {}) {
     age.textContent = `live · ${s}s`;
     age.classList.toggle("stale", interval > 0 && s * 1000 > 2 * interval);
   };
-  setInterval(tick, 1000);
+  _ageTickers.add(tick);
   return {
     root, body,
     setStatus(text, level = "") { status.textContent = text || ""; status.className = `status ${level}`; },

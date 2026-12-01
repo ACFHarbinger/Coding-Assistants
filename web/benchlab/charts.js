@@ -1,10 +1,11 @@
 // Bench Lab 2D charts: hand-written SVG/canvas (no chart library), linked through the store.
 
-import { colourFor, el, ema, extent, fmt, hideTip, scale, seq, showTip, store } from "./benchlab.js";
+import { colourFor, disposeContainer, el, ema, extent, fmt, hideTip, registerDisposer, scale, seq, showTip, store } from "./benchlab.js";
 
 const W = 520, H = 260, M = { l: 48, r: 12, t: 10, b: 28 };
 
 function frame(container, w = W, h = H) {
+  disposeContainer(container);
   const svg = el("svg:svg", { viewBox: `0 0 ${w} ${h}`, class: "chart", preserveAspectRatio: "xMidYMid meet" });
   container.replaceChildren(svg);
   return svg;
@@ -64,6 +65,10 @@ export function lineChart(container, series, { yLog = false, smooth = 0, xLabel 
     if (onHover) onHover(step);
   });
   svg.addEventListener("mouseleave", hideTip);
+  if (series.length) {
+    container.append(el("div", { class: "legend" },
+      series.map((s) => el("span", { style: `--c:${s.colour || colourFor(s.key)}`, text: s.key }))));
+  }
   return svg;
 }
 
@@ -98,7 +103,7 @@ export function scatter(container, points, { xLabel = "", yLabel = "", r = 3.5, 
       d.classList.toggle("sel", run === s.selectedRun);
     }
   };
-  store.subscribe(sync);
+  registerDisposer(container, store.subscribe(sync));
   sync(store.get());
   return svg;
 }
@@ -126,7 +131,8 @@ export function bars(container, items, { label = "", digits = 4 } = {}) {
       g.classList.toggle("dim", Boolean((s.hoverRun || s.selectedRun) && run !== (s.hoverRun || s.selectedRun)));
     }
   };
-  store.subscribe(sync);
+  registerDisposer(container, store.subscribe(sync));
+  sync(store.get());
   return svg;
 }
 
@@ -163,7 +169,7 @@ export function parallel(container, rows, axesNames, { colourAxis } = {}) {
       l.classList.toggle("sel", run === s.selectedRun);
     }
   };
-  store.subscribe(sync);
+  registerDisposer(container, store.subscribe(sync));
   sync(store.get());
   return svg;
 }
@@ -215,6 +221,7 @@ export function heatmap(container, grid, { trajectory = null, marker = null } = 
 
 // Sortable table: columns [{key, label, fmt}], rows (objects with .run for linking).
 export function table(container, columns, rows) {
+  disposeContainer(container);
   let sortKey = null, dir = -1;
   const render = () => {
     const sorted = sortKey ? [...rows].sort((a, b) => dir * ((a[sortKey] ?? -Infinity) - (b[sortKey] ?? -Infinity) ||
@@ -223,7 +230,10 @@ export function table(container, columns, rows) {
       text: c.label + (sortKey === c.key ? (dir < 0 ? " ▼" : " ▲") : ""),
       onclick: () => { dir = sortKey === c.key ? -dir : -1; sortKey = c.key; render(); } })));
     const body = sorted.map((r) => {
-      const tr = el("tr", { "data-run": r.run }, columns.map((c) => el("td", { text: c.fmt ? c.fmt(r[c.key]) : r[c.key] ?? "—" })));
+      const tr = el("tr", { "data-run": r.run }, columns.map((c) => {
+        if (c.render) return el("td", {}, c.render(r[c.key], r));
+        return el("td", { text: c.fmt ? c.fmt(r[c.key]) : r[c.key] ?? "—" });
+      }));
       tr.addEventListener("mouseenter", () => store.set({ hoverRun: r.run }));
       tr.addEventListener("mouseleave", () => store.set({ hoverRun: null }));
       tr.addEventListener("click", (evt) => (evt.shiftKey ? store.toggleFilter(r.run) : store.set({ selectedRun: r.run })));
@@ -240,6 +250,152 @@ export function table(container, columns, rows) {
       tr.classList.toggle("dim", Boolean(s.filterRuns.size && !s.filterRuns.has(run)));
     }
   };
-  store.subscribe(sync);
+  registerDisposer(container, store.subscribe(sync));
   render();
+}
+
+// L4: Significance deltas vs noise floor (forest plot).
+// rows: [{run, base, delta, ci95:[lo,hi]|null, floor95, z, label:'real'|'noise', shots_improved, shots_worsened, source}]
+export function forestPlot(container, rows, { floor = 0.0128, splitLabel = "dev" } = {}) {
+  if (!rows.length) {
+    disposeContainer(container);
+    container.replaceChildren(el("div", { class: "empty", text: `No ${splitLabel} deltas vs base available.` }));
+    return null;
+  }
+  const h = Math.max(120, 22 * rows.length + 34);
+  const svg = frame(container, W, h);
+  const allX = [0, -floor, floor];
+  for (const r of rows) {
+    if (Number.isFinite(r.delta)) allX.push(r.delta);
+    if (r.ci95) allX.push(r.ci95[0], r.ci95[1]);
+    if (Number.isFinite(r.floor95)) allX.push(-r.floor95, r.floor95);
+  }
+  const [lo, hi] = extent(allX);
+  const pad = Math.max((hi - lo) * 0.08, 0.005);
+  const xs = scaled([lo - pad, hi + pad], [190, W - 76]);
+  // Shaded ±floor noise band
+  const bandX0 = xs(-floor), bandX1 = xs(floor);
+  svg.append(
+    el("svg:rect", { x: bandX0, y: 8, width: Math.max(1, bandX1 - bandX0), height: h - 28, class: "sig-band" }),
+    el("svg:line", { x1: xs(0), x2: xs(0), y1: 8, y2: h - 20, class: "sig-zero" }),
+    el("svg:text", { x: xs(0), y: h - 6, "text-anchor": "middle", text: `0 (±${fmt(floor, 4)} ${splitLabel} floor)` }),
+  );
+  const elems = rows.map((r, k) => {
+    const y = 20 + k * 22;
+    const isReal = r.label === "real";
+    const col = isReal ? (r.delta >= 0 ? "#009E73" : "#e5737f") : "#8f9bb3";
+    const g = el("svg:g", { class: "sig-row", "data-run": r.run });
+    g.append(el("svg:text", { x: 184, y: y + 4, "text-anchor": "end",
+                              text: r.run.length > 28 ? `…${r.run.slice(-27)}` : r.run }));
+    if (r.ci95) {
+      g.append(el("svg:line", { x1: xs(r.ci95[0]), x2: xs(r.ci95[1]), y1: y, y2: y, class: "sig-ci" }));
+    }
+    g.append(
+      el("svg:circle", { cx: xs(r.delta), cy: y, r: isReal ? 4.5 : 3.5, fill: col, class: "sig-dot" }),
+      el("svg:text", { x: W - 70, y: y + 4, fill: col, text: `${r.delta >= 0 ? "+" : ""}${fmt(r.delta, 4)}` }),
+    );
+    const tipLines = [
+      `${r.run} vs ${r.base || "base"}`,
+      `${splitLabel} Δ: ${r.delta >= 0 ? "+" : ""}${fmt(r.delta, 4)} (${r.label || "n/a"})`,
+      `±floor95: ${fmt(r.floor95 ?? floor, 4)}${Number.isFinite(r.z) ? ` · z=${fmt(r.z, 2)}` : ""}`,
+    ];
+    if (r.ci95) tipLines.push(`95% CI: [${fmt(r.ci95[0], 4)}, ${fmt(r.ci95[1], 4)}]`);
+    if (r.shots_improved != null) tipLines.push(`shots ↑/↓: ${r.shots_improved}/${r.shots_worsened}`);
+    if (r.source) tipLines.push(`source: ${r.source}`);
+    g.addEventListener("mouseenter", (evt) => { store.set({ hoverRun: r.run }); showTip(evt, tipLines); });
+    g.addEventListener("mouseleave", () => { store.set({ hoverRun: null }); hideTip(); });
+    g.addEventListener("click", (evt) => (evt.shiftKey ? store.toggleFilter(r.run) : store.set({ selectedRun: r.run })));
+    svg.append(g);
+    return g;
+  });
+  const sync = (s) => {
+    const focus = s.hoverRun || s.selectedRun;
+    for (const g of elems) {
+      const run = g.getAttribute("data-run");
+      g.classList.toggle("dim", Boolean((focus && run !== focus) || (s.filterRuns.size && !s.filterRuns.has(run))));
+    }
+  };
+  registerDisposer(container, store.subscribe(sync));
+  sync(store.get());
+  return svg;
+}
+
+// L4: Parameter importance horizontal bar chart.
+// items: [{param, importance, spearman, eta2, direction, n, min, max, best_value, best_score}]
+export function importanceBars(container, items, { metric = "composite_score" } = {}) {
+  if (!items.length) {
+    disposeContainer(container);
+    container.replaceChildren(el("div", { class: "empty", text: "Need ≥3 runs with varying numeric params to rank importance." }));
+    return null;
+  }
+  const h = Math.max(90, 22 * items.length + 24);
+  const svg = frame(container, W, h);
+  const maxImp = Math.max(...items.map((i) => i.importance), 1e-6);
+  const xs = scaled([0, maxImp], [160, W - 96]);
+  items.forEach((it, k) => {
+    const y = 12 + k * 22;
+    const col = it.direction > 0 ? "#009E73" : it.direction < 0 ? "#E69F00" : "#56B4E9";
+    const g = el("svg:g", { class: "imp-row" });
+    g.append(
+      el("svg:text", { x: 154, y: y + 11, "text-anchor": "end",
+                       text: it.param.length > 24 ? `…${it.param.slice(-23)}` : it.param }),
+      el("svg:rect", { x: xs(0), y, width: Math.max(2, xs(it.importance) - xs(0)), height: 14, fill: col, rx: 2 }),
+      el("svg:text", { x: W - 90, y: y + 11, text: `${(it.importance * 100).toFixed(0)}% · ρ ${it.spearman >= 0 ? "+" : ""}${fmt(it.spearman, 2)}` }),
+    );
+    g.addEventListener("mouseenter", (evt) => showTip(evt, [
+      `${it.param} → ${metric}`,
+      `importance: ${(it.importance * 100).toFixed(1)}% (|ρ|=${fmt(Math.abs(it.spearman), 3)}, η²=${fmt(it.eta2, 3)})`,
+      `range: [${fmt(it.min, 3)}, ${fmt(it.max, 3)}] across n=${it.n} runs`,
+      `best observed: ${fmt(it.best_value, 3)} (score ${fmt(it.best_score, 4)})`,
+    ]));
+    g.addEventListener("mouseleave", hideTip);
+    svg.append(g);
+  });
+  return svg;
+}
+
+// L4: Run A vs Run B comparison view (metric deltas vs noise floor + param diff + shot deltas).
+export function runCompareView(container, cmp) {
+  disposeContainer(container);
+  if (!cmp || !cmp.metrics || !cmp.metrics.length) {
+    container.replaceChildren(el("div", { class: "empty", text: "Pick two runs to compare." }));
+    return;
+  }
+  const mRows = cmp.metrics.map((m) => {
+    const good = m.delta == null ? null : (m.lower_is_better ? m.delta < 0 : m.delta > 0);
+    const dCls = good === true ? "delta-pos" : good === false ? "delta-neg" : "";
+    const badge = m.label ? el("span", { class: `badge ${m.label}`, text: m.label }) : "—";
+    return el("tr", {},
+      el("td", { text: m.metric }),
+      el("td", { text: fmt(m.a, 4) }),
+      el("td", { text: fmt(m.b, 4) }),
+      el("td", { class: dCls, text: m.delta == null ? "—" : `${m.delta >= 0 ? "+" : ""}${fmt(m.delta, 4)}` }),
+      el("td", { text: m.floor95 != null ? `±${fmt(m.floor95, 4)}` : "—" }),
+      el("td", {}, badge));
+  });
+  const mTable = el("table", { class: "grid" },
+    el("thead", {}, el("tr", {}, ["metric", cmp.run_a, cmp.run_b, "Δ (A−B)", "floor", "sig"].map((t) => el("th", { text: t })))),
+    el("tbody", {}, mRows));
+  const changed = (cmp.params && cmp.params.changed) || [];
+  const pChips = changed.length
+    ? el("div", { class: "cmp-params" }, changed.map((p) =>
+        el("span", { class: "cmp-chip", text: `${p.param}: ${p.b ?? "—"} → ${p.a ?? "—"}` })))
+    : el("div", { class: "muted", text: "No numeric parameter differences." });
+  const parts = [mTable, pChips];
+  if (cmp.shots && cmp.shots.length) {
+    const keys = Object.keys(cmp.shots[0].deltas || {}).slice(0, 3);
+    if (keys.length) {
+      parts.push(el("table", { class: "grid" },
+        el("thead", {}, el("tr", {}, ["shot", "seed", ...keys.map((k) => `Δ ${k.replace(/_cos$/, "")}`)].map((t) => el("th", { text: t })))),
+        el("tbody", {}, cmp.shots.slice(0, 16).map((s) => el("tr", {},
+          el("td", { text: s.shot }),
+          el("td", { text: s.seed != null ? String(s.seed) : "—" }),
+          ...keys.map((k) => {
+            const v = s.deltas[k];
+            return el("td", { class: v > 0 ? "delta-pos" : v < 0 ? "delta-neg" : "",
+                              text: v != null ? `${v >= 0 ? "+" : ""}${fmt(v, 4)}` : "—" });
+          }))))));
+    }
+  }
+  container.replaceChildren(...parts);
 }
