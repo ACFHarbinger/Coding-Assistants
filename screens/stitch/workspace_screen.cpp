@@ -708,7 +708,7 @@ void StitchWorkspaceWidget::build_blind_ab_tab() {
     vis_row->addLayout(col_b, 1);
     layout->addLayout(vis_row, 1);
 
-    // Overseer 0-4 rating & separate veto controls (matches pipeline/src/stitch/blind_ab.py)
+    // Overseer 0-4 rating & separate veto controls (matches pipeline/src/anim/blind_ab.py)
     auto* rate_box = new QGroupBox("Blind Rating (0–4 quality + separate vetoes before Reveal)", page);
     auto* rate_v = new QVBoxLayout(rate_box);
     auto* r1 = new QHBoxLayout();

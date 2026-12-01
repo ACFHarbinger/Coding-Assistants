@@ -184,7 +184,7 @@ struct FramePairMotionSummary {
 
 std::string classify_motion_severity(double moving_pct);
 
-// Randomized Blind A/B session helper (matches pipeline/src/stitch/blind_ab.py 0..4 + vetoes).
+// Randomized Blind A/B session helper (matches pipeline/src/anim/blind_ab.py 0..4 + vetoes).
 struct BlindAbRating {
     std::string preference;  // "A" | "B" | "tie"
     int score_a{2};          // 0..4
