@@ -67,12 +67,17 @@ class AnnotationTests(BenchBase):
             _box(severity=5),
             _box(severity=True),
             _box(id="../x"),
+            _box(id=123),
             _box(note="n" * 501),
+            _box(note="bad\x00ctrl"),
+            _box(label="bad\x07label"),
+            _box(created_at="not-a-timestamp"),
+            _box(points=[[0.1, 0.2], [float("nan"), 0.5]]),
             {"shape": "point"},
             "not an object",
         ]
         for item in bad:
-            with self.assertRaises(JobError, msg=json.dumps(item)[:120]):
+            with self.assertRaises(JobError, msg=json.dumps(item, allow_nan=True)[:120]):
                 ba.save(RUN, {"items": [item]})
         with self.assertRaises(JobError):
             ba.save(RUN, {"items": [_box(id="a"), _box(id="a")]})
@@ -80,6 +85,15 @@ class AnnotationTests(BenchBase):
             ba.save(RUN, {"items": [_box()] * (ba.MAX_ITEMS + 1)})
         with self.assertRaises(JobError):
             ba.save(RUN, {"nope": []})
+        # kind="og" refused when that shot has no valid og_ref
+        meta = json.loads((self.child / "run_meta.json").read_text())
+        for im in meta["images"]:
+            if im["shot"] == "dev1_cap":
+                im["og_ref"] = "../sets_KEY.csv"
+        (self.child / "run_meta.json").write_text(json.dumps(meta))
+        with self.assertRaises(JobError):
+            ba.save(RUN, {"items": [{"image": {"kind": "og", "shot": "dev1_cap"}, "shape": "point",
+                                     "points": [[0.5, 0.5]], "label": "hands"}]})
         self.assertFalse((self.child / "annotations.json").exists())
 
     def test_corrupt_sidecar_reads_as_empty(self):
@@ -125,6 +139,12 @@ class AnnotationRouteTests(BenchBase):
         self.assertEqual(status, 400)
         status, data = self._req("GET", path)
         self.assertEqual([i["id"] for i in data["items"]], ["r1"])  # the refused PUT changed nothing
+
+        # Large valid annotation PUT (>64 KiB, <1 MiB limit) succeeds
+        items = [_box(id=f"big_{i}", note="a" * 300) for i in range(250)]
+        status, data = self._req("PUT", path, {"items": items})
+        self.assertEqual(status, 200)
+        self.assertEqual(len(data["items"]), 250)
 
 
 if __name__ == "__main__":

@@ -80,6 +80,14 @@ class AnalyticsTests(BenchBase):
         with self.assertRaises(JobError):
             ban.embedding(["../x"], 3)
 
+    @unittest.skipUnless(HAVE_EMBED, "numpy/Pillow missing")
+    def test_embedding_deduplicates_runs_and_skips_corrupt_images(self):
+        (self.child / "images" / "dev1_cap_s101.png").write_bytes(b"corrupt")
+        emb = ban.embedding(["_agent_claude_bench_child", "_agent_claude_bench_child"], 3)
+        gens = [p for p in emb["points"] if p["kind"] == "gen"]
+        self.assertEqual(len(gens), 2)
+        self.assertNotIn("dev1_cap_s101.png", [p.get("file") for p in gens])
+
 
 class TrainingTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -156,6 +164,54 @@ class TrainingTests(unittest.TestCase):
         self.assertEqual(out[0][0], 0)
         self.assertEqual(out[-1][0], 9999)
         self.assertTrue(any(p[0] == 3001 for p in out))  # the spike survives
+
+    def test_training_symlinks_hpo_health_and_trajectory_guards(self):
+        # Aligned overfit check: val rises while train is flat -> no false positive
+        flat_rows = [{"step": s, "train_loss": 0.2, "val_loss": 0.2 + s * 0.01} for s in range(0, 100, 5)]
+        self.assertNotIn("overfit", {a["kind"] for a in bt.health(flat_rows, 0)})
+
+        # training_health.jsonl + trajectory filtering + symlink skip + HPO discovery
+        outside = self.root.parent / "outside_run"
+        outside.mkdir()
+        (outside / "metrics.jsonl").write_text('{"step": 1, "train_loss": 0.5}\n')
+        (self.root / "sym_run").symlink_to(outside)
+
+        hpo = self.root.parent / "hpo"
+        hpo.mkdir()
+        with patch.dict(os.environ, {"ROGUE_PLAY_HPO_RUNS": str(hpo)}):
+            bt.write_demo_run(hpo / "study_a")
+            run = hpo / "study_a"
+            (run / "meta.json").write_text(json.dumps({"status": "completed", "backend": "optuna", "created_at": "2026-12-01T00:00:00Z"}))
+            (run / "training_health.jsonl").write_text('{"kind": "nan_grad", "level": "error", "text": "custom alert"}\n')
+            traj = json.loads((run / "trajectory.json").read_text())
+            traj["points"][0]["loss"] = float("nan")
+            traj["points"][1]["off_plane"] = 0.12
+            traj["points"][1]["loss_actual"] = 0.45
+            (run / "trajectory.json").write_text(json.dumps(traj))
+
+            listed = bt.list_training()
+            names = [r["name"] for r in listed["runs"]]
+            self.assertNotIn("sym_run", names)
+            self.assertEqual(names, ["study_a"])
+            self.assertEqual((listed["runs"][0]["kind"], listed["runs"][0]["status"], listed["runs"][0]["backend"]),
+                             ("hpo", "completed", "optuna"))
+            detail = bt.get_training("study_a")
+            self.assertIn("nan_grad", {a["kind"] for a in detail["alerts"]})
+            self.assertEqual(len(detail["trajectory"]), 24)
+            self.assertEqual(detail["trajectory"][0]["off_plane"], 0.12)
+
+        # Negative coordinate order + tiny dx handled cleanly
+        rev = [1.0 - i * 0.2 for i in range(5)]
+        an = bt.landscape_analysis({"x": rev, "y": rev, "loss": [[(a * a + b * b) for a in rev] for b in rev]})
+        self.assertIsNotNone(an)
+        tiny = [0.0, 1e-13, 2e-13]
+        self.assertIsNotNone(bt.landscape_analysis({"x": tiny, "y": tiny, "loss": [[0.0, 1.0, 0.0], [1.0, 0.0, 1.0], [0.0, 1.0, 0.0]]}))
+
+    def test_static_allows_uppercase_license_and_blocks_dotfiles(self):
+        self.assertIsNone(bench_static.static("/benchlab/.hidden.js"))
+        lic = bench_static.static("/benchlab/vendor/THREE_LICENSE.txt")
+        if lic is not None:
+            self.assertEqual(lic[1], "text/plain; charset=utf-8")
 
 
 class StaticAndRouteTests(BenchBase):

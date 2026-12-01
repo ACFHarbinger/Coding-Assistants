@@ -17,6 +17,7 @@ import fcntl
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 
 def phase(name: str) -> None:
@@ -73,8 +74,13 @@ def main(argv: list[str] | None = None) -> int:
         return rc
     if a.score_device != "none" and not a.dry_run:
         phase("score")
-        rc = step(["score", "--run-dir", a.out_dir, "--ref-split", a.split, "--tier", a.tier,
-                   "--device", a.score_device])
+        score_cmd = ["score", "--run-dir", a.out_dir, "--ref-split", a.split, "--tier", a.tier,
+                     "--device", a.score_device]
+        if a.base_config:
+            base_score = Path(a.base_config).parent / f"score_{a.split}_{a.tier}.json"
+            if base_score.is_file():
+                score_cmd += ["--baseline-score", str(base_score)]
+        rc = step(score_cmd)
         if holds_for_scoring:
             release_slot()
         if rc != 0:

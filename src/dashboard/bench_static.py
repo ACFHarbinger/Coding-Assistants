@@ -13,7 +13,7 @@ from pathlib import Path
 
 from src.artlab.jobs import repo_root
 
-_FILE = re.compile(r"^/benchlab/((?:[a-z0-9_-]+/)*[a-z0-9_.-]+\.(html|js|css|json|txt|svg))$")
+_FILE = re.compile(r"^/benchlab/((?:[A-Za-z0-9_-]+/)*[A-Za-z0-9][A-Za-z0-9_.-]*\.(html|js|css|json|txt|svg))$")
 TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8",
          "css": "text/css; charset=utf-8", "json": "application/json; charset=utf-8",
          "txt": "text/plain; charset=utf-8", "svg": "image/svg+xml"}

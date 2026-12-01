@@ -27,6 +27,7 @@ import argparse
 import collections
 import fcntl
 import json
+import math
 import os
 import queue
 import re
@@ -200,13 +201,15 @@ def _score_pair(summary: dict | None, run: Path, split: str) -> dict | None:
         pair = summary[split].get("composite_score")
         if isinstance(pair, (list, tuple)) and len(pair) == 2:
             b, v = pair
-            delta = round(v - b, 4) if isinstance(b, (int, float)) and isinstance(v, (int, float)) else None
-            return {"base": b, "value": v, "delta": delta}
+            bv = b if _number(b) else None
+            vv = v if _number(v) else None
+            delta = round(vv - bv, 4) if (bv is not None and vv is not None) else None
+            return {"base": bv, "value": vv, "delta": delta}
     score = _load_json(run / _SCORE_FILES[split])
-    if not (isinstance(score, dict) and isinstance(score.get("composite_score"), (int, float))):
+    if not (isinstance(score, dict) and _number(score.get("composite_score"))):
         from src.dashboard import bench_runs  # Bench Lab: score_<split>_<t1|t2|all>.json
         score = bench_runs.split_score(run, split) if bench_runs.is_benchmark(run) else None
-    if isinstance(score, dict) and isinstance(score.get("composite_score"), (int, float)):
+    if isinstance(score, dict) and _number(score.get("composite_score")):
         return {"base": None, "value": score["composite_score"], "delta": None}
     return None
 
@@ -276,9 +279,17 @@ def _slot_fields(run: Path, summary: dict | None) -> dict:
             "slot_warning": warning if isinstance(warning, str) and warning else None}
 
 
+def _split_score_dict(run: Path, split: str) -> dict | None:
+    score = _load_json(run / _SCORE_FILES[split])
+    if isinstance(score, dict) and _number(score.get("composite_score")):
+        return score
+    from src.dashboard import bench_runs
+    return bench_runs.split_score(run, split) if bench_runs.is_benchmark(run) else None
+
+
 def _n_scored(run: Path | None, split: str) -> int | None:
     """How many images a run's score file of ``split`` covers, or None when unknown."""
-    score = _load_json(run / _SCORE_FILES[split]) if run is not None else None
+    score = _split_score_dict(run, split) if run is not None else None
     if not isinstance(score, dict):
         return None
     if isinstance(score.get("per_image"), list):
@@ -356,9 +367,9 @@ def get_run(name: str) -> dict:
             if isinstance(deltas, dict):
                 shot_deltas[split] = deltas
             continue
-        score = _load_json(run / _SCORE_FILES[split])
+        score = _split_score_dict(run, split)
         if isinstance(score, dict):
-            scores[split] = {k: [None, score[k]] for k in METRICS if isinstance(score.get(k), (int, float))}
+            scores[split] = {k: [None, score[k]] for k in METRICS if _number(score.get(k))}
     base, base_via = _resolved_base(run, summary)
     base_images: list[str] = []
     base_run = None
@@ -401,7 +412,7 @@ def get_run(name: str) -> dict:
 
 
 def _number(value) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def _extra(run: Path, summary: dict | None) -> dict | None:
