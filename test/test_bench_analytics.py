@@ -88,6 +88,74 @@ class AnalyticsTests(BenchBase):
         self.assertEqual(len(gens), 2)
         self.assertNotIn("dev1_cap_s101.png", [p.get("file") for p in gens])
 
+    def test_significance_extraction_and_paired_fallback(self):
+        # Child has base=_agent_claude_bench_base (0.70) and dev_t2=0.74 -> paired_fallback +0.04 ("real")
+        data = ban.analytics()
+        by_name = {r["name"]: r for r in data["runs"]}
+        self.assertIsNone(by_name["_agent_claude_bench_base"]["significance"])
+        sig = by_name["_agent_claude_bench_child"]["significance"]
+        self.assertIsNotNone(sig)
+        self.assertEqual(sig["source"], "paired_fallback")
+        self.assertAlmostEqual(sig["dev"]["delta"], 0.04, places=4)
+        self.assertEqual(sig["dev"]["label"], "real")
+        self.assertEqual(sig["sig"], "real")
+
+        # When significance.json exists, it takes precedence with exact ci95 & floor95
+        (self.child / "significance.json").write_text(json.dumps({
+            "version": 1, "run": "_agent_claude_bench_child", "base": "_agent_claude_bench_base",
+            "sig": "mixed",
+            "dev": {"n_images": 4, "n_changed": 4,
+                    "composite": {"delta": 0.04, "ci95": [0.02, 0.06], "shots_improved": 2, "shots_worsened": 0,
+                                  "one_shot_carries": False, "wilcoxon_p": 0.05},
+                    "noise": {"floor95": 0.0128, "z": 6.1, "label": "real"}},
+            "eval": {"n_images": 4, "n_changed": 4,
+                     "composite": {"delta": 0.002, "ci95": [-0.01, 0.014], "shots_improved": 1, "shots_worsened": 1},
+                     "noise": {"floor95": 0.0167, "z": 0.23, "label": "noise"}},
+        }))
+        by_name2 = {r["name"]: r for r in ban.analytics()["runs"]}
+        sig2 = by_name2["_agent_claude_bench_child"]["significance"]
+        self.assertEqual(sig2["source"], "significance.json")
+        self.assertEqual(sig2["sig"], "mixed")
+        self.assertEqual(sig2["dev"]["ci95"], [0.02, 0.06])
+        self.assertEqual(sig2["eval"]["label"], "noise")
+
+    def test_parameter_importance_monotonic_and_u_shaped(self):
+        # Synthetic analytics snapshot: cfg has U-shaped optimum at 3.0 (non-monotonic), steps monotonic, width constant
+        snap = {"runs": [
+            {"name": "r1", "kind": "benchmark", "scores": {"dev_t1": {"composite_score": 0.70}},
+             "params": {"cfg": 1.0, "steps": 10, "width": 512}},
+            {"name": "r2", "kind": "benchmark", "scores": {"dev_t1": {"composite_score": 0.80}},
+             "params": {"cfg": 3.0, "steps": 20, "width": 512}},
+            {"name": "r3", "kind": "benchmark", "scores": {"dev_t1": {"composite_score": 0.79}},
+             "params": {"cfg": 3.0, "steps": 30, "width": 512}},
+            {"name": "r4", "kind": "benchmark", "scores": {"dev_t1": {"composite_score": 0.71}},
+             "params": {"cfg": 5.0, "steps": 10, "width": 512}},
+        ]}
+        imp = ban.parameter_importance(metric="composite_score", score_key="dev_t1", data=snap)
+        names = [p["param"] for p in imp["params"]]
+        self.assertNotIn("width", names)  # constant param skipped
+        self.assertIn("cfg", names)
+        self.assertIn("steps", names)
+        cfg_row = next(p for p in imp["params"] if p["param"] == "cfg")
+        self.assertGreater(cfg_row["eta2"], 0.9)  # U-shaped optimum captured by eta2
+        self.assertEqual(cfg_row["best_value"], 3.0)
+        self.assertAlmostEqual(sum(p["importance"] for p in imp["params"]), 1.0, places=3)
+
+    def test_compare_runs_metrics_params_and_shots(self):
+        # Change child cfg to 3.5 so param diff shows cfg changed
+        cfg = json.loads((self.child / "config.json").read_text())
+        cfg["workflow_defaults"]["cfg"] = 3.5
+        (self.child / "config.json").write_text(json.dumps(cfg))
+        cmp = ban.compare_runs("_agent_claude_bench_child", "_agent_claude_bench_base", score_key="dev_t1")
+        self.assertEqual(cmp["run_a"], "_agent_claude_bench_child")
+        self.assertEqual(cmp["run_b"], "_agent_claude_bench_base")
+        changed_names = [p["param"] for p in cmp["params"]["changed"]]
+        self.assertIn("cfg", changed_names)
+        with self.assertRaises(JobError):
+            ban.compare_runs("", "_agent_claude_bench_base")
+        with self.assertRaises(JobError):
+            ban.compare_runs("../escape", "_agent_claude_bench_base")
+
 
 class TrainingTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -252,7 +320,9 @@ class StaticAndRouteTests(BenchBase):
             self.assertIsNone(bench_static.static(bad), bad)
 
     def test_data_routes_need_auth(self):
-        for path in ("/research/bench/analytics", "/research/bench/training", "/research/bench/training/demo"):
+        for path in ("/research/bench/analytics", "/research/bench/importance?metric=composite_score",
+                     "/research/bench/compare?a=_agent_claude_bench_child&b=_agent_claude_bench_base",
+                     "/research/bench/training", "/research/bench/training/demo"):
             status, _, body = self._get(path)
             self.assertEqual(status, 200, path)
             status, _, _ = self._get(path, auth=False)
@@ -260,6 +330,8 @@ class StaticAndRouteTests(BenchBase):
         status, _, body = self._get("/research/bench/training/demo")
         self.assertEqual(json.loads(body)["landscape"]["analysis"]["basin"] in ("flat", "moderate", "sharp"), True)
         status, _, _ = self._get("/research/bench/embedding?runs=&dims=3")
+        self.assertEqual(status, 400)
+        status, _, _ = self._get("/research/bench/compare?a=&b=x")
         self.assertEqual(status, 400)
 
 

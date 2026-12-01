@@ -32,7 +32,8 @@ def _q(query: dict[str, list[str]], key: str) -> str:
 def claims(method: str, path: str) -> bool:
     if path == "/research/bench/index/rebuild":
         return method == "POST"  # overseer-only write, like other /research/ writes
-    if path in {"/research/bench/configs", "/research/bench/analytics", "/research/bench/embedding",
+    if path in {"/research/bench/configs", "/research/bench/analytics", "/research/bench/importance",
+                "/research/bench/compare", "/research/bench/embedding",
                 "/research/bench/training", "/research/bench/index",
                 "/research/bench/blind/leaderboard", "/research/bench/blind/verdicts",
                 "/research/bench/blind/next-pair"} or _TRAIN.fullmatch(path) or _INDEX_RUN.fullmatch(path):
@@ -48,6 +49,16 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         return 200, bench_launch.list_configs(), JSON
     if method == "GET" and path == "/research/bench/analytics":
         return 200, bench_analytics.analytics(), JSON
+    if method == "GET" and path == "/research/bench/importance":
+        return 200, bench_analytics.parameter_importance(
+            metric=_q(query, "metric") or "composite_score",
+            score_key=_q(query, "score"),
+            kind=_q(query, "kind") or "all",
+        ), JSON
+    if method == "GET" and path == "/research/bench/compare":
+        return 200, bench_analytics.compare_runs(
+            _q(query, "a"), _q(query, "b"), score_key=_q(query, "score")
+        ), JSON
     if method == "GET" and path == "/research/bench/embedding":
         runs = [r for r in _q(query, "runs").split(",") if r]
         dims = int(_q(query, "dims") or 3) if (_q(query, "dims") or "3").isdigit() else 0

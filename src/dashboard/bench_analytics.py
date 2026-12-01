@@ -28,6 +28,9 @@ from src.dashboard import research_runs as rr
 
 MAX_EMBED_IMAGES = 600
 _LORA = re.compile(r"[^A-Za-z0-9_.-]+")
+# Measured 2-seed paired 95% noise floors (harness/src/style_lab/significance.py).
+DEFAULT_FLOOR95: dict[str, float] = {"dev": 0.0128, "eval": 0.0167}
+LOWER_IS_BETTER: frozenset[str] = frozenset({"cel_low_zdist"})
 
 
 def _num(v) -> float | None:
@@ -68,11 +71,98 @@ def _style_lab_scores(run: Path) -> dict[str, dict]:
     return out
 
 
+def _sig_split_block(raw: dict | None) -> dict | None:
+    if not isinstance(raw, dict):
+        return None
+    comp = raw.get("composite") if isinstance(raw.get("composite"), dict) else {}
+    noise = raw.get("noise") if isinstance(raw.get("noise"), dict) else {}
+    delta = _num(comp.get("delta"))
+    if delta is None:
+        delta = _num(raw.get("reported_delta"))
+    if delta is None:
+        return None
+    ci_raw = comp.get("ci95")
+    ci95 = None
+    if isinstance(ci_raw, list) and len(ci_raw) == 2:
+        lo, hi = _num(ci_raw[0]), _num(ci_raw[1])
+        if lo is not None and hi is not None:
+            ci95 = [round(lo, 5), round(hi, 5)]
+    floor95 = _num(noise.get("floor95"))
+    label = noise.get("label") if noise.get("label") in ("real", "noise") else (
+        ("real" if floor95 is not None and abs(delta) > floor95 else "noise") if floor95 is not None else None
+    )
+    out = {
+        "delta": round(delta, 5),
+        "ci95": ci95,
+        "floor95": round(floor95, 5) if floor95 is not None else None,
+        "z": round(_num(noise.get("z")), 3) if _num(noise.get("z")) is not None else None,
+        "label": label,
+        "n_images": raw.get("n_images") if isinstance(raw.get("n_images"), int) else None,
+        "n_changed": raw.get("n_changed") if isinstance(raw.get("n_changed"), int) else None,
+        "shots_improved": comp.get("shots_improved") if isinstance(comp.get("shots_improved"), int) else None,
+        "shots_worsened": comp.get("shots_worsened") if isinstance(comp.get("shots_worsened"), int) else None,
+        "one_shot_carries": bool(comp.get("one_shot_carries")) if "one_shot_carries" in comp else None,
+        "wilcoxon_p": round(_num(comp.get("wilcoxon_p")), 4) if _num(comp.get("wilcoxon_p")) is not None else None,
+        "source": "significance.json",
+    }
+    return out
+
+
+def _pick_split_composite(scores: dict[str, dict], split: str) -> float | None:
+    for tier in ("t1", "t2", "all"):
+        blk = scores.get(f"{split}_{tier}")
+        if isinstance(blk, dict) and _num(blk.get("composite_score")) is not None:
+            return float(blk["composite_score"])
+    return None
+
+
+def _extract_significance(run_path: Path, row: dict, runs_by_name: dict[str, dict]) -> dict | None:
+    raw = rr._significance(run_path)
+    if isinstance(raw, dict):
+        dev = _sig_split_block(raw.get("dev"))
+        ev = _sig_split_block(raw.get("eval"))
+        if dev or ev:
+            labels = {b["label"] for b in (dev, ev) if b and b.get("label")}
+            sig = raw.get("sig") if raw.get("sig") in ("real", "noise", "mixed") else (
+                "mixed" if len(labels) > 1 else next(iter(labels), None)
+            )
+            return {"base": raw.get("base") or row.get("base"), "sig": sig,
+                    "dev": dev, "eval": ev, "source": "significance.json"}
+    base_name = row.get("base")
+    if not base_name or base_name not in runs_by_name:
+        return None
+    base_scores = runs_by_name[base_name]["scores"]
+    splits: dict[str, dict | None] = {}
+    labels: set[str] = set()
+    for split in ("dev", "eval"):
+        cur = _pick_split_composite(row["scores"], split)
+        ref = _pick_split_composite(base_scores, split)
+        if cur is None or ref is None:
+            splits[split] = None
+            continue
+        delta = round(cur - ref, 5)
+        floor95 = DEFAULT_FLOOR95[split]
+        lbl = "real" if abs(delta) > floor95 else "noise"
+        labels.add(lbl)
+        splits[split] = {
+            "delta": delta, "ci95": None, "floor95": floor95,
+            "z": round(delta / (floor95 / 1.96), 3) if floor95 > 0 else None,
+            "label": lbl, "n_images": row.get("n_images"), "n_changed": None,
+            "shots_improved": None, "shots_worsened": None, "one_shot_carries": None,
+            "wilcoxon_p": None, "source": "paired_fallback",
+        }
+    if not any(splits.values()):
+        return None
+    sig = "mixed" if len(labels) > 1 else next(iter(labels), None)
+    return {"base": base_name, "sig": sig, "dev": splits["dev"], "eval": splits["eval"], "source": "paired_fallback"}
+
+
 def analytics() -> dict:
     runs, per_image = [], []
     metrics: set[str] = set()
     params: set[str] = set()
     listed = rr.list_runs()
+    run_paths: dict[str, Path] = {}
     for row in listed["runs"]:
         run = rr.runs_root() / row["name"]
         is_bench = row.get("kind") == "benchmark"
@@ -84,6 +174,7 @@ def analytics() -> dict:
             metrics.update(s)
         p = run_params(rr._config(run))
         params.update(p)
+        run_paths[row["name"]] = run
         runs.append({"name": row["name"], "kind": row.get("kind"), "base": row.get("base"),
                      "agent": row.get("agent"), "mtime": row.get("mtime"), "scores": scores, "params": p,
                      "n_images": row.get("n_images"), "labels": bench_annotations.label_counts(run)})
@@ -97,7 +188,202 @@ def analytics() -> dict:
                 per_image.append({"run": row["name"], "score": key, "file": file,
                                   "shot": m.group("shot") if m else rr._shot_of(file),
                                   "seed": int(m.group("seed")) if m else None, **vals})
-    return {"runs": runs, "per_image": per_image, "metrics": sorted(metrics), "params": sorted(params)}
+    runs_by_name = {r["name"]: r for r in runs}
+    for r in runs:
+        r["significance"] = _extract_significance(run_paths[r["name"]], r, runs_by_name)
+    return {"runs": runs, "per_image": per_image, "metrics": sorted(metrics), "params": sorted(params),
+            "default_floors": dict(DEFAULT_FLOOR95)}
+
+
+# --------------------------------------------------------------------- L4: parameter importance
+
+def _ranks(values: list[float]) -> list[float]:
+    n = len(values)
+    order = sorted(range(n), key=lambda i: values[i])
+    ranks = [0.0] * n
+    i = 0
+    while i < n:
+        j = i + 1
+        while j < n and values[order[j]] == values[order[i]]:
+            j += 1
+        avg = (i + j - 1) / 2.0 + 1.0
+        for k in range(i, j):
+            ranks[order[k]] = avg
+        i = j
+    return ranks
+
+
+def _spearman(xs: list[float], ys: list[float]) -> float:
+    n = len(xs)
+    if n < 3:
+        return 0.0
+    rx, ry = _ranks(xs), _ranks(ys)
+    mx, my = sum(rx) / n, sum(ry) / n
+    num = sum((a - mx) * (b - my) for a, b in zip(rx, ry))
+    dx = math.sqrt(sum((a - mx) ** 2 for a in rx))
+    dy = math.sqrt(sum((b - my) ** 2 for b in ry))
+    return (num / (dx * dy)) if dx > 0 and dy > 0 else 0.0
+
+
+def _eta_squared(xs: list[float], ys: list[float]) -> float:
+    """Variance explained across distinct values (<=5) or quantile bins (up to 4) for non-monotonic effects."""
+    n = len(xs)
+    if n < 3:
+        return 0.0
+    my = sum(ys) / n
+    ss_tot = sum((y - my) ** 2 for y in ys)
+    if ss_tot <= 1e-18:
+        return 0.0
+    distinct = sorted(set(xs))
+    if len(distinct) < 2:
+        return 0.0
+    groups: dict[int, list[float]] = {}
+    if len(distinct) <= 5:
+        idx_map = {v: i for i, v in enumerate(distinct)}
+        for x, y in zip(xs, ys):
+            groups.setdefault(idx_map[x], []).append(y)
+    else:
+        n_bins = min(4, max(2, n // 2))
+        order = sorted(range(n), key=lambda i: xs[i])
+        for rank, idx in enumerate(order):
+            b = min(n_bins - 1, (rank * n_bins) // n)
+            groups.setdefault(b, []).append(ys[idx])
+    ss_between = sum(len(g) * ((sum(g) / len(g)) - my) ** 2 for g in groups.values())
+    return max(0.0, min(1.0, ss_between / ss_tot))
+
+
+def parameter_importance(metric: str = "composite_score", score_key: str = "", kind: str = "all",
+                         data: dict | None = None) -> dict:
+    """Rank numeric parameters by combined Spearman |rho| and binned eta^2 variance explained."""
+    snap = data if isinstance(data, dict) else analytics()
+    runs = snap.get("runs") or []
+    if kind and kind != "all":
+        runs = [r for r in runs if r.get("kind") == kind]
+    if not score_key:
+        keys = sorted({k for r in runs for k in (r.get("scores") or {})})
+        for pref in ("dev_t1", "dev_t2", "eval_t1"):
+            if pref in keys:
+                score_key = pref
+                break
+        if not score_key and keys:
+            score_key = keys[0]
+    lower = metric in LOWER_IS_BETTER
+    scored_runs = []
+    for r in runs:
+        sc = (r.get("scores") or {}).get(score_key) or {}
+        val = _num(sc.get(metric))
+        if val is not None:
+            scored_runs.append((r, val))
+    param_names = sorted({p for r, _ in scored_runs for p in (r.get("params") or {})})
+    items = []
+    for pname in param_names:
+        pairs = [(float(r["params"][pname]), y) for r, y in scored_runs if _num((r.get("params") or {}).get(pname)) is not None]
+        if len(pairs) < 3:
+            continue
+        xs = [p[0] for p in pairs]
+        ys = [p[1] for p in pairs]
+        if len(set(xs)) < 2:
+            continue
+        rho = _spearman(xs, ys)
+        eta2 = _eta_squared(xs, ys)
+        raw_score = max(0.0, min(1.0, 0.5 * abs(rho) + 0.5 * eta2))
+        best_pair = min(pairs, key=lambda p: p[1]) if lower else max(pairs, key=lambda p: p[1])
+        direction = (-1 if rho > 0 else 1) if lower else (1 if rho > 0 else -1)
+        if abs(rho) < 1e-6:
+            direction = 0
+        items.append({
+            "param": pname, "raw_score": round(raw_score, 4), "importance": 0.0,
+            "spearman": round(rho, 4), "eta2": round(eta2, 4), "direction": direction,
+            "n": len(pairs), "min": min(xs), "max": max(xs),
+            "best_value": best_pair[0], "best_score": round(best_pair[1], 5),
+        })
+    total = sum(it["raw_score"] for it in items)
+    for it in items:
+        it["importance"] = round(it["raw_score"] / total, 4) if total > 0 else round(1.0 / len(items), 4)
+    items.sort(key=lambda it: (-it["importance"], -abs(it["spearman"]), it["param"]))
+    return {"metric": metric, "score_key": score_key, "kind": kind or "all",
+            "lower_is_better": lower, "runs_considered": len(scored_runs), "params": items}
+
+
+# --------------------------------------------------------------------- L4: run comparison
+
+def compare_runs(run_a: str, run_b: str, score_key: str = "") -> dict:
+    """Side-by-side comparison of two runs: metric deltas vs noise floor, param diff, per-shot deltas."""
+    if not run_a or not run_b:
+        raise JobError("parameters 'a' and 'b' are required", 400)
+    path_a = rr.run_dir(run_a)
+    path_b = rr.run_dir(run_b)
+    files_a = bench_runs.score_files(path_a) if bench_runs.is_benchmark(path_a) else _style_lab_scores(path_a)
+    files_b = bench_runs.score_files(path_b) if bench_runs.is_benchmark(path_b) else _style_lab_scores(path_b)
+    shared = sorted(set(files_a) & set(files_b))
+    available = sorted(set(files_a) | set(files_b))
+    chosen = score_key if score_key and (score_key in files_a or score_key in files_b) else ""
+    if not chosen:
+        for pref in ("dev_t1", "dev_t2", "eval_t1", "eval_t2"):
+            if pref in shared:
+                chosen = pref
+                break
+    if not chosen:
+        chosen = shared[0] if shared else (available[0] if available else "")
+    split = chosen.split("_", 1)[0] if "_" in chosen else "dev"
+    sa = bench_runs.scalars(files_a[chosen]) if chosen in files_a else {}
+    sb = bench_runs.scalars(files_b[chosen]) if chosen in files_b else {}
+
+    sig_raw = rr._significance(path_a)
+    sig_match = sig_raw if isinstance(sig_raw, dict) and sig_raw.get("base") == run_b else None
+    sig_split = _sig_split_block(sig_match.get(split)) if sig_match else None
+
+    metric_rows = []
+    for m in sorted(set(sa) | set(sb)):
+        va, vb = _num(sa.get(m)), _num(sb.get(m))
+        delta = round(va - vb, 5) if va is not None and vb is not None else None
+        floor95 = None
+        label = None
+        if m == "composite_score" and delta is not None:
+            floor95 = sig_split["floor95"] if sig_split and sig_split.get("floor95") is not None else DEFAULT_FLOOR95.get(split)
+            if sig_split and sig_split.get("label"):
+                label = sig_split["label"]
+            elif floor95 is not None:
+                label = "real" if abs(delta) > floor95 else "noise"
+        metric_rows.append({"metric": m, "a": va, "b": vb, "delta": delta, "floor95": floor95,
+                            "label": label, "lower_is_better": m in LOWER_IS_BETTER})
+
+    pa = run_params(rr._config(path_a))
+    pb = run_params(rr._config(path_b))
+    changed, same = [], []
+    for k in sorted(set(pa) | set(pb)):
+        va, vb = pa.get(k), pb.get(k)
+        if va == vb:
+            same.append({"param": k, "value": va})
+        else:
+            changed.append({"param": k, "a": va, "b": vb,
+                            "delta": round(va - vb, 5) if va is not None and vb is not None else None})
+
+    def _per_img(files: dict[str, dict]) -> dict[tuple[str, int | None], dict]:
+        out: dict[tuple[str, int | None], dict] = {}
+        raw = files.get(chosen) or {}
+        for img in raw.get("per_image") or []:
+            if not isinstance(img, dict) or not isinstance(img.get("file"), str):
+                continue
+            fname = Path(img["file"]).name
+            m = bench_runs._SEED_FILE.fullmatch(fname)
+            shot = m.group("shot") if m else rr._shot_of(fname)
+            seed = int(m.group("seed")) if m else None
+            vals = {k: float(img[k]) for k in bench_runs.PER_IMAGE if _num(img.get(k)) is not None}
+            out[(shot, seed)] = {"file": fname, "vals": vals}
+        return out
+
+    imgs_a, imgs_b = _per_img(files_a), _per_img(files_b)
+    shots = []
+    for key in sorted(set(imgs_a) & set(imgs_b), key=lambda k: (k[0], k[1] or -1)):
+        ia, ib = imgs_a[key], imgs_b[key]
+        deltas = {m: round(ia["vals"][m] - ib["vals"][m], 5)
+                  for m in sorted(set(ia["vals"]) & set(ib["vals"]))}
+        shots.append({"shot": key[0], "seed": key[1], "file_a": ia["file"], "file_b": ib["file"], "deltas": deltas})
+
+    return {"run_a": run_a, "run_b": run_b, "score_key": chosen, "available_keys": available,
+            "metrics": metric_rows, "params": {"changed": changed, "same": same},
+            "shots": shots, "significance": sig_split}
 
 
 # --------------------------------------------------------------------- embedding
