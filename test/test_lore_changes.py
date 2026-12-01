@@ -26,6 +26,10 @@ from src.dashboard.lore_changes import LoreChangesError, change_feed
 REPO = Path(__file__).resolve().parents[2]
 
 
+# Lore sources that always exist (the feed also reads briefs); used to find a lore commit.
+LORE_SOURCES = ("docs/design/bibles/lore_bible.md", "game/data/world_map/world_map.json")
+
+
 class ChangeFeedTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -240,9 +244,10 @@ class CommitDiffTests(unittest.TestCase):
         self.assertFalse(d["truncated"])
 
     def test_lore_commit_shape_and_hunk_consistency(self):
-        shas = self._shas("-n300")
+        # Path-limited, so the depth of unrelated history does not matter.
+        shas = self._shas("-n20", "--", *LORE_SOURCES)
         lore = [s for s in shas if lore_changes.commit_diff(REPO, s)["files"]]
-        self.assertTrue(lore, "no lore commit in the last 300")
+        self.assertTrue(lore, "no lore commit touching the lore sources")
         d = lore_changes.commit_diff(REPO, lore[0])
         self.assertEqual(d["commit"], lore[0])
         for key in ("date", "author", "subject"):
@@ -282,7 +287,7 @@ class CommitDiffRouteTests(ChangesRouteTests):
         return lore_changes._git(REPO, "log", "--format=%H", *args).split()
 
     def test_diff_route_lore_commit_200(self):
-        shas = self._some_sha("-n300")
+        shas = self._some_sha("-n20", "--", *LORE_SOURCES)
         lore = next(s for s in shas
                     if lore_changes.commit_diff(REPO, s)["files"])
         status, body, ctype = self._get(f"/lore/changes/{lore}/diff")
