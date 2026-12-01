@@ -40,6 +40,9 @@ class ReferenceNameLintTests(unittest.TestCase):
     def test_tag_tolerance_off_flags_tag(self) -> None:
         self.assertEqual(lint.find_hits("1girl, zorp_tag, smile", ZORP, ()), [1])
 
+    def test_lint_is_strict(self) -> None:
+        self.assertFalse(lint.ALLOW_PROMPT_TAGS)
+
     def test_base64_payload_ignored(self) -> None:
         self.assertEqual(lint.find_hits("x <data:image/png;base64,AbzorpQ==>", ZORP, ()), [])
 
