@@ -217,6 +217,22 @@ class RegionalTests(AttnTestCase):
         for nid in ("100", "101", "102", "103", "104"):
             self.assertEqual(wf[nid], plain[nid])
 
+    def test_regional_and_style_aligned_build_with_a_hires_pass(self):
+        hires = {"upscale": "latent", "scale": 1.5, "denoise": 0.3}
+        cfg = config()
+        cfg["workflow_defaults"].update({"hires": hires, "regional": {"regions": [BOX]}})
+        wf = build(cfg)
+        self.assertEqual(graph.check_links(wf), [])
+        self.assertEqual(wf["33"]["inputs"]["positive"], ["318", 0])
+        second = [n for nid, n in wf.items() if n["class_type"] == "KSampler" and nid != "33"]
+        self.assertEqual(len(second), 1)
+        self.assertEqual(second[0]["inputs"]["positive"], ["30", 0])   # the hires pass keeps the base prompt
+        cfg = config()
+        cfg["workflow_defaults"].update({"hires": hires, "style_aligned": {"ref": "my_ref.png"}})
+        wf = build(cfg)
+        self.assertEqual(graph.check_links(wf), [])
+        self.assertEqual(wf["33"]["class_type"], "StyleAlignedReferenceSampler")
+
     def test_config_errors(self):
         bad = [
             {"regions": []},

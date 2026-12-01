@@ -30,6 +30,27 @@
    "MODEL"
   ]
  },
+ "AnimeLineArtPreprocessor": {
+  "input": {
+   "optional": {
+    "resolution": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   },
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
+  ]
+ },
  "BasicScheduler": {
   "input": {
    "required": {
@@ -185,6 +206,69 @@
   },
   "output": [
    "IMAGE"
+  ]
+ },
+ "ControlNetApplyAdvanced": {
+  "input": {
+   "optional": {
+    "vae": [
+     "VAE",
+     {}
+    ]
+   },
+   "required": {
+    "control_net": [
+     "CONTROL_NET",
+     {}
+    ],
+    "end_percent": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "negative": [
+     "CONDITIONING",
+     {}
+    ],
+    "positive": [
+     "CONDITIONING",
+     {}
+    ],
+    "start_percent": [
+     "FLOAT",
+     {
+      "default": 0.0
+     }
+    ],
+    "strength": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ]
+   }
+  },
+  "output": [
+   "CONDITIONING",
+   "CONDITIONING"
+  ]
+ },
+ "ControlNetLoader": {
+  "input": {
+   "required": {
+    "control_net_name": [
+     "COMBO",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "CONTROL_NET"
   ]
  },
  "DetailDaemonSamplerNode": {
@@ -696,6 +780,165 @@
    "MODEL"
   ]
  },
+ "IPAdapterCombineEmbeds": {
+  "input": {
+   "optional": {
+    "embed2": [
+     "EMBEDS",
+     {}
+    ],
+    "embed3": [
+     "EMBEDS",
+     {}
+    ],
+    "embed4": [
+     "EMBEDS",
+     {}
+    ],
+    "embed5": [
+     "EMBEDS",
+     {}
+    ]
+   },
+   "required": {
+    "embed1": [
+     "EMBEDS",
+     {}
+    ],
+    "method": [
+     [
+      "concat",
+      "add",
+      "subtract",
+      "average",
+      "norm average",
+      "max",
+      "min"
+     ],
+     {}
+    ]
+   }
+  },
+  "output": [
+   "EMBEDS"
+  ]
+ },
+ "IPAdapterEmbeds": {
+  "input": {
+   "optional": {
+    "attn_mask": [
+     "MASK",
+     {}
+    ],
+    "clip_vision": [
+     "CLIP_VISION",
+     {}
+    ],
+    "neg_embed": [
+     "EMBEDS",
+     {}
+    ]
+   },
+   "required": {
+    "embeds_scaling": [
+     [
+      "V only",
+      "K+V",
+      "K+V w/ C penalty",
+      "K+mean(V) w/ C penalty"
+     ],
+     {}
+    ],
+    "end_at": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ],
+    "ipadapter": [
+     "IPADAPTER",
+     {}
+    ],
+    "model": [
+     "MODEL",
+     {}
+    ],
+    "pos_embed": [
+     "EMBEDS",
+     {}
+    ],
+    "start_at": [
+     "FLOAT",
+     {
+      "default": 0.0
+     }
+    ],
+    "weight": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ],
+    "weight_type": [
+     [
+      "linear",
+      "ease in",
+      "ease out",
+      "ease in-out",
+      "reverse in-out",
+      "weak input",
+      "weak output",
+      "weak middle",
+      "strong middle",
+      "style transfer",
+      "composition",
+      "strong style transfer",
+      "style and composition",
+      "style transfer precise",
+      "composition precise"
+     ],
+     {}
+    ]
+   }
+  },
+  "output": [
+   "MODEL"
+  ]
+ },
+ "IPAdapterEncoder": {
+  "input": {
+   "optional": {
+    "clip_vision": [
+     "CLIP_VISION",
+     {}
+    ],
+    "mask": [
+     "MASK",
+     {}
+    ]
+   },
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "ipadapter": [
+     "IPADAPTER",
+     {}
+    ],
+    "weight": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ]
+   }
+  },
+  "output": [
+   "EMBEDS",
+   "EMBEDS"
+  ]
+ },
  "IPAdapterMS": {
   "input": {
    "optional": {
@@ -817,6 +1060,106 @@
    "IPADAPTER"
   ]
  },
+ "IPAdapterTiled": {
+  "input": {
+   "optional": {
+    "attn_mask": [
+     "MASK",
+     {}
+    ],
+    "clip_vision": [
+     "CLIP_VISION",
+     {}
+    ],
+    "image_negative": [
+     "IMAGE",
+     {}
+    ]
+   },
+   "required": {
+    "combine_embeds": [
+     [
+      "concat",
+      "add",
+      "subtract",
+      "average",
+      "norm average"
+     ],
+     {}
+    ],
+    "embeds_scaling": [
+     [
+      "V only",
+      "K+V",
+      "K+V w/ C penalty",
+      "K+mean(V) w/ C penalty"
+     ],
+     {}
+    ],
+    "end_at": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "ipadapter": [
+     "IPADAPTER",
+     {}
+    ],
+    "model": [
+     "MODEL",
+     {}
+    ],
+    "sharpening": [
+     "FLOAT",
+     {
+      "default": 0.0
+     }
+    ],
+    "start_at": [
+     "FLOAT",
+     {
+      "default": 0.0
+     }
+    ],
+    "weight": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ],
+    "weight_type": [
+     [
+      "linear",
+      "ease in",
+      "ease out",
+      "ease in-out",
+      "reverse in-out",
+      "weak input",
+      "weak output",
+      "weak middle",
+      "strong middle",
+      "style transfer",
+      "composition",
+      "strong style transfer",
+      "style and composition",
+      "style transfer precise",
+      "composition precise"
+     ],
+     {}
+    ]
+   }
+  },
+  "output": [
+   "MODEL",
+   "IMAGE",
+   "MASK"
+  ]
+ },
  "ImageCompositeMasked": {
   "input": {
    "optional": {
@@ -858,6 +1201,85 @@
    "IMAGE"
   ]
  },
+ "ImageCrop": {
+  "input": {
+   "required": {
+    "height": [
+     "INT",
+     {
+      "default": 512
+     }
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "width": [
+     "INT",
+     {
+      "default": 512
+     }
+    ],
+    "x": [
+     "INT",
+     {
+      "default": 0
+     }
+    ],
+    "y": [
+     "INT",
+     {
+      "default": 0
+     }
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
+  ]
+ },
+ "ImageScale": {
+  "input": {
+   "required": {
+    "crop": [
+     [
+      "disabled",
+      "center"
+     ],
+     {}
+    ],
+    "height": [
+     "INT",
+     {
+      "default": 512
+     }
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "upscale_method": [
+     [
+      "nearest-exact",
+      "bilinear",
+      "area",
+      "bicubic",
+      "lanczos"
+     ],
+     {}
+    ],
+    "width": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
+  ]
+ },
  "ImageToMask": {
   "input": {
    "required": {
@@ -880,6 +1302,23 @@
   },
   "output": [
    "MASK"
+  ]
+ },
+ "ImageUpscaleWithModel": {
+  "input": {
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "upscale_model": [
+     "UPSCALE_MODEL",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
   ]
  },
  "KSampler": {
@@ -1054,6 +1493,111 @@
   },
   "output": [
    "SAMPLER"
+  ]
+ },
+ "LatentUpscale": {
+  "input": {
+   "required": {
+    "crop": [
+     [
+      "disabled",
+      "center"
+     ],
+     {}
+    ],
+    "height": [
+     "INT",
+     {
+      "default": 512
+     }
+    ],
+    "samples": [
+     "LATENT",
+     {}
+    ],
+    "upscale_method": [
+     [
+      "nearest-exact",
+      "bilinear",
+      "area",
+      "bicubic",
+      "bislerp"
+     ],
+     {}
+    ],
+    "width": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   }
+  },
+  "output": [
+   "LATENT"
+  ]
+ },
+ "LineArtPreprocessor": {
+  "input": {
+   "optional": {
+    "coarse": [
+     [
+      "disable",
+      "enable"
+     ],
+     {
+      "default": "disable"
+     }
+    ],
+    "resolution": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   },
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
+  ]
+ },
+ "LineartStandardPreprocessor": {
+  "input": {
+   "optional": {
+    "guassian_sigma": [
+     "FLOAT",
+     {
+      "default": 6.0
+     }
+    ],
+    "intensity_threshold": [
+     "INT",
+     {
+      "default": 8
+     }
+    ],
+    "resolution": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   },
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
   ]
  },
  "LoadImage": {
@@ -1262,6 +1806,27 @@
    "SAMPLER"
   ]
  },
+ "Manga2Anime_LineArt_Preprocessor": {
+  "input": {
+   "optional": {
+    "resolution": [
+     "INT",
+     {
+      "default": 512
+     }
+    ]
+   },
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
+  ]
+ },
  "MaskToImage": {
   "input": {
    "required": {
@@ -1323,6 +1888,47 @@
   },
   "output": [
    "MODEL"
+  ]
+ },
+ "PrepImageForClipVision": {
+  "input": {
+   "required": {
+    "crop_position": [
+     [
+      "top",
+      "bottom",
+      "left",
+      "right",
+      "center",
+      "pad"
+     ],
+     {}
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "interpolation": [
+     [
+      "LANCZOS",
+      "BICUBIC",
+      "HAMMING",
+      "BILINEAR",
+      "BOX",
+      "NEAREST"
+     ],
+     {}
+    ],
+    "sharpening": [
+     "FLOAT",
+     {
+      "default": 0.0
+     }
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
   ]
  },
  "RandomNoise": {
@@ -1495,6 +2101,19 @@
   "output": [
    "BBOX_DETECTOR",
    "SEGM_DETECTOR"
+  ]
+ },
+ "UpscaleModelLoader": {
+  "input": {
+   "required": {
+    "model_name": [
+     "COMBO",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "UPSCALE_MODEL"
   ]
  },
  "VAEDecode": {
