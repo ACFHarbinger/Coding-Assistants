@@ -252,6 +252,43 @@ def image_bytes(name: str, kind: str, *, file: str = "", shot: str = "") -> tupl
     return path.read_bytes(), ctype
 
 
+_PNG_COLOUR = {0: "grey", 2: "RGB", 3: "palette", 4: "grey+alpha", 6: "RGBA"}
+
+
+def file_info(data: bytes) -> dict:
+    """Header facts the pixel inspector shows (the dashboard decodes to 8-bit RGBA, so a
+    16-bit or palette source is worth knowing): format, size, colour type, bit depth, alpha."""
+    info: dict = {"bytes": len(data), "format": None, "width": None, "height": None,
+                  "colour": None, "bit_depth": None, "alpha": None}
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR" and len(data) >= 29:
+        colour = data[25]
+        alpha = colour in (4, 6) or b"tRNS" in data[:4096]
+        info.update(format="png", width=int.from_bytes(data[16:20], "big"), height=int.from_bytes(data[20:24], "big"),
+                    bit_depth=data[24], colour=_PNG_COLOUR.get(colour, str(colour)), alpha=alpha)
+    elif data[:2] == b"\xff\xd8":
+        info.update(format="jpeg", alpha=False)
+        i = 2
+        while i + 9 < len(data) and data[i] == 0xFF:
+            marker, length = data[i + 1], int.from_bytes(data[i + 2:i + 4], "big")
+            if marker in (0xC0, 0xC1, 0xC2):
+                info.update(bit_depth=data[i + 4], height=int.from_bytes(data[i + 5:i + 7], "big"),
+                            width=int.from_bytes(data[i + 7:i + 9], "big"),
+                            colour={1: "grey", 3: "YCbCr", 4: "CMYK"}.get(data[i + 9], str(data[i + 9])))
+                break
+            i += 2 + length
+    return info
+
+
+def image_info(name: str, kind: str, *, file: str = "", shot: str = "") -> dict:
+    path = image_path(name, kind, file=file, shot=shot)
+    with path.open("rb") as fh:
+        head = fh.read(65536)
+    info = file_info(head)
+    info["bytes"] = path.stat().st_size
+    info["name"] = path.name if kind != "og" else f"OG {shot}"
+    return info
+
+
 def job_result(run: Path) -> dict | None:
     """What a finished benchmark job reports: its scalar scores per ``<split>_<tier>``."""
     files = score_files(run)

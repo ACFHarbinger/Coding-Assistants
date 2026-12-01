@@ -12,7 +12,7 @@ import re
 from src.dashboard import bench_annotations, bench_launch, bench_runs
 
 JSON = "application/json; charset=utf-8"
-_RUN = re.compile(r"^/research/bench/runs/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})(?:/(image|annotations))?$")
+_RUN = re.compile(r"^/research/bench/runs/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})(?:/(image|image_info|annotations))?$")
 
 
 def _q(query: dict[str, list[str]], key: str) -> str:
@@ -40,6 +40,9 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
             data, ctype = bench_runs.image_bytes(name, _q(query, "kind") or "gen", file=_q(query, "file"),
                                                  shot=_q(query, "shot"))
             return 200, data, ctype
+        if method == "GET" and action == "image_info":
+            return 200, bench_runs.image_info(name, _q(query, "kind") or "gen", file=_q(query, "file"),
+                                              shot=_q(query, "shot")), JSON
         if method == "GET" and action == "annotations":
             return 200, bench_annotations.load(name), JSON
         if method == "PUT" and action == "annotations":

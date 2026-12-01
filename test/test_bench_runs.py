@@ -154,6 +154,19 @@ class CompareTests(BenchBase):
             with self.assertRaises(JobError, msg=f"{kind} {kw}"):
                 bench_runs.image_path("_agent_claude_bench_child", kind, **kw)
 
+    def test_image_info_reads_headers(self):
+        info = bench_runs.image_info("_agent_claude_bench_child", "gen", file="dev1_cap_s101.png")
+        self.assertEqual((info["format"], info["width"], info["height"], info["colour"], info["bit_depth"], info["alpha"]),
+                         ("png", 8, 8, "RGBA", 8, True))
+        og = bench_runs.image_info("_agent_claude_bench_child", "og", shot="dev1_cap")
+        self.assertEqual(og["name"], "OG dev1_cap")
+        jpeg = bytes.fromhex("ffd8ffe000104a46494600010100000100010000ffc0001108002a00400301220002110103110100")
+        self.assertEqual(bench_runs.file_info(jpeg)["width"], 64)
+        self.assertEqual(bench_runs.file_info(jpeg)["height"], 42)
+        self.assertEqual(bench_runs.file_info(b"nope")["format"], None)
+        with self.assertRaises(JobError):
+            bench_runs.image_info("_agent_claude_bench_child", "gen", file="../run_meta.json")
+
     def test_og_ref_pointing_at_key_or_outside_is_refused(self):
         meta = json.loads((self.child / "run_meta.json").read_text())
         meta["images"][0]["og_ref"] = "../sets_KEY.csv"
@@ -275,6 +288,8 @@ class RouteTests(BenchBase):
         self.assertEqual((status, ctype), (200, "image/jpeg"))
         status, _, _ = self._get("/research/bench/runs/_agent_claude_bench_child/image?kind=gen&file=..%2Fconfig.json")
         self.assertIn(status, (400, 404))
+        status, _, body = self._get("/research/bench/runs/_agent_claude_bench_child/image_info?kind=gen&file=dev1_cap_s101.png")
+        self.assertEqual((status, json.loads(body)["colour"]), (200, "RGBA"))
         status, _, body = self._get("/research/bench/configs")
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["configs"][0]["name"], "cfg_a")
