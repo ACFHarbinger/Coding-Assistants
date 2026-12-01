@@ -27,6 +27,7 @@ import argparse
 import collections
 import fcntl
 import json
+import logging
 import math
 import os
 import queue
@@ -43,7 +44,8 @@ import uuid
 from collections.abc import Callable
 from pathlib import Path
 
-from src.artlab.jobs import JobError, repo_root
+from src.artlab.jobs import JobError, data_root, repo_root
+from src.core.fsm import IllegalTransition, Machine, TransitionLog, TransitionRecord
 
 DEV_SHOTS = ("dev1_cap", "dev2_bucket", "dev3_gym", "dev4_behind", "dev5_cheer_stand",
              "dev6_cheer_shock", "dev7_bikini_up", "dev8_closeup")
@@ -89,6 +91,15 @@ def comfy_url() -> str:
 
 def gpu_lock_path() -> Path:
     return runs_root() / LAB_DIR / "gpu.lock"
+
+
+def transition_log_path() -> Path:
+    """The launcher's hash-chained transition log (``src.core.fsm``): outside the repo.
+
+    ``ROGUE_PLAY_LAUNCHER_LOG`` overrides it; default ``$ROGUE_PLAY_DATA/dashboard/
+    research-runs-transitions.jsonl``."""
+    raw = os.environ.get("ROGUE_PLAY_LAUNCHER_LOG", "").strip()
+    return (Path(raw).expanduser() if raw else data_root() / "dashboard" / "research-runs-transitions.jsonl").resolve()
 
 
 # --------------------------------------------------------------------- helpers
@@ -836,6 +847,24 @@ def default_command(job: dict) -> list[str]:
 
 _PHASE = re.compile(r"^\[style_lab\] phase=(\w+)")
 _TERMINAL = {"done", "failed", "cancelled"}
+# Every status change of a launcher job goes through this table (``RunLauncher._apply``).
+# A same-status write (``running`` again on a later phase line) is not a transition.
+LAUNCHER_FSM = Machine(
+    "research_run",
+    states=("queued", "waiting_gpu", "running", "scoring", "done", "failed", "cancelled"),
+    initial="queued",
+    terminal=_TERMINAL,
+    transitions={
+        "queued": {"waiting_gpu", "cancelled", "failed"},
+        "waiting_gpu": {"running", "cancelled", "failed"},
+        "running": {"scoring", "done", "failed", "cancelled"},
+        "scoring": {"running", "done", "failed", "cancelled"},
+        "done": set(),
+        "failed": set(),
+        "cancelled": set(),
+    },
+)
+_logger = logging.getLogger(__name__)
 
 
 def _slot_view(slot: dict) -> dict:
@@ -851,15 +880,25 @@ class RunLauncher:
     with that lock. ``slot_up`` tells whether a slot's ComfyUI answers; slots that do not are
     skipped (default: checked for the pool, not for an explicit ``slots``/``lock_path``).
     ``interrupt`` stops the prompt a cancelled job left running on its slot's ComfyUI (default
-    for the pool: ``POST <url>/interrupt``; none for an explicit ``slots``/``lock_path``)."""
+    for the pool: ``POST <url>/interrupt``; none for an explicit ``slots``/``lock_path``).
+
+    Status changes are checked against ``LAUNCHER_FSM`` and appended to ``transition_log``
+    (a path or a ``TransitionLog``; default ``transition_log_path()``, read when the first
+    job is queued). An illegal change (e.g. a worker reaching ``waiting_gpu`` after a
+    queued job was cancelled) is refused: the job keeps its state and fields, the refusal
+    goes in the log and the job's log tail, and the worker thread carries on. A log write
+    that fails never blocks or fails the job; it is reported in the job's log tail."""
 
     def __init__(self, *, command: Callable[[dict], list[str]] = default_command,
                  health: Callable[[], bool] = comfy_up, lock_path: Callable[[], Path] | None = None,
                  slots: Callable[[], list[dict]] | None = None,
                  slot_up: Callable[[dict], bool] | None = None,
                  interrupt: Callable[[dict], None] | None = None,
-                 tail: int = 60, lock_poll: float = 0.5) -> None:
+                 tail: int = 60, lock_poll: float = 0.5,
+                 transition_log: str | os.PathLike | TransitionLog | None = None) -> None:
         self._command = command
+        self._fsm = LAUNCHER_FSM
+        self._transition_log = transition_log
         self._health = health
         if slots is None and lock_path is not None:
             def slots() -> list[dict]:
@@ -961,8 +1000,7 @@ class RunLauncher:
                 return self._view(job)
             self._cancel.add(job_id)
             if job["status"] == "queued":
-                job["status"] = "cancelled"
-                job["ended"] = time.time()
+                self._apply(job, {"status": "cancelled", "ended": time.time()})
             proc = self._procs.get(job_id)
         if proc is not None:
             _terminate(proc)
@@ -987,6 +1025,7 @@ class RunLauncher:
                "slot": None}
         self._jobs[jid] = job
         self._order.append(jid)
+        self._record(job, None, "queued", {"run": request["run"]})
         self._ensure_worker()
         self._queue.put(jid)
         return self._view(job)
@@ -1056,9 +1095,43 @@ class RunLauncher:
         out["log_tail"] = list(job["log_tail"])
         return out
 
-    def _set(self, jid: str, **fields) -> None:
+    def _set(self, jid: str, **fields) -> bool:
         with self._mutex:
-            self._jobs[jid].update(fields)
+            return self._apply(self._jobs[jid], fields)
+
+    # -- state machine (the caller holds the mutex)
+    def transitions(self) -> TransitionLog:
+        if not isinstance(self._transition_log, TransitionLog):
+            self._transition_log = TransitionLog(self._transition_log or transition_log_path())
+        return self._transition_log
+
+    def _apply(self, job: dict, fields: dict) -> bool:
+        """The one place a job's status changes. False (and nothing applied) when refused."""
+        new = fields.get("status")
+        current = job["status"]
+        if new is not None and new != current:
+            meta = {k: fields[k] for k in ("error", "returncode") if fields.get(k) is not None}
+            try:
+                self._fsm.check(current, new)
+            except IllegalTransition as exc:
+                self._record(job, current, new, {"reason": str(exc), **meta}, kind="refused")
+                job["log_tail"].append(f"[launcher] refused {current} -> {new}")
+                _logger.warning("research run %s: refused %s -> %s", job["id"], current, new)
+                return False
+            self._record(job, current, new, meta)
+        job.update(fields)
+        return True
+
+    def _record(self, job: dict, current: str | None, new: str, meta: dict, kind: str = "transition") -> None:
+        try:
+            if kind == "transition":
+                record = self._fsm.advance(current, new, entity=job["id"], **meta)
+            else:
+                record = TransitionRecord(self._fsm.name, job["id"], current, new, time.time(), dict(meta))
+            self.transitions().append(record, kind=kind)
+        except (OSError, ValueError) as exc:  # the audit log never blocks or fails a job
+            job["log_tail"].append(f"[launcher] transition log not written: {exc}")
+            _logger.warning("research run %s: transition log not written: %s", job["id"], exc)
 
     def _log(self, jid: str, line: str) -> None:
         with self._mutex:
@@ -1082,7 +1155,8 @@ class RunLauncher:
         if self._cancelled(jid):
             self._set(jid, status="cancelled", ended=self._jobs[jid]["ended"] or time.time())
             return
-        self._set(jid, status="waiting_gpu", started=time.time())
+        if not self._set(jid, status="waiting_gpu", started=time.time()):
+            return  # cancelled while queued, after the check above: it stays cancelled
         pool = list(self._slots())
         slots = pool
         if self._slot_up is not None:
