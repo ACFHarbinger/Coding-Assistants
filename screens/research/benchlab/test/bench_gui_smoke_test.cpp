@@ -384,5 +384,6 @@ int main(int argc, char** argv) {
   shot(w, "benchlab_step3_inspect_rgba_alpha");
 
   std::cout << "bench_gui_smoke_test: " << g_checks << " checks passed\n";
+  delete w;  // the screen does not own its widget (the main window does); free the web view before QApplication
   return 0;
 }

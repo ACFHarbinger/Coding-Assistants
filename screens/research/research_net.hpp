@@ -41,6 +41,7 @@ class ResearchClient : public QObject {
 
   void set_endpoint(const QString& base_url, const QString& auth_header = QString());
   QString base_url() const { return base_url_; }
+  QString auth_header() const { return auth_header_; }
 
   // Every request is aborted when no byte moves for this long, and its callback
   // runs with status 0 and `timed_out`. Without it one hung request never

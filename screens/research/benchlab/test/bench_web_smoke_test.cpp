@@ -1,0 +1,231 @@
+// Offscreen smoke test for the Bench Lab web panel (Qt WebEngine). A fake control server
+// serves dashboard/web/benchlab/* and the step-4/5 JSON fixtures (generated from the real
+// control code); the test loads a page in WebPanel, waits for window.benchlabReady and
+// checks what the page rendered, and that data requests carried the bearer header.
+//
+// Usage: bench_web_smoke_test [page.html]   (default analytics.html; lab.html for step 5)
+// Set RP_BENCH_SHOT_DIR to save a screenshot (QWidget::grab).
+
+#include <QApplication>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QPixmap>
+#include <QScreen>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QUrl>
+
+#include <cstdlib>
+#include <functional>
+#include <iostream>
+#include <string>
+#include <vector>
+
+#include "benchlab/bench_web.hpp"
+#include "dashboard/testutil/isolated_settings.hpp"
+
+using rp::dashboard::research::bench::WebPanel;
+
+namespace {
+
+int g_checks = 0;
+void expect(bool cond, const std::string& msg) {
+  ++g_checks;
+  if (!cond) {
+    std::cerr << "FAIL: " << msg << "\n";
+    std::exit(1);
+  }
+}
+
+bool wait_until(const std::function<bool()>& pred, int ms) {
+  QElapsedTimer t;
+  t.start();
+  while (!pred()) {
+    if (t.elapsed() > ms) return false;
+    QApplication::processEvents(QEventLoop::AllEvents, 30);
+  }
+  return true;
+}
+
+QByteArray read_file(const QString& path) {
+  QFile f(path);
+  return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+struct Seen {
+  QString path;
+  QByteArray auth;
+};
+
+class FakeControl : public QObject {
+ public:
+  FakeControl() {
+    server_.listen(QHostAddress::LocalHost, 0);
+    QObject::connect(&server_, &QTcpServer::newConnection, this, [this]() {
+      while (QTcpSocket* s = server_.nextPendingConnection()) {
+        QObject::connect(s, &QTcpSocket::readyRead, this, [this, s]() { on_data(s); });
+        QObject::connect(s, &QTcpSocket::disconnected, s, &QObject::deleteLater);
+      }
+    });
+  }
+  QString url() const { return QStringLiteral("http://127.0.0.1:%1").arg(server_.serverPort()); }
+  std::vector<Seen> seen;
+  int jobs_polls = 0;
+
+ private:
+  void on_data(QTcpSocket* s) {
+    QByteArray& buf = pending_[s];
+    buf += s->readAll();
+    const int end = buf.indexOf("\r\n\r\n");
+    if (end < 0) return;
+    const QList<QByteArray> lines = buf.left(end).split('\n');
+    pending_.remove(s);
+    const QList<QByteArray> first = lines.value(0).trimmed().split(' ');
+    const QUrl u(QString::fromUtf8(first.value(1)));
+    QByteArray auth;
+    for (const auto& l : lines) {
+      if (l.toLower().startsWith("authorization:")) auth = l.mid(14).trimmed();
+    }
+    seen.push_back({u.path(), auth});
+    QByteArray type = "application/json";
+    int status = 200;
+    const QByteArray body = route(u, auth, status, type);
+    s->write("HTTP/1.1 " + QByteArray::number(status) + " X\r\nContent-Type: " + type + "\r\nContent-Length: " +
+             QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body);
+    s->flush();
+    s->disconnectFromHost();
+  }
+
+  QByteArray fixture(const QString& name) { return read_file(QStringLiteral(RP_BENCH_FIXTURE_DIR) + "/" + name); }
+
+  QByteArray route(const QUrl& u, const QByteArray& auth, int& status, QByteArray& type) {
+    const QString p = u.path();
+    if (p.startsWith("/benchlab/")) {
+      const QString rel = p.mid(10);
+      if (rel.contains("..")) {
+        status = 404;
+        return "{}";
+      }
+      const QByteArray data = read_file(QStringLiteral(RP_BENCH_WEB_DIR) + "/" + rel);
+      if (data.isEmpty()) {
+        status = 404;
+        return "{}";
+      }
+      type = rel.endsWith(".html") ? "text/html; charset=utf-8"
+             : rel.endsWith(".css") ? "text/css"
+                                    : "text/javascript";
+      return data;
+    }
+    if (auth != "Bearer test-token") {  // data routes need the bearer, like the real server
+      status = 401;
+      return "{\"error\":\"unauthorized\"}";
+    }
+    if (p == "/research/bench/analytics") return fixture("bench_analytics.json");
+    if (p == "/research/bench/embedding") return fixture("bench_embedding.json");
+    if (p == "/research/bench/training") return fixture("bench_training_list.json");
+    if (p == "/research/bench/training/demo_lora") return fixture("bench_training_demo.json");
+    if (p == "/research/runs") return fixture("bench_runs.json");
+    if (p == "/research/runs/lineage") return fixture("bench_lineage.json");
+    if (p == "/research/runs/jobs") {
+      ++jobs_polls;
+      return fixture("bench_jobs.json");
+    }
+    if (p == "/research/gpu-lock") return "{\"slots\":[{\"index\":0,\"held\":false}]}";
+    status = 404;
+    return "{\"error\":\"not found\"}";
+  }
+
+  QTcpServer server_;
+  QHash<QTcpSocket*, QByteArray> pending_;
+};
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
+  QApplication app(argc, argv);
+  const QString page = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QStringLiteral("analytics.html");
+  expect(WebPanel::has_engine(), "built with Qt WebEngine");
+  FakeControl fake;
+  auto* panel = new WebPanel(page);
+  panel->set_endpoint(fake.url(), "Bearer test-token");
+  panel->resize(1600, 1000);
+  panel->show();  // first show loads the page
+  expect(wait_until([&] { return panel->loaded(); }, 30000), "page loaded: " + panel->page_url().toStdString());
+
+  QString ready;
+  const bool got = wait_until([&] {
+    panel->run_js("JSON.stringify(window.benchlabReady || null)", [&](const QString& v) { ready = v; });
+    QElapsedTimer t;
+    t.start();
+    while (t.elapsed() < 150) QApplication::processEvents(QEventLoop::AllEvents, 20);
+    return !ready.isEmpty() && ready != "null";
+  }, 45000);
+  expect(got, "page reported ready");
+  std::cout << "benchlabReady = " << ready.toStdString() << "\n";
+  const QJsonObject r = QJsonDocument::fromJson(ready.toUtf8()).object();
+  expect(!r.contains("error"), "no page error: " + r.value("error").toString().toStdString());
+
+  if (page == "analytics.html") {
+    expect(r.value("runs").toInt() == 3, "3 scored runs rendered");
+    expect(r.value("perImage").toInt() == 12, "12 per-image score rows (3 runs x 4, missing images still scored rows)");
+    const QString embed = r.value("embed").toString(), surface = r.value("surface").toString();
+    expect(embed == "3d" || embed == "2d", "embedding rendered (" + embed.toStdString() + ")");
+    expect(surface == "3d" || surface == "2d", "landscape rendered (" + surface.toStdString() + ")");
+    QString counts;
+    panel->run_js("JSON.stringify({rows: document.querySelectorAll('#p-table tbody tr').length,"
+                  " pcs: document.querySelectorAll('#p-parallel .pc').length,"
+                  " dots: document.querySelectorAll('#p-scatter .dot').length,"
+                  " pd: document.querySelectorAll('#p-persist .pd').length,"
+                  " alerts: document.querySelectorAll('#p-health li').length})",
+                  [&](const QString& v) { counts = v; });
+    expect(wait_until([&] { return !counts.isEmpty(); }, 5000), "DOM counts");
+    std::cout << "dom = " << counts.toStdString() << "\n";
+    const QJsonObject c = QJsonDocument::fromJson(counts.toUtf8()).object();
+    // The default score key is dev_t1: the child run only has dev_t2, so it has no line or dots.
+    expect(c.value("rows").toInt() == 3 && c.value("pcs").toInt() == 2, "table rows + parallel lines per dev_t1 run");
+    expect(c.value("dots").toInt() == 8, "per-image scatter dots (dev_t1)");
+    expect(c.value("pd").toInt() >= 2 && c.value("alerts").toInt() >= 2, "persistence pairs + health alerts");
+    // Linking: selecting a run in the store marks its table row.
+    QString sel;
+    panel->run_js("window.benchlab.store.set({selectedRun: '_agent_claude_bench_cfg4'}); 'ok'", nullptr);
+    wait_until([] { return false; }, 300);
+    panel->run_js("document.querySelectorAll('#p-table tr.sel').length + ',' + document.querySelectorAll('#p-parallel .pc.dim').length",
+                  [&](const QString& v) { sel = v; });
+    expect(wait_until([&] { return !sel.isEmpty(); }, 5000) && sel == "1,1", "store selection links table + parallel (" +
+                                                                              sel.toStdString() + ")");
+  } else {
+    expect(r.value("panels").toInt() >= 10, "lab renders at least 10 panels");
+    expect(wait_until([&] { return fake.jobs_polls >= 2; }, 12000), "lab polls the job queue live");
+  }
+
+  int data_requests = 0, with_bearer = 0;
+  for (const auto& s : fake.seen) {
+    if (!s.path.startsWith("/research/")) continue;
+    ++data_requests;
+    with_bearer += s.auth == "Bearer test-token" ? 1 : 0;
+  }
+  expect(data_requests >= 3 && data_requests == with_bearer, "every data request carried the bearer");
+
+  const QString dir = qEnvironmentVariable("RP_BENCH_SHOT_DIR");
+  if (!dir.isEmpty()) {
+    QDir().mkpath(dir);
+    wait_until([] { return false; }, 800);
+    // GPU-composited web content is not in QWidget::grab(); on a real X server (Xvfb) read
+    // the window back from the screen instead.
+    const QPixmap shot = QGuiApplication::platformName() == "xcb" ? panel->screen()->grabWindow(panel->winId())
+                                                                   : panel->grab();
+    shot.save(dir + "/benchlab_web_" + QString(page).replace(".html", "") + ".png");
+  }
+  // Keep the window up for an external screenshot (e.g. `import -window root` on Xvfb).
+  if (const int hold = qEnvironmentVariableIntValue("RP_BENCH_HOLD_MS"); hold > 0) {
+    std::cout << "holding " << hold << " ms\n" << std::flush;
+    wait_until([] { return false; }, hold);
+  }
+  std::cout << "bench_web_smoke_test(" << page.toStdString() << "): " << g_checks << " checks passed\n";
+  delete panel;
+  return 0;
+}

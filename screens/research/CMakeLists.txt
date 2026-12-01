@@ -87,6 +87,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     benchlab/bench_annotate.hpp
     benchlab/bench_inspect.cpp
     benchlab/bench_inspect.hpp
+    benchlab/bench_web.cpp
+    benchlab/bench_web.hpp
   )
   set_target_properties(research_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(research_qt PUBLIC
@@ -103,6 +105,42 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     target_compile_definitions(research_qt PRIVATE RP_DASHBOARD_HAS_API_CLIENT=1)
   endif()
   target_compile_options(research_qt PRIVATE -Wall -Wextra -Wpedantic)
+
+  # Bench Lab web panel (steps 4-5): Qt WebEngine is optional. Debian/Ubuntu ship it in
+  # qt6-webengine-dev; without root, the dev files can be unpacked next to the system's
+  # runtime libraries (see benchlab/README.md) and found through RP_QT_WEBENGINE_CMAKE_DIR.
+  option(RP_DASHBOARD_WEBENGINE "Build the Bench Lab web panel with Qt WebEngine when found" ON)
+  set(RP_QT_WEBENGINE_CMAKE_DIR "$ENV{HOME}/.local/opt/qt6-webengine-dev/root/usr/lib/x86_64-linux-gnu/cmake"
+      CACHE PATH "Extra lib/cmake folder holding Qt6WebEngineWidgets (local unpack of qt6-webengine-dev)")
+  if(RP_DASHBOARD_WEBENGINE)
+    foreach(_rp_mod WebEngineWidgets WebEngineCore WebChannel Positioning WebEngineCoreTools)
+      if(NOT Qt6${_rp_mod}_DIR AND EXISTS "${RP_QT_WEBENGINE_CMAKE_DIR}/Qt6${_rp_mod}")
+        set(Qt6${_rp_mod}_DIR "${RP_QT_WEBENGINE_CMAKE_DIR}/Qt6${_rp_mod}" CACHE PATH "" FORCE)
+      endif()
+    endforeach()
+    find_package(Qt6 QUIET COMPONENTS WebEngineWidgets)
+  endif()
+  if(RP_DASHBOARD_WEBENGINE AND TARGET Qt6::WebEngineWidgets)
+    target_link_libraries(research_qt PUBLIC Qt6::WebEngineWidgets)
+    target_compile_definitions(research_qt PRIVATE RP_BENCH_HAS_WEBENGINE=1)
+    message(STATUS "Bench Lab web panel: Qt WebEngine found")
+    if(BUILD_TESTING)
+      add_executable(bench_web_smoke_test benchlab/test/bench_web_smoke_test.cpp)
+      target_link_libraries(bench_web_smoke_test PRIVATE research_qt)
+      target_compile_definitions(bench_web_smoke_test PRIVATE RP_BENCH_HAS_WEBENGINE=1
+        RP_BENCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/benchlab/test/fixtures"
+        RP_BENCH_WEB_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../web/benchlab")
+      target_compile_options(bench_web_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
+      add_test(NAME bench_web_smoke_test COMMAND bench_web_smoke_test analytics.html)
+      # Offscreen, GPU off: the pages take their 2D fallbacks (SwiftShader WebGL crashes the
+      # in-process GPU thread under the offscreen platform). The sandbox needs user namespaces.
+      set_tests_properties(bench_web_smoke_test PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox --disable-gpu"
+        TIMEOUT 120)
+    endif()
+  else()
+    message(STATUS "Bench Lab web panel: Qt WebEngine not found (the Analytics/Lab tabs show a notice)")
+  endif()
 
   if(BUILD_TESTING)
     add_executable(research_gui_smoke_test test/research_gui_smoke_test.cpp)

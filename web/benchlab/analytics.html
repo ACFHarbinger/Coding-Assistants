@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bench Lab · Analytics</title>
+<link rel="stylesheet" href="benchlab.css">
+</head>
+<body>
+<header>
+  <h1>Bench Lab · Analytics</h1>
+  <label>metric <select id="metric"></select></label>
+  <label>score <select id="scorekey"></select></label>
+  <label>kind <select id="kind"><option value="all">all runs</option><option value="benchmark">benchmark</option><option value="style_lab">style lab</option></select></label>
+  <span class="muted" id="summary"></span>
+</header>
+<main class="grid" id="grid"></main>
+<script type="module">
+import { api, colourFor, el, fmt, panel, ready, store } from "./benchlab.js";
+import { bars, heatmap, lineChart, parallel, persistenceDiagram, scatter, table } from "./charts.js";
+import { points3d, surface3d } from "./three_panels.js";
+
+const grid = document.getElementById("grid");
+const P = {
+  table: panel(grid, "Runs × metrics", { id: "p-table", note: "click = select · shift-click = filter", span: 2 }),
+  bars: panel(grid, "Composite by run", { id: "p-bars" }),
+  parallel: panel(grid, "Parameter space", { id: "p-parallel", note: "sampling params → metric", span: 2 }),
+  scatter: panel(grid, "Per-image scores", { id: "p-scatter", note: "dino_style_cos × siglip_cos" }),
+  embed: panel(grid, "Image embedding (PCA 3D)", { id: "p-embed", note: "OG = white", span: 2 }),
+  curves: panel(grid, "Training curves", { id: "p-curves", span: 2 }),
+  health: panel(grid, "Training health", { id: "p-health" }),
+  surface: panel(grid, "Loss landscape (3D)", { id: "p-surface" }),
+  contour: panel(grid, "Landscape map + trajectory", { id: "p-contour" }),
+  persistence: panel(grid, "Basins (0-dim persistence)", { id: "p-persist" }),
+};
+
+let data = null;
+const metricSel = document.getElementById("metric"), keySel = document.getElementById("scorekey"), kindSel = document.getElementById("kind");
+
+function score(run, key, metric) { return run.scores[key] ? run.scores[key][metric] : undefined; }
+
+function renderRuns() {
+  const metric = metricSel.value || "composite_score", key = keySel.value;
+  const runs = data.runs.filter((r) => kindSel.value === "all" || r.kind === kindSel.value);
+  const rows = runs.map((r) => ({ run: r.name, kind: r.kind, base: r.base || "", value: score(r, key, metric),
+    ...Object.fromEntries(data.metrics.map((m) => [m, score(r, key, m)])),
+    notes: Object.values(r.labels || {}).reduce((a, b) => a + b, 0) }));
+  table(P.table.body, [
+    { key: "run", label: "run" }, { key: "kind", label: "kind" }, { key: "base", label: "base" },
+    ...data.metrics.map((m) => ({ key: m, label: m.replace(/_cos$/, "").replace("composite_score", "composite"), fmt: (v) => fmt(v, 4) })),
+    { key: "notes", label: "annot." },
+  ], rows);
+  const withVal = rows.filter((r) => Number.isFinite(r.value)).sort((a, b) => b.value - a.value).slice(0, 40);
+  bars(P.bars.body, withVal.map((r) => ({ key: r.run, value: r.value, run: r.run })), { label: `${metric} (${key})` });
+  P.bars.setStatus(`${withVal.length} runs`);
+  const axes = [...data.params.filter((p) => runs.filter((r) => Number.isFinite(r.params[p])).length >= 2).slice(0, 7), metric];
+  const prow = runs.filter((r) => Number.isFinite(score(r, key, metric)))
+    .map((r) => ({ run: r.name, values: { ...r.params, [metric]: score(r, key, metric) } }));
+  if (axes.length > 1 && prow.length) parallel(P.parallel.body, prow, axes, { colourAxis: metric });
+  else P.parallel.body.replaceChildren(el("div", { class: "empty", text: "No run has numeric sampling params in its config yet." }));
+  const pts = data.per_image.filter((p) => p.score === key && Number.isFinite(p.dino_style_cos) && Number.isFinite(p.siglip_cos))
+    .filter((p) => kindSel.value === "all" || runs.some((r) => r.name === p.run))
+    .map((p) => ({ x: p.dino_style_cos, y: p.siglip_cos, run: p.run, key: p.file, label: `${p.run} · ${p.file}` }));
+  if (pts.length) scatter(P.scatter.body, pts, { xLabel: "dino_style_cos", yLabel: "siglip_cos" });
+  else P.scatter.body.replaceChildren(el("div", { class: "empty", text: "No per-image scores for this score key." }));
+  P.scatter.setStatus(`${pts.length} images`);
+  [P.table, P.bars, P.parallel, P.scatter].forEach((p) => p.touch());
+}
+
+async function renderEmbedding(runNames) {
+  if (!runNames.length) { P.embed.body.replaceChildren(el("div", { class: "empty", text: "No benchmark run to embed." })); return; }
+  P.embed.setStatus("computing…");
+  try {
+    const emb = await api(`/research/bench/embedding?dims=3&runs=${encodeURIComponent(runNames.join(","))}`);
+    const pts = emb.points.map((p) => ({ ...p, tip: [p.kind === "og" ? `OG ${p.shot}` : `${p.run} · ${p.file}`,
+      `PC1 ${fmt(p.xyz[0], 2)} · PC2 ${fmt(p.xyz[1], 2)} · PC3 ${fmt(p.xyz[2], 2)}`, `computed: ${emb.method} on ${emb.features}`] }));
+    const res = points3d(P.embed.body, pts);
+    P.embed.setStatus(`${emb.points.length} images · ${res.mode} · explained ${emb.explained.map((e) => (e * 100).toFixed(0) + "%").join(" / ")}`);
+    P.embed.touch();
+    window.benchlabEmbedMode = res.mode;
+  } catch (err) {
+    P.embed.setStatus(String(err.message || err), "err");
+  }
+}
+
+async function renderTraining() {
+  const list = await api("/research/bench/training");
+  if (!list.runs.length) {
+    for (const p of [P.curves, P.health, P.surface, P.contour, P.persistence]) {
+      p.body.replaceChildren(el("div", { class: "empty", text: `No training runs under ${list.root}. Contract: metrics.jsonl (+ landscape.json, trajectory.json).` }));
+    }
+    return;
+  }
+  const pick = el("select", {}, list.runs.map((r) => el("option", { value: r.name, text: `${r.name}${r.synthetic ? " (synthetic)" : ""}` })));
+  P.curves.root.querySelector("header").append(pick);
+  const show = async (name) => {
+    const run = await api(`/research/bench/training/${encodeURIComponent(name)}`);
+    store.set({ trainingRun: name });
+    const lossKeys = Object.keys(run.curves).filter((k) => /loss/.test(k));
+    const series = (lossKeys.length ? lossKeys : Object.keys(run.curves).slice(0, 3)).map((k) => ({ key: k, points: run.curves[k] }));
+    lineChart(P.curves.body, series, { yLog: true, smooth: 0.8, yLabel: "loss (log, EMA 0.8)" });
+    P.curves.setStatus(`${run.steps} steps · ${Object.keys(run.curves).join(", ")}`);
+    P.health.body.replaceChildren(el("ul", { class: "alerts" },
+      run.alerts.length ? run.alerts.map((a) => el("li", { class: a.level, text: `${a.kind}: ${a.text}` }))
+                        : [el("li", { text: "no alerts (non-finite, grad spikes, overfit, reward stagnation)" })]),
+      el("dl", { class: "kv" }, Object.entries(run.meta.params || {}).flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: String(v) })])));
+    if (run.landscape) {
+      const a = run.landscape.analysis;
+      const res = surface3d(P.surface.body, run.landscape, { trajectory: run.trajectory, minimum: a && a.min });
+      P.surface.setStatus(`${res.mode} · ${run.landscape.method || ""}`);
+      heatmap(P.contour.body, run.landscape, { trajectory: run.trajectory, marker: a && a.min });
+      P.contour.setStatus(a ? `min ${fmt(a.min.loss)} at (${fmt(a.min.x, 2)}, ${fmt(a.min.y, 2)}) · ${a.basin} (sharpness ${fmt(a.sharpness, 1)})` : "");
+      if (a) {
+        persistenceDiagram(P.persistence.body, a.persistence);
+        P.persistence.setStatus(`${a.n_significant} significant / ${a.n_basins} basins`);
+      }
+      window.benchlabSurfaceMode = res.mode;
+    } else {
+      for (const p of [P.surface, P.contour, P.persistence]) p.body.replaceChildren(el("div", { class: "empty", text: "This run has no landscape.json." }));
+    }
+    [P.curves, P.health, P.surface, P.contour, P.persistence].forEach((p) => p.touch());
+  };
+  pick.addEventListener("change", () => show(pick.value));
+  await show(list.runs[0].name);
+}
+
+async function main() {
+  data = await api("/research/bench/analytics");
+  const keys = [...new Set(data.runs.flatMap((r) => Object.keys(r.scores)))].sort();
+  metricSel.replaceChildren(...data.metrics.map((m) => el("option", { value: m, text: m, selected: m === "composite_score" })));
+  keySel.replaceChildren(...keys.map((k) => el("option", { value: k, text: k, selected: k === "dev_t1" })));
+  document.getElementById("summary").textContent =
+    `${data.runs.length} scored runs · ${data.per_image.length} scored images · ${data.params.length} params`;
+  for (const s of [metricSel, keySel, kindSel]) s.addEventListener("change", renderRuns);
+  renderRuns();
+  const benchRuns = data.runs.filter((r) => r.kind === "benchmark").slice(-6).map((r) => r.name);
+  await Promise.all([renderEmbedding(benchRuns), renderTraining().catch((e) => P.curves.setStatus(String(e.message || e), "err"))]);
+  ready({ page: "analytics", runs: data.runs.length, perImage: data.per_image.length,
+          embed: window.benchlabEmbedMode || null, surface: window.benchlabSurfaceMode || null });
+}
+
+main().catch((err) => {
+  document.getElementById("summary").textContent = `error: ${err.message || err}`;
+  ready({ page: "analytics", error: String(err.message || err) });
+});
+</script>
+</body>
+</html>
