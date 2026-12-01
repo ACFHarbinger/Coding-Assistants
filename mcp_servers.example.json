@@ -1,0 +1,70 @@
+{
+  "mcpServers": {
+    "krita-mcp": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/krita-mcp",
+        "python",
+        "server.py"
+      ],
+      "env": {}
+    },
+    "opentoonz-mcp": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/opentoonz-mcp",
+        "python",
+        "server.py"
+      ],
+      "env": {}
+    },
+    "blender-mcp": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/blender-mcp",
+        "python",
+        "server.py"
+      ],
+      "env": {}
+    },
+    "inkscape-mcp": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/inkscape-mcp",
+        "python",
+        "server.py"
+      ],
+      "env": {}
+    },
+    "audio-video-mcp": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/audio-video-mcp",
+        "python",
+        "server.py"
+      ],
+      "env": {}
+    },
+    "sprites-godot-mcp": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/sprites-godot-mcp",
+        "python",
+        "server.py"
+      ],
+      "env": {}
+    }
+  }
+}
