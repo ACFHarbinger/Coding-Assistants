@@ -17,13 +17,13 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-from infra.cloud import generate_lock
+from infra.cloud import banned_assets, generate_lock
 from infra.cloud.gcp import parity_gate
 from infra.cloud.gcp.billing_killswitch import main as killswitch
 
 
 class CloudManifestAndLockTests(unittest.TestCase):
-    def test_committed_lock_and_models_toml_exclude_refstyle_and_host_paths(self) -> None:
+    def test_committed_lock_and_models_toml_exclude_banned_lora_and_host_paths(self) -> None:
         lock_path = REPO / "infra/cloud/comfy.lock"
         models_path = REPO / "infra/cloud/models.toml"
         lock_text = lock_path.read_text(encoding="utf-8")
@@ -39,15 +39,16 @@ class CloudManifestAndLockTests(unittest.TestCase):
         self.assertEqual(manifest["schema"], "rp-models-manifest@1")
         self.assertEqual(manifest["default_profile"], "t1_style_lab")
         for item in manifest["models"]:
-            self.assertNotIn("refstyle", item["loader_path"].lower())
-            self.assertNotIn("refstyle", item["id"].lower())
+            self.assertFalse(banned_assets.contains_banned(item["loader_path"]))
+            self.assertFalse(banned_assets.contains_banned(item["id"]))
+            self.assertFalse(banned_assets.is_banned_weight(item["sha256"]))
             self.assertEqual(item["tier_scope"], "t1")
             self.assertEqual(len(item["sha256"]), 64)
             if item["category"] == "loras":
                 self.assertTrue(item["upload_requires_approval"])
                 self.assertEqual(item["visibility"], "private_gcs")
 
-    def test_generate_lock_synthetic_repo_excludes_refstyle_and_hashes_accurately(self) -> None:
+    def test_generate_lock_synthetic_repo_excludes_banned_lora_and_hashes_accurately(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "ComfyUI"
             root.mkdir(parents=True)
@@ -81,9 +82,9 @@ class CloudManifestAndLockTests(unittest.TestCase):
                 p = models_dir / rel
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_bytes(f"weights:{rel}".encode())
-            # Add forbidden RefStyle LoRA to confirm hard exclusion even under scope=all
-            refstyle = models_dir / "loras" / "BANNED_STYLE_LORA.safetensors"
-            refstyle.write_bytes(b"forbidden")
+            # Add the placeholder-named banned LoRA to confirm hard exclusion even under scope=all
+            banned = models_dir / "loras" / "BANNED_STYLE_LORA.safetensors"
+            banned.write_bytes(b"forbidden")
 
             lock = generate_lock.build_comfy_lock(root)
             by_name = {n["name"]: n for n in lock["custom_nodes"]}
@@ -220,7 +221,7 @@ class ParityGateAndScriptsTests(unittest.TestCase):
                 "schema": "rp-models-manifest@1",
                 "generated_at": "2026-12-01T00:00:00Z",
                 "default_profile": "t1_style_lab",
-                "excluded_patterns": ["BANNED_STYLE_LORA"],
+                **banned_assets.manifest_fields(),
                 "profiles": {"t1_style_lab": {"tier_scope": "t1", "required": ["wai"]}},
                 "models": [
                     {
@@ -284,3 +285,15 @@ class ParityGateAndScriptsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BannedAssetsTests(unittest.TestCase):
+    def test_hash_needle_matches_substring_case_insensitively(self) -> None:
+        needles = ((4, hashlib.sha256(b"zorp").hexdigest()),)
+        self.assertTrue(banned_assets.contains_banned("loras/ZORP_style-v1.safetensors", needles))
+        self.assertFalse(banned_assets.contains_banned("loras/zor_p.safetensors", needles))
+
+    def test_placeholder_and_weight_hash_are_blocked(self) -> None:
+        self.assertTrue(banned_assets.contains_banned("loras/Banned_Style_LoRA.safetensors"))
+        self.assertTrue(banned_assets.is_banned_weight(next(iter(banned_assets.WEIGHT_SHA256)).upper()))
+        self.assertFalse(banned_assets.contains_banned("loras/ref_char_01.safetensors"))
