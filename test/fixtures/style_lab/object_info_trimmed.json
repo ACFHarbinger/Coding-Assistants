@@ -780,6 +780,165 @@
    "MODEL"
   ]
  },
+ "IPAdapterCombineEmbeds": {
+  "input": {
+   "optional": {
+    "embed2": [
+     "EMBEDS",
+     {}
+    ],
+    "embed3": [
+     "EMBEDS",
+     {}
+    ],
+    "embed4": [
+     "EMBEDS",
+     {}
+    ],
+    "embed5": [
+     "EMBEDS",
+     {}
+    ]
+   },
+   "required": {
+    "embed1": [
+     "EMBEDS",
+     {}
+    ],
+    "method": [
+     [
+      "concat",
+      "add",
+      "subtract",
+      "average",
+      "norm average",
+      "max",
+      "min"
+     ],
+     {}
+    ]
+   }
+  },
+  "output": [
+   "EMBEDS"
+  ]
+ },
+ "IPAdapterEmbeds": {
+  "input": {
+   "optional": {
+    "attn_mask": [
+     "MASK",
+     {}
+    ],
+    "clip_vision": [
+     "CLIP_VISION",
+     {}
+    ],
+    "neg_embed": [
+     "EMBEDS",
+     {}
+    ]
+   },
+   "required": {
+    "embeds_scaling": [
+     [
+      "V only",
+      "K+V",
+      "K+V w/ C penalty",
+      "K+mean(V) w/ C penalty"
+     ],
+     {}
+    ],
+    "end_at": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ],
+    "ipadapter": [
+     "IPADAPTER",
+     {}
+    ],
+    "model": [
+     "MODEL",
+     {}
+    ],
+    "pos_embed": [
+     "EMBEDS",
+     {}
+    ],
+    "start_at": [
+     "FLOAT",
+     {
+      "default": 0.0
+     }
+    ],
+    "weight": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ],
+    "weight_type": [
+     [
+      "linear",
+      "ease in",
+      "ease out",
+      "ease in-out",
+      "reverse in-out",
+      "weak input",
+      "weak output",
+      "weak middle",
+      "strong middle",
+      "style transfer",
+      "composition",
+      "strong style transfer",
+      "style and composition",
+      "style transfer precise",
+      "composition precise"
+     ],
+     {}
+    ]
+   }
+  },
+  "output": [
+   "MODEL"
+  ]
+ },
+ "IPAdapterEncoder": {
+  "input": {
+   "optional": {
+    "clip_vision": [
+     "CLIP_VISION",
+     {}
+    ],
+    "mask": [
+     "MASK",
+     {}
+    ]
+   },
+   "required": {
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "ipadapter": [
+     "IPADAPTER",
+     {}
+    ],
+    "weight": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ]
+   }
+  },
+  "output": [
+   "EMBEDS",
+   "EMBEDS"
+  ]
+ },
  "IPAdapterMS": {
   "input": {
    "optional": {
@@ -901,6 +1060,106 @@
    "IPADAPTER"
   ]
  },
+ "IPAdapterTiled": {
+  "input": {
+   "optional": {
+    "attn_mask": [
+     "MASK",
+     {}
+    ],
+    "clip_vision": [
+     "CLIP_VISION",
+     {}
+    ],
+    "image_negative": [
+     "IMAGE",
+     {}
+    ]
+   },
+   "required": {
+    "combine_embeds": [
+     [
+      "concat",
+      "add",
+      "subtract",
+      "average",
+      "norm average"
+     ],
+     {}
+    ],
+    "embeds_scaling": [
+     [
+      "V only",
+      "K+V",
+      "K+V w/ C penalty",
+      "K+mean(V) w/ C penalty"
+     ],
+     {}
+    ],
+    "end_at": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "ipadapter": [
+     "IPADAPTER",
+     {}
+    ],
+    "model": [
+     "MODEL",
+     {}
+    ],
+    "sharpening": [
+     "FLOAT",
+     {
+      "default": 0.0
+     }
+    ],
+    "start_at": [
+     "FLOAT",
+     {
+      "default": 0.0
+     }
+    ],
+    "weight": [
+     "FLOAT",
+     {
+      "default": 1.0
+     }
+    ],
+    "weight_type": [
+     [
+      "linear",
+      "ease in",
+      "ease out",
+      "ease in-out",
+      "reverse in-out",
+      "weak input",
+      "weak output",
+      "weak middle",
+      "strong middle",
+      "style transfer",
+      "composition",
+      "strong style transfer",
+      "style and composition",
+      "style transfer precise",
+      "composition precise"
+     ],
+     {}
+    ]
+   }
+  },
+  "output": [
+   "MODEL",
+   "IMAGE",
+   "MASK"
+  ]
+ },
  "ImageCompositeMasked": {
   "input": {
    "optional": {
@@ -923,6 +1182,43 @@
     "source": [
      "IMAGE",
      {}
+    ],
+    "x": [
+     "INT",
+     {
+      "default": 0
+     }
+    ],
+    "y": [
+     "INT",
+     {
+      "default": 0
+     }
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
+  ]
+ },
+ "ImageCrop": {
+  "input": {
+   "required": {
+    "height": [
+     "INT",
+     {
+      "default": 512
+     }
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "width": [
+     "INT",
+     {
+      "default": 512
+     }
     ],
     "x": [
      "INT",
@@ -1592,6 +1888,47 @@
   },
   "output": [
    "MODEL"
+  ]
+ },
+ "PrepImageForClipVision": {
+  "input": {
+   "required": {
+    "crop_position": [
+     [
+      "top",
+      "bottom",
+      "left",
+      "right",
+      "center",
+      "pad"
+     ],
+     {}
+    ],
+    "image": [
+     "IMAGE",
+     {}
+    ],
+    "interpolation": [
+     [
+      "LANCZOS",
+      "BICUBIC",
+      "HAMMING",
+      "BILINEAR",
+      "BOX",
+      "NEAREST"
+     ],
+     {}
+    ],
+    "sharpening": [
+     "FLOAT",
+     {
+      "default": 0.0
+     }
+    ]
+   }
+  },
+  "output": [
+   "IMAGE"
   ]
  },
  "RandomNoise": {
