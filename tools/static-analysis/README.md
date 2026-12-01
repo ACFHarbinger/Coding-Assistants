@@ -112,23 +112,24 @@ only for a leak whose stack is entirely third-party, with a comment.
 
 ### Status (2026-12-01, GCC 15.2, Qt 6 system packages, local WebEngine unpack)
 
-`ctest --preset asan`: 86 of 96 tests passed before `lsan.supp` existed. With
-the suppressions above, 89 pass and 7 fail:
+`ctest --preset asan`: 94 of 96 pass (two consecutive runs).
 
-- `dashboard_gui_smoke`, `research_gui_smoke_test`, `bench_gui_smoke_test`,
-  `bench_web_smoke_test`, `bench_web_lab_smoke_test`: ASan
-  `new-delete-type-mismatch` inside `libQt6WebEngineCore.so.6` (Chromium),
-  raised while `QWebEngineProfile` is constructed from
-  `bench::WebPanel::WebPanel` (`screens/research/benchlab/bench_web.cpp`).
-  The stack below the dashboard frame is all third-party. It is an ASan
-  error, not a leak, so `lsan.supp` cannot cover it. The only switch is the
-  process-wide `new_delete_type_mismatch=0`, which would also hide our own
-  mismatches. That choice is left to the overseer. With the switch set for a
-  diagnostic run, these tests next fail on leaks allocated inside
-  `libQt6WebEngineCore`, `libudev` and Qt's RHI/offscreen surface code.
+- **The five WebEngine tests** (`dashboard_gui_smoke`, `research_gui_smoke_test`,
+  `bench_gui_smoke_test`, `bench_web_smoke_test`, `bench_web_lab_smoke_test`) pass
+  with a per-test exception, set in `dashboard/CMakeLists.txt` only when
+  `RP_SANITIZE` includes `address` (overseer's call, 2026-12-01). Creating a
+  `QWebEngineProfile` makes ASan report a sized `new-delete-type-mismatch` inside
+  `libQt6WebEngineCore.so.6` (Chromium), which no suppression can cover.
+  - For these five tests only, `ASAN_OPTIONS` gains `new_delete_type_mismatch=0`;
+    every other test keeps the check.
+  - `VK_DRIVER_FILES` points at no driver, because Chromium probes and then unloads
+    every Vulkan driver, and a driver's one-time init leaks a block LSan can no
+    longer name.
+  - Their remaining leaks are allocated inside WebEngine, libudev, CUDA, Vulkan and
+    Qt's font cache, and are listed with reasons in `lsan.supp`.
 - `atlas_building_gui_smoke`, `atlas_graph_3d_gui_smoke`: 600 bytes in 3
   indirect leaks allocated by `QQuick3DViewport::setupOffscreenRenderer`,
   reached from `AtlasWidget::open_building_viewer` /
   `AtlasWidget::open_3d_graph_window` (`screens/atlas/shell/atlas_screen.cpp`).
   These are not suppressed: the owner may be a Quick 3D window the dashboard
-  or the test never deletes.
+  or the test never deletes. They are the two remaining failures.

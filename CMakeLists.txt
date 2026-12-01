@@ -222,3 +222,35 @@ else()
     "sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config"
   )
 endif()
+
+# ---------------------------------------------------------------------------
+# Sanitizer exception for the Qt WebEngine tests (overseer's call, 2026-12-01).
+# Creating a QWebEngineProfile makes ASan report a sized new/delete mismatch
+# inside libQt6WebEngineCore (Chromium), which is third-party code we cannot
+# fix and LSan suppressions cannot cover. Only these tests turn that one check
+# off; every other test, and every other check in these tests, stays on.
+# Third-party leaks they hit are in tools/static-analysis/lsan.supp.
+# ---------------------------------------------------------------------------
+if(BUILD_TESTING AND RP_SANITIZE MATCHES "address")
+  # Chromium also probes and then dlcloses every Vulkan driver (Mesa, gfxstream, ...);
+  # a driver's one-time init leaks a block whose module is gone by exit, so LSan
+  # cannot name it or suppress it. Pointing the loader at no driver avoids the probe.
+  set(_rp_no_nd_mismatch "ASAN_OPTIONS=string_append::new_delete_type_mismatch=0"
+                         "VK_DRIVER_FILES=set:/nonexistent/rp-asan-no-vulkan.json")
+  if(TARGET dashboard_gui_smoke)
+    set_property(TEST dashboard_gui_smoke APPEND PROPERTY ENVIRONMENT_MODIFICATION "${_rp_no_nd_mismatch}")
+  endif()
+  set(_rp_research_webengine_tests)
+  foreach(_t research_gui_smoke_test bench_gui_smoke_test)
+    if(TARGET ${_t})
+      list(APPEND _rp_research_webengine_tests ${_t})
+    endif()
+  endforeach()
+  if(TARGET bench_web_smoke_test)
+    list(APPEND _rp_research_webengine_tests bench_web_smoke_test bench_web_lab_smoke_test)
+  endif()
+  if(_rp_research_webengine_tests)
+    set_property(TEST ${_rp_research_webengine_tests} DIRECTORY screens/research APPEND PROPERTY
+      ENVIRONMENT_MODIFICATION "${_rp_no_nd_mismatch}")
+  endif()
+endif()

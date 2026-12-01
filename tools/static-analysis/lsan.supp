@@ -20,3 +20,27 @@ leak:libdbus-1.so
 # under the offscreen platform; closed-source, not ours. Seen in
 # review_gui_smoke_test (2026-12-01).
 leak:libnvidia-glcore.so
+
+# Qt WebEngine (Chromium): process-lifetime singletons and caches created with the
+# first QWebEngineProfile (V8, Blink, network service, GPU process stubs) and torn
+# down only at Chromium's own exit path, which a test process never reaches. The
+# allocation frame is inside libQt6WebEngineCore. Seen in dashboard_gui_smoke,
+# research_gui_smoke_test, bench_gui_smoke_test, bench_web_*_smoke_test (2026-12-01).
+leak:libQt6WebEngineCore.so
+
+# libudev: device-enumeration contexts Chromium opens for its device monitor and
+# never unrefs before exit. Seen in the same WebEngine tests (2026-12-01).
+leak:libudev.so
+
+# NVIDIA CUDA and the Vulkan loader: driver-side allocations made while Chromium
+# probes GPU features (even with --disable-gpu). Closed-source / loader-owned.
+# Seen in dashboard_gui_smoke (2026-12-01).
+leak:libcuda.so
+leak:libvulkan.so
+
+# Qt font cache: QFontCache entries (FreeType faces, font engines) created on a
+# Chromium-owned thread are never released because Qt only clears the cache of
+# threads it tears down itself. Allocated inside libQt6Gui with no dashboard owner;
+# seen intermittently in bench_gui_smoke_test (2026-12-01).
+leak:QFontCache::insertEngine
+leak:QFreetypeFace::getFace

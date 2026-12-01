@@ -42,7 +42,10 @@ REPO = DASHBOARD.parent
 DEFAULT_BUILD = DASHBOARD / "build" / "static-analysis"
 DEFAULT_BASELINE = HERE / "baseline.txt"
 CLANG_TIDY_CONFIG = DASHBOARD / ".clang-tidy"
-CLAZY_CHECKS_DEFAULT = "level0"
+# level0 minus two checks that were 260 of the first 393 findings and are style, not
+# bugs: qcolor-from-literal (QColor("#rrggbb") parses at run time) and connect-by-name
+# (Qt's on_<object>_<signal> auto-connect naming). Overseer's call, 2026-12-01.
+CLAZY_CHECKS_DEFAULT = "level0,no-qcolor-from-literal,no-connect-by-name"
 EXCLUDED_UNITS = HERE / "excluded_units.txt"
 
 # Source folders whose diagnostics count. Anything else (Qt headers, system
