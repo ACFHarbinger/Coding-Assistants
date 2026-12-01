@@ -15,11 +15,14 @@ from src.dashboard import (
     bench_launch,
     bench_runs,
     bench_training,
+    blind_bt,
+    run_index,
 )
 
 JSON = "application/json; charset=utf-8"
 _TRAIN = re.compile(r"^/research/bench/training/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})$")
 _RUN = re.compile(r"^/research/bench/runs/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})(?:/(image|image_info|annotations))?$")
+_INDEX_RUN = re.compile(r"^/research/bench/index/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})$")
 
 
 def _q(query: dict[str, list[str]], key: str) -> str:
@@ -27,8 +30,12 @@ def _q(query: dict[str, list[str]], key: str) -> str:
 
 
 def claims(method: str, path: str) -> bool:
+    if path == "/research/bench/index/rebuild":
+        return method == "POST"  # overseer-only write, like other /research/ writes
     if path in {"/research/bench/configs", "/research/bench/analytics", "/research/bench/embedding",
-                "/research/bench/training"} or _TRAIN.fullmatch(path):
+                "/research/bench/training", "/research/bench/index",
+                "/research/bench/blind/leaderboard", "/research/bench/blind/verdicts",
+                "/research/bench/blind/next-pair"} or _TRAIN.fullmatch(path) or _INDEX_RUN.fullmatch(path):
         return method == "GET"
     run = _RUN.fullmatch(path)
     if run:
@@ -66,4 +73,22 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
             return 200, bench_annotations.load(name), JSON
         if method == "PUT" and action == "annotations":
             return 200, bench_annotations.save(name, body or {}), JSON
+    if path == "/research/bench/index" and method == "GET":
+        return 200, {"summary": run_index.summary(), "runs": run_index.list_runs()["runs"]}, JSON
+    if path == "/research/bench/index/rebuild" and method == "POST":
+        return 200, run_index.rebuild(), JSON
+    index_run = _INDEX_RUN.fullmatch(path)
+    if index_run and method == "GET":
+        return 200, run_index.run_detail(index_run.group(1)), JSON
+    if path == "/research/bench/blind/leaderboard" and method == "GET":
+        return 200, blind_bt.pack_leaderboard(_q(query, "pack")), JSON
+    if path == "/research/bench/blind/verdicts" and method == "GET":
+        return 200, blind_bt.verdict_summary(), JSON
+    if path == "/research/bench/blind/next-pair" and method == "GET":
+        pack = _q(query, "pack")
+        board = blind_bt.pack_leaderboard(pack)
+        stats = {"items": {row["item"]: {"rating": row["rating"],
+                                         "var": ((row["ci95"][1] - row["ci95"][0]) / 3.92) ** 2,
+                                         "votes": row["wins"] + row["losses"]} for row in board["leaderboard"]}}
+        return 200, {"pack": pack, "next_pair": blind_bt.next_pair(stats)}, JSON
     return None
