@@ -6,7 +6,7 @@
 #include <cassert>
 #include <cstdlib>
 #include <iostream>
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 
 #include "extract_player_widget.hpp"
 

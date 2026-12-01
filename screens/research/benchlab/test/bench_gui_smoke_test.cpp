@@ -30,7 +30,7 @@
 #include "benchlab/bench_annotate.hpp"
 #include "benchlab/bench_inspect.hpp"
 #include "benchlab/bench_widgets.hpp"
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 #include "json_lite.hpp"
 #include "register.hpp"
 #include "research_net.hpp"

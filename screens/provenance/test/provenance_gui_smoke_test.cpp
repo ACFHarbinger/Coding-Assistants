@@ -7,7 +7,7 @@
 #include <QTest>
 #include <clocale>
 #include <iostream>
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 
 using namespace rp::dashboard::provenance;
 

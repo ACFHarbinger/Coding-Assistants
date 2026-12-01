@@ -51,7 +51,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   endif()
 endif()
 
-# #304: tests/demos isolate LayoutStore via dashboard/testutil/isolated_settings.hpp
+# #304: tests/demos isolate LayoutStore via dashboard/util/isolated_settings.hpp
 if(TARGET screen_common_qt)
   if(TARGET atlas_graph_demo)
     target_link_libraries(atlas_graph_demo PRIVATE screen_common_qt)

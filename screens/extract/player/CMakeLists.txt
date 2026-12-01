@@ -115,7 +115,7 @@ else()
   )
 endif()
 
-# #304: tests/demos isolate LayoutStore via dashboard/testutil/isolated_settings.hpp
+# #304: tests/demos isolate LayoutStore via dashboard/util/isolated_settings.hpp
 if(TARGET screen_common_qt)
   if(TARGET extract_player_demo)
     target_link_libraries(extract_player_demo PRIVATE screen_common_qt)

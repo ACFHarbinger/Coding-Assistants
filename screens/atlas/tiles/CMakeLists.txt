@@ -70,7 +70,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND AND TARGET atlas_map_qt)
   endif()
 endif()
 
-# #304: tests/demos isolate LayoutStore via dashboard/testutil/isolated_settings.hpp
+# #304: tests/demos isolate LayoutStore via dashboard/util/isolated_settings.hpp
 if(TARGET screen_common_qt)
   if(TARGET atlas_tiles_gui_smoke)
     target_link_libraries(atlas_tiles_gui_smoke PRIVATE screen_common_qt)

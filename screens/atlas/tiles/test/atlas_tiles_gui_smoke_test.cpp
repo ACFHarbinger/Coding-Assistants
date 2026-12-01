@@ -23,7 +23,7 @@
 #include <string>
 #include <utility>
 
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 
 namespace {

@@ -35,7 +35,7 @@
 #include <vector>
 
 #include "dashboard/screens/common/screen_status_strip.hpp"
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 #include "register.hpp"
 #include "research_insights_panels.hpp"
 #include "research_journals_panel.hpp"

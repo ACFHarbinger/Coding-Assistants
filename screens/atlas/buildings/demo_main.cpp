@@ -19,7 +19,7 @@
 #include <iostream>
 #include <string>
 
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 #include "dashboard/screens/atlas/buildings/atlas_building_model.hpp"
 #include "dashboard/screens/atlas/buildings/atlas_building_viewer.hpp"
 

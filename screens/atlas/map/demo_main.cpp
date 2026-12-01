@@ -28,7 +28,7 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 
 using namespace rp::dashboard::atlas;
 

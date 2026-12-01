@@ -7,7 +7,7 @@
 #include <string>
 #include <thread>
 
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 #include "dashboard/app/extract_screen.hpp"
 #include "dashboard/app/main_window.hpp"
 #include "dashboard/app/server_launcher.hpp"

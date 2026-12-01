@@ -27,7 +27,7 @@
 #include <vector>
 
 #include "benchlab/bench_web.hpp"
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 
 using rp::dashboard::research::bench::WebPanel;
 

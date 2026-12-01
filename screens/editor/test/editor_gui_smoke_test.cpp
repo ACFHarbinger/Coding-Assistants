@@ -4,7 +4,7 @@
 #include <QComboBox>
 #include <iostream>
 
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 #include "../register.hpp"
 #include "../editor_screen.hpp"
 

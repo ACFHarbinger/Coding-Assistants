@@ -9,7 +9,7 @@
 #include <cassert>
 #include <clocale>
 #include <cmath>
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 
 using namespace rp::dashboard::inspect;
 

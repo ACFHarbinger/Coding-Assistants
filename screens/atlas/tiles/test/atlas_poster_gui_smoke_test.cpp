@@ -26,7 +26,7 @@
 #include <string>
 #include <vector>
 
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 #include "dashboard/screens/atlas/map/atlas_map_widget.hpp"
 #include "dashboard/screens/atlas/tiles/atlas_tiles_widget.hpp"
 

@@ -24,7 +24,7 @@
 #include <functional>
 #include <iostream>
 
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 #include "research_insights_panels.hpp"
 #include "research_net.hpp"
 #include "research_runs_panel.hpp"

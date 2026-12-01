@@ -2,7 +2,7 @@
 // edit a value through the form, save to a temp dir, refuse the UI format,
 // refuse overwriting the opened file and refuse saving an invalid graph.
 
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>

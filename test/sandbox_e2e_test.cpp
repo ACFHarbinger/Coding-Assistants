@@ -15,7 +15,7 @@
 #include <iostream>
 #include <string>
 
-#include "dashboard/testutil/isolated_settings.hpp"
+#include "dashboard/util/isolated_settings.hpp"
 #include "dashboard/app/main_window.hpp"
 #include "dashboard/core/api/api_client.hpp"
 #include "dashboard/core/settings_store.hpp"
