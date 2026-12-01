@@ -70,8 +70,8 @@ class RunsBase(unittest.TestCase):
         _write(base / "baseline_config.json", self.cfg)
         for f in SHOT_FILES:
             _write(base / "images" / f, PNG)
-        _write(base / "score_dev_sfw.json", _score(0.75, SHOT_FILES))
-        _write(base / "score_eval_sfw.json", _score(0.66, SHOT_FILES))
+        _write(base / "score_dev_t1.json", _score(0.75, SHOT_FILES))
+        _write(base / "score_eval_t1.json", _score(0.66, SHOT_FILES))
 
 
 # --------------------------------------------------------------------- exp.py
@@ -84,7 +84,7 @@ FAKE_PYTHON = textwrap.dedent("""\
     script, args = Path(sys.argv[1]).name, sys.argv[2:]
     def opt(name, default=None):
         return args[args.index(name) + 1] if name in args else default
-    if script == "run_sfw_baseline.py":
+    if script == "run_t1_baseline.py":
         cfg = json.loads(Path(opt("--config")).read_text())
         out = Path(opt("--out-dir"))
         shots = [s.strip() for s in opt("--shots", "").split(",") if s.strip()] or list(cfg["shots"])
@@ -127,28 +127,28 @@ class ExpScriptTests(RunsBase):
         # dev3 was not rendered with cfg 4.0, so full16 must hold the base image for it.
         self.assertEqual((out / "full16" / "dev3_gym_s101.png").read_bytes(), PNG)
         self.assertEqual((out / "full16" / "dev5_cheer_stand_s101.png").read_bytes(), b"new")
-        per = {x["file"]: x["dino_cos"] for x in json.loads((out / "score_dev_sfw.json").read_text())["per_image"]}
+        per = {x["file"]: x["dino_cos"] for x in json.loads((out / "score_dev_t1.json").read_text())["per_image"]}
         self.assertEqual(per["dev3_gym_s101.png"], 0.7)
 
     def test_failed_rerun_does_not_keep_the_previous_attempts_results(self):
         out = self.exp("e3", "dev3_gym", "w['cfg'] = 3.0")
-        rr.save_sfw("_agent_tester_e3", {"dev3_gym_s101.png": True})
+        rr.save_t1("_agent_tester_e3", {"dev3_gym_s101.png": True})
         self.exp("e3", "dev3_gym", "w['cfg'] = 666", ok=False)
         self.assertEqual((out / "change.txt").read_text(), "w['cfg'] = 666\n")
         # The folder now describes the cfg 666 attempt: the cfg 3.0 scores are not its scores,
-        # and the SFW check was made on an image that no longer exists.
-        for stale in ("summary.json", "score_dev_sfw.json", "score_eval_sfw.json", "sfw_checked.json"):
+        # and the T1 check was made on an image that no longer exists.
+        for stale in ("summary.json", "score_dev_t1.json", "score_eval_t1.json", "t1_checked.json"):
             self.assertFalse((out / stale).exists(), stale)
         listed = {r["name"]: r for r in rr.list_runs()["runs"]}["_agent_tester_e3"]
         self.assertIsNone(listed["dev"])
-        self.assertEqual(listed["sfw"], {"checked": 0, "total": 0})
+        self.assertEqual(listed["t1"], {"checked": 0, "total": 0})
 
     def test_base_without_scores_is_refused_before_anything_is_rendered(self):
         # There is nothing to compare against: this used to fail in summarize(), after the
         # whole render and both scoring passes had held the GPU.
         _write(self.runs / "unscored" / "config.json", self.cfg)
         _write(self.runs / "unscored" / "images" / SHOT_FILES[0], PNG)
-        _write(self.runs / "unscored" / "score_dev_sfw.json", _score(0.75, SHOT_FILES))
+        _write(self.runs / "unscored" / "score_dev_t1.json", _score(0.75, SHOT_FILES))
         out = self.exp("e4", "dev3_gym", ok=False, base="unscored")
         self.assertFalse(out.exists())
 
@@ -162,8 +162,8 @@ class ExpScriptTests(RunsBase):
         _write(base / "config.json", cfg)
         for f in SHOT_FILES:
             _write(base / "images" / f, PNG)
-        _write(base / "score_dev_sfw.json", _score(0.75, SHOT_FILES))
-        _write(base / "score_eval_sfw.json", _score(0.66, SHOT_FILES))
+        _write(base / "score_dev_t1.json", _score(0.75, SHOT_FILES))
+        _write(base / "score_eval_t1.json", _score(0.66, SHOT_FILES))
         out = self.exp("e5", "dev3_gym", "add_pos('dev3_gym', 'smile')", ok=False, base="second_pass")
         self.assertEqual(list((out / "images").glob("*.png")), [])
         # Shots without the inherited pass, a changed pass and a fresh render are all fine.

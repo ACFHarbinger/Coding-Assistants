@@ -329,7 +329,7 @@ class EditAndRunnerTests(HiresTestCase):
             cfg_path = Path(tmp) / "config.json"
             cfg_path.write_text(json.dumps(cfg))
             out = Path(tmp) / "_agent_t_run"
-            proc = subprocess.run([sys.executable, str(REPO / "harness" / "src" / "style_lab" / "run_sfw_baseline.py"),
+            proc = subprocess.run([sys.executable, str(REPO / "harness" / "src" / "style_lab" / "run_t1_baseline.py"),
                                    "--config", str(cfg_path), "--out-dir", str(out), "--graphs-only"],
                                   capture_output=True, text=True, timeout=60, check=False)
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

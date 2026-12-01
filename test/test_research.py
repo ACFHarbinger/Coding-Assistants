@@ -1,5 +1,5 @@
 """Research tooling (round 11l): journals parser/appends, runs listing, image serving,
-SFW checks and the one-job-at-a-time launcher.
+T1 checks and the one-job-at-a-time launcher.
 
 Everything runs on synthetic journals and a synthetic runs root in tmp dirs. The
 launcher uses fake commands (a tiny python script), never ComfyUI or the GPU. One test
@@ -326,15 +326,15 @@ class RunsBase(unittest.TestCase):
         self.addCleanup(env.stop)
         # Reference frames: names sort in shot order.
         for i, _shot in enumerate(rr.DEV_SHOTS):
-            _write(self.ref / "dev" / "sfw" / f"Show - 0{i} [x]_{i}ms.png", PNG + bytes([i]))
+            _write(self.ref / "dev" / "t1" / f"Show - 0{i} [x]_{i}ms.png", PNG + bytes([i]))
         cfg = {"workflow_defaults": {"cfg": 5.0, "seeds": [101, 202]},
                "shots": {s: {"positive": "p", "negative": "n"} for s in rr.DEV_SHOTS}}
         base = self.runs / "base_v2"
         _write(base / "baseline_config.json", cfg)
         for f in SHOT_FILES:
             _write(base / "images" / f, PNG)
-        _write(base / "score_dev_sfw.json", _score(0.75, SHOT_FILES))
-        _write(base / "score_eval_sfw.json", _score(0.66, SHOT_FILES))
+        _write(base / "score_dev_t1.json", _score(0.75, SHOT_FILES))
+        _write(base / "score_eval_t1.json", _score(0.66, SHOT_FILES))
         # A summary run with a recorded base.
         new = self.runs / "_agent_claude_g_cfg30"
         _write(new / "config.json", cfg)
@@ -347,12 +347,12 @@ class RunsBase(unittest.TestCase):
             "base": "base_v2", "shots": "dev3_gym",
             "dev": {k: [0.75, 0.7546] for k in rr.METRICS}, "eval": {k: [0.66, 0.6868] for k in rr.METRICS},
             "dev_shots": {"dev3_gym_s101.png": -0.131}, "eval_shots": {"dev3_gym_s101.png": 0.01}})
-        _write(new / "SFW_NOTE.txt", "deleted one image\n")
+        _write(new / "T1_NOTE.txt", "deleted one image\n")
         # A score-only run (no summary): fallback.
         old = self.runs / "_agent_gemini_a_old"
         for f in SHOT_FILES:
             _write(old / "images" / f, PNG)
-        _write(old / "score_dev_sfw.json", _score(0.71, SHOT_FILES))
+        _write(old / "score_dev_t1.json", _score(0.71, SHOT_FILES))
         # Not runs.
         _write(self.runs / "_claude_lab" / "config.json", {})
         _write(self.runs / "sheets_only" / "a.jpg", b"x")
@@ -372,8 +372,8 @@ class RunsReadTests(RunsBase):
         self.assertEqual(new["shots"], "dev3_gym")
         self.assertEqual(new["dev"], {"base": 0.75, "value": 0.7546, "delta": 0.0046})
         self.assertEqual(new["n_images"], 2)
-        self.assertEqual(new["sfw"], {"checked": 0, "total": 2})
-        self.assertTrue(new["has_sfw_note"])
+        self.assertEqual(new["t1"], {"checked": 0, "total": 2})
+        self.assertTrue(new["has_t1_note"])
         old = runs["_agent_gemini_a_old"]
         self.assertEqual(old["agent"], "gemini_a")
         self.assertEqual(old["dev"], {"base": None, "value": 0.71, "delta": None})
@@ -389,8 +389,8 @@ class RunsReadTests(RunsBase):
         self.assertEqual(d["images"], ["dev3_gym_s101.png", "dev3_gym_s202.png"])
         self.assertEqual(len(d["full16"]), 16)
         self.assertEqual(len(d["base_images"]), 16)
-        self.assertEqual(d["og"]["dev1_cap"], "dev/sfw/Show - 00 [x]_0ms.png")
-        self.assertEqual(d["og"]["dev8_closeup"], "dev/sfw/Show - 07 [x]_7ms.png")
+        self.assertEqual(d["og"]["dev1_cap"], "dev/t1/Show - 00 [x]_0ms.png")
+        self.assertEqual(d["og"]["dev8_closeup"], "dev/t1/Show - 07 [x]_7ms.png")
         self.assertEqual(d["notes"], ["deleted one image"])
         self.assertEqual(d["config"]["workflow_defaults"]["cfg"], 5.0)
         old = rr.get_run("_agent_gemini_a_old")
@@ -443,19 +443,19 @@ class RunsReadTests(RunsBase):
                     rr.image_bytes(name, file, which)
                 self.assertEqual(ctx.exception.status, status)
 
-    def test_sfw_merge(self):
+    def test_t1_merge(self):
         run = "_agent_claude_g_cfg30"
-        self.assertEqual(rr.save_sfw(run, {"dev3_gym_s101.png": True}), {"dev3_gym_s101.png": True})
-        merged = rr.save_sfw(run, {"dev3_gym_s202.png": False})
+        self.assertEqual(rr.save_t1(run, {"dev3_gym_s101.png": True}), {"dev3_gym_s101.png": True})
+        merged = rr.save_t1(run, {"dev3_gym_s202.png": False})
         self.assertEqual(merged, {"dev3_gym_s101.png": True, "dev3_gym_s202.png": False})
-        on_disk = json.loads((self.runs / run / "sfw_checked.json").read_text())
+        on_disk = json.loads((self.runs / run / "t1_checked.json").read_text())
         self.assertEqual(on_disk, merged)
-        self.assertEqual(rr.list_runs("_agent_claude_")["runs"][0]["sfw"], {"checked": 1, "total": 2})
-        self.assertEqual(rr.get_run(run)["sfw"], merged)
+        self.assertEqual(rr.list_runs("_agent_claude_")["runs"][0]["t1"], {"checked": 1, "total": 2})
+        self.assertEqual(rr.get_run(run)["t1"], merged)
         for payload in ({"../x.png": True}, {"dev3_gym_s101.png": "yes"}, {"nope.png": True}, {}):
             with self.subTest(payload=payload):
                 with self.assertRaises(JobError) as ctx:
-                    rr.save_sfw(run, payload)
+                    rr.save_t1(run, payload)
                 self.assertEqual(ctx.exception.status, 400)
 
 
@@ -617,8 +617,8 @@ FAKE_PYTHON = textwrap.dedent("""\
     # exp.py holds the GPU slot for the renders only; both scorers run after it is released.
     # (A caller that says it holds the slot itself is not checked: nothing here locks then.)
     if __import__("os").environ.get("ROGUE_PLAY_GPU_LOCK_HELD") != "1":
-        assert slot_held() == (script == "run_sfw_baseline.py"), (script, slot_held())
-    if script == "run_sfw_baseline.py":
+        assert slot_held() == (script == "run_t1_baseline.py"), (script, slot_held())
+    if script == "run_t1_baseline.py":
         cfg = json.loads(Path(opt("--config")).read_text())
         out = Path(opt("--out-dir"))
         shots = opt("--shots", "").split(",") if opt("--shots") else list(cfg["shots"])
@@ -758,7 +758,7 @@ class ExpScriptTests(RunsBase):
             self.assertFalse(self._free(lock))
 
     def test_rebase_same_slot_renders_scores_and_reuses_a_cache(self):
-        (self.runs / "base_v2" / "images" / "dev3_gym_s202.png").unlink()  # an SFW deletion stays deleted
+        (self.runs / "base_v2" / "images" / "dev3_gym_s202.png").unlink()  # an T1 deletion stays deleted
         proc, out = self._run_exp("rb1", "--rebase")
         cache = self.runs / "base_v2" / "_slot1_full16"
         self.assertIn("phase=rebase", proc.stdout)
@@ -1094,10 +1094,10 @@ class ResearchApiTests(RunsBase):
         self.assertEqual((status, data), (200, PNG + bytes([0])))
         status, _ = self._req("GET", "/research/runs/_agent_claude_g_cfg30/image?file=%2E%2E%2Fx.png")
         self.assertEqual(status, 400)
-        status, _ = self._req("PUT", "/research/runs/_agent_claude_g_cfg30/sfw", {"dev3_gym_s101.png": True},
+        status, _ = self._req("PUT", "/research/runs/_agent_claude_g_cfg30/t1", {"dev3_gym_s101.png": True},
                               auth=False)
         self.assertEqual(status, 401)
-        status, merged = self._req("PUT", "/research/runs/_agent_claude_g_cfg30/sfw", {"dev3_gym_s101.png": True})
+        status, merged = self._req("PUT", "/research/runs/_agent_claude_g_cfg30/t1", {"dev3_gym_s101.png": True})
         self.assertEqual((status, merged), (200, {"dev3_gym_s101.png": True}))
         status, out = self._req("POST", "/research/runs", {"name": "api1", "base": "base_v2", "edit": "pass"},
                                 auth=False)
@@ -1223,14 +1223,14 @@ class LineageTests(RunsBase):
         std = {"workflow_defaults": {"seeds": [101, 202]}, "shots": {}}
         # c3: score-only child of base_v2 through the journal (v2 -> base_v2).
         _write(self.runs / "_agent_claude_c3" / "config.json", std)
-        _write(self.runs / "_agent_claude_c3" / "score_dev_sfw.json", _score(0.7549, SHOT_FILES))
+        _write(self.runs / "_agent_claude_c3" / "score_dev_t1.json", _score(0.7549, SHOT_FILES))
         # A child recorded in change.txt (BASE=) without a summary: delta comes from the parent.
         _write(self.runs / "_agent_claude_child" / "config.json", std)
         _write(self.runs / "_agent_claude_child" / "change.txt", "# BASE=_agent_claude_c3\nw['steps']=36\n")
-        _write(self.runs / "_agent_claude_child" / "score_dev_sfw.json", _score(0.7500, SHOT_FILES))
+        _write(self.runs / "_agent_claude_child" / "score_dev_t1.json", _score(0.7500, SHOT_FILES))
         # Other seeds.
         _write(self.runs / "_agent_codex_seeds" / "config.json", {"workflow_defaults": {"seeds": [303, 404]}})
-        _write(self.runs / "_agent_codex_seeds" / "score_dev_sfw.json", _score(0.70, SHOT_FILES))
+        _write(self.runs / "_agent_codex_seeds" / "score_dev_t1.json", _score(0.70, SHOT_FILES))
         # A base cycle.
         for a, b in (("_agent_claude_loop_a", "_agent_claude_loop_b"), ("_agent_claude_loop_b", "_agent_claude_loop_a")):
             _write(self.runs / a / "config.json", std)
@@ -1500,8 +1500,8 @@ class SlotAndSignificanceViewTests(RunsBase):
 
     def test_score_coverage_counts_the_scored_images(self):
         run = self.runs / "_agent_claude_g_cfg30"
-        _write(run / "score_dev_sfw.json", _score(0.75, SHOT_FILES[:15]))
-        _write(run / "score_eval_sfw.json", {"composite_score": 0.66, "n_cand": 15})
+        _write(run / "score_dev_t1.json", _score(0.75, SHOT_FILES[:15]))
+        _write(run / "score_eval_t1.json", {"composite_score": 0.66, "n_cand": 15})
         self.assertEqual(rr.get_run("_agent_claude_g_cfg30")["scored"],
                          {"dev": {"run": 15, "base": 16}, "eval": {"run": 15, "base": 16}})
 

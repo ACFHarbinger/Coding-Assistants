@@ -86,7 +86,7 @@ WRITES = [
     ("POST", "/research/runs", {}),
     ("POST", "/research/runs/sweep", {}),
     ("POST", f"/research/runs/jobs/{ID}/cancel", {}),
-    ("PUT", "/research/runs/r/sfw", {}),
+    ("PUT", "/research/runs/r/t1", {}),
     ("POST", "/no/such/route", {}),
 ]
 

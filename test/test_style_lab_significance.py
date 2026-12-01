@@ -58,7 +58,7 @@ def write_run(folder: Path, data: dict[str, dict], split: str = "dev", extra: bo
         "siglip_cos": round(mean["siglip_cos"], 4), "cel_low_zdist": round(mean["cel_low_z"], 3),
         "per_image": [{"file": f, **{k: r[k] for k in sg.COS}} for f, r in data.items()],
     }
-    (folder / f"score_{split}_sfw.json").write_text(json.dumps(score))
+    (folder / f"score_{split}_t1.json").write_text(json.dumps(score))
     if extra:
         (folder / f"score_extra_{split}.json").write_text(json.dumps(
             {"per_image": {f: {"cel_low_z": r["cel_low_z"]} for f, r in data.items()}}))
@@ -109,7 +109,7 @@ class StatTests(unittest.TestCase):
         self.assertGreater(hi, 0.01)
 
     def test_bootstrap_weights_shots_by_image_count(self):
-        # A shot with one image left (an SFW deletion) counts once, not twice.
+        # A shot with one image left (an T1 deletion) counts once, not twice.
         lo, hi = sg.bootstrap_ci([[0.03], [0.0, 0.0]], n_boot=4000)
         self.assertAlmostEqual(hi, 0.03)
         self.assertEqual(lo, 0.0)
@@ -231,7 +231,7 @@ class PerImageTests(FolderBase):
         write_run(self.runs / "a", data, extra=True)
         extra_path = self.runs / "a" / "score_extra_dev.json"
         extra = json.loads(extra_path.read_text())
-        gone = "dev3_gym_s202.png"  # an SFW deletion: scored, then removed everywhere
+        gone = "dev3_gym_s202.png"  # an T1 deletion: scored, then removed everywhere
         del extra["per_image"][gone]
         extra_path.write_text(json.dumps(extra))
         got = sg.per_image(self.runs / "a", "dev")
@@ -248,7 +248,7 @@ class PerImageTests(FolderBase):
     def test_missing_or_broken_score_file(self):
         self.assertIsNone(sg.per_image(self.runs / "nope", "dev"))
         (self.runs / "bad").mkdir()
-        (self.runs / "bad" / "score_dev_sfw.json").write_text("{not json")
+        (self.runs / "bad" / "score_dev_t1.json").write_text("{not json")
         self.assertIsNone(sg.per_image(self.runs / "bad", "dev"))
 
     def test_copied_images_have_an_exact_zero_delta(self):

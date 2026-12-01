@@ -76,8 +76,8 @@ class DefaultGraphTests(EngineTestCase):
             self.assertValid(wf)
 
     def test_runner_reexports_build_workflow(self):
-        from harness.src.style_lab import run_sfw_baseline
-        self.assertIs(run_sfw_baseline.build_workflow, graph.build_workflow)
+        from harness.src.style_lab import run_t1_baseline
+        self.assertIs(run_t1_baseline.build_workflow, graph.build_workflow)
 
 
 class BlockTests(EngineTestCase):
@@ -273,7 +273,7 @@ class EditAndRunnerTests(EngineTestCase):
             cfg_path = Path(tmp) / "config.json"
             cfg_path.write_text(json.dumps(cfg))
             out = Path(tmp) / "_agent_t_run"
-            proc = subprocess.run([sys.executable, str(REPO / "harness" / "src" / "style_lab" / "run_sfw_baseline.py"),
+            proc = subprocess.run([sys.executable, str(REPO / "harness" / "src" / "style_lab" / "run_t1_baseline.py"),
                                    "--config", str(cfg_path), "--out-dir", str(out), "--graphs-only"],
                                   capture_output=True, text=True, timeout=60, check=False)
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
@@ -376,14 +376,14 @@ class SlotTests(unittest.TestCase):
         (cache / "images" / "x_s101.png").write_bytes(b"q")
         (cache / "images" / "x_s202.png").write_bytes(b"q")
         for sp in ("dev", "eval"):
-            (cache / f"score_{sp}_sfw.json").write_text("{}")
+            (cache / f"score_{sp}_t1.json").write_text("{}")
         (cache / "slot.json").write_text(json.dumps({"url": slot["url"], "config_sha": "sha"}))
         self.assertEqual(exp.rebase_plan(base, cache, "sha", slot), [])
         self.assertEqual(len(exp.rebase_plan(base, cache, "other", slot)), 2)  # base config changed
         self.assertEqual(len(exp.rebase_plan(base, cache, "sha", dict(slot, url="http://x"))), 2)
 
     def test_warmup_graph_is_a_one_step_copy_with_other_prompt_texts(self):
-        from harness.src.style_lab import run_sfw_baseline as runner
+        from harness.src.style_lab import run_t1_baseline as runner
 
         real = build(config(), "shot_b")
         wf = runner.warmup_graph(real, "w")
@@ -404,7 +404,7 @@ class SlotTests(unittest.TestCase):
         self.assertIsNone(runner.warmup_graph({"1": {"class_type": "LoadImage", "inputs": {"image": "x"}}}, "w"))
 
     def test_warmer_runs_once_per_model_chain(self):
-        from harness.src.style_lab import run_sfw_baseline as runner
+        from harness.src.style_lab import run_t1_baseline as runner
 
         queued = []
         warmer = runner.Warmer(self.runs / "run", queue=lambda wf, out: queued.append(wf))

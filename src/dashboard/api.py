@@ -62,7 +62,7 @@ _CHANGES_DIFF = re.compile(r"^/lore/changes/([^/]+)/diff$")  # Mistral Cross #31
 # Round 11l Research screen: journals and style-lab runs (writes are overseer routes).
 _R_JOURNAL = re.compile(r"^/research/journals/([a-z0-9][a-z0-9-]{0,63})(?:/(sessions|rows))?$")
 _R_JOB = re.compile(r"^/research/runs/jobs/([a-f0-9]{32})(/cancel)?$")
-_R_RUN = re.compile(r"^/research/runs/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})(?:/(image|graph|sfw))?$")
+_R_RUN = re.compile(r"^/research/runs/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})(?:/(image|graph|t1))?$")
 
 
 def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
@@ -93,7 +93,7 @@ def _research_claims(method: str, path: str) -> bool:
     run = _R_RUN.fullmatch(path)
     if run and run.group(1) not in {"jobs", "lineage", "sweep"}:
         action = run.group(2)
-        return (method == "GET" and action in {None, "image", "graph"}) or (method == "PUT" and action == "sfw")
+        return (method == "GET" and action in {None, "image", "graph"}) or (method == "PUT" and action == "t1")
     return False
 
 
@@ -142,8 +142,8 @@ def _research(method: str, path: str, query: dict[str, list[str]], body: dict | 
             return 200, data, "image/png"
         if method == "GET" and action == "graph":
             return 200, research_runs.graph_bytes(name, (query.get("file") or [""])[0]), json_type
-        if method == "PUT" and action == "sfw":
-            return 200, research_runs.save_sfw(name, body or {}), json_type
+        if method == "PUT" and action == "t1":
+            return 200, research_runs.save_t1(name, body or {}), json_type
     return None
 
 

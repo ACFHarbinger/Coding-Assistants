@@ -1,4 +1,4 @@
-"""Research runs: list and inspect style-lab run folders, serve their images, record SFW
+"""Research runs: list and inspect style-lab run folders, serve their images, record T1
 checks, and launch new experiments through ``harness/src/style_lab/exp.py``.
 
 Roots come from the environment (never hard-coded home paths):
@@ -48,7 +48,7 @@ DEV_SHOTS = ("dev1_cap", "dev2_bucket", "dev3_gym", "dev4_behind", "dev5_cheer_s
              "dev6_cheer_shock", "dev7_bikini_up", "dev8_closeup")
 METRICS = ("composite_score", "dino_style_cos", "siglip_cos", "dino_cos", "cel_low_zdist")
 LAB_DIR = "_claude_lab"
-DEFAULT_BASE = "_dev8_sfw_baseline_v2_20261130"
+DEFAULT_BASE = "_dev8_t1_baseline_v2_20261130"
 
 _RUN_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$")
 _IMAGE_FILE = re.compile(r"^[A-Za-z0-9_.-]+\.png$")
@@ -61,9 +61,9 @@ _AGENT_RUN = re.compile(r"^_agent_(gemini_[a-c]|[a-z0-9]+)_")
 _RESERVED = {LAB_DIR, "jobs", "lineage", "sweep"}
 STANDARD_SEEDS = (101, 202)
 SWEEP_MAX = 12
-_SCORE_FILES = {"dev": "score_dev_sfw.json", "eval": "score_eval_sfw.json"}
+_SCORE_FILES = {"dev": "score_dev_t1.json", "eval": "score_eval_t1.json"}
 _EXTRA_FILES = {"dev": "score_extra_dev.json", "eval": "score_extra_eval.json"}
-_NOTE_FILES = ("SFW_NOTE.txt", "SUPERSEDED.txt")
+_NOTE_FILES = ("T1_NOTE.txt", "SUPERSEDED.txt")
 
 
 # --------------------------------------------------------------------- config
@@ -120,7 +120,7 @@ def run_dir(name: str, *, must_exist: bool = True) -> Path:
 
 
 def _images_dir(run: Path) -> Path | None:
-    for sub in ("images", "sfw"):
+    for sub in ("images", "t1"):
         if (run / sub).is_dir():
             return run / sub
     return None
@@ -204,8 +204,8 @@ def _score_pair(summary: dict | None, run: Path, split: str) -> dict | None:
     return None
 
 
-def _sfw_map(run: Path) -> dict:
-    data = _load_json(run / "sfw_checked.json")
+def _t1_map(run: Path) -> dict:
+    data = _load_json(run / "t1_checked.json")
     if not isinstance(data, dict):
         return {}
     return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, bool)}
@@ -302,7 +302,7 @@ def list_runs(prefix: str = "") -> dict:
             summary = _load_json(path / "summary.json")
             summary = summary if isinstance(summary, dict) else None
             images = _pngs(_images_dir(path))
-            sfw = _sfw_map(path)
+            t1 = _t1_map(path)
             m = _AGENT_RUN.match(path.name)
             runs.append({
                 "name": path.name,
@@ -315,8 +315,8 @@ def list_runs(prefix: str = "") -> dict:
                 "eval": _score_pair(summary, path, "eval"),
                 "has_summary": summary is not None,
                 "n_images": len(images),
-                "sfw": {"checked": sum(1 for f in images if sfw.get(f) is True), "total": len(images)},
-                "has_sfw_note": (path / "SFW_NOTE.txt").is_file(),
+                "t1": {"checked": sum(1 for f in images if t1.get(f) is True), "total": len(images)},
+                "has_t1_note": (path / "T1_NOTE.txt").is_file(),
                 "sig": _sig_label(path),
                 "sig_splits": _sig_splits(path),
                 **_slot_fields(path, summary),
@@ -325,12 +325,12 @@ def list_runs(prefix: str = "") -> dict:
 
 
 def og_frames() -> dict[str, str]:
-    """Shot name -> ``dev/sfw/<file>`` by sorted filename index."""
-    folder = ref_root() / "dev" / "sfw"
+    """Shot name -> ``dev/t1/<file>`` by sorted filename index."""
+    folder = ref_root() / "dev" / "t1"
     if not folder.is_dir():
         return {}
     files = sorted(p.name for p in folder.glob("*.png") if p.is_file())
-    return {shot: f"dev/sfw/{name}" for shot, name in zip(DEV_SHOTS, files)}
+    return {shot: f"dev/t1/{name}" for shot, name in zip(DEV_SHOTS, files)}
 
 
 def get_run(name: str) -> dict:
@@ -381,7 +381,7 @@ def get_run(name: str) -> dict:
         "full16": _pngs(_full16_dir(run)),
         "base_images": base_images,
         "og": og_frames(),
-        "sfw": _sfw_map(run),
+        "t1": _t1_map(run),
         "notes": notes,
         "graphs": _graphs(run),
         "significance": _significance(run),
@@ -547,10 +547,10 @@ def _atomic_json(path: Path, data) -> None:
         raise
 
 
-_SFW_LOCK = threading.Lock()
+_T1_LOCK = threading.Lock()
 
 
-def save_sfw(name: str, payload: dict) -> dict:
+def save_t1(name: str, payload: dict) -> dict:
     run = run_dir(name)
     if not isinstance(payload, dict) or not payload:
         raise JobError("body must map image file names to true or false", 400)
@@ -562,10 +562,10 @@ def save_sfw(name: str, payload: dict) -> dict:
             raise JobError(f"{key}: value must be true or false", 400)
         if key not in known:
             raise JobError(f"{key} is not an image of this run", 400)
-    with _SFW_LOCK:
-        merged = _sfw_map(run)
+    with _T1_LOCK:
+        merged = _t1_map(run)
         merged.update(payload)
-        _atomic_json(run / "sfw_checked.json", merged)
+        _atomic_json(run / "t1_checked.json", merged)
     return merged
 
 
