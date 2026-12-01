@@ -12,6 +12,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPixmap>
@@ -126,7 +127,46 @@ class FakeControl : public QObject {
       status = 401;
       return "{\"error\":\"unauthorized\"}";
     }
-    if (p == "/research/bench/analytics") return fixture("bench_analytics.json");
+    if (p == "/research/bench/analytics") {
+      QJsonObject doc = QJsonDocument::fromJson(fixture("bench_analytics.json")).object();
+      QJsonArray runs = doc.value("runs").toArray();
+      for (int i = 0; i < runs.size(); ++i) {
+        QJsonObject r = runs[i].toObject();
+        const QString name = r.value("name").toString();
+        if (name == "_agent_claude_bench_child") {
+          r["significance"] = QJsonDocument::fromJson(
+                                  "{\"base\":\"_agent_claude_bench_base\",\"sig\":\"real\",\"source\":\"significance.json\","
+                                  "\"dev\":{\"delta\":0.04,\"ci95\":[0.02,0.06],\"floor95\":0.0128,\"z\":6.1,\"label\":\"real\","
+                                  "\"shots_improved\":2,\"shots_worsened\":0,\"source\":\"significance.json\"}}")
+                                  .object();
+        } else if (name == "_agent_claude_bench_cfg4") {
+          r["significance"] = QJsonDocument::fromJson(
+                                  "{\"base\":\"_agent_claude_bench_base\",\"sig\":\"noise\",\"source\":\"paired_fallback\","
+                                  "\"dev\":{\"delta\":0.004,\"ci95\":null,\"floor95\":0.0128,\"z\":0.61,\"label\":\"noise\","
+                                  "\"source\":\"paired_fallback\"}}")
+                                  .object();
+        }
+        runs[i] = r;
+      }
+      doc["runs"] = runs;
+      doc["default_floors"] = QJsonObject{{"dev", 0.0128}, {"eval", 0.0167}};
+      return QJsonDocument(doc).toJson(QJsonDocument::Compact);
+    }
+    if (p == "/research/bench/importance") {
+      return "{\"metric\":\"composite_score\",\"score_key\":\"dev_t1\",\"kind\":\"all\",\"runs_considered\":3,"
+             "\"params\":[{\"param\":\"cfg\",\"importance\":0.65,\"raw_score\":0.72,\"spearman\":-0.8,\"eta2\":0.64,"
+             "\"direction\":-1,\"n\":3,\"min\":3.0,\"max\":5.0,\"best_value\":4.0,\"best_score\":0.74},"
+             "{\"param\":\"steps\",\"importance\":0.35,\"raw_score\":0.39,\"spearman\":0.4,\"eta2\":0.38,"
+             "\"direction\":1,\"n\":3,\"min\":4,\"max\":28,\"best_value\":28,\"best_score\":0.74}]}";
+    }
+    if (p == "/research/bench/compare") {
+      return "{\"run_a\":\"_agent_claude_bench_child\",\"run_b\":\"_agent_claude_bench_base\",\"score_key\":\"dev_t1\","
+             "\"available_keys\":[\"dev_t1\"],\"metrics\":[{\"metric\":\"composite_score\",\"a\":0.74,\"b\":0.70,"
+             "\"delta\":0.04,\"floor95\":0.0128,\"label\":\"real\",\"lower_is_better\":false}],"
+             "\"params\":{\"changed\":[{\"param\":\"cfg\",\"a\":4.0,\"b\":5.0,\"delta\":-1.0}],\"same\":[]},"
+             "\"shots\":[{\"shot\":\"dev1_cap\",\"seed\":101,\"file_a\":\"dev1_cap_s101.png\","
+             "\"file_b\":\"dev1_cap_s101.png\",\"deltas\":{\"dino_cos\":0.03}}],\"significance\":null}";
+    }
     if (p == "/research/bench/embedding") return fixture("bench_embedding.json");
     if (p == "/research/bench/training") return fixture("bench_training_list.json");
     if (p == "/research/bench/training/demo_lora") return fixture("bench_training_demo.json");
@@ -201,7 +241,10 @@ int main(int argc, char** argv) {
                   " pcs: document.querySelectorAll('#p-parallel .pc').length,"
                   " dots: document.querySelectorAll('#p-scatter .dot').length,"
                   " pd: document.querySelectorAll('#p-persist .pd').length,"
-                  " alerts: document.querySelectorAll('#p-health li').length})",
+                  " alerts: document.querySelectorAll('#p-health li').length,"
+                  " sigRows: document.querySelectorAll('#p-sig .sig-row').length,"
+                  " impRows: document.querySelectorAll('#p-importance .imp-row').length,"
+                  " cmpRows: document.querySelectorAll('#p-compare tbody tr').length})",
                   [&](const QString& v) { counts = v; });
     expect(wait_until([&] { return !counts.isEmpty(); }, 5000), "DOM counts");
     std::cout << "dom = " << counts.toStdString() << "\n";
@@ -210,6 +253,9 @@ int main(int argc, char** argv) {
     expect(c.value("rows").toInt() == 3 && c.value("pcs").toInt() == 2, "table rows + parallel lines per dev_t1 run");
     expect(c.value("dots").toInt() == 8, "per-image scatter dots (dev_t1)");
     expect(c.value("pd").toInt() >= 2 && c.value("alerts").toInt() >= 2, "persistence pairs + health alerts");
+    expect(c.value("sigRows").toInt() == 2, "L4 significance forest plot rows");
+    expect(c.value("impRows").toInt() == 2, "L4 parameter importance bars");
+    expect(c.value("cmpRows").toInt() >= 2, "L4 run comparison metric + shot rows");
     // Linking: selecting a run in the store marks its table row.
     QString sel;
     panel->run_js("window.benchlab.store.set({selectedRun: '_agent_claude_bench_cfg4'}); 'ok'", nullptr);

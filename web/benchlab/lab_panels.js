@@ -1,11 +1,12 @@
 // Bench Lab step 5: extra panels for the dense Lab page (lineage constellation, radar,
 // job queue, KPI strip, label heat, thumbnails). Same store linking as charts.js.
 
-import { colourFor, el, extent, fmt, hideTip, seq, showTip, store } from "./benchlab.js";
+import { colourFor, disposeContainer, el, extent, fmt, hideTip, registerDisposer, seq, showTip, store } from "./benchlab.js";
 
 // Lineage as a constellation (after Orion): roots on the inner ring, each generation on an
 // outer ring, edges base -> child; node colour = composite (viridis), hover dims the rest.
 export function lineage(container, tree, scoreOf) {
+  disposeContainer(container);
   const W = 420, H = 300, cx = W / 2, cy = H / 2;
   const svg = el("svg:svg", { viewBox: `0 0 ${W} ${H}`, class: "chart" });
   const nodes = new Map(tree.nodes.map((n) => [n.name, { ...n, depth: 0 }]));
@@ -57,7 +58,7 @@ export function lineage(container, tree, scoreOf) {
     }
     for (const e of edges) e.classList.toggle("hot", Boolean(focus && (e.dataset.a === focus || e.dataset.b === focus)));
   };
-  store.subscribe(sync);
+  registerDisposer(container, store.subscribe(sync));
   sync(store.get());
   container.replaceChildren(svg);
 }

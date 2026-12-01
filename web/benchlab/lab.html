@@ -53,9 +53,10 @@ function renderData() {
   const runs = data.runs;
   const scored = runs.filter((r) => Number.isFinite(score(r.name)));
   const best = scored.reduce((a, r) => (!a || score(r.name) > score(a.name) ? r : a), null);
+  const nReal = runs.filter((r) => r.significance && r.significance.sig === "real").length;
   kpis(P.kpi.body, [
     { label: "runs", value: String(runs.length) },
-    { label: "benchmark runs", value: String(runs.filter((r) => r.kind === "benchmark").length) },
+    { label: "benchmark runs", value: String(runs.filter((r) => r.kind === "benchmark").length), note: nReal ? `${nReal} real vs noise floor` : "" },
     { label: `best composite (${key})`, value: best ? fmt(score(best.name)) : "—", note: best ? best.name : "" },
     { label: "scored images", value: String(data.per_image.filter((p) => p.score === key).length) },
     { label: "annotations", value: String(runs.reduce((a, r) => a + Object.values(r.labels || {}).reduce((x, y) => x + y, 0), 0)) },
