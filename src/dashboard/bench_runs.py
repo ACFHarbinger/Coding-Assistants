@@ -188,9 +188,13 @@ def compare(name: str) -> dict:
             if s not in order:
                 order.append(s)
         shots = [by_shot[s] for s in order if s in by_shot]
+    from src.dashboard import bench_annotations
+    notes = bench_annotations.counts(run)
     for row in shots:
+        row["og_annotations"] = notes.get(f"og:{row['shot']}", 0)
         for v in row["variants"]:
             v["scores"] = per_image.get(v["file"] or "", {})
+            v["annotations"] = notes.get(v["file"] or "", 0)
     return {
         "name": name, "kind": kind, "base": base,
         "ref_split": info.get("ref_split"), "tier": info.get("tier"),
