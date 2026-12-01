@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
-import os
+import json
+import shutil
 import sqlite3
 import stat
 import subprocess
+import sys
 import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from krita_mcp import server
 from PIL import Image
 
-import server
+FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 
 
 # ---------------------------------------------------------------------------
@@ -21,14 +24,16 @@ import server
 # ---------------------------------------------------------------------------
 
 
-def _make_png(path: Path, size: tuple[int, int], color: tuple[int, int, int, int]) -> Path:
+def _make_png(
+    path: Path, size: tuple[int, int], color: tuple[int, int, int, int]
+) -> Path:
     img = Image.new("RGBA", size, color)
     img.save(path, format="PNG")
     return path
 
 
 def _make_executable(path: Path) -> Path:
-    path.write_text("#!/bin/sh\necho 'krita 9.9.9'\n", encoding="utf-8")
+    shutil.copyfile(FIXTURES_DIR / "fake_krita.sh", path)
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
     return path
 
@@ -38,7 +43,9 @@ def _make_executable(path: Path) -> Path:
 # ---------------------------------------------------------------------------
 
 
-def test_find_krita_binary_env_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_find_krita_binary_env_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     fake_bin = _make_executable(tmp_path / "krita-custom")
     monkeypatch.setenv("KRITA_BIN", str(fake_bin))
 
@@ -64,7 +71,9 @@ def test_find_krita_binary_glob_picks_latest_version(
 
 
 def test_health_and_krita_info_contract(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(server, "find_krita_binary", lambda: ("/fake/krita", "env:KRITA_BIN"))
+    monkeypatch.setattr(
+        server, "find_krita_binary", lambda: ("/fake/krita", "env:KRITA_BIN")
+    )
     monkeypatch.setattr(server, "get_krita_version", lambda _b: "krita 5.x (test)")
 
     h = server.health()
@@ -169,24 +178,7 @@ def test_create_inspect_extract_kra_roundtrip(tmp_path: Path) -> None:
 
 def test_inspect_kra_nested_groups_and_animation(tmp_path: Path) -> None:
     kra_path = tmp_path / "nested.kra"
-    maindoc = """<?xml version="1.0" encoding="UTF-8"?>
-<DOC xmlns="http://www.calligra.org/DTD/krita" kritaVersion="5.3.0" syntaxVersion="2.0">
- <IMAGE name="AnimDoc" width="128" height="64" x-res="72" y-res="72" colorspacename="RGBA">
-  <layers>
-   <layer name="Group A" nodetype="grouplayer" filename="layer3" visible="1" opacity="255">
-    <layers>
-     <layer name="Child Paint" nodetype="paintlayer" filename="layer4" visible="1" opacity="200"/>
-    </layers>
-   </layer>
-   <layer name="BG" nodetype="paintlayer" filename="layer2" visible="1" opacity="255"/>
-  </layers>
-  <animation>
-   <framerate type="value" value="12"/>
-   <range from="0" type="timerange" to="24"/>
-   <currentTime type="value" value="5"/>
-  </animation>
- </IMAGE>
-</DOC>"""
+    maindoc = (FIXTURES_DIR / "nested_maindoc.xml").read_text(encoding="utf-8")
     with zipfile.ZipFile(kra_path, "w") as zf:
         zf.writestr("mimetype", "application/x-krita", compress_type=zipfile.ZIP_STORED)
         zf.writestr("maindoc.xml", maindoc)
@@ -196,7 +188,12 @@ def test_inspect_kra_nested_groups_and_animation(tmp_path: Path) -> None:
     assert res["layer_count"] == 3
     assert res["layers"][0]["name"] == "Group A"
     assert res["layers"][0]["children"][0]["name"] == "Child Paint"
-    assert res["animation"] == {"framerate": 12, "range_from": 0, "range_to": 24, "current_time": 5}
+    assert res["animation"] == {
+        "framerate": 12,
+        "range_from": 0,
+        "range_to": 24,
+        "current_time": 5,
+    }
 
 
 def test_locked_file_guard(tmp_path: Path) -> None:
@@ -224,24 +221,35 @@ def test_locked_file_guard(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_export_image_mocked_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_export_image_mocked_cli(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     src = _make_png(tmp_path / "in.png", (16, 16), (255, 0, 0, 255))
     dst = tmp_path / "out.webp"
     monkeypatch.setattr(server, "find_krita_binary", lambda: ("/usr/bin/krita", "PATH"))
 
     def fake_run(cmd, **_kwargs):
-        assert cmd == ["/usr/bin/krita", "--nosplash", "--export", "--export-filename", str(dst.resolve()), str(src.resolve())]
+        assert cmd == [
+            "/usr/bin/krita",
+            "--nosplash",
+            "--export",
+            "--export-filename",
+            str(dst.resolve()),
+            str(src.resolve()),
+        ]
         _make_png(dst, (16, 16), (255, 0, 0, 255))
         return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
 
-    with patch("server.subprocess.run", side_effect=fake_run):
+    with patch("mcp_common.runtime.subprocess.run", side_effect=fake_run):
         res = server.export_image(str(src), str(dst))
     assert res["ok"] is True
     assert res["width"] == 16
     assert res["height"] == 16
 
 
-def test_export_image_error_cases(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_export_image_error_cases(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     missing = server.export_image(str(tmp_path / "nope.kra"), str(tmp_path / "out.png"))
     assert missing["ok"] is False
 
@@ -293,26 +301,9 @@ def test_list_krita_presets_fs_and_sqlite(tmp_path: Path) -> None:
     (tmp_path / "palettes" / "Skin_Tones.kpl").write_bytes(b"")
     (tmp_path / "MyPack.bundle").write_bytes(b"")
 
-    # Minimal Krita 5 resourcecache.sqlite schema
     db = tmp_path / "resourcecache.sqlite"
     conn = sqlite3.connect(db)
-    conn.executescript(
-        """
-        CREATE TABLE resource_types (id INTEGER PRIMARY KEY, name TEXT);
-        CREATE TABLE storages (id INTEGER PRIMARY KEY, location TEXT);
-        CREATE TABLE resources (
-            id INTEGER PRIMARY KEY,
-            resource_type_id INTEGER,
-            storage_id INTEGER,
-            name TEXT,
-            status INTEGER
-        );
-        INSERT INTO resource_types VALUES (1, 'paintoppresets');
-        INSERT INTO storages VALUES (1, 'Krita_4_Default_Resources.bundle');
-        INSERT INTO resources VALUES (1, 1, 1, 'b)_Basic-5_Size', 1);
-        INSERT INTO resources VALUES (2, 1, 1, 'Inactive_Brush', 0);
-        """
-    )
+    conn.executescript((FIXTURES_DIR / "resourcecache.sql").read_text(encoding="utf-8"))
     conn.commit()
     conn.close()
 
@@ -327,6 +318,59 @@ def test_list_krita_presets_fs_and_sqlite(tmp_path: Path) -> None:
     )
     assert filtered["ok"] is True
     assert [i["name"] for i in filtered["items"]] == ["b)_Basic-5_Size"]
+
+
+# ---------------------------------------------------------------------------
+# MCP stdio JSON-RPC smoke test
+# ---------------------------------------------------------------------------
+
+
+def test_mcp_stdio_initialize_and_list_tools() -> None:
+    server_script = Path(server.__file__).resolve()
+    proc = subprocess.Popen(
+        [sys.executable, str(server_script)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    assert proc.stdin is not None
+    assert proc.stdout is not None
+
+    try:
+        init_req = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {},
+                "clientInfo": {"name": "pytest", "version": "0.1.0"},
+            },
+        }
+        proc.stdin.write(json.dumps(init_req) + "\n")
+        proc.stdin.flush()
+        init_resp = json.loads(proc.stdout.readline())
+        assert init_resp["id"] == 1
+        assert init_resp["result"]["serverInfo"]["name"] == "krita-mcp"
+
+        proc.stdin.write(
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"
+        )
+        proc.stdin.write(
+            json.dumps(
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}
+            )
+            + "\n"
+        )
+        proc.stdin.flush()
+        list_resp = json.loads(proc.stdout.readline())
+        assert list_resp["id"] == 2
+        tool_names = {t["name"] for t in list_resp["result"]["tools"]}
+        assert set(server.TOOL_NAMES).issubset(tool_names)
+    finally:
+        proc.stdin.close()
+        proc.wait(timeout=10)
 
 
 # ---------------------------------------------------------------------------
@@ -347,7 +391,6 @@ def test_live_krita_discovery_and_kra_roundtrip(tmp_path: Path) -> None:
     assert info["version"] is not None
     assert "krita" in info["version"].lower()
 
-    # Build a 2-layer .kra purely in Python, then have REAL Krita CLI render it to PNG!
     base = _make_png(tmp_path / "base.png", (24, 24), (255, 0, 0, 255))
     top = _make_png(tmp_path / "top.png", (10, 10), (0, 255, 0, 255))
     kra = tmp_path / "live_layers.kra"
@@ -369,6 +412,5 @@ def test_live_krita_discovery_and_kra_roundtrip(tmp_path: Path) -> None:
 
     with Image.open(out_png) as rendered:
         rgba = rendered.convert("RGBA")
-        # Top-left covered by green Top layer; bottom-right shows red Base layer
         assert rgba.getpixel((3, 3)) == (0, 255, 0, 255)
         assert rgba.getpixel((20, 20)) == (255, 0, 0, 255)

@@ -10,7 +10,7 @@ Stdio MCP server (`FastMCP`) for 2D frame-by-frame animation workflows with **Op
 ## Running
 
 ```bash
-uv run --directory mcp/opentoonz-mcp python server.py
+uv run --directory mcp/opentoonz-mcp python src/opentoonz_mcp/server.py
 ```
 
 ## Testing
@@ -18,6 +18,15 @@ uv run --directory mcp/opentoonz-mcp python server.py
 ```bash
 uv run --directory mcp/opentoonz-mcp pytest
 ```
+
+## Layout
+
+- `src/opentoonz_mcp/server.py` — `FastMCP` server entrypoint and tool registrations
+- `src/opentoonz_mcp/discovery.py` — Flatpak/directory discovery and project scanning
+- `src/opentoonz_mcp/parsers.py` — `.tnz` scene and `.tpl` palette XML parsers
+- `src/opentoonz_mcp/tcomposer.py` — `tcomposer` command builder and headless render runner
+- `src/opentoonz_mcp/levels.py` — PNG frame sequence packaging and `.tnz` scene generation
+- `src/opentoonz_mcp/templates/` — `.tnz` and XML xsheet cell templates
 
 ## Tools
 

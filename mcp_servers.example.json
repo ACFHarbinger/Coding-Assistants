@@ -7,7 +7,7 @@
         "--directory",
         "/path/to/Project-Rogue-Play/mcp/krita-mcp",
         "python",
-        "server.py"
+        "src/krita_mcp/server.py"
       ],
       "env": {}
     },
@@ -18,7 +18,7 @@
         "--directory",
         "/path/to/Project-Rogue-Play/mcp/opentoonz-mcp",
         "python",
-        "server.py"
+        "src/opentoonz_mcp/server.py"
       ],
       "env": {}
     },
@@ -29,7 +29,7 @@
         "--directory",
         "/path/to/Project-Rogue-Play/mcp/blender-mcp",
         "python",
-        "server.py"
+        "src/blender_mcp/server.py"
       ],
       "env": {}
     },
@@ -40,7 +40,7 @@
         "--directory",
         "/path/to/Project-Rogue-Play/mcp/inkscape-mcp",
         "python",
-        "server.py"
+        "src/inkscape_mcp/server.py"
       ],
       "env": {}
     },
@@ -51,7 +51,7 @@
         "--directory",
         "/path/to/Project-Rogue-Play/mcp/audio-video-mcp",
         "python",
-        "server.py"
+        "src/audio_video_mcp/server.py"
       ],
       "env": {}
     },
@@ -62,7 +62,7 @@
         "--directory",
         "/path/to/Project-Rogue-Play/mcp/sprites-godot-mcp",
         "python",
-        "server.py"
+        "src/sprites_godot_mcp/server.py"
       ],
       "env": {}
     }

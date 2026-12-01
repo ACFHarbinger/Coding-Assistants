@@ -10,7 +10,7 @@ Stdio MCP server wrapping the Inkscape CLI for SVG inspection, headless export, 
 ## Running
 
 ```bash
-uv run --directory mcp/inkscape-mcp python server.py
+uv run --directory mcp/inkscape-mcp python src/inkscape_mcp/server.py
 ```
 
 ## Testing
@@ -18,6 +18,15 @@ uv run --directory mcp/inkscape-mcp python server.py
 ```bash
 uv run --directory mcp/inkscape-mcp pytest
 ```
+
+## Layout
+
+- `src/inkscape_mcp/server.py` — FastMCP entry point and tool registrations
+- `src/inkscape_mcp/constants.py` — server constants and SVG XML namespaces
+- `src/inkscape_mcp/runner.py` — Inkscape binary discovery, subprocess runner, and PNG IHDR helpers
+- `src/inkscape_mcp/svg_inspect.py` — pure-Python SVG XML parser
+- `src/inkscape_mcp/export.py` — single SVG export and multi-size icon batching
+- `src/inkscape_mcp/operations.py` — bounding-box queries and plain SVG optimization
 
 ## Tools
 
@@ -38,7 +47,7 @@ uv run --directory mcp/inkscape-mcp pytest
   "mcpServers": {
     "inkscape-mcp": {
       "command": "uv",
-      "args": ["run", "--directory", "mcp/inkscape-mcp", "python", "server.py"]
+      "args": ["run", "--directory", "mcp/inkscape-mcp", "python", "src/inkscape_mcp/server.py"]
     }
   }
 }

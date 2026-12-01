@@ -11,6 +11,18 @@ Follows `AGENTS.md §6` (never hardcodes version numbers):
 
 User resources (for `list_krita_presets`) are discovered from `KRITA_RESOURCE_DIR`, `$XDG_DATA_HOME/krita`, or `~/.local/share/krita`.
 
+## Layout
+
+- `src/krita_mcp/server.py` — FastMCP entry point and tool registrations
+- `src/krita_mcp/constants.py` — server constants, export formats, and composite ops
+- `src/krita_mcp/discovery.py` — Krita binary/resource discovery, locked-file guard, health payload
+- `src/krita_mcp/kra_xml.py` — `.kra` XML parsing and template rendering
+- `src/krita_mcp/kra_builder.py` — Krita VERSION 2 tile encoder, `.kra` assembler, and merged PNG extractor
+- `src/krita_mcp/export.py` — headless CLI export and directory batch export
+- `src/krita_mcp/presets.py` — filesystem + SQLite preset discovery
+- `src/krita_mcp/templates/` — `maindoc.xml`, `layer.xml`, `documentinfo.xml`
+- `src/krita_mcp/queries/` — `list_resources.sql`
+
 ## Tools
 
 | Tool | Description | Needs Krita Binary? |
@@ -29,7 +41,7 @@ Per `.agent/skills/krita/SKILL.md`, write tools (`create_kra_from_layers`, `extr
 ## Running
 
 ```bash
-uv run --directory mcp/krita-mcp python server.py
+uv run --directory mcp/krita-mcp python src/krita_mcp/server.py
 ```
 
 ## Testing

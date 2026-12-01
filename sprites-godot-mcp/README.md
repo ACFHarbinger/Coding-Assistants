@@ -7,7 +7,7 @@ Self-contained Python MCP server (stdio via `mcp.server.fastmcp.FastMCP`) for 2D
 Run the server over stdio:
 
 ```bash
-uv run --directory mcp/sprites-godot-mcp python server.py
+uv run --directory mcp/sprites-godot-mcp python src/sprites_godot_mcp/server.py
 ```
 
 Run the test suite:
@@ -15,6 +15,16 @@ Run the test suite:
 ```bash
 uv run --directory mcp/sprites-godot-mcp pytest
 ```
+
+## Layout
+
+- `src/sprites_godot_mcp/server.py` — `FastMCP` server entrypoint and tool registrations
+- `src/sprites_godot_mcp/toolchain.py` — dynamic binary discovery (Godot, GIMP, ImageMagick, Pillow)
+- `src/sprites_godot_mcp/spritesheet.py` — grid/tight spritesheet packing and slicing
+- `src/sprites_godot_mcp/analysis.py` — sprite alpha bounds, POT checks, colors, and pivot analysis
+- `src/sprites_godot_mcp/gimp.py` — headless GIMP batch conversion runner
+- `src/sprites_godot_mcp/godot.py` — pure-Python project inspection and safe headless checks
+- `src/sprites_godot_mcp/scripts/` — GIMP 3.x Python-Fu (`.py`) and GIMP 2.x Script-Fu (`.scm`) conversion scripts
 
 ## Binary Discovery (`AGENTS.md §6`)
 
@@ -50,7 +60,7 @@ Version numbers are never hardcoded:
         "--directory",
         "mcp/sprites-godot-mcp",
         "python",
-        "server.py"
+        "src/sprites_godot_mcp/server.py"
       ]
     }
   }

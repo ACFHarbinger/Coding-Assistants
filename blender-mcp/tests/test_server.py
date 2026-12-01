@@ -2,20 +2,17 @@
 
 from __future__ import annotations
 
-import os
 import stat
-import sys
 from pathlib import Path
 from unittest import mock
 
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-import server  # noqa: E402
+from blender_mcp import runner, server
 
 HAS_BLENDER = server.find_blender_binary() is not None
-requires_blender = pytest.mark.skipif(not HAS_BLENDER, reason="Blender binary not available")
+requires_blender = pytest.mark.skipif(
+    not HAS_BLENDER, reason="Blender binary not available"
+)
 
 
 def _make_executable(path: Path) -> Path:
@@ -30,9 +27,11 @@ def _make_executable(path: Path) -> Path:
 # ---------------------------------------------------------------------------
 
 
-def test_find_blender_binary_prefers_latest_version(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_find_blender_binary_prefers_latest_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.delenv("BLENDER_BIN", raising=False)
-    monkeypatch.setattr(server.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(runner.shutil, "which", lambda _name: None)
 
     _make_executable(tmp_path / "blender-4.2.9-linux-x64" / "blender")
     _make_executable(tmp_path / "blender-4.2.10-linux-x64" / "blender")
@@ -42,23 +41,33 @@ def test_find_blender_binary_prefers_latest_version(tmp_path: Path, monkeypatch:
     assert found == str(latest.resolve())
 
 
-def test_find_blender_binary_respects_env_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_find_blender_binary_respects_env_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     custom = _make_executable(tmp_path / "custom" / "blender")
     monkeypatch.setenv("BLENDER_BIN", str(custom))
 
     assert server.find_blender_binary(apps_dir=tmp_path) == str(custom.resolve())
 
 
-def test_find_blender_binary_returns_none_when_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_find_blender_binary_returns_none_when_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.delenv("BLENDER_BIN", raising=False)
-    monkeypatch.setattr(server.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(runner.shutil, "which", lambda _name: None)
 
     assert server.find_blender_binary(apps_dir=tmp_path) is None
 
 
 def test_build_blender_command_variants() -> None:
     cmd = server.build_blender_command("/opt/blender", "/tmp/script.py")
-    assert cmd == ["/opt/blender", "-b", "--factory-startup", "--python", "/tmp/script.py"]
+    assert cmd == [
+        "/opt/blender",
+        "-b",
+        "--factory-startup",
+        "--python",
+        "/tmp/script.py",
+    ]
 
     cmd2 = server.build_blender_command(
         "/opt/blender",
@@ -96,12 +105,12 @@ def test_parse_version_output() -> None:
 def test_extract_sentinel_and_script_json() -> None:
     stdout = (
         "Blender 5.3.0\n"
-        f"{server.JSON_SENTINEL}{{\"ok\": true, \"count\": 3}}\n"
+        f'{server.JSON_SENTINEL}{{"ok": true, "count": 3}}\n'
         "Blender quit\n"
     )
     assert server._extract_sentinel_json(stdout) == {"ok": True, "count": 3}
 
-    user_stdout = "noise\nJSON_OUTPUT:{\"hello\": \"world\"}\nBlender quit\n"
+    user_stdout = 'noise\nJSON_OUTPUT:{"hello": "world"}\nBlender quit\n'
     assert server._extract_script_json(user_stdout) == {"hello": "world"}
 
     fallback_stdout = "info\n[1, 2, 3]\nBlender quit\n"
@@ -119,20 +128,48 @@ def test_validation_errors(tmp_path: Path) -> None:
 
     fake_blend = tmp_path / "fake.blend"
     fake_blend.write_bytes(b"BLENDER")
-    assert server.export_glb(str(fake_blend), str(tmp_path / "out.glb"), export_format="INVALID")["ok"] is False
-    assert server.render_preview(str(fake_blend), str(tmp_path / "renders"), angles=0)["ok"] is False
-    assert server.render_preview(str(fake_blend), str(tmp_path / "renders"), engine="UNKNOWN")["ok"] is False
-    assert server.render_preview(str(fake_blend), str(tmp_path / "renders"), camera_type="FISHEYE")["ok"] is False
+    assert (
+        server.export_glb(
+            str(fake_blend), str(tmp_path / "out.glb"), export_format="INVALID"
+        )["ok"]
+        is False
+    )
+    assert (
+        server.render_preview(str(fake_blend), str(tmp_path / "renders"), angles=0)[
+            "ok"
+        ]
+        is False
+    )
+    assert (
+        server.render_preview(
+            str(fake_blend), str(tmp_path / "renders"), engine="UNKNOWN"
+        )["ok"]
+        is False
+    )
+    assert (
+        server.render_preview(
+            str(fake_blend), str(tmp_path / "renders"), camera_type="FISHEYE"
+        )["ok"]
+        is False
+    )
 
     assert server.run_blender_script()["ok"] is False
-    assert server.run_blender_script(script="print(1)", script_path=str(wrong_ext))["ok"] is False
+    assert (
+        server.run_blender_script(script="print(1)", script_path=str(wrong_ext))["ok"]
+        is False
+    )
 
-    assert server.create_primitive_scene(str(tmp_path / "a.blend"), primitive="teapot")["ok"] is False
+    assert (
+        server.create_primitive_scene(str(tmp_path / "a.blend"), primitive="teapot")[
+            "ok"
+        ]
+        is False
+    )
     assert server.create_primitive_scene(str(tmp_path / "a.txt"))["ok"] is False
 
 
 def test_health_when_binary_missing(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(server, "find_blender_binary", lambda: None)
+    monkeypatch.setattr(runner, "find_blender_binary", lambda: None)
     res = server.health()
     assert res["ok"] is False
     assert res["server"] == "blender-mcp"
@@ -141,16 +178,31 @@ def test_health_when_binary_missing(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_run_blender_script_timeout_mocked(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(server, "find_blender_binary", lambda: "/fake/blender")
+    monkeypatch.setattr(runner, "find_blender_binary", lambda: "/fake/blender")
 
     def _raise_timeout(*_args, **_kwargs):
-        raise server.subprocess.TimeoutExpired(cmd=["/fake/blender"], timeout=1, output="out", stderr="err")
+        raise runner.subprocess.TimeoutExpired(
+            cmd=["/fake/blender"], timeout=1, output="out", stderr="err"
+        )
 
-    with mock.patch.object(server.subprocess, "run", side_effect=_raise_timeout):
+    with mock.patch.object(runner.subprocess, "run", side_effect=_raise_timeout):
         res = server.run_blender_script(script="import time; time.sleep(5)", timeout=1)
 
     assert res["ok"] is False
     assert res.get("timed_out") is True
+
+
+def test_bundled_scripts_and_constants_exist() -> None:
+    constants_path = Path(runner.__file__).resolve().parent / "data" / "constants.json"
+    assert constants_path.is_file()
+    for name in (
+        "probe_info.py",
+        "inspect_blend.py",
+        "export_glb.py",
+        "render_preview.py",
+        "create_primitive_scene.py",
+    ):
+        assert (runner.SCRIPTS_DIR / name).is_file()
 
 
 # ---------------------------------------------------------------------------
@@ -236,17 +288,15 @@ def test_live_scene_inspect_export_render_roundtrip(tmp_path: Path) -> None:
 @requires_blender
 def test_live_run_blender_script_json_and_traceback() -> None:
     ok_res = server.run_blender_script(
-        script=(
-            "import bpy, json, sys\n"
-            "args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []\n"
-            "print('JSON_OUTPUT:' + json.dumps({'ver': list(bpy.app.version), 'args': args}))\n"
-        ),
+        script=(Path(__file__).parent / "fixtures" / "echo_args.py").read_text(),
         args=["hello", "world"],
     )
     assert ok_res["ok"] is True, ok_res
     assert ok_res["json_output"]["args"] == ["hello", "world"]
     assert len(ok_res["json_output"]["ver"]) == 3
 
-    err_res = server.run_blender_script(script="raise RuntimeError('intentional_test_boom')")
+    err_res = server.run_blender_script(
+        script="raise RuntimeError('intentional_test_boom')"
+    )
     assert err_res["ok"] is False
     assert err_res["has_traceback"] is True

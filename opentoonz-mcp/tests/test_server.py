@@ -5,142 +5,26 @@ from __future__ import annotations
 import shutil
 import struct
 import subprocess
-import sys
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from opentoonz_mcp import server, tcomposer, utils
 
-# Allow importing server.py directly when running `uv run --directory mcp/opentoonz-mcp pytest`
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-import server  # noqa: E402
+FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
+SAMPLE_TNZ = (FIXTURES_DIR / "sample.tnz").read_text(encoding="utf-8")
+SAMPLE_TPL = (FIXTURES_DIR / "sample.tpl").read_text(encoding="utf-8")
 
 
 def _make_minimal_png(width: int = 320, height: int = 240) -> bytes:
     """Return a minimal valid PNG header + IHDR chunk (enough for dimension sniffing)."""
     sig = b"\x89PNG\r\n\x1a\n"
     ihdr_data = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
-    ihdr_chunk = struct.pack(">I", len(ihdr_data)) + b"IHDR" + ihdr_data + b"\x00\x00\x00\x00"
+    ihdr_chunk = (
+        struct.pack(">I", len(ihdr_data)) + b"IHDR" + ihdr_data + b"\x00\x00\x00\x00"
+    )
     iend_chunk = struct.pack(">I", 0) + b"IEND" + b"\xae\x42\x60\x82"
     return sig + ihdr_chunk + iend_chunk
-
-
-SAMPLE_TNZ = """<tnz framecount="48" version="71.1">
-  <generator>
-    "OpenToonz 1.8"
-  </generator>
-  <properties>
-    <cameras>
-      <camera>
-        <cameraSize>
-          16 9
-        </cameraSize>
-        <cameraRes>
-          1920 1080
-        </cameraRes>
-        <cameraXPrevalence>
-          1
-        </cameraXPrevalence>
-      </camera>
-    </cameras>
-    <outputs>
-      <output name="main">
-        <range>
-          0 47
-        </range>
-        <step>
-          1
-        </step>
-        <shrink>
-          1
-        </shrink>
-        <fps>
-          24
-        </fps>
-        <path>
-          "+outputs/render.png"
-        </path>
-        <bpp>
-          32
-        </bpp>
-      </output>
-      <output name="preview">
-        <fps>
-          12
-        </fps>
-      </output>
-    </outputs>
-    <bgColor>
-      255 255 255 0
-    </bgColor>
-  </properties>
-  <levelSet>
-    <levels>
-      <level id='1'>
-        AttackSmear
-        <info dpiType="image"/>
-        <path>
-          "+drawings/AttackSmear..png"
-        </path>
-      </level>
-      <soundLevel id='2'>
-        sfx_slash
-        <path>
-          "+extras/slash.wav"
-        </path>
-      </soundLevel>
-    </levels>
-  </levelSet>
-  <xsheet>
-    <columns>
-      <levelColumn id='3'>
-        <status>
-          0
-        </status>
-        <cells>
-          <cell>0 12 <level id='1'/>0001 0</cell>
-          <cell>12 12 <level id='1'/>0002 0</cell>
-        </cells>
-      </levelColumn>
-    </columns>
-  </xsheet>
-</tnz>
-"""
-
-SAMPLE_TPL = """<palette name="hero_palette">
-  <version>
-    71 0
-  </version>
-  <styles>
-    <style>
-      "|-1464902312_19169-0"color_0 3 255 255 255 0
-    </style>
-    <style>
-      "|-1464902312_19169-1"ink_black 3 0 0 0 255
-    </style>
-    <style>
-      "crimson cloak" 3 220 20 60 255
-    </style>
-    <style>
-      cleanup_line 2002 10 20 30 255 0 0 0 255 0 50 70 10
-    </style>
-  </styles>
-  <stylepages>
-    <page>
-      <name>
-        colors
-      </name>
-      <indices>
-        0 1 2 3
-      </indices>
-    </page>
-  </stylepages>
-  <shortcuts>
-    0 1 2 -1
-  </shortcuts>
-</palette>
-"""
 
 
 # ---------------------------------------------------------------------------
@@ -229,8 +113,15 @@ def test_inspect_palette_missing_and_live(tmp_path: Path) -> None:
     missing = server.inspect_palette(str(tmp_path / "nope.tpl"))
     assert missing["ok"] is False
 
-    # If local OpenToonz basics.tpl exists, verify we parse a real 1.8.0 palette cleanly
-    real_tpl = Path.home() / ".config" / "OpenToonz" / "stuff" / "studiopalette" / "Global Palettes" / "basics.tpl"
+    real_tpl = (
+        Path.home()
+        / ".config"
+        / "OpenToonz"
+        / "stuff"
+        / "studiopalette"
+        / "Global Palettes"
+        / "basics.tpl"
+    )
     if real_tpl.is_file():
         res = server.inspect_palette(str(real_tpl))
         assert res["ok"] is True
@@ -316,7 +207,9 @@ def test_build_tcomposer_command_options() -> None:
 
 
 def test_build_tcomposer_command_single_frame_and_validation() -> None:
-    cmd = server.build_tcomposer_command("/work/scene.tnz", start_frame=5, flatpak_bin="flatpak")
+    cmd = server.build_tcomposer_command(
+        "/work/scene.tnz", start_frame=5, flatpak_bin="flatpak"
+    )
     assert "-frame" in cmd and "5" in cmd
 
     with pytest.raises(ValueError):
@@ -331,16 +224,23 @@ def test_render_scene_dry_run_and_mocked_execution(tmp_path: Path) -> None:
     scene.write_text(SAMPLE_TNZ, encoding="utf-8")
     out_file = tmp_path / "renders" / "shot.png"
 
-    dry = server.render_scene(str(scene), output_path=str(out_file), start_frame=1, end_frame=12, dry_run=True)
+    dry = server.render_scene(
+        str(scene), output_path=str(out_file), start_frame=1, end_frame=12, dry_run=True
+    )
     assert dry["ok"] is True
     assert dry["dry_run"] is True
     assert "-range" in dry["command"]
 
-    fake_proc = subprocess.CompletedProcess(args=[], returncode=0, stdout="Rendered 12 frames\n", stderr="")
-    with patch.object(server, "_find_flatpak_binary", return_value="/usr/bin/flatpak"), patch.object(
-        server.subprocess, "run", return_value=fake_proc
+    fake_proc = subprocess.CompletedProcess(
+        args=[], returncode=0, stdout="Rendered 12 frames\n", stderr=""
+    )
+    with (
+        patch.object(tcomposer, "find_flatpak_binary", return_value="/usr/bin/flatpak"),
+        patch.object(utils.subprocess, "run", return_value=fake_proc),
     ):
-        res = server.render_scene(str(scene), output_path=str(out_file), start_frame=1, end_frame=12)
+        res = server.render_scene(
+            str(scene), output_path=str(out_file), start_frame=1, end_frame=12
+        )
         assert res["ok"] is True
         assert res["returncode"] == 0
         assert "Rendered 12 frames" in res["stdout"]
@@ -359,7 +259,6 @@ def test_render_scene_dry_run_and_mocked_execution(tmp_path: Path) -> None:
 def test_create_level_from_frames_and_tnz_roundtrip(tmp_path: Path) -> None:
     src_dir = tmp_path / "raw_frames"
     src_dir.mkdir()
-    # Intentionally test natural sort (f2 before f10)
     for name in ["f1.png", "f2.png", "f10.png"]:
         (src_dir / name).write_bytes(_make_minimal_png(640, 360))
 
@@ -404,7 +303,7 @@ def test_health_and_opentoonz_info_real_discovery() -> None:
     assert "tcomposer" in info
     assert "directories" in info
 
-    # If Flatpak io.github.OpenToonz is installed on this host, expect live discovery to succeed
+    # If Flatpak io.github.OpenToonz is installed and flatpak run is allowed (not nested sandbox)
     if shutil.which("flatpak"):
         probe = subprocess.run(
             ["flatpak", "info", "io.github.OpenToonz"],
@@ -414,7 +313,22 @@ def test_health_and_opentoonz_info_real_discovery() -> None:
             shell=False,
         )
         if probe.returncode == 0:
-            assert info["ok"] is True
-            assert info["installed"] is True
-            assert info["tcomposer"]["available"] is True
-            assert info["version"] is not None
+            run_probe = subprocess.run(
+                [
+                    "flatpak",
+                    "run",
+                    "--command=tcomposer",
+                    "io.github.OpenToonz",
+                    "-version",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=15,
+                shell=False,
+            )
+            combined = (run_probe.stdout or run_probe.stderr or "").strip()
+            if combined.lower().startswith("opentoonz"):
+                assert info["ok"] is True
+                assert info["installed"] is True
+                assert info["tcomposer"]["available"] is True
+                assert info["version"] is not None

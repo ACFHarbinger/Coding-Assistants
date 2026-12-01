@@ -1,0 +1,80 @@
+<tnz framecount="48" version="71.1">
+  <generator>
+    "OpenToonz 1.8"
+  </generator>
+  <properties>
+    <cameras>
+      <camera>
+        <cameraSize>
+          16 9
+        </cameraSize>
+        <cameraRes>
+          1920 1080
+        </cameraRes>
+        <cameraXPrevalence>
+          1
+        </cameraXPrevalence>
+      </camera>
+    </cameras>
+    <outputs>
+      <output name="main">
+        <range>
+          0 47
+        </range>
+        <step>
+          1
+        </step>
+        <shrink>
+          1
+        </shrink>
+        <fps>
+          24
+        </fps>
+        <path>
+          "+outputs/render.png"
+        </path>
+        <bpp>
+          32
+        </bpp>
+      </output>
+      <output name="preview">
+        <fps>
+          12
+        </fps>
+      </output>
+    </outputs>
+    <bgColor>
+      255 255 255 0
+    </bgColor>
+  </properties>
+  <levelSet>
+    <levels>
+      <level id='1'>
+        AttackSmear
+        <info dpiType="image"/>
+        <path>
+          "+drawings/AttackSmear..png"
+        </path>
+      </level>
+      <soundLevel id='2'>
+        sfx_slash
+        <path>
+          "+extras/slash.wav"
+        </path>
+      </soundLevel>
+    </levels>
+  </levelSet>
+  <xsheet>
+    <columns>
+      <levelColumn id='3'>
+        <status>
+          0
+        </status>
+        <cells>
+          <cell>0 12 <level id='1'/>0001 0</cell>
+          <cell>12 12 <level id='1'/>0002 0</cell>
+        </cells>
+      </levelColumn>
+    </columns>
+  </xsheet>
+</tnz>

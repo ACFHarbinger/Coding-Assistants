@@ -11,7 +11,7 @@ Local stdio MCP server for game audio DSP, procedural SFX synthesis, multi-track
 ## Running
 
 ```bash
-uv run --directory mcp/audio-video-mcp python server.py
+uv run --directory mcp/audio-video-mcp python src/audio_video_mcp/server.py
 ```
 
 ## Testing
@@ -46,7 +46,7 @@ uv run --directory mcp/audio-video-mcp pytest
         "--directory",
         "mcp/audio-video-mcp",
         "python",
-        "server.py"
+        "src/audio_video_mcp/server.py"
       ]
     }
   }

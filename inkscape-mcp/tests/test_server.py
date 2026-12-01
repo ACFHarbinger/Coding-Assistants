@@ -3,55 +3,25 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from inkscape_mcp import server
 
-import server
-
+FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 HAS_INKSCAPE = server.find_inkscape_binary() is not None
-requires_inkscape = pytest.mark.skipif(not HAS_INKSCAPE, reason="Inkscape binary not available")
-
-SAMPLE_INKSCAPE_SVG = """<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg
-   xmlns="http://www.w3.org/2000/svg"
-   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
-   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
-   xmlns:xlink="http://www.w3.org/1999/xlink"
-   width="128"
-   height="128"
-   viewBox="0 0 128 128"
-   id="svg_root"
-   inkscape:version="1.4"
-   sodipodi:docname="sample_icon.svg">
-  <sodipodi:namedview id="namedview1" pagecolor="#ffffff" />
-  <defs id="defs1">
-    <linearGradient id="unused_grad">
-      <stop offset="0%" stop-color="#ff0000" />
-    </linearGradient>
-  </defs>
-  <g inkscape:groupmode="layer" id="layer_bg" inkscape:label="Background" style="opacity:0.9">
-    <rect id="bg_rect" x="0" y="0" width="128" height="128" fill="#1e293b" />
-  </g>
-  <g inkscape:groupmode="layer" id="layer_icon" inkscape:label="Badge">
-    <circle id="badge_circle" cx="64" cy="64" r="40" fill="#38bdf8" />
-    <text id="badge_label" x="64" y="70" style="font-family:Sans;font-size:18px" text-anchor="middle"><tspan id="tspan1">RP</tspan></text>
-    <image id="embedded_px" x="4" y="4" width="16" height="16" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" />
-    <image id="ext_img" x="24" y="4" width="16" height="16" href="assets/ref.png" />
-  </g>
-  <g inkscape:groupmode="layer" id="layer_hidden" inkscape:label="Guides" style="display:none">
-    <rect id="guide_rect" x="8" y="8" width="112" height="112" fill="none" stroke="#ffffff" />
-  </g>
-</svg>
-"""
+requires_inkscape = pytest.mark.skipif(
+    not HAS_INKSCAPE, reason="Inkscape binary not available"
+)
 
 
 @pytest.fixture
 def sample_svg(tmp_path: Path) -> Path:
     svg_file = tmp_path / "sample_icon.svg"
-    svg_file.write_text(SAMPLE_INKSCAPE_SVG, encoding="utf-8")
+    shutil.copyfile(FIXTURES_DIR / "sample_icon.svg", svg_file)
     return svg_file
 
 
@@ -114,7 +84,13 @@ def test_inspect_svg_full(sample_svg: Path) -> None:
     assert layers[2]["visible"] is False
 
     ids = {obj["id"] for obj in res["named_objects"]}
-    assert {"bg_rect", "badge_circle", "badge_label", "embedded_px", "ext_img"}.issubset(ids)
+    assert {
+        "bg_rect",
+        "badge_circle",
+        "badge_label",
+        "embedded_px",
+        "ext_img",
+    }.issubset(ids)
     assert "unused_grad" not in ids  # inside <defs>
 
     assert len(res["text_elements"]) == 1
@@ -162,20 +138,26 @@ def test_inspect_svg_errors(tmp_path: Path) -> None:
 
 
 def test_export_svg_validation(sample_svg: Path, tmp_path: Path) -> None:
-    res_missing = server.export_svg(str(tmp_path / "missing.svg"), str(tmp_path / "out.png"))
+    res_missing = server.export_svg(
+        str(tmp_path / "missing.svg"), str(tmp_path / "out.png")
+    )
     assert res_missing["ok"] is False
 
     res_fmt = server.export_svg(str(sample_svg), str(tmp_path / "out.bmp"))
     assert res_fmt["ok"] is False
     assert "unsupported" in res_fmt["error"].lower()
 
-    res_area = server.export_svg(str(sample_svg), str(tmp_path / "out.png"), area="invalid")
+    res_area = server.export_svg(
+        str(sample_svg), str(tmp_path / "out.png"), area="invalid"
+    )
     assert res_area["ok"] is False
 
     res_w = server.export_svg(str(sample_svg), str(tmp_path / "out.png"), width=-10)
     assert res_w["ok"] is False
 
-    res_op = server.export_svg(str(sample_svg), str(tmp_path / "out.png"), background_opacity=1.5)
+    res_op = server.export_svg(
+        str(sample_svg), str(tmp_path / "out.png"), background_opacity=1.5
+    )
     assert res_op["ok"] is False
 
     existing = tmp_path / "exists.png"

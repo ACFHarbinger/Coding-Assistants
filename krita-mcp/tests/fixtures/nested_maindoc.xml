@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DOC xmlns="http://www.calligra.org/DTD/krita" kritaVersion="5.3.0" syntaxVersion="2.0">
+ <IMAGE name="AnimDoc" width="128" height="64" x-res="72" y-res="72" colorspacename="RGBA">
+  <layers>
+   <layer name="Group A" nodetype="grouplayer" filename="layer3" visible="1" opacity="255">
+    <layers>
+     <layer name="Child Paint" nodetype="paintlayer" filename="layer4" visible="1" opacity="200"/>
+    </layers>
+   </layer>
+   <layer name="BG" nodetype="paintlayer" filename="layer2" visible="1" opacity="255"/>
+  </layers>
+  <animation>
+   <framerate type="value" value="12"/>
+   <range from="0" type="timerange" to="24"/>
+   <currentTime type="value" value="5"/>
+  </animation>
+ </IMAGE>
+</DOC>

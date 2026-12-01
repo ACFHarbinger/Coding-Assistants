@@ -5,22 +5,22 @@ from __future__ import annotations
 import shutil
 import struct
 import subprocess
-import sys
 import wave
 import zlib
 from pathlib import Path
 
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-import server  # noqa: E402
+from audio_video_mcp import media, server
 
 HAS_FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
-requires_ffmpeg = pytest.mark.skipif(not HAS_FFMPEG, reason="ffmpeg/ffprobe not installed")
+requires_ffmpeg = pytest.mark.skipif(
+    not HAS_FFMPEG, reason="ffmpeg/ffprobe not installed"
+)
 
 
-def _write_solid_png(path: Path, width: int, height: int, rgb: tuple[int, int, int]) -> None:
+def _write_solid_png(
+    path: Path, width: int, height: int, rgb: tuple[int, int, int]
+) -> None:
     """Write a minimal valid RGB PNG file using only stdlib (zlib + struct)."""
     r, g, b = rgb
     row = b"\x00" + bytes([r, g, b]) * width
@@ -41,7 +41,9 @@ def _write_solid_png(path: Path, width: int, height: int, rgb: tuple[int, int, i
     path.write_bytes(png)
 
 
-def _write_padded_wav(path: Path, silence_sec: float = 0.25, tone_sec: float = 0.3, sr: int = 44100) -> None:
+def _write_padded_wav(
+    path: Path, silence_sec: float = 0.25, tone_sec: float = 0.3, sr: int = 44100
+) -> None:
     """Write a WAV with leading/trailing silence around a 440 Hz tone."""
     import math
 
@@ -79,18 +81,28 @@ class TestHealthAndInfo:
         assert "process_sfx" in h["tools"]
 
     def test_health_missing_binary(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(server, "_find_binary", lambda env_var, name: None)
+        monkeypatch.setattr(media, "find_binary", lambda env_var, name: None)
         res = server.health()
         assert res["ok"] is False
         assert "error" in res
         assert "ffmpeg" in res["error"]
 
+    def test_presets_data_loaded(self) -> None:
+        presets_path = Path(media.__file__).resolve().parent / "data" / "presets.json"
+        assert presets_path.is_file()
+        assert "libtheora" in media.CHECKED_CODECS
+        assert "chime" in media.SFX_PRESETS
+
 
 class TestProceduralSfx:
-    @pytest.mark.parametrize("preset", ["click", "chime", "whoosh", "thud", "laser", "coin", "custom"])
+    @pytest.mark.parametrize(
+        "preset", ["click", "chime", "whoosh", "thud", "laser", "coin", "custom"]
+    )
     def test_generate_all_presets_wav(self, tmp_path: Path, preset: str) -> None:
         out = tmp_path / f"{preset}.wav"
-        res = server.generate_sfx_tone(str(out), preset=preset, sample_rate=22050, channels=1)
+        res = server.generate_sfx_tone(
+            str(out), preset=preset, sample_rate=22050, channels=1
+        )
         assert res["ok"] is True
         assert out.is_file()
         assert res["size_bytes"] > 44
@@ -99,7 +111,9 @@ class TestProceduralSfx:
             assert wf.getframerate() == 22050
             assert wf.getnframes() == res["frames"]
 
-    def test_generate_stereo_custom_and_deterministic_seed(self, tmp_path: Path) -> None:
+    def test_generate_stereo_custom_and_deterministic_seed(
+        self, tmp_path: Path
+    ) -> None:
         a = tmp_path / "a.wav"
         b = tmp_path / "b.wav"
         res_a = server.generate_sfx_tone(
@@ -131,16 +145,25 @@ class TestProceduralSfx:
         assert probe["audio"]["codec_name"] == "vorbis"
 
     def test_generate_invalid_params(self, tmp_path: Path) -> None:
-        assert server.generate_sfx_tone(str(tmp_path / "x.wav"), preset="unknown")["ok"] is False
-        assert server.generate_sfx_tone(str(tmp_path / "x.wav"), volume=1.5)["ok"] is False
-        assert server.generate_sfx_tone(str(tmp_path / "x.wav"), channels=5)["ok"] is False
+        assert (
+            server.generate_sfx_tone(str(tmp_path / "x.wav"), preset="unknown")["ok"]
+            is False
+        )
+        assert (
+            server.generate_sfx_tone(str(tmp_path / "x.wav"), volume=1.5)["ok"] is False
+        )
+        assert (
+            server.generate_sfx_tone(str(tmp_path / "x.wav"), channels=5)["ok"] is False
+        )
 
 
 class TestProbeAndAudioProcessing:
     @requires_ffmpeg
     def test_probe_wav_with_loudness(self, tmp_path: Path) -> None:
         wav = tmp_path / "chime.wav"
-        server.generate_sfx_tone(str(wav), preset="chime", duration_sec=0.5, sample_rate=44100)
+        server.generate_sfx_tone(
+            str(wav), preset="chime", duration_sec=0.5, sample_rate=44100
+        )
         probe = server.probe_media(str(wav), measure_loudness=True)
         assert probe["ok"] is True
         assert probe["has_audio"] is True
@@ -219,12 +242,19 @@ class TestProbeAndAudioProcessing:
 
     def test_mix_audio_validation(self, tmp_path: Path) -> None:
         assert server.mix_audio([], str(tmp_path / "out.wav"))["ok"] is False
-        assert server.mix_audio([{"path": str(tmp_path / "missing.wav")}], str(tmp_path / "out.wav"))["ok"] is False
+        assert (
+            server.mix_audio(
+                [{"path": str(tmp_path / "missing.wav")}], str(tmp_path / "out.wav")
+            )["ok"]
+            is False
+        )
 
 
 class TestVideoOgvFramesAndContactSheet:
     @requires_ffmpeg
-    def test_png_sequence_to_ogv_extract_and_contact_sheet(self, tmp_path: Path) -> None:
+    def test_png_sequence_to_ogv_extract_and_contact_sheet(
+        self, tmp_path: Path
+    ) -> None:
         frames_dir = tmp_path / "frames"
         colors = [
             (220, 40, 40),
@@ -239,7 +269,9 @@ class TestVideoOgvFramesAndContactSheet:
 
         # 1. Directory mode -> OGV
         ogv_path = tmp_path / "clip.ogv"
-        conv = server.convert_to_ogv(str(frames_dir), str(ogv_path), quality=8, framerate=12.0)
+        conv = server.convert_to_ogv(
+            str(frames_dir), str(ogv_path), quality=8, framerate=12.0
+        )
         assert conv["ok"] is True
         assert conv["verified"] is True
         assert conv["stream"]["codec_name"] == "theora"
@@ -277,7 +309,9 @@ class TestVideoOgvFramesAndContactSheet:
 
         # 5. Contact sheet from OGV
         sheet_video = tmp_path / "sheet_video.png"
-        cs1 = server.make_contact_sheet(str(ogv_path), str(sheet_video), cols=3, rows=2, thumb_width=80, padding=2)
+        cs1 = server.make_contact_sheet(
+            str(ogv_path), str(sheet_video), cols=3, rows=2, thumb_width=80, padding=2
+        )
         assert cs1["ok"] is True
         assert sheet_video.is_file()
         assert cs1["width"] == 3 * 80 + 2 * 4  # 3 cols + 4 padding/margin gaps
@@ -285,7 +319,9 @@ class TestVideoOgvFramesAndContactSheet:
 
         # 6. Contact sheet directly from PNG directory
         sheet_dir = tmp_path / "sheet_dir.png"
-        cs2 = server.make_contact_sheet(str(frames_dir), str(sheet_dir), cols=3, thumb_width=80, padding=0)
+        cs2 = server.make_contact_sheet(
+            str(frames_dir), str(sheet_dir), cols=3, thumb_width=80, padding=0
+        )
         assert cs2["ok"] is True
         assert sheet_dir.is_file()
         assert cs2["rows"] == 2
@@ -324,6 +360,19 @@ class TestVideoOgvFramesAndContactSheet:
         assert res["stream"]["nb_frames"] >= 5
 
     def test_convert_to_ogv_invalid_inputs(self, tmp_path: Path) -> None:
-        assert server.convert_to_ogv(str(tmp_path / "missing.mp4"), str(tmp_path / "out.ogv"))["ok"] is False
-        assert server.convert_to_ogv(str(tmp_path), str(tmp_path / "out.ogv"))["ok"] is False
-        assert server.convert_to_ogv(str(tmp_path), str(tmp_path / "out.ogv"), quality=99)["ok"] is False
+        assert (
+            server.convert_to_ogv(
+                str(tmp_path / "missing.mp4"), str(tmp_path / "out.ogv")
+            )["ok"]
+            is False
+        )
+        assert (
+            server.convert_to_ogv(str(tmp_path), str(tmp_path / "out.ogv"))["ok"]
+            is False
+        )
+        assert (
+            server.convert_to_ogv(str(tmp_path), str(tmp_path / "out.ogv"), quality=99)[
+                "ok"
+            ]
+            is False
+        )

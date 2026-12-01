@@ -1,4 +1,4 @@
-"""Unit tests for `mcp/_common/helpers.py`."""
+"""Unit tests for `mcp/_common/src/mcp_common/`."""
 
 from __future__ import annotations
 
@@ -6,23 +6,28 @@ import sys
 from pathlib import Path
 
 import pytest
-
-# Allow running pytest directly from `mcp/_common/`.
-COMMON_DIR = Path(__file__).resolve().parents[1]
-if str(COMMON_DIR.parent) not in sys.path:
-    sys.path.insert(0, str(COMMON_DIR.parent))
-
-from _common.helpers import (  # noqa: E402
+from mcp_common import (
+    TOOL_SPECS,
     error_response,
     find_app_glob,
     find_system_binary,
     find_tool,
+    load_text_asset,
     ok_response,
     run_subprocess,
     safe_path,
     truncate_text,
     version_sort_key,
 )
+from mcp_common import helpers as helpers_mod
+
+
+def test_helpers_reexports_match_package_root() -> None:
+    assert helpers_mod.find_tool is find_tool
+    assert helpers_mod.run_subprocess is run_subprocess
+    assert helpers_mod.load_text_asset is load_text_asset
+    assert "blender" in TOOL_SPECS
+    assert TOOL_SPECS["krita"]["env"] == "KRITA_BIN"
 
 
 def test_version_sort_key_orders_naturally() -> None:
@@ -116,3 +121,16 @@ def test_response_builders() -> None:
         "error": "boom",
         "code": 42,
     }
+
+
+def test_load_text_asset(tmp_path: Path) -> None:
+    anchor = tmp_path / "mod.py"
+    anchor.write_text("", encoding="utf-8")
+    tpl = tmp_path / "templates" / "sample.xml"
+    tpl.parent.mkdir()
+    tpl.write_text("<root/>\n", encoding="utf-8")
+
+    assert load_text_asset(anchor, "templates", "sample.xml") == "<root/>\n"
+    assert load_text_asset(tmp_path, "templates", "sample.xml") == "<root/>\n"
+    with pytest.raises(FileNotFoundError):
+        load_text_asset(anchor, "templates", "missing.xml")

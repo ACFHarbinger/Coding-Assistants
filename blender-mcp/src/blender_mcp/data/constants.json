@@ -1,0 +1,39 @@
+{
+  "server_name": "blender-mcp",
+  "json_sentinel": "__BLENDER_MCP_JSON__:",
+  "max_output_tail": 4000,
+  "valid_engines": ["BLENDER_EEVEE", "CYCLES", "BLENDER_WORKBENCH"],
+  "valid_export_formats": ["GLB", "GLTF_SEPARATE", "GLTF_EMBEDDED"],
+  "valid_image_formats": ["AUTO", "JPEG", "WEBP", "NONE"],
+  "valid_export_materials": ["EXPORT", "PLACEHOLDER", "NONE"],
+  "valid_camera_types": ["PERSP", "ORTHO"],
+  "valid_cycles_devices": ["CPU", "GPU"],
+  "valid_primitives": [
+    "cube",
+    "uv_sphere",
+    "ico_sphere",
+    "cylinder",
+    "cone",
+    "torus",
+    "monkey",
+    "plane",
+    "none"
+  ],
+  "supported_import_exts": [".blend", ".fbx", ".obj", ".glb", ".gltf"],
+  "tool_names": [
+    "health",
+    "blender_info",
+    "inspect_blend",
+    "export_glb",
+    "render_preview",
+    "run_blender_script",
+    "create_primitive_scene"
+  ],
+  "capabilities": [
+    "inspect_blend",
+    "export_glb",
+    "render_preview",
+    "run_blender_script",
+    "create_primitive_scene"
+  ]
+}

@@ -14,7 +14,7 @@ Version numbers are never hardcoded. `blender-mcp` locates Blender in order:
 
 ```bash
 # Run MCP server over stdio
-uv run --directory mcp/blender-mcp python server.py
+uv run --directory mcp/blender-mcp python src/blender_mcp/server.py
 
 # Run test suite (unit tests + live headless Blender smoke tests)
 uv run --directory mcp/blender-mcp pytest

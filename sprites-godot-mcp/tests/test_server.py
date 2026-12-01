@@ -1,18 +1,24 @@
 from __future__ import annotations
 
 import json
-import os
+import shutil
 import stat
 from pathlib import Path
 from unittest import mock
 
 import pytest
 from PIL import Image
+from sprites_godot_mcp import gimp, godot, server, spritesheet
 
-import server
+FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 
 
-def _make_sprite(path: Path, size: tuple[int, int], rect: tuple[int, int, int, int], color: tuple[int, int, int, int]) -> Path:
+def _make_sprite(
+    path: Path,
+    size: tuple[int, int],
+    rect: tuple[int, int, int, int],
+    color: tuple[int, int, int, int],
+) -> Path:
     im = Image.new("RGBA", size, (0, 0, 0, 0))
     for x in range(rect[0], rect[2]):
         for y in range(rect[1], rect[3]):
@@ -38,7 +44,9 @@ def test_health_and_toolchain_info_schema() -> None:
     assert t["toolchain"]["pillow"]["version"] == h["toolchain"]["pillow"]["version"]
 
 
-def test_find_godot_binary_prefers_env_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_find_godot_binary_prefers_env_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     fake_godot = tmp_path / "Godot_custom"
     fake_godot.write_text("#!/bin/sh\necho 4.9.9.stable\n", encoding="utf-8")
     fake_godot.chmod(fake_godot.stat().st_mode | stat.S_IXUSR)
@@ -47,7 +55,9 @@ def test_find_godot_binary_prefers_env_override(tmp_path: Path, monkeypatch: pyt
     assert server.find_godot_binary() == str(fake_godot.resolve())
 
 
-def test_find_godot_binary_globs_and_picks_latest_version(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_find_godot_binary_globs_and_picks_latest_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.delenv("GODOT_BIN", raising=False)
     monkeypatch.delenv("GODOT", raising=False)
     apps = tmp_path / "Downloads" / "Apps"
@@ -105,7 +115,6 @@ def test_pack_and_slice_grid_roundtrip(tmp_path: Path) -> None:
     assert len(meta["frames"]) == 4
     assert len(meta["godot_sprite_frames"]["animations"]) == 2
 
-    # Slice back using metadata JSON
     sliced_dir = tmp_path / "sliced_meta"
     s_res = server.slice_spritesheet(
         sheet_path=str(out_img),
@@ -124,8 +133,12 @@ def test_pack_and_slice_grid_roundtrip(tmp_path: Path) -> None:
 
 
 def test_pack_tight_trimmed_pot_and_restore_roundtrip(tmp_path: Path) -> None:
-    f1 = _make_sprite(tmp_path / "a_0.png", (32, 32), (10, 8, 18, 24), (200, 50, 100, 255))
-    f2 = _make_sprite(tmp_path / "a_1.png", (32, 32), (4, 12, 28, 20), (50, 200, 100, 255))
+    f1 = _make_sprite(
+        tmp_path / "a_0.png", (32, 32), (10, 8, 18, 24), (200, 50, 100, 255)
+    )
+    f2 = _make_sprite(
+        tmp_path / "a_1.png", (32, 32), (4, 12, 28, 20), (50, 200, 100, 255)
+    )
 
     sheet_path = tmp_path / "tight.png"
     res = server.pack_spritesheet(
@@ -138,7 +151,7 @@ def test_pack_tight_trimmed_pot_and_restore_roundtrip(tmp_path: Path) -> None:
     )
     assert res["ok"] is True
     sw, sh = res["sheet_size"]["w"], res["sheet_size"]["h"]
-    assert server._is_power_of_two(sw) and server._is_power_of_two(sh)
+    assert spritesheet.is_power_of_two(sw) and spritesheet.is_power_of_two(sh)
 
     meta = json.loads(Path(res["output_json"]).read_text(encoding="utf-8"))
     assert meta["frames"][0]["trimmed"] is True
@@ -196,7 +209,9 @@ def test_slice_by_grid_and_tile_size_skip_empty(tmp_path: Path) -> None:
 
 
 def test_analyze_sprite(tmp_path: Path) -> None:
-    p = _make_sprite(tmp_path / "knight.png", (32, 48), (8, 12, 24, 44), (120, 80, 200, 255))
+    p = _make_sprite(
+        tmp_path / "knight.png", (32, 48), (8, 12, 24, 44), (120, 80, 200, 255)
+    )
     res = server.analyze_sprite(str(p))
     assert res["ok"] is True
     assert res["dimensions"] == {"width": 32, "height": 48}
@@ -224,32 +239,9 @@ def test_analyze_sprite_missing_file(tmp_path: Path) -> None:
 
 def test_godot_inspect_project_detects_valid_and_broken_refs(tmp_path: Path) -> None:
     proj = tmp_path / "mini_game"
-    (proj / "scenes").mkdir(parents=True)
-    (proj / "scripts").mkdir(parents=True)
-    (proj / "art").mkdir(parents=True)
-
+    shutil.copytree(FIXTURES_DIR / "mini_game", proj)
+    (proj / "art").mkdir(parents=True, exist_ok=True)
     (proj / "art" / "hero.png").write_bytes(b"png")
-    (proj / "scripts" / "global.gd").write_text("extends Node\n", encoding="utf-8")
-
-    (proj / "project.godot").write_text(
-        'config_version=5\n\n'
-        '[application]\n'
-        'config/name="Mini Game"\n'
-        'run/main_scene="res://scenes/main.tscn"\n'
-        'config/features=PackedStringArray("4.7", "Forward Plus")\n\n'
-        '[autoload]\n'
-        'GameState="*res://scripts/global.gd"\n',
-        encoding="utf-8",
-    )
-
-    (proj / "scenes" / "main.tscn").write_text(
-        '[gd_scene load_steps=3 format=3]\n'
-        '[ext_resource type="Texture2D" path="res://art/hero.png" id="1_abc"]\n'
-        '[ext_resource type="Texture2D" path="res://art/missing_boss.png" id="2_def"]\n\n'
-        '[node name="Main" type="Node2D"]\n'
-        '[node name="Hero" type="Sprite2D" parent="."]\n',
-        encoding="utf-8",
-    )
 
     res = server.godot_inspect_project(str(proj))
     assert res["ok"] is True
@@ -279,12 +271,18 @@ def test_gimp_convert_mocked(tmp_path: Path) -> None:
         assert env["GIMP_MCP_INPUT"] == str(src.resolve())
         assert env["GIMP_MCP_OUTPUT"] == str(dst.resolve())
         dst.write_bytes(b"fake-png")
-        return mock.Mock(returncode=0, stdout="batch command executed successfully", stderr="")
+        return mock.Mock(
+            returncode=0, stdout="batch command executed successfully", stderr=""
+        )
 
     with (
-        mock.patch.object(server, "find_gimp_binary", return_value="/usr/bin/gimp"),
-        mock.patch.object(server, "_run_version_cmd", return_value="GNU Image Manipulation Program version 3.2.2"),
-        mock.patch.object(server.subprocess, "run", side_effect=fake_run),
+        mock.patch.object(gimp, "find_gimp_binary", return_value="/usr/bin/gimp"),
+        mock.patch.object(
+            gimp,
+            "run_version_cmd",
+            return_value="GNU Image Manipulation Program version 3.2.2",
+        ),
+        mock.patch.object(gimp.subprocess, "run", side_effect=fake_run),
     ):
         res = server.gimp_convert(str(src), str(dst), width=32, height=32)
 
@@ -292,9 +290,53 @@ def test_gimp_convert_mocked(tmp_path: Path) -> None:
     assert res["output_size_bytes"] > 0
 
 
-@pytest.mark.skipif(server.find_gimp_binary() is None, reason="GIMP binary not installed locally")
-def test_gimp_convert_live_xcf_roundtrip(tmp_path: Path) -> None:
-    src = _make_sprite(tmp_path / "icon.png", (16, 16), (2, 2, 14, 14), (0, 180, 255, 255))
+def test_gimp2_script_fu_mocked(tmp_path: Path) -> None:
+    src = _make_sprite(tmp_path / "in.png", (16, 16), (0, 0, 16, 16), (255, 0, 0, 255))
+    dst = tmp_path / "out.png"
+
+    def fake_run(cmd, env=None, **kwargs):
+        assert "-b" in cmd
+        assert "(gimp-quit 0)" in cmd
+        assert "gimp-file-save" in cmd[cmd.index("-b") + 1]
+        dst.write_bytes(b"fake-png")
+        return mock.Mock(returncode=0, stdout="ok", stderr="")
+
+    with (
+        mock.patch.object(gimp, "find_gimp_binary", return_value="/usr/bin/gimp"),
+        mock.patch.object(
+            gimp,
+            "run_version_cmd",
+            return_value="GNU Image Manipulation Program version 2.10.38",
+        ),
+        mock.patch.object(gimp.subprocess, "run", side_effect=fake_run),
+    ):
+        res = server.gimp_convert(str(src), str(dst), width=32, height=32, flatten=True)
+
+    assert res["ok"] is True
+    assert res["output_size_bytes"] > 0
+
+
+@pytest.mark.skipif(
+    server.find_gimp_binary() is None, reason="GIMP binary not installed locally"
+)
+def test_gimp_convert_live_xcf_roundtrip(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg_dir = tmp_path / "xdg_config"
+    cache_dir = tmp_path / "xdg_cache"
+    data_dir = tmp_path / "xdg_data"
+    gimp_dir = tmp_path / "gimp_profile"
+    for d in (cfg_dir, cache_dir, data_dir, gimp_dir):
+        d.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(cfg_dir))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(cache_dir))
+    monkeypatch.setenv("XDG_DATA_HOME", str(data_dir))
+    monkeypatch.setenv("GIMP3_DIRECTORY", str(gimp_dir))
+    monkeypatch.setenv("GIMP2_DIRECTORY", str(gimp_dir))
+
+    src = _make_sprite(
+        tmp_path / "icon.png", (16, 16), (2, 2, 14, 14), (0, 180, 255, 255)
+    )
     xcf = tmp_path / "icon.xcf"
     out = tmp_path / "icon_exported.png"
 
@@ -311,7 +353,7 @@ def test_gimp_convert_live_xcf_roundtrip(tmp_path: Path) -> None:
 def test_godot_headless_check_mocked_and_dirty_import_detection(tmp_path: Path) -> None:
     proj = tmp_path / "proj"
     proj.mkdir()
-    (proj / "project.godot").write_text("config_version=5\n", encoding="utf-8")
+    shutil.copy2(FIXTURES_DIR / "live_proj" / "project.godot", proj / "project.godot")
     imp = proj / "icon.svg.import"
     imp.write_text("v1\n", encoding="utf-8")
 
@@ -323,8 +365,8 @@ def test_godot_headless_check_mocked_and_dirty_import_detection(tmp_path: Path) 
         return mock.Mock(returncode=0, stdout="ok", stderr="")
 
     with (
-        mock.patch.object(server, "find_godot_binary", return_value="/fake/godot"),
-        mock.patch.object(server.subprocess, "run", side_effect=fake_run),
+        mock.patch.object(godot, "find_godot_binary", return_value="/fake/godot"),
+        mock.patch.object(godot.subprocess, "run", side_effect=fake_run),
     ):
         res = server.godot_headless_check(str(proj))
 
@@ -332,17 +374,12 @@ def test_godot_headless_check_mocked_and_dirty_import_detection(tmp_path: Path) 
     assert "icon.svg.import" in res["dirty_import_files"]
 
 
-@pytest.mark.skipif(server.find_godot_binary() is None, reason="Godot binary not installed locally")
+@pytest.mark.skipif(
+    server.find_godot_binary() is None, reason="Godot binary not installed locally"
+)
 def test_godot_headless_check_live_script_validation(tmp_path: Path) -> None:
     proj = tmp_path / "live_proj"
-    proj.mkdir()
-    (proj / "project.godot").write_text('config_version=5\n\n[application]\nconfig/name="Test"\n', encoding="utf-8")
-
-    good_gd = proj / "good.gd"
-    good_gd.write_text("extends Node\n\nfunc hello() -> int:\n\treturn 42\n", encoding="utf-8")
-
-    bad_gd = proj / "bad.gd"
-    bad_gd.write_text("extends Node\n\nfunc broken( -> :\n\tpass\n", encoding="utf-8")
+    shutil.copytree(FIXTURES_DIR / "live_proj", proj)
 
     r_good = server.godot_headless_check(str(proj), script_path="res://good.gd")
     assert r_good["ok"] is True, r_good

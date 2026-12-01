@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE DOC PUBLIC '-//KDE//DTD krita 2.0//EN' 'http://www.calligra.org/DTD/krita-2.0.dtd'>
+<DOC xmlns="http://www.calligra.org/DTD/krita" syntaxVersion="2.0" editor="Krita">
+ <IMAGE height="$height" description="" x-res="$dpi" mime="application/x-kra" y-res="$dpi" width="$width" colorspacename="RGBA" name="$doc_name">
+  <layers>
+$layers_block
+  </layers>
+  <ProjectionBackgroundColor ColorData="AAAAAA=="/>
+  <GlobalAssistantsColor SimpleColorData="176,176,176,255"/>
+  <ColorHistory/>
+  <Palettes/>
+  <resources/>
+ </IMAGE>
+</DOC>

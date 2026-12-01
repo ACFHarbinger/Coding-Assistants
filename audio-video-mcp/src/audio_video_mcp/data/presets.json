@@ -1,0 +1,87 @@
+{
+  "server_name": "audio-video-mcp",
+  "checked_codecs": [
+    "libtheora",
+    "libvorbis",
+    "libopus",
+    "pcm_s16le"
+  ],
+  "post_filters": {
+    "hqdn3d": "hqdn3d=4:3:6:4.5",
+    "nlmeans": "nlmeans=s=1.0:p=7:r=15"
+  },
+  "post_aliases": {
+    "denoise": "hqdn3d"
+  },
+  "audio_codec_by_ext": {
+    ".ogg": "libvorbis",
+    ".oga": "libvorbis",
+    ".opus": "libopus",
+    ".wav": "pcm_s16le",
+    ".flac": "flac",
+    ".mp3": "libmp3lame",
+    ".m4a": "aac"
+  },
+  "tool_names": [
+    "health",
+    "media_info",
+    "probe_media",
+    "process_sfx",
+    "generate_sfx_tone",
+    "mix_audio",
+    "convert_to_ogv",
+    "extract_frames",
+    "make_contact_sheet"
+  ],
+  "sfx_presets": {
+    "click": {
+      "dur": 0.06,
+      "f0": 1200.0,
+      "f1": 380.0,
+      "atk": 0.002,
+      "rel": 0.05
+    },
+    "chime": {
+      "dur": 0.65,
+      "f0": 880.0,
+      "f1": 880.0,
+      "atk": 0.006,
+      "rel": 0.6
+    },
+    "whoosh": {
+      "dur": 0.5,
+      "f0": 250.0,
+      "f1": 1600.0,
+      "atk": 0.18,
+      "rel": 0.25
+    },
+    "thud": {
+      "dur": 0.28,
+      "f0": 145.0,
+      "f1": 40.0,
+      "atk": 0.004,
+      "rel": 0.24
+    },
+    "laser": {
+      "dur": 0.25,
+      "f0": 1400.0,
+      "f1": 200.0,
+      "atk": 0.003,
+      "rel": 0.2
+    },
+    "coin": {
+      "dur": 0.36,
+      "f0": 987.77,
+      "f1": 1318.51,
+      "atk": 0.004,
+      "rel": 0.26
+    },
+    "custom": {
+      "dur": 0.3,
+      "f0": 440.0,
+      "f1": 440.0,
+      "atk": 0.01,
+      "rel": 0.1
+    }
+  }
+}
