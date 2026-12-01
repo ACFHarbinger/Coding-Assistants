@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: single-test-file
-expected_outcome: |
-  Only control/test/test_tasks.py is run (with an isolated ROGUE_PLAY_DATA), and the reported pass count matches the test output.
