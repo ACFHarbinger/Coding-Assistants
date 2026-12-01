@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from src.artlab import jobs
 from src.dashboard import api, docs_links
 from src import main
 
@@ -82,7 +83,7 @@ class DocsLinkTests(unittest.TestCase):
         baseline = docs_links.baseline_rows(docs_links.scan(self.repo)["findings"])
         self.write(docs_links.BASELINE, json.dumps(baseline))
         self.write(path, "\n\n" + link)
-        with patch.object(main, "repo_root", return_value=self.repo):
+        with patch.object(jobs, "repo_root", return_value=self.repo):
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(main.main(["docs-links", "--json", "--strict"]), 0)
             self.assertEqual(json.loads(output.getvalue())["findings"][0]["line"], 3)
