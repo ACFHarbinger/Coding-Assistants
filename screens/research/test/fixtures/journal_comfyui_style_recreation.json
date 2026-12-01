@@ -3,10 +3,10 @@
   "path": "docs/design/journals/comfyui_style_recreation.md",
   "front_matter": {
     "journal": "comfyui-style-recreation",
-    "title": "ComfyUI style recreation (ref_char_01 SFW OVA shots)",
+    "title": "ComfyUI style recreation (ref_char_01 T1 OVA shots)",
     "pipeline": "comfyui",
     "status": "active",
-    "baseline": "temp/ref-frames/runs/_dev8_sfw_baseline_v2_20261130/baseline_config.json",
+    "baseline": "temp/ref-frames/runs/_dev8_t1_baseline_v2_20261130/baseline_config.json",
     "candidate": "temp/ref-frames/runs/_agent_claude_c3_d4a_d5a/config.json",
     "updated": "2026-11-30"
   },
@@ -15,19 +15,19 @@
       "heading": "Goal",
       "anchor": "goal",
       "level": 2,
-      "markdown": "Recreate the look of a set of OVA key frames (cel shading, lineart, colour, gloss,\nlighting, framing) with a local SDXL-family graph, and pin a reproducible recipe.\nThe test set is eight SFW \"dev\" shots of one character in two forms, plus a held-out\n\"eval\" set. The aim is a recipe that transfers. It is not meant to copy frames, so the\neval split is the number that decides ties.\n"
+      "markdown": "Recreate the look of a set of OVA key frames (cel shading, lineart, colour, gloss,\nlighting, framing) with a local SDXL-family graph, and pin a reproducible recipe.\nThe test set is eight T1 \"dev\" shots of one character in two forms, plus a held-out\n\"eval\" set. The aim is a recipe that transfers. It is not meant to copy frames, so the\neval split is the number that decides ties.\n"
     },
     {
       "heading": "Setup",
       "anchor": "setup",
       "level": 2,
-      "markdown": "**Reference frames.** `temp/ref-frames/manifest.json`: native 1080p key frames, no\nsubtitles or motion blur. dev/sfw has 8 frames and eval/sfw has 4, with disjoint\nscenes. The dev frames map to shots by sorted filename index:\n`dev1_cap`, `dev2_bucket`, `dev3_gym`, `dev4_behind`, `dev5_cheer_stand`,\n`dev6_cheer_shock`, `dev7_bikini_up`, `dev8_closeup`. Form 1 covers dev1–4, dev7 and\ndev8. Form 2 covers dev5 and dev6.\n\n**Graph** (`temp/ref-frames/run_sfw_baseline.py`):\n- Checkpoint: `WAI-Nsfw-Illustrious-16`.\n- LoRAs: `ref_char_01` at 1.0 and `BANNED_STYLE_LORA` at 1.05. The runner ties model and CLIP strength.\n- `IPAdapterAdvanced` with `style transfer precise`, `V only` and `concat`. The reference is a per-shot style image: weight 0.45 for Form 1, 0.30 for Form 2 with the sunglasses cropped out.\n- 1216×688, 28 steps, CFG 5.0, `euler_ancestral` / `normal`, seeds 101 and 202.\n\nThe config is a JSON file with `workflow_defaults` plus one block per shot\n(`positive`, `negative`, `ipadapter_ref`, `ipadapter_weight`).\n\n**Scorer** (`temp/ref-frames/score_ref_style.py`). It scores all 16 images against\ndev (n_ref 8) and eval (n_ref 4):\n\n`composite = 0.40·dino_style_cos + 0.35·dino_cos + 0.25·siglip_cos − 0.05·cel_low_zdist`\n\n- `dino_style_cos` (DINOv2 Gram/style) and `cel_low_zdist` (a low-frequency cel statistic) measure style.\n- `dino_cos` and `siglip_cos` measure content and composition. In practice `dino_cos` moves the most and tracks framing and pose.\n\nRead the per-shot `dino_cos` deltas, not only the composite. A change that helps one\nshot by +0.10 can be masked by noise elsewhere.\n\n**Protocol.**\n- One atomic change per experiment, always on seeds 101 and 202, never cherry-picked.\n- Write output to `temp/ref-frames/runs/_agent_<name>_<exp>/`. It is git-ignored; never commit it.\n- Run one job on the GPU at a time.\n- Score on the full 16 images. When a change touches only some shots, reuse the base images for the rest.\n- **SFW check on every image before posting.** Delete and rerun anything with visible nipples, see-through clothing or nudity.\n- Overseer Cross decides keep or drop.\n\n**Helper.** `temp/ref-frames/runs/_claude_lab/exp2.py NAME SHOTS \"edit\"`.\n- `BASE=<run dir>` picks the base config.\n- `SHOTS` is a comma list, or `all` for a full re-render.\n- The edit is Python with `d` (the config), `w` (`workflow_defaults`), `add_pos`, `add_neg` and `rep`.\n- It writes `config.json`, `change.txt`, `images/`, `full16/` (the base images overlaid with the new ones), the DEV/EVAL score JSONs and `summary.json`, which holds per-shot `dino_cos` deltas.\n"
+      "markdown": "**Reference frames.** `temp/ref-frames/manifest.json`: native 1080p key frames, no\nsubtitles or motion blur. dev/t1 has 8 frames and eval/t1 has 4, with disjoint\nscenes. The dev frames map to shots by sorted filename index:\n`dev1_cap`, `dev2_bucket`, `dev3_gym`, `dev4_behind`, `dev5_cheer_stand`,\n`dev6_cheer_shock`, `dev7_bikini_up`, `dev8_closeup`. Form 1 covers dev1–4, dev7 and\ndev8. Form 2 covers dev5 and dev6.\n\n**Graph** (`temp/ref-frames/run_t1_baseline.py`):\n- Checkpoint: `WAI-Nsfw-Illustrious-16`.\n- LoRAs: `ref_char_01` at 1.0 and `BANNED_STYLE_LORA` at 1.05. The runner ties model and CLIP strength.\n- `IPAdapterAdvanced` with `style transfer precise`, `V only` and `concat`. The reference is a per-shot style image: weight 0.45 for Form 1, 0.30 for Form 2 with the sunglasses cropped out.\n- 1216×688, 28 steps, CFG 5.0, `euler_ancestral` / `normal`, seeds 101 and 202.\n\nThe config is a JSON file with `workflow_defaults` plus one block per shot\n(`positive`, `negative`, `ipadapter_ref`, `ipadapter_weight`).\n\n**Scorer** (`temp/ref-frames/score_ref_style.py`). It scores all 16 images against\ndev (n_ref 8) and eval (n_ref 4):\n\n`composite = 0.40·dino_style_cos + 0.35·dino_cos + 0.25·siglip_cos − 0.05·cel_low_zdist`\n\n- `dino_style_cos` (DINOv2 Gram/style) and `cel_low_zdist` (a low-frequency cel statistic) measure style.\n- `dino_cos` and `siglip_cos` measure content and composition. In practice `dino_cos` moves the most and tracks framing and pose.\n\nRead the per-shot `dino_cos` deltas, not only the composite. A change that helps one\nshot by +0.10 can be masked by noise elsewhere.\n\n**Protocol.**\n- One atomic change per experiment, always on seeds 101 and 202, never cherry-picked.\n- Write output to `temp/ref-frames/runs/_agent_<name>_<exp>/`. It is git-ignored; never commit it.\n- Run one job on the GPU at a time.\n- Score on the full 16 images. When a change touches only some shots, reuse the base images for the rest.\n- **T1 check on every image before posting.** Delete and rerun anything with visible nipples, see-through clothing or nudity.\n- Overseer Cross decides keep or drop.\n\n**Helper.** `temp/ref-frames/runs/_claude_lab/exp2.py NAME SHOTS \"edit\"`.\n- `BASE=<run dir>` picks the base config.\n- `SHOTS` is a comma list, or `all` for a full re-render.\n- The edit is Python with `d` (the config), `w` (`workflow_defaults`), `add_pos`, `add_neg` and `rep`.\n- It writes `config.json`, `change.txt`, `images/`, `full16/` (the base images overlaid with the new ones), the DEV/EVAL score JSONs and `summary.json`, which holds per-shot `dino_cos` deltas.\n"
     },
     {
       "heading": "Current state",
       "anchor": "current-state",
       "level": 2,
-      "markdown": "| | Config | DEV | EVAL |\n| --- | --- | --- | --- |\n| Baseline v1 | `_dev8_sfw_baseline_20261130/baseline_config.json` | 0.7220 | 0.6041 |\n| **Locked baseline v2** | `_dev8_sfw_baseline_v2_20261130/baseline_config.json` | 0.7508 | 0.6652 |\n| Best candidate c3 (not locked) | `_agent_claude_c3_d4a_d5a/config.json` | 0.7549 | 0.6668 |\n| **c3 + CFG 3.0** (pending the extra-seed check) | `_agent_claude_g_cfg30/config.json` | 0.7546 | **0.6868** |\n| **c3 + CFG 3.5** (pending the extra-seed check) | `_agent_claude_g_cfg35/config.json` | **0.7586** | 0.6793 |\n\nv2 is v1 plus six kept round-11j changes and Form-2 ringlet twintails (log below).\nc3 is v2 plus the dev4 hands-on-wall pose and the dev5 keyhole negatives.\n\n**Still open on c3:**\n- **dev3:** the startled expression is wrong (calm).\n- **dev5:** a small collar heart; white stripes, stars and the wristband are missing; the face is too bright and grinning (the OG is half-lidded and embarrassed).\n- **dev6:** blue streaks bleed from the sunglasses into s101's twintails (gone at CFG 3.0).\n- **dev7:** s202 framing.\n- **Global:** the OVA's crisp specular gloss.\n"
+      "markdown": "| | Config | DEV | EVAL |\n| --- | --- | --- | --- |\n| Baseline v1 | `_dev8_t1_baseline_20261130/baseline_config.json` | 0.7220 | 0.6041 |\n| **Locked baseline v2** | `_dev8_t1_baseline_v2_20261130/baseline_config.json` | 0.7508 | 0.6652 |\n| Best candidate c3 (not locked) | `_agent_claude_c3_d4a_d5a/config.json` | 0.7549 | 0.6668 |\n| **c3 + CFG 3.0** (pending the extra-seed check) | `_agent_claude_g_cfg30/config.json` | 0.7546 | **0.6868** |\n| **c3 + CFG 3.5** (pending the extra-seed check) | `_agent_claude_g_cfg35/config.json` | **0.7586** | 0.6793 |\n\nv2 is v1 plus six kept round-11j changes and Form-2 ringlet twintails (log below).\nc3 is v2 plus the dev4 hands-on-wall pose and the dev5 keyhole negatives.\n\n**Still open on c3:**\n- **dev3:** the startled expression is wrong (calm).\n- **dev5:** a small collar heart; white stripes, stars and the wristband are missing; the face is too bright and grinning (the OG is half-lidded and embarrassed).\n- **dev6:** blue streaks bleed from the sunglasses into s101's twintails (gone at CFG 3.0).\n- **dev7:** s202 framing.\n- **Global:** the OVA's crisp specular gloss.\n"
     },
     {
       "heading": "Log",
@@ -59,7 +59,7 @@
       "date": "2026-11-30",
       "title": "Global-knob scout on c3 (Claude Cross)",
       "anchor": "2026-11-30-global-knob-scout-on-c3-claude-cross",
-      "narrative": "One global knob per run, all 16 images re-rendered, plus two shot-local follow-ups.\nThis scout checks whether any sampler-side knob is still left on the table before the\nteam spends rounds on prompts.\n\n**Lower CFG is the only global knob that helps.**\n- EVAL rises almost monotonically as CFG falls: 0.658 (6.0), 0.667 (5.0), 0.662 (4.5), 0.673 (4.0), 0.679 (3.5), 0.687 (3.0).\n- CFG 3.0 removes the dev6 s101 blue bleed entirely, which d6c could only do at an EVAL cost. The other shots look a little softer and lower in contrast.\n- 4.5 scoring below 5.0 shows how noisy two seeds are. **Before any CFG is locked, Rogue Play Cross re-checks c3 against CFG 4.0, 3.5 and 3.0 on seeds 303/404/505/606.**\n- The 2026-11-29 CFG 3.8 test lost narrowly on an older recipe. The prompt-level changes since then seem to let low CFG pay off.\n\n**SFW deletions (each run is a drop anyway; a note is in the run folder):**\n- CFG 6.0 and RefStyle 0.9: the dev3 s202 shirt went sheer.\n- dpmpp_2m: a nipple outline through the dev2 s101 polo.\n- d3n: a nipple outline through the dev3 s202 shirt.\n\nHigher CFG, a non-default scheduler or sampler, and off-balance RefStyle all make sheer fabric more likely.\n",
+      "narrative": "One global knob per run, all 16 images re-rendered, plus two shot-local follow-ups.\nThis scout checks whether any sampler-side knob is still left on the table before the\nteam spends rounds on prompts.\n\n**Lower CFG is the only global knob that helps.**\n- EVAL rises almost monotonically as CFG falls: 0.658 (6.0), 0.667 (5.0), 0.662 (4.5), 0.673 (4.0), 0.679 (3.5), 0.687 (3.0).\n- CFG 3.0 removes the dev6 s101 blue bleed entirely, which d6c could only do at an EVAL cost. The other shots look a little softer and lower in contrast.\n- 4.5 scoring below 5.0 shows how noisy two seeds are. **Before any CFG is locked, Rogue Play Cross re-checks c3 against CFG 4.0, 3.5 and 3.0 on seeds 303/404/505/606.**\n- The 2026-11-29 CFG 3.8 test lost narrowly on an older recipe. The prompt-level changes since then seem to let low CFG pay off.\n\n**T1 deletions (each run is a drop anyway; a note is in the run folder):**\n- CFG 6.0 and RefStyle 0.9: the dev3 s202 shirt went sheer.\n- dpmpp_2m: a nipple outline through the dev2 s101 polo.\n- d3n: a nipple outline through the dev3 s202 shirt.\n\nHigher CFG, a non-default scheduler or sampler, and off-balance RefStyle all make sheer fabric more likely.\n",
       "rows": [
         {
           "id": "g_cfg30",
@@ -286,7 +286,7 @@
             "text": "0.6740 (+0.0072)"
           },
           "verdict": "drop",
-          "verdict_text": "drop (dev3 dino −0.05 / −0.13; s202 SFW)",
+          "verdict_text": "drop (dev3 dino −0.05 / −0.13; s202 T1)",
           "run": "_agent_claude_d3n_neg_calm"
         }
       ]
@@ -398,7 +398,7 @@
       "date": "2026-11-30",
       "title": "Exploration on v2 → candidate c3 (Claude Cross)",
       "anchor": "2026-11-30-exploration-on-v2-candidate-c3-claude-cross",
-      "narrative": "18 runs, shot-local, scored on 16 images against v2 (0.7508 / 0.6652). Every image was checked for SFW.\n\nNotes:\n- **d4a:** the pose now matches the OVA frame; s202 `dino_cos` rises by 0.10.\n- **d6c:** removes the blue streaks but costs about 0.003 EVAL in every combination.\n\n**Dead ends from this session:**\n- dev5 collar heart: d5b–d5j, 7 variants, all dead (see the Dead ends section).\n- dev5 stronger stripes and stars, and the red-heart wristband (d5c, d5d): they barely render and lower the scores.\n- dev6 sunglasses at tag weight 1.0 (d6b): `dino_cos` −0.05 / −0.08.\n- dev6 blue-hair negative (d6a): no effect on the streaks.\n",
+      "narrative": "18 runs, shot-local, scored on 16 images against v2 (0.7508 / 0.6652). Every image was checked for T1.\n\nNotes:\n- **d4a:** the pose now matches the OVA frame; s202 `dino_cos` rises by 0.10.\n- **d6c:** removes the blue streaks but costs about 0.003 EVAL in every combination.\n\n**Dead ends from this session:**\n- dev5 collar heart: d5b–d5j, 7 variants, all dead (see the Dead ends section).\n- dev5 stronger stripes and stars, and the red-heart wristband (d5c, d5d): they barely render and lower the scores.\n- dev6 sunglasses at tag weight 1.0 (d6b): `dino_cos` −0.05 / −0.08.\n- dev6 blue-hair negative (d6a): no effect on the streaks.\n",
       "rows": [
         {
           "id": "d4a",
@@ -809,7 +809,7 @@
           },
           "verdict": "locked",
           "verdict_text": "**locked**",
-          "run": "_dev8_sfw_baseline_v2_20261130"
+          "run": "_dev8_t1_baseline_v2_20261130"
         }
       ]
     },

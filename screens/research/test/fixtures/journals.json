@@ -2,10 +2,10 @@
   "journals": [
     {
       "id": "comfyui-style-recreation",
-      "title": "ComfyUI style recreation (ref_char_01 SFW OVA shots)",
+      "title": "ComfyUI style recreation (ref_char_01 T1 OVA shots)",
       "pipeline": "comfyui",
       "status": "active",
-      "baseline": "temp/ref-frames/runs/_dev8_sfw_baseline_v2_20261130/baseline_config.json",
+      "baseline": "temp/ref-frames/runs/_dev8_t1_baseline_v2_20261130/baseline_config.json",
       "candidate": "temp/ref-frames/runs/_agent_claude_c3_d4a_d5a/config.json",
       "updated": "2026-11-30",
       "path": "docs/design/journals/comfyui_style_recreation.md",

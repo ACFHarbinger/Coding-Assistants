@@ -108,7 +108,7 @@ void test_journal_detail_and_table() {
         "non-verdict cell keeps text, empty verdict");
   const auto* d3n = find_row(rows, "d3n");
   check(d3n && d3n->verdict == "drop" &&
-            d3n->verdict_text.find("SFW") != std::string::npos,
+            d3n->verdict_text.find("T1") != std::string::npos,
         "verdict is the first allowed word, text kept");
 
   // --- filtering
@@ -247,7 +247,7 @@ void test_runs() {
         "run triple");
   check(!runs[4].dev.present && runs[4].eval.present && !runs[4].eval.delta, "null dev, no base");
   check(!run_needs_attention(runs[0]), "fully checked run has no badge");
-  check(run_needs_attention(runs[1]), "SFW note -> badge");
+  check(run_needs_attention(runs[1]), "T1 note -> badge");
   check(run_needs_attention(runs[3]), "unchecked images -> badge");
 
   const auto agents = run_agents(runs);
@@ -299,10 +299,10 @@ void test_runs() {
         "image route");
   check(image_route(d.name, ImageRef{}).empty(), "no route for missing image");
   check(url_encode_component("a b/c") == "a%20b%2Fc", "url encode");
-  check(d.sfw.at("dev3_gym_s101.png"), "sfw map");
-  check(sfw_put_body_json({{"dev1_cap_s101.png", true}, {"dev1_cap_s202.png", false}}) ==
+  check(d.t1.at("dev3_gym_s101.png"), "t1 map");
+  check(t1_put_body_json({{"dev1_cap_s101.png", true}, {"dev1_cap_s202.png", false}}) ==
             "{\"dev1_cap_s101.png\":true,\"dev1_cap_s202.png\":false}",
-        "sfw PUT body");
+        "t1 PUT body");
   check(d.config_json.find("\"cfg\": 5") != std::string::npos, "config pretty dump");
 
   // Score-JSON fallback shape: plain numbers, no base.

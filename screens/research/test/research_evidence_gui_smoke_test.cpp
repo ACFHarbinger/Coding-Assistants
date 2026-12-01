@@ -308,11 +308,11 @@ int main(int argc, char** argv) {
   }
   expect(has_delta, "diagnostics show base → run deltas when summary.json has the pairs");
 
-  // --- 4. every seed gets tiles and SFW boxes ---------------------------------------
+  // --- 4. every seed gets tiles and T1 boxes ---------------------------------------
   panel.select_run("_agent_x2_c4a_s4");
   expect(wait_until([&] { return panel.detail().name == "_agent_x2_c4a_s4"; }), "other-seeds detail");
-  expect(panel.sfw_checkbox_count() == 30, "an SFW box under each of the 30 new renders (seeds 303–606)");
-  expect(panel.toggle_sfw("dev1_cap_s606.png", true), "seed 606 can be ticked");
+  expect(panel.t1_checkbox_count() == 30, "an T1 box under each of the 30 new renders (seeds 303–606)");
+  expect(panel.toggle_t1("dev1_cap_s606.png", true), "seed 606 can be ticked");
   expect(panel.tile_placeholders().filter("missing").size() == 3, "three gaps are marked missing");
 
   // --- 3. launcher flags ---------------------------------------------------------------

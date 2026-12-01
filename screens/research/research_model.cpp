@@ -694,11 +694,11 @@ bool parse_runs_json(std::string_view json, std::vector<RunSummary>& out, std::s
     s.dev = parse_triple(r.find("dev"));
     s.eval = parse_triple(r.find("eval"));
     s.n_images = static_cast<int>(r.int_or("n_images", 0));
-    if (const auto* sfw = r.find("sfw"); sfw && sfw->is_object()) {
-      s.sfw_checked = static_cast<int>(sfw->int_or("checked", 0));
-      s.sfw_total = static_cast<int>(sfw->int_or("total", 0));
+    if (const auto* t1 = r.find("t1"); t1 && t1->is_object()) {
+      s.t1_checked = static_cast<int>(t1->int_or("checked", 0));
+      s.t1_total = static_cast<int>(t1->int_or("total", 0));
     }
-    s.has_sfw_note = r.bool_or("has_sfw_note", false);
+    s.has_t1_note = r.bool_or("has_t1_note", false);
     s.sig = sig_label_from(str_or_empty(r, "sig"));
     s.sig_dev = split_label(r.find("sig_splits"), "dev");
     s.sig_eval = split_label(r.find("sig_splits"), "eval");
@@ -712,7 +712,7 @@ bool parse_runs_json(std::string_view json, std::vector<RunSummary>& out, std::s
 }
 
 bool run_needs_attention(const RunSummary& run) {
-  return run.has_sfw_note || run.sfw_checked < run.sfw_total;
+  return run.has_t1_note || run.t1_checked < run.t1_total;
 }
 
 std::string run_agent_of(const RunSummary& run) {
@@ -839,9 +839,9 @@ bool parse_run_detail_json(std::string_view json, RunDetail& out, std::string* e
       if (kv.second.is_string()) out.og.emplace_back(kv.first, kv.second.str_val);
     }
   }
-  if (const auto* sfw = root.find("sfw"); sfw && sfw->is_object()) {
-    for (const auto& kv : sfw->obj_val) {
-      if (kv.second.is_bool()) out.sfw[kv.first] = kv.second.bool_val;
+  if (const auto* t1 = root.find("t1"); t1 && t1->is_object()) {
+    for (const auto& kv : t1->obj_val) {
+      if (kv.second.is_bool()) out.t1[kv.first] = kv.second.bool_val;
     }
   }
   out.notes = string_array(root.find("notes"));
@@ -1022,7 +1022,7 @@ std::string image_route(std::string_view run_name, const ImageRef& ref) {
          "/image?file=" + url_encode_component(ref.file) + "&set=" + image_set_param(ref.set);
 }
 
-std::string sfw_put_body_json(const std::map<std::string, bool>& checks) {
+std::string t1_put_body_json(const std::map<std::string, bool>& checks) {
   std::vector<std::pair<std::string, jl::Value>> f;
   for (const auto& kv : checks) f.emplace_back(kv.first, jl::Value::boolean(kv.second));
   return jl::dump(jl::Value::object(std::move(f)));

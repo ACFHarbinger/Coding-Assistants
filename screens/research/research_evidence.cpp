@@ -489,7 +489,7 @@ std::string slot_summary_text(const std::vector<SlotStatus>& slots, const std::v
 
 namespace {
 
-// Image file names an SFW note mentions ("dev3_gym_s202.png removed from …").
+// Image file names an T1 note mentions ("dev3_gym_s202.png removed from …").
 std::vector<std::string> files_in_notes(const RunDetail& run) {
   std::vector<std::string> out;
   auto ok = [](unsigned char c) { return std::isalnum(c) || c == '_' || c == '-' || c == '.'; };
@@ -593,13 +593,13 @@ std::string missing_images_text(const RunDetail& run) {
   std::vector<std::string> names;
   int noted = 0;
   for (const auto& m : missing) {
-    names.push_back(m.in_note ? m.file + " (named in the SFW note)" : m.file);
+    names.push_back(m.in_note ? m.file + " (named in the T1 note)" : m.file);
     noted += m.in_note ? 1 : 0;
   }
   const int n = static_cast<int>(missing.size());
   std::string out = n == 1 ? "1 image is missing from this run: " : std::to_string(n) + " images are missing from this run: ";
   out += join(names, ", ");
-  if (noted == 0) out += ". No SFW note names " + std::string(n == 1 ? "it" : "them") + ".";
+  if (noted == 0) out += ". No T1 note names " + std::string(n == 1 ? "it" : "them") + ".";
   else out += ".";
   return out;
 }

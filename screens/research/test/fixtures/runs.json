@@ -19,11 +19,11 @@
         "delta": 0.02
       },
       "n_images": 16,
-      "sfw": {
+      "t1": {
         "checked": 16,
         "total": 16
       },
-      "has_sfw_note": false
+      "has_t1_note": false
     },
     {
       "name": "_agent_claude_d3n_neg_calm",
@@ -43,18 +43,18 @@
         "delta": 0.0072
       },
       "n_images": 1,
-      "sfw": {
+      "t1": {
         "checked": 1,
         "total": 2
       },
-      "has_sfw_note": true
+      "has_t1_note": true
     },
     {
       "name": "_agent_claude_c3_d4a_d5a",
       "agent": "claude",
       "change": "d4a + d5a",
       "shots": "dev4_behind,dev5_cheer_stand",
-      "base": "_dev8_sfw_baseline_v2_20261130",
+      "base": "_dev8_t1_baseline_v2_20261130",
       "mtime": 1764480000,
       "dev": {
         "base": 0.7508,
@@ -67,11 +67,11 @@
         "delta": 0.0016
       },
       "n_images": 4,
-      "sfw": {
+      "t1": {
         "checked": 4,
         "total": 4
       },
-      "has_sfw_note": false
+      "has_t1_note": false
     },
     {
       "name": "_agent_codex_c3_bikini_frame",
@@ -91,14 +91,14 @@
         "delta": -0.0041
       },
       "n_images": 2,
-      "sfw": {
+      "t1": {
         "checked": 0,
         "total": 2
       },
-      "has_sfw_note": false
+      "has_t1_note": false
     },
     {
-      "name": "_dev8_sfw_baseline_v2_20261130",
+      "name": "_dev8_t1_baseline_v2_20261130",
       "agent": "",
       "change": "",
       "shots": "all",
@@ -111,11 +111,11 @@
         "delta": null
       },
       "n_images": 16,
-      "sfw": {
+      "t1": {
         "checked": 16,
         "total": 16
       },
-      "has_sfw_note": false
+      "has_t1_note": false
     }
   ]
 }

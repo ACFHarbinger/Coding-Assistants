@@ -110,18 +110,18 @@
   "dev8_closeup_s202.png"
  ],
  "og": {
-  "dev1_cap": "dev/sfw/frame_0.png",
-  "dev2_bucket": "dev/sfw/frame_1.png",
-  "dev3_gym": "dev/sfw/frame_2.png",
-  "dev4_behind": "dev/sfw/frame_3.png",
-  "dev5_cheer_stand": "dev/sfw/frame_4.png",
-  "dev6_cheer_shock": "dev/sfw/frame_5.png",
-  "dev7_bikini_up": "dev/sfw/frame_6.png",
-  "dev8_closeup": "dev/sfw/frame_7.png"
+  "dev1_cap": "dev/t1/frame_0.png",
+  "dev2_bucket": "dev/t1/frame_1.png",
+  "dev3_gym": "dev/t1/frame_2.png",
+  "dev4_behind": "dev/t1/frame_3.png",
+  "dev5_cheer_stand": "dev/t1/frame_4.png",
+  "dev6_cheer_shock": "dev/t1/frame_5.png",
+  "dev7_bikini_up": "dev/t1/frame_6.png",
+  "dev8_closeup": "dev/t1/frame_7.png"
  },
- "sfw": {},
+ "t1": {},
  "notes": [
-  "SFW check by eye on contact sheets: none removed."
+  "T1 check by eye on contact sheets: none removed."
  ],
  "graphs": [
   "dev2_bucket_s101.json",

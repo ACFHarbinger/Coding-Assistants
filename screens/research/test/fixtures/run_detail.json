@@ -105,20 +105,20 @@
     "dev8_closeup_s202.png"
   ],
   "og": {
-    "dev1_cap": "dev/sfw/00_dev1_cap.png",
-    "dev2_bucket": "dev/sfw/01_dev2_bucket.png",
-    "dev3_gym": "dev/sfw/02_dev3_gym.png",
-    "dev4_behind": "dev/sfw/03_dev4_behind.png",
-    "dev5_cheer_stand": "dev/sfw/04_dev5_cheer_stand.png",
-    "dev6_cheer_shock": "dev/sfw/05_dev6_cheer_shock.png",
-    "dev7_bikini_up": "dev/sfw/06_dev7_bikini_up.png",
-    "dev8_closeup": "dev/sfw/07_dev8_closeup.png"
+    "dev1_cap": "dev/t1/00_dev1_cap.png",
+    "dev2_bucket": "dev/t1/01_dev2_bucket.png",
+    "dev3_gym": "dev/t1/02_dev3_gym.png",
+    "dev4_behind": "dev/t1/03_dev4_behind.png",
+    "dev5_cheer_stand": "dev/t1/04_dev5_cheer_stand.png",
+    "dev6_cheer_shock": "dev/t1/05_dev6_cheer_shock.png",
+    "dev7_bikini_up": "dev/t1/06_dev7_bikini_up.png",
+    "dev8_closeup": "dev/t1/07_dev8_closeup.png"
   },
-  "sfw": {
+  "t1": {
     "dev3_gym_s101.png": true
   },
   "notes": [
-    "dev3_gym_s202.png deleted: nipple outline through the shirt (SFW check)."
+    "dev3_gym_s202.png deleted: nipple outline through the shirt (T1 check)."
   ],
   "graphs": [
     "dev3_gym_s101.json",

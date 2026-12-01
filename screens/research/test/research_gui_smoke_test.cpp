@@ -2,7 +2,7 @@
 // control server (QTcpServer) serves the committed JSON fixtures and generated
 // PNGs per the research API contract, so the whole client path runs: lists,
 // detail, filters, append forms (incl. server errors), run-cell jump, async
-// image tiles, SFW PUT, compare, launch (503 and 202), job poll and cancel,
+// image tiles, T1 PUT, compare, launch (503 and 202), job poll and cancel,
 // Ctrl+K commands, and the Graphs hook. Round 11m: lineage tree, leaderboard,
 // queue watcher (incl. ComfyUI 503 and cancel), sweep launch and "Add to
 // journal…".
@@ -223,7 +223,7 @@ class FakeControl : public QObject {
         type = "image/png";
         return png_;
       }
-      if (r.method == "PUT" && rest.endsWith("/sfw")) return r.body;
+      if (r.method == "PUT" && rest.endsWith("/t1")) return r.body;
       if (rest.endsWith("/graph")) {
         return "{\"3\": {\"class_type\": \"KSampler\", \"inputs\": {\"seed\": 101, \"model\": [\"4\", 0]}},"
                " \"4\": {\"class_type\": \"CheckpointLoaderSimple\", \"inputs\": {\"ckpt_name\": \"placeholder.safetensors\"}}}";
@@ -407,27 +407,27 @@ int main(int argc, char** argv) {
   rf.text = "neg_calm";
   rp_->set_filter(rf);
   expect(rp_->visible_runs().size() == 1 && rp_->run_table()->item(0, 7)->text() == "⚠",
-         "search filter + SFW warning badge");
+         "search filter + T1 warning badge");
   rp_->set_filter(RunFilter{});
 
   rp_->select_run("_agent_claude_d3n_neg_calm");
   expect(wait_until([&] { return rp_->detail().name == "_agent_claude_d3n_neg_calm"; }),
          "select run loads detail");
-  expect(rp_->notes_text().contains("deleted"), "SFW note shown");
+  expect(rp_->notes_text().contains("deleted"), "T1 note shown");
   expect(rp_->metrics_table()->rowCount() == 5, "metrics: composite + 4 components");
   expect(rp_->metrics_table()->horizontalHeaderItem(0)->text().contains("base"), "base vs run");
   expect(rp_->image_tile_count() == 8 * 5, "8 shots x (OG + 2 base + 2 run) tiles");
   expect(wait_until([&] { return rp_->loaded_image_count() >= 40; }, 10000),
          "all 40 tiles loaded asynchronously");
-  expect(rp_->sfw_checkbox_count() == 1, "SFW box only under newly rendered images");
-  bool sfw_saved = false;
-  QObject::connect(rp_, &RunsPanel::sfw_saved, [&](const QString&, bool) { sfw_saved = true; });
-  expect(rp_->toggle_sfw("dev3_gym_s101.png", false), "toggle SFW box");
-  expect(wait_until([&] { return sfw_saved; }), "SFW PUT saved");
+  expect(rp_->t1_checkbox_count() == 1, "T1 box only under newly rendered images");
+  bool t1_saved = false;
+  QObject::connect(rp_, &RunsPanel::t1_saved, [&](const QString&, bool) { t1_saved = true; });
+  expect(rp_->toggle_t1("dev3_gym_s101.png", false), "toggle T1 box");
+  expect(wait_until([&] { return t1_saved; }), "T1 PUT saved");
   const Request* put = fake.last("PUT", "/research/runs/");
-  expect(put && put->path == "/research/runs/_agent_claude_d3n_neg_calm/sfw" &&
+  expect(put && put->path == "/research/runs/_agent_claude_d3n_neg_calm/t1" &&
              put->body == "{\"dev3_gym_s101.png\":false}",
-         "SFW PUT body");
+         "T1 PUT body");
   const Request* img = fake.last("GET", "/research/runs/_agent_claude_d3n_neg_calm/image");
   expect(img && !img->query.queryItemValue("set").isEmpty(), "image route carries set=");
 
@@ -515,7 +515,7 @@ int main(int argc, char** argv) {
   expect(lv->isVisible() && lv->tree()->topLevelItemCount() == 3, "three lineage roots");
   QTreeWidgetItem* c3_item = lv->item_for("_agent_claude_c3_d4a_d5a");
   expect(c3_item && c3_item->parent() &&
-             c3_item->parent()->data(0, Qt::UserRole + 1).toString() == "_dev8_sfw_baseline_v2_20261130" &&
+             c3_item->parent()->data(0, Qt::UserRole + 1).toString() == "_dev8_t1_baseline_v2_20261130" &&
              c3_item->childCount() == 4,
          "c3 sits under the v2 baseline with its four children");
   expect(c3_item->text(4) == "candidate" && c3_item->foreground(4).color() == QColor("#f39c12") &&

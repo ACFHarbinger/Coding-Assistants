@@ -3,7 +3,7 @@
 // Qt-free reading of what a run's numbers are worth (round 11n): the noise
 // floor and paired significance (significance.json), the extra style
 // diagnostics (score_extra_*.json), the GPU slot a run and its base rendered
-// on, images an SFW check deleted, and the queue watcher's per-slot view.
+// on, images an T1 check deleted, and the queue watcher's per-slot view.
 // The journal sections "Noise floor and significance" and "Slot drift root
 // cause and the warm-up" say what the numbers mean.
 
@@ -148,14 +148,14 @@ std::string slot_summary_text(const std::vector<SlotStatus>& rows, const std::ve
 
 struct MissingImage {
   std::string file;
-  bool in_note = false;  // an SFW note names it
+  bool in_note = false;  // an T1 note names it
 };
 // Images the run should hold but does not: gaps in its own shot × seed grid,
 // base images of those seeds it has no copy of (when it has a full overlay),
-// and every image an SFW note names that is not in the folder.
+// and every image an T1 note names that is not in the folder.
 std::vector<MissingImage> missing_images(const RunDetail& run);
 bool is_missing(const std::vector<MissingImage>& missing, std::string_view file);
-// "1 image is missing from this run: dev3_gym_s202.png (named in the SFW note)".
+// "1 image is missing from this run: dev3_gym_s202.png (named in the T1 note)".
 std::string missing_images_text(const RunDetail& run);
 // What the scores cover when that differs from the base or from the folder,
 // e.g. "DEV and EVAL scores cover 15 images; the base's cover 16 …". Empty

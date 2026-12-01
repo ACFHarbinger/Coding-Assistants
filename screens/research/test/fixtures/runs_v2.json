@@ -20,11 +20,11 @@
    },
    "has_summary": true,
    "n_images": 4,
-   "sfw": {
+   "t1": {
     "checked": 0,
     "total": 4
    },
-   "has_sfw_note": true,
+   "has_t1_note": true,
    "sig": "noise",
    "sig_splits": {
     "dev": "noise",
@@ -54,11 +54,11 @@
    },
    "has_summary": true,
    "n_images": 1,
-   "sfw": {
+   "t1": {
     "checked": 0,
     "total": 1
    },
-   "has_sfw_note": true,
+   "has_t1_note": true,
    "sig": "mixed",
    "sig_splits": {
     "dev": "noise",
@@ -88,11 +88,11 @@
    },
    "has_summary": true,
    "n_images": 16,
-   "sfw": {
+   "t1": {
     "checked": 0,
     "total": 16
    },
-   "has_sfw_note": false,
+   "has_t1_note": false,
    "sig": "mixed",
    "sig_splits": {
     "dev": "noise",
@@ -122,11 +122,11 @@
    },
    "has_summary": true,
    "n_images": 16,
-   "sfw": {
+   "t1": {
     "checked": 0,
     "total": 16
    },
-   "has_sfw_note": false,
+   "has_t1_note": false,
    "sig": "real",
    "sig_splits": {
     "dev": "real",
@@ -156,11 +156,11 @@
    },
    "has_summary": true,
    "n_images": 2,
-   "sfw": {
+   "t1": {
     "checked": 0,
     "total": 2
    },
-   "has_sfw_note": true,
+   "has_t1_note": true,
    "sig": null,
    "sig_splits": null,
    "slot": {
@@ -192,11 +192,11 @@
    },
    "has_summary": true,
    "n_images": 2,
-   "sfw": {
+   "t1": {
     "checked": 0,
     "total": 2
    },
-   "has_sfw_note": true,
+   "has_t1_note": true,
    "sig": null,
    "sig_splits": null,
    "slot": {
@@ -233,11 +233,11 @@
    },
    "has_summary": true,
    "n_images": 2,
-   "sfw": {
+   "t1": {
     "checked": 0,
     "total": 2
    },
-   "has_sfw_note": true,
+   "has_t1_note": true,
    "sig": null,
    "sig_splits": null,
    "slot": {
@@ -269,11 +269,11 @@
    },
    "has_summary": true,
    "n_images": 15,
-   "sfw": {
+   "t1": {
     "checked": 0,
     "total": 15
    },
-   "has_sfw_note": true,
+   "has_t1_note": true,
    "sig": "noise",
    "sig_splits": {
     "dev": "noise",
@@ -308,11 +308,11 @@
    },
    "has_summary": true,
    "n_images": 30,
-   "sfw": {
+   "t1": {
     "checked": 0,
     "total": 30
    },
-   "has_sfw_note": true,
+   "has_t1_note": true,
    "sig": "noise",
    "sig_splits": {
     "dev": "noise",
@@ -329,7 +329,7 @@
    "slot_warning": null
   },
   {
-   "name": "_dev8_sfw_baseline_v2_20261130",
+   "name": "_dev8_t1_baseline_v2_20261130",
    "agent": null,
    "change": null,
    "shots": "all",
@@ -347,11 +347,11 @@
    },
    "has_summary": false,
    "n_images": 15,
-   "sfw": {
+   "t1": {
     "checked": 0,
     "total": 15
    },
-   "has_sfw_note": true,
+   "has_t1_note": true,
    "sig": "real",
    "sig_splits": {
     "dev": "real",

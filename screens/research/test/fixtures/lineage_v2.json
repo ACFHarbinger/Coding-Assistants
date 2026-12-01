@@ -8,7 +8,7 @@
    "shots": "dev4_behind,dev5_cheer_stand",
    "base": null,
    "base_label": "v2",
-   "parent": "_dev8_sfw_baseline_v2_20261130",
+   "parent": "_dev8_t1_baseline_v2_20261130",
    "parent_via": "journal",
    "mtime": 1796074247,
    "dev": {
@@ -65,7 +65,7 @@
    ],
    "standard_seeds": true,
    "verdict": "drop",
-   "verdict_text": "drop (dev3 dino −0.05 / −0.13; s202 SFW)",
+   "verdict_text": "drop (dev3 dino −0.05 / −0.13; s202 T1)",
    "journal": "comfyui-style-recreation",
    "row_id": "d3n",
    "sig": "mixed",
@@ -362,7 +362,7 @@
    "base_rebased": null
   },
   {
-   "name": "_dev8_sfw_baseline_v2_20261130",
+   "name": "_dev8_t1_baseline_v2_20261130",
    "agent": null,
    "change": null,
    "shots": "all",
@@ -402,7 +402,7 @@
  ],
  "edges": [
   {
-   "from": "_dev8_sfw_baseline_v2_20261130",
+   "from": "_dev8_t1_baseline_v2_20261130",
    "to": "_agent_claude_c3_d4a_d5a",
    "via": "journal"
   },
@@ -444,6 +444,6 @@
  ],
  "roots": [
   "_agent_x2_c4a",
-  "_dev8_sfw_baseline_v2_20261130"
+  "_dev8_t1_baseline_v2_20261130"
  ]
 }

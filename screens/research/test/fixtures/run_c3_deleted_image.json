@@ -11,7 +11,7 @@
    ]
   }
  },
- "base": "_dev8_sfw_baseline_v2_20261130",
+ "base": "_dev8_t1_baseline_v2_20261130",
  "base_via": "journal",
  "shots": "dev4_behind,dev5_cheer_stand",
  "scores": {
@@ -176,18 +176,18 @@
   "dev8_closeup_s202.png"
  ],
  "og": {
-  "dev1_cap": "dev/sfw/frame_0.png",
-  "dev2_bucket": "dev/sfw/frame_1.png",
-  "dev3_gym": "dev/sfw/frame_2.png",
-  "dev4_behind": "dev/sfw/frame_3.png",
-  "dev5_cheer_stand": "dev/sfw/frame_4.png",
-  "dev6_cheer_shock": "dev/sfw/frame_5.png",
-  "dev7_bikini_up": "dev/sfw/frame_6.png",
-  "dev8_closeup": "dev/sfw/frame_7.png"
+  "dev1_cap": "dev/t1/frame_0.png",
+  "dev2_bucket": "dev/t1/frame_1.png",
+  "dev3_gym": "dev/t1/frame_2.png",
+  "dev4_behind": "dev/t1/frame_3.png",
+  "dev5_cheer_stand": "dev/t1/frame_4.png",
+  "dev6_cheer_shock": "dev/t1/frame_5.png",
+  "dev7_bikini_up": "dev/t1/frame_6.png",
+  "dev8_closeup": "dev/t1/frame_7.png"
  },
- "sfw": {},
+ "t1": {},
  "notes": [
-  "2026-11-30 dev3_gym_s202.png removed from full16 after the SFW check: deleted, not re-rendered. Scores computed before the deletion are unchanged."
+  "2026-11-30 dev3_gym_s202.png removed from full16 after the T1 check: deleted, not re-rendered. Scores computed before the deletion are unchanged."
  ],
  "graphs": [
   "dev1_cap_s101.json",
@@ -198,7 +198,7 @@
  "significance": {
   "version": 1,
   "run": "_agent_claude_c3_d4a_d5a",
-  "base": "_dev8_sfw_baseline_v2_20261130",
+  "base": "_dev8_t1_baseline_v2_20261130",
   "slots": {
    "run": null,
    "base": null,

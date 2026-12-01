@@ -97,7 +97,7 @@ void fit_table_height(QTableWidget* t) {
   t->setFixedHeight(h);
 }
 
-// Clickable image tile: thumbnail, caption, optional delta line and SFW box.
+// Clickable image tile: thumbnail, caption, optional delta line and T1 box.
 class ImageTile : public QFrame {
  public:
   explicit ImageTile(QWidget* parent) : QFrame(parent) {
@@ -421,7 +421,7 @@ void RunsPanel::build_ui() {
   run_table_->setObjectName("researchRunTable");
   run_table_->setColumnCount(10);
   run_table_->setHorizontalHeaderLabels({tr("Name"), tr("Agent"), tr("Change"), tr("DEV"), tr("EVAL"), tr("Imgs"),
-                                         tr("SFW"), QString(), tr("Noise"), tr("Slot")});
+                                         tr("T1"), QString(), tr("Noise"), tr("Slot")});
   run_table_->horizontalHeaderItem(NoiseColumn)->setToolTip(
       tr("Is the delta outside the noise floor? real / noise / mixed (significance.json)"));
   run_table_->horizontalHeaderItem(SlotColumn)->setToolTip(
@@ -892,16 +892,16 @@ void RunsPanel::rebuild_run_table() {
     if (slot_cmp == SlotCompare::Mismatch) slot->setForeground(QColor("#f39c12"));
     else if (!r.slot.known) slot->setForeground(QColor("#8f9bb3"));
     set(5, QString::number(r.n_images));
-    auto* sfw = set(6, QStringLiteral("%1/%2").arg(r.sfw_checked).arg(r.sfw_total),
-                    tr("SFW checked %1 of %2 images").arg(r.sfw_checked).arg(r.sfw_total));
-    if (r.sfw_checked < r.sfw_total) sfw->setForeground(QColor("#f39c12"));
+    auto* t1 = set(6, QStringLiteral("%1/%2").arg(r.t1_checked).arg(r.t1_total),
+                    tr("T1 checked %1 of %2 images").arg(r.t1_checked).arg(r.t1_total));
+    if (r.t1_checked < r.t1_total) t1->setForeground(QColor("#f39c12"));
     if (run_needs_attention(r) || slot_cmp == SlotCompare::Mismatch) {
       QStringList why;
       if (slot_cmp == SlotCompare::Mismatch) why << tr("base from a different slot, not rebased");
-      if (r.sfw_checked < r.sfw_total) {
-        why << tr("%n image(s) not SFW-checked", nullptr, r.sfw_total - r.sfw_checked);
+      if (r.t1_checked < r.t1_total) {
+        why << tr("%n image(s) not T1-checked", nullptr, r.t1_total - r.t1_checked);
       }
-      if (r.has_sfw_note) why << tr("has an SFW note (SFW_NOTE.txt)");
+      if (r.has_t1_note) why << tr("has an T1 note (T1_NOTE.txt)");
       auto* badge = set(7, QStringLiteral("⚠"), why.join("\n"));
       badge->setForeground(QColor("#f39c12"));
       badge->setTextAlignment(Qt::AlignCenter);
@@ -1060,21 +1060,21 @@ void RunsPanel::rebuild_detail() {
   meta << tr("%n new image(s)", nullptr, static_cast<int>(detail_.images.size()));
   int checked = 0;
   for (const auto& f : detail_.images) {
-    auto it = detail_.sfw.find(f);
-    if (it != detail_.sfw.end() && it->second) ++checked;
+    auto it = detail_.t1.find(f);
+    if (it != detail_.t1.end() && it->second) ++checked;
   }
-  meta << tr("SFW checked %1/%2").arg(checked).arg(detail_.images.size());
+  meta << tr("T1 checked %1/%2").arg(checked).arg(detail_.images.size());
   meta_->setText(meta.join("   ·   "));
   if (!detail_.notes.empty()) {
     QStringList n;
     for (const auto& s : detail_.notes) n << qs(s).trimmed();
-    notes_->setText(tr("SFW note:\n") + n.join("\n"));
+    notes_->setText(tr("T1 note:\n") + n.join("\n"));
     notes_->show();
   } else {
     notes_->hide();
   }
   // What makes this run's numbers less than they look: a base from another slot,
-  // images an SFW check removed, and scores that cover a different set of images.
+  // images an T1 check removed, and scores that cover a different set of images.
   QStringList alerts;
   for (const std::string& line : {slot_warning_text(detail_), missing_images_text(detail_), coverage_text(detail_)}) {
     if (!line.empty()) alerts << QStringLiteral("⚠ ") + qs(line);
@@ -1278,7 +1278,7 @@ void RunsPanel::rebuild_metrics() {
 }
 
 void RunsPanel::clear_grid() {
-  sfw_boxes_.clear();
+  t1_boxes_.clear();
   while (QLayoutItem* item = grid_->takeAt(0)) {
     if (QWidget* w = item->widget()) w->deleteLater();
     delete item;
@@ -1287,7 +1287,7 @@ void RunsPanel::clear_grid() {
 
 QWidget* RunsPanel::make_tile(const QString& caption, const std::string& run_name,
                               const ImageRef& ref, const RunDetail* owner, bool with_delta,
-                              bool with_sfw, const QString& placeholder) {
+                              bool with_t1, const QString& placeholder) {
   auto* tile = new ImageTile(grid_host_);
   tile->caption->setText(caption);
   if (ref.set == ImageSet::None) {
@@ -1342,13 +1342,13 @@ QWidget* RunsPanel::make_tile(const QString& caption, const std::string& run_nam
       v->addWidget(delta);
     }
   }
-  if (with_sfw && owner && ref.set == ImageSet::Run) {
-    auto* box = new QCheckBox(tr("SFW checked"), tile);
-    auto it = owner->sfw.find(ref.file);
-    box->setChecked(it != owner->sfw.end() && it->second);
+  if (with_t1 && owner && ref.set == ImageSet::Run) {
+    auto* box = new QCheckBox(tr("T1 checked"), tile);
+    auto it = owner->t1.find(ref.file);
+    box->setChecked(it != owner->t1.end() && it->second);
     const std::string file = ref.file;
-    connect(box, &QCheckBox::toggled, this, [this, file](bool on) { put_sfw(file, on); });
-    sfw_boxes_[file] = box;
+    connect(box, &QCheckBox::toggled, this, [this, file](bool on) { put_t1(file, on); });
+    t1_boxes_[file] = box;
     v->addWidget(box);
   }
   return tile;
@@ -1361,7 +1361,7 @@ void RunsPanel::rebuild_grid() {
   const RunDetail& a = detail_;
   std::vector<std::string> shots = shots_for(a);
   // Seeds come from the images themselves, so a run on 303/404/… shows (and can
-  // SFW-check) every image it rendered, not only seeds 101 and 202.
+  // T1-check) every image it rendered, not only seeds 101 and 202.
   std::vector<int> seeds = seeds_for(a);
   if (cmp) {
     for (const auto& s : shots_for(compare_)) {
@@ -1375,7 +1375,7 @@ void RunsPanel::rebuild_grid() {
   const std::vector<MissingImage> missing_a = missing_images(a);
   const std::vector<MissingImage> missing_b = cmp ? missing_images(compare_) : missing_a;
   // Caption and placeholder for a run's own tile: reused base image, new render,
-  // or an image that is gone (deleted after an SFW check, or just not there).
+  // or an image that is gone (deleted after an T1 check, or just not there).
   struct TileText {
     QString caption;
     QString placeholder;
@@ -1391,7 +1391,7 @@ void RunsPanel::rebuild_grid() {
     for (const auto& m : missing) {
       if (m.file != file) continue;
       out.caption = m.in_note ? tr("s%1 · deleted").arg(seed) : tr("s%1 · missing").arg(seed);
-      out.placeholder = m.in_note ? tr("deleted\n(see the SFW note)") : tr("missing\n(not in the run folder)");
+      out.placeholder = m.in_note ? tr("deleted\n(see the T1 note)") : tr("missing\n(not in the run folder)");
     }
     return out;
   };
@@ -1459,7 +1459,7 @@ void RunsPanel::rebuild_grid() {
     ++row;
   }
   // Images that are not named <shot>_s<seed>.png have no cell above: list them below,
-  // so they can be looked at and SFW-checked too.
+  // so they can be looked at and T1-checked too.
   const RunDetail& b = cmp ? compare_ : a;
   const std::vector<std::string> others = other_images(b);
   if (!others.empty()) {
@@ -1493,48 +1493,48 @@ int RunsPanel::image_tile_count() const {
   return n;
 }
 
-int RunsPanel::sfw_checkbox_count() const { return static_cast<int>(sfw_boxes_.size()); }
+int RunsPanel::t1_checkbox_count() const { return static_cast<int>(t1_boxes_.size()); }
 
-bool RunsPanel::toggle_sfw(const QString& file, bool checked) {
-  auto it = sfw_boxes_.find(file.toStdString());
-  if (it == sfw_boxes_.end()) return false;
+bool RunsPanel::toggle_t1(const QString& file, bool checked) {
+  auto it = t1_boxes_.find(file.toStdString());
+  if (it == t1_boxes_.end()) return false;
   it->second->setChecked(checked);
   return true;
 }
 
 QString RunsPanel::notes_text() const { return notes_->isVisible() ? notes_->text() : QString(); }
 
-void RunsPanel::put_sfw(const std::string& file, bool checked) {
+void RunsPanel::put_t1(const std::string& file, bool checked) {
   if (!client_ || detail_.name.empty()) return;
   const std::string run = detail_.name;
-  const QString path = "/research/runs/" + qs(url_encode_component(run)) + "/sfw";
-  client_->put(path, sfw_put_body_json({{file, checked}}), this,
+  const QString path = "/research/runs/" + qs(url_encode_component(run)) + "/t1";
+  client_->put(path, t1_put_body_json({{file, checked}}), this,
                [this, run, file, checked](const HttpResult& r) {
-                 auto box = sfw_boxes_.find(file);
+                 auto box = t1_boxes_.find(file);
                  if (!r.ok) {
-                   if (run == detail_.name && box != sfw_boxes_.end()) {
+                   if (run == detail_.name && box != t1_boxes_.end()) {
                      QSignalBlocker b(box->second);
                      box->second->setChecked(!checked);
                      box->second->setToolTip(tr("Not saved: %1").arg(r.error));
                    }
-                   status_strip_->set_error(tr("SFW check not saved: %1").arg(r.error));
+                   status_strip_->set_error(tr("T1 check not saved: %1").arg(r.error));
                    return;
                  }
                  if (run == detail_.name) {
-                   detail_.sfw[file] = checked;
-                   if (box != sfw_boxes_.end()) box->second->setToolTip(QString());
+                   detail_.t1[file] = checked;
+                   if (box != t1_boxes_.end()) box->second->setToolTip(QString());
                  }
                  for (auto& s : runs_) {
                    if (s.name != run) continue;
                    int c = 0;
                    for (const auto& f : detail_.images) {
-                     auto it = detail_.sfw.find(f);
-                     if (it != detail_.sfw.end() && it->second) ++c;
+                     auto it = detail_.t1.find(f);
+                     if (it != detail_.t1.end() && it->second) ++c;
                    }
-                   if (run == detail_.name) s.sfw_checked = c;
+                   if (run == detail_.name) s.t1_checked = c;
                  }
                  rebuild_run_table();
-                 emit sfw_saved(qs(file), checked);
+                 emit t1_saved(qs(file), checked);
                });
 }
 

@@ -376,7 +376,7 @@ void test_slots() {
         "the recorded warning flags it");
 
   // base_via.
-  check(base_text(c3) == "Base: _dev8_sfw_baseline_v2_20261130 (resolved through the journal)", base_text(c3));
+  check(base_text(c3) == "Base: _dev8_t1_baseline_v2_20261130 (resolved through the journal)", base_text(c3));
   check(base_text(warn) == "Base: _agent_claude_c3_d4a_d5a", base_text(warn));
   RunDetail none;
   check(base_text(none) == "Base: (none recorded)", "no base");
@@ -498,7 +498,7 @@ void test_seeds_from_images() {
     }
   }
   check(reachable == static_cast<int>(other.images.size()) && reachable == 30,
-        "all 30 new renders have a tile (and so an SFW box)");
+        "all 30 new renders have a tile (and so an T1 box)");
   check(run_image_for(other, "dev1_cap", 303).set == ImageSet::Run, "seed 303 is a new render");
   check(run_image_for(other, "dev1_cap", 101).set == ImageSet::Full16, "seed 101 is the base's image, reused");
 
@@ -548,10 +548,10 @@ void test_missing_images_and_coverage() {
   const RunDetail c3 = detail("run_c3_deleted_image.json");
   const auto missing = missing_images(c3);
   check(missing.size() == 1 && missing[0].file == "dev3_gym_s202.png" && missing[0].in_note,
-        "the deleted image is found and tied to the SFW note");
+        "the deleted image is found and tied to the T1 note");
   check(is_missing(missing, "dev3_gym_s202.png") && !is_missing(missing, "dev3_gym_s101.png"), "is_missing");
   check(missing_images_text(c3) ==
-            "1 image is missing from this run: dev3_gym_s202.png (named in the SFW note).",
+            "1 image is missing from this run: dev3_gym_s202.png (named in the T1 note).",
         missing_images_text(c3));
   // The tile for it has no image to show.
   check(run_image_for(c3, "dev3_gym", 202).set == ImageSet::None &&
@@ -587,7 +587,7 @@ void test_missing_images_and_coverage() {
             gaps[2].file == "dev3_gym_s505.png" && !gaps[0].in_note,
         "three gaps in the 8 × 6 grid");
   check(contains(missing_images_text(other), "3 images are missing") &&
-            contains(missing_images_text(other), "No SFW note names them."),
+            contains(missing_images_text(other), "No T1 note names them."),
         missing_images_text(other));
   check(coverage_text(other) ==
             "DEV and EVAL scores cover 47 images but the folder holds 45: scored before the deletion.",

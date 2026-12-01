@@ -63,9 +63,9 @@ significance" and "Slot drift root cause and the warm-up" explain the numbers; t
   for one launch or for every job of a sweep. The body is unchanged when neither is ticked.
   A launch is no longer refused while another job runs: the launcher has one worker per slot.
 - **Image grid**: the seed columns come from the run's own images, so a run on seeds
-  303/404/… shows all of them, each with its SFW box. Images whose names are not
+  303/404/… shows all of them, each with its T1 box. Images whose names are not
   `<shot>_s<seed>.png` are listed under "Other images". An image that should be there and is
-  not gets a marked tile ("deleted (see the SFW note)" or "missing"), and the amber box above
+  not gets a marked tile ("deleted (see the T1 note)" or "missing"), and the amber box above
   names it and says when the score covers a different number of images than the folder or
   the base.
 - **HTTP client**: every request has a transfer timeout (20 s by default,

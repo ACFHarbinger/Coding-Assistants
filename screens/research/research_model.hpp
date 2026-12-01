@@ -194,7 +194,7 @@ std::string server_error_message(std::string_view body);
 // Runs
 // ---------------------------------------------------------------------------
 
-// The eight dev shots in sorted-frame order (contract: shot i -> dev/sfw[i]).
+// The eight dev shots in sorted-frame order (contract: shot i -> dev/t1[i]).
 const std::vector<std::string>& dev_shots();
 const std::vector<int>& run_seeds();  // the standard seeds {101, 202}
 
@@ -230,9 +230,9 @@ struct RunSummary {
   ScoreTriple dev;
   ScoreTriple eval;
   int n_images = 0;
-  int sfw_checked = 0;
-  int sfw_total = 0;
-  bool has_sfw_note = false;
+  int t1_checked = 0;
+  int t1_total = 0;
+  bool has_t1_note = false;
   SigLabel sig = SigLabel::None;       // both splits together
   SigLabel sig_dev = SigLabel::None;   // per split (Real | Noise | None)
   SigLabel sig_eval = SigLabel::None;
@@ -245,7 +245,7 @@ struct RunSummary {
 bool parse_runs_json(std::string_view json, std::vector<RunSummary>& out,
                      std::string* root = nullptr, std::string* error = nullptr);
 
-// Warning badge: unchecked images or an SFW note.
+// Warning badge: unchecked images or an T1 note.
 bool run_needs_attention(const RunSummary& run);
 
 // Agent filter values: distinct agents (from the `agent` field, or the
@@ -357,7 +357,7 @@ struct RunDetail {
   std::vector<std::string> full16;
   std::vector<std::string> base_images;
   std::vector<std::pair<std::string, std::string>> og;  // shot -> relpath
-  std::map<std::string, bool> sfw;
+  std::map<std::string, bool> t1;
   std::vector<std::string> notes;
   std::vector<std::string> graphs;  // graphs/<shot>_s<seed>.json written by the runner
   std::string base_via;             // "run" | "journal" | "" (how the base was resolved)
@@ -421,7 +421,7 @@ std::vector<std::string> shots_for(const RunDetail& run);
 std::string image_route(std::string_view run_name, const ImageRef& ref);
 std::string url_encode_component(std::string_view text);
 
-std::string sfw_put_body_json(const std::map<std::string, bool>& checks);
+std::string t1_put_body_json(const std::map<std::string, bool>& checks);
 
 // --- launch -----------------------------------------------------------------
 

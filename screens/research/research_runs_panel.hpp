@@ -2,7 +2,7 @@
 
 // Research screen, "Runs" tab: experiment run list (search + agent filter),
 // per-run detail with OG / base / run images per shot (loaded asynchronously),
-// per-shot dino_cos deltas, a metrics panel, per-image SFW checkboxes, SFW
+// per-shot dino_cos deltas, a metrics panel, per-image T1 checkboxes, T1
 // notes, side-by-side compare of two runs, and the "Launch experiment…"
 // dialog (one edit, or a sweep of one template over up to 12 values; Rebase
 // and Extra diagnostics boxes) with
@@ -146,8 +146,8 @@ class RunsPanel : public QWidget {
   QStringList tile_placeholders() const;  // text of every tile that has no picture to load
   int image_tile_count() const;
   int loaded_image_count() const { return loaded_images_; }
-  int sfw_checkbox_count() const;
-  bool toggle_sfw(const QString& file, bool checked);  // as if the box was clicked
+  int t1_checkbox_count() const;
+  bool toggle_t1(const QString& file, bool checked);  // as if the box was clicked
   QString notes_text() const;
   common::ScreenStatusStrip* status_strip() const { return status_strip_; }
   QTabWidget* side_tabs() const { return side_tabs_; }
@@ -161,7 +161,7 @@ class RunsPanel : public QWidget {
   void runs_loaded(int count);
   void run_loaded(const QString& name);
   void image_loaded(const QString& key);
-  void sfw_saved(const QString& file, bool checked);
+  void t1_saved(const QString& file, bool checked);
   void job_updated(const QString& status);
   void status_message(const QString& text);
   // A run's API-format workflow, fetched for the Graphs tab.
@@ -180,7 +180,7 @@ class RunsPanel : public QWidget {
   void rebuild_grid();
   void clear_grid();
   QWidget* make_tile(const QString& caption, const std::string& run_name, const ImageRef& ref,
-                     const RunDetail* owner, bool with_delta, bool with_sfw,
+                     const RunDetail* owner, bool with_delta, bool with_t1,
                      const QString& placeholder = QString());
   void open_zoom(const QString& title, const QString& path);
   void submit_launch(const LaunchForm& form);
@@ -188,7 +188,7 @@ class RunsPanel : public QWidget {
   void show_job(const LaunchJob& job);
   void poll_job();
   void fetch_jobs();
-  void put_sfw(const std::string& file, bool checked);
+  void put_t1(const std::string& file, bool checked);
 
   ResearchClient* client_ = nullptr;
   std::vector<RunSummary> runs_;
@@ -241,7 +241,7 @@ class RunsPanel : public QWidget {
   QLabel* detail_empty_ = nullptr;
   QScrollArea* detail_scroll_ = nullptr;
   QPlainTextEdit* config_view_ = nullptr;
-  std::map<std::string, QCheckBox*> sfw_boxes_;
+  std::map<std::string, QCheckBox*> t1_boxes_;
 
   LaunchDialog* launch_dialog_ = nullptr;
 

@@ -68,7 +68,7 @@ void test_lineage_parse_and_order() {
   check(parse_lineage_json(fixture("lineage.json"), nodes, &err), "lineage parses: " + err);
   check(nodes.size() == 12, "12 nodes");
   const auto* c3 = find(nodes, "_agent_claude_c3_d4a_d5a");
-  check(c3 && c3->parent == "_dev8_sfw_baseline_v2_20261130" && c3->parent_via == "journal",
+  check(c3 && c3->parent == "_dev8_t1_baseline_v2_20261130" && c3->parent_via == "journal",
         "c3 parent via the journal");
   check(c3 && c3->verdict == "candidate" && c3->row_id == "c3" && c3->journal == "comfyui-style-recreation",
         "c3 verdict joined from the journal");
@@ -90,7 +90,7 @@ void test_lineage_parse_and_order() {
   check(order.size() == nodes.size(), "order covers every node once");
   std::map<std::string, int> pos;
   for (size_t i = 0; i < order.size(); ++i) pos[nodes[order[i].node].name] = static_cast<int>(i);
-  check(pos["_dev8_sfw_baseline_v2_20261130"] < pos["_agent_claude_c3_d4a_d5a"] &&
+  check(pos["_dev8_t1_baseline_v2_20261130"] < pos["_agent_claude_c3_d4a_d5a"] &&
             pos["_agent_claude_c3_d4a_d5a"] < pos["_agent_claude_g_cfg30"],
         "parents come before children");
   int roots = 0;
@@ -138,7 +138,7 @@ void test_leaderboard() {
   sort_leaderboard(rows, BoardColumn::DevDelta, false);
   check(rows.front().name == "_agent_claude_c3_d4a_d5a", "Δ DEV desc: c3 (+0.0041) first");
   check(rows[rows.size() - 1].name == "_agent_x1_t1_cfg50_s4" &&
-            rows[rows.size() - 2].name == "_dev8_sfw_baseline_v2_20261130",
+            rows[rows.size() - 2].name == "_dev8_t1_baseline_v2_20261130",
         "runs without a delta last");
   sort_leaderboard(rows, BoardColumn::Verdict, true);
   check(rows.front().verdict == "candidate" && rows.back().verdict.empty(), "verdict sort, empty last");
@@ -148,7 +148,7 @@ void test_leaderboard() {
   f.agent = "gem";
   check(leaderboard(nodes, f).size() == 1, "agent prefix gem matches gemini_a");
   f.agent = "(other)";
-  check(leaderboard(nodes, f).size() == 1 && leaderboard(nodes, f)[0].name == "_dev8_sfw_baseline_v2_20261130",
+  check(leaderboard(nodes, f).size() == 1 && leaderboard(nodes, f)[0].name == "_dev8_t1_baseline_v2_20261130",
         "(other) = no agent");
   f = {};
   f.verdict = "candidate";
@@ -229,7 +229,7 @@ void test_journal_row_from_run() {
   check(run_short_id("_agent_claude_g_cfg30") == "g_cfg30", "short id");
   check(run_short_id("_agent_gemini_a_d5_face_halfclosed") == "d5_face_halfclosed", "short id gemini_a");
   check(run_short_id("_agent_codex_x", "codex") == "x", "short id with agent");
-  check(run_short_id("_dev8_sfw_baseline_v2_20261130") == "_dev8_sfw_baseline_v2_20261130", "non-agent name kept");
+  check(run_short_id("_dev8_t1_baseline_v2_20261130") == "_dev8_t1_baseline_v2_20261130", "non-agent name kept");
 
   MetricPair p;
   p.base = 0.7549;

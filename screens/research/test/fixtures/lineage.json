@@ -8,7 +8,7 @@
    "shots": "dev4_behind,dev5_cheer_stand,dev6_cheer_shock",
    "base": null,
    "base_label": "v2",
-   "parent": "_dev8_sfw_baseline_v2_20261130",
+   "parent": "_dev8_t1_baseline_v2_20261130",
    "parent_via": "journal",
    "mtime": 1764500028,
    "dev": {
@@ -38,7 +38,7 @@
    "shots": "dev4_behind,dev5_cheer_stand",
    "base": null,
    "base_label": "v2",
-   "parent": "_dev8_sfw_baseline_v2_20261130",
+   "parent": "_dev8_t1_baseline_v2_20261130",
    "parent_via": "journal",
    "mtime": 1764500024,
    "dev": {
@@ -68,7 +68,7 @@
    "shots": "dev4_behind",
    "base": null,
    "base_label": "v2",
-   "parent": "_dev8_sfw_baseline_v2_20261130",
+   "parent": "_dev8_t1_baseline_v2_20261130",
    "parent_via": "journal",
    "mtime": 1764500031,
    "dev": {
@@ -98,7 +98,7 @@
    "shots": "dev5_cheer_stand",
    "base": null,
    "base_label": "v2",
-   "parent": "_dev8_sfw_baseline_v2_20261130",
+   "parent": "_dev8_t1_baseline_v2_20261130",
    "parent_via": "journal",
    "mtime": 1764500029,
    "dev": {
@@ -326,7 +326,7 @@
    "row_id": null
   },
   {
-   "name": "_dev8_sfw_baseline_v2_20261130",
+   "name": "_dev8_t1_baseline_v2_20261130",
    "agent": null,
    "change": null,
    "shots": "all",
@@ -358,22 +358,22 @@
  ],
  "edges": [
   {
-   "from": "_dev8_sfw_baseline_v2_20261130",
+   "from": "_dev8_t1_baseline_v2_20261130",
    "to": "_agent_claude_c2_d4a_d6c_d5a",
    "via": "journal"
   },
   {
-   "from": "_dev8_sfw_baseline_v2_20261130",
+   "from": "_dev8_t1_baseline_v2_20261130",
    "to": "_agent_claude_c3_d4a_d5a",
    "via": "journal"
   },
   {
-   "from": "_dev8_sfw_baseline_v2_20261130",
+   "from": "_dev8_t1_baseline_v2_20261130",
    "to": "_agent_claude_d4a_hands_on_wall",
    "via": "journal"
   },
   {
-   "from": "_dev8_sfw_baseline_v2_20261130",
+   "from": "_dev8_t1_baseline_v2_20261130",
    "to": "_agent_claude_d5a_neg_keyhole",
    "via": "journal"
   },
@@ -406,6 +406,6 @@
  "roots": [
   "_agent_gemini_a_d5_face_halfclosed",
   "_agent_x1_t1_cfg50_s4",
-  "_dev8_sfw_baseline_v2_20261130"
+  "_dev8_t1_baseline_v2_20261130"
  ]
 }
