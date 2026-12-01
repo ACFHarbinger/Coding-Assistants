@@ -1,0 +1,3 @@
+[submodule "vendor/deepseek-harness"]
+	path = vendor/deepseek-harness
+	url = https://github.com/ACFHarbinger/deepseek-harness.git
