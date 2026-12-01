@@ -859,7 +859,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "alns_solver";
     c.kind = ComponentKind::Solver;
     c.name = "ALNS Solver";
-    c.factory = "pipeline.src.optim.alns:AlnsSolver";
+    c.factory = "pipeline.src.optimization.alns:AlnsSolver";
     c.origin = "optim";
     c.tags = {"routing", "alns"};
     c.description = "Adaptive Large Neighborhood Search framework.";
@@ -877,7 +877,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "bpc_solver";
     c.kind = ComponentKind::Solver;
     c.name = "Branch-Price-and-Cut";
-    c.factory = "pipeline.src.optim.exact.bpc:BpcSolver";
+    c.factory = "pipeline.src.optimization.exact.bpc:BpcSolver";
     c.origin = "optim";
     c.tags = {"exact", "bpc"};
     c.description = "Exact BPC solver with pluggable cutting-plane families.";
@@ -893,7 +893,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "sa_optimizer";
     c.kind = ComponentKind::Optimizer;
     c.name = "Simulated Annealing";
-    c.factory = "pipeline.src.optim.meta.sa:SimulatedAnnealing";
+    c.factory = "pipeline.src.optimization.meta.sa:SimulatedAnnealing";
     c.origin = "optim";
     c.tags = {"metaheuristic", "hpo"};
     c.description = "General-purpose Simulated Annealing optimizer.";
@@ -909,7 +909,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "de_optimizer";
     c.kind = ComponentKind::Optimizer;
     c.name = "Differential Evolution";
-    c.factory = "pipeline.src.optim.meta.de:DifferentialEvolution";
+    c.factory = "pipeline.src.optimization.meta.de:DifferentialEvolution";
     c.origin = "optim";
     c.tags = {"metaheuristic", "hpo", "population"};
     c.description = "Population-based Differential Evolution optimizer.";
@@ -925,7 +925,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "capacity_cut";
     c.kind = ComponentKind::Cut;
     c.name = "Capacity Cut";
-    c.factory = "pipeline.src.optim.exact.cuts:CapacityCut";
+    c.factory = "pipeline.src.optimization.exact.cuts:CapacityCut";
     c.origin = "optim";
     c.tags = {"cut", "exact"};
     c.description = "Rounded capacity inequalities separator.";
@@ -940,7 +940,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "subset_row_cut";
     c.kind = ComponentKind::Cut;
     c.name = "Subset-Row Cut";
-    c.factory = "pipeline.src.optim.exact.cuts:SubsetRowCut";
+    c.factory = "pipeline.src.optimization.exact.cuts:SubsetRowCut";
     c.origin = "optim";
     c.tags = {"cut", "exact"};
     c.description = "Chvatal-Gomory rank-1 subset-row inequalities.";
@@ -955,7 +955,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "shaw_destroy";
     c.kind = ComponentKind::Operator;
     c.name = "Shaw Destroy";
-    c.factory = "pipeline.src.optim.routing.operators:ShawDestroy";
+    c.factory = "pipeline.src.optimization.operators:ShawDestroy";
     c.origin = "optim";
     c.tags = {"destroy", "alns"};
     c.description = "Relatedness-based ALNS destroy operator.";
@@ -970,7 +970,7 @@ ComponentCatalog make_starter_catalog() {
     c.id = "regret_repair";
     c.kind = ComponentKind::Operator;
     c.name = "Regret-k Repair";
-    c.factory = "pipeline.src.optim.routing.operators:RegretRepair";
+    c.factory = "pipeline.src.optimization.operators:RegretRepair";
     c.origin = "optim";
     c.tags = {"repair", "alns"};
     c.description = "Regret-k insertion ALNS repair operator.";

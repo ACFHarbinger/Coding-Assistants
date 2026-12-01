@@ -62,7 +62,7 @@ void test_l0_spec_rejections() {
       "id": "bad_solver",
       "kind": "solver",
       "name": "Bad Solver",
-      "factory": "pipeline.src.optim:BadSolver",
+      "factory": "pipeline.src.optimization:BadSolver",
       "params": {},
       "ports": [{"name": "x", "direction": "in", "dtype": "float32"}]
     })";
@@ -116,7 +116,7 @@ void test_l0_spec_rejections() {
       "id": "bad_param",
       "kind": "optimizer",
       "name": "Bad Param",
-      "factory": "pipeline.src.optim:BadOpt",
+      "factory": "pipeline.src.optimization:BadOpt",
       "params": {
         "steps": {"type": "int", "low": 10, "high": 100, "default": true},
         "lr": {"type": "float", "low": 0.001, "high": 0.1, "default": 5.0}
