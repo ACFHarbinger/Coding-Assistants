@@ -135,6 +135,7 @@ std::vector<ABPair> ab_pairs(const BenchCompare& a, const BenchCompare& b) {
       p.seed = v.seed;
       p.a_file = v.file;
       p.a_exists = v.exists;
+      p.a_has_og = !shot.og.empty();
       p.og = shot.og;
       index[key(p.shot, p.seed)] = out.size();
       out.push_back(std::move(p));
@@ -211,7 +212,8 @@ std::optional<double> headline_composite(const ScoreMap& scores, std::string* ke
   return std::nullopt;
 }
 
-DiffStats abs_diff(const RgbaView& a, const RgbaView& b, int amplify, std::vector<uint8_t>* out) {
+DiffStats abs_diff(const RgbaView& a, const RgbaView& b, int amplify, std::vector<uint8_t>* out,
+                   bool include_alpha) {
   DiffStats st;
   st.width = std::min(a.width, b.width);
   st.height = std::min(a.height, b.height);
@@ -221,6 +223,7 @@ DiffStats abs_diff(const RgbaView& a, const RgbaView& b, int amplify, std::vecto
     return st;
   }
   amplify = std::max(1, amplify);
+  const int channels = include_alpha ? 4 : 3;
   if (out) out->assign(static_cast<size_t>(st.width) * st.height * 4, 0);
   std::array<uint64_t, 256> hist{};
   uint64_t sum = 0;
@@ -230,11 +233,13 @@ DiffStats abs_diff(const RgbaView& a, const RgbaView& b, int amplify, std::vecto
     const uint8_t* rb = b.data + static_cast<size_t>(y) * b.stride;
     for (int x = 0; x < st.width; ++x) {
       int pix_max = 0;
-      for (int c = 0; c < 3; ++c) {
+      for (int c = 0; c < channels; ++c) {
         const int d = std::abs(int(ra[x * 4 + c]) - int(rb[x * 4 + c]));
         sum += static_cast<uint64_t>(d);
         pix_max = std::max(pix_max, d);
-        if (out) (*out)[(static_cast<size_t>(y) * st.width + x) * 4 + c] = static_cast<uint8_t>(std::min(255, d * amplify));
+        if (out && c < 3) {
+          (*out)[(static_cast<size_t>(y) * st.width + x) * 4 + c] = static_cast<uint8_t>(std::min(255, d * amplify));
+        }
       }
       if (out) (*out)[(static_cast<size_t>(y) * st.width + x) * 4 + 3] = 255;
       st.max = std::max(st.max, pix_max);
@@ -244,7 +249,7 @@ DiffStats abs_diff(const RgbaView& a, const RgbaView& b, int amplify, std::vecto
     }
   }
   const double n = double(st.width) * st.height;
-  st.mean = double(sum) / (n * 3);
+  st.mean = double(sum) / (n * channels);
   st.pct_over_2 = 100.0 * double(over2) / n;
   st.pct_over_10 = 100.0 * double(over10) / n;
   const auto target = static_cast<uint64_t>(std::ceil(0.99 * n));
@@ -342,13 +347,19 @@ std::string BenchLaunchForm::validate() const {
   if (!ok || seed_list.size() < 2 || seed_list.size() > 8 || unique.size() != seed_list.size()) {
     return "Seeds: 2 to 8 distinct whole numbers, comma separated (default 101,202).";
   }
-  if (cfg && (*cfg <= 0 || *cfg > 30)) return "CFG must be in (0, 30].";
+  if (cfg && (!std::isfinite(*cfg) || *cfg <= 0 || *cfg > 30)) return "CFG must be in (0, 30].";
   if (steps && (*steps < 1 || *steps > 150)) return "Steps must be 1..150.";
+  if (agent.empty() || !std::all_of(agent.begin(), agent.end(), [](unsigned char c) {
+        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
+      })) {
+    return "Agent must be lowercase letters, digits or _.";
+  }
   return {};
 }
 
 std::string BenchLaunchForm::to_json() const {
   std::ostringstream os;
+  os.imbue(std::locale::classic());
   os << "{\"kind\":\"benchmark\",\"name\":" << json_string(name) << ",\"agent\":" << json_string(agent)
      << ",\"config\":" << json_string(config) << ",\"shots\":" << json_string(shots.empty() ? "all" : shots)
      << ",\"split\":" << json_string(split) << ",\"tier\":" << json_string(tier)

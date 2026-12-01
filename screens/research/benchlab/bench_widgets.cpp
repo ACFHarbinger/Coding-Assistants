@@ -83,7 +83,7 @@ void ImageCanvas::paintEvent(QPaintEvent*) {
   QPainter p(this);
   p.fillRect(rect(), QColor("#11151c"));
   if (image_.isNull()) {
-    p.setPen(QColor("#5c6a82"));
+    p.setPen(QColor("#8f9bb3"));
     p.drawRect(rect().adjusted(4, 4, -5, -25));
     p.drawText(rect().adjusted(0, 0, 0, -20), Qt::AlignCenter, caption_.isEmpty() ? tr("no image") : caption_);
   } else {
@@ -103,6 +103,13 @@ void ImageCanvas::mouseMoveEvent(QMouseEvent* event) {
     emit hovered(int(n.x() * image_.width()), int(n.y() * image_.height()));
   }
   QWidget::mouseMoveEvent(event);
+}
+
+void ImageCanvas::mouseReleaseEvent(QMouseEvent* event) {
+  if (event->button() == Qt::LeftButton && rect().contains(event->position().toPoint())) {
+    emit clicked();
+  }
+  QWidget::mouseReleaseEvent(event);
 }
 
 void ImageCanvas::leaveEvent(QEvent* event) {
@@ -316,6 +323,20 @@ void CompareView::rebuild_grid() {
       const QString route = t.kind == Tile::Kind::Og ? q(og_image_route(run, t.shot)) : q(gen_image_route(run, t.file));
       const int n_notes = notes[t.kind == Tile::Kind::Og ? "og:" + t.shot : t.file];
       const QString label = q(t.label) + (n_notes ? tr("  · %1 annotation(s)").arg(n_notes) : QString());
+      if (t.kind == Tile::Kind::Gen) {
+        canvas->setCursor(Qt::PointingHandCursor);
+        const std::string shot_name = t.shot;
+        const std::optional<int64_t> seed_val = t.seed;
+        connect(canvas, &ImageCanvas::clicked, this, [this, shot_name, seed_val]() {
+          for (int i = 0; i < static_cast<int>(pairs_.size()); ++i) {
+            if (pairs_[static_cast<size_t>(i)].shot == shot_name && pairs_[static_cast<size_t>(i)].seed == seed_val) {
+              set_mode(Mode::SideBySide);
+              select_pair(i);
+              return;
+            }
+          }
+        });
+      }
       client_->load_image(route, QSize(kThumb * 2, kThumb * 2), canvas, [canvas, label](const QImage& img, const QString& err) {
         if (img.isNull()) canvas->set_placeholder(label + " — " + err);
         else canvas->set_image(img, label);
@@ -345,16 +366,37 @@ void CompareView::rebuild_pairs() {
     pair_list_->addItem(text);
   }
   populating_ = false;
-  if (!pairs_.empty()) select_pair(pair_index_ >= 0 && pair_index_ < static_cast<int>(pairs_.size()) ? pair_index_ : 0);
+  if (pairs_.empty()) {
+    pair_index_ = -1;
+    left_img_ = QImage();
+    right_img_ = QImage();
+    left_->set_placeholder(tr("no pairs"));
+    right_->set_placeholder(tr("no pairs"));
+    diff_ = DiffStats{};
+    diff_label_->clear();
+    return;
+  }
+  select_pair(pair_index_ >= 0 && pair_index_ < static_cast<int>(pairs_.size()) ? pair_index_ : 0);
 }
 
 void CompareView::set_mode(Mode mode) {
   mode_ = mode;
   if (mode_box_->currentIndex() != static_cast<int>(mode)) mode_box_->setCurrentIndex(static_cast<int>(mode));
   stack_->setCurrentIndex(mode == Mode::Grid ? 0 : 1);
-  if (mode == Mode::Flicker) flicker_->start();
+  amplify_->setEnabled(mode == Mode::Diff);
+  if (mode == Mode::Flicker && isVisible()) flicker_->start();
   else flicker_->stop();
   refresh_pair_view();
+}
+
+void CompareView::hideEvent(QHideEvent* event) {
+  if (flicker_) flicker_->stop();
+  QWidget::hideEvent(event);
+}
+
+void CompareView::showEvent(QShowEvent* event) {
+  QWidget::showEvent(event);
+  if (flicker_ && mode_ == Mode::Flicker) flicker_->start();
 }
 
 void CompareView::set_sources(Source left, Source right) {
@@ -380,7 +422,7 @@ QString CompareView::image_route(Source src, const ABPair& p) const {
   switch (src) {
     case Source::Og:
       if (p.og.empty()) return {};
-      return q(og_image_route(!p.a_file.empty() || b_.name.empty() ? a_.name : b_.name, p.shot));
+      return q(og_image_route((p.a_has_og || b_.name.empty()) ? a_.name : b_.name, p.shot));
     case Source::A:
       return p.a_exists ? q(gen_image_route(a_.name, p.a_file)) : QString();
     case Source::B: {
@@ -482,7 +524,9 @@ BenchLaunchDialog::BenchLaunchDialog(ResearchClient* client, const std::vector<B
   auto* form = new QFormLayout(this);
   name_ = new QLineEdit(this);
   name_->setObjectName("benchName");
-  name_->setPlaceholderText(tr("e.g. cfg45_steps24  → run _agent_claude_<name>"));
+  name_->setPlaceholderText(tr("e.g. cfg45_steps24  → run _agent_<agent>_<name>"));
+  agent_ = new QLineEdit("claude", this);
+  agent_->setObjectName("benchAgent");
   config_ = new QComboBox(this);
   config_->setObjectName("benchConfig");
   base_ = new QComboBox(this);
@@ -498,7 +542,7 @@ BenchLaunchDialog::BenchLaunchDialog(ResearchClient* client, const std::vector<B
   seeds_ = new QLineEdit("101,202", this);
   seeds_->setObjectName("benchSeeds");
   split_ = new QComboBox(this);
-  split_->addItems({"dev", "eval"});
+  split_->addItems({"dev", "eval", "test"});
   tier_ = new QComboBox(this);
   tier_->addItems({"t1", "t2", "all"});
   suite_ = new QComboBox(this);
@@ -520,6 +564,7 @@ BenchLaunchDialog::BenchLaunchDialog(ResearchClient* client, const std::vector<B
   cfg_row->addWidget(use_steps_);
   cfg_row->addWidget(steps_);
   form->addRow(tr("Name"), name_);
+  form->addRow(tr("Agent"), agent_);
   form->addRow(tr("Config"), config_);
   form->addRow(tr("Base run"), base_);
   form->addRow(tr("Shots"), shots_);
@@ -562,12 +607,26 @@ void BenchLaunchDialog::set_configs(const BenchConfigs& configs) {
   int at = 0;
   for (const auto& c : configs.configs) config_->insertItem(at++, q(c.name), q(c.name));
   for (const auto& s : configs.suites) suite_->addItem(q(s), q(s));
+  if (!configs.splits.empty()) {
+    const QString prev = split_->currentText();
+    split_->clear();
+    for (const auto& s : configs.splits) split_->addItem(q(s));
+    if (const int i = split_->findText(prev); i >= 0) split_->setCurrentIndex(i);
+  }
+  if (!configs.tiers.empty()) {
+    const QString prev = tier_->currentText();
+    tier_->clear();
+    for (const auto& t : configs.tiers) tier_->addItem(q(t));
+    if (const int i = tier_->findText(prev); i >= 0) tier_->setCurrentIndex(i);
+  }
   config_->setCurrentIndex(0);
 }
 
 BenchLaunchForm BenchLaunchDialog::form() const {
   BenchLaunchForm f;
   f.name = name_->text().trimmed().toStdString();
+  const QString ag = agent_->text().trimmed();
+  f.agent = ag.isEmpty() ? "claude" : ag.toStdString();
   f.config = config_->currentData().toString().toStdString();
   f.base = base_->currentData().toString().toStdString();
   f.shots = shots_->text().trimmed().toStdString();

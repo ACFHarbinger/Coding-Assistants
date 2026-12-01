@@ -6,6 +6,7 @@
 #include <cmath>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <string>
 
@@ -153,6 +154,11 @@ void test_launch_form() {
   check(v.find("positive") == nullptr, "no prompt field");
   f.cfg = 0;
   check(!f.validate().empty(), "cfg 0 refused");
+  f.cfg = std::numeric_limits<double>::quiet_NaN();
+  check(!f.validate().empty(), "NaN cfg refused");
+  f.cfg = 5.0;
+  f.agent = "BadAgent!";
+  check(!f.validate().empty(), "invalid agent refused");
 }
 
 void test_annotations() {
@@ -257,6 +263,12 @@ void test_pixels() {
   check(heat[0] == 252 && heat[1] == 255 && heat[2] == 164, "full diff is the hot end");
   const auto alpha_only = diff_heatmap({black.data(), 3, 2, 12}, {white.data(), 3, 2, 12}, 1.0);
   check(alpha_only[0] == 252, "black vs white is maximal");
+  std::vector<uint8_t> same_rgb_alpha0 = {10, 20, 30, 0, 10, 20, 30, 0};
+  std::vector<uint8_t> same_rgb_alpha255 = {10, 20, 30, 255, 10, 20, 30, 255};
+  DiffStats alpha_st;
+  const auto a_heat = diff_heatmap({same_rgb_alpha0.data(), 2, 1, 8}, {same_rgb_alpha255.data(), 2, 1, 8}, 1.0, &alpha_st);
+  check(a_heat.size() == 8 && alpha_st.max == 255 && alpha_st.mean > 0 && alpha_st.pct_over_10 > 99.0,
+        "alpha-only diff heatmap updates DiffStats cleanly");
   const auto chk = over_checker(v, 1);
   check(chk[8] == 120 && chk[3] == 255, "transparent pixel shows the checker");
   check(chk[4] == (0 * 128 + 200 * 127 + 127) / 255, "half alpha blends");

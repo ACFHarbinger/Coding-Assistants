@@ -143,6 +143,7 @@ std::string num(double v) {
 
 std::string annotations_put_json(const AnnotationSet& set) {
   std::ostringstream os;
+  os.imbue(std::locale::classic());
   os << "{\"labels\":[";
   for (size_t i = 0; i < set.labels.size(); ++i) os << (i ? "," : "") << js(set.labels[i]);
   os << "],\"items\":[";

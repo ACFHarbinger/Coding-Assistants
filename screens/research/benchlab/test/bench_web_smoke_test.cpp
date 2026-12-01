@@ -262,6 +262,33 @@ int main(int argc, char** argv) {
   }
   expect(data_requests >= 3 && data_requests == with_bearer, "every data request carried the bearer");
 
+  // Off-origin isolation: a different localhost port gets neither Authorization headers nor navigation.
+  QTcpServer off_srv;
+  expect(off_srv.listen(QHostAddress::LocalHost, 0), "off-origin test server listens");
+  bool off_got_bearer = false, off_got_nav = false;
+  QObject::connect(&off_srv, &QTcpServer::newConnection, &off_srv, [&]() {
+    while (QTcpSocket* s = off_srv.nextPendingConnection()) {
+      QObject::connect(s, &QTcpSocket::readyRead, s, [s, &off_got_bearer, &off_got_nav]() {
+        const QByteArray raw = s->readAll();
+        const QByteArray lower = raw.toLower();
+        if (lower.contains("authorization:")) off_got_bearer = true;
+        if (raw.startsWith("GET /nav ")) off_got_nav = true;
+        s->write("HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
+        s->disconnectFromHost();
+      });
+      QObject::connect(s, &QTcpSocket::disconnected, s, &QObject::deleteLater);
+    }
+  });
+  const QString off_url = QStringLiteral("http://127.0.0.1:%1").arg(off_srv.serverPort());
+  panel->run_js(QStringLiteral("fetch('%1/leak').catch(()=>{}); 'ok';").arg(off_url), nullptr);
+  wait_until([] { return false; }, 350);
+  expect(!off_got_bearer, "off-origin fetch received no bearer header");
+  panel->run_js(QStringLiteral("window.location = '%1/nav'; 'ok';").arg(off_url), nullptr);
+  wait_until([] { return false; }, 350);
+  expect(!off_got_nav, "off-origin navigation refused by BenchWebPage");
+  expect(panel->console_errors().isEmpty(),
+         "no JS console errors: " + panel->console_errors().join(" | ").toStdString());
+
   const QString dir = qEnvironmentVariable("RP_BENCH_SHOT_DIR");
   if (!dir.isEmpty()) {
     QDir().mkpath(dir);

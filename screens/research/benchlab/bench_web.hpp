@@ -32,6 +32,7 @@ class WebPanel : public QWidget {
   // Runs `script` in the page; `done` gets the result as a JSON/text string ("" without engine).
   void run_js(const QString& script, std::function<void(const QString&)> done);
   QWidget* view() const { return view_; }
+  QStringList console_errors() const;
 
  signals:
   void load_finished(bool ok);

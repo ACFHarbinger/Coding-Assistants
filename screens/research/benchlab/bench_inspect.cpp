@@ -50,7 +50,7 @@ void LoupeWidget::paintEvent(QPaintEvent*) {
   p.fillRect(rect(), QColor("#0b0e13"));
   const int n = 2 * radius_ + 1;
   if (samples_.size() != static_cast<size_t>(n * n)) {
-    p.setPen(QColor("#5c6a82"));
+    p.setPen(QColor("#8f9bb3"));
     p.drawText(rect(), Qt::AlignCenter, tr("hover the image"));
     return;
   }
@@ -64,8 +64,8 @@ void LoupeWidget::paintEvent(QPaintEvent*) {
         p.fillRect(r, QColor("#1a1f29"));
         continue;
       }
-      // Alpha over a two-tone checker so translucent pixels show.
-      const int bg = ((x + y) % 2) ? 200 : 120;
+      // Alpha over a two-tone checker locked to image pixel coordinates.
+      const int bg = ((s.x + s.y) & 1) ? 200 : 120;
       auto mix = [&](int c) { return (c * s.a + bg * (255 - s.a) + 127) / 255; };
       p.fillRect(r, QColor(mix(s.r), mix(s.g), mix(s.b)));
     }
@@ -213,7 +213,10 @@ InspectView::InspectView(ResearchClient* client, QWidget* parent) : QWidget(pare
   });
   connect(mode_box_, &QComboBox::currentIndexChanged, this, [this](int i) { set_mode(static_cast<Mode>(i)); });
   connect(tinted_, &QCheckBox::toggled, this, [this]() { render(); });
-  connect(gain_, &QDoubleSpinBox::valueChanged, this, [this]() { render(); });
+  connect(gain_, &QDoubleSpinBox::valueChanged, this, [this]() {
+    render();
+    update_stats();
+  });
   connect(log_, &QCheckBox::toggled, histogram_, &HistogramWidget::set_log);
   connect(canvas_, &ImageCanvas::hovered, this, [this](int x, int y) {
     if (!pinned_ && x >= 0) inspect_pixel(x, y);
@@ -293,9 +296,20 @@ void InspectView::select_image(int row) {
   syncing_ = false;
   src_ = QImage();
   ref_ = QImage();
+  hist_ = Histograms{};
+  ref_hist_ = Histograms{};
+  diff_ = DiffStats{};
+  js_luma_ = 0;
+  current_ = PixelSample{};
+  histogram_->set_histograms(hist_);
+  loupe_->set_samples({}, 7);
+  readout_->clear();
+  stats_->clear();
+  info_->clear();
   canvas_->set_placeholder(q(ref.label()));
-  client_->load_image(route_for(ref), QSize(), this, [this, row](const QImage& img, const QString& err) {
-    if (row != current_row_) return;
+  const uint64_t ig = ++img_gen_;
+  client_->load_image(route_for(ref), QSize(), this, [this, row, ig](const QImage& img, const QString& err) {
+    if (ig != img_gen_ || row != current_row_) return;
     if (img.isNull()) {
       canvas_->set_placeholder(err);
       return;
@@ -306,17 +320,20 @@ void InspectView::select_image(int row) {
     render();
     update_stats();
   });
+  const uint64_t infog = ++info_gen_;
   const QString info_path = route_for(ref).replace("/image?", "/image_info?");
-  client_->get(info_path, this, [this, row](const HttpResult& r) {
-    if (row != current_row_ || !r.ok) return;
+  client_->get(info_path, this, [this, row, infog](const HttpResult& r) {
+    if (infog != info_gen_ || row != current_row_ || !r.ok) return;
     json_lite::Value v;
     if (!json_lite::parse(r.body_str(), v) || !v.is_object()) return;
-    info_->setText(tr("%1 · %2 %3×%4 · %5 %6-bit%7 · %8 KB · decoded as 8-bit RGBA")
+    const int64_t bytes = v.int_or("bytes");
+    const QString sz = bytes < 1024 ? tr("%1 B").arg(bytes) : tr("%1 KB").arg((bytes + 512) / 1024);
+    info_->setText(tr("%1 · %2 %3×%4 · %5 %6-bit%7 · %8 · decoded as 8-bit RGBA")
                        .arg(q(v.string_or("name")), q(v.string_or("format")).toUpper())
                        .arg(v.int_or("width")).arg(v.int_or("height"))
                        .arg(q(v.string_or("colour"))).arg(v.int_or("bit_depth"))
                        .arg(v.bool_or("alpha") ? tr(" · has alpha") : QString())
-                       .arg((v.int_or("bytes") + 512) / 1024));
+                       .arg(sz));
   });
   load_reference();
 }
@@ -329,14 +346,17 @@ void InspectView::select_reference(int row) {
 void InspectView::load_reference() {
   ref_ = QImage();
   ref_hist_ = Histograms{};
+  diff_ = DiffStats{};
+  const uint64_t rg = ++ref_gen_;
   if (ref_row_ < 0 || ref_row_ >= static_cast<int>(ref_choices_.size())) {
     update_stats();
+    render();
     return;
   }
   const int row = current_row_, rrow = ref_row_;
   client_->load_image(route_for(ref_choices_[static_cast<size_t>(rrow)]), QSize(), this,
-                      [this, row, rrow](const QImage& img, const QString&) {
-                        if (row != current_row_ || rrow != ref_row_ || img.isNull()) return;
+                      [this, row, rrow, rg](const QImage& img, const QString&) {
+                        if (rg != ref_gen_ || row != current_row_ || rrow != ref_row_ || img.isNull()) return;
                         ref_ = img.convertToFormat(QImage::Format_RGBA8888);
                         ref_hist_ = histograms(view_of(ref_));
                         render();
@@ -348,6 +368,7 @@ void InspectView::set_mode(Mode mode) {
   mode_ = mode;
   if (mode_box_->currentIndex() != static_cast<int>(mode)) mode_box_->setCurrentIndex(static_cast<int>(mode));
   render();
+  update_stats();
 }
 
 void InspectView::render() {
@@ -370,6 +391,7 @@ void InspectView::render() {
     }
     case Mode::DiffHeatmap: {
       if (ref_.isNull()) {
+        diff_ = DiffStats{};
         canvas_->set_image(src_, name + tr(" · diff: waiting for the reference"));
         break;
       }

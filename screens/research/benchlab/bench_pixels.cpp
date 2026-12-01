@@ -163,7 +163,7 @@ std::array<uint8_t, 3> inferno(double t) {
 }
 
 std::vector<uint8_t> diff_heatmap(const RgbaView& a, const RgbaView& b, double gain, DiffStats* stats) {
-  const DiffStats st = abs_diff(a, b);
+  const DiffStats st = abs_diff(a, b, 1, nullptr, true);
   if (stats) *stats = st;
   std::vector<uint8_t> out;
   if (!st.width) return out;

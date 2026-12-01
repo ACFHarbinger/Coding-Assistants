@@ -9,6 +9,8 @@
 #include <QImage>
 #include <QWidget>
 
+#include <cstdint>
+
 #include "bench_annotate_model.hpp"
 #include "bench_model.hpp"
 #include "bench_pixels.hpp"
@@ -136,6 +138,9 @@ class InspectView : public QWidget {
   PixelSample current_;
   bool pinned_ = false;
   bool syncing_ = false;
+  uint64_t img_gen_ = 0;
+  uint64_t info_gen_ = 0;
+  uint64_t ref_gen_ = 0;
 
   QListWidget* images_ = nullptr;
   QComboBox* reference_ = nullptr;

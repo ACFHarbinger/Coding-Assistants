@@ -11,6 +11,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
+#include <QShortcut>
 #include <QSpinBox>
 #include <QVBoxLayout>
 
@@ -24,6 +25,12 @@ QColor colour(const AnnotationSet* set, const std::string& label) {
   const uint32_t c = label_colour(set ? set->labels : std::vector<std::string>{}, label);
   return QColor((c >> 16) & 0xff, (c >> 8) & 0xff, c & 0xff);
 }
+
+struct SyncGuard {
+  bool& flag;
+  explicit SyncGuard(bool& f) : flag(f) { flag = true; }
+  ~SyncGuard() { flag = false; }
+};
 }  // namespace
 
 // ------------------------------------------------------------------ canvas
@@ -48,6 +55,22 @@ QPointF AnnotationCanvas::to_widget(const Point& p) const {
 
 void AnnotationCanvas::paint_overlay(QPainter& p) {
   p.setRenderHint(QPainter::Antialiasing, true);
+  auto draw_tag = [&](QPointF anchor, const QString& tag, const QColor& c) {
+    if (tag.isEmpty()) return;
+    const QFontMetrics fm = p.fontMetrics();
+    QRect r = fm.boundingRect(tag).adjusted(-4, -2, 4, 2);
+    r.moveBottomLeft(QPoint(static_cast<int>(anchor.x()), static_cast<int>(anchor.y())));
+    if (r.top() < 2) r.moveTop(2);
+    if (r.right() > width() - 2) r.moveRight(width() - 2);
+    if (r.left() < 2) r.moveLeft(2);
+    p.save();
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(11, 14, 19, 215));
+    p.drawRoundedRect(r, 3, 3);
+    p.setPen(c);
+    p.drawText(r, Qt::AlignCenter, tag);
+    p.restore();
+  };
   auto draw = [&](Annotation::Shape shape, const std::vector<Point>& pts, const QColor& c, bool selected, const QString& tag) {
     QPen pen(c, selected ? 3 : 2);
     p.setPen(pen);
@@ -58,19 +81,19 @@ void AnnotationCanvas::paint_overlay(QPainter& p) {
       fill.setAlpha(selected ? 60 : 30);
       p.fillRect(box, fill);
       p.drawRect(box);
-      if (!tag.isEmpty()) p.drawText(box.topLeft() + QPointF(3, -4), tag);
+      draw_tag(box.topLeft() + QPointF(2, -3), tag, c);
     } else if (shape == Annotation::Shape::Point && !pts.empty()) {
       const QPointF c0 = to_widget(pts[0]);
       p.drawEllipse(c0, 7, 7);
       p.drawLine(c0 + QPointF(-11, 0), c0 + QPointF(11, 0));
       p.drawLine(c0 + QPointF(0, -11), c0 + QPointF(0, 11));
-      if (!tag.isEmpty()) p.drawText(c0 + QPointF(10, -10), tag);
+      draw_tag(c0 + QPointF(10, -8), tag, c);
     } else if (pts.size() >= 2 || (shape == Annotation::Shape::Polyline && !pts.empty())) {
       QPainterPath path(to_widget(pts[0]));
       for (size_t i = 1; i < pts.size(); ++i) path.lineTo(to_widget(pts[i]));
       p.drawPath(path);
       for (const auto& pt : pts) p.drawEllipse(to_widget(pt), 3, 3);
-      if (!tag.isEmpty()) p.drawText(to_widget(pts[0]) + QPointF(6, -6), tag);
+      draw_tag(to_widget(pts[0]) + QPointF(6, -6), tag, c);
     }
   };
   if (set_) {
@@ -144,17 +167,19 @@ void AnnotationCanvas::mousePressEvent(QMouseEvent* e) {
     finish_polyline();
     return;
   }
+  if (e->button() != Qt::LeftButton) return;
   const QPointF n = to_image(e->position());
   press_at(n.x(), n.y());
 }
 
 void AnnotationCanvas::mouseMoveEvent(QMouseEvent* e) {
   const QPointF n = to_image(e->position());
-  if (dragging_) drag_to(n.x(), n.y());
+  if (dragging_ && (e->buttons() & Qt::LeftButton)) drag_to(n.x(), n.y());
   ImageCanvas::mouseMoveEvent(e);
 }
 
 void AnnotationCanvas::mouseReleaseEvent(QMouseEvent* e) {
+  if (e->button() != Qt::LeftButton) return;
   const QPointF n = to_image(e->position());
   release_at(n.x(), n.y());
 }
@@ -243,23 +268,19 @@ AnnotateView::AnnotateView(ResearchClient* client, QWidget* parent) : QWidget(pa
   });
   connect(canvas_, &AnnotationCanvas::shape_drawn, this, &AnnotateView::add_shape);
   connect(canvas_, &AnnotationCanvas::picked, this, [this](int index) {
+    SyncGuard guard(syncing_);
     const auto idx = current_ >= 0 ? set_.indices_for(refs_[static_cast<size_t>(current_)]) : std::vector<int>{};
     const auto it = std::find(idx.begin(), idx.end(), index);
-    syncing_ = true;
     items_->setCurrentRow(it == idx.end() ? -1 : static_cast<int>(it - idx.begin()));
-    syncing_ = false;
-    if (index >= 0) {
-      const Annotation& a = set_.items[static_cast<size_t>(index)];
-      label_->setCurrentText(q(a.label));
-      defect_->setText(q(a.defect));
-      severity_->setValue(a.severity);
-      note_->setText(q(a.note));
-    }
+    sync_form_to(index);
   });
   connect(items_, &QListWidget::currentRowChanged, this, [this](int r) {
     if (syncing_ || current_ < 0) return;
+    SyncGuard guard(syncing_);
     const auto idx = set_.indices_for(refs_[static_cast<size_t>(current_)]);
-    canvas_->set_selected(r >= 0 && r < static_cast<int>(idx.size()) ? idx[static_cast<size_t>(r)] : -1);
+    const int sel = r >= 0 && r < static_cast<int>(idx.size()) ? idx[static_cast<size_t>(r)] : -1;
+    canvas_->set_selected(sel);
+    sync_form_to(sel);
   });
   // Editing the fields while an annotation is selected changes that annotation.
   connect(label_, &QComboBox::currentTextChanged, this, [this]() { edit_selected(); });
@@ -268,6 +289,21 @@ AnnotateView::AnnotateView(ResearchClient* client, QWidget* parent) : QWidget(pa
   connect(note_, &QLineEdit::editingFinished, this, [this]() { edit_selected(); });
   connect(del, &QPushButton::clicked, this, &AnnotateView::delete_selected);
   connect(save_, &QPushButton::clicked, this, &AnnotateView::save);
+  auto* sc_del = new QShortcut(QKeySequence::Delete, this);
+  sc_del->setContext(Qt::WidgetWithChildrenShortcut);
+  connect(sc_del, &QShortcut::activated, this, &AnnotateView::delete_selected);
+  auto* sc_save = new QShortcut(QKeySequence::Save, this);
+  sc_save->setContext(Qt::WidgetWithChildrenShortcut);
+  connect(sc_save, &QShortcut::activated, this, &AnnotateView::save);
+}
+
+void AnnotateView::sync_form_to(int index) {
+  if (index < 0 || index >= static_cast<int>(set_.items.size())) return;
+  const Annotation& a = set_.items[static_cast<size_t>(index)];
+  label_->setCurrentText(q(a.label));
+  defect_->setText(q(a.defect));
+  severity_->setValue(a.severity);
+  note_->setText(q(a.note));
 }
 
 void AnnotateView::open_run(const QString& run) {
@@ -309,16 +345,27 @@ void AnnotateView::rebuild_images() {
       if (v.exists && !v.file.empty()) refs_.push_back({ImageRef::Kind::Gen, v.file});
     }
   }
-  syncing_ = true;
+  SyncGuard guard(syncing_);
   images_->clear();
   for (const auto& ref : refs_) {
     const int n = set_.count_for(ref);
     images_->addItem(q(ref.label()) + (n ? QStringLiteral("  (%1)").arg(n) : QString()));
   }
-  syncing_ = false;
   header_->setText(tr("%1 · %2 annotations · sidecar annotations.json%3")
                        .arg(run_).arg(set_.items.size()).arg(dirty_ ? tr(" · unsaved") : QString()));
   if (!refs_.empty()) select_image(current_ >= 0 && current_ < static_cast<int>(refs_.size()) ? current_ : 0);
+}
+
+void AnnotateView::refresh_counts() {
+  SyncGuard guard(syncing_);
+  for (int i = 0; i < images_->count() && i < static_cast<int>(refs_.size()); ++i) {
+    const int n = set_.count_for(refs_[static_cast<size_t>(i)]);
+    images_->item(i)->setText(q(refs_[static_cast<size_t>(i)].label()) +
+                              (n ? QStringLiteral("  (%1)").arg(n) : QString()));
+  }
+  header_->setText(tr("%1 · %2 annotations · sidecar annotations.json%3")
+                       .arg(run_).arg(set_.items.size()).arg(dirty_ ? tr(" · unsaved") : QString()));
+  rebuild_items();
 }
 
 void AnnotateView::select_image(int row) {
@@ -409,7 +456,7 @@ void AnnotateView::delete_selected() {
   set_.items.erase(set_.items.begin() + i);
   canvas_->set_selected(-1);
   mark_dirty(true);
-  rebuild_images();
+  refresh_counts();
 }
 
 void AnnotateView::save() {
@@ -419,6 +466,7 @@ void AnnotateView::save() {
   client_->put(q(compare_route(run.toStdString())) + "/annotations", annotations_put_json(set_), this,
                [this, run](const HttpResult& r) {
                  save_->setEnabled(true);
+                 if (run != run_) return;
                  if (!r.ok) {
                    error_->setText(tr("Save refused (%1): %2").arg(r.status).arg(q(r.body_str())));
                    return;
@@ -427,7 +475,7 @@ void AnnotateView::save() {
                  if (parse_annotations(r.body_str(), stored)) set_ = stored;
                  error_->clear();
                  mark_dirty(false);
-                 rebuild_images();
+                 refresh_counts();
                  emit saved(run, static_cast<int>(set_.items.size()));
                  emit status_message(tr("Annotate: saved %1 annotations on %2").arg(set_.items.size()).arg(run));
                });

@@ -100,7 +100,9 @@ class AnnotateView : public QWidget {
 
  private:
   void rebuild_images();
+  void refresh_counts();
   void rebuild_items();
+  void sync_form_to(int index);
   void add_shape(int shape, const std::vector<Point>& points);
   void edit_selected();
   void mark_dirty(bool dirty);

@@ -54,10 +54,12 @@ class ImageCanvas : public QWidget {
 
  signals:
   void hovered(int x, int y);  // image pixel, -1 when outside
+  void clicked();
 
  protected:
   void paintEvent(QPaintEvent* event) override;
   void mouseMoveEvent(QMouseEvent* event) override;
+  void mouseReleaseEvent(QMouseEvent* event) override;
   void leaveEvent(QEvent* event) override;
   virtual void paint_overlay(QPainter& painter) { (void)painter; }
 
@@ -91,6 +93,10 @@ class CompareView : public QWidget {
   QWidget* grid_page() const { return grid_host_; }
   void flicker_step();  // tests: advance the flicker once
   QString status_text() const;
+
+ protected:
+  void hideEvent(QHideEvent* event) override;
+  void showEvent(QShowEvent* event) override;
 
  signals:
   void status_message(const QString& text);
@@ -156,6 +162,7 @@ class BenchLaunchDialog : public QDialog {
  private:
   ResearchClient* client_;
   QLineEdit* name_ = nullptr;
+  QLineEdit* agent_ = nullptr;
   QComboBox* config_ = nullptr;
   QComboBox* base_ = nullptr;
   QLineEdit* shots_ = nullptr;

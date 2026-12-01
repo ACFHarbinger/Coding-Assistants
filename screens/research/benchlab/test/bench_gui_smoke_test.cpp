@@ -327,12 +327,20 @@ int main(int argc, char** argv) {
   expect(av->annotations().items.size() == 3 && av->item_list()->count() == 3, "polyline + point added");
   expect(av->annotations().items[1].shape == Annotation::Shape::Polyline && av->annotations().items[1].points.size() == 3,
          "polyline has 3 points");
-  // Select the box and change its severity.
+  // Select the box and change its severity; then pick item 2 (polyline) and verify item 2's
+  // label/severity/note are NOT overwritten by item 0's form values (syncing_ guard regression).
   canvas->set_tool(AnnotationCanvas::Tool::Select);
   canvas->press_at(0.2, 0.3);
   expect(canvas->selected() == 0, "select picks the box");
   av->set_severity(1);
   expect(av->annotations().items[0].severity == 1, "editing the selection updates it");
+  canvas->press_at(0.7, 0.75);
+  expect(canvas->selected() == 1, "pick moves selection to polyline");
+  expect(av->annotations().items[1].severity == 3 && av->annotations().items[1].label == "hands",
+         "picking item 1 does not corrupt it with item 0 form values");
+  av->item_list()->setCurrentRow(0);
+  expect(canvas->selected() == 0, "item list click syncs canvas selection");
+  canvas->press_at(0.2, 0.3);
   canvas->update();
   shot(w, "benchlab_step2_annotate");
   av->save();
@@ -379,6 +387,8 @@ int main(int argc, char** argv) {
   iv->set_mode(InspectView::Mode::DiffHeatmap);
   expect(iv->diff_stats().width == 96 && iv->diff_stats().max > 0, "diff heatmap vs OG");
   expect(iv->js_luma() > 0.5, "JS divergence vs OG shown");
+  expect(iv->findChild<QLabel*>("benchInspectStats")->text().contains("|Δ|"),
+         "DiffHeatmap immediately populates |Δ| stats");
   iv->pin_pixel(20, 20);
   iv->inspect_pixel(30, 30);  // hover elsewhere is ignored while pinned only via the canvas signal
   shot(w, "benchlab_step3_inspect_heatmap");

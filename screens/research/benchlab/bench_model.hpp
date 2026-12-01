@@ -73,6 +73,7 @@ struct ABPair {
   std::string b_file;
   bool a_exists = false;
   bool b_exists = false;
+  bool a_has_og = false;
   std::string og;  // A's OG ref, else B's
   std::string label() const;
 };
@@ -111,7 +112,9 @@ struct DiffStats {
 
 // Per-pixel absolute difference of the overlap of two images. When `out` is given it
 // receives a width*height*4 RGBA buffer: the diff times `amplify`, clamped, alpha 255.
-DiffStats abs_diff(const RgbaView& a, const RgbaView& b, int amplify = 1, std::vector<uint8_t>* out = nullptr);
+// Set `include_alpha` to include channel A in mean/max/p99/threshold stats (RGBA diff).
+DiffStats abs_diff(const RgbaView& a, const RgbaView& b, int amplify = 1, std::vector<uint8_t>* out = nullptr,
+                   bool include_alpha = false);
 
 // ------------------------------------------------------------------ run list + launch
 
