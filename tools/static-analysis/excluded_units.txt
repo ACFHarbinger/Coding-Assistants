@@ -1,0 +1,15 @@
+# Translation units run_static_analysis.py does not analyse, one dashboard-relative
+# path per line. Each needs a reason. The runner prints this list on every run.
+# Remove a line as soon as the reason is fixed.
+#
+# Reason (all three, 2026-12-01): each unit includes two or more of the
+# byte-identical copies of json_lite.hpp (screens/{blind,crawl,economy,editor,
+# jobs,library,overview,report,stats,tasks}/json_lite.hpp), all in namespace
+# rp::dashboard::json_lite and guarded only by `#pragma once`. GCC treats
+# identical files as the same file under #pragma once, so the build works;
+# clang keys #pragma once on file identity and reports "redefinition of
+# 'Value'" etc. (clang-diagnostic-error). That is a real portability defect
+# (the dashboard would not build with clang); the fix is one shared json_lite.hpp.
+app/main_window.cpp
+test/gui_smoke_test.cpp
+test/sandbox_e2e_test.cpp

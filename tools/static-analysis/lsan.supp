@@ -1,0 +1,22 @@
+# LeakSanitizer suppressions for the `asan` test preset (dashboard/CMakePresets.json).
+# Only third-party leaks belong here: the allocation must happen inside the
+# named library (its frame directly above malloc/calloc/realloc), never in
+# dashboard or Qt code we drive. Each entry says why it is not ours.
+# Leaks allocated in Qt with a dashboard owner (for example the Quick3D
+# offscreen renderer in the atlas tests) are findings, not suppressions.
+
+# fontconfig: FcFontMatch / FcConfigParse caches (font fallback patterns and the
+# parsed fonts.conf) live for the whole process and are never freed unless
+# FcFini() is called, which Qt does not do. Seen via QFontEngineMultiFontConfig
+# and libmpv's subtitle renderer (2026-12-01: atlas_*, extract_player_mpv_live_test).
+leak:libfontconfig.so
+
+# libdbus: message-loader buffers kept by the shared session-bus connection Qt
+# opens for the platform theme / accessibility; freed only at dbus_shutdown().
+# Seen in review_gui_smoke_test (2026-12-01).
+leak:libdbus-1.so
+
+# NVIDIA proprietary GL driver: internal allocations made while Qt probes GL
+# under the offscreen platform; closed-source, not ours. Seen in
+# review_gui_smoke_test (2026-12-01).
+leak:libnvidia-glcore.so

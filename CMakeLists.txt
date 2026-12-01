@@ -8,6 +8,18 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(RP_DASHBOARD_REQUIRE_QT "Fail CMake configure if Qt6 Widgets/Network/OpenGLWidgets are missing" OFF)
 option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
 
+# Opt-in sanitizers (verification-suite roadmap L6), off by default. Example:
+#   -DRP_SANITIZE="address;undefined"   (or the `asan` preset)
+# Applied with add_*_options before any target so every target and screen
+# subdirectory picks it up. See dashboard/tools/static-analysis/README.md.
+set(RP_SANITIZE "" CACHE STRING "Sanitizers to enable, e.g. address;undefined (empty = off)")
+if(RP_SANITIZE)
+  list(JOIN RP_SANITIZE "," _rp_sanitize)
+  message(STATUS "Dashboard sanitizers: -fsanitize=${_rp_sanitize}")
+  add_compile_options(-fsanitize=${_rp_sanitize} -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=${_rp_sanitize})
+endif()
+
 include(CTest)
 
 # ---------------------------------------------------------------------------
