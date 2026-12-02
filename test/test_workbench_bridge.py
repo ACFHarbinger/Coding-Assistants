@@ -216,5 +216,38 @@ class GpuDefaultTests(unittest.TestCase):
             self.assertTrue((tmp / "locks" / "gpu_slot_0.lock").exists())
 
 
+class RootPointedAtWorkbenchTests(BridgeEnv):
+    """A viewer root set to ``<data>/workbench/runs`` (as the lane 7 e2e test does) must not list each
+    run twice, once plain and once as ``wb-<id>``."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        wb_runs = str(self.tmp / "data" / "workbench" / "runs")
+        env = patch.dict(os.environ, {"ROGUE_PLAY_RESEARCH_RUNS": wb_runs, "ROGUE_PLAY_HPO_DIR": wb_runs,
+                                      "ROGUE_PLAY_HPO_RUNS": wb_runs, "ROGUE_PLAY_TRAINING_RUNS": wb_runs})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_each_run_listed_once(self) -> None:
+        for dry in (False, True):
+            names = [r["name"] for r in bench_analytics.analytics(dry)["runs"]]
+            self.assertEqual(len(names), len(set(names)), names)
+            self.assertFalse([n for n in names if n.startswith("wb-")], names)
+            studies = [r["name"] for r in hpo_studies.list_studies(dry)["studies"]]
+            self.assertEqual(len(studies), len(set(studies)), studies)
+            self.assertFalse([n for n in studies if n.startswith("wb-")], studies)
+            training = [r["name"] for r in bench_training.list_training(dry)["runs"]]
+            self.assertEqual(len(training), len(set(training)), training)
+            self.assertFalse([n for n in training if n.startswith("wb-")], training)
+        self.assertIn(DRY_ID, [r["name"] for r in bench_analytics.analytics(True)["runs"]])
+
+    def test_default_roots_still_bridge(self) -> None:
+        self.assertEqual([n for n, _p, _r in workbench_bridge.iter_runs(True)],
+                         ["wb-" + REAL_ID, "wb-" + DRY_ID])
+        self.assertEqual(workbench_bridge.iter_runs(True, [self.tmp / "research"]),
+                         workbench_bridge.iter_runs(True))
+        self.assertEqual(workbench_bridge.iter_runs(True, [self.tmp / "data" / "workbench" / "runs"]), [])
+
+
 if __name__ == "__main__":
     unittest.main()

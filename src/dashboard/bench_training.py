@@ -354,7 +354,7 @@ def list_training(include_dry_runs: bool = False) -> dict:
                         "best_val_loss": min(vals) if vals else None,
                         "has_landscape": _safe_file(path, "landscape.json") is not None,
                         "alerts": len(health(rows, bad, extra)), "mtime": mtime})
-    for name, path, rec in workbench_bridge.iter_runs(include_dry_runs):
+    for name, path, rec in workbench_bridge.iter_runs(include_dry_runs, (root, hroot)):
         metrics_path = _safe_file(path, "metrics.jsonl")
         if metrics_path is None:
             continue

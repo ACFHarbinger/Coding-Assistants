@@ -175,7 +175,7 @@ def analytics(include_dry_runs: bool = False) -> dict:
     sources: list[tuple[dict, Path, dict]] = []
     for row in listed["runs"]:
         sources.append((row, rr.runs_root() / row["name"], {"source": "research"}))
-    for name, path, rec in workbench_bridge.iter_runs(include_dry_runs):
+    for name, path, rec in workbench_bridge.iter_runs(include_dry_runs, (rr.runs_root(),)):
         row = {"name": name, "kind": "workbench", "base": None, "agent": rec.get("agent"),
                "mtime": int(path.stat().st_mtime), "n_images": 0}
         sources.append((row, path, workbench_bridge.marker(name, rec)))

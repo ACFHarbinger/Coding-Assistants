@@ -137,7 +137,7 @@ def rebuild() -> dict:
                     rows.append(_scan_run(child))
                 except OSError:
                     continue
-    for wb_name, wb_path, wb_rec in workbench_bridge.iter_runs(include_dry_runs=True):
+    for wb_name, wb_path, wb_rec in workbench_bridge.iter_runs(include_dry_runs=True, exclude_roots=(root,)):
         rows.append(_scan_workbench(wb_name, wb_path, wb_rec))
     path = index_path()
     path.parent.mkdir(parents=True, exist_ok=True)

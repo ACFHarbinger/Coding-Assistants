@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 from src.dashboard import workbench_runs
@@ -68,12 +69,24 @@ def resolve(name: str) -> tuple[Path, dict] | None:
     return (path, rec) if path is not None and rec is not None else None
 
 
-def iter_runs(include_dry_runs: bool = False) -> list[tuple[str, Path, dict]]:
-    """``(name, run dir, record)`` for each recorded run, dry-run placeholders only when asked."""
+def iter_runs(include_dry_runs: bool = False, exclude_roots: Iterable[Path] = ()) -> list[tuple[str, Path, dict]]:
+    """``(name, run dir, record)`` for each recorded run, dry-run placeholders only when asked.
+
+    ``exclude_roots``: roots the caller already lists itself. When the workbench runs dir is
+    one of them (a viewer root pointed straight at it) nothing is returned, so a run is
+    never listed twice, once plain and once as ``wb-<id>``.
+    """
     root = runs_dir()
     out: list[tuple[str, Path, dict]] = []
     if not root.is_dir():
         return out
+    resolved = root.resolve()
+    for other in exclude_roots:
+        try:
+            if Path(other).resolve() == resolved:
+                return out
+        except OSError:
+            continue
     for child in sorted(root.iterdir(), key=lambda p: p.name):
         if not _ID.fullmatch(child.name):
             continue

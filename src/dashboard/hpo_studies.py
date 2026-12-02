@@ -55,7 +55,7 @@ def list_studies(include_dry_runs: bool = False) -> dict:
                 rows.append({"name": child.name, "error": str(exc)})
                 continue
             rows.append({**_row(child.name, doc, path.stat().st_mtime), "source": "hpo"})
-    for name, run, rec in workbench_bridge.iter_runs(include_dry_runs):
+    for name, run, rec in workbench_bridge.iter_runs(include_dry_runs, (root,)):
         path = run / "study.json"
         if not path.is_file() or path.is_symlink():
             continue
