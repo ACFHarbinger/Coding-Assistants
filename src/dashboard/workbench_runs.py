@@ -241,7 +241,12 @@ def normalize_run_request(payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(kind, str) or kind not in RUN_KINDS:
         raise JobError(f"kind must be one of {', '.join(RUN_KINDS)}", 400)
 
-    raw_name = payload.get("name") or (spec.get("name") if spec else None) or f"{kind}-run"
+    raw_name = (
+        payload.get("name")
+        or (spec.get("name") if spec else None)
+        or (spec.get("run_name") if spec else None)
+        or f"{kind}-run"
+    )
     if not isinstance(raw_name, str) or not _NAME_RE.fullmatch(raw_name):
         raise JobError("name must match ^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$", 400)
 
@@ -294,6 +299,88 @@ def normalize_run_request(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _spec_numeric_params(spec: dict[str, Any]) -> dict[str, float]:
+    """Numeric defaults on an L3 export, for the viewer sidecars."""
+    found: dict[str, float] = {}
+
+    def take(params: object) -> None:
+        if not isinstance(params, dict):
+            return
+        for key, value in params.items():
+            if isinstance(key, str) and isinstance(value, (int, float)) and not isinstance(value, bool):
+                found.setdefault(key, float(value))
+
+    root = spec.get("root")
+    take(root.get("params") if isinstance(root, dict) else None)
+    for node in spec.get("nodes") or []:
+        if isinstance(node, dict):
+            take(node.get("params"))
+    return found
+
+
+def _publish_dry_run_viewers(run: dict[str, Any], rdir: Path) -> None:
+    """Write the files L4 and L5 already list, inside this dry run's directory.
+
+    L4 reads ``score_dev_t1.json`` under ``ROGUE_PLAY_RESEARCH_RUNS``.
+    L5 reads ``study.json`` under ``ROGUE_PLAY_HPO_DIR``. Point both at
+    ``<workbench>/runs`` and this directory shows up in both. The score is not a
+    measurement: the dry run did not generate images. ``dry_run: true`` marks that.
+    """
+    spec: dict[str, Any] = {}
+    spec_path = rdir / "spec.json"
+    if spec_path.is_file():
+        try:
+            loaded = json.loads(spec_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            loaded = None
+        if isinstance(loaded, dict):
+            spec = loaded
+    params = _spec_numeric_params(spec)
+    cfg = params.get("cfg", next(iter(params.values()), 1.0))
+    objective = 0.0
+    latest = run.get("latest_metrics") if isinstance(run.get("latest_metrics"), dict) else {}
+    for key in ("objective", "composite_score", "score"):
+        value = latest.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            objective = float(value)
+            break
+    _atomic_write_json(
+        rdir / "config.json",
+        {"workflow_defaults": {"cfg": cfg}, "dry_run": True, "workbench_run": run.get("id")},
+    )
+    _atomic_write_json(
+        rdir / "score_dev_t1.json",
+        {"composite_score": objective, "dry_run": True, "per_image": []},
+    )
+    _atomic_write_json(
+        rdir / "study.json",
+        {
+            "schema": "rp-hpo-study@1",
+            "strategy": "dry-run",
+            "evaluator": "workbench",
+            "budget": 1,
+            "seed": spec.get("seed") if isinstance(spec.get("seed"), int) else 0,
+            "n_trials": 1,
+            "n_failed": 0,
+            "best": {"index": 0, "objective": objective, "params": params},
+            "pareto": [0],
+            "pareto_representative": 0,
+            "importance": {},
+            "trials": [
+                {
+                    "index": 0,
+                    "status": "ok",
+                    "objective": objective,
+                    "fidelity": 0,
+                    "values": [objective, cfg],
+                    "params": params,
+                    "info": {"dry_run": True},
+                }
+            ],
+        },
+    )
+
+
 def default_command(run: dict[str, Any], run_dir: Path) -> list[str]:
     """Build the subprocess argv by delegating to existing controllers (no duplication)."""
     kind = run["kind"]
@@ -307,10 +394,12 @@ def default_command(run: dict[str, Any], run_dir: Path) -> list[str]:
         return cmd
     if kind == "solver":
         cmd = [sys.executable, "-m", "pipeline.controllers.optim"]
-        if overrides:
-            cmd.extend(overrides)
-        else:
+        # A dry run must not execute a real solve, even when overrides were copied
+        # off the L3 export. ``list`` is the read-only controller verb.
+        if run.get("dry_run") or not overrides:
             cmd.append("list")
+        else:
+            cmd.extend(overrides)
         return cmd
     if kind == "comfyui":
         cmd = [sys.executable, "-m", "src.artlab.jobs"]
@@ -581,6 +670,10 @@ class WorkbenchRunManager:
             elif rc == 0:
                 self._transition(run_id, "done", returncode=0)
                 final_status = "done"
+                if run.get("dry_run"):
+                    with self._mu:
+                        current = dict(self._runs.get(run_id, run))
+                    _publish_dry_run_viewers(current, rdir)
             else:
                 self._transition(run_id, "failed", returncode=rc, error=f"exit code {rc}")
                 final_status = "failed"
