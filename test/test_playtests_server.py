@@ -277,3 +277,24 @@ def test_delete_media_and_unknown_methods(env) -> None:
     assert c.json("DELETE", url) == (200, {"deleted": True})
     assert c.req("GET", url)[0] == 404
     assert c.json("PUT", f"/playtests/sessions/{sid}", {})[0] in {404, 405}
+
+
+def test_truncated_upload_leaves_no_temp_file_or_media(env) -> None:
+    """Client hangs up mid-body (declared 5 MB, sends 1 KB): nothing is stored, no .part file remains."""
+    import socket
+    import time
+
+    c = env["c"]
+    sid = _new(c)
+    sock = socket.create_connection((c.host, c.port), timeout=10)
+    head = (f"POST /playtests/sessions/{sid}/media HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {c.token}\r\n"
+            "X-File-Name: t.mp4\r\nContent-Length: 5000000\r\n\r\n")
+    sock.sendall(head.encode() + b"\x00" * 1024)
+    sock.close()
+    tmp = env["tmp"] / "pt" / ".tmp"
+    for _ in range(50):
+        if not tmp.exists() or not list(tmp.iterdir()):
+            break
+        time.sleep(0.1)
+    assert not tmp.exists() or list(tmp.iterdir()) == []
+    assert c.json("GET", f"/playtests/sessions/{sid}")[1]["media"] == []
