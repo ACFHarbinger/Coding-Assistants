@@ -1,5 +1,8 @@
 #include "dashboard/core/theme.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 namespace rp::dashboard {
 namespace {
 
@@ -104,70 +107,126 @@ const ThemePalette& palette_for(std::string_view theme_id) {
 std::vector<std::string_view> known_theme_ids() { return {"velvet", "obsidian", "parchment"}; }
 
 std::string stylesheet_for_theme(std::string_view theme_id) {
+  return stylesheet_for_theme(theme_id, 1.0);
+}
+
+std::string stylesheet_for_theme(std::string_view theme_id, double font_scale) {
   const ThemePalette& p = palette_for(theme_id);
+  const double scale =
+      std::isfinite(font_scale) ? std::clamp(font_scale, 0.85, 1.50) : 1.0;
+  auto px = [scale](int base) {
+    return std::to_string(std::max(8, static_cast<int>(std::llround(base * scale)))) + "px";
+  };
+
   // Placeholders are @token so they never collide with QSS braces.
   const char* tmpl = R"(
-      QMainWindow, QWidget { background: @bg; color: @text; }
+      QMainWindow, QWidget { background: @bg; color: @text; font-size: @fs_base; }
       QStackedWidget, QScrollArea, QAbstractScrollArea { background: @bg; border: none; }
       QTreeWidget, QLineEdit, QComboBox, QPlainTextEdit, QListWidget, QTableWidget, QSpinBox,
       QTextEdit {
-        background: @input; border: 1px solid @border; padding: 4px; border-radius: 3px;
+        background: @input; border: 1px solid @border; padding: 5px 7px; border-radius: 4px;
         color: @text; selection-background-color: @accent; selection-color: @accent_text;
       }
+      QTreeWidget:focus, QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus,
+      QListWidget:focus, QTableWidget:focus, QSpinBox:focus, QTextEdit:focus {
+        border: 1px solid @accent;
+      }
       QHeaderView::section {
-        background: @section; color: @text; border: 1px solid @border; padding: 4px 6px;
+        background: @section; color: @text; border: 1px solid @border; padding: 5px 8px;
         font-weight: bold;
       }
       QGroupBox {
-        border: 1px solid @border; border-radius: 6px; margin-top: 10px; padding-top: 12px;
+        border: 1px solid @border; border-radius: 6px; margin-top: 12px; padding: 14px 10px 10px 10px;
         font-weight: bold; color: @text;
       }
       QGroupBox::title {
-        subcontrol-origin: margin; left: 10px; padding: 0 4px; color: @text;
+        subcontrol-origin: margin; left: 10px; padding: 0 5px; color: @text;
       }
       QPushButton {
-        background: @accent; color: @accent_text; border: none; padding: 5px 10px;
-        border-radius: 4px;
+        background: @accent; color: @accent_text; border: 1px solid transparent; padding: 5px 11px;
+        border-radius: 4px; font-weight: 600;
       }
       QPushButton:hover { background: @accent_hover; }
       QPushButton:disabled { background: @disabled_bg; color: @disabled_text; }
-      QPushButton:focus { outline: 1px solid @accent; outline-offset: 1px; }
+      QPushButton:focus { border: 1px solid @text; outline: 1px solid @accent; outline-offset: 1px; }
       QFrame#headerBar { border-bottom: 1px solid @header_border; background: @bg; }
-      QFrame#headerBar QPushButton { padding: 4px 8px; }
+      QFrame#headerBar QPushButton { padding: 4px 9px; }
       QFrame#offlineBanner {
         background: @banner_bg; border-bottom: 1px solid @banner_border;
       }
       QFrame#offlineBanner QLabel { background: transparent; color: @banner_text; font-weight: bold; }
       QLabel#mutedLabel { background: transparent; border: none; color: @muted; }
       QLabel#statValue {
-        background: transparent; border: none; color: @text; font-size: 22px; font-weight: bold;
+        background: transparent; border: none; color: @text; font-size: @fs_stat_val; font-weight: bold;
       }
-      QLabel#statCaption { background: transparent; border: none; color: @muted; font-size: 11px; }
-      QLabel#statSub { background: transparent; border: none; color: @muted; font-size: 10px; }
+      QLabel#statCaption { background: transparent; border: none; color: @muted; font-size: @fs_caption; }
+      QLabel#statSub { background: transparent; border: none; color: @muted; font-size: @fs_sub; }
       QPushButton#statCard {
         background: @input; color: @text; border: 1px solid @border; border-radius: 6px;
-        padding: 0px; text-align: left;
+        padding: 0px; text-align: left; font-weight: normal;
       }
       QPushButton#statCard:hover { background: @raised; border: 1px solid @accent; color: @text; }
-      QPushButton#statCard:focus { border: 1px solid @accent; color: @text; }
+      QPushButton#statCard:focus { border: 2px solid @accent; color: @text; }
       QFrame#pipelineRow {
         background: @input; border: 1px solid @border; border-radius: 5px;
       }
       QFrame#taskTray {
         background: @raised; border: 1px solid @border; border-radius: 8px;
       }
+      QFrame#screen_status_strip {
+        background: @raised; border: 1px solid @border; border-radius: 5px;
+      }
+      QFrame#screen_status_strip[statusState="loading"] {
+        background: @raised; border: 1px solid @info;
+      }
+      QFrame#screen_status_strip[statusState="empty"] {
+        background: @input; border: 1px solid @border;
+      }
+      QFrame#screen_status_strip[statusState="error"] {
+        background: @banner_bg; border: 1px solid @error;
+      }
+      QFrame#screen_status_strip QLabel {
+        background: transparent; border: none; color: @text;
+      }
+      QFrame#screen_status_strip[statusState="error"] QLabel {
+        color: @banner_text;
+      }
+      QFrame#persistentStatusBar {
+        background: @raised; border-top: 1px solid @border;
+      }
+      QFrame#persistentStatusBar QLabel {
+        background: transparent; color: @muted; font-size: @fs_caption;
+      }
+      QPushButton#statusPill {
+        background: @input; color: @text; border: 1px solid @border; border-radius: 10px;
+        padding: 2px 9px; font-size: @fs_caption; font-weight: 600;
+      }
+      QPushButton#statusPill:hover { border: 1px solid @accent; background: @bg; }
+      QPushButton#statusPill[pillTone="ok"] { border: 1px solid @ok; color: @ok; }
+      QPushButton#statusPill[pillTone="warn"] { border: 1px solid @warn; color: @warn; }
+      QPushButton#statusPill[pillTone="error"] { border: 1px solid @error; color: @error; }
+      QPushButton#statusPill[pillTone="muted"] { border: 1px solid @border; color: @muted; }
+      QFrame#toastOverlay {
+        background: @raised; border: 1px solid @border; border-radius: 8px;
+      }
+      QFrame#toastOverlay[toastSeverity="ok"] { border: 1px solid @ok; }
+      QFrame#toastOverlay[toastSeverity="error"] { background: @banner_bg; border: 1px solid @error; }
+      QFrame#toastOverlay QLabel { background: transparent; border: none; color: @text; }
+      QFrame#toastOverlay[toastSeverity="error"] QLabel { color: @banner_text; }
       QProgressBar {
         background: @input; border: 1px solid @border; border-radius: 3px; color: @text;
         text-align: center;
       }
       QProgressBar::chunk { background: @accent; border-radius: 2px; }
       QTabBar::tab {
-        background: @raised; color: @muted; border: 1px solid @border; padding: 5px 10px;
+        background: @raised; color: @muted; border: 1px solid @border; padding: 6px 12px;
       }
       QTabBar::tab:selected { background: @input; color: @text; border-bottom: 1px solid @input; }
+      QTabBar::tab:focus { border: 1px solid @accent; }
       QTabWidget::pane { border: 1px solid @border; background: @bg; }
       QStatusBar, QStatusBar QLabel { background: @bg; color: @muted; }
-      QSplitter::handle { background: @border; width: 2px; height: 2px; }
+      QSplitter::handle { background: @border; width: 3px; height: 3px; }
+      QSplitter::handle:hover { background: @accent; }
       QTreeWidget::item:selected, QListWidget::item:selected, QTableWidget::item:selected {
         background: @accent; color: @accent_text;
       }
@@ -187,6 +246,10 @@ std::string stylesheet_for_theme(std::string_view theme_id) {
     )";
   std::string out = tmpl;
   // Longer tokens first so "@text" cannot eat "@accent_text" / "@banner_text".
+  out = replace_all(out, "@fs_stat_val", px(22));
+  out = replace_all(out, "@fs_caption", px(11));
+  out = replace_all(out, "@fs_sub", px(10));
+  out = replace_all(out, "@fs_base", px(13));
   out = replace_all(out, "@accent_hover", p.accent_hover);
   out = replace_all(out, "@accent_text", p.accent_text);
   out = replace_all(out, "@accent", p.accent);
@@ -203,10 +266,10 @@ std::string stylesheet_for_theme(std::string_view theme_id) {
   out = replace_all(out, "@muted", p.text_muted);
   out = replace_all(out, "@text", p.text);
   out = replace_all(out, "@bg", p.bg);
-  (void)p.ok;
-  (void)p.warn;
-  (void)p.error;
-  (void)p.info;
+  out = replace_all(out, "@ok", p.ok);
+  out = replace_all(out, "@warn", p.warn);
+  out = replace_all(out, "@error", p.error);
+  out = replace_all(out, "@info", p.info);
   (void)p.label;
   return out;
 }

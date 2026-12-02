@@ -31,6 +31,7 @@
 #include "dashboard/core/command_palette.hpp"
 #include "dashboard/core/screen.h"
 #include "dashboard/core/settings_store.hpp"
+#include "dashboard/core/status_bar_model.hpp"
 
 namespace rp::dashboard {
 
@@ -88,6 +89,23 @@ class MainWindow : public QMainWindow {
 
   void apply_theme(const std::string& theme_id);
   std::string current_theme() const { return current_theme_; }
+  void set_font_scale(double scale);
+  void step_font_scale_by(int delta_steps);
+  double font_scale() const { return font_scale_; }
+
+  // Persistent status bar & job completion/failure notifications (Lane 28).
+  void refresh_status_bar();
+  void ingest_status_payloads(const std::string& gpu_json,
+                              const std::string& jobs_json,
+                              const std::string& bus_json);
+  void push_notification(const JobNotification& note);
+  void dismiss_notification();
+  bool notification_visible() const;
+  QString notification_text() const;
+  QString status_gpu_pill_text() const;
+  QString status_jobs_pill_text() const;
+  QString status_bus_pill_text() const;
+
   // Walk registered screens. `delta` is +1 (next) or -1 (previous); wraps.
   void cycle_screen(int delta);
 
@@ -138,6 +156,8 @@ class MainWindow : public QMainWindow {
   void restore_window_geometry();
   void save_window_geometry();
   void place_task_tray();
+  void place_toast_overlay();
+  void update_status_bar_pills();
   ScreenContext make_context() const;
 
   ApiClient* api_ = nullptr;
@@ -146,6 +166,7 @@ class MainWindow : public QMainWindow {
   std::string data_root_;
   std::string repo_root_;
   std::string current_theme_ = "velvet";
+  double font_scale_ = 1.0;
 
   std::vector<std::string> screen_order_;
   mutable std::map<std::string, LazyFactory> screen_factories_;
@@ -181,6 +202,26 @@ class MainWindow : public QMainWindow {
   QStackedWidget* stack_ = nullptr;
   QLabel* footer_status_ = nullptr;
   TaskTrayWidget* task_tray_ = nullptr;
+
+  // Lane 28: Persistent status bar, font scale controls & job toast overlay.
+  StatusBarState status_bar_state_;
+  JobNotificationTracker job_notifier_;
+  QTimer* status_bar_timer_ = nullptr;
+  QFrame* persistent_status_bar_ = nullptr;
+  QPushButton* status_server_pill_ = nullptr;
+  QPushButton* status_gpu_pill_ = nullptr;
+  QPushButton* status_jobs_pill_ = nullptr;
+  QPushButton* status_bus_pill_ = nullptr;
+  QPushButton* font_dec_btn_ = nullptr;
+  QPushButton* font_pct_btn_ = nullptr;
+  QPushButton* font_inc_btn_ = nullptr;
+
+  QFrame* toast_overlay_ = nullptr;
+  QLabel* toast_title_label_ = nullptr;
+  QLabel* toast_detail_label_ = nullptr;
+  QPushButton* toast_open_btn_ = nullptr;
+  QTimer* toast_timer_ = nullptr;
+  std::string toast_target_screen_;
 
   QPointer<CommandPaletteDialog> palette_dialog_;
   QPointer<ShortcutHelpDialog> shortcut_help_dialog_;

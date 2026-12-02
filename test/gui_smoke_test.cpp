@@ -717,6 +717,57 @@ int main(int argc, char* argv[]) {
                 "#258 launch after Reset Layout restores clean defaults");
         }
       }
+
+      // Lane 28: Persistent status bar, job completion/failure toast, font scaling, Ctrl+K.
+      w3.ingest_status_payloads(
+          R"({"slots":[{"index":0,"busy":true,"holder":"gemini"},{"index":1,"busy":false}]})",
+          R"({"runs":[{"id":"run1","name":"lora_r2","status":"running"}]})",
+          R"({"open_claims":[{"id":"c1","stale":false}]})");
+      check(w3.status_gpu_pill_text() == "GPU: 1/2 busy", "Lane 28 status bar GPU pill");
+      check(w3.status_jobs_pill_text() == "Jobs: 1 running", "Lane 28 status bar Jobs pill");
+      check(w3.status_bus_pill_text() == "Bus: 1 open", "Lane 28 status bar Bus pill");
+      check(!w3.notification_visible(), "Lane 28 initial seed does not show toast");
+
+      w3.ingest_status_payloads(
+          "",
+          R"({"runs":[{"id":"run1","name":"lora_r2","status":"done"}]})",
+          "");
+      check(w3.notification_visible() && w3.notification_text().contains("lora_r2"),
+            "Lane 28 job completion triggers toast notification");
+
+      if (const char* cap_dir = std::getenv("RP_CAPTURE_SCREENSHOTS_DIR");
+          cap_dir != nullptr && cap_dir[0] != '\0') {
+        std::filesystem::path out_dir(cap_dir);
+        std::filesystem::create_directories(out_dir, ec);
+        w3.resize(1360, 840);
+        w3.show();
+        app.processEvents();
+        w3.grab().save(QString::fromStdString((out_dir / "overview_toast.png").string()));
+        w3.dismiss_notification();
+        for (const char* sid : {"overview", "jobs", "training", "tasks", "telemetry", "bus"}) {
+          if (w3.navigate_to(sid)) {
+            app.processEvents();
+            w3.grab().save(QString::fromStdString((out_dir / (std::string(sid) + ".png")).string()));
+          }
+        }
+        w3.apply_theme("parchment");
+        w3.navigate_to("overview");
+        app.processEvents();
+        w3.grab().save(QString::fromStdString((out_dir / "overview_parchment.png").string()));
+        w3.apply_theme("velvet");
+      }
+
+      w3.dismiss_notification();
+      check(!w3.notification_visible(), "Lane 28 toast dismisses cleanly");
+      w3.step_font_scale_by(2);
+      check(w3.font_scale() > 1.15 && w3.font_scale() < 1.25, "Lane 28 font scale +2 -> 120%");
+      auto* pal_f = w3.open_command_palette();
+      pal_f->set_query("reset font");
+      app.processEvents();
+      check(pal_f->result_count() >= 1 && pal_f->selected_entry_id() == "global.font_reset",
+            "Lane 28 Ctrl+K finds global.font_reset");
+      check(pal_f->execute_selected(), "Lane 28 Ctrl+K executes global.font_reset");
+      check(w3.font_scale() > 0.99 && w3.font_scale() < 1.01, "Lane 28 font scale resets to 100%");
     }
   }
 

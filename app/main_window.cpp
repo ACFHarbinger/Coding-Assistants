@@ -149,6 +149,14 @@ MainWindow::MainWindow(ApiClient* api,
 
   const std::string saved_theme =
       settings_ ? settings_->get_string("ui.theme", "velvet") : "velvet";
+  if (settings_) {
+    const std::string saved_scale = settings_->get_string("ui.font_scale", "1.0");
+    try {
+      font_scale_ = clamp_font_scale(std::stod(saved_scale));
+    } catch (...) {
+      font_scale_ = 1.0;
+    }
+  }
   apply_theme(saved_theme);
 
   restore_window_geometry();
@@ -156,6 +164,11 @@ MainWindow::MainWindow(ApiClient* api,
   health_timer_ = new QTimer(this);
   health_timer_->setInterval(2000);
   QObject::connect(health_timer_, &QTimer::timeout, this, [this]() { check_control_health(); });
+
+  status_bar_timer_ = new QTimer(this);
+  status_bar_timer_->setInterval(5000);
+  QObject::connect(status_bar_timer_, &QTimer::timeout, this, [this]() { refresh_status_bar(); });
+  status_bar_timer_->start();
 
   if (launcher_) {
     QObject::connect(launcher_, &ServerLauncher::status_changed, this,
@@ -334,7 +347,7 @@ void MainWindow::register_default_screens() {
 
 void MainWindow::build_ui() {
   auto* central = new QWidget(this);
-  auto* root_layout = new QHBoxLayout(central);
+  auto* root_layout = new QVBoxLayout(central);
   root_layout->setContentsMargins(0, 0, 0, 0);
   root_layout->setSpacing(0);
 
@@ -491,13 +504,118 @@ void MainWindow::build_ui() {
   splitter->setStretchFactor(0, 0);
   splitter->setStretchFactor(1, 1);
   common::LayoutStore::bind_splitter("window", "main", splitter, {240, 1120});
-  root_layout->addWidget(splitter);
+  root_layout->addWidget(splitter, 1);
+
+  // Lane 28: Persistent status bar (server, GPU slots, running jobs, bus activity, font scale).
+  persistent_status_bar_ = new QFrame(central);
+  persistent_status_bar_->setObjectName(QStringLiteral("persistentStatusBar"));
+  persistent_status_bar_->setAccessibleName(QStringLiteral("Persistent status bar"));
+  auto* sb_layout = new QHBoxLayout(persistent_status_bar_);
+  sb_layout->setContentsMargins(12, 4, 12, 4);
+  sb_layout->setSpacing(8);
+
+  footer_status_ = new QLabel(QStringLiteral("Ready"), persistent_status_bar_);
+  footer_status_->setAccessibleName(QStringLiteral("Status message"));
+  sb_layout->addWidget(footer_status_, 1);
+
+  auto make_pill = [this](const QString& text, const QString& tip, const QString& a11y) {
+    auto* btn = new QPushButton(text, persistent_status_bar_);
+    btn->setObjectName(QStringLiteral("statusPill"));
+    btn->setToolTip(tip);
+    btn->setAccessibleName(a11y);
+    btn->setCursor(Qt::PointingHandCursor);
+    return btn;
+  };
+
+  status_server_pill_ = make_pill(QStringLiteral("Server: Offline"),
+                                  QStringLiteral("Click to check control server health"),
+                                  QStringLiteral("Server health status"));
+  status_gpu_pill_ = make_pill(QStringLiteral("GPU: --"),
+                               QStringLiteral("Open Command & Telemetry screen"),
+                               QStringLiteral("GPU slot utilization"));
+  status_jobs_pill_ = make_pill(QStringLiteral("Jobs: Idle"),
+                                QStringLiteral("Open Job Queue screen"),
+                                QStringLiteral("Running and queued jobs"));
+  status_bus_pill_ = make_pill(QStringLiteral("Bus: 0 open"),
+                               QStringLiteral("Open Agent Bus screen"),
+                               QStringLiteral("Agent bus open claims"));
+
+  QObject::connect(status_server_pill_, &QPushButton::clicked, this,
+                   [this]() { check_control_health(); });
+  QObject::connect(status_gpu_pill_, &QPushButton::clicked, this,
+                   [this]() { navigate_to("telemetry"); });
+  QObject::connect(status_jobs_pill_, &QPushButton::clicked, this,
+                   [this]() { navigate_to("jobs"); });
+  QObject::connect(status_bus_pill_, &QPushButton::clicked, this,
+                   [this]() { navigate_to("bus"); });
+
+  font_dec_btn_ = make_pill(QStringLiteral("A-"), QStringLiteral("Decrease font size (Ctrl+-)"),
+                            QStringLiteral("Decrease font scale"));
+  font_pct_btn_ = make_pill(QStringLiteral("100%"), QStringLiteral("Reset font size (Ctrl+0)"),
+                            QStringLiteral("Current font scale"));
+  font_inc_btn_ = make_pill(QStringLiteral("A+"), QStringLiteral("Increase font size (Ctrl+=)"),
+                            QStringLiteral("Increase font scale"));
+  QObject::connect(font_dec_btn_, &QPushButton::clicked, this,
+                   [this]() { step_font_scale_by(-1); });
+  QObject::connect(font_pct_btn_, &QPushButton::clicked, this, [this]() { set_font_scale(1.0); });
+  QObject::connect(font_inc_btn_, &QPushButton::clicked, this,
+                   [this]() { step_font_scale_by(1); });
+
+  sb_layout->addWidget(status_server_pill_);
+  sb_layout->addWidget(status_gpu_pill_);
+  sb_layout->addWidget(status_jobs_pill_);
+  sb_layout->addWidget(status_bus_pill_);
+  sb_layout->addWidget(font_dec_btn_);
+  sb_layout->addWidget(font_pct_btn_);
+  sb_layout->addWidget(font_inc_btn_);
+  root_layout->addWidget(persistent_status_bar_);
+
+  // Lane 28: Non-blocking job completion/failure toast notification overlay.
+  toast_overlay_ = new QFrame(right);
+  toast_overlay_->setObjectName(QStringLiteral("toastOverlay"));
+  toast_overlay_->setAccessibleName(QStringLiteral("Job notification"));
+  auto* toast_l = new QHBoxLayout(toast_overlay_);
+  toast_l->setContentsMargins(12, 8, 10, 8);
+  toast_l->setSpacing(8);
+  auto* toast_text = new QVBoxLayout();
+  toast_text->setSpacing(2);
+  toast_title_label_ = new QLabel(toast_overlay_);
+  toast_title_label_->setStyleSheet(QStringLiteral("font-weight: bold;"));
+  toast_detail_label_ = new QLabel(toast_overlay_);
+  toast_detail_label_->setWordWrap(true);
+  toast_text->addWidget(toast_title_label_);
+  toast_text->addWidget(toast_detail_label_);
+  toast_l->addLayout(toast_text, 1);
+  toast_open_btn_ = new QPushButton(QStringLiteral("View"), toast_overlay_);
+  auto* toast_close_btn = new QPushButton(QStringLiteral("×"), toast_overlay_);
+  toast_close_btn->setAccessibleName(QStringLiteral("Dismiss notification"));
+  toast_close_btn->setMaximumWidth(28);
+  QObject::connect(toast_open_btn_, &QPushButton::clicked, this, [this]() {
+    const std::string target = toast_target_screen_.empty() ? "jobs" : toast_target_screen_;
+    dismiss_notification();
+    navigate_to(target);
+  });
+  QObject::connect(toast_close_btn, &QPushButton::clicked, this,
+                   [this]() { dismiss_notification(); });
+  toast_l->addWidget(toast_open_btn_);
+  toast_l->addWidget(toast_close_btn);
+  toast_overlay_->hide();
+
+  toast_timer_ = new QTimer(this);
+  toast_timer_->setSingleShot(true);
+  toast_timer_->setInterval(8000);
+  QObject::connect(toast_timer_, &QTimer::timeout, this, [this]() { dismiss_notification(); });
+
+  // Accessibility: clean names & logical tab order.
+  if (nav_filter_) nav_filter_->setAccessibleName(QStringLiteral("Filter navigation screens"));
+  if (nav_tree_) nav_tree_->setAccessibleName(QStringLiteral("Navigation sidebar"));
+  if (theme_box_) theme_box_->setAccessibleName(QStringLiteral("Dashboard theme selector"));
+  if (nav_filter_ && nav_tree_) QWidget::setTabOrder(nav_filter_, nav_tree_);
+
   setCentralWidget(central);
+  update_status_bar_pills();
 
-  footer_status_ = new QLabel("Ready", this);
-  statusBar()->addWidget(footer_status_, 1);
-
-  // Global window shortcuts (#250): active across all 24 screens.
+  // Global window shortcuts (#250 + Lane 28 font scaling): active across all screens.
   auto bind_shortcut = [this](const QKeySequence& seq, auto&& fn) {
     auto* sc = new QShortcut(seq, this);
     sc->setContext(Qt::WindowShortcut);
@@ -512,6 +630,10 @@ void MainWindow::build_ui() {
   bind_shortcut(QKeySequence(Qt::ALT | Qt::Key_Right), [this]() { cycle_screen(1); });
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl+[")), [this]() { cycle_screen(-1); });
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl+]")), [this]() { cycle_screen(1); });
+  bind_shortcut(QKeySequence(QStringLiteral("Ctrl+=")), [this]() { step_font_scale_by(1); });
+  bind_shortcut(QKeySequence(QStringLiteral("Ctrl++")), [this]() { step_font_scale_by(1); });
+  bind_shortcut(QKeySequence(QStringLiteral("Ctrl+-")), [this]() { step_font_scale_by(-1); });
+  bind_shortcut(QKeySequence(QStringLiteral("Ctrl+0")), [this]() { set_font_scale(1.0); });
 }
 
 ScreenContext MainWindow::make_context() const {
@@ -827,16 +949,35 @@ void MainWindow::place_task_tray() {
   if (task_tray_ && stack_) task_tray_->reposition(stack_->y() + 8);
 }
 
+void MainWindow::place_toast_overlay() {
+  if (!toast_overlay_ || !stack_ || !toast_overlay_->isVisible()) return;
+  QWidget* parent_w = toast_overlay_->parentWidget();
+  if (!parent_w) return;
+  toast_overlay_->adjustSize();
+  const int w = std::clamp(toast_overlay_->sizeHint().width(), 280, std::max(280, parent_w->width() - 32));
+  const int h = toast_overlay_->sizeHint().height();
+  const int x = std::max(12, parent_w->width() - w - 16);
+  const int y = std::max(12, parent_w->height() - h - 14);
+  toast_overlay_->setGeometry(x, y, w, h);
+  toast_overlay_->raise();
+}
+
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
   if (watched == stack_ &&
       (event->type() == QEvent::Resize || event->type() == QEvent::Move ||
        event->type() == QEvent::Show)) {
     place_task_tray();
+    place_toast_overlay();
   }
   return QMainWindow::eventFilter(watched, event);
 }
 
 void MainWindow::keyPressEvent(QKeyEvent* event) {
+  if (event->key() == Qt::Key_Escape && toast_overlay_ && toast_overlay_->isVisible()) {
+    dismiss_notification();
+    event->accept();
+    return;
+  }
   if (event->key() == Qt::Key_Escape && task_tray_ && task_tray_->panel_shown() &&
       !task_tray_->is_collapsed()) {
     task_tray_->set_collapsed(true);
@@ -918,12 +1059,15 @@ void MainWindow::check_control_health() {
       const QString svc = res.json.object().value("service").toString("rogue-play-dashboard");
       const bool was_online = control_online_;
       control_online_ = true;
+      status_bar_state_.server_online = true;
+      update_status_bar_pills();
       health_pill_->setText("Control: online (" + svc + ")");
       update_offline_banner(BannerMode::Hidden, {});
       if (health_timer_) {
         health_timer_->start(10000);
       }
       refresh_tasks_unread();
+      refresh_status_bar();
       if (!was_online || !reactivated_online_) {
         reactivated_online_ = true;
         footer_status_->setText("Control server online");
@@ -952,6 +1096,8 @@ void MainWindow::check_control_health() {
       }
     } else {
       control_online_ = false;
+      status_bar_state_.server_online = false;
+      update_status_bar_pills();
       reactivated_online_ = false;
       const QString err = res.error.isEmpty() ? QString("Control server unreachable") : res.error;
       if (banner_mode_ == BannerMode::Crashed) {
@@ -971,8 +1117,9 @@ void MainWindow::check_control_health() {
 void MainWindow::apply_theme(const std::string& theme_id) {
   const std::string clean = normalize_theme_id(theme_id);
   current_theme_ = clean;
-  setStyleSheet(QString::fromStdString(stylesheet_for_theme(clean)));
+  setStyleSheet(QString::fromStdString(stylesheet_for_theme(clean, font_scale_)));
   update_tasks_nav_badge();
+  update_status_bar_pills();
   if (theme_box_) {
     const int idx = theme_box_->findData(QString::fromStdString(clean));
     if (idx >= 0 && theme_box_->currentIndex() != idx) {
@@ -985,6 +1132,133 @@ void MainWindow::apply_theme(const std::string& theme_id) {
     settings_->set_string("ui.theme", clean);
     settings_->save();
   }
+}
+
+void MainWindow::set_font_scale(double scale) {
+  const double clamped = clamp_font_scale(scale);
+  if (std::fabs(clamped - font_scale_) < 1e-4) return;
+  font_scale_ = clamped;
+  setStyleSheet(QString::fromStdString(stylesheet_for_theme(current_theme_, font_scale_)));
+  update_status_bar_pills();
+  if (settings_) {
+    settings_->set_string("ui.font_scale", std::to_string(font_scale_));
+    settings_->save();
+  }
+}
+
+void MainWindow::step_font_scale_by(int delta_steps) {
+  set_font_scale(step_font_scale(font_scale_, delta_steps));
+}
+
+void MainWindow::update_status_bar_pills() {
+  auto set_pill = [](QPushButton* btn, const std::string& text, const char* tone) {
+    if (!btn) return;
+    btn->setText(QString::fromStdString(text));
+    btn->setProperty("pillTone", QString::fromLatin1(tone));
+    if (QStyle* s = btn->style()) {
+      s->unpolish(btn);
+      s->polish(btn);
+    }
+  };
+  set_pill(status_server_pill_, format_server_pill(status_bar_state_),
+           status_bar_state_.server_online ? "ok" : "error");
+  const char* gpu_tone = status_bar_state_.gpu_total <= 0
+                             ? "muted"
+                             : (status_bar_state_.gpu_busy > 0 ? "warn" : "ok");
+  set_pill(status_gpu_pill_, format_gpu_pill(status_bar_state_), gpu_tone);
+  const char* jobs_tone =
+      (status_bar_state_.jobs_running > 0 || status_bar_state_.jobs_queued > 0) ? "warn" : "muted";
+  set_pill(status_jobs_pill_, format_jobs_pill(status_bar_state_), jobs_tone);
+  const char* bus_tone = status_bar_state_.bus_stale_claims > 0
+                             ? "warn"
+                             : (status_bar_state_.bus_open_claims > 0 ? "ok" : "muted");
+  set_pill(status_bus_pill_, format_bus_pill(status_bar_state_), bus_tone);
+  if (font_pct_btn_) {
+    font_pct_btn_->setText(QString::fromStdString(format_font_scale_pct(font_scale_)));
+  }
+}
+
+void MainWindow::ingest_status_payloads(const std::string& gpu_json,
+                                        const std::string& jobs_json,
+                                        const std::string& bus_json) {
+  if (!gpu_json.empty()) parse_gpu_lock_summary(gpu_json, status_bar_state_);
+  if (!jobs_json.empty()) {
+    int running = 0;
+    int queued = 0;
+    if (parse_jobs_summary(jobs_json, running, queued)) {
+      status_bar_state_.jobs_running = running;
+      status_bar_state_.jobs_queued = queued;
+    }
+    const auto notes = job_notifier_.ingest_json(jobs_json, "jobs");
+    if (!notes.empty()) push_notification(notes.back());
+  }
+  if (!bus_json.empty()) parse_bus_claims_summary(bus_json, status_bar_state_);
+  update_status_bar_pills();
+}
+
+void MainWindow::refresh_status_bar() {
+  if (!api_ || !control_online_) return;
+  api_->get_json("/research/gpu-lock", [this](const ApiResponse& res) {
+    if (res.ok) {
+      parse_gpu_lock_summary(res.raw_body.toStdString(), status_bar_state_);
+      update_status_bar_pills();
+    }
+  });
+  api_->get_json("/workbench/runs", [this](const ApiResponse& res) {
+    if (res.ok) {
+      ingest_status_payloads("", res.raw_body.toStdString(), "");
+    }
+  });
+  api_->get_json("/bus/claims", [this](const ApiResponse& res) {
+    if (res.ok) {
+      parse_bus_claims_summary(res.raw_body.toStdString(), status_bar_state_);
+      update_status_bar_pills();
+    }
+  });
+}
+
+void MainWindow::push_notification(const JobNotification& note) {
+  if (!toast_overlay_ || !toast_title_label_ || !toast_detail_label_) return;
+  toast_target_screen_ = note.target_screen;
+  toast_title_label_->setText(QString::fromStdString(note.title));
+  toast_detail_label_->setText(QString::fromStdString(note.detail));
+  const char* sev = note.severity == NotificationSeverity::Error
+                        ? "error"
+                        : (note.severity == NotificationSeverity::Success ? "ok" : "info");
+  toast_overlay_->setProperty("toastSeverity", QString::fromLatin1(sev));
+  if (QStyle* s = toast_overlay_->style()) {
+    s->unpolish(toast_overlay_);
+    s->polish(toast_overlay_);
+  }
+  toast_overlay_->show();
+  place_toast_overlay();
+  if (toast_timer_) toast_timer_->start();
+  if (footer_status_) footer_status_->setText(QString::fromStdString(note.title));
+}
+
+void MainWindow::dismiss_notification() {
+  if (toast_timer_) toast_timer_->stop();
+  if (toast_overlay_) toast_overlay_->hide();
+}
+
+bool MainWindow::notification_visible() const {
+  return toast_overlay_ != nullptr && !toast_overlay_->isHidden();
+}
+
+QString MainWindow::notification_text() const {
+  return toast_title_label_ ? toast_title_label_->text() : QString();
+}
+
+QString MainWindow::status_gpu_pill_text() const {
+  return status_gpu_pill_ ? status_gpu_pill_->text() : QString();
+}
+
+QString MainWindow::status_jobs_pill_text() const {
+  return status_jobs_pill_ ? status_jobs_pill_->text() : QString();
+}
+
+QString MainWindow::status_bus_pill_text() const {
+  return status_bus_pill_ ? status_bus_pill_->text() : QString();
 }
 
 void MainWindow::focus_nav_filter() {
@@ -1091,6 +1365,18 @@ std::vector<PaletteEntry> MainWindow::collect_palette_entries(
   push_action("global.theme.parchment", "Switch Theme: Parchment", "Global", "",
               "theme appearance light parchment paper", PaletteKind::GlobalAction,
               [self]() { self->apply_theme("parchment"); });
+  push_action("global.font_up", "Increase Font Size", "Accessibility", "Ctrl+=",
+              "font scale zoom larger accessibility text", PaletteKind::GlobalAction,
+              [self]() { self->step_font_scale_by(1); });
+  push_action("global.font_down", "Decrease Font Size", "Accessibility", "Ctrl+-",
+              "font scale zoom smaller accessibility text", PaletteKind::GlobalAction,
+              [self]() { self->step_font_scale_by(-1); });
+  push_action("global.font_reset", "Reset Font Size (100%)", "Accessibility", "Ctrl+0",
+              "font scale reset default 100 accessibility text", PaletteKind::GlobalAction,
+              [self]() { self->set_font_scale(1.0); });
+  push_action("global.dismiss_toast", "Dismiss Notification Toast", "Global", "Esc",
+              "toast notification dismiss clear hide", PaletteKind::GlobalAction,
+              [self]() { self->dismiss_notification(); });
 
   // 3. Jump commands for all registered screens without eagerly materializing lazy widgets.
   for (const auto& id : screen_order_) {
@@ -1293,6 +1579,12 @@ void MainWindow::closeEvent(QCloseEvent* event) {
   }
   if (health_timer_) {
     health_timer_->stop();
+  }
+  if (status_bar_timer_) {
+    status_bar_timer_->stop();
+  }
+  if (toast_timer_) {
+    toast_timer_->stop();
   }
   save_window_geometry();
   if (launcher_) {
