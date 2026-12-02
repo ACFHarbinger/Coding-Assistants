@@ -1,5 +1,10 @@
 """Read-only view of HPO studies under ``temp/hpo`` (or ``ROGUE_PLAY_HPO_DIR``).
 
+Studies written by workbench-launched runs (``<data>/workbench/runs/<id>/study.json``) are
+listed too, named ``wb-<id>`` with ``source: "workbench"``. Those whose run record has
+``dry_run: true`` are placeholders and are hidden unless ``list_studies(include_dry_runs=True)``
+(route flag ``GET /hpo/studies?include_dry_runs=1``); a study asked for by name is always served.
+
 A study is a directory whose ``study.json`` uses schema ``rp-hpo-study@1``
 (see ``pipeline/src/hpo/study.py``). This module never writes that tree.
 Trial images are served only when ``info.run_dir`` resolves inside the
@@ -15,6 +20,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from src.artlab.jobs import JobError, repo_root
+from src.dashboard import workbench_bridge
 
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")
 _IMAGES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
@@ -28,7 +34,9 @@ def studies_root() -> Path:
     return (repo_root() / "temp" / "hpo").resolve()
 
 
-def list_studies() -> dict:
+def list_studies(include_dry_runs: bool = False) -> dict:
+    """Studies under the studies root plus workbench-run studies (``source: "workbench"``).
+    Workbench dry-run placeholders are hidden unless ``include_dry_runs``."""
     root = studies_root()
     rows: list[dict] = []
     if root.is_dir():
@@ -43,7 +51,17 @@ def list_studies() -> dict:
             except JobError as exc:
                 rows.append({"name": child.name, "error": str(exc)})
                 continue
-            rows.append(_row(child.name, doc, path.stat().st_mtime))
+            rows.append({**_row(child.name, doc, path.stat().st_mtime), "source": "hpo"})
+    for name, run, rec in workbench_bridge.iter_runs(include_dry_runs):
+        path = run / "study.json"
+        if not path.is_file() or path.is_symlink():
+            continue
+        try:
+            doc = _read_json(path)
+        except JobError as exc:
+            rows.append({"name": name, "error": str(exc), **workbench_bridge.marker(name, rec)})
+            continue
+        rows.append({**_row(name, doc, path.stat().st_mtime), **workbench_bridge.marker(name, rec)})
     return {"root": str(root), "studies": rows}
 
 
@@ -95,6 +113,7 @@ def get_study(name: str) -> dict:
         else None,
         "importance": _importance(doc.get("importance")),
         "trials": trials,
+        "source": workbench_bridge.SOURCE if name.startswith(workbench_bridge.PREFIX) else "hpo",
     }
 
 
@@ -168,11 +187,26 @@ def _importance(raw: object) -> list[dict]:
     return rows
 
 
+def _study_root(name: str) -> Path:
+    """The tree a study (and its trial images) must stay inside."""
+    if name.startswith(workbench_bridge.PREFIX):
+        hit = workbench_bridge.resolve(name)
+        if hit is None:
+            raise JobError("unknown study", 404)
+        return hit[0]
+    return studies_root()
+
+
 def _study_file(name: str) -> Path:
     if not _NAME.fullmatch(name or ""):
         raise JobError("unknown study", 404)
-    path = studies_root() / name / "study.json"
-    if not path.is_file() or not _inside(studies_root(), path):
+    if name.startswith(workbench_bridge.PREFIX):
+        path = _study_root(name) / "study.json"
+        root = path.parent
+    else:
+        root = studies_root()
+        path = root / name / "study.json"
+    if not path.is_file() or path.is_symlink() or not _inside(root, path):
         raise JobError("unknown study", 404)
     return path
 
@@ -187,12 +221,12 @@ def _run_dir(name: str, index: int) -> Path | None:
         return None
     base = Path(raw)
     if not base.is_absolute():
-        base = studies_root() / name / base
+        base = (_study_root(name) if name.startswith(workbench_bridge.PREFIX) else studies_root() / name) / base
     try:
         resolved = base.resolve()
     except OSError as exc:
         raise JobError("trial images are outside the studies root", 403) from exc
-    if not _inside(studies_root(), resolved):
+    if not _inside(_study_root(name) if name.startswith(workbench_bridge.PREFIX) else studies_root(), resolved):
         raise JobError("trial images are outside the studies root", 403)
     if not resolved.is_dir():
         return None

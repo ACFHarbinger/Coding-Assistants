@@ -9,6 +9,10 @@
 - ``per_image``: one row per scored image (run, file, shot, seed, metrics).
 - ``metrics`` / ``params``: the column names present.
 
+Runs recorded by the workbench launcher (``<data>/workbench/runs``) are listed too, as
+``wb-<id>`` rows with ``source: "workbench"``. Their ``dry_run: true`` placeholders are hidden
+unless the route is called with ``include_dry_runs=1`` (analytics and importance).
+
 ``GET /research/bench/embedding?runs=a,b&dims=3`` projects images (generated and their OG
 frames) to 2 or 3 dimensions with PCA over cheap content features (a 16×16 grey thumbnail
 plus 8-bin RGB histograms, 280 dims), returning the explained variance per axis. PIL and
@@ -23,7 +27,7 @@ import re
 from pathlib import Path
 
 from src.artlab.jobs import JobError
-from src.dashboard import bench_annotations, bench_runs
+from src.dashboard import bench_annotations, bench_runs, workbench_bridge
 from src.dashboard import research_runs as rr
 
 MAX_EMBED_IMAGES = 600
@@ -157,14 +161,25 @@ def _extract_significance(run_path: Path, row: dict, runs_by_name: dict[str, dic
     return {"base": base_name, "sig": sig, "dev": splits["dev"], "eval": splits["eval"], "source": "paired_fallback"}
 
 
-def analytics() -> dict:
+def analytics(include_dry_runs: bool = False) -> dict:
+    """Scored runs of the research root plus workbench-launched runs (``source: "workbench"``).
+
+    Workbench runs whose record has ``dry_run: true`` are hidden unless ``include_dry_runs``
+    (query flag ``include_dry_runs=1``).
+    """
     runs, per_image = [], []
     metrics: set[str] = set()
     params: set[str] = set()
     listed = rr.list_runs()
     run_paths: dict[str, Path] = {}
+    sources: list[tuple[dict, Path, dict]] = []
     for row in listed["runs"]:
-        run = rr.runs_root() / row["name"]
+        sources.append((row, rr.runs_root() / row["name"], {"source": "research"}))
+    for name, path, rec in workbench_bridge.iter_runs(include_dry_runs):
+        row = {"name": name, "kind": "workbench", "base": None, "agent": rec.get("agent"),
+               "mtime": int(path.stat().st_mtime), "n_images": 0}
+        sources.append((row, path, workbench_bridge.marker(name, rec)))
+    for row, run, extra in sources:
         is_bench = row.get("kind") == "benchmark"
         files = bench_runs.score_files(run) if is_bench else _style_lab_scores(run)
         if not files:
@@ -175,9 +190,10 @@ def analytics() -> dict:
         p = run_params(rr._config(run))
         params.update(p)
         run_paths[row["name"]] = run
+        labels = {} if extra["source"] == workbench_bridge.SOURCE else bench_annotations.label_counts(run)
         runs.append({"name": row["name"], "kind": row.get("kind"), "base": row.get("base"),
                      "agent": row.get("agent"), "mtime": row.get("mtime"), "scores": scores, "params": p,
-                     "n_images": row.get("n_images"), "labels": bench_annotations.label_counts(run)})
+                     "n_images": row.get("n_images"), "labels": labels, **extra})
         for key, score in files.items():
             for img in score.get("per_image") or []:
                 if not isinstance(img, dict) or not isinstance(img.get("file"), str):
@@ -253,9 +269,13 @@ def _eta_squared(xs: list[float], ys: list[float]) -> float:
 
 
 def parameter_importance(metric: str = "composite_score", score_key: str = "", kind: str = "all",
-                         data: dict | None = None) -> dict:
-    """Rank numeric parameters by combined Spearman |rho| and binned eta^2 variance explained."""
-    snap = data if isinstance(data, dict) else analytics()
+                         data: dict | None = None, include_dry_runs: bool = False) -> dict:
+    """Rank numeric parameters by combined Spearman |rho| and binned eta^2 variance explained.
+
+    Workbench runs count (``kind="workbench"``); their dry-run placeholders only with
+    ``include_dry_runs`` (query flag ``include_dry_runs=1``).
+    """
+    snap = data if isinstance(data, dict) else analytics(include_dry_runs)
     runs = snap.get("runs") or []
     if kind and kind != "all":
         runs = [r for r in runs if r.get("kind") == kind]
@@ -307,12 +327,22 @@ def parameter_importance(metric: str = "composite_score", score_key: str = "", k
 
 # --------------------------------------------------------------------- L4: run comparison
 
+def _run_path(name: str) -> Path:
+    """A research run dir, or a workbench run (``wb-<id>``) by its exact name, dry or not."""
+    if isinstance(name, str) and name.startswith(workbench_bridge.PREFIX):
+        hit = workbench_bridge.resolve(name)
+        if hit is None:
+            raise JobError(f"no run {name!r}", 404)
+        return hit[0]
+    return rr.run_dir(name)
+
+
 def compare_runs(run_a: str, run_b: str, score_key: str = "") -> dict:
     """Side-by-side comparison of two runs: metric deltas vs noise floor, param diff, per-shot deltas."""
     if not run_a or not run_b:
         raise JobError("parameters 'a' and 'b' are required", 400)
-    path_a = rr.run_dir(run_a)
-    path_b = rr.run_dir(run_b)
+    path_a = _run_path(run_a)
+    path_b = _run_path(run_b)
     files_a = bench_runs.score_files(path_a) if bench_runs.is_benchmark(path_a) else _style_lab_scores(path_a)
     files_b = bench_runs.score_files(path_b) if bench_runs.is_benchmark(path_b) else _style_lab_scores(path_b)
     shared = sorted(set(files_a) & set(files_b))

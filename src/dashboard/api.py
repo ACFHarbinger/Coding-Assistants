@@ -23,7 +23,7 @@ from src.dashboard import lore_changes  # Mistral Cross #294: GET /lore/changes 
 from src.dashboard import lore_decisions  # Mistral Cross #321: GET /lore/decisions route only
 from src.dashboard import lore_open_questions  # Kimi Cross #299: GET /lore/open-questions route only
 from src.dashboard import research_journals, research_runs  # round 11l: Research screen
-from src.dashboard import hpo_studies
+from src.dashboard import hpo_studies, workbench_bridge
 from src.dashboard import bench_api  # Bench Lab: /research/bench/*
 from src.dashboard import playtests  # Playtests tab: /playtests/*
 from src.dashboard import workbench_runs  # Workbench L2: /workbench/runs/*
@@ -171,11 +171,13 @@ def _hpo_claims(method: str, path: str) -> bool:
 
 
 def _hpo(method: str, path: str, query: dict[str, list[str]]):
+    """``/hpo/studies*``. Workbench-run studies (``wb-<id>``, ``source: "workbench"``) are
+    listed too; their ``dry_run: true`` placeholders only with ``GET /hpo/studies?include_dry_runs=1``."""
     if method != "GET":
         return None
     json_type = "application/json; charset=utf-8"
     if path == "/hpo/studies":
-        return 200, hpo_studies.list_studies(), json_type
+        return 200, hpo_studies.list_studies(workbench_bridge.want_dry(query)), json_type
     study = _HPO_STUDY.fullmatch(path)
     if study:
         return 200, hpo_studies.get_study(study.group(1)), json_type

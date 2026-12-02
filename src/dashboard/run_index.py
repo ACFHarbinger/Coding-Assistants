@@ -6,6 +6,11 @@ plus one row per generated image. Rebuilt atomically (temp file + rename); the r
 root stays the source of truth. Names are validated and every read is confined to the
 runs root; anything with "key" in the name is refused (de-anonymisation keys are never
 read or indexed).
+
+Runs recorded by the workbench launcher (``<data>/workbench/runs``) are indexed as
+``kind: "workbench"`` rows named ``wb-<id>``. The index keeps their ``dry_run: true``
+placeholders, but ``summary`` and ``list_runs`` hide them unless ``include_dry_runs``
+(route flag ``include_dry_runs=1``); ``run_detail`` serves any run by exact name.
 """
 
 from __future__ import annotations
@@ -17,7 +22,7 @@ import tempfile
 from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root
-from src.dashboard import bench_runs
+from src.dashboard import bench_analytics, bench_runs, workbench_bridge
 from src.dashboard import research_runs as rr
 
 SCHEMA = "rp-run-index@1"
@@ -104,6 +109,23 @@ def _scan_run(run: Path) -> dict:
     }
 
 
+_NOT_DRY_PLACEHOLDER = "NOT (kind = 'workbench' AND dry_run = 1)"
+
+
+def _scan_workbench(name: str, run: Path, rec: dict) -> dict:
+    config = rr._load_json(run / "config.json")
+    scores = {key: bench_runs.scalars(score) for key, score in bench_analytics._style_lab_scores(run).items()}
+    created = rec.get("created_at")
+    return {
+        "name": name, "kind": "workbench", "base": None, "ref_split": None, "tier": None,
+        "created_at": created if isinstance(created, str) else None,
+        "dry_run": bool(rec.get("dry_run")), "n_shots": 0, "seeds": None,
+        "config": json.dumps(config) if isinstance(config, dict) else None,
+        "config_diff": None, "scores": json.dumps(scores), "has_sheet": 0, "has_annotations": 0,
+        "n_images": 0, "images": [],
+    }
+
+
 def rebuild() -> dict:
     """Rescan the runs root into a fresh SQLite index (atomic replace). Returns counts."""
     root = rr.runs_root()
@@ -115,6 +137,8 @@ def rebuild() -> dict:
                     rows.append(_scan_run(child))
                 except OSError:
                     continue
+    for wb_name, wb_path, wb_rec in workbench_bridge.iter_runs(include_dry_runs=True):
+        rows.append(_scan_workbench(wb_name, wb_path, wb_rec))
     path = index_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".tmp-", suffix=".sqlite")
@@ -154,25 +178,34 @@ def _connect() -> sqlite3.Connection:
     return con
 
 
-def summary() -> dict:
+def summary(include_dry_runs: bool = False) -> dict:
+    """Counts over the index; workbench dry-run placeholders only with ``include_dry_runs``."""
+    cond = "1" if include_dry_runs else _NOT_DRY_PLACEHOLDER
     con = _connect()
     try:
         meta = dict(con.execute("SELECT key, value FROM meta").fetchall())
-        runs = con.execute("SELECT COUNT(*) AS n FROM runs").fetchone()["n"]
-        images = con.execute("SELECT COUNT(*) AS n FROM images").fetchone()["n"]
-        by_kind = {r["kind"]: r["n"] for r in con.execute("SELECT kind, COUNT(*) AS n FROM runs GROUP BY kind")}
+        runs = con.execute(f"SELECT COUNT(*) AS n FROM runs WHERE {cond}").fetchone()["n"]
+        images = con.execute(
+            f"SELECT COUNT(*) AS n FROM images WHERE run IN (SELECT name FROM runs WHERE {cond})").fetchone()["n"]
+        by_kind = {r["kind"]: r["n"] for r in con.execute(
+            f"SELECT kind, COUNT(*) AS n FROM runs WHERE {cond} GROUP BY kind")}
         return {"schema": meta.get("schema"), "runs": runs, "images": images, "by_kind": by_kind, "path": str(index_path())}
     finally:
         con.close()
 
 
-def list_runs(limit: int = 500) -> dict:
+def list_runs(limit: int = 500, include_dry_runs: bool = False) -> dict:
+    """Indexed runs; each row has ``source`` (``workbench`` or ``research``). Workbench
+    dry-run placeholders are hidden unless ``include_dry_runs``."""
+    cond = "1" if include_dry_runs else _NOT_DRY_PLACEHOLDER
     con = _connect()
     try:
         rows = con.execute(
             "SELECT name, kind, base, ref_split, tier, created_at, dry_run, n_shots, seeds, scores, "
-            "has_sheet, has_annotations, n_images FROM runs ORDER BY name LIMIT ?", (max(1, min(limit, 5000)),)).fetchall()
-        return {"runs": [dict(r) for r in rows]}
+            f"has_sheet, has_annotations, n_images FROM runs WHERE {cond} ORDER BY name LIMIT ?",
+            (max(1, min(limit, 5000)),)).fetchall()
+        return {"runs": [{**dict(r), "source": workbench_bridge.SOURCE if r["kind"] == "workbench" else "research"}
+                         for r in rows]}
     finally:
         con.close()
 
@@ -211,7 +244,8 @@ def run_detail(name: str) -> dict:
                                    for m in scores[key] if m in base_scores[key]}
                 diff_vs_base = {"base": base, "deltas": deltas}
         return {
-            "run": {k: v for k, v in data.items() if k not in ("config", "scores")},
+            "run": {**{k: v for k, v in data.items() if k not in ("config", "scores")},
+                    "source": workbench_bridge.SOURCE if data.get("kind") == "workbench" else "research"},
             "seeds": json.loads(data["seeds"]) if data.get("seeds") else [],
             "config": json.loads(data["config"]) if data.get("config") else None,
             "config_diff": json.loads(data["config_diff"]) if data.get("config_diff") else None,

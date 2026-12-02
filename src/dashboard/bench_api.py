@@ -17,6 +17,7 @@ from src.dashboard import (
     bench_training,
     blind_bt,
     run_index,
+    workbench_bridge,
 )
 
 JSON = "application/json; charset=utf-8"
@@ -45,15 +46,22 @@ def claims(method: str, path: str) -> bool:
 
 
 def handle(method: str, path: str, query: dict[str, list[str]], body: dict | None):
+    """Route a Bench Lab request.
+
+    Workbench-launched runs (``source: "workbench"``, name ``wb-<id>``) appear in
+    ``/research/bench/analytics``, ``/importance``, ``/training`` and ``/index``. Their
+    ``dry_run: true`` placeholders are hidden unless the query has ``include_dry_runs=1``.
+    """
     if method == "GET" and path == "/research/bench/configs":
         return 200, bench_launch.list_configs(), JSON
     if method == "GET" and path == "/research/bench/analytics":
-        return 200, bench_analytics.analytics(), JSON
+        return 200, bench_analytics.analytics(workbench_bridge.want_dry(query)), JSON
     if method == "GET" and path == "/research/bench/importance":
         return 200, bench_analytics.parameter_importance(
             metric=_q(query, "metric") or "composite_score",
             score_key=_q(query, "score"),
             kind=_q(query, "kind") or "all",
+            include_dry_runs=workbench_bridge.want_dry(query),
         ), JSON
     if method == "GET" and path == "/research/bench/compare":
         return 200, bench_analytics.compare_runs(
@@ -64,7 +72,7 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         dims = int(_q(query, "dims") or 3) if (_q(query, "dims") or "3").isdigit() else 0
         return 200, bench_analytics.embedding(runs, dims), JSON
     if method == "GET" and path == "/research/bench/training":
-        return 200, bench_training.list_training(), JSON
+        return 200, bench_training.list_training(workbench_bridge.want_dry(query)), JSON
     train = _TRAIN.fullmatch(path)
     if method == "GET" and train:
         return 200, bench_training.get_training(train.group(1)), JSON
@@ -85,7 +93,8 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         if method == "PUT" and action == "annotations":
             return 200, bench_annotations.save(name, body or {}), JSON
     if path == "/research/bench/index" and method == "GET":
-        return 200, {"summary": run_index.summary(), "runs": run_index.list_runs()["runs"]}, JSON
+        dry = workbench_bridge.want_dry(query)
+        return 200, {"summary": run_index.summary(dry), "runs": run_index.list_runs(include_dry_runs=dry)["runs"]}, JSON
     if path == "/research/bench/index/rebuild" and method == "POST":
         return 200, run_index.rebuild(), JSON
     index_run = _INDEX_RUN.fullmatch(path)
