@@ -45,6 +45,8 @@ export interface TopologyMessage {
   created_at?: string;
   /** Stored body from `hub_list_messages`; goal sends start with `/goal [GOAL]`. */
   body?: string;
+  /** Task the message belongs to (`hub_list_messages` returns it; ribbon task sources). */
+  task_id?: string | null;
 }
 
 export interface TopologyWake {
@@ -53,6 +55,8 @@ export interface TopologyWake {
   status: string;
   created_at?: string;
   reason?: string | null;
+  /** Message that requested the wake (`hub_list_wakes` returns it; ribbon wake links). */
+  message_id?: string | null;
 }
 
 export interface TopologyData {
