@@ -3,7 +3,7 @@ import { hubBucketIndex, hubWindowBuckets, hubWindowLabel, inHubWindow, parseHub
 import { EM_DASH, type OrionMark, type OrionMarkTarget } from "../../../common/telemetry/orion/interaction";
 import { ProvenanceBadge, type ProvenanceKind } from "../../../common/telemetry/gauges";
 import { NOC_SURFACES } from "../../../common/telemetry/tokens";
-import { commandOwner, isGoalMessage, sameAgent, type TopologyViewContext } from "./topologyTypes";
+import { commandOwner, floorText, isGoalMessage, sameAgent, type TopologyViewContext } from "./topologyTypes";
 
 export interface DotFieldCounter {
   label: string;
@@ -50,7 +50,8 @@ export function buildDotField(ctx: TopologyViewContext): { columns: string[]; ro
   });
   const toned = activity.filter((item) => statusTone(item.status) && inWindow(item.updated_at));
 
-  // The `all` span starts at the earliest event the grid or the footer counts.
+  // The `all` span starts at the earliest event the grid or the footer counts
+  // (the oldest loaded row when a list is at its cap; the subtitle says so).
   const stamps = [
     ...winMessages.map((m) => m.created_at),
     ...winWakes.map((w) => w.created_at),
@@ -93,6 +94,8 @@ export function buildDotField(ctx: TopologyViewContext): { columns: string[]; ro
   const bodiesKnown = winMessages.every((m) => typeof m.body === "string");
   const goals = bodiesKnown ? winMessages.filter(isGoalMessage).length : 0;
   const toolCallFloor = ctx.activityTruncated || sharedUnderFilter;
+  // A list at its backend cap is missing older rows, so every bucket (and, in `all`, the span start) is a floor.
+  const listFloor = ctx.messagesTruncated || ctx.wakesTruncated;
 
   const rows: MatrixRow[] = agents.map((agent) => {
     const cells = grid.get(agent.id)!;
@@ -101,40 +104,45 @@ export function buildDotField(ctx: TopologyViewContext): { columns: string[]; ro
       label: agent.display_name,
       values: cells.map((c) => c.count),
       tones: cells.map((c) => c.tone),
-      marks: cells.map((c, idx): OrionMark => ({
-        kind: "bucket",
-        id: `${agent.id}:${idx}`,
-        label: c.tone === "crit" ? "Events (failure in bucket)" : c.tone === "warn" ? "Events (pause in bucket)" : "Events",
-        value: c.count,
-        unit: "events",
-        bucket: buckets.ranges[idx],
-        provenance: c.fromActivity && ctx.activityTruncated ? "estimated" : "measured",
-        agentId: agent.id,
-        target: c.latest?.target ?? { kind: "agent", id: agent.id },
-      })),
+      marks: cells.map((c, idx): OrionMark => {
+        const floor = listFloor || (c.fromActivity && ctx.activityTruncated);
+        return {
+          kind: "bucket",
+          id: `${agent.id}:${idx}`,
+          label: c.tone === "crit" ? "Events (failure in bucket)" : c.tone === "warn" ? "Events (pause in bucket)" : "Events",
+          value: c.count,
+          unit: "events",
+          bucket: buckets.ranges[idx],
+          provenance: floor ? "estimated" : "measured",
+          ...(floor ? { display: `${floorText(c.count, true)} events` } : {}),
+          agentId: agent.id,
+          target: c.latest?.target ?? { kind: "agent", id: agent.id },
+        };
+      }),
     };
   });
 
+  const counted = (label: string, count: number, floor: boolean): DotFieldCounter =>
+    ({ label, value: floorText(count, floor), provenance: floor ? "estimated" : "measured" });
   const counters: DotFieldCounter[] = [
-    // Messages and goals are disjoint: a goal send is counted once, under Goals.
-    { label: "Messages", value: (winMessages.length - goals).toLocaleString(), provenance: "measured" },
-    { label: "Wakes", value: winWakes.length.toLocaleString(), provenance: "measured" },
-    bodiesKnown
-      ? { label: "Goals", value: goals.toLocaleString(), provenance: "measured" }
-      : { label: "Goals", value: EM_DASH, provenance: "unknown" },
-    ctx.activity === null
-      ? { label: "Tool calls", value: EM_DASH, provenance: "unknown" }
-      : { label: "Tool calls", value: `${toolCallFloor ? "≥ " : ""}${commands.length.toLocaleString()}`, provenance: toolCallFloor ? "estimated" : "measured" },
+    // Messages and goals are disjoint: a goal send is counted once, under Goals. Messages and Wakes
+    // are not: a wake-tagged send is a kind=wake message row and a wake request, so it counts under
+    // both (as on the Overview tab).
+    counted("Messages", winMessages.length - goals, ctx.messagesTruncated),
+    counted("Wakes", winWakes.length, ctx.wakesTruncated),
+    bodiesKnown ? counted("Goals", goals, ctx.messagesTruncated) : { label: "Goals", value: EM_DASH, provenance: "unknown" },
+    ctx.activity === null ? { label: "Tool calls", value: EM_DASH, provenance: "unknown" } : counted("Tool calls", commands.length, toolCallFloor),
   ];
   return { columns: buckets.labels, rows, counters };
 }
 
 export function DotFieldView({ ctx }: { ctx: TopologyViewContext }) {
   const { columns, rows, counters } = buildDotField(ctx);
+  const capped = ctx.messagesTruncated || ctx.wakesTruncated ? " · only the newest messages or wakes are loaded; counts are floors" : "";
   return (
     <OrionDotMatrixHeatmap
       title="Agent Event Field"
-      subtitle={`Messages, goals, wakes, and tool calls per agent · ${hubWindowLabel(ctx.windowPreset)}`}
+      subtitle={`Messages, goals, wakes, and tool calls per agent · ${hubWindowLabel(ctx.windowPreset)}${capped}`}
       columnLabels={columns}
       rows={rows}
       unit="events"

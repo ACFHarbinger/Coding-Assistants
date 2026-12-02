@@ -14,7 +14,7 @@ import { hubWindowLabel, inHubWindow, LIFETIME_BUCKET } from "../../../common/te
 import { EM_DASH, type OrionMark } from "../../../common/telemetry/orion/interaction";
 import type { ProvenanceKind } from "../../../common/telemetry/gauges";
 import { NOC_COLORS } from "../../../common/telemetry/tokens";
-import type { TopologyViewContext } from "./topologyTypes";
+import { floorText, type TopologyViewContext } from "./topologyTypes";
 
 const pct = (num: number, den: number): number | null => (den > 0 ? (num / den) * 100 : null);
 const round = (v: number | null) => (v === null ? null : Math.round(v * 10) / 10);
@@ -64,7 +64,8 @@ export function buildRadar(ctx: TopologyViewContext): RadarSeries[] {
         tokens: ratioMark(`${agent.id}:tokens`, "Share of tokens", pct(metric.tokens_used, totals.tokens), LIFETIME_BUCKET, "estimated", agent.id),
         calls: ratioMark(`${agent.id}:calls`, "Share of calls", pct(metric.provider_calls, totals.calls), LIFETIME_BUCKET, "measured", agent.id),
         lines: ratioMark(`${agent.id}:lines`, "Share of lines", pct(metric.lines_written, totals.lines), LIFETIME_BUCKET, "measured", agent.id),
-        messages: ratioMark(`${agent.id}:messages`, "Share of messages", pct(mine, winMessages.length), windowLabel, "measured", agent.id),
+        // A share of a capped message list is a sample of the newest rows, not a bound: estimated, no `≥`.
+        messages: ratioMark(`${agent.id}:messages`, "Share of messages", pct(mine, winMessages.length), windowLabel, ctx.messagesTruncated ? "estimated" : "measured", agent.id),
       };
       const values: Record<string, number> = {};
       for (const [key, mark] of Object.entries(marks)) values[key] = mark.value ?? 0;
@@ -102,7 +103,10 @@ export function buildRings(ctx: TopologyViewContext): RadialRing[] {
     ring("tasks", "Running tasks", NOC_COLORS.cyan, pct(running, tasks.length), `${running} / ${tasks.length} active`, taskBucket, "measured"),
     ring("budget", "Budget used", NOC_COLORS.purple, pct(spent, limit), `${spent} / ${limit} units`, "current budgets", "measured"),
     ring("cache", "Cached / used tokens", NOC_COLORS.emerald, pct(cached, used), `${cached.toLocaleString()} / ${used.toLocaleString()} tokens`, LIFETIME_BUCKET, "estimated"),
-    ring("wakes", "Pending wakes", NOC_COLORS.amber, pct(pending, winWakes.length), `${pending} / ${winWakes.length} wakes`, windowLabel, "measured"),
+    // A capped wake list may be missing older wakes: both counts are floors and the ratio is estimated.
+    ring("wakes", "Pending wakes", NOC_COLORS.amber, pct(pending, winWakes.length),
+      `${floorText(pending, ctx.wakesTruncated)} / ${floorText(winWakes.length, ctx.wakesTruncated)} wakes`, windowLabel,
+      ctx.wakesTruncated ? "estimated" : "measured"),
   ];
 }
 

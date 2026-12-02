@@ -5,7 +5,14 @@ import {
 } from "../../../common/telemetry/orion";
 import { hubWindowLabel, inHubWindow, LIFETIME_BUCKET, parseHubTime } from "../../../common/telemetry/orion/hubWindow";
 import { EM_DASH } from "../../../common/telemetry/orion/interaction";
-import { isGoalMessage, type TopologyMessage, type TopologyViewContext, type TopologyWake } from "./topologyTypes";
+import { floorText, isGoalMessage, type TopologyMessage, type TopologyViewContext, type TopologyWake } from "./topologyTypes";
+
+/** Edge count provenance: a floor (`≥ n`, estimated) when its source list is at the backend cap. */
+function countFields(count: number, unit: string, floor: boolean) {
+  return floor
+    ? { value: count, unit, provenance: "estimated" as const, display: `${floorText(count, true)} ${unit}` }
+    : { value: count, unit, provenance: "measured" as const };
+}
 
 function latest<T extends { created_at?: string }>(rows: T[]): T | undefined {
   return rows.reduce<T | undefined>((best, row) =>
@@ -91,15 +98,14 @@ export function buildConstellation(ctx: TopologyViewContext): { nodes: Constella
         kind: "message",
         id,
         label: goal ? "Goals" : "Messages",
-        value: rows.length,
-        unit: goal ? "goals" : "messages",
+        ...countFields(rows.length, goal ? "goals" : "messages", ctx.messagesTruncated),
         bucket: windowLabel,
-        provenance: "measured",
         agentId: from,
         target: last?.id ? { kind: "message", id: last.id } : null,
       },
     });
   });
+  // A wake-tagged send is both a kind=wake message row and a wake request, so it draws a msg: and a wake: edge.
   const wakesByTarget = new Map<string, TopologyWake[]>();
   winWakes.forEach((w) => {
     if (ids.has(w.target_agent)) wakesByTarget.set(w.target_agent, [...(wakesByTarget.get(w.target_agent) ?? []), w]);
@@ -116,10 +122,8 @@ export function buildConstellation(ctx: TopologyViewContext): { nodes: Constella
         kind: "wake",
         id: `wake:${to}`,
         label: "Wakes",
-        value: rows.length,
-        unit: "wakes",
+        ...countFields(rows.length, "wakes", ctx.wakesTruncated),
         bucket: windowLabel,
-        provenance: "measured",
         agentId: to,
         target: last?.id ? { kind: "wake", id: last.id } : null,
       },

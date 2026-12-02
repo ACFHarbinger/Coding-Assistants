@@ -76,8 +76,26 @@ export interface TopologyViewContext {
   activity: ActivityItem[] | null;
   /** True when the activity query hit its row limit (counts are a floor). */
   activityTruncated: boolean;
+  /** True when the unfiltered message list is at `MESSAGE_LIST_LIMIT` (message counts are a floor). */
+  messagesTruncated: boolean;
+  /** True when the unfiltered wake list is at `WAKE_LIST_LIMIT` (wake counts are a floor). */
+  wakesTruncated: boolean;
   /** `hub_get_scorecard` agent rows; null until loaded, on error, or when the view does not ask. */
   scorecard: AgentScorecardRow[] | null;
+}
+
+/**
+ * Row caps of the lists DashboardPanel loads: `hub_list_messages` returns the
+ * newest 200 rows (crates/hub store/messages/queries.rs) and `hub_list_wakes`
+ * the newest 100 (store/messages/wakes.rs). A list at its cap may be missing
+ * older rows, so every count built from it is a floor.
+ */
+export const MESSAGE_LIST_LIMIT = 200;
+export const WAKE_LIST_LIMIT = 100;
+
+/** A count shown as a floor (`≥ n`) when its source list hit a row cap. */
+export function floorText(count: number, floor: boolean): string {
+  return `${floor ? "≥ " : ""}${count.toLocaleString()}`;
 }
 
 /**

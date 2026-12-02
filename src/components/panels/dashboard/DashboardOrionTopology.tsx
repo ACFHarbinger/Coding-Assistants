@@ -13,7 +13,14 @@ import { OrionTimelineDrawer } from "./orion/OrionTimelineDrawer";
 import { resolveDrawerTarget, type DrawerResolution } from "./orion/timelineEvents";
 import { TOPOLOGY_VIEWS } from "./orion/topologyViews";
 import { useScorecardRows } from "./orion/scorecardReadout";
-import { filterActivity, filterTopologyData, type TopologyData, type TopologyViewContext } from "./orion/topologyTypes";
+import {
+  filterActivity,
+  filterTopologyData,
+  MESSAGE_LIST_LIMIT,
+  WAKE_LIST_LIMIT,
+  type TopologyData,
+  type TopologyViewContext,
+} from "./orion/topologyTypes";
 import { useWindowActivity } from "./orion/useWindowActivity";
 
 export interface DashboardTopologyProps extends TopologyData {
@@ -30,9 +37,11 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
 
   // Captured once per window or data change; nothing ticks on its own.
   const now = useMemo(() => Date.now(), [windowPreset, agents, metrics, budgets, tasks, messages, wakes]);
+  // Captured once per data refresh only: the scorecard is not windowed, so a window click must not refetch it.
+  const refreshedAt = useMemo(() => Date.now(), [agents, metrics, budgets, tasks, messages, wakes]);
   const view = TOPOLOGY_VIEWS.find((v) => v.id === activeView) ?? TOPOLOGY_VIEWS[0];
   const activity = useWindowActivity(Boolean(view.needsActivity), windowPreset, now, agentFilter);
-  const scorecard = useScorecardRows(Boolean(view.needsScorecard), now);
+  const scorecard = useScorecardRows(Boolean(view.needsScorecard), refreshedAt);
 
   const interaction = useMemo<OrionInteraction>(() => ({
     agentFilter,
@@ -57,6 +66,9 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
     // Narrowed here as well as in the query, so a stale unfiltered response never leaks through.
     activity: filterActivity(activity.items, agentFilter),
     activityTruncated: activity.truncated,
+    // Judged on the unfiltered lists: the backend cap applies before the agent filter.
+    messagesTruncated: messages.length >= MESSAGE_LIST_LIMIT,
+    wakesTruncated: wakes.length >= WAKE_LIST_LIMIT,
     scorecard,
   };
   const filterLabel = agentFilter ? agents.find((a) => a.id === agentFilter)?.display_name ?? agentFilter : null;

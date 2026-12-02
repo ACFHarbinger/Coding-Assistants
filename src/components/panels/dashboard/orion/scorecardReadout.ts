@@ -42,10 +42,12 @@ export function scorecardAgents(view: unknown): AgentScorecardRow[] | null {
 }
 
 /**
- * One `hub_get_scorecard` read per data refresh (`now`) while `enabled`. No
- * timer: the dashboard's existing refresh is the only cadence.
+ * One `hub_get_scorecard` read per data refresh (`refreshedAt`) while
+ * `enabled`. The scorecard is not windowed, so callers pass a time that does
+ * not change with the window preset. No timer: the dashboard's existing
+ * refresh is the only cadence.
  */
-export function useScorecardRows(enabled: boolean, now: number): AgentScorecardRow[] | null {
+export function useScorecardRows(enabled: boolean, refreshedAt: number): AgentScorecardRow[] | null {
   const [rows, setRows] = useState<AgentScorecardRow[] | null>(null);
   useEffect(() => {
     if (!enabled) return;
@@ -55,6 +57,6 @@ export function useScorecardRows(enabled: boolean, now: number): AgentScorecardR
       .then((view) => { if (alive) setRows(scorecardAgents(view)); })
       .catch(() => { if (alive) setRows(null); });
     return () => { alive = false; };
-  }, [enabled, now]);
+  }, [enabled, refreshedAt]);
   return enabled ? rows : null;
 }
