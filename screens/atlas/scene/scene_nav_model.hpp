@@ -58,6 +58,9 @@ struct LodDescriptor {
   bool show_district_grid = false;
   bool show_street_markers = false;
   bool show_scene_placeholder = false;
+  bool show_surroundings = false;
+  bool show_buildings = false;
+  int building_lod = 2;  // 0 Scene full, 1 Street, 2 District box
   double grid_spacing_meters = 100.0;
   double detail_alpha = 1.0;
 };

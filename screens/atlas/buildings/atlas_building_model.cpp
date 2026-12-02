@@ -4,6 +4,7 @@
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <initializer_list>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -214,6 +215,15 @@ struct PrimMesh {
 
 }  // namespace
 
+bool is_lod_or_kit_stem(std::string_view stem) {
+  const std::string s(stem);
+  if (s == "surroundings" || s == "street_surroundings" || s == "_kit") return true;
+  const auto ends_with = [&](std::string_view suf) {
+    return s.size() >= suf.size() && s.compare(s.size() - suf.size(), suf.size(), suf.data()) == 0;
+  };
+  return ends_with("_lod0") || ends_with("_lod1") || ends_with("_lod2");
+}
+
 std::string sanitize_slug(std::string_view raw) {
   std::string out;
   for (unsigned char c : raw) {
@@ -333,14 +343,58 @@ bool load_world_map_buildings(const std::filesystem::path& world_map_json,
       e.placement_confidence = item.str_or("placement_confidence");
       e.coord_confidence = item.str_or("coord_confidence");
       e.source = item.str_or("source");
+      e.kind = item.str_or("kind");
       e.provenance = ProvenanceKind::NcInternalOnly;
       e.display_path = "$ROGUE_PLAY_DATA/atlas/models/" + rid + "/" + e.id + ".glb";
       e.status_note = "No glTF model linked yet";
+      if (const JsonValue* uv = item.get("world_uv"); uv && uv->is_array()) {
+        const auto* arr = uv->as_array();
+        if (arr && arr->size() >= 2 && (*arr)[0].is_number() && (*arr)[1].is_number()) {
+          e.world_u = (*arr)[0].as_double();
+          e.world_v = (*arr)[1].as_double();
+          e.has_world_uv = std::isfinite(e.world_u) && std::isfinite(e.world_v);
+        }
+      }
       out.push_back(std::move(e));
     }
     return true;
   }
   return false;
+}
+
+bool load_all_world_map_buildings(const std::filesystem::path& world_map_json,
+                                  std::vector<BuildingEntry>& out) {
+  out.clear();
+  std::error_code ec;
+  if (world_map_json.empty() || !std::filesystem::is_regular_file(world_map_json, ec)) {
+    return false;
+  }
+  std::ifstream in(world_map_json);
+  if (!in.is_open()) return false;
+  std::ostringstream ss;
+  ss << in.rdbuf();
+  JsonValue root;
+  std::string err;
+  if (!JsonParser(ss.str()).parse(root, &err) || !root.is_object()) return false;
+
+  const JsonValue* regions = nullptr;
+  if (const auto* cont = root.get("continent"); cont && cont->is_object()) {
+    regions = cont->get("regions");
+  }
+  if (!regions) regions = root.get("regions");
+  if (!regions || !regions->is_array()) return false;
+
+  bool any = false;
+  for (const auto& reg : *regions->as_array()) {
+    if (!reg.is_object()) continue;
+    const std::string rid = sanitize_slug(reg.str_or("id"));
+    if (rid.empty()) continue;
+    std::vector<BuildingEntry> part;
+    if (!load_world_map_buildings(world_map_json, rid, part)) continue;
+    any = true;
+    out.insert(out.end(), part.begin(), part.end());
+  }
+  return any;
 }
 
 int find_building_index(const RegionBuildingsCatalog& catalog, std::string_view building_id) {
@@ -569,7 +623,7 @@ RegionBuildingsCatalog discover_region_buildings(
         if (entry.id.empty() && !rel_file.empty()) {
           entry.id = sanitize_slug(std::filesystem::path(rel_file).stem().string());
         }
-        if (entry.id.empty()) continue;
+        if (entry.id.empty() || is_lod_or_kit_stem(entry.id)) continue;
         if (entry.title.empty()) entry.title = humanize_slug(entry.id);
 
         if (!rel_file.empty()) {
@@ -622,7 +676,9 @@ RegionBuildingsCatalog discover_region_buildings(
       BuildingEntry entry;
       entry.region_id = cat.region_id;
       entry.id = sanitize_slug(f.stem().string());
-      if (entry.id.empty() || !seen_ids.insert(entry.id).second) continue;
+      if (entry.id.empty() || is_lod_or_kit_stem(entry.id) || !seen_ids.insert(entry.id).second) {
+        continue;
+      }
       entry.title = humanize_slug(f.stem().string());
       entry.file_path = f;
       entry.display_path = display_prefix + fname;
@@ -669,6 +725,12 @@ RegionBuildingsCatalog discover_region_buildings(
           if (dst.placement_confidence.empty()) dst.placement_confidence = wb.placement_confidence;
           if (dst.coord_confidence.empty()) dst.coord_confidence = wb.coord_confidence;
           if (dst.source.empty()) dst.source = wb.source;
+          if (dst.kind.empty()) dst.kind = wb.kind;
+          if (wb.has_world_uv) {
+            dst.world_u = wb.world_u;
+            dst.world_v = wb.world_v;
+            dst.has_world_uv = true;
+          }
         } else {
           cat.buildings.push_back(wb);
         }
@@ -767,54 +829,93 @@ TurntableCamera3D lerp_turntable(const TurntableCamera3D& from, const TurntableC
 }
 
 bool write_architectural_test_glb(const std::filesystem::path& out_path, int variant,
-                                  std::string* error_out) {
+                                  std::string* error_out, int lod_level) {
   PrimMesh masonry;
   PrimMesh lanterns;
+  const int lod = std::clamp(lod_level, 0, 2);
+
+  auto add_front_door = [&](float cx, float z_front, float width, float height) {
+    if (lod > 1) return;
+    lanterns.add_box(cx, 0.25f, z_front, width, height, 0.10f);
+  };
+  auto add_front_windows = [&](std::initializer_list<float> xs, float z_front, float y0, float w,
+                               float h) {
+    if (lod > 1) return;
+    for (float wx : xs) lanterns.add_box(wx, y0, z_front, w, h, 0.08f);
+  };
 
   if (variant == 1) {
     // Variant 1: Velvet Salon Wing — grand salon hall + portico + twin flanking spires.
-    masonry.add_box(0.0f, 0.0f, 0.0f, 7.2f, 3.0f, 4.6f);          // Main wing
-    masonry.add_pitched_roof(0.0f, 3.0f, 0.0f, 7.8f, 1.8f, 5.0f); // Sloped mansard roof
-    masonry.add_box(0.0f, 0.0f, 2.7f, 2.4f, 2.4f, 1.2f);          // Entrance portico
-    masonry.add_pitched_roof(0.0f, 2.4f, 2.7f, 2.8f, 0.9f, 1.4f); // Portico pediment
-    masonry.add_box(-3.8f, 0.0f, 1.6f, 1.5f, 4.4f, 1.5f);         // West turret
-    masonry.add_pyramid(-3.8f, 4.4f, 1.6f, 1.15f, 2.1f, 8);       // West spire
-    masonry.add_box(3.8f, 0.0f, 1.6f, 1.5f, 4.4f, 1.5f);          // East turret
-    masonry.add_pyramid(3.8f, 4.4f, 1.6f, 1.15f, 2.1f, 8);        // East spire
-
-    // Warm golden arched salon windows & entrance glow.
-    for (float wx : {-2.4f, -1.2f, 1.2f, 2.4f}) {
-      lanterns.add_box(wx, 0.8f, 2.34f, 0.52f, 1.55f, 0.08f);
-      lanterns.add_box(wx, 0.8f, -2.34f, 0.52f, 1.55f, 0.08f);
+    masonry.add_box(0.0f, 0.0f, 0.0f, 7.2f, 3.0f, 4.6f);
+    masonry.add_pitched_roof(0.0f, 3.0f, 0.0f, 7.8f, 1.8f, 5.0f);
+    if (lod < 2) {
+      masonry.add_box(0.0f, 0.0f, 2.7f, 2.4f, 2.4f, 1.2f);
+      masonry.add_pitched_roof(0.0f, 2.4f, 2.7f, 2.8f, 0.9f, 1.4f);
+      masonry.add_box(-3.8f, 0.0f, 1.6f, 1.5f, 4.4f, 1.5f);
+      masonry.add_pyramid(-3.8f, 4.4f, 1.6f, 1.15f, 2.1f, 8);
+      masonry.add_box(3.8f, 0.0f, 1.6f, 1.5f, 4.4f, 1.5f);
+      masonry.add_pyramid(3.8f, 4.4f, 1.6f, 1.15f, 2.1f, 8);
     }
-    lanterns.add_box(0.0f, 0.35f, 3.34f, 1.1f, 1.75f, 0.08f);
-    lanterns.add_box(-3.8f, 2.7f, 2.38f, 0.42f, 1.0f, 0.08f);
-    lanterns.add_box(3.8f, 2.7f, 2.38f, 0.42f, 1.0f, 0.08f);
+    add_front_windows({-2.4f, -1.2f, 1.2f, 2.4f}, 2.34f, 0.8f, 0.52f, 1.55f);
+    add_front_door(0.0f, 3.34f, 1.1f, 1.75f);
+  } else if (variant == 2) {
+    // Island harbour town: warehouse block, pitched roof, dock, arched door, three windows.
+    masonry.add_box(0.0f, 0.0f, 0.0f, 10.0f, 4.2f, 7.0f);
+    masonry.add_pitched_roof(0.0f, 4.2f, 0.0f, 10.6f, 2.0f, 7.4f);
+    if (lod < 2) {
+      masonry.add_box(0.0f, 0.0f, 4.2f, 4.0f, 1.1f, 2.4f);  // dock apron
+      masonry.add_box(-5.6f, 0.0f, 0.6f, 1.4f, 5.4f, 1.4f);  // harbour crane tower
+      masonry.add_box(5.2f, 0.0f, -1.4f, 1.8f, 2.2f, 2.6f);  // storehouse
+    }
+    add_front_door(-2.4f, 3.54f, 1.5f, 2.4f);
+    add_front_windows({0.6f, 2.4f, 4.0f}, 3.54f, 1.35f, 0.70f, 1.45f);
+  } else if (variant == 3) {
+    // Academy courtyard: two-storey limestone, arched door, three arched windows (Kimi counts).
+    masonry.add_box(0.0f, 0.0f, 0.0f, 8.0f, 7.2f, 5.0f);
+    masonry.add_pitched_roof(0.0f, 7.2f, 0.0f, 8.6f, 1.9f, 5.4f);
+    if (lod < 2) {
+      masonry.add_box(0.0f, 3.6f, 2.7f, 3.2f, 0.18f, 1.1f);  // balcony slab
+      masonry.add_box(-2.6f, 0.0f, 2.55f, 0.28f, 3.6f, 0.28f);
+      masonry.add_box(2.6f, 0.0f, 2.55f, 0.28f, 3.6f, 0.28f);
+    }
+    add_front_door(-2.1f, 2.54f, 1.5f, 2.5f);
+    add_front_windows({1.4f}, 2.54f, 1.15f, 1.15f, 1.55f);
+    if (lod == 0) {
+      lanterns.add_box(-2.1f, 4.05f, 2.54f, 1.20f, 1.55f, 0.08f);
+      lanterns.add_box(1.4f, 4.05f, 2.54f, 1.20f, 1.55f, 0.08f);  // occupied upper-right
+    }
+  } else if (variant == 4) {
+    // Gallery hall: long nave, lantern roof, door, window rhythm.
+    masonry.add_box(0.0f, 0.0f, 0.0f, 12.0f, 4.6f, 5.6f);
+    masonry.add_pitched_roof(0.0f, 4.6f, 0.0f, 12.6f, 2.2f, 6.0f);
+    if (lod < 2) {
+      masonry.add_box(0.0f, 4.6f, 0.0f, 2.2f, 1.6f, 2.2f);
+      masonry.add_pyramid(0.0f, 6.2f, 0.0f, 1.4f, 1.8f, 8);
+    }
+    add_front_door(0.0f, 2.84f, 1.4f, 2.3f);
+    add_front_windows({-4.2f, -2.1f, 2.1f, 4.2f}, 2.84f, 1.1f, 0.85f, 1.7f);
   } else {
-    // Variant 0: Main Duelling Hall (The Iron Conservatory) — gothic nave, tall belltower spire,
-    // side annex chapel, and tall warm glowing lancet windows matching mockup 05.
-    masonry.add_box(0.0f, 0.0f, 0.0f, 6.4f, 3.6f, 5.2f);          // Main gothic hall
-    masonry.add_pitched_roof(0.0f, 3.6f, 0.0f, 7.0f, 2.3f, 5.6f); // Steep pitched roof
-    masonry.add_box(0.0f, 5.0f, 0.0f, 1.3f, 1.8f, 1.3f);          // Belltower belfry
-    masonry.add_pyramid(0.0f, 6.8f, 0.0f, 0.95f, 2.4f, 6);        // Conservatory spire
-    masonry.add_box(-4.2f, 0.0f, 0.4f, 2.2f, 2.4f, 2.4f);         // Side annex chapel
-    masonry.add_pyramid(-4.2f, 2.4f, 0.4f, 1.65f, 1.3f, 8);       // Annex cupola
-    // Buttress ribs along nave walls
-    for (float bx : {-2.9f, -1.0f, 1.0f, 2.9f}) {
-      masonry.add_box(bx, 0.0f, 2.72f, 0.32f, 3.3f, 0.32f);
-      masonry.add_box(bx, 0.0f, -2.72f, 0.32f, 3.3f, 0.32f);
+    // Variant 0: Main Duelling Hall (The Iron Conservatory).
+    masonry.add_box(0.0f, 0.0f, 0.0f, 6.4f, 3.6f, 5.2f);
+    masonry.add_pitched_roof(0.0f, 3.6f, 0.0f, 7.0f, 2.3f, 5.6f);
+    if (lod < 2) {
+      masonry.add_box(0.0f, 5.0f, 0.0f, 1.3f, 1.8f, 1.3f);
+      masonry.add_pyramid(0.0f, 6.8f, 0.0f, 0.95f, 2.4f, 6);
+      masonry.add_box(-4.2f, 0.0f, 0.4f, 2.2f, 2.4f, 2.4f);
+      masonry.add_pyramid(-4.2f, 2.4f, 0.4f, 1.65f, 1.3f, 8);
     }
+    if (lod == 0) {
+      for (float bx : {-2.9f, -1.0f, 1.0f, 2.9f}) {
+        masonry.add_box(bx, 0.0f, 2.72f, 0.32f, 3.3f, 0.32f);
+        masonry.add_box(bx, 0.0f, -2.72f, 0.32f, 3.3f, 0.32f);
+      }
+    }
+    add_front_windows({-1.95f, 0.0f, 1.95f}, 2.64f, 0.75f, 0.56f, 2.15f);
+    add_front_door(0.0f, 2.64f, 0.56f, 2.15f);
+  }
 
-    // Tall golden lancet windows (front, back, right apse, and annex lantern).
-    for (float wx : {-1.95f, 0.0f, 1.95f}) {
-      lanterns.add_box(wx, 0.75f, 2.64f, 0.56f, 2.15f, 0.08f);
-      lanterns.add_box(wx, 0.75f, -2.64f, 0.56f, 2.15f, 0.08f);
-    }
-    for (float wz : {-1.3f, 0.0f, 1.3f}) {
-      lanterns.add_box(3.24f, 0.85f, wz, 0.08f, 2.0f, 0.52f);
-    }
-    lanterns.add_box(-4.2f, 0.65f, 1.64f, 0.76f, 1.25f, 0.08f);
-    lanterns.add_box(0.0f, 5.45f, 0.69f, 0.42f, 0.85f, 0.08f);
+  if (lanterns.indices.empty()) {
+    lanterns.add_box(0.0f, 1.2f, 2.2f, 0.4f, 0.8f, 0.06f);
   }
 
   // Pack binary buffer (aligned to 4-byte boundaries per glTF 2.0 §3.6.2.4).

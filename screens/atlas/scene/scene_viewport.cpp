@@ -12,13 +12,52 @@
 #include <QNativeGestureEvent>
 #include <QPainter>
 #include <QPen>
+#include <QPolygonF>
 #include <QPushButton>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <filesystem>
 
 namespace rp::dashboard::atlas_scene {
+namespace {
+
+QColor kind_masonry(const std::string& kind) {
+  if (kind == "harbour_town") return QColor(78, 86, 92);
+  if (kind == "temple") return QColor(118, 102, 82);
+  if (kind == "ruins") return QColor(58, 62, 68);
+  if (kind == "spires") return QColor(72, 70, 86);
+  if (kind == "shrine_gate") return QColor(48, 32, 22);
+  if (kind == "courtyard") return QColor(92, 96, 90);
+  if (kind == "salon") return QColor(96, 62, 72);
+  if (kind == "citadel") return QColor(70, 74, 88);
+  return QColor(64, 72, 80);  // Kimi blue limestone
+}
+
+QColor surrounding_color(SurroundingKind kind) {
+  switch (kind) {
+    case SurroundingKind::Ground:
+      return QColor(46, 54, 62);
+    case SurroundingKind::Pavement:
+      return QColor(64, 72, 80);
+    case SurroundingKind::Curb:
+      return QColor(102, 102, 94);
+    case SurroundingKind::Path:
+      return QColor(58, 64, 70);
+    case SurroundingKind::Lamp:
+      return QColor(28, 32, 36);
+    case SurroundingKind::Crate:
+      return QColor(78, 48, 24);
+    case SurroundingKind::Drain:
+      return QColor(22, 24, 26);
+  }
+  return QColor(50, 56, 62);
+}
+
+}  // namespace
 
 AtlasSceneViewport::AtlasSceneViewport(QWidget* parent) : QWidget(parent) {
   setFocusPolicy(Qt::StrongFocus);
@@ -115,14 +154,84 @@ void AtlasSceneViewport::rebuild_breadcrumbs() {
   breadcrumb_layout_->addStretch(1);
 }
 
+int AtlasSceneViewport::placed_building_count() const {
+  int n = 0;
+  for (const auto& s : sites_) {
+    if (s.placed) ++n;
+  }
+  return n;
+}
+
+void AtlasSceneViewport::set_repo_root(std::filesystem::path repo_root) {
+  repo_root_ = std::move(repo_root);
+  if (!sites_overridden_) reload_placements();
+}
+
+void AtlasSceneViewport::set_world_map_path(std::filesystem::path world_map) {
+  world_map_path_ = std::move(world_map);
+  if (!sites_overridden_) reload_placements();
+}
+
+void AtlasSceneViewport::set_sites(std::vector<BuildingSite> sites) {
+  sites_overridden_ = true;
+  sites_ = std::move(sites);
+  place_buildings(sites_, u_, v_);
+  surroundings_ = build_surroundings(sites_);
+  update_hud_labels();
+  update();
+}
+
+void AtlasSceneViewport::set_detail_level(AtlasZoomLevel level) {
+  detail_level_ = level;
+  update_hud_labels();
+  update();
+}
+
+std::filesystem::path AtlasSceneViewport::resolve_world_map() const {
+  if (!world_map_path_.empty()) return world_map_path_;
+  const auto rel = std::filesystem::path("game") / "data" / "world_map" / "world_map.json";
+  std::error_code ec;
+  if (!repo_root_.empty() && std::filesystem::is_regular_file(repo_root_ / rel, ec)) {
+    return repo_root_ / rel;
+  }
+  if (const char* env = std::getenv("ROGUE_PLAY_REPO"); env && env[0] != '\0') {
+    const auto p = std::filesystem::path(env) / rel;
+    if (std::filesystem::is_regular_file(p, ec)) return p;
+  }
+  auto cwd = std::filesystem::current_path(ec);
+  for (int i = 0; i < 8 && !cwd.empty(); ++i) {
+    if (std::filesystem::is_regular_file(cwd / rel, ec)) return cwd / rel;
+    cwd = cwd.parent_path();
+  }
+  return {};
+}
+
+void AtlasSceneViewport::reload_placements() {
+  if (sites_overridden_) {
+    place_buildings(sites_, u_, v_);
+    surroundings_ = build_surroundings(sites_);
+    return;
+  }
+  sites_.clear();
+  const auto wm = resolve_world_map();
+  if (!wm.empty()) {
+    load_world_map_sites(wm, region_id_.toStdString(), sites_);
+    place_buildings(sites_, u_, v_);
+  }
+  surroundings_ = build_surroundings(sites_);
+}
+
 void AtlasSceneViewport::update_hud_labels() {
   const bool is_walk = (camera_.mode == CameraMode::Walk);
   mode_btn_->setText(is_walk ? QStringLiteral("Mode: Walk") : QStringLiteral("Mode: Orbit"));
   const Vec3 eye = camera_.eye_position();
+  const LodDescriptor lod = lod_for_level(detail_level_, entry_zoom_, thresholds_);
   hud_label_->setText(
-      QStringLiteral("Empty Placeholder Scene · %1 · eye(%2, %3, %4) · yaw %5° pitch %6° · "
-                     "WASD/Arrows: move · Drag: %7 · Tab: toggle Walk/Orbit · Wheel out / Esc: map")
-          .arg(is_walk ? QStringLiteral("Walk") : QStringLiteral("Orbit"))
+      QStringLiteral("Street scene · %1 bldgs · %2 props · %3 · eye(%4, %5, %6) · yaw %7° pitch %8° · "
+                     "WASD: move · Drag: %9 · Tab: Walk/Orbit · Esc: map")
+          .arg(placed_building_count())
+          .arg(static_cast<int>(surroundings_.size()))
+          .arg(QString::fromStdString(lod.label))
           .arg(eye.x, 0, 'f', 1)
           .arg(eye.y, 0, 'f', 1)
           .arg(eye.z, 0, 'f', 1)
@@ -143,6 +252,12 @@ void AtlasSceneViewport::enter_location(const QString& region_id,
   u_ = u;
   v_ = v;
   entry_zoom_ = zoom;
+  detail_level_ = AtlasZoomLevel::Scene;
+  reload_placements();
+  camera_.target = {0.0, 1.4, 0.0};
+  camera_.distance = 38.0;
+  camera_.pitch_deg = 26.0;
+  camera_.yaw_deg = 32.0;
   rebuild_breadcrumbs();
   update_hud_labels();
   if (lod_hook_) {
@@ -262,7 +377,7 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
   ground.setColorAt(1.0, QColor(15, 19, 26));
   p.fillRect(QRectF(0.0, std::max(0.0, horizon_y), w, std::max(0.0, h - horizon_y)), ground);
 
-  // 3. Perspective 3D ground grid (empty placeholder — zero buildings/crowds/street props).
+  // 3. Perspective 3D ground grid.
   const double grid_half = 80.0;
   const double minor_step = 4.0;
   const int major_every = 5;  // 20m major lines
@@ -296,6 +411,105 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
   if (horizon_y >= 0.0 && horizon_y <= h) {
     p.setPen(QPen(QColor(168, 200, 232, 110), 1.0));
     p.drawLine(QPointF(0.0, horizon_y), QPointF(w, horizon_y));
+  }
+
+  const LodDescriptor lod = lod_for_level(detail_level_, entry_zoom_, thresholds_);
+
+  auto fill_quad = [&](const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d, const QColor& col) {
+    ProjectedPoint pa = camera_.project(a, w, h);
+    ProjectedPoint pb = camera_.project(b, w, h);
+    ProjectedPoint pc = camera_.project(c, w, h);
+    ProjectedPoint pd = camera_.project(d, w, h);
+    if (!pa.visible && !pb.visible && !pc.visible && !pd.visible) return;
+    QPolygonF poly;
+    poly << QPointF(pa.x, pa.y) << QPointF(pb.x, pb.y) << QPointF(pc.x, pc.y) << QPointF(pd.x, pd.y);
+    p.setBrush(col);
+    p.setPen(QPen(col.darker(130), 1.0));
+    p.drawPolygon(poly);
+  };
+
+  auto draw_box = [&](double cx, double y0, double cz, double bw, double bh, double bd,
+                      const QColor& col) {
+    const double x0 = cx - bw * 0.5, x1 = cx + bw * 0.5;
+    const double y1 = y0 + bh;
+    const double z0 = cz - bd * 0.5, z1 = cz + bd * 0.5;
+    struct Face {
+      Vec3 a, b, c, d;
+      double depth;
+    };
+    std::vector<Face> faces = {
+        {{x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}, 0.0},
+        {{x1, y0, z0}, {x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}, 0.0},
+        {{x1, y0, z1}, {x1, y0, z0}, {x1, y1, z0}, {x1, y1, z1}, 0.0},
+        {{x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0}, 0.0},
+        {{x0, y1, z1}, {x1, y1, z1}, {x1, y1, z0}, {x0, y1, z0}, 0.0},
+    };
+    const Vec3 eye = camera_.eye_position();
+    for (auto& f : faces) {
+      const double mx = (f.a.x + f.c.x) * 0.5;
+      const double my = (f.a.y + f.c.y) * 0.5;
+      const double mz = (f.a.z + f.c.z) * 0.5;
+      f.depth = std::hypot(mx - eye.x, my - eye.y, mz - eye.z);
+    }
+    std::sort(faces.begin(), faces.end(),
+              [](const Face& a, const Face& b) { return a.depth > b.depth; });
+    int i = 0;
+    for (const auto& f : faces) {
+      const int shade = 100 + std::min(40, i * 8);
+      fill_quad(f.a, f.b, f.c, f.d, col.lighter(shade));
+      ++i;
+    }
+  };
+
+  if (lod.show_surroundings) {
+    for (const auto& piece : surroundings_) {
+      QColor col = surrounding_color(piece.kind);
+      if (piece.kind == SurroundingKind::Lamp) {
+        draw_box(piece.x, piece.y, piece.z, piece.w, piece.h, piece.d, col);
+        draw_box(piece.x, piece.y + piece.h, piece.z, 0.28, 0.22, 0.28, QColor(220, 140, 48));
+      } else {
+        draw_box(piece.x, piece.y, piece.z, piece.w, piece.h, piece.d, col);
+      }
+    }
+  }
+
+  if (lod.show_buildings) {
+    std::vector<const BuildingSite*> ordered;
+    ordered.reserve(sites_.size());
+    const Vec3 eye = camera_.eye_position();
+    for (const auto& s : sites_) {
+      if (s.placed) ordered.push_back(&s);
+    }
+    std::sort(ordered.begin(), ordered.end(), [&](const BuildingSite* a, const BuildingSite* b) {
+      const double da = std::hypot(a->east_m - eye.x, a->south_m - eye.z);
+      const double db = std::hypot(b->east_m - eye.x, b->south_m - eye.z);
+      return da > db;
+    });
+    for (const BuildingSite* s : ordered) {
+      const QColor stone = kind_masonry(s->kind);
+      const double wall_h = s->footprint.height_m * 0.72;
+      draw_box(s->east_m, 0.0, s->south_m, s->footprint.east_m, wall_h, s->footprint.south_m, stone);
+      if (lod.building_lod <= 1) {
+        const QColor slate(28, 36, 48);
+        draw_box(s->east_m, wall_h, s->south_m, s->footprint.east_m * 1.06,
+                 s->footprint.height_m * 0.28, s->footprint.south_m * 1.06, slate);
+      }
+      if (lod.building_lod == 0) {
+        const double zf = s->south_m + s->footprint.south_m * 0.5 + 0.04;
+        draw_box(s->east_m - s->footprint.east_m * 0.22, 0.25, zf, 1.4, 2.4, 0.12,
+                 QColor(72, 42, 22));
+        draw_box(s->east_m + s->footprint.east_m * 0.18, 1.15, zf, 1.1, 1.5, 0.10,
+                 QColor(210, 96, 32));
+        draw_box(s->east_m + s->footprint.east_m * 0.18, 4.05, zf, 1.1, 1.5, 0.10,
+                 QColor(122, 48, 18));
+      }
+      const ProjectedPoint label = camera_.project(
+          {s->east_m, s->footprint.height_m + 0.6, s->south_m}, w, h);
+      if (label.visible) {
+        p.setPen(QColor(226, 232, 240));
+        p.drawText(QPointF(label.x - 40.0, label.y), QString::fromStdString(s->title));
+      }
+    }
   }
 }
 

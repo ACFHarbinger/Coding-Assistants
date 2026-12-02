@@ -60,7 +60,20 @@ struct BuildingEntry {
   bool has_model = false;
   std::uint64_t file_size_bytes = 0;
   int triangle_count = 0;
+  std::string kind;
+  double world_u = 0.0;
+  double world_v = 0.0;
+  bool has_world_uv = false;
 };
+
+// Triangle / LOD budgets for nc_internal_only Atlas GLBs (lane 30).
+// LOD0 = Scene full mesh, LOD1 = Street, LOD2 = District silhouette.
+inline constexpr int kLod0MaxTriangles = 25000;
+inline constexpr int kLod1MaxTriangles = 8000;
+inline constexpr int kLod2MaxTriangles = 1500;
+
+// True when a discovered file is an LOD sidecar (`*_lod1.glb`) or kit mesh, not a building.
+bool is_lod_or_kit_stem(std::string_view stem);
 
 struct RegionBuildingsCatalog {
   std::string region_id;
@@ -127,6 +140,11 @@ bool load_world_map_buildings(const std::filesystem::path& world_map_json,
                               std::string* region_pconf_out = nullptr,
                               std::string* region_cconf_out = nullptr);
 
+// Loads buildings from every region. Empty region_id in the per-region loader is invalid;
+// this walks the whole continent for overlap checks.
+bool load_all_world_map_buildings(const std::filesystem::path& world_map_json,
+                                  std::vector<BuildingEntry>& out);
+
 // Finds a building index in `catalog` by sanitized id (-1 if not present).
 int find_building_index(const RegionBuildingsCatalog& catalog, std::string_view building_id);
 
@@ -161,10 +179,10 @@ RegionBuildingsCatalog discover_region_buildings(
 TurntableCamera3D lerp_turntable(const TurntableCamera3D& from, const TurntableCamera3D& to,
                                  double t, bool reduced_motion);
 
-// Writes a compact, spec-compliant glTF 2.0 binary `.glb` architectural test model
-// (variant 0 = gothic hall with spire & glowing lancet windows; variant 1 = domed pavilion)
-// for offscreen smoke tests and Wayland verification without committing binary blobs to git.
+// Writes a compact, spec-compliant glTF 2.0 binary `.glb` architectural model
+// (variant 0 gothic hall, 1 velvet salon, 2 harbour town, 3 academy courtyard, 4 gallery hall;
+//  lod_level 0 full / 1 street / 2 district) without committing binary blobs to git.
 bool write_architectural_test_glb(const std::filesystem::path& out_path, int variant = 0,
-                                  std::string* error_out = nullptr);
+                                  std::string* error_out = nullptr, int lod_level = 0);
 
 }  // namespace rp::dashboard::atlas_buildings

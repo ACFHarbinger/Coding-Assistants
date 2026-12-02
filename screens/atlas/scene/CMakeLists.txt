@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-# Maps-style continuous zoom into an empty placeholder scene (Lane 21).
+# Maps-style continuous zoom into a street scene with placed Atlas buildings (Lanes 21 + 30).
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   project(rogue_play_atlas_scene LANGUAGES CXX)
   set(CMAKE_CXX_STANDARD 17)
@@ -14,6 +14,8 @@ option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
 add_library(atlas_scene_core STATIC
   scene_nav_model.cpp
   scene_nav_model.hpp
+  scene_placement.cpp
+  scene_placement.hpp
 )
 target_include_directories(atlas_scene_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}

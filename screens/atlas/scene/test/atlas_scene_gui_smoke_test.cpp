@@ -9,11 +9,15 @@
 
 #include <QApplication>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QPixmap>
 #include <QPushButton>
 #include <QWheelEvent>
 
+#include <QDir>
+#include <QImage>
 #include <cmath>
+#include <cstdlib>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -52,14 +56,88 @@ int main(int argc, char** argv) {
   check(viewport.breadcrumbs().size() == 5, "viewport builds 5 breadcrumbs");
   check(!lod_events.empty() && lod_events.back() == AtlasZoomLevel::Scene,
         "viewport fires Scene LOD hook");
+  check(!viewport.surroundings().empty(), "scene always has surroundings");
+  check(!viewport.findChild<QLabel*>() ||
+            !viewport.findChildren<QLabel*>().last()->text().contains(QStringLiteral("Empty Placeholder")),
+        "HUD no longer says Empty Placeholder");
 
-  // Offscreen paint succeeds and produces non-blank sky/ground/grid image.
+  BuildingSite harbour;
+  harbour.id = "island_harbour_town";
+  harbour.title = "Island Harbour Town";
+  harbour.kind = "harbour_town";
+  harbour.has_world_uv = true;
+  harbour.world_u = 0.885;
+  harbour.world_v = 0.381;
+  harbour.footprint = footprint_for_kind("harbour_town");
+  BuildingSite temple;
+  temple.id = "hydrangea_temple";
+  temple.title = "Hydrangea Temple";
+  temple.kind = "temple";
+  temple.has_world_uv = true;
+  temple.world_u = 0.879;
+  temple.world_v = 0.346;
+  temple.footprint = footprint_for_kind("temple");
+  viewport.enter_location("eastern_island_offshoot", "Island offshoot of the eastern empire",
+                          0.885, 0.381, 7.5, "Harbour");
+  viewport.set_sites({harbour, temple});
+  check(viewport.placed_building_count() == 2, "injected harbour + temple place");
+  check(find_overlaps(viewport.sites()).empty(), "injected pair does not overlap");
+
+  // Offscreen paint succeeds and produces non-blank sky/ground image with buildings.
   const QPixmap snap = viewport.grab();
   check(!snap.isNull() && snap.width() == 960 && snap.height() == 600,
-        "placeholder scene renders offscreen");
+        "street scene renders offscreen");
   const QImage img = snap.toImage();
   check(img.pixelColor(480, 100) != img.pixelColor(480, 520),
         "sky and ground plane have distinct colours");
+
+  auto capture = [&](const QString& name) {
+    const char* dir_env = std::getenv("RP_CAPTURE_SCREENSHOTS_DIR");
+    const char* home = std::getenv("HOME");
+    QString dir = dir_env && dir_env[0]
+                      ? QString::fromUtf8(dir_env)
+                      : QString::fromUtf8(home ? home : "") +
+                            QStringLiteral("/RoguePlay-Data/screenshots/grok/lane30");
+    QDir().mkpath(dir);
+    viewport.grab().save(dir + QLatin1Char('/') + name);
+  };
+  capture(QStringLiteral("eastern_island_offshoot_scene.png"));
+  viewport.set_detail_level(AtlasZoomLevel::Street);
+  capture(QStringLiteral("eastern_island_offshoot_street.png"));
+  viewport.set_detail_level(AtlasZoomLevel::Scene);
+
+  BuildingSite court;
+  court.id = "academy_courtyard";
+  court.title = "Academy Courtyard";
+  court.kind = "courtyard";
+  court.has_world_uv = true;
+  court.world_u = 0.581;
+  court.world_v = 0.254;
+  court.footprint = footprint_for_kind("courtyard");
+  viewport.enter_location("iron_conservatory", "The Iron Conservatory", 0.581, 0.254, 7.5);
+  viewport.set_sites({court});
+  capture(QStringLiteral("iron_conservatory_scene.png"));
+  viewport.set_detail_level(AtlasZoomLevel::Street);
+  capture(QStringLiteral("iron_conservatory_street.png"));
+  viewport.set_detail_level(AtlasZoomLevel::Scene);
+
+  BuildingSite hall;
+  hall.id = "gallery_hall";
+  hall.title = "Gallery Hall";
+  hall.kind = "gallery";
+  hall.has_world_uv = true;
+  hall.world_u = 0.589;
+  hall.world_v = 0.278;
+  hall.footprint = footprint_for_kind("hall");
+  viewport.enter_location("quicksilver_gallery", "Quicksilver Gallery", 0.589, 0.278, 7.5);
+  viewport.set_sites({hall});
+  capture(QStringLiteral("quicksilver_gallery_scene.png"));
+  viewport.set_detail_level(AtlasZoomLevel::Street);
+  capture(QStringLiteral("quicksilver_gallery_street.png"));
+  viewport.set_detail_level(AtlasZoomLevel::Scene);
+
+  viewport.enter_location("high_city", "High City", 0.52, 0.41, 7.5, "Harbour Ward");
+  viewport.set_sites({harbour, temple});
 
   // Toggle Walk / Orbit via Tab key.
   check(viewport.camera_mode() == CameraMode::Orbit, "starts in Orbit mode");

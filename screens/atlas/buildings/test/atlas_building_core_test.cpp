@@ -3,6 +3,10 @@
 
 #include "dashboard/screens/atlas/buildings/atlas_building_model.hpp"
 
+#ifdef RP_BUILDING_TEST_HAS_SCENE
+#include "dashboard/screens/atlas/scene/scene_placement.hpp"
+#endif
+
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -83,6 +87,7 @@ void test_glb_generation_and_discovery(const std::filesystem::path& tmp_root) {
               {
                 "id": "academy_courtyard",
                 "title": "Academy Courtyard",
+                "kind": "courtyard",
                 "world_uv": [0.581, 0.254],
                 "placement_confidence": "overseer",
                 "coord_confidence": "drafted",
@@ -139,6 +144,11 @@ void test_glb_generation_and_discovery(const std::filesystem::path& tmp_root) {
   const int vidx = find_building_index(cat, "velvet_salon");
   const int hidx = find_building_index(cat, "academy_halls");
   EXPECT(cidx >= 0 && cat.buildings[static_cast<std::size_t>(cidx)].has_model);
+  EXPECT(cidx >= 0 && cat.buildings[static_cast<std::size_t>(cidx)].has_world_uv);
+  EXPECT(cidx >= 0 &&
+         std::abs(cat.buildings[static_cast<std::size_t>(cidx)].world_u - 0.581) < 1e-9);
+  EXPECT(cidx >= 0 &&
+         cat.buildings[static_cast<std::size_t>(cidx)].kind == "courtyard");
   EXPECT(cidx >= 0 &&
          cat.buildings[static_cast<std::size_t>(cidx)].placement_confidence == "overseer");
   EXPECT(cidx >= 0 &&
@@ -187,6 +197,26 @@ void test_glb_generation_and_discovery(const std::filesystem::path& tmp_root) {
   }
   const GlbProbeResult pbad = probe_gltf_file(bad_glb);
   EXPECT(!pbad.ok);
+
+  EXPECT(is_lod_or_kit_stem("academy_courtyard_lod1"));
+  EXPECT(is_lod_or_kit_stem("street_surroundings"));
+  EXPECT(!is_lod_or_kit_stem("academy_courtyard"));
+  std::string lod_err;
+  const auto lod1 = reg_dir / "academy_courtyard_lod1.glb";
+  EXPECT(write_architectural_test_glb(lod1, 3, &lod_err, 1));
+  auto cat_lod = discover_region_buildings("iron_conservatory", "", "", "", tmp_root, fake_repo);
+  EXPECT(find_building_index(cat_lod, "academy_courtyard_lod1") < 0);
+
+  const auto lod0p = tmp_root / "lod0.glb";
+  const auto lod2p = tmp_root / "lod2.glb";
+  EXPECT(write_architectural_test_glb(lod0p, 2, &lod_err, 0));
+  EXPECT(write_architectural_test_glb(lod2p, 2, &lod_err, 2));
+  const GlbProbeResult p_lod0 = probe_gltf_file(lod0p);
+  const GlbProbeResult p_lod2 = probe_gltf_file(lod2p);
+  EXPECT(p_lod0.ok && p_lod2.ok);
+  EXPECT(p_lod2.triangle_count < p_lod0.triangle_count);
+  EXPECT(p_lod0.triangle_count <= kLod0MaxTriangles);
+  EXPECT(p_lod2.triangle_count <= kLod2MaxTriangles);
 }
 
 void test_atlas_draft_models(const std::filesystem::path& data, const std::filesystem::path& repo,
@@ -210,6 +240,24 @@ void test_atlas_draft_models(const std::filesystem::path& data, const std::files
     EXPECT(!entry.source.empty());
     EXPECT(probe_gltf_file(path).triangle_count > 0);
   }
+}
+
+void test_world_map_uv_and_overlap(const std::filesystem::path& repo) {
+  std::vector<BuildingEntry> all;
+  const auto wm = repo / "game" / "data" / "world_map" / "world_map.json";
+  EXPECT(load_all_world_map_buildings(wm, all));
+  EXPECT(!all.empty());
+  for (const auto& e : all) {
+    EXPECT(e.has_world_uv);
+  }
+#ifdef RP_BUILDING_TEST_HAS_SCENE
+  using namespace rp::dashboard::atlas_scene;
+  std::vector<BuildingSite> sites;
+  EXPECT(load_world_map_sites(wm, "", sites));
+  place_buildings(sites, 0.5, 0.5);
+  EXPECT(all_coordinates_resolved(sites));
+  EXPECT(find_overlaps(sites).empty());
+#endif
 }
 
 void test_turntable_camera_math() {
@@ -252,6 +300,7 @@ int main(int argc, char** argv) {
   const auto repo = std::filesystem::path(__FILE__).parent_path() / "../../../../..";
   if (argc == 2) test_atlas_draft_models(argv[1], repo, false);
   else test_atlas_draft_models(tmp_root / "drafts", repo, true);
+  test_world_map_uv_and_overlap(repo);
   test_turntable_camera_math();
 
   std::filesystem::remove_all(tmp_root, ec);

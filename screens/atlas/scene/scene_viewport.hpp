@@ -1,16 +1,17 @@
-// Qt 6 Widgets empty placeholder scene viewport for Maps-style continuous zoom (Lane 21).
-// Renders a blank ground plane, sky gradient, and perspective 3D grid (zero street
-// content, crowds, or buildings) with Walk/Orbit camera, keyboard controls,
-// clickable breadcrumb bar, and deep-link export.
+// Qt 6 Widgets street-scene viewport (Lane 21 nav + Lane 30 building placement).
+// Renders sky, cobble ground, Kimi-style surroundings, and buildings placed from
+// Atlas `world_uv`. Walk/Orbit camera, breadcrumbs, deep-link export. No crowds.
 #pragma once
 
 #include <QPointF>
 #include <QString>
 #include <QWidget>
 
+#include <filesystem>
 #include <vector>
 
 #include "scene_nav_model.hpp"
+#include "scene_placement.hpp"
 
 class QHBoxLayout;
 class QLabel;
@@ -48,6 +49,15 @@ class AtlasSceneViewport : public QWidget {
   double location_u() const { return u_; }
   double location_v() const { return v_; }
 
+  void set_repo_root(std::filesystem::path repo_root);
+  void set_world_map_path(std::filesystem::path world_map);
+  void set_sites(std::vector<BuildingSite> sites);
+  void set_detail_level(AtlasZoomLevel level);
+  const std::vector<BuildingSite>& sites() const { return sites_; }
+  const std::vector<SurroundingPiece>& surroundings() const { return surroundings_; }
+  AtlasZoomLevel detail_level() const { return detail_level_; }
+  int placed_building_count() const;
+
  signals:
   void breadcrumb_clicked(int level, double target_zoom);
   void exit_to_map_requested(double target_zoom);
@@ -67,6 +77,8 @@ class AtlasSceneViewport : public QWidget {
   void build_overlay_bar();
   void rebuild_breadcrumbs();
   void update_hud_labels();
+  void reload_placements();
+  std::filesystem::path resolve_world_map() const;
 
   ZoomThresholds thresholds_;
   SceneCamera camera_;
@@ -90,6 +102,13 @@ class AtlasSceneViewport : public QWidget {
   QPushButton* reset_btn_ = nullptr;
   QPushButton* link_btn_ = nullptr;
   QLabel* hud_label_ = nullptr;
+
+  std::filesystem::path repo_root_;
+  std::filesystem::path world_map_path_;
+  std::vector<BuildingSite> sites_;
+  std::vector<SurroundingPiece> surroundings_;
+  AtlasZoomLevel detail_level_ = AtlasZoomLevel::Scene;
+  bool sites_overridden_ = false;
 };
 
 }  // namespace rp::dashboard::atlas_scene

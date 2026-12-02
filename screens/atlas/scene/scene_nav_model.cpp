@@ -223,6 +223,9 @@ LodDescriptor lod_for_level(AtlasZoomLevel level, double zoom, const ZoomThresho
       d.show_district_grid = false;
       d.show_street_markers = false;
       d.show_scene_placeholder = false;
+      d.show_surroundings = false;
+      d.show_buildings = false;
+      d.building_lod = 2;
       d.grid_spacing_meters = 500.0;
       d.detail_alpha = 1.0;
       break;
@@ -232,6 +235,9 @@ LodDescriptor lod_for_level(AtlasZoomLevel level, double zoom, const ZoomThresho
       d.show_district_grid = false;
       d.show_street_markers = false;
       d.show_scene_placeholder = false;
+      d.show_surroundings = false;
+      d.show_buildings = false;
+      d.building_lod = 2;
       d.grid_spacing_meters = 100.0;
       d.detail_alpha = clamp_d(0.35 + 0.65 * prog, 0.0, 1.0);
       break;
@@ -241,6 +247,9 @@ LodDescriptor lod_for_level(AtlasZoomLevel level, double zoom, const ZoomThresho
       d.show_district_grid = true;
       d.show_street_markers = false;
       d.show_scene_placeholder = false;
+      d.show_surroundings = false;
+      d.show_buildings = true;
+      d.building_lod = 2;
       d.grid_spacing_meters = 25.0;
       d.detail_alpha = clamp_d(0.4 + 0.6 * prog, 0.0, 1.0);
       break;
@@ -250,6 +259,9 @@ LodDescriptor lod_for_level(AtlasZoomLevel level, double zoom, const ZoomThresho
       d.show_district_grid = true;
       d.show_street_markers = true;
       d.show_scene_placeholder = false;
+      d.show_surroundings = true;
+      d.show_buildings = true;
+      d.building_lod = 1;
       d.grid_spacing_meters = 5.0;
       d.detail_alpha = clamp_d(0.5 + 0.5 * prog, 0.0, 1.0);
       break;
@@ -259,6 +271,9 @@ LodDescriptor lod_for_level(AtlasZoomLevel level, double zoom, const ZoomThresho
       d.show_district_grid = true;
       d.show_street_markers = true;
       d.show_scene_placeholder = true;
+      d.show_surroundings = true;
+      d.show_buildings = true;
+      d.building_lod = 0;
       d.grid_spacing_meters = 2.0;
       d.detail_alpha = 1.0;
       break;

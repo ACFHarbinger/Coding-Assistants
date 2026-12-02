@@ -1,9 +1,11 @@
 // Qt-free core unit tests for Maps-style continuous zoom into a placeholder scene (Lane 21).
 #include <cmath>
+#include <filesystem>
 #include <iostream>
 #include <string>
 
 #include "scene_nav_model.hpp"
+#include "scene_placement.hpp"
 
 using namespace rp::dashboard::atlas_scene;
 
@@ -58,8 +60,14 @@ int main() {
   check(lod_region.show_region_vignettes && !lod_region.show_district_grid, "region LOD");
   check(lod_district.show_district_grid && !lod_district.show_street_markers, "district LOD");
   check(lod_street.show_street_markers && !lod_street.show_scene_placeholder, "street LOD");
+  check(lod_street.show_surroundings && lod_street.show_buildings && lod_street.building_lod == 1,
+        "street LOD shows box+roof buildings");
   check(lod_scene.show_scene_placeholder && lod_scene.grid_spacing_meters < lod_street.grid_spacing_meters,
         "scene LOD finest grid");
+  check(lod_scene.show_surroundings && lod_scene.show_buildings && lod_scene.building_lod == 0,
+        "scene LOD full buildings");
+  check(lod_district.show_buildings && lod_district.building_lod == 2 && !lod_district.show_surroundings,
+        "district LOD boxes only");
 
   // 3. Smooth cursor-anchored zoom invariant (wheel & pinch).
   SmoothZoomState sz;
@@ -165,6 +173,77 @@ int main() {
         "reject non-atlas deep-link");
   check(!parse_scene_deep_link("rogueplay://atlas/scene?level=invalid", parsed),
         "reject invalid level in deep-link");
+
+  // 7. UV → metres placement, overlap, surroundings (lane 30).
+  double east = 0.0;
+  double south = 0.0;
+  uv_to_east_south(0.885, 0.381, 0.887, 0.368, kStreetMetersPerUv, east, south);
+  check(near(east, (0.885 - 0.887) * kStreetMetersPerUv, 1e-6), "east from du");
+  check(near(south, (0.381 - 0.368) * kStreetMetersPerUv, 1e-6), "south from dv");
+
+  BuildingSite a;
+  a.id = "harbour";
+  a.kind = "harbour_town";
+  a.has_world_uv = true;
+  a.world_u = 0.50;
+  a.world_v = 0.50;
+  a.footprint = footprint_for_kind("harbour_town");
+  BuildingSite b = a;
+  b.id = "temple";
+  b.kind = "temple";
+  b.world_u = 0.50;
+  b.world_v = 0.50;
+  b.footprint = footprint_for_kind("temple");
+  std::vector<BuildingSite> clash{a, b};
+  place_buildings(clash, 0.50, 0.50);
+  check(clash[0].placed && clash[1].placed, "both clash sites place");
+  check(!find_overlaps(clash).empty(), "identical UV footprints overlap");
+
+  BuildingSite c = b;
+  c.id = "far_temple";
+  c.world_u = 0.52;
+  std::vector<BuildingSite> ok{a, c};
+  place_buildings(ok, 0.50, 0.50);
+  check(find_overlaps(ok).empty(), "0.02 UV gap does not overlap at street scale");
+
+  BuildingSite missing;
+  missing.id = "ghost";
+  missing.has_world_uv = false;
+  std::vector<BuildingSite> unresolved{missing};
+  place_buildings(unresolved, 0.5, 0.5);
+  check(!unresolved[0].placed && unresolved[0].skip_reason == "missing world_uv",
+        "missing world_uv is not invented");
+  check(!all_coordinates_resolved(unresolved), "unresolved site fails completeness");
+
+  const auto props = build_surroundings(ok);
+  check(props.size() >= 8, "surroundings include ground, pavement, lamp, crates");
+  bool has_ground = false;
+  bool has_lamp = false;
+  for (const auto& p : props) {
+    if (p.kind == SurroundingKind::Ground) has_ground = true;
+    if (p.kind == SurroundingKind::Lamp) has_lamp = true;
+  }
+  check(has_ground && has_lamp, "Kimi-style ground + lamp present");
+  check(near(footprint_for_kind("harbour_town").east_m, 24.0, 1e-9), "harbour footprint");
+  check(building_lod_for_level(AtlasZoomLevel::Scene) == BuildingLodTier::Full, "scene mesh LOD");
+
+  const auto wm = std::filesystem::path(__FILE__).parent_path() / "../../../../.." /
+                  "game" / "data" / "world_map" / "world_map.json";
+  std::vector<BuildingSite> atlas;
+  if (load_world_map_sites(wm, "", atlas) && !atlas.empty()) {
+    check(!atlas.empty(), "world_map buildings load");
+    bool all_uv = true;
+    for (const auto& s : atlas) {
+      if (!s.has_world_uv) all_uv = false;
+    }
+    check(all_uv, "every world_map building has world_uv");
+    place_buildings(atlas, 0.5, 0.5);
+    check(all_coordinates_resolved(atlas), "every building UV resolves to a placement");
+    const auto hits = find_overlaps(atlas);
+    check(hits.empty(), "no two Atlas buildings overlap at street scale");
+  } else {
+    check(false, "load shipped world_map.json buildings");
+  }
 
   if (g_failures == 0) {
     std::cout << "atlas_scene_core_tests: " << g_checks << " checks passed\n";
