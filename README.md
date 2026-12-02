@@ -25,8 +25,14 @@ PYTHONPATH=. python3 -m unittest discover -s benchmark -v
 
 The native Qt dashboard lives in `dashboard/` and talks only to `http://127.0.0.1:8877` (the
 Tauri/React web dashboard under `dashboard/` was retired in #236).
-`just dashboard` builds and starts the dashboard app, which starts the API itself when
-the port is free. Neither the app nor the API launches ComfyUI or training.
+`just dashboard` builds and starts the dashboard app. The app's **Server** screen
+starts, stops and restarts the API as a child process, attaches to an API already
+running on the configured port instead of launching a second one, and shows
+`/health`, PID, uptime and a live log tail. Launch options (`--host`,
+`--port`, `--cpu-job-cap`, `--session-kind`) are editable in that screen's form;
+auto-start on dashboard open is a persisted setting, off by default. The app only
+ever stops a server it started itself. Neither the app nor the API launches
+ComfyUI or training.
 
 `GET /worktrees` lists every `git worktree list` entry that shares this repo's
 git-common-dir, plus the current read set and write target. `PUT /worktree` with
