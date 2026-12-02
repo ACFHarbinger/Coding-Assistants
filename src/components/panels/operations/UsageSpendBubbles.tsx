@@ -11,10 +11,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { invoke } from "../../../lib/tauri";
 import { OrionOrbitalBubbleChart } from "../../common/telemetry/orion";
 import {
-  EM_DASH,
   OrionFilterChip,
   OrionInteractionProvider,
-  formatMarkValue,
   useOrionInteraction,
   type OrionInteraction,
   type OrionMark,
@@ -22,31 +20,15 @@ import {
 import { nocPanelStyle } from "../../common/telemetry/panel";
 import { NOC_SURFACES } from "../../common/telemetry/tokens";
 import { buildAgentBubbles, type BubbleMeasure } from "../dashboard/orion/bubbleAdapter";
-import { BubbleLayout, BubbleReadout, MeasureToggle, type ReadoutRow } from "../dashboard/orion/BubbleView";
+import { BubbleLayout, BubbleReadout, MeasureToggle } from "../dashboard/orion/BubbleView";
 import { OrionTimelineDrawer } from "../dashboard/orion/OrionTimelineDrawer";
+import { scorecardReadoutRows } from "../dashboard/orion/scorecardReadout";
 import { resolveDrawerTarget, type DrawerResolution } from "../dashboard/orion/timelineEvents";
 import type { TopologyMessage, TopologyMetric, TopologyWake } from "../dashboard/orion/topologyTypes";
-import type { AgentRecord, AgentScorecardRow, BudgetStatus, ScorecardFigure, ScorecardView } from "../hub/types";
+import type { AgentRecord, BudgetStatus, ScorecardView } from "../hub/types";
 
-function figure(label: string, fig: ScorecardFigure | undefined, money = false): ReadoutRow {
-  if (!fig) return { label, value: money ? "" : EM_DASH, provenance: "unknown" };
-  const isCurrency = money && fig.unit === "currency";
-  const value = formatMarkValue({ value: fig.value, unit: isCurrency ? "" : fig.unit, provenance: fig.provenance, money: isCurrency });
-  return { label, value, provenance: fig.provenance };
-}
-
-export function scorecardReadoutRows(row: AgentScorecardRow | undefined): ReadoutRow[] {
-  return [
-    figure("Tokens", row?.tokens),
-    figure("Cost", row?.cost, true),
-    figure("Tasks", row?.task_count),
-    {
-      label: "Budget",
-      value: row && row.budget_spent != null && row.budget_limit != null ? `${row.budget_spent} / ${row.budget_limit} units${row.budget_paused ? " · paused" : ""}` : EM_DASH,
-      provenance: row && row.budget_spent != null ? "measured" : "unknown",
-    },
-  ];
-}
+// The readout rows live with the Work dashboard bubbles, which use the same scorecard row.
+export { scorecardReadoutRows };
 
 export function UsageOrionSection({ agents, children }: { agents: AgentRecord[]; children: ReactNode }) {
   const [agentFilter, setAgentFilter] = useState<string | null>(null);

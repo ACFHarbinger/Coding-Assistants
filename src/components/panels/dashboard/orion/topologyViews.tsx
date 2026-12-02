@@ -22,8 +22,10 @@ export interface TopologyViewDefinition {
   render: (ctx: TopologyViewContext) => ReactNode;
   /** Render even with an empty roster (e.g. workspace-wide ratios). */
   allowEmptyRoster?: boolean;
-  /** Load `hub_get_activity_view` for the selected window (one query per window change, no timer). */
+  /** Load `hub_get_activity_view` for the selected window and agent filter (one query per change, no timer). */
   needsActivity?: boolean;
+  /** Load the `hub_get_scorecard` agent rows into `ctx.scorecard` (one read per data refresh, no timer). */
+  needsScorecard?: boolean;
   /** Agent filter keeps the agent's direct message peers (graph views). */
   filterKeepsPeers?: boolean;
 }
@@ -33,6 +35,6 @@ export const TOPOLOGY_VIEWS: TopologyViewDefinition[] = [
   { id: "radar", label: "Radar Comparison", render: (ctx) => <RadarView ctx={ctx} /> },
   { id: "honeycomb", label: "Honeycomb Matrix", render: (ctx) => <HoneycombView ctx={ctx} /> },
   { id: "rings", label: "Radial Arcs", render: (ctx) => <RingsView ctx={ctx} />, allowEmptyRoster: true },
-  { id: "bubbles", label: "Orbital Bubbles", render: (ctx) => <BubbleView ctx={ctx} /> },
+  { id: "bubbles", label: "Orbital Bubbles", render: (ctx) => <BubbleView ctx={ctx} />, needsScorecard: true },
   { id: "dots", label: "Dot Field", render: (ctx) => <DotFieldView ctx={ctx} />, needsActivity: true },
 ];

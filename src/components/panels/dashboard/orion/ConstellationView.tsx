@@ -5,14 +5,14 @@ import {
 } from "../../../common/telemetry/orion";
 import { hubWindowLabel, inHubWindow, LIFETIME_BUCKET, parseHubTime } from "../../../common/telemetry/orion/hubWindow";
 import { EM_DASH } from "../../../common/telemetry/orion/interaction";
-import type { TopologyMessage, TopologyViewContext, TopologyWake } from "./topologyTypes";
+import { isGoalMessage, type TopologyMessage, type TopologyViewContext, type TopologyWake } from "./topologyTypes";
 
 function latest<T extends { created_at?: string }>(rows: T[]): T | undefined {
   return rows.reduce<T | undefined>((best, row) =>
     !best || (parseHubTime(row.created_at) ?? 0) > (parseHubTime(best.created_at) ?? 0) ? row : best, undefined);
 }
 
-/** Agents as nodes; in-window messages (per sender→recipient pair) and Hub wakes as edges. */
+/** Agents as nodes; in-window messages and goal sends (per sender→recipient pair) and Hub wakes as edges. */
 export function buildConstellation(ctx: TopologyViewContext): { nodes: ConstellationNode[]; edges: ConstellationEdge[] } {
   const { agents, metrics, budgets, messages, wakes } = ctx.data;
   if (agents.length === 0) return { nodes: [], edges: [] };
@@ -69,27 +69,30 @@ export function buildConstellation(ctx: TopologyViewContext): { nodes: Constella
   });
 
   const edges: ConstellationEdge[] = [];
+  // One edge per sender→recipient pair and type; goal sends get their own edge, not a message edge.
   const pairs = new Map<string, TopologyMessage[]>();
   winMessages.forEach((m) => {
     if (m.from_agent === m.to_agent || !ids.has(m.from_agent) || !ids.has(m.to_agent)) return;
-    const key = `${m.from_agent}\u0000${m.to_agent}`;
+    const key = `${isGoalMessage(m) ? "goal" : "msg"}\u0000${m.from_agent}\u0000${m.to_agent}`;
     pairs.set(key, [...(pairs.get(key) ?? []), m]);
   });
   pairs.forEach((rows, key) => {
-    const [from, to] = key.split("\u0000");
+    const [type, from, to] = key.split("\u0000");
+    const goal = type === "goal";
     const last = latest(rows);
+    const id = `${type}:${from}->${to}`;
     edges.push({
-      id: `msg:${from}->${to}`,
+      id,
       source: from,
       target: to,
-      label: `Messages ${from} → ${to}`,
+      label: `${goal ? "Goals" : "Messages"} ${from} → ${to}`,
       active: rows.some((r) => r.status === "pending"),
       mark: {
         kind: "message",
-        id: `msg:${from}->${to}`,
-        label: "Messages",
+        id,
+        label: goal ? "Goals" : "Messages",
         value: rows.length,
-        unit: "messages",
+        unit: goal ? "goals" : "messages",
         bucket: windowLabel,
         provenance: "measured",
         agentId: from,
@@ -130,7 +133,7 @@ export function ConstellationView({ ctx }: { ctx: TopologyViewContext }) {
   return (
     <OrionConstellationGraph
       title="Live Workspace Constellation"
-      subtitle={`Agents, messages, and Hub wakes · ${hubWindowLabel(ctx.windowPreset)} · goals have no timestamped rows and are not drawn`}
+      subtitle={`Agents, messages, goals, and Hub wakes · ${hubWindowLabel(ctx.windowPreset)}`}
       nodes={nodes}
       edges={edges}
     />

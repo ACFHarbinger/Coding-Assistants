@@ -3,7 +3,7 @@ import { hubBucketIndex, hubWindowBuckets, hubWindowLabel, inHubWindow, parseHub
 import { EM_DASH, type OrionMark, type OrionMarkTarget } from "../../../common/telemetry/orion/interaction";
 import { ProvenanceBadge, type ProvenanceKind } from "../../../common/telemetry/gauges";
 import { NOC_SURFACES } from "../../../common/telemetry/tokens";
-import type { TopologyViewContext } from "./topologyTypes";
+import { commandOwner, isGoalMessage, sameAgent, type TopologyViewContext } from "./topologyTypes";
 
 export interface DotFieldCounter {
   label: string;
@@ -21,14 +21,42 @@ interface Cell {
 const FAILED = new Set(["failed"]);
 const PAUSED = new Set(["paused", "input_required", "auth_required"]);
 
+function statusTone(status: string | null | undefined): MatrixCellTone | null {
+  return FAILED.has(status ?? "") ? "crit" : PAUSED.has(status ?? "") ? "warn" : null;
+}
+
 /** Rows are agents, columns are window buckets; color is event count, tone marks failures/pauses. */
 export function buildDotField(ctx: TopologyViewContext): { columns: string[]; rows: MatrixRow[]; counters: DotFieldCounter[] } {
   const { agents, messages, wakes } = ctx.data;
-  const winMessages = messages.filter((m) => inHubWindow(m.created_at, ctx.windowPreset, ctx.now));
-  const winWakes = wakes.filter((w) => inHubWindow(w.created_at, ctx.windowPreset, ctx.now));
+  const inWindow = (ts: string | null | undefined) => inHubWindow(ts, ctx.windowPreset, ctx.now);
+  const winMessages = messages.filter((m) => inWindow(m.created_at));
+  const winWakes = wakes.filter((w) => inWindow(w.created_at));
   const activity = ctx.activity ?? [];
-  const stamps = [...winMessages.map((m) => parseHubTime(m.created_at)), ...winWakes.map((w) => parseHubTime(w.created_at))]
-    .filter((v): v is number => v !== null);
+
+  // In-window tool calls. Under the agent filter only that agent's commands count;
+  // a command in an item shared with other agents cannot be split, so the total becomes a floor.
+  const commands: Array<{ owner: string | null; at: string }> = [];
+  let sharedUnderFilter = false;
+  activity.forEach((item) => {
+    item.commands.forEach((cmd) => {
+      if (!inWindow(cmd.observed_at)) return;
+      const owner = commandOwner(item, cmd);
+      if (ctx.agentFilter && !sameAgent(owner, ctx.agentFilter)) {
+        if (item.agents.some((a) => sameAgent(a, ctx.agentFilter))) sharedUnderFilter = true;
+        return;
+      }
+      commands.push({ owner, at: cmd.observed_at });
+    });
+  });
+  const toned = activity.filter((item) => statusTone(item.status) && inWindow(item.updated_at));
+
+  // The `all` span starts at the earliest event the grid or the footer counts.
+  const stamps = [
+    ...winMessages.map((m) => m.created_at),
+    ...winWakes.map((w) => w.created_at),
+    ...commands.map((c) => c.at),
+    ...toned.map((item) => item.updated_at),
+  ].map(parseHubTime).filter((v): v is number => v !== null);
   const buckets = hubWindowBuckets(ctx.windowPreset, ctx.now, stamps.length ? Math.min(...stamps) : null);
   const width = buckets.labels.length;
   const grid = new Map<string, Cell[]>(agents.map((a) => [a.id, Array.from({ length: width }, () => ({ count: 0, tone: null, latest: null, fromActivity: false }))]));
@@ -50,23 +78,21 @@ export function buildDotField(ctx: TopologyViewContext): { columns: string[]; ro
   });
   winWakes.forEach((w) => add(w.target_agent, w.created_at, w.id ? { kind: "wake", id: w.id } : null));
 
-  let toolCalls = 0;
-  activity.forEach((item) => {
-    item.commands.forEach((cmd) => {
-      if (!inHubWindow(cmd.observed_at, ctx.windowPreset, ctx.now)) return;
-      toolCalls += 1;
-      // Attribute to a row only when the item names exactly one agent.
-      if (item.agents.length === 1) add(item.agents[0], cmd.observed_at, null, true);
-    });
-    const status = item.status ?? "";
-    const tone: MatrixCellTone | null = FAILED.has(status) ? "crit" : PAUSED.has(status) ? "warn" : null;
-    if (!tone) return;
+  // A command lands in a row only when it belongs to exactly one agent.
+  commands.forEach((c) => { if (c.owner) add(c.owner, c.at, null, true); });
+  toned.forEach((item) => {
+    const tone = statusTone(item.status);
     const idx = hubBucketIndex(buckets, item.updated_at);
     item.agents.forEach((agentId) => {
       const cell = grid.get(agentId)?.[idx];
-      if (cell && (cell.tone !== "crit")) cell.tone = tone;
+      if (cell && tone && cell.tone !== "crit") cell.tone = tone;
     });
   });
+
+  // Goal sends are message rows whose body carries the `/goal [GOAL]` marker.
+  const bodiesKnown = winMessages.every((m) => typeof m.body === "string");
+  const goals = bodiesKnown ? winMessages.filter(isGoalMessage).length : 0;
+  const toolCallFloor = ctx.activityTruncated || sharedUnderFilter;
 
   const rows: MatrixRow[] = agents.map((agent) => {
     const cells = grid.get(agent.id)!;
@@ -90,13 +116,15 @@ export function buildDotField(ctx: TopologyViewContext): { columns: string[]; ro
   });
 
   const counters: DotFieldCounter[] = [
-    { label: "Messages", value: winMessages.length.toLocaleString(), provenance: "measured" },
+    // Messages and goals are disjoint: a goal send is counted once, under Goals.
+    { label: "Messages", value: (winMessages.length - goals).toLocaleString(), provenance: "measured" },
     { label: "Wakes", value: winWakes.length.toLocaleString(), provenance: "measured" },
-    // Goal sends are lifetime counters with no timestamped rows, so no windowed value exists.
-    { label: "Goals", value: EM_DASH, provenance: "unknown" },
+    bodiesKnown
+      ? { label: "Goals", value: goals.toLocaleString(), provenance: "measured" }
+      : { label: "Goals", value: EM_DASH, provenance: "unknown" },
     ctx.activity === null
       ? { label: "Tool calls", value: EM_DASH, provenance: "unknown" }
-      : { label: "Tool calls", value: `${ctx.activityTruncated ? "≥ " : ""}${toolCalls.toLocaleString()}`, provenance: ctx.activityTruncated ? "estimated" : "measured" },
+      : { label: "Tool calls", value: `${toolCallFloor ? "≥ " : ""}${commands.length.toLocaleString()}`, provenance: toolCallFloor ? "estimated" : "measured" },
   ];
   return { columns: buckets.labels, rows, counters };
 }
@@ -106,7 +134,7 @@ export function DotFieldView({ ctx }: { ctx: TopologyViewContext }) {
   return (
     <OrionDotMatrixHeatmap
       title="Agent Event Field"
-      subtitle={`Messages, wakes, and tool calls per agent · ${hubWindowLabel(ctx.windowPreset)}`}
+      subtitle={`Messages, goals, wakes, and tool calls per agent · ${hubWindowLabel(ctx.windowPreset)}`}
       columnLabels={columns}
       rows={rows}
       unit="events"

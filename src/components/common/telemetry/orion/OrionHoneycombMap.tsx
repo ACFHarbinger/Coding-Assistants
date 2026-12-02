@@ -37,6 +37,22 @@ export interface OrionHoneycombMapProps {
   metricLabel?: string;
 }
 
+export type HexFilterLevel = "all" | "active" | "alert";
+
+const ALERT_STATUS = new Set<HexCellData["status"]>(["warn", "crit"]);
+
+/**
+ * All/Active/Alert filter. A cell's status tone decides, as it does for colour:
+ * Alert keeps warn and crit, Active also keeps active. Intensity thresholds
+ * apply only to cells without a status.
+ */
+export function hexCellVisible(level: HexFilterLevel, cell: HexCellData | undefined): boolean {
+  if (level === "all") return true;
+  if (!cell) return false;
+  if (cell.status) return ALERT_STATUS.has(cell.status) || (level === "active" && cell.status === "active");
+  return cell.intensity >= (level === "alert" ? 65 : 30);
+}
+
 export function OrionHoneycombMap({
   title = "Honeycomb Situational Matrix",
   subtitle = "Hexagonal topology & active trajectory flows",
@@ -51,7 +67,7 @@ export function OrionHoneycombMap({
 }: OrionHoneycombMapProps) {
   const interaction = useOrionInteraction();
   const [hoveredCoord, setHoveredCoord] = useState<string | null>(null);
-  const [filterLevel, setFilterLevel] = useState<"all" | "active" | "alert">("all");
+  const [filterLevel, setFilterLevel] = useState<HexFilterLevel>("all");
   const filterId = useId();
 
   // Create lookup map for cells by "col,row"
@@ -173,9 +189,7 @@ export function OrionHoneycombMap({
               const intensity = data?.intensity ?? 0;
               const { x, y } = getHexCenter(cIdx, rIdx);
 
-              // Filter logic
-              if (filterLevel === "active" && intensity < 30) return null;
-              if (filterLevel === "alert" && intensity < 65) return null;
+              if (!hexCellVisible(filterLevel, data)) return null;
 
               const isHovered = hoveredCoord === key;
               const fill = getCellFill(intensity, data?.status);
@@ -237,7 +251,7 @@ export function OrionHoneycombMap({
             const color = traj.color || NOC_COLORS.cyan;
 
             return (
-              <g key={traj.id} pointerEvents="none">
+              <g key={traj.id} pointerEvents="none" data-testid="hex-trajectory" data-trajectory-id={traj.id}>
                 <path
                   d={pathD}
                   fill="none"

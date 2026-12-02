@@ -4,7 +4,8 @@
  * never invents them.
  */
 import type { HubWindowPreset } from "../../../common/telemetry/orion/hubWindow";
-import type { ActivityItem } from "../types";
+import type { AgentScorecardRow } from "../../hub/types";
+import type { ActivityCommandRun, ActivityItem } from "../types";
 
 export interface TopologyAgent {
   id: string;
@@ -40,6 +41,8 @@ export interface TopologyMessage {
   kind?: string;
   status: string;
   created_at?: string;
+  /** Stored body from `hub_list_messages`; goal sends start with `/goal [GOAL]`. */
+  body?: string;
 }
 
 export interface TopologyWake {
@@ -73,6 +76,39 @@ export interface TopologyViewContext {
   activity: ActivityItem[] | null;
   /** True when the activity query hit its row limit (counts are a floor). */
   activityTruncated: boolean;
+  /** `hub_get_scorecard` agent rows; null until loaded, on error, or when the view does not ask. */
+  scorecard: AgentScorecardRow[] | null;
+}
+
+/**
+ * Accepted goal sends are stored as message rows whose body is rewritten to
+ * start with `/goal [GOAL]` (crates/hub `goal_delivery_body`).
+ */
+export const GOAL_BODY_PREFIX = "/goal [GOAL]";
+
+export function isGoalMessage(message: TopologyMessage): boolean {
+  return typeof message.body === "string" && message.body.startsWith(GOAL_BODY_PREFIX);
+}
+
+/** Agent ids match case-insensitively, like `ActivityFilter.agent` on the Hub side. */
+export function sameAgent(left: string | null | undefined, right: string | null | undefined): boolean {
+  return Boolean(left && right && left.toLowerCase() === right.toLowerCase());
+}
+
+/** Keep only activity items that name the filtered agent (all items when no filter). */
+export function filterActivity(items: ActivityItem[] | null, agentId: string | null): ActivityItem[] | null {
+  if (!items || !agentId) return items;
+  return items.filter((item) => item.agents.some((a) => sameAgent(a, agentId)));
+}
+
+/**
+ * The one agent a command belongs to: its `attribution` when that names one
+ * of the item's agents, else the item's only agent. Null when shared.
+ */
+export function commandOwner(item: ActivityItem, cmd: ActivityCommandRun): string | null {
+  const attributed = item.agents.find((a) => sameAgent(a, cmd.attribution));
+  if (attributed) return attributed;
+  return item.agents.length === 1 ? item.agents[0] : null;
 }
 
 const TERMINAL_TASK = new Set(["completed", "done", "failed", "cancelled"]);

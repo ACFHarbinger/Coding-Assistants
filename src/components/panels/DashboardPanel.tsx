@@ -46,6 +46,8 @@ interface MessageRecord {
   kind: string;
   status: string;
   created_at: string;
+  /** Goal sends are stored with a `/goal [GOAL]` body (topology goal edges and counter). */
+  body: string;
 }
 interface WakeRecord {
   id: string;

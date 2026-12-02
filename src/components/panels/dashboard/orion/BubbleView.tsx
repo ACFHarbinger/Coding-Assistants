@@ -1,17 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { OrionOrbitalBubbleChart } from "../../../common/telemetry/orion";
-import { EM_DASH } from "../../../common/telemetry/orion/interaction";
-import { ProvenanceBadge, type ProvenanceKind } from "../../../common/telemetry/gauges";
+import { ProvenanceBadge } from "../../../common/telemetry/gauges";
 import { nocCardDenseStyle } from "../../../common/telemetry/panel";
 import { NOC_COLORS, NOC_SURFACES } from "../../../common/telemetry/tokens";
 import { buildAgentBubbles, type BubbleMeasure } from "./bubbleAdapter";
+import { scorecardReadoutRows, type ReadoutRow } from "./scorecardReadout";
 import type { TopologyViewContext } from "./topologyTypes";
 
-export interface ReadoutRow {
-  label: string;
-  value: string;
-  provenance: ProvenanceKind;
-}
+export type { ReadoutRow };
 
 /** Side readout next to a bubble cluster; blank `value` stays blank (missing money). */
 export function BubbleReadout({ title, rows, empty }: { title: string | null; rows: ReadoutRow[]; empty: string }) {
@@ -66,16 +62,8 @@ export function BubbleView({ ctx }: { ctx: TopologyViewContext }) {
   const { agents, metrics, budgets } = ctx.data;
   const bubbles = buildAgentBubbles(agents, metrics, budgets, measure);
   const agent = agents.find((a) => a.id === activeId);
-  const metric = metrics.find((m) => m.agent_id === activeId);
-  const budget = budgets.find((b) => b.agent_id === activeId);
-  const num = (v: number | undefined) => (v === undefined ? EM_DASH : v.toLocaleString());
-  const rows: ReadoutRow[] = [
-    { label: "Provider calls", value: num(metric?.provider_calls), provenance: metric ? "measured" : "unknown" },
-    { label: "Tokens", value: num(metric?.tokens_used), provenance: metric ? "estimated" : "unknown" },
-    { label: "Cached tokens", value: num(metric?.tokens_cached), provenance: metric ? "measured" : "unknown" },
-    { label: "Lines written", value: num(metric?.lines_written), provenance: metric ? "measured" : "unknown" },
-    { label: "Budget", value: budget ? `${budget.spent_units} / ${budget.limit_units} units${budget.paused ? " · paused" : ""}` : EM_DASH, provenance: budget ? "measured" : "unknown" },
-  ];
+  // The side readout is the agent's scorecard row; every figure is unknown until it loads.
+  const row = ctx.scorecard?.find((r) => r.agent_id === activeId);
   return (
     <BubbleLayout
       toolbar={<MeasureToggle value={measure} onChange={setMeasure} />}
@@ -93,7 +81,7 @@ export function BubbleView({ ctx }: { ctx: TopologyViewContext }) {
           />
         </>
       }
-      readout={<BubbleReadout title={agent ? agent.display_name : null} rows={rows} empty="Hover a bubble for its usage row." />}
+      readout={<BubbleReadout title={agent ? `${agent.display_name} · scorecard` : null} rows={scorecardReadoutRows(row)} empty="Hover a bubble for its scorecard row." />}
     />
   );
 }

@@ -12,7 +12,8 @@ import { NOC_COLORS, NOC_SURFACES } from "../../common/telemetry/tokens";
 import { OrionTimelineDrawer } from "./orion/OrionTimelineDrawer";
 import { resolveDrawerTarget, type DrawerResolution } from "./orion/timelineEvents";
 import { TOPOLOGY_VIEWS } from "./orion/topologyViews";
-import { filterTopologyData, type TopologyData, type TopologyViewContext } from "./orion/topologyTypes";
+import { useScorecardRows } from "./orion/scorecardReadout";
+import { filterActivity, filterTopologyData, type TopologyData, type TopologyViewContext } from "./orion/topologyTypes";
 import { useWindowActivity } from "./orion/useWindowActivity";
 
 export interface DashboardTopologyProps extends TopologyData {
@@ -30,7 +31,8 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
   // Captured once per window or data change; nothing ticks on its own.
   const now = useMemo(() => Date.now(), [windowPreset, agents, metrics, budgets, tasks, messages, wakes]);
   const view = TOPOLOGY_VIEWS.find((v) => v.id === activeView) ?? TOPOLOGY_VIEWS[0];
-  const activity = useWindowActivity(Boolean(view.needsActivity), windowPreset, now);
+  const activity = useWindowActivity(Boolean(view.needsActivity), windowPreset, now, agentFilter);
+  const scorecard = useScorecardRows(Boolean(view.needsScorecard), now);
 
   const interaction = useMemo<OrionInteraction>(() => ({
     agentFilter,
@@ -52,8 +54,10 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
     windowPreset,
     now,
     agentFilter,
-    activity: activity.items,
+    // Narrowed here as well as in the query, so a stale unfiltered response never leaks through.
+    activity: filterActivity(activity.items, agentFilter),
     activityTruncated: activity.truncated,
+    scorecard,
   };
   const filterLabel = agentFilter ? agents.find((a) => a.id === agentFilter)?.display_name ?? agentFilter : null;
 
