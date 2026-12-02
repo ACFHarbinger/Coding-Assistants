@@ -60,6 +60,45 @@ int main() {
   check(!parse_training_plan_json("nope", plan), "reject malformed");
   check(!parse_networks_json("{\"variants\": {}}", variants), "reject non-array variants");
 
+  // Workbench L2 run list, detail stream, and launch payload.
+  std::vector<WorkbenchRunSummary> wb_runs;
+  check(parse_workbench_runs_json(
+            R"({"runs": [{"id": "0123456789abcdef", "kind": "train", "name": "lora_v1",
+                          "status": "running", "gpu": true, "gpu_slot": 1,
+                          "latest_step": 12, "checkpoint_count": 2,
+                          "created_at": "2026-12-02T03:00:00Z", "error": ""}]})",
+            wb_runs),
+        "parse workbench runs");
+  check(wb_runs.size() == 1 && wb_runs[0].kind == "train" && wb_runs[0].gpu && wb_runs[0].gpu_slot == 1,
+        "workbench run summary fields");
+
+  WorkbenchRunDetail detail;
+  check(parse_workbench_run_detail_json(
+            R"({"id": "0123456789abcdef", "kind": "finetune", "name": "ft_1",
+                "status": "done", "gpu": true, "gpu_slot": 0, "checkpoint_count": 1,
+                "next_log_seq": 2, "next_metric_seq": 1, "next_checkpoint_seq": 1,
+                "logs": [{"seq": 1, "stream": "stdout", "line": "hello"}],
+                "metrics": [{"seq": 1, "step": 5, "values": {"loss": 0.42}}],
+                "checkpoints": [{"seq": 1, "step": 5, "path": "/tmp/step5.safetensors"}]})",
+            detail),
+        "parse workbench run detail");
+  check(detail.logs.size() == 1 && detail.logs[0].line == "hello", "detail logs");
+  check(detail.metrics.size() == 1 && detail.metrics[0].step == 5 &&
+            detail.metrics[0].summary.find("loss=") != std::string::npos,
+        "detail metrics");
+  check(detail.checkpoints.size() == 1 && detail.checkpoints[0].path == "/tmp/step5.safetensors",
+        "detail checkpoints");
+  check(is_terminal_run_status("done") && is_terminal_run_status("failed") &&
+            !is_terminal_run_status("running"),
+        "terminal status check");
+
+  const std::string launch_json =
+      build_workbench_launch_payload("train", "lora_smoke", true, 1, true, {"task=train"});
+  check(launch_json.find("\"kind\":\"train\"") != std::string::npos &&
+            launch_json.find("\"gpu_slot\":1") != std::string::npos &&
+            launch_json.find("\"dry_run\":true") != std::string::npos,
+        "launch payload");
+
   if (failures == 0) std::cout << "training_core_tests OK\n";
   return failures == 0 ? 0 : 1;
 }

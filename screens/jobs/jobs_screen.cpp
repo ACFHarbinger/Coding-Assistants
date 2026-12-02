@@ -258,6 +258,67 @@ void JobQueueWidget::build_ui() {
   rp::dashboard::common::LayoutStore::bind_splitter("jobs", "main", split, {310, 330, 460});
   outer->addWidget(split, 1);
 
+  // Workbench L2 Runs monitor (solver, comfyui, train, finetune).
+  auto* wb_box = new QGroupBox("Workbench L2 Runs (Solver / ComfyUI / Train)", this);
+  auto* wb_l = new QVBoxLayout(wb_box);
+  wb_l->setSpacing(6);
+  auto* wb_bar = new QHBoxLayout();
+  wb_kind_combo_ = new QComboBox(wb_box);
+  wb_kind_combo_->addItems({"solver", "comfyui", "train", "finetune"});
+  wb_name_edit_ = new QLineEdit(wb_box);
+  wb_name_edit_->setPlaceholderText("run-name");
+  wb_name_edit_->setText("solver-run");
+  wb_gpu_check_ = new QCheckBox("GPU", wb_box);
+  wb_gpu_check_->setChecked(false);
+  wb_slot_spin_ = new QSpinBox(wb_box);
+  wb_slot_spin_->setRange(0, 7);
+  wb_slot_spin_->setPrefix("slot ");
+  wb_dry_run_check_ = new QCheckBox("Dry-run", wb_box);
+  wb_dry_run_check_->setChecked(true);
+  auto* wb_launch_btn = new QPushButton("Launch", wb_box);
+  auto* wb_stop_btn = new QPushButton("Stop", wb_box);
+  auto* wb_refresh_btn = new QPushButton("Refresh", wb_box);
+  wb_bar->addWidget(wb_kind_combo_);
+  wb_bar->addWidget(wb_name_edit_, 1);
+  wb_bar->addWidget(wb_gpu_check_);
+  wb_bar->addWidget(wb_slot_spin_);
+  wb_bar->addWidget(wb_dry_run_check_);
+  wb_bar->addWidget(wb_launch_btn);
+  wb_bar->addWidget(wb_stop_btn);
+  wb_bar->addWidget(wb_refresh_btn);
+  wb_l->addLayout(wb_bar);
+
+  auto* wb_body = new QHBoxLayout();
+  wb_runs_list_ = new QListWidget(wb_box);
+  wb_runs_list_->setMaximumHeight(130);
+  wb_body->addWidget(wb_runs_list_, 1);
+
+  auto* wb_tabs = new QTabWidget(wb_box);
+  wb_tabs->setMaximumHeight(140);
+  wb_logs_view_ = new QPlainTextEdit(wb_tabs);
+  wb_logs_view_->setReadOnly(true);
+  wb_metrics_list_ = new QListWidget(wb_tabs);
+  wb_ckpts_list_ = new QListWidget(wb_tabs);
+  wb_tabs->addTab(wb_logs_view_, "Logs");
+  wb_tabs->addTab(wb_metrics_list_, "Metrics");
+  wb_tabs->addTab(wb_ckpts_list_, "Checkpoints");
+  wb_body->addWidget(wb_tabs, 2);
+  wb_l->addLayout(wb_body);
+  outer->addWidget(wb_box);
+
+  wb_poll_timer_ = new QTimer(this);
+  wb_poll_timer_->setInterval(1500);
+  connect(wb_poll_timer_, &QTimer::timeout, this,
+          [this]() { poll_selected_workbench_job(false); });
+  connect(wb_launch_btn, &QPushButton::clicked, this, &JobQueueWidget::launch_workbench_job);
+  connect(wb_stop_btn, &QPushButton::clicked, this, &JobQueueWidget::stop_selected_workbench_job);
+  connect(wb_refresh_btn, &QPushButton::clicked, this, &JobQueueWidget::load_workbench_jobs);
+  connect(wb_runs_list_, &QListWidget::currentRowChanged, this, [this](int row) {
+    if (row < 0 || row >= static_cast<int>(wb_jobs_.size())) return;
+    selected_wb_id_ = wb_jobs_[static_cast<size_t>(row)].id;
+    poll_selected_workbench_job(true);
+  });
+
   restoring_layout_ = true;
   {
     using rp::dashboard::common::LayoutStore;
@@ -391,6 +452,7 @@ void JobQueueWidget::reload() {
   });
 
   QNetworkReply* jobs_rep = nam_.get(make_req(base_url_, "/jobs", auth_header_));
+  load_workbench_jobs();
   connect(jobs_rep, &QNetworkReply::finished, this, [this, jobs_rep]() {
     const QByteArray body = jobs_rep->readAll();
     const int st = jobs_rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -682,6 +744,132 @@ void JobQueueWidget::set_filters_and_sort(JobFilter filter, const QString& searc
   }
   search_edit_->setText(search);
   if (int idx = sort_combo_->findData(sort_order); idx >= 0) sort_combo_->setCurrentIndex(idx);
+}
+
+void JobQueueWidget::load_workbench_jobs() {
+  QNetworkReply* rep = nam_.get(make_req(base_url_, "/workbench/runs", auth_header_));
+  connect(rep, &QNetworkReply::finished, this, [this, rep]() {
+    const QByteArray body = rep->readAll();
+    const int st = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+      std::vector<WorkbenchJobRecord> parsed;
+      if (parse_workbench_jobs_json(std::string_view(body.constData(), body.size()), parsed)) {
+        wb_jobs_ = std::move(parsed);
+        refresh_workbench_list();
+        if (!selected_wb_id_.empty()) poll_selected_workbench_job(true);
+      }
+    }
+    rep->deleteLater();
+  });
+}
+
+void JobQueueWidget::refresh_workbench_list() {
+  wb_runs_list_->blockSignals(true);
+  wb_runs_list_->clear();
+  int select_row = -1;
+  for (size_t i = 0; i < wb_jobs_.size(); ++i) {
+    const auto& r = wb_jobs_[i];
+    const QString gpu_tag =
+        r.gpu ? QStringLiteral(" [GPU:%1]").arg(r.gpu_slot) : QStringLiteral(" [CPU]");
+    wb_runs_list_->addItem(
+        QStringLiteral("[%1] %2 · %3%4 (ckpts: %5)")
+            .arg(QString::fromStdString(r.status),
+                 QString::fromStdString(r.kind),
+                 QString::fromStdString(r.name),
+                 gpu_tag)
+            .arg(r.checkpoint_count));
+    if (r.id == selected_wb_id_) select_row = static_cast<int>(i);
+  }
+  if (select_row >= 0) {
+    wb_runs_list_->setCurrentRow(select_row);
+  } else if (!wb_jobs_.empty() && selected_wb_id_.empty()) {
+    selected_wb_id_ = wb_jobs_[0].id;
+    wb_runs_list_->setCurrentRow(0);
+  }
+  wb_runs_list_->blockSignals(false);
+}
+
+void JobQueueWidget::poll_selected_workbench_job(bool reset_cursors) {
+  if (selected_wb_id_.empty()) return;
+  if (reset_cursors) {
+    wb_log_seq_ = 0;
+    wb_metric_seq_ = 0;
+    wb_ckpt_seq_ = 0;
+    wb_logs_view_->clear();
+    wb_metrics_list_->clear();
+    wb_ckpts_list_->clear();
+  }
+  const QString path =
+      QStringLiteral("/workbench/runs/%1?since_log=%2&since_metric=%3&since_checkpoint=%4")
+          .arg(QString::fromStdString(selected_wb_id_))
+          .arg(wb_log_seq_)
+          .arg(wb_metric_seq_)
+          .arg(wb_ckpt_seq_);
+  QNetworkReply* rep = nam_.get(make_req(base_url_, path, auth_header_));
+  connect(rep, &QNetworkReply::finished, this, [this, rep]() {
+    const QByteArray body = rep->readAll();
+    const int st = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+      WorkbenchJobRecord rec;
+      WorkbenchJobStream stream;
+      if (parse_workbench_job_detail_json(std::string_view(body.constData(), body.size()),
+                                          rec, stream)) {
+        wb_log_seq_ = stream.next_log_seq;
+        wb_metric_seq_ = stream.next_metric_seq;
+        wb_ckpt_seq_ = stream.next_checkpoint_seq;
+        for (const auto& line : stream.log_lines) {
+          wb_logs_view_->appendPlainText(QString::fromStdString(line));
+        }
+        for (const auto& m : stream.metric_lines) {
+          wb_metrics_list_->addItem(QString::fromStdString(m));
+        }
+        for (const auto& c : stream.checkpoint_paths) {
+          wb_ckpts_list_->addItem(QString::fromStdString(c));
+        }
+        if (rec.is_terminal()) {
+          wb_poll_timer_->stop();
+        } else if (!wb_poll_timer_->isActive()) {
+          wb_poll_timer_->start();
+        }
+      }
+    }
+    rep->deleteLater();
+  });
+}
+
+void JobQueueWidget::launch_workbench_job() {
+  const std::string kind = wb_kind_combo_->currentText().toStdString();
+  const std::string name = wb_name_edit_->text().trimmed().isEmpty()
+      ? (kind + "-run")
+      : wb_name_edit_->text().trimmed().toStdString();
+  const std::string payload = build_workbench_job_payload(
+      kind, name, wb_gpu_check_->isChecked(), wb_slot_spin_->value(),
+      wb_dry_run_check_->isChecked(), {});
+  post_json("/workbench/runs", payload, [this](const QByteArray& body) {
+    WorkbenchJobRecord rec;
+    WorkbenchJobStream stream;
+    if (parse_workbench_job_detail_json(std::string_view(body.constData(), body.size()),
+                                        rec, stream)) {
+      selected_wb_id_ = rec.id;
+      set_feedback(QStringLiteral("Launched workbench %1 run %2.")
+                       .arg(QString::fromStdString(rec.kind),
+                            QString::fromStdString(rec.name)),
+                   false);
+      load_workbench_jobs();
+    }
+  });
+}
+
+void JobQueueWidget::stop_selected_workbench_job() {
+  if (selected_wb_id_.empty()) return;
+  const QString path =
+      QStringLiteral("/workbench/runs/%1/stop").arg(QString::fromStdString(selected_wb_id_));
+  post_json(path, "{}", [this](const QByteArray&) {
+    set_feedback(QStringLiteral("Requested stop for workbench run %1.")
+                     .arg(QString::fromStdString(selected_wb_id_)),
+                 false);
+    load_workbench_jobs();
+  });
 }
 
 #if RP_JOBS_HAS_SCREEN_IFACE

@@ -41,9 +41,59 @@ struct BrowseResult {
   std::vector<std::string> images;
 };
 
+struct WorkbenchLogLine {
+  int seq = 0;
+  std::string stream;
+  std::string line;
+};
+
+struct WorkbenchMetricPoint {
+  int seq = 0;
+  int step = -1;
+  std::string summary;
+};
+
+struct WorkbenchCheckpoint {
+  int seq = 0;
+  int step = -1;
+  std::string path;
+};
+
+struct WorkbenchRunSummary {
+  std::string id;
+  std::string kind;
+  std::string name;
+  std::string status;
+  bool gpu = false;
+  int gpu_slot = -1;
+  int latest_step = -1;
+  int checkpoint_count = 0;
+  std::string created_at;
+  std::string error;
+};
+
+struct WorkbenchRunDetail {
+  WorkbenchRunSummary summary;
+  std::vector<WorkbenchLogLine> logs;
+  std::vector<WorkbenchMetricPoint> metrics;
+  std::vector<WorkbenchCheckpoint> checkpoints;
+  int next_log_seq = 0;
+  int next_metric_seq = 0;
+  int next_checkpoint_seq = 0;
+};
+
 bool parse_training_plan_json(const std::string& body, TrainingPlan& out);
 bool parse_networks_json(const std::string& body, std::vector<NetworkVariant>& out);
 bool parse_browse_json(const std::string& body, BrowseResult& out);
+bool parse_workbench_runs_json(const std::string& body, std::vector<WorkbenchRunSummary>& out);
+bool parse_workbench_run_detail_json(const std::string& body, WorkbenchRunDetail& out);
+std::string build_workbench_launch_payload(const std::string& kind,
+                                           const std::string& name,
+                                           bool gpu,
+                                           int gpu_slot,
+                                           bool dry_run,
+                                           const std::vector<std::string>& overrides);
+bool is_terminal_run_status(const std::string& status);
 
 // "/browse?path=<url-encoded>"; an empty path lists the home directory.
 std::string browse_url(const std::string& path);
