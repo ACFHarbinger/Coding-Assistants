@@ -261,9 +261,11 @@ function drawSankey(env, container) {
   s.setAttribute("aria-label", `Sankey of ${m.links.length} flows across ${cols.length} columns`);
   const d = chartDefs(s, w, h);
   const padT = 8, padB = 8;
-  const cardW = Math.max(84, Math.min(150, (w / cols.length) * 0.5));
+  const cardW = Math.min(150, Math.max(56, (w / cols.length) * 0.5));
   const usableH = h - padT - padB;
-  const minH = 38, gap = 12;
+  const maxN = Math.max(...cols.map((c) => m.nodes.filter((n) => n.column === c).length));
+  const gap = maxN > 8 ? 4 : maxN > 5 ? 8 : 12;
+  const minH = Math.max(12, Math.min(38, (usableH - gap * (maxN - 1)) / maxN));
   // Scale k (px per unit) so every column fits with card minimums.
   let k = Infinity;
   for (const c of cols) {
@@ -278,7 +280,8 @@ function drawSankey(env, container) {
     k = Math.min(k, kk);
   }
   k = Math.max(0.05, k);
-  const step = cols.length > 1 ? (w - cardW) / (cols.length - 1) : 0;
+  const tailW = Math.max(cardW, 116); // room for the last column's label chip
+  const step = cols.length > 1 ? (w - tailW) / (cols.length - 1) : 0;
   for (const c of cols) {
     const col = m.nodes.filter((n) => n.column === c);
     // order within a column: by mean source position (keeps ribbons straight), then by value
@@ -311,7 +314,7 @@ function drawSankey(env, container) {
   const gRib = svg("g", { class: "ribbons" });
   const gNode = svg("g", { class: "nodes" });
   s.append(gRib, gNode);
-  const tFor = (x) => (w - cardW > 0 ? x / (w - cardW) : 0);
+  const tFor = (x) => (w - tailW > 0 ? x / (w - tailW) : 0);
   const totalOf = new Map(m.nodes.map((n) => [n, n.out]));
   for (const l of m.links) {
     const x0 = l.s.x + cardW, x1 = l.t.x, th = l.v * k;
@@ -329,6 +332,7 @@ function drawSankey(env, container) {
     path.addEventListener("mouseleave", () => highlight(s, null));
     gRib.append(path);
   }
+  const lastCol = cols[cols.length - 1];
   for (const n of m.nodes) {
     const c = rampColor(tFor(n.x));
     const g = svg("g", { class: "node", transform: `translate(${n.x},${n.y})`, tabindex: 0, role: "img",
@@ -337,15 +341,24 @@ function drawSankey(env, container) {
     // translucent glowing band (height = value) bridging the in- and out-ribbons,
     // with a solid label chip on top so text never sits on the glow
     const bh = Math.max(3, n.bar), by = (n.h - bh) / 2;
-    const chipH = 38, chipY = (n.h - chipH) / 2;
+    const compact = minH < 34;
+    const chipW = Math.max(cardW - 16, Math.min(100, (n.column === lastCol ? tailW : step) - 28));
+    const chipH = compact ? Math.min(minH, 22) : 38, chipY = (n.h - chipH) / 2;
     g.append(
       svg("rect", { x: 0, y: by, width: cardW, height: bh, rx: Math.min(10, bh / 2), fill: d.line(0, 0, cardW, 0, c, c, 0.28, 0.12) }),
       svg("rect", { x: 0, y: by, width: 5, height: bh, rx: 2.5, fill: c, filter: d.glow }),
       svg("rect", { x: cardW - 3, y: by, width: 3, height: n.out ? bh : 0, rx: 1.5, fill: c, opacity: 0.7 }),
-      svg("rect", { class: "node-card", x: 10, y: chipY, width: cardW - 16, height: chipH, rx: 10,
+      svg("rect", { class: "node-card", x: 10, y: chipY, width: chipW, height: chipH, rx: Math.min(10, chipH / 2),
         stroke: c, "stroke-opacity": 0.35, "stroke-width": 1 }));
-    g.append(svg("text", { class: "node-label", x: 20, y: chipY + 15, text: fit(n.label, cardW - 34, 6) }),
-      svg("text", { class: "node-value", x: 20, y: chipY + 31, text: fmtInt(n.value) }));
+    if (compact) {
+      // one line: value then a short label (full label in the tooltip)
+      g.append(svg("text", { class: "node-label", x: 16, y: chipY + chipH / 2 + 4 },
+        svg("tspan", { class: "node-value", "font-size": 12, text: fmtInt(n.value) }),
+        svg("tspan", { dx: 4, text: fit(n.label, chipW - 14 - 7 * String(fmtInt(n.value)).length, 5.8) })));
+    } else {
+      g.append(svg("text", { class: "node-label", x: 20, y: chipY + 15, text: fit(n.label, chipW - 18, 5.8) }),
+        svg("text", { class: "node-value", x: 20, y: chipY + 31, text: fmtInt(n.value) }));
+    }
     const stopped = n.in - n.out;
     bindTip(g, () => ({ title: n.label, rows: [["in", fmtInt(n.in)], ["out", fmtInt(n.out)],
       ...(stopped > 0 ? [["stopped here", fmtInt(stopped)]] : [])] }));
@@ -433,12 +446,19 @@ function drawNetwork(env, container) {
   if (!container) {
     clear(headline, el("span", { class: "cap", text:
       `${agents.length} agents · ${targets.filter((t) => t.kind === "lane").length} lanes · ${targets.filter((t) => t.kind === "path").length} paths. `
-      + "Edges are weighted by how often an agent's bus posts name a lane or path (claims, releases and other posts)." }));
+      + "Edges are weighted by how often an agent's bus posts name a lane or path (claims, releases and other posts)."
+      + (targets.length > netCap(stage.getBoundingClientRect().width)
+        ? ` Showing the ${netCap(stage.getBoundingClientRect().width)} busiest lanes/paths; the centre number and agent rings count all ${fmtInt(targets.length)}.` : "") }));
     renderNetworkSide(agents, targets);
   }
 
   const { s, w, h } = stageSvg(stage);
-  s.setAttribute("aria-label", `Radial network: ${agents.length} agents, ${targets.length} lanes and paths, ${fmtInt(total)} links`);
+  // Draw at most the heaviest N lanes/paths (the route allows 60); the side list ranks them all.
+  const cap = netCap(w);
+  const T = targets.slice().sort((x, y) => y.w - x.w).slice(0, cap);
+  const shown = new Set(T);
+  const LK = links.filter((l) => shown.has(l.b));
+  s.setAttribute("aria-label", `Radial network: ${agents.length} agents, ${T.length} of ${targets.length} lanes and paths, ${fmtInt(total)} links`);
   const d = chartDefs(s, w, h);
   const cx = w / 2, cy = h / 2;
   const R = Math.min(w / 2 - 110, h / 2 - 44);
@@ -447,25 +467,25 @@ function drawNetwork(env, container) {
 
   // agents evenly on the inner ring
   agents.forEach((a, i) => { a.ang = -Math.PI / 2 + (i * 2 * Math.PI) / agents.length; });
-  // targets ordered by the weighted circular mean of their agents' angles, then spaced evenly
-  for (const t of targets) {
+  // T ordered by the weighted circular mean of their agents' angles, then spaced evenly
+  for (const t of T) {
     let sx = 0, sy = 0;
-    for (const l of links) if (l.b === t) { sx += Math.cos(l.a.ang) * l.w; sy += Math.sin(l.a.ang) * l.w; }
+    for (const l of LK) if (l.b === t) { sx += Math.cos(l.a.ang) * l.w; sy += Math.sin(l.a.ang) * l.w; }
     t.pref = Math.atan2(sy, sx);
   }
-  targets.sort((x, y) => norm(x.pref) - norm(y.pref) || (x.kind === "lane" ? -1 : 1));
-  const off = targets.length ? targets[0].pref : 0;
-  targets.forEach((t, i) => { t.ang = off + (i * 2 * Math.PI) / targets.length; });
+  T.sort((x, y) => norm(x.pref) - norm(y.pref) || (x.kind === "lane" ? -1 : 1));
+  const off = T.length ? T[0].pref : 0;
+  T.forEach((t, i) => { t.ang = off + (i * 2 * Math.PI) / T.length; });
   // rotate the whole target ring to best line up with preferred angles
   let best = 0, bestErr = Infinity;
   for (let k = 0; k < 36; k++) {
-    const rot = (k / 36) * (2 * Math.PI / Math.max(1, targets.length));
-    const err = targets.reduce((a, t) => a + angDist(t.ang + rot, t.pref) * t.w, 0);
+    const rot = (k / 36) * (2 * Math.PI / Math.max(1, T.length));
+    const err = T.reduce((a, t) => a + angDist(t.ang + rot, t.pref) * t.w, 0);
     if (err < bestErr) { bestErr = err; best = rot; }
   }
-  targets.forEach((t) => { t.ang += best; });
-  const maxT = Math.max(...targets.map((t) => t.w));
-  for (const t of targets) {
+  T.forEach((t) => { t.ang += best; });
+  const maxT = Math.max(...T.map((t) => t.w));
+  for (const t of T) {
     const f = Math.sqrt(t.w / maxT);
     t.r = t.kind === "lane" ? 9 + f * 15 : 5 + f * 7;
     t.color = t.kind === "lane" ? ACCENTS.violet[1] : ACCENTS.amber[1];
@@ -478,7 +498,7 @@ function drawNetwork(env, container) {
   s.append(svg("circle", { cx, cy, r: R, fill: "none", stroke: "rgba(160,170,230,.07)", "stroke-dasharray": "2 6" }),
     svg("circle", { cx, cy, r: Ra, fill: "none", stroke: "rgba(160,170,230,.06)" }));
 
-  // centre: dense concentric tick rings; the outer one is split by each agent's share of links
+  // centre: dense concentric tick rings; the outer one is split by each agent's share of LK
   const gC = svg("g", { class: "centre", "aria-hidden": "true" });
   const TICKS = 120;
   let acc = 0;
@@ -504,10 +524,10 @@ function drawNetwork(env, container) {
     svg("text", { class: "micro-svg", x: cx, y: cy + fs * 0.3 + 18, "text-anchor": "middle", text: "BUS LINKS" }));
 
   // edges
-  const maxL = Math.max(...links.map((l) => l.w));
+  const maxL = Math.max(...LK.map((l) => l.w));
   const gE = svg("g", { class: "edges" });
   s.append(gE);
-  for (const l of links) {
+  for (const l of LK) {
     const mx = (l.a.x + l.b.x) / 2, my = (l.a.y + l.b.y) / 2;
     const qx = mx + (cx - mx) * 0.22, qy = my + (cy - my) * 0.22;
     const sw = 1 + Math.sqrt(l.w / maxL) * 7;
@@ -523,12 +543,12 @@ function drawNetwork(env, container) {
   }
   function hl(set) {
     s.classList.toggle("hovering", Boolean(set));
-    for (const l of links) l.el.classList.toggle("hot", Boolean(set) && set.includes(l));
+    for (const l of LK) l.el.classList.toggle("hot", Boolean(set) && set.includes(l));
   }
 
-  // targets (lanes = large orbs, paths = small rounded squares)
-  for (const t of targets) {
-    const g = svg("g", { class: "node", tabindex: 0, role: "img", "aria-label": `${t.kind} ${t.label}: ${fmtInt(t.w)} links` });
+  // T (lanes = large orbs, paths = small rounded squares)
+  for (const t of T) {
+    const g = svg("g", { class: "node", tabindex: 0, role: "img", "aria-label": `${t.kind} ${t.label}: ${fmtInt(t.w)} LK` });
     g.append(svg("circle", { cx: t.x, cy: t.y, r: t.r * 2.1, fill: d.radial(t.color, 0.5) }));
     if (t.kind === "lane") {
       g.append(svg("circle", { cx: t.x, cy: t.y, r: t.r, fill: d.line(t.x - t.r, t.y - t.r, t.x + t.r, t.y + t.r, t.color0, t.color), filter: d.glow }),
@@ -544,7 +564,7 @@ function drawNetwork(env, container) {
     const dy = Math.abs(c) < 0.3 ? (sn > 0 ? 12 : -14) : 0;
     g.append(svg("text", { class: t.kind === "lane" ? "lbl-strong" : "lbl", x: lx, y: ly + dy + 4, "text-anchor": anchor, text: fit(t.label, Math.max(110, Math.min(170, w / 2 - R - 30))) }),
       svg("text", { class: "lbl-muted", x: lx, y: ly + dy + 18, "text-anchor": anchor, text: fmtInt(t.w) }));
-    const mine = links.filter((l) => l.b === t);
+    const mine = LK.filter((l) => l.b === t);
     bindTip(g, () => ({ title: t.label, rows: [["kind", t.kind], ["links", fmtInt(t.w)],
       ...mine.sort((x, y) => y.w - x.w).slice(0, 6).map((l) => [l.a.label, fmtInt(l.w)])] }));
     g.addEventListener("mouseenter", () => hl(mine));
@@ -552,9 +572,9 @@ function drawNetwork(env, container) {
     s.append(g);
   }
 
-  // agents: satellites with a ring gauge (share of the busiest agent's links)
+  // agents: satellites with a ring gauge (share of the busiest agent's LK)
   for (const a of agents) {
-    const g = svg("g", { class: "node", tabindex: 0, role: "img", "aria-label": `agent ${a.label}: ${fmtInt(a.w)} links` });
+    const g = svg("g", { class: "node", tabindex: 0, role: "img", "aria-label": `agent ${a.label}: ${fmtInt(a.w)} LK` });
     const rg = a.r + 6, circ = 2 * Math.PI * rg, frac = a.w / maxAgent;
     g.append(svg("circle", { cx: a.x, cy: a.y, r: a.r * 2.2, fill: d.radial(a.color, 0.45) }),
       svg("circle", { cx: a.x, cy: a.y, r: rg, fill: "none", stroke: "rgba(160,170,230,.14)", "stroke-width": 3 }),
@@ -565,9 +585,10 @@ function drawNetwork(env, container) {
     const sn = Math.sin(a.ang);
     // label toward the centre side would collide with the tick ring; put it outward-ish below
     const ly = a.y + (sn >= -0.2 ? rg + 16 : -(rg + 18));
-    g.append(svg("text", { class: "lbl", x: a.x, y: ly, "text-anchor": "middle", text: fit(a.label, 110) }),
+    const room = Math.max(48, Math.min(120, (2 * Math.PI * Ra) / agents.length - 10));
+    g.append(svg("text", { class: "lbl", x: a.x, y: ly, "text-anchor": "middle", text: fit(a.label, room) }),
       svg("text", { class: "lbl-muted", x: a.x, y: ly + 13, "text-anchor": "middle", text: `${fmtInt(a.w)}` }));
-    const mine = links.filter((l) => l.a === a);
+    const mine = LK.filter((l) => l.a === a);
     bindTip(g, () => ({ title: a.label, rows: [["links", fmtInt(a.w)], ["share of all", fmtPct((a.w / total) * 100)],
       ...Object.entries(a.kinds).sort((x, y) => y[1] - x[1]).map(([k, v]) => [k, fmtInt(v)])] }));
     g.addEventListener("mouseenter", () => hl(mine));
@@ -576,16 +597,18 @@ function drawNetwork(env, container) {
   }
   return true;
 }
+/** How many lanes/paths the radial view draws at a given stage width (route allows 60). */
+function netCap(w) { return w < 900 ? 14 : 20; }
 function norm(a) { const t = a % (2 * Math.PI); return t < 0 ? t + 2 * Math.PI : t; }
 function angDist(a, b) { const x = Math.abs(norm(a) - norm(b)); return Math.min(x, 2 * Math.PI - x); }
 
 function renderNetworkSide(agents, targets) {
   const p1 = panel(shell.right, { micro: "RANKED", title: "Most active agents", aside: "links" });
   p1.body.append(rankedList(agents.map((a, i) => ({ label: a.label, value: a.w, accent: accentName(i),
-    title: Object.entries(a.kinds).map(([k, v]) => `${k} ${v}`).join(" · ") })), { limit: 8, format: fmtInt }));
+    title: Object.entries(a.kinds).map(([k, v]) => `${k} ${v}`).join(" · ") })), { limit: 6, format: fmtInt }));
   const p2 = panel(shell.right, { micro: "RANKED", title: "Busiest lanes and paths", aside: "links" });
   p2.body.append(rankedList(targets.map((t) => ({ label: t.label, value: t.w, accent: t.kind === "lane" ? "violet" : "amber" })),
-    { limit: 7, format: fmtInt }));
+    { limit: 6, format: fmtInt }));
   p2.body.append(el("div", { class: "flow-legend", style: "margin-top:10px" },
     el("span", {}, el("span", { class: "dot", style: `background:${ACCENTS.violet[1]}` }), "lane"),
     el("span", {}, el("span", { class: "dot", style: `background:${ACCENTS.amber[1]};border-radius:2px` }), "path")));
@@ -691,6 +714,8 @@ function drawMachines(env, container) {
     const p = svg("path", { class: "ribbon", d: `M${x0},${y0} Q${qx},${qy} ${x1},${y1}`, fill: "none", stroke, "stroke-width": forward ? 2.2 : 1.6,
       "stroke-dasharray": forward ? null : "5 5", "marker-end": `url(#${arrowId})`, opacity: 0.75 });
     edgeEls.push({ t, el: p });
+    p.addEventListener("mouseenter", () => { s.classList.add("hovering"); p.classList.add("hot"); });
+    p.addEventListener("mouseleave", () => { s.classList.remove("hovering"); p.classList.remove("hot"); });
     bindTip(p, () => ({ title: `${pretty(t.from)} → ${pretty(t.to)}`,
       rows: [t.event && t.event !== t.to ? ["event", pretty(t.event)] : null, forward ? "moves forward" : "goes back or sideways"].filter(Boolean) }));
     gE.append(p);
