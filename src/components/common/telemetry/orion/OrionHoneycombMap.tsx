@@ -1,6 +1,7 @@
 import { useState, useId, useMemo } from "react";
 import { nocCardDenseStyle, nocPanelStyle } from "../panel";
 import { NOC_COLORS, NOC_SURFACES, NOC_TYPOGRAPHY } from "../tokens";
+import { OrionMarkHud, orionMarkProps, useOrionInteraction, type OrionMark } from "./interaction";
 
 export interface HexCellData {
   col: number;
@@ -10,6 +11,8 @@ export interface HexCellData {
   metric?: string;
   status?: "idle" | "ok" | "active" | "warn" | "crit";
   service?: string;
+  /** Live provenance + interaction contract (#382). */
+  mark?: OrionMark;
 }
 
 export interface HexTrajectory {
@@ -30,6 +33,8 @@ export interface OrionHoneycombMapProps {
   width?: number;
   height?: number;
   hexRadius?: number;
+  /** HUD label for `metric`. */
+  metricLabel?: string;
 }
 
 export function OrionHoneycombMap({
@@ -42,7 +47,9 @@ export function OrionHoneycombMap({
   width = 560,
   height = 360,
   hexRadius = 18,
+  metricLabel = "Load",
 }: OrionHoneycombMapProps) {
+  const interaction = useOrionInteraction();
   const [hoveredCoord, setHoveredCoord] = useState<string | null>(null);
   const [filterLevel, setFilterLevel] = useState<"all" | "active" | "alert">("all");
   const filterId = useId();
@@ -82,7 +89,13 @@ export function OrionHoneycombMap({
   };
 
   const getCellFill = (intensity: number, status?: string) => {
-    if (status === "crit" || intensity >= 85) return NOC_COLORS.crit;
+    // A provided status is authoritative; intensity only colors status-less cells.
+    if (status === "idle") return "rgba(148, 163, 184, 0.35)";
+    if (status === "crit") return NOC_COLORS.crit;
+    if (status === "warn") return NOC_COLORS.warn;
+    if (status === "active") return NOC_COLORS.purple;
+    if (status === "ok") return NOC_COLORS.cyan;
+    if (intensity >= 85) return NOC_COLORS.crit;
     if (status === "warn" || intensity >= 65) return NOC_COLORS.warn;
     if (status === "active" || intensity >= 40) return NOC_COLORS.purple;
     if (status === "ok" || intensity >= 15) return NOC_COLORS.cyan;
@@ -175,9 +188,10 @@ export function OrionHoneycombMap({
               return (
                 <g
                   key={key}
+                  {...orionMarkProps(data?.mark, interaction)}
                   tabIndex={0}
                   role="gridcell"
-                  aria-label={`Cell [${cIdx},${rIdx}] ${intensity}%`}
+                  aria-label={data?.service ? `${data.service} ${intensity}%` : `Cell [${cIdx},${rIdx}] ${intensity}%`}
                   onMouseEnter={() => setHoveredCoord(key)}
                   onMouseLeave={() => setHoveredCoord(null)}
                   onFocus={() => setHoveredCoord(key)}
@@ -274,9 +288,10 @@ export function OrionHoneycombMap({
             </div>
             {activeHoveredCell.metric && (
               <div style={{ fontSize: "0.72rem", color: NOC_SURFACES.textSecondary, marginTop: "0.2rem" }}>
-                Load: {activeHoveredCell.metric}
+                {metricLabel}: {activeHoveredCell.metric}
               </div>
             )}
+            {activeHoveredCell.mark && <OrionMarkHud mark={activeHoveredCell.mark} />}
           </div>
         )}
       </div>

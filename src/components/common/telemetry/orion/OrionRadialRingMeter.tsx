@@ -1,6 +1,8 @@
 import { useState, useId } from "react";
 import { nocCardDenseStyle, nocPanelStyle } from "../panel";
 import { NOC_COLORS, NOC_SURFACES, NOC_TYPOGRAPHY } from "../tokens";
+import { ProvenanceBadge } from "../gauges";
+import { EM_DASH, orionMarkProps, useOrionInteraction, type OrionMark } from "./interaction";
 
 export interface RadialRing {
   id: string;
@@ -9,6 +11,8 @@ export interface RadialRing {
   color: string;
   valueText?: string;
   detail?: string;
+  /** Live provenance + interaction contract (#382). Unknown marks read as an em dash. */
+  mark?: OrionMark;
 }
 
 export interface OrionRadialRingMeterProps {
@@ -28,9 +32,9 @@ export function OrionRadialRingMeter({
   title = "Telemetry Arc Composite",
   subtitle = "Multi-tier concentric utilization & bandwidth arcs",
   rings,
-  centerLabel = "System Health",
-  centerValue = "98.2%",
-  centerSubtext = "Nominal",
+  centerLabel = "Ratio",
+  centerValue = EM_DASH,
+  centerSubtext = "",
   size = 320,
   strokeWidth = 10,
   trackGap = 6,
@@ -38,6 +42,9 @@ export function OrionRadialRingMeter({
 }: OrionRadialRingMeterProps) {
   const [hoveredRingId, setHoveredRingId] = useState<string | null>(null);
   const filterId = useId();
+  const interaction = useOrionInteraction();
+  const pctText = (ring: RadialRing) =>
+    ring.mark && (ring.mark.provenance === "unknown" || ring.mark.value === null) ? EM_DASH : `${ring.percent}%`;
 
   const cx = size / 2;
   const cy = size / 2;
@@ -137,6 +144,8 @@ export function OrionRadialRingMeter({
               return (
                 <g
                   key={g.id}
+                  {...orionMarkProps(g.mark, interaction)}
+                  className="orion-anim"
                   opacity={isDimmed ? 0.25 : 1}
                   onMouseEnter={() => setHoveredRingId(g.id)}
                   onMouseLeave={() => setHoveredRingId(null)}
@@ -164,6 +173,7 @@ export function OrionRadialRingMeter({
                     strokeLinecap="round"
                     transform={`rotate(-90 ${cx} ${cy})`}
                     filter={isHovered ? `url(#ring-glow-${filterId})` : undefined}
+                    className="orion-anim"
                     style={{ transition: "stroke-dasharray 240ms ease, stroke-width 140ms ease" }}
                   />
                 </g>
@@ -199,7 +209,7 @@ export function OrionRadialRingMeter({
                 margin: "0.1rem 0",
               }}
             >
-              {activeRing ? `${activeRing.percent}%` : centerValue}
+              {activeRing ? pctText(activeRing) : centerValue}
             </span>
             <span style={{ fontSize: "0.72rem", color: activeRing ? NOC_COLORS.cyan : NOC_COLORS.ok, fontWeight: 600 }}>
               {activeRing?.valueText || centerSubtext}
@@ -215,9 +225,11 @@ export function OrionRadialRingMeter({
               return (
                 <div
                   key={ring.id}
+                  {...orionMarkProps(ring.mark, interaction)}
+                  className="orion-anim"
                   tabIndex={0}
                   role="button"
-                  aria-label={`${ring.label}: ${ring.percent}%`}
+                  aria-label={`${ring.label}: ${pctText(ring)}`}
                   onMouseEnter={() => setHoveredRingId(ring.id)}
                   onMouseLeave={() => setHoveredRingId(null)}
                   onFocus={() => setHoveredRingId(ring.id)}
@@ -255,11 +267,17 @@ export function OrionRadialRingMeter({
                           {ring.detail}
                         </div>
                       )}
+                      {ring.mark && (
+                        <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.66rem", color: NOC_SURFACES.textMuted, marginTop: "0.15rem" }}>
+                          <span>{ring.mark.bucket}</span>
+                          <ProvenanceBadge provenance={ring.mark.provenance} />
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div style={{ textAlign: "right" }}>
                     <span className="tabular-nums" style={{ fontSize: "0.85rem", fontWeight: 700, color: ring.color }}>
-                      {ring.percent}%
+                      {pctText(ring)}
                     </span>
                     {ring.valueText && (
                       <div className="tabular-nums" style={{ fontSize: "0.68rem", color: NOC_SURFACES.textSecondary }}>

@@ -1,0 +1,138 @@
+import {
+  OrionConstellationGraph,
+  type ConstellationEdge,
+  type ConstellationNode,
+} from "../../../common/telemetry/orion";
+import { hubWindowLabel, inHubWindow, LIFETIME_BUCKET, parseHubTime } from "../../../common/telemetry/orion/hubWindow";
+import { EM_DASH } from "../../../common/telemetry/orion/interaction";
+import type { TopologyMessage, TopologyViewContext, TopologyWake } from "./topologyTypes";
+
+function latest<T extends { created_at?: string }>(rows: T[]): T | undefined {
+  return rows.reduce<T | undefined>((best, row) =>
+    !best || (parseHubTime(row.created_at) ?? 0) > (parseHubTime(best.created_at) ?? 0) ? row : best, undefined);
+}
+
+/** Agents as nodes; in-window messages (per sender→recipient pair) and Hub wakes as edges. */
+export function buildConstellation(ctx: TopologyViewContext): { nodes: ConstellationNode[]; edges: ConstellationEdge[] } {
+  const { agents, metrics, budgets, messages, wakes } = ctx.data;
+  if (agents.length === 0) return { nodes: [], edges: [] };
+  const windowLabel = hubWindowLabel(ctx.window);
+  const ids = new Set(agents.map((a) => a.id));
+  const winMessages = messages.filter((m) => inHubWindow(m.created_at, ctx.window, ctx.now));
+  const winWakes = wakes.filter((w) => inHubWindow(w.created_at, ctx.window, ctx.now));
+  const activeIds = new Set<string>();
+  winMessages.forEach((m) => { activeIds.add(m.from_agent); activeIds.add(m.to_agent); });
+  winWakes.forEach((w) => activeIds.add(w.target_agent));
+
+  const core: ConstellationNode = {
+    id: "hub",
+    label: "Hub",
+    role: "Shared Hub",
+    tier: 0,
+    status: "ok",
+    metric: `${agents.length} agents`,
+    metricLabel: "Roster",
+    mark: { kind: "hub", id: "hub", label: "Agents", value: agents.length, unit: "agents", bucket: "current roster", provenance: "measured" },
+  };
+
+  const nodes: ConstellationNode[] = agents.map((agent, idx) => {
+    const metric = metrics.find((m) => m.agent_id === agent.id);
+    const budget = budgets.find((b) => b.agent_id === agent.id);
+    const status: ConstellationNode["status"] = budget?.paused ? "crit" : activeIds.has(agent.id) ? "cyan" : "idle";
+    return {
+      id: agent.id,
+      label: agent.display_name,
+      role: budget?.paused ? "Paused by budget" : activeIds.has(agent.id) ? `Active (${windowLabel})` : `Quiet (${windowLabel})`,
+      tier: 1,
+      angle: (idx * 360) / Math.max(1, agents.length),
+      distance: 0.62,
+      status,
+      metric: metric ? `${metric.provider_calls.toLocaleString()} calls` : EM_DASH,
+      metricLabel: "Provider calls",
+      data: {
+        "Lines written": metric ? metric.lines_written : EM_DASH,
+        "Tokens (est.)": metric ? metric.tokens_used : EM_DASH,
+        Budget: budget ? `${budget.spent_units}/${budget.limit_units}` : EM_DASH,
+      },
+      mark: {
+        kind: "agent",
+        id: agent.id,
+        label: "Provider calls",
+        value: metric ? metric.provider_calls : null,
+        unit: "calls",
+        bucket: LIFETIME_BUCKET,
+        provenance: metric ? "measured" : "unknown",
+        agentId: agent.id,
+        target: { kind: "agent", id: agent.id },
+      },
+    };
+  });
+
+  const edges: ConstellationEdge[] = [];
+  const pairs = new Map<string, TopologyMessage[]>();
+  winMessages.forEach((m) => {
+    if (m.from_agent === m.to_agent || !ids.has(m.from_agent) || !ids.has(m.to_agent)) return;
+    const key = `${m.from_agent}\u0000${m.to_agent}`;
+    pairs.set(key, [...(pairs.get(key) ?? []), m]);
+  });
+  pairs.forEach((rows, key) => {
+    const [from, to] = key.split("\u0000");
+    const last = latest(rows);
+    edges.push({
+      id: `msg:${from}->${to}`,
+      source: from,
+      target: to,
+      label: `Messages ${from} → ${to}`,
+      active: rows.some((r) => r.status === "pending"),
+      mark: {
+        kind: "message",
+        id: `msg:${from}->${to}`,
+        label: "Messages",
+        value: rows.length,
+        unit: "messages",
+        bucket: windowLabel,
+        provenance: "measured",
+        agentId: from,
+        target: last?.id ? { kind: "message", id: last.id } : null,
+      },
+    });
+  });
+  const wakesByTarget = new Map<string, TopologyWake[]>();
+  winWakes.forEach((w) => {
+    if (ids.has(w.target_agent)) wakesByTarget.set(w.target_agent, [...(wakesByTarget.get(w.target_agent) ?? []), w]);
+  });
+  wakesByTarget.forEach((rows, to) => {
+    const last = latest(rows);
+    edges.push({
+      id: `wake:${to}`,
+      source: "hub",
+      target: to,
+      label: `Hub wakes → ${to}`,
+      active: rows.some((r) => r.status === "pending"),
+      mark: {
+        kind: "wake",
+        id: `wake:${to}`,
+        label: "Wakes",
+        value: rows.length,
+        unit: "wakes",
+        bucket: windowLabel,
+        provenance: "measured",
+        agentId: to,
+        target: last?.id ? { kind: "wake", id: last.id } : null,
+      },
+    });
+  });
+  return { nodes: [core, ...nodes], edges };
+}
+
+export function ConstellationView({ ctx }: { ctx: TopologyViewContext }) {
+  const { nodes, edges } = buildConstellation(ctx);
+  return (
+    <OrionConstellationGraph
+      title="Live Workspace Constellation"
+      subtitle={`Agents, messages, and Hub wakes · ${hubWindowLabel(ctx.window)} · goals have no timestamped rows and are not drawn`}
+      nodes={nodes}
+      edges={edges}
+    />
+  );
+}

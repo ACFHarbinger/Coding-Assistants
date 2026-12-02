@@ -81,6 +81,15 @@
   }
 }
 
+/* Orion live charts (#381/#382): no non-essential motion under reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .orion-anim,
+  .orion-anim * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
 * {
   box-sizing: border-box;
   margin: 0;

@@ -15,7 +15,8 @@ export type TimelineEventStatus =
   | "in_progress"
   | "paused"
   | "failed"
-  | "pending";
+  | "pending"
+  | "cancelled";
 
 export interface TaskTimelineEvent {
   id: string;

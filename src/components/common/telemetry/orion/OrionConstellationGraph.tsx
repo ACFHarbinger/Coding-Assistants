@@ -1,6 +1,7 @@
 import { useState, useId, useMemo } from "react";
 import { nocCardDenseStyle, nocPanelStyle } from "../panel";
 import { NOC_COLORS, NOC_SURFACES, NOC_TYPOGRAPHY } from "../tokens";
+import { OrionMarkHud, orionMarkProps, useOrionInteraction, type OrionMark } from "./interaction";
 
 export interface ConstellationNode {
   id: string;
@@ -13,6 +14,10 @@ export interface ConstellationNode {
   metric?: string;
   metricLabel?: string;
   data?: Record<string, string | number>;
+  /** Live provenance + interaction contract (#382). */
+  mark?: OrionMark;
+  /** Draw a soft glow (e.g. a live harness process). Static, no animation. */
+  glow?: boolean;
 }
 
 export interface ConstellationEdge {
@@ -22,6 +27,8 @@ export interface ConstellationEdge {
   strength?: number;
   label?: string;
   active?: boolean;
+  /** Live provenance + interaction contract (#382). */
+  mark?: OrionMark;
 }
 
 export interface OrionConstellationGraphProps {
@@ -45,7 +52,9 @@ export function OrionConstellationGraph({
 }: OrionConstellationGraphProps) {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
   const filterId = useId();
+  const interaction = useOrionInteraction();
 
   const cx = width / 2;
   const cy = height / 2;
@@ -116,6 +125,7 @@ export function OrionConstellationGraph({
   }, [activeFocusId, edges]);
 
   const selectedNode = nodes.find((n) => n.id === (hoveredNodeId || selectedNodeId));
+  const hoveredEdge = hoveredEdgeId ? edges.find((e) => e.id === hoveredEdgeId) : undefined;
 
   const getStatusColor = (status: ConstellationNode["status"]) => {
     switch (status) {
@@ -243,9 +253,30 @@ export function OrionConstellationGraph({
             const isHighlighted = connectedEdgeIds.has(e.id);
             const isDimmed = activeFocusId !== null && !isHighlighted;
 
+            const edgeProps = orionMarkProps(e.mark, interaction);
             return (
-              <g key={e.id} opacity={isDimmed ? 0.18 : 1} style={{ transition: "opacity 160ms ease" }}>
+              <g key={e.id} className="orion-anim" opacity={isDimmed ? 0.18 : 1} style={{ transition: "opacity 160ms ease" }}>
+                {e.mark && (
+                  <line
+                    {...edgeProps}
+                    x1={srcPos.x}
+                    y1={srcPos.y}
+                    x2={tgtPos.x}
+                    y2={tgtPos.y}
+                    stroke="transparent"
+                    strokeWidth={10}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`${e.mark.label}: ${e.source} to ${e.target}`}
+                    onMouseEnter={() => setHoveredEdgeId(e.id)}
+                    onMouseLeave={() => setHoveredEdgeId(null)}
+                    onFocus={() => setHoveredEdgeId(e.id)}
+                    onBlur={() => setHoveredEdgeId(null)}
+                    style={{ cursor: "pointer", outline: "none" }}
+                  />
+                )}
                 <line
+                  pointerEvents="none"
                   x1={srcPos.x}
                   y1={srcPos.y}
                   x2={tgtPos.x}
@@ -270,19 +301,25 @@ export function OrionConstellationGraph({
             const statusColor = getStatusColor(node.status);
             const isCore = node.tier === 0;
 
+            const markProps = orionMarkProps(node.mark, interaction);
             return (
               <g
                 key={node.id}
+                {...markProps}
+                className="orion-anim"
                 tabIndex={0}
                 role="button"
                 aria-label={`${node.label} (${node.status})`}
                 opacity={isDimmed ? 0.28 : 1}
-                onClick={() => {
+                onClick={(evt) => {
                   setSelectedNodeId(node.id === selectedNodeId ? null : node.id);
                   onNodeClick?.(node);
+                  markProps.onClick?.(evt);
                 }}
                 onKeyDown={(evt) => {
-                  if (evt.key === "Enter" || evt.key === " ") {
+                  if (markProps.onKeyDown) {
+                    markProps.onKeyDown(evt);
+                  } else if (evt.key === "Enter" || evt.key === " ") {
                     evt.preventDefault();
                     setSelectedNodeId(node.id === selectedNodeId ? null : node.id);
                     onNodeClick?.(node);
@@ -290,10 +327,12 @@ export function OrionConstellationGraph({
                 }}
                 onMouseEnter={() => setHoveredNodeId(node.id)}
                 onMouseLeave={() => setHoveredNodeId(null)}
+                onFocus={() => setHoveredNodeId(node.id)}
+                onBlur={() => setHoveredNodeId(null)}
                 style={{ cursor: "pointer", outline: "none", transition: "opacity 160ms ease" }}
               >
                 {/* Outer luminous glow aura for focused or core nodes */}
-                {(isCore || isFocused) && (
+                {(isCore || isFocused || node.glow) && (
                   <circle
                     cx={pos.x}
                     cy={pos.y}
@@ -353,6 +392,15 @@ export function OrionConstellationGraph({
           })}
         </svg>
 
+        {hoveredEdge?.mark && !selectedNode && (
+          <div style={{ ...nocCardDenseStyle, position: "absolute", top: "12px", right: "12px", background: "rgba(9, 14, 26, 0.92)", border: `1px solid ${NOC_COLORS.cyan}`, minWidth: "170px", zIndex: 10, pointerEvents: "none" }}>
+            <span style={{ fontSize: "0.8rem", fontWeight: 700, color: NOC_SURFACES.textPrimary }}>
+              {hoveredEdge.label ?? `${hoveredEdge.source} \u2192 ${hoveredEdge.target}`}
+            </span>
+            <OrionMarkHud mark={hoveredEdge.mark} />
+          </div>
+        )}
+
         {/* Selected / Hovered Node HUD telemetry card */}
         {selectedNode && (
           <div
@@ -395,6 +443,7 @@ export function OrionConstellationGraph({
                 {selectedNode.metricLabel || "Metric"}: {selectedNode.metric}
               </div>
             )}
+            {selectedNode.mark && <OrionMarkHud mark={selectedNode.mark} accent={getStatusColor(selectedNode.status)} />}
             {selectedNode.data && (
               <div style={{ marginTop: "0.4rem", display: "flex", flexDirection: "column", gap: "0.15rem", borderTop: `1px solid ${NOC_SURFACES.border}`, paddingTop: "0.35rem" }}>
                 {Object.entries(selectedNode.data).map(([k, v]) => (

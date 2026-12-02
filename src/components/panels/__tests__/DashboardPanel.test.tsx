@@ -119,7 +119,7 @@ describe("DashboardPanel roster enroll (U22 / #225)", () => {
     fireEvent.click(topologyTab);
 
     expect(screen.getByTestId("dashboard-orion-topology")).toBeTruthy();
-    expect(screen.getByText("Orion Telemetry Topology & Multi-Agent Matrix")).toBeTruthy();
+    expect(screen.getByText("Orion Hub Topology")).toBeTruthy();
     expect(screen.getByTestId("orion-constellation-graph")).toBeTruthy();
   });
 });
