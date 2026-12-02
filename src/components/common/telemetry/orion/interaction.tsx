@@ -15,11 +15,11 @@ import { nocCardDenseStyle } from "../panel";
 import { NOC_COLORS, NOC_SURFACES } from "../tokens";
 import { HUB_WINDOW_PRESETS, type HubWindowPreset } from "./hubWindow";
 
-export type OrionMarkKind = "agent" | "message" | "wake" | "goal" | "task" | "bucket" | "provider" | "ratio" | "hub";
+export type OrionMarkKind = "agent" | "message" | "wake" | "goal" | "task" | "bucket" | "provider" | "ratio" | "hub" | "worktree" | "file";
 
-/** What a left click opens in the D1 timeline drawer. */
+/** What a left click opens in the D1 timeline drawer (`activity`: a file touch or command row, #386). */
 export interface OrionMarkTarget {
-  kind: "agent" | "message" | "wake" | "task";
+  kind: "agent" | "message" | "wake" | "task" | "activity";
   id: string;
 }
 

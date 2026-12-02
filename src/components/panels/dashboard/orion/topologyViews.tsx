@@ -21,6 +21,7 @@ import { DotFieldView } from "./DotFieldView";
 import { HoneycombView } from "./HoneycombView";
 import { RadarView, RingsView } from "./RatioViews";
 import type { TopologyViewContext } from "./topologyTypes";
+import { WorkspaceMapView } from "./WorkspaceMapView";
 
 export interface TopologyViewDefinition {
   /** Stable id (also the `data-view` attribute). */
@@ -45,4 +46,5 @@ export const TOPOLOGY_VIEWS: TopologyViewDefinition[] = [
   { id: "rings", label: "Radial Arcs", render: (ctx) => <RingsView ctx={ctx} />, allowEmptyRoster: true },
   { id: "bubbles", label: "Orbital Bubbles", render: (ctx) => <BubbleView ctx={ctx} />, needsScorecard: true },
   { id: "dots", label: "Dot Field", render: (ctx) => <DotFieldView ctx={ctx} />, needsActivity: true },
+  { id: "workspace-map", label: "Workspace Map", render: (ctx) => <WorkspaceMapView ctx={ctx} />, needsActivity: true, allowEmptyRoster: true },
 ];
