@@ -89,6 +89,7 @@ add_subdirectory(screens/review)
 add_subdirectory(screens/tasks)
 add_subdirectory(screens/overview)
 add_subdirectory(screens/jobs)
+add_subdirectory(screens/hpo)
 add_subdirectory(screens/research)
 add_subdirectory(screens/workbench)
 add_subdirectory(screens/library)
@@ -170,6 +171,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     tasks_qt
     overview_qt
     jobs_qt
+    hpo_qt
     research_qt
     workbench_qt
     library_qt

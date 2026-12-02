@@ -42,6 +42,7 @@
 #include "dashboard/screens/gallery/register.hpp"
 #include "dashboard/screens/inspect/register.hpp"
 #include "dashboard/screens/jobs/register.hpp"
+#include "dashboard/screens/hpo/register.hpp"
 #include "dashboard/screens/library/register.hpp"
 #include "dashboard/screens/media/register.hpp"
 #include "dashboard/screens/overview/register.hpp"
@@ -353,6 +354,9 @@ void MainWindow::register_default_screens() {
   reg(desc_or("research", "Research", "Creation & Pipeline",
               "Research journals, experiment runs with side-by-side images, and launching new runs"),
       [this]() { return research::create_research_screen(stack_); });
+  reg(desc_or("hpo", "HPO Studies", "Creation & Pipeline",
+              "Read-only HPO studies: Pareto front, parameter importance, trials, and trial images"),
+      [this]() { return hpo::create_hpo_screen(stack_); });
   reg(desc_or("workbench", "Graph Builder", "Creation & Pipeline",
               "ML-model & solver node editor validated against L0 rp-component@1 with L2 config export"),
       [this]() { return workbench::create_workbench_screen(stack_); });
