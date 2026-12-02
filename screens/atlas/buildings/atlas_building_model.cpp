@@ -259,8 +259,19 @@ std::filesystem::path resolve_default_data_root() {
   return {};
 }
 
+std::filesystem::path resolve_models_override_root() {
+  const char* env = std::getenv(kModelsOverrideEnv);
+  if (!env || !*env) return {};
+  const std::filesystem::path p(env);
+  std::error_code ec;
+  if (!std::filesystem::is_directory(p, ec)) return {};
+  return p;
+}
+
 std::string provenance_label(ProvenanceKind kind) {
   switch (kind) {
+    case ProvenanceKind::StagedPreview:
+      return "staged preview (RP_ATLAS_MODELS_DIR, not for game/)";
     case ProvenanceKind::NcInternalOnly:
       return "nc_internal_only (not for game/)";
     case ProvenanceKind::RepoCleared:
@@ -279,6 +290,8 @@ std::string lighting_preset_label(LightingPreset preset) {
       return "Warm Salon";
     case LightingPreset::Clay:
       return "Clay";
+    case LightingPreset::Dusk:
+      return "Dusk";
   }
   return "Moonlit";
 }
@@ -576,7 +589,8 @@ GlbProbeResult probe_gltf_file(const std::filesystem::path& path) {
 RegionBuildingsCatalog discover_region_buildings(
     std::string_view region_id, std::string_view region_title,
     std::string_view placement_confidence, std::string_view coord_confidence,
-    const std::filesystem::path& data_root, const std::filesystem::path& repo_root) {
+    const std::filesystem::path& data_root, const std::filesystem::path& repo_root,
+    const std::filesystem::path& override_root) {
   RegionBuildingsCatalog cat;
   cat.region_id = sanitize_slug(region_id);
   cat.region_title = region_title.empty() ? humanize_slug(cat.region_id) : std::string(region_title);
@@ -666,6 +680,24 @@ RegionBuildingsCatalog discover_region_buildings(
       if (is_gltf_extension(de.path())) files.push_back(de.path());
     }
     std::sort(files.begin(), files.end());
+    // Also the per-building folder layout `<id>/<id>.glb` (how staged Blender output under
+    // temp/renders/models/atlas/ is laid out, with LODs and stats.json in that folder).
+    // Flat files sort first, so a flat `<id>.glb` beats a nested one in the same root.
+    std::vector<std::filesystem::path> nested;
+    for (const auto& de : std::filesystem::directory_iterator(dir, ec)) {
+      if (ec) break;
+      if (!de.is_directory(ec)) continue;
+      const std::string sub = de.path().filename().string();
+      for (const char* ext : {".glb", ".gltf"}) {
+        const auto cand = de.path() / (sub + ext);
+        if (std::filesystem::is_regular_file(cand, ec)) {
+          nested.push_back(cand);
+          break;
+        }
+      }
+    }
+    std::sort(nested.begin(), nested.end());
+    files.insert(files.end(), nested.begin(), nested.end());
 
     for (const auto& f : files) {
       const std::string fname = f.filename().string();
@@ -681,7 +713,9 @@ RegionBuildingsCatalog discover_region_buildings(
       }
       entry.title = humanize_slug(f.stem().string());
       entry.file_path = f;
-      entry.display_path = display_prefix + fname;
+      entry.display_path = display_prefix + (f.parent_path() == dir
+                                                 ? fname
+                                                 : f.parent_path().filename().string() + "/" + fname);
       entry.provenance = prov;
       entry.has_model = true;
       entry.file_size_bytes = probe.file_size_bytes;
@@ -692,13 +726,21 @@ RegionBuildingsCatalog discover_region_buildings(
     }
   };
 
+  // Precedence: dev override, then repo-cleared, then the nc_internal_only data dir.
+  // `seen_ids` keeps the first folder's entry for an id.
+  if (!override_root.empty()) {
+    scan_dir(override_root / cat.region_id, ProvenanceKind::StagedPreview,
+             std::string("$") + kModelsOverrideEnv + "/" + cat.region_id + "/");
+  }
+  if (!repo_root.empty()) {
+    scan_dir(repo_root / "game" / "art" / "models" / "atlas" / cat.region_id,
+             ProvenanceKind::RepoCleared, "game/art/models/atlas/" + cat.region_id + "/");
+  }
   if (!data_root.empty()) {
     scan_dir(data_root / "atlas" / "models" / cat.region_id, ProvenanceKind::NcInternalOnly,
              "$ROGUE_PLAY_DATA/atlas/models/" + cat.region_id + "/");
   }
   if (!repo_root.empty()) {
-    scan_dir(repo_root / "game" / "art" / "models" / "atlas" / cat.region_id,
-             ProvenanceKind::RepoCleared, "game/art/models/atlas/" + cat.region_id + "/");
 
     // Merge optional spatial/confidence metadata from `game/data/world_map/world_map.json`
     // (U8a #283). Enriches existing disk models and surfaces declared pending buildings.

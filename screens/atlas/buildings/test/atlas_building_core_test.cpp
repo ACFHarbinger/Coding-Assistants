@@ -1,6 +1,7 @@
 // Qt-free unit tests for the Lore Atlas 3D Building Model Viewer core (#278 U6, #285 U8c).
 // Runs in both full Qt builds and `core-only` (Qt-free) builds.
 
+#include "dashboard/screens/atlas/buildings/atlas_building_mesh.hpp"
 #include "dashboard/screens/atlas/buildings/atlas_building_model.hpp"
 
 #ifdef RP_BUILDING_TEST_HAS_SCENE
@@ -8,6 +9,7 @@
 #endif
 
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -18,8 +20,10 @@ namespace {
 using namespace rp::dashboard::atlas_buildings;
 
 int g_failures = 0;
+int g_checks = 0;
 
 void check(bool cond, const char* expr, int line) {
+  ++g_checks;
   if (!cond) {
     std::cerr << "FAIL line " << line << ": " << expr << "\n";
     ++g_failures;
@@ -286,6 +290,254 @@ void test_turntable_camera_math() {
   EXPECT(std::abs(snap.yaw_deg - dest.yaw_deg) < 1e-6);
 }
 
+// GLB mesh reader: counts match the header probe, bounds match the writer's geometry,
+// node transforms apply, corrupt input fails cleanly.
+void test_glb_mesh_reader(const std::filesystem::path& tmp_root) {
+  const auto p = tmp_root / "mesh" / "hall.glb";
+  std::string err;
+  EXPECT(write_architectural_test_glb(p, 2, &err, 0));
+  MeshData mesh;
+  EXPECT(load_glb_mesh(p, mesh, &err));
+  const GlbProbeResult probe = probe_gltf_file(p);
+  EXPECT(probe.ok && mesh.triangle_count() == probe.triangle_count);
+  EXPECT(mesh.positions.size() == static_cast<std::size_t>(mesh.triangle_count()) * 9);
+  EXPECT(mesh.materials.size() == 3);  // StoneMasonry, WarmLanternGlass, default
+  EXPECT(std::abs(mesh.materials[1].emissive[0] - 0.82f) < 1e-3f);
+  // Variant 2 body is 10 m wide on a 0 m floor; the roof overhang is 10.6 m; crane at -6.3.
+  EXPECT(std::abs(mesh.bounds_min.y) < 1e-4);
+  EXPECT(mesh.bounds_max.x > 5.2 && mesh.bounds_min.x < -6.2);
+
+  // max_triangles cap marks truncation.
+  MeshData capped;
+  EXPECT(load_glb_mesh(p, capped, &err, 10));
+  EXPECT(capped.triangle_count() == 10 && capped.truncated);
+
+  // Corrupt bytes: no crash, error text.
+  std::vector<std::uint8_t> junk = {'g', 'l', 'T', 'F', 2, 0, 0, 0, 40, 0, 0, 0, 200, 0, 0, 0,
+                                    'J', 'S', 'O', 'N'};
+  junk.resize(40, 0);
+  MeshData bad;
+  std::string bad_err;
+  EXPECT(!parse_glb_mesh(junk, bad, &bad_err) && !bad_err.empty() && bad.empty());
+  std::vector<std::uint8_t> bytes;
+  {
+    std::ifstream in(p, std::ios::binary);
+    bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+  }
+  // Truncate inside the BIN chunk: the chunk length check rejects it.
+  std::vector<std::uint8_t> cut(bytes.begin(), bytes.begin() + static_cast<long>(bytes.size() - 64));
+  // Header total length still claims the full size; min(total, size) bounds the walk.
+  EXPECT(!parse_glb_mesh(cut, bad, &bad_err));
+
+  // Node translation + scale applied: hand-written GLB with one triangle, node t=(10,0,0) s=2.
+  const std::string json =
+      R"({"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],)"
+      R"("nodes":[{"mesh":0,"translation":[10,0,0],"scale":[2,2,2]}],)"
+      R"("meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],)"
+      R"("buffers":[{"byteLength":36}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36}],)"
+      R"("accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3"}]})";
+  std::string js = json;
+  while (js.size() % 4) js.push_back(' ');
+  const float verts[9] = {0, 0, 0, 1, 0, 0, 0, 1, 0};
+  std::vector<std::uint8_t> glb;
+  auto u32 = [&](std::uint32_t v) {
+    for (int i = 0; i < 4; ++i) glb.push_back(static_cast<std::uint8_t>((v >> (8 * i)) & 0xFF));
+  };
+  u32(0x46546C67u);
+  u32(2);
+  u32(static_cast<std::uint32_t>(12 + 8 + js.size() + 8 + 36));
+  u32(static_cast<std::uint32_t>(js.size()));
+  u32(0x4E4F534Au);
+  glb.insert(glb.end(), js.begin(), js.end());
+  u32(36);
+  u32(0x004E4942u);
+  const auto* vb = reinterpret_cast<const std::uint8_t*>(verts);
+  glb.insert(glb.end(), vb, vb + 36);
+  MeshData tri;
+  EXPECT(parse_glb_mesh(glb, tri, &err));
+  EXPECT(tri.triangle_count() == 1);
+  EXPECT(std::abs(tri.bounds_min.x - 10.0) < 1e-6 && std::abs(tri.bounds_max.x - 12.0) < 1e-6);
+  EXPECT(std::abs(tri.bounds_max.y - 2.0) < 1e-6);
+  EXPECT(tri.tri_material[0] == 0 && tri.materials.size() == 1);  // default material only
+}
+
+void test_lod_choice() {
+  const auto tmp = std::filesystem::temp_directory_path() / "rp_atlas_lod_choice";
+  std::error_code ec;
+  std::filesystem::remove_all(tmp, ec);
+  std::string err;
+  EXPECT(write_architectural_test_glb(tmp / "keep.glb", 3, &err, 0));
+  EXPECT(write_architectural_test_glb(tmp / "keep_lod2.glb", 3, &err, 2));
+  const LodSet partial = find_lod_files(tmp / "keep.glb");
+  EXPECT(partial.has(0) && !partial.has(1) && partial.has(2) && partial.count() == 2);
+  EXPECT(partial.summary() == "LOD0 · LOD2");
+  EXPECT(find_lod_files(tmp / "missing.glb").count() == 0);
+  EXPECT(find_lod_files(tmp / "missing.glb").summary() == "none");
+
+  // Thresholds: 40 m / 100 m, scaled up by radius (3x / 8x).
+  EXPECT(desired_lod_for_distance(10.0, 5.0) == 0);
+  EXPECT(desired_lod_for_distance(39.9, 5.0) == 0);
+  EXPECT(desired_lod_for_distance(40.0, 5.0) == 1);
+  EXPECT(desired_lod_for_distance(99.0, 5.0) == 1);
+  EXPECT(desired_lod_for_distance(100.0, 5.0) == 2);
+  EXPECT(desired_lod_for_distance(50.0, 20.0) == 0);   // big building: LOD1 from 60 m
+  EXPECT(desired_lod_for_distance(150.0, 20.0) == 1);  // LOD2 from 160 m
+  EXPECT(desired_lod_for_distance(-5.0, 5.0) == 0);
+  EXPECT(desired_lod_for_distance(std::nan(""), 5.0) == 0);
+
+  LodSet full;
+  full.levels[0] = "a.glb";
+  full.levels[1] = "a_lod1.glb";
+  full.levels[2] = "a_lod2.glb";
+  EXPECT(choose_lod(10.0, 5.0, full) == 0);
+  EXPECT(choose_lod(60.0, 5.0, full) == 1);
+  EXPECT(choose_lod(500.0, 5.0, full) == 2);
+  // Missing LOD1 at mid distance: prefer the finer LOD0 over the coarser LOD2.
+  EXPECT(choose_lod(60.0, 5.0, partial) == 0);
+  EXPECT(choose_lod(500.0, 5.0, partial) == 2);
+  LodSet only0;
+  only0.levels[0] = "b.glb";
+  EXPECT(choose_lod(500.0, 5.0, only0) == 0);
+  LodSet only2;
+  only2.levels[2] = "c_lod2.glb";
+  EXPECT(choose_lod(5.0, 5.0, only2) == 2);  // nothing finer: fall back coarser
+  EXPECT(choose_lod(5.0, 5.0, LodSet{}) == -1);
+  EXPECT(choose_available_lod(7, full) == 2);
+  EXPECT(choose_available_lod(-3, full) == 0);
+  std::filesystem::remove_all(tmp, ec);
+}
+
+void test_override_precedence() {
+  const auto tmp = std::filesystem::temp_directory_path() / "rp_atlas_override_precedence";
+  std::error_code ec;
+  std::filesystem::remove_all(tmp, ec);
+  const auto data = tmp / "data";
+  const auto repo = tmp / "repo";
+  const auto over = tmp / "staged";
+  const auto dreg = data / "atlas" / "models" / "harbour";
+  const auto rreg = repo / "game" / "art" / "models" / "atlas" / "harbour";
+  const auto oreg = over / "harbour";
+  std::string err;
+  // shared: in all three; cleared: repo + data; plain: data only; staged_only: override only.
+  for (const auto& d : {dreg, rreg, oreg}) EXPECT(write_architectural_test_glb(d / "shared.glb", 0, &err));
+  EXPECT(write_architectural_test_glb(rreg / "cleared.glb", 1, &err));
+  EXPECT(write_architectural_test_glb(dreg / "cleared.glb", 1, &err));
+  EXPECT(write_architectural_test_glb(dreg / "plain.glb", 2, &err));
+  EXPECT(write_architectural_test_glb(oreg / "staged_only.glb", 3, &err));
+  EXPECT(write_architectural_test_glb(oreg / "staged_only_lod1.glb", 3, &err, 1));
+
+  auto prov_of = [](const RegionBuildingsCatalog& c, const char* id) {
+    const int i = find_building_index(c, id);
+    return i < 0 ? ProvenanceKind::Unknown : c.buildings[static_cast<std::size_t>(i)].provenance;
+  };
+  const auto no_override = discover_region_buildings("harbour", "", "", "", data, repo);
+  EXPECT(prov_of(no_override, "shared") == ProvenanceKind::RepoCleared);   // repo before data
+  EXPECT(prov_of(no_override, "cleared") == ProvenanceKind::RepoCleared);
+  EXPECT(prov_of(no_override, "plain") == ProvenanceKind::NcInternalOnly);
+  EXPECT(find_building_index(no_override, "staged_only") < 0);
+
+  const auto with_override = discover_region_buildings("harbour", "", "", "", data, repo, over);
+  EXPECT(prov_of(with_override, "shared") == ProvenanceKind::StagedPreview);  // override first
+  EXPECT(prov_of(with_override, "cleared") == ProvenanceKind::RepoCleared);
+  EXPECT(prov_of(with_override, "plain") == ProvenanceKind::NcInternalOnly);
+  EXPECT(prov_of(with_override, "staged_only") == ProvenanceKind::StagedPreview);
+  EXPECT(find_building_index(with_override, "staged_only_lod1") < 0);  // LOD sidecar not a building
+  const int si = find_building_index(with_override, "shared");
+  EXPECT(si >= 0 && with_override.buildings[static_cast<std::size_t>(si)].display_path ==
+                        "$RP_ATLAS_MODELS_DIR/harbour/shared.glb");
+  const int so = find_building_index(with_override, "staged_only");
+  EXPECT(so >= 0 && find_lod_files(with_override.buildings[static_cast<std::size_t>(so)].file_path)
+                            .count() == 2);
+  // Nested staged layout `<region>/<id>/<id>.glb` with LODs + stats.json in that folder.
+  EXPECT(write_architectural_test_glb(oreg / "nested_hall" / "nested_hall.glb", 4, &err));
+  EXPECT(write_architectural_test_glb(oreg / "nested_hall" / "nested_hall_lod1.glb", 4, &err, 1));
+  { std::ofstream(oreg / "nested_hall" / "stats.json") << R"({"triangles":99})"; }
+  // A nested copy of `plain` in the data dir loses to the flat data-dir file.
+  EXPECT(write_architectural_test_glb(dreg / "plain" / "plain.glb", 0, &err));
+  const auto nested_cat = discover_region_buildings("harbour", "", "", "", data, repo, over);
+  const int ni = find_building_index(nested_cat, "nested_hall");
+  EXPECT(ni >= 0);
+  if (ni >= 0) {
+    const auto& nb = nested_cat.buildings[static_cast<std::size_t>(ni)];
+    EXPECT(nb.has_model && nb.provenance == ProvenanceKind::StagedPreview);
+    EXPECT(nb.display_path == "$RP_ATLAS_MODELS_DIR/harbour/nested_hall/nested_hall.glb");
+    EXPECT(find_lod_files(nb.file_path).count() == 2);
+    ModelStats ns;
+    EXPECT(load_model_stats(nb.file_path, ns, &err) && ns.triangles == 99);
+  }
+  const int pi = find_building_index(nested_cat, "plain");
+  EXPECT(pi >= 0 && nested_cat.buildings[static_cast<std::size_t>(pi)].file_path.parent_path() == dreg);
+  EXPECT(provenance_label(ProvenanceKind::StagedPreview).find("RP_ATLAS_MODELS_DIR") !=
+         std::string::npos);
+
+  // Env resolution: set to a dir -> that dir; unset / not a dir -> empty.
+  const char* prev = std::getenv(kModelsOverrideEnv);
+  const std::string saved = prev ? prev : "";
+  setenv(kModelsOverrideEnv, over.string().c_str(), 1);
+  EXPECT(resolve_models_override_root() == over);
+  setenv(kModelsOverrideEnv, (tmp / "nope").string().c_str(), 1);
+  EXPECT(resolve_models_override_root().empty());
+  unsetenv(kModelsOverrideEnv);
+  EXPECT(resolve_models_override_root().empty());
+  if (prev) setenv(kModelsOverrideEnv, saved.c_str(), 1);
+  std::filesystem::remove_all(tmp, ec);
+}
+
+void test_stats_parsing() {
+  ModelStats st;
+  std::string err;
+  EXPECT(parse_model_stats_json(
+      R"({"triangles":22434,"footprint_metres":[20.0,20.0],"under_budget":true,)"
+      R"("glb_bytes":1221648,"ratio":0.375,"seed":27011,"note":"hand-made",)"
+      R"("lods":{"lod1":8000,"lod2":1500},"objects":[1,2,3,4,5]})",
+      st, &err));
+  EXPECT(st.triangles == 22434);
+  EXPECT(std::abs(st.footprint_x_m - 20.0) < 1e-9 && std::abs(st.footprint_z_m - 20.0) < 1e-9);
+  auto field = [&](const std::string& k) {
+    for (const auto& [fk, fv] : st.fields) {
+      if (fk == k) return fv;
+    }
+    return std::string("<missing>");
+  };
+  EXPECT(field("triangles") == "22434");
+  EXPECT(field("footprint_metres") == "20 × 20");
+  EXPECT(field("under_budget") == "yes");
+  EXPECT(field("ratio") == "0.38");
+  EXPECT(field("note") == "hand-made");
+  EXPECT(field("lods.lod1") == "8000");
+  EXPECT(field("objects") == "[5 items]");
+  EXPECT(!parse_model_stats_json("[1,2]", st, &err));
+  EXPECT(!parse_model_stats_json("{not json", st, &err) && !err.empty());
+
+  // File lookup order beside the GLB.
+  const auto tmp = std::filesystem::temp_directory_path() / "rp_atlas_stats_lookup";
+  std::error_code ec;
+  std::filesystem::remove_all(tmp, ec);
+  std::filesystem::create_directories(tmp, ec);
+  const auto glb = tmp / "corner.glb";
+  EXPECT(write_architectural_test_glb(glb, 0, &err));
+  EXPECT(find_stats_json(glb).empty());
+  ModelStats none;
+  EXPECT(!load_model_stats(glb, none, &err) && !none.present());
+  { std::ofstream(tmp / "scene_stats.json") << R"({"triangles":11})"; }
+  EXPECT(find_stats_json(glb).filename() == "scene_stats.json");
+  { std::ofstream(tmp / "corner.stats.json") << R"({"triangles":12,"seed":7})"; }
+  EXPECT(find_stats_json(glb).filename() == "corner.stats.json");
+  ModelStats got;
+  EXPECT(load_model_stats(glb, got, &err) && got.present() && got.triangles == 12);
+
+  const BuildingModelInfo info = describe_model_file(glb);
+  EXPECT(info.ok && info.triangles == probe_gltf_file(glb).triangle_count);
+  EXPECT(info.lods.count() == 1 && info.lod_triangles[0] == info.triangles && info.lod_triangles[1] == -1);
+  EXPECT(info.has_bounds && info.size_m.y > 1.0 && info.size_m.x > 1.0);
+  EXPECT(info.stats.present() && info.stats.triangles == 12);
+  EXPECT(info.material_count == 2);
+  { std::ofstream(tmp / "corner.stats.json") << "{broken"; }
+  const BuildingModelInfo bad = describe_model_file(glb);
+  EXPECT(!bad.stats.present() && !bad.stats_error.empty());
+  std::filesystem::remove_all(tmp, ec);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -302,6 +554,10 @@ int main(int argc, char** argv) {
   else test_atlas_draft_models(tmp_root / "drafts", repo, true);
   test_world_map_uv_and_overlap(repo);
   test_turntable_camera_math();
+  test_glb_mesh_reader(tmp_root);
+  test_lod_choice();
+  test_override_precedence();
+  test_stats_parsing();
 
   std::filesystem::remove_all(tmp_root, ec);
 
@@ -309,6 +565,6 @@ int main(int argc, char** argv) {
     std::cerr << "atlas_building_core_tests FAILED (" << g_failures << " checks)\n";
     return 1;
   }
-  std::cout << "atlas_building_core_tests PASSED\n";
+  std::cout << "atlas_building_core_tests PASSED (" << g_checks << " checks)\n";
   return 0;
 }

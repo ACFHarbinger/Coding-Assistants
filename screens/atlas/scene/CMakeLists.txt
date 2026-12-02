@@ -22,6 +22,9 @@ target_include_directories(atlas_scene_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/../../../..
 )
 target_compile_options(atlas_scene_core PRIVATE -Wall -Wextra -Wpedantic)
+# GLB discovery, mesh reader and LOD choice live in the buildings core (lane: claude-atlas-scene).
+# The buildings subdirectory is added after this one; CMake resolves the name at generate time.
+target_link_libraries(atlas_scene_core PUBLIC atlas_buildings_core)
 
 if(BUILD_TESTING)
   add_executable(atlas_scene_core_tests

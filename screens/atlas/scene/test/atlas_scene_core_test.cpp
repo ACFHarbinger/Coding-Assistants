@@ -245,6 +245,27 @@ int main() {
     check(false, "load shipped world_map.json buildings");
   }
 
+  // GLB LOD for placed buildings: distance first, zoom tier as a floor, then the files on disk.
+  {
+    namespace ab = rp::dashboard::atlas_buildings;
+    ab::LodSet full;
+    full.levels[0] = "x.glb";
+    full.levels[1] = "x_lod1.glb";
+    full.levels[2] = "x_lod2.glb";
+    ab::LodSet only0;
+    only0.levels[0] = "y.glb";
+    const int scene_floor = lod_for_level(AtlasZoomLevel::Scene, 7.5, t).building_lod;
+    const int street_floor = lod_for_level(AtlasZoomLevel::Street, 6.0, t).building_lod;
+    check(scene_floor == 0 && street_floor == 1, "tier floors: Scene 0, Street 1");
+    check(scene_glb_lod(15.0, 6.0, scene_floor, full) == 0, "near building in Scene -> LOD0");
+    check(scene_glb_lod(15.0, 6.0, street_floor, full) == 1, "Street tier floors near building at LOD1");
+    check(scene_glb_lod(70.0, 6.0, scene_floor, full) == 1, "mid distance -> LOD1");
+    check(scene_glb_lod(250.0, 6.0, scene_floor, full) == 2, "far -> LOD2");
+    check(scene_glb_lod(250.0, 40.0, scene_floor, full) == 1, "huge building keeps LOD1 at 250 m");
+    check(scene_glb_lod(250.0, 6.0, scene_floor, only0) == 0, "LOD0-only model stays LOD0");
+    check(scene_glb_lod(15.0, 6.0, scene_floor, ab::LodSet{}) == -1, "no files -> box (-1)");
+  }
+
   if (g_failures == 0) {
     std::cout << "atlas_scene_core_tests: " << g_checks << " checks passed\n";
     return 0;

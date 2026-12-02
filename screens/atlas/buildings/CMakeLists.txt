@@ -10,6 +10,8 @@ cmake_minimum_required(VERSION 3.22)
 add_library(atlas_buildings_core STATIC
   atlas_building_model.cpp
   atlas_building_model.hpp
+  atlas_building_mesh.cpp
+  atlas_building_mesh.hpp
 )
 target_include_directories(atlas_buildings_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../../../..)
 target_compile_options(atlas_buildings_core PRIVATE -Wall -Wextra -Wpedantic)

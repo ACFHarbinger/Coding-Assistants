@@ -259,4 +259,11 @@ std::string surrounding_kind_id(SurroundingKind kind) {
   return "ground";
 }
 
+int scene_glb_lod(double distance_m, double radius_m, int tier_floor,
+                  const rp::dashboard::atlas_buildings::LodSet& lods) {
+  namespace ab = rp::dashboard::atlas_buildings;
+  const int by_distance = ab::desired_lod_for_distance(distance_m, radius_m);
+  return ab::choose_available_lod(std::max(by_distance, std::clamp(tier_floor, 0, 2)), lods);
+}
+
 }  // namespace rp::dashboard::atlas_scene

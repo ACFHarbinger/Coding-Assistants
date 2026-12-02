@@ -16,6 +16,7 @@
 #include <string_view>
 #include <vector>
 
+#include "dashboard/screens/atlas/buildings/atlas_building_mesh.hpp"
 #include "scene_nav_model.hpp"
 
 namespace rp::dashboard::atlas_scene {
@@ -127,5 +128,11 @@ bool load_world_map_sites(const std::filesystem::path& world_map_json, std::stri
                           std::vector<BuildingSite>& out);
 
 std::string surrounding_kind_id(SurroundingKind kind);
+
+// GLB level for one placed building: camera distance picks LOD0/1/2 (radius-scaled
+// thresholds), the zoom tier is a floor (Street never draws LOD0), and the result falls
+// back to whatever files exist. -1 = no GLB (draw the box).
+int scene_glb_lod(double distance_m, double radius_m, int tier_floor,
+                  const rp::dashboard::atlas_buildings::LodSet& lods);
 
 }  // namespace rp::dashboard::atlas_scene

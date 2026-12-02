@@ -7,23 +7,38 @@ Item {
     id: root
     anchors.fill: parent
 
-    // Adaptive nocturnal / candlelit / clay studio backdrop matching the active lighting preset.
+    // Preset ids: 0 Moonlit, 1 Warm Salon, 2 Clay, 3 Dusk (default).
+    readonly property int preset: buildingController.lightingPreset
+    readonly property bool dusk: preset === 3
+
+    // Adaptive backdrop matching the active lighting preset. Dusk: indigo zenith, warm
+    // horizon band behind the model, dark ground.
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
             GradientStop {
                 position: 0.0
-                color: buildingController.lightingPreset === 1 ? "#241711" :
-                       (buildingController.lightingPreset === 2 ? "#2b2928" : "#151929")
+                color: root.dusk ? "#151a33" : (root.preset === 1 ? "#241711" :
+                       (root.preset === 2 ? "#2b2928" : "#151929"))
             }
             GradientStop {
-                position: 0.65
-                color: buildingController.lightingPreset === 1 ? "#170f0b" :
-                       (buildingController.lightingPreset === 2 ? "#1e1d1c" : "#0e101a")
+                position: 0.42
+                color: root.dusk ? "#3a2f4f" : (root.preset === 1 ? "#1d130e" :
+                       (root.preset === 2 ? "#242322" : "#11131f"))
+            }
+            GradientStop {
+                position: 0.62
+                color: root.dusk ? "#a2604f" : (root.preset === 1 ? "#170f0b" :
+                       (root.preset === 2 ? "#1e1d1c" : "#0e101a"))
+            }
+            GradientStop {
+                position: 0.70
+                color: root.dusk ? "#2a1d22" : (root.preset === 1 ? "#130c09" :
+                       (root.preset === 2 ? "#1a1918" : "#0c0d15"))
             }
             GradientStop {
                 position: 1.0
-                color: "#090808"
+                color: root.dusk ? "#0c0a0d" : "#090808"
             }
         }
     }
@@ -54,31 +69,38 @@ Item {
             fieldOfView: 42.0
         }
 
-        // Key light: nocturnal moonlight (0), warm salon candle (1), neutral studio (2).
+        // Key light. Dusk: low (16 deg) warm sun from the front-left so cornices, window
+        // reveals and roof edges throw long readable shading. Others: moonlight (0),
+        // salon candle (1), neutral studio (2).
         DirectionalLight {
-            eulerRotation: Qt.vector3d(-42, -32, 0)
-            brightness: buildingController.lightingPreset === 1 ? 1.55 :
-                        (buildingController.lightingPreset === 2 ? 1.35 : 1.30)
-            color: buildingController.lightingPreset === 1 ? "#ffe0a8" :
-                   (buildingController.lightingPreset === 2 ? "#ffffff" : "#b8d4ff")
-            ambientColor: buildingController.lightingPreset === 1 ? "#3a2518" :
-                          (buildingController.lightingPreset === 2 ? "#4a4846" : "#1d2236")
+            eulerRotation: root.dusk ? Qt.vector3d(-16, -48, 0) : Qt.vector3d(-42, -32, 0)
+            brightness: root.dusk ? 1.75 : (root.preset === 1 ? 1.55 :
+                        (root.preset === 2 ? 1.35 : 1.30))
+            color: root.dusk ? "#ffb27a" : (root.preset === 1 ? "#ffe0a8" :
+                   (root.preset === 2 ? "#ffffff" : "#b8d4ff"))
+            ambientColor: root.dusk ? "#1e2236" : (root.preset === 1 ? "#3a2518" :
+                          (root.preset === 2 ? "#4a4846" : "#1d2236"))
+            castsShadow: root.dusk
+            shadowMapQuality: Light.ShadowMapQualityHigh
+            shadowFactor: 55
+            shadowBias: 8
         }
 
-        // Fill / bounce light (warm lantern glow in Moonlit mode!).
+        // Fill / bounce. Dusk: dim cool sky fill from above-right so shadowed faces stay blue,
+        // not black. Moonlit: warm lantern glow.
         DirectionalLight {
-            eulerRotation: Qt.vector3d(-18, 138, 0)
-            brightness: buildingController.lightingPreset === 1 ? 0.72 :
-                        (buildingController.lightingPreset === 2 ? 0.65 : 0.78)
-            color: buildingController.lightingPreset === 1 ? "#d9824f" :
-                   (buildingController.lightingPreset === 2 ? "#d6dce6" : "#ffbe6b")
+            eulerRotation: root.dusk ? Qt.vector3d(-62, 70, 0) : Qt.vector3d(-18, 138, 0)
+            brightness: root.dusk ? 0.45 : (root.preset === 1 ? 0.72 :
+                        (root.preset === 2 ? 0.65 : 0.78))
+            color: root.dusk ? "#6f86c4" : (root.preset === 1 ? "#d9824f" :
+                   (root.preset === 2 ? "#d6dce6" : "#ffbe6b"))
         }
 
-        // Subtle rim light for architectural silhouette separation.
+        // Rim light for silhouette separation. Dusk: strong cool rim from behind-right.
         DirectionalLight {
-            eulerRotation: Qt.vector3d(24, 195, 0)
-            brightness: 0.42
-            color: buildingController.lightingPreset === 2 ? "#e8e8e8" : "#9db8e0"
+            eulerRotation: root.dusk ? Qt.vector3d(-10, 150, 0) : Qt.vector3d(24, 195, 0)
+            brightness: root.dusk ? 1.15 : 0.42
+            color: root.dusk ? "#8fb2ff" : (root.preset === 2 ? "#e8e8e8" : "#9db8e0")
         }
 
         // Warm-gold turntable plinth aligned under the loaded glTF model's bounds.
@@ -89,7 +111,7 @@ Item {
             }
             materials: PrincipledMaterial {
                 lighting: PrincipledMaterial.NoLighting
-                baseColor: buildingController.lightingPreset === 2 ? "#b5afa8" : "#d9a74a"
+                baseColor: root.preset === 2 ? "#b5afa8" : (root.dusk ? "#e0906a" : "#d9a74a")
                 opacity: 0.42
                 alphaMode: PrincipledMaterial.Blend
                 cullMode: Material.NoCulling

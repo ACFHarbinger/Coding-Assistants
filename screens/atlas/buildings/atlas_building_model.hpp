@@ -28,12 +28,19 @@ enum class ProvenanceKind {
   NcInternalOnly = 0,  // $ROGUE_PLAY_DATA/atlas/models/<region>/ (not for game/)
   RepoCleared = 1,     // Repo-tracked commercially cleared asset under game/
   Unknown = 2,
+  StagedPreview = 3,   // $RP_ATLAS_MODELS_DIR/<region>/ dev override (staged, not for game/)
 };
+
+// Dev override: when set to a directory, discovery reads `<dir>/<region>/<id>.glb` first,
+// ahead of the repo and the data dir, so staged models (for example
+// `temp/renders/models/atlas/`) can be previewed without copying them into the data dir.
+inline constexpr const char* kModelsOverrideEnv = "RP_ATLAS_MODELS_DIR";
 
 enum class LightingPreset {
   Moonlit = 0,    // Default nocturnal blue moonlight + warm lantern fill
   WarmSalon = 1,  // Candlelit salon warm key + mahogany bounce
   Clay = 2,       // Neutral architectural inspection studio lighting
+  Dusk = 3,       // Low warm key + cool rim + cool sky fill (default; reads detailed models)
 };
 
 struct GlbProbeResult {
@@ -123,6 +130,9 @@ std::string humanize_slug(std::string_view slug);
 // Resolves `$ROGUE_PLAY_DATA` from environment or `$HOME/RoguePlay-Data`.
 std::filesystem::path resolve_default_data_root();
 
+// `$RP_ATLAS_MODELS_DIR` when it names an existing directory, else empty.
+std::filesystem::path resolve_models_override_root();
+
 // Formats provenance badge text.
 std::string provenance_label(ProvenanceKind kind);
 
@@ -168,12 +178,16 @@ bool validate_local_gltf_path(const std::filesystem::path& path,
 GlbProbeResult probe_gltf_file(const std::filesystem::path& path);
 
 // Discovers all local building models (and optional manifest-declared pending buildings)
-// for `region_id` under `<data_root>/atlas/models/<region_id>/` (nc_internal_only) and
-// `<repo_root>/game/art/models/atlas/<region_id>/` (repo-cleared, if present).
+// for `region_id`. Folders are scanned in precedence order; the first folder that has a
+// building id wins it:
+//   1. `<override_root>/<region_id>/`               (StagedPreview, dev override; optional)
+//   2. `<repo_root>/game/art/models/atlas/<region_id>/` (RepoCleared)
+//   3. `<data_root>/atlas/models/<region_id>/`      (NcInternalOnly)
 RegionBuildingsCatalog discover_region_buildings(
     std::string_view region_id, std::string_view region_title,
     std::string_view placement_confidence, std::string_view coord_confidence,
-    const std::filesystem::path& data_root, const std::filesystem::path& repo_root = {});
+    const std::filesystem::path& data_root, const std::filesystem::path& repo_root = {},
+    const std::filesystem::path& override_root = {});
 
 // Smooth OutCubic interpolation between two turntable camera states (instant snap if reduced_motion).
 TurntableCamera3D lerp_turntable(const TurntableCamera3D& from, const TurntableCamera3D& to,

@@ -1719,6 +1719,9 @@ void AtlasWidget::set_repo_root(std::filesystem::path repo_root) {
 #ifdef RP_ATLAS_HAS_BUILDING_VIEWER
   if (auto* bw = building_viewer_window()) bw->set_repo_root(repo_root_);
 #endif
+#ifdef RP_ATLAS_HAS_SCENE_VIEW
+  if (scene_viewport_) scene_viewport_->set_repo_root(repo_root_);
+#endif
   if (index_loaded_) {
     resolve_and_load_plate();
     refresh_inspector(false);
@@ -1730,6 +1733,9 @@ void AtlasWidget::set_data_root(std::filesystem::path data_root) {
   if (map_widget_) map_widget_->set_data_root(QString::fromStdString(data_root_.string()));
 #ifdef RP_ATLAS_HAS_BUILDING_VIEWER
   if (auto* bw = building_viewer_window()) bw->set_data_root(data_root_);
+#endif
+#ifdef RP_ATLAS_HAS_SCENE_VIEW
+  if (scene_viewport_) scene_viewport_->set_data_root(data_root_);
 #endif
 }
 

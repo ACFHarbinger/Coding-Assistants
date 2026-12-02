@@ -11,8 +11,17 @@
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QImage>
+#include <QPainter>
+#include <QPixmap>
+#include <QQuickWidget>
+#include <cstdlib>
 
+#include <algorithm>
 #include <clocale>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -27,8 +36,10 @@
 namespace {
 
 int g_failures = 0;
+int g_checks = 0;
 
 void check(bool cond, const char* expr, int line) {
+  ++g_checks;
   if (!cond) {
     std::cerr << "FAIL line " << line << ": " << expr << "\n";
     ++g_failures;
@@ -52,6 +63,69 @@ std::string read_file(const std::filesystem::path& p) {
   std::ostringstream ss;
   ss << in.rdbuf();
   return ss.str();
+}
+
+namespace ab = rp::dashboard::atlas_buildings;
+
+void pump_for_ms(int ms) {
+  QElapsedTimer t;
+  t.start();
+  while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+}
+
+// Widgets + the Qt Quick 3D framebuffer composited on top (grab() alone leaves it blank).
+void capture_viewer(ab::AtlasBuildingViewerWindow& win, const QString& out_path) {
+  QPixmap pm = win.grab();
+  if (auto* qw = win.quick_widget()) {
+    const QImage fb = qw->grabFramebuffer();
+    if (!fb.isNull()) {
+      QPainter p(&pm);
+      p.drawImage(QRect(qw->mapTo(&win, QPoint(0, 0)), qw->size()), fb);
+    }
+  }
+  pm.save(out_path);
+  std::cout << "capture: " << out_path.toStdString() << " (" << pm.width() << "x" << pm.height()
+            << ")\n";
+}
+
+// RP_CAPTURE_SCREENSHOTS_DIR set: one viewer shot per model in the real data dir (read-only).
+void capture_real_models(const QString& dir, const std::filesystem::path& repo_root) {
+  const auto data = ab::resolve_default_data_root();
+  const auto models = data / "atlas" / "models";
+  std::error_code ec;
+  if (!std::filesystem::is_directory(models, ec)) return;
+  QDir().mkpath(dir);
+  ab::AtlasBuildingViewerWindow win;
+  win.set_data_root(data);
+  win.set_repo_root(repo_root);
+  win.set_reduced_motion(true);
+  win.resize(1400, 820);
+  win.show();
+  pump_for_ms(200);
+  std::vector<std::string> regions;
+  for (const auto& de : std::filesystem::directory_iterator(models, ec)) {
+    if (de.is_directory() && de.path().filename().string()[0] != '_') {
+      regions.push_back(de.path().filename().string());
+    }
+  }
+  std::sort(regions.begin(), regions.end());
+  for (const auto& region : regions) {
+    win.load_region(QString::fromStdString(region));
+    const auto ids = win.catalog().buildings;
+    for (const auto& b : ids) {
+      if (!b.has_model) continue;
+      win.select_building(QString::fromStdString(b.id));
+      for (int i = 0; i < 100 && !win.model_loaded() && win.model_error().isEmpty(); ++i) pump_for_ms(30);
+      pump_for_ms(250);
+      capture_viewer(win, dir + QLatin1Char('/') + QString::fromStdString(region + "_" + b.id) +
+                              QStringLiteral("_viewer.png"));
+      std::cout << "capture:   loaded=" << win.model_loaded()
+                << " err=" << win.model_error().toStdString()
+                << " tris=" << win.info_triangles_text().toStdString()
+                << " lods=" << win.info_lods_text().replace('\n', " | ").toStdString() << "\n";
+    }
+  }
+  win.close();
 }
 
 }  // namespace
@@ -79,6 +153,16 @@ int main(int argc, char** argv) {
       reg_dir / "academy_courtyard.glb", 0, &glb_err));
   EXPECT(rp::dashboard::atlas_buildings::write_architectural_test_glb(
       reg_dir / "velvet_salon.glb", 1, &glb_err));
+  EXPECT(ab::write_architectural_test_glb(reg_dir / "academy_courtyard_lod1.glb", 0, &glb_err, 1));
+  EXPECT(ab::write_architectural_test_glb(reg_dir / "academy_courtyard_lod2.glb", 0, &glb_err, 2));
+  {
+    std::ofstream st(reg_dir / "academy_courtyard.stats.json");
+    st << R"({"triangles": 1234, "seed": 27011, "footprint_metres": [20.0, 18.0], "under_budget": true})";
+  }
+  // Staged replacement for velvet_salon under a dev override root.
+  const auto staged_root = tmp_data / "staged";
+  EXPECT(ab::write_architectural_test_glb(staged_root / "iron_conservatory" / "velvet_salon.glb", 4,
+                                          &glb_err));
   {
     std::ofstream mf(reg_dir / "buildings.json");
     mf << R"({
@@ -136,6 +220,9 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  // Deterministic: ignore any RP_ATLAS_MODELS_DIR in the caller's environment.
+  viewer->set_models_override_root({});
+
   // U8c (#285): Open directly on the 3rd building (`velvet_salon`), NOT the 1st!
   viewer->set_reduced_motion(true);
   EXPECT(viewer->open_building(QStringLiteral("iron_conservatory"), QStringLiteral("velvet_salon"),
@@ -170,6 +257,53 @@ int main(int argc, char** argv) {
   QCoreApplication::processEvents();
   EXPECT(viewer->active_building_id() == QStringLiteral("academy_courtyard"));
   EXPECT(viewer->has_active_model());
+
+  // Info panel: triangles, LOD levels, footprint/height, provenance pill, stats.json rows.
+  EXPECT(viewer->lighting_preset() == ab::LightingPreset::Dusk);  // default rig
+  const auto& mi = viewer->model_info();
+  EXPECT(mi.ok && mi.triangles > 0 && mi.lods.count() == 3);
+  EXPECT(viewer->info_triangles_text().startsWith(QString::number(mi.triangles)));
+  EXPECT(viewer->info_lods_text().contains(QStringLiteral("3 of 3 present")));
+  EXPECT(viewer->info_lods_text().contains(QStringLiteral("LOD2  %1 tris").arg(mi.lod_triangles[2])));
+  EXPECT(mi.lod_triangles[2] < mi.lod_triangles[0]);
+  EXPECT(viewer->info_size_text().contains(QStringLiteral("footprint")) &&
+         viewer->info_size_text().contains(QStringLiteral("tall")));
+  EXPECT(viewer->info_provenance_text().contains(QStringLiteral("nc_internal_only")));
+  EXPECT(viewer->info_stats_text().contains(QStringLiteral("academy_courtyard.stats.json")));
+  EXPECT(viewer->info_stats_text().contains(QStringLiteral("27011")));
+  EXPECT(viewer->info_stats_text().contains(QStringLiteral("20 × 18")));
+
+  // velvet_salon: one LOD, no stats file.
+  EXPECT(viewer->select_building(QStringLiteral("velvet_salon")));
+  EXPECT(viewer->info_lods_text().contains(QStringLiteral("1 of 3 present")));
+  EXPECT(viewer->info_lods_text().contains(QStringLiteral("LOD1  missing")));
+  EXPECT(viewer->info_stats_text().contains(QStringLiteral("No stats.json")));
+
+  // Dev override root: the staged velvet_salon wins and is labelled as a staged preview.
+  viewer->set_models_override_root(staged_root);
+  EXPECT(viewer->open_building(QStringLiteral("iron_conservatory"), QStringLiteral("velvet_salon")));
+  EXPECT(viewer->provenance_text().contains(QStringLiteral("staged preview")));
+  EXPECT(viewer->info_provenance_text().contains(QStringLiteral("RP_ATLAS_MODELS_DIR")));
+  EXPECT(viewer->source_path_text().contains(QStringLiteral("$RP_ATLAS_MODELS_DIR/iron_conservatory")));
+  viewer->set_models_override_root({});
+  EXPECT(viewer->open_building(QStringLiteral("iron_conservatory"), QStringLiteral("velvet_salon")));
+  EXPECT(viewer->provenance_text().contains(QStringLiteral("nc_internal_only")));
+
+  // Smooth turntable: frame-rate independent, eased in, well under one turn per second.
+  EXPECT(viewer->select_building(QStringLiteral("academy_courtyard")));
+  viewer->set_reduced_motion(false);
+  viewer->set_auto_rotate(true);
+  EXPECT(viewer->auto_rotate());
+  const double yaw0 = viewer->camera().yaw_deg;
+  pump_for_ms(400);
+  double turned = viewer->camera().yaw_deg - yaw0;
+  if (turned < -180.0) turned += 360.0;
+  EXPECT(turned > 0.0 && turned < 9.0 * 0.4 + 1.0);
+  viewer->set_auto_rotate(false);
+  viewer->set_reduced_motion(true);
+  viewer->reset_camera();
+  EXPECT(std::abs(viewer->camera().yaw_deg - viewer->camera().default_yaw_deg) < 1e-6);
+
   viewer->set_lighting_preset(rp::dashboard::atlas_buildings::LightingPreset::WarmSalon);
   EXPECT(viewer->lighting_preset() == rp::dashboard::atlas_buildings::LightingPreset::WarmSalon);
   viewer->set_lighting_preset(rp::dashboard::atlas_buildings::LightingPreset::Clay);
@@ -205,10 +339,14 @@ int main(int argc, char** argv) {
 
   std::filesystem::remove_all(tmp_data, ec);
 
+  if (const char* cap = std::getenv("RP_CAPTURE_SCREENSHOTS_DIR"); cap && cap[0]) {
+    capture_real_models(QString::fromUtf8(cap), repo_root);
+  }
+
   if (g_failures > 0) {
     std::cerr << "atlas_building_gui_smoke FAILED (" << g_failures << " checks)\n";
     return 1;
   }
-  std::cout << "atlas_building_gui_smoke PASSED\n";
+  std::cout << "atlas_building_gui_smoke PASSED (" << g_checks << " checks)\n";
   return 0;
 }

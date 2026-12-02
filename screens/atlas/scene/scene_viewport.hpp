@@ -1,6 +1,12 @@
 // Qt 6 Widgets street-scene viewport (Lane 21 nav + Lane 30 building placement).
 // Renders sky, cobble ground, Kimi-style surroundings, and buildings placed from
 // Atlas `world_uv`. Walk/Orbit camera, breadcrumbs, deep-link export. No crowds.
+//
+// Buildings with a discovered GLB (override dir, repo game/art/models/atlas/, then
+// $ROGUE_PLAY_DATA/atlas/models/) are drawn from their real mesh with the same QPainter
+// software projection as the rest of the scene: per-building painter's sort, back-face
+// culling, flat dusk shading. LOD0/1/2 is picked by camera distance. Buildings without a
+// GLB keep the lane-30 box + roof.
 #pragma once
 
 #include <QPointF>
@@ -8,8 +14,12 @@
 #include <QWidget>
 
 #include <filesystem>
+#include <map>
+#include <memory>
+#include <string>
 #include <vector>
 
+#include "dashboard/screens/atlas/buildings/atlas_building_mesh.hpp"
 #include "scene_nav_model.hpp"
 #include "scene_placement.hpp"
 
@@ -58,6 +68,32 @@ class AtlasSceneViewport : public QWidget {
   AtlasZoomLevel detail_level() const { return detail_level_; }
   int placed_building_count() const;
 
+  // GLB discovery roots. Defaults: resolve_default_data_root() and $RP_ATLAS_MODELS_DIR.
+  void set_data_root(std::filesystem::path data_root);
+  void set_models_override_root(std::filesystem::path override_root);
+
+  // One entry per site (same order as sites()).
+  struct SiteModel {
+    atlas_buildings::LodSet lods;                // empty: draw the box fallback
+    atlas_buildings::ProvenanceKind provenance = atlas_buildings::ProvenanceKind::Unknown;
+    std::string display_path;
+    // Fit of the LOD0 mesh onto the site: centre (x/z) and floor (y) in model space and a
+    // uniform scale <= 1 that keeps the mesh inside the site footprint.
+    double centre_x = 0.0;
+    double centre_z = 0.0;
+    double floor_y = 0.0;
+    double scale = 1.0;
+    double radius_m = 0.0;   // half the placed bounds diagonal
+    double height_m = 0.0;   // placed height
+    bool mesh_ok = false;    // LOD0 loaded and has triangles
+  };
+  const std::vector<SiteModel>& site_models() const { return site_models_; }
+  int glb_building_count() const;
+  // LOD level each site would draw with the current camera (-1 = box fallback).
+  std::vector<int> current_lod_choices() const;
+  int current_lod_for(const std::string& site_id) const;
+  int last_frame_triangles() const { return last_frame_triangles_; }
+
  signals:
   void breadcrumb_clicked(int level, double target_zoom);
   void exit_to_map_requested(double target_zoom);
@@ -78,7 +114,10 @@ class AtlasSceneViewport : public QWidget {
   void rebuild_breadcrumbs();
   void update_hud_labels();
   void reload_placements();
+  void resolve_site_models();
   std::filesystem::path resolve_world_map() const;
+  std::filesystem::path effective_repo_root() const;
+  std::shared_ptr<const atlas_buildings::MeshData> mesh_for(const std::filesystem::path& p);
 
   ZoomThresholds thresholds_;
   SceneCamera camera_;
@@ -109,6 +148,12 @@ class AtlasSceneViewport : public QWidget {
   std::vector<SurroundingPiece> surroundings_;
   AtlasZoomLevel detail_level_ = AtlasZoomLevel::Scene;
   bool sites_overridden_ = false;
+
+  std::filesystem::path data_root_;
+  std::filesystem::path override_root_;
+  std::vector<SiteModel> site_models_;
+  std::map<std::string, std::shared_ptr<const atlas_buildings::MeshData>> mesh_cache_;
+  int last_frame_triangles_ = 0;
 };
 
 }  // namespace rp::dashboard::atlas_scene
