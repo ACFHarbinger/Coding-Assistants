@@ -53,7 +53,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
 
   if(BUILD_TESTING)
     add_executable(hpo_gui_smoke_test test/hpo_gui_smoke_test.cpp)
-    target_link_libraries(hpo_gui_smoke_test PRIVATE hpo_qt)
+    target_link_libraries(hpo_gui_smoke_test PRIVATE hpo_qt screen_common_qt)
     add_test(NAME hpo_gui_smoke_test COMMAND hpo_gui_smoke_test)
     set_tests_properties(hpo_gui_smoke_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
   endif()

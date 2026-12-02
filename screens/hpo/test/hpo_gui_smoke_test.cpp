@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <iostream>
 
+#include "dashboard/util/isolated_settings.hpp"
 #include "hpo_screen.hpp"
 #include "register.hpp"
 
@@ -18,6 +19,7 @@ void expect(bool cond, const char* msg) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
   QApplication app(argc, argv);
   auto screen = rp::dashboard::hpo::create_hpo_screen();
   expect(screen != nullptr && screen->descriptor().id == "hpo", "HPO screen id");
