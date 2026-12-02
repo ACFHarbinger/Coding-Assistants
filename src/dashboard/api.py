@@ -27,6 +27,7 @@ from src.dashboard import hpo_studies
 from src.dashboard import bench_api  # Bench Lab: /research/bench/*
 from src.dashboard import playtests  # Playtests tab: /playtests/*
 from src.dashboard import workbench_runs  # Workbench L2: /workbench/runs/*
+from src.dashboard import bench_review  # REQUESTS lane 1: read-only /bench-review/*
 from src.dashboard.ledger import hash_model, ledger_rows
 from src.dashboard.overview import overview
 from src.dashboard.provenance_view import provenance
@@ -196,6 +197,8 @@ def claims(method: str, path: str) -> bool:
         return workbench_runs.claims(method, path)
     if path.startswith("/hpo/"):
         return _hpo_claims(method, path)
+    if path.startswith("/bench-review/"):
+        return bench_review.claims(method, path)
     if path.startswith("/research/"):
         return _research_claims(method, path)
     if path == "/worktrees" and method == "GET":
@@ -292,6 +295,8 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         return workbench_runs.handle(method, path, query, body)
     if path.startswith("/hpo/"):
         return _hpo(method, path, query)
+    if path.startswith("/bench-review/"):
+        return bench_review.handle(method, path, query, body)
     if path.startswith("/research/"):
         return _research(method, path, query, body)
     if method == "GET" and path == "/worktrees":
