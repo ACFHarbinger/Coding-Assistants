@@ -33,6 +33,7 @@
 #include "dashboard/screens/common/layout_store.hpp"
 #include "dashboard/screens/atlas/shell/register.hpp"
 #include "dashboard/screens/blind/blind_screen.hpp"
+#include "dashboard/screens/bus/bus_screen.hpp"
 #include "dashboard/screens/crawl/crawl_screen.hpp"
 #include "dashboard/screens/curate/register.hpp"
 #include "dashboard/screens/dataset/register.hpp"
@@ -320,6 +321,8 @@ void MainWindow::register_default_screens() {
   reg(desc_or("playtests", "Playtests", "Command & Telemetry",
               "Playtest sessions: notes, scores, media, telemetry, and build comparison"),
       []() { return std::make_unique<playtests::PlaytestsScreen>(); });
+  reg(desc_or("bus", "Agent Bus", "Command & Telemetry", "Open claims, GPU slots and stale claims"),
+      []() { return std::make_unique<bus::BusScreen>(); });
   reg(desc_or("report", "Report", "Command & Telemetry", "Exportable pipeline reports"),
       []() { return std::make_unique<report::ReportScreen>(); });
 
