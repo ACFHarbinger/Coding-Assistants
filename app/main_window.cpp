@@ -54,6 +54,7 @@
 #include "dashboard/screens/provenance/provenance_screen.hpp"
 #include "dashboard/screens/research/register.hpp"
 #include "dashboard/screens/workbench/register.hpp"
+#include "dashboard/screens/telemetry/register.hpp"
 #include "dashboard/screens/bench_review/register.hpp"
 #include "dashboard/screens/report/report_screen.hpp"
 #include "dashboard/screens/review/review_screen.hpp"
@@ -249,6 +250,9 @@ void MainWindow::register_default_screens() {
       []() { return std::make_unique<playtests::PlaytestsScreen>(); });
   reg(desc_or("bus", "Agent Bus", "Command & Telemetry", "Open claims, GPU slots and stale claims"),
       []() { return std::make_unique<bus::BusScreen>(); });
+  reg(desc_or("telemetry", "Command Telemetry", "Command & Telemetry",
+              "Dense live view: GPU slots, job queue, HPO studies, bench trends, agent bus (read-only)"),
+      []() { return telemetry::create_telemetry_screen(); });
   reg(desc_or("report", "Report", "Command & Telemetry", "Exportable pipeline reports"),
       []() { return std::make_unique<report::ReportScreen>(); });
 
