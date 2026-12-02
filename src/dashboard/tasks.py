@@ -20,16 +20,34 @@ from typing import Any, Iterator
 from urllib.parse import parse_qs
 
 from src.artlab.jobs import JobError, data_root
+from src.core.fsm import IllegalTransition, Machine
 from src.dashboard import notes
 
 STATUSES = ("pending", "in_progress", "done", "rejected")
 OPEN_STATUSES = ("pending", "in_progress")
-_TRANSITIONS = {
-    "pending": {"in_progress", "done", "rejected"},
-    "in_progress": {"done", "rejected", "pending"},
-    "done": {"pending"},
-    "rejected": {"pending"},
-}
+# The status table as a core.fsm Machine. No state is terminal: done and rejected may be
+# reopened (-> pending). A same-status write is not a transition and never reaches the table.
+TASK_MACHINE = Machine(
+    name="task_board",
+    states=STATUSES,
+    initial="pending",
+    terminal=(),
+    transitions={
+        "pending": ("in_progress", "done", "rejected"),
+        "in_progress": ("done", "rejected", "pending"),
+        "done": ("pending",),
+        "rejected": ("pending",),
+    },
+)
+
+
+def _apply_status(current: str, new: str) -> str:
+    """The one place the status table is applied; raises the JobError the API and CLI show."""
+    try:
+        TASK_MACHINE.check(current, new)
+    except IllegalTransition:
+        raise JobError(f"cannot move a {current} task to {new}") from None
+    return new
 
 _TITLE = 200
 _DESCRIPTION = 4000
@@ -373,9 +391,7 @@ def update(task_id: str, *, status: str | None = None, note: str = "", read: boo
         row = dict(tasks[found])
         current = str(row.get("status") or "pending")
         if status is not None and status != current:
-            allowed = _TRANSITIONS.get(current, set())
-            if status not in allowed:
-                raise JobError(f"cannot move a {current} task to {status}")
+            _apply_status(current, status)
             history = list(row.get("history") or [])
             history.append(_history(status, note))
             row["history"] = history

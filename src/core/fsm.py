@@ -10,6 +10,9 @@ A :class:`TransitionLog` appends one JSON line per record::
 
     {"seq", "kind", "machine", "entity", "from", "to", "at", "meta", "prev_hash", "hash"}
 
+Two optional keys, ``event`` and ``actor``, are present only when set; a record without
+them is byte-identical to the original format.
+
 ``kind`` is ``"transition"`` for an accepted change and ``"refused"`` for an illegal one
 that the caller refused and wanted on the record. ``hash`` is the sha256 of the canonical
 JSON (sorted keys, no spaces, UTF-8) of the record without ``hash``; ``prev_hash`` is the
@@ -58,6 +61,8 @@ class TransitionRecord:
     to_state: str
     at: float
     meta: dict = field(default_factory=dict)
+    event: str | None = None  # which event moved the machine (optional, verification W2)
+    actor: str | None = None  # who applied it (optional)
 
 
 class Machine:
@@ -100,10 +105,12 @@ class Machine:
             raise IllegalTransition(self.name, current, new)
 
     def advance(self, current: str | None, new: str, *, entity: str | None = None,
+                event: str | None = None, actor: str | None = None,
                 **meta: Any) -> TransitionRecord:
         """Validate ``current -> new`` and return the record to log; raise if illegal."""
         self.check(current, new)
-        return TransitionRecord(self.name, entity, current, new, time.time(), dict(meta))
+        return TransitionRecord(self.name, entity, current, new, time.time(), dict(meta),
+                                event, actor)
 
     def edges(self) -> list[tuple[str, str]]:
         return sorted((s, t) for s, targets in self.transitions.items() for t in targets)
@@ -172,6 +179,12 @@ class TransitionLog:
                     row = {"seq": seq, "kind": kind, "machine": record.machine, "entity": record.entity,
                            "from": record.from_state, "to": record.to_state, "at": record.at,
                            "meta": _jsonable(record.meta), "prev_hash": prev_hash}
+                    # Optional keys are written only when set, so records without them hash
+                    # byte-for-byte as before and old logs keep verifying.
+                    if record.event is not None:
+                        row["event"] = record.event
+                    if record.actor is not None:
+                        row["actor"] = record.actor
                     row["hash"] = record_hash(row)
                     fh.seek(0, os.SEEK_END)
                     fh.write(_canonical(row) + b"\n")
