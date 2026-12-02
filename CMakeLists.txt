@@ -92,6 +92,7 @@ add_subdirectory(screens/jobs)
 add_subdirectory(screens/hpo)
 add_subdirectory(screens/research)
 add_subdirectory(screens/workbench)
+add_subdirectory(screens/bench_review)
 add_subdirectory(screens/library)
 add_subdirectory(screens/curate)
 add_subdirectory(screens/dataset)
@@ -175,6 +176,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     hpo_qt
     research_qt
     workbench_qt
+    bench_review_qt
     library_qt
     curate_qt
     dataset_qt
