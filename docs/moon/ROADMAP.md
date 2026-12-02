@@ -47,6 +47,13 @@ gantt
     3D research                               :later, after daemon, 42d
 ```
 
+**Proposed, not committed:** items M8–M17 in `roadmaps/memory.md` (Track W,
+a wiki layer on the Hub store) and C17–C22 in `roadmaps/communication.md`
+(threads, typed envelopes, human question queue, cross-process bus,
+blackboard, A2A wiki skills) come from the Second-Mind lab report
+`Second-Mind/docs/moon/research/lab/reports/coding-assistants.md`. They sit
+inside the existing P0 capabilities and do not change the priority order.
+
 The dates are sequencing placeholders, not delivery promises. Each capability
 roadmap must add acceptance criteria at least every few entries.
 
@@ -54,8 +61,8 @@ roadmap must add acceptance criteria at least every few entries.
 
 | Capability | Roadmap | Priority |
 | --- | --- | --- |
-| Memory and private journals | [`roadmaps/memory.md`](roadmaps/memory.md) | P0 |
-| Communication and delegation | [`roadmaps/communication.md`](roadmaps/communication.md) | P0 |
+| Memory and private journals | [`roadmaps/memory.md`](roadmaps/memory.md) | P0 · Track W wiki memory M8–M17 proposed (not committed) |
+| Communication and delegation | [`roadmaps/communication.md`](roadmaps/communication.md) | P0 · C17–C22 typed messaging proposed (not committed) |
 | Platform/providers/tools/security | [`roadmaps/platform.md`](roadmaps/platform.md) | P1 |
 | Persistent settings and local configuration | [`roadmaps/settings.md`](roadmaps/settings.md) | P1 · approved implementation plan |
 | Desktop/mobile/TUI UI | [`roadmaps/ui.md`](roadmaps/ui.md) | P1 · approved TUI implementation plan |

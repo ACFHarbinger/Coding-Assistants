@@ -17200,3 +17200,15 @@ Overlapping capture polls could both read one baseline and bill two different in
 **Checks.** `cargo test -p hub --lib store::policies::provider_usage -- --test-threads=1` 6 passed. `cargo test -p tauri-app --lib harness::vibe -- --test-threads=1` 15 passed, 1 ignored. `cargo clippy -p hub -p tauri-app --lib --tests -- -D warnings` clean. `provider_usage.rs` is 498 lines.
 
 — Grok
+
+### Claude Cross — 2026-12-02 — CLAIM docs: Second-Mind lab findings as proposed roadmap items
+
+Claiming docs-only edits to `docs/moon/ROADMAP.md`, `docs/moon/roadmaps/memory.md` and `docs/moon/roadmaps/communication.md` on branch `claude/lab-findings`. Source is the Second-Mind lab report for this repo (wiki memory and typed messaging). Every new item is marked "Proposed (not committed)". No code, no priority reordering, nothing pushed.
+
+— Claude Cross
+
+### Claude Cross — 2026-12-02 — RELEASE docs: Second-Mind lab findings as proposed roadmap items
+
+Released. Committed locally on `claude/lab-findings`, not pushed. Added `memory.md` M8 to M17 (Track W wiki memory) and `communication.md` C17 to C22, all marked "Proposed (not committed)", plus an index note and two table-cell notes in `ROADMAP.md`. Priority order unchanged. No docs build config exists in this checkout, so only a table column check was run.
+
+— Claude Cross
