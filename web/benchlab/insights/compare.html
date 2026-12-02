@@ -34,7 +34,8 @@
   .cmp-chip .lb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 16ch; }
   .cmp-chip[aria-pressed="true"] { color: var(--text); background: rgba(30, 36, 80, .9); box-shadow: inset 0 0 0 1px var(--chip-c, var(--violet)), 0 0 12px var(--chip-glow, transparent); }
   .cmp-chip[aria-pressed="true"] .dot { background: var(--chip-c); }
-  .cmp-chip:disabled { cursor: not-allowed; opacity: .55; }
+  .cmp-chip:disabled { cursor: not-allowed; box-shadow: inset 0 0 0 1px rgba(160, 170, 230, .06); }
+  .cmp-chip:disabled .dot { background: transparent; box-shadow: inset 0 0 0 1px rgba(160, 170, 230, .3); }
   .cmp-chip:hover:not(:disabled) { color: var(--text); }
   .cmp-chip:focus-visible, .cmp-zoom button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
 
@@ -72,7 +73,9 @@
   .cmp-gauge { display: flex; flex-direction: column; align-items: center; gap: var(--s3); }
   .cmp-gauge .viz-ring .center .v { font-size: 34px; }
   .cmp-gauge .cap { color: var(--muted); font-size: var(--fs-small); text-align: center; }
-  .cmp-gauge .viz-ring-legend { width: 100%; }
+  .cmp-gauge > div { max-width: 100%; justify-content: center; }
+  .cmp-gauge .viz-ring-legend { width: 100%; min-width: 0; }
+  .cmp-gauge .viz-ring-legend li { min-width: 0; }
   .cmp-gauge .viz-ring-legend li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
   /* summary tables */

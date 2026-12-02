@@ -49,6 +49,9 @@ const SLOTS = [
 const MAX_PICK = SLOTS.length;
 /** Bubble group accents, assigned by group total (largest first). */
 const GROUP_ACCENTS = ["coral", "violet", "blue", "mint", "amber"];
+/** Kit accents plus a neutral one for groups past the fifth (they share it; the legend says so). */
+const PAL = { ...ACCENTS, slate: ["#5b6390", "#a3abd6"] };
+function groupCss(name) { const [a, b] = PAL[name] || PAL.slate; return `linear-gradient(135deg, ${a}, ${b})`; }
 const BG = "#0b0e26";
 
 function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
@@ -59,7 +62,7 @@ function mix(a, b, t) {
 function trunc(s, n) { s = String(s ?? ""); return s.length > n ? `${s.slice(0, Math.max(1, n - 1))}…` : s; }
 function prettyAxis(a) { return String(a).replace(/_/g, " "); }
 /** Raw metric values: cosines and MMD sit in 0..1, so keep 3 decimals there. */
-function fmtRaw(v) { return Number.isFinite(v) ? (Math.abs(v) < 1 ? fmtNum(v, 3) : fmtNum(v)) : "—"; }
+function fmtRaw(v) { return Number.isFinite(v) ? (Math.abs(v) < 1 ? v.toFixed(3) : fmtNum(v)) : "—"; }
 function mean(vs) { const f = vs.filter(Number.isFinite); return f.length ? f.reduce((a, b) => a + b, 0) / f.length : NaN; }
 
 /** Page-owned <defs> entries (radial bubble shading, extra glow), created once per id. */
@@ -69,7 +72,7 @@ function localDef(id, make) {
   return `url(#${id})`;
 }
 function bubbleFill(accent) {
-  const [a, b] = ACCENTS[accent] || ACCENTS.blue;
+  const [a, b] = PAL[accent] || PAL.slate;
   return localDef(`cmp-rg-${accent}`, (defs) => {
     // Deep core (white label text stays readable) to a bright rim; highlight offset up-left.
     const g = svg("radialGradient", { id: `cmp-rg-${accent}`, cx: 0.5, cy: 0.5, r: 0.5, fx: 0.36, fy: 0.3 });
@@ -311,7 +314,7 @@ function renderGauge(env, picks) {
   const rings = picks.map((s) => {
     const slot = state.picked.indexOf(String(s.id));
     const m = mean(s.values);
-    return { label: s.label, value: m * 100, max: 100, accent: SLOTS[slot].accent, display: fmtPct(m * 100, 0) };
+    return { label: trunc(s.label, 24), value: m * 100, max: 100, accent: SLOTS[slot].accent, display: fmtPct(m * 100, 0) };
   });
   const top = rings.reduce((m, r) => (!m || r.value > m.value ? r : m), null);
   const g = ringGauge({ rings, size: 188, thickness: 9, gap: 5,
@@ -459,7 +462,7 @@ function groupInfo(items) {
   const totals = new Map();
   for (const it of items) totals.set(it.group, (totals.get(it.group) || 0) + it.value);
   const order = [...totals.entries()].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
-  const accent = new Map(order.map(([g], i) => [g, GROUP_ACCENTS[i % GROUP_ACCENTS.length]]));
+  const accent = new Map(order.map(([g], i) => [g, i < GROUP_ACCENTS.length ? GROUP_ACCENTS[i] : "slate"]));
   return { order, accent };
 }
 
@@ -530,7 +533,7 @@ function drawBubbles(env) {
       const acc = accent.get(d.group);
       const g = svg("g", { class: anim ? "cmp-anim" : null, style: anim ? `animation-delay:${Math.min(240, i * 12)}ms` : null });
       g.append(svg("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: rp.toFixed(1), fill: bubbleFill(acc),
-        stroke: ACCENTS[acc][1], "stroke-opacity": 0.85, "stroke-width": 1.2, filter: rp > 6 ? bubbleGlow() : null }));
+        stroke: PAL[acc][1], "stroke-opacity": 0.85, "stroke-width": 1.2, filter: rp > 6 ? bubbleGlow() : null }));
       const lbl = svg("g", { "pointer-events": "none" });
       const fs = Math.max(13, Math.min(26, rp / 2.6));
       lbl.append(svg("text", { class: "b-val", x: x.toFixed(1), y: (y + fs * 0.15).toFixed(1), "text-anchor": "middle",
@@ -554,7 +557,7 @@ function drawBubbles(env) {
       const rp = d.value > 0 && tailMax > 0 ? 3 + 5 * Math.sqrt(d.value / tailMax) : 2.5;
       const acc = accent.get(d.group);
       const c = svg("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: rp.toFixed(1), class: anim ? "cmp-anim" : null,
-        fill: d.value > 0 ? ACCENTS[acc][1] : "none", "fill-opacity": 0.75, stroke: ACCENTS[acc][1], "stroke-width": 1.2 });
+        fill: d.value > 0 ? PAL[acc][1] : "none", "fill-opacity": 0.75, stroke: PAL[acc][1], "stroke-width": 1.2 });
       bindTip(c, tip(d));
       zoomG.append(c);
     });
@@ -589,8 +592,9 @@ function drawBubbles(env) {
   // legend
   clear(bubbleLegend,
     order.map(([g, total]) => el("span", { title: `${g}: ${fmtInt(total)} ${unit}` },
-      el("span", { class: "sw", style: `background:${cssGradient(accent.get(g), 135)}` }), `${g} `,
+      el("span", { class: "sw", style: `background:${groupCss(accent.get(g))}` }), `${g} `,
       el("span", { class: "m", text: fmtInt(total) }))),
+    order.length > GROUP_ACCENTS.length ? el("span", { class: "m", text: `· groups after the ${GROUP_ACCENTS.length}th share grey` }) : null,
     el("span", { class: "m", text: `· ${head.length} packed, area = ${unit}` }),
     tail.length ? el("span", { class: "m", text: `· ${tail.length} long-tail dots on the outer orbit` }) : null);
 }
@@ -629,7 +633,7 @@ function renderGroups(env) {
         el("i", { style: `width:${(100 - okShare).toFixed(1)}%;background:${cssGradient("coral")}` }))
       : null;
     return el("tr", {},
-      el("td", {}, el("span", { class: "nm" }, el("span", { class: "sw", style: `background:${cssGradient(accent.get(g), 135)}` }), g), status),
+      el("td", {}, el("span", { class: "nm" }, el("span", { class: "sw", style: `background:${groupCss(accent.get(g))}` }), g), status),
       el("td", { class: "v", text: fmtInt(its.length) }),
       el("td", { class: "v", text: fmtInt(total) }),
       el("td", { class: `d ${Number.isFinite(okShare) ? (badN > 0 ? "down" : "up") : "flat"}`,
