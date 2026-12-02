@@ -670,7 +670,7 @@ export function kpiTile(kpi, { hero = false, accent = "violet", deltaText } = {}
     const tri = dir === "up" ? "▲" : dir === "down" ? "▼" : "◆";
     body.append(el("div", { class: "delta-row" },
       el("span", { class: `delta ${good}`, title: "change over the selected range" },
-        el("span", { "aria-hidden": "true", text: tri }), el("span", { text: deltaText ?? fmtSigned(kpi.delta, unit) })),
+        el("span", { "aria-hidden": "true", text: tri }), el("span", { text: deltaText ?? (unit === "%" ? `${fmtSigned(kpi.delta)} pp` : fmtSigned(kpi.delta, unit)) })),
       kpi.caption ? el("span", { class: "caption", text: ` ${kpi.caption}` }) : null));
   } else if (kpi.caption) {
     body.append(el("div", { class: "caption", text: kpi.caption }));

@@ -548,7 +548,7 @@ function drawNetwork(env, container) {
 
   // T (lanes = large orbs, paths = small rounded squares)
   for (const t of T) {
-    const g = svg("g", { class: "node", tabindex: 0, role: "img", "aria-label": `${t.kind} ${t.label}: ${fmtInt(t.w)} LK` });
+    const g = svg("g", { class: "node", tabindex: 0, role: "img", "aria-label": `${t.kind} ${t.label}: ${fmtInt(t.w)} links` });
     g.append(svg("circle", { cx: t.x, cy: t.y, r: t.r * 2.1, fill: d.radial(t.color, 0.5) }));
     if (t.kind === "lane") {
       g.append(svg("circle", { cx: t.x, cy: t.y, r: t.r, fill: d.line(t.x - t.r, t.y - t.r, t.x + t.r, t.y + t.r, t.color0, t.color), filter: d.glow }),
@@ -574,7 +574,7 @@ function drawNetwork(env, container) {
 
   // agents: satellites with a ring gauge (share of the busiest agent's LK)
   for (const a of agents) {
-    const g = svg("g", { class: "node", tabindex: 0, role: "img", "aria-label": `agent ${a.label}: ${fmtInt(a.w)} LK` });
+    const g = svg("g", { class: "node", tabindex: 0, role: "img", "aria-label": `agent ${a.label}: ${fmtInt(a.w)} links` });
     const rg = a.r + 6, circ = 2 * Math.PI * rg, frac = a.w / maxAgent;
     g.append(svg("circle", { cx: a.x, cy: a.y, r: a.r * 2.2, fill: d.radial(a.color, 0.45) }),
       svg("circle", { cx: a.x, cy: a.y, r: rg, fill: "none", stroke: "rgba(160,170,230,.14)", "stroke-width": 3 }),
