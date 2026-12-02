@@ -42,6 +42,7 @@ def _bus_text() -> str:
         hdr(RECENT + timedelta(hours=3), "beta", "CLAIM lane 9 work on `control/src/x.py`"), "",
         hdr(RECENT + timedelta(hours=4), "beta", "RESULT lane 9 work on `control/src/x.py`"), "",
         hdr(RECENT + timedelta(hours=5), "gamma", "NOTE agent/gamma-lane3 merged"), "",
+        f"### [{NOW:%Y-%m-%d}] delta — NOTE date-only header from today", "",
     ]) + "\n"
 
 
@@ -210,14 +211,14 @@ def test_summary_kpis_and_deltas(populated) -> None:
         assert len(k["spark"]) == 7
     assert kpis["open_tasks"]["value"] == 2  # b reopened + c pending
     assert kpis["open_tasks"]["delta"] == 2  # none open a week ago (b was rejected)
-    assert kpis["bus_posts"]["value"] == 5 and kpis["bus_posts"]["delta"] == 5
+    assert kpis["bus_posts"]["value"] == 6 and kpis["bus_posts"]["delta"] == 6  # today's date-only post counts
     assert kpis["hpo_trials"]["value"] == 5
     assert kpis["bench_runs"]["value"] == 2
     assert kpis["playtest_sessions"]["value"] == 1
     assert 0 < kpis["gpu_claimed"]["value"] < 100 and kpis["gpu_claimed"]["unit"] == "%"
     everything = _build("summary", range="all")
     assert {k["id"]: k["delta"] for k in everything["kpis"]}["bus_posts"] is None
-    assert {k["id"]: k["value"] for k in everything["kpis"]}["bus_posts"] == 6
+    assert {k["id"]: k["value"] for k in everything["kpis"]}["bus_posts"] == 7
 
 
 def test_flows_tasks_is_a_dag_and_range_filtered(populated) -> None:
@@ -269,7 +270,8 @@ def test_activity(populated) -> None:
     bus = _build("activity", kind="bus", range="1w")
     assert len(bus["days"]) == 8 and bus["max"] >= 1
     assert all(0 <= c[0] < len(bus["days"]) and 0 <= c[1] < 24 for c in bus["cells"])
-    assert sum(c[2] for c in bus["cells"]) == 5
+    assert sum(c[2] for c in bus["cells"]) == 6
+    assert [len(bus["days"]) - 1, NOW.hour, 1] in bus["cells"]  # date-only post from today, capped at now
     gpu = _build("activity", kind="gpu", range="1w")
     assert sum(c[2] for c in gpu["cells"]) == pytest.approx(120.0)  # slot 0 held two hours
     tasks_heat = _build("activity", kind="tasks", range="all")
@@ -346,6 +348,13 @@ def test_symlinked_run_is_not_followed(populated, tmp_path: Path) -> None:
     (populated["runs"] / "_agent_zeta_evil").symlink_to(outside, target_is_directory=True)
     assert "_agent_zeta_evil" not in {s["id"] for s in _build("radar")["series"]}
     assert "_agent_zeta_evil" not in _build("scores")["runs"]
+    evil_study = tmp_path / "outside" / "evil_study"
+    _write_json(evil_study / "study.json", {"schema": "rp-hpo-study@1", "strategy": "random", "n_trials": 99})
+    (populated["hpo"] / "evil_study").symlink_to(evil_study, target_is_directory=True)
+    (populated["hpo"] / "linked_file").mkdir()
+    (populated["hpo"] / "linked_file" / "study.json").symlink_to(evil_study / "study.json")
+    ids = {i["id"] for i in _build("bubbles", kind="hpo")["items"]}
+    assert ids == {"study_recent", "study_old"}
 
 
 # ------------------------------------------------------------------ auth over a real server

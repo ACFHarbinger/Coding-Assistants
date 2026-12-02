@@ -243,6 +243,12 @@ def load_posts() -> tuple[list, bool]:
     return posts, True
 
 
+def post_time(post, end: datetime) -> datetime | None:
+    """The post's time capped at ``end``: a date-only header counts as 23:59 of its day
+    (``bus_parse``), which must not push today's posts out of every range."""
+    return min(post.ts, end) if post.ts is not None else None
+
+
 def gpu_intervals(posts: list, now: datetime) -> tuple[list[tuple[int, datetime, datetime]], set[int]]:
     """``(slot, start, end)`` per GPU slot claim, from CLAIM/RELEASE posts naming slots.
 
@@ -280,7 +286,16 @@ def list_studies() -> tuple[list[dict], bool]:
         rows = hpo_studies.list_studies(False)["studies"]  # read-only lister
     except (OSError, JobError):
         return [], False
-    return [r for r in rows if isinstance(r, dict) and "error" not in r], root.is_dir() or bool(rows)
+    out = []
+    for row in rows:
+        if not isinstance(row, dict) or "error" in row or not isinstance(row.get("name"), str):
+            continue
+        if row.get("source", "hpo") == "hpo":
+            folder = root / row["name"]
+            if folder.is_symlink() or (folder / "study.json").is_symlink():
+                continue  # the lister follows these; viz never reads outside the studies root
+        out.append(row)
+    return out, root.is_dir() or bool(rows)
 
 
 def _study_time(row: dict) -> datetime | None:
@@ -430,7 +445,7 @@ def build_summary(window: Window, query: dict) -> dict:
     posts, ok = load_posts()
     if ok:
         sources.append(".agent/cache/AGENT_BUS.md")
-        times = [p.ts for p in posts if p.ts is not None]
+        times = [t for p in posts if (t := post_time(p, window.end)) is not None]
         cur = [t for t in times if window.has(t)]
         delta = len(cur) - sum(1 for t in times if window.prev_has(t)) if prev else None
         kpis.append(_kpi("bus_posts", "Bus posts", len(cur), "posts", delta,
@@ -594,7 +609,7 @@ def build_network(window: Window, query: dict) -> dict:
     weights: Counter = Counter()
     n_posts = 0
     for post in posts:
-        if not window.has(post.ts):
+        if not window.has(post_time(post, window.end)):
             continue
         n_posts += 1
         aid = f"agent:{post.agent_key}"
@@ -751,10 +766,11 @@ def build_activity(window: Window, query: dict, kind: str) -> dict:
         source = ".agent/cache/AGENT_BUS.md" if ok else "none"
         if kind == "bus":
             for post in posts:
-                if post.ts is not None and window.has(post.ts):
-                    values[(post.ts.date(), post.ts.hour)] += 1
-                    first = post.ts if first is None or post.ts < first else first
-            note = "bus posts per local day and hour (date-only headers count at 23:00)"
+                ts = post_time(post, window.end)
+                if ts is not None and window.has(ts):
+                    values[(ts.date(), ts.hour)] += 1
+                    first = ts if first is None or ts < first else first
+            note = "bus posts per local day and hour (a date-only header counts at 23:59, or now if that is later)"
         else:
             intervals, slots = gpu_intervals(posts, window.end)
             lo = window.start
