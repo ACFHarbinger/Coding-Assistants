@@ -15,7 +15,9 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPainter>
+#include <QNetworkReply>
 #include <QPointer>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QSplitter>
 #include <QStackedWidget>
@@ -120,6 +122,14 @@ MediaPanel::MediaPanel(QWidget* parent) : QWidget(parent) {
   open_btn_ = new QPushButton(tr("Open with system viewer"), right);
   controls->addWidget(play_btn_);
   controls->addWidget(open_btn_);
+  progress_ = new QProgressBar(right);
+  progress_->setRange(0, 100);
+  progress_->setMaximumWidth(260);
+  cancel_btn_ = new QPushButton(tr("Cancel download"), right);
+  controls->addWidget(progress_);
+  controls->addWidget(cancel_btn_);
+  progress_->setVisible(false);
+  cancel_btn_->setVisible(false);
   controls->addStretch();
   rl->addLayout(controls);
 
@@ -188,15 +198,21 @@ MediaPanel::MediaPanel(QWidget* parent) : QWidget(parent) {
   connect(open_btn_, &QPushButton::clicked, this, [this] {
     if (!current_file_.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(current_file_));
   });
+  connect(cancel_btn_, &QPushButton::clicked, this, [this] {
+    discard_video();
+    message_->setText(tr("Download cancelled."));
+    stack_->setCurrentWidget(message_);
+  });
   play_btn_->setVisible(has_video_player());
   open_btn_->setVisible(false);
   play_btn_->setEnabled(false);
 }
 
-MediaPanel::~MediaPanel() { stop_video(); }
+MediaPanel::~MediaPanel() { discard_video(); }
 
 int MediaPanel::item_count() const { return grid_->count(); }
 QString MediaPanel::status_text() const { return status_->text(); }
+void MediaPanel::select_index(int row) { grid_->setCurrentRow(row); }
 
 const MediaItem* MediaPanel::current_item() const {
   const int row = grid_->currentRow();
@@ -216,6 +232,16 @@ void MediaPanel::stop_video() {
     player_->setSource(QUrl());
   }
 #endif
+}
+
+void MediaPanel::discard_video() {
+  if (download_) download_->abort();  // its callback sees a stale token and deletes the file
+  download_.clear();
+  progress_->setVisible(false);
+  cancel_btn_->setVisible(false);
+  stop_video();
+  if (!current_file_.isEmpty()) QFile::remove(current_file_);
+  current_file_.clear();
 }
 
 void MediaPanel::clear() { set_session(std::string(), {}); }
@@ -273,8 +299,7 @@ void MediaPanel::set_session(const std::string& sid, const std::vector<MediaItem
 
 void MediaPanel::select_row(int row) {
   ++view_token_;
-  stop_video();
-  current_file_.clear();
+  discard_video();
   open_btn_->setVisible(false);
   play_btn_->setEnabled(false);
   const bool valid = row >= 0 && row < static_cast<int>(items_.size());
@@ -297,54 +322,86 @@ void MediaPanel::load_viewer(const MediaItem& item) {
   message_->setText(tr("Loading %1...").arg(QString::fromStdString(item.filename)));
   stack_->setCurrentWidget(message_);
   if (!api_) return;
+  if (item.kind == "video") return load_video(item);
   const int token = view_token_;
-  const bool video = item.kind == "video";
-  const QString name = QString::fromStdString(item.id);
-  const QString ext = QFileInfo(QString::fromStdString(item.filename)).suffix().toLower();
   QPointer<MediaPanel> self(this);
   api_->get_bytes(QString::fromStdString(media_path(sid_, item.id)),
-                  [self, token, video, name, ext](const ApiResponse& r) {
+                  [self, token](const ApiResponse& r) {
                     if (!self || token != self->view_token_) return;
                     if (!r.ok) {
                       self->message_->setText(error_text(r));
                       return;
                     }
-                    if (!video) {
-                      QPixmap pm;
-                      if (!pm.loadFromData(r.raw_body)) {
-                        self->message_->setText(tr("Cannot decode this image."));
-                        return;
-                      }
-                      self->image_->set_pixmap(pm);
-                      self->stack_->setCurrentWidget(self->image_);
+                    QPixmap pm;
+                    if (!pm.loadFromData(r.raw_body)) {
+                      self->message_->setText(tr("Cannot decode this image."));
                       return;
                     }
-                    if (!self->temp_.isValid()) {
-                      self->message_->setText(tr("No temporary directory available for video."));
-                      return;
-                    }
-                    const QString path =
-                        self->temp_.filePath(name + "." + (ext.isEmpty() ? QStringLiteral("mp4") : ext));
-                    QFile f(path);
-                    if (!f.open(QIODevice::WriteOnly) || f.write(r.raw_body) != r.raw_body.size()) {
-                      self->message_->setText(tr("Cannot write the temporary video file."));
-                      return;
-                    }
-                    f.close();
-                    self->current_file_ = path;
-                    self->open_btn_->setVisible(true);
-#ifdef RP_PLAYTESTS_HAS_MULTIMEDIA
-                    self->player_->setSource(QUrl::fromLocalFile(path));
-                    self->stack_->setCurrentWidget(self->video_);
-                    self->play_btn_->setEnabled(true);
-                    self->player_->play();
-#else
-                    self->message_->setText(
-                        tr("Video playback needs QtMultimedia, which this build does not "
-                           "include. Use \"Open with system viewer\" to watch it."));
-                    QDesktopServices::openUrl(QUrl::fromLocalFile(path));
-#endif
+                    self->image_->set_pixmap(pm);
+                    self->stack_->setCurrentWidget(self->image_);
                   });
+}
+
+// Videos are streamed to a file in temp_ chunk by chunk (never a whole-file
+// QByteArray) and played once complete: QMediaPlayer cannot send the bearer
+// header, and the token must never go into a URL, so it plays the local copy.
+void MediaPanel::load_video(const MediaItem& item) {
+  if (!temp_.isValid()) {
+    message_->setText(tr("No temporary directory available for video."));
+    return;
+  }
+  const int token = view_token_;
+  const QString ext = QFileInfo(QString::fromStdString(item.filename)).suffix().toLower();
+  const QString path = temp_.filePath(QStringLiteral("%1-%2.%3")
+                                          .arg(QString::fromStdString(item.id))
+                                          .arg(token)
+                                          .arg(ext.isEmpty() ? QStringLiteral("mp4") : ext));
+  auto* file = new QFile(path);
+  if (!file->open(QIODevice::WriteOnly)) {
+    delete file;
+    message_->setText(tr("Cannot write the temporary video file."));
+    return;
+  }
+  current_file_ = path;
+  progress_->setValue(0);
+  progress_->setVisible(true);
+  cancel_btn_->setVisible(true);
+  QPointer<MediaPanel> self(this);
+  const QString fname = QString::fromStdString(item.filename);
+  download_ = api_->get_to_device(
+      QString::fromStdString(media_path(sid_, item.id)), file,
+      [self, token, fname](qint64 got, qint64 total) {
+        if (!self || token != self->view_token_) return;
+        if (total > 0) self->progress_->setValue(static_cast<int>(got * 100 / total));
+        self->message_->setText(tr("Downloading %1 (%2)...").arg(fname, QString::fromStdString(format_bytes(got))));
+      },
+      [self, token, path](const ApiResponse& r) {
+        if (!self || token != self->view_token_) {
+          QFile::remove(path);  // cancelled or superseded
+          return;
+        }
+        self->download_.clear();
+        self->progress_->setVisible(false);
+        self->cancel_btn_->setVisible(false);
+        if (!r.ok) {
+          QFile::remove(path);
+          self->current_file_.clear();
+          self->message_->setText(error_text(r));
+          return;
+        }
+        self->open_btn_->setVisible(true);
+#ifdef RP_PLAYTESTS_HAS_MULTIMEDIA
+        self->player_->setSource(QUrl::fromLocalFile(path));
+        self->stack_->setCurrentWidget(self->video_);
+        self->play_btn_->setEnabled(true);
+        self->player_->play();
+#else
+        self->message_->setText(
+            tr("Video playback needs QtMultimedia, which this build does not "
+               "include. Use \"Open with system viewer\" to watch it."));
+        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+#endif
+      });
 }
 
 void MediaPanel::dragEnterEvent(QDragEnterEvent* e) {

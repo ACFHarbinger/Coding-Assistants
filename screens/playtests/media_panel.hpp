@@ -6,6 +6,7 @@
 // client-side type/size pre-checks. Nothing is cached outside a QTemporaryDir.
 
 #include <QPixmap>
+#include <QPointer>
 #include <QStringList>
 #include <QTemporaryDir>
 #include <QWidget>
@@ -19,7 +20,9 @@ class QDoubleSpinBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QProgressBar;
 class QPushButton;
+class QNetworkReply;
 class QStackedWidget;
 #ifdef RP_PLAYTESTS_HAS_MULTIMEDIA
 class QAudioOutput;
@@ -49,6 +52,11 @@ class MediaPanel : public QWidget {
   static bool has_video_player();
   int item_count() const;
   QString status_text() const;
+  // Test hooks: the video file currently downloaded/playing (empty if none) and
+  // the panel's private temp directory.
+  void select_index(int row);
+  QString current_video_file() const { return current_file_; }
+  QString temp_dir_path() const { return temp_.path(); }
 
  signals:
   void session_changed();
@@ -63,6 +71,8 @@ class MediaPanel : public QWidget {
   void start_next_upload();
   void set_status(const QString& text, bool error = false);
   void stop_video();
+  void discard_video();  // abort any download, release and delete the temp video
+  void load_video(const MediaItem& item);
   const MediaItem* current_item() const;
 
   rp::dashboard::ApiClient* api_ = nullptr;
@@ -75,6 +85,7 @@ class MediaPanel : public QWidget {
   bool upload_changed_ = false;
   QTemporaryDir temp_;
   QString current_file_;  // downloaded video file in temp_
+  QPointer<QNetworkReply> download_;
 
   QListWidget* grid_ = nullptr;
   QLabel* status_ = nullptr;
@@ -87,6 +98,8 @@ class MediaPanel : public QWidget {
   QPushButton* save_btn_ = nullptr;
   QPushButton* open_btn_ = nullptr;
   QPushButton* play_btn_ = nullptr;
+  QProgressBar* progress_ = nullptr;
+  QPushButton* cancel_btn_ = nullptr;
 #ifdef RP_PLAYTESTS_HAS_MULTIMEDIA
   QMediaPlayer* player_ = nullptr;
   QAudioOutput* audio_ = nullptr;

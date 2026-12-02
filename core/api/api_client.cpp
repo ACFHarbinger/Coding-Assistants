@@ -4,6 +4,7 @@
 #include <QNetworkRequest>
 #include <QUrl>
 
+#include <memory>
 #include <utility>
 
 namespace rp::dashboard {
@@ -73,6 +74,75 @@ void ApiClient::post_device(const QString& path, QIODevice* device, const RawHea
                             ApiCallback callback) {
   send_request("POST", path, {}, "application/octet-stream", true, std::move(callback), headers,
                device);
+}
+
+QNetworkReply* ApiClient::get_to_device(const QString& path, QIODevice* device,
+                                        ProgressCallback progress, ApiCallback callback) {
+  const QString clean_path = path.startsWith('/') ? path : ("/" + path);
+  QNetworkRequest req(QUrl(QString::fromStdString(base_url_.origin) + clean_path));
+  req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                   QNetworkRequest::ManualRedirectPolicy);
+  req.setRawHeader("Cache-Control", "no-store");
+  if (!auth_.authorization_header.empty()) {
+    req.setRawHeader("Authorization", QByteArray::fromStdString(auth_.authorization_header));
+  }
+  QNetworkReply* reply = nam_.get(req);
+  reply->setReadBufferSize(1 << 20);  // backpressure: never buffer more than 1 MiB
+  device->setParent(reply);
+  constexpr qint64 kMaxErrorBody = 64 * 1024;
+  auto err_body = std::make_shared<QByteArray>();
+  auto write_failed = std::make_shared<bool>(false);
+
+  QObject::connect(reply, &QNetworkReply::readyRead, reply, [reply, device, err_body, write_failed] {
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QByteArray chunk = reply->readAll();
+    if (status >= 200 && status < 300) {
+      if (!*write_failed && device->write(chunk) != chunk.size()) {
+        *write_failed = true;
+        reply->abort();
+      }
+    } else if (err_body->size() < kMaxErrorBody) {
+      err_body->append(chunk.left(kMaxErrorBody - err_body->size()));
+    }
+  });
+  if (progress) {
+    QObject::connect(reply, &QNetworkReply::downloadProgress, reply,
+                     [progress = std::move(progress)](qint64 got, qint64 total) {
+                       progress(got, total);
+                     });
+  }
+  QObject::connect(reply, &QNetworkReply::finished, this,
+                   [reply, device, err_body, write_failed, cb = std::move(callback)]() {
+                     ApiResponse out;
+                     out.status =
+                         reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+                     const QByteArray rest = reply->readAll();  // tail not yet seen by readyRead
+                     const bool http_ok = out.status >= 200 && out.status < 300;
+                     if (http_ok) {
+                       if (!*write_failed && !rest.isEmpty() && device->write(rest) != rest.size())
+                         *write_failed = true;
+                     } else if (err_body->size() < kMaxErrorBody) {
+                       err_body->append(rest.left(kMaxErrorBody - err_body->size()));
+                     }
+                     device->close();
+                     if (!http_ok && !err_body->isEmpty()) {
+                       out.json = QJsonDocument::fromJson(*err_body);
+                     }
+                     if (reply->error() == QNetworkReply::NoError && http_ok && !*write_failed) {
+                       out.ok = true;
+                     } else if (*write_failed) {
+                       out.error = QStringLiteral("Cannot write the downloaded data to disk");
+                     } else if (out.json.isObject() && out.json.object().contains("error")) {
+                       out.error = out.json.object().value("error").toString();
+                     } else if (out.status > 0) {
+                       out.error = QString("HTTP %1: %2").arg(out.status).arg(reply->errorString());
+                     } else {
+                       out.error = reply->errorString();
+                     }
+                     reply->deleteLater();
+                     if (cb) cb(out);
+                   });
+  return reply;
 }
 
 void ApiClient::check_health(ApiCallback callback) {

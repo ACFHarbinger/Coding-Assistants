@@ -3,6 +3,7 @@
 
 #include <QApplication>
 #include <QElapsedTimer>
+#include <QFileInfo>
 #include <QImage>
 #include <QTableWidget>
 #include <QTcpServer>
@@ -38,6 +39,13 @@ class MockServer : public QObject {
   QString notes = "hello";
   int media_count = 0;
   bool fail_everything = false;
+  bool with_video = false;
+  static constexpr int kVideoBytes = 3 * 1024 * 1024;
+  QByteArray video_payload() const {
+    QByteArray v(kVideoBytes, '\0');
+    for (int i = 0; i < v.size(); ++i) v[i] = static_cast<char>(i * 31 + 7);
+    return v;
+  }
 
   MockServer() {
     server.listen(QHostAddress::LocalHost, 0);
@@ -57,6 +65,10 @@ class MockServer : public QObject {
     QString media;
     if (media_count > 0)
       media = R"({"id":"aaaaaaaaaaaa","kind":"image","filename":"a.png","content_type":"image/png","bytes":10,"caption":"c","timestamp_s":null,"thumb":"x"})";
+    if (with_video) {
+      if (!media.isEmpty()) media += ",";
+      media += R"({"id":"bbbbbbbbbbbb","kind":"video","filename":"clip.mp4","content_type":"video/mp4","bytes":3145728,"caption":"v","timestamp_s":null,"thumb":""})";
+    }
     return QString(R"({"id":"0123456789abcdef0123456789abcdef","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z",
       "status":"draft","build":{"commit":"abc","version":"1"},"platform":"linux","tester":"t1","prototype":"P-A","duration_s":60,
       "notes":"%1","scores":{"fun":7,"clarity":null,"difficulty":null,"pacing":null,"appeal":null,"would_replay":null},
@@ -104,6 +116,15 @@ class MockServer : public QObject {
     }
     if (r.method == "POST" && p.endsWith("/telemetry"))
       return respond(s, 201, R"({"id":"bbbbbbbbbbbb"})");
+    if (p.contains("/media/bbbbbbbbbbbb")) {
+      // Written in 64 KiB chunks so the client sees several readyRead/progress events.
+      const QByteArray v = video_payload();
+      s->write("HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nContent-Length: " +
+               QByteArray::number(v.size()) + "\r\nConnection: close\r\n\r\n");
+      for (int off = 0; off < v.size(); off += 65536) s->write(v.constData() + off, qMin(65536, v.size() - off));
+      s->disconnectFromHost();
+      return;
+    }
     if (p.contains("/media/aaaaaaaaaaaa")) {
       QImage img(8, 8, QImage::Format_RGB32);
       img.fill(Qt::red);
@@ -195,6 +216,50 @@ int main(int argc, char* argv[]) {
   check(up && up->body.startsWith("\x89PNG"), "raw png bytes sent");
   check(up && up->headers.value("content-type") == "application/octet-stream", "octet-stream");
   check(wait_for([&] { return media->item_count() == 1; }), "gallery refreshed after upload");
+
+  // Video: streamed to a temp file in chunks (progress, empty raw_body), never a
+  // whole-file QByteArray, and the file is deleted when the selection changes.
+  {
+    QTemporaryDir dl;
+    auto* out = new QFile(dl.filePath("direct.bin"));
+    check(out->open(QIODevice::WriteOnly), "open direct download file");
+    int progress_calls = 0;
+    qint64 last_got = 0;
+    bool done = false, ok = false;
+    qint64 body_size = -1;
+    api.get_to_device("/playtests/sessions/0123456789abcdef0123456789abcdef/media/bbbbbbbbbbbb", out,
+                      [&](qint64 got, qint64) { ++progress_calls; last_got = got; },
+                      [&](const rp::dashboard::ApiResponse& r) {
+                        ok = r.ok;
+                        body_size = r.raw_body.size();
+                        done = true;
+                    });
+    check(wait_for([&] { return done; }), "streamed download finished");
+    check(ok && body_size == 0, "streamed response keeps no body in memory");
+    check(progress_calls > 0 && last_got == MockServer::kVideoBytes, "download progress reported");
+    QFile in(dl.filePath("direct.bin"));
+    check(in.open(QIODevice::ReadOnly) && in.size() == MockServer::kVideoBytes &&
+              in.readAll() == mock.video_payload(), "streamed file content matches");
+  }
+  mock.with_video = true;
+  pt->open_session("0123456789abcdef0123456789abcdef");
+  check(wait_for([&] { return media->item_count() == 2; }), "gallery lists the video");
+  media->select_index(1);
+  check(wait_for([&] { return !media->current_video_file().isEmpty() && QFileInfo(media->current_video_file()).size() == MockServer::kVideoBytes; }),
+        "video file streamed into temp dir");
+  const QString vfile = media->current_video_file();
+  check(vfile.startsWith(media->temp_dir_path()), "video file lives in the panel temp dir");
+  check(QFileInfo::exists(vfile), "video temp file exists while selected");
+  check(find_seen(mock, "GET", "/media/bbbbbbbbbbbb") != nullptr, "video GET sent");
+  media->select_index(0);
+  check(!QFileInfo::exists(vfile) && media->current_video_file().isEmpty(), "temp video removed on reselect");
+  media->select_index(1);
+  check(wait_for([&] { return !media->current_video_file().isEmpty() && QFileInfo(media->current_video_file()).size() == MockServer::kVideoBytes; }),
+        "video re-streamed");
+  const QString vfile2 = media->current_video_file();
+  media->clear();
+  check(!QFileInfo::exists(vfile2), "temp video removed when session closes");
+  mock.with_video = false;
 
   // Telemetry: import newest uses {"auto":true}; candidates list loads.
   pt->telemetry_panel()->import_newest();

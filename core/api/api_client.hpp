@@ -9,6 +9,7 @@
 #include <QPair>
 #include <QObject>
 #include <QString>
+#include <QtGlobal>
 
 #include <filesystem>
 #include <functional>
@@ -16,6 +17,8 @@
 
 #include "dashboard/core/auth.hpp"
 #include "dashboard/core/url_policy.hpp"
+
+class QNetworkReply;
 
 namespace rp::dashboard {
 
@@ -61,6 +64,18 @@ class ApiClient : public QObject {
   // into memory; the client takes ownership and deletes it with the reply.
   void post_device(const QString& path, QIODevice* device, const RawHeaders& headers,
                    ApiCallback callback);
+
+  // Streams a GET response body into `device` (already open for writing) as it
+  // arrives, so large downloads never sit in memory. The client takes ownership
+  // of `device`, closes it before `callback` runs and deletes it with the reply.
+  // On success `raw_body` is empty; on an HTTP error the (small, capped) error
+  // body is parsed into the response and nothing is written to `device`.
+  // `progress(received, total)` is optional (total is -1 when unknown). Returns
+  // the reply so the caller can `abort()` it (callback then reports an error);
+  // hold it in a QPointer, it is deleted after the callback.
+  using ProgressCallback = std::function<void(qint64, qint64)>;
+  QNetworkReply* get_to_device(const QString& path, QIODevice* device, ProgressCallback progress,
+                               ApiCallback callback);
 
   void check_health(ApiCallback callback);
 
