@@ -16,6 +16,8 @@
  */
 import { hubWindowLabel, inHubWindow, parseHubTime } from "../../../common/telemetry/orion/hubWindow";
 import type { OrionMark, OrionMarkTarget } from "../../../common/telemetry/orion/interaction";
+import type { TaskTimelineEvent, TimelineEventStatus } from "../timeline/types";
+import type { ActivityCommandRun, ActivityFileTouch, ActivityItem } from "../types";
 import {
   commandOwner,
   countFields,
@@ -35,6 +37,8 @@ export interface RibbonEvent {
   at: number | null;
   text: string;
   target: OrionMarkTarget | null;
+  /** Commands and files: the drawer event built from the activity row (they have no Hub record id). */
+  timeline?: TaskTimelineEvent;
 }
 
 export interface RibbonBand {
@@ -117,6 +121,11 @@ function messageBands(ctx: TopologyViewContext, prefix: string, title: string, r
   ];
 }
 
+/** Rows without a `task_id` field (an older Hub, or a caller that drops it): task membership is unknown. */
+export function taskIdsKnown(messages: TopologyMessage[]): boolean {
+  return messages.every((m) => m.task_id !== undefined);
+}
+
 /** In-window wakes linked to one of `messageIds`; null when the rows carry no `message_id` field. */
 function linkedWakes(wakes: TopologyWake[], messageIds: Set<string>): TopologyWake[] | null {
   if (wakes.some((w) => w.message_id === undefined)) return null;
@@ -140,6 +149,11 @@ function sourceLabel(ctx: TopologyViewContext, source: FanOutSource): string {
   return taskTitle(ctx, source.slice(5));
 }
 
+/** Messages, goals, and wakes whose amount the rows cannot tell (em dash, unknown). */
+function unknownBands(ctx: TopologyViewContext, prefix: string, title: string, agentId: string | null, fallback: OrionMarkTarget | null): RibbonBand[] {
+  return (["message", "goal", "wake"] as const).map((kind) => band(ctx, kind, `${prefix}:${kind}`, `${KIND_LABEL[kind].label} ${title}`, null, false, [], agentId, fallback));
+}
+
 function finish(center: RibbonFlow["center"], left: RibbonNode[], right: RibbonNode[]): RibbonFlow {
   const knownTotal = [...left, ...right].flatMap((n) => n.bands).reduce((sum, b) => sum + (b.count ?? 0), 0);
   return { center, left, right, knownTotal };
@@ -155,6 +169,7 @@ export function buildFanOut(ctx: TopologyViewContext, source: FanOutSource): Rib
   const bodiesKnown = splitGoals(winRows).known;
   const sourceIds = new Set(sourceRows.map((m) => m.id).filter((id): id is string => Boolean(id)));
   const name = sourceLabel(ctx, source);
+  const unknownSource = source.startsWith("task:") && !taskIdsKnown(ctx.data.messages);
 
   const right = ctx.data.agents.filter((a) => a.id !== OWNER_AGENT).map((agent): RibbonNode => {
     const prefix = `fan:${source}->${agent.id}`;
@@ -165,6 +180,7 @@ export function buildFanOut(ctx: TopologyViewContext, source: FanOutSource): Rib
     // Every sender: all wakes for the agent. Owner or task: only wakes requested by one of its loaded messages.
     const wakes = source === "all" ? agentWakes : linkedWakes(agentWakes, sourceIds);
     const wakeFloor = ctx.wakesPartial || (source !== "all" && ctx.messagesPartial);
+    if (unknownSource) return { id: agent.id, label: agent.display_name, bands: unknownBands(ctx, prefix, title, agent.id, fallback) };
     return {
       id: agent.id,
       label: agent.display_name,
@@ -175,6 +191,42 @@ export function buildFanOut(ctx: TopologyViewContext, source: FanOutSource): Rib
     };
   });
   return finish({ id: `source:${source}`, label: name }, [], right);
+}
+
+/** Same status rule as the Hub task timeline for audit rows (crates/hub activity/timeline.rs). */
+function auditStatus(status: string | undefined): TimelineEventStatus {
+  return status === "denied" || status === "quarantined" ? "failed" : status === "pending" ? "paused" : "completed";
+}
+
+function commandEvent(item: ActivityItem, cmd: ActivityCommandRun, taskId: string): RibbonEvent {
+  const text = cmd.raw || cmd.cmdline.join(" ") || (cmd.exe ?? "command");
+  // A command comes from the same audit row as a file touch at the same instant; that row carries its status.
+  const audit = item.files.find((f) => f.observed_at === cmd.observed_at);
+  const timeline: TaskTimelineEvent | undefined = audit && {
+    id: `${taskId}:tool:${cmd.observed_at}`,
+    task_id: taskId,
+    timestamp: cmd.observed_at,
+    event_type: "tool",
+    actor: commandOwner(item, cmd) ?? cmd.attribution ?? item.agents.join(", "),
+    summary: `Tool execution: ${text}`,
+    status: auditStatus(audit.status),
+    metadata: { source: "hub_get_activity_view", audit_source: cmd.source, exe: cmd.exe ?? null },
+  };
+  return { at: parseHubTime(cmd.observed_at), text, target: { kind: "task", id: taskId }, timeline };
+}
+
+function fileEvent(item: ActivityItem, file: ActivityFileTouch, taskId: string): RibbonEvent {
+  const timeline: TaskTimelineEvent = {
+    id: `${taskId}:file:${file.observed_at}:${file.path}`,
+    task_id: taskId,
+    timestamp: file.observed_at,
+    event_type: "file",
+    actor: item.agents.length === 1 ? item.agents[0] : item.agents.join(", "),
+    summary: `File ${file.operation}: ${file.path}`,
+    status: auditStatus(file.status),
+    metadata: { source: "hub_get_activity_view", hub_status: file.status, content_hash: file.content_hash ?? null },
+  };
+  return { at: parseHubTime(file.observed_at), text: `${file.operation} ${file.path}`, target: { kind: "task", id: taskId }, timeline };
 }
 
 /** Commands and files the activity view aggregated for the task, inside the window. */
@@ -196,8 +248,8 @@ function outboundBands(ctx: TopologyViewContext, taskId: string): RibbonNode[] {
   const shared = Boolean(filter && item && item.agents.length > 1);
   const ownFiles = shared ? [] : files;
   return [
-    node("command", band(ctx, "command", `bowtie:${taskId}:command`, `${KIND_LABEL.command.label} ${title}`, owned.length, ctx.activityTruncated || unattributed, owned.map((c) => ({ at: parseHubTime(c.observed_at), text: c.raw || c.cmdline.join(" ") || (c.exe ?? "command"), target: task })), null, task)),
-    node("file", band(ctx, "file", `bowtie:${taskId}:file`, `${KIND_LABEL.file.label} ${title}`, ownFiles.length, ctx.activityTruncated || shared, ownFiles.map((f) => ({ at: parseHubTime(f.observed_at), text: `${f.operation} ${f.path}`, target: task })), null, task)),
+    node("command", band(ctx, "command", `bowtie:${taskId}:command`, `${KIND_LABEL.command.label} ${title}`, owned.length, ctx.activityTruncated || unattributed, owned.map((c) => commandEvent(item!, c, taskId)), null, task)),
+    node("file", band(ctx, "file", `bowtie:${taskId}:file`, `${KIND_LABEL.file.label} ${title}`, ownFiles.length, ctx.activityTruncated || shared, ownFiles.map((f) => fileEvent(item!, f, taskId)), null, task)),
   ];
 }
 
@@ -208,6 +260,10 @@ export function buildBowtie(ctx: TopologyViewContext, taskId: string): RibbonFlo
   const bodiesKnown = splitGoals(winRows).known;
   const name = taskTitle(ctx, taskId);
   const senders = [...new Set(winRows.map((m) => m.from_agent))];
+  if (!taskIdsKnown(ctx.data.messages)) {
+    const left = [{ id: "in:unknown", label: "Senders", bands: unknownBands(ctx, `bowtie:${taskId}:in`, `→ ${name}`, null, { kind: "task", id: taskId }) }];
+    return finish({ id: `task:${taskId}`, label: name }, left, outboundBands(ctx, taskId));
+  }
   const left: RibbonNode[] = senders.map((sender) => {
     const roster = ctx.allData.agents.some((a) => a.id === sender);
     const fallback: OrionMarkTarget = roster ? { kind: "agent", id: sender } : { kind: "task", id: taskId };

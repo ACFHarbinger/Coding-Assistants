@@ -47,22 +47,33 @@ function props(overrides: Partial<DashboardTopologyProps> = {}): DashboardTopolo
   };
 }
 
-const ACTIVITY: ActivityItem[] = [{
-  id: "t1",
-  kind: "task",
-  title: "Fix login",
-  status: "running",
-  started_at: ago(30),
-  updated_at: ago(1),
-  agents: ["claude"],
-  commands: [
-    { cmdline: ["cargo", "test"], raw: "cargo test", observed_at: ago(3), source: "audit" },
-    { cmdline: ["npm", "run", "build"], raw: "npm run build", observed_at: ago(2), source: "audit" },
-  ],
-  files: [{ path: "src/login.ts", operation: "modify", observed_at: ago(2), status: "ok" }],
-  message_count: 3,
-  capture_count: 0,
-}];
+// A command and a file touch from the same audit row share one instant.
+const BUILD_AT = ago(2);
+
+function activityItem(overrides: Partial<ActivityItem> = {}): ActivityItem {
+  return {
+    id: "t1",
+    kind: "task",
+    title: "Fix login",
+    status: "running",
+    started_at: ago(30),
+    updated_at: ago(1),
+    agents: ["claude"],
+    commands: [
+      { cmdline: ["cargo", "test"], raw: "cargo test", observed_at: ago(3), source: "audit" },
+      { cmdline: ["npm", "run", "build"], raw: "npm run build", observed_at: BUILD_AT, source: "audit" },
+    ],
+    files: [{ path: "src/login.ts", operation: "modify", observed_at: BUILD_AT, status: "ok" }],
+    message_count: 3,
+    capture_count: 0,
+    ...overrides,
+  };
+}
+
+const ACTIVITY: ActivityItem[] = [activityItem()];
+
+/** `n` filler activity items: the read hits its 200-row limit. */
+const filler = (n: number) => Array.from({ length: n }, (_, i) => activityItem({ id: `s${i}`, kind: "work_session", title: `session ${i}` }));
 
 function mockActivity(items: ActivityItem[] | Error = ACTIVITY) {
   invokeMock.mockImplementation((cmd: string) =>
@@ -155,12 +166,14 @@ describe("Ribbon Flow fan-out (#383)", () => {
   });
 });
 
+const bowtie = () => fireEvent.click(within(screen.getByRole("group", { name: "Ribbon layout" })).getByRole("button", { name: "Bowtie" }));
+
 describe("Ribbon Flow bowtie (#383)", () => {
   it("inbound senders enter the task and activity commands and files leave it", async () => {
     mockActivity();
     const onOpenTask = vi.fn();
     openRibbon(props(), { onOpenTask });
-    fireEvent.click(within(screen.getByRole("group", { name: "Ribbon layout" })).getByRole("button", { name: "Bowtie" }));
+    bowtie();
     await waitFor(() => expect(legend()).toMatch(/Commands run · Commands run: 2 commands\s*measured/));
     const text = legend();
     expect(text).toMatch(/Owner · Messages: 1 messages/);
@@ -169,37 +182,131 @@ describe("Ribbon Flow bowtie (#383)", () => {
     expect(text).toMatch(/Hub wakes · Wakes: 2 wakes/);
     expect(text).toMatch(/Files touched · Files touched: 1 files\s*measured/);
 
+    // Hover lists the underlying events, newest first; left click opens the first one in the drawer.
     const commands = band(/Commands run from Fix login/);
     fireEvent.mouseEnter(commands);
     const events = screen.getByTestId("ribbon-events").textContent ?? "";
     expect(events.indexOf("npm run build")).toBeLessThan(events.indexOf("cargo test"));
     fireEvent.click(commands);
-    expect(onOpenTask).toHaveBeenCalledWith("t1");
+    expect(screen.getByRole("region", { name: "Event detail drawer" }).textContent).toContain("Tool execution: npm run build");
+    expect(onOpenTask).not.toHaveBeenCalled();
+
+    fireEvent.click(band(/Files touched from Fix login/));
+    expect(screen.getByRole("region", { name: "Event detail drawer" }).textContent).toContain("File modify: src/login.ts");
 
     fireEvent.click(band(/Messages Claude → Fix login/));
-    expect(screen.getByRole("region", { name: "Event detail drawer" }).textContent).toContain("wake from claude to codex");
+    const drawers = screen.getAllByRole("region", { name: "Event detail drawer" });
+    expect(drawers).toHaveLength(1);
+    expect(drawers[0].textContent).toContain("wake from claude to codex");
+  });
+
+  it("a command with no audit status falls back to the task's timeline", async () => {
+    mockActivity([activityItem({ files: [] })]);
+    const onOpenTask = vi.fn();
+    openRibbon(props(), { onOpenTask });
+    bowtie();
+    await waitFor(() => expect(legend()).toMatch(/Commands run: 2 commands/));
+    fireEvent.click(band(/Commands run from Fix login/));
+    expect(onOpenTask).toHaveBeenCalledWith("t1");
+  });
+
+  it("an empty window shows a chip in the bowtie too", async () => {
+    mockActivity([activityItem({ commands: [], files: [] })]);
+    const old = props().messages.map((m) => ({ ...m, created_at: ago(3 * 24 * 60) }));
+    openRibbon(props({ messages: old, wakes: [] }));
+    bowtie();
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("hub_get_activity_view", expect.anything()));
+    await waitFor(() => expect(screen.getByTestId("ribbon-empty").textContent).toContain("No messages, wakes, commands, or files for Fix login"));
+    expect(screen.queryByTestId("ribbon-svg")).toBeNull();
   });
 
   it("commands and files are an em dash when the activity read fails", async () => {
     mockActivity(new Error("offline"));
     openRibbon();
-    fireEvent.click(screen.getByRole("button", { name: "Bowtie" }));
+    bowtie();
     await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("hub_get_activity_view", expect.anything()));
     expect(legend()).toMatch(/Commands run: —\s*unknown/);
     expect(legend()).toMatch(/Files touched: —\s*unknown/);
     expect(legend()).toMatch(/Owner · Messages: 1 messages\s*measured/);
   });
 
-  it("shows no sample-data strings in either layout", async () => {
-    mockActivity();
+  it("a truncated activity read gives floors, or an em dash when the task fell outside it", async () => {
+    mockActivity([activityItem(), ...filler(199)]);
     openRibbon();
-    const s = getSampleOrionData();
-    const samples = [...s.radarSeries.map((x) => x.name), ...s.constellationNodes.map((n) => n.label), ...s.orbitalBubbles.map((b) => b.label)];
-    const root = screen.getByTestId("orion-ribbon-flow");
-    for (const layout of ["Fan-out", "Bowtie"]) {
-      fireEvent.click(screen.getByRole("button", { name: layout }));
-      await waitFor(() => expect(root.textContent).toContain("Ribbon Flow"));
-      for (const sample of samples) expect(root.textContent).not.toContain(sample);
-    }
+    bowtie();
+    await waitFor(() => expect(legend()).toMatch(/Commands run: ≥ 2 commands\s*estimated/));
+    expect(legend()).toMatch(/Files touched: ≥ 1 files\s*estimated/);
+    cleanup();
+
+    mockActivity(filler(200));
+    openRibbon();
+    bowtie();
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith("hub_get_activity_view", expect.anything()));
+    await waitFor(() => expect(legend()).toMatch(/Commands run: —\s*unknown/));
+    expect(legend()).toMatch(/Files touched: —\s*unknown/);
+  });
+
+  it("under the agent filter a shared item's unattributed commands and files are floors", async () => {
+    const shared = activityItem({
+      agents: ["claude", "codex"],
+      commands: [
+        { cmdline: ["cargo", "test"], raw: "cargo test", observed_at: ago(3), source: "audit", attribution: "codex" },
+        { cmdline: ["ls"], raw: "ls", observed_at: BUILD_AT, source: "audit" },
+      ],
+    });
+    mockActivity([shared]);
+    openRibbon();
+    bowtie();
+    await waitFor(() => expect(legend()).toMatch(/Commands run: 2 commands\s*measured/));
+    act(() => { band(/Messages Claude → Fix login/).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 })); });
+    expect(screen.getByTestId("orion-agent-filter").textContent).toContain("Filtered to Claude");
+    await waitFor(() => expect(legend()).toMatch(/Commands run: ≥ 0 commands\s*estimated/));
+    expect(legend()).toMatch(/Files touched: ≥ 0 files\s*estimated/);
+  });
+
+  it("missing task ids make the task's inbound amounts unknown, not zero", async () => {
+    mockActivity();
+    const noTaskIds = props().messages.map(({ task_id: _t, ...rest }) => rest as TopologyMessage);
+    openRibbon(props({ messages: noTaskIds }));
+    bowtie();
+    await waitFor(() => expect(legend()).toMatch(/Commands run: 2 commands/));
+    expect(legend()).toMatch(/Senders · Messages: —\s*unknown/);
+    expect(legend()).toMatch(/Senders · Wakes: —\s*unknown/);
+    fireEvent.click(screen.getByRole("button", { name: "Fan-out" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Ribbon source" }), { target: { value: "task:t1" } });
+    expect(legend()).toMatch(/Claude · Messages: —\s*unknown/);
+    expect(legend()).toMatch(/Codex · Wakes: —\s*unknown/);
+    expect(screen.getByTestId("ribbon-empty").textContent).toContain("amounts marked — are unknown");
+    expect(screen.getByTestId("ribbon-empty").textContent).not.toContain("No messages");
+    expect(screen.queryByTestId("ribbon-svg")).toBeNull();
   });
 });
+
+// Identity strings of every sample chart, read from the generator itself (as in LiveOrionTopology).
+function sampleStrings(): string[] {
+  const s = getSampleOrionData();
+  return [
+    ...s.radarSeries.map((x) => x.name),
+    ...s.constellationNodes.flatMap((n) => [n.label, n.role ?? "", n.metric ?? ""]),
+    ...s.orbitalBubbles.flatMap((b) => [b.label, b.category ?? ""]),
+    ...s.honeycombCells.flatMap((c) => [c.label ?? "", c.service ?? ""]),
+    ...s.matrixRows.map((r) => r.label),
+    ...s.radialRings.flatMap((r) => [r.label, r.valueText ?? "", r.detail ?? ""]),
+  ].filter((v) => v.length > 0);
+}
+
+it("Ribbon Flow shows no sample-data strings in either layout (#383)", async () => {
+  mockActivity();
+  openRibbon();
+  const samples = sampleStrings();
+  expect(samples.length).toBeGreaterThan(30);
+  const root = screen.getByTestId("orion-ribbon-flow");
+  for (const layout of ["Fan-out", "Bowtie"]) {
+    fireEvent.click(screen.getByRole("button", { name: layout }));
+    await waitFor(() => expect(screen.getAllByTestId("ribbon-band").length).toBeGreaterThan(0));
+    const labels = Array.from(root.querySelectorAll("[aria-label]")).map((el) => el.getAttribute("aria-label"));
+    const rendered = [root.textContent ?? "", ...labels].join("\n");
+    for (const sample of samples) expect(rendered, `${layout} shows sample "${sample}"`).not.toContain(sample);
+  }
+});
+

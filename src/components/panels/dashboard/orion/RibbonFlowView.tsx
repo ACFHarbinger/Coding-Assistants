@@ -3,12 +3,15 @@
  * rows (`ctx.data` messages, wakes, tasks) and the windowed activity read.
  * An empty window shows an empty-state chip instead of a zero-width diagram.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { hubWindowLabel } from "../../../common/telemetry/orion/hubWindow";
+import { OrionInteractionProvider, useOrionInteraction, type OrionInteraction } from "../../../common/telemetry/orion/interaction";
 import { nocCardDenseStyle } from "../../../common/telemetry/panel";
 import { EmptyStateChip } from "../../../common/telemetry/status";
 import { NOC_COLORS, NOC_SURFACES } from "../../../common/telemetry/tokens";
-import { RibbonDiagram } from "./RibbonDiagram";
+import type { TaskTimelineEvent } from "../timeline/types";
+import { OrionTimelineDrawer } from "./OrionTimelineDrawer";
+import { RibbonDiagram, RibbonLegend } from "./RibbonDiagram";
 import { buildBowtie, buildFanOut, ribbonTaskOptions, type FanOutSource, type RibbonFlow } from "./ribbonFlow";
 import { anyPartial, partialListsLabel, type TopologyViewContext } from "./topologyTypes";
 
@@ -47,6 +50,11 @@ function LayoutButton({ active, label, onClick }: { active: boolean; label: stri
   );
 }
 
+/** Wrap in the ribbon's provider only when the shell supplies one (callers without one stay inert). */
+function RibbonInteraction({ value, children }: { value: OrionInteraction | null; children: ReactNode }) {
+  return value ? <OrionInteractionProvider value={value}>{children}</OrionInteractionProvider> : <>{children}</>;
+}
+
 function emptyDetail(ctx: TopologyViewContext, what: string): string {
   const lists = partialListsLabel(ctx);
   return lists
@@ -58,6 +66,8 @@ export function RibbonFlowView({ ctx }: { ctx: TopologyViewContext }) {
   const [layout, setLayout] = useState<Layout>("fanout");
   const [source, setSource] = useState<FanOutSource>("owner");
   const [pickedTask, setPickedTask] = useState<string | null>(null);
+  const [activityEvent, setActivityEvent] = useState<TaskTimelineEvent | null>(null);
+  const parent = useOrionInteraction();
   const tasks = ribbonTaskOptions(ctx);
   const taskId = pickedTask && tasks.some((t) => t.id === pickedTask) ? pickedTask : tasks[0]?.id ?? null;
   const fanSource: FanOutSource = source.startsWith("task:") && !tasks.some((t) => `task:${t.id}` === source) ? "owner" : source;
@@ -66,16 +76,31 @@ export function RibbonFlowView({ ctx }: { ctx: TopologyViewContext }) {
   let empty: { title: string; detail: string } | null = null;
   if (layout === "fanout") {
     flow = buildFanOut(ctx, fanSource);
-    if (flow.knownTotal === 0) empty = { title: "No ribbons in this window", detail: emptyDetail(ctx, `messages, goals, or wakes from ${flow.center.label}`) };
-  } else if (!taskId) {
-    empty = { title: "No tasks to center on", detail: "The Hub has no tasks loaded yet." };
-  } else {
+  } else if (taskId) {
     flow = buildBowtie(ctx, taskId);
-    if (flow.knownTotal === 0) {
-      const activityNote = ctx.activity === null ? " Commands and files: — (activity not loaded)." : "";
-      empty = { title: "No ribbons in this window", detail: `${emptyDetail(ctx, `messages, wakes, commands, or files for ${flow.center.label}`)}${activityNote}` };
-    }
+  } else {
+    empty = { title: "No tasks to center on", detail: "The Hub has no tasks loaded yet." };
   }
+  // Nothing measured to draw: a chip, never a zero-width diagram. Unknown amounts keep their legend (—).
+  const hasUnknown = Boolean(flow && [...flow.left, ...flow.right].some((n) => n.bands.some((b) => b.count === null)));
+  if (flow && flow.knownTotal === 0) {
+    const what = layout === "fanout" ? `messages, goals, or wakes from ${flow.center.label}` : `messages, wakes, commands, or files for ${flow.center.label}`;
+    empty = hasUnknown
+      ? { title: "No measured ribbons in this window", detail: `Nothing measured to draw for ${flow.center.label} in the ${hubWindowLabel(ctx.windowPreset)}; amounts marked — are unknown.` }
+      : { title: "No ribbons in this window", detail: emptyDetail(ctx, what) };
+  }
+
+  // Commands and files have no Hub record the shell drawer can look up: their click opens the
+  // drawer here with the activity row's event. Every other mark goes to the shell unchanged.
+  const bands = flow ? [...flow.left, ...flow.right].flatMap((n) => n.bands) : [];
+  const interaction: OrionInteraction | null = parent && {
+    ...parent,
+    openMark: (mark) => {
+      const event = bands.find((b) => b.mark.id === mark.id)?.events[0]?.timeline;
+      setActivityEvent(event ?? null);
+      if (!event) parent.openMark(mark);
+    },
+  };
 
   const lists = partialListsLabel(ctx);
   const subtitle = [
@@ -116,10 +141,16 @@ export function RibbonFlowView({ ctx }: { ctx: TopologyViewContext }) {
         </div>
       </header>
       {empty || !flow ? (
-        <EmptyStateChip testId="ribbon-empty" title={empty?.title ?? "No ribbons"} detail={empty?.detail} tone={anyPartial(ctx) ? "warn" : "idle"} />
+        <>
+          <EmptyStateChip testId="ribbon-empty" title={empty?.title ?? "No ribbons"} detail={empty?.detail} tone={anyPartial(ctx) ? "warn" : "idle"} />
+          {flow && hasUnknown && <RibbonLegend flow={flow} />}
+        </>
       ) : (
-        <RibbonDiagram flow={flow} ariaLabel={`${layout === "fanout" ? "Fan-out" : "Bowtie"} ribbons for ${flow.center.label}, ${hubWindowLabel(ctx.windowPreset)}`} />
+        <RibbonInteraction value={interaction}>
+          <RibbonDiagram flow={flow} ariaLabel={`${layout === "fanout" ? "Fan-out" : "Bowtie"} ribbons for ${flow.center.label}, ${hubWindowLabel(ctx.windowPreset)}`} />
+        </RibbonInteraction>
       )}
+      <OrionTimelineDrawer resolution={activityEvent ? { kind: "event", event: activityEvent } : null} onClose={() => setActivityEvent(null)} />
     </section>
   );
 }

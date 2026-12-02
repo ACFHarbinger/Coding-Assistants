@@ -117,7 +117,7 @@ export function RibbonDiagram({ flow, ariaLabel }: { flow: RibbonFlow; ariaLabel
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={ariaLabel} data-testid="ribbon-svg" style={{ maxHeight: 340 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="group" aria-label={ariaLabel} data-testid="ribbon-svg" style={{ maxHeight: 340 }}>
         {left.bands.map((p) => renderBand(p, "left"))}
         {right.bands.map((p) => renderBand(p, "right"))}
         <rect x={xCenter} y={centerTop} width={BAR} height={Math.max(centerH, MIN_BAND)} rx={2} fill={NOC_COLORS.cyan} />
@@ -147,7 +147,7 @@ export function RibbonDiagram({ flow, ariaLabel }: { flow: RibbonFlow; ariaLabel
 }
 
 /** Every band with its value (em dash when unknown) and provenance, drawn or not. */
-function RibbonLegend({ flow }: { flow: RibbonFlow }) {
+export function RibbonLegend({ flow }: { flow: RibbonFlow }) {
   return (
     <ul data-testid="ribbon-legend" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexWrap: "wrap", gap: "0.3rem 1rem", fontSize: "0.72rem", color: NOC_SURFACES.textMuted }}>
       {[...flow.left, ...flow.right].flatMap((n) => n.bands.map((b) => (
