@@ -1,0 +1,15 @@
+{
+  "name": "summary",
+  "range": "all",
+  "source": "fixtures/summary.json (synthetic, hand-written for offline rendering)",
+  "empty": false,
+  "note": "synthetic fixture: numbers are made up for layout only",
+  "kpis": [
+    {"id": "open_tasks", "label": "Open tasks", "value": 23, "unit": "", "delta": -4, "caption": "vs previous period", "spark": [31, 30, 28, 29, 27, 26, 27, 25, 24, 23]},
+    {"id": "bus_posts", "label": "Bus posts", "value": 1482, "unit": "", "delta": 212, "caption": "vs previous period", "spark": [96, 120, 110, 141, 133, 150, 162, 158, 171, 189]},
+    {"id": "hpo_trials", "label": "HPO trials", "value": 348, "unit": "", "delta": 36, "caption": "vs previous period", "spark": [12, 30, 30, 44, 51, 58, 61, 70, 74, 79]},
+    {"id": "bench_runs", "label": "Bench runs", "value": 57, "unit": "", "delta": 0, "caption": "vs previous period", "spark": [5, 6, 5, 7, 6, 5, 6, 6, 5, 6]},
+    {"id": "gpu_busy", "label": "GPU busy", "value": 61.4, "unit": "%", "delta": 7.2, "caption": "vs previous period", "spark": [42, 48, 55, 51, 60, 58, 64, 59, 66, 61]},
+    {"id": "playtests", "label": "Playtest sessions", "value": 9, "unit": "", "delta": null, "caption": "no earlier sessions to compare", "spark": []}
+  ]
+}
