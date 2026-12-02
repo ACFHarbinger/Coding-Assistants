@@ -16,6 +16,8 @@ add_library(atlas_scene_core STATIC
   scene_nav_model.hpp
   scene_placement.cpp
   scene_placement.hpp
+  scene_models.cpp
+  scene_models.hpp
 )
 target_include_directories(atlas_scene_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}
@@ -33,6 +35,18 @@ if(BUILD_TESTING)
   target_link_libraries(atlas_scene_core_tests PRIVATE atlas_scene_core)
   target_compile_options(atlas_scene_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME atlas_scene_core_tests COMMAND atlas_scene_core_tests)
+
+  # The world_map sites with the models on disk now (staged override, repo, data dir), through
+  # the same resolver the viewport uses. Exits 77 (skipped) when no model folder exists.
+  add_executable(atlas_scene_live_models_tests
+    test/atlas_scene_live_models_test.cpp
+  )
+  target_link_libraries(atlas_scene_live_models_tests PRIVATE atlas_scene_core)
+  target_compile_options(atlas_scene_live_models_tests PRIVATE -Wall -Wextra -Wpedantic)
+  target_compile_definitions(atlas_scene_live_models_tests PRIVATE
+    RP_SCENE_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+  add_test(NAME atlas_scene_live_models_tests COMMAND atlas_scene_live_models_tests)
+  set_tests_properties(atlas_scene_live_models_tests PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 if(RP_DASHBOARD_ENABLE_QT)

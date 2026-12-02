@@ -180,7 +180,7 @@ void AtlasSceneViewport::build_overlay_bar() {
 
 void AtlasSceneViewport::rebuild_breadcrumbs() {
   breadcrumbs_ = build_breadcrumbs(
-      AtlasZoomLevel::Scene,
+      detail_level_,
       region_name_.isEmpty() ? region_id_.toStdString() : region_name_.toStdString(),
       district_label_.toStdString(), u_, v_, thresholds_);
   while (QLayoutItem* item = breadcrumb_layout_->takeAt(0)) {
@@ -226,6 +226,7 @@ void AtlasSceneViewport::set_repo_root(std::filesystem::path repo_root) {
     reload_placements();
   } else {
     refresh_layout();  // the repo root is also a GLB discovery root
+    keep_walk_eye_clear();
   }
   update_hud_labels();
   update();
@@ -244,8 +245,8 @@ void AtlasSceneViewport::set_sites(std::vector<BuildingSite> sites) {
   // A footprint the caller gave is kept for sites without model evidence (kind otherwise).
   fallback_footprints_.clear();
   for (const auto& s : sites_) {
-    const bool given = s.footprint.east_m > 0.0 && s.footprint.south_m > 0.0;
-    Footprint fb = given ? s.footprint : Footprint{};
+    const bool given = s.footprint.is_set();
+    Footprint fb = s.footprint;
     if (!given) {
       const Footprint k = footprint_for_kind(s.kind);
       fb = footprint_from_size(k.east_m, k.south_m, k.height_m, s.yaw_deg);
@@ -271,6 +272,7 @@ void AtlasSceneViewport::set_models_override_root(std::filesystem::path override
 
 void AtlasSceneViewport::relayout_and_show() {
   refresh_layout();
+  keep_walk_eye_clear();
   update_hud_labels();
   update();
 }
@@ -311,12 +313,12 @@ void AtlasSceneViewport::resolve_site_models() {
   }
   // Nothing entered yet (shell start-up sets roots before any location): stay lazy.
   if (region_id_.isEmpty()) return;
-  const auto repo = effective_repo_root();
+  ModelRoots roots;
+  roots.data_root = data_root_;
+  roots.repo_root = effective_repo_root();
+  roots.override_root = override_root_;
   std::map<std::string, ab::RegionBuildingsCatalog> catalogs;
-  auto bounds_of = [](const ab::MeshData& m) {
-    return ModelBounds{m.bounds_min.x, m.bounds_min.y, m.bounds_min.z,
-                       m.bounds_max.x, m.bounds_max.y, m.bounds_max.z};
-  };
+  const MeshLoader load = [this](const std::filesystem::path& p) { return mesh_for(p); };
   for (std::size_t i = 0; i < sites_.size(); ++i) {
     BuildingSite& site = sites_[i];
     const std::string region =
@@ -325,61 +327,15 @@ void AtlasSceneViewport::resolve_site_models() {
     auto it = catalogs.find(region);
     if (it == catalogs.end()) {
       it = catalogs
-               .emplace(region, ab::discover_region_buildings(region, "", "", "", data_root_, repo,
-                                                              override_root_))
+               .emplace(region, ab::discover_region_buildings(region, "", "", "", roots.data_root,
+                                                              roots.repo_root, roots.override_root))
                .first;
     }
-    const int idx = ab::find_building_index(it->second, site.id);
-    if (idx < 0) continue;
-    const ab::BuildingEntry& entry = it->second.buildings[static_cast<std::size_t>(idx)];
-    if (!entry.has_model) continue;
-
-    SiteModel sm;
-    sm.lods = ab::find_lod_files(entry.file_path);
-    sm.provenance = entry.provenance;
-    sm.display_path = entry.display_path;
-    FootprintEvidence ev;
-    const auto lod0 = mesh_for(sm.lods.levels[0]);
-    ModelBounds bounds;
-    if (lod0) bounds = bounds_of(*lod0);
-    if (lod0 && bounds.valid()) {
-      // LOD1/LOD2 share LOD0's origin and are drawn with its fit; where a coarser level is
-      // wider, the footprint grows to cover it so overlap and prop clearance hold at every LOD.
-      for (int level = 1; level < 3; ++level) {
-        if (!sm.lods.has(level)) continue;
-        const auto m = mesh_for(sm.lods.levels[level]);
-        if (!m) continue;
-        const ModelBounds lb = bounds_of(*m);
-        if (lb.valid()) bounds = merge_bounds(bounds, lb);
-      }
-      if (bounds.plausible()) {
-        // The footprint is the mesh's own bounds, so the mesh is drawn 1:1 (fit.scale == 1).
-        ev.has_mesh_bounds = true;
-        ev.mesh_bounds = bounds;
-        sm.bounds = bounds;
-        sm.fit = fit_model(bounds);
-        sm.mesh_ok = true;
-      } else {
-        sm.rejected = true;
-        qWarning().noquote() << "atlas scene:" << QString::fromStdString(site.id)
-                             << "model bounds" << (bounds.max_x - bounds.min_x) << "x"
-                             << (bounds.max_y - bounds.min_y) << "x" << (bounds.max_z - bounds.min_z)
-                             << "m exceed" << kMaxModelExtentM << "m; drawing its box instead";
-      }
+    site_models_[i] = resolve_site_model(site, region, it->second, roots, load);
+    for (const auto& w : site_models_[i].warnings) {
+      qWarning().noquote() << "atlas scene:" << QString::fromStdString(w);
     }
-    if (!sm.mesh_ok) {
-      // Unreadable (or rejected) LOD0: box fallback, sized from a per-model stats.json.
-      ab::ModelStats stats;
-      if (ab::load_model_stats(entry.file_path, stats) &&
-          ab::stats_file_is_per_model(entry.file_path, stats) && stats.has_footprint()) {
-        ev.has_stats_size = true;
-        ev.stats_x_m = stats.footprint_x_m;
-        ev.stats_z_m = stats.footprint_z_m;
-        ev.stats_height_m = stats.height_m;
-      }
-    }
-    site_models_[i] = std::move(sm);
-    resolve_footprint(site, ev, &fallback_footprints_[i]);
+    resolve_footprint(site, site_models_[i].evidence, &fallback_footprints_[i]);
   }
 }
 
@@ -428,6 +384,27 @@ void AtlasSceneViewport::place_walk_eye(const SceneLocationLink* link) {
   camera_.walk_pos = {spot.x, camera_.eye_height, spot.z};
 }
 
+void AtlasSceneViewport::keep_walk_eye_clear() {
+  if (point_clear_of_sites(camera_.walk_pos.x, camera_.walk_pos.z, sites_)) return;
+  place_walk_eye(nullptr);
+}
+
+int AtlasSceneViewport::rejected_model_count() const {
+  int n = 0;
+  for (std::size_t i = 0; i < site_models_.size() && i < sites_.size(); ++i) {
+    if (sites_[i].placed && site_models_[i].rejected) ++n;
+  }
+  return n;
+}
+
+int AtlasSceneViewport::unreadable_model_count() const {
+  int n = 0;
+  for (std::size_t i = 0; i < site_models_.size() && i < sites_.size(); ++i) {
+    if (sites_[i].placed && site_models_[i].unreadable) ++n;
+  }
+  return n;
+}
+
 int AtlasSceneViewport::glb_building_count() const {
   int n = 0;
   for (std::size_t i = 0; i < site_models_.size() && i < sites_.size(); ++i) {
@@ -462,6 +439,7 @@ int AtlasSceneViewport::current_lod_for(const std::string& site_id) const {
 
 void AtlasSceneViewport::set_detail_level(AtlasZoomLevel level) {
   detail_level_ = level;
+  rebuild_breadcrumbs();  // the highlighted crumb follows the level (Street / Scene)
   update_hud_labels();
   update();
 }
@@ -518,16 +496,17 @@ QString AtlasSceneViewport::hud_text(int max_line_px) const {
   // that replaced shrink-to-fit). Listed pairs drop to "+N more" until the line fits.
   const QString sources =
       QString::fromStdString(describe_footprint_sources(count_footprint_sources(sites_)));
-  int rejected = 0;
-  for (const auto& sm : site_models_) rejected += sm.rejected ? 1 : 0;
-  QString layout = sources;
-  if (rejected > 0) layout += QStringLiteral(" · %1 model too big (box)").arg(rejected);
+  const int rejected = rejected_model_count();
+  const int unreadable = unreadable_model_count();
+  QString problems;
+  if (rejected > 0) problems += QStringLiteral(" · %1 model too big (box)").arg(rejected);
+  if (unreadable > 0) problems += QStringLiteral(" · %1 model unreadable (box)").arg(unreadable);
+  QString layout = sources + problems;
   if (!overlaps_.empty()) {
     hud_label_->ensurePolished();  // the style sheet sets the HUD font
     const QFontMetrics fm(hud_label_->font());
     for (std::size_t listed = std::max<std::size_t>(overlaps_.size(), 1);; --listed) {
-      layout = sources;
-      if (rejected > 0) layout += QStringLiteral(" · %1 model too big (box)").arg(rejected);
+      layout = sources + problems;
       layout += QStringLiteral(" · ") + QString::fromStdString(describe_overlaps(overlaps_, listed));
       if (max_line_px <= 0 || listed <= 1 || fm.horizontalAdvance(layout) <= max_line_px) break;
     }
@@ -979,6 +958,7 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
     Vec3 at;
     QString text;
     QColor col;
+    std::size_t site = 0;
   };
   std::vector<Label> labels;
 
@@ -998,7 +978,7 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
     const BuildingSite* s = &sites_[si];
     if (si < site_models_.size() && draw_glb(*s, site_models_[si], lod_choice[si])) {
       labels.push_back({{s->east_m, site_models_[si].fit.height_m + 0.6, s->south_m},
-                        QString::fromStdString(s->title), QColor(238, 226, 210)});
+                        QString::fromStdString(s->title), QColor(238, 226, 210), si});
       continue;
     }
     // Box fallback (no readable GLB): walls inset, roof eaves at the footprint edge, so the
@@ -1020,11 +1000,14 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
       draw_box(s->east_m + wall_x * 0.18, 4.05, zf, 1.1, 1.5, 0.10, QColor(122, 48, 18), 0.0);
     }
     labels.push_back({{s->east_m, s->footprint.height_m + 0.6, s->south_m},
-                      QString::fromStdString(s->title), QColor(226, 232, 240)});
+                      QString::fromStdString(s->title), QColor(226, 232, 240), si});
   }
+  const Vec3 label_eye = camera_.eye_position();
   for (const Label& label : labels) {
     const ProjectedPoint at = camera_.project(label.at, w, h);
     if (!at.visible) continue;
+    // No depth buffer: a roof label behind a nearer building would print on its facade.
+    if (point_hidden_by_sites(label_eye, label.at, sites_, label.site)) continue;
     p.setPen(label.col);
     p.drawText(QPointF(at.x - 40.0, at.y), label.text);
   }

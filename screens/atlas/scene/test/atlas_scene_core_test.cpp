@@ -7,6 +7,11 @@
 #include <string>
 #include <vector>
 
+#include <fstream>
+
+#include "dashboard/screens/atlas/buildings/atlas_building_mesh.hpp"
+#include "dashboard/screens/atlas/buildings/atlas_building_model.hpp"
+#include "scene_models.hpp"
 #include "scene_nav_model.hpp"
 #include "scene_placement.hpp"
 
@@ -153,7 +158,9 @@ bool framing_shows_box(const SceneFraming& f, const Aabb2& b, double y0, double 
 // the staged GLBs (stats.json footprint_metres / height_metres, 2026-12-02). A fixture, so the
 // test does not read the gitignored temp/ tree. The heights are above-ground heights, which
 // is what the scene now takes from the mesh too (a sunk skirt below y = 0 is not counted).
-// The live models are checked by the env-gated capture run of the GUI smoke test.
+// It checks the placement code against one known generation. The models on disk now, through
+// the scene's own resolver (LOD0 grown by LOD1/LOD2), are checked by
+// atlas_scene_live_models_tests, which fails when a model or a new site makes footprints overlap.
 struct MeasuredModel {
   const char* id;
   const char* kind;
@@ -858,7 +865,6 @@ int main() {
     check(find_overlaps(atlas).empty(), "kind-table footprints: no overlaps across regions");
 
     int matched = 0;
-    bool kinds_close = true;
     for (auto& s : atlas) {
       const MeasuredModel* m = measured_for(s.id);
       if (!m) continue;  // a building added later keeps its kind footprint
@@ -868,17 +874,11 @@ int main() {
       ev.stats_x_m = m->x_m;
       ev.stats_z_m = m->z_m;
       ev.stats_height_m = m->h_m;
-      resolve_footprint(s, ev);
-      const Footprint k = footprint_for_kind(s.kind);
-      if (s.kind != m->kind || std::fabs(k.east_m - m->x_m) > 1.0 ||
-          std::fabs(k.south_m - m->z_m) > 1.0 || std::fabs(k.height_m - m->h_m) > 1.0) {
-        kinds_close = false;
-        std::cerr << "kind table off for " << s.id << " (" << s.kind << ")\n";
-      }
+      check(s.kind == m->kind, "world_map kind of " + s.id + " is " + m->kind);
+      check(resolve_footprint(s, ev) == FootprintSource::Stats, s.id + " sized from the fixture");
     }
     check(matched == static_cast<int>(sizeof(kMeasured) / sizeof(kMeasured[0])),
           "every measured model id is in world_map.json");
-    check(kinds_close, "kind table within 1 m of the measured model of that kind");
     const auto hits = find_overlaps(atlas);
     check(hits.empty(), "measured footprints: no overlaps across all regions (" +
                             describe_overlaps(hits) + ")");
@@ -923,6 +923,113 @@ int main() {
     }
   } else {
     check(false, "load shipped world_map.json buildings");
+  }
+
+  // 13. Model resolution (scene_models): precedence, unreadable staged files, LOD checks.
+  {
+    namespace ab = rp::dashboard::atlas_buildings;
+    namespace fs = std::filesystem;
+    check(!Footprint{}.is_set() && footprint_for_kind("no_such_kind").is_set(),
+          "a default Footprint is unset; the kind table always gives a size");
+
+    // LOD bounds: a small offset lines up and grows the cover box about LOD0's centre; a
+    // level exported 60 m off does not line up.
+    const ModelBounds l0{-15.0, 0.0, -10.0, 15.0, 12.0, 10.0};
+    const ModelBounds l1{-15.3, 0.0, -10.0, 15.0, 12.2, 10.1};
+    const ModelBounds off{45.0, 0.0, -10.0, 75.0, 12.0, 10.0};
+    check(lod_bounds_line_up(l0, l1) && !lod_bounds_line_up(l0, off),
+          "LOD1 0.3 m wider lines up; LOD1 60 m off does not");
+    const ModelBounds cover = lod_cover_bounds(l0, {l1});
+    check(near(cover.min_x, -15.3) && near(cover.max_x, 15.3) && near(cover.max_z, 10.1) &&
+              near(cover.min_z, -10.1) && near(cover.max_y, 12.2),
+          "cover box: symmetric about LOD0's centre, holds every level");
+    const ModelFit cf = fit_model(cover);
+    check(near(cf.centre_x, 0.0) && near(cf.centre_z, 0.0) && cf.scale == 1.0,
+          "cover box keeps LOD0's centre (no shift when the LOD switches), scale 1");
+
+    // Folders on disk: staged override over the data dir.
+    const fs::path tmp = fs::temp_directory_path() / "rp_scene_models_core_test";
+    std::error_code ec;
+    fs::remove_all(tmp, ec);
+    const fs::path staged = tmp / "staged";
+    const fs::path data = tmp / "data";
+    const fs::path repo = tmp / "repo";
+    fs::create_directories(staged / "reg" / "hall" , ec);
+    fs::create_directories(staged / "reg" / "tower", ec);
+    fs::create_directories(data / "atlas" / "models" / "reg", ec);
+    fs::create_directories(repo, ec);
+    std::string err;
+    const bool wrote =
+        ab::write_architectural_test_glb(data / "atlas" / "models" / "reg" / "hall.glb", 1, &err, 0) &&
+        ab::write_architectural_test_glb(staged / "reg" / "hall" / "hall.glb", 4, &err, 0) &&
+        ab::write_architectural_test_glb(staged / "reg" / "tower" / "tower.glb", 0, &err, 0) &&
+        ab::write_architectural_test_glb(staged / "reg" / "tower" / "tower_lod1.glb", 0, &err, 1);
+    check(wrote, "write test GLBs: " + err);
+    const ModelRoots roots{data, repo, staged};
+    ModelFileOnDisk first = first_model_file_on_disk("reg", "hall", roots);
+    check(first.rank == 0 && first.file == staged / "reg" / "hall" / "hall.glb",
+          "first file on disk: the staged nested hall");
+    check(first_model_file_on_disk("reg", "hall", ModelRoots{data, repo, {}}).rank == 2,
+          "without the override: the data-dir hall");
+
+    BuildingSite hall = make_site("hall", "gallery", 0.0, 0.0, Footprint{});
+    BuildingSite tower = make_site("tower", "spires", 0.0, 0.0, Footprint{});
+    auto resolve = [&](const BuildingSite& s) {
+      const auto cat = ab::discover_region_buildings("reg", "", "", "", data, repo, staged);
+      return resolve_site_model(s, "reg", cat, roots, load_mesh_or_null);
+    };
+    SiteModelInfo good = resolve(hall);
+    check(good.mesh_ok && !good.unreadable && good.provenance == ab::ProvenanceKind::StagedPreview,
+          "readable staged hall wins and is drawn from its mesh");
+    const ModelBounds staged_bounds = good.bounds;
+
+    // The staged hall is still being written: its header length runs past the end of the file.
+    const fs::path hall_glb = staged / "reg" / "hall" / "hall.glb";
+    const auto full_size = fs::file_size(hall_glb, ec);
+    fs::resize_file(hall_glb, full_size / 2, ec);
+    {
+      std::ofstream st(staged / "reg" / "hall" / "stats.json");
+      st << R"({"building_id": "hall", "footprint_metres": [39.0, 28.0], "height_metres": 17.0})";
+    }
+    SiteModelInfo half = resolve(hall);
+    check(half.unreadable && !half.mesh_ok && half.lods.count() == 0,
+          "half-written staged hall: unreadable, boxed (not the older data-dir hall)");
+    check(half.unreadable_file == hall_glb, "unreadable file is the staged hall");
+    check(half.evidence.has_stats_size && near(half.evidence.stats_x_m, 39.0) &&
+              near(half.evidence.stats_z_m, 28.0) && near(half.evidence.stats_height_m, 17.0),
+          "half-written staged hall: sized from the stats.json beside it");
+    BuildingSite hs = hall;
+    check(resolve_footprint(hs, half.evidence) == FootprintSource::Stats && near(hs.footprint.east_m, 39.0),
+          "half-written staged hall: footprint source stats");
+    check(!half.warnings.empty(), "half-written staged hall is reported");
+    fs::remove(staged / "reg" / "hall" / "stats.json", ec);
+    SiteModelInfo half_nostats = resolve(hall);
+    BuildingSite hk = hall;
+    check(half_nostats.unreadable &&
+              resolve_footprint(hk, half_nostats.evidence) == FootprintSource::Kind,
+          "half-written staged hall without stats.json: kind table, still not the old model");
+    (void)staged_bounds;
+
+    // A truncated LOD1 is dropped from the set (LOD0 drawn instead of a box).
+    SiteModelInfo t_ok = resolve(tower);
+    check(t_ok.mesh_ok && t_ok.lods.has(1), "tower: LOD0 + LOD1 load");
+    const fs::path lod1 = staged / "reg" / "tower" / "tower_lod1.glb";
+    fs::resize_file(lod1, fs::file_size(lod1, ec) / 2, ec);
+    SiteModelInfo t_cut = resolve(tower);
+    check(t_cut.mesh_ok && !t_cut.lods.has(1) && t_cut.lods.has(0) && !t_cut.warnings.empty(),
+          "tower: unreadable LOD1 is dropped and reported, LOD0 still drawn");
+    check(scene_glb_lod(250.0, 6.0, 0, t_cut.lods) == 0, "far tower falls back to LOD0, not a box");
+    fs::remove_all(tmp, ec);
+
+    // Labels: a roof label behind a nearer building is hidden, an open line is not.
+    std::vector<BuildingSite> row = {make_site("near", "hall", 0.0, 0.0, Footprint{20.0, 20.0, 15.0}),
+                                     make_site("far", "hall", 0.0, -100.0, Footprint{20.0, 20.0, 10.0})};
+    const Vec3 eye{0.0, 1.7, 40.0};
+    check(point_hidden_by_sites(eye, {0.0, 10.6, -100.0}, row, 1),
+          "far roof label behind the near building is hidden");
+    check(!point_hidden_by_sites(eye, {0.0, 15.6, 0.0}, row, 0), "near roof label is shown");
+    check(!point_hidden_by_sites({0.0, 80.0, 40.0}, {0.0, 10.6, -100.0}, row, 1),
+          "far label seen over the near roof is shown");
   }
 
   // GLB LOD for placed buildings: distance first, zoom tier as a floor, then the files on disk.

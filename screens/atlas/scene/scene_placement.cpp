@@ -200,7 +200,7 @@ Footprint footprint_for_kind(std::string_view kind) {
   if (k == "citadel") return {38.0, 42.0, 37.0};        // sanctum citadel 38.0 × 42.0 × 36.9
   if (k == "villa") return {33.0, 23.0, 21.0};          // alchemist villa 32.8 × 22.7 × 20.5
   if (k == "compound") return {37.0, 33.0, 13.0};       // annex compound 37.4 × 33.3 × 13.5
-  return Footprint{};                                   // typical: 28 × 24 × 14
+  return {28.0, 24.0, 14.0};                            // typical size of the generation
 }
 
 std::string footprint_source_id(FootprintSource source) {
@@ -673,6 +673,35 @@ bool point_clear_of_sites(double x, double z, const std::vector<BuildingSite>& s
     if (x > b.min_x && x < b.max_x && z > b.min_z && z < b.max_z) return false;
   }
   return true;
+}
+
+bool point_hidden_by_sites(const Vec3& eye, const Vec3& point, const std::vector<BuildingSite>& sites,
+                           std::size_t self_index) {
+  const double d[3] = {point.x - eye.x, point.y - eye.y, point.z - eye.z};
+  const double o[3] = {eye.x, eye.y, eye.z};
+  for (std::size_t i = 0; i < sites.size(); ++i) {
+    if (i == self_index || !sites[i].placed) continue;
+    const Aabb2 b = site_aabb(sites[i]);
+    const double lo[3] = {b.min_x, 0.0, b.min_z};
+    const double hi[3] = {b.max_x, sites[i].footprint.height_m, b.max_z};
+    double t0 = 0.0;
+    double t1 = 1.0 - 1e-6;  // the label point itself does not count
+    bool miss = false;
+    for (int a = 0; a < 3 && !miss; ++a) {
+      if (std::fabs(d[a]) < 1e-12) {
+        if (o[a] < lo[a] || o[a] > hi[a]) miss = true;
+        continue;
+      }
+      double ta = (lo[a] - o[a]) / d[a];
+      double tb = (hi[a] - o[a]) / d[a];
+      if (ta > tb) std::swap(ta, tb);
+      t0 = std::max(t0, ta);
+      t1 = std::min(t1, tb);
+      if (t0 > t1) miss = true;
+    }
+    if (!miss) return true;
+  }
+  return false;
 }
 
 Vec3 walk_start_position(const std::vector<BuildingSite>& sites,

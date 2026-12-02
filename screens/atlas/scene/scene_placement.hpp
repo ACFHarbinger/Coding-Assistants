@@ -9,10 +9,11 @@
 //
 // Footprints. Each placed building's footprint (east × south × height, metres) comes
 // from, best first:
-//   1. the mesh bounds of its GLB: LOD0, grown to cover LOD1/LOD2 where a coarser level
-//      sticks out (they share the model origin). Exact; the mesh is drawn 1:1, never scaled.
-//   2. `footprint_metres` / `height_metres` from a per-model stats.json when the GLB
-//      cannot be read,
+//   1. the mesh bounds of its GLB: LOD0, grown symmetrically about LOD0's centre to cover
+//      LOD1/LOD2 where a coarser level sticks out (scene_models.hpp drops a level that does
+//      not line up). Exact; the mesh is drawn 1:1, never scaled.
+//   2. `footprint_metres` / `height_metres` from a per-model stats.json when the GLB that
+//      should win cannot be read (also a half-written one: never an older model instead),
 //   3. the per-kind table `footprint_for_kind` (box fallback, no model).
 // A site's yaw turns the footprint (rotated AABB). Overlaps are reported, never hidden.
 // Ground: the generators put the ground at model y = 0 and may sink a rock skirt below it;
@@ -58,10 +59,13 @@ enum class BuildingLodTier {
 
 // World-axis footprint of a placed building, centred on the site: east_m along X,
 // south_m along Z (already turned by the site's yaw), height_m from the floor up.
+// Zero = not set: a site's footprint is filled by resolve_footprint (mesh, stats or kind).
 struct Footprint {
-  double east_m = 28.0;
-  double south_m = 24.0;
-  double height_m = 14.0;
+  double east_m = 0.0;
+  double south_m = 0.0;
+  double height_m = 0.0;
+
+  bool is_set() const { return east_m > 0.0 && south_m > 0.0; }
 };
 
 // Where a site's footprint came from (best first: Mesh, Stats, Kind).
@@ -135,7 +139,7 @@ struct ModelFit {
 // What is known about a site's model, best first. Unset parts are ignored.
 struct FootprintEvidence {
   bool has_mesh_bounds = false;
-  ModelBounds mesh_bounds;        // LOD0 mesh bounds when the GLB was read
+  ModelBounds mesh_bounds;        // LOD cover bounds (lod_cover_bounds) when the GLB was read
   bool has_stats_size = false;
   double stats_x_m = 0.0;         // stats.json footprint_metres[0] (model X)
   double stats_z_m = 0.0;         // stats.json footprint_metres[1] (model Z)
@@ -312,6 +316,12 @@ SceneFraming frame_scene(const std::vector<BuildingSite>& sites,
 // True when the ground point (x, z) is at least padding_m outside every placed footprint.
 bool point_clear_of_sites(double x, double z, const std::vector<BuildingSite>& sites,
                           double padding_m = kOverlapPaddingM);
+
+// True when another placed building's footprint box (ground to footprint height) lies on the
+// straight line from `eye` to `point` (a label on `self_index`'s roof): that label is hidden
+// behind a nearer building and is not drawn.
+bool point_hidden_by_sites(const Vec3& eye, const Vec3& point, const std::vector<BuildingSite>& sites,
+                           std::size_t self_index);
 
 // Where a Walk camera stands on entering (or from a link without a usable position): on the
 // street-corner pad, which build_surroundings keeps clear of every footprint, at the pad's

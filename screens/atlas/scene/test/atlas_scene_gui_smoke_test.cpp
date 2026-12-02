@@ -16,6 +16,7 @@
 
 #include <QDir>
 #include <QElapsedTimer>
+#include <QFontMetrics>
 #include <QImage>
 #include <algorithm>
 #include <cmath>
@@ -145,7 +146,8 @@ bool drawn_box(const AtlasSceneViewport& vp, std::size_t i, int level, Aabb2& ou
 }
 
 // Every drawn LOD of every GLB site lies inside its footprint box, and the union of the LODs
-// fills it exactly (1:1: a shrunk model would leave the box half empty).
+// reaches its edge on the wider side of each axis (1:1: a shrunk model would leave the box
+// half empty).
 bool drawn_fills_footprints(const AtlasSceneViewport& vp, std::string* why) {
   for (std::size_t i = 0; i < vp.sites().size(); ++i) {
     const auto& sm = vp.site_models()[i];
@@ -167,8 +169,12 @@ bool drawn_fills_footprints(const AtlasSceneViewport& vp, std::string* why) {
              std::max(all.max_x, b.max_x), std::max(all.max_z, b.max_z)};
       all_top = std::max(all_top, top);
     }
-    if (std::fabs(all.min_x - fb.min_x) > 1e-3 || std::fabs(all.max_x - fb.max_x) > 1e-3 ||
-        std::fabs(all.min_z - fb.min_z) > 1e-3 || std::fabs(all.max_z - fb.max_z) > 1e-3 ||
+    // The footprint is the LOD cover box, symmetric about the site: the drawn levels reach its
+    // edge on the wider side of each axis (a shrunk model would not).
+    const double hx = std::max(s.east_m - all.min_x, all.max_x - s.east_m);
+    const double hz = std::max(s.south_m - all.min_z, all.max_z - s.south_m);
+    if (std::fabs(hx - 0.5 * (fb.max_x - fb.min_x)) > 1e-3 ||
+        std::fabs(hz - 0.5 * (fb.max_z - fb.min_z)) > 1e-3 ||
         std::fabs(all_top - s.footprint.height_m) > 1e-3) {
       *why = s.id + " drawn smaller than its footprint (not 1:1)";
       return false;
@@ -243,16 +249,15 @@ void test_glb_buildings() {
 
   // Footprints come from the mesh bounds (LOD0 grown by LOD1/2); the mesh is drawn 1:1.
   {
-    ModelBounds lod_union;
-    bool have = false;
+    std::vector<ModelBounds> lod_bounds;
     for (const char* name : {"harbour_block.glb", "harbour_block_lod1.glb", "harbour_block_lod2.glb"}) {
       ab::MeshData mesh;
       check(ab::load_glb_mesh(reg / name, mesh, &err), std::string("glb: read ") + name);
-      const ModelBounds b{mesh.bounds_min.x, mesh.bounds_min.y, mesh.bounds_min.z,
-                          mesh.bounds_max.x, mesh.bounds_max.y, mesh.bounds_max.z};
-      lod_union = have ? merge_bounds(lod_union, b) : b;
-      have = true;
+      lod_bounds.push_back({mesh.bounds_min.x, mesh.bounds_min.y, mesh.bounds_min.z,
+                            mesh.bounds_max.x, mesh.bounds_max.y, mesh.bounds_max.z});
     }
+    const ModelBounds lod_union =
+        lod_cover_bounds(lod_bounds[0], {lod_bounds[1], lod_bounds[2]});
     const auto& s0 = vp.sites()[0];
     check(s0.footprint_source == FootprintSource::Mesh &&
               vp.sites()[1].footprint_source == FootprintSource::Mesh &&
@@ -262,7 +267,7 @@ void test_glb_buildings() {
     check(std::fabs(s0.footprint.east_m - expect.east_m) < 1e-6 &&
               std::fabs(s0.footprint.south_m - expect.south_m) < 1e-6 &&
               std::fabs(s0.footprint.height_m - expect.height_m) < 1e-6,
-          "harbour footprint equals its LOD bounds (union), height above ground");
+          "harbour footprint equals its LOD cover box (LOD0 grown by LOD1/2), height above ground");
     std::string why_fill;
     const bool fills = drawn_fills_footprints(vp, &why_fill);
     check(fills, "GLB buildings drawn 1:1, every LOD inside the footprint: " + why_fill);
@@ -291,7 +296,13 @@ void test_glb_buildings() {
   cam.distance = 18.0;
   vp.set_detail_level(AtlasZoomLevel::Street);
   check(vp.current_lod_for("harbour_block") == 1, "glb: Street tier never draws LOD0");
+  check(!vp.breadcrumbs().empty() && vp.breadcrumbs().back().current &&
+            vp.breadcrumbs().back().level == AtlasZoomLevel::Street,
+        "breadcrumbs: Street is the current crumb after set_detail_level(Street)");
   vp.set_detail_level(AtlasZoomLevel::Scene);
+  check(!vp.breadcrumbs().empty() && vp.breadcrumbs().back().current &&
+            vp.breadcrumbs().back().level == AtlasZoomLevel::Scene,
+        "breadcrumbs: Scene is current again");
 
   const QImage with_glb = vp.grab().toImage();
   check(vp.last_frame_triangles() > 0, "glb: paint drew mesh triangles");
@@ -313,6 +324,67 @@ void test_glb_buildings() {
         "override: staged gallery_block shadows the data-dir file");
   check(vp.site_models()[0].provenance == ab::ProvenanceKind::NcInternalOnly,
         "override: harbour_block still from the data dir");
+
+  // The staged gallery_block is still being written (header length past the end of the file):
+  // it is boxed from its stats.json and reported, not swapped for the older data-dir model.
+  {
+    const auto staged = over / "test_region" / "gallery_block.glb";
+    const auto size = std::filesystem::file_size(staged);
+    std::filesystem::resize_file(staged, size / 2);
+    write_text(over / "test_region" / "gallery_block.stats.json",
+               R"({"footprint_metres":[26.0,19.0],"height_metres":9.0})");
+    vp.set_models_override_root(over);
+    const auto& g = vp.site_models()[1];
+    check(g.unreadable && !g.mesh_ok && g.unreadable_file == staged,
+          "half-written staged GLB: unreadable, the data-dir model is not used instead");
+    check(vp.sites()[1].footprint_source == FootprintSource::Stats &&
+              std::fabs(vp.sites()[1].footprint.east_m - 26.0) < 1e-9,
+          "half-written staged GLB: box sized from its stats.json");
+    check(vp.hud_text().contains(QStringLiteral("1 model unreadable (box)")),
+          "half-written staged GLB: HUD reports it: " + vp.hud_text().toStdString());
+    check(vp.glb_building_count() == 1, "half-written staged GLB: one GLB left");
+    // Finished writing: the staged model is drawn again.
+    check(ab::write_architectural_test_glb(staged, 0, &err, 0), "rewrite staged gallery");
+    std::filesystem::remove(over / "test_region" / "gallery_block.stats.json");
+    vp.set_models_override_root(over);
+    check(vp.site_models()[1].mesh_ok && !vp.site_models()[1].unreadable &&
+              vp.site_models()[1].provenance == ab::ProvenanceKind::StagedPreview,
+          "staged GLB written in full: drawn from its mesh again");
+  }
+
+  // A site given without a footprint and without a model gets the kind footprint, turned.
+  {
+    AtlasSceneViewport kv;
+    kv.resize(800, 500);
+    kv.set_data_root(tmp / "empty");
+    kv.set_models_override_root({});
+    kv.enter_location("test_region", "Test Region", 0.5, 0.5, 7.5);
+    BuildingSite c = site("bare_citadel", "citadel", 0.5, 0.5);
+    c.footprint = Footprint{};
+    c.yaw_deg = 90.0;
+    kv.set_sites({c});
+    const Footprint k = footprint_for_kind("citadel");
+    check(kv.sites()[0].footprint_source == FootprintSource::Kind &&
+              std::fabs(kv.sites()[0].footprint.east_m - k.south_m) < 1e-9 &&
+              std::fabs(kv.sites()[0].footprint.south_m - k.east_m) < 1e-9,
+          "unset footprint, no model: kind table turned by the yaw");
+  }
+
+  // Walk eye: a root change that grows a footprint over the eye moves the eye out.
+  {
+    AtlasSceneViewport wv;
+    wv.resize(800, 500);
+    wv.set_data_root(tmp / "empty");
+    wv.set_models_override_root({});
+    wv.enter_location("test_region", "Test Region", 0.5, 0.5, 7.5);
+    wv.set_sites({site("harbour_block", "harbour_town", 0.5, 0.5)});
+    wv.set_camera_mode(CameraMode::Walk);
+    wv.mutable_camera().walk_pos = {0.0, wv.camera().eye_height, 0.0};  // inside the site
+    wv.set_data_root(data);
+    const Vec3 e = wv.camera().walk_pos;
+    check(point_clear_of_sites(e.x, e.z, wv.sites()),
+          "walk eye moved clear of the footprint after the model root changed");
+  }
 
   // Unreadable GLB: a per-model stats.json sizes the box; a shared region stats.json does not.
   check(write_meshless_glb(reg / "broken_block" / "broken_block.glb"), "write meshless nested glb");
@@ -728,26 +800,51 @@ void capture_real_data(const QString& dir) {
     }
   }
 
-  // Overlap HUD at 960 px: the iron conservatory's three models pushed together on purpose.
+  // Overlap HUD at 960 px: the iron conservatory's three models pushed together on purpose,
+  // by 60% of their real half-widths, so they overlap whatever size the models on disk are.
   {
     std::vector<BuildingSite> iron;
     if (load_world_map_sites(wm, "iron_conservatory", iron) && iron.size() >= 3) {
+      iron.resize(3);
       AtlasSceneViewport hv;
       make_viewport(hv, 960, 600);
       hv.enter_location(QStringLiteral("iron_conservatory"), QStringLiteral("Iron Conservatory"),
                         iron[0].world_u, iron[0].world_v, 7.5);
-      const double du[3] = {0.0, 30.0, 0.0};
-      const double dv[3] = {0.0, 0.0, 24.0};
+      Footprint fp[3];
+      for (int k = 0; k < 3; ++k) {
+        for (const auto& s : hv.sites()) {
+          if (s.id == iron[k].id) fp[k] = s.footprint;
+        }
+      }
+      check(fp[0].is_set() && fp[1].is_set() && fp[2].is_set(),
+            "capture: iron conservatory footprints resolved");
+      const double du[3] = {0.0, 0.3 * (fp[0].east_m + fp[1].east_m), 0.0};
+      const double dv[3] = {0.0, 0.0, 0.3 * (fp[0].south_m + fp[2].south_m)};
       for (int k = 0; k < 3; ++k) {
         iron[k].world_u = iron[0].world_u + du[k] / kStreetMetersPerUv;
         iron[k].world_v = iron[0].world_v + dv[k] / kStreetMetersPerUv;
-        iron[k].footprint = {};
+        iron[k].footprint = Footprint{};  // unset: the model (or kind table) sizes it
       }
-      iron.resize(3);
       hv.set_sites(iron);
+      const QString hud = hv.findChildren<QLabel*>().last()->text();
       hv.grab().save(dir + QStringLiteral("/hud_overlap_960.png"));
-      std::cout << "capture: forced overlap HUD (960 px): "
-                << hv.findChildren<QLabel*>().last()->text().toStdString() << "\n";
+      std::cout << "capture: forced overlap HUD (960 px): " << hud.toStdString() << "\n";
+      check(hv.overlaps().size() >= 2, "capture: forced overlap is reported (" +
+                                           describe_overlaps(hv.overlaps(), 9) + ")");
+      for (const auto& s : hv.sites()) {
+        for (int k = 0; k < 3; ++k) {
+          if (s.id == iron[k].id) {
+            check(std::fabs(s.footprint.east_m - fp[k].east_m) < 1e-6,
+                  "capture: forced overlap keeps " + s.id + " at full size");
+          }
+        }
+      }
+      const QStringList lines = hud.split(QLatin1Char('\n'));
+      const QFontMetrics fm(hv.findChildren<QLabel*>().last()->font());
+      check(hud.contains(QStringLiteral("overlaps")) && !lines.isEmpty() &&
+                fm.horizontalAdvance(lines.last()) <= 960 - 44,
+            "capture: forced overlap line is on the HUD and fits 960 px: " +
+                lines.last().toStdString());
     }
   }
 

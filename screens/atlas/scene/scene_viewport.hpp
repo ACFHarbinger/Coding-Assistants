@@ -8,7 +8,9 @@
 // shading, triangles sorted within a building. Buildings and standing props (lamp, crates,
 // curb, pavement) share one painter's order from their ground boxes (painter_order), so a
 // prop in front of a wall is drawn over it; the pad and paths are drawn first, labels last.
-// LOD0/1/2 is picked by camera distance. Buildings without a readable GLB keep the box + roof.
+// LOD0/1/2 is picked by camera distance. Buildings without a readable GLB keep the box + roof;
+// a staged GLB that cannot be read (partly written) is boxed from its stats.json and counted
+// as "unreadable" in the HUD, never replaced by an older model from a lower-precedence folder.
 //
 // Layout order on every change (location, sites, model roots): place sites from world_uv ->
 // footprints from the mesh bounds (LOD0 grown by LOD1/2) / stats.json / kind table ->
@@ -27,6 +29,7 @@
 #include <vector>
 
 #include "dashboard/screens/atlas/buildings/atlas_building_mesh.hpp"
+#include "scene_models.hpp"
 #include "scene_nav_model.hpp"
 #include "scene_placement.hpp"
 
@@ -79,19 +82,8 @@ class AtlasSceneViewport : public QWidget {
   void set_data_root(std::filesystem::path data_root);
   void set_models_override_root(std::filesystem::path override_root);
 
-  // One entry per site (same order as sites()).
-  struct SiteModel {
-    atlas_buildings::LodSet lods;                // empty: draw the box fallback
-    atlas_buildings::ProvenanceKind provenance = atlas_buildings::ProvenanceKind::Unknown;
-    std::string display_path;
-    // Union of the readable LOD bounds (model space); the site footprint is this box.
-    ModelBounds bounds;
-    // Fit of those bounds onto the site: centre (x/z), ground (y), radius, height. Every
-    // LOD is drawn through model_placement(site, fit), at scale 1 (real metres).
-    ModelFit fit;
-    bool mesh_ok = false;    // LOD0 loaded, has triangles and plausible bounds
-    bool rejected = false;   // LOD0 read but implausibly large (> kMaxModelExtentM): box
-  };
+  // One entry per site (same order as sites()); see scene_models.hpp.
+  using SiteModel = SiteModelInfo;
   const std::vector<SiteModel>& site_models() const { return site_models_; }
   int glb_building_count() const;
   // Footprint pairs closer than kOverlapPaddingM after the model footprints were applied.
@@ -141,6 +133,11 @@ class AtlasSceneViewport : public QWidget {
   // Puts the Walk eye on `link` position when it is clear of every footprint, else on the
   // street corner (walk_start_position).
   void place_walk_eye(const SceneLocationLink* link);
+  // After a relayout: moves the Walk eye to the street corner if a footprint now covers it.
+  void keep_walk_eye_clear();
+  // Placed sites whose model was rejected (too big) / could not be read.
+  int rejected_model_count() const;
+  int unreadable_model_count() const;
   int hud_line_budget_px() const;
   std::filesystem::path resolve_world_map() const;
   std::filesystem::path effective_repo_root() const;
@@ -180,7 +177,7 @@ class AtlasSceneViewport : public QWidget {
   std::filesystem::path override_root_;
   std::vector<SiteModel> site_models_;
   // Kind-source footprint per site when no model evidence exists: the caller's footprint
-  // for set_sites (when positive), else the kind table.
+  // for set_sites (when set, Footprint::is_set), else the kind table turned by the yaw.
   std::vector<Footprint> fallback_footprints_;
   std::vector<OverlapHit> overlaps_;
   SceneFraming home_framing_;
