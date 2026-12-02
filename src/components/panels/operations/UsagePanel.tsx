@@ -4,6 +4,7 @@ import { KpiCardGrid, type KpiCardItem } from "../../common/telemetry/status";
 import { Meter } from "../../common/telemetry/gauges";
 import { nocPanelStyle, nocCardDenseStyle } from "../../common/telemetry/panel";
 import { NOC_COLORS, NOC_SURFACES } from "../../common/telemetry/tokens";
+import { UsageOrionSection, UsageSpendBubbles } from "./UsageSpendBubbles";
 
 export default function UsagePanel({
   agents,
@@ -118,6 +119,11 @@ export default function UsagePanel({
       {/* Horizontal Comparison Charts (Primary view) */}
       <UsageChart budgets={budgets} />
       <QuotaChart quotas={quotas} refreshingIds={refreshingQuotaIds} onRefreshOne={refreshSingleQuota} />
+
+      {/* Spend bubble cluster (#382); sibling Usage charts (#384) join this section */}
+      <UsageOrionSection agents={agents}>
+        <UsageSpendBubbles agents={agents} budgets={budgets} />
+      </UsageOrionSection>
 
       {/* Individual Agent Budget Bento Rows */}
       <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
