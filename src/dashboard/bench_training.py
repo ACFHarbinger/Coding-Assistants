@@ -33,6 +33,7 @@ import re
 from pathlib import Path
 
 from src.artlab.jobs import JobError, repo_root
+from src.dashboard import workbench_bridge
 
 MAX_POINTS = 2000
 MAX_LINES = 200_000
@@ -64,6 +65,11 @@ def _safe_file(run: Path, name: str) -> Path | None:
 
 
 def _run_dir(name: str) -> Path:
+    if isinstance(name, str) and name.startswith(workbench_bridge.PREFIX):
+        hit = workbench_bridge.resolve(name)
+        if hit is not None and _safe_file(hit[0], "metrics.jsonl") is not None:
+            return hit[0]
+        raise JobError(f"no training run {name!r}", 404)
     if not isinstance(name, str) or not _NAME.fullmatch(name) or ".." in name:
         raise JobError("bad training run name", 400)
     for root in (training_root(), hpo_root()):
@@ -102,6 +108,9 @@ def read_metrics(path: Path) -> tuple[list[dict], int]:
                 rec = json.loads(line)
             except ValueError:
                 continue
+            if isinstance(rec, dict) and isinstance(rec.get("values"), dict):
+                # Workbench launcher rows: {"seq", "ts", "step"?, "values": {...}}.
+                rec = {"step": rec.get("step", rec.get("seq")), **rec["values"]}
             if not isinstance(rec, dict) or not isinstance(rec.get("step"), int) or isinstance(rec.get("step"), bool):
                 continue
             row = {"step": rec["step"]}
@@ -305,7 +314,9 @@ def landscape_analysis(data: dict) -> dict | None:
 
 # --------------------------------------------------------------------- read API
 
-def list_training() -> dict:
+def list_training(include_dry_runs: bool = False) -> dict:
+    """Training and HPO runs; workbench-launched runs too (``source: "workbench"``, ``wb-<id>``).
+    Their ``dry_run: true`` placeholders are hidden unless ``include_dry_runs``."""
     root = training_root()
     hroot = hpo_root()
     out = []
@@ -343,6 +354,23 @@ def list_training() -> dict:
                         "best_val_loss": min(vals) if vals else None,
                         "has_landscape": _safe_file(path, "landscape.json") is not None,
                         "alerts": len(health(rows, bad, extra)), "mtime": mtime})
+    for name, path, rec in workbench_bridge.iter_runs(include_dry_runs):
+        metrics_path = _safe_file(path, "metrics.jsonl")
+        if metrics_path is None:
+            continue
+        rows, bad = read_metrics(metrics_path)
+        last = rows[-1] if rows else {}
+        vals = [r["val_loss"] for r in rows if "val_loss" in r]
+        info = workbench_bridge.marker(name, rec)
+        out.append({"name": name, "kind": rec.get("kind"), "source": info["source"],
+                    "status": rec.get("status"), "backend": None, "created_at": rec.get("created_at"),
+                    "base_model": None, "synthetic": False, "dry_run": info["dry_run"], "title": info["title"],
+                    "steps": len(rows), "last_step": last.get("step"),
+                    "last": {k: v for k, v in last.items() if k != "step"},
+                    "best_val_loss": min(vals) if vals else None,
+                    "has_landscape": _safe_file(path, "landscape.json") is not None,
+                    "alerts": len(health(rows, bad, _read_health_alerts(_safe_file(path, "training_health.jsonl")))),
+                    "mtime": int(max(path.stat().st_mtime, metrics_path.stat().st_mtime))})
     out.sort(key=lambda r: r["name"])
     return {"root": str(root), "hpo_root": str(hroot), "runs": out}
 
@@ -357,6 +385,9 @@ def get_training(name: str) -> dict:
     land_file = _safe_file(run, "landscape.json")
     traj_file = _safe_file(run, "trajectory.json")
     meta = _json(meta_file) if meta_file else None
+    if meta is None and name.startswith(workbench_bridge.PREFIX):
+        hit = workbench_bridge.resolve(name)
+        meta = {**(hit[1] if hit else {}), **workbench_bridge.marker(name, hit[1])} if hit else None
     land = _json(land_file) if land_file else None
     traj = _json(traj_file) if traj_file else None
     extra = _read_health_alerts(_safe_file(run, "training_health.jsonl"))

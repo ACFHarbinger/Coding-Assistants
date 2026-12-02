@@ -254,9 +254,11 @@ def normalize_run_request(payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(agent, str) or not _AGENT_RE.fullmatch(agent):
         raise JobError("agent must be lowercase letters, digits, _ or - (up to 32)", 400)
 
+    dry_run = bool(payload.get("dry_run", False))
     gpu_raw = payload.get("gpu")
     if gpu_raw is None:
-        gpu = kind in GPU_DEFAULT_KINDS
+        # A dry run does no GPU work, so it does not claim a slot unless asked (gpu=true).
+        gpu = kind in GPU_DEFAULT_KINDS and not dry_run
     elif isinstance(gpu_raw, bool):
         gpu = gpu_raw
     else:
@@ -273,7 +275,6 @@ def normalize_run_request(payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(overrides, list) or any(not isinstance(x, str) for x in overrides):
         raise JobError("overrides must be a list of strings", 400)
 
-    dry_run = bool(payload.get("dry_run", False))
     approved = bool(payload.get("approved_by_overseer", False))
     if kind == "comfyui" and not dry_run and not approved:
         raise JobError(
