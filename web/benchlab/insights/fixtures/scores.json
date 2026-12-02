@@ -1,0 +1,298 @@
+{
+ "name": "scores",
+ "range": "all",
+ "source": "synthetic fixture (hand-made pattern, not real data)",
+ "empty": false,
+ "note": "synthetic scores; 3 shot/seed runs deliberately missing",
+ "metric": "style_score",
+ "shots": [
+  "shot-01",
+  "shot-02",
+  "shot-03",
+  "shot-04",
+  "shot-05",
+  "shot-06",
+  "shot-07",
+  "shot-08"
+ ],
+ "seeds": [
+  11,
+  23,
+  42,
+  77,
+  101,
+  314
+ ],
+ "cells": [
+  {
+   "shot": "shot-01",
+   "seed": 11,
+   "value": 0.397,
+   "run": "run-synth-011"
+  },
+  {
+   "shot": "shot-01",
+   "seed": 23,
+   "value": 0.466,
+   "run": "run-synth-012"
+  },
+  {
+   "shot": "shot-01",
+   "seed": 42,
+   "value": 0.4,
+   "run": "run-synth-013"
+  },
+  {
+   "shot": "shot-01",
+   "seed": 77,
+   "value": 0.392,
+   "run": "run-synth-014"
+  },
+  {
+   "shot": "shot-01",
+   "seed": 101,
+   "value": 0.336,
+   "run": "run-synth-015"
+  },
+  {
+   "shot": "shot-01",
+   "seed": 314,
+   "value": 0.401,
+   "run": "run-synth-016"
+  },
+  {
+   "shot": "shot-02",
+   "seed": 11,
+   "value": 0.57,
+   "run": "run-synth-021"
+  },
+  {
+   "shot": "shot-02",
+   "seed": 23,
+   "value": 0.508,
+   "run": "run-synth-022"
+  },
+  {
+   "shot": "shot-02",
+   "seed": 42,
+   "value": 0.563,
+   "run": "run-synth-023"
+  },
+  {
+   "shot": "shot-02",
+   "seed": 77,
+   "value": 0.492,
+   "run": "run-synth-024"
+  },
+  {
+   "shot": "shot-02",
+   "seed": 101,
+   "value": 0.506,
+   "run": "run-synth-025"
+  },
+  {
+   "shot": "shot-02",
+   "seed": 314,
+   "value": 0.487,
+   "run": "run-synth-026"
+  },
+  {
+   "shot": "shot-03",
+   "seed": 11,
+   "value": 0.37,
+   "run": "run-synth-031"
+  },
+  {
+   "shot": "shot-03",
+   "seed": 23,
+   "value": 0.597,
+   "run": "run-synth-032"
+  },
+  {
+   "shot": "shot-03",
+   "seed": 42,
+   "value": 0.566,
+   "run": "run-synth-033"
+  },
+  {
+   "shot": "shot-03",
+   "seed": 77,
+   "value": 0.565,
+   "run": "run-synth-034"
+  },
+  {
+   "shot": "shot-03",
+   "seed": 314,
+   "value": 0.368,
+   "run": "run-synth-036"
+  },
+  {
+   "shot": "shot-04",
+   "seed": 11,
+   "value": 0.413,
+   "run": "run-synth-041"
+  },
+  {
+   "shot": "shot-04",
+   "seed": 23,
+   "value": 0.49,
+   "run": "run-synth-042"
+  },
+  {
+   "shot": "shot-04",
+   "seed": 42,
+   "value": 0.528,
+   "run": "run-synth-043"
+  },
+  {
+   "shot": "shot-04",
+   "seed": 77,
+   "value": 0.597,
+   "run": "run-synth-044"
+  },
+  {
+   "shot": "shot-04",
+   "seed": 101,
+   "value": 0.566,
+   "run": "run-synth-045"
+  },
+  {
+   "shot": "shot-04",
+   "seed": 314,
+   "value": 0.617,
+   "run": "run-synth-046"
+  },
+  {
+   "shot": "shot-05",
+   "seed": 11,
+   "value": 0.562,
+   "run": "run-synth-051"
+  },
+  {
+   "shot": "shot-05",
+   "seed": 23,
+   "value": 0.648,
+   "run": "run-synth-052"
+  },
+  {
+   "shot": "shot-05",
+   "seed": 42,
+   "value": 0.655,
+   "run": "run-synth-053"
+  },
+  {
+   "shot": "shot-05",
+   "seed": 77,
+   "value": 0.56,
+   "run": "run-synth-054"
+  },
+  {
+   "shot": "shot-05",
+   "seed": 101,
+   "value": 0.775,
+   "run": "run-synth-055"
+  },
+  {
+   "shot": "shot-05",
+   "seed": 314,
+   "value": 0.67,
+   "run": "run-synth-056"
+  },
+  {
+   "shot": "shot-06",
+   "seed": 11,
+   "value": 0.898,
+   "run": "run-synth-061"
+  },
+  {
+   "shot": "shot-06",
+   "seed": 23,
+   "value": 0.734,
+   "run": "run-synth-062"
+  },
+  {
+   "shot": "shot-06",
+   "seed": 42,
+   "value": 0.723,
+   "run": "run-synth-063"
+  },
+  {
+   "shot": "shot-06",
+   "seed": 77,
+   "value": 0.759,
+   "run": "run-synth-064"
+  },
+  {
+   "shot": "shot-06",
+   "seed": 101,
+   "value": 0.78,
+   "run": "run-synth-065"
+  },
+  {
+   "shot": "shot-06",
+   "seed": 314,
+   "value": 0.847,
+   "run": "run-synth-066"
+  },
+  {
+   "shot": "shot-07",
+   "seed": 11,
+   "value": 0.742,
+   "run": "run-synth-071"
+  },
+  {
+   "shot": "shot-07",
+   "seed": 42,
+   "value": 0.68,
+   "run": "run-synth-073"
+  },
+  {
+   "shot": "shot-07",
+   "seed": 77,
+   "value": 0.634,
+   "run": "run-synth-074"
+  },
+  {
+   "shot": "shot-07",
+   "seed": 101,
+   "value": 0.673,
+   "run": "run-synth-075"
+  },
+  {
+   "shot": "shot-07",
+   "seed": 314,
+   "value": 0.83,
+   "run": "run-synth-076"
+  },
+  {
+   "shot": "shot-08",
+   "seed": 11,
+   "value": 0.697,
+   "run": "run-synth-081"
+  },
+  {
+   "shot": "shot-08",
+   "seed": 23,
+   "value": 0.792,
+   "run": "run-synth-082"
+  },
+  {
+   "shot": "shot-08",
+   "seed": 42,
+   "value": 0.808,
+   "run": "run-synth-083"
+  },
+  {
+   "shot": "shot-08",
+   "seed": 77,
+   "value": 0.636,
+   "run": "run-synth-084"
+  },
+  {
+   "shot": "shot-08",
+   "seed": 101,
+   "value": 0.774,
+   "run": "run-synth-085"
+  }
+ ]
+}

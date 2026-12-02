@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insights · Density</title>
+<link rel="stylesheet" href="viz.css">
+<style>
+  /* Density page layout. Logic lives in density.js (node --check covers it). */
+  /* the kit lets .viz-body fill the viewport; here rows follow it, so size it to content */
+  .viz-page > .viz-body { flex: 0 0 auto; }
+  .dens-tools { margin-left: auto; display: inline-flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+  .dens-zoom { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: rgba(10, 13, 38, .8); box-shadow: inset 0 0 0 1px var(--line); }
+  .dens-zoom button {
+    width: 28px; height: 26px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-2);
+    font-weight: 800; cursor: pointer; transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+  }
+  .dens-zoom button:hover:not(:disabled) { background: rgba(37, 99, 255, .35); color: #fff; }
+  .dens-zoom button:disabled { opacity: .45; cursor: default; }
+  .dens-zoom .z { min-width: 38px; text-align: center; font-size: var(--fs-small); color: var(--muted); align-self: center; font-variant-numeric: tabular-nums; }
+  .dens-zoom button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
+
+  .hex-panel { flex: 1; min-height: clamp(400px, 58vh, 640px); }
+  .hex-panel > .body { display: flex; flex-direction: column; gap: var(--s2); }
+  .hex-frame { position: relative; flex: 1; min-height: 300px; display: flex; }
+  .hex-vlabel {
+    flex: none; width: 16px; display: flex; align-items: center; justify-content: center;
+  }
+  .hex-vlabel span { transform: rotate(-90deg); white-space: nowrap; }
+  .hex-area { position: relative; flex: 1; min-width: 0; }
+  .hex-scroll { position: absolute; inset: 0; overflow: auto; scrollbar-color: rgba(139, 92, 246, .5) transparent; }
+  .hex-row { display: flex; width: max-content; min-width: 100%; }
+  .hex-gutter { position: sticky; left: 0; z-index: 2; background: linear-gradient(90deg, var(--panel) 80%, transparent); flex: none; }
+  .hex-grid { display: block; cursor: crosshair; }
+  .fade-in { animation: dens-fade 260ms var(--ease); }
+  @keyframes dens-fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .ramp { display: grid; grid-template-columns: auto minmax(120px, 360px) auto; align-items: center; gap: var(--s3); font-size: var(--fs-small); color: var(--muted); }
+  .ramp .bar { position: relative; height: 10px; border-radius: 6px; }
+  .ramp .ticks { position: relative; height: 16px; margin-top: 3px; }
+  .ramp .ticks span { position: absolute; transform: translateX(-50%); font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; }
+  .ramp .zero { display: inline-flex; align-items: center; gap: 6px; }
+  .ramp .zero i { width: 12px; height: 12px; display: inline-block; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: rgba(150, 160, 230, .16); }
+
+  .dots-panel .body { min-height: 260px; display: flex; flex-direction: column; gap: var(--s3); }
+  .dots-scroll { max-height: 560px; overflow: auto; }
+  .dots-legend { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-small); color: var(--muted); }
+  .dots-legend .grad { height: 8px; border-radius: 5px; }
+  .dots-legend .ends { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; color: var(--text-2); }
+  .dots-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: var(--fs-small); }
+  .dots-facts dt { color: var(--muted); }
+  .dots-facts dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .dens-row { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr); }
+  .bars-panel .body { min-height: 300px; }
+  .bars-area { position: relative; height: 300px; }
+  .bars-legend { display: flex; gap: var(--s4); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-2); }
+  .bars-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .bars-legend i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+  .bars-legend i.ghost { background: rgba(200, 210, 255, .08); box-shadow: inset 0 0 0 1px rgba(200, 210, 255, .35); }
+
+  .dens-strip { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 2.2fr) minmax(0, 3fr); align-items: stretch; }
+  .fig-area { position: relative; height: 96px; }
+  .progress { display: flex; flex-direction: column; gap: 6px; }
+  .progress .track { display: flex; height: 6px; border-radius: 4px; overflow: hidden; background: rgba(160, 170, 230, .08); }
+  .progress .track i { display: block; height: 100%; }
+  .progress .cap { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--fs-small); color: var(--muted); }
+  .progress .cap b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .strip-kpis .viz-kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); height: 100%; }
+  .viz-kpi .bars { height: 30px; margin-top: var(--s1); }
+
+  @media (max-width: 1100px) {
+    .dens-row, .dens-strip { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* ?view=hex|dots|bars|strip shows one hero on its own (for focused review and screenshots). */
+  .view-hex .viz-body { grid-template-columns: minmax(0, 1fr); }
+  .view-hex .viz-col.right, .view-hex .dens-row, .view-hex .dens-strip { display: none; }
+  .view-hex .hex-panel { min-height: calc(100vh - 190px); }
+  .view-dots .viz-body { grid-template-columns: minmax(0, 1fr); }
+  .view-dots .viz-hero, .view-dots .dens-row, .view-dots .dens-strip { display: none; }
+  .view-dots .dots-panel { max-width: 980px; width: 100%; margin: 0 auto; }
+  .view-dots .dots-scroll { max-height: none; }
+  .view-bars .viz-body, .view-bars .dens-strip { display: none; }
+  .view-bars .bars-area { height: calc(100vh - 300px); min-height: 320px; }
+  .view-strip .viz-body, .view-strip .dens-row { display: none; }
+  .view-strip .dens-strip { flex: 1; align-content: start; }
+</style>
+</head>
+<body>
+<noscript>This page needs JavaScript (ES modules).</noscript>
+<script type="module">import "./density.js";</script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+{
+ "name": "diverging",
+ "range": "all",
+ "source": "synthetic fixture (hand-made pattern, not real data)",
+ "empty": false,
+ "note": "synthetic bench outcomes; 'previous' is a fixture-only extension",
+ "up_label": "improved",
+ "down_label": "regressed",
+ "series": [
+  {
+   "label": "recipe-a",
+   "up": 10,
+   "down": 8
+  },
+  {
+   "label": "recipe-b",
+   "up": 6,
+   "down": 2
+  },
+  {
+   "label": "recipe-c",
+   "up": 9,
+   "down": 10
+  },
+  {
+   "label": "recipe-d",
+   "up": 8,
+   "down": 2
+  },
+  {
+   "label": "recipe-e",
+   "up": 20,
+   "down": 5
+  },
+  {
+   "label": "recipe-f",
+   "up": 7,
+   "down": 10
+  },
+  {
+   "label": "recipe-g",
+   "up": 17,
+   "down": 5
+  },
+  {
+   "label": "recipe-h",
+   "up": 8,
+   "down": 2
+  },
+  {
+   "label": "recipe-i",
+   "up": 11,
+   "down": 11
+  },
+  {
+   "label": "recipe-j",
+   "up": 10,
+   "down": 6
+  },
+  {
+   "label": "recipe-k",
+   "up": 14,
+   "down": 8
+  },
+  {
+   "label": "recipe-l",
+   "up": 18,
+   "down": 7
+  }
+ ],
+ "previous": {
+  "range": "previous period (synthetic)",
+  "series": [
+   {
+    "label": "recipe-a",
+    "up": 15,
+    "down": 9
+   },
+   {
+    "label": "recipe-b",
+    "up": 6,
+    "down": 5
+   },
+   {
+    "label": "recipe-c",
+    "up": 15,
+    "down": 15
+   },
+   {
+    "label": "recipe-d",
+    "up": 12,
+    "down": 0
+   },
+   {
+    "label": "recipe-e",
+    "up": 20,
+    "down": 4
+   },
+   {
+    "label": "recipe-f",
+    "up": 3,
+    "down": 14
+   },
+   {
+    "label": "recipe-g",
+    "up": 18,
+    "down": 2
+   },
+   {
+    "label": "recipe-h",
+    "up": 13,
+    "down": 6
+   },
+   {
+    "label": "recipe-i",
+    "up": 12,
+    "down": 14
+   },
+   {
+    "label": "recipe-j",
+    "up": 7,
+    "down": 10
+   },
+   {
+    "label": "recipe-k",
+    "up": 11,
+    "down": 4
+   },
+   {
+    "label": "recipe-l",
+    "up": 14,
+    "down": 9
+   }
+  ]
+ }
+}
