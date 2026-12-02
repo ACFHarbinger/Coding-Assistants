@@ -16,6 +16,7 @@
 #include <QRect>
 #include <QScreen>
 #include <QShortcut>
+#include <QSizePolicy>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QTreeWidgetItem>
@@ -28,6 +29,7 @@
 #include "dashboard/app/extract_screen.hpp"
 #include "dashboard/app/placeholder_screen.hpp"
 #include "dashboard/core/layout_keys.hpp"
+#include "dashboard/core/theme.hpp"
 #include "dashboard/core/nav_registry.hpp"
 #include "dashboard/core/url_policy.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
@@ -110,82 +112,6 @@ QPixmap paint_app_icon_pixmap(int sz) {
   return pm;
 }
 
-QString stylesheet_for_theme(const std::string& theme_id) {
-  if (theme_id == "parchment") {
-    return R"(
-      QMainWindow, QWidget { background: #f4ece0; color: #261911; }
-      QTreeWidget, QLineEdit, QComboBox, QPlainTextEdit, QListWidget, QTableWidget, QSpinBox {
-        background: #fcf8f2; border: 1px solid #d4c3aa; padding: 4px; border-radius: 3px;
-      }
-      QHeaderView::section {
-        background: #eadcc8; color: #261911; border: 1px solid #d4c3aa; padding: 4px 6px; font-weight: bold;
-      }
-      QGroupBox {
-        border: 1px solid #d4c3aa; border-radius: 6px; margin-top: 10px; padding-top: 12px; font-weight: bold;
-      }
-      QGroupBox::title {
-        subcontrol-origin: margin; left: 10px; padding: 0 4px;
-      }
-      QPushButton { background: #b33b2e; color: #fcf8f2; border: none; padding: 5px 10px; border-radius: 4px; }
-      QPushButton:hover { background: #c94638; }
-      QPushButton:disabled { background: #d4c3aa; color: #7c6b5a; }
-      QFrame#headerBar { border-bottom: 1px solid #d4c3aa; }
-      QFrame#offlineBanner {
-        background: #f5d6cc; border-bottom: 1px solid #b33b2e;
-      }
-      QFrame#offlineBanner QLabel { background: transparent; color: #611a12; font-weight: bold; }
-    )";
-  }
-  if (theme_id == "obsidian") {
-    return R"(
-      QMainWindow, QWidget { background: #0d1017; color: #edf2fa; }
-      QTreeWidget, QLineEdit, QComboBox, QPlainTextEdit, QListWidget, QTableWidget, QSpinBox {
-        background: #171d2b; border: 1px solid #2d374d; padding: 4px; border-radius: 3px;
-      }
-      QHeaderView::section {
-        background: #1e2638; color: #edf2fa; border: 1px solid #2d374d; padding: 4px 6px; font-weight: bold;
-      }
-      QGroupBox {
-        border: 1px solid #2d374d; border-radius: 6px; margin-top: 10px; padding-top: 12px; font-weight: bold;
-      }
-      QGroupBox::title {
-        subcontrol-origin: margin; left: 10px; padding: 0 4px;
-      }
-      QPushButton { background: #c06cf5; color: #0d1017; border: none; padding: 5px 10px; border-radius: 4px; }
-      QPushButton:hover { background: #cf87fa; }
-      QPushButton:disabled { background: #262e42; color: #6e7b94; }
-      QFrame#headerBar { border-bottom: 1px solid #2d374d; }
-      QFrame#offlineBanner {
-        background: #361b26; border-bottom: 1px solid #eb3b5a;
-      }
-      QFrame#offlineBanner QLabel { background: transparent; color: #ffd6de; font-weight: bold; }
-    )";
-  }
-  // Default: velvet
-  return R"(
-    QMainWindow, QWidget { background: #140d0a; color: #f0e2d0; }
-    QTreeWidget, QLineEdit, QComboBox, QPlainTextEdit, QListWidget, QTableWidget, QSpinBox {
-      background: #221711; border: 1px solid #463022; padding: 4px; border-radius: 3px;
-    }
-    QHeaderView::section {
-      background: #2b1d16; color: #f0e2d0; border: 1px solid #463022; padding: 4px 6px; font-weight: bold;
-    }
-    QGroupBox {
-      border: 1px solid #463022; border-radius: 6px; margin-top: 10px; padding-top: 12px; font-weight: bold;
-    }
-    QGroupBox::title {
-      subcontrol-origin: margin; left: 10px; padding: 0 4px;
-    }
-    QPushButton { background: #d15648; color: #180f0a; border: none; padding: 5px 10px; border-radius: 4px; }
-    QPushButton:hover { background: #e06a5c; }
-    QPushButton:disabled { background: #3b2a22; color: #8c7565; }
-    QFrame#headerBar { border-bottom: 1px solid #463022; }
-    QFrame#offlineBanner {
-      background: #3d1c17; border-bottom: 1px solid #d15648;
-    }
-    QFrame#offlineBanner QLabel { background: transparent; color: #ffd9d2; font-weight: bold; }
-  )";
-}
 
 }  // namespace
 
@@ -413,7 +339,7 @@ void MainWindow::build_ui() {
 
   // Left navigation sidebar
   auto* sidebar = new QWidget(splitter);
-  sidebar->setMinimumWidth(220);
+  sidebar->setMinimumWidth(160);
   sidebar->setMaximumWidth(320);
   auto* side_layout = new QVBoxLayout(sidebar);
   side_layout->setContentsMargins(10, 12, 10, 12);
@@ -477,7 +403,12 @@ void MainWindow::build_ui() {
   hf.setPointSize(hf.pointSize() + 3);
   hf.setBold(true);
   header_title_->setFont(hf);
+  header_title_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+  header_title_->setMinimumWidth(80);
   header_summary_ = new QLabel("", header);
+  header_summary_->setObjectName("mutedLabel");
+  header_summary_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+  header_summary_->setMinimumWidth(60);
   title_col->addWidget(header_title_);
   title_col->addWidget(header_summary_);
   header_layout->addLayout(title_col, 1);
@@ -573,6 +504,10 @@ void MainWindow::build_ui() {
   bind_shortcut(QKeySequence(Qt::Key_F5), [this]() { refresh_active_screen(); });
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl+R")), [this]() { refresh_active_screen(); });
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl+L")), [this]() { focus_nav_filter(); });
+  bind_shortcut(QKeySequence(Qt::ALT | Qt::Key_Left), [this]() { cycle_screen(-1); });
+  bind_shortcut(QKeySequence(Qt::ALT | Qt::Key_Right), [this]() { cycle_screen(1); });
+  bind_shortcut(QKeySequence(QStringLiteral("Ctrl+[")), [this]() { cycle_screen(-1); });
+  bind_shortcut(QKeySequence(QStringLiteral("Ctrl+]")), [this]() { cycle_screen(1); });
 }
 
 ScreenContext MainWindow::make_context() const {
@@ -684,6 +619,27 @@ ScreenDescriptor MainWindow::descriptor_for_id(const std::string& id) const {
 
 bool MainWindow::navigate_to(const std::string& uri_or_id) {
   return navigate_to(parse_navigation_uri(uri_or_id));
+}
+
+void MainWindow::cycle_screen(int delta) {
+  if (screen_order_.empty() || delta == 0) return;
+  const int n = static_cast<int>(screen_order_.size());
+  int idx = 0;
+  if (!active_screen_id_.empty()) {
+    for (int i = 0; i < n; ++i) {
+      if (screen_order_[static_cast<size_t>(i)] == active_screen_id_) {
+        idx = i;
+        break;
+      }
+    }
+  }
+  int next = idx % n;
+  // Skip unknown ids; wrap at most once around the list.
+  for (int step = 0; step < n; ++step) {
+    next = (next + (delta > 0 ? 1 : -1) + n) % n;
+    const std::string& id = screen_order_[static_cast<size_t>(next)];
+    if (navigate_to(NavigationRequest{id, {}})) return;
+  }
 }
 
 bool MainWindow::navigate_to(const NavigationRequest& request) {
@@ -876,6 +832,16 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
   return QMainWindow::eventFilter(watched, event);
 }
 
+void MainWindow::keyPressEvent(QKeyEvent* event) {
+  if (event->key() == Qt::Key_Escape && task_tray_ && task_tray_->panel_shown() &&
+      !task_tray_->is_collapsed()) {
+    task_tray_->set_collapsed(true);
+    event->accept();
+    return;
+  }
+  QMainWindow::keyPressEvent(event);
+}
+
 bool MainWindow::is_offline_banner_visible() const {
   return offline_banner_ != nullptr && !offline_banner_->isHidden();
 }
@@ -999,10 +965,9 @@ void MainWindow::check_control_health() {
 }
 
 void MainWindow::apply_theme(const std::string& theme_id) {
-  const std::string clean =
-      (theme_id == "obsidian" || theme_id == "parchment") ? theme_id : "velvet";
+  const std::string clean = normalize_theme_id(theme_id);
   current_theme_ = clean;
-  setStyleSheet(stylesheet_for_theme(clean));
+  setStyleSheet(QString::fromStdString(stylesheet_for_theme(clean)));
   update_tasks_nav_badge();
   if (theme_box_) {
     const int idx = theme_box_->findData(QString::fromStdString(clean));
@@ -1098,6 +1063,18 @@ std::vector<PaletteEntry> MainWindow::collect_palette_entries(
   push_action("global.nav_filter", "Focus Sidebar Screen Filter", "Global", "Ctrl+L",
               "sidebar search filter navigation screens", PaletteKind::GlobalAction,
               [self]() { self->focus_nav_filter(); });
+  push_action("global.screen.prev", "Previous Screen", "Global", "Alt+Left",
+              "previous screen back cycle navigation", PaletteKind::GlobalAction,
+              [self]() { self->cycle_screen(-1); });
+  push_action("global.screen.next", "Next Screen", "Global", "Alt+Right",
+              "next screen forward cycle navigation", PaletteKind::GlobalAction,
+              [self]() { self->cycle_screen(1); });
+  push_action("global.tray.collapse", "Collapse Task Tray", "Global", "Esc",
+              "tasks tray hide overlay escape", PaletteKind::GlobalAction, [self]() {
+                if (self->task_tray_ && self->task_tray_->panel_shown()) {
+                  self->task_tray_->set_collapsed(true);
+                }
+              });
   push_action("global.reset_layout", "Reset Window Layout & Screen Filters", "Global", "",
               "reset clear layout window geometry state splitters filters sort default",
               PaletteKind::GlobalAction, [self]() { self->reset_layout(); });

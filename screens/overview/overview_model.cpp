@@ -103,7 +103,13 @@ std::vector<QuickJump> default_quick_jumps() {
       {"Stitch", "#/stitch"},
       {"Job Queue", "#/jobs"},
       {"Library", "#/library"},
+      {"Atlas", "#/atlas"},
+      {"Workbench", "#/workbench"},
   };
+}
+
+std::string home_keyboard_hint() {
+  return "Ctrl+K command palette · F1 shortcuts · Esc close task tray · Alt+Left/Right next screen";
 }
 
 }  // namespace rp::dashboard::overview

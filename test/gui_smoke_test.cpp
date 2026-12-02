@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QKeyEvent>
 #include <unistd.h>
 
 #include <clocale>
@@ -261,6 +262,17 @@ int main(int argc, char* argv[]) {
 
   window.apply_theme("obsidian");
   check(settings.get_string("ui.theme") == "obsidian", "theme persisted in SettingsStore");
+  check(window.styleSheet().contains("QPushButton#statCard"),
+        "shared theme QSS styles overview stat cards");
+  check(window.styleSheet().contains("#0d1017"), "obsidian QSS applied from shared palette");
+
+  {
+    const std::string before = window.active_screen_id();
+    window.cycle_screen(1);
+    check(window.active_screen_id() != before, "cycle_screen(1) leaves the current screen");
+    window.cycle_screen(-1);
+    check(window.active_screen_id() == before, "cycle_screen(-1) returns to the previous screen");
+  }
 
   // 4. Verify offline banner appears cleanly when control health fails against closed port.
   window.check_control_health();
@@ -321,6 +333,14 @@ int main(int argc, char* argv[]) {
     check(tray->is_collapsed() == was_collapsed, "second header click restores the tray");
     tray->set_collapsed(false);
     check(tray->panel_shown(), "expanded tray with open tasks shows its panel");
+    {
+      QKeyEvent esc(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+      QApplication::sendEvent(&window, &esc);
+      app.processEvents();
+    }
+    check(tray->is_collapsed() && !tray->panel_shown(),
+          "Escape collapses the open-tasks tray so it covers nothing");
+    tray->set_collapsed(false);
     rp::dashboard::tasks::TaskList none;
     tray->set_task_list(none);
     app.processEvents();

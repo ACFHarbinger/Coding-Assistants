@@ -39,6 +39,9 @@ class OverviewWidget : public QWidget {
   void reload();
   void set_overview_data(const OverviewData& data);
   const OverviewData& data() const { return data_; }
+  int quick_jump_count() const { return jump_count_; }
+  QString keyboard_hint_text() const;
+  void jump_to(const std::string& uri) { emit_nav(uri); }
 
  signals:
   void overview_loaded(int total_jobs, int pipeline_steps);
@@ -61,7 +64,7 @@ class OverviewWidget : public QWidget {
     int in_flight_ = 0;
   QPushButton* refresh_btn_ = nullptr;
 
-  // Stat card value labels (7 cards matching Overview.tsx).
+  // Stat card value labels (8 cards: jobs + library + workflows).
   QLabel* stat_pending_ = nullptr;
   QLabel* stat_ready_ = nullptr;
   QLabel* stat_kept_ = nullptr;
@@ -69,6 +72,10 @@ class OverviewWidget : public QWidget {
   QLabel* stat_sets_ = nullptr;
   QLabel* stat_drafts_ = nullptr;
   QLabel* stat_prompts_ = nullptr;
+  QLabel* stat_workflows_ = nullptr;
+  QLabel* keyboard_hint_ = nullptr;
+  QLabel* models_label_ = nullptr;
+  int jump_count_ = 0;
 
   QVBoxLayout* pipeline_layout_ = nullptr;
   QLabel* queue_summary_label_ = nullptr;

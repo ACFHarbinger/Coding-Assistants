@@ -1,6 +1,9 @@
 # Native Dashboard Overview Screen (`dashboard/screens/overview`) — Issue `#222`
 
 Port of `dashboard/src/screens/Overview.tsx` against `control/src/dashboard/overview.py` (`GET /overview`).
+Home screen for the native dashboard: quick jumps, keyboard cheat sheet, eight
+stat cards, pipeline health, and review-queue bars. Card and muted-label colours
+come from `dashboard/core/theme.hpp`, not per-widget hex.
 
 ## Targets
 - `overview_core` (Qt-free C++17): `overview_model.{hpp,cpp}`
