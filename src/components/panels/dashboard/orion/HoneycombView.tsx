@@ -17,7 +17,7 @@ export function recency(at: number | null, sinceMs: number, now: number): number
 }
 
 function spanStart(ctx: TopologyViewContext, stamps: Array<number | null>): number {
-  const since = windowSinceMs(ctx.window, ctx.now);
+  const since = windowSinceMs(ctx.windowPreset, ctx.now);
   if (since !== null) return since;
   const known = stamps.filter((s): s is number => s !== null);
   return known.length ? Math.min(...known) : ctx.now;
@@ -34,7 +34,7 @@ function taskTone(task: TopologyTask): HexCellData["status"] {
 /** One hex per agent (or per open task); intensity is recency; arcs are real handoffs only. */
 export function buildHoneycomb(ctx: TopologyViewContext, mode: HoneycombMode): { cells: HexCellData[]; trajectories: HexTrajectory[] } {
   const { agents, metrics, budgets, messages, wakes, tasks } = ctx.data;
-  const windowLabel = hubWindowLabel(ctx.window);
+  const windowLabel = hubWindowLabel(ctx.windowPreset);
   if (mode === "tasks") {
     const open = tasks.filter(isOpenTask);
     const since = spanStart(ctx, open.map((t) => parseHubTime(t.updated_at)));
@@ -56,7 +56,7 @@ export function buildHoneycomb(ctx: TopologyViewContext, mode: HoneycombMode): {
 
   const lastSeen = new Map<string, number>();
   const touch = (id: string, ts?: string) => {
-    if (!inHubWindow(ts, ctx.window, ctx.now)) return;
+    if (!inHubWindow(ts, ctx.windowPreset, ctx.now)) return;
     const at = parseHubTime(ts)!;
     if (at > (lastSeen.get(id) ?? -Infinity)) lastSeen.set(id, at);
   };
@@ -94,7 +94,7 @@ export function buildHoneycomb(ctx: TopologyViewContext, mode: HoneycombMode): {
   const seenPairs = new Set<string>();
   const trajectories: HexTrajectory[] = [];
   messages.forEach((m) => {
-    if (m.kind !== "handoff" || !inHubWindow(m.created_at, ctx.window, ctx.now)) return;
+    if (m.kind !== "handoff" || !inHubWindow(m.created_at, ctx.windowPreset, ctx.now)) return;
     const from = coords.get(m.from_agent);
     const to = coords.get(m.to_agent);
     const key = `${m.from_agent}->${m.to_agent}`;
@@ -121,7 +121,7 @@ export function HoneycombView({ ctx }: { ctx: TopologyViewContext }) {
       {cells.length === 0 && <p role="status">{mode === "tasks" ? "No open tasks." : "No agents to show."}</p>}
       <OrionHoneycombMap
         title={mode === "tasks" ? "Open Task Honeycomb" : "Agent Honeycomb"}
-        subtitle={`Intensity is recency in the ${hubWindowLabel(ctx.window)}; arcs are real handoffs only`}
+        subtitle={`Intensity is recency in the ${hubWindowLabel(ctx.windowPreset)}; arcs are real handoffs only`}
         cells={cells}
         trajectories={trajectories}
         metricLabel={mode === "tasks" ? "Status" : "Last event"}

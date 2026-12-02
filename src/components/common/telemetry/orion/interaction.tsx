@@ -9,7 +9,7 @@
  * - Without an `OrionInteractionProvider` (KitGallery, sample data) the props
  *   are inert and charts behave as before.
  */
-import { createContext, useContext, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { ProvenanceBadge, type ProvenanceKind } from "../gauges";
 import { nocCardDenseStyle } from "../panel";
 import { NOC_COLORS, NOC_SURFACES } from "../tokens";
@@ -44,6 +44,27 @@ export interface OrionMark {
 }
 
 export const EM_DASH = "—";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+/**
+ * True when the user asked for reduced motion. CSS transitions are handled by
+ * the `.orion-anim` class; JS loops (replay, orbit) must also gate on this.
+ * Returns false where `matchMedia` is unavailable (jsdom).
+ */
+export function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() =>
+    typeof globalThis.matchMedia === "function" ? globalThis.matchMedia(REDUCED_MOTION_QUERY).matches : false,
+  );
+  useEffect(() => {
+    if (typeof globalThis.matchMedia !== "function") return;
+    const query = globalThis.matchMedia(REDUCED_MOTION_QUERY);
+    const update = () => setReduced(query.matches);
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+  return reduced;
+}
 
 /** Format a mark value. Unknown → em dash; missing money → blank. */
 export function formatMarkValue(mark: Pick<OrionMark, "value" | "unit" | "provenance" | "money" | "display">): string {

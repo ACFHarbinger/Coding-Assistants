@@ -65,18 +65,18 @@ export function latestAgentEvent(
   agentId: string,
   messages: TopologyMessage[],
   wakes: TopologyWake[],
-  window: HubWindowPreset,
+  windowPreset: HubWindowPreset,
   now: number,
 ): TaskTimelineEvent | null {
   let best: { at: number; event: () => TaskTimelineEvent } | null = null;
   for (const m of messages) {
     if (m.from_agent !== agentId && m.to_agent !== agentId) continue;
-    if (!inHubWindow(m.created_at, window, now)) continue;
+    if (!inHubWindow(m.created_at, windowPreset, now)) continue;
     const at = parseHubTime(m.created_at) ?? 0;
     if (!best || at > best.at) best = { at, event: () => messageToTimelineEvent(m) };
   }
   for (const w of wakes) {
-    if (w.target_agent !== agentId || !inHubWindow(w.created_at, window, now)) continue;
+    if (w.target_agent !== agentId || !inHubWindow(w.created_at, windowPreset, now)) continue;
     const at = parseHubTime(w.created_at) ?? 0;
     if (!best || at > best.at) best = { at, event: () => wakeToTimelineEvent(w) };
   }
@@ -87,7 +87,7 @@ export function resolveDrawerTarget(
   mark: OrionMark,
   messages: TopologyMessage[],
   wakes: TopologyWake[],
-  window: HubWindowPreset,
+  windowPreset: HubWindowPreset,
   now: number,
 ): DrawerResolution {
   const target = mark.target;
@@ -100,7 +100,7 @@ export function resolveDrawerTarget(
     const wake = wakes.find((w) => w.id === target.id);
     if (wake) return { kind: "event", event: wakeToTimelineEvent(wake) };
   } else {
-    const event = latestAgentEvent(target.id, messages, wakes, window, now);
+    const event = latestAgentEvent(target.id, messages, wakes, windowPreset, now);
     if (event) return { kind: "event", event };
     return { kind: "empty", message: `No messages or wakes for ${target.id} in this window.` };
   }

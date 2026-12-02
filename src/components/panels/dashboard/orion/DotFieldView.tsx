@@ -24,12 +24,12 @@ const PAUSED = new Set(["paused", "input_required", "auth_required"]);
 /** Rows are agents, columns are window buckets; color is event count, tone marks failures/pauses. */
 export function buildDotField(ctx: TopologyViewContext): { columns: string[]; rows: MatrixRow[]; counters: DotFieldCounter[] } {
   const { agents, messages, wakes } = ctx.data;
-  const winMessages = messages.filter((m) => inHubWindow(m.created_at, ctx.window, ctx.now));
-  const winWakes = wakes.filter((w) => inHubWindow(w.created_at, ctx.window, ctx.now));
+  const winMessages = messages.filter((m) => inHubWindow(m.created_at, ctx.windowPreset, ctx.now));
+  const winWakes = wakes.filter((w) => inHubWindow(w.created_at, ctx.windowPreset, ctx.now));
   const activity = ctx.activity ?? [];
   const stamps = [...winMessages.map((m) => parseHubTime(m.created_at)), ...winWakes.map((w) => parseHubTime(w.created_at))]
     .filter((v): v is number => v !== null);
-  const buckets = hubWindowBuckets(ctx.window, ctx.now, stamps.length ? Math.min(...stamps) : null);
+  const buckets = hubWindowBuckets(ctx.windowPreset, ctx.now, stamps.length ? Math.min(...stamps) : null);
   const width = buckets.labels.length;
   const grid = new Map<string, Cell[]>(agents.map((a) => [a.id, Array.from({ length: width }, () => ({ count: 0, tone: null, latest: null, fromActivity: false }))]));
 
@@ -53,7 +53,7 @@ export function buildDotField(ctx: TopologyViewContext): { columns: string[]; ro
   let toolCalls = 0;
   activity.forEach((item) => {
     item.commands.forEach((cmd) => {
-      if (!inHubWindow(cmd.observed_at, ctx.window, ctx.now)) return;
+      if (!inHubWindow(cmd.observed_at, ctx.windowPreset, ctx.now)) return;
       toolCalls += 1;
       // Attribute to a row only when the item names exactly one agent.
       if (item.agents.length === 1) add(item.agents[0], cmd.observed_at, null, true);
@@ -106,7 +106,7 @@ export function DotFieldView({ ctx }: { ctx: TopologyViewContext }) {
   return (
     <OrionDotMatrixHeatmap
       title="Agent Event Field"
-      subtitle={`Messages, wakes, and tool calls per agent · ${hubWindowLabel(ctx.window)}`}
+      subtitle={`Messages, wakes, and tool calls per agent · ${hubWindowLabel(ctx.windowPreset)}`}
       columnLabels={columns}
       rows={rows}
       unit="events"

@@ -65,7 +65,7 @@ export interface TopologyViewContext {
   data: TopologyData;
   /** Unfiltered data, for share-of-workspace denominators. */
   allData: TopologyData;
-  window: HubWindowPreset;
+  windowPreset: HubWindowPreset;
   /** Captured once per window/data change; never ticks on its own. */
   now: number;
   agentFilter: string | null;

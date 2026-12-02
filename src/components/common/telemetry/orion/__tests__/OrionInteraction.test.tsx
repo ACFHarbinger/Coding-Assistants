@@ -7,6 +7,7 @@ import {
   formatMarkValue,
   orionMarkProps,
   useOrionInteraction,
+  usePrefersReducedMotion,
   type OrionInteraction,
   type OrionMark,
 } from "../interaction";
@@ -104,5 +105,24 @@ describe("Hub window helpers", () => {
     expect(hubBucketIndex(b, "2026-12-01T12:30:00Z")).toBe(0);
     expect(hubBucketIndex(b, "2026-12-02T11:59:00Z")).toBe(23);
     expect(hubBucketIndex(b, "2026-11-30T00:00:00Z")).toBe(-1);
+  });
+});
+
+describe("usePrefersReducedMotion", () => {
+  function Probe() {
+    return <span>{usePrefersReducedMotion() ? "reduced" : "full"}</span>;
+  }
+
+  it("reads the media query and defaults to full motion without matchMedia", () => {
+    const g = globalThis as { matchMedia?: unknown };
+    const original = g.matchMedia;
+    g.matchMedia = undefined;
+    render(<Probe />);
+    expect(screen.getByText("full")).toBeTruthy();
+    cleanup();
+    g.matchMedia = (q: string) => ({ matches: q.includes("reduce"), addEventListener: () => {}, removeEventListener: () => {} });
+    render(<Probe />);
+    expect(screen.getByText("reduced")).toBeTruthy();
+    g.matchMedia = original;
   });
 });

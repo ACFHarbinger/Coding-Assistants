@@ -49,8 +49,8 @@ export function buildRadar(ctx: TopologyViewContext): RadarSeries[] {
   const all = ctx.allData;
   const sum = (field: "tokens_used" | "provider_calls" | "lines_written") => all.metrics.reduce((acc, m) => acc + (m[field] || 0), 0);
   const totals = { tokens: sum("tokens_used"), calls: sum("provider_calls"), lines: sum("lines_written") };
-  const winMessages = all.messages.filter((m) => inHubWindow(m.created_at, ctx.window, ctx.now));
-  const windowLabel = hubWindowLabel(ctx.window);
+  const winMessages = all.messages.filter((m) => inHubWindow(m.created_at, ctx.windowPreset, ctx.now));
+  const windowLabel = hubWindowLabel(ctx.windowPreset);
 
   return agents
     .filter((agent) => metrics.some((m) => m.agent_id === agent.id))
@@ -74,14 +74,14 @@ export function buildRadar(ctx: TopologyViewContext): RadarSeries[] {
 
 export function buildRings(ctx: TopologyViewContext): RadialRing[] {
   const { metrics, budgets, tasks, wakes } = ctx.data;
-  const windowLabel = hubWindowLabel(ctx.window);
+  const windowLabel = hubWindowLabel(ctx.windowPreset);
   const limited = budgets.filter((b) => b.limit_units > 0);
   const spent = limited.reduce((a, b) => a + b.spent_units, 0);
   const limit = limited.reduce((a, b) => a + b.limit_units, 0);
   const running = tasks.filter((t) => t.status === "running").length;
   const used = metrics.reduce((a, m) => a + (m.tokens_used || 0), 0);
   const cached = metrics.reduce((a, m) => a + (m.tokens_cached || 0), 0);
-  const winWakes = wakes.filter((w) => inHubWindow(w.created_at, ctx.window, ctx.now));
+  const winWakes = wakes.filter((w) => inHubWindow(w.created_at, ctx.windowPreset, ctx.now));
   const pending = winWakes.filter((w) => w.status === "pending").length;
   const taskBucket = ctx.agentFilter ? "workspace-wide (tasks have no agent field)" : "current tasks";
 

@@ -135,6 +135,7 @@ export function OrionRadarChart({
                 <button
                   key={s.id}
                   type="button"
+                  className="orion-anim"
                   onClick={() => toggleSeries(s.id)}
                   aria-pressed={!isHidden}
                   style={{

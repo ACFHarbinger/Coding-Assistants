@@ -16,10 +16,10 @@ function latest<T extends { created_at?: string }>(rows: T[]): T | undefined {
 export function buildConstellation(ctx: TopologyViewContext): { nodes: ConstellationNode[]; edges: ConstellationEdge[] } {
   const { agents, metrics, budgets, messages, wakes } = ctx.data;
   if (agents.length === 0) return { nodes: [], edges: [] };
-  const windowLabel = hubWindowLabel(ctx.window);
+  const windowLabel = hubWindowLabel(ctx.windowPreset);
   const ids = new Set(agents.map((a) => a.id));
-  const winMessages = messages.filter((m) => inHubWindow(m.created_at, ctx.window, ctx.now));
-  const winWakes = wakes.filter((w) => inHubWindow(w.created_at, ctx.window, ctx.now));
+  const winMessages = messages.filter((m) => inHubWindow(m.created_at, ctx.windowPreset, ctx.now));
+  const winWakes = wakes.filter((w) => inHubWindow(w.created_at, ctx.windowPreset, ctx.now));
   const activeIds = new Set<string>();
   winMessages.forEach((m) => { activeIds.add(m.from_agent); activeIds.add(m.to_agent); });
   winWakes.forEach((w) => activeIds.add(w.target_agent));
@@ -130,7 +130,7 @@ export function ConstellationView({ ctx }: { ctx: TopologyViewContext }) {
   return (
     <OrionConstellationGraph
       title="Live Workspace Constellation"
-      subtitle={`Agents, messages, and Hub wakes · ${hubWindowLabel(ctx.window)} · goals have no timestamped rows and are not drawn`}
+      subtitle={`Agents, messages, and Hub wakes · ${hubWindowLabel(ctx.windowPreset)} · goals have no timestamped rows and are not drawn`}
       nodes={nodes}
       edges={edges}
     />

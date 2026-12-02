@@ -22,21 +22,21 @@ export interface DashboardTopologyProps extends TopologyData {
 
 export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopologyProps) {
   const [activeView, setActiveView] = useState(TOPOLOGY_VIEWS[0].id);
-  const [window, setWindow] = useState<HubWindowPreset>(DEFAULT_HUB_WINDOW);
+  const [windowPreset, setWindowPreset] = useState<HubWindowPreset>(DEFAULT_HUB_WINDOW);
   const [agentFilter, setAgentFilter] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<DrawerResolution | null>(null);
   const { agents, metrics, budgets, tasks, messages, wakes } = allData;
 
   // Captured once per window or data change; nothing ticks on its own.
-  const now = useMemo(() => Date.now(), [window, agents, metrics, budgets, tasks, messages, wakes]);
+  const now = useMemo(() => Date.now(), [windowPreset, agents, metrics, budgets, tasks, messages, wakes]);
   const view = TOPOLOGY_VIEWS.find((v) => v.id === activeView) ?? TOPOLOGY_VIEWS[0];
-  const activity = useWindowActivity(Boolean(view.needsActivity), window, now);
+  const activity = useWindowActivity(Boolean(view.needsActivity), windowPreset, now);
 
   const interaction = useMemo<OrionInteraction>(() => ({
     agentFilter,
     setAgentFilter,
     openMark: (mark: OrionMark) => {
-      const resolution = resolveDrawerTarget(mark, messages, wakes, window, now);
+      const resolution = resolveDrawerTarget(mark, messages, wakes, windowPreset, now);
       if (resolution.kind === "task") {
         if (onOpenTask) onOpenTask(resolution.taskId);
         else setDrawer({ kind: "empty", message: "Open the Task Timeline tab to see this task." });
@@ -44,12 +44,12 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
       }
       setDrawer(resolution);
     },
-  }), [agentFilter, messages, wakes, window, now, onOpenTask]);
+  }), [agentFilter, messages, wakes, windowPreset, now, onOpenTask]);
 
   const ctx: TopologyViewContext = {
     data: filterTopologyData({ agents, metrics, budgets, tasks, messages, wakes }, agentFilter, view.filterKeepsPeers),
     allData: { agents, metrics, budgets, tasks, messages, wakes },
-    window,
+    windowPreset,
     now,
     agentFilter,
     activity: activity.items,
@@ -70,7 +70,7 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
               {filterLabel && <OrionFilterChip label={filterLabel} onClear={() => setAgentFilter(null)} />}
-              <OrionWindowControl value={window} onChange={setWindow} />
+              <OrionWindowControl value={windowPreset} onChange={setWindowPreset} />
             </div>
           </div>
           <div role="group" aria-label="Topology views" style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
