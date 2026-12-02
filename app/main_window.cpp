@@ -38,6 +38,7 @@
 #include "dashboard/screens/dataset/register.hpp"
 #include "dashboard/screens/drafts/drafts_screen.hpp"
 #include "dashboard/screens/economy/economy_screen.hpp"
+#include "dashboard/screens/playtests/playtests_screen.hpp"
 #include "dashboard/screens/editor/editor_screen.hpp"
 #include "dashboard/screens/gallery/register.hpp"
 #include "dashboard/screens/inspect/register.hpp"
@@ -314,6 +315,9 @@ void MainWindow::register_default_screens() {
       []() { return std::make_unique<stats::StatsScreen>(); });
   reg(desc_or("economy", "Economy", "Command & Telemetry", "Cost ledger and spend breakdown"),
       []() { return std::make_unique<economy::EconomyScreen>(); });
+  reg(desc_or("playtests", "Playtests", "Command & Telemetry",
+              "Playtest sessions: notes, scores, media, telemetry, and build comparison"),
+      []() { return std::make_unique<playtests::PlaytestsScreen>(); });
   reg(desc_or("report", "Report", "Command & Telemetry", "Exportable pipeline reports"),
       []() { return std::make_unique<report::ReportScreen>(); });
 

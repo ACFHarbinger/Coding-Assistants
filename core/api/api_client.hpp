@@ -3,7 +3,10 @@
 #include <QByteArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QIODevice>
+#include <QList>
 #include <QNetworkAccessManager>
+#include <QPair>
 #include <QObject>
 #include <QString>
 
@@ -49,6 +52,16 @@ class ApiClient : public QObject {
   void delete_json(const QString& path, ApiCallback callback);
   void get_bytes(const QString& path, ApiCallback callback);
 
+  // Raw (non-JSON) POST with custom headers, e.g. media uploads. The response is
+  // still parsed as JSON. `body` is sent as application/octet-stream.
+  using RawHeaders = QList<QPair<QByteArray, QByteArray>>;
+  void post_bytes(const QString& path, const QByteArray& body, const RawHeaders& headers,
+                  ApiCallback callback);
+  // Streams `device` (already open for reading) so large files are not copied
+  // into memory; the client takes ownership and deletes it with the reply.
+  void post_device(const QString& path, QIODevice* device, const RawHeaders& headers,
+                   ApiCallback callback);
+
   void check_health(ApiCallback callback);
 
  signals:
@@ -60,7 +73,9 @@ class ApiClient : public QObject {
                     const QByteArray& body,
                     const QByteArray& content_type,
                     bool parse_json,
-                    ApiCallback callback);
+                    ApiCallback callback,
+                    const RawHeaders& extra_headers = {},
+                    QIODevice* device = nullptr);
 
   std::filesystem::path data_root_;
   ParsedControlUrl base_url_;

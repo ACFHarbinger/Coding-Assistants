@@ -64,6 +64,17 @@ void ApiClient::get_bytes(const QString& path, ApiCallback callback) {
   send_request("GET", path, {}, {}, false, std::move(callback));
 }
 
+void ApiClient::post_bytes(const QString& path, const QByteArray& body, const RawHeaders& headers,
+                           ApiCallback callback) {
+  send_request("POST", path, body, "application/octet-stream", true, std::move(callback), headers);
+}
+
+void ApiClient::post_device(const QString& path, QIODevice* device, const RawHeaders& headers,
+                            ApiCallback callback) {
+  send_request("POST", path, {}, "application/octet-stream", true, std::move(callback), headers,
+               device);
+}
+
 void ApiClient::check_health(ApiCallback callback) {
   get_json("/health", std::move(callback));
 }
@@ -73,7 +84,9 @@ void ApiClient::send_request(const QByteArray& verb,
                              const QByteArray& body,
                              const QByteArray& content_type,
                              bool parse_json,
-                             ApiCallback callback) {
+                             ApiCallback callback,
+                             const RawHeaders& extra_headers,
+                             QIODevice* device) {
   const QString clean_path = path.startsWith('/') ? path : ("/" + path);
   const QUrl url(QString::fromStdString(base_url_.origin) + clean_path);
   QNetworkRequest req(url);
@@ -88,8 +101,13 @@ void ApiClient::send_request(const QByteArray& verb,
                      QByteArray::fromStdString(auth_.authorization_header));
   }
 
+  for (const auto& h : extra_headers) req.setRawHeader(h.first, h.second);
+
   QNetworkReply* reply = nullptr;
-  if (verb == "GET") {
+  if (device && verb == "POST") {
+    reply = nam_.post(req, device);
+    device->setParent(reply);
+  } else if (verb == "GET") {
     reply = nam_.get(req);
   } else if (verb == "POST") {
     reply = nam_.post(req, body);

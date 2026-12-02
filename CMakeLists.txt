@@ -107,6 +107,7 @@ add_subdirectory(screens/provenance)
 add_subdirectory(screens/search)
 add_subdirectory(screens/stats)
 add_subdirectory(screens/economy)
+add_subdirectory(screens/playtests)
 add_subdirectory(screens/report)
 add_subdirectory(screens/crawl)
 add_subdirectory(screens/blind)
@@ -186,6 +187,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     search_qt
     stats_qt
     economy_qt
+    playtests_qt
     report_qt
     crawl_qt
     blind_qt
