@@ -2,6 +2,7 @@
 
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QJsonObject>
 #include <QPainter>
 #include <QSplitter>
 #include <QUrl>
@@ -126,6 +127,8 @@ void ImportanceBars::paintEvent(QPaintEvent*) {
 HpoWidget::HpoWidget(QWidget* parent) : QWidget(parent) {
   studies_ = new QListWidget(this);
   refresh_ = new QPushButton("Refresh", this);
+  sheet_ = new QPushButton("Build sheet", this);
+  sheet_->setEnabled(false);
   summary_ = new QLabel("Select a study under temp/hpo.", this);
   summary_->setWordWrap(true);
   status_ = new QLabel(this);
@@ -144,6 +147,7 @@ HpoWidget::HpoWidget(QWidget* parent) : QWidget(parent) {
 
   auto* left = new QVBoxLayout;
   left->addWidget(refresh_);
+  left->addWidget(sheet_);
   left->addWidget(studies_, 1);
   left->addWidget(status_);
   auto* left_wrap = new QWidget(this);
@@ -178,6 +182,29 @@ HpoWidget::HpoWidget(QWidget* parent) : QWidget(parent) {
   root->addWidget(split);
 
   connect(refresh_, &QPushButton::clicked, this, [this] { reload(); });
+  connect(sheet_, &QPushButton::clicked, this, [this] {
+    if (!api_ || study_.name.empty()) return;
+#ifdef RP_DASHBOARD_HAS_API_CLIENT
+    status_->setText("Building comparison sheet");
+    const QString path = "/hpo/studies/" + encoded(QString::fromStdString(study_.name)) + "/sheet";
+    api_->post_json(path, QJsonObject{{"top", 3}}, [this, path](const ApiResponse& response) {
+      if (!response.ok) {
+        status_->setText(response.error.isEmpty() ? "Sheet build failed" : response.error);
+        return;
+      }
+      api_->get_bytes(path, [this](const ApiResponse& image) {
+        if (!image.ok) {
+          status_->setText(image.error.isEmpty() ? "Sheet request failed" : image.error);
+          return;
+        }
+        show_image(image.raw_body);
+        status_->setText("Comparison sheet");
+      });
+    });
+#else
+    status_->setText("Control API is not linked in this build");
+#endif
+  });
   connect(studies_, &QListWidget::currentTextChanged, this, [this](const QString& name) {
     if (name.isEmpty() || !api_) return;
     status_->setText("Loading " + name);
@@ -298,7 +325,8 @@ void HpoWidget::show_study(const std::string& json) {
   }
   files_->clear();
   preview_->clear();
-  status_->setText("Read-only");
+  sheet_->setEnabled(true);
+  status_->setText("Ready");
 }
 
 void HpoWidget::show_files(int index, const std::string& json) {
@@ -334,7 +362,7 @@ HpoScreen::HpoScreen(QWidget* parent) : widget_(new HpoWidget(parent)) {}
 
 ScreenDescriptor HpoScreen::descriptor() const {
   return {"hpo", "HPO Studies", "Creation & Pipeline",
-          "Read-only HPO studies: Pareto front, parameter importance, trials, and trial images"};
+          "HPO studies: Pareto front, parameter importance, trials, trial images, comparison sheet"};
 }
 
 QWidget* HpoScreen::widget() { return widget_; }

@@ -72,6 +72,7 @@ class HpoWidget : public QWidget {
   QListWidget* files_ = nullptr;
   QLabel* preview_ = nullptr;
   QPushButton* refresh_ = nullptr;
+  QPushButton* sheet_ = nullptr;
 };
 
 #if RP_HPO_HAS_SCREEN_IFACE
