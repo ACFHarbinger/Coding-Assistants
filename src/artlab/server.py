@@ -7,6 +7,7 @@ import json
 import math
 import re
 import threading
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -137,6 +138,9 @@ class ArtLabHandler(BaseHTTPRequestHandler):
     def do_PATCH(self) -> None:
         self._dispatch("PATCH")
 
+    def do_DELETE(self) -> None:
+        self._dispatch("DELETE")
+
     def do_OPTIONS(self) -> None:
         host = self.headers.get("Host", "").strip().lower()
         if host and not _host_allowed(self.server, host):
@@ -227,6 +231,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if is_read and path == "/media/file":
                 self._media_file(query_map(parsed.query), head_only=(method == "HEAD"))
                 return
+            if path.startswith("/playtests/") and self._playtests_stream(method, path, query_map(parsed.query)):
+                return
             if catalog_handle(self, method, path, query_map(parsed.query)):
                 return
             if settings_handle(self, method, path):
@@ -303,6 +309,49 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         path, ctype = media.file_info((query.get("root") or [""])[0], (query.get("path") or [""])[0], tree)
         self._send_ranged(path, ctype, head_only=head_only)
 
+    def _playtests_stream(self, method: str, path: str, query: dict[str, list[str]]) -> bool:
+        """Playtests routes that stream: raw-body uploads (temp file, never in memory) and ranged media GET."""
+        from src.dashboard import playtests, playtests_store
+
+        media = playtests.media_match(method, path)
+        if media:
+            file_path, ctype = playtests.media_file(media[0], media[1], query)
+            self._send_ranged(file_path, ctype, cache="private, max-age=300", head_only=(method == "HEAD"))
+            return True
+        upload = playtests.match_upload(method, path)
+        if not upload:
+            return False
+        kind, session_id = upload
+        playtests_store.get_session(session_id)  # 404 before reading any body
+        if kind == "telemetry" and self.headers.get("Content-Type", "").lower().startswith("application/json"):
+            status, payload, ctype = playtests.handle(method, path, query, self._read_json())
+            self._send(status, payload, ctype)
+            return True
+        limit = playtests.upload_limit(kind)
+        try:
+            length = int(self.headers.get("Content-Length", "") or -1)
+        except ValueError:
+            length = -1
+        if length < 0:
+            raise JobError("Content-Length is required", 411)
+        if length > limit:
+            raise JobError("body is too large", 413)
+        tmp = playtests_store.tmp_dir() / f"up-{uuid.uuid4().hex}.part"
+        try:
+            remaining = length
+            with tmp.open("wb") as out:
+                while remaining > 0:
+                    chunk = self.rfile.read(min(1 << 20, remaining))
+                    if not chunk:
+                        raise JobError("upload ended early")
+                    out.write(chunk)
+                    remaining -= len(chunk)
+            status, payload, ctype = playtests.upload(kind, session_id, tmp, self.headers)
+        finally:
+            tmp.unlink(missing_ok=True)
+        self._send(status, payload, ctype)
+        return True
+
     def _send_ranged(self, path, ctype: str, cache: str = "no-store", *, head_only: bool = False) -> None:
         size = path.stat().st_size
         start, end, status = 0, size - 1, 200
@@ -358,6 +407,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
     def _overseer_route(method: str, path: str) -> bool:
         if path in {"/stitch/workspace", "/stitch/adjustments", "/stitch/rerun"}:
             return True  # overseer-only: reads and writes pipeline output sidecars
+        if path == "/playtests" or path.startswith("/playtests/"):
+            return True  # overseer-only for every method: playtest media may be adult content
         if path.startswith("/research/bench/"):
             return True  # overseer-only: reads and writes benchmark/training runs & OG frames
         if path == "/accounts" or path.startswith("/accounts/"):
@@ -505,8 +556,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         # Only origins the overseer listed (allowed_origins) may read responses; never a wildcard.
         if origin.strip().lower() in getattr(self.server, "allowed_origins", ()):
             self.send_header("Access-Control-Allow-Origin", origin)
-            self.send_header("Access-Control-Allow-Headers", "content-type, x-image-name, authorization")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "content-type, x-image-name, x-file-name, x-caption, x-timestamp, authorization")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
             self.send_header("Vary", "Origin")
 
     def _send(self, status: int, body: bytes | dict, content_type: str = "application/json; charset=utf-8") -> None:

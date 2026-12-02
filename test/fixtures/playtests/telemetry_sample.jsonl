@@ -1,0 +1,19 @@
+{"schema_version": 1, "event": "run_start", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 1, "fight_index": 0, "turn": 0, "run_seed": 7, "deck_id": "sample_deck", "rules_build": "0.0.0-test", "started_at": "2026-01-01T12:00:00Z", "replay_header": ""}
+{"schema_version": 1, "event": "fight_start", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 2, "fight_index": 0, "turn": 1, "encounter_id": "enc_a", "fight_seed": "11"}
+{"schema_version": 1, "event": "card_played", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 3, "fight_index": 0, "turn": 1, "card_id": "strike", "target_index": 0, "energy_before": 3, "energy_after": 2}
+
+{"schema_version": 1, "event": "meter_changed", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 4, "fight_index": 0, "turn": 1, "allure_before": 0, "allure_after": 5, "band": 1}
+not json at all
+{"schema_version": 1, "event": "card_played", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 5, "fight_index": 0, "turn": 2, "card_id": "strike", "target_index": 0, "energy_before": 3, "energy_after": 2}
+{"schema_version": 1, "event": "card_played", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 6, "fight_index": 0, "turn": 2, "card_id": "guard", "target_index": 0, "energy_before": 2, "energy_after": 1}
+{"schema_version": 1, "event": "meter_changed", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 7, "fight_index": 0, "turn": 2, "allure_before": 5, "allure_after": 12, "band": 2}
+{"event": "future_event", "seq": 99}
+{"schema_version": 1, "event": "stance_changed", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 8, "fight_index": 0, "turn": 2, "stance_from": 0, "stance_to": 1}
+{"schema_version": 1, "event": "fight_end", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 9, "fight_index": 0, "turn": 3, "outcome": "win", "turns": 3, "player_hp": 30}
+{"schema_version": 1, "event": "fight_start", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 10, "fight_index": 1, "turn": 1, "encounter_id": "enc_b", "fight_seed": "12"}
+{"schema_version": 1, "event": "card_played", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 11, "fight_index": 1, "turn": 1, "card_id": "guard", "target_index": 0, "energy_before": 3, "energy_after": 2}
+{"schema_version": 1, "event": "meter_changed", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 12, "fight_index": 1, "turn": 1, "allure_before": 12, "allure_after": 4, "band": 1}
+{"schema_version": 1, "event": "stance_changed", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 13, "fight_index": 1, "turn": 2, "stance_from": 1, "stance_to": 0}
+{"schema_version": 1, "event": "fight_end", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 14, "fight_index": 1, "turn": 2, "outcome": "loss", "turns": 2, "player_hp": 0}
+{"schema_version": 1, "event": "run_end", "run_id": "run-7-00112233445566778899aabbccddeeff", "seq": 15, "fight_index": 1, "turn": 2, "won": false, "fights_completed": 1}
+{"schema_version": 1, "event": "card_pla
