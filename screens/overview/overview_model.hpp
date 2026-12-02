@@ -57,7 +57,10 @@ std::string badge_tone_name(BadgeTone tone);
 // Rounded integer percentage of value/total (0 when total <= 0).
 int compute_job_pct(int value, int total);
 
-// Canonical quick-jump links rendered in the Review Queue card.
+// Canonical quick-jump links rendered on the Overview home strip.
 std::vector<QuickJump> default_quick_jumps();
+
+// One-line keyboard cheat sheet shown on the Overview home screen.
+std::string home_keyboard_hint();
 
 }  // namespace rp::dashboard::overview

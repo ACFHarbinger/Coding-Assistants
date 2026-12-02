@@ -20,6 +20,7 @@
 #include "dashboard/core/screen.h"
 #include "dashboard/core/server_config.hpp"
 #include "dashboard/core/settings_store.hpp"
+#include "dashboard/core/theme.hpp"
 #include "dashboard/core/url_policy.hpp"
 
 namespace {
@@ -388,6 +389,44 @@ void test_command_palette_and_shortcuts() {
   check(ctrlk_groups.size() == 1 && ctrlk_groups[0].title == "Global" &&
             ctrlk_groups[0].items[0].keys == "Ctrl+K",
         "filter_shortcut_groups finds Ctrl+K via description");
+
+  const auto globals = default_global_shortcuts();
+  bool has_next = false;
+  bool has_esc_tray = false;
+  for (const auto& h : globals) {
+    if (h.keys.find("Alt+Right") != std::string::npos) has_next = true;
+    if (h.keys == "Esc" && h.description.find("task tray") != std::string::npos) has_esc_tray = true;
+  }
+  check(has_next && has_esc_tray, "global shortcuts include screen cycle and Esc task tray");
+}
+
+void test_theme_palettes() {
+  using namespace rp::dashboard;
+  check(normalize_theme_id("velvet") == "velvet", "velvet id");
+  check(normalize_theme_id("obsidian") == "obsidian", "obsidian id");
+  check(normalize_theme_id("parchment") == "parchment", "parchment id");
+  check(normalize_theme_id("nope") == "velvet", "unknown theme falls back to velvet");
+  check(known_theme_ids().size() == 3, "three shipped themes");
+
+  const auto& velvet = palette_for("velvet");
+  const auto& obsidian = palette_for("obsidian");
+  const auto& parchment = palette_for("parchment");
+  check(std::string(velvet.bg) == "#140d0a" && std::string(velvet.accent) == "#d15648",
+        "velvet tokens");
+  check(std::string(obsidian.bg) == "#0d1017" && std::string(obsidian.accent) == "#c06cf5",
+        "obsidian tokens");
+  check(std::string(parchment.bg) == "#f4ece0" && std::string(parchment.accent) == "#b33b2e",
+        "parchment tokens");
+
+  const std::string css = stylesheet_for_theme("velvet");
+  check(css.find("#140d0a") != std::string::npos, "velvet QSS uses bg");
+  check(css.find("QPushButton#statCard") != std::string::npos, "QSS styles overview stat cards");
+  check(css.find("QLabel#mutedLabel") != std::string::npos, "QSS styles muted labels");
+  check(css.find('@') == std::string::npos, "QSS placeholders fully substituted");
+
+  const std::string css_obs = stylesheet_for_theme("obsidian");
+  check(css_obs.find("#0d1017") != std::string::npos && css_obs.find("#c06cf5") != std::string::npos,
+        "obsidian QSS uses its own tokens");
 }
 
 void test_layout_keys_and_safe_routes() {
@@ -484,6 +523,7 @@ int main() {
   test_server_config_and_port_probe(tmp_root);
   test_nav_registry();
   test_command_palette_and_shortcuts();
+  test_theme_palettes();
   test_layout_keys_and_safe_routes();
 
   std::filesystem::remove_all(tmp_root, ec);

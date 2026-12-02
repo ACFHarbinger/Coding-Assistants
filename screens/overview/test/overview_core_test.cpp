@@ -46,7 +46,9 @@ int main() {
 
   expect(compute_job_pct(5, 10) == 50, "50%");
   expect(compute_job_pct(0, 0) == 0, "0/0 -> 0%");
-  expect(!default_quick_jumps().empty(), "quick jumps non-empty");
+  expect(default_quick_jumps().size() >= 8, "home strip has at least 8 jumps");
+  expect(home_keyboard_hint().find("Ctrl+K") != std::string::npos, "home keyboard hint names Ctrl+K");
+  expect(home_keyboard_hint().find("Esc") != std::string::npos, "home keyboard hint names Esc");
 
   std::cout << "overview_core_tests: ALL PASS\n";
   return 0;

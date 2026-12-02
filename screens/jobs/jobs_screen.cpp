@@ -2,6 +2,7 @@
 
 #include <QFile>
 #include <QFileDialog>
+#include <QFont>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -77,7 +78,7 @@ void JobQueueWidget::build_ui() {
 
   auto* top = new QHBoxLayout();
   auto* subtitle = new QLabel("Queue ComfyUI jobs, attach PNGs, crop/rotate, rate, and Keep/Reject", this);
-  subtitle->setStyleSheet("color: #9aa7bd;");
+  subtitle->setObjectName("mutedLabel");
   top->addWidget(subtitle);
   top->addStretch(1);
   auto* reload_btn = new QPushButton("Reload", this);
@@ -94,7 +95,7 @@ void JobQueueWidget::build_ui() {
 
   // 1. Left column: Queue new job.
   auto* left_box = new QGroupBox("Queue job", split);
-  left_box->setMinimumWidth(270);
+  left_box->setMinimumWidth(180);
   auto* lf = new QVBoxLayout(left_box);
   auto* form = new QFormLayout();
   form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
@@ -129,7 +130,7 @@ void JobQueueWidget::build_ui() {
 
   // 2. Middle column: Jobs list + filters.
   auto* mid_box = new QGroupBox("Jobs", split);
-  mid_box->setMinimumWidth(280);
+  mid_box->setMinimumWidth(200);
   auto* ml = new QVBoxLayout(mid_box);
   auto* filter_row = new QHBoxLayout();
   jobs_count_label_ = new QLabel("0 / 0", mid_box);
@@ -160,7 +161,7 @@ void JobQueueWidget::build_ui() {
 
   // 3. Right column: Selected job detail & actions.
   auto* right_scroll = new QScrollArea(split);
-  right_scroll->setMinimumWidth(340);
+  right_scroll->setMinimumWidth(220);
   right_scroll->setFrameShape(QFrame::NoFrame);
   right_scroll->setWidgetResizable(true);
   auto* right_box = new QGroupBox("Selected", right_scroll);
@@ -169,7 +170,7 @@ void JobQueueWidget::build_ui() {
   empty_detail_label_ = new QLabel(
       "Select a job from the list to attach a PNG, crop, rate, or record a decision.", right_box);
   empty_detail_label_->setWordWrap(true);
-  empty_detail_label_->setStyleSheet("color: #8f9bb3;");
+  empty_detail_label_->setObjectName("mutedLabel");
   rl->addWidget(empty_detail_label_);
 
   detail_panel_ = new QWidget(right_box);
@@ -234,7 +235,12 @@ void JobQueueWidget::build_ui() {
 
   comfy_output_ = new QLabel(detail_panel_);
   comfy_output_->setWordWrap(true);
-  comfy_output_->setStyleSheet("font-family: monospace; color: #9aa7bd;");
+  comfy_output_->setObjectName("mutedLabel");
+  {
+    QFont mono = comfy_output_->font();
+    mono.setFamily("monospace");
+    comfy_output_->setFont(mono);
+  }
 
   dl->addWidget(selected_header_);
   dl->addWidget(selected_meta_);
@@ -252,6 +258,7 @@ void JobQueueWidget::build_ui() {
   rl->addWidget(detail_panel_);
   right_scroll->setWidget(right_box);
 
+  split->setChildrenCollapsible(true);
   split->setStretchFactor(0, 1);
   split->setStretchFactor(1, 1);
   split->setStretchFactor(2, 2);

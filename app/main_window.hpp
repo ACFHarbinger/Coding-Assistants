@@ -3,6 +3,7 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QFrame>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMainWindow>
@@ -87,6 +88,8 @@ class MainWindow : public QMainWindow {
 
   void apply_theme(const std::string& theme_id);
   std::string current_theme() const { return current_theme_; }
+  // Walk registered screens. `delta` is +1 (next) or -1 (previous); wraps.
+  void cycle_screen(int delta);
 
   // #250: Ctrl+K command palette & F1 shortcut help overlay across all screens.
   CommandPaletteDialog* open_command_palette();
@@ -116,6 +119,7 @@ class MainWindow : public QMainWindow {
  protected:
   void closeEvent(QCloseEvent* event) override;
   void paintEvent(QPaintEvent* event) override;
+  void keyPressEvent(QKeyEvent* event) override;
   bool eventFilter(QObject* watched, QEvent* event) override;
 
  private:

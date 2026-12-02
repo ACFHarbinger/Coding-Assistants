@@ -76,13 +76,30 @@ void OverviewWidget::build_ui() {
   root->setSpacing(10);
 
   auto* top = new QHBoxLayout();
-  auto* subtitle = new QLabel("Live pipeline health, review counters, and quick jumps", host);
-  subtitle->setStyleSheet("color: #9aa7bd;");
-  top->addWidget(subtitle);
-  top->addStretch(1);
+  auto* subtitle = new QLabel("Home — pipeline health, review counters, and where to go next", host);
+  subtitle->setObjectName("mutedLabel");
+  subtitle->setWordWrap(true);
+  top->addWidget(subtitle, 1);
   refresh_btn_ = new QPushButton("Refresh", host);
   top->addWidget(refresh_btn_);
   root->addLayout(top);
+
+  keyboard_hint_ = new QLabel(QString::fromStdString(home_keyboard_hint()), host);
+  keyboard_hint_->setObjectName("mutedLabel");
+  keyboard_hint_->setWordWrap(true);
+  root->addWidget(keyboard_hint_);
+
+  auto* jumps = new QHBoxLayout();
+  jumps->setSpacing(6);
+  for (const auto& j : default_quick_jumps()) {
+    auto* jb = new QPushButton(QString::fromStdString(j.label), host);
+    const std::string uri = j.route_uri;
+    connect(jb, &QPushButton::clicked, this, [this, uri]() { emit_nav(uri); });
+    jumps->addWidget(jb);
+    ++jump_count_;
+  }
+  jumps->addStretch(1);
+  root->addLayout(jumps);
 
   status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
   {
@@ -97,7 +114,7 @@ void OverviewWidget::build_ui() {
   error_label_->hide();
   root->addWidget(error_label_);
 
-  // 7 summary stat cards (clickable).
+  // 8 summary stat cards (clickable), 4 per row so the last row is full.
   auto* stat_grid = new QGridLayout();
   stat_grid->setSpacing(10);
   auto make_stat = [&](int col, const QString& label, const QString& sub,
@@ -107,27 +124,15 @@ void OverviewWidget::build_ui() {
     btn->setFlat(false);
     btn->setMinimumHeight(84);
     btn->setCursor(Qt::PointingHandCursor);
-    btn->setStyleSheet(
-        "QPushButton#statCard {"
-        "  background: rgba(255, 255, 255, 0.05);"
-        "  border: 1px solid rgba(255, 255, 255, 0.16);"
-        "  border-radius: 6px;"
-        "  padding: 0px;"
-        "  text-align: left;"
-        "}"
-        "QPushButton#statCard:hover {"
-        "  background: rgba(255, 255, 255, 0.10);"
-        "  border: 1px solid rgba(209, 86, 72, 0.80);"
-        "}");
     auto* vl = new QVBoxLayout(btn);
     vl->setContentsMargins(12, 8, 12, 8);
     vl->setSpacing(2);
     auto* l1 = new QLabel(label, btn);
-    l1->setStyleSheet("background: transparent; border: none; color: #b5c0d4; font-size: 11px;");
+    l1->setObjectName("statCaption");
     out_val = new QLabel("0", btn);
-    out_val->setStyleSheet("background: transparent; border: none; font-size: 22px; font-weight: bold;");
+    out_val->setObjectName("statValue");
     auto* l2 = new QLabel(sub, btn);
-    l2->setStyleSheet("background: transparent; border: none; color: #8c98ad; font-size: 10px;");
+    l2->setObjectName("statSub");
     vl->addWidget(l1);
     vl->addWidget(out_val);
     vl->addWidget(l2);
@@ -142,6 +147,7 @@ void OverviewWidget::build_ui() {
   make_stat(4, "Curation sets", "Inbox / kept / rejected", "#/review", stat_sets_);
   make_stat(5, "Scratch drafts", "Unqueued prompt ideas", "#/library", stat_drafts_);
   make_stat(6, "Prompt files", "Checked-in recipes", "#/library", stat_prompts_);
+  make_stat(7, "Workflows", "ComfyUI graphs on disk", "#/jobs", stat_workflows_);
   root->addLayout(stat_grid);
 
   // Two-column body: Pipeline checklist + Review queue bars.
@@ -184,18 +190,12 @@ void OverviewWidget::build_ui() {
       "and a model does not approve an image.",
       queue_box);
   note->setWordWrap(true);
-  note->setStyleSheet("color: #8f9bb3;");
+  note->setObjectName("mutedLabel");
   ql->addWidget(note);
-
-  auto* jumps = new QHBoxLayout();
-  for (const auto& j : default_quick_jumps()) {
-    auto* jb = new QPushButton(QString::fromStdString(j.label), queue_box);
-    const std::string uri = j.route_uri;
-    connect(jb, &QPushButton::clicked, this, [this, uri]() { emit_nav(uri); });
-    jumps->addWidget(jb);
-  }
-  jumps->addStretch(1);
-  ql->addLayout(jumps);
+  models_label_ = new QLabel(queue_box);
+  models_label_->setObjectName("mutedLabel");
+  models_label_->setWordWrap(true);
+  ql->addWidget(models_label_);
   ql->addStretch(1);
 
   cols->addWidget(queue_box, 1);
@@ -281,6 +281,7 @@ void OverviewWidget::render_data() {
   stat_sets_->setText(QString::number(data_.sets));
   stat_drafts_->setText(QString::number(data_.drafts));
   stat_prompts_->setText(QString::number(data_.prompts));
+  stat_workflows_->setText(QString::number(static_cast<int>(data_.workflows.size())));
 
   while (QLayoutItem* item = pipeline_layout_->takeAt(0)) {
     if (QWidget* w = item->widget()) w->deleteLater();
@@ -292,9 +293,7 @@ void OverviewWidget::render_data() {
     auto* row_frame = new QFrame(this);
     row_frame->setObjectName("pipelineRow");
     row_frame->setFrameShape(QFrame::StyledPanel);
-    row_frame->setStyleSheet(
-        "QFrame#pipelineRow { background: rgba(255, 255, 255, 0.03); "
-        "border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 5px; }");
+    row_frame->setStyleSheet(QString());
     auto* rl = new QVBoxLayout(row_frame);
     rl->setContentsMargins(10, 7, 10, 7);
     rl->setSpacing(3);
@@ -315,7 +314,7 @@ void OverviewWidget::render_data() {
     rl->addLayout(top);
 
     auto* detail = new QLabel(QString::fromStdString(step.detail), row_frame);
-    detail->setStyleSheet("background: transparent; border: none; color: #9aa7bd; font-size: 11px;");
+    detail->setObjectName("mutedLabel");
     detail->setWordWrap(true);
     rl->addWidget(detail);
     pipeline_layout_->addWidget(row_frame);
@@ -331,10 +330,19 @@ void OverviewWidget::render_data() {
           .arg(data_.jobs.kept)
           .arg(data_.jobs.rejected));
   assets_summary_label_->setText(
-      QString("%1 curation sets, %2 drafts, %3 prompt files.")
+      QString("%1 curation sets, %2 drafts, %3 prompt files, %4 workflows.")
           .arg(data_.sets)
           .arg(data_.drafts)
-          .arg(data_.prompts));
+          .arg(data_.prompts)
+          .arg(static_cast<int>(data_.workflows.size())));
+  if (models_label_) {
+    if (data_.models_root.empty()) {
+      models_label_->setText("Models root is not set.");
+    } else {
+      models_label_->setText(
+          QString("Models root: %1").arg(QString::fromStdString(data_.models_root)));
+    }
+  }
 
   bar_pending_->setValue(compute_job_pct(data_.jobs.pending, total));
   bar_ready_->setValue(compute_job_pct(data_.jobs.ready_for_batch, total));
@@ -342,12 +350,16 @@ void OverviewWidget::render_data() {
   bar_rejected_->setValue(compute_job_pct(data_.jobs.rejected, total));
 }
 
+QString OverviewWidget::keyboard_hint_text() const {
+  return keyboard_hint_ ? keyboard_hint_->text() : QString();
+}
+
 #if RP_OVERVIEW_HAS_SCREEN_IFACE
 OverviewScreen::OverviewScreen(QWidget* parent) : widget_(new OverviewWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor OverviewScreen::descriptor() const {
   return {"overview", "Overview", "Command & Telemetry",
-          "Pipeline health, review queue counters, and quick jumps"};
+          "Home: pipeline health, review counters, and where to go next"};
 }
 
 void OverviewScreen::attach(const rp::dashboard::ScreenContext& ctx) {
@@ -372,6 +384,10 @@ std::vector<rp::dashboard::ScreenCommand> OverviewScreen::commands() {
   return {
       {"overview.refresh", "Refresh Overview", "Overview", "F5", "reload stats pipeline health",
        [this]() { if (widget_) widget_->reload(); }},
+      {"overview.jump.tasks", "Go to Tasks", "Overview", "", "home jump tasks",
+       [this]() { if (widget_) widget_->jump_to("#/tasks"); }},
+      {"overview.jump.jobs", "Go to Job Queue", "Overview", "", "home jump jobs queue",
+       [this]() { if (widget_) widget_->jump_to("#/jobs"); }},
   };
 }
 #endif

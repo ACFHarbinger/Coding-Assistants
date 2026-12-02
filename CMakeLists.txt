@@ -32,6 +32,7 @@ add_library(dashboard_core STATIC
   core/nav_registry.cpp
   core/server_config.cpp
   core/settings_store.cpp
+  core/theme.cpp
   core/url_policy.cpp
 )
 target_include_directories(dashboard_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)

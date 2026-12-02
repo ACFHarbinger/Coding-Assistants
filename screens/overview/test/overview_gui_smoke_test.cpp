@@ -41,6 +41,8 @@ int main(int argc, char** argv) {
   sample.pipeline.push_back({"style", "Style block", "ready", "OK"});
   widget->set_overview_data(sample);
   expect(widget->data().jobs.total() == 10, "overview data applied");
+  expect(widget->quick_jump_count() >= 8, "home strip renders quick jumps");
+  expect(widget->keyboard_hint_text().contains("Ctrl+K"), "home keyboard hint visible");
 
   if (const char* port_env = std::getenv("RP_OVERVIEW_LIVE_PORT"); port_env && *port_env) {
     widget->set_control_endpoint(QString("http://127.0.0.1:%1").arg(port_env));

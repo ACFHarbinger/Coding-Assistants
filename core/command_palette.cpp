@@ -279,7 +279,9 @@ std::vector<ShortcutHint> default_global_shortcuts() {
       {"F1", "Show keyboard shortcuts for the active screen and global controls", "Global"},
       {"F5 / Ctrl+R", "Refresh the active screen", "Global"},
       {"Ctrl+L", "Focus the left sidebar screen filter", "Global"},
-      {"Esc", "Close open overlay or dialog", "Global"},
+      {"Alt+Left / Ctrl+[", "Go to the previous screen", "Global"},
+      {"Alt+Right / Ctrl+]", "Go to the next screen", "Global"},
+      {"Esc", "Close the task tray, overlay, or dialog", "Global"},
   };
 }
 
