@@ -4,6 +4,7 @@ import { hubWindowLabel, inHubWindow, parseHubTime, windowSinceMs } from "../../
 import { EM_DASH } from "../../../common/telemetry/orion/interaction";
 import type { ProvenanceKind } from "../../../common/telemetry/gauges";
 import { NOC_COLORS, NOC_SURFACES } from "../../../common/telemetry/tokens";
+import { replayAsOf, replayWindowLabel } from "./replayTimeline";
 import {
   anyPartial,
   floorText,
@@ -75,6 +76,10 @@ export function buildHoneycomb(ctx: TopologyViewContext, mode: HoneycombMode): {
   // so every recency there is a floor (a longer span only raises it).
   const since = spanStart(ctx, [...messages.map((m) => parseHubTime(m.created_at)), ...wakes.map((w) => parseHubTime(w.created_at))]);
   const spanTruncated = ctx.windowPreset === "all" && anyPartial(ctx);
+  // Replay (#385): recency is measured back from the cursor over the same span, so a hex
+  // lights when its agent acts and fades as the cursor moves on. Live, asOf is `now`.
+  const asOf = replayAsOf(ctx);
+  const agentBucket = replayWindowLabel(ctx);
 
   const coords = new Map<string, [number, number]>();
   const cells = agents.map((agent, idx): HexCellData => {
@@ -86,7 +91,7 @@ export function buildHoneycomb(ctx: TopologyViewContext, mode: HoneycombMode): {
     // unknown: no loaded in-window event while a list is partial; estimated: a newer unloaded row may exist.
     const seenProvenance = lastSeenProvenance(ctx, seen);
     const provenance: ProvenanceKind = seenProvenance === "measured" && spanTruncated ? "estimated" : seenProvenance;
-    const intensity = recency(seen, since, ctx.now);
+    const intensity = recency(seen, asOf - (ctx.now - since), asOf);
     const hasMetrics = metrics.some((m) => m.agent_id === agent.id);
     // Without a loaded event and with a partial list, "ok" or "idle" would be a guess: leave the tone neutral.
     const status: HexCellData["status"] = budget?.paused
@@ -112,7 +117,7 @@ export function buildHoneycomb(ctx: TopologyViewContext, mode: HoneycombMode): {
         label: "Recency",
         value: provenance === "unknown" ? null : intensity,
         unit: "%",
-        bucket: windowLabel,
+        bucket: agentBucket,
         provenance,
         ...(provenance === "estimated" ? { display: `${floorText(intensity, true)}%` } : {}),
         agentId: agent.id,
@@ -145,6 +150,7 @@ export function HoneycombView({ ctx }: { ctx: TopologyViewContext }) {
     ctx.messagesPartial ? "older handoffs may be missing" : null,
   ].filter(Boolean);
   const note = mode === "agents" && lists ? ` · only the newest ${lists} are loaded: ${caveats.join("; ")}` : "";
+  const held = mode === "tasks" && ctx.replay ? " · open tasks hold their current state during replay" : "";
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
       <div role="group" aria-label="Honeycomb mode" style={{ display: "inline-flex", gap: "0.3rem" }}>
@@ -158,7 +164,7 @@ export function HoneycombView({ ctx }: { ctx: TopologyViewContext }) {
       {cells.length === 0 && <p role="status">{mode === "tasks" ? "No open tasks." : "No agents to show."}</p>}
       <OrionHoneycombMap
         title={mode === "tasks" ? "Open Task Honeycomb" : "Agent Honeycomb"}
-        subtitle={`Intensity is recency in the ${hubWindowLabel(ctx.windowPreset)}; arcs are real handoffs only${note}`}
+        subtitle={`Intensity is recency in the ${mode === "agents" ? replayWindowLabel(ctx) : hubWindowLabel(ctx.windowPreset)}; arcs are real handoffs only${note}${held}`}
         cells={cells}
         trajectories={trajectories}
         metricLabel={mode === "tasks" ? "Status" : "Last event"}

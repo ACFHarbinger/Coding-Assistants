@@ -108,6 +108,20 @@ export interface TopologyViewContext extends TopologyCoverage {
   activityTruncated: boolean;
   /** `hub_get_scorecard` agent rows; null until loaded, on error, or when the view does not ask. */
   scorecard: AgentScorecardRow[] | null;
+  /**
+   * Timeline replay cursor (#385), set only for views registered with `replay`
+   * while the user plays or scrubs. `data.messages`/`data.wakes` then hold only
+   * rows at or before `at`; `now`, the window, and the coverage stay live.
+   */
+  replay?: TopologyReplay | null;
+}
+
+/** The moment a replaying view shows (`replayTimeline.ts` has the helpers). */
+export interface TopologyReplay {
+  /** Epoch ms of the replay cursor. */
+  at: number;
+  /** Human time of the cursor, e.g. for "last 24h · as of …" buckets. */
+  label: string;
 }
 
 /**
