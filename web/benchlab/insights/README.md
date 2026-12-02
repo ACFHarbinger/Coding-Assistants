@@ -102,6 +102,8 @@ A non-finite value prints as an em dash (`—`).
 | `fmtPct(v, digits=1, {fraction})` | `42.5` → `42.5%`. The value is **already a percentage**; pass `fraction:true` for a 0..1 value |
 | `fmtValue(v, unit="")` | `%` goes through `fmtPct`. Values ≥ 100,000 are compacted. Any other unit is appended after a thin space |
 | `fmtSigned(v, unit="")` | `+12`, `−3.5%` (real minus sign), `0` |
+| `commonPrefix(labels, {min=6})` | `["_agent_x_pC1", "_agent_x_pB2"]` → `"_agent_x_"`. The result is cut back to the last `_ - / . :` or space, and is `""` when it would be shorter than `min` |
+| `shortLabel(label, prefix)` | `("_agent_x_pC1", "_agent_x_")` → `"…pC1"`. Use it only when the names are long enough to be cut, since an end-ellipsis would make them all read the same. Short names like `build-41` stay as they are. Keep the full name in `title` or the tooltip |
 
 ### Colour, gradients and glow
 

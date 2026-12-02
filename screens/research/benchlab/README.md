@@ -1,10 +1,34 @@
 # Bench Lab (Research → Bench Lab)
 
-Native Qt tabs **Compare**, **Annotate** and **Inspect**, plus web tabs **Analytics** and
-**Lab**. The web tabs host `dashboard/web/benchlab/*.html` in a Qt WebEngine view. The
+Native Qt tabs **Compare**, **Annotate** and **Inspect**, plus web tabs **Analytics**,
+**Lab** and **Insights**. The web tabs host `dashboard/web/benchlab/*.html` in a Qt WebEngine view. The
 control server serves those pages at `/benchlab/`, and their data comes from
-`/research/bench/*`. The view adds the dashboard's bearer header to requests that go to
+`/research/bench/*` (Analytics, Lab) and `/research/viz/*` (Insights). The view adds the dashboard's bearer header to requests that go to
 the control server's own origin, and to no other origin.
+
+## Insights tab
+
+The **Insights** tab is a `WebPanel` on `insights/index.html`, so it uses the same off-the-record
+profile, bearer interceptor and same-origin navigation guard as Analytics and Lab. It loads on first show.
+
+- **Pages:** `dashboard/web/benchlab/insights/`, served at `/benchlab/insights/`:
+  - `index.html`: KPI band, utilisation ring and movers.
+  - `flow.html`: task/asset Sankey, agent-bus network and state machines.
+  - `density.html`: hour × day activity, score dot matrix and mirrored playtest/bench outcomes.
+  - `compare.html`: radar across score metrics, plus packed HPO/asset bubbles.
+  The pages link to each other through their own header nav. The kit and its rules are in that folder's `README.md`.
+- **Data:** read-only `GET /research/viz/<name>?range=1w|1m|3m|1y|all[&kind=…]` (`control/src/dashboard/viz_data.py`).
+  The nine names are `summary`, `flows`, `network`, `machines`, `activity`, `scores`, `diverging`, `radar` and `bubbles`.
+  Each response has `{name, range, source, empty, note}` plus its payload. When `empty` is true the page shows `note` and never makes numbers up.
+- **Offline:** add `?fixtures=1` to a page URL and it reads `insights/fixtures/<name>[-<kind>].json` instead.
+  Those fixtures are synthetic, and the footer says so. To preview without the dashboard:
+  `cd dashboard/web/benchlab && python3 -m http.server 8765 --bind 127.0.0.1`, then open
+  `http://127.0.0.1:8765/insights/index.html?fixtures=1`.
+- **Readiness:** each page sets `html[data-ready=1]` and `window.vizReady = {page, ok, …}` after its first data load.
+  Tests and screenshots should wait for that, not for the `load` event.
+- **Access:** on this branch `/research/viz/*` takes any valid bearer. Only `/research/bench/*` is overseer-only in
+  `server._overseer_route`. The `network` and `diverging` routes expose agent names, paths and playtest aggregates,
+  so making `/research/viz/` overseer-only there too is an open follow-up.
 
 ## Qt WebEngine (optional)
 
@@ -27,8 +51,13 @@ cmake --preset debug   # RP_QT_WEBENGINE_CMAKE_DIR defaults to $P/root/usr/lib/x
 
 - `bench_core_tests`: the Qt-free model.
 - `bench_gui_smoke_test`: the native tabs, offscreen.
-- `bench_web_smoke_test [analytics.html|lab.html]`: the web pages in a real WebEngine view
+- `bench_web_smoke_test [analytics.html|lab.html|insights/index.html]`: the web pages in a real WebEngine view
   against a fake control server.
+  - The insights run (`bench_web_insights_smoke_test`) answers `/research/viz/*` from the committed synthetic
+    fixtures, with the bearer required. It walks index → flow (Sankey, network, machines) → density → compare
+    through the pages' own nav links.
+  - It checks the rendered counts against the fixtures, that the 1M pill re-requests with `range=1m`, that all
+    nine routes were hit, and that the page's own `fixtures/` folder is never read in live mode.
   - ctest runs it offscreen with `--disable-gpu`, so the 3D panels use their 2D fallback.
   - SwiftShader WebGL crashes the GPU thread on the offscreen platform.
   - To exercise the 3D path, run it on Xvfb (`QT_QPA_PLATFORM=xcb`) with

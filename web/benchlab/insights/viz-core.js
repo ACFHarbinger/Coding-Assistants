@@ -758,6 +758,30 @@ export function axisLeft(g, scale, { x = 0, ticks = 5, format = fmtNum, grid = 0
 // ---------------------------------------------------------------------------------------
 // Readiness (for the embedding Qt view and screenshot tests)
 
+/** commonPrefix(labels, {min=6}) -> leading text shared by every label, cut back to its last separator
+ *  (_ - / . : space). "" when there are fewer than 2 labels, the prefix is shorter than `min`, or it
+ *  would leave a label empty. Real run names often share long prefixes that end-ellipsis hides the rest of. */
+export function commonPrefix(labels, { min = 6 } = {}) {
+  const xs = (labels || []).map(String);
+  if (xs.length < 2) return "";
+  let p = xs[0];
+  for (const s of xs) {
+    let i = 0;
+    while (i < p.length && i < s.length && p[i] === s[i]) i++;
+    p = p.slice(0, i);
+    if (!p) return "";
+  }
+  const cut = Math.max(...["_", "-", "/", ".", ":", " "].map((c) => p.lastIndexOf(c)));
+  p = cut >= 0 ? p.slice(0, cut + 1) : "";
+  return p.length >= min && xs.every((s) => s.length > p.length) ? p : "";
+}
+
+/** shortLabel(label, prefix) -> label without `prefix`, marked with a leading "…" (label as-is otherwise). */
+export function shortLabel(label, prefix) {
+  const s = String(label);
+  return prefix && s.startsWith(prefix) ? `…${s.slice(prefix.length)}` : s;
+}
+
 /** ready(info) marks the page rendered: <html data-ready="1"> and window.vizReady = {...info, at}. */
 export function ready(info = {}) {
   window.vizReady = Object.assign(window.vizReady || {}, info, { at: Date.now() });

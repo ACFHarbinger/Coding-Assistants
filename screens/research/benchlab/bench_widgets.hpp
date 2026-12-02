@@ -179,7 +179,7 @@ class BenchLaunchDialog : public QDialog {
   QPushButton* ok_ = nullptr;
 };
 
-// The Bench Lab tab: sub-tabs per tool (Compare; later Annotate, Inspect, Analytics, Lab).
+// The Bench Lab tab: sub-tabs per tool (Compare, Annotate, Inspect, and the web tabs Analytics, Lab, Insights).
 class BenchLabWidget : public QWidget {
   Q_OBJECT
 
@@ -193,6 +193,7 @@ class BenchLabWidget : public QWidget {
   InspectView* inspect() const { return inspect_; }
   WebPanel* analytics() const { return analytics_; }
   WebPanel* lab() const { return lab_; }
+  WebPanel* insights() const { return insights_; }
   QTabWidget* tabs() const { return tabs_; }
   BenchLaunchDialog* launch_dialog() const { return dialog_; }
 
@@ -207,6 +208,7 @@ class BenchLabWidget : public QWidget {
   InspectView* inspect_ = nullptr;
   WebPanel* analytics_ = nullptr;
   WebPanel* lab_ = nullptr;
+  WebPanel* insights_ = nullptr;  // dashboard/web/benchlab/insights/ (data from /research/viz/*)
   BenchLaunchDialog* dialog_ = nullptr;
 };
 

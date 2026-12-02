@@ -25,11 +25,11 @@ const PAGES = [
   { href: "flow.html", label: "Flow", accent: "violet", micro: "FLOWS · NETWORK · MACHINES",
     text: "How tasks and assets move between states, who talks on the agent bus, and the state machines behind them.",
     glyph: "flow" },
-  { href: "density.html", label: "Density", accent: "blue", micro: "ACTIVITY · SCORES",
-    text: "When the bus, GPU and task board are busy, hour by hour, and benchmark scores across shots and seeds.",
+  { href: "density.html", label: "Density", accent: "blue", micro: "ACTIVITY · SCORES · OUTCOMES",
+    text: "When the bus, GPU and task board are busy, hour by hour, how benchmark scores spread across shots and seeds, and what playtests and bench runs return.",
     glyph: "density" },
-  { href: "compare.html", label: "Compare", accent: "coral", micro: "DIVERGING · RADAR · BUBBLES",
-    text: "Playtest and bench outcomes side by side, recipes across score metrics, and HPO studies by size.",
+  { href: "compare.html", label: "Compare", accent: "coral", micro: "RADAR · BUBBLES",
+    text: "Benchmark runs across score metrics, and HPO studies or asset register groups by size.",
     glyph: "radar" },
 ];
 
@@ -41,7 +41,7 @@ const shell = pageShell({
   watermark: "INSIGHTS",
   left: false,
   right: true,
-  nav: PAGES.map((p) => ({ href: p.href, label: p.label })),
+  nav: [{ href: "index.html", label: "Overview", current: true }, ...PAGES.map((p) => ({ href: p.href, label: p.label }))],
   onRange: () => load(),
 });
 

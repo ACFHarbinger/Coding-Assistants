@@ -92,6 +92,10 @@ button, select, input { font: inherit; color: inherit; }
 .viz-hero > :not(.viz-watermark) { position: relative; z-index: 1; }
 @media (max-width: 1100px) {
   .viz-body, .viz-body.no-left, .viz-body.no-right { grid-template-columns: minmax(0, 1fr); }
+  /* One column is what the dashboard's Qt view gets at its default window size (~1000-1100px):
+     the hero leads, and the side columns wrap into rows beneath it instead of full-width stacks. */
+  .viz-body > .viz-hero { order: -1; }
+  .viz-body > .viz-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 }
 
 .viz-footer {

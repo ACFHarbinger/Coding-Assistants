@@ -12,7 +12,7 @@
 import {
   pageShell, panel, loadViz, handleResult, emptyState, errorState, loadingState, ringGauge, rankedList,
   el, svg, clear, onResize, motionMs, fmtNum, fmtInt, fmtPct, getHash, setHash, getRange, bindTip,
-  ACCENTS, gradUrl, glowUrl, cssGradient, makeGradient, makeGlow, ensureDefs, ready,
+  ACCENTS, gradUrl, glowUrl, cssGradient, makeGradient, makeGlow, ensureDefs, ready, commonPrefix, shortLabel,
 } from "./viz-core.js";
 
 // ---------------------------------------------------------------------------------------
@@ -162,7 +162,10 @@ function kindText() {
 function radarEnv() { return state.radar && state.radar.ok && !state.radar.env.empty ? state.radar.env : null; }
 function radarSeries(env) {
   const n = env.axes.length;
-  return (Array.isArray(env.series) ? env.series : []).filter((s) => s && Array.isArray(s.values) && s.values.length === n);
+  const list = (Array.isArray(env.series) ? env.series : []).filter((s) => s && Array.isArray(s.values) && s.values.length === n);
+  // Real run names share long prefixes; an end-ellipsis would make every chip and row read the same.
+  const prefix = list.some((s) => String(s.label).length > 16) ? commonPrefix(list.map((s) => s.label)) : "";
+  return list.map((s) => ({ ...s, short: shortLabel(s.label, prefix), prefix }));
 }
 function syncPicked(series) {
   const ids = new Set(series.map((s) => String(s.id)));
@@ -185,7 +188,8 @@ function togglePick(id) {
 // Hero A: radar
 
 function renderChips(series) {
-  clear(chips, series.map((s) => {
+  const prefix = series.length ? series[0].prefix : "";
+  clear(chips, prefix ? el("span", { class: "cmp-prefix", title: prefix, text: `names drop the shared prefix ${prefix}` }) : null, series.map((s) => {
     const id = String(s.id);
     const slot = state.picked.indexOf(id);
     const on = slot >= 0;
@@ -196,7 +200,7 @@ function renderChips(series) {
       title: full ? `${s.label} (unpick one first: at most ${MAX_PICK})` : String(s.label),
       style: on ? `--chip-c:${c};--chip-glow:${c}55` : null,
       onclick: () => togglePick(id),
-    }, el("span", { class: "dot", "aria-hidden": "true" }), el("span", { class: "lb", text: s.label }));
+    }, el("span", { class: "dot", "aria-hidden": "true" }), el("span", { class: "lb", text: s.short }));
   }));
 }
 
@@ -314,7 +318,7 @@ function renderGauge(env, picks) {
   const rings = picks.map((s) => {
     const slot = state.picked.indexOf(String(s.id));
     const m = mean(s.values);
-    return { label: trunc(s.label, 24), value: m * 100, max: 100, accent: SLOTS[slot].accent, display: fmtPct(m * 100, 0) };
+    return { label: trunc(s.short, 24), value: m * 100, max: 100, accent: SLOTS[slot].accent, display: fmtPct(m * 100, 0) };
   });
   const top = rings.reduce((m, r) => (!m || r.value > m.value ? r : m), null);
   const g = ringGauge({ rings, size: 188, thickness: 9, gap: 5,
@@ -331,7 +335,7 @@ function renderRanked(env, series) {
   const items = series.map((s) => {
     const slot = state.picked.indexOf(String(s.id));
     const value = byComposite ? (Array.isArray(s.raw) ? s.raw[ci] : NaN) : mean(s.values);
-    return { label: s.label, value, spark: s.values, accent: slot >= 0 ? SLOTS[slot].accent : "amber",
+    return { label: s.short, value, spark: s.values, accent: slot >= 0 ? SLOTS[slot].accent : "amber",
       title: `${s.label}: ${byComposite ? "composite_score" : "mean normalised"} ${fmtRaw(value)}` };
   });
   const list = rankedList(items, { format: fmtRaw, limit: 8 });

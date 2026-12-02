@@ -16,7 +16,7 @@ import {
   pageShell, panel, el, svg, clear, loadViz, handleResult, emptyState, errorState, loadingState,
   onResize, bindTip, showTip, hideTip, getHash, setHash, getRange, kpiTile, sparkline, miniBars,
   rankedList, scaleLinear, scaleBand, niceTicks, extent, fmtNum, fmtInt, fmtSigned, fmtCompact,
-  glowUrl, makeGradient, makeGlow, motionMs, prefersReducedMotion, ready, isFixtures,
+  glowUrl, makeGradient, makeGlow, motionMs, prefersReducedMotion, ready, isFixtures, commonPrefix, shortLabel,
 } from "./viz-core.js";
 
 // Surface uncaught errors on the console (headless checks read the console from stdout).
@@ -575,8 +575,11 @@ function renderDots() {
   const rowMeans = shots.map((s) => mean(seeds.map((sd) => (byKey.get(`${s}\u0000${sd}`) || {}).value)));
 
   const W = Math.max(220, body.getBoundingClientRect().width);
-  const labelW = Math.min(110, Math.max(64, W * 0.24));
   const meanW = 44;
+  // Label column: wide enough for real shot names when only a few seed columns need the room.
+  const longest = Math.max(...shots.map((s) => s.length));
+  const labelCap = Math.max(64, Math.min(W * 0.45, W - meanW - 10 - seeds.length * 28));
+  const labelW = Math.min(labelCap, Math.max(64, W * 0.24, longest * 6.4 + 14));
   const cw = Math.max(12, (W - labelW - meanW - 10) / seeds.length);
   const rowH = Math.max(20, Math.min(40, cw));
   const headH = 22;
@@ -594,7 +597,9 @@ function renderDots() {
   s.append(svg("line", { x1: W - meanW - 2, x2: W - meanW - 2, y1: headH - 4, y2: Hc - 2, stroke: "rgba(160,170,230,.14)" }));
   shots.forEach((sh, i) => {
     const y = headH + rowH * (i + 0.5);
-    s.append(svg("text", { x: labelW - 10, y: y + 4, "text-anchor": "end", text: trunc(sh, 14) }));
+    const lbl = svg("text", { x: labelW - 10, y: y + 4, "text-anchor": "end", class: "shot-lbl", text: sh });
+    cellOf.set(lbl, { shot: sh, label: true });
+    s.append(lbl);
     seeds.forEach((sd, j) => {
       const c = byKey.get(`${sh}\u0000${sd}`);
       const x = xOf(j);
@@ -623,6 +628,7 @@ function renderDots() {
   bindTip(s, (evt) => {
     const c = cellOf.get(evt.target);
     if (!c) return null;
+    if (c.label) return { title: c.shot, rows: [] };
     if (c.missing) return { title: `${c.shot} · seed ${c.seed}`, rows: ["no scored run"] };
     if ("mean" in c) return { title: `${c.shot} · mean`, rows: [[env.metric || "score", fmtNum(c.mean, 3)], ["runs", fmtInt(c.n)]] };
     return { title: `${c.shot} · seed ${c.seed}`, rows: [[env.metric || "score", fmtNum(c.value, 3)], ["run", String(c.run ?? "—")]] };
@@ -640,7 +646,20 @@ function renderDots() {
     el("dt", { text: "Mean" }), el("dd", { text: fmtNum(mean(cells.map((c) => c.value)), 3) }),
     el("dt", { text: "Runs" }), el("dd", { text: `${fmtInt(cells.length)} scored · ${fmtInt(missing)} missing` }));
   clear(body, el("div", { class: "dots-scroll" }, s), legend, facts);
+  // Measured now that the labels are laid out: shorten in the middle so both ends of a name stay.
+  for (const t of s.querySelectorAll("text.shot-lbl")) fitMiddle(t, labelW - 14);
   if (!state.firstPaint) s.classList.add("fade-in");
+}
+
+/** fitMiddle(textEl, maxW) shortens an SVG <text> with a middle ellipsis until it fits maxW px. */
+function fitMiddle(t, maxW) {
+  const full = t.textContent;
+  if (!(t.getComputedTextLength() > maxW)) return; // also skips when not rendered (length 0)
+  for (let keep = full.length - 1; keep > 2; keep--) {
+    const head = Math.ceil(keep / 2);
+    t.textContent = `${full.slice(0, head)}…${full.slice(full.length - (keep - head))}`;
+    if (t.getComputedTextLength() <= maxW) return;
+  }
 }
 
 // ---------------------------------------------------------------------------------------
@@ -665,9 +684,12 @@ function renderBars() {
   }
   if (vmax <= 0) vmax = 1;
   const labels = series.map((d) => String(d.label));
+  // Real run names share long prefixes; drop it from the axis labels (the tooltip keeps the full name).
+  const prefix = labels.some((l) => l.length > 16) ? commonPrefix(labels) : "";
+  const shown = new Map(labels.map((l) => [l, trunc(shortLabel(l, prefix), 16)]));
   const box = barsArea.getBoundingClientRect();
   const W = Math.max(320, box.width);
-  const longest = Math.max(...labels.map((l) => Math.min(16, l.length)));
+  const longest = Math.max(...[...shown.values()].map((l) => l.length));
   const roughBand = (W - 60) / series.length;
   const rotate = longest * 6.6 > roughBand * 0.95;
   const bottom = rotate ? Math.min(90, 16 + longest * 5.2) : 26;
@@ -693,7 +715,11 @@ function renderBars() {
     g.append(svg("line", { x1: 0, x2: iw, y1: y(t), y2: y(t), stroke: t === 0 ? "rgba(200,210,255,.35)" : "rgba(160,170,230,.07)" }));
     g.append(svg("text", { x: -8, y: y(t) + 4, "text-anchor": "end", text: fmtNum(Math.abs(t)) }));
   }
-  const upTxt = `${String(env.up_label || "up").toUpperCase()} ▲`, dnTxt = `▼ ${String(env.down_label || "down").toUpperCase()}`;
+  let upTxt = `${String(env.up_label || "up").toUpperCase()} ▲`, dnTxt = `▼ ${String(env.down_label || "down").toUpperCase()}`;
+  // Each rotated title has half the plot height; long route labels (e.g. bench) collide in the middle
+  // and run into the panel header. The legend below always carries the full labels.
+  const titleRoom = Math.min(y0, ih - y0) - 8;
+  if (Math.max(upTxt.length, dnTxt.length) * 8.8 > titleRoom) { upTxt = "ABOVE ▲"; dnTxt = "▼ BELOW"; }
   g.append(svg("text", { x: 0, y: 0, transform: `translate(-34 ${(y0 / 2).toFixed(1)}) rotate(-90)`, "text-anchor": "middle",
     fill: "#ff9ad0", "font-weight": 700, "letter-spacing": "2.5", "font-size": 10, text: upTxt }));
   g.append(svg("text", { x: 0, y: 0, transform: `translate(-34 ${((y0 + ih) / 2).toFixed(1)}) rotate(-90)`, "text-anchor": "middle",
@@ -727,8 +753,8 @@ function renderBars() {
       if (dn(d) > 0) textLayer.append(svg("text", { x: cxm, y: y(-dn(d)) + 15, "text-anchor": "middle", fill: "#bfefff", text: fmtNum(dn(d)) }));
     }
     const lt = rotate
-      ? svg("text", { x: cxm, y: ih + 12, "text-anchor": "end", transform: `rotate(-40 ${cxm} ${ih + 12})`, text: trunc(lb, 16) })
-      : svg("text", { x: cxm, y: ih + 16, "text-anchor": "middle", text: trunc(lb, 16) });
+      ? svg("text", { x: cxm, y: ih + 12, "text-anchor": "end", transform: `rotate(-40 ${cxm} ${ih + 12})`, text: shown.get(lb) })
+      : svg("text", { x: cxm, y: ih + 16, "text-anchor": "middle", text: shown.get(lb) });
     g.append(lt);
     const hit = svg("rect", { x: bx - (x.step() - bw) / 2, y: 0, width: x.step(), height: ih, fill: "transparent" });
     hit.addEventListener("mousemove", (evt) => {
@@ -745,6 +771,7 @@ function renderBars() {
     el("span", {}, el("i", { style: "background:linear-gradient(180deg,#ff9ad0,#a63be8)" }), el("span", { text: `${env.up_label || "up"} (above)` })),
     el("span", {}, el("i", { style: "background:linear-gradient(180deg,#2563ff,#38e1ff)" }), el("span", { text: `${env.down_label || "down"} (below)` })),
     state.ghost ? el("span", {}, el("i", { class: "ghost" }), el("span", { text: state.ghost.label })) : el("span", { class: "micro", text: getRange() === "all" && !isFixtures() ? "no outline: ALL is the widest range" : "" }),
+    prefix ? el("span", { title: prefix, text: `labels drop the shared prefix ${prefix}` }) : null,
     el("span", { style: "margin-left:auto", class: "num",
       text: `totals ${fmtNum(sum(series.map(up)))} ${env.up_label || "up"} · ${fmtNum(sum(series.map(dn)))} ${env.down_label || "down"}` }));
 }
