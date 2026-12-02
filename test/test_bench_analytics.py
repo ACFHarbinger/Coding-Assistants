@@ -163,7 +163,15 @@ class TrainingTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "training"
         self.root.mkdir()
-        env = patch.dict(os.environ, {"ROGUE_PLAY_TRAINING_RUNS": str(self.root)})
+        self.hpo_root = Path(tmp.name) / "hpo_empty"
+        self.hpo_root.mkdir()
+        env = patch.dict(
+            os.environ,
+            {
+                "ROGUE_PLAY_TRAINING_RUNS": str(self.root),
+                "ROGUE_PLAY_HPO_RUNS": str(self.hpo_root),
+            },
+        )
         env.start()
         self.addCleanup(env.stop)
 
