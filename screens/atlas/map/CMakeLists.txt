@@ -87,6 +87,9 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     atlas_core
     Qt6::Widgets
   )
+  if(TARGET atlas_scene_core)
+    target_link_libraries(atlas_map_qt PUBLIC atlas_scene_core)
+  endif()
   if(TARGET dashboard_api)
     target_link_libraries(atlas_map_qt PUBLIC dashboard_api)
     target_compile_definitions(atlas_map_qt PUBLIC RP_ATLAS_MAP_HAS_API_CLIENT=1)

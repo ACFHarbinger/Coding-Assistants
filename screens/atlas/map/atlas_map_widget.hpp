@@ -32,6 +32,7 @@
 
 #include "atlas_change_highlight.hpp"
 #include "atlas_model.hpp"
+#include "../scene/scene_nav_model.hpp"
 
 class QCheckBox;
 class QFrame;
@@ -105,6 +106,15 @@ class AtlasMapWidget : public QWidget {
   void zoom_out();
   bool focus_pin(const QString& pin_id, double target_zoom = 2.4);
   bool focus_character(const QString& character_id, double target_zoom = 2.0);
+  void focus_uv_at(double u, double v, double target_zoom, bool allow_animation = true);
+
+  // Maps-style continuous zoom & LOD hooks (Lane 21).
+  atlas_scene::AtlasZoomLevel current_zoom_level() const { return current_zoom_level_; }
+  void set_lod_hook(atlas_scene::LodCallback cb);
+  void set_continuous_scene_zoom_enabled(bool enabled) { continuous_scene_zoom_enabled_ = enabled; }
+  bool continuous_scene_zoom_enabled() const { return continuous_scene_zoom_enabled_; }
+  bool pan_inertia_active() const { return pan_inertia_.coasting; }
+  bool smooth_zoom_active() const { return smooth_zoom_.active; }
 
   // Selection, filtering & highlights (for Shell #264 / U3 & Graph #265 / U2).
   void set_selected_pin(const QString& pin_id);
@@ -248,12 +258,15 @@ class AtlasMapWidget : public QWidget {
   void plate_validation_changed(bool valid, const QString& message);
   void plate_load_finished(bool valid);
   void view_changed(double zoom, double pan_x, double pan_y);
+  void zoom_level_changed(int level, double zoom);
+  void enter_scene_requested(const QString& region_id, double u, double v, double zoom);
   void region_art_toggled(bool enabled);
   void buildings_layer_toggled(bool enabled);
   void pin_portraits_toggled(bool enabled);
   void changed_since_toggled(bool enabled);
 
  protected:
+  bool event(QEvent* ev) override;
   void paintEvent(QPaintEvent* event) override;
   void resizeEvent(QResizeEvent* event) override;
   void mousePressEvent(QMouseEvent* event) override;
@@ -276,6 +289,10 @@ class AtlasMapWidget : public QWidget {
 
   void animate_view_to(const MapView& target, bool allow_animation = true);
   void cancel_fly_animation();
+  void step_nav_motion();
+  void stop_nav_motion();
+  void update_zoom_level_and_lod(bool allow_scene_enter);
+  QString nearest_region_id_for_uv(double u, double v) const;
   void start_hover_animation(bool showing);
   void sync_selection_pulse_timer();
   QPointF animated_item_pos(const LaidOutItem& item) const;
@@ -368,6 +385,17 @@ class AtlasMapWidget : public QWidget {
   QTimer* pulse_timer_ = nullptr;
   QElapsedTimer pulse_clock_;
   double selection_pulse_alpha_ = 0.92;
+
+  // Lane 21: continuous smooth zoom, pan inertia & LOD state.
+  QTimer* nav_motion_timer_ = nullptr;
+  QElapsedTimer nav_motion_clock_;
+  QElapsedTimer pan_drag_clock_;
+  atlas_scene::ZoomThresholds zoom_thresholds_;
+  atlas_scene::SmoothZoomState smooth_zoom_;
+  atlas_scene::PanInertiaState pan_inertia_;
+  atlas_scene::AtlasZoomLevel current_zoom_level_ = atlas_scene::AtlasZoomLevel::World;
+  atlas_scene::LodCallback lod_hook_;
+  bool continuous_scene_zoom_enabled_ = true;
 
   // Interaction state
   bool dragging_pan_ = false;
