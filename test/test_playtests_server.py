@@ -298,3 +298,93 @@ def test_truncated_upload_leaves_no_temp_file_or_media(env) -> None:
         time.sleep(0.1)
     assert not tmp.exists() or list(tmp.iterdir()) == []
     assert c.json("GET", f"/playtests/sessions/{sid}")[1]["media"] == []
+
+
+def _rss_mib() -> float:
+    with open("/proc/self/status") as handle:
+        for line in handle:
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1]) / 1024
+    return 0.0
+
+
+def _stream_zeros(c: Client, sid: str, declared: int, send: int, head: bytes = b"") -> tuple[int, int]:
+    """POST ``declared`` bytes (a ``head`` then zero chunks from a generator) to the media route.
+
+    Returns (status, bytes actually sent). Stops sending if the server answers early and hangs up."""
+    import socket
+
+    def body():
+        yield head
+        left = send - len(head)
+        chunk = b"\x00" * (1 << 20)
+        while left > 0:
+            part = chunk[: min(len(chunk), left)]
+            left -= len(part)
+            yield part
+
+    sock = socket.create_connection((c.host, c.port), timeout=60)
+    sent = 0
+    try:
+        sock.sendall((f"POST /playtests/sessions/{sid}/media HTTP/1.1\r\nHost: {c.host}:{c.port}\r\n"
+                      f"Authorization: Bearer {c.token}\r\nContent-Type: video/mp4\r\nX-File-Name: big.mp4\r\n"
+                      f"Content-Length: {declared}\r\n\r\n").encode())
+        try:
+            for piece in body():
+                sock.sendall(piece)
+                sent += len(piece)
+        except OSError:
+            pass  # server answered 413 and closed without reading the rest
+        try:
+            sock.shutdown(socket.SHUT_WR)
+        except OSError:
+            pass
+        raw = b""
+        while b"\r\n" not in raw:
+            try:
+                got = sock.recv(4096)
+            except OSError:
+                break
+            if not got:
+                break
+            raw += got
+        return int(raw.split(b" ", 2)[1]), sent
+    finally:
+        sock.close()
+
+
+def test_real_body_over_video_limit_is_413_and_leaves_nothing(env) -> None:
+    from src.dashboard import playtests_store as store
+
+    c = env["c"]
+    sid = _new(c)
+    over = store.VIDEO_MAX + 1
+    before = _rss_mib()
+    status, sent = _stream_zeros(c, sid, over, over, head=b"\x00\x00\x00\x18ftypmp42")
+    assert status == 413
+    assert _rss_mib() - before < 64
+    pt = env["tmp"] / "pt"
+    assert not (pt / ".tmp").exists() or list((pt / ".tmp").iterdir()) == []
+    assert not (pt / sid / "media").exists() or list((pt / sid / "media").iterdir()) == []
+    assert c.json("GET", f"/playtests/sessions/{sid}")[1]["media"] == []
+
+
+@pytest.mark.skipif(not __import__("os").environ.get("ROGUE_PLAY_BIG_UPLOAD"),
+                    reason="set ROGUE_PLAY_BIG_UPLOAD=1 to stream ~199 MiB through the server")
+def test_real_199_mib_body_streams_without_memory_growth(env) -> None:
+    """Just under the limit: fully streamed to a temp file, rejected as unreadable video, nothing remains."""
+    import time
+
+    c = env["c"]
+    sid = _new(c)
+    size = 199 * 1024 * 1024
+    before, start = _rss_mib(), time.time()
+    status, sent = _stream_zeros(c, sid, size, size, head=b"\x00\x00\x00\x18ftypmp42")
+    elapsed = time.time() - start
+    print(f"199 MiB upload: status {status}, sent {sent}, {elapsed:.1f}s, rss delta {_rss_mib() - before:.1f} MiB")
+    assert sent == size
+    assert status == 415
+    assert _rss_mib() - before < 64
+    pt = env["tmp"] / "pt"
+    assert not (pt / ".tmp").exists() or list((pt / ".tmp").iterdir()) == []
+    assert not (pt / sid / "media").exists() or list((pt / sid / "media").iterdir()) == []

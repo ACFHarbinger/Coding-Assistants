@@ -471,30 +471,48 @@ def add_media(session_id: str, tmp_path: Path, filename: str | None, caption: st
     if size > (VIDEO_MAX if is_video else IMAGE_MAX):
         raise JobError("file is too large", 413)
     cap, ts = _caption(caption), _timestamp(timestamp)
-    with _LOCK:
-        session = get_session(session_id)
-        folder = _session_dir(session_id) / "media"
-        folder.mkdir(exist_ok=True, mode=0o700)
-        media_id = secrets.token_hex(6)
-        final = folder / f"{media_id}.{kind_ext}"
-        thumb_rel, duration = None, None
-        if is_video:
-            duration = _probe_duration(Path(tmp_path))
-            if duration > VIDEO_SECONDS_MAX:
-                raise JobError(f"video is longer than {VIDEO_SECONDS_MAX:g} seconds", 413)
-        os.replace(tmp_path, final)
-        if is_video:
-            thumb = folder / f"{media_id}.thumb.jpg"
-            if _thumbnail(final, thumb, duration):
+    get_session(session_id)  # 404 before any slow work; re-checked under the lock below
+    # The slow ffprobe/ffmpeg work runs on the temp file BEFORE the store lock is taken, so a
+    # second request (list/get/create) is never blocked behind a probe.
+    duration, thumb_tmp = None, None
+    if is_video:
+        duration = _probe_duration(Path(tmp_path))
+        if duration > VIDEO_SECONDS_MAX:
+            raise JobError(f"video is longer than {VIDEO_SECONDS_MAX:g} seconds", 413)
+        candidate = Path(tmp_path).parent / (Path(tmp_path).name + ".thumb.jpg")
+        thumb_tmp = candidate if _thumbnail(Path(tmp_path), candidate, duration) else None
+        if thumb_tmp is None:
+            candidate.unlink(missing_ok=True)
+    final: Path | None = None
+    try:
+        with _LOCK:
+            session = get_session(session_id)
+            folder = _session_dir(session_id) / "media"
+            folder.mkdir(exist_ok=True, mode=0o700)
+            media_id = secrets.token_hex(6)
+            final = folder / f"{media_id}.{kind_ext}"
+            thumb_rel = None
+            os.replace(tmp_path, final)
+            if thumb_tmp is not None:
+                thumb = folder / f"{media_id}.thumb.jpg"
+                os.replace(thumb_tmp, thumb)
                 thumb_rel = f"media/{thumb.name}"
-        item = {"id": media_id, "kind": "video" if is_video else "image", "filename": name,
-                "content_type": (_VIDEO_TYPES if is_video else _IMAGE_TYPES)[kind_ext], "bytes": size,
-                "caption": cap, "timestamp_s": ts, "thumb": thumb_rel}
-        if is_video:
-            item["duration_s"] = round(duration, 2)
-        session["media"].append(item)
-        _save(session)
-        return item
+            item = {"id": media_id, "kind": "video" if is_video else "image", "filename": name,
+                    "content_type": (_VIDEO_TYPES if is_video else _IMAGE_TYPES)[kind_ext], "bytes": size,
+                    "caption": cap, "timestamp_s": ts, "thumb": thumb_rel}
+            if is_video:
+                item["duration_s"] = round(duration, 2)
+            session["media"].append(item)
+            try:
+                _save(session)
+            except BaseException:
+                final.unlink(missing_ok=True)
+                (folder / f"{media_id}.thumb.jpg").unlink(missing_ok=True)
+                raise
+            return item
+    finally:
+        if thumb_tmp is not None:
+            thumb_tmp.unlink(missing_ok=True)
 
 
 def _find(items: list, item_id: str, what: str) -> dict:

@@ -452,3 +452,90 @@ def test_nothing_written_into_repo(data_dir: Path) -> None:
     assert data_dir.resolve() in (data_dir / sid).resolve().parents
     assert repo_root().resolve() not in data_dir.resolve().parents
     assert os.environ["ROGUE_PLAY_PLAYTESTS_DIR"] == str(data_dir)
+
+
+def _fake_mp4(path: Path) -> Path:
+    path.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 64)
+    return path
+
+
+def test_slow_probe_does_not_hold_store_lock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import threading
+
+    sid = _sess(tester="t1", prototype="PA")["id"]
+    entered, release = threading.Event(), threading.Event()
+
+    def slow_probe(_path):
+        entered.set()
+        assert release.wait(10)
+        return 2.0
+
+    monkeypatch.setattr(store, "_probe_duration", slow_probe)
+    monkeypatch.setattr(store, "_thumbnail", lambda video, out, duration: out.write_bytes(b"jpg") and True)
+    src = _fake_mp4(tmp_path / "up.part")
+    result: dict = {}
+    worker = threading.Thread(target=lambda: result.update(item=store.add_media(sid, src, "c.mp4", None, None)))
+    worker.start()
+    assert entered.wait(10)
+    done = threading.Event()
+
+    def others():
+        store.list_sessions({})
+        store.get_session(sid)
+        store.create_session({"tester": "t2", "prototype": "PB"})
+        done.set()
+
+    other = threading.Thread(target=others)
+    other.start()
+    try:
+        assert done.wait(5), "store operations blocked behind a slow probe"
+    finally:
+        release.set()
+        worker.join(10)
+        other.join(10)
+    item = result["item"]
+    assert item["kind"] == "video" and item["thumb"] and item["duration_s"] == 2.0
+    folder = store.root() / sid / "media"
+    assert sorted(p.name for p in folder.iterdir()) == sorted([f"{item['id']}.mp4", f"{item['id']}.thumb.jpg"])
+    assert not src.exists()
+    assert [m["id"] for m in store.get_session(sid)["media"]] == [item["id"]]
+
+
+def test_failed_probe_or_save_leaves_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    sid = _sess(tester="t1", prototype="PA")["id"]
+    monkeypatch.setattr(store, "_probe_duration", lambda _p: 3.0)
+    monkeypatch.setattr(store, "_thumbnail", lambda video, out, duration: out.write_bytes(b"jpg") and True)
+    src = _fake_mp4(tmp_path / "a.part")
+
+    def boom(_session):
+        raise OSError("disk full")
+
+    real_save = store._save
+    monkeypatch.setattr(store, "_save", boom)
+    with pytest.raises(OSError):
+        store.add_media(sid, src, "c.mp4", None, None)
+    media = store.root() / sid / "media"
+    assert not media.exists() or list(media.iterdir()) == []
+    assert list(tmp_path.glob("a.part.thumb.jpg")) == []
+    monkeypatch.setattr(store, "_save", real_save)
+    assert store.get_session(sid)["media"] == []
+
+    # probe failure and too-long video: no thumbnail temp is left, no media recorded
+    src2 = _fake_mp4(tmp_path / "b.part")
+    monkeypatch.setattr(store, "_probe_duration", lambda _p: store.VIDEO_SECONDS_MAX + 1)
+    assert _expect(413, store.add_media, sid, src2, "c.mp4", None, None)
+    assert list(tmp_path.glob("*.thumb.jpg")) == []
+
+
+def test_session_deleted_during_probe_cleans_thumbnail(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    sid = _sess(tester="t1", prototype="PA")["id"]
+
+    def probe_then_delete(_p):
+        store.delete_session(sid)
+        return 1.0
+
+    monkeypatch.setattr(store, "_probe_duration", probe_then_delete)
+    monkeypatch.setattr(store, "_thumbnail", lambda video, out, duration: out.write_bytes(b"jpg") and True)
+    src = _fake_mp4(tmp_path / "c.part")
+    assert _expect(404, store.add_media, sid, src, "c.mp4", None, None)
+    assert list(tmp_path.glob("c.part.thumb.jpg")) == []
