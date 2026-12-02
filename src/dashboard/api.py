@@ -24,6 +24,7 @@ from src.dashboard import lore_decisions  # Mistral Cross #321: GET /lore/decisi
 from src.dashboard import lore_open_questions  # Kimi Cross #299: GET /lore/open-questions route only
 from src.dashboard import research_journals, research_runs  # round 11l: Research screen
 from src.dashboard import bench_api  # Bench Lab: /research/bench/*
+from src.dashboard import playtests  # Playtests tab: /playtests/*
 from src.dashboard.ledger import hash_model, ledger_rows
 from src.dashboard.overview import overview
 from src.dashboard.provenance_view import provenance
@@ -153,6 +154,8 @@ def _research(method: str, path: str, query: dict[str, list[str]], body: dict | 
 
 
 def claims(method: str, path: str) -> bool:
+    if playtests.is_playtests(path):
+        return playtests.claims(method, path)
     if path.startswith("/research/"):
         return _research_claims(method, path)
     if path == "/worktrees" and method == "GET":
@@ -243,6 +246,8 @@ def claims(method: str, path: str) -> bool:
 
 def handle(method: str, path: str, query: dict[str, list[str]], body: dict | None, raw: bytes, image_name: str | None):
     """Return (status, payload, content_type) or None."""
+    if playtests.is_playtests(path):
+        return playtests.handle(method, path, query, body)
     if path.startswith("/research/"):
         return _research(method, path, query, body)
     if method == "GET" and path == "/worktrees":
