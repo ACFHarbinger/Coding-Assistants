@@ -68,7 +68,7 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
     agentFilter,
     setAgentFilter,
     openMark: (mark: OrionMark) => {
-      const resolution = resolveDrawerTarget(mark, drawerLists.messages, drawerLists.wakes, windowPreset, now, anyPartial(coverage));
+      const resolution = resolveDrawerTarget(mark, drawerLists.messages, drawerLists.wakes, windowPreset, now, anyPartial(coverage), activity.items);
       if (resolution.kind === "task") {
         if (onOpenTask) onOpenTask(resolution.taskId);
         else setDrawer({ kind: "empty", message: "Open the Task Timeline tab to see this task." });
@@ -76,7 +76,7 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
       }
       setDrawer(resolution);
     },
-  }), [agentFilter, drawerLists, windowPreset, now, coverage, onOpenTask]);
+  }), [agentFilter, drawerLists, windowPreset, now, coverage, onOpenTask, activity.items]);
 
   const ctx: TopologyViewContext = replay.lens({
     data,

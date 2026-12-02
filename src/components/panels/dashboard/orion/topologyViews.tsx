@@ -23,6 +23,7 @@ import { MirroredBarsView } from "./MirroredBarsView";
 import { RadarView, RingsView } from "./RatioViews";
 import { RibbonFlowView } from "./RibbonFlowView";
 import type { TopologyViewContext } from "./topologyTypes";
+import { WorkspaceMapView } from "./WorkspaceMapView";
 
 export interface TopologyViewDefinition {
   /** Stable id (also the `data-view` attribute). */
@@ -51,4 +52,5 @@ export const TOPOLOGY_VIEWS: TopologyViewDefinition[] = [
   { id: "dots", label: "Dot Field", render: (ctx) => <DotFieldView ctx={ctx} />, needsActivity: true },
   { id: "ribbon", label: "Ribbon Flow", render: (ctx) => <RibbonFlowView ctx={ctx} />, needsActivity: true },
   { id: "mirrored", label: "Mirrored Bars", render: (ctx) => <MirroredBarsView ctx={ctx} /> },
+  { id: "workspace-map", label: "Workspace Map", render: (ctx) => <WorkspaceMapView ctx={ctx} />, needsActivity: true, allowEmptyRoster: true },
 ];
