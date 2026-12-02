@@ -93,15 +93,24 @@ struct ModelStats {
   std::filesystem::path path;                                // the file that was read
   std::vector<std::pair<std::string, std::string>> fields;   // display key -> display value
   int triangles = -1;                                        // "triangles" if present
-  double footprint_x_m = -1.0;                               // "footprint_metres"[0]
-  double footprint_z_m = -1.0;                               // "footprint_metres"[1]
+  double footprint_x_m = -1.0;                               // "footprint_metres"[0] (model X)
+  double footprint_z_m = -1.0;                               // "footprint_metres"[1] (model Z)
+  double height_m = -1.0;                                    // "height_metres"
 
   bool present() const { return !path.empty(); }
+  bool has_footprint() const { return footprint_x_m > 0.0 && footprint_z_m > 0.0; }
 };
 
 // Candidate names, first match wins: `<stem>.stats.json`, `<stem>_stats.json`,
 // `stats.json`, `scene_stats.json`. Returns empty when none exist.
 std::filesystem::path find_stats_json(const std::filesystem::path& glb_path);
+
+// True when `stats_path` can only describe `glb_path`: a `<stem>.stats.json` /
+// `<stem>_stats.json` beside it, or a generic `stats.json` / `scene_stats.json` in the
+// nested `<id>/<id>.glb` folder. A generic name in a flat region folder is shared by every
+// model there, so its sizes must not be used as one building's footprint.
+bool stats_file_is_per_model(const std::filesystem::path& glb_path,
+                             const std::filesystem::path& stats_path);
 
 // Flattens a JSON object into display rows (one nesting level, `parent.child` keys).
 // Numbers print without trailing zeros, bools as yes/no, number arrays as `20 × 20`.

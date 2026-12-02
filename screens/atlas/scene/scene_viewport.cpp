@@ -4,6 +4,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QDebug>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QKeyEvent>
@@ -38,7 +39,7 @@ QColor kind_masonry(const std::string& kind) {
   if (kind == "courtyard") return QColor(92, 96, 90);
   if (kind == "salon") return QColor(96, 62, 72);
   if (kind == "citadel") return QColor(70, 74, 88);
-  return QColor(64, 72, 80);  // Kimi blue limestone
+  return QColor(64, 72, 80);  // blue limestone (street-corner trial palette)
 }
 
 namespace ab = rp::dashboard::atlas_buildings;
@@ -231,22 +232,22 @@ void AtlasSceneViewport::set_sites(std::vector<BuildingSite> sites) {
   sites_overridden_ = true;
   sites_ = std::move(sites);
   place_buildings(sites_, u_, v_);
-  surroundings_ = build_surroundings(sites_);
-  resolve_site_models();
+  refresh_layout();
+  frame_location();
   update_hud_labels();
   update();
 }
 
 void AtlasSceneViewport::set_data_root(std::filesystem::path data_root) {
   data_root_ = std::move(data_root);
-  resolve_site_models();
+  refresh_layout();
   update_hud_labels();
   update();
 }
 
 void AtlasSceneViewport::set_models_override_root(std::filesystem::path override_root) {
   override_root_ = std::move(override_root);
-  resolve_site_models();
+  refresh_layout();
   update_hud_labels();
   update();
 }
@@ -274,12 +275,14 @@ std::shared_ptr<const ab::MeshData> AtlasSceneViewport::mesh_for(const std::file
 void AtlasSceneViewport::resolve_site_models() {
   site_models_.assign(sites_.size(), SiteModel{});
   mesh_cache_.clear();
+  // Kind-table footprints first; a readable model (or its stats.json) replaces them below.
+  for (auto& site : sites_) resolve_footprint(site, FootprintEvidence{});
   // Nothing entered yet (shell start-up sets roots before any location): stay lazy.
   if (region_id_.isEmpty()) return;
   const auto repo = effective_repo_root();
   std::map<std::string, ab::RegionBuildingsCatalog> catalogs;
   for (std::size_t i = 0; i < sites_.size(); ++i) {
-    const BuildingSite& site = sites_[i];
+    BuildingSite& site = sites_[i];
     const std::string region =
         ab::sanitize_slug(site.region_id.empty() ? region_id_.toStdString() : site.region_id);
     if (region.empty() || site.id.empty()) continue;
@@ -299,28 +302,65 @@ void AtlasSceneViewport::resolve_site_models() {
     sm.lods = ab::find_lod_files(entry.file_path);
     sm.provenance = entry.provenance;
     sm.display_path = entry.display_path;
+    FootprintEvidence ev;
     const auto lod0 = mesh_for(sm.lods.levels[0]);
-    if (!lod0) {
-      site_models_[i] = SiteModel{};  // unreadable LOD0: box fallback
-      continue;
+    ModelBounds bounds;
+    if (lod0) {
+      bounds = {lod0->bounds_min.x, lod0->bounds_min.y, lod0->bounds_min.z,
+                lod0->bounds_max.x, lod0->bounds_max.y, lod0->bounds_max.z};
     }
-    const double sx = std::max(0.01, lod0->bounds_max.x - lod0->bounds_min.x);
-    const double sy = std::max(0.01, lod0->bounds_max.y - lod0->bounds_min.y);
-    const double sz = std::max(0.01, lod0->bounds_max.z - lod0->bounds_min.z);
-    sm.centre_x = 0.5 * (lod0->bounds_min.x + lod0->bounds_max.x);
-    sm.centre_z = 0.5 * (lod0->bounds_min.z + lod0->bounds_max.z);
-    sm.floor_y = lod0->bounds_min.y;
-    // Keep metres 1:1 unless the mesh is bigger than the placed footprint (placement and
-    // overlap checks use the footprint); then shrink uniformly to fit.
-    const bool quarter_turn = std::fabs(std::fmod(std::fabs(site.yaw_deg), 180.0) - 90.0) < 1.0;
-    const double fx = quarter_turn ? site.footprint.south_m : site.footprint.east_m;
-    const double fz = quarter_turn ? site.footprint.east_m : site.footprint.south_m;
-    sm.scale = std::min({1.0, fx / sx, fz / sz});
-    sm.radius_m = 0.5 * sm.scale * std::sqrt(sx * sx + sy * sy + sz * sz);
-    sm.height_m = sm.scale * sy;
-    sm.mesh_ok = true;
-    site_models_[i] = std::move(sm);
+    if (lod0 && bounds.valid()) {
+      // The footprint is the mesh's own bounds, so the mesh is drawn 1:1 (fit.scale == 1).
+      ev.has_mesh_bounds = true;
+      ev.mesh_bounds = bounds;
+      const ModelFit fit = fit_model(bounds);
+      sm.centre_x = fit.centre_x;
+      sm.centre_z = fit.centre_z;
+      sm.floor_y = fit.floor_y;
+      sm.scale = fit.scale;
+      sm.radius_m = fit.radius_m;
+      sm.height_m = fit.height_m;
+      sm.mesh_ok = true;
+      site_models_[i] = std::move(sm);
+    } else {
+      // Unreadable LOD0: box fallback, sized from a per-model stats.json when there is one.
+      ab::ModelStats stats;
+      if (ab::load_model_stats(entry.file_path, stats) &&
+          ab::stats_file_is_per_model(entry.file_path, stats.path) && stats.has_footprint()) {
+        ev.has_stats_size = true;
+        ev.stats_x_m = stats.footprint_x_m;
+        ev.stats_z_m = stats.footprint_z_m;
+        ev.stats_height_m = stats.height_m;
+      }
+    }
+    resolve_footprint(site, ev);
   }
+}
+
+void AtlasSceneViewport::refresh_layout() {
+  resolve_site_models();
+  overlaps_ = find_overlaps(sites_);
+  if (!overlaps_.empty()) {
+    qWarning().noquote() << "atlas scene:"
+                         << QString::fromStdString(describe_overlaps(overlaps_, overlaps_.size()))
+                         << "(models drawn 1:1, not scaled)";
+  }
+  surroundings_ = build_surroundings(sites_);
+}
+
+void AtlasSceneViewport::apply_framing(const SceneFraming& framing) {
+  camera_.target = {framing.target_x, framing.target_y, framing.target_z};
+  camera_.distance = framing.distance;
+  camera_.pitch_deg = framing.pitch_deg;
+  camera_.yaw_deg = framing.yaw_deg;
+}
+
+void AtlasSceneViewport::frame_location() {
+  const double aspect = (width() > 1 && height() > 1)
+                            ? static_cast<double>(width()) / static_cast<double>(height())
+                            : 1.6;
+  home_framing_ = frame_scene(sites_, surroundings_, camera_.fov_y_deg, aspect);
+  apply_framing(home_framing_);
 }
 
 int AtlasSceneViewport::glb_building_count() const {
@@ -381,25 +421,17 @@ std::filesystem::path AtlasSceneViewport::resolve_world_map() const {
 }
 
 void AtlasSceneViewport::reload_placements() {
-  if (sites_overridden_) {
-    place_buildings(sites_, u_, v_);
-    surroundings_ = build_surroundings(sites_);
-    resolve_site_models();
-    return;
+  if (!sites_overridden_) {
+    sites_.clear();
+    const auto wm = resolve_world_map();
+    if (!wm.empty()) load_world_map_sites(wm, region_id_.toStdString(), sites_);
   }
-  sites_.clear();
-  const auto wm = resolve_world_map();
-  if (!wm.empty()) {
-    load_world_map_sites(wm, region_id_.toStdString(), sites_);
-    place_buildings(sites_, u_, v_);
-  }
-  surroundings_ = build_surroundings(sites_);
-  resolve_site_models();
+  place_buildings(sites_, u_, v_);
+  refresh_layout();
 }
 
-void AtlasSceneViewport::update_hud_labels() {
+QString AtlasSceneViewport::hud_text() const {
   const bool is_walk = (camera_.mode == CameraMode::Walk);
-  mode_btn_->setText(is_walk ? QStringLiteral("Mode: Walk") : QStringLiteral("Mode: Orbit"));
   const Vec3 eye = camera_.eye_position();
   const LodDescriptor lod = lod_for_level(detail_level_, entry_zoom_, thresholds_);
   int lod_counts[3] = {0, 0, 0};
@@ -416,19 +448,30 @@ void AtlasSceneViewport::update_hud_labels() {
   }
   const int boxes = placed_building_count() - glb;
   if (boxes > 0) models += QStringLiteral(" · %1 box").arg(boxes);
-  hud_label_->setText(
-      QStringLiteral("Street scene · %1 bldgs · %2 · %3 props · %4 · eye(%5, %6, %7) · yaw %8° pitch %9° · "
-                     "WASD: move · Drag: %10 · Tab: Walk/Orbit · Esc: map")
-          .arg(placed_building_count())
-          .arg(models)
-          .arg(static_cast<int>(surroundings_.size()))
-          .arg(QString::fromStdString(lod.label))
-          .arg(eye.x, 0, 'f', 1)
-          .arg(eye.y, 0, 'f', 1)
-          .arg(eye.z, 0, 'f', 1)
-          .arg(camera_.yaw_deg, 0, 'f', 0)
-          .arg(camera_.pitch_deg, 0, 'f', 0)
-          .arg(is_walk ? QStringLiteral("look") : QStringLiteral("orbit")));
+  QString layout = QString::fromStdString(describe_footprint_sources(count_footprint_sources(sites_)));
+  if (!overlaps_.empty()) {
+    layout += QStringLiteral(" · ") + QString::fromStdString(describe_overlaps(overlaps_));
+  }
+  return QStringLiteral("Street scene · %1 bldgs · %2 · %3 props · %4 · %5\n"
+                        "eye(%6, %7, %8) · yaw %9° pitch %10° · "
+                        "WASD: move · Drag: %11 · Tab: Walk/Orbit · Esc: map")
+      .arg(placed_building_count())
+      .arg(models)
+      .arg(static_cast<int>(surroundings_.size()))
+      .arg(QString::fromStdString(lod.label))
+      .arg(layout)
+      .arg(eye.x, 0, 'f', 1)
+      .arg(eye.y, 0, 'f', 1)
+      .arg(eye.z, 0, 'f', 1)
+      .arg(camera_.yaw_deg, 0, 'f', 0)
+      .arg(camera_.pitch_deg, 0, 'f', 0)
+      .arg(is_walk ? QStringLiteral("look") : QStringLiteral("orbit"));
+}
+
+void AtlasSceneViewport::update_hud_labels() {
+  const bool is_walk = (camera_.mode == CameraMode::Walk);
+  mode_btn_->setText(is_walk ? QStringLiteral("Mode: Walk") : QStringLiteral("Mode: Orbit"));
+  hud_label_->setText(hud_text());
 }
 
 void AtlasSceneViewport::enter_location(const QString& region_id,
@@ -445,10 +488,7 @@ void AtlasSceneViewport::enter_location(const QString& region_id,
   entry_zoom_ = zoom;
   detail_level_ = AtlasZoomLevel::Scene;
   reload_placements();
-  camera_.target = {0.0, 1.4, 0.0};
-  camera_.distance = 38.0;
-  camera_.pitch_deg = 26.0;
-  camera_.yaw_deg = 32.0;
+  frame_location();  // after the model footprints and the street corner are final
   rebuild_breadcrumbs();
   update_hud_labels();
   if (lod_hook_) {
@@ -459,13 +499,16 @@ void AtlasSceneViewport::enter_location(const QString& region_id,
 
 void AtlasSceneViewport::apply_deep_link(const SceneLocationLink& link,
                                          const QString& region_name) {
+  enter_location(QString::fromStdString(link.region_id),
+                 region_name.isEmpty() ? QString::fromStdString(link.region_id) : region_name,
+                 link.u, link.v, link.zoom);
+  // The link's own view wins over the default framing (target stays on the framed group).
   camera_.mode = link.camera_mode;
   camera_.yaw_deg = link.yaw_deg;
   camera_.pitch_deg = link.pitch_deg;
   camera_.distance = link.distance;
-  enter_location(QString::fromStdString(link.region_id),
-                 region_name.isEmpty() ? QString::fromStdString(link.region_id) : region_name,
-                 link.u, link.v, link.zoom);
+  update_hud_labels();
+  update();
 }
 
 SceneLocationLink AtlasSceneViewport::current_location_link() const {
@@ -503,6 +546,7 @@ void AtlasSceneViewport::toggle_camera_mode() {
 
 void AtlasSceneViewport::reset_camera() {
   camera_.reset();
+  apply_framing(home_framing_);
   update_hud_labels();
   emit camera_mode_changed(static_cast<int>(camera_.mode));
   update();
@@ -569,11 +613,16 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
   ground.setColorAt(1.0, QColor(16, 18, 24));
   p.fillRect(QRectF(0.0, std::max(0.0, horizon_y), w, std::max(0.0, h - horizon_y)), ground);
 
-  // 3. Perspective 3D ground grid.
-  const double grid_half = 80.0;
+  // 3. Perspective 3D ground grid, centred on the camera's ground focus (snapped to the 20 m
+  // major lines) and wide enough for real-size buildings framed from up to 100 m away.
   const double minor_step = 4.0;
   const int major_every = 5;  // 20m major lines
+  const Vec3 focus = camera_.mode == CameraMode::Orbit ? camera_.target : camera_.eye_position();
+  const double grid_half =
+      std::clamp(std::ceil(camera_.distance * 1.6 / 20.0) * 20.0, 80.0, 200.0);
   const int count = static_cast<int>(grid_half / minor_step);
+  const int cx_idx = static_cast<int>(std::lround(focus.x / 20.0)) * major_every;
+  const int cz_idx = static_cast<int>(std::lround(focus.z / 20.0)) * major_every;
 
   auto draw_line = [&](const Vec3& a, const Vec3& b, const QPen& pen) {
     ProjectedPoint pa;
@@ -589,14 +638,18 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
   const QPen axis_x_pen(QColor(239, 108, 108, 210), 1.8);  // East (+X)
   const QPen axis_z_pen(QColor(96, 179, 255, 210), 1.8);   // North (-Z)
 
+  const double x0 = static_cast<double>(cx_idx) * minor_step;
+  const double z0 = static_cast<double>(cz_idx) * minor_step;
   for (int i = -count; i <= count; ++i) {
-    const double coord = static_cast<double>(i) * minor_step;
-    const bool is_axis = (i == 0);
-    const bool is_major = (i % major_every == 0);
-    const QPen& pen_x = is_axis ? axis_z_pen : (is_major ? major_pen : minor_pen);
-    const QPen& pen_z = is_axis ? axis_x_pen : (is_major ? major_pen : minor_pen);
-    draw_line({coord, 0.0, -grid_half}, {coord, 0.0, grid_half}, pen_x);
-    draw_line({-grid_half, 0.0, coord}, {grid_half, 0.0, coord}, pen_z);
+    // Lines of constant X (running north-south), then lines of constant Z.
+    const int xi = cx_idx + i;
+    const int zi = cz_idx + i;
+    const double x = static_cast<double>(xi) * minor_step;
+    const double z = static_cast<double>(zi) * minor_step;
+    const QPen& pen_x = xi == 0 ? axis_z_pen : (xi % major_every == 0 ? major_pen : minor_pen);
+    const QPen& pen_z = zi == 0 ? axis_x_pen : (zi % major_every == 0 ? major_pen : minor_pen);
+    draw_line({x, 0.0, z0 - grid_half}, {x, 0.0, z0 + grid_half}, pen_x);
+    draw_line({x0 - grid_half, 0.0, z}, {x0 + grid_half, 0.0, z}, pen_z);
   }
 
   // Horizon hairline.
@@ -620,21 +673,27 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
     p.drawPolygon(poly);
   };
 
+  // Box of size bw (local X) × bh × bd (local Z) on the ground at (cx, cz), turned by yaw_deg
+  // with the BuildingSite convention (yaw 90 lays the local Z / depth axis along +X).
   auto draw_box = [&](double cx, double y0, double cz, double bw, double bh, double bd,
-                      const QColor& col) {
-    const double x0 = cx - bw * 0.5, x1 = cx + bw * 0.5;
+                      const QColor& col, double yaw_deg) {
+    const double yr = yaw_deg * (kPi / 180.0);
+    const double cy = std::cos(yr), sy = std::sin(yr);
+    auto at = [&](double lx, double y, double lz) {
+      return Vec3{cx + cy * lx + sy * lz, y, cz - sy * lx + cy * lz};
+    };
+    const double hx = bw * 0.5, hz = bd * 0.5;
     const double y1 = y0 + bh;
-    const double z0 = cz - bd * 0.5, z1 = cz + bd * 0.5;
     struct Face {
       Vec3 a, b, c, d;
       double depth;
     };
     std::vector<Face> faces = {
-        {{x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}, 0.0},
-        {{x1, y0, z0}, {x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}, 0.0},
-        {{x1, y0, z1}, {x1, y0, z0}, {x1, y1, z0}, {x1, y1, z1}, 0.0},
-        {{x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0}, 0.0},
-        {{x0, y1, z1}, {x1, y1, z1}, {x1, y1, z0}, {x0, y1, z0}, 0.0},
+        {at(-hx, y0, hz), at(hx, y0, hz), at(hx, y1, hz), at(-hx, y1, hz), 0.0},
+        {at(hx, y0, -hz), at(-hx, y0, -hz), at(-hx, y1, -hz), at(hx, y1, -hz), 0.0},
+        {at(hx, y0, hz), at(hx, y0, -hz), at(hx, y1, -hz), at(hx, y1, hz), 0.0},
+        {at(-hx, y0, -hz), at(-hx, y0, hz), at(-hx, y1, hz), at(-hx, y1, -hz), 0.0},
+        {at(-hx, y1, hz), at(hx, y1, hz), at(hx, y1, -hz), at(-hx, y1, -hz), 0.0},
     };
     const Vec3 eye = camera_.eye_position();
     for (auto& f : faces) {
@@ -656,11 +715,10 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
   if (lod.show_surroundings) {
     for (const auto& piece : surroundings_) {
       QColor col = surrounding_color(piece.kind);
+      draw_box(piece.x, piece.y, piece.z, piece.w, piece.h, piece.d, col, piece.yaw_deg);
       if (piece.kind == SurroundingKind::Lamp) {
-        draw_box(piece.x, piece.y, piece.z, piece.w, piece.h, piece.d, col);
-        draw_box(piece.x, piece.y + piece.h, piece.z, 0.28, 0.22, 0.28, QColor(220, 140, 48));
-      } else {
-        draw_box(piece.x, piece.y, piece.z, piece.w, piece.h, piece.d, col);
+        draw_box(piece.x, piece.y + piece.h, piece.z, 0.28, 0.22, 0.28, QColor(220, 140, 48),
+                 piece.yaw_deg);
       }
     }
   }
@@ -779,22 +837,23 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
         }
         continue;
       }
+      // Box fallback (no readable GLB): walls inset, roof eaves at the footprint edge, so the
+      // box stays inside the same footprint the overlap check and the props use.
       const QColor stone = kind_masonry(s->kind);
       const double wall_h = s->footprint.height_m * 0.72;
-      draw_box(s->east_m, 0.0, s->south_m, s->footprint.east_m, wall_h, s->footprint.south_m, stone);
+      const double wall_x = s->footprint.east_m * 0.94;
+      const double wall_z = s->footprint.south_m * 0.94;
+      draw_box(s->east_m, 0.0, s->south_m, wall_x, wall_h, wall_z, stone, 0.0);
       if (lod.building_lod <= 1) {
         const QColor slate(28, 36, 48);
-        draw_box(s->east_m, wall_h, s->south_m, s->footprint.east_m * 1.06,
-                 s->footprint.height_m * 0.28, s->footprint.south_m * 1.06, slate);
+        draw_box(s->east_m, wall_h, s->south_m, s->footprint.east_m, s->footprint.height_m * 0.28,
+                 s->footprint.south_m, slate, 0.0);
       }
       if (lod.building_lod == 0) {
-        const double zf = s->south_m + s->footprint.south_m * 0.5 + 0.04;
-        draw_box(s->east_m - s->footprint.east_m * 0.22, 0.25, zf, 1.4, 2.4, 0.12,
-                 QColor(72, 42, 22));
-        draw_box(s->east_m + s->footprint.east_m * 0.18, 1.15, zf, 1.1, 1.5, 0.10,
-                 QColor(210, 96, 32));
-        draw_box(s->east_m + s->footprint.east_m * 0.18, 4.05, zf, 1.1, 1.5, 0.10,
-                 QColor(122, 48, 18));
+        const double zf = s->south_m + wall_z * 0.5 + 0.04;
+        draw_box(s->east_m - wall_x * 0.22, 0.25, zf, 1.4, 2.4, 0.12, QColor(72, 42, 22), 0.0);
+        draw_box(s->east_m + wall_x * 0.18, 1.15, zf, 1.1, 1.5, 0.10, QColor(210, 96, 32), 0.0);
+        draw_box(s->east_m + wall_x * 0.18, 4.05, zf, 1.1, 1.5, 0.10, QColor(122, 48, 18), 0.0);
       }
       const ProjectedPoint label = camera_.project(
           {s->east_m, s->footprint.height_m + 0.6, s->south_m}, w, h);

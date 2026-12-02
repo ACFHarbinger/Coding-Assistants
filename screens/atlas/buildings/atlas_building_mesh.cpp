@@ -587,6 +587,7 @@ bool parse_model_stats_json(std::string_view json, ModelStats& out, std::string*
   out.fields.clear();
   out.triangles = -1;
   out.footprint_x_m = out.footprint_z_m = -1.0;
+  out.height_m = -1.0;
   constexpr std::size_t kMaxRows = 32;
   for (const auto& [key, val] : *root.as_object()) {
     if (out.fields.size() >= kMaxRows) break;
@@ -605,12 +606,31 @@ bool parse_model_stats_json(std::string_view json, ModelStats& out, std::string*
     if (key == "footprint_metres" && val.is_array()) {
       const auto* arr = val.as_array();
       if (arr->size() >= 2 && (*arr)[0].is_number() && (*arr)[1].is_number()) {
-        out.footprint_x_m = (*arr)[0].as_double();
-        out.footprint_z_m = (*arr)[1].as_double();
+        const double x = (*arr)[0].as_double();
+        const double z = (*arr)[1].as_double();
+        if (std::isfinite(x) && std::isfinite(z) && x > 0.0 && z > 0.0 && x < 1e5 && z < 1e5) {
+          out.footprint_x_m = x;
+          out.footprint_z_m = z;
+        }
       }
+    }
+    if (key == "height_metres" && val.is_number()) {
+      const double h = val.as_double();
+      if (std::isfinite(h) && h > 0.0 && h < 1e5) out.height_m = h;
     }
   }
   return true;
+}
+
+bool stats_file_is_per_model(const std::filesystem::path& glb_path,
+                             const std::filesystem::path& stats_path) {
+  if (glb_path.empty() || stats_path.empty()) return false;
+  if (stats_path.parent_path() != glb_path.parent_path()) return false;
+  const std::string stem = glb_path.stem().string();
+  const std::string name = stats_path.filename().string();
+  if (name == stem + ".stats.json" || name == stem + "_stats.json") return true;
+  // Generic names belong to the model only in the nested `<id>/<id>.glb` layout.
+  return glb_path.parent_path().filename().string() == stem;
 }
 
 bool load_model_stats(const std::filesystem::path& glb_path, ModelStats& out, std::string* error_out) {

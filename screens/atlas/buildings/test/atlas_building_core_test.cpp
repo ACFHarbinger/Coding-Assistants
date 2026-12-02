@@ -260,7 +260,12 @@ void test_world_map_uv_and_overlap(const std::filesystem::path& repo) {
   EXPECT(load_world_map_sites(wm, "", sites));
   place_buildings(sites, 0.5, 0.5);
   EXPECT(all_coordinates_resolved(sites));
+  // Kind-table (new-generation sized) footprints, every region together. The measured
+  // per-model footprints are checked in atlas_scene_core_tests.
   EXPECT(find_overlaps(sites).empty());
+  for (const auto& s : sites) {
+    EXPECT(s.footprint.east_m >= 19.0 && s.footprint.south_m >= 19.0);  // not the old blockouts
+  }
 #endif
 }
 
@@ -508,6 +513,30 @@ void test_stats_parsing() {
   EXPECT(field("objects") == "[5 items]");
   EXPECT(!parse_model_stats_json("[1,2]", st, &err));
   EXPECT(!parse_model_stats_json("{not json", st, &err) && !err.empty());
+  EXPECT(st.height_m < 0.0);  // no height_metres in the first file
+
+  // Staged Blender stats: footprint_metres [x, z] + height_metres feed the scene footprint.
+  ModelStats staged;
+  EXPECT(parse_model_stats_json(
+      R"({"footprint_metres":[37.41,33.29],"height_metres":13.45,"triangles":{"lod0":24402}})",
+      staged, &err));
+  EXPECT(staged.has_footprint() && std::abs(staged.footprint_x_m - 37.41) < 1e-9 &&
+         std::abs(staged.footprint_z_m - 33.29) < 1e-9 && std::abs(staged.height_m - 13.45) < 1e-9);
+  ModelStats junk_sizes;
+  EXPECT(parse_model_stats_json(R"({"footprint_metres":[-4,0],"height_metres":"tall"})",
+                                junk_sizes, &err));
+  EXPECT(!junk_sizes.has_footprint() && junk_sizes.height_m < 0.0);
+
+  // Only a stats file that can belong to this one model may size its footprint.
+  const std::filesystem::path flat_glb = "/m/annex/sparring.glb";
+  const std::filesystem::path nested_glb = "/m/annex/sparring/sparring.glb";
+  EXPECT(stats_file_is_per_model(flat_glb, "/m/annex/sparring.stats.json"));
+  EXPECT(stats_file_is_per_model(flat_glb, "/m/annex/sparring_stats.json"));
+  EXPECT(!stats_file_is_per_model(flat_glb, "/m/annex/stats.json"));        // shared folder
+  EXPECT(!stats_file_is_per_model(flat_glb, "/m/annex/scene_stats.json"));  // shared folder
+  EXPECT(stats_file_is_per_model(nested_glb, "/m/annex/sparring/stats.json"));
+  EXPECT(!stats_file_is_per_model(nested_glb, "/m/annex/stats.json"));      // other folder
+  EXPECT(!stats_file_is_per_model(flat_glb, ""));
 
   // File lookup order beside the GLB.
   const auto tmp = std::filesystem::temp_directory_path() / "rp_atlas_stats_lookup";
