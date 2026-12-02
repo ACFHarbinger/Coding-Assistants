@@ -358,6 +358,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
     def _overseer_route(method: str, path: str) -> bool:
         if path in {"/stitch/workspace", "/stitch/adjustments", "/stitch/rerun"}:
             return True  # overseer-only: reads and writes pipeline output sidecars
+        if path == "/bus/claims":
+            return True  # overseer-only: agent bus claims name agents and files
         if path.startswith("/research/bench/"):
             return True  # overseer-only: reads and writes benchmark/training runs & OG frames
         if path == "/accounts" or path.startswith("/accounts/"):
