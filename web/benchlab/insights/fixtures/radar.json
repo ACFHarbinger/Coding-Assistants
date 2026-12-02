@@ -1,0 +1,161 @@
+{
+ "name": "radar",
+ "range": "all",
+ "source": "synthetic fixture (not real runs)",
+ "empty": false,
+ "note": "synthetic fixture: top 6 of 6 made-up runs by composite_score; each axis min-max scaled so 1 = best seen; lower is better (flipped): dino_style_mmd2, dino_mmd2, siglip_mmd2",
+ "axes": [
+  "composite_score",
+  "dino_style_cos",
+  "dino_cos",
+  "siglip_cos",
+  "dino_style_mmd2",
+  "dino_mmd2",
+  "siglip_mmd2"
+ ],
+ "series": [
+  {
+   "id": "run-0412-a",
+   "label": "run-0412-a",
+   "score_key": "all",
+   "values": [
+    1.0,
+    0.8741,
+    0.875,
+    1.0,
+    0.8936,
+    0.9,
+    0.5806
+   ],
+   "raw": [
+    0.712,
+    0.684,
+    0.731,
+    0.802,
+    0.041,
+    0.033,
+    0.052
+   ]
+  },
+  {
+   "id": "run-0409-c",
+   "label": "run-0409-c",
+   "score_key": "all",
+   "values": [
+    0.8298,
+    1.0,
+    0.4808,
+    0.6437,
+    1.0,
+    0.55,
+    0.2903
+   ],
+   "raw": [
+    0.688,
+    0.701,
+    0.69,
+    0.771,
+    0.036,
+    0.047,
+    0.061
+   ]
+  },
+  {
+   "id": "run-0415-b",
+   "label": "run-0415-b",
+   "score_key": "all",
+   "values": [
+    0.6383,
+    0.5481,
+    1.0,
+    0.4943,
+    0.5319,
+    1.0,
+    0.8387
+   ],
+   "raw": [
+    0.661,
+    0.64,
+    0.744,
+    0.758,
+    0.058,
+    0.029,
+    0.044
+   ]
+  },
+  {
+   "id": "run-0402-a",
+   "label": "run-0402-a",
+   "score_key": "all",
+   "values": [
+    0.4397,
+    0.3407,
+    0.5962,
+    0.8506,
+    0.4043,
+    0.45,
+    1.0
+   ],
+   "raw": [
+    0.633,
+    0.612,
+    0.702,
+    0.789,
+    0.064,
+    0.051,
+    0.039
+   ]
+  },
+  {
+   "id": "run-0398-d",
+   "label": "run-0398-d",
+   "score_key": "all",
+   "values": [
+    0.234,
+    0.237,
+    0.1442,
+    0.1839,
+    0.2553,
+    0.175,
+    0.0
+   ],
+   "raw": [
+    0.604,
+    0.598,
+    0.655,
+    0.731,
+    0.071,
+    0.062,
+    0.07
+   ]
+  },
+  {
+   "id": "run-0391-a",
+   "label": "run-0391-a",
+   "score_key": "all",
+   "values": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.129
+   ],
+   "raw": [
+    0.571,
+    0.566,
+    0.64,
+    0.715,
+    0.083,
+    0.069,
+    0.066
+   ]
+  }
+ ],
+ "inverted": [
+  "dino_style_mmd2",
+  "dino_mmd2",
+  "siglip_mmd2"
+ ]
+}
