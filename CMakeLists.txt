@@ -188,6 +188,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     hpo_qt
     research_qt
     workbench_qt
+    telemetry_qt
     bench_review_qt
     library_qt
     curate_qt
