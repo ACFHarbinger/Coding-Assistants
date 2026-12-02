@@ -98,6 +98,50 @@ int main(int argc, char* argv[]) {
   }
   check(w->load_catalog_file(cat_path, &err), "load L0 catalog JSON from disk");
 
+  // 6. Lane 22: Run straight from canvas (dry-run by default) updates per-node status & log.
+  check(w->is_dry_run_default(), "dry-run checkbox is enabled by default");
+  QString run_err;
+  check(w->run_graph(&run_err), "offline dry-run from canvas succeeds");
+  QApplication::processEvents();
+  check(w->node_run_state("n1") == NodeRunState::Done, "n1 marked Done after dry-run");
+  check(w->node_run_state("n4") == NodeRunState::Done, "n4 marked Done after dry-run");
+  check(w->run_log_text().contains(QStringLiteral("offline dry-run")),
+        "run log records offline dry-run trace");
+  check(w->run_log_text().contains(QStringLiteral("[node:n1] done")),
+        "run log records per-node completion");
+
+  // 7. Lane 22: Multi-select, copy/paste, undo, redo.
+  const std::size_t base_nodes = w->graph().nodes.size();
+  const std::size_t base_edges = w->graph().edges.size();
+  w->select_nodes({"n1", "n2"});
+  check(w->copy_selected(), "copy_selected succeeds for 2 nodes");
+  const auto pasted = w->paste_from_clipboard();
+  check(pasted.size() == 2, "paste_from_clipboard created 2 nodes");
+  check(w->graph().nodes.size() == base_nodes + 2, "node count increased by 2 after paste");
+  check(w->graph().edges.size() == base_edges + 1, "internal edge copied on paste");
+  check(w->can_undo(), "can_undo true after paste");
+  check(w->undo(), "undo reverts paste");
+  check(w->graph().nodes.size() == base_nodes, "undo restored node count");
+  check(w->can_redo(), "can_redo true after undo");
+  check(w->redo(), "redo re-applies paste");
+  check(w->graph().nodes.size() == base_nodes + 2, "redo restored pasted nodes");
+
+  // 8. Lane 22: Sub-graph grouping, save/load preservation, and ungroup.
+  w->select_nodes({"n1", "n2"});
+  const std::string gid = w->group_selected("Encoder Block");
+  check(!gid.empty(), "group_selected created sub-graph group");
+  check(w->graph().groups.size() == 1, "graph holds 1 group");
+
+  const QString grouped_path = tmp.filePath(QStringLiteral("grouped_ml.json"));
+  check(w->save_graph_file(grouped_path, &err), "save grouped graph");
+  check(w->open_graph_file(grouped_path, &err), "re-open grouped graph");
+  check(w->graph().groups.size() == 1, "re-opened graph preserves group");
+  check(w->graph().groups[0].label == "Encoder Block", "re-opened group label preserved");
+
+  w->select_nodes({"n1"});
+  check(w->ungroup_selected(), "ungroup_selected removes group");
+  check(w->graph().groups.empty(), "groups empty after ungroup");
+
   std::cout << "workbench_gui_smoke_test: " << g_checks << " checks passed\n";
   return 0;
 }
