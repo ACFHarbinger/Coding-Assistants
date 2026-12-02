@@ -122,6 +122,61 @@ bool viewport_props_clear(const AtlasSceneViewport& vp, std::string* why) {
   return true;
 }
 
+// World ground box of every vertex the viewport draws for site i at LOD `level` (through the
+// same model_placement the paint path uses). False when the level has no readable mesh.
+bool drawn_box(const AtlasSceneViewport& vp, std::size_t i, int level, Aabb2& out, double& top) {
+  const auto& sm = vp.site_models()[i];
+  if (!sm.lods.has(level)) return false;
+  ab::MeshData mesh;
+  std::string err;
+  if (!ab::load_glb_mesh(sm.lods.levels[level], mesh, &err) || mesh.empty()) return false;
+  const ModelPlacement mp = model_placement(vp.sites()[i], sm.fit);
+  out = {1e18, 1e18, -1e18, -1e18};
+  top = -1e18;
+  for (std::size_t k = 0; k + 2 < mesh.positions.size(); k += 3) {
+    const Vec3 w = mp.apply(mesh.positions[k], mesh.positions[k + 1], mesh.positions[k + 2]);
+    out.min_x = std::min(out.min_x, w.x);
+    out.max_x = std::max(out.max_x, w.x);
+    out.min_z = std::min(out.min_z, w.z);
+    out.max_z = std::max(out.max_z, w.z);
+    top = std::max(top, w.y);
+  }
+  return true;
+}
+
+// Every drawn LOD of every GLB site lies inside its footprint box, and the union of the LODs
+// fills it exactly (1:1: a shrunk model would leave the box half empty).
+bool drawn_fills_footprints(const AtlasSceneViewport& vp, std::string* why) {
+  for (std::size_t i = 0; i < vp.sites().size(); ++i) {
+    const auto& sm = vp.site_models()[i];
+    if (!sm.mesh_ok) continue;
+    const BuildingSite& s = vp.sites()[i];
+    const Aabb2 fb = site_aabb(s);
+    Aabb2 all{1e18, 1e18, -1e18, -1e18};
+    double all_top = -1e18;
+    for (int level = 0; level < 3; ++level) {
+      Aabb2 b;
+      double top = 0.0;
+      if (!drawn_box(vp, i, level, b, top)) continue;
+      if (b.min_x < fb.min_x - 1e-4 || b.max_x > fb.max_x + 1e-4 || b.min_z < fb.min_z - 1e-4 ||
+          b.max_z > fb.max_z + 1e-4 || top > s.footprint.height_m + 1e-4) {
+        *why = s.id + " LOD" + std::to_string(level) + " pokes out of its footprint";
+        return false;
+      }
+      all = {std::min(all.min_x, b.min_x), std::min(all.min_z, b.min_z),
+             std::max(all.max_x, b.max_x), std::max(all.max_z, b.max_z)};
+      all_top = std::max(all_top, top);
+    }
+    if (std::fabs(all.min_x - fb.min_x) > 1e-3 || std::fabs(all.max_x - fb.max_x) > 1e-3 ||
+        std::fabs(all.min_z - fb.min_z) > 1e-3 || std::fabs(all.max_z - fb.max_z) > 1e-3 ||
+        std::fabs(all_top - s.footprint.height_m) > 1e-3) {
+      *why = s.id + " drawn smaller than its footprint (not 1:1)";
+      return false;
+    }
+  }
+  return true;
+}
+
 // True when all 8 corners of the site's footprint box project inside the viewport.
 bool site_in_view(const AtlasSceneViewport& vp, const BuildingSite& s) {
   const Aabb2 b = site_aabb(s);
@@ -186,21 +241,31 @@ void test_glb_buildings() {
   check(vp.site_models()[1].provenance == ab::ProvenanceKind::NcInternalOnly,
         "glb: without override the data-dir model is used");
 
-  // Footprints come from the LOD0 mesh bounds; the mesh is drawn 1:1.
+  // Footprints come from the mesh bounds (LOD0 grown by LOD1/2); the mesh is drawn 1:1.
   {
-    ab::MeshData mesh;
-    check(ab::load_glb_mesh(reg / "harbour_block.glb", mesh, &err), "glb: read harbour LOD0");
+    ModelBounds lod_union;
+    bool have = false;
+    for (const char* name : {"harbour_block.glb", "harbour_block_lod1.glb", "harbour_block_lod2.glb"}) {
+      ab::MeshData mesh;
+      check(ab::load_glb_mesh(reg / name, mesh, &err), std::string("glb: read ") + name);
+      const ModelBounds b{mesh.bounds_min.x, mesh.bounds_min.y, mesh.bounds_min.z,
+                          mesh.bounds_max.x, mesh.bounds_max.y, mesh.bounds_max.z};
+      lod_union = have ? merge_bounds(lod_union, b) : b;
+      have = true;
+    }
     const auto& s0 = vp.sites()[0];
     check(s0.footprint_source == FootprintSource::Mesh &&
               vp.sites()[1].footprint_source == FootprintSource::Mesh &&
               vp.sites()[2].footprint_source == FootprintSource::Kind,
           "footprint sources: mesh, mesh, kind");
-    check(std::fabs(s0.footprint.east_m - (mesh.bounds_max.x - mesh.bounds_min.x)) < 1e-6 &&
-              std::fabs(s0.footprint.south_m - (mesh.bounds_max.z - mesh.bounds_min.z)) < 1e-6 &&
-              std::fabs(s0.footprint.height_m - (mesh.bounds_max.y - mesh.bounds_min.y)) < 1e-6,
-          "harbour footprint equals its LOD0 bounds");
-    check(vp.site_models()[0].scale == 1.0 && vp.site_models()[1].scale == 1.0,
-          "GLB buildings drawn at scale 1.0");
+    const Footprint expect = footprint_from_bounds(lod_union, 0.0);
+    check(std::fabs(s0.footprint.east_m - expect.east_m) < 1e-6 &&
+              std::fabs(s0.footprint.south_m - expect.south_m) < 1e-6 &&
+              std::fabs(s0.footprint.height_m - expect.height_m) < 1e-6,
+          "harbour footprint equals its LOD bounds (union), height above ground");
+    std::string why_fill;
+    const bool fills = drawn_fills_footprints(vp, &why_fill);
+    check(fills, "GLB buildings drawn 1:1, every LOD inside the footprint: " + why_fill);
     check(std::fabs(vp.sites()[2].footprint.east_m - footprint_for_kind("salon").east_m) < 1e-9,
           "no-model site keeps the kind footprint");
     check(vp.overlaps().empty(), "spaced test sites do not overlap");
@@ -289,8 +354,9 @@ void test_glb_buildings() {
     check(ov.overlaps().size() == 1 && ov.overlaps()[0].id_a == "harbour_block" &&
               ov.overlaps()[0].id_b == "gallery_block" && ov.overlaps()[0].overlap_m > 0.5,
           "overlap: the clashing pair is reported");
-    check(ov.site_models()[0].scale == 1.0 && ov.site_models()[1].scale == 1.0,
-          "overlap: models stay at scale 1.0");
+    std::string why_fill;
+    const bool fills = drawn_fills_footprints(ov, &why_fill);
+    check(fills, "overlap: both models still drawn 1:1 (not shrunk apart): " + why_fill);
     check(ov.hud_text().contains(QStringLiteral("1 overlap: harbour_block/gallery_block")),
           "overlap: HUD names the pair");
     const QImage shot = ov.grab().toImage();
@@ -313,6 +379,184 @@ void test_glb_buildings() {
     fv.reset_camera();
     check(std::fabs(fv.camera().distance - fv.home_framing().distance) < 1e-9,
           "framing: Reset returns to the framed view");
+    // Model roots change after entering: the footprints change, and Reset must frame the new
+    // ones (not the framing made on entering).
+    fv.set_data_root(tmp / "empty");  // harbour_block becomes a 30 x 28 kind box
+    const SceneFraming expect =
+        frame_scene(fv.sites(), fv.surroundings(), fv.camera().fov_y_deg, 1280.0 / 800.0);
+    check(fv.sites()[0].footprint_source == FootprintSource::Kind &&
+              std::fabs(fv.home_framing().distance - expect.distance) < 1e-9 &&
+              std::fabs(fv.home_framing().target_z - expect.target_z) < 1e-9,
+          "framing: home framing follows a model-root change");
+    fv.reset_camera();
+    check(std::fabs(fv.camera().distance - expect.distance) < 1e-9 &&
+              site_in_view(fv, fv.sites()[0]),
+          "framing: Reset after a root change frames the current footprint");
+  }
+
+  // A caller's footprint is kept for a site without a model (set_sites).
+  {
+    AtlasSceneViewport iv;
+    iv.resize(800, 500);
+    iv.set_data_root(tmp / "empty");
+    iv.set_models_override_root({});
+    iv.enter_location("test_region", "Test Region", 0.5, 0.5, 7.5);
+    BuildingSite custom = site("no_model_yet", "salon", 0.5, 0.5);
+    custom.footprint = {11.0, 7.0, 5.0};
+    iv.set_sites({custom});
+    check(iv.sites()[0].footprint.east_m == 11.0 && iv.sites()[0].footprint.south_m == 7.0 &&
+              iv.sites()[0].footprint_source == FootprintSource::Kind,
+          "set_sites keeps an injected footprint when there is no model");
+  }
+
+  // Walk link at a real-size building's world_uv: the eye must not start inside it.
+  {
+    AtlasSceneViewport wv;
+    wv.resize(1280, 800);
+    wv.set_data_root(tmp / "empty");
+    wv.set_models_override_root({});
+    wv.enter_location("test_region", "Test Region", 0.5, 0.5, 7.5);
+    BuildingSite citadel = site("sanctum_citadel", "citadel", 0.5, 0.5);
+    citadel.footprint = {38.0, 42.01, 36.9};
+    wv.set_sites({citadel});
+    SceneLocationLink link;
+    link.region_id = "test_region";
+    link.u = 0.5;
+    link.v = 0.5;
+    link.camera_mode = CameraMode::Walk;
+    link.yaw_deg = 0.0;
+    link.pitch_deg = 5.0;
+    wv.apply_deep_link(link, QStringLiteral("Test Region"));
+    const Vec3 eye = wv.camera().eye_position();
+    check(wv.camera_mode() == CameraMode::Walk && point_clear_of_sites(eye.x, eye.z, wv.sites()),
+          "walk link without a position starts outside the 38 x 42 m citadel");
+    // A link whose stored position is inside the building is moved out too; a clear one is kept.
+    link.has_walk_pos = true;
+    link.walk_x = 0.0;
+    link.walk_z = 14.0;
+    wv.apply_deep_link(link, QStringLiteral("Test Region"));
+    const Vec3 eye2 = wv.camera().eye_position();
+    check(point_clear_of_sites(eye2.x, eye2.z, wv.sites()), "walk link inside a footprint is moved out");
+    link.walk_x = -30.0;
+    link.walk_z = 40.0;
+    wv.apply_deep_link(link, QStringLiteral("Test Region"));
+    const Vec3 eye3 = wv.camera().eye_position();
+    check(std::fabs(eye3.x + 30.0) < 1e-9 && std::fabs(eye3.z - 40.0) < 1e-9,
+          "walk link with a clear position keeps it");
+    SceneLocationLink round;
+    check(parse_scene_deep_link(wv.current_deep_link().toStdString(), round) && round.has_walk_pos &&
+              std::fabs(round.walk_x + 30.0) < 0.06 && std::fabs(round.walk_z - 40.0) < 0.06,
+          "walk link round-trips the eye position");
+    wv.reset_camera();
+    wv.set_camera_mode(CameraMode::Orbit);
+    check(point_clear_of_sites(wv.camera().walk_pos.x, wv.camera().walk_pos.z, wv.sites()),
+          "Reset does not put the walker back on the fixed (0, 14) spot");
+  }
+
+  // Draw order: a lamp standing in front of a building is drawn over it, one behind it is not.
+  {
+    AtlasSceneViewport dv;
+    dv.resize(800, 500);
+    dv.set_data_root(tmp / "empty");
+    dv.set_models_override_root({});
+    dv.enter_location("test_region", "Test Region", 0.5, 0.5, 7.5);
+    // A 30 x 20 x 20 m box building 26 m north of the street corner (whose lamp is at x 4.1).
+    BuildingSite wall = site("north_wall", "ruins", 0.5, 0.5 - 26.0 / kStreetMetersPerUv);
+    wall.footprint = {30.0, 20.0, 20.0};
+    dv.set_sites({wall});
+    check(!dv.surroundings().empty() && dv.surroundings()[0].kind == SurroundingKind::Ground &&
+              std::fabs(dv.surroundings()[0].z) < 1e-9,
+          "draw order: street corner stays at the origin");
+    const SurroundingPiece* lamp = nullptr;
+    for (const auto& p : dv.surroundings()) {
+      if (p.kind == SurroundingKind::Lamp) lamp = &p;
+    }
+    check(lamp != nullptr, "draw order: lamp present");
+    if (lamp) {
+      const Vec3 head{lamp->x, lamp->y + lamp->h + 0.11, lamp->z};
+      auto head_pixel = [&](double yaw, double distance) {
+        auto& cam = dv.mutable_camera();
+        cam.mode = CameraMode::Orbit;
+        cam.target = {lamp->x, 4.0, lamp->z};
+        cam.yaw_deg = yaw;
+        cam.pitch_deg = 6.0;
+        cam.distance = distance;
+        const QImage img = dv.grab().toImage();
+        const ProjectedPoint pp = cam.project(head, dv.width(), dv.height());
+        return img.pixelColor(static_cast<int>(std::lround(pp.x)), static_cast<int>(std::lround(pp.y)));
+      };
+      auto is_lamp = [](const QColor& c) {
+        return c.red() > 170 && c.green() > 100 && c.green() < 200 && c.blue() < 110;
+      };
+      // yaw 0 = camera 12 m south of the lamp looking north: the building is behind the lamp
+      // (the old order, every prop before every building, painted the wall over it).
+      const QColor front = head_pixel(0.0, 12.0);
+      check(is_lamp(front), "draw order: lamp in front of the building stays visible (got " +
+                                front.name().toStdString() + ")");
+      // yaw 180 = camera 45 m north of the lamp (north of the building) looking south: the
+      // building stands between the eye and the lamp and hides it.
+      const QColor behind = head_pixel(180.0, 45.0);
+      check(!is_lamp(behind), "draw order: the building covers a lamp behind it (got " +
+                                  behind.name().toStdString() + ")");
+    }
+  }
+
+  // A Walk eye standing on the pad: the pad crosses the near plane and must be clipped, not
+  // smeared into the sky (project() has no position for points behind the eye).
+  {
+    AtlasSceneViewport pv;
+    pv.resize(800, 500);
+    pv.set_data_root(tmp / "empty");
+    pv.set_models_override_root({});
+    pv.enter_location("test_region", "Test Region", 0.5, 0.5, 7.5);
+    pv.set_sites({});
+    pv.set_camera_mode(CameraMode::Walk);
+    auto& cam = pv.mutable_camera();
+    cam.walk_pos = {0.0, cam.eye_height, 0.0};  // pad centre
+    cam.yaw_deg = 0.0;
+    cam.pitch_deg = 0.0;
+    const QImage with_pad = pv.grab().toImage();
+    pv.set_detail_level(AtlasZoomLevel::District);  // no surroundings at all
+    const QImage no_pad = pv.grab().toImage();
+    pv.set_detail_level(AtlasZoomLevel::Scene);
+    int differing = 0;
+    for (int y = 55; y < 200; y += 5) {  // above the horizon (y = 250), left of the HUD
+      for (int x = 0; x < 9; ++x) {
+        if (with_pad.pixelColor(x, y) != no_pad.pixelColor(x, y)) ++differing;
+      }
+    }
+    check(differing == 0, "walk on the pad: nothing of the pad above the horizon (" +
+                              std::to_string(differing) + " sky pixels differ)");
+  }
+
+  // The overlap list on the HUD fits the viewport width (it used to run off the right edge).
+  {
+    AtlasSceneViewport hv;
+    hv.resize(960, 600);
+    hv.set_data_root(tmp / "empty");
+    hv.set_models_override_root({});
+    hv.enter_location("test_region", "Test Region", 0.5, 0.5, 7.5);
+    BuildingSite a = site("academy_courtyard_long_name", "courtyard", 0.5, 0.5);
+    BuildingSite b = site("academy_halls_long_name", "academy", 0.5 + 30.0 / kStreetMetersPerUv, 0.5);
+    BuildingSite c = site("velvet_salon_long_name", "salon", 0.5, 0.5 + 24.0 / kStreetMetersPerUv);
+    hv.set_sites({a, b, c});
+    check(hv.overlaps().size() >= 2, "hud: test sites overlap");
+    hv.grab();
+    QLabel* hud = hv.findChildren<QLabel*>().last();
+    const QFontMetrics fm(hud->font());
+    const QStringList lines = hud->text().split(QLatin1Char('\n'));
+    int widest = 0;
+    for (const QString& l : lines) widest = std::max(widest, fm.horizontalAdvance(l));
+    const QString overlap_line = lines.isEmpty() ? QString() : lines.last();
+    check(lines.size() == 3 && overlap_line.contains(QStringLiteral("overlaps: ")),
+          "hud: footprints and overlaps on their own line");
+    check(widest + 18 <= hv.width() - 20,
+          "hud: every line fits the 960 px viewport (widest " + std::to_string(widest) + " px)");
+    check(overlap_line.contains(QStringLiteral(" m")) &&
+              overlap_line.contains(QString::fromStdString(hv.overlaps()[0].id_a)),
+          "hud: the first pair and its depth are visible: " + overlap_line.toStdString());
+    check(hv.hud_text().contains(QString::fromStdString(describe_overlaps(hv.overlaps(), 99))),
+          "hud: without a width limit every pair is listed");
   }
 
   std::filesystem::remove_all(tmp);
@@ -332,8 +576,11 @@ void add_region_dirs(const std::filesystem::path& root, std::vector<std::string>
 
 // RP_CAPTURE_SCREENSHOTS_DIR set: render every region that has models in the real data dir
 // or in $RP_ATLAS_MODELS_DIR (both read-only). Per building: the default framing on entering
-// at it (Scene and Street level) and a close orbit; then every region loaded together to
-// report real-model overlaps across regions.
+// at it (Scene and Street level), a close orbit, an eye-level view past the street lamp
+// toward the building, a Walk link at its world_uv, and an entry 90 m south of it; then
+// every region loaded together. These are real checks on the live models (they fail the
+// run), not only prints: in view, props clear, drawn 1:1 inside the footprint, Walk eye
+// outside every footprint, no overlaps across all regions.
 void capture_real_data(const QString& dir) {
   const auto repo = std::filesystem::path(__FILE__).parent_path() / "../../../../..";
   const auto wm = repo / "game" / "data" / "world_map" / "world_map.json";
@@ -358,8 +605,14 @@ void capture_real_data(const QString& dir) {
                 << s.south_m << ") footprint " << s.footprint.east_m << " x " << s.footprint.south_m
                 << " x " << s.footprint.height_m << " from " << footprint_source_id(s.footprint_source)
                 << (sm.mesh_ok ? " glb " + ab::provenance_label(sm.provenance) : std::string(" box"))
-                << " scale=" << sm.scale << "\n";
+                << " scale=" << sm.fit.scale << " ground_y=" << sm.fit.floor_y << "\n";
     }
+  };
+  auto make_viewport = [&](AtlasSceneViewport& vp, int w, int h) {
+    vp.resize(w, h);
+    vp.set_world_map_path(wm);
+    vp.set_data_root(data);
+    vp.set_models_override_root(override_root);
   };
   for (const auto& region : regions) {
     std::vector<BuildingSite> sites;
@@ -370,14 +623,12 @@ void capture_real_data(const QString& dir) {
     for (const auto& anchor : sites) {
       if (!anchor.has_world_uv) continue;
       AtlasSceneViewport vp;
-      vp.resize(1280, 800);
-      vp.set_world_map_path(wm);
-      vp.set_data_root(data);
-      vp.set_models_override_root(override_root);
+      make_viewport(vp, 1280, 800);
       vp.enter_location(QString::fromStdString(region), QString::fromStdString(region),
                         anchor.world_u, anchor.world_v, 7.5);
       const QString base = dir + QLatin1Char('/') + QString::fromStdString(region) +
                            QLatin1Char('_') + QString::fromStdString(anchor.id);
+      const std::string tag = region + "/" + anchor.id;
       QElapsedTimer paint_timer;
       paint_timer.start();
       vp.grab().save(base + QStringLiteral("_scene.png"));
@@ -388,33 +639,115 @@ void capture_real_data(const QString& dir) {
                 << " props=" << vp.surroundings().size() << "\n";
       std::cout << "capture:   HUD: " << vp.hud_text().toStdString() << "\n";
       if (&anchor == &sites.front()) describe_sites(vp);
-      for (const auto& s : vp.sites()) {
-        if (s.id == anchor.id) {
-          std::cout << "capture:   " << anchor.id << " fully in view: "
-                    << (site_in_view(vp, s) ? "yes" : "NO") << "\n";
+      const BuildingSite* self = nullptr;
+      std::size_t self_i = 0;
+      for (std::size_t i = 0; i < vp.sites().size(); ++i) {
+        if (vp.sites()[i].id == anchor.id) {
+          self = &vp.sites()[i];
+          self_i = i;
         }
       }
+      const bool in_view = self && site_in_view(vp, *self);
+      std::cout << "capture:   " << anchor.id << " fully in view: " << (in_view ? "yes" : "NO") << "\n";
+      check(in_view, "capture " + tag + ": building fully in view on entering");
       std::string why;
       const bool clear = viewport_props_clear(vp, &why);
       std::cout << "capture:   props clear of footprints: " << (clear ? "yes" : "NO " + why) << "\n";
+      check(clear, "capture " + tag + ": props clear of footprints " + why);
+      std::string why_fill;
+      const bool fills = drawn_fills_footprints(vp, &why_fill);
+      check(fills, "capture " + tag + ": drawn 1:1 inside the footprint " + why_fill);
+      check(vp.overlaps().empty(), "capture " + tag + ": no overlaps in the region");
       vp.set_detail_level(AtlasZoomLevel::Street);
       vp.grab().save(base + QStringLiteral("_street.png"));
       vp.set_detail_level(AtlasZoomLevel::Scene);
+      if (!self) continue;
+      const auto& sm = vp.site_models()[self_i];
+      const double height = sm.mesh_ok ? sm.fit.height_m : self->footprint.height_m;
+      const double radius = sm.mesh_ok ? sm.fit.radius_m : 0.5 * std::hypot(self->footprint.east_m,
+                                                                            self->footprint.south_m);
+      auto& cam = vp.mutable_camera();
       // Close orbit, eye level-ish, on the anchor building.
-      for (std::size_t i = 0; i < vp.sites().size(); ++i) {
-        const auto& s = vp.sites()[i];
-        const auto& sm = vp.site_models()[i];
-        if (s.id != anchor.id || !sm.mesh_ok) continue;
-        auto& cam = vp.mutable_camera();
-        cam.target = {s.east_m, sm.height_m * 0.45, s.south_m};
-        cam.distance = std::max(9.0, sm.radius_m * 2.2);
-        cam.yaw_deg = 28.0;
-        cam.pitch_deg = 14.0;
-        vp.grab().save(base + QStringLiteral("_close.png"));
-        std::cout << "capture:   close lod=" << vp.current_lod_for(s.id)
-                  << " tris=" << vp.last_frame_triangles() << " h=" << sm.height_m
-                  << " r=" << sm.radius_m << "\n";
+      cam.target = {self->east_m, height * 0.45, self->south_m};
+      cam.distance = std::max(9.0, radius * 2.2);
+      cam.yaw_deg = 28.0;
+      cam.pitch_deg = 14.0;
+      vp.grab().save(base + QStringLiteral("_close.png"));
+      std::cout << "capture:   close lod=" << vp.current_lod_for(self->id)
+                << " tris=" << vp.last_frame_triangles() << " h=" << height << " r=" << radius << "\n";
+      // Eye level past the street lamp toward the building: the lamp must stay in front.
+      for (const auto& p : vp.surroundings()) {
+        if (p.kind != SurroundingKind::Lamp) continue;
+        const double dx = self->east_m - p.x;
+        const double dz = self->south_m - p.z;
+        cam.target = {p.x, 3.0, p.z};
+        cam.yaw_deg = std::atan2(dx, -dz) * 180.0 / 3.141592653589793;
+        cam.pitch_deg = 6.0;
+        cam.distance = 16.0;
+        vp.grab().save(base + QStringLiteral("_lamp_low.png"));
       }
+      // Walk link at the building's world_uv (no stored position): the eye must start
+      // outside every footprint, looking toward the building.
+      {
+        AtlasSceneViewport wv;
+        make_viewport(wv, 1280, 800);
+        SceneLocationLink link;
+        link.region_id = region;
+        link.u = anchor.world_u;
+        link.v = anchor.world_v;
+        link.camera_mode = CameraMode::Walk;
+        link.pitch_deg = 4.0;
+        wv.apply_deep_link(link, QString::fromStdString(region));
+        const Vec3 eye = wv.camera().eye_position();
+        wv.mutable_camera().yaw_deg = std::atan2(-eye.x, eye.z) * 180.0 / 3.141592653589793;
+        wv.grab().save(base + QStringLiteral("_walk_link.png"));
+        const bool eye_clear = point_clear_of_sites(eye.x, eye.z, wv.sites());
+        std::cout << "capture:   walk link eye (" << eye.x << ", " << eye.z << ") clear: "
+                  << (eye_clear ? "yes" : "NO") << "\n";
+        check(eye_clear, "capture " + tag + ": Walk link eye outside every footprint");
+      }
+      // Entering 90 m south of the building (the map's view-centre uv, not the world_uv).
+      {
+        AtlasSceneViewport fv;
+        make_viewport(fv, 1280, 800);
+        fv.enter_location(QString::fromStdString(region), QString::fromStdString(region),
+                          anchor.world_u, anchor.world_v + 90.0 / kStreetMetersPerUv, 7.5);
+        fv.grab().save(base + QStringLiteral("_entry90s.png"));
+        const SceneFraming& f = fv.home_framing();
+        bool whole = true;
+        for (const auto& s : fv.sites()) {
+          if (std::find(f.framed_ids.begin(), f.framed_ids.end(), s.id) != f.framed_ids.end()) {
+            whole = whole && site_in_view(fv, s);
+          }
+        }
+        std::cout << "capture:   entry 90 m south: framed " << f.framed_ids.size() << " building(s)"
+                  << (f.framed_pad ? " + pad" : "") << " d=" << f.distance
+                  << " whole: " << (whole ? "yes" : "NO") << "\n";
+        check(whole, "capture " + tag + ": entry 90 m south frames its buildings whole");
+      }
+    }
+  }
+
+  // Overlap HUD at 960 px: the iron conservatory's three models pushed together on purpose.
+  {
+    std::vector<BuildingSite> iron;
+    if (load_world_map_sites(wm, "iron_conservatory", iron) && iron.size() >= 3) {
+      AtlasSceneViewport hv;
+      make_viewport(hv, 960, 600);
+      hv.enter_location(QStringLiteral("iron_conservatory"), QStringLiteral("Iron Conservatory"),
+                        iron[0].world_u, iron[0].world_v, 7.5);
+      const double du[3] = {0.0, 30.0, 0.0};
+      const double dv[3] = {0.0, 0.0, 24.0};
+      for (int k = 0; k < 3; ++k) {
+        iron[k].world_u = iron[0].world_u + du[k] / kStreetMetersPerUv;
+        iron[k].world_v = iron[0].world_v + dv[k] / kStreetMetersPerUv;
+        iron[k].footprint = {};
+      }
+      iron.resize(3);
+      hv.set_sites(iron);
+      hv.grab().save(dir + QStringLiteral("/hud_overlap_960.png"));
+      std::cout << "capture: forced overlap HUD (960 px): "
+                << hv.findChildren<QLabel*>().last()->text().toStdString() << "\n";
     }
   }
 
@@ -422,10 +755,7 @@ void capture_real_data(const QString& dir) {
   std::vector<BuildingSite> all;
   if (load_world_map_sites(wm, "", all) && !all.empty()) {
     AtlasSceneViewport vp;
-    vp.resize(1280, 800);
-    vp.set_world_map_path(wm);
-    vp.set_data_root(data);
-    vp.set_models_override_root(override_root);
+    make_viewport(vp, 1280, 800);
     vp.enter_location(QString::fromStdString(all.front().region_id),
                       QString::fromStdString(all.front().region_id), 0.5, 0.5, 7.5);
     vp.set_sites(all);
@@ -436,6 +766,11 @@ void capture_real_data(const QString& dir) {
               << (vp.overlaps().empty() ? std::string("none")
                                         : describe_overlaps(vp.overlaps(), vp.overlaps().size()))
               << "\n";
+    check(vp.overlaps().empty(), "capture: no overlaps across all regions with the live models (" +
+                                     describe_overlaps(vp.overlaps(), vp.overlaps().size()) + ")");
+    std::string why_fill;
+    const bool fills = drawn_fills_footprints(vp, &why_fill);
+    check(fills, "capture: every live model drawn 1:1 inside its footprint " + why_fill);
     double min_sep = 1e9;
     std::string pair;
     for (std::size_t i = 0; i < vp.sites().size(); ++i) {

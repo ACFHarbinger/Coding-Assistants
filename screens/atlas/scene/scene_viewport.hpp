@@ -4,13 +4,16 @@
 //
 // Buildings with a discovered GLB (override dir, repo game/art/models/atlas/, then
 // $ROGUE_PLAY_DATA/atlas/models/) are drawn from their real mesh, 1:1 in metres, with the
-// same QPainter software projection as the rest of the scene: per-building painter's sort,
-// back-face culling, flat dusk shading. LOD0/1/2 is picked by camera distance. Buildings
-// without a readable GLB keep the lane-30 box + roof.
+// same QPainter software projection as the rest of the scene: back-face culling, flat dusk
+// shading, triangles sorted within a building. Buildings and standing props (lamp, crates,
+// curb, pavement) share one painter's order from their ground boxes (painter_order), so a
+// prop in front of a wall is drawn over it; the pad and paths are drawn first, labels last.
+// LOD0/1/2 is picked by camera distance. Buildings without a readable GLB keep the box + roof.
 //
 // Layout order on every change (location, sites, model roots): place sites from world_uv ->
-// footprints from LOD0 mesh bounds / stats.json / kind table -> overlap report -> street
-// corner and paths around the final footprints -> (on entering) camera framing.
+// footprints from the mesh bounds (LOD0 grown by LOD1/2) / stats.json / kind table ->
+// overlap report -> street corner and paths around the final footprints -> home framing
+// (applied on entering; Reset returns to the latest one).
 #pragma once
 
 #include <QPointF>
@@ -81,24 +84,25 @@ class AtlasSceneViewport : public QWidget {
     atlas_buildings::LodSet lods;                // empty: draw the box fallback
     atlas_buildings::ProvenanceKind provenance = atlas_buildings::ProvenanceKind::Unknown;
     std::string display_path;
-    // Fit of the LOD0 mesh onto the site: centre (x/z) and floor (y) in model space. The
-    // site footprint is the mesh's own bounds, so scale is always 1 (real metres).
-    double centre_x = 0.0;
-    double centre_z = 0.0;
-    double floor_y = 0.0;
-    double scale = 1.0;
-    double radius_m = 0.0;   // half the placed bounds diagonal
-    double height_m = 0.0;   // placed height
-    bool mesh_ok = false;    // LOD0 loaded and has triangles
+    // Union of the readable LOD bounds (model space); the site footprint is this box.
+    ModelBounds bounds;
+    // Fit of those bounds onto the site: centre (x/z), ground (y), radius, height. Every
+    // LOD is drawn through model_placement(site, fit), at scale 1 (real metres).
+    ModelFit fit;
+    bool mesh_ok = false;    // LOD0 loaded, has triangles and plausible bounds
+    bool rejected = false;   // LOD0 read but implausibly large (> kMaxModelExtentM): box
   };
   const std::vector<SiteModel>& site_models() const { return site_models_; }
   int glb_building_count() const;
   // Footprint pairs closer than kOverlapPaddingM after the model footprints were applied.
   // Reported in the HUD and with qWarning; models are still drawn 1:1.
   const std::vector<OverlapHit>& overlaps() const { return overlaps_; }
-  // The Orbit framing used on entering the location (and by Reset).
+  // The Orbit framing used on entering the location and by Reset; recomputed whenever the
+  // layout changes (model roots, sites), applied to the camera only on entering / Reset.
   const SceneFraming& home_framing() const { return home_framing_; }
-  QString hud_text() const;
+  // HUD text: counts, then the camera line, then the footprint/overlap line. The overlap
+  // list is shortened ("+N more") to fit `max_line_px` pixels of the HUD font (<= 0: no limit).
+  QString hud_text(int max_line_px = 0) const;
   // LOD level each site would draw with the current camera (-1 = box fallback).
   std::vector<int> current_lod_choices() const;
   int current_lod_for(const std::string& site_id) const;
@@ -118,17 +122,26 @@ class AtlasSceneViewport : public QWidget {
   void mouseReleaseEvent(QMouseEvent* event) override;
   void wheelEvent(QWheelEvent* event) override;
   void keyPressEvent(QKeyEvent* event) override;
+  void resizeEvent(QResizeEvent* event) override;
 
  private:
   void build_overlay_bar();
   void rebuild_breadcrumbs();
   void update_hud_labels();
   void reload_placements();
-  // Footprints from the models, then overlaps and surroundings from those footprints.
+  // Footprints from the models, then overlaps, surroundings and the home framing from
+  // those footprints.
   void refresh_layout();
+  // refresh_layout + HUD + repaint (model roots / world map changed).
+  void relayout_and_show();
   void resolve_site_models();
+  SceneFraming compute_home_framing() const;
   void frame_location();
   void apply_framing(const SceneFraming& framing);
+  // Puts the Walk eye on `link` position when it is clear of every footprint, else on the
+  // street corner (walk_start_position).
+  void place_walk_eye(const SceneLocationLink* link);
+  int hud_line_budget_px() const;
   std::filesystem::path resolve_world_map() const;
   std::filesystem::path effective_repo_root() const;
   std::shared_ptr<const atlas_buildings::MeshData> mesh_for(const std::filesystem::path& p);
@@ -166,6 +179,9 @@ class AtlasSceneViewport : public QWidget {
   std::filesystem::path data_root_;
   std::filesystem::path override_root_;
   std::vector<SiteModel> site_models_;
+  // Kind-source footprint per site when no model evidence exists: the caller's footprint
+  // for set_sites (when positive), else the kind table.
+  std::vector<Footprint> fallback_footprints_;
   std::vector<OverlapHit> overlaps_;
   SceneFraming home_framing_;
   std::map<std::string, std::shared_ptr<const atlas_buildings::MeshData>> mesh_cache_;

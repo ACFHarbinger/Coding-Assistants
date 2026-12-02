@@ -129,9 +129,31 @@ bool framing_shows_site(const SceneFraming& f, const BuildingSite& s, double w, 
   return all_in;
 }
 
+// True when the 8 corners of `b` × [y0, y1] project inside a w × h view with the framing's camera.
+bool framing_shows_box(const SceneFraming& f, const Aabb2& b, double y0, double y1, double w,
+                       double h) {
+  SceneCamera cam;
+  cam.reset();
+  cam.target = {f.target_x, f.target_y, f.target_z};
+  cam.distance = f.distance;
+  cam.yaw_deg = f.yaw_deg;
+  cam.pitch_deg = f.pitch_deg;
+  for (double x : {b.min_x, b.max_x}) {
+    for (double y : {y0, y1}) {
+      for (double z : {b.min_z, b.max_z}) {
+        const ProjectedPoint p = cam.project({x, y, z}, w, h);
+        if (!p.visible || p.x < 0.0 || p.x > w || p.y < 0.0 || p.y > h) return false;
+      }
+    }
+  }
+  return true;
+}
+
 // LOD0 sizes of the current model generation (metres: east × south × height), measured from
 // the staged GLBs (stats.json footprint_metres / height_metres, 2026-12-02). A fixture, so the
-// test does not read the gitignored temp/ tree.
+// test does not read the gitignored temp/ tree. The heights are above-ground heights, which
+// is what the scene now takes from the mesh too (a sunk skirt below y = 0 is not counted).
+// The live models are checked by the env-gated capture run of the GUI smoke test.
 struct MeasuredModel {
   const char* id;
   const char* kind;
@@ -305,6 +327,22 @@ int main() {
             near(parsed.v, 0.4125, 1e-3) && parsed.level == AtlasZoomLevel::Scene &&
             parsed.camera_mode == CameraMode::Walk && near(parsed.yaw_deg, -42.5, 0.2),
         "deep-link round-trip values match");
+  check(!parsed.has_walk_pos && uri.find("wx=") == std::string::npos,
+        "Walk link without a position carries none");
+  orig.has_walk_pos = true;
+  orig.walk_x = -12.25;
+  orig.walk_z = 31.5;
+  SceneLocationLink walk_parsed;
+  check(parse_scene_deep_link(format_scene_deep_link(orig), walk_parsed) &&
+            walk_parsed.has_walk_pos && near(walk_parsed.walk_x, -12.25, 0.051) &&
+            near(walk_parsed.walk_z, 31.5, 1e-9),
+        "Walk link round-trips the eye position (wx/wz)");
+  orig.camera_mode = CameraMode::Orbit;
+  check(format_scene_deep_link(orig).find("wx=") == std::string::npos,
+        "Orbit link does not write a walk position");
+  check(parse_scene_deep_link("rogueplay://atlas/scene?cam=walk&wx=3", walk_parsed) &&
+            !walk_parsed.has_walk_pos,
+        "half a walk position is ignored");
   check(!parse_scene_deep_link("https://example.com/other?x=1", parsed),
         "reject non-atlas deep-link");
   check(!parse_scene_deep_link("rogueplay://atlas/scene?level=invalid", parsed),
@@ -400,6 +438,83 @@ int main() {
     const ModelBounds flat{-1.0, 0.0, 2.0, 1.0, 0.0, 2.0};
     check(!flat.valid(), "zero-depth bounds are not valid");
 
+    // Ground at model y = 0 with a sunk rock skirt (annex_compound LOD0: min y -1.28, top
+    // 13.45 = stats height_metres): the skirt stays buried, the height is above ground.
+    const ModelBounds annex{-18.705, -1.28, -16.643, 18.705, 13.45, 16.644};
+    check(model_ground_y(annex) == 0.0, "sunk skirt: ground stays at model y = 0");
+    const ModelFit annex_fit = fit_model(annex);
+    check(annex_fit.floor_y == 0.0 && near(annex_fit.height_m, 13.45),
+          "sunk skirt: not lifted, height 13.45 m (the stats height), not 14.73 m");
+    check(near(footprint_from_bounds(annex, 0.0).height_m, 13.45) &&
+              near(footprint_from_bounds(annex, 0.0).east_m, 37.41),
+          "sunk skirt: footprint height above ground, full x/z extent");
+    // A model centred on its origin (half below y = 0) is not "sunk": it stands on its base.
+    const ModelBounds centred{-5.0, -10.0, -5.0, 5.0, 10.0, 5.0};
+    check(model_ground_y(centred) == -10.0 && near(fit_model(centred).height_m, 20.0),
+          "centred model stands on its lowest point");
+    check(model_ground_y({-1.0, -2.0, -1.0, 1.0, -0.5, 1.0}) == -2.0,
+          "model wholly below y = 0 stands on its lowest point");
+
+    // Bounds union (LOD1 wider than LOD0 on one side) and the plausibility cap.
+    const ModelBounds lod0{-13.865, -1.235, -10.2, 13.865, 14.8, 10.2};
+    const ModelBounds lod1{-14.188, -1.079, -10.0, 13.5, 14.6, 10.3};
+    const ModelBounds u = merge_bounds(lod0, lod1);
+    check(u.min_x == -14.188 && u.max_x == 13.865 && u.min_y == -1.235 && u.max_y == 14.8 &&
+              u.min_z == -10.2 && u.max_z == 10.3,
+          "merge_bounds is the per-axis union");
+    check(dc.plausible() && !ModelBounds{-1475.0, 0.0, -1352.0, 1475.0, 99.0, 1352.0}.plausible() &&
+              ModelBounds{-1475.0, 0.0, -1352.0, 1475.0, 99.0, 1352.0}.valid(),
+          "a 2950 m model (unit slip) is valid but not plausible");
+
+    // Drawn 1:1: every bounds corner placed through model_placement lands exactly on the
+    // site's footprint box (yaw 0 and 90), or inside it (yaw 45); the ground goes to y = 0.
+    for (const double yaw : {0.0, 90.0, -90.0, 180.0, 45.0}) {
+      BuildingSite s = make_site("dc", "ruins", 12.0, -7.0, Footprint{});
+      s.yaw_deg = yaw;
+      FootprintEvidence ev;
+      ev.has_mesh_bounds = true;
+      ev.mesh_bounds = annex;
+      resolve_footprint(s, ev);
+      const ModelPlacement mp = model_placement(s, fit_model(annex));
+      const Aabb2 box = site_aabb(s);
+      double lo_x = 1e9, hi_x = -1e9, lo_z = 1e9, hi_z = -1e9, lo_y = 1e9, hi_y = -1e9;
+      for (double x : {annex.min_x, annex.max_x}) {
+        for (double y : {annex.min_y, 0.0, annex.max_y}) {
+          for (double z : {annex.min_z, annex.max_z}) {
+            const Vec3 wpt = mp.apply(x, y, z);
+            lo_x = std::min(lo_x, wpt.x);
+            hi_x = std::max(hi_x, wpt.x);
+            lo_y = std::min(lo_y, wpt.y);
+            hi_y = std::max(hi_y, wpt.y);
+            lo_z = std::min(lo_z, wpt.z);
+            hi_z = std::max(hi_z, wpt.z);
+          }
+        }
+      }
+      const std::string tag = " (yaw " + std::to_string(static_cast<int>(yaw)) + ")";
+      if (yaw == 45.0) {
+        // The turned box's corners touch the rotated AABB on every side.
+        check(near(lo_x, box.min_x, 1e-6) && near(hi_x, box.max_x, 1e-6) &&
+                  near(lo_z, box.min_z, 1e-6) && near(hi_z, box.max_z, 1e-6),
+              "placed mesh corners span the rotated footprint" + tag);
+      } else {
+        check(near(lo_x, box.min_x, 1e-9) && near(hi_x, box.max_x, 1e-9) &&
+                  near(lo_z, box.min_z, 1e-9) && near(hi_z, box.max_z, 1e-9),
+              "placed mesh bounds equal the footprint box" + tag);
+      }
+      check(near(lo_y, -1.28) && near(hi_y, s.footprint.height_m) && near(mp.apply(0, 0, 0).y, 0.0),
+            "model ground on the street, skirt below it, top at the footprint height" + tag);
+    }
+    // Scaled placement would not match: a 0.5 scale halves the drawn width (the old shrink).
+    {
+      BuildingSite s = make_site("dc", "ruins", 0.0, 0.0, Footprint{});
+      ModelFit shrunk = fit_model(annex);
+      shrunk.scale = 0.5;
+      const Vec3 a = model_placement(s, shrunk).apply(annex.min_x, 0.0, 0.0);
+      const Vec3 b = model_placement(s, shrunk).apply(annex.max_x, 0.0, 0.0);
+      check(near(b.x - a.x, 0.5 * 37.41, 1e-6), "placement honours a scale (so 1:1 is tested)");
+    }
+
     // A mesh far larger than its kind footprint keeps scale 1 and gets its own footprint.
     BuildingSite big = make_site("sanctum_citadel", "salon", 0.0, 0.0, footprint_for_kind("salon"));
     FootprintEvidence mesh_ev;
@@ -414,7 +529,29 @@ int main() {
     check(near(big.footprint.east_m, 38.0) && near(big.footprint.south_m, 42.0) &&
               near(big.footprint.height_m, 36.9),
           "mesh footprint is the real 38 x 42 m, not the 20 x 21 m salon kind");
-    check(fit_model(mesh_ev.mesh_bounds).scale == 1.0, "model larger than its kind stays at scale 1");
+    {
+      // Drawn at its own size: 38 m wide on screen-space metres, not shrunk to the 20 m kind.
+      const ModelPlacement mp = model_placement(big, fit_model(mesh_ev.mesh_bounds));
+      check(near(mp.apply(19.0, 0.0, 0.0).x - mp.apply(-19.0, 0.0, 0.0).x, 38.0, 1e-9),
+            "model larger than its kind is placed 1:1 (38 m wide, not 20 m)");
+    }
+    FootprintEvidence absurd = mesh_ev;
+    absurd.mesh_bounds = {-1475.0, 0.0, -1352.0, 1475.0, 99.0, 1352.0};
+    absurd.stats_x_m = 29.5;
+    absurd.stats_z_m = 27.05;
+    absurd.stats_height_m = 9.92;
+    check(resolve_footprint(big, absurd) == FootprintSource::Stats && near(big.footprint.east_m, 29.5),
+          "implausible mesh bounds fall back to stats");
+    absurd.stats_x_m = 2950.0;
+    check(resolve_footprint(big, absurd) == FootprintSource::Kind &&
+              near(big.footprint.east_m, footprint_for_kind("salon").east_m),
+          "implausible stats fall back to the kind table");
+    const Footprint given{11.0, 7.0, 5.0};
+    check(resolve_footprint(big, FootprintEvidence{}, &given) == FootprintSource::Kind &&
+              big.footprint.east_m == 11.0 && big.footprint.south_m == 7.0,
+          "an injected fallback footprint is used as given when there is no model");
+    resolve_footprint(big, mesh_ev, &given);
+    check(near(big.footprint.east_m, 38.0), "mesh evidence still beats an injected fallback");
 
     BuildingSite turned = make_site("annex_compound", "compound", 0.0, 0.0, Footprint{});
     turned.yaw_deg = 90.0;
@@ -602,6 +739,106 @@ int main() {
     const SceneFraming none = frame_scene({}, build_surroundings({}), 55.0, 1.6);
     check(none.framed_ids.empty() && near(none.target_x, 0.0) && none.distance < 40.0,
           "no buildings: frame the corner pad");
+
+    // Entering away from a building (the map's view-centre uv): whatever is framed is whole
+    // on screen. Sweep three real sizes x 30-110 m x 8 directions (the old framing clipped
+    // the pad or the building at the 100 m cap for entries 50-110 m out).
+    const Footprint sizes[] = {{37.41, 33.29, 13.45}, {38.0, 42.01, 36.9}, {19.6, 21.2, 15.95}};
+    int entries = 0;
+    int whole = 0;
+    int pad_framed = 0;
+    std::string first_bad;
+    for (const Footprint& fp : sizes) {
+      for (const double r : {30.0, 50.0, 70.0, 90.0, 110.0}) {
+        for (int k = 0; k < 8; ++k) {
+          const double a = k * 45.0 * 3.141592653589793 / 180.0;
+          std::vector<BuildingSite> one_b{
+              make_site("b", "compound", r * std::sin(a), r * std::cos(a), fp)};
+          const auto pr = build_surroundings(one_b);
+          const SceneFraming fr = frame_scene(one_b, pr, 55.0, 1280.0 / 800.0);
+          ++entries;
+          bool ok = fr.distance <= kFrameMaxDistanceM + 1e-9;
+          if (fr.framed_pad && !pr.empty()) {
+            ok = ok && framing_shows_box(fr, piece_aabb(pr[0]), 0.0, 4.5, 1280.0, 800.0);
+            ++pad_framed;
+          }
+          for (const auto& id : fr.framed_ids) {
+            ok = ok && id == "b" && framing_shows_site(fr, one_b[0], 1280.0, 800.0);
+          }
+          ok = ok && (fr.framed_pad || !fr.framed_ids.empty());
+          if (ok) {
+            ++whole;
+          } else if (first_bad.empty()) {
+            first_bad = "r=" + std::to_string(r) + " dir=" + std::to_string(k * 45) +
+                        " d=" + std::to_string(fr.distance);
+          }
+        }
+      }
+    }
+    check(whole == entries, "every off-building entry frames its group whole (" +
+                                std::to_string(whole) + "/" + std::to_string(entries) + " " +
+                                first_bad + ")");
+    check(pad_framed > 0 && pad_framed < entries,
+          "near entries keep the pad in frame; far ones frame the building alone");
+    {
+      // 90 m north of the annex compound: too far for one view with the pad, so the
+      // compound is framed alone and whole.
+      std::vector<BuildingSite> far_n{
+          make_site("annex_compound", "compound", 0.0, -90.0, Footprint{37.41, 33.29, 13.45})};
+      const auto pr = build_surroundings(far_n);
+      const SceneFraming fr = frame_scene(far_n, pr, 55.0, 1280.0 / 800.0);
+      check(!fr.framed_pad && fr.framed_ids.size() == 1 &&
+                framing_shows_site(fr, far_n[0], 1280.0, 800.0) && fr.distance < kFrameMaxDistanceM,
+            "entry 90 m from the compound frames the compound alone, whole");
+    }
+  }
+
+  // 11b. Draw order: buildings and standing props share one painter's order.
+  {
+    const Aabb2 citadel{-19.0, -21.0, 19.0, 21.0};
+    const Aabb2 lamp{3.96, 31.86, 4.24, 32.14};  // 11 m in front of the south facade
+    auto ord = painter_order({citadel, lamp}, 0.0, 60.0);
+    check(ord.size() == 2 && ord[0] == 0 && ord[1] == 1, "eye south: lamp drawn after the facade");
+    ord = painter_order({citadel, lamp}, 0.0, -60.0);
+    check(ord[0] == 1 && ord[1] == 0, "eye north: the citadel covers the lamp behind it");
+    ord = painter_order({citadel, lamp}, 80.0, 33.0);
+    check(ord[0] == 0 && ord[1] == 1, "eye east at the lamp's latitude: lamp in front");
+    // A prop whose centre is farther from the eye than the building's centre but that stands
+    // in front of the wall: a centre-distance sort draws the wall over it.
+    const Aabb2 long_wall{-50.0, -5.0, 50.0, 5.0};
+    const Aabb2 crate{44.7, 7.7, 45.3, 8.3};
+    ord = painter_order({long_wall, crate}, -40.0, 40.0);
+    check(ord[0] == 0 && ord[1] == 1, "crate before a long wall is drawn after it");
+    check(std::hypot(45.0 + 40.0, 8.0 - 40.0) > std::hypot(40.0, 40.0),
+          "(the crate's centre is the farther one, so centre distance alone would fail)");
+    // Overlapping boxes: nearer centre last. Three in a row: far to near.
+    ord = painter_order({{0, 0, 10, 10}, {5, 5, 15, 15}}, 30.0, 30.0);
+    check(ord[0] == 0 && ord[1] == 1, "overlapping boxes: nearer centre drawn last");
+    ord = painter_order({{0, -2, 4, 2}, {20, -2, 24, 2}, {10, -2, 14, 2}}, 40.0, 0.0);
+    check(ord.size() == 3 && ord[0] == 0 && ord[1] == 2 && ord[2] == 1, "row of three: far to near");
+    check(painter_order({}, 0.0, 0.0).empty(), "nothing to order");
+  }
+
+  // 11c. Walk start: on the street-corner pad, clear of every footprint.
+  {
+    std::vector<BuildingSite> one{make_site("sanctum_citadel", "citadel", 0.0, 0.0,
+                                            Footprint{38.0, 42.01, 36.9})};
+    const auto props = build_surroundings(one);
+    const Vec3 ws = walk_start_position(one, props);
+    check(point_clear_of_sites(ws.x, ws.z, one), "walk start is outside the citadel");
+    check(!point_clear_of_sites(0.0, 14.0, one),
+          "(the old fixed walk spot (0, 14) is inside the real-size citadel)");
+    const Aabb2 pad = piece_aabb(props[0]);
+    check(ws.x > pad.min_x && ws.x < pad.max_x && ws.z > pad.min_z && ws.z < pad.max_z,
+          "walk start stands on the street-corner pad");
+    for (const auto& p : props) {
+      if (p.kind == SurroundingKind::Ground || p.kind == SurroundingKind::Path) continue;
+      const Aabb2 b = piece_aabb(p);
+      check(!(ws.x >= b.min_x && ws.x <= b.max_x && ws.z >= b.min_z && ws.z <= b.max_z),
+            "walk start is not inside a " + surrounding_kind_id(p.kind));
+    }
+    const Vec3 bare = walk_start_position(one, {});
+    check(point_clear_of_sites(bare.x, bare.z, one), "no pad: walk start still clear of the citadel");
   }
 
   // 12. The shipped world_map with the measured model footprints: no overlaps anywhere, with
@@ -680,6 +917,9 @@ int main() {
             "entering at " + anchor.id + " frames it");
       check(self && framing_shows_site(f, *self, 1280.0, 800.0),
             "entering at " + anchor.id + ": fits the view at real size");
+      const Vec3 ws = walk_start_position(here, props);
+      check(point_clear_of_sites(ws.x, ws.z, here),
+            "entering at " + anchor.id + ": Walk starts outside every footprint");
     }
   } else {
     check(false, "load shipped world_map.json buildings");

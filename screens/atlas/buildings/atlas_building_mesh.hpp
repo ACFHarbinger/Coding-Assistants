@@ -96,6 +96,8 @@ struct ModelStats {
   double footprint_x_m = -1.0;                               // "footprint_metres"[0] (model X)
   double footprint_z_m = -1.0;                               // "footprint_metres"[1] (model Z)
   double height_m = -1.0;                                    // "height_metres"
+  std::string building_id;                                   // "building_id" if present
+  std::string region_id;                                     // "region_id" if present
 
   bool present() const { return !path.empty(); }
   bool has_footprint() const { return footprint_x_m > 0.0 && footprint_z_m > 0.0; }
@@ -111,6 +113,12 @@ std::filesystem::path find_stats_json(const std::filesystem::path& glb_path);
 // model there, so its sizes must not be used as one building's footprint.
 bool stats_file_is_per_model(const std::filesystem::path& glb_path,
                              const std::filesystem::path& stats_path);
+
+// The path test above, plus what the file says about itself: a `building_id` must equal
+// the GLB stem, and a generic-named file with no `building_id` but a `region_id` equal to
+// the stem is a region-wide file beside a flat model named after its region (e.g.
+// `sovereign_sanctum/sovereign_sanctum.glb` next to `sovereign_sanctum/stats.json`).
+bool stats_file_is_per_model(const std::filesystem::path& glb_path, const ModelStats& stats);
 
 // Flattens a JSON object into display rows (one nesting level, `parent.child` keys).
 // Numbers print without trailing zeros, bools as yes/no, number arrays as `20 × 20`.

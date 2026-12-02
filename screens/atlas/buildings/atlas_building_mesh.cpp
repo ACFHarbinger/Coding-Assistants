@@ -588,6 +588,14 @@ bool parse_model_stats_json(std::string_view json, ModelStats& out, std::string*
   out.triangles = -1;
   out.footprint_x_m = out.footprint_z_m = -1.0;
   out.height_m = -1.0;
+  out.building_id.clear();
+  out.region_id.clear();
+  if (const auto* id = root.get("building_id"); id && id->is_string()) {
+    out.building_id = clip_text(id->as_string());
+  }
+  if (const auto* id = root.get("region_id"); id && id->is_string()) {
+    out.region_id = clip_text(id->as_string());
+  }
   constexpr std::size_t kMaxRows = 32;
   for (const auto& [key, val] : *root.as_object()) {
     if (out.fields.size() >= kMaxRows) break;
@@ -631,6 +639,15 @@ bool stats_file_is_per_model(const std::filesystem::path& glb_path,
   if (name == stem + ".stats.json" || name == stem + "_stats.json") return true;
   // Generic names belong to the model only in the nested `<id>/<id>.glb` layout.
   return glb_path.parent_path().filename().string() == stem;
+}
+
+bool stats_file_is_per_model(const std::filesystem::path& glb_path, const ModelStats& stats) {
+  if (!stats_file_is_per_model(glb_path, stats.path)) return false;
+  const std::string stem = glb_path.stem().string();
+  if (!stats.building_id.empty()) return stats.building_id == stem;
+  const std::string name = stats.path.filename().string();
+  const bool generic = name != stem + ".stats.json" && name != stem + "_stats.json";
+  return !(generic && !stats.region_id.empty() && stats.region_id == stem);
 }
 
 bool load_model_stats(const std::filesystem::path& glb_path, ModelStats& out, std::string* error_out) {

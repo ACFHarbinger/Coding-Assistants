@@ -593,6 +593,10 @@ std::string format_scene_deep_link(const SceneLocationLink& link) {
   add("yaw", fmt_fixed(link.yaw_deg, 1));
   add("pitch", fmt_fixed(link.pitch_deg, 1));
   add("dist", fmt_fixed(link.distance, 1));
+  if (link.camera_mode == CameraMode::Walk && link.has_walk_pos) {
+    add("wx", fmt_fixed(clamp_d(link.walk_x, -1000.0, 1000.0), 1));
+    add("wz", fmt_fixed(clamp_d(link.walk_z, -1000.0, 1000.0), 1));
+  }
   return out;
 }
 
@@ -604,6 +608,8 @@ bool parse_scene_deep_link(std::string_view uri, SceneLocationLink& out) {
 
   SceneLocationLink parsed;
   bool has_any = false;
+  bool has_wx = false;
+  bool has_wz = false;
   std::string_view qs = uri.substr(qpos + 1);
   while (!qs.empty()) {
     const size_t amp = qs.find('&');
@@ -650,8 +656,15 @@ bool parse_scene_deep_link(std::string_view uri, SceneLocationLink& out) {
     } else if (key == "dist" && parse_double_classic(val, num)) {
       parsed.distance = clamp_d(num, 3.0, 120.0);
       has_any = true;
+    } else if (key == "wx" && parse_double_classic(val, num)) {
+      parsed.walk_x = clamp_d(num, -1000.0, 1000.0);
+      has_wx = true;
+    } else if (key == "wz" && parse_double_classic(val, num)) {
+      parsed.walk_z = clamp_d(num, -1000.0, 1000.0);
+      has_wz = true;
     }
   }
+  parsed.has_walk_pos = has_wx && has_wz;
   if (!has_any) return false;
   out = std::move(parsed);
   return true;

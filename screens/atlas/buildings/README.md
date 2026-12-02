@@ -43,24 +43,52 @@ of these that is available:
 
 | order | source | HUD label |
 |---|---|---|
-| 1 | the LOD0 mesh bounds of the building's GLB (exact) | `mesh` |
-| 2 | `footprint_metres` `[x, z]` and `height_metres` from the model's `stats.json`, when the GLB is found but cannot be read | `stats` |
-| 3 | the per-kind table `footprint_for_kind` (no model; box fallback) | `kind` |
+| 1 | the mesh bounds of the building's GLB: LOD0, grown to cover `_lod1` / `_lod2` where a coarser level sticks out (exact) | `mesh` |
+| 2 | `footprint_metres` `[x, z]` and `height_metres` from the model's `stats.json`, when discovery found the GLB but the mesh reader cannot produce bounds (e.g. no meshes), or the bounds were rejected as implausible | `stats` |
+| 3 | the per-kind table `footprint_for_kind` (no model; box fallback), or the footprint a caller passed to `set_sites` | `kind` |
+
+Discovery only lists a GLB whose header probes fine. A truncated or half-written
+GLB (for example one another agent is still exporting) is skipped there, so its
+`stats.json` is never read: the site falls back to the same id in a
+lower-precedence root (repo, then data dir) or, failing that, to the kind table.
 
 Only a stats file that belongs to that one model is used: `<id>.stats.json`,
 `<id>_stats.json`, or a plain `stats.json` inside the nested `<id>/` folder. A
-`stats.json` shared by a flat region folder is ignored for sizing.
+`stats.json` shared by a flat region folder is ignored for sizing. When the file
+names its subject, that wins: a `building_id` must equal the GLB stem, and a
+plain `stats.json` with only a `region_id` equal to the stem is the region-wide
+file beside a flat model named after its region, so it is ignored too.
+
+Mesh or stats sizes above 250 m on any axis (`kMaxModelExtentM`, about a 100×
+unit slip) are rejected: the model is drawn as its box, a `qWarning` names it,
+and the HUD adds `1 model too big (box)`.
 
 A site's yaw turns the footprint: quarter turns swap east and south, and other
 angles use the rotated bounding box.
 
-Meshes are always drawn 1:1. Nothing is scaled to fit. The overlap check uses
-the same footprints with 0.5 m clearance (`kOverlapPaddingM`). If two
-footprints come closer than that, the HUD says so, for example
-`1 overlap: a/b 3.2 m`, a `qWarning` names the pair, and both models are still
-drawn at full size.
+### Ground and height
 
-The HUD status line also counts the sources, for example
+The generators put the ground at model `y = 0` (stats.json: "base underside at
+y=0") and some sink a rock or basalt skirt below it (annex compound, sparring,
+alchemist villa: 1.2-1.5 m). `model_ground_y` keeps such a skirt buried: when
+the model straddles `y = 0` with at most a quarter of its height below, model
+`y = 0` goes on the street. A model wholly above `y = 0` drops onto the street,
+and one centred on its origin stands on its lowest point. The footprint height
+is measured from that ground up, so it matches `height_metres`. Triangles wholly
+below the street are not drawn.
+
+### Drawn 1:1
+
+Meshes are always drawn 1:1. Nothing is scaled to fit. Every LOD goes through
+the same `model_placement` (bounds centre on the site, ground on the street,
+yaw), so what is drawn is exactly the footprint box. The overlap check uses the
+same footprints with 0.5 m clearance (`kOverlapPaddingM`). If two footprints
+come closer than that, the HUD says so on its third line, for example
+`1 overlap: a/b 3.2 m`, a `qWarning` names every pair, and both models are still
+drawn at full size. The line lists as many pairs as fit the viewport width and
+counts the rest (`+1 more`).
+
+The same HUD line counts the sources, for example
 `footprints 3 mesh · 0 stats · 0 kind`.
 
 The kind table holds rounded sizes of the current model generation, such as
@@ -75,7 +103,8 @@ Every change of location, sites or model roots runs these steps in order:
 2. Work out the footprints (mesh, then stats, then kind).
 3. Report overlaps.
 4. Build the surroundings around the final footprints.
-5. On entering a location, set the camera framing.
+5. Recompute the home framing. Entering a location applies it; Reset returns
+   to the latest one, so a model-root change is not undone by Reset.
 
 The street corner is a 20 × 20 m pad with pavement, curb, lamp, crates and a
 drain. It stays at the entry point unless that would touch a footprint. In
@@ -86,9 +115,28 @@ Paths run from the pad edge toward nearby buildings and stop 0.5 m short of
 the wall. A path that would cross another building is dropped.
 
 The default framing fits the pad and the buildings near the entry point at
-their real size, with an 8 % margin on every side. Reset returns to that
-framing. The code is in `../scene/scene_placement.*`: `resolve_footprint`,
-`find_overlaps`, `build_surroundings` and `frame_scene`.
+their real size, with an 8 % margin on every side. If they cannot all fit
+before 100 m (the scene exits to the map at 110 m), the farthest buildings are
+dropped; if even the pad and the nearest building cannot share a view (an entry
+50-110 m from it), that building is framed alone, whole.
+
+The Walk camera starts on the street-corner pad, which is clear of every
+footprint. A Walk deep link stores its eye position (`wx`, `wz`); a stored
+position inside a footprint is moved to the pad.
+
+Buildings and standing props share one painter's order (`painter_order`): for
+two ground boxes with a gap between them, the one on the eye's side of the gap
+is drawn last. So a lamp in front of a facade stays visible and one behind it is
+hidden. The pad and paths are drawn first and building labels last.
+
+The code is in `../scene/scene_placement.*`: `resolve_footprint`,
+`model_ground_y`, `model_placement`, `find_overlaps`, `build_surroundings`,
+`frame_scene`, `walk_start_position` and `painter_order`.
+
+The scene loads the entered region's buildings only. Overlaps across regions are
+checked by `atlas_scene_core_tests` (measured fixture, every region together)
+and by the capture run below (live models); the closest cross-region pair is
+about 77 m apart.
 
 ## LOD choice in the street scene
 
@@ -117,8 +165,13 @@ They read the real data dir but never write to it.
 - The scene test works with `QT_QPA_PLATFORM=offscreen`. It enters every
   building in every region that has models in the data dir or in
   `$RP_ATLAS_MODELS_DIR`. For each one it saves the default framing at Scene
-  and Street level and a close orbit. It also prints each building's footprint
-  source and size, and the overlap result with every region loaded together:
+  and Street level, a close orbit, an eye-level view past the street lamp
+  (`_lamp_low`), a Walk link at its `world_uv` (`_walk_link`) and an entry 90 m
+  south of it (`_entry90s`), plus `hud_overlap_960.png` with three models pushed
+  together. It prints each building's footprint source and size, and fails the
+  run if a building is clipped on entering, a prop sits in a footprint, a model
+  is not drawn 1:1 inside its footprint, a Walk eye starts inside a building, or
+  any footprints overlap with every region loaded together:
 
   ```bash
   QT_QPA_PLATFORM=offscreen \

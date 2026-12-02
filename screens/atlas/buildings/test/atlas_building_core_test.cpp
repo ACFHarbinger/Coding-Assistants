@@ -538,6 +538,34 @@ void test_stats_parsing() {
   EXPECT(!stats_file_is_per_model(nested_glb, "/m/annex/stats.json"));      // other folder
   EXPECT(!stats_file_is_per_model(flat_glb, ""));
 
+  // What the file says about itself: building_id / region_id (staged stats carry both).
+  ModelStats ids;
+  EXPECT(parse_model_stats_json(
+      R"({"building_id":"sparring","region_id":"annex","footprint_metres":[27.73,20.44]})", ids, &err));
+  EXPECT(ids.building_id == "sparring" && ids.region_id == "annex");
+  ids.path = "/m/annex/sparring/stats.json";
+  EXPECT(stats_file_is_per_model(nested_glb, ids));
+  ModelStats other = ids;
+  other.building_id = "annex_compound";  // a copied stats.json naming another building
+  EXPECT(!stats_file_is_per_model(nested_glb, other));
+  // A flat model named after its region (building id == region id) beside the region-wide
+  // stats.json: the folder test alone takes it for the nested layout; the ids do not.
+  const std::filesystem::path region_named = "/m/sovereign_sanctum/sovereign_sanctum.glb";
+  ModelStats region_wide;
+  EXPECT(parse_model_stats_json(R"({"region_id":"sovereign_sanctum","footprint_metres":[99,99]})",
+                                region_wide, &err));
+  region_wide.path = "/m/sovereign_sanctum/stats.json";
+  EXPECT(stats_file_is_per_model(region_named, region_wide.path));  // path alone: ambiguous
+  EXPECT(!stats_file_is_per_model(region_named, region_wide));
+  ModelStats own = region_wide;
+  own.building_id = "sovereign_sanctum";  // a real per-model file for that id is still used
+  EXPECT(stats_file_is_per_model(region_named, own));
+  ModelStats legacy;  // no ids at all: the folder layout decides, as before
+  legacy.path = "/m/annex/sparring/stats.json";
+  EXPECT(stats_file_is_per_model(nested_glb, legacy));
+  legacy.path = "/m/annex/stats.json";
+  EXPECT(!stats_file_is_per_model(flat_glb, legacy));
+
   // File lookup order beside the GLB.
   const auto tmp = std::filesystem::temp_directory_path() / "rp_atlas_stats_lookup";
   std::error_code ec;

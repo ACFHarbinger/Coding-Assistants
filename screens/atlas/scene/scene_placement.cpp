@@ -168,6 +168,22 @@ bool ModelBounds::valid() const {
   return sx > 1e-3 && sz > 1e-3 && sy >= 0.0 && sx < 1e5 && sy < 1e5 && sz < 1e5;
 }
 
+bool ModelBounds::plausible() const {
+  return valid() && max_x - min_x <= kMaxModelExtentM && max_y - min_y <= kMaxModelExtentM &&
+         max_z - min_z <= kMaxModelExtentM;
+}
+
+ModelBounds merge_bounds(const ModelBounds& a, const ModelBounds& b) {
+  return {std::min(a.min_x, b.min_x), std::min(a.min_y, b.min_y), std::min(a.min_z, b.min_z),
+          std::max(a.max_x, b.max_x), std::max(a.max_y, b.max_y), std::max(a.max_z, b.max_z)};
+}
+
+double model_ground_y(const ModelBounds& b) {
+  if (b.min_y >= 0.0 || b.max_y <= 0.0) return b.min_y;
+  const double buried = -b.min_y;
+  return buried <= kMaxBuriedFrac * (b.max_y - b.min_y) ? 0.0 : b.min_y;
+}
+
 Footprint footprint_for_kind(std::string_view kind) {
   // Rounded LOD0 sizes of the current model generation (east × south × height, metres).
   const std::string k(kind);
@@ -211,32 +227,65 @@ Footprint footprint_from_size(double size_x_m, double size_z_m, double height_m,
 }
 
 Footprint footprint_from_bounds(const ModelBounds& b, double yaw_deg) {
-  return footprint_from_size(b.max_x - b.min_x, b.max_z - b.min_z, b.max_y - b.min_y, yaw_deg);
+  return footprint_from_size(b.max_x - b.min_x, b.max_z - b.min_z, b.max_y - model_ground_y(b),
+                             yaw_deg);
 }
 
 ModelFit fit_model(const ModelBounds& b) {
   ModelFit fit;
   const double sx = b.max_x - b.min_x;
-  const double sy = b.max_y - b.min_y;
   const double sz = b.max_z - b.min_z;
   fit.centre_x = 0.5 * (b.min_x + b.max_x);
   fit.centre_z = 0.5 * (b.min_z + b.max_z);
-  fit.floor_y = b.min_y;
+  fit.floor_y = model_ground_y(b);
   fit.scale = 1.0;
-  fit.radius_m = 0.5 * std::sqrt(sx * sx + sy * sy + sz * sz);
-  fit.height_m = sy;
+  fit.height_m = b.max_y - fit.floor_y;
+  fit.radius_m = 0.5 * std::sqrt(sx * sx + fit.height_m * fit.height_m + sz * sz);
   return fit;
 }
 
-FootprintSource resolve_footprint(BuildingSite& site, const FootprintEvidence& ev) {
+ModelPlacement model_placement(const BuildingSite& site, const ModelFit& fit) {
+  ModelPlacement m;
+  m.east_m = site.east_m;
+  m.south_m = site.south_m;
+  double yaw = std::isfinite(site.yaw_deg) ? std::fmod(site.yaw_deg, 360.0) : 0.0;
+  if (yaw < 0.0) yaw += 360.0;
+  const double q = std::round(yaw / 90.0);
+  if (std::fabs(yaw - q * 90.0) < 1e-6) {
+    // Exact on quarter turns, like the footprint, so the drawn mesh fills the box exactly.
+    static constexpr double kCos[4] = {1.0, 0.0, -1.0, 0.0};
+    static constexpr double kSin[4] = {0.0, 1.0, 0.0, -1.0};
+    const int k = static_cast<int>(q) % 4;
+    m.cos_yaw = kCos[k];
+    m.sin_yaw = kSin[k];
+  } else {
+    m.cos_yaw = std::cos(yaw * kPi / 180.0);
+    m.sin_yaw = std::sin(yaw * kPi / 180.0);
+  }
+  m.centre_x = fit.centre_x;
+  m.centre_z = fit.centre_z;
+  m.floor_y = fit.floor_y;
+  m.scale = fit.scale;
+  return m;
+}
+
+FootprintSource resolve_footprint(BuildingSite& site, const FootprintEvidence& ev,
+                                  const Footprint* fallback) {
   const Footprint kind = footprint_for_kind(site.kind);
-  if (ev.has_mesh_bounds && ev.mesh_bounds.valid()) {
+  const bool stats_ok = ev.has_stats_size && finite_positive(ev.stats_x_m) &&
+                        finite_positive(ev.stats_z_m) && ev.stats_x_m <= kMaxModelExtentM &&
+                        ev.stats_z_m <= kMaxModelExtentM && ev.stats_height_m <= kMaxModelExtentM;
+  if (ev.has_mesh_bounds && ev.mesh_bounds.plausible()) {
     site.footprint = footprint_from_bounds(ev.mesh_bounds, site.yaw_deg);
     site.footprint_source = FootprintSource::Mesh;
-  } else if (ev.has_stats_size && finite_positive(ev.stats_x_m) && finite_positive(ev.stats_z_m)) {
+  } else if (stats_ok) {
     const double h = finite_positive(ev.stats_height_m) ? ev.stats_height_m : kind.height_m;
     site.footprint = footprint_from_size(ev.stats_x_m, ev.stats_z_m, h, site.yaw_deg);
     site.footprint_source = FootprintSource::Stats;
+  } else if (fallback && finite_positive(fallback->east_m) && finite_positive(fallback->south_m)) {
+    site.footprint = *fallback;
+    if (!finite_positive(site.footprint.height_m)) site.footprint.height_m = kind.height_m;
+    site.footprint_source = FootprintSource::Kind;
   } else {
     site.footprint = footprint_from_size(kind.east_m, kind.south_m, kind.height_m, site.yaw_deg);
     site.footprint_source = FootprintSource::Kind;
@@ -502,74 +551,241 @@ SceneFraming frame_scene(const std::vector<BuildingSite>& sites,
     }
   }
   if (focus.empty() && nearest && nearest_d <= kFrameReachM) focus.push_back(nearest);
+  // Nearest the origin first, so the fallback below drops the farthest building first.
+  std::stable_sort(focus.begin(), focus.end(), [](const BuildingSite* a, const BuildingSite* b) {
+    return point_box_distance(0.0, 0.0, site_aabb(*a)) < point_box_distance(0.0, 0.0, site_aabb(*b));
+  });
 
-  // What must be on screen: the corners of the pad (up to the lamp top) and of every focus
-  // building's footprint box at its height. The union box's empty corners do not count.
-  std::vector<Vec3> pts;
-  double lo[3] = {kInf, kInf, kInf};
-  double hi[3] = {-kInf, -kInf, -kInf};
-  auto add_box = [&](const Aabb2& b, double y0, double y1) {
-    for (const double x : {b.min_x, b.max_x}) {
-      for (const double y : {y0, y1}) {
-        for (const double z : {b.min_z, b.max_z}) pts.push_back({x, y, z});
-      }
-    }
-    lo[0] = std::min(lo[0], b.min_x);
-    hi[0] = std::max(hi[0], b.max_x);
-    lo[1] = std::min(lo[1], y0);
-    hi[1] = std::max(hi[1], y1);
-    lo[2] = std::min(lo[2], b.min_z);
-    hi[2] = std::max(hi[2], b.max_z);
-  };
-  for (const auto& p : surroundings) {
-    if (p.kind == SurroundingKind::Ground) add_box(piece_aabb(p), 0.0, 4.5);  // pad + lamp
-  }
-  for (const BuildingSite* s : focus) {
-    add_box(site_aabb(*s), 0.0, std::max(1.0, s->footprint.height_m));
-    f.framed_ids.push_back(s->id);
-  }
-  if (pts.empty()) return f;  // nothing to frame: default street view at the origin
-
-  f.target_x = 0.5 * (lo[0] + hi[0]);
-  f.target_y = 0.5 * (lo[1] + hi[1]);
-  f.target_z = 0.5 * (lo[2] + hi[2]);
-
-  // Closest Orbit distance at which every point projects inside the view, inset by
-  // kFrameMarginFrac on every side (points only move toward the centre as the camera backs
-  // off, so a bisection finds it).
   SceneCamera cam;
   cam.reset();
-  cam.target = {f.target_x, f.target_y, f.target_z};
   cam.yaw_deg = f.yaw_deg;
   cam.pitch_deg = f.pitch_deg;
   cam.fov_y_deg = std::clamp(fov_y_deg, 10.0, 120.0);
   const double vh = 1000.0;
   const double vw = vh * std::clamp(aspect, 0.2, 5.0);
-  auto fits = [&](double d) {
-    cam.distance = d;
-    for (const Vec3& q : pts) {
-      const ProjectedPoint p = cam.project(q, vw, vh);
-      if (!p.visible || p.x < kFrameMarginFrac * vw || p.x > (1.0 - kFrameMarginFrac) * vw ||
-          p.y < kFrameMarginFrac * vh || p.y > (1.0 - kFrameMarginFrac) * vh) {
-        return false;
+
+  // Frames the pad (when with_pad) plus focus[first, first + n): target and the closest
+  // distance that fits. False when the group does not fit even at kFrameMaxDistanceM
+  // (`out` then holds that widest view).
+  auto frame_group = [&](bool with_pad, std::size_t first, std::size_t n, SceneFraming& out) {
+    // What must be on screen: the corners of the pad (up to the lamp top) and of every
+    // framed building's footprint box at its height. The union box's empty corners do not count.
+    std::vector<Vec3> pts;
+    double lo[3] = {kInf, kInf, kInf};
+    double hi[3] = {-kInf, -kInf, -kInf};
+    auto add_box = [&](const Aabb2& b, double y0, double y1) {
+      for (const double x : {b.min_x, b.max_x}) {
+        for (const double y : {y0, y1}) {
+          for (const double z : {b.min_z, b.max_z}) pts.push_back({x, y, z});
+        }
+      }
+      lo[0] = std::min(lo[0], b.min_x);
+      hi[0] = std::max(hi[0], b.max_x);
+      lo[1] = std::min(lo[1], y0);
+      hi[1] = std::max(hi[1], y1);
+      lo[2] = std::min(lo[2], b.min_z);
+      hi[2] = std::max(hi[2], b.max_z);
+    };
+    out.framed_pad = false;
+    for (const auto& p : surroundings) {
+      if (with_pad && p.kind == SurroundingKind::Ground) {
+        add_box(piece_aabb(p), 0.0, 4.5);  // pad up to the lamp top
+        out.framed_pad = true;
       }
     }
-    return true;
-  };
-  double near_d = kFrameMinDistanceM;
-  double far_d = kFrameMaxDistanceM;
-  if (fits(near_d)) {
-    f.distance = near_d;
-  } else if (!fits(far_d)) {
-    f.distance = far_d;  // too big to fit before the map-exit distance: widest allowed view
-  } else {
+    out.framed_ids.clear();
+    for (std::size_t k = first; k < first + n && k < focus.size(); ++k) {
+      add_box(site_aabb(*focus[k]), 0.0, std::max(1.0, focus[k]->footprint.height_m));
+      out.framed_ids.push_back(focus[k]->id);
+    }
+    if (pts.empty()) return true;  // nothing to frame: default street view at the origin
+
+    out.target_x = 0.5 * (lo[0] + hi[0]);
+    out.target_y = 0.5 * (lo[1] + hi[1]);
+    out.target_z = 0.5 * (lo[2] + hi[2]);
+    cam.target = {out.target_x, out.target_y, out.target_z};
+
+    // Closest Orbit distance at which every point projects inside the view, inset by
+    // kFrameMarginFrac on every side (points only move toward the centre as the camera
+    // backs off, so a bisection finds it).
+    auto fits = [&](double d) {
+      cam.distance = d;
+      for (const Vec3& q : pts) {
+        const ProjectedPoint p = cam.project(q, vw, vh);
+        if (!p.visible || p.x < kFrameMarginFrac * vw || p.x > (1.0 - kFrameMarginFrac) * vw ||
+            p.y < kFrameMarginFrac * vh || p.y > (1.0 - kFrameMarginFrac) * vh) {
+          return false;
+        }
+      }
+      return true;
+    };
+    double near_d = kFrameMinDistanceM;
+    double far_d = kFrameMaxDistanceM;
+    if (fits(near_d)) {
+      out.distance = near_d;
+      return true;
+    }
+    if (!fits(far_d)) {
+      out.distance = far_d;  // too big to fit before the map-exit distance: widest view
+      return false;
+    }
     for (int i = 0; i < 40; ++i) {
       const double mid = 0.5 * (near_d + far_d);
       (fits(mid) ? far_d : near_d) = mid;
     }
-    f.distance = far_d;
+    out.distance = far_d;
+    return true;
+  };
+
+  // 1. The pad with every focus building, dropping the farthest until the group fits.
+  SceneFraming widest = f;
+  for (std::size_t n = focus.size(); n >= 1; --n) {
+    SceneFraming attempt = f;
+    if (frame_group(true, 0, n, attempt)) return attempt;
+    if (n == focus.size()) widest = attempt;
   }
-  return f;
+  if (focus.empty()) {
+    frame_group(true, 0, 0, widest);
+    return widest;  // the pad alone (or the default view when there is nothing at all)
+  }
+  // 2. The pad and the nearest building are too far apart for one view (an entry 50-110 m
+  // from it): frame that building alone, whole, since it is what the entry was aimed at.
+  {
+    SceneFraming attempt = f;
+    if (frame_group(false, 0, 1, attempt)) return attempt;
+  }
+  // 3. A building too big for any view: the pad alone, else the widest view of the group.
+  const bool has_pad = std::any_of(surroundings.begin(), surroundings.end(), [](const auto& p) {
+    return p.kind == SurroundingKind::Ground;
+  });
+  if (has_pad) {
+    SceneFraming attempt = f;
+    if (frame_group(true, 0, 0, attempt)) return attempt;
+  }
+  return widest;
+}
+
+bool point_clear_of_sites(double x, double z, const std::vector<BuildingSite>& sites,
+                          double padding_m) {
+  for (const auto& s : sites) {
+    if (!s.placed) continue;
+    const Aabb2 b = grown(site_aabb(s), padding_m);
+    if (x > b.min_x && x < b.max_x && z > b.min_z && z < b.max_z) return false;
+  }
+  return true;
+}
+
+Vec3 walk_start_position(const std::vector<BuildingSite>& sites,
+                         const std::vector<SurroundingPiece>& surroundings) {
+  for (const auto& p : surroundings) {
+    if (p.kind != SurroundingKind::Ground) continue;
+    // The pad's four quarter points are off the curb, pavement, lamp, crates and drain
+    // (they sit within 7 m of the centre line z = 0 .. 2.6). Take the one farthest from
+    // every footprint, so the walker sees the buildings instead of standing at a wall.
+    Vec3 best{p.x, 0.0, p.z};
+    double best_d = -1.0;
+    for (const double sx : {-0.25, 0.25}) {
+      for (const double sz : {0.3, -0.3}) {
+        const double x = p.x + sx * p.w;
+        const double z = p.z + sz * p.d;
+        if (!point_clear_of_sites(x, z, sites)) continue;
+        double d = kInf;
+        for (const auto& s : sites) {
+          if (s.placed) d = std::min(d, point_box_distance(x, z, site_aabb(s)));
+        }
+        if (d > best_d + 1e-9) {
+          best_d = d;
+          best = {x, 0.0, z};
+        }
+      }
+    }
+    if (best_d >= 0.0) return best;
+    if (point_clear_of_sites(p.x, p.z, sites)) return {p.x, 0.0, p.z};
+  }
+  // No pad: nearest clear point to the origin, searched outward (south first).
+  if (point_clear_of_sites(0.0, 0.0, sites)) return {0.0, 0.0, 0.0};
+  for (double r = kCornerSearchStepM; r <= 4.0 * kCornerSearchM; r += kCornerSearchStepM) {
+    for (int k = 0; k < 16; ++k) {
+      const int step = (k + 1) / 2;
+      const double ang = (k % 2 == 1 ? 1.0 : -1.0) * step * 22.5 * kPi / 180.0;
+      const double x = r * std::sin(ang);
+      const double z = r * std::cos(ang);
+      if (point_clear_of_sites(x, z, sites)) return {x, 0.0, z};
+    }
+  }
+  return {0.0, 0.0, 0.0};
+}
+
+std::vector<std::size_t> painter_order(const std::vector<Aabb2>& boxes, double eye_x, double eye_z) {
+  const std::size_t n = boxes.size();
+  auto centre_dist = [&](std::size_t i) {
+    const Aabb2& b = boxes[i];
+    return std::hypot(0.5 * (b.min_x + b.max_x) - eye_x, 0.5 * (b.min_z + b.max_z) - eye_z);
+  };
+  // behind[i][j]: i must be drawn before j (j may cover i, i can never cover j).
+  std::vector<std::vector<char>> behind(n, std::vector<char>(n, 0));
+  // +1: a in front of b along this axis' separating plane, -1: b in front, 0: no verdict.
+  auto axis_verdict = [](double a_min, double a_max, double b_min, double b_max, double eye) {
+    if (a_max < b_min) {  // a on the low side, the gap is (a_max, b_min)
+      if (eye <= a_max) return 1;
+      if (eye >= b_min) return -1;
+      return 0;  // eye in the gap: a plane through the eye splits them on screen
+    }
+    if (b_max < a_min) {
+      if (eye <= b_max) return -1;
+      if (eye >= a_min) return 1;
+      return 0;
+    }
+    return 2;  // no gap on this axis
+  };
+  for (std::size_t i = 0; i < n; ++i) {
+    for (std::size_t j = i + 1; j < n; ++j) {
+      const Aabb2& a = boxes[i];
+      const Aabb2& b = boxes[j];
+      const int vx = axis_verdict(a.min_x, a.max_x, b.min_x, b.max_x, eye_x);
+      const int vz = axis_verdict(a.min_z, a.max_z, b.min_z, b.max_z, eye_z);
+      int front = 0;  // +1: i in front, -1: j in front
+      if (vx == 2 && vz == 2) {
+        // Touching or overlapping footprints: nearer centre in front.
+        front = centre_dist(i) <= centre_dist(j) ? 1 : -1;
+      } else if (vx == 2 || vz == 2) {
+        front = vx == 2 ? vz : vx;
+      } else if (vx == vz || vz == 0) {
+        front = vx;
+      } else if (vx == 0) {
+        front = vz;
+      }
+      // Separated on both axes with opposite verdicts: each plane rules out one way of
+      // covering, so they cannot overlap on screen and need no order.
+      if (front == 1) behind[j][i] = 1;
+      if (front == -1) behind[i][j] = 1;
+    }
+  }
+  // Kahn's algorithm, farthest ready object first; a cycle (rare: three objects covering
+  // each other in turn) is broken by taking the farthest remaining object.
+  std::vector<int> indeg(n, 0);
+  for (std::size_t i = 0; i < n; ++i) {
+    for (std::size_t j = 0; j < n; ++j) indeg[j] += behind[i][j];
+  }
+  std::vector<char> done(n, 0);
+  std::vector<std::size_t> order;
+  order.reserve(n);
+  while (order.size() < n) {
+    std::size_t pick = n;
+    std::size_t far_any = n;
+    for (std::size_t k = 0; k < n; ++k) {
+      if (done[k]) continue;
+      if (far_any == n || centre_dist(k) > centre_dist(far_any)) far_any = k;
+      if (indeg[k] == 0 && (pick == n || centre_dist(k) > centre_dist(pick))) pick = k;
+    }
+    if (pick == n) pick = far_any;
+    done[pick] = 1;
+    order.push_back(pick);
+    for (std::size_t j = 0; j < n; ++j) {
+      if (behind[pick][j]) --indeg[j];
+    }
+  }
+  return order;
 }
 
 bool load_world_map_sites(const std::filesystem::path& world_map_json, std::string_view region_id,

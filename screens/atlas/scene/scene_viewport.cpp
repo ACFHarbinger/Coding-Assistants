@@ -5,6 +5,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QDebug>
+#include <QFontMetrics>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QKeyEvent>
@@ -16,6 +17,7 @@
 #include <QPen>
 #include <QPolygonF>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
@@ -220,17 +222,36 @@ int AtlasSceneViewport::placed_building_count() const {
 
 void AtlasSceneViewport::set_repo_root(std::filesystem::path repo_root) {
   repo_root_ = std::move(repo_root);
-  if (!sites_overridden_) reload_placements();
+  if (!sites_overridden_) {
+    reload_placements();
+  } else {
+    refresh_layout();  // the repo root is also a GLB discovery root
+  }
+  update_hud_labels();
+  update();
 }
 
 void AtlasSceneViewport::set_world_map_path(std::filesystem::path world_map) {
   world_map_path_ = std::move(world_map);
   if (!sites_overridden_) reload_placements();
+  update_hud_labels();
+  update();
 }
 
 void AtlasSceneViewport::set_sites(std::vector<BuildingSite> sites) {
   sites_overridden_ = true;
   sites_ = std::move(sites);
+  // A footprint the caller gave is kept for sites without model evidence (kind otherwise).
+  fallback_footprints_.clear();
+  for (const auto& s : sites_) {
+    const bool given = s.footprint.east_m > 0.0 && s.footprint.south_m > 0.0;
+    Footprint fb = given ? s.footprint : Footprint{};
+    if (!given) {
+      const Footprint k = footprint_for_kind(s.kind);
+      fb = footprint_from_size(k.east_m, k.south_m, k.height_m, s.yaw_deg);
+    }
+    fallback_footprints_.push_back(fb);
+  }
   place_buildings(sites_, u_, v_);
   refresh_layout();
   frame_location();
@@ -240,13 +261,15 @@ void AtlasSceneViewport::set_sites(std::vector<BuildingSite> sites) {
 
 void AtlasSceneViewport::set_data_root(std::filesystem::path data_root) {
   data_root_ = std::move(data_root);
-  refresh_layout();
-  update_hud_labels();
-  update();
+  relayout_and_show();
 }
 
 void AtlasSceneViewport::set_models_override_root(std::filesystem::path override_root) {
   override_root_ = std::move(override_root);
+  relayout_and_show();
+}
+
+void AtlasSceneViewport::relayout_and_show() {
   refresh_layout();
   update_hud_labels();
   update();
@@ -275,12 +298,25 @@ std::shared_ptr<const ab::MeshData> AtlasSceneViewport::mesh_for(const std::file
 void AtlasSceneViewport::resolve_site_models() {
   site_models_.assign(sites_.size(), SiteModel{});
   mesh_cache_.clear();
-  // Kind-table footprints first; a readable model (or its stats.json) replaces them below.
-  for (auto& site : sites_) resolve_footprint(site, FootprintEvidence{});
+  if (fallback_footprints_.size() != sites_.size()) {
+    fallback_footprints_.clear();
+    for (const auto& s : sites_) {
+      const Footprint k = footprint_for_kind(s.kind);
+      fallback_footprints_.push_back(footprint_from_size(k.east_m, k.south_m, k.height_m, s.yaw_deg));
+    }
+  }
+  // Kind-source footprints first; a readable model (or its stats.json) replaces them below.
+  for (std::size_t i = 0; i < sites_.size(); ++i) {
+    resolve_footprint(sites_[i], FootprintEvidence{}, &fallback_footprints_[i]);
+  }
   // Nothing entered yet (shell start-up sets roots before any location): stay lazy.
   if (region_id_.isEmpty()) return;
   const auto repo = effective_repo_root();
   std::map<std::string, ab::RegionBuildingsCatalog> catalogs;
+  auto bounds_of = [](const ab::MeshData& m) {
+    return ModelBounds{m.bounds_min.x, m.bounds_min.y, m.bounds_min.z,
+                       m.bounds_max.x, m.bounds_max.y, m.bounds_max.z};
+  };
   for (std::size_t i = 0; i < sites_.size(); ++i) {
     BuildingSite& site = sites_[i];
     const std::string region =
@@ -305,35 +341,45 @@ void AtlasSceneViewport::resolve_site_models() {
     FootprintEvidence ev;
     const auto lod0 = mesh_for(sm.lods.levels[0]);
     ModelBounds bounds;
-    if (lod0) {
-      bounds = {lod0->bounds_min.x, lod0->bounds_min.y, lod0->bounds_min.z,
-                lod0->bounds_max.x, lod0->bounds_max.y, lod0->bounds_max.z};
-    }
+    if (lod0) bounds = bounds_of(*lod0);
     if (lod0 && bounds.valid()) {
-      // The footprint is the mesh's own bounds, so the mesh is drawn 1:1 (fit.scale == 1).
-      ev.has_mesh_bounds = true;
-      ev.mesh_bounds = bounds;
-      const ModelFit fit = fit_model(bounds);
-      sm.centre_x = fit.centre_x;
-      sm.centre_z = fit.centre_z;
-      sm.floor_y = fit.floor_y;
-      sm.scale = fit.scale;
-      sm.radius_m = fit.radius_m;
-      sm.height_m = fit.height_m;
-      sm.mesh_ok = true;
-      site_models_[i] = std::move(sm);
-    } else {
-      // Unreadable LOD0: box fallback, sized from a per-model stats.json when there is one.
+      // LOD1/LOD2 share LOD0's origin and are drawn with its fit; where a coarser level is
+      // wider, the footprint grows to cover it so overlap and prop clearance hold at every LOD.
+      for (int level = 1; level < 3; ++level) {
+        if (!sm.lods.has(level)) continue;
+        const auto m = mesh_for(sm.lods.levels[level]);
+        if (!m) continue;
+        const ModelBounds lb = bounds_of(*m);
+        if (lb.valid()) bounds = merge_bounds(bounds, lb);
+      }
+      if (bounds.plausible()) {
+        // The footprint is the mesh's own bounds, so the mesh is drawn 1:1 (fit.scale == 1).
+        ev.has_mesh_bounds = true;
+        ev.mesh_bounds = bounds;
+        sm.bounds = bounds;
+        sm.fit = fit_model(bounds);
+        sm.mesh_ok = true;
+      } else {
+        sm.rejected = true;
+        qWarning().noquote() << "atlas scene:" << QString::fromStdString(site.id)
+                             << "model bounds" << (bounds.max_x - bounds.min_x) << "x"
+                             << (bounds.max_y - bounds.min_y) << "x" << (bounds.max_z - bounds.min_z)
+                             << "m exceed" << kMaxModelExtentM << "m; drawing its box instead";
+      }
+    }
+    if (!sm.mesh_ok) {
+      // Unreadable (or rejected) LOD0: box fallback, sized from a per-model stats.json.
       ab::ModelStats stats;
       if (ab::load_model_stats(entry.file_path, stats) &&
-          ab::stats_file_is_per_model(entry.file_path, stats.path) && stats.has_footprint()) {
+          ab::stats_file_is_per_model(entry.file_path, stats) && stats.has_footprint()) {
         ev.has_stats_size = true;
         ev.stats_x_m = stats.footprint_x_m;
         ev.stats_z_m = stats.footprint_z_m;
         ev.stats_height_m = stats.height_m;
       }
     }
-    resolve_footprint(site, ev);
+    site_models_[i] = std::move(sm);
+    resolve_footprint(site, ev, &fallback_footprints_[i]);
   }
 }
 
@@ -346,6 +392,12 @@ void AtlasSceneViewport::refresh_layout() {
                          << "(models drawn 1:1, not scaled)";
   }
   surroundings_ = build_surroundings(sites_);
+  if (surroundings_.empty() && placed_building_count() > 0) {
+    qWarning().noquote() << "atlas scene: no free ground for the street corner within reach of"
+                         << region_id_ << "(" << u_ << "," << v_ << ")";
+  }
+  // Reset must return to a framing of the current footprints, not the ones on entering.
+  home_framing_ = compute_home_framing();
 }
 
 void AtlasSceneViewport::apply_framing(const SceneFraming& framing) {
@@ -355,12 +407,25 @@ void AtlasSceneViewport::apply_framing(const SceneFraming& framing) {
   camera_.yaw_deg = framing.yaw_deg;
 }
 
-void AtlasSceneViewport::frame_location() {
+SceneFraming AtlasSceneViewport::compute_home_framing() const {
   const double aspect = (width() > 1 && height() > 1)
                             ? static_cast<double>(width()) / static_cast<double>(height())
                             : 1.6;
-  home_framing_ = frame_scene(sites_, surroundings_, camera_.fov_y_deg, aspect);
+  return frame_scene(sites_, surroundings_, camera_.fov_y_deg, aspect);
+}
+
+void AtlasSceneViewport::frame_location() {
+  home_framing_ = compute_home_framing();
   apply_framing(home_framing_);
+  place_walk_eye(nullptr);
+}
+
+void AtlasSceneViewport::place_walk_eye(const SceneLocationLink* link) {
+  Vec3 spot = walk_start_position(sites_, surroundings_);
+  if (link && link->has_walk_pos && point_clear_of_sites(link->walk_x, link->walk_z, sites_)) {
+    spot = {link->walk_x, 0.0, link->walk_z};
+  }
+  camera_.walk_pos = {spot.x, camera_.eye_height, spot.z};
 }
 
 int AtlasSceneViewport::glb_building_count() const {
@@ -379,10 +444,10 @@ std::vector<int> AtlasSceneViewport::current_lod_choices() const {
     const SiteModel& sm = site_models_[i];
     if (!sites_[i].placed || !sm.mesh_ok) continue;
     const double dx = sites_[i].east_m - eye.x;
-    const double dy = sm.height_m * 0.5 - eye.y;
+    const double dy = sm.fit.height_m * 0.5 - eye.y;
     const double dz = sites_[i].south_m - eye.z;
-    out[i] = scene_glb_lod(std::sqrt(dx * dx + dy * dy + dz * dz), sm.radius_m, lod.building_lod,
-                           sm.lods);
+    out[i] = scene_glb_lod(std::sqrt(dx * dx + dy * dy + dz * dz), sm.fit.radius_m,
+                           lod.building_lod, sm.lods);
   }
   return out;
 }
@@ -423,6 +488,7 @@ std::filesystem::path AtlasSceneViewport::resolve_world_map() const {
 void AtlasSceneViewport::reload_placements() {
   if (!sites_overridden_) {
     sites_.clear();
+    fallback_footprints_.clear();  // kind table for the freshly loaded sites
     const auto wm = resolve_world_map();
     if (!wm.empty()) load_world_map_sites(wm, region_id_.toStdString(), sites_);
   }
@@ -430,7 +496,7 @@ void AtlasSceneViewport::reload_placements() {
   refresh_layout();
 }
 
-QString AtlasSceneViewport::hud_text() const {
+QString AtlasSceneViewport::hud_text(int max_line_px) const {
   const bool is_walk = (camera_.mode == CameraMode::Walk);
   const Vec3 eye = camera_.eye_position();
   const LodDescriptor lod = lod_for_level(detail_level_, entry_zoom_, thresholds_);
@@ -448,30 +514,60 @@ QString AtlasSceneViewport::hud_text() const {
   }
   const int boxes = placed_building_count() - glb;
   if (boxes > 0) models += QStringLiteral(" · %1 box").arg(boxes);
-  QString layout = QString::fromStdString(describe_footprint_sources(count_footprint_sources(sites_)));
+  // Line 3: where the footprints came from, then the overlap report (the on-screen signal
+  // that replaced shrink-to-fit). Listed pairs drop to "+N more" until the line fits.
+  const QString sources =
+      QString::fromStdString(describe_footprint_sources(count_footprint_sources(sites_)));
+  int rejected = 0;
+  for (const auto& sm : site_models_) rejected += sm.rejected ? 1 : 0;
+  QString layout = sources;
+  if (rejected > 0) layout += QStringLiteral(" · %1 model too big (box)").arg(rejected);
   if (!overlaps_.empty()) {
-    layout += QStringLiteral(" · ") + QString::fromStdString(describe_overlaps(overlaps_));
+    hud_label_->ensurePolished();  // the style sheet sets the HUD font
+    const QFontMetrics fm(hud_label_->font());
+    for (std::size_t listed = std::max<std::size_t>(overlaps_.size(), 1);; --listed) {
+      layout = sources;
+      if (rejected > 0) layout += QStringLiteral(" · %1 model too big (box)").arg(rejected);
+      layout += QStringLiteral(" · ") + QString::fromStdString(describe_overlaps(overlaps_, listed));
+      if (max_line_px <= 0 || listed <= 1 || fm.horizontalAdvance(layout) <= max_line_px) break;
+    }
+    if (max_line_px > 0 && fm.horizontalAdvance(layout) > max_line_px) {
+      // Still too long with one pair: drop the source counts, keep the pair and its depth.
+      layout = QString::fromStdString(describe_overlaps(overlaps_, 1));
+    }
   }
-  return QStringLiteral("Street scene · %1 bldgs · %2 · %3 props · %4 · %5\n"
-                        "eye(%6, %7, %8) · yaw %9° pitch %10° · "
-                        "WASD: move · Drag: %11 · Tab: Walk/Orbit · Esc: map")
+  return QStringLiteral("Street scene · %1 bldgs · %2 · %3 props · %4\n"
+                        "eye(%5, %6, %7) · yaw %8° pitch %9° · "
+                        "WASD: move · Drag: %10 · Tab: Walk/Orbit · Esc: map\n%11")
       .arg(placed_building_count())
       .arg(models)
       .arg(static_cast<int>(surroundings_.size()))
       .arg(QString::fromStdString(lod.label))
-      .arg(layout)
       .arg(eye.x, 0, 'f', 1)
       .arg(eye.y, 0, 'f', 1)
       .arg(eye.z, 0, 'f', 1)
       .arg(camera_.yaw_deg, 0, 'f', 0)
       .arg(camera_.pitch_deg, 0, 'f', 0)
-      .arg(is_walk ? QStringLiteral("look") : QStringLiteral("orbit"));
+      .arg(is_walk ? QStringLiteral("look") : QStringLiteral("orbit"))
+      .arg(layout);
+}
+
+int AtlasSceneViewport::hud_line_budget_px() const {
+  // Viewport width less the outer layout margins (10 + 10) and the label's padding and
+  // border (8 + 8 + 1 + 1), with a little slack.
+  return std::max(120, width() - 44);
 }
 
 void AtlasSceneViewport::update_hud_labels() {
   const bool is_walk = (camera_.mode == CameraMode::Walk);
   mode_btn_->setText(is_walk ? QStringLiteral("Mode: Walk") : QStringLiteral("Mode: Orbit"));
-  hud_label_->setText(hud_text());
+  hud_label_->setText(hud_text(hud_line_budget_px()));
+  hud_label_->setMaximumWidth(std::max(120, width() - 20));
+}
+
+void AtlasSceneViewport::resizeEvent(QResizeEvent* event) {
+  QWidget::resizeEvent(event);
+  update_hud_labels();  // the overlap line is fitted to the width
 }
 
 void AtlasSceneViewport::enter_location(const QString& region_id,
@@ -507,6 +603,9 @@ void AtlasSceneViewport::apply_deep_link(const SceneLocationLink& link,
   camera_.yaw_deg = link.yaw_deg;
   camera_.pitch_deg = link.pitch_deg;
   camera_.distance = link.distance;
+  // Walk: the link's eye position when it is outside every footprint, else the street
+  // corner (never the fixed default spot, which real-size buildings now cover).
+  place_walk_eye(&link);
   update_hud_labels();
   update();
 }
@@ -522,6 +621,11 @@ SceneLocationLink AtlasSceneViewport::current_location_link() const {
   link.yaw_deg = camera_.yaw_deg;
   link.pitch_deg = camera_.pitch_deg;
   link.distance = camera_.distance;
+  if (camera_.mode == CameraMode::Walk) {
+    link.has_walk_pos = true;
+    link.walk_x = camera_.walk_pos.x;
+    link.walk_z = camera_.walk_pos.z;
+  }
   return link;
 }
 
@@ -547,6 +651,7 @@ void AtlasSceneViewport::toggle_camera_mode() {
 void AtlasSceneViewport::reset_camera() {
   camera_.reset();
   apply_framing(home_framing_);
+  place_walk_eye(nullptr);  // camera_.reset() put it on the old fixed spot (0, 1.7, 14)
   update_hud_labels();
   emit camera_mode_changed(static_cast<int>(camera_.mode));
   update();
@@ -660,14 +765,39 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
 
   const LodDescriptor lod = lod_for_level(detail_level_, entry_zoom_, thresholds_);
 
+  // A quad that crosses the near plane is clipped in 3D first: project() has no screen
+  // position for a point behind the eye, and using one smeared the street-corner pad and
+  // paths across the view when the eye stood on or over them (Walk on the pad, far entries).
+  const Vec3 clip_eye = camera_.eye_position();
+  const Vec3 clip_fwd = camera_.forward_vector();
+  const double clip_near = camera_.near_plane + 1e-3;
   auto fill_quad = [&](const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d, const QColor& col) {
-    ProjectedPoint pa = camera_.project(a, w, h);
-    ProjectedPoint pb = camera_.project(b, w, h);
-    ProjectedPoint pc = camera_.project(c, w, h);
-    ProjectedPoint pd = camera_.project(d, w, h);
-    if (!pa.visible && !pb.visible && !pc.visible && !pd.visible) return;
+    const Vec3 in[4] = {a, b, c, d};
+    double dist[4];
+    bool any_in = false;
+    bool all_in = true;
+    for (int k = 0; k < 4; ++k) {
+      dist[k] = (in[k].x - clip_eye.x) * clip_fwd.x + (in[k].y - clip_eye.y) * clip_fwd.y +
+                (in[k].z - clip_eye.z) * clip_fwd.z - clip_near;
+      any_in = any_in || dist[k] >= 0.0;
+      all_in = all_in && dist[k] >= 0.0;
+    }
+    if (!any_in) return;
     QPolygonF poly;
-    poly << QPointF(pa.x, pa.y) << QPointF(pb.x, pb.y) << QPointF(pc.x, pc.y) << QPointF(pd.x, pd.y);
+    auto emit_pt = [&](const Vec3& v) {
+      const ProjectedPoint pp = camera_.project(v, w, h);
+      poly << QPointF(pp.x, pp.y);
+    };
+    for (int k = 0; k < 4; ++k) {
+      const int n = (k + 1) % 4;
+      if (dist[k] >= 0.0) emit_pt(in[k]);
+      if (!all_in && (dist[k] >= 0.0) != (dist[n] >= 0.0)) {
+        const double t = dist[k] / (dist[k] - dist[n]);
+        emit_pt({in[k].x + (in[n].x - in[k].x) * t, in[k].y + (in[n].y - in[k].y) * t,
+                 in[k].z + (in[n].z - in[k].z) * t});
+      }
+    }
+    if (poly.size() < 3) return;
     p.setBrush(col);
     p.setPen(QPen(col.darker(130), 1.0));
     p.drawPolygon(poly);
@@ -712,156 +842,191 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
     }
   };
 
+  // Ground layer: the pad and paths lie flat on the street, under everything that stands.
   if (lod.show_surroundings) {
     for (const auto& piece : surroundings_) {
-      QColor col = surrounding_color(piece.kind);
-      draw_box(piece.x, piece.y, piece.z, piece.w, piece.h, piece.d, col, piece.yaw_deg);
-      if (piece.kind == SurroundingKind::Lamp) {
-        draw_box(piece.x, piece.y + piece.h, piece.z, 0.28, 0.22, 0.28, QColor(220, 140, 48),
-                 piece.yaw_deg);
-      }
+      if (piece.kind != SurroundingKind::Ground && piece.kind != SurroundingKind::Path) continue;
+      draw_box(piece.x, piece.y, piece.z, piece.w, piece.h, piece.d, surrounding_color(piece.kind),
+               piece.yaw_deg);
     }
   }
 
   last_frame_triangles_ = 0;
+  const Vec3 eye = camera_.eye_position();
+
+  // Standing objects (buildings, lamp, crates, curb, pavement, drain) in one painter's order
+  // from their ground boxes, so a prop in front of a wall is drawn over the wall.
+  struct Solid {
+    bool building = false;
+    std::size_t index = 0;
+  };
+  std::vector<Solid> solids;
+  std::vector<Aabb2> solid_boxes;
   if (lod.show_buildings) {
-    std::vector<std::size_t> ordered;
-    ordered.reserve(sites_.size());
-    const Vec3 eye = camera_.eye_position();
     for (std::size_t i = 0; i < sites_.size(); ++i) {
-      if (sites_[i].placed) ordered.push_back(i);
+      if (!sites_[i].placed) continue;
+      solids.push_back({true, i});
+      solid_boxes.push_back(site_aabb(sites_[i]));
     }
-    std::sort(ordered.begin(), ordered.end(), [&](std::size_t a, std::size_t b) {
-      const double da = std::hypot(sites_[a].east_m - eye.x, sites_[a].south_m - eye.z);
-      const double db = std::hypot(sites_[b].east_m - eye.x, sites_[b].south_m - eye.z);
-      return da > db;
-    });
-    const std::vector<int> lod_choice = current_lod_choices();
-
-    // Per-frame camera basis so the inner triangle loop does no trig.
-    const Vec3 fwd_v = camera_.forward_vector();
-    const Vec3 right_v = camera_.right_vector();
-    const Vec3 up_v = camera_.up_vector();
-    const double near_z = camera_.near_plane;
-
-    struct ScreenTri {
-      QPointF pts[3];
-      double depth;
-      QColor col;
-    };
-    std::vector<ScreenTri> tris;
-
-    // Draws one GLB building; false when its mesh is unavailable (caller draws the box).
-    auto draw_glb = [&](const BuildingSite& site, const SiteModel& sm, int level) -> bool {
-      if (level < 0 || !sm.mesh_ok) return false;
-      const auto mesh = mesh_for(sm.lods.levels[level]);
-      if (!mesh) return false;
-      const double yaw = site.yaw_deg * (kPi / 180.0);
-      const double cy = std::cos(yaw), sy = std::sin(yaw);
-      const std::size_t ntri = mesh->tri_material.size();
-      tris.clear();
-      tris.reserve(ntri);
-      const float* pos = mesh->positions.data();
-      for (std::size_t t = 0; t < ntri; ++t) {
-        double wx[3], wy[3], wz[3];
-        for (int k = 0; k < 3; ++k) {
-          const float* v = pos + t * 9 + static_cast<std::size_t>(k) * 3;
-          const double px = (v[0] - sm.centre_x) * sm.scale;
-          const double py = (v[1] - sm.floor_y) * sm.scale;
-          const double pz = (v[2] - sm.centre_z) * sm.scale;
-          wx[k] = site.east_m + cy * px + sy * pz;
-          wy[k] = py;
-          wz[k] = site.south_m - sy * px + cy * pz;
-        }
-        const double ux = wx[1] - wx[0], uy = wy[1] - wy[0], uz = wz[1] - wz[0];
-        const double vx = wx[2] - wx[0], vy = wy[2] - wy[0], vz = wz[2] - wz[0];
-        double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-        const double nl = std::sqrt(nx * nx + ny * ny + nz * nz);
-        if (nl < 1e-12) continue;
-        nx /= nl;
-        ny /= nl;
-        nz /= nl;
-        const ab::MeshMaterial& mat = mesh->materials[std::min<std::size_t>(
-            mesh->tri_material[t], mesh->materials.size() - 1)];
-        const double facing = nx * (eye.x - wx[0]) + ny * (eye.y - wy[0]) + nz * (eye.z - wz[0]);
-        if (facing <= 0.0) {
-          if (!mat.double_sided) continue;
-          nx = -nx;
-          ny = -ny;
-          nz = -nz;
-        }
-        ScreenTri st;
-        double zsum = 0.0;
-        double zmax = 0.0;
-        bool ok = true;
-        for (int k = 0; k < 3 && ok; ++k) {
-          const double rx = wx[k] - eye.x, ry = wy[k] - eye.y, rz = wz[k] - eye.z;
-          const double z = rx * fwd_v.x + ry * fwd_v.y + rz * fwd_v.z;
-          if (z <= near_z) {
-            ok = false;
-            break;
-          }
-          const double sx_ = rx * right_v.x + ry * right_v.y + rz * right_v.z;
-          const double sy_ = rx * up_v.x + ry * up_v.y + rz * up_v.z;
-          st.pts[k] = QPointF(w * 0.5 + (sx_ / z) * focal, h * 0.5 - (sy_ / z) * focal);
-          zsum += z;
-          zmax = std::max(zmax, z);
-        }
-        if (!ok) continue;
-        // Sort key = farthest vertex: a big wall triangle sorts behind the small door and
-        // window panels set just in front of it (a centroid key gets that wrong).
-        st.depth = zmax;
-        st.col = shade_dusk(mat, nx, ny, nz, zsum / 3.0);
-        tris.push_back(st);
+  }
+  if (lod.show_surroundings) {
+    for (std::size_t k = 0; k < surroundings_.size(); ++k) {
+      const SurroundingPiece& piece = surroundings_[k];
+      if (piece.kind == SurroundingKind::Ground || piece.kind == SurroundingKind::Path) continue;
+      Aabb2 box = piece_aabb(piece);
+      if (piece.kind == SurroundingKind::Lamp) {  // the head is wider than the post
+        box = {std::min(box.min_x, piece.x - 0.14), std::min(box.min_z, piece.z - 0.14),
+               std::max(box.max_x, piece.x + 0.14), std::max(box.max_z, piece.z + 0.14)};
       }
-      std::sort(tris.begin(), tris.end(),
-                [](const ScreenTri& a, const ScreenTri& b) { return a.depth > b.depth; });
-      for (const ScreenTri& st : tris) {
-        // A hairline in the fill colour hides anti-aliasing seams between neighbours.
-        p.setPen(QPen(st.col, 0.7));
-        p.setBrush(st.col);
-        p.drawConvexPolygon(st.pts, 3);
-      }
-      last_frame_triangles_ += static_cast<int>(tris.size());
-      return true;
-    };
-
-    for (const std::size_t si : ordered) {
-      const BuildingSite* s = &sites_[si];
-      if (si < site_models_.size() && draw_glb(*s, site_models_[si], lod_choice[si])) {
-        const ProjectedPoint label = camera_.project(
-            {s->east_m, site_models_[si].height_m + 0.6, s->south_m}, w, h);
-        if (label.visible) {
-          p.setPen(QColor(238, 226, 210));
-          p.drawText(QPointF(label.x - 40.0, label.y), QString::fromStdString(s->title));
-        }
-        continue;
-      }
-      // Box fallback (no readable GLB): walls inset, roof eaves at the footprint edge, so the
-      // box stays inside the same footprint the overlap check and the props use.
-      const QColor stone = kind_masonry(s->kind);
-      const double wall_h = s->footprint.height_m * 0.72;
-      const double wall_x = s->footprint.east_m * 0.94;
-      const double wall_z = s->footprint.south_m * 0.94;
-      draw_box(s->east_m, 0.0, s->south_m, wall_x, wall_h, wall_z, stone, 0.0);
-      if (lod.building_lod <= 1) {
-        const QColor slate(28, 36, 48);
-        draw_box(s->east_m, wall_h, s->south_m, s->footprint.east_m, s->footprint.height_m * 0.28,
-                 s->footprint.south_m, slate, 0.0);
-      }
-      if (lod.building_lod == 0) {
-        const double zf = s->south_m + wall_z * 0.5 + 0.04;
-        draw_box(s->east_m - wall_x * 0.22, 0.25, zf, 1.4, 2.4, 0.12, QColor(72, 42, 22), 0.0);
-        draw_box(s->east_m + wall_x * 0.18, 1.15, zf, 1.1, 1.5, 0.10, QColor(210, 96, 32), 0.0);
-        draw_box(s->east_m + wall_x * 0.18, 4.05, zf, 1.1, 1.5, 0.10, QColor(122, 48, 18), 0.0);
-      }
-      const ProjectedPoint label = camera_.project(
-          {s->east_m, s->footprint.height_m + 0.6, s->south_m}, w, h);
-      if (label.visible) {
-        p.setPen(QColor(226, 232, 240));
-        p.drawText(QPointF(label.x - 40.0, label.y), QString::fromStdString(s->title));
-      }
+      solids.push_back({false, k});
+      solid_boxes.push_back(box);
     }
+  }
+  const std::vector<std::size_t> order = painter_order(solid_boxes, eye.x, eye.z);
+  const std::vector<int> lod_choice = current_lod_choices();
+
+  // Per-frame camera basis so the inner triangle loop does no trig.
+  const Vec3 fwd_v = camera_.forward_vector();
+  const Vec3 right_v = camera_.right_vector();
+  const Vec3 up_v = camera_.up_vector();
+  const double near_z = camera_.near_plane;
+
+  struct ScreenTri {
+    QPointF pts[3];
+    double depth;
+    QColor col;
+  };
+  std::vector<ScreenTri> tris;
+
+  // Draws one GLB building; false when its mesh is unavailable (caller draws the box).
+  auto draw_glb = [&](const BuildingSite& site, const SiteModel& sm, int level) -> bool {
+    if (level < 0 || !sm.mesh_ok) return false;
+    const auto mesh = mesh_for(sm.lods.levels[level]);
+    if (!mesh) return false;
+    // Same transform for every LOD (they share the model origin), 1:1 metres.
+    const ModelPlacement place = model_placement(site, sm.fit);
+    const bool eye_above_ground = eye.y > 0.0;
+    const std::size_t ntri = mesh->tri_material.size();
+    tris.clear();
+    tris.reserve(ntri);
+    const float* pos = mesh->positions.data();
+    for (std::size_t t = 0; t < ntri; ++t) {
+      double wx[3], wy[3], wz[3];
+      for (int k = 0; k < 3; ++k) {
+        const float* v = pos + t * 9 + static_cast<std::size_t>(k) * 3;
+        const Vec3 w = place.apply(v[0], v[1], v[2]);
+        wx[k] = w.x;
+        wy[k] = w.y;
+        wz[k] = w.z;
+      }
+      // Wholly below the street (a sunk rock skirt's underside): hidden by the ground.
+      if (eye_above_ground && wy[0] < -0.02 && wy[1] < -0.02 && wy[2] < -0.02) continue;
+      const double ux = wx[1] - wx[0], uy = wy[1] - wy[0], uz = wz[1] - wz[0];
+      const double vx = wx[2] - wx[0], vy = wy[2] - wy[0], vz = wz[2] - wz[0];
+      double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const double nl = std::sqrt(nx * nx + ny * ny + nz * nz);
+      if (nl < 1e-12) continue;
+      nx /= nl;
+      ny /= nl;
+      nz /= nl;
+      const ab::MeshMaterial& mat = mesh->materials[std::min<std::size_t>(
+          mesh->tri_material[t], mesh->materials.size() - 1)];
+      const double facing = nx * (eye.x - wx[0]) + ny * (eye.y - wy[0]) + nz * (eye.z - wz[0]);
+      if (facing <= 0.0) {
+        if (!mat.double_sided) continue;
+        nx = -nx;
+        ny = -ny;
+        nz = -nz;
+      }
+      ScreenTri st;
+      double zsum = 0.0;
+      double zmax = 0.0;
+      bool ok = true;
+      for (int k = 0; k < 3 && ok; ++k) {
+        const double rx = wx[k] - eye.x, ry = wy[k] - eye.y, rz = wz[k] - eye.z;
+        const double z = rx * fwd_v.x + ry * fwd_v.y + rz * fwd_v.z;
+        if (z <= near_z) {
+          ok = false;
+          break;
+        }
+        const double sx_ = rx * right_v.x + ry * right_v.y + rz * right_v.z;
+        const double sy_ = rx * up_v.x + ry * up_v.y + rz * up_v.z;
+        st.pts[k] = QPointF(w * 0.5 + (sx_ / z) * focal, h * 0.5 - (sy_ / z) * focal);
+        zsum += z;
+        zmax = std::max(zmax, z);
+      }
+      if (!ok) continue;
+      // Sort key = farthest vertex: a big wall triangle sorts behind the small door and
+      // window panels set just in front of it (a centroid key gets that wrong).
+      st.depth = zmax;
+      st.col = shade_dusk(mat, nx, ny, nz, zsum / 3.0);
+      tris.push_back(st);
+    }
+    std::sort(tris.begin(), tris.end(),
+              [](const ScreenTri& a, const ScreenTri& b) { return a.depth > b.depth; });
+    for (const ScreenTri& st : tris) {
+      // A hairline in the fill colour hides anti-aliasing seams between neighbours.
+      p.setPen(QPen(st.col, 0.7));
+      p.setBrush(st.col);
+      p.drawConvexPolygon(st.pts, 3);
+    }
+    last_frame_triangles_ += static_cast<int>(tris.size());
+    return true;
+  };
+
+  // Building labels go on top of everything, after the geometry.
+  struct Label {
+    Vec3 at;
+    QString text;
+    QColor col;
+  };
+  std::vector<Label> labels;
+
+  for (const std::size_t oi : order) {
+    const Solid& solid = solids[oi];
+    if (!solid.building) {
+      const SurroundingPiece& piece = surroundings_[solid.index];
+      draw_box(piece.x, piece.y, piece.z, piece.w, piece.h, piece.d, surrounding_color(piece.kind),
+               piece.yaw_deg);
+      if (piece.kind == SurroundingKind::Lamp) {
+        draw_box(piece.x, piece.y + piece.h, piece.z, 0.28, 0.22, 0.28, QColor(220, 140, 48),
+                 piece.yaw_deg);
+      }
+      continue;
+    }
+    const std::size_t si = solid.index;
+    const BuildingSite* s = &sites_[si];
+    if (si < site_models_.size() && draw_glb(*s, site_models_[si], lod_choice[si])) {
+      labels.push_back({{s->east_m, site_models_[si].fit.height_m + 0.6, s->south_m},
+                        QString::fromStdString(s->title), QColor(238, 226, 210)});
+      continue;
+    }
+    // Box fallback (no readable GLB): walls inset, roof eaves at the footprint edge, so the
+    // box stays inside the same footprint the overlap check and the props use.
+    const QColor stone = kind_masonry(s->kind);
+    const double wall_h = s->footprint.height_m * 0.72;
+    const double wall_x = s->footprint.east_m * 0.94;
+    const double wall_z = s->footprint.south_m * 0.94;
+    draw_box(s->east_m, 0.0, s->south_m, wall_x, wall_h, wall_z, stone, 0.0);
+    if (lod.building_lod <= 1) {
+      const QColor slate(28, 36, 48);
+      draw_box(s->east_m, wall_h, s->south_m, s->footprint.east_m, s->footprint.height_m * 0.28,
+               s->footprint.south_m, slate, 0.0);
+    }
+    if (lod.building_lod == 0) {
+      const double zf = s->south_m + wall_z * 0.5 + 0.04;
+      draw_box(s->east_m - wall_x * 0.22, 0.25, zf, 1.4, 2.4, 0.12, QColor(72, 42, 22), 0.0);
+      draw_box(s->east_m + wall_x * 0.18, 1.15, zf, 1.1, 1.5, 0.10, QColor(210, 96, 32), 0.0);
+      draw_box(s->east_m + wall_x * 0.18, 4.05, zf, 1.1, 1.5, 0.10, QColor(122, 48, 18), 0.0);
+    }
+    labels.push_back({{s->east_m, s->footprint.height_m + 0.6, s->south_m},
+                      QString::fromStdString(s->title), QColor(226, 232, 240)});
+  }
+  for (const Label& label : labels) {
+    const ProjectedPoint at = camera_.project(label.at, w, h);
+    if (!at.visible) continue;
+    p.setPen(label.col);
+    p.drawText(QPointF(at.x - 40.0, at.y), label.text);
   }
 }
 

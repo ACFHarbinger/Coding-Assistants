@@ -193,6 +193,11 @@ struct SceneLocationLink {
   double yaw_deg = 32.0;
   double pitch_deg = 24.0;
   double distance = 22.0;
+  // Walk eye ground position (scene metres from the entered u/v; `wx`/`wz` in the URI, only
+  // written for Walk links). Absent: the scene picks a spot clear of the buildings.
+  bool has_walk_pos = false;
+  double walk_x = 0.0;
+  double walk_z = 0.0;
 };
 
 std::string format_scene_deep_link(const SceneLocationLink& link);

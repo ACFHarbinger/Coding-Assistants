@@ -9,11 +9,14 @@
 //
 // Footprints. Each placed building's footprint (east × south × height, metres) comes
 // from, best first:
-//   1. the LOD0 mesh bounds of its GLB (exact; the mesh is drawn 1:1, never scaled),
+//   1. the mesh bounds of its GLB: LOD0, grown to cover LOD1/LOD2 where a coarser level
+//      sticks out (they share the model origin). Exact; the mesh is drawn 1:1, never scaled.
 //   2. `footprint_metres` / `height_metres` from a per-model stats.json when the GLB
 //      cannot be read,
 //   3. the per-kind table `footprint_for_kind` (box fallback, no model).
 // A site's yaw turns the footprint (rotated AABB). Overlaps are reported, never hidden.
+// Ground: the generators put the ground at model y = 0 and may sink a rock skirt below it;
+// that skirt stays buried (see model_ground_y). Height is measured from the ground up.
 //
 // Surroundings: a 20 × 20 m street-corner pad with pavement, curb, lamp, crates and a
 // drain (the gothic street-corner trial's layout), plus paths toward nearby buildings.
@@ -85,6 +88,15 @@ struct BuildingSite {
   std::string skip_reason;
 };
 
+// Largest building extent (any axis, metres) the scene accepts from a mesh or stats.json.
+// The biggest model is ~42 m and the scene exits to the map at 110 m; a 100x unit slip
+// (2950 m) is rejected and the site falls back to its box instead of covering the scene.
+inline constexpr double kMaxModelExtentM = 250.0;
+// A model whose lowest point is below y = 0 by at most this fraction of its full height
+// has its ground at y = 0 (a sunk rock skirt); deeper than that it was not authored on
+// y = 0 (e.g. centred on the origin) and its lowest point goes on the ground instead.
+inline constexpr double kMaxBuriedFrac = 0.25;
+
 // Model-space bounds of a building mesh: glTF Y-up metres, before yaw +X = East and
 // +Z = South. Need not be centred on the model origin.
 struct ModelBounds {
@@ -97,17 +109,27 @@ struct ModelBounds {
 
   // Finite, positive X/Z extent and non-negative height.
   bool valid() const;
+  // valid() and no extent above kMaxModelExtentM.
+  bool plausible() const;
 };
 
-// How a model is put on its site: the bounds centre (x/z) goes to the site position, the
-// bounds floor (min y) to the ground, and the mesh is drawn at `scale` = 1 (real metres).
+// Smallest box holding both (LOD levels share the model origin, so this is their union).
+ModelBounds merge_bounds(const ModelBounds& a, const ModelBounds& b);
+
+// Model-space y that goes on the street plane: 0 when the model straddles y = 0 with at
+// most kMaxBuriedFrac of its height below (sunk skirt stays buried), else min_y (a model
+// above y = 0 drops onto the ground; one centred on the origin stands on its lowest point).
+double model_ground_y(const ModelBounds& bounds);
+
+// How a model is put on its site: the bounds centre (x/z) goes to the site position,
+// model_ground_y to the street plane, and the mesh is drawn at `scale` = 1 (real metres).
 struct ModelFit {
   double centre_x = 0.0;
   double centre_z = 0.0;
-  double floor_y = 0.0;
+  double floor_y = 0.0;   // model_ground_y: model y drawn at world y = 0
   double scale = 1.0;
-  double radius_m = 0.0;  // half the bounds diagonal
-  double height_m = 0.0;
+  double radius_m = 0.0;  // half the diagonal of the above-ground box
+  double height_m = 0.0;  // max_y - floor_y (above-ground height)
 };
 
 // What is known about a site's model, best first. Unset parts are ignored.
@@ -169,15 +191,40 @@ std::string footprint_source_id(FootprintSource source);
 // turned by yaw_deg: quarter turns swap the axes exactly, other angles take the rotated AABB.
 Footprint footprint_from_size(double size_x_m, double size_z_m, double height_m, double yaw_deg);
 
-// footprint_from_size of the bounds extent; height is max_y - min_y (the floor sits on y = 0).
+// footprint_from_size of the bounds extent; height is max_y - model_ground_y (above ground).
 Footprint footprint_from_bounds(const ModelBounds& bounds, double yaw_deg);
 
 // Centre/floor/radius of a model drawn 1:1 on its site.
 ModelFit fit_model(const ModelBounds& bounds);
 
-// Sets site.footprint and site.footprint_source from the best evidence: mesh bounds, then
-// stats size, then footprint_for_kind(site.kind). Returns the source used.
-FootprintSource resolve_footprint(BuildingSite& site, const FootprintEvidence& evidence);
+// Model space -> world for one fitted model on its site: centre to the site, ground to
+// y = 0, turned by the site's yaw (yaw 90 lays model +Z along +X). The street scene draws
+// every mesh vertex through apply(), so the drawn building is exactly the footprint box.
+struct ModelPlacement {
+  double east_m = 0.0;
+  double south_m = 0.0;
+  double cos_yaw = 1.0;
+  double sin_yaw = 0.0;
+  double centre_x = 0.0;
+  double centre_z = 0.0;
+  double floor_y = 0.0;
+  double scale = 1.0;
+
+  Vec3 apply(double mx, double my, double mz) const {
+    const double px = (mx - centre_x) * scale;
+    const double pz = (mz - centre_z) * scale;
+    return {east_m + cos_yaw * px + sin_yaw * pz, (my - floor_y) * scale,
+            south_m - sin_yaw * px + cos_yaw * pz};
+  }
+};
+ModelPlacement model_placement(const BuildingSite& site, const ModelFit& fit);
+
+// Sets site.footprint and site.footprint_source from the best evidence: plausible mesh
+// bounds, then a plausible stats size, then the Kind source: `fallback` as given (a
+// world-axis footprint, e.g. one a caller injected) or, when null or not positive,
+// footprint_for_kind(site.kind) turned by the site's yaw. Returns the source used.
+FootprintSource resolve_footprint(BuildingSite& site, const FootprintEvidence& evidence,
+                                  const Footprint* fallback = nullptr);
 
 struct FootprintSourceCounts {
   int mesh = 0;
@@ -238,6 +285,11 @@ std::vector<SurroundingPiece> build_surroundings(const std::vector<BuildingSite>
 // near the origin (footprint within kFrameNearM, else the nearest within kFrameReachM),
 // at their real size. The camera backs off until the group's box fits the view with
 // kFrameMarginFrac clear on every side, so a 40 m building neither fills nor overflows it.
+// When the group cannot fit before kFrameMaxDistanceM, the buildings farthest from the
+// origin are dropped one by one; if even the pad and the nearest building cannot share a
+// view (an entry 50-110 m from it), that building is framed alone, whole; a building too
+// big for any view leaves the pad alone. So whatever is framed is whole on screen;
+// framed_ids lists the buildings kept.
 inline constexpr double kFrameNearM = 25.0;
 inline constexpr double kFrameReachM = 120.0;
 inline constexpr double kFrameMinDistanceM = 18.0;
@@ -251,10 +303,29 @@ struct SceneFraming {
   double yaw_deg = 32.0;
   double pitch_deg = 26.0;
   std::vector<std::string> framed_ids;  // buildings the framing was built around
+  bool framed_pad = false;              // the street-corner pad is in the framed group
 };
 SceneFraming frame_scene(const std::vector<BuildingSite>& sites,
                          const std::vector<SurroundingPiece>& surroundings,
                          double fov_y_deg = 55.0, double aspect = 1.6);
+
+// True when the ground point (x, z) is at least padding_m outside every placed footprint.
+bool point_clear_of_sites(double x, double z, const std::vector<BuildingSite>& sites,
+                          double padding_m = kOverlapPaddingM);
+
+// Where a Walk camera stands on entering (or from a link without a usable position): on the
+// street-corner pad, which build_surroundings keeps clear of every footprint, at the pad's
+// quarter point (off the props) farthest from every footprint. Without a pad, the nearest
+// clear point to the origin. y = 0.
+Vec3 walk_start_position(const std::vector<BuildingSite>& sites,
+                         const std::vector<SurroundingPiece>& surroundings);
+
+// Painter's order for solid objects standing on the ground, given their ground boxes and
+// the eye's ground position: indices far-to-near. For two boxes with a gap on X or Z, the
+// one on the eye's side of the gap is drawn last (a separating plane proves the other
+// cannot cover it); boxes that touch or overlap fall back to centre distance. Buildings,
+// the lamp, crates and curb share one order, so a prop in front of a wall stays visible.
+std::vector<std::size_t> painter_order(const std::vector<Aabb2>& boxes, double eye_x, double eye_z);
 
 // Parses continent.regions[].buildings[] from world_map.json (JSON only).
 // Empty region_id loads every region. Returns false if the file is missing/invalid.
