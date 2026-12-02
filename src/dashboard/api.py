@@ -25,6 +25,7 @@ from src.dashboard import lore_open_questions  # Kimi Cross #299: GET /lore/open
 from src.dashboard import research_journals, research_runs  # round 11l: Research screen
 from src.dashboard import bench_api  # Bench Lab: /research/bench/*
 from src.dashboard import playtests  # Playtests tab: /playtests/*
+from src.dashboard import workbench_runs  # Workbench L2: /workbench/runs/*
 from src.dashboard.ledger import hash_model, ledger_rows
 from src.dashboard.overview import overview
 from src.dashboard.provenance_view import provenance
@@ -156,6 +157,8 @@ def _research(method: str, path: str, query: dict[str, list[str]], body: dict | 
 def claims(method: str, path: str) -> bool:
     if playtests.is_playtests(path):
         return playtests.claims(method, path)
+    if path.startswith("/workbench/"):
+        return workbench_runs.claims(method, path)
     if path.startswith("/research/"):
         return _research_claims(method, path)
     if path == "/worktrees" and method == "GET":
@@ -248,6 +251,8 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
     """Return (status, payload, content_type) or None."""
     if playtests.is_playtests(path):
         return playtests.handle(method, path, query, body)
+    if path.startswith("/workbench/"):
+        return workbench_runs.handle(method, path, query, body)
     if path.startswith("/research/"):
         return _research(method, path, query, body)
     if method == "GET" and path == "/worktrees":

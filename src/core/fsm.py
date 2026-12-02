@@ -258,3 +258,23 @@ def replay(path: str | os.PathLike, machine: str | None = None) -> dict[str | No
             continue
         out[row.get("entity")] = row["to"]
     return out
+
+
+# ------------------------------------------------------------------ machines
+
+WORKBENCH_RUN_MACHINE = Machine(
+    name="workbench_run",
+    states=("queued", "waiting_gpu", "running", "stopping", "done", "failed", "cancelled"),
+    initial="queued",
+    terminal=("done", "failed", "cancelled"),
+    transitions={
+        "queued": ("waiting_gpu", "running", "cancelled", "failed"),
+        "waiting_gpu": ("running", "cancelled", "failed"),
+        "running": ("stopping", "done", "failed", "cancelled"),
+        "stopping": ("cancelled", "done", "failed"),
+        "done": (),
+        "failed": (),
+        "cancelled": (),
+    },
+)
+
