@@ -3,7 +3,9 @@
  * one DashboardPanel already loads; optional fields stay optional so a view
  * never invents them.
  */
-import type { HubWindowPreset } from "../../../common/telemetry/orion/hubWindow";
+import { parseHubTime, windowSinceMs, type HubWindowPreset } from "../../../common/telemetry/orion/hubWindow";
+import type { OrionMark } from "../../../common/telemetry/orion/interaction";
+import type { ProvenanceKind } from "../../../common/telemetry/gauges";
 import type { AgentScorecardRow } from "../../hub/types";
 import type { ActivityCommandRun, ActivityItem } from "../types";
 
@@ -62,8 +64,32 @@ export interface TopologyData {
   wakes: TopologyWake[];
 }
 
+/**
+ * Window-aware coverage of the capped message and wake lists, computed once
+ * per window/data change by DashboardOrionTopology (`topologyCoverage`) from
+ * the unfiltered lists (the backend cap applies before the agent filter).
+ */
+export interface TopologyCoverage {
+  /**
+   * The message list is at `MESSAGE_LIST_LIMIT` and the selected window reaches
+   * before its oldest loaded row (always, in `all`): in-window messages may be
+   * missing. Counts become floors, ratios estimated, absent recency unknown.
+   */
+  messagesPartial: boolean;
+  /** Same rule for the wake list at `WAKE_LIST_LIMIT`. */
+  wakesPartial: boolean;
+  /**
+   * Epoch ms of the oldest loaded message when the list is at its cap: every
+   * message at or after it is loaded. Null when the list is below its cap
+   * (complete); Infinity when capped and no row has a parseable timestamp.
+   */
+  messagesCoverageStart: number | null;
+  /** Same as `messagesCoverageStart`, for the wake list. */
+  wakesCoverageStart: number | null;
+}
+
 /** What every registered topology view receives. */
-export interface TopologyViewContext {
+export interface TopologyViewContext extends TopologyCoverage {
   /** Data already narrowed by the right-click agent filter. */
   data: TopologyData;
   /** Unfiltered data, for share-of-workspace denominators. */
@@ -76,10 +102,6 @@ export interface TopologyViewContext {
   activity: ActivityItem[] | null;
   /** True when the activity query hit its row limit (counts are a floor). */
   activityTruncated: boolean;
-  /** True when the unfiltered message list is at `MESSAGE_LIST_LIMIT` (message counts are a floor). */
-  messagesTruncated: boolean;
-  /** True when the unfiltered wake list is at `WAKE_LIST_LIMIT` (wake counts are a floor). */
-  wakesTruncated: boolean;
   /** `hub_get_scorecard` agent rows; null until loaded, on error, or when the view does not ask. */
   scorecard: AgentScorecardRow[] | null;
 }
@@ -88,14 +110,89 @@ export interface TopologyViewContext {
  * Row caps of the lists DashboardPanel loads: `hub_list_messages` returns the
  * newest 200 rows (crates/hub store/messages/queries.rs) and `hub_list_wakes`
  * the newest 100 (store/messages/wakes.rs). A list at its cap may be missing
- * older rows, so every count built from it is a floor.
+ * rows older than its oldest loaded row.
  */
 export const MESSAGE_LIST_LIMIT = 200;
 export const WAKE_LIST_LIMIT = 100;
 
-/** A count shown as a floor (`≥ n`) when its source list hit a row cap. */
+/**
+ * The one coverage rule for a capped list. Below its cap a list is complete.
+ * At its cap it covers only rows at or after its oldest loaded `created_at`,
+ * so the window is fully covered when the window start is at or after that
+ * coverage start, and partial otherwise. `all` has no start: a capped list is
+ * always partial there.
+ */
+export function listCoverage(
+  rows: ReadonlyArray<{ created_at?: string }>,
+  limit: number,
+  windowPreset: HubWindowPreset,
+  now: number,
+): { coverageStart: number | null; partial: boolean } {
+  if (rows.length < limit) return { coverageStart: null, partial: false };
+  let coverageStart = Infinity;
+  for (const row of rows) {
+    const at = parseHubTime(row.created_at);
+    if (at !== null && at < coverageStart) coverageStart = at;
+  }
+  const since = windowSinceMs(windowPreset, now);
+  return { coverageStart, partial: since === null || since < coverageStart };
+}
+
+/** `listCoverage` for both lists. Pass the unfiltered lists: the backend cap applies before any agent filter. */
+export function topologyCoverage(
+  messages: ReadonlyArray<{ created_at?: string }>,
+  wakes: ReadonlyArray<{ created_at?: string }>,
+  windowPreset: HubWindowPreset,
+  now: number,
+): TopologyCoverage {
+  const m = listCoverage(messages, MESSAGE_LIST_LIMIT, windowPreset, now);
+  const w = listCoverage(wakes, WAKE_LIST_LIMIT, windowPreset, now);
+  return { messagesPartial: m.partial, wakesPartial: w.partial, messagesCoverageStart: m.coverageStart, wakesCoverageStart: w.coverageStart };
+}
+
+export function anyPartial(c: TopologyCoverage): boolean {
+  return c.messagesPartial || c.wakesPartial;
+}
+
+/** "messages", "wakes", "messages and wakes", or null: the lists that are partial for the window. */
+export function partialListsLabel(c: TopologyCoverage): string | null {
+  const lists = [c.messagesPartial ? "messages" : null, c.wakesPartial ? "wakes" : null].filter(Boolean);
+  return lists.length ? lists.join(" and ") : null;
+}
+
+/**
+ * True when every in-window message and wake at or after `ms` is loaded (no
+ * partial list's coverage starts after `ms`). A bucket starting at `ms` then
+ * counts exactly, and a latest loaded event at `ms` cannot be beaten by an
+ * unloaded newer row.
+ */
+export function coveredFrom(c: TopologyCoverage, ms: number): boolean {
+  const misses = (partial: boolean, start: number | null) => partial && start !== null && ms < start;
+  return !misses(c.messagesPartial, c.messagesCoverageStart) && !misses(c.wakesPartial, c.wakesCoverageStart);
+}
+
+/**
+ * Provenance of an agent's latest loaded in-window message or wake time
+ * (`at`, null when none is loaded). `measured` when nothing newer can be
+ * missing (a null `at` then means "no event in the window"); `estimated` when
+ * `at` is only a floor; `unknown` when nothing is loaded while a list is
+ * partial: render an em dash and never call the agent idle or quiet.
+ */
+export function lastSeenProvenance(c: TopologyCoverage, at: number | null): ProvenanceKind {
+  if (at === null) return anyPartial(c) ? "unknown" : "measured";
+  return coveredFrom(c, at) ? "measured" : "estimated";
+}
+
+/** A count shown as a floor (`≥ n`) when its source list is partial for the window. */
 export function floorText(count: number, floor: boolean): string {
   return `${floor ? "≥ " : ""}${count.toLocaleString()}`;
+}
+
+/** OrionMark value fields for a count: measured, or a floor (`≥ n unit`, estimated). */
+export function countFields(count: number, unit: string, floor: boolean): Pick<OrionMark, "value" | "unit" | "provenance" | "display"> {
+  return floor
+    ? { value: count, unit, provenance: "estimated", display: `${floorText(count, true)} ${unit}` }
+    : { value: count, unit, provenance: "measured" };
 }
 
 /**

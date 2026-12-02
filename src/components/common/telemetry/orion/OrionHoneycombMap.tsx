@@ -1,7 +1,7 @@
 import { useState, useId, useMemo } from "react";
 import { nocCardDenseStyle, nocPanelStyle } from "../panel";
 import { NOC_COLORS, NOC_SURFACES, NOC_TYPOGRAPHY } from "../tokens";
-import { OrionMarkHud, orionMarkProps, useOrionInteraction, type OrionMark } from "./interaction";
+import { EM_DASH, OrionMarkHud, orionMarkProps, useOrionInteraction, type OrionMark } from "./interaction";
 
 export interface HexCellData {
   col: number;
@@ -51,6 +51,18 @@ export function hexCellVisible(level: HexFilterLevel, cell: HexCellData | undefi
   if (!cell) return false;
   if (cell.status) return ALERT_STATUS.has(cell.status) || (level === "active" && cell.status === "active");
   return cell.intensity >= (level === "alert" ? 65 : 30);
+}
+
+/**
+ * The cell's value text for its aria-label and HUD: an em dash when its mark is
+ * unknown, the mark's pre-formatted `display` (e.g. a `≥ n%` floor) when set,
+ * else the intensity percentage.
+ */
+export function hexValueText(cell: HexCellData | undefined): string {
+  const intensity = cell?.intensity ?? 0;
+  const mark = cell?.mark;
+  if (mark && (mark.value === null || mark.provenance === "unknown")) return EM_DASH;
+  return mark?.display ?? `${intensity}%`;
 }
 
 export function OrionHoneycombMap({
@@ -205,7 +217,7 @@ export function OrionHoneycombMap({
                   {...orionMarkProps(data?.mark, interaction)}
                   tabIndex={0}
                   role="gridcell"
-                  aria-label={data?.service ? `${data.service} ${intensity}%` : `Cell [${cIdx},${rIdx}] ${intensity}%`}
+                  aria-label={`${data?.service ?? `Cell [${cIdx},${rIdx}]`} ${hexValueText(data)}`}
                   onMouseEnter={() => setHoveredCoord(key)}
                   onMouseLeave={() => setHoveredCoord(null)}
                   onFocus={() => setHoveredCoord(key)}
@@ -297,7 +309,7 @@ export function OrionHoneycombMap({
                   color: getCellFill(activeHoveredCell.intensity, activeHoveredCell.status),
                 }}
               >
-                {activeHoveredCell.intensity}%
+                {hexValueText(activeHoveredCell)}
               </span>
             </div>
             {activeHoveredCell.metric && (

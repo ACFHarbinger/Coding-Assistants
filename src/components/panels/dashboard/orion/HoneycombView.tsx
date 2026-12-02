@@ -2,8 +2,17 @@ import { useState } from "react";
 import { OrionHoneycombMap, type HexCellData, type HexTrajectory } from "../../../common/telemetry/orion";
 import { hubWindowLabel, inHubWindow, parseHubTime, windowSinceMs } from "../../../common/telemetry/orion/hubWindow";
 import { EM_DASH } from "../../../common/telemetry/orion/interaction";
+import type { ProvenanceKind } from "../../../common/telemetry/gauges";
 import { NOC_COLORS, NOC_SURFACES } from "../../../common/telemetry/tokens";
-import { isOpenTask, type TopologyTask, type TopologyViewContext } from "./topologyTypes";
+import {
+  anyPartial,
+  floorText,
+  isOpenTask,
+  lastSeenProvenance,
+  partialListsLabel,
+  type TopologyTask,
+  type TopologyViewContext,
+} from "./topologyTypes";
 
 export type HoneycombMode = "agents" | "tasks";
 
@@ -62,7 +71,10 @@ export function buildHoneycomb(ctx: TopologyViewContext, mode: HoneycombMode): {
   };
   messages.forEach((m) => { touch(m.from_agent, m.created_at); touch(m.to_agent, m.created_at); });
   wakes.forEach((w) => touch(w.target_agent, w.created_at));
+  // In `all` the span starts at the oldest loaded row; with a partial list the true start is earlier,
+  // so every recency there is a floor (a longer span only raises it).
   const since = spanStart(ctx, [...messages.map((m) => parseHubTime(m.created_at)), ...wakes.map((w) => parseHubTime(w.created_at))]);
+  const spanTruncated = ctx.windowPreset === "all" && anyPartial(ctx);
 
   const coords = new Map<string, [number, number]>();
   const cells = agents.map((agent, idx): HexCellData => {
@@ -71,23 +83,41 @@ export function buildHoneycomb(ctx: TopologyViewContext, mode: HoneycombMode): {
     const budget = budgets.find((b) => b.agent_id === agent.id);
     const used = budget && budget.limit_units > 0 ? (budget.spent_units / budget.limit_units) * 100 : null;
     const seen = lastSeen.get(agent.id) ?? null;
+    // unknown: no loaded in-window event while a list is partial; estimated: a newer unloaded row may exist.
+    const seenProvenance = lastSeenProvenance(ctx, seen);
+    const provenance: ProvenanceKind = seenProvenance === "measured" && spanTruncated ? "estimated" : seenProvenance;
     const intensity = recency(seen, since, ctx.now);
     const hasMetrics = metrics.some((m) => m.agent_id === agent.id);
+    // Without a loaded event and with a partial list, "ok" or "idle" would be a guess: leave the tone neutral.
     const status: HexCellData["status"] = budget?.paused
       ? "crit"
       : used !== null && used >= 90
         ? "warn"
         : seen !== null
           ? "active"
-          : hasMetrics ? "ok" : "idle";
+          : seenProvenance === "unknown" ? undefined : hasMetrics ? "ok" : "idle";
+    const metric = seen === null
+      ? seenProvenance === "unknown" ? `${EM_DASH} (no loaded events)` : EM_DASH
+      : `${new Date(seen).toLocaleString()}${seenProvenance === "estimated" ? " or later" : ""}`;
     return {
       ...pos,
       intensity,
       label: agent.display_name.slice(0, 4).toUpperCase(),
       service: agent.display_name,
       status,
-      metric: seen !== null ? new Date(seen).toLocaleString() : EM_DASH,
-      mark: { kind: "agent", id: agent.id, label: "Recency", value: intensity, unit: "%", bucket: windowLabel, provenance: "measured", agentId: agent.id, target: { kind: "agent", id: agent.id } },
+      metric,
+      mark: {
+        kind: "agent",
+        id: agent.id,
+        label: "Recency",
+        value: provenance === "unknown" ? null : intensity,
+        unit: "%",
+        bucket: windowLabel,
+        provenance,
+        ...(provenance === "estimated" ? { display: `${floorText(intensity, true)}%` } : {}),
+        agentId: agent.id,
+        target: { kind: "agent", id: agent.id },
+      },
     };
   });
 
@@ -108,6 +138,13 @@ export function buildHoneycomb(ctx: TopologyViewContext, mode: HoneycombMode): {
 export function HoneycombView({ ctx }: { ctx: TopologyViewContext }) {
   const [mode, setMode] = useState<HoneycombMode>("agents");
   const { cells, trajectories } = buildHoneycomb(ctx, mode);
+  const lists = partialListsLabel(ctx);
+  const caveats = [
+    `an agent with no loaded event reads ${EM_DASH}`,
+    ctx.windowPreset === "all" ? "recency is a floor (the span starts at the oldest loaded row)" : null,
+    ctx.messagesPartial ? "older handoffs may be missing" : null,
+  ].filter(Boolean);
+  const note = mode === "agents" && lists ? ` · only the newest ${lists} are loaded: ${caveats.join("; ")}` : "";
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
       <div role="group" aria-label="Honeycomb mode" style={{ display: "inline-flex", gap: "0.3rem" }}>
@@ -121,7 +158,7 @@ export function HoneycombView({ ctx }: { ctx: TopologyViewContext }) {
       {cells.length === 0 && <p role="status">{mode === "tasks" ? "No open tasks." : "No agents to show."}</p>}
       <OrionHoneycombMap
         title={mode === "tasks" ? "Open Task Honeycomb" : "Agent Honeycomb"}
-        subtitle={`Intensity is recency in the ${hubWindowLabel(ctx.windowPreset)}; arcs are real handoffs only`}
+        subtitle={`Intensity is recency in the ${hubWindowLabel(ctx.windowPreset)}; arcs are real handoffs only${note}`}
         cells={cells}
         trajectories={trajectories}
         metricLabel={mode === "tasks" ? "Status" : "Last event"}

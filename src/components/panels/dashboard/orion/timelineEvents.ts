@@ -83,12 +83,18 @@ export function latestAgentEvent(
   return best ? best.event() : null;
 }
 
+/**
+ * `partial` is true when the message or wake list is partial for the window
+ * (`anyPartial` of the coverage): an agent with no loaded event then gets no
+ * claim that it had none.
+ */
 export function resolveDrawerTarget(
   mark: OrionMark,
   messages: TopologyMessage[],
   wakes: TopologyWake[],
   windowPreset: HubWindowPreset,
   now: number,
+  partial: boolean,
 ): DrawerResolution {
   const target = mark.target;
   if (!target) return { kind: "empty", message: `${mark.label} has no timeline event.` };
@@ -102,7 +108,12 @@ export function resolveDrawerTarget(
   } else {
     const event = latestAgentEvent(target.id, messages, wakes, windowPreset, now);
     if (event) return { kind: "event", event };
-    return { kind: "empty", message: `No messages or wakes for ${target.id} in this window.` };
+    return {
+      kind: "empty",
+      message: partial
+        ? `No loaded messages or wakes for ${target.id} in this window. Only the newest rows are loaded, so older ones in the window may exist.`
+        : `No messages or wakes for ${target.id} in this window.`,
+    };
   }
   return { kind: "empty", message: "That record is no longer loaded." };
 }

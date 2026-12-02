@@ -10,7 +10,8 @@ export interface ConstellationNode {
   tier: 0 | 1 | 2; // 0 = core, 1 = primary satellite, 2 = outer peripheral
   angle?: number; // radians or degrees
   distance?: number; // distance from center (0 to 1)
-  status: "ok" | "warn" | "crit" | "idle" | "cyan";
+  /** `unknown` is the neutral tone for a state the loaded data cannot decide (drawn with a dashed ring). */
+  status: "ok" | "warn" | "crit" | "idle" | "cyan" | "unknown";
   metric?: string;
   metricLabel?: string;
   data?: Record<string, string | number>;
@@ -351,6 +352,7 @@ export function OrionConstellationGraph({
                   fill={isCore ? "rgba(9, 14, 26, 0.95)" : NOC_SURFACES.bgPanel}
                   stroke={statusColor}
                   strokeWidth={isFocused ? 2.5 : 1.5}
+                  strokeDasharray={node.status === "unknown" ? "3 3" : undefined}
                 />
 
                 {/* Center dot/indicator */}

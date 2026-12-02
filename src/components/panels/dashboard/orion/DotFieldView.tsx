@@ -3,7 +3,17 @@ import { hubBucketIndex, hubWindowBuckets, hubWindowLabel, inHubWindow, parseHub
 import { EM_DASH, type OrionMark, type OrionMarkTarget } from "../../../common/telemetry/orion/interaction";
 import { ProvenanceBadge, type ProvenanceKind } from "../../../common/telemetry/gauges";
 import { NOC_SURFACES } from "../../../common/telemetry/tokens";
-import { commandOwner, floorText, isGoalMessage, sameAgent, type TopologyViewContext } from "./topologyTypes";
+import {
+  anyPartial,
+  commandOwner,
+  countFields,
+  coveredFrom,
+  floorText,
+  isGoalMessage,
+  partialListsLabel,
+  sameAgent,
+  type TopologyViewContext,
+} from "./topologyTypes";
 
 export interface DotFieldCounter {
   label: string;
@@ -51,7 +61,7 @@ export function buildDotField(ctx: TopologyViewContext): { columns: string[]; ro
   const toned = activity.filter((item) => statusTone(item.status) && inWindow(item.updated_at));
 
   // The `all` span starts at the earliest event the grid or the footer counts
-  // (the oldest loaded row when a list is at its cap; the subtitle says so).
+  // (the oldest loaded row when a list is partial; the subtitle says so).
   const stamps = [
     ...winMessages.map((m) => m.created_at),
     ...winWakes.map((w) => w.created_at),
@@ -94,8 +104,9 @@ export function buildDotField(ctx: TopologyViewContext): { columns: string[]; ro
   const bodiesKnown = winMessages.every((m) => typeof m.body === "string");
   const goals = bodiesKnown ? winMessages.filter(isGoalMessage).length : 0;
   const toolCallFloor = ctx.activityTruncated || sharedUnderFilter;
-  // A list at its backend cap is missing older rows, so every bucket (and, in `all`, the span start) is a floor.
-  const listFloor = ctx.messagesTruncated || ctx.wakesTruncated;
+  // A bucket is a floor when it starts before a partial list's coverage (rows there may be missing).
+  // In `all` a partial list also truncates the span itself, so every bucket is a floor.
+  const spanTruncated = ctx.windowPreset === "all" && anyPartial(ctx);
 
   const rows: MatrixRow[] = agents.map((agent) => {
     const cells = grid.get(agent.id)!;
@@ -105,16 +116,14 @@ export function buildDotField(ctx: TopologyViewContext): { columns: string[]; ro
       values: cells.map((c) => c.count),
       tones: cells.map((c) => c.tone),
       marks: cells.map((c, idx): OrionMark => {
+        const listFloor = spanTruncated || !coveredFrom(ctx, buckets.start + idx * buckets.size);
         const floor = listFloor || (c.fromActivity && ctx.activityTruncated);
         return {
           kind: "bucket",
           id: `${agent.id}:${idx}`,
           label: c.tone === "crit" ? "Events (failure in bucket)" : c.tone === "warn" ? "Events (pause in bucket)" : "Events",
-          value: c.count,
-          unit: "events",
+          ...countFields(c.count, "events", floor),
           bucket: buckets.ranges[idx],
-          provenance: floor ? "estimated" : "measured",
-          ...(floor ? { display: `${floorText(c.count, true)} events` } : {}),
           agentId: agent.id,
           target: c.latest?.target ?? { kind: "agent", id: agent.id },
         };
@@ -128,9 +137,9 @@ export function buildDotField(ctx: TopologyViewContext): { columns: string[]; ro
     // Messages and goals are disjoint: a goal send is counted once, under Goals. Messages and Wakes
     // are not: a wake-tagged send is a kind=wake message row and a wake request, so it counts under
     // both (as on the Overview tab).
-    counted("Messages", winMessages.length - goals, ctx.messagesTruncated),
-    counted("Wakes", winWakes.length, ctx.wakesTruncated),
-    bodiesKnown ? counted("Goals", goals, ctx.messagesTruncated) : { label: "Goals", value: EM_DASH, provenance: "unknown" },
+    counted("Messages", winMessages.length - goals, ctx.messagesPartial),
+    counted("Wakes", winWakes.length, ctx.wakesPartial),
+    bodiesKnown ? counted("Goals", goals, ctx.messagesPartial) : { label: "Goals", value: EM_DASH, provenance: "unknown" },
     ctx.activity === null ? { label: "Tool calls", value: EM_DASH, provenance: "unknown" } : counted("Tool calls", commands.length, toolCallFloor),
   ];
   return { columns: buckets.labels, rows, counters };
@@ -138,7 +147,12 @@ export function buildDotField(ctx: TopologyViewContext): { columns: string[]; ro
 
 export function DotFieldView({ ctx }: { ctx: TopologyViewContext }) {
   const { columns, rows, counters } = buildDotField(ctx);
-  const capped = ctx.messagesTruncated || ctx.wakesTruncated ? " · only the newest messages or wakes are loaded; counts are floors" : "";
+  const lists = partialListsLabel(ctx);
+  const capped = !lists
+    ? ""
+    : ctx.windowPreset === "all"
+      ? ` · only the newest ${lists} are loaded: the span starts at the oldest loaded row and counts are floors`
+      : ` · only the newest ${lists} are loaded: counts are floors where the window reaches past them`;
   return (
     <OrionDotMatrixHeatmap
       title="Agent Event Field"

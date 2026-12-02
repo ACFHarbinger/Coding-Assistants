@@ -64,8 +64,8 @@ export function buildRadar(ctx: TopologyViewContext): RadarSeries[] {
         tokens: ratioMark(`${agent.id}:tokens`, "Share of tokens", pct(metric.tokens_used, totals.tokens), LIFETIME_BUCKET, "estimated", agent.id),
         calls: ratioMark(`${agent.id}:calls`, "Share of calls", pct(metric.provider_calls, totals.calls), LIFETIME_BUCKET, "measured", agent.id),
         lines: ratioMark(`${agent.id}:lines`, "Share of lines", pct(metric.lines_written, totals.lines), LIFETIME_BUCKET, "measured", agent.id),
-        // A share of a capped message list is a sample of the newest rows, not a bound: estimated, no `≥`.
-        messages: ratioMark(`${agent.id}:messages`, "Share of messages", pct(mine, winMessages.length), windowLabel, ctx.messagesTruncated ? "estimated" : "measured", agent.id),
+        // A share of a partial message list is a sample of the newest rows, not a bound: estimated, no `≥`.
+        messages: ratioMark(`${agent.id}:messages`, "Share of messages", pct(mine, winMessages.length), windowLabel, ctx.messagesPartial ? "estimated" : "measured", agent.id),
       };
       const values: Record<string, number> = {};
       for (const [key, mark] of Object.entries(marks)) values[key] = mark.value ?? 0;
@@ -103,10 +103,10 @@ export function buildRings(ctx: TopologyViewContext): RadialRing[] {
     ring("tasks", "Running tasks", NOC_COLORS.cyan, pct(running, tasks.length), `${running} / ${tasks.length} active`, taskBucket, "measured"),
     ring("budget", "Budget used", NOC_COLORS.purple, pct(spent, limit), `${spent} / ${limit} units`, "current budgets", "measured"),
     ring("cache", "Cached / used tokens", NOC_COLORS.emerald, pct(cached, used), `${cached.toLocaleString()} / ${used.toLocaleString()} tokens`, LIFETIME_BUCKET, "estimated"),
-    // A capped wake list may be missing older wakes: both counts are floors and the ratio is estimated.
+    // A wake list partial for the window may be missing older in-window wakes: both counts are floors and the ratio is estimated.
     ring("wakes", "Pending wakes", NOC_COLORS.amber, pct(pending, winWakes.length),
-      `${floorText(pending, ctx.wakesTruncated)} / ${floorText(winWakes.length, ctx.wakesTruncated)} wakes`, windowLabel,
-      ctx.wakesTruncated ? "estimated" : "measured"),
+      `${floorText(pending, ctx.wakesPartial)} / ${floorText(winWakes.length, ctx.wakesPartial)} wakes`, windowLabel,
+      ctx.wakesPartial ? "estimated" : "measured"),
   ];
 }
 
@@ -119,7 +119,7 @@ export function RadarView({ ctx }: { ctx: TopologyViewContext }) {
       )}
       <OrionRadarChart
         title="Agent Ratio Radar"
-        subtitle="Each axis is a named ratio with a real denominator; hover a vertex for provenance"
+        subtitle={`Each axis is a named ratio with a real denominator; hover a vertex for provenance${ctx.messagesPartial ? " · only the newest messages are loaded: share of messages is estimated" : ""}`}
         axes={RADAR_AXES}
         series={series}
       />
@@ -133,7 +133,7 @@ export function RingsView({ ctx }: { ctx: TopologyViewContext }) {
   return (
     <OrionRadialRingMeter
       title="Workspace Ratios"
-      subtitle="Running tasks, budget used, cached share, and pending wakes"
+      subtitle={`Running tasks, budget used, cached share, and pending wakes${ctx.wakesPartial ? " · only the newest wakes are loaded: wake counts are floors" : ""}`}
       rings={rings}
       centerLabel={lead.label}
       centerValue={lead.mark?.value === null ? EM_DASH : `${lead.percent}%`}

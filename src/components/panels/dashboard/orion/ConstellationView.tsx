@@ -5,14 +5,15 @@ import {
 } from "../../../common/telemetry/orion";
 import { hubWindowLabel, inHubWindow, LIFETIME_BUCKET, parseHubTime } from "../../../common/telemetry/orion/hubWindow";
 import { EM_DASH } from "../../../common/telemetry/orion/interaction";
-import { floorText, isGoalMessage, type TopologyMessage, type TopologyViewContext, type TopologyWake } from "./topologyTypes";
-
-/** Edge count provenance: a floor (`≥ n`, estimated) when its source list is at the backend cap. */
-function countFields(count: number, unit: string, floor: boolean) {
-  return floor
-    ? { value: count, unit, provenance: "estimated" as const, display: `${floorText(count, true)} ${unit}` }
-    : { value: count, unit, provenance: "measured" as const };
-}
+import {
+  anyPartial,
+  countFields,
+  isGoalMessage,
+  partialListsLabel,
+  type TopologyMessage,
+  type TopologyViewContext,
+  type TopologyWake,
+} from "./topologyTypes";
 
 function latest<T extends { created_at?: string }>(rows: T[]): T | undefined {
   return rows.reduce<T | undefined>((best, row) =>
@@ -45,15 +46,21 @@ export function buildConstellation(ctx: TopologyViewContext): { nodes: Constella
   const nodes: ConstellationNode[] = agents.map((agent, idx) => {
     const metric = metrics.find((m) => m.agent_id === agent.id);
     const budget = budgets.find((b) => b.agent_id === agent.id);
-    const status: ConstellationNode["status"] = budget?.paused ? "crit" : activeIds.has(agent.id) ? "cyan" : "idle";
+    // A loaded in-window event proves activity; its absence proves quiet only when both lists cover the window.
+    const state = budget?.paused ? "paused" : activeIds.has(agent.id) ? "active" : anyPartial(ctx) ? "unknown" : "quiet";
     return {
       id: agent.id,
       label: agent.display_name,
-      role: budget?.paused ? "Paused by budget" : activeIds.has(agent.id) ? `Active (${windowLabel})` : `Quiet (${windowLabel})`,
+      role: {
+        paused: "Paused by budget",
+        active: `Active (${windowLabel})`,
+        unknown: `No loaded events (${windowLabel}; older rows not loaded)`,
+        quiet: `Quiet (${windowLabel})`,
+      }[state],
       tier: 1,
       angle: (idx * 360) / Math.max(1, agents.length),
       distance: 0.62,
-      status,
+      status: ({ paused: "crit", active: "cyan", unknown: "unknown", quiet: "idle" } as const)[state],
       metric: metric ? `${metric.provider_calls.toLocaleString()} calls` : EM_DASH,
       metricLabel: "Provider calls",
       data: {
@@ -98,7 +105,7 @@ export function buildConstellation(ctx: TopologyViewContext): { nodes: Constella
         kind: "message",
         id,
         label: goal ? "Goals" : "Messages",
-        ...countFields(rows.length, goal ? "goals" : "messages", ctx.messagesTruncated),
+        ...countFields(rows.length, goal ? "goals" : "messages", ctx.messagesPartial),
         bucket: windowLabel,
         agentId: from,
         target: last?.id ? { kind: "message", id: last.id } : null,
@@ -122,7 +129,7 @@ export function buildConstellation(ctx: TopologyViewContext): { nodes: Constella
         kind: "wake",
         id: `wake:${to}`,
         label: "Wakes",
-        ...countFields(rows.length, "wakes", ctx.wakesTruncated),
+        ...countFields(rows.length, "wakes", ctx.wakesPartial),
         bucket: windowLabel,
         agentId: to,
         target: last?.id ? { kind: "wake", id: last.id } : null,
@@ -134,10 +141,12 @@ export function buildConstellation(ctx: TopologyViewContext): { nodes: Constella
 
 export function ConstellationView({ ctx }: { ctx: TopologyViewContext }) {
   const { nodes, edges } = buildConstellation(ctx);
+  const lists = partialListsLabel(ctx);
+  const note = lists ? ` · only the newest ${lists} are loaded: edge counts are floors and older edges may be missing` : "";
   return (
     <OrionConstellationGraph
       title="Live Workspace Constellation"
-      subtitle={`Agents, messages, goals, and Hub wakes · ${hubWindowLabel(ctx.windowPreset)}`}
+      subtitle={`Agents, messages, goals, and Hub wakes · ${hubWindowLabel(ctx.windowPreset)}${note}`}
       nodes={nodes}
       edges={edges}
     />

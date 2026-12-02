@@ -24,7 +24,7 @@ import { BubbleLayout, BubbleReadout, MeasureToggle } from "../dashboard/orion/B
 import { OrionTimelineDrawer } from "../dashboard/orion/OrionTimelineDrawer";
 import { scorecardReadoutRows } from "../dashboard/orion/scorecardReadout";
 import { resolveDrawerTarget, type DrawerResolution } from "../dashboard/orion/timelineEvents";
-import type { TopologyMessage, TopologyMetric, TopologyWake } from "../dashboard/orion/topologyTypes";
+import { anyPartial, topologyCoverage, type TopologyMessage, type TopologyMetric, type TopologyWake } from "../dashboard/orion/topologyTypes";
 import type { AgentRecord, BudgetStatus, ScorecardView } from "../hub/types";
 
 // The readout rows live with the Work dashboard bubbles, which use the same scorecard row.
@@ -39,7 +39,13 @@ export function UsageOrionSection({ agents, children }: { agents: AgentRecord[];
       invoke<TopologyMessage[]>("hub_list_messages", { to: null, status: null }),
       invoke<TopologyWake[]>("hub_list_wakes", { target: null, pendingOnly: false }),
     ])
-      .then(([messages, wakes]) => setDrawer(resolveDrawerTarget(mark, messages ?? [], wakes ?? [], "all", Date.now())))
+      .then(([rawMessages, rawWakes]) => {
+        const messages = rawMessages ?? [];
+        const wakes = rawWakes ?? [];
+        const now = Date.now();
+        // A capped list is always partial in `all`, so the drawer must not claim "no messages or wakes".
+        setDrawer(resolveDrawerTarget(mark, messages, wakes, "all", now, anyPartial(topologyCoverage(messages, wakes, "all", now))));
+      })
       .catch((e) => setDrawer({ kind: "empty", message: String(e) }));
   }, []);
   const value = useMemo<OrionInteraction>(() => ({ agentFilter, setAgentFilter, openMark }), [agentFilter, openMark]);

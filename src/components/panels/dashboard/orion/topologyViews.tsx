@@ -5,6 +5,14 @@
  * `TopologyViewContext`, gives each live mark an `OrionMark`, and append one
  * entry here. The shell supplies the window, the right-click agent filter,
  * the D1 drawer, and the interaction provider.
+ *
+ * `ctx.data.messages` and `ctx.data.wakes` are capped lists. Anything built
+ * from them takes its provenance from the window-aware coverage on the ctx
+ * (`messagesPartial`, `wakesPartial`, and the coverage starts): counts use
+ * `countFields` / `floorText` (a `≥ n` floor, estimated, when partial),
+ * ratios become estimated without `≥`, a bucket uses `coveredFrom(ctx,
+ * bucketStart)`, and an agent's last-seen uses `lastSeenProvenance` (unknown
+ * reads as an em dash and is never toned idle or quiet).
  */
 import type { ReactNode } from "react";
 import { BubbleView } from "./BubbleView";

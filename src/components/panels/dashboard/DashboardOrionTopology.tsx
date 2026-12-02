@@ -14,10 +14,10 @@ import { resolveDrawerTarget, type DrawerResolution } from "./orion/timelineEven
 import { TOPOLOGY_VIEWS } from "./orion/topologyViews";
 import { useScorecardRows } from "./orion/scorecardReadout";
 import {
+  anyPartial,
   filterActivity,
   filterTopologyData,
-  MESSAGE_LIST_LIMIT,
-  WAKE_LIST_LIMIT,
+  topologyCoverage,
   type TopologyData,
   type TopologyViewContext,
 } from "./orion/topologyTypes";
@@ -42,12 +42,15 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
   const view = TOPOLOGY_VIEWS.find((v) => v.id === activeView) ?? TOPOLOGY_VIEWS[0];
   const activity = useWindowActivity(Boolean(view.needsActivity), windowPreset, now, agentFilter);
   const scorecard = useScorecardRows(Boolean(view.needsScorecard), refreshedAt);
+  // The one window-aware coverage rule for the capped lists, judged on the unfiltered
+  // lists (the backend cap applies before the agent filter). Every view reads it from ctx.
+  const coverage = useMemo(() => topologyCoverage(messages, wakes, windowPreset, now), [messages, wakes, windowPreset, now]);
 
   const interaction = useMemo<OrionInteraction>(() => ({
     agentFilter,
     setAgentFilter,
     openMark: (mark: OrionMark) => {
-      const resolution = resolveDrawerTarget(mark, messages, wakes, windowPreset, now);
+      const resolution = resolveDrawerTarget(mark, messages, wakes, windowPreset, now, anyPartial(coverage));
       if (resolution.kind === "task") {
         if (onOpenTask) onOpenTask(resolution.taskId);
         else setDrawer({ kind: "empty", message: "Open the Task Timeline tab to see this task." });
@@ -55,7 +58,7 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
       }
       setDrawer(resolution);
     },
-  }), [agentFilter, messages, wakes, windowPreset, now, onOpenTask]);
+  }), [agentFilter, messages, wakes, windowPreset, now, coverage, onOpenTask]);
 
   const ctx: TopologyViewContext = {
     data: filterTopologyData({ agents, metrics, budgets, tasks, messages, wakes }, agentFilter, view.filterKeepsPeers),
@@ -66,9 +69,7 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
     // Narrowed here as well as in the query, so a stale unfiltered response never leaks through.
     activity: filterActivity(activity.items, agentFilter),
     activityTruncated: activity.truncated,
-    // Judged on the unfiltered lists: the backend cap applies before the agent filter.
-    messagesTruncated: messages.length >= MESSAGE_LIST_LIMIT,
-    wakesTruncated: wakes.length >= WAKE_LIST_LIMIT,
+    ...coverage,
     scorecard,
   };
   const filterLabel = agentFilter ? agents.find((a) => a.id === agentFilter)?.display_name ?? agentFilter : null;
