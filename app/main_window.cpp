@@ -27,6 +27,7 @@
 #include <utility>
 
 #include "dashboard/app/extract_screen.hpp"
+#include "dashboard/app/launcher_server_control.hpp"
 #include "dashboard/app/placeholder_screen.hpp"
 #include "dashboard/core/layout_keys.hpp"
 #include "dashboard/core/theme.hpp"
@@ -55,6 +56,7 @@
 #include "dashboard/screens/research/register.hpp"
 #include "dashboard/screens/workbench/register.hpp"
 #include "dashboard/screens/telemetry/register.hpp"
+#include "dashboard/screens/server/register.hpp"
 #include "dashboard/screens/bench_review/register.hpp"
 #include "dashboard/screens/report/report_screen.hpp"
 #include "dashboard/screens/review/review_screen.hpp"
@@ -143,8 +145,9 @@ MainWindow::MainWindow(ApiClient* api,
   }
   build_ui();
 
-  // Register lazy factories for all 24 native screens so first paint only
+  // Register lazy factories for all 25 native screens so first paint only
   // instantiates the active screen (< 1 s startup target).
+  server_control_ = std::make_shared<LauncherServerControl>(launcher_);
   register_default_screens();
 
   const std::string saved_theme =
@@ -253,6 +256,9 @@ void MainWindow::register_default_screens() {
   reg(desc_or("telemetry", "Command Telemetry", "Command & Telemetry",
               "Dense live view: GPU slots, job queue, HPO studies, bench trends, agent bus (read-only)"),
       []() { return telemetry::create_telemetry_screen(); });
+  reg(desc_or("server", "Server", "Command & Telemetry",
+              "Start, stop and attach the loopback control server: health, PID, uptime, live log"),
+      [this]() { return server::create_server_screen(stack_, server_control_); });
   reg(desc_or("report", "Report", "Command & Telemetry", "Exportable pipeline reports"),
       []() { return std::make_unique<report::ReportScreen>(); });
 
@@ -497,7 +503,7 @@ void MainWindow::build_ui() {
   footer_status_ = new QLabel("Ready", this);
   statusBar()->addWidget(footer_status_, 1);
 
-  // Global window shortcuts (#250): active across all 24 screens.
+  // Global window shortcuts (#250): active across all 25 screens.
   auto bind_shortcut = [this](const QKeySequence& seq, auto&& fn) {
     auto* sc = new QShortcut(seq, this);
     sc->setContext(Qt::WindowShortcut);

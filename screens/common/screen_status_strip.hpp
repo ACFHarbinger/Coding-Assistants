@@ -1,7 +1,7 @@
 #pragma once
 
 // Shared loading / empty / error status strip for every dashboard screen
-// (#252). One visual language across all 24 screens: a busy indicator and
+// (#252). One visual language across all 25 screens: a busy indicator and
 // text while fetching, a plain-language empty state that says what to do
 // next, and a clear error with an optional Retry button. Screens call
 // setLoading() before a fetch batch and clear()/set the next state when a

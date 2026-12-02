@@ -18,6 +18,7 @@
 #include "dashboard/core/settings_store.hpp"
 #include "dashboard/core/url_policy.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
+#include "dashboard/screens/server/server_core.hpp"
 
 int main(int argc, char* argv[]) {
   QElapsedTimer startup_timer;
@@ -106,6 +107,15 @@ int main(int argc, char* argv[]) {
   }
 
   rp::dashboard::ApiClient api(data_root);
+  // The Server screen (lane 29) persists its launch form under server.*; aim
+  // the API client at the saved loopback endpoint unless the operator pinned
+  // one via ROGUE_PLAY_CONTROL_URL.
+  const rp::dashboard::server::ServerFormState server_form =
+      rp::dashboard::server::load_server_form(&settings);
+  if (!qEnvironmentVariableIsSet("ROGUE_PLAY_CONTROL_URL")) {
+    api.set_base_url("http://" + server_form.options.host + ":" +
+                     std::to_string(server_form.options.port));
+  }
   const auto& url = api.base_url();
 
   std::optional<rp::dashboard::NavigationRequest> initial_nav;
@@ -117,6 +127,7 @@ int main(int argc, char* argv[]) {
   }
 
   rp::dashboard::ServerLauncher launcher(repo_root, url.host, url.port, data_root);
+  launcher.set_options(server_form.options);
   rp::dashboard::MainWindow window(&api, &settings, &launcher, data_root.string(), repo_root.string(),
                               initial_nav);
 
@@ -136,7 +147,11 @@ int main(int argc, char* argv[]) {
   }
 
   window.show();
-  if (!parser.isSet(no_autostart) && !parser.isSet(smoke_exit)) {
+  // Lane 29: auto-start is opt-in via the Server screen's persisted setting
+  // (default off); --no-autostart still forces it off for this run.
+  const bool auto_start_server =
+      server_form.auto_start && !parser.isSet(no_autostart) && !parser.isSet(smoke_exit);
+  if (auto_start_server) {
     // Defer server launch by one event-loop turn so the window paints immediately.
     QTimer::singleShot(0, &launcher, &rp::dashboard::ServerLauncher::ensure_running);
   } else if (!parser.isSet(smoke_exit)) {

@@ -2,6 +2,7 @@
 
 #include <arpa/inet.h>
 #include <cerrno>
+#include <cctype>
 #include <csignal>
 #include <cstdlib>
 #include <fcntl.h>
@@ -254,9 +255,56 @@ void remove_server_pid_file_if_matches(const std::filesystem::path& pid_path, in
   }
 }
 
+ServerPidInfo peek_server_pid_file(const std::filesystem::path& pid_path) {
+  ServerPidInfo info;
+  if (pid_path.empty()) return info;
+  std::error_code ec;
+  if (!std::filesystem::exists(pid_path, ec)) return info;
+  info.existed = true;
+  std::ifstream in(pid_path);
+  std::string endpoint;
+  if (in) {
+    in >> info.pid;
+    in >> endpoint;
+  }
+  const auto colon = endpoint.rfind(':');
+  if (colon != std::string::npos) {
+    info.host = endpoint.substr(0, colon);
+    try {
+      info.port = std::stoi(endpoint.substr(colon + 1));
+    } catch (...) {
+      info.port = 0;
+    }
+  }
+  info.alive = info.pid > 1 && is_pid_alive_control_server(info.pid);
+  return info;
+}
+
+bool is_loopback_host(const std::string& host) {
+  // Same loopback set the control-URL policy accepts (url_policy.cpp).
+  std::string lower = host;
+  for (char& c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  return lower == "127.0.0.1" || lower == "localhost";
+}
+
+std::string validate_server_launch_options(const ServerLaunchOptions& options) {
+  if (!is_loopback_host(options.host)) {
+    return "Host must be loopback (127.0.0.1 or localhost), not " + options.host;
+  }
+  if (options.port < 1 || options.port > 65535) {
+    return "Port must be in 1..65535, not " + std::to_string(options.port);
+  }
+  if (options.cpu_job_cap < 1 || options.cpu_job_cap > 64) {
+    return "CPU job cap must be in 1..64, not " + std::to_string(options.cpu_job_cap);
+  }
+  if (options.session_kind != "loopback" && options.session_kind != "ssh-forwarded") {
+    return "Session kind must be loopback or ssh-forwarded, not " + options.session_kind;
+  }
+  return {};
+}
+
 ServerLaunchSpec build_server_launch_spec(const std::filesystem::path& repo_root,
-                                          const std::string& host,
-                                          int port,
+                                          const ServerLaunchOptions& options,
                                           const std::string& python_exe) {
   ServerLaunchSpec spec;
   spec.program = python_exe.empty() ? "python3" : python_exe;
@@ -265,15 +313,31 @@ ServerLaunchSpec build_server_launch_spec(const std::filesystem::path& repo_root
       "src.main",
       "serve",
       "--host",
-      host,
+      options.host,
       "--port",
-      std::to_string(port),
+      std::to_string(options.port),
+      "--cpu-job-cap",
+      std::to_string(options.cpu_job_cap),
+      "--session-kind",
+      options.session_kind,
   };
   spec.working_directory = repo_root;
   spec.pythonpath = (repo_root / "control").string();
-  spec.host = host;
-  spec.port = port;
+  spec.host = options.host;
+  spec.port = options.port;
+  spec.cpu_job_cap = options.cpu_job_cap;
+  spec.session_kind = options.session_kind;
   return spec;
+}
+
+ServerLaunchSpec build_server_launch_spec(const std::filesystem::path& repo_root,
+                                          const std::string& host,
+                                          int port,
+                                          const std::string& python_exe) {
+  ServerLaunchOptions options;
+  options.host = host;
+  options.port = port;
+  return build_server_launch_spec(repo_root, options, python_exe);
 }
 
 }  // namespace rp::dashboard

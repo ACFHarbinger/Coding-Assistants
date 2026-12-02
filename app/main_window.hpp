@@ -31,6 +31,7 @@
 #include "dashboard/core/command_palette.hpp"
 #include "dashboard/core/screen.h"
 #include "dashboard/core/settings_store.hpp"
+#include "dashboard/screens/server/server_core.hpp"
 
 namespace rp::dashboard {
 
@@ -143,6 +144,8 @@ class MainWindow : public QMainWindow {
   ApiClient* api_ = nullptr;
   SettingsStore* settings_ = nullptr;
   ServerLauncher* launcher_ = nullptr;
+  // Qt-free control surface handed to the Server screen (lane 29).
+  std::shared_ptr<server::ServerControl> server_control_;
   std::string data_root_;
   std::string repo_root_;
   std::string current_theme_ = "velvet";

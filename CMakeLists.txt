@@ -113,6 +113,7 @@ add_subdirectory(screens/economy)
 add_subdirectory(screens/playtests)
 add_subdirectory(screens/bus)
 add_subdirectory(screens/telemetry)
+add_subdirectory(screens/server)
 add_subdirectory(screens/report)
 add_subdirectory(screens/crawl)
 add_subdirectory(screens/blind)
@@ -161,6 +162,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     app/command_palette_dialog.hpp
     app/extract_screen.cpp
     app/extract_screen.hpp
+    app/launcher_server_control.cpp
+    app/launcher_server_control.hpp
     app/main_window.cpp
     app/main_window.hpp
     app/placeholder_screen.cpp
@@ -189,6 +192,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     research_qt
     workbench_qt
     telemetry_qt
+    server_qt
     bench_review_qt
     library_qt
     curate_qt
@@ -225,6 +229,15 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     target_compile_options(dashboard_gui_smoke PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME dashboard_gui_smoke COMMAND dashboard_gui_smoke)
     set_tests_properties(dashboard_gui_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    # Lane 29: start/attach/stop/crash-restart of the control server child
+    # process against a fake `src.main` (skips when python3 is absent).
+    add_executable(dashboard_server_launcher_test test/server_launcher_test.cpp)
+    target_link_libraries(dashboard_server_launcher_test PRIVATE dashboard_shell)
+    target_compile_options(dashboard_server_launcher_test PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME dashboard_server_launcher_test COMMAND dashboard_server_launcher_test)
+    set_tests_properties(dashboard_server_launcher_test PROPERTIES
+                         ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
 
     # #257: Offscreen end-to-end test over seeded throwaway sandbox flows on a spare port.
     add_executable(dashboard_sandbox_e2e test/sandbox_e2e_test.cpp)
