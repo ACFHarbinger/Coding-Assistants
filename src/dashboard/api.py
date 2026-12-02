@@ -29,6 +29,7 @@ from src.dashboard import playtests  # Playtests tab: /playtests/*
 from src.dashboard import workbench_runs  # Workbench L2: /workbench/runs/*
 from src.dashboard import bench_review  # REQUESTS lane 1: read-only /bench-review/*
 from src.dashboard import bus as agent_bus  # Agent Bus panel: GET /bus/claims
+from src.dashboard import viz_data  # Insights pages: read-only GET /research/viz/*
 from src.dashboard.ledger import hash_model, ledger_rows
 from src.dashboard.overview import overview
 from src.dashboard.provenance_view import provenance
@@ -69,6 +70,7 @@ _CHANGES_DIFF = re.compile(r"^/lore/changes/([^/]+)/diff$")  # Mistral Cross #31
 _R_JOURNAL = re.compile(r"^/research/journals/([a-z0-9][a-z0-9-]{0,63})(?:/(sessions|rows))?$")
 _R_JOB = re.compile(r"^/research/runs/jobs/([a-f0-9]{32})(/cancel)?$")
 _R_RUN = re.compile(r"^/research/runs/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})(?:/(image|graph|t1))?$")
+_R_VIZ = re.compile(r"^/research/viz/(summary|flows|network|machines|activity|scores|diverging|radar|bubbles)$")
 _HPO_NAME = r"[A-Za-z0-9][A-Za-z0-9_.-]{0,80}"
 _HPO_STUDY = re.compile(rf"^/hpo/studies/({_HPO_NAME})$")
 _HPO_FILES = re.compile(rf"^/hpo/studies/({_HPO_NAME})/trials/(\d+)/files$")
@@ -89,6 +91,8 @@ def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
 def _research_claims(method: str, path: str) -> bool:
     if path.startswith("/research/bench/"):
         return bench_api.claims(method, path)
+    if _R_VIZ.fullmatch(path):
+        return method == "GET"
     if path == "/research/journals":
         return method == "GET"
     journal = _R_JOURNAL.fullmatch(path)
@@ -114,6 +118,9 @@ def _research(method: str, path: str, query: dict[str, list[str]], body: dict | 
     json_type = "application/json; charset=utf-8"
     if path.startswith("/research/bench/"):
         return bench_api.handle(method, path, query, body)
+    viz = _R_VIZ.fullmatch(path)
+    if viz:
+        return (200, viz_data.build(viz.group(1), query), json_type) if method == "GET" else None
     if method == "GET" and path == "/research/journals":
         return 200, research_journals.list_journals(), json_type
     journal = _R_JOURNAL.fullmatch(path)
