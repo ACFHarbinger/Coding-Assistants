@@ -98,6 +98,39 @@ int main() {
              v.int_or("w") == 100 && v.int_or("rotate") == 90,
          "edit payload");
 
+  // Workbench L2 job list, detail stream, status tones, and launch payload.
+  expect(classify_job_status("done") == StatusTone::Ok, "done -> Ok");
+  expect(classify_job_status("failed") == StatusTone::Error, "failed -> Error");
+  expect(classify_job_status("cancelled") == StatusTone::Error, "cancelled -> Error");
+  expect(classify_job_status("waiting_gpu") == StatusTone::Warn, "waiting_gpu -> Warn");
+
+  std::vector<WorkbenchJobRecord> wb_jobs;
+  expect(parse_workbench_jobs_json(
+             R"({"runs":[{"id":"0123456789abcdef","kind":"solver","name":"alns_1",
+                          "status":"running","gpu":false,"gpu_slot":null,"checkpoint_count":0}]})",
+             wb_jobs) &&
+             wb_jobs.size() == 1 && wb_jobs[0].kind == "solver" && !wb_jobs[0].is_terminal(),
+         "parse workbench jobs list");
+
+  WorkbenchJobRecord wb_detail;
+  WorkbenchJobStream wb_stream;
+  expect(parse_workbench_job_detail_json(
+             R"({"id":"0123456789abcdef","kind":"comfyui","name":"dry_1","status":"done",
+                 "gpu":true,"gpu_slot":0,"checkpoint_count":1,
+                 "next_log_seq":1,"next_metric_seq":1,"next_checkpoint_seq":1,
+                 "logs":[{"seq":1,"stream":"stdout","line":"ok"}],
+                 "metrics":[{"seq":1,"step":3,"values":{"score":0.85}}],
+                 "checkpoints":[{"seq":1,"path":"/tmp/ckpt.safetensors"}]})",
+             wb_detail, wb_stream) &&
+             wb_detail.is_terminal() && wb_stream.log_lines.size() == 1 &&
+             wb_stream.metric_lines.size() == 1 && wb_stream.checkpoint_paths.size() == 1,
+         "parse workbench job detail stream");
+
+  expect(rp::dashboard::json_lite::parse(
+             build_workbench_job_payload("solver", "vrp_1", false, 0, true, {"list"}), v) &&
+             v.string_or("kind") == "solver" && v.string_or("name") == "vrp_1",
+         "workbench job launch payload");
+
   std::cout << "jobs_core_tests: ALL PASS\n";
   return 0;
 }

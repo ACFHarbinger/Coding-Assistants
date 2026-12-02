@@ -3,6 +3,7 @@
 // Qt 6 Widgets Job Queue screen (#222): queue art jobs, filter/search jobs,
 // inspect/attach PNG, crop/rotate/undo, rate 1-5, Keep/Reject, and probe ComfyUI.
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QLabel>
 #include <QLineEdit>
@@ -12,6 +13,8 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QSplitter>
+#include <QTabWidget>
+#include <QTimer>
 #include <QWidget>
 
 #include <functional>
@@ -47,6 +50,7 @@ class JobQueueWidget : public QWidget {
   void select_job(const std::string& job_id);
 
   const std::vector<JobRecord>& jobs() const { return jobs_; }
+  const std::vector<WorkbenchJobRecord>& workbench_jobs() const { return wb_jobs_; }
   const std::string& selected_job_id() const { return selected_id_; }
   void reset_layout_state();
   QSplitter* splitter() const { return splitter_; }
@@ -75,6 +79,11 @@ class JobQueueWidget : public QWidget {
   void reject_selected();
   void probe_comfy();
   void queue_job();
+  void load_workbench_jobs();
+  void refresh_workbench_list();
+  void poll_selected_workbench_job(bool reset_cursors);
+  void launch_workbench_job();
+  void stop_selected_workbench_job();
   void set_feedback(const QString& msg, bool is_error);
   const JobRecord* find_selected() const;
 
@@ -85,7 +94,12 @@ class JobQueueWidget : public QWidget {
 
   std::vector<std::string> workflows_;
   std::vector<JobRecord> jobs_;
+  std::vector<WorkbenchJobRecord> wb_jobs_;
   std::string selected_id_;
+  std::string selected_wb_id_;
+  int wb_log_seq_ = 0;
+  int wb_metric_seq_ = 0;
+  int wb_ckpt_seq_ = 0;
   JobFilter filter_ = JobFilter::All;
 
   // Left: Queue form.
@@ -125,6 +139,18 @@ class JobQueueWidget : public QWidget {
   QPushButton* reject_btn_ = nullptr;
   QPushButton* probe_btn_ = nullptr;
   QLabel* comfy_output_ = nullptr;
+
+  // Bottom: Workbench L2 Runs (solver / comfyui / train / finetune).
+  QComboBox* wb_kind_combo_ = nullptr;
+  QLineEdit* wb_name_edit_ = nullptr;
+  QCheckBox* wb_gpu_check_ = nullptr;
+  QSpinBox* wb_slot_spin_ = nullptr;
+  QCheckBox* wb_dry_run_check_ = nullptr;
+  QListWidget* wb_runs_list_ = nullptr;
+  QPlainTextEdit* wb_logs_view_ = nullptr;
+  QListWidget* wb_metrics_list_ = nullptr;
+  QListWidget* wb_ckpts_list_ = nullptr;
+  QTimer* wb_poll_timer_ = nullptr;
 };
 
 #if RP_JOBS_HAS_SCREEN_IFACE

@@ -60,6 +60,33 @@ struct CropEditParams {
   std::optional<int> rotate;  // 0, 90, 180, 270
 };
 
+struct WorkbenchJobRecord {
+  std::string id;
+  std::string kind;
+  std::string name;
+  std::string status;
+  bool gpu = false;
+  int gpu_slot = -1;
+  int latest_step = -1;
+  int checkpoint_count = 0;
+  std::string created_at;
+  std::string error;
+
+  std::string short_id() const { return id.size() > 8 ? id.substr(0, 8) : id; }
+  bool is_terminal() const {
+    return status == "done" || status == "failed" || status == "cancelled";
+  }
+};
+
+struct WorkbenchJobStream {
+  std::vector<std::string> log_lines;
+  std::vector<std::string> metric_lines;
+  std::vector<std::string> checkpoint_paths;
+  int next_log_seq = 0;
+  int next_metric_seq = 0;
+  int next_checkpoint_seq = 0;
+};
+
 bool parse_workflows_json(std::string_view json,
                           std::vector<std::string>& out,
                           std::string* error_out = nullptr);
@@ -67,6 +94,13 @@ bool parse_jobs_list_json(std::string_view json,
                           std::vector<JobRecord>& out,
                           std::string* error_out = nullptr);
 bool parse_job_json(std::string_view json, JobRecord& out, std::string* error_out = nullptr);
+bool parse_workbench_jobs_json(std::string_view json,
+                               std::vector<WorkbenchJobRecord>& out,
+                               std::string* error_out = nullptr);
+bool parse_workbench_job_detail_json(std::string_view json,
+                                     WorkbenchJobRecord& out,
+                                     WorkbenchJobStream& stream_out,
+                                     std::string* error_out = nullptr);
 
 StatusTone classify_job_status(std::string_view status);
 std::vector<JobRecord> filter_jobs(const std::vector<JobRecord>& jobs,
@@ -81,5 +115,11 @@ std::string build_create_job_payload(const std::string& workflow,
 std::string build_edit_job_payload(const CropEditParams& params);
 std::string build_rating_payload(int overseer_rating, const std::string& note);
 std::string build_decision_payload(const std::string& decision, const std::string& note);
+std::string build_workbench_job_payload(const std::string& kind,
+                                        const std::string& name,
+                                        bool gpu,
+                                        int gpu_slot,
+                                        bool dry_run,
+                                        const std::vector<std::string>& overrides);
 
 }  // namespace rp::dashboard::jobs

@@ -63,12 +63,13 @@ void TrainingWidget::reload() {
                                               "training setup to populate it."));
     }
   });
+  load_workbench_runs();
 }
 
 void TrainingWidget::build_ui() {
   auto* root = new QVBoxLayout(this);
   auto* intro = new QLabel(
-      QStringLiteral("The dashboard does not launch training. These are pinned module plans only."),
+      QStringLiteral("Pinned LoRA plans, dataset browser, and Workbench L2 train / fine-tune launch & live monitor."),
       this);
   root->addWidget(intro);
 
@@ -106,6 +107,72 @@ void TrainingWidget::build_ui() {
   dataset_layout->addWidget(directories_list_, /*stretch*/ 1);
   right_layout->addWidget(dataset_group, /*stretch*/ 1);
   columns->addWidget(right, /*stretch*/ 1);
+
+  // Workbench L2 Live Runs (train / finetune launch + log/metric/checkpoint stream).
+  auto* wb_group = new QFrame(this);
+  wb_group->setFrameShape(QFrame::StyledPanel);
+  auto* wb_layout = new QVBoxLayout(wb_group);
+  auto* wb_title = new QLabel(QStringLiteral("<b>Workbench L2 Runs</b> (train / finetune launch & live stream)"), wb_group);
+  wb_layout->addWidget(wb_title);
+
+  auto* wb_controls = new QHBoxLayout();
+  wb_kind_combo_ = new QComboBox(wb_group);
+  wb_kind_combo_->addItems({QStringLiteral("train"), QStringLiteral("finetune")});
+  wb_name_edit_ = new QLineEdit(wb_group);
+  wb_name_edit_->setPlaceholderText(QStringLiteral("run-name"));
+  wb_name_edit_->setText(QStringLiteral("train-run"));
+  wb_gpu_check_ = new QCheckBox(QStringLiteral("GPU"), wb_group);
+  wb_gpu_check_->setChecked(false);
+  wb_slot_spin_ = new QSpinBox(wb_group);
+  wb_slot_spin_->setRange(0, 7);
+  wb_slot_spin_->setPrefix(QStringLiteral("slot "));
+  wb_dry_run_check_ = new QCheckBox(QStringLiteral("Dry-run"), wb_group);
+  wb_dry_run_check_->setChecked(true);
+  wb_overrides_edit_ = new QLineEdit(wb_group);
+  wb_overrides_edit_->setPlaceholderText(QStringLiteral("Hydra overrides (space-separated)"));
+  wb_launch_btn_ = new QPushButton(QStringLiteral("Launch"), wb_group);
+  wb_stop_btn_ = new QPushButton(QStringLiteral("Stop"), wb_group);
+  auto* wb_refresh_btn = new QPushButton(QStringLiteral("Refresh"), wb_group);
+  wb_controls->addWidget(wb_kind_combo_);
+  wb_controls->addWidget(wb_name_edit_, 1);
+  wb_controls->addWidget(wb_gpu_check_);
+  wb_controls->addWidget(wb_slot_spin_);
+  wb_controls->addWidget(wb_dry_run_check_);
+  wb_controls->addWidget(wb_overrides_edit_, 2);
+  wb_controls->addWidget(wb_launch_btn_);
+  wb_controls->addWidget(wb_stop_btn_);
+  wb_controls->addWidget(wb_refresh_btn);
+  wb_layout->addLayout(wb_controls);
+
+  auto* wb_body = new QHBoxLayout();
+  wb_runs_list_ = new QListWidget(wb_group);
+  wb_runs_list_->setMaximumHeight(150);
+  wb_body->addWidget(wb_runs_list_, 1);
+
+  auto* wb_tabs = new QTabWidget(wb_group);
+  wb_tabs->setMaximumHeight(160);
+  wb_logs_view_ = new QPlainTextEdit(wb_tabs);
+  wb_logs_view_->setReadOnly(true);
+  wb_metrics_list_ = new QListWidget(wb_tabs);
+  wb_ckpts_list_ = new QListWidget(wb_tabs);
+  wb_tabs->addTab(wb_logs_view_, QStringLiteral("Logs"));
+  wb_tabs->addTab(wb_metrics_list_, QStringLiteral("Metrics"));
+  wb_tabs->addTab(wb_ckpts_list_, QStringLiteral("Checkpoints"));
+  wb_body->addWidget(wb_tabs, 2);
+  wb_layout->addLayout(wb_body);
+  root->addWidget(wb_group);
+
+  wb_poll_timer_ = new QTimer(this);
+  wb_poll_timer_->setInterval(1500);
+  connect(wb_poll_timer_, &QTimer::timeout, this, [this] { poll_selected_workbench_run(false); });
+  connect(wb_launch_btn_, &QPushButton::clicked, this, [this] { launch_workbench_run(); });
+  connect(wb_stop_btn_, &QPushButton::clicked, this, [this] { stop_selected_workbench_run(); });
+  connect(wb_refresh_btn, &QPushButton::clicked, this, [this] { load_workbench_runs(); });
+  connect(wb_runs_list_, &QListWidget::currentRowChanged, this, [this](int row) {
+    if (row < 0 || row >= static_cast<int>(wb_runs_.size())) return;
+    selected_wb_run_id_ = wb_runs_[static_cast<size_t>(row)].id;
+    poll_selected_workbench_run(true);
+  });
 
   status_label_ = new QLabel(this);
   root->addWidget(status_label_);
@@ -237,17 +304,18 @@ void TrainingWidget::load_browse(const QString& path) {
   });
 }
 
-void TrainingWidget::get_json(const QString& path, std::function<void(const QByteArray&)> on_ok) {
+void TrainingWidget::get_json(const QString& path, std::function<void(const QByteArray&)> on_ok,
+                              bool optional) {
   QNetworkRequest request{QUrl(base_url_ + path)};
   QNetworkReply* reply = nam_.get(request);
   connect(reply, &QNetworkReply::finished, this,
-          [this, reply, path, on_ok = std::move(on_ok)] {
+          [this, reply, path, optional, on_ok = std::move(on_ok)] {
             const QByteArray body = reply->readAll();
             const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
             reply->deleteLater();
             if (status >= 200 && status < 300) {
               on_ok(body);
-            } else {
+            } else if (!optional) {
               in_flight_ = 0;
               const QString msg = status > 0
                   ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
@@ -258,6 +326,157 @@ void TrainingWidget::get_json(const QString& path, std::function<void(const QByt
               emit error_occurred(msg);
             }
           });
+}
+
+void TrainingWidget::post_json(const QString& path, const std::string& json_body,
+                               std::function<void(const QByteArray&)> on_ok) {
+  QNetworkRequest request{QUrl(base_url_ + path)};
+  request.setHeader(QNetworkRequest::ContentTypeHeader,
+                    QStringLiteral("application/json; charset=utf-8"));
+  QNetworkReply* reply = nam_.post(request, QByteArray::fromStdString(json_body));
+  connect(reply, &QNetworkReply::finished, this,
+          [this, reply, path, on_ok = std::move(on_ok)] {
+            const QByteArray body = reply->readAll();
+            const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+            reply->deleteLater();
+            if (status >= 200 && status < 300) {
+              on_ok(body);
+            } else {
+              const QString msg = status > 0
+                  ? QStringLiteral("POST %1 failed (HTTP %2)").arg(path).arg(status)
+                  : QStringLiteral("Cannot reach the control server (%1)").arg(reply->errorString());
+              status_label_->setText(msg);
+              emit error_occurred(msg);
+            }
+          });
+}
+
+void TrainingWidget::rebuild_wb_runs_list() {
+  wb_runs_list_->blockSignals(true);
+  wb_runs_list_->clear();
+  int select_row = -1;
+  for (size_t i = 0; i < wb_runs_.size(); ++i) {
+    const auto& r = wb_runs_[i];
+    const QString gpu_tag = r.gpu
+        ? QStringLiteral(" [GPU:%1]").arg(r.gpu_slot)
+        : QStringLiteral(" [CPU]");
+    wb_runs_list_->addItem(
+        QStringLiteral("[%1] %2 · %3%4 (ckpts: %5)")
+            .arg(QString::fromStdString(r.status),
+                 QString::fromStdString(r.kind),
+                 QString::fromStdString(r.name),
+                 gpu_tag)
+            .arg(r.checkpoint_count));
+    if (r.id == selected_wb_run_id_) select_row = static_cast<int>(i);
+  }
+  if (select_row >= 0) {
+    wb_runs_list_->setCurrentRow(select_row);
+  } else if (!wb_runs_.empty() && selected_wb_run_id_.empty()) {
+    selected_wb_run_id_ = wb_runs_[0].id;
+    wb_runs_list_->setCurrentRow(0);
+  }
+  wb_runs_list_->blockSignals(false);
+}
+
+void TrainingWidget::load_workbench_runs() {
+  get_json(QStringLiteral("/workbench/runs?kind=train,finetune"),
+           [this](const QByteArray& body) {
+             std::vector<WorkbenchRunSummary> parsed;
+             if (!parse_workbench_runs_json(QString::fromUtf8(body).toStdString(), parsed)) return;
+             wb_runs_ = std::move(parsed);
+             rebuild_wb_runs_list();
+             emit workbench_runs_loaded(static_cast<int>(wb_runs_.size()));
+             if (!selected_wb_run_id_.empty()) {
+               poll_selected_workbench_run(true);
+             }
+           },
+           /*optional=*/true);
+}
+
+void TrainingWidget::poll_selected_workbench_run(bool reset_cursors) {
+  if (selected_wb_run_id_.empty()) return;
+  if (reset_cursors) {
+    wb_log_seq_ = 0;
+    wb_metric_seq_ = 0;
+    wb_ckpt_seq_ = 0;
+    wb_logs_view_->clear();
+    wb_metrics_list_->clear();
+    wb_ckpts_list_->clear();
+  }
+  const QString path =
+      QStringLiteral("/workbench/runs/%1?since_log=%2&since_metric=%3&since_checkpoint=%4")
+          .arg(QString::fromStdString(selected_wb_run_id_))
+          .arg(wb_log_seq_)
+          .arg(wb_metric_seq_)
+          .arg(wb_ckpt_seq_);
+  get_json(path,
+           [this](const QByteArray& body) {
+             WorkbenchRunDetail detail;
+             if (!parse_workbench_run_detail_json(QString::fromUtf8(body).toStdString(), detail)) {
+               return;
+             }
+             wb_log_seq_ = detail.next_log_seq;
+             wb_metric_seq_ = detail.next_metric_seq;
+             wb_ckpt_seq_ = detail.next_checkpoint_seq;
+             for (const auto& l : detail.logs) {
+               wb_logs_view_->appendPlainText(QString::fromStdString(l.line));
+             }
+             for (const auto& m : detail.metrics) {
+               const QString prefix = m.step >= 0
+                   ? QStringLiteral("step %1: ").arg(m.step)
+                   : QString();
+               wb_metrics_list_->addItem(prefix + QString::fromStdString(m.summary));
+             }
+             for (const auto& c : detail.checkpoints) {
+               const QString prefix = c.step >= 0
+                   ? QStringLiteral("step %1 · ").arg(c.step)
+                   : QString();
+               wb_ckpts_list_->addItem(prefix + QString::fromStdString(c.path));
+             }
+             if (is_terminal_run_status(detail.summary.status)) {
+               wb_poll_timer_->stop();
+             } else if (!wb_poll_timer_->isActive()) {
+               wb_poll_timer_->start();
+             }
+           },
+           /*optional=*/true);
+}
+
+void TrainingWidget::launch_workbench_run() {
+  const std::string kind = wb_kind_combo_->currentText().toStdString();
+  const std::string name = wb_name_edit_->text().trimmed().isEmpty()
+      ? (kind + "-run")
+      : wb_name_edit_->text().trimmed().toStdString();
+  std::vector<std::string> overrides;
+  for (const QString& tok :
+       wb_overrides_edit_->text().split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+    overrides.push_back(tok.toStdString());
+  }
+  const std::string payload = build_workbench_launch_payload(
+      kind, name, wb_gpu_check_->isChecked(), wb_slot_spin_->value(),
+      wb_dry_run_check_->isChecked(), overrides);
+  post_json(QStringLiteral("/workbench/runs"), payload, [this](const QByteArray& body) {
+    WorkbenchRunDetail detail;
+    if (parse_workbench_run_detail_json(QString::fromUtf8(body).toStdString(), detail)) {
+      selected_wb_run_id_ = detail.summary.id;
+      status_label_->setText(
+          QStringLiteral("Launched workbench run %1 (%2).")
+              .arg(QString::fromStdString(detail.summary.name),
+                   QString::fromStdString(detail.summary.id)));
+      load_workbench_runs();
+    }
+  });
+}
+
+void TrainingWidget::stop_selected_workbench_run() {
+  if (selected_wb_run_id_.empty()) return;
+  const QString path =
+      QStringLiteral("/workbench/runs/%1/stop").arg(QString::fromStdString(selected_wb_run_id_));
+  post_json(path, "{}", [this](const QByteArray&) {
+    status_label_->setText(QStringLiteral("Requested stop for run %1.")
+                               .arg(QString::fromStdString(selected_wb_run_id_)));
+    load_workbench_runs();
+  });
 }
 
 #if RP_TRAINING_HAS_SCREEN_IFACE

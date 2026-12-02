@@ -107,8 +107,8 @@ bool parse_job_json(std::string_view json, JobRecord& out, std::string* error_ou
 
 StatusTone classify_job_status(std::string_view status) {
   const std::string s = to_lower(status);
-  if (s == "kept") return StatusTone::Ok;
-  if (s == "rejected") return StatusTone::Error;
+  if (s == "kept" || s == "done") return StatusTone::Ok;
+  if (s == "rejected" || s == "failed" || s == "cancelled") return StatusTone::Error;
   return StatusTone::Warn;
 }
 
@@ -177,6 +177,120 @@ std::string build_decision_payload(const std::string& decision, const std::strin
       {"decision", Value::string(decision)},
       {"note", Value::string(note)},
   }));
+}
+
+namespace {
+
+bool parse_wb_record_value(const Value& v, WorkbenchJobRecord& out) {
+  if (!v.is_object()) return false;
+  out = WorkbenchJobRecord{};
+  out.id = v.string_or("id");
+  if (out.id.empty()) return false;
+  out.kind = v.string_or("kind");
+  out.name = v.string_or("name");
+  out.status = v.string_or("status");
+  if (const Value* g = v.find("gpu"); g != nullptr && g->type == Value::Type::Bool) {
+    out.gpu = g->bool_val;
+  }
+  out.gpu_slot = static_cast<int>(v.int_or("gpu_slot", -1));
+  out.latest_step = static_cast<int>(v.int_or("latest_step", -1));
+  out.checkpoint_count = static_cast<int>(v.int_or("checkpoint_count", 0));
+  out.created_at = v.string_or("created_at");
+  out.error = v.string_or("error");
+  return true;
+}
+
+}  // namespace
+
+bool parse_workbench_jobs_json(std::string_view json,
+                               std::vector<WorkbenchJobRecord>& out,
+                               std::string* error_out) {
+  Value root;
+  if (!json_lite::parse(json, root) || !root.is_object()) {
+    if (error_out) *error_out = "Invalid JSON for /workbench/runs";
+    return false;
+  }
+  const Value* runs = root.find("runs");
+  if (runs == nullptr || !runs->is_array()) {
+    if (error_out) *error_out = "Missing 'runs' array";
+    return false;
+  }
+  out.clear();
+  for (const Value& item : runs->arr_val) {
+    WorkbenchJobRecord rec;
+    if (parse_wb_record_value(item, rec)) {
+      out.push_back(std::move(rec));
+    }
+  }
+  return true;
+}
+
+bool parse_workbench_job_detail_json(std::string_view json,
+                                     WorkbenchJobRecord& out,
+                                     WorkbenchJobStream& stream_out,
+                                     std::string* error_out) {
+  Value root;
+  if (!json_lite::parse(json, root) || !parse_wb_record_value(root, out)) {
+    if (error_out) *error_out = "Invalid JSON for workbench run detail";
+    return false;
+  }
+  stream_out = WorkbenchJobStream{};
+  stream_out.next_log_seq = static_cast<int>(root.int_or("next_log_seq", 0));
+  stream_out.next_metric_seq = static_cast<int>(root.int_or("next_metric_seq", 0));
+  stream_out.next_checkpoint_seq = static_cast<int>(root.int_or("next_checkpoint_seq", 0));
+  if (const Value* logs = root.find("logs"); logs != nullptr && logs->is_array()) {
+    for (const Value& row : logs->arr_val) {
+      if (row.is_object()) stream_out.log_lines.push_back(row.string_or("line"));
+    }
+  }
+  if (const Value* metrics = root.find("metrics"); metrics != nullptr && metrics->is_array()) {
+    for (const Value& row : metrics->arr_val) {
+      if (!row.is_object()) continue;
+      std::string line;
+      const int64_t step = row.int_or("step", -1);
+      if (step >= 0) {
+        line += "step " + std::to_string(step) + ": ";
+      }
+      if (const Value* vals = row.find("values"); vals != nullptr && vals->is_object()) {
+        bool first = true;
+        for (const auto& [k, v] : vals->obj_val) {
+          if (!first) line += "  ";
+          first = false;
+          line += k + "=" + json_lite::dump(v);
+        }
+      }
+      stream_out.metric_lines.push_back(std::move(line));
+    }
+  }
+  if (const Value* ckpts = root.find("checkpoints"); ckpts != nullptr && ckpts->is_array()) {
+    for (const Value& row : ckpts->arr_val) {
+      if (row.is_object()) stream_out.checkpoint_paths.push_back(row.string_or("path"));
+    }
+  }
+  return true;
+}
+
+std::string build_workbench_job_payload(const std::string& kind,
+                                        const std::string& name,
+                                        bool gpu,
+                                        int gpu_slot,
+                                        bool dry_run,
+                                        const std::vector<std::string>& overrides) {
+  Value obj = Value::object({
+      {"kind", Value::string(kind)},
+      {"name", Value::string(name)},
+      {"gpu", Value::boolean(gpu)},
+      {"dry_run", Value::boolean(dry_run)},
+  });
+  if (gpu) {
+    obj.obj_val.emplace_back("gpu_slot", Value::integer(gpu_slot));
+  }
+  Value arr = Value::array();
+  for (const std::string& ov : overrides) {
+    if (!ov.empty()) arr.arr_val.push_back(Value::string(ov));
+  }
+  obj.obj_val.emplace_back("overrides", std::move(arr));
+  return json_lite::dump(obj);
 }
 
 }  // namespace rp::dashboard::jobs
