@@ -115,6 +115,17 @@ class HpoStudiesTests(unittest.TestCase):
         self.assertTrue(api.claims("GET", "/hpo/studies/demo/trials/0/media"))
         self.assertFalse(api.claims("POST", "/hpo/studies"))
         self.assertFalse(api.claims("PUT", "/hpo/studies/demo"))
+        self.assertTrue(api.claims("POST", "/hpo/studies/demo/sheet"))
+        self.assertTrue(api.claims("GET", "/hpo/studies/demo/sheet"))
+        with self.assertRaises(JobError) as missing_sheet:
+            api.handle("GET", "/hpo/studies/demo/sheet", {}, None, b"", None)
+        self.assertEqual(missing_sheet.exception.status, 404)
+        with self.assertRaises(JobError) as no_shots:
+            api.handle("POST", "/hpo/studies/demo/sheet", {}, {}, b"", None)
+        self.assertEqual(no_shots.exception.status, 400)
+        with self.assertRaises(JobError) as bad_out:
+            hpo_studies.build_sheet("demo", {"out": "../x.png"})
+        self.assertEqual(bad_out.exception.status, 400)
 
         status, body, ctype = api.handle("GET", "/hpo/studies", {}, None, b"", None)
         self.assertEqual(status, 200)

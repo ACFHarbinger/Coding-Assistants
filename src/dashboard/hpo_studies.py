@@ -1,7 +1,7 @@
-"""Read-only view of HPO studies under ``temp/hpo`` (or ``ROGUE_PLAY_HPO_DIR``).
+"""HPO studies under ``temp/hpo`` (or ``ROGUE_PLAY_HPO_DIR``).
 
-A study is a directory whose ``study.json`` uses schema ``rp-hpo-study@1``
-(see ``pipeline/src/hpo/study.py``). This module never writes that tree.
+Listing and trial images are read-only. ``build_sheet`` is the one write: it
+adds ``comparison_sheet.png`` next to ``study.json`` (REQUESTS lane 12).
 Trial images are served only when ``info.run_dir`` resolves inside the
 studies root and the requested file is an image under that directory.
 """
@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -122,6 +123,59 @@ def media_bytes(name: str, index: int, rel: str) -> tuple[bytes, str]:
         raise JobError("trial has no images", 404)
     path = _safe_file(base, rel)
     return path.read_bytes(), _IMAGES[path.suffix.lower()]
+
+
+def build_sheet(name: str, body: dict | None = None) -> dict:
+    """Write ``comparison_sheet.png`` for ``name``. Only that file is created."""
+    study_dir = _study_file(name).parent
+    payload = body or {}
+    top = payload.get("top", 3)
+    if isinstance(top, bool) or not isinstance(top, int) or top < 0 or top > 32:
+        raise JobError("top must be an integer 0..32", 400)
+    base = payload.get("base")
+    if base is not None and (isinstance(base, bool) or not isinstance(base, int)):
+        raise JobError("base must be an integer trial index", 400)
+    picked = payload.get("trials")
+    if picked is not None and (
+        not isinstance(picked, list) or not all(isinstance(i, int) and not isinstance(i, bool) for i in picked)
+    ):
+        raise JobError("trials must be a list of integers", 400)
+    out_name = payload.get("out") or "comparison_sheet.png"
+    if not isinstance(out_name, str) or Path(out_name).name != out_name or "/" in out_name or "\\" in out_name:
+        raise JobError("out must be a file name inside the study directory", 400)
+    dest = study_dir / out_name
+    if dest.suffix.lower() not in _IMAGES:
+        raise JobError("out must be an image", 400)
+    root = str(repo_root())
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from pipeline.src.hpo.sheet import write_study_sheet
+
+    anchors = repo_root() / "generation" / "benchmark" / "cast" / "anchors.json"
+    try:
+        path = write_study_sheet(
+            study_dir,
+            out=dest,
+            anchors_path=anchors if anchors.is_file() else None,
+            repo=repo_root(),
+            base=base,
+            top=top,
+            trials=picked,
+        )
+    except ValueError as exc:
+        raise JobError(str(exc), 400) from exc
+    rel = path.name
+    return {"study": name, "path": str(path), "rel": rel, "bytes": path.stat().st_size}
+
+
+def sheet_bytes(name: str) -> tuple[bytes, str]:
+    path = _study_file(name).parent / "comparison_sheet.png"
+    if not path.is_file() or path.is_symlink() or not _inside(studies_root(), path):
+        raise JobError("no comparison sheet; POST /hpo/studies/<name>/sheet first", 404)
+    suffix = path.suffix.lower()
+    if suffix not in _IMAGES:
+        raise JobError("not an image", 404)
+    return path.read_bytes(), _IMAGES[suffix]
 
 
 def _row(name: str, doc: dict, mtime: float) -> dict:

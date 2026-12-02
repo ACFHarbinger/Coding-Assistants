@@ -73,6 +73,7 @@ _HPO_NAME = r"[A-Za-z0-9][A-Za-z0-9_.-]{0,80}"
 _HPO_STUDY = re.compile(rf"^/hpo/studies/({_HPO_NAME})$")
 _HPO_FILES = re.compile(rf"^/hpo/studies/({_HPO_NAME})/trials/(\d+)/files$")
 _HPO_MEDIA = re.compile(rf"^/hpo/studies/({_HPO_NAME})/trials/(\d+)/media$")
+_HPO_SHEET = re.compile(rf"^/hpo/studies/({_HPO_NAME})/sheet$")
 
 
 def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
@@ -162,6 +163,8 @@ def _research(method: str, path: str, query: dict[str, list[str]], body: dict | 
 
 
 def _hpo_claims(method: str, path: str) -> bool:
+    if _HPO_SHEET.fullmatch(path):
+        return method in {"GET", "POST"}
     if method != "GET":
         return False
     return (
@@ -170,10 +173,18 @@ def _hpo_claims(method: str, path: str) -> bool:
     )
 
 
-def _hpo(method: str, path: str, query: dict[str, list[str]]):
+def _hpo(method: str, path: str, query: dict[str, list[str]], body: dict | None = None):
+    json_type = "application/json; charset=utf-8"
+    sheet = _HPO_SHEET.fullmatch(path)
+    if sheet:
+        if method == "POST":
+            return 200, hpo_studies.build_sheet(sheet.group(1), body or {}), json_type
+        if method == "GET":
+            data, ctype = hpo_studies.sheet_bytes(sheet.group(1))
+            return 200, data, ctype
+        return None
     if method != "GET":
         return None
-    json_type = "application/json; charset=utf-8"
     if path == "/hpo/studies":
         return 200, hpo_studies.list_studies(), json_type
     study = _HPO_STUDY.fullmatch(path)
@@ -297,7 +308,7 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
     if path.startswith("/workbench/"):
         return workbench_runs.handle(method, path, query, body)
     if path.startswith("/hpo/"):
-        return _hpo(method, path, query)
+        return _hpo(method, path, query, body)
     if path.startswith("/bench-review/"):
         return bench_review.handle(method, path, query, body)
     if path.startswith("/bus/"):
