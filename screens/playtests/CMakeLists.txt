@@ -70,5 +70,14 @@ if(Qt6_FOUND AND TARGET dashboard_api)
     target_compile_options(playtests_gui_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME playtests_gui_smoke_test COMMAND playtests_gui_smoke_test)
     set_tests_properties(playtests_gui_smoke_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    # Driver for a real loopback control server; started by test/run_playtests_live.py.
+    add_executable(playtests_live_driver test/playtests_live_driver.cpp)
+    target_link_libraries(playtests_live_driver PRIVATE playtests_qt)
+    target_compile_options(playtests_live_driver PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME playtests_live_smoke
+             COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/test/run_playtests_live.py
+                     --bin $<TARGET_FILE:playtests_live_driver>)
+    set_tests_properties(playtests_live_smoke PROPERTIES TIMEOUT 120)
   endif()
 endif()
