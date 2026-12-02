@@ -185,6 +185,18 @@ pub(crate) enum MemoryCommand {
     Search {
         query: String,
     },
+    /// Edit a memory in place (keeps id, tier, scope and agent). Omitted
+    /// fields are left unchanged; an empty --title clears the title and an
+    /// empty --tags clears the tags. Tier changes go through `promote`.
+    Update {
+        id: String,
+        #[arg(long)]
+        title: Option<String>,
+        #[arg(long)]
+        body: Option<String>,
+        #[arg(long, value_delimiter = ',')]
+        tags: Option<Vec<String>>,
+    },
     Stale {
         id: String,
         #[arg(long, default_value_t = false)]

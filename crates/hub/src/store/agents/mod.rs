@@ -4,6 +4,7 @@ mod avatar;
 mod capture;
 pub(super) mod oversight;
 mod profile;
+mod register;
 mod role;
 mod sessions;
 mod team;

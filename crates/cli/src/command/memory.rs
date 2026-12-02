@@ -45,6 +45,25 @@ pub(super) fn run(store: &HubStore, action: MemoryCommand) -> anyhow::Result<()>
                 serde_json::to_string_pretty(&store.search_memories(&query)?)?
             );
         }
+        MemoryCommand::Update {
+            id,
+            title,
+            body,
+            tags,
+        } => {
+            if title.is_none() && body.is_none() && tags.is_none() {
+                anyhow::bail!("nothing to update: pass --title, --body and/or --tags");
+            }
+            let tags: Option<Vec<String>> = tags.map(|t| {
+                t.into_iter()
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect()
+            });
+            let record =
+                store.patch_memory(&id, title.as_deref(), body.as_deref(), tags.as_deref())?;
+            println!("{}", serde_json::to_string_pretty(&record)?);
+        }
         MemoryCommand::Stale { id, unstale } => {
             store.mark_memory_stale(&id, !unstale)?;
             println!("ok");

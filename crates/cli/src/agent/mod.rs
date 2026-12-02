@@ -20,6 +20,11 @@ pub(crate) fn run(store: &HubStore, action: AgentCommand) -> anyhow::Result<()> 
             let record = store.set_team_member(&id, false)?;
             println!("{}", serde_json::to_string_pretty(&record)?);
         }
+        AgentCommand::Register { id, name, team } => {
+            let full_id = namespaced_id(&id, team.as_deref())?;
+            let record = store.register_agent(&full_id, &name)?;
+            println!("{}", serde_json::to_string_pretty(&record)?);
+        }
         AgentCommand::RegisterCard { agent, path } => {
             let json = std::fs::read_to_string(&path)?;
             let card: hub::AgentCard = serde_json::from_str(&json)?;
@@ -66,5 +71,43 @@ fn guess_image_mime(path: &std::path::Path) -> &'static str {
         Some("gif") => "image/gif",
         Some("webp") => "image/webp",
         _ => "application/octet-stream",
+    }
+}
+
+/// Applies `--team` to an id: `claude` + `cross` -> `cross/claude`. An id that
+/// already carries the same team prefix is kept; a different prefix is an error.
+fn namespaced_id(id: &str, team: Option<&str>) -> anyhow::Result<String> {
+    let Some(team) = team.map(str::trim).filter(|t| !t.is_empty()) else {
+        return Ok(id.to_string());
+    };
+    if team.contains('/') {
+        anyhow::bail!("--team must not contain '/'");
+    }
+    match id.split_once('/') {
+        Some((prefix, _)) if prefix == team => Ok(id.to_string()),
+        Some((prefix, _)) => {
+            anyhow::bail!("id '{id}' is already namespaced under '{prefix}', not '{team}'")
+        }
+        None => Ok(format!("{team}/{id}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::namespaced_id;
+
+    #[test]
+    fn team_prefixes_bare_ids_only() {
+        assert_eq!(namespaced_id("claude", None).unwrap(), "claude");
+        assert_eq!(
+            namespaced_id("claude", Some("cross")).unwrap(),
+            "cross/claude"
+        );
+        assert_eq!(
+            namespaced_id("cross/claude", Some("cross")).unwrap(),
+            "cross/claude"
+        );
+        assert!(namespaced_id("ggwall/claude", Some("cross")).is_err());
+        assert!(namespaced_id("claude", Some("a/b")).is_err());
     }
 }
