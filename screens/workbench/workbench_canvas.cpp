@@ -23,7 +23,7 @@ namespace rp::dashboard::workbench {
 
 namespace {
 
-constexpr double kNodeWidth = 210.0;
+constexpr double kNodeWidth = 216.0;
 constexpr double kHeaderHeight = 30.0;
 constexpr double kPortRowHeight = 22.0;
 constexpr double kPortRadius = 6.0;
@@ -38,6 +38,30 @@ QColor kind_color(ComponentKind kind) {
     case ComponentKind::Optimizer: return QColor("#46aeb8");
   }
   return QColor("#7a7a8c");
+}
+
+QColor run_state_color(NodeRunState state) {
+  switch (state) {
+    case NodeRunState::Idle: return QColor("#4a415c");
+    case NodeRunState::Queued: return QColor("#e5c07b");
+    case NodeRunState::Running: return QColor("#61afef");
+    case NodeRunState::Done: return QColor("#45c486");
+    case NodeRunState::Failed: return QColor("#e06c75");
+    case NodeRunState::Cancelled: return QColor("#8a8299");
+  }
+  return QColor("#4a415c");
+}
+
+QString run_state_badge_text(NodeRunState state) {
+  switch (state) {
+    case NodeRunState::Idle: return QString();
+    case NodeRunState::Queued: return QStringLiteral("QUEUED");
+    case NodeRunState::Running: return QStringLiteral("RUN");
+    case NodeRunState::Done: return QStringLiteral("DONE");
+    case NodeRunState::Failed: return QStringLiteral("FAIL");
+    case NodeRunState::Cancelled: return QStringLiteral("STOP");
+  }
+  return QString();
 }
 
 QPainterPath make_bezier_path(const QPointF& a, const QPointF& b, WorkbenchMode mode) {
@@ -95,8 +119,8 @@ class PortPinItem : public QGraphicsEllipseItem {
 class WorkbenchNodeItem : public QGraphicsRectItem {
  public:
   WorkbenchNodeItem(WorkbenchCanvas* canvas, const GraphNode& node, const ComponentSpec* spec,
-                    WorkbenchMode mode)
-      : canvas_(canvas), node_id_(node.id), mode_(mode) {
+                    WorkbenchMode mode, NodeRunState run_state)
+      : canvas_(canvas), node_id_(node.id), mode_(mode), run_state_(run_state) {
     std::vector<PortSpec> in_ports;
     std::vector<PortSpec> out_ports;
     if (spec && mode == WorkbenchMode::MlModel) {
@@ -123,7 +147,6 @@ class WorkbenchNodeItem : public QGraphicsRectItem {
 
     const QColor hdr_color = spec ? kind_color(spec->kind) : QColor("#8f3f4a");
     setBrush(QBrush(QColor("#241f2e")));
-    setPen(QPen(QColor("#4a415c"), 1.4));
 
     // Header strip.
     auto* hdr = new QGraphicsRectItem(0.0, 0.0, kNodeWidth, kHeaderHeight, this);
@@ -137,6 +160,17 @@ class WorkbenchNodeItem : public QGraphicsRectItem {
     title->setFont(title_font);
     title->setBrush(QColor("#110f17"));
     title->setPos(8.0, 6.0);
+
+    // Live per-node run status pill on right side of header.
+    status_pill_ = new QGraphicsRectItem(kNodeWidth - 54.0, 5.0, 48.0, 20.0, hdr);
+    status_pill_->setPen(Qt::NoPen);
+    QFont pill_font;
+    pill_font.setPointSize(7);
+    pill_font.setBold(true);
+    status_text_ = new QGraphicsSimpleTextItem(status_pill_);
+    status_text_->setFont(pill_font);
+    status_text_->setBrush(QColor("#110f17"));
+    apply_run_state(run_state_);
 
     // Kind + id sub-line.
     QFont sub_font;
@@ -178,7 +212,6 @@ class WorkbenchNodeItem : public QGraphicsRectItem {
         lbl->setPos(kNodeWidth - 11.0 - lbl->boundingRect().width(), py - 7.0);
       }
     } else {
-      // Solver mode: top attach pin (target) & bottom compose pin (for solver/optimizer).
       auto* top_pin = new PortPinItem(canvas_, node.id, "", false, QColor("#67b8de"), this);
       top_pin->setPos(kNodeWidth * 0.5, 0.0);
       top_pin->setToolTip(QStringLiteral("Attach target (composition link, no tensor port)"));
@@ -195,6 +228,23 @@ class WorkbenchNodeItem : public QGraphicsRectItem {
   }
 
   const std::string& node_id() const { return node_id_; }
+
+  void apply_run_state(NodeRunState st) {
+    run_state_ = st;
+    const QString txt = run_state_badge_text(st);
+    if (status_pill_ && status_text_) {
+      if (txt.isEmpty()) {
+        status_pill_->setVisible(false);
+      } else {
+        status_pill_->setVisible(true);
+        status_pill_->setBrush(run_state_color(st));
+        status_text_->setText(txt);
+        const double tx = (48.0 - status_text_->boundingRect().width()) * 0.5;
+        status_text_->setPos(kNodeWidth - 54.0 + std::max(2.0, tx), 8.0);
+      }
+    }
+    update_border_pen();
+  }
 
   QPointF output_anchor(const std::string& port_name) const {
     if (mode_ == WorkbenchMode::Solver) {
@@ -232,21 +282,41 @@ class WorkbenchNodeItem : public QGraphicsRectItem {
   }
 
  protected:
+  void mousePressEvent(QGraphicsSceneMouseEvent* event) override {
+    if (event->button() == Qt::LeftButton && canvas_) {
+      emit canvas_->node_drag_started();
+    }
+    QGraphicsRectItem::mousePressEvent(event);
+  }
+
   QVariant itemChange(GraphicsItemChange change, const QVariant& value) override {
     if (change == ItemPositionHasChanged && canvas_) {
       const QPointF p = value.toPointF();
       emit canvas_->node_moved(QString::fromStdString(node_id_), p.x(), p.y());
     }
     if (change == ItemSelectedHasChanged) {
-      setPen(value.toBool() ? QPen(QColor("#d4af37"), 2.2) : QPen(QColor("#4a415c"), 1.4));
+      update_border_pen();
     }
     return QGraphicsRectItem::itemChange(change, value);
   }
 
  private:
+  void update_border_pen() {
+    if (isSelected()) {
+      setPen(QPen(QColor("#d4af37"), 2.2));
+    } else if (run_state_ != NodeRunState::Idle) {
+      setPen(QPen(run_state_color(run_state_), 2.0));
+    } else {
+      setPen(QPen(QColor("#4a415c"), 1.4));
+    }
+  }
+
   WorkbenchCanvas* canvas_ = nullptr;
   std::string node_id_;
   WorkbenchMode mode_ = WorkbenchMode::MlModel;
+  NodeRunState run_state_ = NodeRunState::Idle;
+  QGraphicsRectItem* status_pill_ = nullptr;
+  QGraphicsSimpleTextItem* status_text_ = nullptr;
   QMap<QString, PortPinItem*> in_pins_;
   QMap<QString, PortPinItem*> out_pins_;
   PortPinItem* solver_in_pin_ = nullptr;
@@ -265,7 +335,10 @@ WorkbenchCanvas::WorkbenchCanvas(QWidget* parent) : QGraphicsView(parent) {
   connect(scene_, &QGraphicsScene::selectionChanged, this,
           &WorkbenchCanvas::on_scene_selection_changed);
   connect(this, &WorkbenchCanvas::node_moved, this, [this](const QString&, double, double) {
-    if (!rebuilding_) update_all_edges();
+    if (!rebuilding_) {
+      update_all_edges();
+      update_all_groups();
+    }
   });
 }
 
@@ -275,12 +348,31 @@ void WorkbenchCanvas::set_graph(const WorkbenchGraph* graph, const ComponentCata
   rebuild();
 }
 
+void WorkbenchCanvas::set_node_statuses(const std::map<std::string, NodeRunState>& statuses) {
+  node_statuses_ = statuses;
+  for (auto it = node_items_.cbegin(); it != node_items_.cend(); ++it) {
+    const auto st_it = node_statuses_.find(it.key().toStdString());
+    it.value()->apply_run_state(st_it == node_statuses_.end() ? NodeRunState::Idle : st_it->second);
+  }
+}
+
+void WorkbenchCanvas::clear_node_statuses() {
+  node_statuses_.clear();
+  for (auto* item : node_items_) item->apply_run_state(NodeRunState::Idle);
+}
+
+NodeRunState WorkbenchCanvas::node_status(const std::string& node_id) const {
+  const auto it = node_statuses_.find(node_id);
+  return it == node_statuses_.end() ? NodeRunState::Idle : it->second;
+}
+
 void WorkbenchCanvas::rebuild() {
   rebuilding_ = true;
   wiring_ = false;
   preview_path_ = nullptr;
   node_items_.clear();
   edge_items_.clear();
+  group_items_.clear();
   scene_->clear();
 
   if (!graph_ || !catalog_) {
@@ -288,9 +380,35 @@ void WorkbenchCanvas::rebuild() {
     return;
   }
 
+  // Sub-graph group frames (zValue = 0, behind edges and nodes).
+  for (const auto& g : graph_->groups) {
+    auto* frame = new QGraphicsRectItem();
+    QColor fill(QString::fromStdString(g.color.empty() ? "#3a2e52" : g.color));
+    fill.setAlpha(60);
+    frame->setBrush(fill);
+    frame->setPen(QPen(QColor("#8e7ab5"), 1.5, Qt::DashLine));
+    frame->setZValue(0);
+    frame->setFlags(QGraphicsItem::ItemIsSelectable);
+    frame->setData(0, QString::fromStdString(g.id));
+
+    QFont gfont;
+    gfont.setPointSize(8);
+    gfont.setBold(true);
+    auto* lbl = new QGraphicsSimpleTextItem(
+        QString::fromStdString(g.label + " (" + g.id + ")"), frame);
+    lbl->setFont(gfont);
+    lbl->setBrush(QColor("#d4c6eb"));
+    lbl->setData(1, QStringLiteral("group_label"));
+
+    scene_->addItem(frame);
+    group_items_.insert(QString::fromStdString(g.id), frame);
+  }
+
   for (const auto& n : graph_->nodes) {
     const ComponentSpec* spec = catalog_->find(n.component_id);
-    auto* item = new WorkbenchNodeItem(this, n, spec, graph_->mode);
+    const auto st_it = node_statuses_.find(n.id);
+    const NodeRunState st = (st_it == node_statuses_.end()) ? NodeRunState::Idle : st_it->second;
+    auto* item = new WorkbenchNodeItem(this, n, spec, graph_->mode, st);
     scene_->addItem(item);
     node_items_.insert(QString::fromStdString(n.id), item);
   }
@@ -302,7 +420,8 @@ void WorkbenchCanvas::rebuild() {
     path_item->setFlags(QGraphicsItem::ItemIsSelectable);
     path_item->setData(0, QString::fromStdString(e.id));
     if (!e.role.empty()) {
-      path_item->setToolTip(QString::fromStdString(e.role + ": " + e.from_node + " -> " + e.to_node));
+      path_item->setToolTip(
+          QString::fromStdString(e.role + ": " + e.from_node + " -> " + e.to_node));
     } else {
       path_item->setToolTip(QString::fromStdString(e.from_node + "." + e.from_port + " -> " +
                                                    e.to_node + "." + e.to_port));
@@ -312,6 +431,7 @@ void WorkbenchCanvas::rebuild() {
   }
 
   update_all_edges();
+  update_all_groups();
   rebuilding_ = false;
 }
 
@@ -328,10 +448,47 @@ void WorkbenchCanvas::update_all_edges() {
   }
 }
 
+void WorkbenchCanvas::update_all_groups() {
+  if (!graph_) return;
+  for (const auto& g : graph_->groups) {
+    auto git = group_items_.find(QString::fromStdString(g.id));
+    if (git == group_items_.end()) continue;
+    QRectF bounds;
+    bool first = true;
+    for (const auto& nid : g.node_ids) {
+      auto nit = node_items_.find(QString::fromStdString(nid));
+      if (nit == node_items_.end()) continue;
+      const QRectF r = nit.value()->sceneBoundingRect();
+      bounds = first ? r : bounds.united(r);
+      first = false;
+    }
+    if (first) {
+      git.value()->setVisible(false);
+      continue;
+    }
+    git.value()->setVisible(true);
+    const QRectF padded = bounds.adjusted(-18.0, -28.0, 18.0, 18.0);
+    git.value()->setRect(padded);
+    for (auto* child : git.value()->childItems()) {
+      if (child->data(1).toString() == QStringLiteral("group_label")) {
+        child->setPos(padded.left() + 8.0, padded.top() + 5.0);
+      }
+    }
+  }
+}
+
 void WorkbenchCanvas::select_node(const std::string& node_id) {
   scene_->clearSelection();
   auto it = node_items_.find(QString::fromStdString(node_id));
   if (it != node_items_.end()) it.value()->setSelected(true);
+}
+
+void WorkbenchCanvas::select_nodes(const std::vector<std::string>& node_ids) {
+  scene_->clearSelection();
+  for (const auto& nid : node_ids) {
+    auto it = node_items_.find(QString::fromStdString(nid));
+    if (it != node_items_.end()) it.value()->setSelected(true);
+  }
 }
 
 void WorkbenchCanvas::focus_node(const std::string& node_id) {
@@ -353,8 +510,23 @@ std::string WorkbenchCanvas::selected_node_id() const {
   return "";
 }
 
+std::vector<std::string> WorkbenchCanvas::selected_node_ids() const {
+  std::vector<std::string> out;
+  for (auto it = node_items_.cbegin(); it != node_items_.cend(); ++it) {
+    if (it.value()->isSelected()) out.push_back(it.key().toStdString());
+  }
+  return out;
+}
+
 std::string WorkbenchCanvas::selected_edge_id() const {
   for (auto it = edge_items_.cbegin(); it != edge_items_.cend(); ++it) {
+    if (it.value()->isSelected()) return it.key().toStdString();
+  }
+  return "";
+}
+
+std::string WorkbenchCanvas::selected_group_id() const {
+  for (auto it = group_items_.cbegin(); it != group_items_.cend(); ++it) {
     if (it.value()->isSelected()) return it.key().toStdString();
   }
   return "";
@@ -404,9 +576,10 @@ void WorkbenchCanvas::finish_wire_drag(const QPointF& scene_pos) {
 
 void WorkbenchCanvas::on_scene_selection_changed() {
   if (rebuilding_) return;
-  const std::string nid = selected_node_id();
-  if (!nid.empty()) {
-    emit node_selected(QString::fromStdString(nid));
+  const auto nids = selected_node_ids();
+  emit selection_changed_count(static_cast<int>(nids.size()));
+  if (!nids.empty()) {
+    emit node_selected(QString::fromStdString(nids.front()));
     return;
   }
   const std::string eid = selected_edge_id();
@@ -424,6 +597,35 @@ void WorkbenchCanvas::wheelEvent(QWheelEvent* event) {
 }
 
 void WorkbenchCanvas::keyPressEvent(QKeyEvent* event) {
+  if (event->matches(QKeySequence::Undo)) {
+    emit undo_requested();
+    event->accept();
+    return;
+  }
+  if (event->matches(QKeySequence::Redo)) {
+    emit redo_requested();
+    event->accept();
+    return;
+  }
+  if (event->matches(QKeySequence::Copy)) {
+    emit copy_requested();
+    event->accept();
+    return;
+  }
+  if (event->matches(QKeySequence::Paste)) {
+    emit paste_requested();
+    event->accept();
+    return;
+  }
+  if ((event->modifiers() & Qt::ControlModifier) && event->key() == Qt::Key_G) {
+    if (event->modifiers() & Qt::ShiftModifier) {
+      emit ungroup_requested();
+    } else {
+      emit group_requested();
+    }
+    event->accept();
+    return;
+  }
   if (event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace) {
     emit delete_requested();
     event->accept();
