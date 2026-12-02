@@ -3,8 +3,9 @@ import {
   type ConstellationEdge,
   type ConstellationNode,
 } from "../../../common/telemetry/orion";
-import { hubWindowLabel, inHubWindow, LIFETIME_BUCKET, parseHubTime } from "../../../common/telemetry/orion/hubWindow";
+import { inHubWindow, LIFETIME_BUCKET, parseHubTime } from "../../../common/telemetry/orion/hubWindow";
 import { EM_DASH } from "../../../common/telemetry/orion/interaction";
+import { replayWindowLabel } from "./replayTimeline";
 import {
   anyPartial,
   countFields,
@@ -24,7 +25,8 @@ function latest<T extends { created_at?: string }>(rows: T[]): T | undefined {
 export function buildConstellation(ctx: TopologyViewContext): { nodes: ConstellationNode[]; edges: ConstellationEdge[] } {
   const { agents, metrics, budgets, messages, wakes } = ctx.data;
   if (agents.length === 0) return { nodes: [], edges: [] };
-  const windowLabel = hubWindowLabel(ctx.windowPreset);
+  // While replaying (#385) the rows stop at the cursor, so marks read "last 24h · as of …".
+  const windowLabel = replayWindowLabel(ctx);
   const ids = new Set(agents.map((a) => a.id));
   const winMessages = messages.filter((m) => inHubWindow(m.created_at, ctx.windowPreset, ctx.now));
   const winWakes = wakes.filter((w) => inHubWindow(w.created_at, ctx.windowPreset, ctx.now));
@@ -146,7 +148,7 @@ export function ConstellationView({ ctx }: { ctx: TopologyViewContext }) {
   return (
     <OrionConstellationGraph
       title="Live Workspace Constellation"
-      subtitle={`Agents, messages, goals, and Hub wakes · ${hubWindowLabel(ctx.windowPreset)}${note}`}
+      subtitle={`Agents, messages, goals, and Hub wakes · ${replayWindowLabel(ctx)}${note}`}
       nodes={nodes}
       edges={edges}
     />

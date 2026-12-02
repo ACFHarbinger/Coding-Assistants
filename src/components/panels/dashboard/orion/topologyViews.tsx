@@ -36,12 +36,14 @@ export interface TopologyViewDefinition {
   needsScorecard?: boolean;
   /** Agent filter keeps the agent's direct message peers (graph views). */
   filterKeepsPeers?: boolean;
+  /** Show the #385 replay scrubber; while replaying, `ctx.replay` is set and messages/wakes stop at its cursor. */
+  replay?: boolean;
 }
 
 export const TOPOLOGY_VIEWS: TopologyViewDefinition[] = [
-  { id: "constellation", label: "Constellation Graph", render: (ctx) => <ConstellationView ctx={ctx} />, filterKeepsPeers: true },
+  { id: "constellation", label: "Constellation Graph", render: (ctx) => <ConstellationView ctx={ctx} />, filterKeepsPeers: true, replay: true },
   { id: "radar", label: "Radar Comparison", render: (ctx) => <RadarView ctx={ctx} /> },
-  { id: "honeycomb", label: "Honeycomb Matrix", render: (ctx) => <HoneycombView ctx={ctx} /> },
+  { id: "honeycomb", label: "Honeycomb Matrix", render: (ctx) => <HoneycombView ctx={ctx} />, replay: true },
   { id: "rings", label: "Radial Arcs", render: (ctx) => <RingsView ctx={ctx} />, allowEmptyRoster: true },
   { id: "bubbles", label: "Orbital Bubbles", render: (ctx) => <BubbleView ctx={ctx} />, needsScorecard: true },
   { id: "dots", label: "Dot Field", render: (ctx) => <DotFieldView ctx={ctx} />, needsActivity: true },

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { DEFAULT_HUB_WINDOW, type HubWindowPreset } from "../../common/telemetry/orion/hubWindow";
 import {
   OrionFilterChip,
@@ -10,6 +10,8 @@ import {
 import { nocCardDenseStyle } from "../../common/telemetry/panel";
 import { NOC_COLORS, NOC_SURFACES } from "../../common/telemetry/tokens";
 import { OrionTimelineDrawer } from "./orion/OrionTimelineDrawer";
+import { ReplayScrubber } from "./orion/ReplayScrubber";
+import { cutToReplay } from "./orion/replayTimeline";
 import { resolveDrawerTarget, type DrawerResolution } from "./orion/timelineEvents";
 import { TOPOLOGY_VIEWS } from "./orion/topologyViews";
 import { useScorecardRows } from "./orion/scorecardReadout";
@@ -21,6 +23,7 @@ import {
   type TopologyData,
   type TopologyViewContext,
 } from "./orion/topologyTypes";
+import { useTopologyReplay } from "./orion/useTopologyReplay";
 import { useWindowActivity } from "./orion/useWindowActivity";
 
 export interface DashboardTopologyProps extends TopologyData {
@@ -45,12 +48,27 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
   // The one window-aware coverage rule for the capped lists, judged on the unfiltered
   // lists (the backend cap applies before the agent filter). Every view reads it from ctx.
   const coverage = useMemo(() => topologyCoverage(messages, wakes, windowPreset, now), [messages, wakes, windowPreset, now]);
+  // Replay (#385): narrowed once per filter or data change, so frames only cut rows at the cursor.
+  // Coverage, `now`, and the roster stay live; only messages and wakes stop at the cursor.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const data = useMemo(
+    () => filterTopologyData({ agents, metrics, budgets, tasks, messages, wakes }, agentFilter, view.filterKeepsPeers),
+    [agents, metrics, budgets, tasks, messages, wakes, agentFilter, view.filterKeepsPeers],
+  );
+  const replay = useTopologyReplay({
+    enabled: Boolean(view.replay), data, windowPreset, now, rootRef,
+    resetKey: `${windowPreset}|${now}|${agentFilter ?? ""}|${Boolean(view.replay)}`,
+  });
+  const drawerLists = useMemo(
+    () => (replay.cursor === null ? { messages, wakes } : cutToReplay({ messages, wakes }, replay.cursor)),
+    [messages, wakes, replay.cursor],
+  );
 
   const interaction = useMemo<OrionInteraction>(() => ({
     agentFilter,
     setAgentFilter,
     openMark: (mark: OrionMark) => {
-      const resolution = resolveDrawerTarget(mark, messages, wakes, windowPreset, now, anyPartial(coverage));
+      const resolution = resolveDrawerTarget(mark, drawerLists.messages, drawerLists.wakes, windowPreset, now, anyPartial(coverage));
       if (resolution.kind === "task") {
         if (onOpenTask) onOpenTask(resolution.taskId);
         else setDrawer({ kind: "empty", message: "Open the Task Timeline tab to see this task." });
@@ -58,10 +76,10 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
       }
       setDrawer(resolution);
     },
-  }), [agentFilter, messages, wakes, windowPreset, now, coverage, onOpenTask]);
+  }), [agentFilter, drawerLists, windowPreset, now, coverage, onOpenTask]);
 
-  const ctx: TopologyViewContext = {
-    data: filterTopologyData({ agents, metrics, budgets, tasks, messages, wakes }, agentFilter, view.filterKeepsPeers),
+  const ctx: TopologyViewContext = replay.lens({
+    data,
     allData: { agents, metrics, budgets, tasks, messages, wakes },
     windowPreset,
     now,
@@ -71,12 +89,12 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
     activityTruncated: activity.truncated,
     ...coverage,
     scorecard,
-  };
+  });
   const filterLabel = agentFilter ? agents.find((a) => a.id === agentFilter)?.display_name ?? agentFilter : null;
 
   return (
     <OrionInteractionProvider value={interaction}>
-      <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }} data-testid="dashboard-orion-topology">
+      <div ref={rootRef} style={{ display: "flex", flexDirection: "column", gap: "1rem" }} data-testid="dashboard-orion-topology">
         <div style={{ ...nocCardDenseStyle, display: "flex", flexDirection: "column", gap: "0.6rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
             <div>
@@ -117,6 +135,8 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
             })}
           </div>
         </div>
+
+        {view.replay && agents.length > 0 && <ReplayScrubber replay={replay} coverage={coverage} windowPreset={windowPreset} />}
 
         <div data-view={view.id}>
           {agents.length === 0 && !view.allowEmptyRoster ? (
