@@ -409,6 +409,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             return True  # overseer-only: reads and writes pipeline output sidecars
         if path == "/playtests" or path.startswith("/playtests/"):
             return True  # overseer-only for every method: playtest media may be adult content
+        if path == "/bus/claims":
+            return True  # overseer-only: agent bus claims name agents and files
         if path.startswith("/research/bench/"):
             return True  # overseer-only: reads and writes benchmark/training runs & OG frames
         if path == "/accounts" or path.startswith("/accounts/"):
