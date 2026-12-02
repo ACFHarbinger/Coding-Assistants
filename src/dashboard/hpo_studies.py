@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -166,26 +167,27 @@ def build_sheet(name: str, body: dict | None = None) -> dict:
     dest = study_dir / out_name
     if dest.suffix.lower() not in _IMAGES:
         raise JobError("out must be an image", 400)
-    root = str(repo_root())
-    if root not in sys.path:
-        sys.path.insert(0, root)
-    from pipeline.src.hpo.sheet import write_study_sheet
-
+    # The sheet builder lives in the pipeline package; control never imports it
+    # (test_control_never_imports_pipeline_package), so shell out to its CLI.
     anchors = repo_root() / "generation" / "benchmark" / "cast" / "anchors.json"
-    try:
-        path = write_study_sheet(
-            study_dir,
-            out=dest,
-            anchors_path=anchors if anchors.is_file() else None,
-            repo=repo_root(),
-            base=base,
-            top=top,
-            trials=picked,
-        )
-    except ValueError as exc:
-        raise JobError(str(exc), 400) from exc
-    rel = path.name
-    return {"study": name, "path": str(path), "rel": rel, "bytes": path.stat().st_size}
+    cmd = [
+        sys.executable, "-m", "pipeline.controllers.hpo", "sheet",
+        "--study", str(study_dir), "--out", str(dest),
+    ]
+    if anchors.is_file():
+        cmd += ["--anchors", str(anchors)]
+    if picked is not None:
+        cmd += ["--trials", ",".join(str(i) for i in picked)]
+    else:
+        cmd += ["--top", str(top)]
+    if base is not None:
+        cmd += ["--base", str(base)]
+    proc = subprocess.run(cmd, cwd=repo_root(), capture_output=True, text=True)
+    if proc.returncode != 0 or not dest.is_file():
+        detail = (proc.stderr or proc.stdout or "").strip()[-500:]
+        raise JobError(f"sheet build failed: {detail}", 400)
+    rel = dest.name
+    return {"study": name, "path": str(dest), "rel": rel, "bytes": dest.stat().st_size}
 
 
 def sheet_bytes(name: str) -> tuple[bytes, str]:
