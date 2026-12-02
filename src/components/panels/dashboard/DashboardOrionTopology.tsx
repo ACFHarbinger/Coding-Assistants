@@ -42,6 +42,9 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
   const view = TOPOLOGY_VIEWS.find((v) => v.id === activeView) ?? TOPOLOGY_VIEWS[0];
   const activity = useWindowActivity(Boolean(view.needsActivity), windowPreset, now, agentFilter);
   const scorecard = useScorecardRows(Boolean(view.needsScorecard), refreshedAt);
+  // Narrowed here as well as in the query, so a stale unfiltered response never leaks through.
+  // The drawer reads the same rows the view saw (activity targets: commands run, files touched).
+  const viewActivity = useMemo(() => filterActivity(activity.items, agentFilter), [activity.items, agentFilter]);
   // The one window-aware coverage rule for the capped lists, judged on the unfiltered
   // lists (the backend cap applies before the agent filter). Every view reads it from ctx.
   const coverage = useMemo(() => topologyCoverage(messages, wakes, windowPreset, now), [messages, wakes, windowPreset, now]);
@@ -50,7 +53,7 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
     agentFilter,
     setAgentFilter,
     openMark: (mark: OrionMark) => {
-      const resolution = resolveDrawerTarget(mark, messages, wakes, windowPreset, now, anyPartial(coverage));
+      const resolution = resolveDrawerTarget(mark, messages, wakes, windowPreset, now, anyPartial(coverage), viewActivity);
       if (resolution.kind === "task") {
         if (onOpenTask) onOpenTask(resolution.taskId);
         else setDrawer({ kind: "empty", message: "Open the Task Timeline tab to see this task." });
@@ -58,7 +61,7 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
       }
       setDrawer(resolution);
     },
-  }), [agentFilter, messages, wakes, windowPreset, now, coverage, onOpenTask]);
+  }), [agentFilter, messages, wakes, windowPreset, now, coverage, viewActivity, onOpenTask]);
 
   const ctx: TopologyViewContext = {
     data: filterTopologyData({ agents, metrics, budgets, tasks, messages, wakes }, agentFilter, view.filterKeepsPeers),
@@ -66,8 +69,7 @@ export function DashboardOrionTopology({ onOpenTask, ...allData }: DashboardTopo
     windowPreset,
     now,
     agentFilter,
-    // Narrowed here as well as in the query, so a stale unfiltered response never leaks through.
-    activity: filterActivity(activity.items, agentFilter),
+    activity: viewActivity,
     activityTruncated: activity.truncated,
     ...coverage,
     scorecard,

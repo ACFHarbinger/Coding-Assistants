@@ -5,6 +5,8 @@
 import type { OrionMark } from "../../../common/telemetry/orion/interaction";
 import { inHubWindow, parseHubTime, type HubWindowPreset } from "../../../common/telemetry/orion/hubWindow";
 import type { TaskTimelineEvent, TimelineEventStatus, TimelineEventType } from "../timeline/types";
+import type { ActivityItem } from "../types";
+import { activityTimelineEvent } from "./activityEvents";
 import type { TopologyMessage, TopologyWake } from "./topologyTypes";
 
 const MESSAGE_STATUS: Record<string, TimelineEventStatus> = {
@@ -86,7 +88,8 @@ export function latestAgentEvent(
 /**
  * `partial` is true when the message or wake list is partial for the window
  * (`anyPartial` of the coverage): an agent with no loaded event then gets no
- * claim that it had none.
+ * claim that it had none. `activity` is the view's `hub_get_activity_view`
+ * rows, read for `activity` targets (commands run, files touched).
  */
 export function resolveDrawerTarget(
   mark: OrionMark,
@@ -95,6 +98,7 @@ export function resolveDrawerTarget(
   windowPreset: HubWindowPreset,
   now: number,
   partial: boolean,
+  activity: ActivityItem[] | null = null,
 ): DrawerResolution {
   const target = mark.target;
   if (!target) return { kind: "empty", message: `${mark.label} has no timeline event.` };
@@ -105,6 +109,9 @@ export function resolveDrawerTarget(
   } else if (target.kind === "wake") {
     const wake = wakes.find((w) => w.id === target.id);
     if (wake) return { kind: "event", event: wakeToTimelineEvent(wake) };
+  } else if (target.kind === "activity") {
+    const event = activityTimelineEvent(target.id, activity);
+    if (event) return { kind: "event", event };
   } else {
     const event = latestAgentEvent(target.id, messages, wakes, windowPreset, now);
     if (event) return { kind: "event", event };

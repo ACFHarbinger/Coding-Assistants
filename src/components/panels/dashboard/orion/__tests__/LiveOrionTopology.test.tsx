@@ -90,9 +90,9 @@ describe("live Orion topology (#382)", () => {
   it("switches among the six 2D views and never shows sample marketing numbers", async () => {
     invokeMock.mockResolvedValue([]);
     render(<DashboardOrionTopology {...liveProps()} />);
-    const labels = ["Constellation Graph", "Radar Comparison", "Honeycomb Matrix", "Radial Arcs", "Orbital Bubbles", "Dot Field"];
+    const labels = ["Constellation Graph", "Radar Comparison", "Honeycomb Matrix", "Radial Arcs", "Orbital Bubbles", "Dot Field", "Ribbon Flow"];
     expect(TOPOLOGY_VIEWS.map((v) => v.label)).toEqual(labels);
-    const testIds = ["orion-constellation-graph", "orion-radar-chart", "orion-honeycomb-map", "orion-radial-ring-meter", "orion-orbital-bubble-chart", "orion-dot-matrix-heatmap"];
+    const testIds = ["orion-constellation-graph", "orion-radar-chart", "orion-honeycomb-map", "orion-radial-ring-meter", "orion-orbital-bubble-chart", "orion-dot-matrix-heatmap", "orion-ribbon-flow"];
     const samples = sampleStrings();
     expect(samples.length).toBeGreaterThan(30);
     for (const [i, label] of labels.entries()) {
