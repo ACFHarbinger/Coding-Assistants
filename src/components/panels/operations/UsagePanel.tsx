@@ -5,6 +5,7 @@ import { Meter } from "../../common/telemetry/gauges";
 import { nocPanelStyle, nocCardDenseStyle } from "../../common/telemetry/panel";
 import { NOC_COLORS, NOC_SURFACES } from "../../common/telemetry/tokens";
 import { UsageOrionSection, UsageSpendBubbles } from "./UsageSpendBubbles";
+import { UsageMirroredBars } from "./UsageMirroredBars";
 
 export default function UsagePanel({
   agents,
@@ -120,8 +121,9 @@ export default function UsagePanel({
       <UsageChart budgets={budgets} />
       <QuotaChart quotas={quotas} refreshingIds={refreshingQuotaIds} onRefreshOne={refreshSingleQuota} />
 
-      {/* Spend bubble cluster (#382); sibling Usage charts (#384) join this section */}
+      {/* Mirrored bars (#384) beside the quota bars, then the spend bubble cluster (#382) */}
       <UsageOrionSection agents={agents}>
+        <UsageMirroredBars agents={agents} quotas={quotas} />
         <UsageSpendBubbles agents={agents} budgets={budgets} />
       </UsageOrionSection>
 

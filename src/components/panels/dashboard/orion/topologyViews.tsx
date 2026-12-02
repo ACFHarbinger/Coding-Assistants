@@ -19,6 +19,7 @@ import { BubbleView } from "./BubbleView";
 import { ConstellationView } from "./ConstellationView";
 import { DotFieldView } from "./DotFieldView";
 import { HoneycombView } from "./HoneycombView";
+import { MirroredBarsView } from "./MirroredBarsView";
 import { RadarView, RingsView } from "./RatioViews";
 import type { TopologyViewContext } from "./topologyTypes";
 
@@ -45,4 +46,5 @@ export const TOPOLOGY_VIEWS: TopologyViewDefinition[] = [
   { id: "rings", label: "Radial Arcs", render: (ctx) => <RingsView ctx={ctx} />, allowEmptyRoster: true },
   { id: "bubbles", label: "Orbital Bubbles", render: (ctx) => <BubbleView ctx={ctx} />, needsScorecard: true },
   { id: "dots", label: "Dot Field", render: (ctx) => <DotFieldView ctx={ctx} />, needsActivity: true },
+  { id: "mirrored", label: "Mirrored Bars", render: (ctx) => <MirroredBarsView ctx={ctx} /> },
 ];

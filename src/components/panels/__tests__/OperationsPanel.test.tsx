@@ -55,7 +55,8 @@ describe("OperationsPanel (System, Usage, Tools, Wakes subtabs)", () => {
     await waitFor(() => expect(mockInvoke).toHaveBeenCalledWith("hub_list_agents", undefined));
 
     fireEvent.click(screen.getByRole("button", { name: "Usage" }));
-    await waitFor(() => expect(screen.getByText("Claude Code")).toBeTruthy());
+    // The agent picker option; the Usage charts also label rows with the agent name.
+    await waitFor(() => expect(screen.getByRole("option", { name: "Claude Code" })).toBeTruthy());
 
     fireEvent.change(screen.getByDisplayValue("Select agent"), { target: { value: "claude" } });
     fireEvent.click(screen.getByRole("button", { name: "Set / reset budget" }));
