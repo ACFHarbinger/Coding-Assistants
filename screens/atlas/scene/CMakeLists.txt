@@ -1,0 +1,67 @@
+cmake_minimum_required(VERSION 3.22)
+
+# Maps-style continuous zoom into an empty placeholder scene (Lane 21).
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  project(rogue_play_atlas_scene LANGUAGES CXX)
+  set(CMAKE_CXX_STANDARD 17)
+  set(CMAKE_CXX_STANDARD_REQUIRED ON)
+  set(CMAKE_CXX_EXTENSIONS OFF)
+  include(CTest)
+endif()
+
+option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 targets when Qt6 is installed" ON)
+
+add_library(atlas_scene_core STATIC
+  scene_nav_model.cpp
+  scene_nav_model.hpp
+)
+target_include_directories(atlas_scene_core PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}
+  ${CMAKE_CURRENT_SOURCE_DIR}/../../../..
+)
+target_compile_options(atlas_scene_core PRIVATE -Wall -Wextra -Wpedantic)
+
+if(BUILD_TESTING)
+  add_executable(atlas_scene_core_tests
+    test/atlas_scene_core_test.cpp
+  )
+  target_link_libraries(atlas_scene_core_tests PRIVATE atlas_scene_core)
+  target_compile_options(atlas_scene_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME atlas_scene_core_tests COMMAND atlas_scene_core_tests)
+endif()
+
+if(RP_DASHBOARD_ENABLE_QT)
+  find_package(Qt6 QUIET COMPONENTS Widgets)
+else()
+  set(Qt6_FOUND FALSE)
+endif()
+
+if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
+  add_library(atlas_scene_qt STATIC
+    scene_viewport.cpp
+    scene_viewport.hpp
+  )
+  set_target_properties(atlas_scene_qt PROPERTIES AUTOMOC ON)
+  target_link_libraries(atlas_scene_qt PUBLIC
+    atlas_scene_core
+    Qt6::Widgets
+  )
+  target_compile_options(atlas_scene_qt PRIVATE -Wall -Wextra -Wpedantic)
+
+  if(BUILD_TESTING)
+    add_executable(atlas_scene_gui_smoke_test
+      test/atlas_scene_gui_smoke_test.cpp
+    )
+    target_link_libraries(atlas_scene_gui_smoke_test PRIVATE atlas_scene_qt)
+    if(TARGET atlas_map_qt)
+      target_link_libraries(atlas_scene_gui_smoke_test PRIVATE atlas_map_qt)
+      target_compile_definitions(atlas_scene_gui_smoke_test PRIVATE RP_SCENE_TEST_HAS_MAP=1)
+    endif()
+    if(TARGET screen_common_qt)
+      target_link_libraries(atlas_scene_gui_smoke_test PRIVATE screen_common_qt)
+    endif()
+    target_compile_options(atlas_scene_gui_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME atlas_scene_gui_smoke_test COMMAND atlas_scene_gui_smoke_test)
+    set_tests_properties(atlas_scene_gui_smoke_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+  endif()
+endif()

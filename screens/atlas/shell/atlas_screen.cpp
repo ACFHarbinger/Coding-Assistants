@@ -70,6 +70,9 @@
 #ifdef RP_ATLAS_HAS_BUILDING_VIEWER
 #include "dashboard/screens/atlas/buildings/atlas_building_viewer.hpp"
 #endif
+#ifdef RP_ATLAS_HAS_SCENE_VIEW
+#include "dashboard/screens/atlas/scene/scene_viewport.hpp"
+#endif
 
 namespace rp::dashboard::atlas_shell {
 
@@ -691,6 +694,21 @@ void AtlasWidget::build_ui() {
   connect(graph_widget_, &rp::dashboard::atlas_graph::AtlasGraphWidget::entity_clicked, this,
           [this](const QString& id) { on_graph_entity_clicked(id); });
   view_stack_->addWidget(graph_widget_);
+
+#ifdef RP_ATLAS_HAS_SCENE_VIEW
+  scene_viewport_ = new rp::dashboard::atlas_scene::AtlasSceneViewport(view_stack_);
+  view_stack_->addWidget(scene_viewport_);
+  connect(map_widget_, &rp::dashboard::atlas::AtlasMapWidget::enter_scene_requested, this,
+          [this](const QString& region_id, double u, double v, double zoom) {
+            enter_placeholder_scene(region_id, u, v, zoom);
+          });
+  connect(scene_viewport_, &rp::dashboard::atlas_scene::AtlasSceneViewport::exit_to_map_requested,
+          this, [this](double target_zoom) { exit_placeholder_scene(target_zoom); });
+  connect(scene_viewport_, &rp::dashboard::atlas_scene::AtlasSceneViewport::deep_link_copied, this,
+          [this](const QString& uri) {
+            if (status_cb_) status_cb_(("Copied scene deep-link: " + uri).toStdString());
+          });
+#endif
 
   // Right Collapsible Tabbed Drawer (Inspector | Directory | Open Gaps).
   drawer_container_ = new QWidget(main_splitter_);
@@ -4572,8 +4590,104 @@ void AtlasScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   widget_->set_status_callback(ctx.set_status);
 }
 
+void AtlasWidget::enter_placeholder_scene(const QString& region_id, double u, double v,
+                                          double zoom) {
+#ifdef RP_ATLAS_HAS_SCENE_VIEW
+  if (!scene_viewport_ || !view_stack_) return;
+  QString region_name = region_id;
+  if (map_widget_) {
+    for (const auto& pin : map_widget_->model().pins) {
+      if (pin.id == region_id.toStdString() && !pin.title.empty()) {
+        region_name = QString::fromStdString(pin.title);
+        break;
+      }
+    }
+  }
+  scene_viewport_->enter_location(region_id, region_name, u, v, zoom);
+  view_stack_->setCurrentWidget(scene_viewport_);
+  scene_viewport_->setFocus();
+  if (status_cb_) {
+    status_cb_(("Entered placeholder scene: " + region_name).toStdString());
+  }
+#else
+  (void)region_id;
+  (void)u;
+  (void)v;
+  (void)zoom;
+#endif
+}
+
+void AtlasWidget::exit_placeholder_scene(double target_zoom) {
+#ifdef RP_ATLAS_HAS_SCENE_VIEW
+  if (!view_stack_ || !map_widget_) return;
+  const double u = scene_viewport_ ? scene_viewport_->location_u() : 0.5;
+  const double v = scene_viewport_ ? scene_viewport_->location_v() : 0.5;
+  view_mode_ = AtlasViewMode::Map;
+  view_stack_->setCurrentWidget(map_widget_);
+  map_widget_->focus_uv_at(u, v, target_zoom, /*allow_animation=*/animations_enabled_);
+  map_widget_->setFocus();
+#else
+  (void)target_zoom;
+#endif
+}
+
+bool AtlasWidget::open_scene_deep_link(const QString& uri) {
+#ifdef RP_ATLAS_HAS_SCENE_VIEW
+  rp::dashboard::atlas_scene::SceneLocationLink link;
+  if (!rp::dashboard::atlas_scene::parse_scene_deep_link(uri.toStdString(), link)) {
+    return false;
+  }
+  if (!link.region_id.empty()) {
+    select_pin(QString::fromStdString(link.region_id), false);
+  }
+  if (link.level == rp::dashboard::atlas_scene::AtlasZoomLevel::Scene && scene_viewport_ &&
+      view_stack_) {
+    QString region_name = QString::fromStdString(link.region_id);
+    if (map_widget_) {
+      for (const auto& pin : map_widget_->model().pins) {
+        if (pin.id == link.region_id && !pin.title.empty()) {
+          region_name = QString::fromStdString(pin.title);
+          break;
+        }
+      }
+    }
+    scene_viewport_->apply_deep_link(link, region_name);
+    view_stack_->setCurrentWidget(scene_viewport_);
+    scene_viewport_->setFocus();
+    return true;
+  }
+  if (map_widget_ && view_stack_) {
+    view_mode_ = AtlasViewMode::Map;
+    view_stack_->setCurrentWidget(map_widget_);
+    map_widget_->focus_uv_at(link.u, link.v, link.zoom, /*allow_animation=*/false);
+    return true;
+  }
+  return false;
+#else
+  (void)uri;
+  return false;
+#endif
+}
+
+bool AtlasWidget::is_in_placeholder_scene() const {
+#ifdef RP_ATLAS_HAS_SCENE_VIEW
+  return scene_viewport_ != nullptr && view_stack_ != nullptr &&
+         view_stack_->currentWidget() == scene_viewport_;
+#else
+  return false;
+#endif
+}
+
 void AtlasScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
   widget_->apply_navigation(request);
+  if (request.params.count("level") > 0 || request.params.count("cam") > 0) {
+    std::string qs;
+    for (const auto& [k, v] : request.params) {
+      if (!qs.empty()) qs.push_back('&');
+      qs += k + "=" + v;
+    }
+    widget_->open_scene_deep_link(QString::fromStdString("rogueplay://atlas/scene?" + qs));
+  }
   const bool in_error =
       widget_->status_strip() &&
       widget_->status_strip()->state() == rp::dashboard::common::ScreenStatusStrip::State::Error;

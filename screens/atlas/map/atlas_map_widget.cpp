@@ -16,6 +16,7 @@
 #include <QLabel>
 #include <QMetaObject>
 #include <QMouseEvent>
+#include <QNativeGestureEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPen>
@@ -637,6 +638,11 @@ AtlasMapWidget::AtlasMapWidget(QWidget* parent) : QWidget(parent) {
     selection_pulse_alpha_ = 0.55 + 0.45 * ease_in_out_sine(phase);
     update();
   });
+
+  nav_motion_timer_ = new QTimer(this);
+  nav_motion_timer_->setInterval(16);
+  connect(nav_motion_timer_, &QTimer::timeout, this, &AtlasMapWidget::step_nav_motion);
+  smooth_zoom_.sync(view_.zoom);
 
   // Compact top-right zoom + Layers HUD (CPU-only child widgets, accessible & clickable).
   hud_bar_ = new QWidget(this);
@@ -1305,19 +1311,155 @@ void AtlasMapWidget::finish_animations_now() {
     cluster_fan_progress_ = 1.0;
     cluster_from_pos_.clear();
   }
+  if (smooth_zoom_.active) {
+    const double old_z = std::max(1e-6, view_.zoom);
+    const double next_z = clamp_zoom(smooth_zoom_.target_zoom);
+    const double ratio = next_z / old_z;
+    view_.pan_x = smooth_zoom_.anchor_x - (smooth_zoom_.anchor_x - view_.pan_x) * ratio;
+    view_.pan_y = smooth_zoom_.anchor_y - (smooth_zoom_.anchor_y - view_.pan_y) * ratio;
+    view_.zoom = next_z;
+    smooth_zoom_.sync(view_.zoom);
+    has_fitted_once_ = true;
+    rebuild_layout();
+    update_hud_label();
+    update_zoom_level_and_lod(/*allow_scene_enter=*/true);
+    emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+  }
+  stop_nav_motion();
   update();
 }
 
 void AtlasMapWidget::set_view_state(const MapView& view) {
   cancel_fly_animation();
+  stop_nav_motion();
   view_.zoom = clamp_zoom(view.zoom);
   view_.pan_x = view.pan_x;
   view_.pan_y = view.pan_y;
+  smooth_zoom_.sync(view_.zoom);
   has_fitted_once_ = true;
   rebuild_layout();
   update_hud_label();
+  update_zoom_level_and_lod(/*allow_scene_enter=*/false);
   update();
   emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+}
+
+void AtlasMapWidget::focus_uv_at(double u, double v, double target_zoom, bool allow_animation) {
+  const int pw = !plate_image_.isNull() ? plate_image_.width() : model_.plate.width;
+  const int ph = !plate_image_.isNull() ? plate_image_.height() : model_.plate.height;
+  if (pw <= 0 || ph <= 0 || width() <= 0 || height() <= 0) {
+    set_zoom(target_zoom);
+    return;
+  }
+  const MapView target = focus_uv(static_cast<double>(width()), static_cast<double>(height()),
+                                  pw, ph, std::clamp(u, 0.0, 1.0), std::clamp(v, 0.0, 1.0),
+                                  clamp_zoom(target_zoom));
+  animate_view_to(target, allow_animation);
+  if (!allow_animation || !animations_enabled_) {
+    update_zoom_level_and_lod(/*allow_scene_enter=*/false);
+  }
+}
+
+void AtlasMapWidget::set_lod_hook(atlas_scene::LodCallback cb) {
+  lod_hook_ = std::move(cb);
+  if (lod_hook_) {
+    lod_hook_(current_zoom_level_,
+              atlas_scene::lod_for_level(current_zoom_level_, view_.zoom, zoom_thresholds_),
+              view_.zoom);
+  }
+}
+
+void AtlasMapWidget::stop_nav_motion() {
+  pan_inertia_.stop();
+  smooth_zoom_.sync(view_.zoom);
+  if (nav_motion_timer_ && nav_motion_timer_->isActive()) {
+    nav_motion_timer_->stop();
+  }
+}
+
+QString AtlasMapWidget::nearest_region_id_for_uv(double u, double v) const {
+  if (!layout_opts_.selected_pin_id.empty()) {
+    return QString::fromStdString(layout_opts_.selected_pin_id);
+  }
+  double best_d2 = 1e18;
+  std::string best_id;
+  for (const auto& pin : model_.pins) {
+    const double du = pin.u - u;
+    const double dv = pin.v - v;
+    const double d2 = du * du + dv * dv;
+    if (d2 < best_d2) {
+      best_d2 = d2;
+      best_id = pin.id;
+    }
+  }
+  return QString::fromStdString(best_id);
+}
+
+void AtlasMapWidget::update_zoom_level_and_lod(bool allow_scene_enter) {
+  const auto prev = current_zoom_level_;
+  const auto next = atlas_scene::classify_zoom_level(view_.zoom, prev, zoom_thresholds_);
+  current_zoom_level_ = next;
+  if (next != prev) {
+    emit zoom_level_changed(static_cast<int>(next), view_.zoom);
+    if (lod_hook_) {
+      lod_hook_(next, atlas_scene::lod_for_level(next, view_.zoom, zoom_thresholds_), view_.zoom);
+    }
+    if (allow_scene_enter && continuous_scene_zoom_enabled_ &&
+        next == atlas_scene::AtlasZoomLevel::Scene && prev != atlas_scene::AtlasZoomLevel::Scene) {
+      double u = 0.5;
+      double v = 0.5;
+      const int pw = !plate_image_.isNull() ? plate_image_.width() : model_.plate.width;
+      const int ph = !plate_image_.isNull() ? plate_image_.height() : model_.plate.height;
+      if (pw > 0 && ph > 0 && width() > 0 && height() > 0) {
+        const Point2D uv = screen_to_uv(view_, static_cast<double>(width()) * 0.5,
+                                        static_cast<double>(height()) * 0.5, pw, ph);
+        u = std::clamp(uv.x, 0.0, 1.0);
+        v = std::clamp(uv.y, 0.0, 1.0);
+      }
+      stop_nav_motion();
+      emit enter_scene_requested(nearest_region_id_for_uv(u, v), u, v, view_.zoom);
+    }
+  }
+}
+
+void AtlasMapWidget::step_nav_motion() {
+  const double dt = std::clamp(static_cast<double>(nav_motion_clock_.restart()) / 1000.0, 0.004, 0.05);
+  bool changed = false;
+  bool still_going = false;
+
+  if (smooth_zoom_.active) {
+    double px = view_.pan_x;
+    double py = view_.pan_y;
+    const bool z_active = smooth_zoom_.step(dt, px, py, zoom_thresholds_);
+    view_.zoom = clamp_zoom(smooth_zoom_.current_zoom);
+    view_.pan_x = px;
+    view_.pan_y = py;
+    changed = true;
+    still_going = still_going || z_active;
+  }
+
+  if (pan_inertia_.coasting) {
+    double dx = 0.0;
+    double dy = 0.0;
+    const bool p_active = pan_inertia_.step(dt, dx, dy);
+    if (std::fabs(dx) > 1e-4 || std::fabs(dy) > 1e-4) {
+      view_ = pan_by(view_, dx, dy);
+      changed = true;
+    }
+    still_going = still_going || p_active;
+  }
+
+  if (changed) {
+    has_fitted_once_ = true;
+    rebuild_layout(/*trigger_cluster_anim=*/false);
+    update_hud_label();
+    update();
+    emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+    update_zoom_level_and_lod(/*allow_scene_enter=*/true);
+  }
+  if (!still_going && nav_motion_timer_) {
+    nav_motion_timer_->stop();
+  }
 }
 
 void AtlasMapWidget::fit_to_window() {
@@ -1772,7 +1914,9 @@ void AtlasMapWidget::position_hud() {
 void AtlasMapWidget::update_hud_label() {
   if (!zoom_label_) return;
   const int pct = static_cast<int>(std::llround(view_.zoom * 100.0));
-  zoom_label_->setText(QString("%1%").arg(pct));
+  const auto lvl = atlas_scene::classify_zoom_level(view_.zoom, current_zoom_level_, zoom_thresholds_);
+  zoom_label_->setText(QString("%1% · %2").arg(pct).arg(
+      QString::fromStdString(atlas_scene::zoom_level_label(lvl))));
   position_hud();
 }
 
@@ -3833,6 +3977,9 @@ void AtlasMapWidget::mousePressEvent(QMouseEvent* event) {
   }
 
   dragging_pan_ = true;
+  stop_nav_motion();
+  pan_inertia_.begin_drag();
+  pan_drag_clock_.restart();
   setCursor(Qt::ClosedHandCursor);
   event->accept();
 }
@@ -3882,6 +4029,8 @@ void AtlasMapWidget::mouseMoveEvent(QMouseEvent* event) {
     }
     if (pointer_moved_during_press_) {
       cancel_fly_animation();
+      const double dt = std::max(0.004, static_cast<double>(pan_drag_clock_.restart()) / 1000.0);
+      pan_inertia_.sample_drag(delta.x(), delta.y(), dt);
       view_ = pan_by(view_, delta.x(), delta.y());
       has_fitted_once_ = true;
       rebuild_layout();
@@ -3963,6 +4112,15 @@ void AtlasMapWidget::mouseReleaseEvent(QMouseEvent* event) {
   const bool was_pan = dragging_pan_;
   dragging_pan_ = false;
   setCursor(nudge_mode_ ? Qt::CrossCursor : Qt::ArrowCursor);
+  if (was_pan && pointer_moved_during_press_ && animations_enabled_) {
+    pan_inertia_.release_drag();
+    if (pan_inertia_.coasting && nav_motion_timer_) {
+      nav_motion_clock_.restart();
+      if (!nav_motion_timer_->isActive()) nav_motion_timer_->start();
+    }
+  } else {
+    pan_inertia_.stop();
+  }
 
   if (was_pan && !pointer_moved_during_press_ && event->button() == Qt::LeftButton &&
       plate_valid()) {
@@ -4019,6 +4177,35 @@ void AtlasMapWidget::mouseDoubleClickEvent(QMouseEvent* event) {
   event->accept();
 }
 
+bool AtlasMapWidget::event(QEvent* ev) {
+  if (ev->type() == QEvent::NativeGesture) {
+    auto* ng = static_cast<QNativeGestureEvent*>(ev);
+    if (ng->gestureType() == Qt::ZoomNativeGesture) {
+      cancel_fly_animation();
+      const QPointF pos = ng->position();
+      const double factor = std::max(0.5, 1.0 + ng->value());
+      if (animations_enabled_) {
+        if (!smooth_zoom_.active) smooth_zoom_.sync(view_.zoom);
+        smooth_zoom_.add_pinch_factor(factor, pos.x(), pos.y(), zoom_thresholds_);
+        nav_motion_clock_.restart();
+        if (nav_motion_timer_ && !nav_motion_timer_->isActive()) nav_motion_timer_->start();
+      } else {
+        view_ = zoom_at(view_, factor, pos.x(), pos.y());
+        smooth_zoom_.sync(view_.zoom);
+        has_fitted_once_ = true;
+        rebuild_layout(/*trigger_cluster_anim=*/true);
+        update_hud_label();
+        update();
+        emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+        update_zoom_level_and_lod(/*allow_scene_enter=*/true);
+      }
+      ng->accept();
+      return true;
+    }
+  }
+  return QWidget::event(ev);
+}
+
 void AtlasMapWidget::wheelEvent(QWheelEvent* event) {
   const double dy = static_cast<double>(event->angleDelta().y());
   if (std::fabs(dy) < 1e-6) {
@@ -4026,15 +4213,24 @@ void AtlasMapWidget::wheelEvent(QWheelEvent* event) {
     return;
   }
   cancel_fly_animation();
-  const double steps = dy / 120.0;
-  const double factor = std::pow(kWheelZoomStep, steps);
   const QPointF pos = event->position();
-  view_ = zoom_at(view_, factor, pos.x(), pos.y());
-  has_fitted_once_ = true;
-  rebuild_layout(/*trigger_cluster_anim=*/true);
-  update_hud_label();
-  update();
-  emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+  if (animations_enabled_) {
+    if (!smooth_zoom_.active) smooth_zoom_.sync(view_.zoom);
+    smooth_zoom_.add_wheel_delta(dy, pos.x(), pos.y(), zoom_thresholds_);
+    nav_motion_clock_.restart();
+    if (nav_motion_timer_ && !nav_motion_timer_->isActive()) nav_motion_timer_->start();
+  } else {
+    const double steps = dy / 120.0;
+    const double factor = std::pow(kWheelZoomStep, steps);
+    view_ = zoom_at(view_, factor, pos.x(), pos.y());
+    smooth_zoom_.sync(view_.zoom);
+    has_fitted_once_ = true;
+    rebuild_layout(/*trigger_cluster_anim=*/true);
+    update_hud_label();
+    update();
+    emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+    update_zoom_level_and_lod(/*allow_scene_enter=*/true);
+  }
   event->accept();
 }
 

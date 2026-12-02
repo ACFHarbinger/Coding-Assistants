@@ -68,6 +68,9 @@ class ApiClient;
 namespace rp::dashboard::atlas {
 class AtlasMapWidget;
 }
+namespace rp::dashboard::atlas_scene {
+class AtlasSceneViewport;
+}
 
 namespace rp::dashboard::atlas_graph {
 class AtlasGraphWidget;
@@ -122,6 +125,13 @@ class AtlasWidget : public QWidget {
   // Hosted sibling views.
   rp::dashboard::atlas_graph::AtlasGraphWidget* graph_widget() const { return graph_widget_; }
   rp::dashboard::atlas::AtlasMapWidget* map_widget() const { return map_widget_; }
+  rp::dashboard::atlas_scene::AtlasSceneViewport* scene_viewport() const { return scene_viewport_; }
+
+  // Lane 21: Maps-style continuous zoom into the empty placeholder scene + deep-link.
+  void enter_placeholder_scene(const QString& region_id, double u, double v, double zoom = 7.5);
+  void exit_placeholder_scene(double target_zoom = 5.5);
+  bool open_scene_deep_link(const QString& uri);
+  bool is_in_placeholder_scene() const;
 
   // §7 Graph "How are they connected?" shortest-path finder (#313).
   void connect_entities(const QString& from_id, const QString& to_id, bool decided_only = false);
@@ -464,6 +474,7 @@ class AtlasWidget : public QWidget {
   rp::dashboard::atlas_tiles::PinNudgeWorkbench* workbench_ = nullptr;
 
   rp::dashboard::atlas_graph::AtlasGraphWidget* graph_widget_ = nullptr;
+  rp::dashboard::atlas_scene::AtlasSceneViewport* scene_viewport_ = nullptr;
   QPointer<QWidget> graph_3d_window_;
   QPointer<QWidget> building_viewer_window_;
 
