@@ -765,12 +765,20 @@ def build_activity(window: Window, query: dict, kind: str) -> dict:
         posts, ok = load_posts()
         source = ".agent/cache/AGENT_BUS.md" if ok else "none"
         if kind == "bus":
+            untimed = 0
             for post in posts:
                 ts = post_time(post, window.end)
-                if ts is not None and window.has(ts):
-                    values[(ts.date(), ts.hour)] += 1
-                    first = ts if first is None or ts < first else first
-            note = "bus posts per local day and hour (a date-only header counts at 23:59, or now if that is later)"
+                if ts is None or not window.has(ts):
+                    continue
+                if not getattr(post, "time_known", True):
+                    untimed += 1  # date-only header: no real hour, keep it off the hour axis
+                    continue
+                values[(ts.date(), ts.hour)] += 1
+                first = ts if first is None or ts < first else first
+            unit = "posts"
+            note = "bus posts per local day and hour"
+            if untimed:
+                note += f"; {untimed} date-only posts in range have no hour and are not drawn"
         else:
             intervals, slots = gpu_intervals(posts, window.end)
             lo = window.start
@@ -786,6 +794,7 @@ def build_activity(window: Window, query: dict, kind: str) -> dict:
                     cur = nxt
             note = (f"GPU slot-minutes claimed per hour across {len(slots)} slots, from bus CLAIM/RELEASE posts "
                     "naming a slot (an unreleased claim runs to now)")
+            unit = "slot-min"
     else:
         rows, ok = load_tasks()
         source = "<data>/dashboard/tasks.json" if ok else "none"
@@ -795,6 +804,7 @@ def build_activity(window: Window, query: dict, kind: str) -> dict:
                     values[(ts.date(), ts.hour)] += 1
                     first = ts if first is None or ts < first else first
         note = "task creations and status changes per local day and hour"
+        unit = "events"
     heat = _heatmap(values, window, first)
     if heat.pop("capped"):
         note += f"; only the last {MAX_DAYS} days are drawn"
@@ -802,7 +812,7 @@ def build_activity(window: Window, query: dict, kind: str) -> dict:
     if empty:
         note = {"bus": _EMPTY_HINT["bus"], "gpu": "no GPU slot claims on the bus in this range",
                 "tasks": "no task activity in this range"}[kind] + "; " + note
-    return _envelope("activity", window, source, empty, note, kind=kind, **heat)
+    return _envelope("activity", window, source, empty, note, kind=kind, unit=unit, **heat)
 
 
 # ------------------------------------------------------------------ 6 scores
@@ -924,6 +934,7 @@ def _lower_is_better(metric: str) -> bool:
 def build_radar(window: Window, query: dict) -> dict:
     runs, ok = list_runs()
     rows = []
+    in_range = sum(1 for _, ts in runs if window.has(ts))
     for run, ts in runs:
         if not window.has(ts):
             continue
@@ -955,7 +966,9 @@ def build_radar(window: Window, query: dict) -> dict:
     series = [{"id": name, "label": name, "score_key": key, "values": [norm(a, v[a]) for a in axes],
                "raw": [_round(v[a], 6) for a in axes]} for name, key, v in top]
     inverted = [a for a in axes if _lower_is_better(a)]
-    note = (f"top {len(series)} of {len(rows)} runs in range by composite_score; each axis is min-max scaled over "
+    sample = (f"the {len(rows)} scored runs among the newest {MAX_RUNS} by folder time ({in_range} runs in range)"
+              if in_range > MAX_RUNS else f"{len(rows)} scored runs in range")
+    note = (f"top {len(series)} of {sample} by composite_score; each axis is min-max scaled over "
             f"those {len(rows)} runs so 1 = best seen" + (f"; lower is better (flipped): {', '.join(inverted)}" if inverted else ""))
     return _envelope("radar", window, "temp/ref-frames/runs/*/score_*.json", False, note,
                      axes=axes, series=series, inverted=inverted)

@@ -270,10 +270,14 @@ def test_activity(populated) -> None:
     bus = _build("activity", kind="bus", range="1w")
     assert len(bus["days"]) == 8 and bus["max"] >= 1
     assert all(0 <= c[0] < len(bus["days"]) and 0 <= c[1] < 24 for c in bus["cells"])
-    assert sum(c[2] for c in bus["cells"]) == 6
-    assert [len(bus["days"]) - 1, NOW.hour, 1] in bus["cells"]  # date-only post from today, capped at now
+    # The date-only post from today has no real hour: it is counted in the note, never drawn
+    # (bus_parse would place it at 23:59 / now and fake a busy hour).
+    assert sum(c[2] for c in bus["cells"]) == 5
+    assert [len(bus["days"]) - 1, NOW.hour, 1] not in bus["cells"]
+    assert "1 date-only posts in range have no hour" in bus["note"] and bus["unit"] == "posts"
     gpu = _build("activity", kind="gpu", range="1w")
     assert sum(c[2] for c in gpu["cells"]) == pytest.approx(120.0)  # slot 0 held two hours
+    assert gpu["unit"] == "slot-min"
     tasks_heat = _build("activity", kind="tasks", range="all")
     assert len(tasks_heat["days"]) <= viz_data.MAX_DAYS and tasks_heat["cells"]
 
@@ -384,10 +388,11 @@ def test_bearer_auth_over_loopback(populated, monkeypatch: pytest.MonkeyPatch) -
             status, body = _get(server, path, overseer)
             assert status == 200 and body["name"] == name, (path, body)
         assert _get(server, "/research/viz/summary?range=bogus", overseer)[0] == 400
-        # Partners are not refused by the server for /research/ GETs (server._overseer_route
-        # covers /research/bench/ only); record what they get so a change is noticed.
-        partner_status = _get(server, "/research/viz/summary", partner)[0]
-        assert partner_status in (200, 403)
+        # Overseer-only, like /bus/claims, /playtests and /research/bench/: the routes
+        # aggregate agent names, file paths, playtest scores and bench runs.
+        for name, query in ROUTES:
+            qs = "&".join(f"{k}={v}" for k, v in {**query, "range": "all"}.items())
+            assert _get(server, f"/research/viz/{name}?{qs}", partner)[0] == 403, name
     finally:
         server.shutdown()
         server.server_close()
