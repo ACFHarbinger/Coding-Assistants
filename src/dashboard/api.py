@@ -23,6 +23,7 @@ from src.dashboard import lore_changes  # Mistral Cross #294: GET /lore/changes 
 from src.dashboard import lore_decisions  # Mistral Cross #321: GET /lore/decisions route only
 from src.dashboard import lore_open_questions  # Kimi Cross #299: GET /lore/open-questions route only
 from src.dashboard import research_journals, research_runs  # round 11l: Research screen
+from src.dashboard import hpo_studies
 from src.dashboard import bench_api  # Bench Lab: /research/bench/*
 from src.dashboard.ledger import hash_model, ledger_rows
 from src.dashboard.overview import overview
@@ -64,6 +65,10 @@ _CHANGES_DIFF = re.compile(r"^/lore/changes/([^/]+)/diff$")  # Mistral Cross #31
 _R_JOURNAL = re.compile(r"^/research/journals/([a-z0-9][a-z0-9-]{0,63})(?:/(sessions|rows))?$")
 _R_JOB = re.compile(r"^/research/runs/jobs/([a-f0-9]{32})(/cancel)?$")
 _R_RUN = re.compile(r"^/research/runs/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})(?:/(image|graph|t1))?$")
+_HPO_NAME = r"[A-Za-z0-9][A-Za-z0-9_.-]{0,80}"
+_HPO_STUDY = re.compile(rf"^/hpo/studies/({_HPO_NAME})$")
+_HPO_FILES = re.compile(rf"^/hpo/studies/({_HPO_NAME})/trials/(\d+)/files$")
+_HPO_MEDIA = re.compile(rf"^/hpo/studies/({_HPO_NAME})/trials/(\d+)/media$")
 
 
 def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
@@ -152,7 +157,39 @@ def _research(method: str, path: str, query: dict[str, list[str]], body: dict | 
     return None
 
 
+def _hpo_claims(method: str, path: str) -> bool:
+    if method != "GET":
+        return False
+    return (
+        path == "/hpo/studies"
+        or bool(_HPO_STUDY.fullmatch(path) or _HPO_FILES.fullmatch(path) or _HPO_MEDIA.fullmatch(path))
+    )
+
+
+def _hpo(method: str, path: str, query: dict[str, list[str]]):
+    if method != "GET":
+        return None
+    json_type = "application/json; charset=utf-8"
+    if path == "/hpo/studies":
+        return 200, hpo_studies.list_studies(), json_type
+    study = _HPO_STUDY.fullmatch(path)
+    if study:
+        return 200, hpo_studies.get_study(study.group(1)), json_type
+    files = _HPO_FILES.fullmatch(path)
+    if files:
+        return 200, hpo_studies.trial_files(files.group(1), int(files.group(2))), json_type
+    media = _HPO_MEDIA.fullmatch(path)
+    if media:
+        data, ctype = hpo_studies.media_bytes(
+            media.group(1), int(media.group(2)), (query.get("rel") or [""])[0]
+        )
+        return 200, data, ctype
+    return None
+
+
 def claims(method: str, path: str) -> bool:
+    if path.startswith("/hpo/"):
+        return _hpo_claims(method, path)
     if path.startswith("/research/"):
         return _research_claims(method, path)
     if path == "/worktrees" and method == "GET":
@@ -243,6 +280,8 @@ def claims(method: str, path: str) -> bool:
 
 def handle(method: str, path: str, query: dict[str, list[str]], body: dict | None, raw: bytes, image_name: str | None):
     """Return (status, payload, content_type) or None."""
+    if path.startswith("/hpo/"):
+        return _hpo(method, path, query)
     if path.startswith("/research/"):
         return _research(method, path, query, body)
     if method == "GET" and path == "/worktrees":
