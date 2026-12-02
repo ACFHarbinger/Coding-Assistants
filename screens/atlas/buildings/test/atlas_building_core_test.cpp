@@ -189,6 +189,29 @@ void test_glb_generation_and_discovery(const std::filesystem::path& tmp_root) {
   EXPECT(!pbad.ok);
 }
 
+void test_atlas_draft_models(const std::filesystem::path& data, const std::filesystem::path& repo,
+                             bool create_fixtures) {
+  struct Site { const char* region; const char* building; };
+  for (const Site site : {Site{"eastern_island_offshoot", "island_harbour_town"},
+                          Site{"iron_conservatory", "academy_courtyard"},
+                          Site{"quicksilver_gallery", "gallery_hall"}}) {
+    const auto path = data / "atlas" / "models" / site.region / (std::string(site.building) + ".glb");
+    if (create_fixtures) {
+      std::filesystem::create_directories(path.parent_path());
+      std::string err;
+      EXPECT(write_architectural_test_glb(path, 0, &err));
+    }
+    const auto catalog = discover_region_buildings(site.region, "", "", "", data, repo);
+    const int index = find_building_index(catalog, site.building);
+    EXPECT(index >= 0);
+    if (index < 0) continue;
+    const auto& entry = catalog.buildings.at(index);
+    EXPECT(entry.has_model && entry.file_path == path);
+    EXPECT(!entry.source.empty());
+    EXPECT(probe_gltf_file(path).triangle_count > 0);
+  }
+}
+
 void test_turntable_camera_math() {
   TurntableCamera3D cam;
   cam.frame_bounds({-4.0, 0.0, -3.0}, {4.0, 8.0, 3.0});
@@ -217,7 +240,7 @@ void test_turntable_camera_math() {
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
   const auto tmp_root =
       std::filesystem::temp_directory_path() / "rp_atlas_building_core_test";
   std::error_code ec;
@@ -226,6 +249,9 @@ int main() {
 
   test_slugs_and_path_validation(tmp_root);
   test_glb_generation_and_discovery(tmp_root);
+  const auto repo = std::filesystem::path(__FILE__).parent_path() / "../../../../..";
+  if (argc == 2) test_atlas_draft_models(argv[1], repo, false);
+  else test_atlas_draft_models(tmp_root / "drafts", repo, true);
   test_turntable_camera_math();
 
   std::filesystem::remove_all(tmp_root, ec);
