@@ -49,6 +49,7 @@
 #include "dashboard/screens/provenance/provenance_screen.hpp"
 #include "dashboard/screens/research/register.hpp"
 #include "dashboard/screens/workbench/register.hpp"
+#include "dashboard/screens/bench_review/register.hpp"
 #include "dashboard/screens/report/report_screen.hpp"
 #include "dashboard/screens/review/review_screen.hpp"
 #include "dashboard/screens/search/search_screen.hpp"
@@ -353,6 +354,9 @@ void MainWindow::register_default_screens() {
   reg(desc_or("research", "Research", "Creation & Pipeline",
               "Research journals, experiment runs with side-by-side images, and launching new runs"),
       [this]() { return research::create_research_screen(stack_); });
+  reg(desc_or("bench-review", "Bench Review", "Creation & Pipeline",
+              "Read-only style-lab run browser: score trends, per-shot dino_cos deltas, sheets"),
+      [this]() { return bench_review::create_bench_review_screen(stack_); });
   reg(desc_or("workbench", "Graph Builder", "Creation & Pipeline",
               "ML-model & solver node editor validated against L0 rp-component@1 with L2 config export"),
       [this]() { return workbench::create_workbench_screen(stack_); });
