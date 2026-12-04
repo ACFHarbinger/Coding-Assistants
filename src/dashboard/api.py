@@ -30,6 +30,7 @@ from src.dashboard import workbench_runs  # Workbench L2: /workbench/runs/*
 from src.dashboard import bench_review  # REQUESTS lane 1: read-only /bench-review/*
 from src.dashboard import bus as agent_bus  # Agent Bus panel: GET /bus/claims
 from src.dashboard import viz_data  # Insights pages: read-only GET /research/viz/*
+from src.dashboard import dataset_stats, gpu_usage  # Lane 27 telemetry: read-only sources
 from src.dashboard.ledger import hash_model, ledger_rows
 from src.dashboard.overview import overview
 from src.dashboard.provenance_view import provenance
@@ -93,6 +94,8 @@ def _research_claims(method: str, path: str) -> bool:
         return bench_api.claims(method, path)
     if _R_VIZ.fullmatch(path):
         return method == "GET"
+    if path in {"/research/gpu-usage", "/research/datasets"}:  # Lane 27 telemetry sources
+        return method == "GET"
     if path == "/research/journals":
         return method == "GET"
     journal = _R_JOURNAL.fullmatch(path)
@@ -121,6 +124,10 @@ def _research(method: str, path: str, query: dict[str, list[str]], body: dict | 
     viz = _R_VIZ.fullmatch(path)
     if viz:
         return (200, viz_data.build(viz.group(1), query), json_type) if method == "GET" else None
+    if method == "GET" and path == "/research/gpu-usage":  # Lane 27 telemetry sources
+        return 200, gpu_usage.report(), json_type
+    if method == "GET" and path == "/research/datasets":
+        return 200, dataset_stats.report(), json_type
     if method == "GET" and path == "/research/journals":
         return 200, research_journals.list_journals(), json_type
     journal = _R_JOURNAL.fullmatch(path)
