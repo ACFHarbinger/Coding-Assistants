@@ -398,9 +398,9 @@
       "portrait": {
         "available": true,
         "crop": null,
-        "path": "game/art/concepts/boss-2/boss_2-draft.jpg",
+        "path": "game/art/concepts/boss-2a/boss_2-draft.jpg",
         "source": {
-          "file": "game/art/concepts/boss-2/boss_2-draft.jpg",
+          "file": "game/art/concepts/boss-2a/boss_2-draft.jpg",
           "manifest": "concept.portrait.aster"
         },
         "tier": "T1",
@@ -450,9 +450,9 @@
       "portrait": {
         "available": true,
         "crop": null,
-        "path": "game/art/concepts/boss-2/circlet-guard/circlet-guard-combat.png",
+        "path": "game/art/concepts/boss-2b/circlet-guard-combat.png",
         "source": {
-          "file": "game/art/concepts/boss-2/circlet-guard/circlet-guard-combat.png",
+          "file": "game/art/concepts/boss-2b/circlet-guard-combat.png",
           "manifest": "concept.portrait.circlet_guard"
         },
         "tier": "T1",
