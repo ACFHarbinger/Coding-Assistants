@@ -58,6 +58,14 @@ class ExtractPlayerWidget : public QWidget {
   bool is_fullscreen() const { return fullscreen_; }
   QString player_size_preset() const;
   bool is_vertical_player() const;
+  QString ab_a_button_text() const { return ab_a_btn_ ? ab_a_btn_->text() : QString(); }
+  QString ab_b_button_text() const { return ab_b_btn_ ? ab_b_btn_->text() : QString(); }
+  QString range_start_button_text() const {
+    return set_start_btn_ ? set_start_btn_->text() : QString();
+  }
+  QString range_end_button_text() const {
+    return set_end_btn_ ? set_end_btn_->text() : QString();
+  }
 
   // Persistence helpers for SettingsStore (#216 / #218).
   QString save_session_json() const;

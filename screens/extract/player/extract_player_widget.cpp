@@ -6,6 +6,7 @@
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
 #include <QPlainTextEdit>
@@ -115,11 +116,15 @@ void ExtractPlayerWidget::build_ui() {
   speed_combo_->setCurrentText("1x");
   speed_combo_->setToolTip("Playback speed (- / + / 0)");
 
-  ab_a_btn_ = make_btn("A", "Set A/B loop point A (A)");
-  ab_b_btn_ = make_btn("B", "Set A/B loop point B (B)");
-  ab_toggle_btn_ = make_btn("Loop A-B", "Toggle A/B loop (L)");
+  ab_a_btn_ = make_btn("Loop A [00:00]",
+                      "Set playback-loop in-point at the playhead (A). Not the extraction Start.");
+  ab_b_btn_ = make_btn("Loop B [00:00]",
+                      "Set playback-loop out-point at the playhead (B). Not the extraction End.");
+  ab_toggle_btn_ = make_btn("Loop", "Toggle playback loop between Loop A and Loop B (L)");
   ab_toggle_btn_->setCheckable(true);
-  ab_clear_btn_ = make_btn("Clear A/B", "Clear A/B loop (Shift+A)");
+  ab_clear_btn_ = make_btn("Clear loop", "Clear playback loop (Shift+A or Shift+L)");
+  ab_a_btn_->setMinimumWidth(128);
+  ab_b_btn_->setMinimumWidth(128);
 
   mute_btn_ = make_btn("Muted", "Mute / Unmute (M)");
   mute_btn_->setCheckable(true);
@@ -174,13 +179,9 @@ void ExtractPlayerWidget::build_ui() {
   transport->addStretch(1);
   root->addLayout(transport);
 
-  // 4b. A/B Loop, Audio, Seek Step, Player Size & Fullscreen row (prevents narrow-window squish).
+  // 4b. Audio / size / fullscreen (no loop or range controls — those are the next rows).
   auto* transport2 = new QHBoxLayout();
   transport2->setSpacing(6);
-  transport2->addWidget(ab_a_btn_);
-  transport2->addWidget(ab_b_btn_);
-  transport2->addWidget(ab_toggle_btn_);
-  transport2->addWidget(ab_clear_btn_);
   transport2->addStretch(1);
   transport2->addWidget(mute_btn_);
   transport2->addWidget(volume_slider_);
@@ -189,6 +190,24 @@ void ExtractPlayerWidget::build_ui() {
   transport2->addWidget(vertical_player_check_);
   transport2->addWidget(fullscreen_btn_);
   root->addLayout(transport2);
+
+  // 4c. Playback loop on its own row so Loop A/B times are not confused with
+  // extraction Start/End, and so the labels are not clipped by the audio row.
+  auto* loop_row = new QHBoxLayout();
+  loop_row->setSpacing(6);
+  auto* loop_caption = new QLabel("Playback loop", this);
+  loop_caption->setObjectName("extractLoopCaption");
+  loop_caption->setStyleSheet("color: #9aa7bd; font-weight: 600;");
+  loop_caption->setToolTip(
+      "In/out points for looping playback while you inspect the clip. "
+      "Extraction still uses Start/End on the next row.");
+  loop_row->addWidget(loop_caption);
+  loop_row->addWidget(ab_a_btn_);
+  loop_row->addWidget(ab_b_btn_);
+  loop_row->addWidget(ab_toggle_btn_);
+  loop_row->addWidget(ab_clear_btn_);
+  loop_row->addStretch(1);
+  root->addLayout(loop_row);
 
   connect(player_size_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
           [this](int) {
@@ -205,17 +224,24 @@ void ExtractPlayerWidget::build_ui() {
   auto* range_row = new QHBoxLayout();
   range_row->setSpacing(6);
 
-  set_start_btn_ = make_btn("Set Start [00:00]", "Set extraction start ([)");
-  go_start_btn_ = make_btn("Go", "Jump to range start and pause (Home)");
-  set_end_btn_ = make_btn("Set End [00:00]", "Set extraction end (])");
-  go_end_btn_ = make_btn("Go", "Jump to range end and pause (End)");
-  clear_range_btn_ = make_btn("Clear Range", "Clear Start/End markers");
+  auto* range_caption = new QLabel("Extraction range", this);
+  range_caption->setObjectName("extractRangeCaption");
+  range_caption->setStyleSheet("color: #9aa7bd; font-weight: 600;");
+  range_caption->setToolTip(
+      "Start/End of the range that Extract / Add Cut will use. "
+      "Not the playback loop on the row above.");
+  set_start_btn_ = make_btn("Start [00:00]", "Set extraction start at playhead ([)");
+  go_start_btn_ = make_btn("Go", "Jump to extraction start and pause (Home)");
+  set_end_btn_ = make_btn("End [00:00]", "Set extraction end at playhead (])");
+  go_end_btn_ = make_btn("Go", "Jump to extraction end and pause (End)");
+  clear_range_btn_ = make_btn("Clear range", "Clear extraction Start/End markers");
   add_cut_btn_ = make_btn("Add Cut", "Add active range as a cut (C)");
   add_tag_btn_ = make_btn("Add Tag", "Add named timeline tag at playhead (T)");
 
   range_info_label_ = new QLabel("No range selected", this);
   range_info_label_->setStyleSheet("color: #9aa7bd;");
 
+  range_row->addWidget(range_caption);
   range_row->addWidget(set_start_btn_);
   range_row->addWidget(go_start_btn_);
   range_row->addWidget(set_end_btn_);
@@ -788,16 +814,16 @@ void ExtractPlayerWidget::refresh_ui_from_session() {
     time_input_->set_time_ms(cur->current_ms);
     duration_label_->setText("/ " + QString::fromStdString(format_time_ms(cur->duration_ms, fmt)));
 
-    const QString start_lbl = cur->start_ms.has_value()
-                                  ? QString("Start [%1]").arg(QString::fromStdString(
-                                        format_time_ms(*cur->start_ms, fmt)))
-                                  : "Set Start [00:00]";
-    const QString end_lbl = cur->end_ms.has_value()
-                                ? QString("End [%1]").arg(QString::fromStdString(
-                                      format_time_ms(*cur->end_ms, fmt)))
-                                : "Set End [00:00]";
-    set_start_btn_->setText(start_lbl);
-    set_end_btn_->setText(end_lbl);
+    const auto stamped = [&](const char* prefix, const std::optional<int64_t>& ms) {
+      const QString time = ms.has_value()
+                               ? QString::fromStdString(format_time_ms(*ms, fmt))
+                               : QStringLiteral("00:00");
+      return QString("%1 [%2]").arg(QString::fromLatin1(prefix), time);
+    };
+    set_start_btn_->setText(stamped("Start", cur->start_ms));
+    set_end_btn_->setText(stamped("End", cur->end_ms));
+    ab_a_btn_->setText(stamped("Loop A", cur->ab_loop.a_ms));
+    ab_b_btn_->setText(stamped("Loop B", cur->ab_loop.b_ms));
     go_start_btn_->setEnabled(cur->start_ms.has_value());
     go_end_btn_->setEnabled(cur->end_ms.has_value());
 
@@ -842,8 +868,10 @@ void ExtractPlayerWidget::refresh_ui_from_session() {
     scrub_->set_cuts({});
     scrub_->set_tags({});
     duration_label_->setText("/ 00:00:000");
-    set_start_btn_->setText("Set Start [00:00]");
-    set_end_btn_->setText("Set End [00:00]");
+    set_start_btn_->setText("Start [00:00]");
+    set_end_btn_->setText("End [00:00]");
+    ab_a_btn_->setText("Loop A [00:00]");
+    ab_b_btn_->setText("Loop B [00:00]");
     go_start_btn_->setEnabled(false);
     go_end_btn_->setEnabled(false);
     ab_toggle_btn_->setChecked(false);

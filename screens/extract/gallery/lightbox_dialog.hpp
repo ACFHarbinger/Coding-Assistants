@@ -19,6 +19,9 @@ class LightboxDialog : public QDialog {
 
     void open_items(const std::vector<GalleryItem>& items, size_t start_index);
     const LightboxState& state() const { return state_; }
+    bool is_independent_window() const {
+      return windowFlags().testFlag(Qt::Window) && windowModality() == Qt::NonModal;
+    }
 
   signals:
     void jump_to_source_time_requested(int64_t t_ms);
@@ -27,6 +30,8 @@ class LightboxDialog : public QDialog {
   protected:
     void keyPressEvent(QKeyEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void wheelEvent(QWheelEvent* event) override;
+    void apply_fullscreen_state();
 
   private:
     void load_current();
