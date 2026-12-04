@@ -9,7 +9,9 @@
 #include "recents/recents_panel.hpp"
 
 #include <QApplication>
+#include <QCoreApplication>
 #include <QImage>
+#include <QKeyEvent>
 #include <cassert>
 #include <filesystem>
 #include "dashboard/util/isolated_settings.hpp"
@@ -59,6 +61,16 @@ int main(int argc, char** argv) {
 
     lightbox.open_items(items, 0);
     assert(lightbox.state().total_count == 2);
+    // Image-Toolkit preview is a non-modal Window; Esc exits fullscreen first.
+    assert(lightbox.is_independent_window());
+    {
+      QKeyEvent f_press(QEvent::KeyPress, Qt::Key_F, Qt::NoModifier);
+      QCoreApplication::sendEvent(&lightbox, &f_press);
+      assert(lightbox.state().fullscreen);
+      QKeyEvent esc_press(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+      QCoreApplication::sendEvent(&lightbox, &esc_press);
+      assert(!lightbox.state().fullscreen);
+    }
 
     // Frame picker dialog smoke (row 60)
     FramePickerDialog picker("", 10000, 24.0, 2000);

@@ -12,11 +12,17 @@
 #include <QScrollArea>
 #include <QTransform>
 #include <QVBoxLayout>
+#include <QWheelEvent>
 
 namespace rp::dashboard::extract {
 
 LightboxDialog::LightboxDialog(QWidget* parent) : QDialog(parent) {
-    setWindowTitle("Frame Lightbox");
+    // Image-Toolkit's ImagePreviewWindow is a real top-level Window (minimize /
+    // maximize / close), not a modal dialog that traps the Extract tab.
+    setWindowFlags(Qt::Window | Qt::WindowSystemMenuHint | Qt::WindowCloseButtonHint |
+                   Qt::WindowMinimizeButtonHint | Qt::WindowMaximizeButtonHint);
+    setWindowModality(Qt::NonModal);
+    setWindowTitle("Frame preview");
     resize(1024, 720);
 
     auto* root = new QVBoxLayout(this);
@@ -69,8 +75,7 @@ LightboxDialog::LightboxDialog(QWidget* parent) : QDialog(parent) {
     });
     connect(fs_btn, &QPushButton::clicked, this, [this]() {
         state_.toggle_fullscreen();
-        if (state_.fullscreen) showFullScreen();
-        else showNormal();
+        apply_fullscreen_state();
     });
     connect(del_btn, &QPushButton::clicked, this, [this]() {
         if (state_.current_index < items_.size()) {
@@ -85,8 +90,24 @@ void LightboxDialog::open_items(const std::vector<GalleryItem>& items, size_t st
     load_current();
 }
 
+void LightboxDialog::apply_fullscreen_state() {
+    if (state_.fullscreen) {
+        showFullScreen();
+    } else {
+        showNormal();
+    }
+}
+
 void LightboxDialog::keyPressEvent(QKeyEvent* event) {
     switch (event->key()) {
+        case Qt::Key_Escape:
+            if (state_.fullscreen) {
+                state_.toggle_fullscreen();
+                apply_fullscreen_state();
+                return;
+            }
+            close();
+            return;
         case Qt::Key_Right:
             state_.next();
             load_current();
@@ -117,10 +138,10 @@ void LightboxDialog::keyPressEvent(QKeyEvent* event) {
             else state_.rotate_cw();
             render_pixmap();
             return;
+        case Qt::Key_F:
         case Qt::Key_F11:
             state_.toggle_fullscreen();
-            if (state_.fullscreen) showFullScreen();
-            else showNormal();
+            apply_fullscreen_state();
             return;
         case Qt::Key_Delete:
             if (state_.current_index < items_.size()) {
@@ -131,6 +152,19 @@ void LightboxDialog::keyPressEvent(QKeyEvent* event) {
             break;
     }
     QDialog::keyPressEvent(event);
+}
+
+void LightboxDialog::wheelEvent(QWheelEvent* event) {
+    if (event->angleDelta().y() > 0) {
+        state_.zoom_in();
+    } else if (event->angleDelta().y() < 0) {
+        state_.zoom_out();
+    } else {
+        QDialog::wheelEvent(event);
+        return;
+    }
+    render_pixmap();
+    event->accept();
 }
 
 void LightboxDialog::resizeEvent(QResizeEvent* event) {
