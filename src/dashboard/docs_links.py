@@ -31,6 +31,7 @@ _INLINE_LINK = re.compile(
 _REFERENCE = re.compile(r"^ {0,3}\[[^\]]+\]:\s*(?:" + _DESTINATION + r")", re.M)
 _LINK_LABEL = re.compile(r"!?\[([^\]]+)\](?:\([^)]*\)|\[[^\]]*\])")
 _HTML_ANCHOR = re.compile(r"<a\b[^>]*\b(?:id|name)=(?:\"([^\"]+)\"|'([^']+)')", re.I)
+_PANDOC_ID = re.compile(r"\s*\{#([^\s}]+)\}\s*$")
 _ART_PATH = re.compile(r"(?<![\w/])game/art/[^\s`<>\"'\[\](){},;]+")
 _GITHUB_LINE = re.compile(r"L[1-9]\d*(?:-L[1-9]\d*)?")
 _ESCAPED = re.compile(r"\\([^\w\s])")
@@ -77,20 +78,34 @@ def _slug(heading: str) -> str:
     return re.sub(r"[^\w -]", "", heading).replace(" ", "-")
 
 
+def _heading_text_and_ids(raw: str) -> tuple[str, list[str]]:
+    """Strip a trailing Pandoc `{#id}` so GitHub slugs and explicit ids both work."""
+    text = re.sub(r"[ \t]+#+[ \t]*$", "", raw or "")
+    ids: list[str] = []
+    match = _PANDOC_ID.search(text.rstrip())
+    if match:
+        ids.append(html.unescape(match.group(1)))
+        text = text[: match.start()]
+    return text, ids
+
+
 def heading_anchors(lines) -> set[str]:
     anchors = set()
     headings = set()
     previous = ""
+    previous_ids: list[str] = []
     for _, line in lines:
         for tag in _HTML_ANCHOR.finditer(line):
             anchors.add(html.unescape(tag[1] or tag[2]))
         match = _ATX.match(line)
         if match:
-            base = _slug(re.sub(r"[ \t]+#+[ \t]*$", "", match[1] or ""))
+            text, extra_ids = _heading_text_and_ids(match[1] or "")
+            base = _slug(text)
         elif previous and _SETEXT.fullmatch(line):
+            extra_ids = previous_ids
             base = _slug(previous)
         else:
-            previous = line.strip()
+            previous, previous_ids = _heading_text_and_ids(line.strip())
             continue
         slug = base
         suffix = 1
@@ -98,7 +113,9 @@ def heading_anchors(lines) -> set[str]:
             slug = f"{base}-{suffix}"
             suffix += 1
         headings.add(slug)
+        anchors.update(extra_ids)
         previous = ""
+        previous_ids = []
     return anchors | headings
 
 

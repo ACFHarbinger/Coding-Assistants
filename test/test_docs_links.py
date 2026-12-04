@@ -49,6 +49,19 @@ class DocsLinkTests(unittest.TestCase):
         findings = docs_links.report(self.repo)["findings"]
         self.assertEqual([row["target"] for row in findings], ["#repeat-2"])
 
+    def test_pandoc_heading_id_resolves_sources_fragment(self):
+        self.write("docs/report.md",
+                   "# **Sources** {#sources}\n"
+                   "See [[1]](#sources) and [[2]](#missing).\n")
+        self.write("docs/checklist.md",
+                   "## 6. Sources {#sources}\n"
+                   "[Back](#sources)\n")
+        report = docs_links.report(self.repo)
+        self.assertEqual(
+            [(row["source"], row["target"]) for row in report["findings"]],
+            [("docs/report.md", "#missing")],
+        )
+
     def test_reference_escaped_and_wrapped_paths_ignore_examples(self):
         self.write("docs/source.md",
                    "# Notes\n[Nearby](<target file.md#section>)\n"
