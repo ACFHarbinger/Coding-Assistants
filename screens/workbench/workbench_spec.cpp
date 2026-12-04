@@ -859,32 +859,14 @@ ComponentCatalog make_starter_catalog() {
     c.id = "alns_solver";
     c.kind = ComponentKind::Solver;
     c.name = "ALNS Solver";
-    c.factory = "pipeline.src.optimization.alns:AlnsSolver";
+    c.factory = "pipeline.src.optimization.alns:ALNS";
     c.origin = "optim";
     c.tags = {"routing", "alns"};
     c.description = "Adaptive Large Neighborhood Search framework.";
     c.params = {
         p_int("max_iterations", 10, 100000, 1000, 50, "Maximum ALNS iterations"),
-        p_float("reaction_factor", 0.01, 1.0, 0.1, 0.05, false, "Weight update decay"),
-        p_cat("acceptance",
-              {"late_acceptance", "threshold_accepting", "simulated_annealing", "great_deluge"},
-              "late_acceptance", "Acceptance criterion"),
-    };
-    cat.components.push_back(std::move(c));
-  }
-  {
-    ComponentSpec c;
-    c.id = "bpc_solver";
-    c.kind = ComponentKind::Solver;
-    c.name = "Branch-Price-and-Cut";
-    c.factory = "pipeline.src.optimization.exact.bpc:BpcSolver";
-    c.origin = "optim";
-    c.tags = {"exact", "bpc"};
-    c.description = "Exact BPC solver with pluggable cutting-plane families.";
-    c.params = {
-        p_cat("backend", {"highs", "gurobi"}, "highs", "LP/MIP solver backend"),
-        p_float("time_limit_s", 1.0, 7200.0, 60.0, 5.0, false, "Wall-clock limit in seconds"),
-        p_float("mip_gap", 0.0, 0.5, 0.001, 0.001, false, "Relative MIP optimality gap"),
+        p_float("reaction_factor", 0.01, 0.5, 0.1, 0.01, false, "Weight update decay"),
+        p_cat("acceptance", {"lahc", "ta", "gd", "rrt", "oi"}, "lahc", "Acceptance criterion"),
     };
     cat.components.push_back(std::move(c));
   }
@@ -898,9 +880,9 @@ ComponentCatalog make_starter_catalog() {
     c.tags = {"metaheuristic", "hpo"};
     c.description = "General-purpose Simulated Annealing optimizer.";
     c.params = {
-        p_float("t_start", 1e-3, 1e4, 10.0, 1.0, true, "Initial temperature"),
-        p_float("cooling_rate", 0.5, 0.9999, 0.99, 0.005, false, "Geometric cooling factor"),
-        p_int("budget", 10, 100000, 500, 10, "Maximum evaluations"),
+        p_float("initial_temperature", 1e-3, 1e4, 100.0, 1.0, true, "Initial temperature"),
+        p_float("cooling_rate", 0.5, 0.999, 0.95, 0.005, false, "Geometric cooling factor"),
+        p_int("moves_per_temperature", 1, 200, 1, 1, "Moves at each temperature"),
     };
     cat.components.push_back(std::move(c));
   }
@@ -914,9 +896,9 @@ ComponentCatalog make_starter_catalog() {
     c.tags = {"metaheuristic", "hpo", "population"};
     c.description = "Population-based Differential Evolution optimizer.";
     c.params = {
-        p_int("pop_size", 4, 256, 20, 2, "Population size"),
-        p_float("mutation_f", 0.1, 2.0, 0.8, 0.05, false, "Differential weight F"),
-        p_float("crossover_cr", 0.0, 1.0, 0.7, 0.05, false, "Crossover probability CR"),
+        p_int("pop_size", 4, 300, 50, 2, "Population size"),
+        p_float("mutation_factor", 0.1, 2.0, 0.8, 0.05, false, "Differential weight F"),
+        p_float("crossover_rate", 0.0, 1.0, 0.9, 0.05, false, "Crossover probability CR"),
     };
     cat.components.push_back(std::move(c));
   }
@@ -925,13 +907,12 @@ ComponentCatalog make_starter_catalog() {
     c.id = "capacity_cut";
     c.kind = ComponentKind::Cut;
     c.name = "Capacity Cut";
-    c.factory = "pipeline.src.optimization.exact.cuts:CapacityCut";
+    c.factory = "pipeline.src.optimization.exact.cuts:RoundedCapacityCutEngine";
     c.origin = "optim";
     c.tags = {"cut", "exact"};
     c.description = "Rounded capacity inequalities separator.";
     c.params = {
-        p_float("min_violation", 1e-5, 0.5, 0.01, 0.005, false, "Minimum cut violation"),
-        p_int("max_cuts_per_round", 1, 200, 20, 1, "Maximum cuts added per round"),
+        p_float("min_violation", 1e-4, 0.5, 0.01, 0.005, false, "Minimum cut violation"),
     };
     cat.components.push_back(std::move(c));
   }
@@ -940,13 +921,13 @@ ComponentCatalog make_starter_catalog() {
     c.id = "subset_row_cut";
     c.kind = ComponentKind::Cut;
     c.name = "Subset-Row Cut";
-    c.factory = "pipeline.src.optimization.exact.cuts:SubsetRowCut";
+    c.factory = "pipeline.src.optimization.exact.cuts:SubsetRowCutEngine";
     c.origin = "optim";
     c.tags = {"cut", "exact"};
     c.description = "Chvatal-Gomory rank-1 subset-row inequalities.";
     c.params = {
-        p_int("subset_size", 3, 5, 3, 1, "Customer subset cardinality"),
-        p_float("min_violation", 1e-4, 0.5, 0.05, 0.01, false, "Minimum cut violation"),
+        p_int("max_nodes", 6, 60, 24, 1, "Largest node set considered"),
+        p_float("min_violation", 1e-6, 0.1, 1e-4, 1e-4, false, "Minimum cut violation"),
     };
     cat.components.push_back(std::move(c));
   }
@@ -955,13 +936,12 @@ ComponentCatalog make_starter_catalog() {
     c.id = "shaw_destroy";
     c.kind = ComponentKind::Operator;
     c.name = "Shaw Destroy";
-    c.factory = "pipeline.src.optimization.operators:ShawDestroy";
+    c.factory = "pipeline.src.optimization.operators.destroy.shaw:shaw_removal";
     c.origin = "optim";
     c.tags = {"destroy", "alns"};
     c.description = "Relatedness-based ALNS destroy operator.";
     c.params = {
-        p_float("fraction", 0.05, 0.6, 0.2, 0.05, false, "Fraction of nodes removed"),
-        p_float("determinism", 1.0, 10.0, 3.0, 0.5, false, "Selection determinism exponent"),
+        p_float("randomization_factor", 1.0, 10.0, 2.0, 0.5, false, "Selection determinism exponent"),
     };
     cat.components.push_back(std::move(c));
   }
@@ -970,12 +950,12 @@ ComponentCatalog make_starter_catalog() {
     c.id = "regret_repair";
     c.kind = ComponentKind::Operator;
     c.name = "Regret-k Repair";
-    c.factory = "pipeline.src.optimization.operators:RegretRepair";
+    c.factory = "pipeline.src.optimization.operators.repair.regret:regret_k_insertion";
     c.origin = "optim";
     c.tags = {"repair", "alns"};
     c.description = "Regret-k insertion ALNS repair operator.";
     c.params = {
-        p_int("k", 2, 6, 3, 1, "Regret lookahead k"),
+        p_int("k", 2, 6, 2, 1, "Regret lookahead k"),
     };
     cat.components.push_back(std::move(c));
   }

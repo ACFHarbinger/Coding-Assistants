@@ -1148,7 +1148,7 @@ std::vector<rp::dashboard::ScreenCommand> WorkbenchScreen::commands() {
       {"workbench.mode.ml", "Graph Builder: ML Model mode", "Graph Builder", "",
        "ml model layer dag", [this]() { widget_->set_mode(WorkbenchMode::MlModel, true); }},
       {"workbench.mode.solver", "Graph Builder: Solver mode", "Graph Builder", "",
-       "solver optim alns bpc cuts", [this]() { widget_->set_mode(WorkbenchMode::Solver, true); }},
+       "solver optim alns cuts", [this]() { widget_->set_mode(WorkbenchMode::Solver, true); }},
       {"workbench.run", "Graph Builder: Run graph (dry-run)", "Graph Builder", "",
        "run dry launch l2", [this]() { widget_->run_graph(); }},
       {"workbench.undo", "Graph Builder: Undo", "Graph Builder", "Ctrl+Z",

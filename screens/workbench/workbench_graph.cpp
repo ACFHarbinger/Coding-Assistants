@@ -611,7 +611,7 @@ std::vector<ValidationIssue> validate_graph(const WorkbenchGraph& graph,
     if (solver_roots == 0) {
       out.push_back({IssueSeverity::Error, "", "", "$.nodes",
                      "solver graph needs at least one root 'solver' or 'optimizer' component",
-                     "Add a solver (e.g. alns_solver, bpc_solver) or optimizer (e.g. sa_optimizer)."});
+                     "Add a solver (e.g. alns_solver) or optimizer (e.g. sa_optimizer)."});
     }
     for (const auto& n : graph.nodes) {
       auto it = node_specs.find(n.id);

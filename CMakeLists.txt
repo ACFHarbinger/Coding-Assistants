@@ -269,7 +269,8 @@ if(BUILD_TESTING AND RP_SANITIZE MATCHES "address")
     endif()
   endforeach()
   if(TARGET bench_web_smoke_test)
-    list(APPEND _rp_research_webengine_tests bench_web_smoke_test bench_web_lab_smoke_test)
+    list(APPEND _rp_research_webengine_tests bench_web_smoke_test bench_web_lab_smoke_test
+      bench_web_insights_smoke_test)
   endif()
   if(_rp_research_webengine_tests)
     set_property(TEST ${_rp_research_webengine_tests} DIRECTORY screens/research APPEND PROPERTY
