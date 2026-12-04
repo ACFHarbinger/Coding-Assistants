@@ -413,6 +413,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             return True  # overseer-only: agent bus claims name agents and files
         if path.startswith("/research/bench/"):
             return True  # overseer-only: reads and writes benchmark/training runs & OG frames
+        if path.startswith("/research/viz/"):
+            return True  # overseer-only: aggregates bus agents/paths, playtest scores and bench runs
         if path == "/accounts" or path.startswith("/accounts/"):
             return True
         if method not in {"POST", "PUT", "PATCH", "DELETE"}:
