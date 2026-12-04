@@ -222,7 +222,7 @@ _BUS_CACHE: dict[str, tuple[tuple, list]] = {}
 def bus_path() -> Path | None:
     try:
         return Path(agent_bus._parser().resolve_bus_path(start=agent_bus.REPO_ROOT))
-    except Exception:
+    except Exception:  # noqa: BLE001 - the parser is loaded at run time; no bus is not an error
         return None
 
 
@@ -334,7 +334,7 @@ def _score_for(run: Path) -> tuple[str, dict] | None:
         if key in files:
             return key, files[key]
     if files:
-        key = sorted(files)[0]
+        key = min(files)
         return key, files[key]
     return None
 
@@ -652,7 +652,7 @@ def discover_machines() -> list[tuple[str, fsm.Machine]]:
         except ImportError:
             continue
     found: dict[int, tuple[str, fsm.Machine]] = {}
-    for mod_name, module in sorted(list(sys.modules.items())):
+    for mod_name, module in sorted(sys.modules.items()):
         if not (mod_name == "src" or mod_name.startswith("src.")) or module is None:
             continue
         for value in list(vars(module).values()):

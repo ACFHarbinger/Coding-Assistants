@@ -7,8 +7,8 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-
-from src.dashboard import api, bus as agent_bus, dataset_stats, gpu_usage
+from src.dashboard import api, dataset_stats, gpu_usage
+from src.dashboard import bus as agent_bus
 
 BUS = """# AGENT_BUS
 
