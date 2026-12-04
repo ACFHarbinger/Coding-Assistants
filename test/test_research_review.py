@@ -313,7 +313,7 @@ ORPHANING_SERVER = textwrap.dedent("""\
     import os, sys, time
     from src.dashboard import research_runs as rr
     launcher = rr.RunLauncher(command=lambda job: [sys.executable, "-c", "import time; time.sleep(3)"],
-                              health=lambda: True)
+                              health=lambda: True, slot_up=lambda slot: True)
     job = launcher.submit({"name": "orphan", "base": "base_v2", "edit": "pass"})
     while launcher.get(job["id"])["status"] != "running":
         time.sleep(0.02)
