@@ -622,10 +622,6 @@ void MainWindow::build_ui() {
   update_status_bar_pills();
 
   // Global window shortcuts (#250 + Lane 28 font scaling): active across all screens.
-  footer_status_ = new QLabel("Ready", this);
-  statusBar()->addWidget(footer_status_, 1);
-
-  // Global window shortcuts (#250): active across all 25 screens.
   auto bind_shortcut = [this](const QKeySequence& seq, auto&& fn) {
     auto* sc = new QShortcut(seq, this);
     sc->setContext(Qt::WindowShortcut);
