@@ -11,7 +11,7 @@ Sources read:
 - ``docs/design/bibles/lore_bible.md`` — §2.1 geography, §4 factions, §5/§6
   character lore, §7 relationship mermaid
 - ``docs/design/characters/*_brief.md`` — brief headers
-- ``docs/design/characters/squad_2_roster_gaps.md`` — squad 2 membership
+- ``docs/design/characters/character_8_brief.md`` — squad 2 membership (slot line)
 - ``game/data/assets/manifest.json`` — portrait tiers (via lore_portraits)
 
 Source references are ``{file, anchor, quote, line}``: ``anchor`` is the
@@ -32,7 +32,7 @@ INDEX_VERSION = 0
 WORLD_MAP_REL = "game/data/world_map/world_map.json"
 LORE_BIBLE_REL = "docs/design/bibles/lore_bible.md"
 CHARACTERS_DIR_REL = "docs/design/characters"
-SQUAD2_DOC_REL = "docs/design/characters/squad_2_roster_gaps.md"
+SQUAD2_DOC_REL = "docs/design/characters/character_8_brief.md"
 
 CONFIDENCE_VALUES = ("overseer", "doc", "inferred", "open")
 EDGE_STYLES = ("solid", "dashed", "undirected", "bidirectional")
@@ -139,7 +139,7 @@ _FACTIONS = (
 )
 
 # Squad 2 has no lore_bible §5 section; membership evidence is the roster doc.
-_SQUAD2_QUOTE = "Squad 2, complete (overseer)"
+_SQUAD2_QUOTE = "**Squad 2**, with Aurora, Tsubaki and Melisande"
 
 # Retired fiction (lore_bible §1 canon rule 5): names that used to belong to a
 # slot and must stay retired. They are NOT aliases (search never resolves them)
