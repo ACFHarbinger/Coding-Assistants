@@ -1,11 +1,14 @@
 #include "folder_media_grid.hpp"
 
+#include <QCheckBox>
 #include <QColor>
+#include <QComboBox>
 #include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QImage>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QMetaObject>
@@ -13,6 +16,7 @@
 #include <QPen>
 #include <QPixmap>
 #include <QProcess>
+#include <QSizePolicy>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -70,16 +74,33 @@ bool generate_video_thumb_jpeg(const std::string& video_path,
 }  // namespace
 
 FolderMediaGridWidget::FolderMediaGridWidget(QWidget* parent) : QWidget(parent) {
+    setMinimumHeight(140);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+
     auto* root = new QVBoxLayout(this);
-    root->setContentsMargins(4, 2, 4, 2);
-    root->setSpacing(3);
+    root->setContentsMargins(4, 4, 4, 4);
+    root->setSpacing(4);
 
     auto* hdr = new QHBoxLayout();
+    hdr->setSpacing(8);
     header_label_ = new QLabel("Available Media", this);
     header_label_->setStyleSheet("font-weight: 600;");
+    filter_edit_ = new QLineEdit(this);
+    filter_edit_->setPlaceholderText("Filter media…");
+    filter_edit_->setClearButtonEnabled(true);
+    filter_edit_->setMaximumWidth(200);
+    extracted_only_chk_ = new QCheckBox("Extracted only", this);
+    size_combo_ = new QComboBox(this);
+    size_combo_->addItem("120 px", 120);
+    size_combo_->addItem("160 px", 160);
+    size_combo_->addItem("200 px", 200);
+    size_combo_->setToolTip("Thumbnail size");
     thumb_status_label_ = new QLabel(this);
-    thumb_status_label_->setStyleSheet("color: #9aa7bd;");
+    thumb_status_label_->setObjectName("mutedLabel");
     hdr->addWidget(header_label_);
+    hdr->addWidget(filter_edit_);
+    hdr->addWidget(extracted_only_chk_);
+    hdr->addWidget(size_combo_);
     hdr->addStretch(1);
     hdr->addWidget(thumb_status_label_);
     root->addLayout(hdr);
@@ -91,11 +112,17 @@ FolderMediaGridWidget::FolderMediaGridWidget(QWidget* parent) : QWidget(parent) 
     grid_->setWrapping(true);
     grid_->setUniformItemSizes(true);
     grid_->setIconSize(QSize(kThumbW, kThumbH));
-    grid_->setGridSize(QSize(134, 108));
+    grid_->setGridSize(QSize(kThumbW + 14, kThumbH + 40));
     grid_->setSpacing(4);
-    grid_->setFixedHeight(124);
+    grid_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     grid_->setContextMenuPolicy(Qt::CustomContextMenu);
-    root->addWidget(grid_);
+    root->addWidget(grid_, 1);
+
+    connect(filter_edit_, &QLineEdit::textChanged, this, [this](const QString&) { apply_filter(); });
+    connect(extracted_only_chk_, &QCheckBox::toggled, this, [this](bool) { apply_filter(); });
+    connect(size_combo_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int idx) {
+        if (idx >= 0) set_thumbnail_width(size_combo_->itemData(idx).toInt());
+    });
 
     connect(grid_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
         if (!item) return;
@@ -135,31 +162,123 @@ void FolderMediaGridWidget::stop_worker() {
     }
 }
 
-QPixmap FolderMediaGridWidget::build_tile_pixmap(const QImage& src, bool extracted) {
-    QPixmap pm(kThumbW, kThumbH);
+QPixmap FolderMediaGridWidget::build_tile_pixmap(const QImage& src, int w, int h, bool extracted,
+                                                 bool active) {
+    QPixmap pm(w, h);
     pm.fill(QColor(24, 22, 26));
     QPainter p(&pm);
     p.setRenderHint(QPainter::SmoothPixmapTransform, true);
     if (!src.isNull()) {
         const QImage scaled =
-            src.scaled(kThumbW, kThumbH, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-        const int x = (kThumbW - scaled.width()) / 2;
-        const int y = (kThumbH - scaled.height()) / 2;
+            src.scaled(w, h, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        const int x = (w - scaled.width()) / 2;
+        const int y = (h - scaled.height()) / 2;
         p.drawImage(x, y, scaled);
     } else {
         p.setPen(QColor(130, 140, 158));
         p.drawText(pm.rect(), Qt::AlignCenter, "VIDEO");
     }
-    if (extracted) {
+    if (active) {
+        QPen pen(QColor(209, 86, 72));  // Velvet accent highlight for open video
+        pen.setWidth(3);
+        p.setPen(pen);
+        p.drawRect(1, 1, w - 3, h - 3);
+    } else if (extracted) {
         QPen pen(QColor(46, 204, 113));
         pen.setWidth(3);
         p.setPen(pen);
-        p.drawRect(1, 1, kThumbW - 3, kThumbH - 3);
+        p.drawRect(1, 1, w - 3, h - 3);
     } else {
         p.setPen(QColor(72, 64, 76));
-        p.drawRect(0, 0, kThumbW - 1, kThumbH - 1);
+        p.drawRect(0, 0, w - 1, h - 1);
     }
     return pm;
+}
+
+void FolderMediaGridWidget::set_active_video_path(const QString& path) {
+    if (active_video_path_ == path) return;
+    active_video_path_ = path;
+    for (int i = 0; i < static_cast<int>(entries_.size()); ++i) {
+        refresh_item_pixmap(i);
+    }
+}
+
+void FolderMediaGridWidget::set_thumbnail_width(int width_px) {
+    const int clamped = std::clamp(width_px, 100, 240);
+    if (clamped == thumb_w_) return;
+    thumb_w_ = clamped;
+    const int thumb_h = std::max(56, (thumb_w_ * 9) / 16);
+    grid_->setIconSize(QSize(thumb_w_, thumb_h));
+    grid_->setGridSize(QSize(thumb_w_ + 16, thumb_h + 40));
+    if (size_combo_) {
+        const int idx = size_combo_->findData(thumb_w_);
+        if (idx >= 0 && size_combo_->currentIndex() != idx) {
+            size_combo_->blockSignals(true);
+            size_combo_->setCurrentIndex(idx);
+            size_combo_->blockSignals(false);
+        }
+    }
+    const QFontMetrics fm(grid_->font());
+    for (int i = 0; i < static_cast<int>(entries_.size()); ++i) {
+        if (auto* item = grid_->item(i)) {
+            const auto& e = entries_[static_cast<size_t>(i)];
+            const QString full_name = QString::fromStdString(e.filename);
+            item->setText(fm.elidedText((e.extracted ? "[✓] " : "") + full_name, Qt::ElideMiddle,
+                                        thumb_w_ + 6));
+        }
+        refresh_item_pixmap(i);
+    }
+}
+
+void FolderMediaGridWidget::set_filter_text(const QString& text) {
+    if (filter_edit_) filter_edit_->setText(text);
+    apply_filter();
+}
+
+void FolderMediaGridWidget::set_extracted_only(bool enabled) {
+    if (extracted_only_chk_) extracted_only_chk_->setChecked(enabled);
+    apply_filter();
+}
+
+int FolderMediaGridWidget::visible_video_count() const {
+    if (!grid_) return 0;
+    int count = 0;
+    for (int i = 0; i < grid_->count(); ++i) {
+        if (auto* item = grid_->item(i); item && !item->isHidden()) ++count;
+    }
+    return count;
+}
+
+void FolderMediaGridWidget::apply_filter() {
+    if (!grid_) return;
+    const QString query = filter_edit_ ? filter_edit_->text().trimmed().toLower() : QString();
+    const bool ext_only = extracted_only_chk_ && extracted_only_chk_->isChecked();
+    for (int i = 0; i < grid_->count() && i < static_cast<int>(entries_.size()); ++i) {
+        const auto& e = entries_[static_cast<size_t>(i)];
+        bool match = true;
+        if (ext_only && !e.extracted) match = false;
+        if (match && !query.isEmpty()) {
+            const QString fname = QString::fromStdString(e.filename).toLower();
+            if (!fname.contains(query)) match = false;
+        }
+        grid_->item(i)->setHidden(!match);
+    }
+}
+
+void FolderMediaGridWidget::refresh_item_pixmap(int index) {
+    if (index < 0 || index >= static_cast<int>(entries_.size()) || index >= grid_->count()) return;
+    const auto& e = entries_[static_cast<size_t>(index)];
+    const int thumb_h = std::max(56, (thumb_w_ * 9) / 16);
+    const bool is_active =
+        !active_video_path_.isEmpty() && active_video_path_.toStdString() == e.path;
+    QImage img;
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (!e.thumb_cache_path.empty() && fs::exists(e.thumb_cache_path, ec) && !ec) {
+        img.load(QString::fromStdString(e.thumb_cache_path));
+    }
+    grid_->item(index)->setIcon(
+        QIcon(build_tile_pixmap(img, thumb_w_, thumb_h, e.extracted, is_active)));
 }
 
 void FolderMediaGridWidget::set_folder(const std::string& folder_path,
@@ -180,8 +299,10 @@ void FolderMediaGridWidget::set_folder(const std::string& folder_path,
         return;
     }
 
-    const QPixmap placeholder_normal = build_tile_pixmap(QImage(), false);
-    const QPixmap placeholder_extracted = build_tile_pixmap(QImage(), true);
+    const int thumb_h = std::max(56, (thumb_w_ * 9) / 16);
+    const QPixmap placeholder_normal = build_tile_pixmap(QImage(), thumb_w_, thumb_h, false, false);
+    const QPixmap placeholder_extracted =
+        build_tile_pixmap(QImage(), thumb_w_, thumb_h, true, false);
     const QFontMetrics fm(grid_->font());
 
     std::vector<FolderVideoEntry> pending;
@@ -192,14 +313,17 @@ void FolderMediaGridWidget::set_folder(const std::string& folder_path,
         const auto& e = entries_[i];
         const QString full_name = QString::fromStdString(e.filename);
         const QString elided = fm.elidedText(
-            (e.extracted ? "[✓] " : "") + full_name, Qt::ElideMiddle, 124);
+            (e.extracted ? "[✓] " : "") + full_name, Qt::ElideMiddle, thumb_w_ + 6);
+        const bool is_active =
+            !active_video_path_.isEmpty() && active_video_path_.toStdString() == e.path;
 
-        QPixmap tile = e.extracted ? placeholder_extracted : placeholder_normal;
+        QPixmap tile = is_active ? build_tile_pixmap(QImage(), thumb_w_, thumb_h, e.extracted, true)
+                                 : (e.extracted ? placeholder_extracted : placeholder_normal);
         bool has_cached = false;
         if (!e.thumb_cache_path.empty() && fs::exists(e.thumb_cache_path, ec) && !ec) {
             QImage img(QString::fromStdString(e.thumb_cache_path));
             if (!img.isNull()) {
-                tile = build_tile_pixmap(img, e.extracted);
+                tile = build_tile_pixmap(img, thumb_w_, thumb_h, e.extracted, is_active);
                 has_cached = true;
                 ++cached_count_;
             }
@@ -219,6 +343,7 @@ void FolderMediaGridWidget::set_folder(const std::string& folder_path,
                                .arg(entries_.size() == 1 ? "" : "s"));
     thumb_status_label_->setText(
         QString("Thumbnails: %1/%2 cached").arg(cached_count_).arg(entries_.size()));
+    apply_filter();
     show();
 
     if (!pending.empty()) {
@@ -271,8 +396,12 @@ void FolderMediaGridWidget::apply_thumb_for_index(int index, const QString& thum
     if (index < 0 || index >= grid_->count() || static_cast<size_t>(index) >= entries_.size()) return;
     QImage img(thumb_path);
     if (img.isNull()) return;
-    const bool extracted = entries_[static_cast<size_t>(index)].extracted;
-    grid_->item(index)->setIcon(QIcon(build_tile_pixmap(img, extracted)));
+    const auto& entry = entries_[static_cast<size_t>(index)];
+    const int thumb_h = std::max(56, (thumb_w_ * 9) / 16);
+    const bool is_active =
+        !active_video_path_.isEmpty() && active_video_path_.toStdString() == entry.path;
+    grid_->item(index)->setIcon(
+        QIcon(build_tile_pixmap(img, thumb_w_, thumb_h, entry.extracted, is_active)));
     ++cached_count_;
     thumb_status_label_->setText(
         QString("Thumbnails: %1/%2 cached").arg(cached_count_).arg(entries_.size()));

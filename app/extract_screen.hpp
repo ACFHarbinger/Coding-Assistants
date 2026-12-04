@@ -56,7 +56,10 @@ class ExtractScreenWidget : public QWidget {
   extract::ImageCutterPanel* image_cutter_panel() const { return image_cutter_panel_; }
   QTabWidget* mode_tabs() const { return mode_tabs_; }
   QTabWidget* side_tabs() const { return side_tabs_; }
+  QSplitter* gallery_splitter() const { return gallery_splitter_; }
+  QSplitter* main_splitter() const { return splitter_; }
   QLabel* probe_label() const { return probe_label_; }
+  void reset_layout_state();
 
   // Opens local video(s) or an episode folder directly. Never resets other tabs.
   void open_video_file(const QString& path, bool start_paused = true);
@@ -140,6 +143,7 @@ class ExtractScreenWidget : public QWidget {
   void set_status(const QString& msg);
 
   QTabWidget* mode_tabs_ = nullptr;
+  QSplitter* gallery_splitter_ = nullptr;
   QSplitter* splitter_ = nullptr;
   QLineEdit* source_edit_ = nullptr;
   QLabel* probe_label_ = nullptr;
@@ -184,6 +188,7 @@ class ExtractScreen final : public Screen {
   bool can_close() override;
   std::vector<ScreenCommand> commands() override;
   std::vector<ShortcutHint> shortcuts() const override;
+  void on_layout_reset() override;
 
   void open_video(const QString& path, bool start_paused = true);
   void open_folder(const QString& dir_path);

@@ -12,6 +12,7 @@
 #include <QImage>
 #include <cassert>
 #include <filesystem>
+#include <fstream>
 #include "dashboard/util/isolated_settings.hpp"
 
 using namespace rp::dashboard::extract;
@@ -65,6 +66,38 @@ int main(int argc, char** argv) {
     assert(picker.selected_frame_index() == 48);
     picker.set_frame_index(72);
     assert(picker.selected_time_ms() == 3000);
+
+    // FolderMediaGridWidget filter, extracted-only toggle, and thumbnail size smoke (Lane 31)
+    {
+        namespace fs = std::filesystem;
+        const fs::path ftmp = fs::temp_directory_path() / "rp_extract_folder_grid_smoke";
+        fs::remove_all(ftmp);
+        fs::create_directories(ftmp / "videos");
+        fs::create_directories(ftmp / "out" / "ep02");
+        fs::create_directories(ftmp / "thumbs");
+        {
+            std::ofstream(ftmp / "videos" / "ep01.mp4") << "v1";
+            std::ofstream(ftmp / "videos" / "ep02.mp4") << "v2";
+            std::ofstream(ftmp / "videos" / "bonus_clip.mp4") << "v3";
+            std::ofstream(ftmp / "out" / "ep02" / "f001.png") << "img";
+        }
+        folder_grid.set_folder((ftmp / "videos").string(), (ftmp / "out").string(),
+                               (ftmp / "thumbs").string());
+        assert(folder_grid.video_count() == 3);
+        assert(folder_grid.visible_video_count() == 3);
+        folder_grid.set_filter_text("ep");
+        assert(folder_grid.visible_video_count() == 2);
+        folder_grid.set_extracted_only(true);
+        assert(folder_grid.visible_video_count() == 1);
+        folder_grid.set_extracted_only(false);
+        folder_grid.set_filter_text("");
+        assert(folder_grid.visible_video_count() == 3);
+        folder_grid.set_thumbnail_width(160);
+        assert(folder_grid.thumbnail_width() == 160);
+        folder_grid.set_active_video_path(
+            QString::fromStdString((ftmp / "videos" / "ep01.mp4").string()));
+        fs::remove_all(ftmp);
+    }
 
     // Image sheet cutter smoke (row 115)
     namespace fs = std::filesystem;

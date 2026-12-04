@@ -4,6 +4,7 @@
 
 #include <clocale>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <thread>
@@ -776,6 +777,58 @@ int main(int argc, char* argv[]) {
         app.processEvents();
         w3.grab().save(QString::fromStdString((out_dir / "overview_parchment.png").string()));
         w3.apply_theme("velvet");
+      }
+      // Lane 31: Extract available-media gallery lives in a drag-resizable vertical splitter,
+      // starts taller by default, and persists resized sizes across session capture/restore.
+      {
+        const auto media_dir = tmp_root / "lane31_media";
+        std::filesystem::create_directories(media_dir, ec);
+        for (int i = 1; i <= 16; ++i) {
+          std::ofstream f(media_dir / ("episode_" + std::to_string(i) + ".mp4"));
+          f << "fake";
+        }
+        w3.resize(1360, 860);
+        w3.show();
+        w3.dismiss_notification();
+        if (w3.navigate_to("extract")) {
+          if (auto* es = dynamic_cast<rp::dashboard::ExtractScreen*>(w3.screen_by_id("extract"))) {
+            es->open_folder(QString::fromStdString(media_dir.string()));
+            app.processEvents();
+            auto* ew = qobject_cast<rp::dashboard::ExtractScreenWidget*>(es->widget());
+            check(ew != nullptr && ew->gallery_splitter() != nullptr,
+                  "Lane 31 Extract screen exposes vertical gallery splitter");
+            if (ew && ew->gallery_splitter()) {
+              check(ew->gallery_splitter()->orientation() == Qt::Vertical,
+                    "Lane 31 gallery splitter is vertical");
+              const auto initial_sizes = ew->gallery_splitter()->sizes();
+              check(initial_sizes.size() == 2 && initial_sizes[0] >= 200,
+                    "Lane 31 available-media gallery starts taller (>= 200 px)");
+              if (const char* cap_ext = std::getenv("RP_CAPTURE_EXTRACT_DIR");
+                  cap_ext != nullptr && cap_ext[0] != '\0') {
+                std::filesystem::path out_dir(cap_ext);
+                std::filesystem::create_directories(out_dir, ec);
+                w3.grab().save(QString::fromStdString((out_dir / "extract_folder.png").string()));
+              }
+              ew->gallery_splitter()->setSizes({380, 420});
+              app.processEvents();
+              const auto saved = ew->capture_session();
+              check(saved.gallery_splitter_ratio > 0.40 && saved.gallery_splitter_ratio < 0.55,
+                    "Lane 31 capture_session records resized gallery splitter ratio");
+              if (const char* cap_ext = std::getenv("RP_CAPTURE_EXTRACT_DIR");
+                  cap_ext != nullptr && cap_ext[0] != '\0') {
+                std::filesystem::path out_dir(cap_ext);
+                w3.grab().save(
+                    QString::fromStdString((out_dir / "extract_folder_resized.png").string()));
+              }
+              ew->gallery_splitter()->setSizes({180, 620});
+              ew->restore_session(saved);
+              app.processEvents();
+              const auto restored_sizes = ew->gallery_splitter()->sizes();
+              check(restored_sizes.size() == 2 && restored_sizes[0] >= 280,
+                    "Lane 31 restore_session restores resized gallery splitter height");
+            }
+          }
+        }
       }
 
       w3.dismiss_notification();

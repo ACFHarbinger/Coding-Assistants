@@ -7,6 +7,7 @@
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QFileDialog>
+#include <QFrame>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QImage>
@@ -18,6 +19,7 @@
 #include <QMenu>
 #include <QMimeData>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSplitter>
 #include <QTabWidget>
 #include <QTimer>
@@ -31,6 +33,7 @@
 
 #include "dashboard/core/api/api_client.hpp"
 #include "dashboard/core/settings_store.hpp"
+#include "dashboard/screens/common/layout_store.hpp"
 
 namespace rp::dashboard {
 
@@ -108,10 +111,16 @@ void ExtractScreenWidget::build_ui() {
           &ExtractScreenWidget::on_load_path_clicked);
   connect(probe_btn, &QPushButton::clicked, this, &ExtractScreenWidget::on_probe_clicked);
 
-  // Available Media 120 px thumbnail grid with off-UI-thread JPEG disk cache (rows 3, 4, 5, 6, 8).
-  folder_media_grid_ = new extract::FolderMediaGridWidget(video_page);
+  // Lane 31: Vertical drag-resizable splitter holding Available Media gallery (top)
+  // and the main Player | Side Panels workspace (bottom), persisted via LayoutStore & session.
+  gallery_splitter_ = new QSplitter(Qt::Vertical, video_page);
+  gallery_splitter_->setHandleWidth(6);
+  gallery_splitter_->setChildrenCollapsible(false);
+
+  // Available Media thumbnail grid with off-UI-thread JPEG disk cache (rows 3, 4, 5, 6, 8; Lane 31).
+  folder_media_grid_ = new extract::FolderMediaGridWidget(gallery_splitter_);
   folder_media_grid_->hide();
-  root->addWidget(folder_media_grid_);
+  gallery_splitter_->addWidget(folder_media_grid_);
 
   connect(folder_media_grid_, &extract::FolderMediaGridWidget::open_video_requested, this,
           [this](const QString& path) { open_video_file(path, true); });
@@ -126,7 +135,16 @@ void ExtractScreenWidget::build_ui() {
           });
 
   // Main horizontal splitter: Player (left, #217) | Side panels (right, #218).
-  splitter_ = new QSplitter(Qt::Horizontal, video_page);
+  // Wrapped in a frameless QScrollArea so the vertical gallery_splitter_ can
+  // drag the Available Media gallery taller without being blocked by the
+  // player/side-tabs minimumSizeHint on compact windows (Lane 31).
+  auto* workspace_scroll = new QScrollArea(gallery_splitter_);
+  workspace_scroll->setWidgetResizable(true);
+  workspace_scroll->setFrameShape(QFrame::NoFrame);
+  workspace_scroll->setMinimumHeight(220);
+
+  splitter_ = new QSplitter(Qt::Horizontal, workspace_scroll);
+  splitter_->setHandleWidth(6);
 
   player_ = new extract::ExtractPlayerWidget(splitter_);
   splitter_->addWidget(player_);
@@ -147,7 +165,20 @@ void ExtractScreenWidget::build_ui() {
 
   splitter_->setStretchFactor(0, 6);
   splitter_->setStretchFactor(1, 4);
-  root->addWidget(splitter_, 1);
+  workspace_scroll->setWidget(splitter_);
+  gallery_splitter_->addWidget(workspace_scroll);
+  gallery_splitter_->setStretchFactor(0, 1);
+  gallery_splitter_->setStretchFactor(1, 2);
+
+  common::LayoutStore::bind_splitter("extract", "gallery", gallery_splitter_, {280, 560});
+  common::LayoutStore::bind_splitter("extract", "main", splitter_, {680, 480});
+  connect(gallery_splitter_, &QSplitter::splitterMoved, this, [this](int, int) {
+    if (!restoring_session_) emit session_dirty();
+  });
+  connect(splitter_, &QSplitter::splitterMoved, this, [this](int, int) {
+    if (!restoring_session_) emit session_dirty();
+  });
+  root->addWidget(gallery_splitter_, 1);
 
   image_cutter_panel_ = new extract::ImageCutterPanel(mode_tabs_);
   image_cutter_panel_->set_default_out_root(resolve_effective_extract_root());
@@ -414,6 +445,13 @@ extract::ExtractScreenSession ExtractScreenWidget::capture_session() const {
     s.splitter_ratio =
         static_cast<double>(sizes[0]) / static_cast<double>(sizes[0] + sizes[1]);
   }
+  if (gallery_splitter_) {
+    const auto gsizes = gallery_splitter_->sizes();
+    if (gsizes.size() == 2 && gsizes[0] > 0 && (gsizes[0] + gsizes[1]) > 0) {
+      s.gallery_splitter_ratio =
+          static_cast<double>(gsizes[0]) / static_cast<double>(gsizes[0] + gsizes[1]);
+    }
+  }
   s.sanitize();
   return s;
 }
@@ -470,6 +508,12 @@ void ExtractScreenWidget::restore_session(const extract::ExtractScreenSession& s
     export_panel_->set_options(options_panel_->options());
     export_panel_->set_video_duration_ms(clean.active_duration_ms);
     export_panel_->set_current_time_ms(clean.active_position_ms);
+  }
+  if (gallery_splitter_ && folder_media_grid_ && folder_media_grid_->isVisible()) {
+    const int total_h =
+        gallery_splitter_->height() > 0 ? gallery_splitter_->height() : 840;
+    const int top_h = std::max(140, static_cast<int>(total_h * clean.gallery_splitter_ratio));
+    gallery_splitter_->setSizes({top_h, std::max(220, total_h - top_h)});
   }
   restoring_session_ = false;
 }
@@ -587,6 +631,16 @@ void ExtractScreenWidget::scan_folder_media(const QString& folder_path) {
                  : extract_root);
   const std::string thumb_cache = (std::filesystem::path(extract_root) / "_thumbs").string();
   folder_media_grid_->set_folder(folder_path.toStdString(), out_root, thumb_cache);
+  if (folder_media_grid_->isVisible() && gallery_splitter_) {
+    const bool restored =
+        common::LayoutStore::restore_splitter("extract", "gallery", gallery_splitter_);
+    const auto sz = gallery_splitter_->sizes();
+    if (!restored || sz.size() < 2 || sz[0] < 200) {
+      const int total = std::max(gallery_splitter_->height(), 840);
+      const int top_h = std::max(260, static_cast<int>(total * 0.34));
+      gallery_splitter_->setSizes({top_h, std::max(220, total - top_h)});
+    }
+  }
 }
 
 std::string ExtractScreenWidget::resolve_effective_extract_root() const {
@@ -711,6 +765,9 @@ void ExtractScreenWidget::on_player_video_changed(const QString& path) {
   if (path.isEmpty()) return;
   active_is_folder_ = false;
   source_edit_->setText(path);
+  if (folder_media_grid_) {
+    folder_media_grid_->set_active_video_path(path);
+  }
   options_panel_->set_source_path(path.toStdString(), false);
   export_panel_->set_options(options_panel_->options());
   sync_cuts_from_player();
@@ -1050,6 +1107,22 @@ std::string ExtractScreenWidget::current_iso_utc() {
   return QDateTime::currentDateTimeUtc().toString(Qt::ISODate).toStdString();
 }
 
+void ExtractScreenWidget::reset_layout_state() {
+  if (gallery_splitter_) {
+    gallery_splitter_->setSizes({280, 560});
+    common::LayoutStore::save_splitter("extract", "gallery", gallery_splitter_);
+  }
+  if (splitter_) {
+    splitter_->setSizes({680, 480});
+    common::LayoutStore::save_splitter("extract", "main", splitter_);
+  }
+  if (folder_media_grid_) {
+    folder_media_grid_->set_filter_text(QString());
+    folder_media_grid_->set_extracted_only(false);
+    folder_media_grid_->set_thumbnail_width(120);
+  }
+}
+
 void ExtractScreenWidget::set_status(const QString& msg) {
   emit status_message(msg);
 }
@@ -1204,6 +1277,10 @@ void ExtractScreen::open_folder(const QString& dir_path) {
 
 void ExtractScreen::open_dropped_paths(const QStringList& local_paths) {
   if (widget_) widget_->open_dropped_paths(local_paths);
+}
+
+void ExtractScreen::on_layout_reset() {
+  if (widget_) widget_->reset_layout_state();
 }
 
 void ExtractScreen::persist_session() {

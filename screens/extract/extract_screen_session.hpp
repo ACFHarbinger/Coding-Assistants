@@ -44,6 +44,7 @@ struct ExtractScreenSession {
     int top_tab_index{0};             // 0=Video Extract, 1=Image Sheet
     int right_tab_index{0};           // 0=Options, 1=Export, 2=Queue, 3=Recents, 4=Gallery
     double splitter_ratio{0.58};      // left player share (0.25..0.80)
+    double gallery_splitter_ratio{0.33};  // top available-media gallery share (0.15..0.65)
 
     void sanitize();
     JsonValue to_json() const;

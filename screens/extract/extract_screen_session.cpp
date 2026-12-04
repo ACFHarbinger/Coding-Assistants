@@ -67,6 +67,7 @@ void ExtractScreenSession::sanitize() {
     top_tab_index = std::clamp(top_tab_index, 0, 1);
     right_tab_index = std::clamp(right_tab_index, 0, 4);
     splitter_ratio = std::clamp(splitter_ratio, 0.25, 0.80);
+    gallery_splitter_ratio = std::clamp(gallery_splitter_ratio, 0.15, 0.65);
     if (active_position_ms < 0) active_position_ms = 0;
     if (active_duration_ms < 0) active_duration_ms = 0;
 }
@@ -91,6 +92,7 @@ JsonValue ExtractScreenSession::to_json() const {
     obj["top_tab_index"] = clean.top_tab_index;
     obj["right_tab_index"] = clean.right_tab_index;
     obj["splitter_ratio"] = clean.splitter_ratio;
+    obj["gallery_splitter_ratio"] = clean.gallery_splitter_ratio;
     return JsonValue(std::move(obj));
 }
 
@@ -110,6 +112,9 @@ ExtractScreenSession ExtractScreenSession::from_json(const JsonValue& v) {
     if (const auto* f = v.find("top_tab_index")) s.top_tab_index = static_cast<int>(f->as_int(0));
     if (const auto* f = v.find("right_tab_index")) s.right_tab_index = static_cast<int>(f->as_int(0));
     if (const auto* f = v.find("splitter_ratio")) s.splitter_ratio = f->as_double(0.58);
+    if (const auto* f = v.find("gallery_splitter_ratio")) {
+        s.gallery_splitter_ratio = f->as_double(0.33);
+    }
     s.sanitize();
     return s;
 }

@@ -410,6 +410,7 @@ void test_extract_screen_session_and_drag_drop() {
     session.settings.gif_colors = 128;
     session.right_tab_index = 99;  // clamped to 4
     session.splitter_ratio = 0.99; // clamped to 0.80
+    session.gallery_splitter_ratio = 0.95;  // clamped to 0.65
 
     const std::string raw = session.serialize();
     ExtractScreenSession loaded;
@@ -420,6 +421,18 @@ void test_extract_screen_session_and_drag_drop() {
     assert(loaded.settings.gif_colors == 128);
     assert(loaded.right_tab_index == 4);
     assert(loaded.splitter_ratio <= 0.801);
+    assert(loaded.gallery_splitter_ratio <= 0.651 && loaded.gallery_splitter_ratio >= 0.649);
+
+    // Lower clamp & legacy JSON without gallery_splitter_ratio keeps default 0.33
+    ExtractScreenSession low;
+    low.gallery_splitter_ratio = 0.02;
+    ExtractScreenSession low_rt;
+    assert(ExtractScreenSession::deserialize(low.serialize(), low_rt));
+    assert(low_rt.gallery_splitter_ratio >= 0.149 && low_rt.gallery_splitter_ratio <= 0.151);
+
+    ExtractScreenSession legacy;
+    assert(ExtractScreenSession::deserialize(R"({"splitter_ratio":0.6})", legacy));
+    assert(legacy.gallery_splitter_ratio >= 0.32 && legacy.gallery_splitter_ratio <= 0.34);
 
     fs::remove_all(tmp);
 }
