@@ -6,6 +6,22 @@
 
 namespace rp::dashboard {
 
+// User-tunable launch options for the loopback control server (Server screen).
+// Mirrors `python3 -m src.main serve --host --port --cpu-job-cap --session-kind`.
+struct ServerLaunchOptions {
+  std::string host = "127.0.0.1";
+  int port = 8877;
+  int cpu_job_cap = 2;
+  std::string session_kind = "loopback";  // "loopback" | "ssh-forwarded"
+};
+
+// Loopback-only guard: the dashboard may only ever launch/attach to a control
+// server bound to this machine. Mirrors the control-URL policy in url_policy.
+bool is_loopback_host(const std::string& host);
+
+// Returns an empty string when the options are valid, else a human-readable error.
+std::string validate_server_launch_options(const ServerLaunchOptions& options);
+
 struct ServerLaunchSpec {
   std::string program;
   std::vector<std::string> arguments;
@@ -13,6 +29,8 @@ struct ServerLaunchSpec {
   std::string pythonpath;
   std::string host;
   int port = 8877;
+  int cpu_job_cap = 2;
+  std::string session_kind = "loopback";
 };
 
 // Walks upward from `start_dir` looking for a directory containing `control/src/main.py`.
@@ -63,11 +81,28 @@ bool write_server_pid_file(const std::filesystem::path& pid_path,
 
 void remove_server_pid_file_if_matches(const std::filesystem::path& pid_path, int pid);
 
+// Read-only view of a PID file written by a previous dashboard run. Never
+// removes or modifies the file (unlike inspect_and_clean_stale_pid_file).
+struct ServerPidInfo {
+  bool existed = false;
+  int pid = 0;
+  std::string host;
+  int port = 0;
+  bool alive = false;  // pid is alive and still looks like a Python/src.main process
+};
+
+ServerPidInfo peek_server_pid_file(const std::filesystem::path& pid_path);
+
 // Builds the `python3 -m src.main serve` launch spec matching control/src/main.py.
 ServerLaunchSpec build_server_launch_spec(const std::filesystem::path& repo_root,
                                           const std::string& host = "127.0.0.1",
                                           int port = 8877,
                                           const std::string& python_exe = "python3");
+
+// Same, with the full Server-screen options (`--cpu-job-cap`, `--session-kind`).
+ServerLaunchSpec build_server_launch_spec(const std::filesystem::path& repo_root,
+                                          const ServerLaunchOptions& options,
+                                          const std::string& python_exe);
 
 // Tracks whether the dashboard launched the control server process itself.
 // Invariant: only stop the server on exit when `should_stop_on_exit()` is true.

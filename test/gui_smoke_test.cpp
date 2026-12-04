@@ -25,6 +25,7 @@
 #include "dashboard/screens/presets/presets_screen.hpp"
 #include "dashboard/screens/provenance/provenance_screen.hpp"
 #include "dashboard/screens/research/research_screen.hpp"
+#include "dashboard/screens/server/server_screen.hpp"
 #include "dashboard/screens/review/review_screen.hpp"
 #include "dashboard/screens/search/search_screen.hpp"
 #include "dashboard/screens/stitch/stitch_screen.hpp"
@@ -168,6 +169,26 @@ int main(int argc, char* argv[]) {
       dynamic_cast<rp::dashboard::research::ResearchScreen*>(window.screen_by_id("research"));
   check(research_scr != nullptr && research_scr->widget() != nullptr,
         "Research screen is registered as real ResearchScreen");
+
+  // Lane 29: Server screen registered, navigable, and renders the launcher state.
+  auto* server_scr = dynamic_cast<rp::dashboard::server::ServerScreen*>(window.screen_by_id("server"));
+  check(server_scr != nullptr && server_scr->widget() != nullptr,
+        "Server screen is registered as real ServerScreen");
+  check(window.navigate_to("server") && window.active_screen_id() == "server",
+        "navigates to the Server screen");
+  if (server_scr) {
+    auto* server_w = qobject_cast<rp::dashboard::server::ServerWidget*>(server_scr->widget());
+    check(server_w != nullptr, "Server screen widget is a ServerWidget");
+    if (server_w) {
+      server_w->refresh_now();
+      check(server_w->state_value()->text() == "Stopped",
+            "Server screen shows Stopped with no server running");
+      check(server_w->host_edit()->text() == "127.0.0.1", "Server form defaults to loopback");
+      check(!server_w->autostart_check()->isChecked(), "Server auto-start defaults off");
+      check(server_w->start_button()->isEnabled() && !server_w->stop_button()->isEnabled(),
+            "Server actions match the stopped state");
+    }
+  }
 
   // 2. Nav filter narrows cleanly.
   window.set_nav_filter("Extract");
@@ -401,7 +422,7 @@ int main(int argc, char* argv[]) {
       if (e.kind == rp::dashboard::PaletteKind::ScreenJump) ++jump_count;
       if (e.id == "extract.load_output_folder") has_extract_load_folder = true;
     }
-    check(jump_count >= 24, "Ctrl+K palette exposes jumps to all 24 screens");
+    check(jump_count >= 25, "Ctrl+K palette exposes jumps to all 25 screens");
     check(has_extract_load_folder,
           "Ctrl+K palette surfaces Extract's registered Load Output Folder action");
 

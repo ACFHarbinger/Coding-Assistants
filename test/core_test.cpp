@@ -183,7 +183,9 @@ void test_server_config_and_port_probe(const std::filesystem::path& tmp_root) {
   auto spec = rp::dashboard::build_server_launch_spec(fake_repo, "127.0.0.1", 8877);
   check(spec.program == "python3", "launch spec python3");
   check(spec.pythonpath == (fake_repo / "control").string(), "launch spec PYTHONPATH");
-  check(spec.arguments.size() == 7 && spec.arguments[2] == "serve", "launch spec args");
+  check(spec.arguments.size() == 11 && spec.arguments[2] == "serve", "launch spec args");
+  check(spec.cpu_job_cap == 2 && spec.session_kind == "loopback",
+        "launch spec carries default cpu cap and session kind");
 
   // Ownership invariant: stop only if started_by_us.
   rp::dashboard::ServerOwnership own;
@@ -287,6 +289,81 @@ void test_server_config_and_port_probe(const std::filesystem::path& tmp_root) {
       "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\n\r\nnot dashboard",
       rp::dashboard::PortProbeState::OccupiedByOther,
       "probe_control_port flags foreign HTTP service as OccupiedByOther");
+}
+
+void test_server_launch_options(const std::filesystem::path& tmp_root) {
+  // Lane 29: loopback-only launch options for the Server screen.
+  check(rp::dashboard::is_loopback_host("127.0.0.1"), "127.0.0.1 is loopback");
+  check(rp::dashboard::is_loopback_host("localhost"), "localhost is loopback");
+  check(!rp::dashboard::is_loopback_host("0.0.0.0"), "0.0.0.0 is not loopback");
+  check(!rp::dashboard::is_loopback_host("192.168.1.20"), "LAN address is not loopback");
+  check(!rp::dashboard::is_loopback_host(""), "empty host is not loopback");
+
+  rp::dashboard::ServerLaunchOptions ok;
+  check(rp::dashboard::validate_server_launch_options(ok).empty(), "default options valid");
+
+  auto bad = ok;
+  bad.host = "0.0.0.0";
+  check(!rp::dashboard::validate_server_launch_options(bad).empty(), "non-loopback host rejected");
+  bad = ok;
+  bad.host = "10.0.0.5";
+  check(!rp::dashboard::validate_server_launch_options(bad).empty(), "remote host rejected");
+  bad = ok;
+  bad.port = 0;
+  check(!rp::dashboard::validate_server_launch_options(bad).empty(), "port 0 rejected");
+  bad = ok;
+  bad.port = 65536;
+  check(!rp::dashboard::validate_server_launch_options(bad).empty(), "port 65536 rejected");
+  bad = ok;
+  bad.cpu_job_cap = 0;
+  check(!rp::dashboard::validate_server_launch_options(bad).empty(), "cpu cap 0 rejected");
+  bad = ok;
+  bad.cpu_job_cap = 65;
+  check(!rp::dashboard::validate_server_launch_options(bad).empty(), "cpu cap 65 rejected");
+  bad = ok;
+  bad.session_kind = "public";
+  check(!rp::dashboard::validate_server_launch_options(bad).empty(), "bad session kind rejected");
+  bad = ok;
+  bad.session_kind = "ssh-forwarded";
+  check(rp::dashboard::validate_server_launch_options(bad).empty(),
+        "ssh-forwarded session kind accepted");
+
+  // Full-options spec: the serve CLI receives every form field.
+  const auto fake_repo = tmp_root / "repo_opts";
+  std::filesystem::create_directories(fake_repo / "control" / "src");
+  rp::dashboard::ServerLaunchOptions opts;
+  opts.host = "localhost";
+  opts.port = 8890;
+  opts.cpu_job_cap = 4;
+  opts.session_kind = "ssh-forwarded";
+  const auto spec = rp::dashboard::build_server_launch_spec(fake_repo, opts, "python3");
+  check(spec.arguments.size() == 11, "full spec arg count");
+  const std::string joined = [&] {
+    std::string j;
+    for (const auto& a : spec.arguments) j += a + " ";
+    return j;
+  }();
+  check(joined.find("--host localhost") != std::string::npos, "spec forwards --host");
+  check(joined.find("--port 8890") != std::string::npos, "spec forwards --port");
+  check(joined.find("--cpu-job-cap 4") != std::string::npos, "spec forwards --cpu-job-cap");
+  check(joined.find("--session-kind ssh-forwarded") != std::string::npos,
+        "spec forwards --session-kind");
+  check(spec.host == "localhost" && spec.port == 8890 && spec.cpu_job_cap == 4 &&
+            spec.session_kind == "ssh-forwarded",
+        "spec echoes options");
+
+  // Read-only PID-file peek (lane 29 Server screen shows the attached PID).
+  const auto pid_file = rp::dashboard::server_pid_file_path(tmp_root / "peek_case");
+  check(!rp::dashboard::peek_server_pid_file(pid_file).existed,
+        "peek on missing PID file reports not existing");
+  check(rp::dashboard::write_server_pid_file(pid_file, ::getpid(), "127.0.0.1", 8890),
+        "write pid file for peek");
+  const auto peeked = rp::dashboard::peek_server_pid_file(pid_file);
+  check(peeked.existed && peeked.pid == ::getpid(), "peek reads back pid");
+  check(peeked.host == "127.0.0.1" && peeked.port == 8890, "peek parses endpoint line");
+  check(!peeked.alive, "test binary is not a python/src.main process");
+  check(std::filesystem::exists(pid_file), "peek never removes the file");
+  rp::dashboard::remove_server_pid_file_if_matches(pid_file, ::getpid());
 }
 
 void test_nav_registry() {
@@ -521,6 +598,7 @@ int main() {
   test_auth_resolution(tmp_root);
   test_settings_store(tmp_root);
   test_server_config_and_port_probe(tmp_root);
+  test_server_launch_options(tmp_root);
   test_nav_registry();
   test_command_palette_and_shortcuts();
   test_theme_palettes();
