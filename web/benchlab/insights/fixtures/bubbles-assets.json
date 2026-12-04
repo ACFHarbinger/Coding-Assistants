@@ -1,0 +1,220 @@
+{
+ "name": "bubbles",
+ "range": "all",
+ "source": "synthetic fixture (not game/art/ai-register.csv)",
+ "empty": false,
+ "note": "synthetic fixture; register rows grouped by asset folder (group) and model/tool (label); value = rows",
+ "kind": "assets",
+ "items": [
+  {
+   "id": "characters|hand-made",
+   "label": "hand-made",
+   "group": "characters",
+   "value": 34,
+   "extra": {
+    "licence_unknown": 0,
+    "source": "hand-made"
+   }
+  },
+  {
+   "id": "characters|synthetic-model-a",
+   "label": "synthetic-model-a",
+   "group": "characters",
+   "value": 27,
+   "extra": {
+    "licence_unknown": 4,
+    "source": "generator"
+   }
+  },
+  {
+   "id": "backgrounds|synthetic-model-a",
+   "label": "synthetic-model-a",
+   "group": "backgrounds",
+   "value": 22,
+   "extra": {
+    "licence_unknown": 7,
+    "source": "generator"
+   }
+  },
+  {
+   "id": "backgrounds|synthetic-model-b",
+   "label": "synthetic-model-b",
+   "group": "backgrounds",
+   "value": 18,
+   "extra": {
+    "licence_unknown": 9,
+    "source": "generator"
+   }
+  },
+  {
+   "id": "ui|tool-vector",
+   "label": "tool-vector",
+   "group": "ui",
+   "value": 16,
+   "extra": {
+    "licence_unknown": 0,
+    "source": "hand-made"
+   }
+  },
+  {
+   "id": "characters|synthetic-model-b",
+   "label": "synthetic-model-b",
+   "group": "characters",
+   "value": 12,
+   "extra": {
+    "licence_unknown": 4,
+    "source": "generator"
+   }
+  },
+  {
+   "id": "vfx|synthetic-model-c",
+   "label": "synthetic-model-c",
+   "group": "vfx",
+   "value": 11,
+   "extra": {
+    "licence_unknown": 3,
+    "source": "generator"
+   }
+  },
+  {
+   "id": "cards|synthetic-model-a",
+   "label": "synthetic-model-a",
+   "group": "cards",
+   "value": 10,
+   "extra": {
+    "licence_unknown": 1,
+    "source": "generator"
+   }
+  },
+  {
+   "id": "backgrounds|hand-made",
+   "label": "hand-made",
+   "group": "backgrounds",
+   "value": 9,
+   "extra": {
+    "licence_unknown": 0,
+    "source": "hand-made"
+   }
+  },
+  {
+   "id": "ui|hand-made",
+   "label": "hand-made",
+   "group": "ui",
+   "value": 8,
+   "extra": {
+    "licence_unknown": 0,
+    "source": "hand-made"
+   }
+  },
+  {
+   "id": "vfx|tool-3d",
+   "label": "tool-3d",
+   "group": "vfx",
+   "value": 7,
+   "extra": {
+    "licence_unknown": 0,
+    "source": "hand-made"
+   }
+  },
+  {
+   "id": "cards|hand-made",
+   "label": "hand-made",
+   "group": "cards",
+   "value": 6,
+   "extra": {
+    "licence_unknown": 0,
+    "source": "hand-made"
+   }
+  },
+  {
+   "id": "characters|synthetic-model-c",
+   "label": "synthetic-model-c",
+   "group": "characters",
+   "value": 5,
+   "extra": {
+    "licence_unknown": 2,
+    "source": "generator"
+   }
+  },
+  {
+   "id": "backgrounds|tool-3d",
+   "label": "tool-3d",
+   "group": "backgrounds",
+   "value": 4,
+   "extra": {
+    "licence_unknown": 0,
+    "source": "hand-made"
+   }
+  },
+  {
+   "id": "ui|synthetic-model-a",
+   "label": "synthetic-model-a",
+   "group": "ui",
+   "value": 3,
+   "extra": {
+    "licence_unknown": 1,
+    "source": "generator"
+   }
+  },
+  {
+   "id": "vfx|hand-made",
+   "label": "hand-made",
+   "group": "vfx",
+   "value": 3,
+   "extra": {
+    "licence_unknown": 0,
+    "source": "hand-made"
+   }
+  },
+  {
+   "id": "cards|tool-vector",
+   "label": "tool-vector",
+   "group": "cards",
+   "value": 2,
+   "extra": {
+    "licence_unknown": 0,
+    "source": "hand-made"
+   }
+  },
+  {
+   "id": "characters|tool-3d",
+   "label": "tool-3d",
+   "group": "characters",
+   "value": 2,
+   "extra": {
+    "licence_unknown": 0,
+    "source": "hand-made"
+   }
+  },
+  {
+   "id": "vfx|synthetic-model-a",
+   "label": "synthetic-model-a",
+   "group": "vfx",
+   "value": 1,
+   "extra": {
+    "licence_unknown": 0,
+    "source": "generator"
+   }
+  },
+  {
+   "id": "cards|synthetic-model-b",
+   "label": "synthetic-model-b",
+   "group": "cards",
+   "value": 1,
+   "extra": {
+    "licence_unknown": 0,
+    "source": "generator"
+   }
+  },
+  {
+   "id": "backgrounds|tool-vector",
+   "label": "tool-vector",
+   "group": "backgrounds",
+   "value": 1,
+   "extra": {
+    "licence_unknown": 0,
+    "source": "hand-made"
+   }
+  }
+ ]
+}

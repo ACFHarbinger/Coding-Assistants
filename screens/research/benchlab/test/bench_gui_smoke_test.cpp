@@ -29,6 +29,7 @@
 
 #include "benchlab/bench_annotate.hpp"
 #include "benchlab/bench_inspect.hpp"
+#include "benchlab/bench_web.hpp"
 #include "benchlab/bench_widgets.hpp"
 #include "dashboard/util/isolated_settings.hpp"
 #include "json_lite.hpp"
@@ -362,8 +363,10 @@ int main(int argc, char** argv) {
   av->delete_selected();
   expect(av->annotations().items.size() == 2 && av->dirty(), "delete marks dirty");
 
-  expect(lab->tabs()->count() == 5 && lab->tabs()->tabText(3) == "Analytics" && lab->tabs()->tabText(4) == "Lab",
-         "Bench Lab tabs: Compare, Annotate, Inspect, Analytics, Lab");
+  expect(lab->tabs()->count() == 6 && lab->tabs()->tabText(3) == "Analytics" && lab->tabs()->tabText(4) == "Lab" &&
+             lab->tabs()->tabText(5) == "Insights" && lab->tabs()->widget(5) == lab->insights(),
+         "Bench Lab tabs: Compare, Annotate, Inspect, Analytics, Lab, Insights");
+  expect(lab->insights()->page_url().endsWith("/benchlab/insights/index.html"), "Insights tab hosts insights/index.html");
 
   // --- step 3: Inspect -------------------------------------------------------
   lab->tabs()->setCurrentWidget(lab->inspect());

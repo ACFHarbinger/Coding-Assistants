@@ -3,7 +3,10 @@
 // control code); the test loads a page in WebPanel, waits for window.benchlabReady and
 // checks what the page rendered, and that data requests carried the bearer header.
 //
-// Usage: bench_web_smoke_test [page.html]   (default analytics.html; lab.html for step 5)
+// Usage: bench_web_smoke_test [page.html]   (default analytics.html; lab.html for step 5;
+//        insights/index.html walks the Insights pages: index -> flow (3 views) -> density -> compare)
+// The Insights pages read /research/viz/<name>?range=..[&kind=..]; the fake server answers those
+// from the committed synthetic fixtures in dashboard/web/benchlab/insights/fixtures/.
 // Set RP_BENCH_SHOT_DIR to save a screenshot (QWidget::grab).
 
 #include <QApplication>
@@ -20,10 +23,13 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QUrl>
+#include <QUrlQuery>
 
+#include <algorithm>
 #include <cstdlib>
 #include <functional>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -61,7 +67,16 @@ QByteArray read_file(const QString& path) {
 struct Seen {
   QString path;
   QByteArray auth;
+  QString query;
 };
+
+// Contract names of the Insights data routes (/research/viz/<name>) and the kind each defaults to.
+const QHash<QString, QString>& viz_default_kinds() {
+  static const QHash<QString, QString> k{{"summary", ""},        {"flows", "tasks"},  {"network", ""},
+                                         {"machines", ""},       {"activity", "bus"}, {"scores", ""},
+                                         {"diverging", "playtests"}, {"radar", ""},   {"bubbles", "hpo"}};
+  return k;
+}
 
 class FakeControl : public QObject {
  public:
@@ -93,7 +108,7 @@ class FakeControl : public QObject {
     for (const auto& l : lines) {
       if (l.toLower().startsWith("authorization:")) auth = l.mid(14).trimmed();
     }
-    seen.push_back({u.path(), auth});
+    seen.push_back({u.path(), auth, u.query()});
     QByteArray type = "application/json";
     int status = 200;
     const QByteArray body = route(u, auth, status, type);
@@ -118,14 +133,40 @@ class FakeControl : public QObject {
         status = 404;
         return "{}";
       }
-      type = rel.endsWith(".html") ? "text/html; charset=utf-8"
-             : rel.endsWith(".css") ? "text/css"
-                                    : "text/javascript";
+      type = rel.endsWith(".html")   ? "text/html; charset=utf-8"
+             : rel.endsWith(".css")  ? "text/css"
+             : rel.endsWith(".json") ? "application/json"
+             : rel.endsWith(".svg")  ? "image/svg+xml"
+                                     : "text/javascript";
       return data;
     }
     if (auth != "Bearer test-token") {  // data routes need the bearer, like the real server
       status = 401;
       return "{\"error\":\"unauthorized\"}";
+    }
+    if (p.startsWith("/research/viz/")) {  // Insights data routes, answered from the synthetic fixtures
+      const QString name = p.mid(14);
+      const QUrlQuery q(u);
+      const QString range = q.hasQueryItem("range") ? q.queryItemValue("range") : QStringLiteral("all");
+      static const QStringList kRanges{"1w", "1m", "3m", "1y", "all"};
+      if (!viz_default_kinds().contains(name)) {
+        status = 404;
+        return "{\"error\":\"unknown viz\"}";
+      }
+      if (!kRanges.contains(range)) {
+        status = 400;
+        return "{\"error\":\"bad range\"}";
+      }
+      const QString kind = q.hasQueryItem("kind") ? q.queryItemValue("kind") : viz_default_kinds().value(name);
+      const QByteArray data = read_file(QStringLiteral(RP_BENCH_WEB_DIR) + "/insights/fixtures/" + name +
+                                        (kind.isEmpty() ? QString() : "-" + kind) + ".json");
+      if (data.isEmpty()) {
+        status = 400;
+        return "{\"error\":\"bad kind\"}";
+      }
+      QJsonObject env = QJsonDocument::fromJson(data).object();
+      env["range"] = range;  // echo the requested range like the real route does
+      return QJsonDocument(env).toJson(QJsonDocument::Compact);
     }
     if (p == "/research/bench/analytics") {
       QJsonObject doc = QJsonDocument::fromJson(fixture("bench_analytics.json")).object();
@@ -203,6 +244,154 @@ class FakeControl : public QObject {
   QHash<QTcpSocket*, QByteArray> pending_;
 };
 
+// Runs `script` and waits up to `ms` for its string result ("" on timeout). The result lands in
+// shared state, so a late callback after a timeout cannot write to a dead stack frame.
+QString js_sync(WebPanel* panel, const QString& script, int ms = 5000) {
+  auto out = std::make_shared<QString>();
+  auto done = std::make_shared<bool>(false);
+  panel->run_js(script, [out, done](const QString& v) {
+    *out = v;
+    *done = true;
+  });
+  wait_until([&] { return *done; }, ms);
+  return *out;
+}
+
+QJsonObject js_json(WebPanel* panel, const QString& script, int ms = 5000) {
+  return QJsonDocument::fromJson(js_sync(panel, script, ms).toUtf8()).object();
+}
+
+int fixture_count(const QString& file, const QString& key) {
+  const QByteArray data = read_file(QStringLiteral(RP_BENCH_WEB_DIR) + "/insights/fixtures/" + file);
+  return QJsonDocument::fromJson(data).object().value(key).toArray().size();
+}
+
+// Waits until window.vizReady names `page` (a new document after a navigation) and returns it.
+QJsonObject wait_viz_ready(WebPanel* panel, const QString& page, int ms) {
+  QJsonObject got;
+  wait_until([&] {
+    const QJsonObject o = js_json(panel, "JSON.stringify(window.vizReady || null)", 1000);
+    if (o.value("page").toString() != page) return false;
+    got = o;
+    return true;
+  }, ms);
+  return got;
+}
+
+bool saw_viz(const FakeControl& fake, const QString& name, const QString& query_part) {
+  for (const auto& s : fake.seen) {
+    if (s.path == "/research/viz/" + name && s.query.contains(query_part)) return true;
+  }
+  return false;
+}
+
+// Insights: index -> flow (sankey, network, machines) -> density -> compare (+ range pill), all
+// through the real /research/viz/* routes of the fake server (never the page's ?fixtures=1 mode).
+void check_insights(WebPanel* panel, FakeControl& fake) {
+  const QJsonObject idx = wait_viz_ready(panel, "index", 45000);
+  std::cout << "vizReady(index) = " << QJsonDocument(idx).toJson(QJsonDocument::Compact).toStdString() << "\n";
+  expect(idx.value("ok").toBool(), "index: summary route loaded");
+  const QString dom_probe =
+      "JSON.stringify({kpis: document.querySelectorAll('.viz-kpi').length,"
+      " cards: document.querySelectorAll('a.viz-card').length,"
+      " errors: [...document.querySelectorAll('.viz-error')].map(n => n.textContent),"
+      " footer: (document.querySelector('.viz-footer') || {}).textContent || ''})";
+  QJsonObject d = js_json(panel, dom_probe);
+  std::cout << "index dom = " << QJsonDocument(d).toJson(QJsonDocument::Compact).toStdString() << "\n";
+  expect(d.value("kpis").toInt() == fixture_count("summary.json", "kpis"), "index: one KPI tile per summary KPI");
+  expect(d.value("cards").toInt() == 3, "index: Flow, Density and Compare cards");
+  expect(d.value("errors").toArray().isEmpty(), "index: no error panels");
+  expect(d.value("footer").toString().contains("synthetic") && !d.value("footer").toString().contains("offline fixtures"),
+         "index: footer names the route's source and is not in fixtures mode");
+  expect(saw_viz(fake, "summary", "range=all"), "index: GET /research/viz/summary?range=all");
+
+  // Flow, reached through the page's own nav link (same-origin navigation must be allowed).
+  js_sync(panel, "document.querySelector('header nav a[href*=\"flow.html\"]').click(); 'ok'");
+  const QJsonObject flow = wait_viz_ready(panel, "flow", 30000);
+  expect(flow.value("ok").toBool() && flow.value("view").toString() == "sankey", "flow: sankey loaded via nav link");
+  const auto flow_counts = [&] {
+    return js_json(panel,
+                   "JSON.stringify({nodes: document.querySelectorAll('.flow-stage .node').length,"
+                   " ribbons: document.querySelectorAll('.flow-stage .ribbon').length,"
+                   " loading: document.querySelectorAll('.flow-stage .viz-loading').length,"
+                   " errors: document.querySelectorAll('.viz-error').length,"
+                   " title: (document.querySelector('.flow-hero h2') || {}).textContent || ''})");
+  };
+  d = flow_counts();
+  std::cout << "flow dom = " << QJsonDocument(d).toJson(QJsonDocument::Compact).toStdString() << "\n";
+  const int links = fixture_count("flows-tasks.json", "links");
+  expect(d.value("nodes").toInt() == fixture_count("flows-tasks.json", "nodes") && d.value("ribbons").toInt() >= 1 &&
+             d.value("ribbons").toInt() <= links && d.value("errors").toInt() == 0,
+         "flow: one sankey node per state, ribbons for the transitions");
+  expect(saw_viz(fake, "flows", "kind=tasks"), "flow: GET /research/viz/flows?kind=tasks");
+  for (const QString& view : {QStringLiteral("network"), QStringLiteral("machines")}) {
+    js_sync(panel, QStringLiteral("location.hash = 'view=%1'; 'ok'").arg(view));
+    const QString title = view == "network" ? "Network" : "Machines";
+    const bool drawn = wait_until([&] {
+      d = flow_counts();
+      return d.value("title").toString() == title && d.value("loading").toInt() == 0 && d.value("nodes").toInt() > 0;
+    }, 15000);
+    std::cout << "flow/" << view.toStdString() << " dom = " << QJsonDocument(d).toJson(QJsonDocument::Compact).toStdString()
+              << "\n";
+    expect(drawn && d.value("errors").toInt() == 0, "flow: " + view.toStdString() + " view drawn");
+    expect(saw_viz(fake, view, "range=all"), "flow: GET /research/viz/" + view.toStdString());
+  }
+
+  js_sync(panel, "document.querySelector('header nav a[href*=\"density.html\"]').click(); 'ok'");
+  const QJsonObject dens = wait_viz_ready(panel, "density", 30000);
+  expect(dens.value("ok").toBool(), "density: activity, scores and diverging loaded");
+  d = js_json(panel,
+              "JSON.stringify({hex: (document.querySelector('canvas.hex-grid') || {getAttribute: () => ''}).getAttribute('aria-label'),"
+              " labels: [...document.querySelectorAll('svg.viz-chart[aria-label]')].map(s => s.getAttribute('aria-label')),"
+              " errors: document.querySelectorAll('.viz-error').length})");
+  std::cout << "density dom = " << QJsonDocument(d).toJson(QJsonDocument::Compact).toStdString() << "\n";
+  const QString labels = QJsonDocument(d.value("labels").toArray()).toJson(QJsonDocument::Compact);
+  expect(d.value("hex").toString().contains(QStringLiteral("%1 days by 24 hours").arg(fixture_count("activity-bus.json", "days"))),
+         "density: hex map covers every day of the activity route");
+  expect(labels.contains(QStringLiteral("%1 shots by %2 seeds, %3 runs")
+                             .arg(fixture_count("scores.json", "shots"))
+                             .arg(fixture_count("scores.json", "seeds"))
+                             .arg(fixture_count("scores.json", "cells"))),
+         "density: score dot matrix drawn from the scores route");
+  expect(labels.contains(QStringLiteral("for %1 items").arg(fixture_count("diverging-playtests.json", "series"))),
+         "density: mirrored bars drawn from the diverging route");
+  expect(d.value("errors").toInt() == 0, "density: no error panels");
+  expect(saw_viz(fake, "activity", "kind=bus") && saw_viz(fake, "scores", "range=all") &&
+             saw_viz(fake, "diverging", "kind=playtests"),
+         "density: GET activity?kind=bus, scores, diverging?kind=playtests");
+
+  js_sync(panel, "document.querySelector('header nav a[href*=\"compare.html\"]').click(); 'ok'");
+  const QJsonObject cmp = wait_viz_ready(panel, "compare", 30000);
+  expect(cmp.value("ok").toBool(), "compare: radar and bubbles loaded");
+  const auto cmp_counts = [&] {
+    return js_json(panel, "JSON.stringify({raw: document.querySelectorAll('.ax-raw').length,"
+                          " bubbles: document.querySelectorAll('.cmp-zoomg .b-val').length,"
+                          " errors: document.querySelectorAll('.viz-error').length})");
+  };
+  d = cmp_counts();
+  std::cout << "compare dom = " << QJsonDocument(d).toJson(QJsonDocument::Compact).toStdString() << "\n";
+  const int axes = fixture_count("radar.json", "axes"), picks = std::min(3, fixture_count("radar.json", "series"));
+  expect(d.value("raw").toInt() == axes * picks, "compare: radar raw value per axis for each picked run");
+  expect(d.value("bubbles").toInt() >= 1 && d.value("errors").toInt() == 0, "compare: packed bubbles drawn");
+  expect(saw_viz(fake, "radar", "range=all") && saw_viz(fake, "bubbles", "kind=hpo"), "compare: GET radar, bubbles?kind=hpo");
+  // Range pill: 1M re-requests both routes with range=1m and redraws.
+  js_sync(panel, "document.querySelector('.viz-pills button[data-range=\"1m\"]').click(); 'ok'");
+  expect(wait_until([&] { return saw_viz(fake, "radar", "range=1m") && saw_viz(fake, "bubbles", "range=1m"); }, 10000),
+         "compare: 1M pill requests range=1m");
+  expect(wait_until([&] {
+           d = cmp_counts();
+           return d.value("raw").toInt() == axes * picks;
+         }, 10000) && js_sync(panel, "location.hash").contains("range=1m"),
+         "compare: redrawn after the range change, range kept in the hash");
+
+  for (const auto& s : fake.seen) {
+    expect(!s.path.startsWith("/benchlab/insights/fixtures/"), "live mode never reads the page's own fixtures");
+  }
+  for (const QString& name : viz_default_kinds().keys()) {
+    expect(saw_viz(fake, name, "range="), "every contract route was requested: " + name.toStdString());
+  }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -217,20 +406,26 @@ int main(int argc, char** argv) {
   panel->show();  // first show loads the page
   expect(wait_until([&] { return panel->loaded(); }, 30000), "page loaded: " + panel->page_url().toStdString());
 
-  QString ready;
-  const bool got = wait_until([&] {
-    panel->run_js("JSON.stringify(window.benchlabReady || null)", [&](const QString& v) { ready = v; });
-    QElapsedTimer t;
-    t.start();
-    while (t.elapsed() < 150) QApplication::processEvents(QEventLoop::AllEvents, 20);
-    return !ready.isEmpty() && ready != "null";
-  }, 45000);
-  expect(got, "page reported ready");
-  std::cout << "benchlabReady = " << ready.toStdString() << "\n";
-  const QJsonObject r = QJsonDocument::fromJson(ready.toUtf8()).object();
-  expect(!r.contains("error"), "no page error: " + r.value("error").toString().toStdString());
+  const bool insights = page.startsWith("insights/");
+  QJsonObject r;
+  if (!insights) {
+    QString ready;
+    const bool got = wait_until([&] {
+      panel->run_js("JSON.stringify(window.benchlabReady || null)", [&](const QString& v) { ready = v; });
+      QElapsedTimer t;
+      t.start();
+      while (t.elapsed() < 150) QApplication::processEvents(QEventLoop::AllEvents, 20);
+      return !ready.isEmpty() && ready != "null";
+    }, 45000);
+    expect(got, "page reported ready");
+    std::cout << "benchlabReady = " << ready.toStdString() << "\n";
+    r = QJsonDocument::fromJson(ready.toUtf8()).object();
+    expect(!r.contains("error"), "no page error: " + r.value("error").toString().toStdString());
+  }
 
-  if (page == "analytics.html") {
+  if (insights) {
+    check_insights(panel, fake);
+  } else if (page == "analytics.html") {
     expect(r.value("runs").toInt() == 3, "3 scored runs rendered");
     expect(r.value("perImage").toInt() == 12, "12 per-image score rows (3 runs x 4, missing images still scored rows)");
     const QString embed = r.value("embed").toString(), surface = r.value("surface").toString();
@@ -343,7 +538,7 @@ int main(int argc, char** argv) {
     // the window back from the screen instead.
     const QPixmap shot = QGuiApplication::platformName() == "xcb" ? panel->screen()->grabWindow(panel->winId())
                                                                    : panel->grab();
-    shot.save(dir + "/benchlab_web_" + QString(page).replace(".html", "") + ".png");
+    shot.save(dir + "/benchlab_web_" + QString(page).replace(".html", "").replace('/', '_') + ".png");
   }
   // Keep the window up for an external screenshot (e.g. `import -window root` on Xvfb).
   if (const int hold = qEnvironmentVariableIntValue("RP_BENCH_HOLD_MS"); hold > 0) {

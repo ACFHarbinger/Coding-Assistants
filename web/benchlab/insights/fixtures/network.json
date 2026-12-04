@@ -1,0 +1,288 @@
+{
+ "name": "network",
+ "range": "all",
+ "source": "fixtures/network.json (synthetic, hand-written for offline rendering)",
+ "empty": false,
+ "note": "synthetic fixture: numbers are made up for layout only; agents link to the lanes and paths their bus posts name",
+ "nodes": [
+  {
+   "id": "agent:claude",
+   "label": "claude",
+   "kind": "agent"
+  },
+  {
+   "id": "agent:codex",
+   "label": "codex",
+   "kind": "agent"
+  },
+  {
+   "id": "agent:deepseek",
+   "label": "deepseek",
+   "kind": "agent"
+  },
+  {
+   "id": "agent:gemini",
+   "label": "gemini",
+   "kind": "agent"
+  },
+  {
+   "id": "agent:grok",
+   "label": "grok",
+   "kind": "agent"
+  },
+  {
+   "id": "agent:kimi",
+   "label": "kimi",
+   "kind": "agent"
+  },
+  {
+   "id": "agent:mistral",
+   "label": "mistral",
+   "kind": "agent"
+  },
+  {
+   "id": "lane:agent/claude-viz",
+   "label": "agent/claude-viz",
+   "kind": "lane"
+  },
+  {
+   "id": "lane:lane 22",
+   "label": "lane 22",
+   "kind": "lane"
+  },
+  {
+   "id": "lane:lane 23",
+   "label": "lane 23",
+   "kind": "lane"
+  },
+  {
+   "id": "lane:lane 24",
+   "label": "lane 24",
+   "kind": "lane"
+  },
+  {
+   "id": "lane:lane 25",
+   "label": "lane 25",
+   "kind": "lane"
+  },
+  {
+   "id": "lane:lane 26",
+   "label": "lane 26",
+   "kind": "lane"
+  },
+  {
+   "id": "path:control/src/dashboard",
+   "label": "control/src/dashboard",
+   "kind": "path"
+  },
+  {
+   "id": "path:dashboard/web/benchlab",
+   "label": "dashboard/web/benchlab",
+   "kind": "path"
+  },
+  {
+   "id": "path:game/art",
+   "label": "game/art",
+   "kind": "path"
+  },
+  {
+   "id": "path:harness/src/style_lab",
+   "label": "harness/src/style_lab",
+   "kind": "path"
+  }
+ ],
+ "edges": [
+  {
+   "source": "agent:claude",
+   "target": "lane:lane 26",
+   "weight": 18,
+   "kind": "post"
+  },
+  {
+   "source": "agent:codex",
+   "target": "lane:lane 25",
+   "weight": 14,
+   "kind": "post"
+  },
+  {
+   "source": "agent:claude",
+   "target": "lane:agent/claude-viz",
+   "weight": 12,
+   "kind": "post"
+  },
+  {
+   "source": "agent:grok",
+   "target": "lane:lane 23",
+   "weight": 11,
+   "kind": "post"
+  },
+  {
+   "source": "agent:claude",
+   "target": "path:dashboard/web/benchlab",
+   "weight": 9,
+   "kind": "post"
+  },
+  {
+   "source": "agent:gemini",
+   "target": "lane:lane 24",
+   "weight": 9,
+   "kind": "post"
+  },
+  {
+   "source": "agent:codex",
+   "target": "path:control/src/dashboard",
+   "weight": 7,
+   "kind": "post"
+  },
+  {
+   "source": "agent:kimi",
+   "target": "lane:lane 22",
+   "weight": 7,
+   "kind": "post"
+  },
+  {
+   "source": "agent:gemini",
+   "target": "path:game/art",
+   "weight": 6,
+   "kind": "post"
+  },
+  {
+   "source": "agent:mistral",
+   "target": "lane:lane 24",
+   "weight": 6,
+   "kind": "post"
+  },
+  {
+   "source": "agent:claude",
+   "target": "path:control/src/dashboard",
+   "weight": 5,
+   "kind": "post"
+  },
+  {
+   "source": "agent:deepseek",
+   "target": "lane:lane 25",
+   "weight": 5,
+   "kind": "post"
+  },
+  {
+   "source": "agent:kimi",
+   "target": "path:harness/src/style_lab",
+   "weight": 5,
+   "kind": "post"
+  },
+  {
+   "source": "agent:claude",
+   "target": "lane:lane 26",
+   "weight": 4,
+   "kind": "claim"
+  },
+  {
+   "source": "agent:deepseek",
+   "target": "path:harness/src/style_lab",
+   "weight": 4,
+   "kind": "post"
+  },
+  {
+   "source": "agent:grok",
+   "target": "lane:lane 24",
+   "weight": 4,
+   "kind": "post"
+  },
+  {
+   "source": "agent:claude",
+   "target": "lane:lane 26",
+   "weight": 3,
+   "kind": "release"
+  },
+  {
+   "source": "agent:codex",
+   "target": "lane:lane 25",
+   "weight": 3,
+   "kind": "claim"
+  },
+  {
+   "source": "agent:codex",
+   "target": "lane:lane 26",
+   "weight": 3,
+   "kind": "post"
+  },
+  {
+   "source": "agent:grok",
+   "target": "lane:lane 23",
+   "weight": 3,
+   "kind": "claim"
+  },
+  {
+   "source": "agent:grok",
+   "target": "lane:lane 23",
+   "weight": 3,
+   "kind": "release"
+  },
+  {
+   "source": "agent:mistral",
+   "target": "lane:lane 22",
+   "weight": 3,
+   "kind": "post"
+  },
+  {
+   "source": "agent:claude",
+   "target": "lane:agent/claude-viz",
+   "weight": 2,
+   "kind": "claim"
+  },
+  {
+   "source": "agent:codex",
+   "target": "lane:lane 25",
+   "weight": 2,
+   "kind": "release"
+  },
+  {
+   "source": "agent:deepseek",
+   "target": "lane:lane 23",
+   "weight": 2,
+   "kind": "post"
+  },
+  {
+   "source": "agent:gemini",
+   "target": "lane:lane 24",
+   "weight": 2,
+   "kind": "claim"
+  },
+  {
+   "source": "agent:gemini",
+   "target": "lane:lane 24",
+   "weight": 2,
+   "kind": "release"
+  },
+  {
+   "source": "agent:kimi",
+   "target": "lane:lane 22",
+   "weight": 2,
+   "kind": "claim"
+  },
+  {
+   "source": "agent:mistral",
+   "target": "lane:lane 24",
+   "weight": 2,
+   "kind": "claim"
+  },
+  {
+   "source": "agent:mistral",
+   "target": "path:game/art",
+   "weight": 2,
+   "kind": "post"
+  },
+  {
+   "source": "agent:kimi",
+   "target": "lane:lane 22",
+   "weight": 1,
+   "kind": "release"
+  },
+  {
+   "source": "agent:mistral",
+   "target": "lane:lane 24",
+   "weight": 1,
+   "kind": "release"
+  }
+ ]
+}
