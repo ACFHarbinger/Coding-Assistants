@@ -32,6 +32,7 @@ add_library(dashboard_core STATIC
   core/nav_registry.cpp
   core/server_config.cpp
   core/settings_store.cpp
+  core/status_bar_model.cpp
   core/theme.cpp
   core/url_policy.cpp
 )
@@ -43,6 +44,11 @@ if(BUILD_TESTING)
   target_link_libraries(dashboard_core_tests PRIVATE dashboard_core)
   target_compile_options(dashboard_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME dashboard_core_tests COMMAND dashboard_core_tests)
+
+  add_executable(status_bar_model_tests test/status_bar_model_test.cpp)
+  target_link_libraries(status_bar_model_tests PRIVATE dashboard_core)
+  target_compile_options(status_bar_model_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME status_bar_model_tests COMMAND status_bar_model_tests)
 endif()
 
 # ---------------------------------------------------------------------------

@@ -41,8 +41,10 @@ std::string normalize_theme_id(std::string_view theme_id);
 std::vector<std::string_view> known_theme_ids();
 
 // Full-application Qt Style Sheet using the palette above. Widget object
-// names (statCard, pipelineRow, mutedLabel, taskTray, headerBar, offlineBanner)
-// live here so screens do not hard-code hex.
+// names (statCard, pipelineRow, mutedLabel, taskTray, headerBar, offlineBanner,
+// persistentStatusBar, toastOverlay, screen_status_strip) live here so screens
+// do not hard-code hex. `font_scale` is clamped to [0.85, 1.50].
 std::string stylesheet_for_theme(std::string_view theme_id);
+std::string stylesheet_for_theme(std::string_view theme_id, double font_scale);
 
 }  // namespace rp::dashboard

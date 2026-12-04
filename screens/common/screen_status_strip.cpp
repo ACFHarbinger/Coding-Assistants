@@ -88,25 +88,25 @@ void ScreenStatusStrip::rebuild() {
   title_label_->setVisible(!title_.isEmpty());
   hint_label_->setText(hint_);
   hint_label_->setVisible(!hint_.isEmpty());
-  QString bg;
-  QString fg;
+  const char* state_name = "hidden";
   if (state_ == State::Loading) {
-    bg = QStringLiteral("#2b3548");
-    fg = QStringLiteral("#cdd6e4");
+    state_name = "loading";
+    setAccessibleName(QStringLiteral("Loading status"));
   } else if (state_ == State::Empty) {
-    bg = QStringLiteral("#26303a");
-    fg = QStringLiteral("#b8c4cf");
+    state_name = "empty";
+    setAccessibleName(QStringLiteral("Empty view status"));
   } else if (state_ == State::Error) {
-    bg = QStringLiteral("#3d2226");
-    fg = QStringLiteral("#f0b4b4");
+    state_name = "error";
+    setAccessibleName(QStringLiteral("Error status"));
   }
-  if (!bg.isEmpty()) {
-    setStyleSheet(QStringLiteral("QFrame#screen_status_strip { background: %1; } QLabel { color: %2; } "
-                                 "QPushButton { background: #5a2c31; color: #f0b4b4; }")
-                      .arg(bg, fg));
-  } else {
-    setStyleSheet(QString());
+  setAccessibleDescription(title_ + (hint_.isEmpty() ? QString() : (QStringLiteral(" — ") + hint_)));
+  setProperty("statusState", QString::fromLatin1(state_name));
+  setStyleSheet(QString());
+  if (QStyle* s = style()) {
+    s->unpolish(this);
+    s->polish(this);
   }
+  update();
 }
 
 }  // namespace rp::dashboard::common
