@@ -3,10 +3,18 @@
 #include <QFrame>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QKeySequence>
+#include <QLayout>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QScrollArea>
+#include <QShortcut>
+#include <QStyle>
+#include <QTime>
 #include <QUrl>
+
+#include <algorithm>
+#include <vector>
 
 #include "json_lite.hpp"
 
@@ -17,6 +25,109 @@
 namespace rp::dashboard::overview {
 
 namespace {
+
+class FlowLayout final : public QLayout {
+ public:
+  explicit FlowLayout(int h_spacing = 6, int v_spacing = 6, QWidget* parent = nullptr)
+      : QLayout(parent), h_space_(h_spacing), v_space_(v_spacing) {}
+
+  ~FlowLayout() override {
+    for (QLayoutItem* item : items_) delete item;
+    items_.clear();
+  }
+
+  void addItem(QLayoutItem* item) override { items_.push_back(item); }
+  Qt::Orientations expandingDirections() const override { return {}; }
+  bool hasHeightForWidth() const override { return true; }
+
+  int heightForWidth(int width) const override {
+    return do_layout(QRect(0, 0, width, 0), true);
+  }
+
+  int count() const override { return static_cast<int>(items_.size()); }
+
+  QLayoutItem* itemAt(int index) const override {
+    if (index < 0 || index >= static_cast<int>(items_.size())) return nullptr;
+    return items_[static_cast<size_t>(index)];
+  }
+
+  QLayoutItem* takeAt(int index) override {
+    if (index < 0 || index >= static_cast<int>(items_.size())) return nullptr;
+    QLayoutItem* item = items_[static_cast<size_t>(index)];
+    items_.erase(items_.begin() + index);
+    return item;
+  }
+
+  QSize minimumSize() const override {
+    QSize size;
+    for (const QLayoutItem* item : items_) {
+      size = size.expandedTo(item->minimumSize());
+    }
+    const QMargins m = contentsMargins();
+    size += QSize(m.left() + m.right(), m.top() + m.bottom());
+    return size;
+  }
+
+  QSize sizeHint() const override { return minimumSize(); }
+
+  void setGeometry(const QRect& rect) override {
+    QLayout::setGeometry(rect);
+    do_layout(rect, false);
+  }
+
+ private:
+  int do_layout(const QRect& rect, bool test_only) const {
+    const QMargins m = contentsMargins();
+    const QRect effective = rect.adjusted(m.left(), m.top(), -m.right(), -m.bottom());
+    int x = effective.x();
+    int y = effective.y();
+    int line_height = 0;
+
+    for (QLayoutItem* item : items_) {
+      const QSize hint = item->sizeHint();
+      int next_x = x + hint.width() + h_space_;
+      if (next_x - h_space_ > effective.right() && line_height > 0) {
+        x = effective.x();
+        y += line_height + v_space_;
+        next_x = x + hint.width() + h_space_;
+        line_height = 0;
+      }
+      if (!test_only) {
+        item->setGeometry(QRect(QPoint(x, y), hint));
+      }
+      x = next_x;
+      line_height = std::max(line_height, hint.height());
+    }
+    return y + line_height - rect.y() + m.bottom();
+  }
+
+  std::vector<QLayoutItem*> items_;
+  int h_space_ = 6;
+  int v_space_ = 6;
+};
+
+void apply_actionable_card_style(QPushButton* card,
+                                 bool active,
+                                 const QString& border_hex,
+                                 const QString& tint_rgba) {
+  if (!card) return;
+  card->setProperty("actionableActive", active);
+  if (active) {
+    card->setStyleSheet(
+        QString("QPushButton#statCard { background: %1; border: 1px solid %2; "
+                "border-left: 4px solid %2; border-radius: 6px; padding: 0px; text-align: left; "
+                "font-weight: normal; }"
+                "QPushButton#statCard:hover { border: 1px solid %2; border-left: 4px solid %2; }")
+            .arg(tint_rgba, border_hex));
+  } else {
+    card->setStyleSheet(QString());
+  }
+  if (QStyle* s = card->style()) {
+    s->unpolish(card);
+    s->polish(card);
+  }
+  card->update();
+}
 
 #if RP_OVERVIEW_HAS_SCREEN_IFACE
 rp::dashboard::NavigationRequest parse_local_nav_uri(const std::string& raw) {
@@ -80,7 +191,11 @@ void OverviewWidget::build_ui() {
   subtitle->setObjectName("mutedLabel");
   subtitle->setWordWrap(true);
   top->addWidget(subtitle, 1);
+  last_updated_label_ = new QLabel("Last updated: —", host);
+  last_updated_label_->setObjectName("mutedLabel");
+  top->addWidget(last_updated_label_);
   refresh_btn_ = new QPushButton("Refresh", host);
+  refresh_btn_->setToolTip("Refresh overview (F5 / Ctrl+R)");
   top->addWidget(refresh_btn_);
   root->addLayout(top);
 
@@ -89,8 +204,8 @@ void OverviewWidget::build_ui() {
   keyboard_hint_->setWordWrap(true);
   root->addWidget(keyboard_hint_);
 
-  auto* jumps = new QHBoxLayout();
-  jumps->setSpacing(6);
+  auto* jumps = new FlowLayout(6, 6);
+  jumps->setContentsMargins(0, 0, 0, 0);
   for (const auto& j : default_quick_jumps()) {
     auto* jb = new QPushButton(QString::fromStdString(j.label), host);
     const std::string uri = j.route_uri;
@@ -98,7 +213,6 @@ void OverviewWidget::build_ui() {
     jumps->addWidget(jb);
     ++jump_count_;
   }
-  jumps->addStretch(1);
   root->addLayout(jumps);
 
   status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
@@ -118,7 +232,7 @@ void OverviewWidget::build_ui() {
   auto* stat_grid = new QGridLayout();
   stat_grid->setSpacing(10);
   auto make_stat = [&](int col, const QString& label, const QString& sub,
-                       const std::string& route, QLabel*& out_val) {
+                       const std::string& route, QLabel*& out_val) -> QPushButton* {
     auto* btn = new QPushButton(host);
     btn->setObjectName("statCard");
     btn->setFlat(false);
@@ -129,19 +243,22 @@ void OverviewWidget::build_ui() {
     vl->setSpacing(2);
     auto* l1 = new QLabel(label, btn);
     l1->setObjectName("statCaption");
+    l1->setWordWrap(true);
     out_val = new QLabel("0", btn);
     out_val->setObjectName("statValue");
     auto* l2 = new QLabel(sub, btn);
     l2->setObjectName("statSub");
+    l2->setWordWrap(true);
     vl->addWidget(l1);
     vl->addWidget(out_val);
     vl->addWidget(l2);
     connect(btn, &QPushButton::clicked, this, [this, route]() { emit_nav(route); });
     stat_grid->addWidget(btn, col / 4, col % 4);
+    return btn;
   };
 
-  make_stat(0, "Pending jobs", "Awaiting human review", "#/jobs", stat_pending_);
-  make_stat(1, "Ready for batch", "Probed & command ready", "#/jobs", stat_ready_);
+  pending_card_ = make_stat(0, "Pending jobs", "Awaiting human review", "#/jobs", stat_pending_);
+  ready_card_ = make_stat(1, "Ready for batch", "Probed & command ready", "#/jobs", stat_ready_);
   make_stat(2, "Kept assets", "Approved by overseer", "#/jobs", stat_kept_);
   make_stat(3, "Rejected", "Filtered out", "#/jobs", stat_rejected_);
   make_stat(4, "Curation sets", "Inbox / kept / rejected", "#/review", stat_sets_);
@@ -204,6 +321,14 @@ void OverviewWidget::build_ui() {
   scroll->setWidget(host);
   outer->addWidget(scroll);
 
+  auto* f5_sc = new QShortcut(QKeySequence(Qt::Key_F5), this);
+  f5_sc->setContext(Qt::WidgetWithChildrenShortcut);
+  connect(f5_sc, &QShortcut::activated, this, &OverviewWidget::reload);
+
+  auto* ctrl_r_sc = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_R), this);
+  ctrl_r_sc->setContext(Qt::WidgetWithChildrenShortcut);
+  connect(ctrl_r_sc, &QShortcut::activated, this, &OverviewWidget::reload);
+
   connect(refresh_btn_, &QPushButton::clicked, this, &OverviewWidget::reload);
 }
 
@@ -224,6 +349,10 @@ void OverviewWidget::emit_nav(const std::string& uri) {
 void OverviewWidget::set_overview_data(const OverviewData& data) {
   data_ = data;
   error_label_->hide();
+  if (last_updated_label_) {
+    last_updated_label_->setText(
+        QString("Last updated: %1").arg(QTime::currentTime().toString("HH:mm:ss")));
+  }
   render_data();
   emit overview_loaded(data_.jobs.total(), static_cast<int>(data_.pipeline.size()));
 }
@@ -283,6 +412,11 @@ void OverviewWidget::render_data() {
   stat_prompts_->setText(QString::number(data_.prompts));
   stat_workflows_->setText(QString::number(static_cast<int>(data_.workflows.size())));
 
+  apply_actionable_card_style(pending_card_, data_.jobs.pending > 0, QStringLiteral("#d99316"),
+                              QStringLiteral("rgba(217, 147, 22, 0.12)"));
+  apply_actionable_card_style(ready_card_, data_.jobs.ready_for_batch > 0, QStringLiteral("#22a06b"),
+                              QStringLiteral("rgba(34, 160, 107, 0.12)"));
+
   while (QLayoutItem* item = pipeline_layout_->takeAt(0)) {
     if (QWidget* w = item->widget()) w->deleteLater();
     delete item;
@@ -300,11 +434,12 @@ void OverviewWidget::render_data() {
 
     auto* top = new QHBoxLayout();
     const QString num = QString("%1").arg(i + 1, 2, 10, QChar('0'));
+    auto* num_lbl = new QLabel(num, row_frame);
+    num_lbl->setObjectName("mutedLabel");
     auto* title_lbl = new QLabel(
-        QString("<span style='color:#8f9bb3'>%1</span> <b>%2</b>")
-            .arg(num, QString::fromStdString(step.label).toHtmlEscaped()),
-        row_frame);
+        QString("<b>%1</b>").arg(QString::fromStdString(step.label).toHtmlEscaped()), row_frame);
     title_lbl->setStyleSheet("background: transparent; border: none;");
+    top->addWidget(num_lbl);
     top->addWidget(title_lbl);
     top->addStretch(1);
     auto* badge = new QLabel(QString::fromStdString(step.state), row_frame);
@@ -352,6 +487,18 @@ void OverviewWidget::render_data() {
 
 QString OverviewWidget::keyboard_hint_text() const {
   return keyboard_hint_ ? keyboard_hint_->text() : QString();
+}
+
+QString OverviewWidget::last_updated_text() const {
+  return last_updated_label_ ? last_updated_label_->text() : QString();
+}
+
+bool OverviewWidget::is_pending_card_emphasized() const {
+  return pending_card_ && pending_card_->property("actionableActive").toBool();
+}
+
+bool OverviewWidget::is_ready_card_emphasized() const {
+  return ready_card_ && ready_card_->property("actionableActive").toBool();
 }
 
 #if RP_OVERVIEW_HAS_SCREEN_IFACE

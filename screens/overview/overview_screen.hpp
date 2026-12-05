@@ -41,6 +41,9 @@ class OverviewWidget : public QWidget {
   const OverviewData& data() const { return data_; }
   int quick_jump_count() const { return jump_count_; }
   QString keyboard_hint_text() const;
+  QString last_updated_text() const;
+  bool is_pending_card_emphasized() const;
+  bool is_ready_card_emphasized() const;
   void jump_to(const std::string& uri) { emit_nav(uri); }
 
  signals:
@@ -60,11 +63,14 @@ class OverviewWidget : public QWidget {
   std::function<void(const std::string&)> navigate_cb_;
 
   QLabel* error_label_ = nullptr;
-    rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
-    int in_flight_ = 0;
+  rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
+  int in_flight_ = 0;
+  QLabel* last_updated_label_ = nullptr;
   QPushButton* refresh_btn_ = nullptr;
 
-  // Stat card value labels (8 cards: jobs + library + workflows).
+  // Stat card buttons and value labels (8 cards: jobs + library + workflows).
+  QPushButton* pending_card_ = nullptr;
+  QPushButton* ready_card_ = nullptr;
   QLabel* stat_pending_ = nullptr;
   QLabel* stat_ready_ = nullptr;
   QLabel* stat_kept_ = nullptr;

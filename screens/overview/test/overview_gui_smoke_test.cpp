@@ -1,5 +1,6 @@
 #include <QApplication>
 #include <QEventLoop>
+#include <QRegularExpression>
 #include <QTimer>
 
 #include <cstdlib>
@@ -33,6 +34,11 @@ int main(int argc, char** argv) {
   expect(widget != nullptr, "OverviewWidget cast");
   widget->resize(960, 640);
 
+  expect(widget->last_updated_text() == QString::fromUtf8("Last updated: —"),
+         "initial last-updated placeholder shown before first data load");
+  expect(!widget->is_pending_card_emphasized(), "pending card neutral at 0");
+  expect(!widget->is_ready_card_emphasized(), "ready card neutral at 0");
+
   OverviewData sample;
   sample.jobs = {3, 1, 4, 2};
   sample.sets = 2;
@@ -43,6 +49,21 @@ int main(int argc, char** argv) {
   expect(widget->data().jobs.total() == 10, "overview data applied");
   expect(widget->quick_jump_count() >= 8, "home strip renders quick jumps");
   expect(widget->keyboard_hint_text().contains("Ctrl+K"), "home keyboard hint visible");
+  expect(QRegularExpression("^Last updated: \\d{2}:\\d{2}:\\d{2}$")
+             .match(widget->last_updated_text())
+             .hasMatch(),
+         "last-updated label updated to HH:MM:SS on set_overview_data");
+  expect(widget->is_pending_card_emphasized(), "pending card emphasized when > 0");
+  expect(widget->is_ready_card_emphasized(), "ready card emphasized when > 0");
+  expect(widget->minimumSizeHint().width() < 900,
+         "OverviewWidget minimumSizeHint().width() stays comfortable (< 900 px)");
+
+  OverviewData zero_actionable = sample;
+  zero_actionable.jobs.pending = 0;
+  zero_actionable.jobs.ready_for_batch = 0;
+  widget->set_overview_data(zero_actionable);
+  expect(!widget->is_pending_card_emphasized(), "pending card returns to neutral at 0");
+  expect(!widget->is_ready_card_emphasized(), "ready card returns to neutral at 0");
 
   if (const char* port_env = std::getenv("RP_OVERVIEW_LIVE_PORT"); port_env && *port_env) {
     widget->set_control_endpoint(QString("http://127.0.0.1:%1").arg(port_env));
