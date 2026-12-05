@@ -19,6 +19,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **Verification suite:** `just verify` checks desktop command names, the Tauri config and capability files, and relative documentation links. Plan: `docs/moon/planning/verification_suite.md`.
 - **Terminal Grid llama.cpp launch**: Orchestrate → Terminal Grid can start `llama-server` in a pane beside the harness CLIs and the DeepSeek GUI. The form asks for an absolute model file and a port (default 8080), then spawns `llama-server --host 127.0.0.1 --port <port> -m <model>` with no shell. The pane header shows `http://127.0.0.1:<port>`. If `llama-server` is not on PATH, launch fails with an install hint and does not fall back to `llama-cli`. Closing the pane stops the process; a dead server is not restarted on restore.
 - **Workspace write-bridge for in-process roles:** A role reply can overwrite, append, or edit a file inside the selected workspace with `[[WRITE]]`, `[[APPEND]]`, or `[[EDIT]]` (colon forms are accepted when the matching close tag is present). `AgentSystem::interactive_completion` applies one block, reads the file back, and continues the turn. Paths cannot leave the workspace or follow a symlink, appends and line edits are capped at 1 MiB, and the written file is not executed. llama.cpp still returns raw text through an attached OpenAI-compatible endpoint; the parser lives in the orchestrator, not in llama.cpp.
 

@@ -9,7 +9,11 @@ Testing strategy, setup instructions, and guidelines for Coding Assistants.
 
 ## Current State
 
-No test harness is configured by default. This document outlines the recommended testing approach and provides setup instructions for when tests are needed.
+Vitest covers the desktop UI, and `cargo test` covers the Rust crates.
+`just verify` runs the offline contract, schema, and doc-link checks
+described in
+[verification_suite.md](moon/planning/verification_suite.md).
+The sections below are the original setup notes for those suites.
 
 ---
 

@@ -1,6 +1,6 @@
 # Contributing
 
-[![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
+[![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](../LICENSE)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)](https://v2.tauri.app)
 
 Guidelines for contributing to Coding Assistants.
@@ -15,7 +15,7 @@ Guidelines for contributing to Coding Assistants.
    git clone https://github.com/your-username/Coding-Assistants.git
    cd Coding-Assistants
    ```
-3. Set up the development environment (see [DEVELOPMENT.md](DEVELOPMENT.md))
+3. Set up the development environment (see [DEVELOPMENT.md](../docs/DEVELOPMENT.md))
 4. Create a feature branch:
    ```bash
    git checkout -b feature/your-feature-name
@@ -29,7 +29,7 @@ Guidelines for contributing to Coding Assistants.
 
 1. **Check existing issues** -- Someone may already be working on it
 2. **Open an issue first** for significant changes to discuss the approach
-3. **Read the architecture docs** ([ARCHITECTURE.md](ARCHITECTURE.md)) to understand the system
+3. **Read the architecture docs** ([ARCHITECTURE.md](../docs/ARCHITECTURE.md)) to understand the system
 
 ### Making Changes
 
@@ -57,7 +57,7 @@ cd src-tauri && cargo clippy
 npm run tauri dev
 ```
 
-See [TESTING.md](TESTING.md) for the full testing strategy.
+See [TESTING.md](../docs/TESTING.md) for the full testing strategy.
 
 ---
 
@@ -128,7 +128,7 @@ refactor: extract ModelSelect into separate component
 - [ ] IPC types are consistent between TypeScript and Rust
 - [ ] No secrets or API keys are committed
 - [ ] Documentation is updated for user-facing changes
-- [ ] Security checklist reviewed (see [SECURITY.md](SECURITY.md))
+- [ ] Security checklist reviewed (see [SECURITY.md](../docs/SECURITY.md))
 
 ---
 
@@ -189,7 +189,7 @@ Before submitting:
 - User input not interpolated into command arguments
 - New permissions documented in capabilities
 
-See the full checklist in [SECURITY.md](SECURITY.md).
+See the full checklist in [SECURITY.md](../docs/SECURITY.md).
 
 ---
 
@@ -217,4 +217,4 @@ Use the `enhancement` label for feature requests.
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the [GNU Affero General Public License v3.0](LICENSE).
+By contributing, you agree that your contributions will be licensed under the [GNU Affero General Public License v3.0](../LICENSE).
