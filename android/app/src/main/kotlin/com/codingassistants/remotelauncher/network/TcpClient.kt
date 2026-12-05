@@ -172,7 +172,10 @@ data class WakeRecord(
     val created_at: String,
 )
 
-class TcpClient(private val host: String, private val port: Int = 5555) {
+class TcpClient(
+    private val host: String,
+    private val port: Int = 5555,
+) {
     private var socket: Socket? = null
     private var writer: PrintWriter? = null
     private var reader: BufferedReader? = null

@@ -15,6 +15,9 @@ impl HubStore {
         register_sqlite_vec();
         let db_path = data_dir.join("hub.db");
         let conn = Connection::open(&db_path)?;
+        // Parallel tests and the desktop process can open the same hub.db.
+        // Wait briefly instead of failing the open with SQLITE_BUSY.
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
         conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;")?;
         let store = Self { conn, data_dir };
         store.migrate()?;
@@ -37,6 +40,7 @@ impl HubStore {
             &db_path,
             rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )?;
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
         Ok(Self { conn, data_dir })
     }
 

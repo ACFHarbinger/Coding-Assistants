@@ -111,13 +111,14 @@ struct RefreshState {
 static STATE: OnceLock<Mutex<RefreshState>> = OnceLock::new();
 
 fn state() -> Result<std::sync::MutexGuard<'static, RefreshState>, String> {
+    if STATE.get().is_none() {
+        let sys = sysinfo::System::new_all().map_err(|err| err.to_string())?;
+        let disks = sysinfo::Disks::new_with_refreshed_list().map_err(|err| err.to_string())?;
+        let _ = STATE.set(Mutex::new(RefreshState { sys, disks }));
+    }
     STATE
-        .get_or_init(|| {
-            Mutex::new(RefreshState {
-                sys: sysinfo::System::new_all(),
-                disks: sysinfo::Disks::new_with_refreshed_list(),
-            })
-        })
+        .get()
+        .expect("system telemetry state was initialized")
         .lock()
         .map_err(|_| "system telemetry lock is poisoned".to_string())
 }
@@ -270,7 +271,7 @@ fn collect_snapshot() -> Result<SystemSnapshot, String> {
             .iter()
             .map(|cpu| CpuCore {
                 name: cpu.name().to_string(),
-                usage_percent: cpu.cpu_usage(),
+                usage_percent: cpu.usage(),
                 freq_mhz: cpu.frequency(),
             })
             .collect();
@@ -279,7 +280,6 @@ fn collect_snapshot() -> Result<SystemSnapshot, String> {
         // and would clutter the UI with meaningless rows.
         let mut disks: Vec<DiskInfo> = state
             .disks
-            .list()
             .iter()
             .filter(|disk| disk.total_space() > 0)
             .map(|disk| {
