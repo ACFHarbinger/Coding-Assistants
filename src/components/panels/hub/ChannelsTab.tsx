@@ -37,7 +37,7 @@ export default function ChannelsTab() {
     if (list) {
       setChannelWorkspaces(list);
       for (const cw of list) {
-        invoke<boolean>("hub_is_channel_workspace_connected", { workspace: cw.workspace })
+        invoke<boolean>("claude_channel_is_connected", { workspace: cw.workspace })
           .then((connected) => {
             setChannelConnected((prev) => ({ ...prev, [cw.workspace]: connected }));
           })
@@ -49,16 +49,17 @@ export default function ChannelsTab() {
   const connectChannelWorkspace = useCallback(async (workspace: string) => {
     setChannelConnecting((prev) => ({ ...prev, [workspace]: true }));
     try {
-      const outcome = await run(
+      const started = await run(
         "channel connection requested",
-        () => invoke<{ ok: boolean; pid?: number; detail: string }>("hub_connect_channel_workspace", { workspace }),
+        async () => {
+          await invoke("claude_channel_connect", { workspace });
+          return true;
+        },
         "Starting Claude Code channel…",
       );
-      if (outcome?.ok) {
+      if (started) {
         setChannelConnected((prev) => ({ ...prev, [workspace]: true }));
-        setStatus(`Claude Channel connected (pid ${outcome.pid ?? "unknown"})`);
-      } else if (outcome) {
-        setError(outcome.detail);
+        setStatus("Claude Channel connected");
       }
     } finally {
       setChannelConnecting((prev) => ({ ...prev, [workspace]: false }));
@@ -69,14 +70,14 @@ export default function ChannelsTab() {
     const draft = channelRenameDrafts[workspace]?.trim();
     if (!draft) return;
     await run("channel renamed", () =>
-      invoke("hub_rename_channel_workspace", { workspace, displayName: draft })
+      invoke("claude_channel_rename_workspace", { workspace, name: draft })
     );
     await refreshChannelWorkspaces();
   };
 
   const deleteChannelWorkspace = async (workspace: string) => {
     await run("channel removed", () =>
-      invoke("hub_delete_channel_workspace", { workspace })
+      invoke("claude_channel_delete_workspace", { workspace })
     );
     await refreshChannelWorkspaces();
   };
