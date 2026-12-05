@@ -86,12 +86,16 @@ pub fn map_openai_error(error: OpenAIError) -> DirectHttpError {
             }
         }
         OpenAIError::ApiError(api) => DirectHttpError::Api {
-            message: api.message,
+            message: api.api_error.message,
         },
-        OpenAIError::JSONDeserialize(inner) => DirectHttpError::InvalidResponse {
+        // The second field is the raw response body. Keep it out of the
+        // message so a failed parse cannot leak prompts or keys.
+        OpenAIError::JSONDeserialize(inner, _body) => DirectHttpError::InvalidResponse {
             message: inner.to_string(),
         },
-        OpenAIError::StreamError(message) => DirectHttpError::Transport { message },
+        OpenAIError::StreamError(stream) => DirectHttpError::Transport {
+            message: stream.to_string(),
+        },
         OpenAIError::InvalidArgument(message) => DirectHttpError::InvalidResponse { message },
         OpenAIError::FileSaveError(message) | OpenAIError::FileReadError(message) => {
             DirectHttpError::InvalidResponse { message }

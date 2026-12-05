@@ -86,7 +86,15 @@ pub(crate) fn binary_only(ids: &Ids, bin: &str) -> ProviderHealth {
             None,
             format!("`{bin}` is installed; run it once to confirm login"),
         ),
-        None => not_installed(ids, bin),
+        // Auth is unknowable for these providers even when the binary is
+        // absent, so this is not `not_installed` (which claims `Some(false)`).
+        None => health(
+            ids,
+            false,
+            None,
+            None,
+            format!("`{bin}` was not found on PATH"),
+        ),
     }
 }
 

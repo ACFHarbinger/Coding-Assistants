@@ -8,14 +8,14 @@
 use super::error::{map_openai_error, DirectHttpError};
 use async_openai::config::{Config, OpenAIConfig};
 #[cfg(test)]
-use async_openai::types::CreateChatCompletionResponse;
-use async_openai::types::{
+use async_openai::types::chat::CreateChatCompletionResponse;
+use async_openai::types::chat::{
     ChatCompletionRequestMessage, ChatCompletionRequestUserMessageArgs,
     ChatCompletionStreamOptions, CreateChatCompletionRequest, CreateChatCompletionRequestArgs,
 };
 use async_openai::Client;
 use futures_util::StreamExt;
-use secrecy::{ExposeSecret, Secret};
+use secrecy::{ExposeSecret, SecretString};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -44,7 +44,7 @@ pub struct TokenUsage {
 }
 
 impl TokenUsage {
-    pub fn from_openai(usage: &async_openai::types::CompletionUsage) -> Self {
+    pub fn from_openai(usage: &async_openai::types::chat::CompletionUsage) -> Self {
         Self {
             prompt_tokens: usage.prompt_tokens,
             completion_tokens: usage.completion_tokens,
@@ -128,7 +128,7 @@ impl Config for ChatConfig {
         self.0.api_base()
     }
 
-    fn api_key(&self) -> &Secret<String> {
+    fn api_key(&self) -> &SecretString {
         self.0.api_key()
     }
 }
@@ -166,7 +166,8 @@ fn build_request(
         .messages(vec![ChatCompletionRequestMessage::User(user)]);
     if stream {
         args.stream_options(ChatCompletionStreamOptions {
-            include_usage: true,
+            include_usage: Some(true),
+            include_obfuscation: None,
         });
     }
     args.build().map_err(map_openai_error)

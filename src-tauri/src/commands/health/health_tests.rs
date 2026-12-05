@@ -291,6 +291,10 @@ fn cursor_health_covers_all_installation_and_token_expiry_states() {
 
 #[test]
 fn local_runtime_health_accepts_any_of_several_binary_names() {
+    // Other tests clear PATH under this lock. Hold it so `ps` is still visible.
+    let _guard = crate::commands::commands::tests::CA_HOME_ENV_LOCK
+        .lock()
+        .unwrap_or_else(|err| err.into_inner());
     // All-bogus list: not installed, and the detail names what was tried so
     // a still-red dot is self-diagnosing.
     let miss =

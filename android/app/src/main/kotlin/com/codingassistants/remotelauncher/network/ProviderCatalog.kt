@@ -40,9 +40,7 @@ object ProviderCatalog {
 
     fun displayName(id: String): String = labels[id] ?: id
 
-    fun providerIds(live: Map<String, List<String>>): List<String> {
-        return (live.keys + labels.keys).toSortedSet().toList()
-    }
+    fun providerIds(live: Map<String, List<String>>): List<String> = (live.keys + labels.keys).toSortedSet().toList()
 
     /**
      * Live GetModels catalogs win when a provider actually returned models;

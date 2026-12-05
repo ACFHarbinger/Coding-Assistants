@@ -121,7 +121,7 @@ pub(super) fn find_credential_file(home: &Path, oauth_key: Option<&str>) -> Opti
             Some((meta.modified().unwrap_or(SystemTime::UNIX_EPOCH), path))
         })
         .collect();
-    candidates.sort_by(|a, b| b.0.cmp(&a.0));
+    candidates.sort_by_key(|candidate| std::cmp::Reverse(candidate.0));
     candidates.into_iter().next().map(|(_, path)| path)
 }
 

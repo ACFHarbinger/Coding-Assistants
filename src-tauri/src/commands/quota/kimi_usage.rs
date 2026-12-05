@@ -223,7 +223,7 @@ fn session_wires(root: &Path) -> Vec<PathBuf> {
 
     let mut wires: Vec<(SystemTime, PathBuf)> =
         newest.into_iter().map(|Reverse(pair)| pair).collect();
-    wires.sort_by(|a, b| b.0.cmp(&a.0));
+    wires.sort_by_key(|wire| std::cmp::Reverse(wire.0));
     wires.into_iter().map(|(_, path)| path).collect()
 }
 

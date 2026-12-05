@@ -103,11 +103,11 @@ pub fn endpoint_credential_clear(endpoint: String) -> Result<EndpointCredentialS
 
 #[cfg(test)]
 pub(crate) fn tests_env_lock() -> std::sync::MutexGuard<'static, ()> {
-    ENV_LOCK.lock().unwrap_or_else(|poison| poison.into_inner())
+    // Same lock as the hub command tests: both families mutate `CA_HOME`.
+    crate::commands::commands::tests::CA_HOME_ENV_LOCK
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
 }
-
-#[cfg(test)]
-static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[cfg(test)]
 mod tests {

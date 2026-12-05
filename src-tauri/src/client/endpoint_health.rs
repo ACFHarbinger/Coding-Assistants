@@ -376,8 +376,10 @@ mod tests {
             let _ = stream.read(&mut one);
         });
         let url = format!("http://{addr}/v1");
+        // The probe itself is 200ms. The outer bound only stops the test
+        // if that probe never settles; parallel suites can delay polling.
         let health = tokio::time::timeout(
-            Duration::from_secs(2),
+            Duration::from_secs(15),
             check_endpoint_health_within(
                 &url,
                 EndpointLinkState::Connected,

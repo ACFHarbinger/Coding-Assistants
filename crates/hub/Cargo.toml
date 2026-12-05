@@ -7,7 +7,7 @@ license = "AGPL-3.0-only"
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.41", features = ["bundled"] }
 sqlite-vec = "=0.1.8-alpha.1"
 fastembed = { version = "6.1.0", default-features = false, features = ["hf-hub-rustls-tls", "ort-download-binaries-rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
