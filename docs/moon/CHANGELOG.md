@@ -19,6 +19,10 @@ project's GitHub Releases page.
 
 - **Android system Back drops the session (#211):** Snapshot restore consumes the system Back gesture. A connected session returns to the dashboard; a signed-out restore returns to the connection screen. Configure and Execute still pop one screen. The dashboard still asks before disconnect. A restore in progress ignores Back instead of finishing the activity.
 
+### Changed — 2026-12-05 (#158 source-length cap)
+
+- Every `.rs`, `.ts`, and `.tsx` file under `crates/`, `src-tauri/`, `src/`, and `docs/website/src/` is at or below 500 physical lines. Orchestration IPC types, write-bridge tests, and the llama.cpp terminal-grid tests moved into sibling modules. `tools/dev/check-source-length.mjs` enforces the cap in CI. Public APIs, IPC, and UI behavior are unchanged.
+
 ### Fixed — 2026-12-05 (#215-A file picker hidden paths)
 
 - **Desktop file picker cannot show `.agent/` (#215-A):** xdg-desktop-portal's file chooser has no option to reveal dotfiles and no option to request the desktop dark theme. "Load External Config…" and "Browse" keep a typed path, so a file such as `.agent/mcp_config.valid.json` loads inside the app. JSON files directly under the workspace `.agent/` directory, including hidden names, are listed for selection. The native dialog's theme is unchanged.

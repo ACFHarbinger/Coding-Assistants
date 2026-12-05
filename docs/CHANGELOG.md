@@ -7,6 +7,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Changed
+
+- **500-line source cap (#158):** orchestration IPC types, write-bridge tests, and llama.cpp terminal-grid tests moved into sibling files so every Rust and TypeScript source unit is at or below 500 physical lines. `tools/dev/check-source-length.mjs` enforces that in CI. Public APIs are unchanged.
+
 ### Fixed
 
 - **Android system Back (#211)**: Snapshot restore consumes Back and returns to the dashboard when a session is connected, or to the connection screen when it is not. Configure and Execute still pop one screen. The dashboard still confirms before disconnect. Back during an in-progress restore does not finish the activity.

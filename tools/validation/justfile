@@ -4,7 +4,7 @@ set shell := ["bash", "-c"]
 
 # Run all linters
 [no-cd]
-all: backend frontend
+all: backend frontend source-length
 
 [no-cd]
 backend:
@@ -13,6 +13,11 @@ backend:
 [no-cd]
 frontend:
     npm run lint --if-present
+
+# Fail when a Rust or TypeScript source unit exceeds 500 physical lines (#158).
+[no-cd]
+source-length:
+    node tools/dev/check-source-length.mjs
 
 [no-cd]
 android:

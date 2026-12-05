@@ -123,9 +123,10 @@ bumping to `1.0.0`.
   truthful lifecycle/delivery state, and recover without racing a second
   writer or attaching to an unowned terminal. See C14 in
   [`roadmaps/communication.md`](roadmaps/communication.md).
-- **Source-organization gate:** no production Rust, TypeScript, or React
-  source unit exceeds 500 physical lines; responsibility-focused splits retain
-  the existing public API, IPC, CLI, and UI contracts. See I8 / #158 in
+- **Source-organization gate:** no Rust, TypeScript, or React source unit
+  under `crates/`, `src-tauri/`, `src/`, or `docs/website/src/` exceeds 500
+  physical lines. `tools/dev/check-source-length.mjs` enforces it. Splits
+  retain the existing public API, IPC, CLI, and UI contracts. See I8 / #158 in
   [`roadmaps/infrastructure.md`](roadmaps/infrastructure.md).
 
 LAN TCP now requires a pairing token (`Authenticate` on connect; vault

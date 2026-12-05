@@ -4,47 +4,14 @@ use super::periodic_consolidation::maybe_consolidate;
 use super::prompt_builder::construct_prompt;
 use super::suborch;
 use super::task_state::task_mcp_file;
+pub use super::types::{AgentConfig, AgentEvent, RoleConfig};
 use super::write_bridge::{self, ParseOutcome};
 use crate::client::llm::{LLMClient, ModelConfig};
 use crate::core::file_tools::FileTools;
 use hub::bus::InProcessBus;
-use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tokio::sync::mpsc;
-
-#[derive(Clone, Serialize, Deserialize)]
-pub struct AgentEvent {
-    pub source: String,     // Planner, Developer, Reviewer
-    pub event_type: String, // "thought" (input) or "response" (output)
-    pub content: String,
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct RoleConfig {
-    pub name: String,
-    pub config: ModelConfig,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct AgentConfig {
-    pub roles: Vec<RoleConfig>,
-    pub work_dir: String,
-    pub mcp_config: String,
-    #[serde(default)]
-    pub auto_consolidate_memories: bool,
-    #[serde(default = "default_consolidation_threshold")]
-    pub auto_consolidation_min_clusters: usize,
-    #[serde(default = "default_consolidation_cooldown_minutes")]
-    pub auto_consolidation_cooldown_minutes: u64,
-}
-
-fn default_consolidation_threshold() -> usize {
-    2
-}
-fn default_consolidation_cooldown_minutes() -> u64 {
-    60
-}
 
 pub struct AgentSystem {
     pub client: LLMClient,
