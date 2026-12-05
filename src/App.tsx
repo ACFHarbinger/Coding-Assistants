@@ -15,6 +15,7 @@ import { defaultMcpConfig, loadPersistedRoles, savePersistedRoles } from "./app/
 import HarnessTerminalGrid from "./components/panels/terminal/HarnessTerminalGrid";
 import { SchedulePanel } from "./components/panels/schedule/SchedulePanel";
 import { AppHeader } from "./components/common/AppHeader";
+import { OsToolApprovalModal } from "./components/common/OsToolApprovalModal";
 import { SubtabBar } from "./components/common/telemetry/SubtabBar";
 
 function App() {
@@ -416,6 +417,8 @@ function App() {
             </div>
           </div>
         )}
+
+        <OsToolApprovalModal />
 
         {preview && (
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(2,6,23,0.92)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }} onClick={() => setPreview(null)}>

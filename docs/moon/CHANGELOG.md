@@ -19,6 +19,10 @@ project's GitHub Releases page.
 
 - `just verify` checks desktop `invoke` names against the registered Tauri commands, the shape of `tauri.conf.json` and the capability files, and relative links in the docs and contributor guides. The plan and the six known command-name mismatches are in `docs/moon/planning/verification_suite.md`.
 
+### Added — 2026-12-05 (#64 OS tool approval dialog)
+
+- **Desktop approval for pending OS tool commands (#64):** A pending `os_tool.proposed` row opens a dialog with the program, each argument, and the working directory. Approve runs that argv through `hub_approve_os_tool`. Reject quarantines the proposal and does not run it. The journal points at the dialog instead of a status-only approve.
+
 ### Fixed — 2026-12-05 (#211 Android system Back)
 
 - **Android system Back drops the session (#211):** Snapshot restore consumes the system Back gesture. A connected session returns to the dashboard; a signed-out restore returns to the connection screen. Configure and Execute still pop one screen. The dashboard still asks before disconnect. A restore in progress ignores Back instead of finishing the activity.
