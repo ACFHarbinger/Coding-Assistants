@@ -2,7 +2,8 @@
 # Pure unit tests that do not build the Tauri app.
 # Turn markers and the memory budget compile with rustc alone.
 # The hub library suite is included here: it already compiles for these
-# checks, and the tests themselves finish in seconds.
+# checks, and the tests themselves finish in seconds. Hub links keyring's
+# secret-service backend, so the runner needs pkg-config and libdbus-1-dev.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
