@@ -34,12 +34,14 @@ class ShortcutHelpDialog : public QDialog {
   QStringList rendered_keys() const;
 
  protected:
+  bool eventFilter(QObject* watched, QEvent* event) override;
   void keyPressEvent(QKeyEvent* event) override;
   void showEvent(QShowEvent* event) override;
 
  private:
   void rebuild_body();
   void center_over_parent();
+  void handle_escape();
 
   std::string active_screen_label_;
   std::vector<ShortcutGroup> all_groups_;

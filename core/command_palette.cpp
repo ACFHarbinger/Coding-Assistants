@@ -274,14 +274,18 @@ std::vector<RankedPaletteEntry> filter_palette_entries(
 }
 
 std::vector<ShortcutHint> default_global_shortcuts() {
+  // Keep this aligned with the QShortcut bindings in MainWindow::build_ui.
   return {
       {"Ctrl+K", "Open command palette (jump to any screen or run a command)", "Global"},
       {"F1", "Show keyboard shortcuts for the active screen and global controls", "Global"},
       {"F5 / Ctrl+R", "Refresh the active screen", "Global"},
       {"Ctrl+L", "Focus the left sidebar screen filter", "Global"},
-      {"Alt+Left / Ctrl+[", "Go to the previous screen", "Global"},
-      {"Alt+Right / Ctrl+]", "Go to the next screen", "Global"},
-      {"Esc", "Close the task tray, overlay, or dialog", "Global"},
+      {"Ctrl+B", "Toggle left navigation sidebar", "Global"},
+      {"Alt+Left", "Go back in screen navigation history", "Global"},
+      {"Alt+Right", "Go forward in screen navigation history", "Global"},
+      {"Ctrl+[ / Ctrl+]", "Cycle to previous or next screen", "Global"},
+      {"Ctrl+= / Ctrl+- / Ctrl+0", "Increase, decrease, or reset font size", "Global"},
+      {"Esc", "Clear nav filter, dismiss toast, collapse task tray, or close dialog", "Global"},
   };
 }
 

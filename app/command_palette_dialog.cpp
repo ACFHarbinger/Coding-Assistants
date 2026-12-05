@@ -221,7 +221,15 @@ CommandPaletteDialog::CommandPaletteDialog(std::vector<PaletteEntry> entries,
       color: %2;
       border: 2px solid %5;
       border-radius: 6px;
-      padding: 8px 10px;
+      padding: 8px 28px 8px 10px;
+      font-size: 14px;
+    }
+    QLabel#paletteEmpty {
+      background: %4;
+      color: %6;
+      border: 1px solid %3;
+      border-radius: 6px;
+      padding: 24px;
       font-size: 14px;
     }
     QListWidget#paletteList {
@@ -234,7 +242,7 @@ CommandPaletteDialog::CommandPaletteDialog(std::vector<PaletteEntry> entries,
     }
   )")
                     .arg(c.bg.name(), c.text.name(), c.border.name(), c.surface.name(),
-                         c.accent.name()));
+                         c.accent.name(), c.muted.name()));
 
   auto* root = new QVBoxLayout(this);
   root->setContentsMargins(14, 12, 14, 12);
@@ -258,6 +266,7 @@ CommandPaletteDialog::CommandPaletteDialog(std::vector<PaletteEntry> entries,
   search_edit_->setObjectName("paletteSearch");
   search_edit_->setPlaceholderText(
       "Jump to screen or run a command (e.g. Review, Load Folder, Reveal)…");
+  search_edit_->setClearButtonEnabled(true);
   search_edit_->installEventFilter(this);
   connect(search_edit_, &QLineEdit::textChanged, this, [this](const QString&) { rebuild_results(); });
   root->addWidget(search_edit_);
@@ -272,6 +281,13 @@ CommandPaletteDialog::CommandPaletteDialog(std::vector<PaletteEntry> entries,
   connect(list_, &QListWidget::itemDoubleClicked, this,
           [this](QListWidgetItem*) { execute_selected(); });
   root->addWidget(list_, 1);
+
+  empty_label_ = new QLabel(QStringLiteral("No matching screens or commands."), this);
+  empty_label_->setObjectName(QStringLiteral("paletteEmpty"));
+  empty_label_->setAlignment(Qt::AlignCenter);
+  empty_label_->setWordWrap(true);
+  empty_label_->hide();
+  root->addWidget(empty_label_, 1);
 
   auto* foot = new QHBoxLayout();
   count_label_ = new QLabel(this);
@@ -355,13 +371,16 @@ void CommandPaletteDialog::rebuild_results() {
     }
   }
 
-  if (!filtered_.empty()) {
+  const bool any = !filtered_.empty();
+  if (any) {
     list_->setCurrentRow(0);
     count_label_->setText(
         QString("Showing %1 of %2 commands").arg(filtered_.size()).arg(all_entries_.size()));
   } else {
-    count_label_->setText("No matching screens or commands");
+    count_label_->setText(QStringLiteral("No matching screens or commands"));
   }
+  list_->setVisible(any);
+  if (empty_label_) empty_label_->setVisible(!any);
 }
 
 void CommandPaletteDialog::move_selection(int delta) {

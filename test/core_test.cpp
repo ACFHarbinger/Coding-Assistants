@@ -468,13 +468,45 @@ void test_command_palette_and_shortcuts() {
         "filter_shortcut_groups finds Ctrl+K via description");
 
   const auto globals = default_global_shortcuts();
-  bool has_next = false;
-  bool has_esc_tray = false;
-  for (const auto& h : globals) {
-    if (h.keys.find("Alt+Right") != std::string::npos) has_next = true;
-    if (h.keys == "Esc" && h.description.find("task tray") != std::string::npos) has_esc_tray = true;
+  const std::vector<std::string> expected_keys = {
+      "Ctrl+K",
+      "F1",
+      "F5 / Ctrl+R",
+      "Ctrl+L",
+      "Ctrl+B",
+      "Alt+Left",
+      "Alt+Right",
+      "Ctrl+[ / Ctrl+]",
+      "Ctrl+= / Ctrl+- / Ctrl+0",
+      "Esc",
+  };
+  bool keys_match = globals.size() == expected_keys.size();
+  for (size_t i = 0; keys_match && i < globals.size(); ++i) {
+    if (globals[i].keys != expected_keys[i] || globals[i].category != "Global") keys_match = false;
   }
-  check(has_next && has_esc_tray, "global shortcuts include screen cycle and Esc task tray");
+  check(keys_match, "default_global_shortcuts lists the shell's real global keys in bind order");
+
+  auto desc_has = [&](const std::string& keys, const std::string& needle) {
+    for (const auto& h : globals) {
+      if (h.keys == keys) return h.description.find(needle) != std::string::npos;
+    }
+    return false;
+  };
+  check(desc_has("Ctrl+B", "sidebar"), "Ctrl+B toggles the navigation sidebar");
+  check(desc_has("Alt+Left", "back") && desc_has("Alt+Right", "forward"),
+        "Alt+Left and Alt+Right are history back and forward");
+  check(desc_has("Ctrl+[ / Ctrl+]", "previous or next screen"),
+        "Ctrl+[ / Ctrl+] cycles to the previous or next screen");
+  check(desc_has("Ctrl+= / Ctrl+- / Ctrl+0", "font"),
+        "Ctrl+= / Ctrl+- / Ctrl+0 scale the font");
+  check(desc_has("Esc", "task tray"), "Esc still covers the task tray");
+
+  bool global_group_matches = groups.size() == 3 && groups.back().title == "Global" &&
+                              groups.back().items.size() == globals.size();
+  for (size_t i = 0; global_group_matches && i < globals.size(); ++i) {
+    if (groups.back().items[i].keys != globals[i].keys) global_group_matches = false;
+  }
+  check(global_group_matches, "F1 global group comes from default_global_shortcuts");
 }
 
 void test_theme_palettes() {

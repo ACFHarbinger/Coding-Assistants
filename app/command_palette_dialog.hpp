@@ -53,6 +53,7 @@ class CommandPaletteDialog : public QDialog {
 
   QLineEdit* search_edit_ = nullptr;
   QListWidget* list_ = nullptr;
+  QLabel* empty_label_ = nullptr;
   QLabel* count_label_ = nullptr;
 };
 

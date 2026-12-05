@@ -1680,19 +1680,7 @@ std::vector<ShortcutGroup> MainWindow::collect_shortcut_groups() const {
       screen_shortcuts = it->second->shortcuts();
     }
   }
-  const std::vector<ShortcutHint> global_shortcuts = {
-      {"Ctrl+K", "Open command palette (jump to any screen or run a command)", "Global"},
-      {"F1", "Show keyboard shortcuts for the active screen and global controls", "Global"},
-      {"F5 / Ctrl+R", "Refresh the active screen", "Global"},
-      {"Ctrl+L", "Focus the left sidebar screen filter", "Global"},
-      {"Ctrl+B", "Toggle left navigation sidebar", "Global"},
-      {"Alt+Left", "Go back in screen navigation history", "Global"},
-      {"Alt+Right", "Go forward in screen navigation history", "Global"},
-      {"Ctrl+[ / Ctrl+]", "Cycle to previous or next screen", "Global"},
-      {"Ctrl+= / Ctrl+- / Ctrl+0", "Increase, decrease, or reset font size", "Global"},
-      {"Esc", "Clear nav filter, dismiss toast, collapse task tray, or close dialog", "Global"},
-  };
-  return build_shortcut_groups(active_label, screen_shortcuts, global_shortcuts);
+  return build_shortcut_groups(active_label, screen_shortcuts, default_global_shortcuts());
 }
 
 CommandPaletteDialog* MainWindow::open_command_palette() {

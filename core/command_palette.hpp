@@ -55,7 +55,8 @@ std::vector<RankedPaletteEntry> filter_palette_entries(
     const std::vector<PaletteEntry>& entries,
     const std::string& query);
 
-// Canonical global shortcuts always shown in the F1 shortcut help overlay.
+// Single list of global shortcuts the shell binds. F1 help and every other
+// caller use this list so the overlay matches the window.
 std::vector<ShortcutHint> default_global_shortcuts();
 
 // Builds ordered shortcut groups for the F1 overlay: active screen groups

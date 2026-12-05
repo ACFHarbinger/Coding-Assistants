@@ -1,6 +1,7 @@
 #include "dashboard/app/shortcut_help_dialog.hpp"
 
 #include <QColor>
+#include <QEvent>
 #include <QFont>
 #include <QFrame>
 #include <QGridLayout>
@@ -96,7 +97,7 @@ ShortcutHelpDialog::ShortcutHelpDialog(const std::string& active_screen_label,
       color: %2;
       border: 1px solid %3;
       border-radius: 5px;
-      padding: 6px 10px;
+      padding: 6px 28px 6px 10px;
       font-size: 13px;
     }
     QFrame#shortcutCard {
@@ -134,7 +135,8 @@ ShortcutHelpDialog::ShortcutHelpDialog(const std::string& active_screen_label,
   tf.setPointSize(tf.pointSize() + 3);
   title->setFont(tf);
   auto* subtitle = new QLabel(
-      "Active screen shortcuts and global dashboard bindings. Press F1 or Esc to close.", this);
+      "Active screen shortcuts and global dashboard bindings. F1 closes. Esc clears the filter, then closes.",
+      this);
   subtitle->setStyleSheet(QString("color: %1;").arg(c.muted.name()));
   title_col->addWidget(title);
   title_col->addWidget(subtitle);
@@ -144,6 +146,8 @@ ShortcutHelpDialog::ShortcutHelpDialog(const std::string& active_screen_label,
   filter_edit_ = new QLineEdit(this);
   filter_edit_->setObjectName("shortcutFilter");
   filter_edit_->setPlaceholderText("Filter shortcuts (e.g. keep, frame, zoom, palette)…");
+  filter_edit_->setClearButtonEnabled(true);
+  filter_edit_->installEventFilter(this);
   connect(filter_edit_, &QLineEdit::textChanged, this, [this](const QString&) { rebuild_body(); });
   root->addWidget(filter_edit_);
 
@@ -272,8 +276,32 @@ void ShortcutHelpDialog::rebuild_body() {
                             .arg(visible_group_count() == 1 ? "" : "s"));
 }
 
+void ShortcutHelpDialog::handle_escape() {
+  if (filter_edit_ && !filter_edit_->text().isEmpty()) {
+    filter_edit_->clear();
+    return;
+  }
+  accept();
+}
+
+bool ShortcutHelpDialog::eventFilter(QObject* watched, QEvent* event) {
+  if (watched == filter_edit_ && event->type() == QEvent::KeyPress) {
+    auto* ke = static_cast<QKeyEvent*>(event);
+    if (ke->key() == Qt::Key_Escape) {
+      handle_escape();
+      return true;
+    }
+  }
+  return QDialog::eventFilter(watched, event);
+}
+
 void ShortcutHelpDialog::keyPressEvent(QKeyEvent* event) {
-  if (event->key() == Qt::Key_F1 || event->key() == Qt::Key_Escape) {
+  if (event->key() == Qt::Key_Escape) {
+    handle_escape();
+    event->accept();
+    return;
+  }
+  if (event->key() == Qt::Key_F1) {
     accept();
     return;
   }
