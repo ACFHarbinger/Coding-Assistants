@@ -654,6 +654,7 @@ AtlasMapWidget::AtlasMapWidget(QWidget* parent) : QWidget(parent) {
       "border-radius: 4px; padding: 2px 7px; font-weight: 600; }"
       "QToolButton:hover, QToolButton:checked { background: rgba(227, 184, 87, 45); "
       "border-color: rgba(227, 184, 87, 145); }"
+      "QToolButton:disabled { color: rgba(242, 236, 226, 95); }"
       "QLabel { background: transparent; color: #e3b857; padding: 0 6px; font-weight: 600; }");
 
   auto* hud_layout = new QHBoxLayout(hud_bar_);
@@ -666,9 +667,12 @@ AtlasMapWidget::AtlasMapWidget(QWidget* parent) : QWidget(parent) {
   zoom_out_btn_->setAccessibleName("Atlas Zoom Out");
   connect(zoom_out_btn_, &QToolButton::clicked, this, &AtlasMapWidget::zoom_out);
 
-  zoom_label_ = new QLabel("100%", hud_bar_);
+  zoom_label_ = new QLabel(format_zoom_hud_text(view_.zoom, current_zoom_level_), hud_bar_);
   zoom_label_->setAlignment(Qt::AlignCenter);
-  zoom_label_->setMinimumWidth(46);
+  zoom_label_->setMinimumWidth(92);
+  zoom_label_->setToolTip(
+      "Active zoom tier and magnification (World < 1.35x · Region 1.35x+ · District 2.8x+ · "
+      "Street 5.0x+ · Scene 7.2x+)");
 
   zoom_in_btn_ = new QToolButton(hud_bar_);
   zoom_in_btn_->setText("+");
@@ -678,14 +682,22 @@ AtlasMapWidget::AtlasMapWidget(QWidget* parent) : QWidget(parent) {
 
   fit_btn_ = new QToolButton(hud_bar_);
   fit_btn_->setText("Fit");
-  fit_btn_->setToolTip("Fit map to viewport (0)");
+  fit_btn_->setToolTip("Fit map to viewport (0 / Home)");
   fit_btn_->setAccessibleName("Atlas Fit Map");
   connect(fit_btn_, &QToolButton::clicked, this, &AtlasMapWidget::fit_to_window);
+
+  street_view_btn_ = new QToolButton(hud_bar_);
+  street_view_btn_->setObjectName("atlasHudStreetViewBtn");
+  street_view_btn_->setText("Street");
+  street_view_btn_->setToolTip(
+      "Enter 3D Street View for the selected or nearest region (same as zooming past 7.2x)");
+  street_view_btn_->setAccessibleName("Atlas Enter Street View");
+  connect(street_view_btn_, &QToolButton::clicked, this, &AtlasMapWidget::request_enter_scene);
 
   layers_btn_ = new QToolButton(hud_bar_);
   layers_btn_->setText("Layers");
   layers_btn_->setCheckable(true);
-  layers_btn_->setToolTip("Toggle Region Art & Pin Portrait layers");
+  layers_btn_->setToolTip("Toggle Region Art, Buildings & Pin Portrait layers (Esc to close)");
   layers_btn_->setAccessibleName("Atlas Map Layers");
   connect(layers_btn_, &QToolButton::toggled, this, &AtlasMapWidget::set_layers_popover_visible);
 
@@ -693,8 +705,10 @@ AtlasMapWidget::AtlasMapWidget(QWidget* parent) : QWidget(parent) {
   hud_layout->addWidget(zoom_label_);
   hud_layout->addWidget(zoom_in_btn_);
   hud_layout->addWidget(fit_btn_);
+  hud_layout->addWidget(street_view_btn_);
   hud_layout->addWidget(layers_btn_);
   hud_bar_->adjustSize();
+  update_hud_label();
 
   // Floating Layers Popover (U0 §5.2: Region Art, Portraits on Pins, Locked Confidence Rings, Opacity).
   layers_popover_ = new QFrame(this);
@@ -1221,6 +1235,7 @@ void AtlasMapWidget::animate_view_to(const MapView& target, bool allow_animation
     view_ = target;
     has_fitted_once_ = true;
     rebuild_layout(/*trigger_cluster_anim=*/allow_animation && animations_enabled_ && !nudge_mode_);
+    update_zoom_level_and_lod(/*allow_scene_enter=*/false);
     update_hud_label();
     update();
     emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
@@ -1299,6 +1314,7 @@ void AtlasMapWidget::finish_animations_now() {
     view_ = fly_target_view_;
     has_fitted_once_ = true;
     rebuild_layout();
+    update_zoom_level_and_lod(/*allow_scene_enter=*/false);
     update_hud_label();
     emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
   }
@@ -1338,8 +1354,8 @@ void AtlasMapWidget::set_view_state(const MapView& view) {
   smooth_zoom_.sync(view_.zoom);
   has_fitted_once_ = true;
   rebuild_layout();
-  update_hud_label();
   update_zoom_level_and_lod(/*allow_scene_enter=*/false);
+  update_hud_label();
   update();
   emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
 }
@@ -1480,6 +1496,7 @@ void AtlasMapWidget::set_zoom(double target_zoom) {
   view_ = zoom_at(view_, clamped / view_.zoom, cx, cy);
   has_fitted_once_ = true;
   rebuild_layout();
+  update_zoom_level_and_lod(/*allow_scene_enter=*/false);
   update_hud_label();
   update();
   emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
@@ -1911,12 +1928,52 @@ void AtlasMapWidget::position_hud() {
   }
 }
 
+QString AtlasMapWidget::format_zoom_hud_text(double zoom, atlas_scene::AtlasZoomLevel level) {
+  const double clamped = clamp_zoom(zoom);
+  return QStringLiteral("%1 · %2x")
+      .arg(QString::fromStdString(atlas_scene::zoom_level_label(level)),
+           QString::number(clamped, 'f', 1));
+}
+
+QString AtlasMapWidget::zoom_hud_text() const {
+  return zoom_label_ ? zoom_label_->text() : QString();
+}
+
+void AtlasMapWidget::request_enter_scene() {
+  double u = 0.5;
+  double v = 0.5;
+  QString rid;
+  if (!layout_opts_.selected_pin_id.empty()) {
+    rid = QString::fromStdString(layout_opts_.selected_pin_id);
+    const Point2D uv = current_uv(layout_opts_.selected_pin_id);
+    u = std::clamp(uv.x, 0.0, 1.0);
+    v = std::clamp(uv.y, 0.0, 1.0);
+  } else {
+    const int pw = !plate_image_.isNull() ? plate_image_.width() : model_.plate.width;
+    const int ph = !plate_image_.isNull() ? plate_image_.height() : model_.plate.height;
+    if (pw > 0 && ph > 0 && width() > 0 && height() > 0) {
+      const Point2D uv = screen_to_uv(view_, static_cast<double>(width()) * 0.5,
+                                      static_cast<double>(height()) * 0.5, pw, ph);
+      u = std::clamp(uv.x, 0.0, 1.0);
+      v = std::clamp(uv.y, 0.0, 1.0);
+    }
+    rid = nearest_region_id_for_uv(u, v);
+  }
+  stop_nav_motion();
+  cancel_fly_animation();
+  const double target_zoom = std::max(
+      view_.zoom,
+      atlas_scene::default_zoom_for_level(atlas_scene::AtlasZoomLevel::Scene, zoom_thresholds_));
+  emit enter_scene_requested(rid, u, v, target_zoom);
+}
+
 void AtlasMapWidget::update_hud_label() {
   if (!zoom_label_) return;
-  const int pct = static_cast<int>(std::llround(view_.zoom * 100.0));
-  const auto lvl = atlas_scene::classify_zoom_level(view_.zoom, current_zoom_level_, zoom_thresholds_);
-  zoom_label_->setText(QString("%1% · %2").arg(pct).arg(
-      QString::fromStdString(atlas_scene::zoom_level_label(lvl))));
+  const auto lvl =
+      atlas_scene::classify_zoom_level(view_.zoom, current_zoom_level_, zoom_thresholds_);
+  zoom_label_->setText(format_zoom_hud_text(view_.zoom, lvl));
+  if (zoom_out_btn_) zoom_out_btn_->setEnabled(view_.zoom > kMinZoom + 1e-3);
+  if (zoom_in_btn_) zoom_in_btn_->setEnabled(view_.zoom < kMaxZoom - 1e-3);
   position_hud();
 }
 
@@ -4273,6 +4330,19 @@ void AtlasMapWidget::keyPressEvent(QKeyEvent* event) {
       return;
     }
   }
+  if (event->key() == Qt::Key_Escape) {
+    if (layers_popover_visible()) {
+      set_layers_popover_visible(false);
+      event->accept();
+      return;
+    }
+    if (!selected_building_id_.empty() || !layout_opts_.selected_pin_id.empty()) {
+      set_selected_building(QString(), QString());
+      set_selected_pin(QString());
+      event->accept();
+      return;
+    }
+  }
   // Nudge mode: arrow keys move the selected building (when visible) or pin by one plate px (Shift: ten).
   if (nudge_mode_) {
     const bool bldg_active = nudge_focus_building_ && buildings_enabled_ &&
@@ -4295,6 +4365,21 @@ void AtlasMapWidget::keyPressEvent(QKeyEvent* event) {
       }
     }
   }
+  const double pan_step = (event->modifiers() & Qt::ShiftModifier) ? (kKeyPanPx * 2.0) : kKeyPanPx;
+  auto pan_map = [&](double dx, double dy) {
+    stop_nav_motion();
+    if (animations_enabled_ && !event->isAutoRepeat() && isVisible()) {
+      const MapView base =
+          (fly_anim_ && fly_anim_->state() == QAbstractAnimation::Running) ? fly_target_view_ : view_;
+      animate_view_to(pan_by(base, dx, dy), /*allow_animation=*/true);
+      return;
+    }
+    cancel_fly_animation();
+    view_ = pan_by(view_, dx, dy);
+    rebuild_layout();
+    update();
+    emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+  };
   switch (event->key()) {
     case Qt::Key_Plus:
     case Qt::Key_Equal:
@@ -4307,43 +4392,28 @@ void AtlasMapWidget::keyPressEvent(QKeyEvent* event) {
       event->accept();
       return;
     case Qt::Key_0:
+    case Qt::Key_Home:
       fit_to_window();
       event->accept();
       return;
     case Qt::Key_Left:
     case Qt::Key_A:
-      cancel_fly_animation();
-      view_ = pan_by(view_, kKeyPanPx, 0.0);
-      rebuild_layout();
-      update();
-      emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+      pan_map(pan_step, 0.0);
       event->accept();
       return;
     case Qt::Key_Right:
     case Qt::Key_D:
-      cancel_fly_animation();
-      view_ = pan_by(view_, -kKeyPanPx, 0.0);
-      rebuild_layout();
-      update();
-      emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+      pan_map(-pan_step, 0.0);
       event->accept();
       return;
     case Qt::Key_Up:
     case Qt::Key_W:
-      cancel_fly_animation();
-      view_ = pan_by(view_, 0.0, kKeyPanPx);
-      rebuild_layout();
-      update();
-      emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+      pan_map(0.0, pan_step);
       event->accept();
       return;
     case Qt::Key_Down:
     case Qt::Key_S:
-      cancel_fly_animation();
-      view_ = pan_by(view_, 0.0, -kKeyPanPx);
-      rebuild_layout();
-      update();
-      emit view_changed(view_.zoom, view_.pan_x, view_.pan_y);
+      pan_map(0.0, -pan_step);
       event->accept();
       return;
     default:

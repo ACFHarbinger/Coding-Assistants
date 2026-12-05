@@ -129,6 +129,7 @@ class AtlasWidget : public QWidget {
 
   // Lane 21: Maps-style continuous zoom into the empty placeholder scene + deep-link.
   void enter_placeholder_scene(const QString& region_id, double u, double v, double zoom = 7.5);
+  bool enter_street_view_for_selection();
   void exit_placeholder_scene(double target_zoom = 5.5);
   bool open_scene_deep_link(const QString& uri);
   bool is_in_placeholder_scene() const;
@@ -225,6 +226,11 @@ class AtlasWidget : public QWidget {
 
   void set_search_query(const QString& query);
   QString search_query() const;
+  void focus_search();
+  void focus_active_canvas();
+  QLineEdit* search_edit() const { return search_edit_; }
+  QPushButton* enter_street_view_button() const { return enter_street_view_btn_; }
+  QAction* tools_street_view_action() const { return tools_street_view_act_; }
 
   void zoom_in();
   void zoom_out();
@@ -320,6 +326,9 @@ class AtlasWidget : public QWidget {
   void open_building_viewer_requested(const QString& region_id);
   void saved_views_changed();
   void saved_view_opened(const QString& name, const QString& notice);
+
+ protected:
+  bool eventFilter(QObject* watched, QEvent* event) override;
 
  private:
   void build_ui();
@@ -456,6 +465,7 @@ class AtlasWidget : public QWidget {
   QMenu* views_menu_ = nullptr;
   QToolButton* tools_btn_ = nullptr;
   QMenu* tools_menu_ = nullptr;
+  QAction* tools_street_view_act_ = nullptr;
   QAction* tools_causeway_act_ = nullptr;
   QAction* tools_nudge_act_ = nullptr;
   QAction* tools_drawer_act_ = nullptr;
@@ -509,6 +519,7 @@ class AtlasWidget : public QWidget {
   QGroupBox* buildings_group_ = nullptr;
   QLabel* buildings_note_ = nullptr;
   QVBoxLayout* buildings_list_layout_ = nullptr;
+  QPushButton* enter_street_view_btn_ = nullptr;
   QPushButton* inspect_3d_btn_ = nullptr;
 
   QGroupBox* links_group_ = nullptr;
