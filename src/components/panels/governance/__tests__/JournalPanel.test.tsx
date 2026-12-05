@@ -85,4 +85,30 @@ describe("JournalPanel", () => {
     fireEvent.click(approveButtons[0]);
     expect(approve).toHaveBeenCalledWith("ev-1");
   });
+
+  it("sends a pending os_tool proposal to the approval dialog instead of status-only approve", () => {
+    render(
+      <JournalPanel
+        auditEvents={[
+          {
+            id: "prop-1",
+            root_path: "/workspace",
+            path: "/workspace",
+            operation: "os_tool.proposed",
+            observed_at: "2026-12-05T12:00:00Z",
+            process_json: "{}",
+            status: "pending",
+            event_hash: "abc1234567890",
+          },
+        ]}
+        auditShowAll={false}
+        setAuditShowAll={vi.fn()}
+        refreshAuditEvents={vi.fn()}
+        approveAudit={vi.fn()}
+        quarantineAudit={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/tool approval dialog/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+  });
 });

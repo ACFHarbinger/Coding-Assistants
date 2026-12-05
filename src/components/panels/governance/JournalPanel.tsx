@@ -142,7 +142,12 @@ export default function JournalPanel({
                 >
                   {event.status}
                 </span>
-                {event.status === "pending" && (
+                {event.status === "pending" && event.operation === "os_tool.proposed" && (
+                  <span style={{ fontSize: "0.75rem", color: NOC_SURFACES.textMuted, maxWidth: "14rem" }}>
+                    Approve or reject this command in the tool approval dialog.
+                  </span>
+                )}
+                {event.status === "pending" && event.operation !== "os_tool.proposed" && (
                   <>
                     <button
                       className="btn-primary noc-focusable"
