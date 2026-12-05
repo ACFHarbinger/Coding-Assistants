@@ -4,7 +4,8 @@
  * - Fan-out: one source (the owner, every sender, or a task) splits into
  *   ribbons toward each roster agent. A ribbon is one band per kind
  *   (messages, goals, wakes) and its width is the in-window count.
- * - Bowtie: inbound ribbons (messages and goals per sender, plus linked wakes)
+ * - Bowtie: inbound ribbons (messages and goals per sender, plus linked wakes:
+ *   requested by a task message, or a stage dispatch whose reason names the task)
  *   enter a task; outbound ribbons leave it as the commands run and files
  *   touched that `hub_get_activity_view` aggregates for that task.
  *
@@ -126,10 +127,24 @@ export function taskIdsKnown(messages: TopologyMessage[]): boolean {
   return messages.every((m) => m.task_id !== undefined);
 }
 
-/** In-window wakes linked to one of `messageIds`; null when the rows carry no `message_id` field. */
-function linkedWakes(wakes: TopologyWake[], messageIds: Set<string>): TopologyWake[] | null {
+/**
+ * Whether a wake's reason names the task. The Hub dispatches a stage with the
+ * reason `task <id> <stage>` (crates/hub store/tasks) and its task timeline
+ * correlates wakes by that reason as well as by message; the id must match as
+ * a whole word, so `task t10` is not a wake for `t1`.
+ */
+export function wakeNamesTask(w: TopologyWake, taskId: string): boolean {
+  const words = (w.reason ?? "").split(/\s+/);
+  return words.some((word, i) => word === "task" && words[i + 1] === taskId);
+}
+
+/**
+ * In-window wakes linked to one of `messageIds`, or (with `taskId`) whose reason
+ * names that task; null when the rows carry no `message_id` field.
+ */
+function linkedWakes(wakes: TopologyWake[], messageIds: Set<string>, taskId: string | null = null): TopologyWake[] | null {
   if (wakes.some((w) => w.message_id === undefined)) return null;
-  return wakes.filter((w) => w.message_id != null && messageIds.has(w.message_id));
+  return wakes.filter((w) => (w.message_id != null && messageIds.has(w.message_id)) || (taskId !== null && wakeNamesTask(w, taskId)));
 }
 
 export function agentName(ctx: TopologyViewContext, id: string): string {
@@ -177,8 +192,9 @@ export function buildFanOut(ctx: TopologyViewContext, source: FanOutSource): Rib
     const fallback: OrionMarkTarget = { kind: "agent", id: agent.id };
     const rows = winRows.filter((m) => m.to_agent === agent.id);
     const agentWakes = ctx.data.wakes.filter((w) => w.target_agent === agent.id && inWindow(w.created_at));
-    // Every sender: all wakes for the agent. Owner or task: only wakes requested by one of its loaded messages.
-    const wakes = source === "all" ? agentWakes : linkedWakes(agentWakes, sourceIds);
+    // Every sender: all wakes for the agent. Owner: only wakes requested by one of its loaded messages.
+    // Task: those, plus the Hub's stage dispatches whose reason names the task.
+    const wakes = source === "all" ? agentWakes : linkedWakes(agentWakes, sourceIds, source.startsWith("task:") ? source.slice(5) : null);
     const wakeFloor = ctx.wakesPartial || (source !== "all" && ctx.messagesPartial);
     if (unknownSource) return { id: agent.id, label: agent.display_name, bands: unknownBands(ctx, prefix, title, agent.id, fallback) };
     return {
@@ -272,7 +288,7 @@ export function buildBowtie(ctx: TopologyViewContext, taskId: string): RibbonFlo
   });
   const ids = new Set(taskRows.map((m) => m.id).filter((id): id is string => Boolean(id)));
   const winWakes = ctx.data.wakes.filter((w) => inHubWindow(w.created_at, ctx.windowPreset, ctx.now));
-  const wakes = linkedWakes(winWakes, ids);
+  const wakes = linkedWakes(winWakes, ids, taskId);
   if (wakes === null || wakes.length > 0) {
     left.push({ id: "in:wakes", label: "Hub wakes", bands: [band(ctx, "wake", `bowtie:${taskId}:wake`, `Wakes → ${name}`, wakes ? wakes.length : null, ctx.wakesPartial || ctx.messagesPartial, (wakes ?? []).map(wakeEvent), null, { kind: "task", id: taskId })] });
   }

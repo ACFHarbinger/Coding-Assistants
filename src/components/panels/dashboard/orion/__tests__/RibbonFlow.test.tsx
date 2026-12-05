@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getSampleOrionData } from "../../../../common/telemetry/orion";
 import { DashboardOrionTopology, type DashboardTopologyProps } from "../../DashboardOrionTopology";
 import type { ActivityItem } from "../../types";
+import { wakeNamesTask } from "../ribbonFlow";
 import { MESSAGE_LIST_LIMIT, type TopologyMessage } from "../topologyTypes";
 
 const invokeMock = vi.fn();
@@ -163,6 +164,33 @@ describe("Ribbon Flow fan-out (#383)", () => {
     expect(screen.getByTestId("ribbon-subtitle").textContent).toContain("only the newest messages are loaded");
     setWindow("1h");
     expect(legend()).toMatch(/Claude · Messages: 60 messages\s*measured/);
+  });
+});
+
+describe("Ribbon Flow stage-dispatch wakes (#383)", () => {
+  const wake = (reason: string | null) => ({ id: "w", target_agent: "claude", status: "pending", reason, message_id: null });
+
+  it("matches the Hub's `task <id> <stage>` reason with the id as a whole word", () => {
+    expect(wakeNamesTask(wake("task t1 stage 1"), "t1")).toBe(true);
+    expect(wakeNamesTask(wake("task t10 stage 1"), "t1")).toBe(false);
+    expect(wakeNamesTask(wake("review t1"), "t1")).toBe(false);
+    expect(wakeNamesTask(wake(null), "t1")).toBe(false);
+  });
+
+  it("a task source and the bowtie count the task's dispatch wakes; the owner source does not", async () => {
+    mockActivity();
+    const base = props();
+    const dispatch = [
+      { id: "w3", target_agent: "claude", status: "pending", created_at: ago(6), reason: "task t1 build", message_id: null },
+      { id: "w4", target_agent: "claude", status: "pending", created_at: ago(7), reason: "task t10 build", message_id: null },
+    ];
+    openRibbon(props({ wakes: [...base.wakes, ...dispatch] }));
+    expect(legend()).toMatch(/Claude · Wakes: 1 wakes/);
+    fireEvent.change(screen.getByRole("combobox", { name: "Ribbon source" }), { target: { value: "task:t1" } });
+    expect(legend()).toMatch(/Claude · Wakes: 2 wakes/);
+    bowtie();
+    await waitFor(() => expect(legend()).toMatch(/Commands run: 2 commands/));
+    expect(legend()).toMatch(/Hub wakes · Wakes: 3 wakes/);
   });
 });
 
