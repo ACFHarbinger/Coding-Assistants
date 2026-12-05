@@ -4,6 +4,8 @@ export * from "./OrionOrbitalBubbleChart";
 export * from "./OrionHoneycombMap";
 export * from "./OrionDotMatrixHeatmap";
 export * from "./OrionRadialRingMeter";
+export * from "./interaction";
+export * from "./hubWindow";
 
 import { NOC_COLORS } from "../tokens";
 import type { RadarAxis, RadarSeries } from "./OrionRadarChart";

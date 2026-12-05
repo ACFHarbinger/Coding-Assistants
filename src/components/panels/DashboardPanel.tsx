@@ -46,12 +46,15 @@ interface MessageRecord {
   kind: string;
   status: string;
   created_at: string;
+  /** Goal sends are stored with a `/goal [GOAL]` body (topology goal edges and counter). */
+  body: string;
 }
 interface WakeRecord {
   id: string;
   target_agent: string;
   status: string;
   created_at: string;
+  reason?: string | null;
 }
 interface TaggedSendCounts {
   tasks: number;
@@ -102,6 +105,7 @@ export default function DashboardPanel({
   const [updated, setUpdated] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [enrollingAgentId, setEnrollingAgentId] = useState<string | null>(null);
+  const [timelineTaskId, setTimelineTaskId] = useState<string | undefined>(undefined);
 
   const refresh = useCallback(async () => {
     setError("");
@@ -194,7 +198,7 @@ export default function DashboardPanel({
               {subTab === "overview"
                 ? "Local cumulative usage from the Shared Hub. Token counts are whitespace estimates."
                 : subTab === "topology"
-                  ? "Interactive constellation network, radar capability profile, and honeycomb situational matrix."
+                  ? "Constellation, ratio radar and rings, honeycomb, usage bubbles, and event dot field over live Hub data."
                   : subTab === "timeline"
                     ? "2D chronological task execution swimlanes, agent collaboration, tool calls, and workflow transitions."
                     : "Activity traceability across tasks, commands, files, and agents."}
@@ -229,9 +233,13 @@ export default function DashboardPanel({
           tasks={tasks}
           messages={messages}
           wakes={wakes}
+          onOpenTask={(taskId) => {
+            setTimelineTaskId(taskId);
+            setSubTab("timeline");
+          }}
         />
       ) : subTab === "timeline" ? (
-        <TaskTimelineView tasks={tasks} agents={agents} />
+        <TaskTimelineView key={timelineTaskId ?? "default"} tasks={tasks} agents={agents} initialTaskId={timelineTaskId} />
       ) : subTab === "activity" ? (
         <ActivityView agents={agents} />
       ) : (

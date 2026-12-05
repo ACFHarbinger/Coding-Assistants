@@ -6,6 +6,8 @@ vi.mock("../../common/telemetry/orion", () => ({
   OrionConstellationGraph: () => <div>Live graph</div>,
   OrionRadarChart: ({ series }: { series: unknown }) => <div data-testid="radar">{JSON.stringify(series)}</div>,
   OrionHoneycombMap: ({ cells }: { cells: unknown }) => <div data-testid="cells">{JSON.stringify(cells)}</div>,
+  OrionOrbitalBubbleChart: () => <div>Bubbles</div>,
+  OrionDotMatrixHeatmap: () => <div>Dots</div>,
   OrionRadialRingMeter: ({ rings }: { rings: Array<{ percent: number; valueText: string }> }) => (
     <div>{rings.map((ring, i) => <div key={i} data-testid={`ring-${i}`}>{ring.percent}% {ring.valueText}</div>)}</div>
   ),
@@ -19,7 +21,8 @@ describe("live Orion telemetry", () => {
     expect(screen.getByRole("status").textContent).toContain("No workspace agents");
     expect(screen.queryByText("Live graph")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Radial Arcs" }));
-    for (let i = 0; i < 4; i++) expect(screen.getByTestId(`ring-${i}`).textContent).toMatch(/^0%/);
+    // No denominator → 0% arc with an em dash readout, never an invented ratio.
+    for (let i = 0; i < 4; i++) expect(screen.getByTestId(`ring-${i}`).textContent).toBe("0% \u2014");
   });
 
   it("counts running workflows", () => {
@@ -38,6 +41,7 @@ describe("live Orion telemetry", () => {
     expect(screen.getByTestId("radar").textContent).toBe("[]");
     fireEvent.click(screen.getByRole("button", { name: "Honeycomb Matrix" }));
     expect(screen.getByTestId("cells").textContent).toContain('"intensity":0');
-    expect(screen.getByTestId("cells").textContent).toContain("Unavailable");
+    expect(screen.getByTestId("cells").textContent).toContain("\u2014");
+    expect(screen.getByTestId("cells").textContent).not.toContain("Unavailable");
   });
 });

@@ -1,6 +1,7 @@
 import { useState, useId, useMemo } from "react";
 import { nocCardDenseStyle, nocPanelStyle } from "../panel";
 import { NOC_COLORS, NOC_SURFACES, NOC_TYPOGRAPHY } from "../tokens";
+import { OrionMarkHud, orionMarkProps, useOrionInteraction, type OrionMark } from "./interaction";
 
 export interface OrbitalBubble {
   id: string;
@@ -11,6 +12,8 @@ export interface OrbitalBubble {
   color: string;
   orbitIndex?: number; // 0 = inner, 1 = mid, 2 = outer
   angle?: number; // degrees 0-360
+  /** Live provenance + interaction contract (#382). */
+  mark?: OrionMark;
 }
 
 export interface OrionOrbitalBubbleChartProps {
@@ -21,19 +24,33 @@ export interface OrionOrbitalBubbleChartProps {
   height?: number;
   centerLabel?: string;
   centerValue?: string;
+  /** "range" (default) spreads radii min→max; "area" makes bubble area proportional to value. */
+  sizing?: "range" | "area";
+  /** HUD label for the value row. */
+  valueLabel?: string;
+  /** Called with the hovered/focused bubble id (null on leave), for side readouts. */
+  onActiveChange?: (id: string | null) => void;
 }
 
 export function OrionOrbitalBubbleChart({
   title = "Orbital Volume Distribution",
-  subtitle = "Spherical 3D cluster by resource volume & orbit tier",
+  subtitle = "Bubble cluster by volume & orbit tier",
   bubbles,
   width = 500,
   height = 400,
   centerLabel = "Total Volume",
   centerValue,
+  sizing = "range",
+  valueLabel = "Volume",
+  onActiveChange,
 }: OrionOrbitalBubbleChartProps) {
-  const [activeBubbleId, setActiveBubbleId] = useState<string | null>(null);
+  const [activeBubbleId, setActiveBubbleIdState] = useState<string | null>(null);
+  const setActiveBubbleId = (id: string | null) => {
+    setActiveBubbleIdState(id);
+    onActiveChange?.(id);
+  };
   const filterId = useId();
+  const interaction = useOrionInteraction();
 
   const cx = width / 2;
   const cy = height / 2;
@@ -63,7 +80,9 @@ export function OrionOrbitalBubbleChart({
 
       // Scale bubble radius between 12px and 34px
       const norm = (b.value - valueRange.min) / (valueRange.max - valueRange.min || 1);
-      const r = 12 + norm * 22;
+      const r = sizing === "area"
+        ? Math.max(6, 34 * Math.sqrt(Math.max(0, b.value) / Math.max(1, valueRange.max)))
+        : 12 + norm * 22;
 
       const bx = cx + rOrbit * Math.cos(angleRad);
       const by = cy + rOrbit * Math.sin(angleRad);
@@ -78,7 +97,7 @@ export function OrionOrbitalBubbleChart({
         sharePct: totalValue > 0 ? Math.round((b.value / totalValue) * 100) : 0,
       };
     });
-  }, [bubbles, orbitRadii, cx, cy, totalValue, valueRange]);
+  }, [bubbles, orbitRadii, cx, cy, totalValue, valueRange, sizing]);
 
   const activeBubble = bubbleLayout.find((b) => b.id === activeBubbleId);
 
@@ -217,6 +236,7 @@ export function OrionOrbitalBubbleChart({
             return (
               <g
                 key={b.id}
+                {...orionMarkProps(b.mark, interaction)}
                 tabIndex={0}
                 role="button"
                 aria-label={`${b.label}: ${b.value} ${b.unit || ""}`}
@@ -246,6 +266,7 @@ export function OrionOrbitalBubbleChart({
                   fill={`url(#sphere-grad-${filterId}-${b.id})`}
                   stroke={isHovered ? "#ffffff" : b.color}
                   strokeWidth={isHovered ? 2 : 1}
+                  className="orion-anim"
                   style={{ transition: "all 140ms ease" }}
                 />
 
@@ -308,12 +329,16 @@ export function OrionOrbitalBubbleChart({
                 {activeBubble.category}
               </span>
             </div>
+            {activeBubble.mark ? (
+              <OrionMarkHud mark={activeBubble.mark} accent={activeBubble.color} />
+            ) : (
             <div style={{ marginTop: "0.25rem", display: "flex", justifyContent: "space-between", gap: "0.5rem", fontSize: "0.74rem" }}>
-              <span style={{ color: NOC_SURFACES.textMuted }}>Volume:</span>
+              <span style={{ color: NOC_SURFACES.textMuted }}>{valueLabel}:</span>
               <span className="tabular-nums" style={{ color: NOC_SURFACES.textPrimary, fontWeight: 700 }}>
                 {activeBubble.value.toLocaleString()} {activeBubble.unit || ""}
               </span>
             </div>
+            )}
             <div style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem", fontSize: "0.74rem" }}>
               <span style={{ color: NOC_SURFACES.textMuted }}>Share:</span>
               <span className="tabular-nums" style={{ color: NOC_COLORS.cyan, fontWeight: 700 }}>

@@ -1,6 +1,8 @@
 import { useState, useId } from "react";
 import { nocCardDenseStyle, nocPanelStyle } from "../panel";
 import { NOC_COLORS, NOC_SURFACES, NOC_TYPOGRAPHY } from "../tokens";
+import { ProvenanceBadge } from "../gauges";
+import { formatMarkValue, orionMarkProps, useOrionInteraction, type OrionMark } from "./interaction";
 
 export interface RadarAxis {
   key: string;
@@ -14,6 +16,8 @@ export interface RadarSeries {
   name: string;
   color: string;
   values: Record<string, number>;
+  /** Optional live marks keyed by axis key (#382). */
+  marks?: Record<string, OrionMark>;
 }
 
 export interface OrionRadarChartProps {
@@ -43,6 +47,7 @@ export function OrionRadarChart({
   const [activeAxisKey, setActiveAxisKey] = useState<string | null>(null);
   const [hiddenSeriesIds, setHiddenSeriesIds] = useState<Set<string>>(new Set());
   const filterId = useId();
+  const interaction = useOrionInteraction();
 
   const cx = width / 2;
   const cy = height / 2 + 10;
@@ -130,6 +135,7 @@ export function OrionRadarChart({
                 <button
                   key={s.id}
                   type="button"
+                  className="orion-anim"
                   onClick={() => toggleSeries(s.id)}
                   aria-pressed={!isHidden}
                   style={{
@@ -277,16 +283,30 @@ export function OrionRadarChart({
                   const py = cy + radius * ratio * Math.sin(angle);
                   const isHovered = activeAxisKey === axis.key;
 
+                  const mark = s.marks?.[axis.key];
                   return (
                     <circle
                       key={`pt-${s.id}-${axis.key}`}
+                      {...orionMarkProps(mark, interaction)}
+                      {...(mark
+                        ? {
+                            tabIndex: 0,
+                            role: "button",
+                            "aria-label": `${s.name} ${axis.label}: ${formatMarkValue(mark)}`,
+                            onMouseEnter: () => setActiveAxisKey(axis.key),
+                            onMouseLeave: () => setActiveAxisKey(null),
+                            onFocus: () => setActiveAxisKey(axis.key),
+                            onBlur: () => setActiveAxisKey(null),
+                          }
+                        : {})}
                       cx={px}
                       cy={py}
                       r={isHovered ? 5 : 3.5}
                       fill={isHovered ? "#ffffff" : s.color}
                       stroke={s.color}
                       strokeWidth={2}
-                      style={{ transition: "all 140ms ease" }}
+                      className="orion-anim"
+                      style={{ transition: "all 140ms ease", cursor: mark ? "pointer" : undefined, outline: "none" }}
                     />
                   );
                 })}
@@ -321,6 +341,19 @@ export function OrionRadarChart({
                   const val = s.values[activeAxis.key] ?? 0;
                   const max = activeAxis.max ?? 100;
                   const pct = Math.round((val / (max || 1)) * 100);
+                  const mark = s.marks?.[activeAxis.key];
+                  if (mark) {
+                    return (
+                      <div key={s.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", fontSize: "0.76rem" }}>
+                        <span style={{ color: s.color, fontWeight: 600 }}>{s.name}</span>
+                        <span className="tabular-nums" data-testid="orion-mark-value" style={{ color: NOC_SURFACES.textPrimary, fontWeight: 700 }}>
+                          {formatMarkValue(mark)}
+                        </span>
+                        <span style={{ fontSize: "0.66rem", color: NOC_SURFACES.textMuted }}>{mark.bucket}</span>
+                        <ProvenanceBadge provenance={mark.provenance} />
+                      </div>
+                    );
+                  }
                   return (
                     <div key={s.id} style={{ display: "flex", justifyContent: "space-between", gap: "0.75rem", fontSize: "0.76rem" }}>
                       <span style={{ color: s.color, fontWeight: 600 }}>{s.name}</span>

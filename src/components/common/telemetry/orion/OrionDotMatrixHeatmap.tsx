@@ -1,11 +1,19 @@
-import { useState, useId, useMemo } from "react";
+import { useState, useId, useMemo, type ReactNode } from "react";
 import { nocCardDenseStyle, nocPanelStyle } from "../panel";
 import { NOC_COLORS, NOC_SURFACES, NOC_TYPOGRAPHY } from "../tokens";
+import { OrionMarkHud, orionMarkProps, useOrionInteraction, type OrionMark } from "./interaction";
+
+/** Status tone that overrides the intensity color for one cell (failure, pause). */
+export type MatrixCellTone = "warn" | "crit";
 
 export interface MatrixRow {
   id: string;
   label: string;
   values: number[]; // Length matches columns
+  /** Optional per-cell live marks (#382), aligned with `values`. */
+  marks?: Array<OrionMark | null>;
+  /** Optional per-cell status tones, aligned with `values`. */
+  tones?: Array<MatrixCellTone | null>;
 }
 
 export interface OrionDotMatrixHeatmapProps {
@@ -17,6 +25,10 @@ export interface OrionDotMatrixHeatmapProps {
   height?: number;
   unit?: string;
   showEqualizer?: boolean;
+  /** HUD label for the value row. */
+  valueLabel?: string;
+  /** Footer slot, e.g. window counters. */
+  footer?: ReactNode;
 }
 
 export function OrionDotMatrixHeatmap({
@@ -28,7 +40,10 @@ export function OrionDotMatrixHeatmap({
   height = 360,
   unit = "req/s",
   showEqualizer = true,
+  valueLabel = "Throughput",
+  footer,
 }: OrionDotMatrixHeatmapProps) {
+  const interaction = useOrionInteraction();
   const [hoveredCell, setHoveredCell] = useState<{ rowIdx: number; colIdx: number } | null>(null);
   const filterId = useId();
 
@@ -88,6 +103,7 @@ export function OrionDotMatrixHeatmap({
     const val = row.values[hoveredCell.colIdx] ?? 0;
     const colLabel = columnLabels[hoveredCell.colIdx] || "";
     return {
+      mark: row.marks?.[hoveredCell.colIdx] ?? null,
       rowLabel: row.label,
       colLabel,
       value: val,
@@ -208,11 +224,13 @@ export function OrionDotMatrixHeatmap({
               const intensity = Math.max(0, Math.min(1, val / maxValue));
               const radius = 2.5 + intensity * 6.5;
               const isHovered = hoveredCell?.rowIdx === rIdx && hoveredCell?.colIdx === cIdx;
-              const color = getDotColor(intensity);
+              const tone = row.tones?.[cIdx];
+              const color = tone ? NOC_COLORS[tone] : getDotColor(intensity);
 
               return (
                 <g
                   key={`dot-${rIdx}-${cIdx}`}
+                  {...orionMarkProps(row.marks?.[cIdx], interaction)}
                   tabIndex={0}
                   role="gridcell"
                   aria-label={`${row.label} at ${columnLabels[cIdx]}: ${val} ${unit}`}
@@ -242,6 +260,7 @@ export function OrionDotMatrixHeatmap({
                     fill={color}
                     fillOpacity={intensity > 0 ? (isHovered ? 1 : 0.85) : 0.3}
                     filter={intensity >= 0.6 || isHovered ? `url(#dot-glow-${filterId})` : undefined}
+                    className="orion-anim"
                     style={{ transition: "all 140ms ease" }}
                   />
                 </g>
@@ -289,6 +308,7 @@ export function OrionDotMatrixHeatmap({
                     rx={2}
                     fill={isHoveredCol ? "#ffffff" : `url(#eq-bar-grad-${filterId})`}
                     opacity={isHoveredCol ? 1 : 0.85}
+                    className="orion-anim"
                     style={{ transition: "all 140ms ease" }}
                   />
                 );
@@ -321,15 +341,20 @@ export function OrionDotMatrixHeatmap({
                 {activeCellData.colLabel}
               </span>
             </div>
-            <div style={{ marginTop: "0.25rem", display: "flex", justifyContent: "space-between", fontSize: "0.75rem" }}>
-              <span style={{ color: NOC_SURFACES.textMuted }}>Throughput:</span>
-              <span className="tabular-nums" style={{ color: NOC_SURFACES.textPrimary, fontWeight: 700 }}>
-                {activeCellData.value} {unit} ({activeCellData.pct}%)
-              </span>
-            </div>
+            {activeCellData.mark ? (
+              <OrionMarkHud mark={activeCellData.mark} />
+            ) : (
+              <div style={{ marginTop: "0.25rem", display: "flex", justifyContent: "space-between", fontSize: "0.75rem" }}>
+                <span style={{ color: NOC_SURFACES.textMuted }}>{valueLabel}:</span>
+                <span className="tabular-nums" style={{ color: NOC_SURFACES.textPrimary, fontWeight: 700 }}>
+                  {activeCellData.value} {unit} ({activeCellData.pct}%)
+                </span>
+              </div>
+            )}
           </div>
         )}
       </div>
+      {footer}
     </div>
   );
 }

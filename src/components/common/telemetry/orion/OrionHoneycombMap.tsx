@@ -1,6 +1,7 @@
 import { useState, useId, useMemo } from "react";
 import { nocCardDenseStyle, nocPanelStyle } from "../panel";
 import { NOC_COLORS, NOC_SURFACES, NOC_TYPOGRAPHY } from "../tokens";
+import { EM_DASH, OrionMarkHud, orionMarkProps, useOrionInteraction, type OrionMark } from "./interaction";
 
 export interface HexCellData {
   col: number;
@@ -10,6 +11,8 @@ export interface HexCellData {
   metric?: string;
   status?: "idle" | "ok" | "active" | "warn" | "crit";
   service?: string;
+  /** Live provenance + interaction contract (#382). */
+  mark?: OrionMark;
 }
 
 export interface HexTrajectory {
@@ -30,6 +33,36 @@ export interface OrionHoneycombMapProps {
   width?: number;
   height?: number;
   hexRadius?: number;
+  /** HUD label for `metric`. */
+  metricLabel?: string;
+}
+
+export type HexFilterLevel = "all" | "active" | "alert";
+
+const ALERT_STATUS = new Set<HexCellData["status"]>(["warn", "crit"]);
+
+/**
+ * All/Active/Alert filter. A cell's status tone decides, as it does for colour:
+ * Alert keeps warn and crit, Active also keeps active. Intensity thresholds
+ * apply only to cells without a status.
+ */
+export function hexCellVisible(level: HexFilterLevel, cell: HexCellData | undefined): boolean {
+  if (level === "all") return true;
+  if (!cell) return false;
+  if (cell.status) return ALERT_STATUS.has(cell.status) || (level === "active" && cell.status === "active");
+  return cell.intensity >= (level === "alert" ? 65 : 30);
+}
+
+/**
+ * The cell's value text for its aria-label and HUD: an em dash when its mark is
+ * unknown, the mark's pre-formatted `display` (e.g. a `≥ n%` floor) when set,
+ * else the intensity percentage.
+ */
+export function hexValueText(cell: HexCellData | undefined): string {
+  const intensity = cell?.intensity ?? 0;
+  const mark = cell?.mark;
+  if (mark && (mark.value === null || mark.provenance === "unknown")) return EM_DASH;
+  return mark?.display ?? `${intensity}%`;
 }
 
 export function OrionHoneycombMap({
@@ -42,9 +75,11 @@ export function OrionHoneycombMap({
   width = 560,
   height = 360,
   hexRadius = 18,
+  metricLabel = "Load",
 }: OrionHoneycombMapProps) {
+  const interaction = useOrionInteraction();
   const [hoveredCoord, setHoveredCoord] = useState<string | null>(null);
-  const [filterLevel, setFilterLevel] = useState<"all" | "active" | "alert">("all");
+  const [filterLevel, setFilterLevel] = useState<HexFilterLevel>("all");
   const filterId = useId();
 
   // Create lookup map for cells by "col,row"
@@ -82,7 +117,13 @@ export function OrionHoneycombMap({
   };
 
   const getCellFill = (intensity: number, status?: string) => {
-    if (status === "crit" || intensity >= 85) return NOC_COLORS.crit;
+    // A provided status is authoritative; intensity only colors status-less cells.
+    if (status === "idle") return "rgba(148, 163, 184, 0.35)";
+    if (status === "crit") return NOC_COLORS.crit;
+    if (status === "warn") return NOC_COLORS.warn;
+    if (status === "active") return NOC_COLORS.purple;
+    if (status === "ok") return NOC_COLORS.cyan;
+    if (intensity >= 85) return NOC_COLORS.crit;
     if (status === "warn" || intensity >= 65) return NOC_COLORS.warn;
     if (status === "active" || intensity >= 40) return NOC_COLORS.purple;
     if (status === "ok" || intensity >= 15) return NOC_COLORS.cyan;
@@ -160,9 +201,7 @@ export function OrionHoneycombMap({
               const intensity = data?.intensity ?? 0;
               const { x, y } = getHexCenter(cIdx, rIdx);
 
-              // Filter logic
-              if (filterLevel === "active" && intensity < 30) return null;
-              if (filterLevel === "alert" && intensity < 65) return null;
+              if (!hexCellVisible(filterLevel, data)) return null;
 
               const isHovered = hoveredCoord === key;
               const fill = getCellFill(intensity, data?.status);
@@ -175,9 +214,10 @@ export function OrionHoneycombMap({
               return (
                 <g
                   key={key}
+                  {...orionMarkProps(data?.mark, interaction)}
                   tabIndex={0}
                   role="gridcell"
-                  aria-label={`Cell [${cIdx},${rIdx}] ${intensity}%`}
+                  aria-label={`${data?.service ?? `Cell [${cIdx},${rIdx}]`} ${hexValueText(data)}`}
                   onMouseEnter={() => setHoveredCoord(key)}
                   onMouseLeave={() => setHoveredCoord(null)}
                   onFocus={() => setHoveredCoord(key)}
@@ -223,7 +263,7 @@ export function OrionHoneycombMap({
             const color = traj.color || NOC_COLORS.cyan;
 
             return (
-              <g key={traj.id} pointerEvents="none">
+              <g key={traj.id} pointerEvents="none" data-testid="hex-trajectory" data-trajectory-id={traj.id}>
                 <path
                   d={pathD}
                   fill="none"
@@ -269,14 +309,15 @@ export function OrionHoneycombMap({
                   color: getCellFill(activeHoveredCell.intensity, activeHoveredCell.status),
                 }}
               >
-                {activeHoveredCell.intensity}%
+                {hexValueText(activeHoveredCell)}
               </span>
             </div>
             {activeHoveredCell.metric && (
               <div style={{ fontSize: "0.72rem", color: NOC_SURFACES.textSecondary, marginTop: "0.2rem" }}>
-                Load: {activeHoveredCell.metric}
+                {metricLabel}: {activeHoveredCell.metric}
               </div>
             )}
+            {activeHoveredCell.mark && <OrionMarkHud mark={activeHoveredCell.mark} />}
           </div>
         )}
       </div>
