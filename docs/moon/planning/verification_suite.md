@@ -39,8 +39,10 @@ runs `npm ci` first, so a failing Vitest suite fails that job.
 When `tools/verify/units.sh` is in the tree, `just verify` runs it too.
 That script is the pure unit set: turn-marker precedence, the memory prompt
 budget, and `cargo test -p hub --lib`. `rustc --test` covers the first two,
-so they do not need GTK or a compiling Tauri crate. The Verify units
-workflow runs the same script.
+so they do not need GTK or a compiling Tauri crate. Hub's keyring
+secret-service backend does need `pkg-config` and `libdbus-1-dev`. The
+Verify workflow and the Verify units workflow both install those packages
+before the script. The Verify units workflow runs the same script.
 
 ## Left open
 
