@@ -17,6 +17,7 @@
 
 class QCheckBox;
 class QComboBox;
+class QEvent;
 class QGridLayout;
 class QKeyEvent;
 class QLabel;
@@ -91,11 +92,23 @@ class ReviewWidget : public QWidget {
   void mark_folder_read_now() { on_mark_folder_read(); }
   void toggle_unreviewed_only();
 
+  // "3 of 12" for the filtered set. Empty when the label is not built.
+  QString position_text() const;
+  QString keyboard_hint_text() const;
+  int reload_tick() const { return tick_; }
+  // Offline grid (tests). Does not call the control API; drops in-flight listings.
+  void show_grid_items(std::vector<GridItem> items);
+  // Open the 1-based index in the filtered set. No-op when out of range.
+  void open_filtered_index(int index_1based);
+
+  QSize minimumSizeHint() const override;
+
  signals:
   void status_message(const QString& msg);
 
  protected:
   void keyPressEvent(QKeyEvent* event) override;
+  bool eventFilter(QObject* watched, QEvent* event) override;
 
  private slots:
   void on_reload();
@@ -137,6 +150,10 @@ class ReviewWidget : public QWidget {
                  std::function<void(const QString& error)> on_fail = {});
   void set_error(const QString& msg);
   void set_notice(const QString& msg);
+  void update_position_readout();
+  void watch_keys(QWidget* root);
+  // Escape leaves a text field or combo before it closes the viewer. True when handled.
+  bool defer_escape(QWidget* target);
 
   QString base_url_ = QStringLiteral("http://127.0.0.1:8877");
   QNetworkAccessManager* nam_ = nullptr;
@@ -198,6 +215,8 @@ class ReviewWidget : public QWidget {
   int in_flight_ = 0;
   QLabel* notice_label_ = nullptr;
   QLabel* count_label_ = nullptr;
+  QLabel* keyboard_hint_ = nullptr;
+  bool listing_truncated_ = false;
   QWidget* library_tabs_ = nullptr;
   std::map<Library, QPushButton*> library_buttons_;
   QWidget* type_tabs_ = nullptr;

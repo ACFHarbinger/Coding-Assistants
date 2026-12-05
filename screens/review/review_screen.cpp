@@ -1,11 +1,18 @@
 // Qt 6 Widgets layer for the native dashboard Review screen (#219). See review_screen.hpp.
 #include "review_screen.hpp"
 
+#include <QApplication>
 #include <QCheckBox>
+#include <QChildEvent>
+#include <QColor>
 #include <QDateTime>
+#include <QEvent>
 #include <QFile>
+#include <QFrame>
 #include <QFileInfo>
+#include <QPalette>
 #include <QSettings>
+#include <QSizePolicy>
 #include <QTimer>
 #include <QComboBox>
 #include <QGridLayout>
@@ -74,6 +81,11 @@ QString key_name(const QKeyEvent* event) {
   }
 }
 
+bool escape_leaves(const QWidget* widget) {
+  return qobject_cast<const QLineEdit*>(widget) || qobject_cast<const QPlainTextEdit*>(widget) ||
+         qobject_cast<const QTextEdit*>(widget) || qobject_cast<const QComboBox*>(widget);
+}
+
 QString pretty_json(const JsonValue& v, int depth = 0) {
   const QString pad = QStringLiteral("  ").repeated(depth);
   const QString child_pad = QStringLiteral("  ").repeated(depth + 1);
@@ -117,6 +129,7 @@ QString mark_for(const Verdict& verdict) {
 }  // namespace
 
 ReviewWidget::ReviewWidget(QWidget* parent) : QWidget(parent), nam_(new QNetworkAccessManager(this)) {
+  setFocusPolicy(Qt::StrongFocus);
   thumbs_ = new ThumbnailProvider(this);
   QObject::connect(thumbs_, &ThumbnailProvider::thumbReady, this,
                    &ReviewWidget::on_thumb_ready);
@@ -165,13 +178,19 @@ void ReviewWidget::build_ui() {
 
   error_label_ = new QLabel(this);
   error_label_->setStyleSheet(QStringLiteral("color: #c0392b;"));
+  error_label_->setWordWrap(true);
+  error_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   error_label_->setVisible(false);
   notice_label_ = new QLabel(this);
   notice_label_->setStyleSheet(QStringLiteral("color: #1e8449;"));
+  notice_label_->setWordWrap(true);
+  notice_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   notice_label_->setVisible(false);
   header->addWidget(error_label_);
   header->addWidget(notice_label_);
   status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
+  status_strip_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+  status_strip_->setMinimumWidth(0);
   header->insertWidget(0, status_strip_);
   connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
           [this] { refresh_all(); });
@@ -179,13 +198,25 @@ void ReviewWidget::build_ui() {
   library_tabs_ = new QWidget(this);
   library_tabs_->setLayout(new QHBoxLayout());
   library_tabs_->layout()->setContentsMargins(0, 0, 0, 0);
-  header->addWidget(library_tabs_);
+  auto* lib_scroll = new QScrollArea(this);
+  lib_scroll->setObjectName(QStringLiteral("reviewLibraryScroll"));
+  lib_scroll->setFrameShape(QFrame::NoFrame);
+  lib_scroll->setWidgetResizable(true);
+  lib_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+  lib_scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  lib_scroll->setWidget(library_tabs_);
+  lib_scroll->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+  lib_scroll->setMinimumHeight(48);
+  lib_scroll->setMaximumHeight(56);
+  header->addWidget(lib_scroll);
 
   type_tabs_ = new QWidget(this);
   type_tabs_->setLayout(new QHBoxLayout());
   type_tabs_->layout()->setContentsMargins(0, 0, 0, 0);
   header->addWidget(type_tabs_);
 
+  auto* filters = new QHBoxLayout();
+  filters->setContentsMargins(0, 0, 0, 0);
   auto* toolbar = new QHBoxLayout();
   toolbar->setContentsMargins(0, 0, 0, 0);
   unreviewed_check_ = new QCheckBox(QStringLiteral("Unreviewed only"), this);
@@ -193,7 +224,13 @@ void ReviewWidget::build_ui() {
   search_edit_ = new QLineEdit(this);
   search_edit_->setPlaceholderText(QStringLiteral("Filter by filename, variant, or seed…"));
   search_edit_->setClearButtonEnabled(true);
+  search_edit_->setMinimumWidth(80);
+  search_edit_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
   count_label_ = new QLabel(this);
+  count_label_->setObjectName(QStringLiteral("mutedLabel"));
+  count_label_->setWordWrap(true);
+  count_label_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+  count_label_->setMinimumWidth(72);
   auto* smaller = new QToolButton(this);
   smaller->setText(QStringLiteral("−"));
   auto* larger = new QToolButton(this);
@@ -202,9 +239,15 @@ void ReviewWidget::build_ui() {
   thumb_slider_->setRange(kThumbMin, kThumbMax);
   thumb_slider_->setValue(thumb_px_);
   thumb_slider_->setMaximumWidth(160);
+  thumb_slider_->setMinimumWidth(72);
+  thumb_slider_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
   auto* mark_folder = new QPushButton(QStringLiteral("Mark folder read"), this);
   auto* reload = new QPushButton(QStringLiteral("↻ Reload"), this);
+  reload->setToolTip(QStringLiteral("Reload this review set (F5)"));
   verdict_combo_ = new QComboBox(this);
+  verdict_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+  verdict_combo_->setMinimumContentsLength(8);
+  verdict_combo_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
   for (VerdictFilter vf : {VerdictFilter::All, VerdictFilter::Keep, VerdictFilter::Maybe,
                            VerdictFilter::Reject, VerdictFilter::Unrated}) {
     verdict_combo_->addItem(QString::fromStdString(verdict_filter_label(vf)),
@@ -214,12 +257,14 @@ void ReviewWidget::build_ui() {
   tag_edit_->setPlaceholderText(QStringLiteral("Filter by tag…"));
   tag_edit_->setClearButtonEnabled(true);
   tag_edit_->setMaximumWidth(160);
+  tag_edit_->setMinimumWidth(72);
+  tag_edit_->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
   mark_shown_btn_ = new QPushButton(QStringLiteral("Mark shown read"), this);
-  toolbar->addWidget(unreviewed_check_);
-  toolbar->addWidget(verdict_combo_);
-  toolbar->addWidget(tag_edit_);
-  toolbar->addWidget(include_sub_check_);
-  toolbar->addWidget(search_edit_, /*stretch*/ 1);
+  filters->addWidget(unreviewed_check_);
+  filters->addWidget(verdict_combo_);
+  filters->addWidget(tag_edit_);
+  filters->addWidget(include_sub_check_);
+  filters->addWidget(search_edit_, /*stretch*/ 1);
   toolbar->addWidget(count_label_);
   toolbar->addWidget(smaller);
   toolbar->addWidget(thumb_slider_);
@@ -227,7 +272,14 @@ void ReviewWidget::build_ui() {
   toolbar->addWidget(mark_folder);
   toolbar->addWidget(mark_shown_btn_);
   toolbar->addWidget(reload);
+  header->addLayout(filters);
   header->addLayout(toolbar);
+  keyboard_hint_ = new QLabel(qstr(review_keyboard_hint()), this);
+  keyboard_hint_->setObjectName(QStringLiteral("mutedLabel"));
+  keyboard_hint_->setWordWrap(true);
+  keyboard_hint_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+  header->addWidget(keyboard_hint_);
+  update_position_readout();
   root->addLayout(header);
 
   auto* splitter = new QSplitter(Qt::Horizontal, this);
@@ -250,6 +302,8 @@ void ReviewWidget::build_ui() {
   right_layout->addWidget(grid_scroll_, /*stretch*/ 1);
   viewer_ = new QWidget(right);
   viewer_title_ = new QLabel(viewer_);
+  viewer_title_->setWordWrap(true);
+  viewer_title_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   auto* viewer_toolbar = new QHBoxLayout();
   auto* prev = new QPushButton(QStringLiteral("← Previous"), viewer_);
   auto* next = new QPushButton(QStringLiteral("Next →"), viewer_);
@@ -267,7 +321,13 @@ void ReviewWidget::build_ui() {
   viewer_image_ = new QLabel(viewer_);
   viewer_image_->setMinimumHeight(280);
   viewer_image_->setAlignment(Qt::AlignCenter);
-  viewer_image_->setStyleSheet(QStringLiteral("background: #090605; color: #b0a090;"));
+  viewer_image_->setAutoFillBackground(true);
+  {
+    QPalette pal = viewer_image_->palette();
+    pal.setColor(QPalette::Window, QColor(9, 6, 5));
+    pal.setColor(QPalette::WindowText, pal.color(QPalette::PlaceholderText));
+    viewer_image_->setPalette(pal);
+  }
   // #224: page 0 = image/model label, page 1 = embedded clips + blind compare.
   viewer_stack_ = new QStackedWidget(viewer_);
   viewer_stack_->addWidget(viewer_image_);
@@ -314,6 +374,9 @@ void ReviewWidget::build_ui() {
   submit_row->addWidget(reject);
   submit_row->addStretch(1);
   last_verdict_label_ = new QLabel(viewer_);
+  last_verdict_label_->setObjectName(QStringLiteral("mutedLabel"));
+  last_verdict_label_->setWordWrap(true);
+  last_verdict_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   record_view_ = new QPlainTextEdit(viewer_);
   record_view_->setReadOnly(true);
   record_view_->setMaximumHeight(180);
@@ -510,6 +573,7 @@ void ReviewWidget::build_ui() {
       score_buttons_[i]->setChecked(was);
     });
   }
+  watch_keys(this);
 }
 
 // ---------------------------------------------------------------------------
@@ -732,10 +796,9 @@ void ReviewWidget::refresh_listing() {
     for (GridItem& item : rows) {
       if (seen_local_.count(seen_key_of(item))) item.seen = true;
     }
+    listing_truncated_ = truncated;
     items_ = std::move(rows);
     apply_filter_and_rebuild();
-    count_label_->setText(truncated ? QStringLiteral("(list truncated)")
-                                    : QStringLiteral("%1 items").arg(static_cast<int>(items_.size())));
     rebuild_folder_tree_with(dirs);
     // #240: "Include subfolders" expands the folder BFS-style (web parity:
     // <= 4 levels, <= 500 files), which is also the large-library view.
@@ -864,7 +927,6 @@ void ReviewWidget::expand_subfolders_bfs(std::vector<std::string> top_subs, int 
         items_.push_back(std::move(item));
       }
       apply_filter_and_rebuild();
-      count_label_->setText(QStringLiteral("%1 items").arg(static_cast<int>(items_.size())));
       return;
     }
     std::vector<Pending> batch;
@@ -1240,10 +1302,7 @@ void ReviewWidget::rebuild_type_tabs() {
   if (auto* box = qobject_cast<QBoxLayout*>(layout)) box->addStretch(1);
 }
 
-void ReviewWidget::rebuild_breadcrumbs() {
-  // The folder tree covers navigation; breadcrumbs stay in the header label.
-  count_label_->setToolTip(dir_.empty() ? QStringLiteral("/root") : qstr("/" + dir_));
-}
+void ReviewWidget::rebuild_breadcrumbs() { update_position_readout(); }
 
 // ---------------------------------------------------------------------------
 // Grid and filtering
@@ -1354,13 +1413,17 @@ void ReviewWidget::open_item(const std::string& key) {
 }
 
 void ReviewWidget::close_item() {
+  const bool was_open = !open_key_.empty();
   open_key_.clear();
+  compare_key_.clear();
 #if RP_REVIEW_CLIP_PLAYERS
   if (primary_clip_) primary_clip_->pause_playback();
   if (compare_clip_) compare_clip_->pause_playback();
 #endif
   if (meta_panel_) meta_panel_->clear();
   if (viewer_) viewer_->setVisible(false);
+  update_position_readout();
+  if (was_open) rebuild_grid();
 }
 
 void ReviewWidget::step_open(int delta) {
@@ -1645,7 +1708,107 @@ void ReviewWidget::submit_verdict(const std::string& verdict) {
             });
 }
 
+QString ReviewWidget::position_text() const {
+  return count_label_ ? count_label_->text() : QString();
+}
+
+QString ReviewWidget::keyboard_hint_text() const {
+  return keyboard_hint_ ? keyboard_hint_->text() : QString();
+}
+
+void ReviewWidget::update_position_readout() {
+  if (!count_label_) return;
+  const int total = static_cast<int>(filtered_.size());
+  const int index = review_selection_index(filtered_, open_key_);
+  QString text = qstr(format_review_position(index, total));
+  if (listing_truncated_) text += QStringLiteral(" · list truncated");
+  count_label_->setText(text);
+  QString tip = dir_.empty() ? QStringLiteral("/root") : qstr("/" + dir_);
+  tip += QStringLiteral("\nPosition in this review set");
+  if (listing_truncated_) tip += QStringLiteral("\nListing truncated");
+  count_label_->setToolTip(tip);
+}
+
+void ReviewWidget::show_grid_items(std::vector<GridItem> items) {
+  ++listing_generation_;
+  listing_truncated_ = false;
+  items_ = std::move(items);
+  open_key_.clear();
+  compare_key_.clear();
+  if (meta_panel_) meta_panel_->clear();
+  if (viewer_) viewer_->setVisible(false);
+  apply_filter_and_rebuild();
+}
+
+void ReviewWidget::open_filtered_index(int index_1based) {
+  if (index_1based < 1 || index_1based > static_cast<int>(filtered_.size())) return;
+  open_item(item_key(filtered_[static_cast<std::size_t>(index_1based - 1)]));
+}
+
+QSize ReviewWidget::minimumSizeHint() const {
+  QSize hint = QWidget::minimumSizeHint();
+  constexpr int kMaxWidth = 1040;
+  if (hint.width() > kMaxWidth) hint.setWidth(kMaxWidth);
+  return hint;
+}
+
+void ReviewWidget::watch_keys(QWidget* root) {
+  if (!root) return;
+  root->installEventFilter(this);
+  const auto kids = root->children();
+  for (QObject* child : kids) {
+    if (auto* widget = qobject_cast<QWidget*>(child)) watch_keys(widget);
+  }
+}
+
+bool ReviewWidget::defer_escape(QWidget* target) {
+  if (QApplication::activePopupWidget() != nullptr) return false;
+  QWidget* field = nullptr;
+  if (escape_leaves(target)) field = target;
+  else if (escape_leaves(focusWidget())) field = focusWidget();
+  if (!field || field == this) return false;
+  field->clearFocus();
+  return true;
+}
+
+bool ReviewWidget::eventFilter(QObject* watched, QEvent* event) {
+  if (event->type() == QEvent::ChildAdded) {
+    auto* child_event = static_cast<QChildEvent*>(event);
+    if (auto* child = qobject_cast<QWidget*>(child_event->child())) watch_keys(child);
+    return false;
+  }
+  if (event->type() != QEvent::KeyPress) return false;
+  auto* widget = qobject_cast<QWidget*>(watched);
+  if (!widget || (widget != this && !isAncestorOf(widget))) return false;
+  auto* key_event = static_cast<QKeyEvent*>(event);
+  if (key_event->key() == Qt::Key_F5 && key_event->modifiers() == Qt::NoModifier) {
+    if (!key_event->isAutoRepeat()) on_reload();
+    return true;
+  }
+  if (key_event->key() == Qt::Key_Escape && key_event->modifiers() == Qt::NoModifier) {
+    if (key_event->isAutoRepeat()) return true;
+    if (defer_escape(widget)) return true;
+  }
+  return false;
+}
+
 void ReviewWidget::keyPressEvent(QKeyEvent* event) {
+  if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier) {
+    // One press, one dismiss: leave a popup, combo, or text field before Close.
+    // Close does not post a verdict. Auto-repeat must not skip that step.
+    if (event->isAutoRepeat()) {
+      event->accept();
+      return;
+    }
+    if (QApplication::activePopupWidget() != nullptr) {
+      QWidget::keyPressEvent(event);
+      return;
+    }
+    if (defer_escape(focusWidget())) {
+      event->accept();
+      return;
+    }
+  }
   // Text edits keep their keys; the web flow only handles bare shortcuts.
   if (qobject_cast<QLineEdit*>(focusWidget()) || qobject_cast<QPlainTextEdit*>(focusWidget()) ||
       qobject_cast<QTextEdit*>(focusWidget())) {
@@ -1721,6 +1884,13 @@ void ReviewScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 }
 
 void ReviewScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
+  // The shell's F5 calls on_activated with an empty param map. That must reload
+  // the set already on screen. apply_nav() would clear the folder and the open
+  // item. Deep links still carry params and are applied as navigation.
+  if (request.params.empty()) {
+    widget_.reload_now();
+    return;
+  }
   std::string hash = "#/" + request.screen_id;
   bool first = true;
   for (const auto& [key, value] : request.params) {
@@ -1755,7 +1925,8 @@ std::vector<rp::dashboard::ShortcutHint> ReviewScreen::shortcuts() const {
       {"f", "Toggle 100% / fit zoom", "Viewer"},
       {"+ / -", "Zoom in / zoom out", "Viewer"},
       {"0", "Reset zoom to fit", "Viewer"},
-      {"Esc", "Close open item viewer", "Viewer"},
+      {"Esc", "Leave a text field, then close the open item", "Viewer"},
+      {"F5", "Reload the current review set", "Viewer"},
   };
 }
 #endif

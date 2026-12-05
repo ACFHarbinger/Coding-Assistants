@@ -648,6 +648,28 @@ std::optional<ReviewAction> review_action_for_key(const std::string& key_text, b
   return std::nullopt;
 }
 
+int review_selection_index(const std::vector<GridItem>& items, const std::string& key) {
+  if (key.empty()) return 0;
+  for (std::size_t i = 0; i < items.size(); ++i) {
+    if (item_key(items[i]) == key) return static_cast<int>(i) + 1;
+  }
+  return 0;
+}
+
+std::string format_review_position(int index_1based, int total) {
+  if (total < 0) total = 0;
+  if (index_1based < 0) index_1based = 0;
+  if (index_1based > total) index_1based = total;
+  return std::to_string(index_1based) + " of " + std::to_string(total);
+}
+
+std::string review_keyboard_hint() {
+  // Keys match review_action_for_key (Left/Right, Esc, F, +/=, -/_, 0, K/M/R)
+  // plus F5 reload, which the widget handles and is not a verdict.
+  return "Left/Right previous/next · K keep · M maybe · R reject · F zoom · +/- zoom · 0 fit · "
+         "Esc close · F5 reload";
+}
+
 std::string size_text(long long bytes) {
   if (bytes >= 1000000) {
     const double mb = static_cast<double>(bytes) / 1000000.0;
