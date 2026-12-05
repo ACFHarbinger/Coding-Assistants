@@ -8,6 +8,9 @@
 //      displays the per-building missing-model placeholder while keeping sibling models clickable.
 //   4. Regions with zero models still render the clean empty placeholder.
 //   5. Orbit/zoom/reset, Moonlit/Warm Salon/Clay lighting presets, wireframe, and clean close work.
+//   6. Camera view presets (Iso/Front/Back/Left/Right/Top) snap yaw/pitch, prev/next steps the
+//      visible list, the sidebar filter narrows cards, the info panel collapses, and reload
+//      re-scans the region GLBs.
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -313,6 +316,87 @@ int main(int argc, char** argv) {
   viewer->set_wireframe_enabled(false);
   viewer->reset_camera();
   QCoreApplication::processEvents();
+
+  // U4: six camera presets snap yaw/pitch while reduced motion is on.
+  viewer->set_reduced_motion(true);
+  const double iso_yaw = viewer->camera().default_yaw_deg;
+  const double iso_pitch = viewer->camera().default_pitch_deg;
+  auto expect_view = [&](ab::CameraViewPreset preset, double yaw, double pitch) {
+    viewer->set_camera_view_preset(preset);
+    QCoreApplication::processEvents();
+    EXPECT(std::abs(viewer->camera().yaw_deg - yaw) < 1e-6);
+    EXPECT(std::abs(viewer->camera().pitch_deg - pitch) < 1e-6);
+  };
+  expect_view(ab::CameraViewPreset::Front, 0.0, 0.0);
+  expect_view(ab::CameraViewPreset::Right, 90.0, 0.0);
+  expect_view(ab::CameraViewPreset::Back, 180.0, 0.0);
+  expect_view(ab::CameraViewPreset::Left, -90.0, 0.0);
+  expect_view(ab::CameraViewPreset::Top, 0.0, ab::TurntableCamera3D::kMaxPitchDeg);
+  expect_view(ab::CameraViewPreset::Iso, iso_yaw, iso_pitch);
+
+  // Prev/next walks the visible sidebar list and wraps at the ends.
+  EXPECT(viewer->active_building_id() == QStringLiteral("academy_courtyard"));
+  EXPECT(viewer->visible_building_card_count() == 3);
+  EXPECT(!viewer->step_building(0));
+  EXPECT(viewer->step_building(+1));
+  EXPECT(viewer->active_building_id() == QStringLiteral("academy_halls"));
+  EXPECT(!viewer->has_active_model());
+  EXPECT(viewer->step_building(+1));
+  EXPECT(viewer->active_building_id() == QStringLiteral("velvet_salon"));
+  EXPECT(viewer->has_active_model());
+  EXPECT(viewer->step_building(-1));
+  EXPECT(viewer->active_building_id() == QStringLiteral("academy_halls"));
+  EXPECT(viewer->step_building(-1));
+  EXPECT(viewer->active_building_id() == QStringLiteral("academy_courtyard"));
+  EXPECT(viewer->step_building(-1));
+  EXPECT(viewer->active_building_id() == QStringLiteral("velvet_salon"));
+  EXPECT(viewer->step_building(+1));
+  EXPECT(viewer->active_building_id() == QStringLiteral("academy_courtyard"));
+
+  // Sidebar filter narrows the cards. Prev/next then walks only the matches.
+  viewer->set_building_filter(QStringLiteral("  VELVET  "));
+  EXPECT(viewer->building_filter() == QStringLiteral("  VELVET  "));
+  EXPECT(viewer->visible_building_card_count() == 1);
+  EXPECT(viewer->active_building_id() == QStringLiteral("academy_courtyard"));
+  EXPECT(viewer->step_building(+1));
+  EXPECT(viewer->active_building_id() == QStringLiteral("velvet_salon"));
+  EXPECT(!viewer->step_building(+1));
+  EXPECT(!viewer->step_building(-1));
+  EXPECT(viewer->active_building_id() == QStringLiteral("velvet_salon"));
+  viewer->set_building_filter(QStringLiteral("no-such-building"));
+  EXPECT(viewer->visible_building_card_count() == 0);
+  EXPECT(!viewer->step_building(+1));
+  EXPECT(!viewer->step_building(-1));
+  viewer->set_building_filter(QString());
+  EXPECT(viewer->building_filter().isEmpty());
+  EXPECT(viewer->visible_building_card_count() == 3);
+
+  // Info panel collapses and expands again.
+  EXPECT(viewer->is_info_panel_visible());
+  viewer->set_info_panel_visible(false);
+  EXPECT(!viewer->is_info_panel_visible());
+  viewer->set_info_panel_visible(true);
+  EXPECT(viewer->is_info_panel_visible());
+
+  // Reload re-scans the region, keeps the active building, and sees a new GLB
+  // plus a replaced mesh for the building that was already open.
+  EXPECT(viewer->select_building(QStringLiteral("academy_courtyard")));
+  const auto courtyard_glb = reg_dir / "academy_courtyard.glb";
+  const int probe_before = ab::probe_gltf_file(courtyard_glb).triangle_count;
+  EXPECT(viewer->model_info().triangles == probe_before);
+  const auto size_before = viewer->catalog().buildings.size();
+  EXPECT(ab::write_architectural_test_glb(reg_dir / "u4_reload_annex.glb", 2, &glb_err));
+  EXPECT(ab::write_architectural_test_glb(courtyard_glb, 4, &glb_err));
+  const int probe_after = ab::probe_gltf_file(courtyard_glb).triangle_count;
+  EXPECT(probe_after > 0 && probe_after != probe_before);
+  EXPECT(viewer->reload_current_region());
+  QCoreApplication::processEvents();
+  EXPECT(viewer->active_building_id() == QStringLiteral("academy_courtyard"));
+  EXPECT(viewer->has_active_model());
+  EXPECT(viewer->catalog().buildings.size() == size_before + 1);
+  EXPECT(ab::find_building_index(viewer->catalog(), "u4_reload_annex") >= 0);
+  EXPECT(viewer->model_info().triangles == probe_after);
+  EXPECT(viewer->visible_building_card_count() == static_cast<int>(size_before + 1));
 
   // Open on a building in an empty/inferred region (`sovereign_sanctum` / `sanctum_citadel`) ->
   // shows inferred/drafted confidence + clean missing-model placeholder naming `sanctum_citadel.glb`.

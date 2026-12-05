@@ -21,6 +21,7 @@
 
 class QFrame;
 class QLabel;
+class QLineEdit;
 class QPushButton;
 class QQuickWidget;
 class QVBoxLayout;
@@ -78,11 +79,13 @@ class BuildingViewerController : public QObject {
  public:
   explicit BuildingViewerController(QObject* parent = nullptr);
 
-  void load_local_model(const std::filesystem::path& file_path, const QString& expected_hint);
+  void load_local_model(const std::filesystem::path& file_path, const QString& expected_hint,
+                        bool force_reload = false);
   void set_empty_placeholder(const QString& headline, const QString& expected_hint,
                              const QString& status_note);
 
   void set_lighting_preset(LightingPreset preset);
+  void set_camera_view_preset(CameraViewPreset preset);
   void set_wireframe_enabled(bool enabled);
   void set_reduced_motion(bool reduced);
   void set_auto_rotate(bool enabled);
@@ -109,6 +112,7 @@ class BuildingViewerController : public QObject {
   QString model_error() const { return model_error_; }
   int lighting_preset_int() const { return static_cast<int>(preset_); }
   LightingPreset lighting_preset() const { return preset_; }
+  int active_view_preset_int() const { return active_view_preset_; }
   bool wireframe_enabled() const { return wireframe_enabled_; }
   bool clay_override() const { return preset_ == LightingPreset::Clay; }
   bool reduced_motion() const { return reduced_motion_; }
@@ -126,11 +130,13 @@ class BuildingViewerController : public QObject {
   void model_changed();
   void shading_changed();
   void motion_changed();
+  void view_preset_changed();
   void load_finished(bool ok, const QString& error);
 
  private:
   void start_fly_to(const TurntableCamera3D& destination);
   void on_anim_tick();
+  void set_active_view_preset_int(int next);
 
   // Turntable speed (deg/s) and the ease-in after it starts, so it never jumps.
   static constexpr double kTurntableDegPerSec = 9.0;
@@ -150,6 +156,7 @@ class BuildingViewerController : public QObject {
   bool model_loaded_ = false;
   QString model_error_;
   LightingPreset preset_ = LightingPreset::Dusk;
+  int active_view_preset_ = static_cast<int>(CameraViewPreset::Iso);
   bool wireframe_enabled_ = false;
   bool reduced_motion_ = false;
   bool auto_rotate_ = false;
@@ -198,15 +205,28 @@ class AtlasBuildingViewerWindow : public QWidget {
   // Selects one building from the loaded region catalog (or enters empty placeholder).
   bool select_building(const QString& building_id);
 
+  // Re-scans the current region's GLBs on disk and re-selects the active building,
+  // forcing a fresh reload even if the same file path was already loaded.
+  bool reload_current_region();
+
+  // Steps selection by `delta` (+1 next / -1 previous) across currently visible buildings.
+  bool step_building(int delta);
+
   // Directly loads a single local `.glb`/`.gltf` file (validated local-only).
   bool load_local_file(const std::filesystem::path& file_path, const QString& title = {},
                        ProvenanceKind provenance = ProvenanceKind::NcInternalOnly);
 
   void set_lighting_preset(LightingPreset preset);
+  void set_camera_view_preset(CameraViewPreset preset);
   void set_wireframe_enabled(bool enabled);
   void set_reduced_motion(bool reduced);
   void set_auto_rotate(bool enabled);
   void reset_camera();
+  void set_info_panel_visible(bool visible);
+  bool is_info_panel_visible() const;
+  void set_building_filter(const QString& text);
+  QString building_filter() const;
+  int visible_building_card_count() const { return visible_building_card_count_; }
 
   // Inspection getters for tests and sync checks.
   const RegionBuildingsCatalog& catalog() const { return catalog_; }
@@ -247,6 +267,7 @@ class AtlasBuildingViewerWindow : public QWidget {
  private:
   void build_ui();
   void setup_shortcuts();
+  bool select_building_impl(const QString& building_id, bool force_reload);
   void rebuild_building_cards();
   void sync_controls();
   void update_header_for_selection(const BuildingEntry* entry);
@@ -259,14 +280,19 @@ class AtlasBuildingViewerWindow : public QWidget {
   RegionBuildingsCatalog catalog_;
   QString active_building_id_;
   bool syncing_ui_ = false;
+  bool info_panel_visible_ = true;
+  int visible_building_card_count_ = 0;
 
   BuildingViewerController* controller_ = nullptr;
   QQuickWidget* quick_widget_ = nullptr;
 
   // Left region buildings sidebar.
   QLabel* region_title_lbl_ = nullptr;
+  QPushButton* prev_building_btn_ = nullptr;
+  QPushButton* next_building_btn_ = nullptr;
   QLabel* placement_chip_ = nullptr;
   QLabel* coord_chip_ = nullptr;
+  QLineEdit* filter_edit_ = nullptr;
   QVBoxLayout* cards_layout_ = nullptr;
 
   // Viewport header & toolbar.
@@ -280,9 +306,17 @@ class AtlasBuildingViewerWindow : public QWidget {
   QPushButton* warm_btn_ = nullptr;
   QPushButton* clay_btn_ = nullptr;
   QPushButton* wire_btn_ = nullptr;
+  QPushButton* reload_btn_ = nullptr;
   QPushButton* reset_btn_ = nullptr;
   QPushButton* rotate_btn_ = nullptr;
   QPushButton* motion_btn_ = nullptr;
+  QPushButton* info_btn_ = nullptr;
+  QPushButton* cam_iso_btn_ = nullptr;
+  QPushButton* cam_front_btn_ = nullptr;
+  QPushButton* cam_right_btn_ = nullptr;
+  QPushButton* cam_back_btn_ = nullptr;
+  QPushButton* cam_left_btn_ = nullptr;
+  QPushButton* cam_top_btn_ = nullptr;
 
   // Info panel.
   QFrame* info_panel_ = nullptr;

@@ -296,6 +296,76 @@ std::string lighting_preset_label(LightingPreset preset) {
   return "Moonlit";
 }
 
+CameraAngles camera_view_preset_angles(CameraViewPreset preset) {
+  switch (preset) {
+    case CameraViewPreset::Iso:
+      return {32.0, 22.0};
+    case CameraViewPreset::Front:
+      return {0.0, 0.0};
+    case CameraViewPreset::Back:
+      return {180.0, 0.0};
+    case CameraViewPreset::Left:
+      return {-90.0, 0.0};
+    case CameraViewPreset::Right:
+      return {90.0, 0.0};
+    case CameraViewPreset::Top:
+      return {0.0, TurntableCamera3D::kMaxPitchDeg};
+  }
+  return {32.0, 22.0};
+}
+
+std::string camera_view_preset_label(CameraViewPreset preset) {
+  switch (preset) {
+    case CameraViewPreset::Iso:
+      return "Iso";
+    case CameraViewPreset::Front:
+      return "Front";
+    case CameraViewPreset::Back:
+      return "Back";
+    case CameraViewPreset::Left:
+      return "Left";
+    case CameraViewPreset::Right:
+      return "Right";
+    case CameraViewPreset::Top:
+      return "Top";
+  }
+  return "Iso";
+}
+
+bool matches_building_filter(const BuildingEntry& entry, std::string_view query) {
+  std::size_t start = 0;
+  while (start < query.size() && std::isspace(static_cast<unsigned char>(query[start]))) {
+    ++start;
+  }
+  std::size_t end = query.size();
+  while (end > start && std::isspace(static_cast<unsigned char>(query[end - 1]))) {
+    --end;
+  }
+  if (start >= end) return true;
+
+  const std::string needle = to_lower(query.substr(start, end - start));
+  if (to_lower(entry.title).find(needle) != std::string::npos) return true;
+  if (to_lower(entry.id).find(needle) != std::string::npos) return true;
+  if (!entry.kind.empty() && to_lower(entry.kind).find(needle) != std::string::npos) return true;
+  if (!entry.file_path.empty() &&
+      to_lower(entry.file_path.filename().string()).find(needle) != std::string::npos) {
+    return true;
+  }
+  return false;
+}
+
+std::vector<int> filter_building_indices(const RegionBuildingsCatalog& catalog,
+                                         std::string_view query) {
+  std::vector<int> indices;
+  indices.reserve(catalog.buildings.size());
+  for (std::size_t i = 0; i < catalog.buildings.size(); ++i) {
+    if (matches_building_filter(catalog.buildings[i], query)) {
+      indices.push_back(static_cast<int>(i));
+    }
+  }
+  return indices;
+}
+
 std::string display_building_confidence(std::string_view raw_confidence) {
   const std::string c = to_lower(raw_confidence);
   if (c == "overseer") return "Overseer";
@@ -805,6 +875,17 @@ void TurntableCamera3D::reset() {
   pitch_deg = default_pitch_deg;
   distance = default_distance;
   target = default_target;
+}
+
+void TurntableCamera3D::apply_view_preset(CameraViewPreset preset) {
+  if (preset == CameraViewPreset::Iso) {
+    yaw_deg = default_yaw_deg;
+    pitch_deg = default_pitch_deg;
+    return;
+  }
+  const CameraAngles angles = camera_view_preset_angles(preset);
+  yaw_deg = wrap_angle_deg(angles.yaw_deg);
+  pitch_deg = std::clamp(angles.pitch_deg, kMinPitchDeg, kMaxPitchDeg);
 }
 
 void TurntableCamera3D::orbit_by(double delta_yaw_deg, double delta_pitch_deg) {
