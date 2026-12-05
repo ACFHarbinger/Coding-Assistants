@@ -1,14 +1,13 @@
-import { open } from "@tauri-apps/plugin-dialog";
 import { useState } from "react";
 import { invoke } from "../../lib/tauri";
 import { ModelSelect } from "./config/ModelSelect";
 import WorkSessionSection from "./config/WorkSessionSection";
 import DetectedProcessesSection from "./config/DetectedProcessesSection";
 import WorkspaceRootSection from "./config/WorkspaceRootSection";
+import McpExternalConfigSection from "./config/McpExternalConfigSection";
 import type { AgentConfig, AgentResources, DetectedProcess, ModelConfig, RoleConfig, TeamMember, WorkSession } from "./config/types";
 import { processTargetId, spawnedRoleTeamMember } from "./config/types";
 import HarnessReadinessPanel from "./harness/HarnessReadinessPanel";
-import { nocPanelStyle } from "../common/telemetry/panel";
 import { NOC_SURFACES } from "../common/telemetry/tokens";
 
 export type { AgentConfig, AgentResources, DetectedProcess, ModelConfig, RoleConfig, TeamMember, WorkSession } from "./config/types";
@@ -58,34 +57,7 @@ export default function ConfigPanel({
   const [workSessionName, setWorkSessionName] = useState("");
   const [creatingWorkSession, setCreatingWorkSession] = useState(false);
   const [sessionError, setSessionError] = useState("");
-  const [externalConfigPath, setExternalConfigPath] = useState("");
   const [workspaceNotice, setWorkspaceNotice] = useState("");
-  const [loadingConfig, setLoadingConfig] = useState(false);
-
-  const loadConfigFromPath = async (inputPath: string) => {
-    const trimmed = inputPath.trim();
-    if (!trimmed || loadingConfig) return;
-    setLoadingConfig(true);
-    try {
-      let resolvedPath = trimmed;
-      if (
-        !trimmed.startsWith("/") &&
-        !trimmed.startsWith("~") &&
-        !/^[a-zA-Z]:[/\\]/.test(trimmed) &&
-        config.work_dir
-      ) {
-        resolvedPath = `${config.work_dir.replace(/\/+$/, "")}/${trimmed.replace(/^\/+/, "")}`;
-      }
-      const content = await invoke<string>("read_file_absolute", { path: resolvedPath });
-      setConfig(prev => ({ ...prev, mcp_config: content }));
-      setExternalConfigPath(trimmed);
-    } catch (err) {
-      console.error("Failed to load config from path", err);
-      alert(`Failed to load config from ${trimmed}: ${err}`);
-    } finally {
-      setLoadingConfig(false);
-    }
-  };
 
   const createWorkSession = async () => {
     const trimmed = workSessionName.trim();
@@ -353,118 +325,11 @@ export default function ConfigPanel({
           <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Add New Role</span>
         </div>
 
-        <div style={{ ...nocPanelStyle, gridColumn: '1 / -1' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <label className="label" style={{ margin: 0, fontWeight: 700, color: NOC_SURFACES.textPrimary }}>MCP Configuration (JSON)</label>
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-              <input
-                style={{ width: '260px', padding: '0.4rem 0.65rem', borderRadius: '6px', background: 'rgba(0,0,0,0.3)', color: 'white', border: '1px solid var(--border-color)', outline: 'none', fontSize: '0.85rem' }}
-                placeholder=".agent/mcp_config.json or ~/path.json"
-                value={externalConfigPath}
-                onChange={e => setExternalConfigPath(e.target.value)}
-                onKeyDown={e => { if (e.key === "Enter") void loadConfigFromPath(externalConfigPath); }}
-              />
-              <button
-                className="btn-secondary"
-                style={{ fontSize: '0.85rem', padding: '0.4rem 0.8rem', marginTop: 0 }}
-                onClick={() => void loadConfigFromPath(externalConfigPath)}
-                disabled={!externalConfigPath.trim() || loadingConfig}
-              >
-                {loadingConfig ? "Loading…" : "Load Path"}
-              </button>
-              <button
-                className="btn-secondary"
-                style={{ fontSize: '0.85rem', padding: '0.4rem 0.8rem', marginTop: 0 }}
-                disabled={loadingConfig}
-                onClick={async () => {
-                  if (loadingConfig) return;
-                  setLoadingConfig(true);
-                  try {
-                    const defaultAgentPath = config.work_dir
-                      ? `${config.work_dir.replace(/\/+$/, "")}/.agent`
-                      : undefined;
-                    const selected = await open({
-                      multiple: false,
-                      defaultPath: defaultAgentPath || config.work_dir || undefined,
-                      filters: [{ name: 'JSON Config', extensions: ['json'] }, { name: 'All Files', extensions: ['*'] }]
-                    });
-                    if (selected) {
-                      const content = await invoke<string>("read_file_absolute", { path: selected as string });
-                      setConfig(prev => ({ ...prev, mcp_config: content }));
-                      setExternalConfigPath(selected as string);
-                    }
-                  } catch (err) {
-                    console.error("Failed to load config", err);
-                    alert("Failed to load config: " + err);
-                  } finally {
-                    setLoadingConfig(false);
-                  }
-                }}
-              >
-                {loadingConfig ? "Loading…" : "Browse…"}
-              </button>
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.65rem', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Quick Presets:</span>
-            <button
-              type="button"
-              className="chip"
-              style={{
-                fontSize: '0.75rem',
-                padding: '0.2rem 0.55rem',
-                borderRadius: '6px',
-                background: 'rgba(255,255,255,0.06)',
-                border: '1px solid var(--border-color)',
-                color: 'var(--text-primary)',
-                cursor: 'pointer',
-              }}
-              onClick={() => void loadConfigFromPath(".agent/mcp_config.json")}
-              title="Load .agent/mcp_config.json from active workspace"
-            >
-              📄 .agent/mcp_config.json
-            </button>
-            <button
-              type="button"
-              className="chip"
-              style={{
-                fontSize: '0.75rem',
-                padding: '0.2rem 0.55rem',
-                borderRadius: '6px',
-                background: 'rgba(255,255,255,0.06)',
-                border: '1px solid var(--border-color)',
-                color: 'var(--text-primary)',
-                cursor: 'pointer',
-              }}
-              onClick={() => void loadConfigFromPath(".agent/mcp.json")}
-              title="Load .agent/mcp.json from active workspace"
-            >
-              📄 .agent/mcp.json
-            </button>
-          </div>
-          <textarea
-            value={config.mcp_config}
-            onChange={(e) => setConfig({ ...config, mcp_config: e.target.value })}
-            placeholder="Paste mcp_servers.json content here..."
-            style={{
-              minHeight: '200px',
-              fontFamily: 'var(--font-mono)',
-              fontSize: '0.9rem',
-              lineHeight: '1.5',
-              backgroundColor: 'rgba(0, 0, 0, 0.4)',
-              color: 'var(--text-primary)',
-              border: '1px solid var(--border-color)',
-              borderRadius: '8px',
-              padding: '1rem',
-              width: '100%',
-              resize: 'vertical',
-              outline: 'none',
-              transition: 'border-color 0.2s'
-            }}
-            onFocus={e => e.target.style.borderColor = 'var(--primary)'}
-            onBlur={e => e.target.style.borderColor = 'var(--border-color)'}
-          />
-        </div>
+        <McpExternalConfigSection
+          workDir={config.work_dir}
+          mcpConfig={config.mcp_config}
+          onMcpConfigChange={(mcpConfig) => setConfig((prev) => ({ ...prev, mcp_config: mcpConfig }))}
+        />
       </div>
     </div>
   );

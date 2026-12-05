@@ -184,6 +184,14 @@ async fn read_file_absolute(path: String) -> Result<String, String> {
         .map_err(|e| e.to_string())
 }
 
+/// JSON configs inside `{work_dir}/.agent`, including hidden file names.
+/// The native portal file chooser cannot show that directory.
+#[tauri::command]
+async fn list_agent_config_files(work_dir: String) -> Result<Vec<String>, String> {
+    let expanded = core::workspace::expand_tilde(&work_dir);
+    core::hidden_path::list_agent_config_files(&expanded.to_string_lossy())
+}
+
 #[tauri::command]
 async fn validate_workspace_path(
     path: String,
