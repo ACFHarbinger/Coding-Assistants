@@ -7,12 +7,14 @@
 #include <QGroupBox>
 #include <QGuiApplication>
 #include <QHBoxLayout>
+#include <QKeySequence>
 #include <QLineEdit>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QPlainTextEdit>
 #include <QRadioButton>
 #include <QSet>
+#include <QShortcut>
 #include <QTextBrowser>
 #include <QTimer>
 #include <QUrl>
@@ -140,7 +142,7 @@ NoteReaderWidget::NoteReaderWidget(const Task& task,
   missing_label_ = new QLabel(this);
   missing_label_->setStyleSheet("color: #f39c12;");
   status_label_ = new QLabel(status_text_, this);
-  status_label_->setStyleSheet("color: #8f9bb3;");
+  status_label_->setObjectName("mutedLabel");
   copy_btn_ = new QPushButton("Copy answers", this);
   edit_btn_ = new QPushButton("Edit answers", this);
   submit_btn_ = new QPushButton("Submit answers", this);
@@ -280,13 +282,13 @@ void NoteReaderWidget::rebuild() {
                              .arg(QString::fromStdString(question_kind_label(q.type)))
                              .arg(q.required ? " · Required" : " · Optional");
     auto* meta_lbl = new QLabel(meta, box);
-    meta_lbl->setStyleSheet("color: #8f9bb3; font-size: 11px;");
+    meta_lbl->setObjectName("mutedLabel");
     ql->addWidget(meta_lbl);
 
     if (!q.hint.empty()) {
       auto* hint_lbl = new QLabel(QString::fromStdString(q.hint), box);
       hint_lbl->setWordWrap(true);
-      hint_lbl->setStyleSheet("color: #9aa7bd;");
+      hint_lbl->setObjectName("mutedLabel");
       ql->addWidget(hint_lbl);
     }
 
@@ -420,7 +422,7 @@ void NoteReaderWidget::rebuild() {
         auto* row = new QHBoxLayout();
         if (!q.low_label.empty()) {
           auto* lo = new QLabel(QString::fromStdString(q.low_label), box);
-          lo->setStyleSheet("color: #8f9bb3;");
+          lo->setObjectName("mutedLabel");
           row->addWidget(lo);
         }
         auto* grp = new QButtonGroup(box);
@@ -435,7 +437,7 @@ void NoteReaderWidget::rebuild() {
         }
         if (!q.high_label.empty()) {
           auto* hi = new QLabel(QString::fromStdString(q.high_label), box);
-          hi->setStyleSheet("color: #8f9bb3;");
+          hi->setObjectName("mutedLabel");
           row->addWidget(hi);
         }
         row->addStretch(1);
@@ -566,8 +568,9 @@ void TasksWidget::build_ui() {
   auto* header = new QHBoxLayout();
   auto* title = new QLabel("<b>Tasks</b>", this);
   summary_badge_ = new QLabel("0 pending · 0 open · 0 unread", this);
-  summary_badge_->setStyleSheet("color: #9aa7bd;");
+  summary_badge_->setObjectName("mutedLabel");
   reload_btn_ = new QPushButton("Reload", this);
+  reload_btn_->setToolTip("Reload tasks (F5)");
   mark_all_read_btn_ = new QPushButton("Mark all read", this);
   mark_all_read_btn_->hide();
 
@@ -583,7 +586,7 @@ void TasksWidget::build_ui() {
       "inline ask blocks and submit directly.",
       this);
   subtitle->setWordWrap(true);
-  subtitle->setStyleSheet("color: #8f9bb3;");
+  subtitle->setObjectName("mutedLabel");
   root->addWidget(subtitle);
 
   auto* filter_row = new QHBoxLayout();
@@ -595,6 +598,7 @@ void TasksWidget::build_ui() {
   status_filter_combo_->addItem("Rejected", "rejected");
   unread_only_check_ = new QCheckBox("Unread only", this);
   search_edit_ = new QLineEdit(this);
+  search_edit_->setClearButtonEnabled(true);
   search_edit_->setPlaceholderText("Filter tasks by title, agent, or location…");
   sort_combo_ = new QComboBox(this);
   sort_combo_->addItem("Newest first", "newest");
@@ -607,6 +611,16 @@ void TasksWidget::build_ui() {
   filter_row->addWidget(new QLabel("Sort:", this));
   filter_row->addWidget(sort_combo_);
   root->addLayout(filter_row);
+
+  auto* filter_meta_row = new QHBoxLayout();
+  filter_count_label_ = new QLabel("Showing 0 of 0 tasks", this);
+  filter_count_label_->setObjectName("mutedLabel");
+  reset_filters_btn_ = new QPushButton("Reset filters", this);
+  reset_filters_btn_->hide();
+  filter_meta_row->addWidget(filter_count_label_);
+  filter_meta_row->addWidget(reset_filters_btn_);
+  filter_meta_row->addStretch(1);
+  root->addLayout(filter_meta_row);
 
   restoring_layout_ = true;
   {
@@ -640,8 +654,13 @@ void TasksWidget::build_ui() {
   scroll_->setWidget(cards_host_);
   root->addWidget(scroll_, 1);
 
+  auto* reload_sc = new QShortcut(QKeySequence(Qt::Key_F5), this);
+  reload_sc->setContext(Qt::WidgetWithChildrenShortcut);
+  connect(reload_sc, &QShortcut::activated, this, &TasksWidget::reload);
+
   connect(reload_btn_, &QPushButton::clicked, this, &TasksWidget::reload);
   connect(mark_all_read_btn_, &QPushButton::clicked, this, &TasksWidget::mark_all_read);
+  connect(reset_filters_btn_, &QPushButton::clicked, this, &TasksWidget::reset_filters);
   connect(status_filter_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
     if (!restoring_layout_) {
       rp::dashboard::common::LayoutStore::save_filter_string(
@@ -735,13 +754,12 @@ void TasksWidget::reload() {
       const QString msg = extract_reply_error(reply, body);
       error_label_->setText(msg);
       error_label_->show();
-      // Connection-level failures and 5xx paint the strip; plain 4xx on an
-      // optional resource (e.g. the training dataset browser on a missing
-      // folder) stays a local notice only (#252).
-      if (status == 0 || status >= 500) // Connection-level failures and 5xx paint the strip; plain 4xx on an
- // optional resource stays a local notice only (#252).
- if (status == 0 || status >= 500) status_strip_->set_error(msg);
- emit error_occurred(msg);
+      // Connection-level failures and 5xx paint the strip; plain 4xx stays a
+      // local notice only (#252).
+      if (status == 0 || status >= 500) {
+        status_strip_->set_error(msg);
+      }
+      emit error_occurred(msg);
     }
     reply->deleteLater();
   });
@@ -852,11 +870,13 @@ void TasksWidget::rebuild_cards() {
   }
 
   const auto groups = group_tasks_by_status(filtered_tasks);
+  size_t visible_count = 0;
   for (TaskStatus status : all_task_statuses()) {
     if (status_flt != "all" && QString::fromStdString(to_string(status)) != status_flt) {
       continue;
     }
     const auto& bucket = groups.at(status);
+    visible_count += bucket.size();
     auto* section = new QGroupBox(
         QString("%1 (%2)").arg(QString::fromStdString(status_label(status))).arg(bucket.size()),
         cards_host_);
@@ -865,7 +885,7 @@ void TasksWidget::rebuild_cards() {
 
     if (bucket.empty()) {
       auto* none = new QLabel("None.", section);
-      none->setStyleSheet("color: #8f9bb3;");
+      none->setObjectName("mutedLabel");
       sl->addWidget(none);
     }
 
@@ -892,7 +912,7 @@ void TasksWidget::rebuild_cards() {
                          .arg(QString::fromStdString(task.created_at));
       if (!task.where.empty()) meta += QString(" · %1").arg(QString::fromStdString(task.where));
       auto* meta_lbl = new QLabel(meta, card);
-      meta_lbl->setStyleSheet("color: #8f9bb3; font-size: 11px;");
+      meta_lbl->setObjectName("mutedLabel");
       cl->addWidget(meta_lbl);
 
       if (!task.description.empty()) {
@@ -953,7 +973,7 @@ void TasksWidget::rebuild_cards() {
         for (const auto& it : task.items) parts << QString::fromStdString(it.display_label());
         auto* items_lbl = new QLabel(parts.join(" · "), card);
         items_lbl->setWordWrap(true);
-        items_lbl->setStyleSheet("color: #8f9bb3; font-size: 11px;");
+        items_lbl->setObjectName("mutedLabel");
         cl->addWidget(items_lbl);
       }
 
@@ -1025,7 +1045,7 @@ void TasksWidget::rebuild_cards() {
           hist_lines << line;
         }
         auto* hist_lbl = new QLabel(hist_lines.join("\n"), card);
-        hist_lbl->setStyleSheet("color: #7d8aa3; font-size: 11px;");
+        hist_lbl->setObjectName("mutedLabel");
         hist_lbl->setWordWrap(true);
         cl->addWidget(hist_lbl);
       }
@@ -1036,6 +1056,28 @@ void TasksWidget::rebuild_cards() {
     cards_layout_->addWidget(section);
   }
   cards_layout_->addStretch(1);
+
+  if (filter_count_label_) {
+    filter_count_label_->setText(
+        QString("Showing %1 of %2 tasks").arg(visible_count).arg(list_.tasks.size()));
+  }
+  if (reset_filters_btn_) {
+    const bool filters_active = (status_flt != "all") || unread_only || !query.isEmpty();
+    const bool hides_tasks = visible_count < list_.tasks.size();
+    reset_filters_btn_->setVisible(filters_active || hides_tasks);
+  }
+}
+
+void TasksWidget::reset_filters() {
+  restoring_layout_ = true;
+  if (status_filter_combo_) status_filter_combo_->setCurrentIndex(0);
+  if (unread_only_check_) unread_only_check_->setChecked(false);
+  if (search_edit_) search_edit_->clear();
+  restoring_layout_ = false;
+  rp::dashboard::common::LayoutStore::save_filter_string("tasks", "status", "all");
+  rp::dashboard::common::LayoutStore::save_filter_bool("tasks", "unread_only", false);
+  rp::dashboard::common::LayoutStore::save_filter_string("tasks", "search", "");
+  rebuild_cards();
 }
 
 void TasksWidget::reset_layout_state() {
@@ -1059,6 +1101,12 @@ QString TasksWidget::current_search_filter() const {
 }
 QString TasksWidget::current_sort_order() const {
   return sort_combo_ ? sort_combo_->currentData().toString() : QStringLiteral("newest");
+}
+QString TasksWidget::filtered_count_text() const {
+  return filter_count_label_ ? filter_count_label_->text() : QString();
+}
+bool TasksWidget::is_reset_filters_visible() const {
+  return reset_filters_btn_ && !reset_filters_btn_->isHidden();
 }
 void TasksWidget::set_filters_and_sort(const QString& status, bool unread_only,
                                        const QString& search, const QString& sort_order) {

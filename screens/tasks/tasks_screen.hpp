@@ -102,10 +102,13 @@ class TasksWidget : public QWidget {
   const TaskList& task_list() const { return list_; }
   NoteReaderWidget* open_note_reader(const std::string& task_id) const;
   void reset_layout_state();
+  void reset_filters();
   QString current_status_filter() const;
   bool current_unread_only() const;
   QString current_search_filter() const;
   QString current_sort_order() const;
+  QString filtered_count_text() const;
+  bool is_reset_filters_visible() const;
   void set_filters_and_sort(const QString& status, bool unread_only, const QString& search,
                             const QString& sort_order);
 
@@ -145,6 +148,8 @@ class TasksWidget : public QWidget {
   QCheckBox* unread_only_check_ = nullptr;
   QLineEdit* search_edit_ = nullptr;
   QComboBox* sort_combo_ = nullptr;
+  QLabel* filter_count_label_ = nullptr;
+  QPushButton* reset_filters_btn_ = nullptr;
   bool restoring_layout_ = false;
   QLabel* error_label_ = nullptr;
   QScrollArea* scroll_ = nullptr;

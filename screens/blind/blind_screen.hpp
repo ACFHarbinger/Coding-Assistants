@@ -45,6 +45,11 @@ class BlindWidget : public QWidget {
   void set_reveal(const Reveal& reveal);
   const std::map<std::string, Pick>& picks() const { return picks_; }
   void set_pick(const std::string& pair, const Pick& pick);
+  void select_prev_pair();
+  void select_next_pair();
+  int current_pair_row() const;
+  std::string current_pair_id() const;
+  QString progress_text() const;
   // Action triggers for command palette (#250).
   void trigger_save_draft();
   void trigger_submit();
@@ -54,15 +59,26 @@ class BlindWidget : public QWidget {
   void build_ui();
   void load_info(const std::string& pack);
   void save(bool submit);
+  std::string pair_id_for_item(const QListWidgetItem* item) const;
+  void refresh_pair_item(QListWidgetItem* item);
+  void refresh_all_pair_items();
+  void sync_current_pair_controls();
+  void update_progress();
+  void update_nav_buttons();
+  void set_error_text(const QString& text);
 
   ApiClient* api_ = nullptr;
   std::string pack_;
   PackInfo info_{};
   std::map<std::string, Pick> picks_;
   bool sealed_ = false;
+  bool syncing_pair_ui_ = false;
 
   QComboBox* packs_box_ = nullptr;
   QLineEdit* reviewer_edit_ = nullptr;
+  QPushButton* prev_pair_btn_ = nullptr;
+  QPushButton* next_pair_btn_ = nullptr;
+  QLabel* progress_label_ = nullptr;
   QListWidget* pairs_list_ = nullptr;
   QComboBox* choice_box_ = nullptr;
   QLineEdit* note_edit_ = nullptr;

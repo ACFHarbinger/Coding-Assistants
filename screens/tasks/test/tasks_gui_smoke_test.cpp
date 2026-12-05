@@ -4,6 +4,8 @@
 
 #include <QApplication>
 #include <QEventLoop>
+#include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QTimer>
 
@@ -86,6 +88,85 @@ int main(int argc, char** argv) {
   reader->set_answer_value("q5", AnswerValue::make_scale(4));
   reader->set_answer_value("q6", AnswerValue::make_yesno("yes"));
   expect(reader->current_values().size() == 5, "all 5 required answers recorded in widget");
+
+  // Verify no hardcoded dark-theme muted hexes remain on labels and mutedLabel is used.
+  bool found_muted_label = false;
+  for (auto* lbl : widget->findChildren<QLabel*>()) {
+    const QString ss = lbl->styleSheet();
+    expect(!ss.contains("#8f9bb3", Qt::CaseInsensitive), "no hardcoded #8f9bb3 on labels");
+    expect(!ss.contains("#9aa7bd", Qt::CaseInsensitive), "no hardcoded #9aa7bd on labels");
+    expect(!ss.contains("#7d8aa3", Qt::CaseInsensitive), "no hardcoded #7d8aa3 on labels");
+    if (lbl->objectName() == "mutedLabel") found_muted_label = true;
+  }
+  expect(found_muted_label, "TasksWidget uses theme-aware mutedLabel objectName");
+
+  // Verify search clear button, filtered count readout, and Reset filters behavior.
+  QLineEdit* search_edit = nullptr;
+  for (auto* le : widget->findChildren<QLineEdit*>()) {
+    if (le->placeholderText().contains("Filter tasks", Qt::CaseInsensitive)) {
+      search_edit = le;
+      break;
+    }
+  }
+  expect(search_edit != nullptr && search_edit->isClearButtonEnabled(),
+         "search_edit has clear button enabled");
+
+  const std::string multi_payload = R"json({
+    "unread": 1,
+    "pending": 1,
+    "open": 1,
+    "tasks": [
+      {
+        "id": "11111111111111111111111111111111",
+        "title": "Alpha Pending Task",
+        "description": "Needs review",
+        "where": "Review",
+        "link": "",
+        "created_by": "claude",
+        "created_at": "2026-11-25T13:00:00Z",
+        "status": "pending",
+        "read_at": null,
+        "items": [],
+        "history": []
+      },
+      {
+        "id": "22222222222222222222222222222222",
+        "title": "Beta Done Task",
+        "description": "Completed work",
+        "where": "Atlas",
+        "link": "",
+        "created_by": "gemini",
+        "created_at": "2026-11-25T14:00:00Z",
+        "status": "done",
+        "read_at": "2026-11-25T14:05:00Z",
+        "items": [],
+        "history": []
+      }
+    ]
+  })json";
+  TaskList multi_list;
+  expect(parse_task_list_json(multi_payload, multi_list), "parse multi-task list");
+  widget->reset_filters();
+  widget->set_task_list(multi_list);
+  expect(widget->filtered_count_text() == "Showing 2 of 2 tasks",
+         "filtered count shows 2 of 2 with no filters");
+  expect(!widget->is_reset_filters_visible(),
+         "Reset filters hidden when no filters are active");
+
+  widget->set_filters_and_sort("pending", true, "Alpha", "newest");
+  expect(widget->filtered_count_text() == "Showing 1 of 2 tasks",
+         "filtered count updates to 1 of 2 when filtered");
+  expect(widget->is_reset_filters_visible(),
+         "Reset filters visible when filters hide tasks");
+
+  widget->reset_filters();
+  expect(widget->current_status_filter() == "all", "Reset filters restores status=all");
+  expect(!widget->current_unread_only(), "Reset filters clears unread_only");
+  expect(widget->current_search_filter().isEmpty(), "Reset filters clears search");
+  expect(widget->filtered_count_text() == "Showing 2 of 2 tasks",
+         "Reset filters restores Showing 2 of 2 tasks");
+  expect(!widget->is_reset_filters_visible(),
+         "Reset filters hides again after clearing");
 
   // If RP_TASKS_LIVE_PORT is set, also drive real Qt network reload against live server.
   if (const char* port_env = std::getenv("RP_TASKS_LIVE_PORT"); port_env && *port_env) {
