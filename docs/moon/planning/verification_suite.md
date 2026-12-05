@@ -28,7 +28,10 @@ called.
 
 Known IPC misses are listed in `tools/verify/ipc_baseline.txt`. The check
 fails when a new miss appears, and it fails when a listed name is no longer
-a miss, so the list cannot go stale quietly.
+a miss, so the list cannot go stale quietly. A type argument that spans
+lines (`invoke<{ ... }>\\n("name")`) is still a call: the checker reads
+through that argument, and its self-test fails if an unregistered name
+written that way is ignored.
 
 `just verify` also runs `npm test`. The Verify workflow installs Node and
 runs `npm ci` first, so a failing Vitest suite fails that job.
