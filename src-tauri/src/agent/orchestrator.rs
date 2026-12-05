@@ -4,6 +4,7 @@ use super::periodic_consolidation::maybe_consolidate;
 use super::prompt_builder::construct_prompt;
 use super::suborch;
 use super::task_state::task_mcp_file;
+use super::turn_markers::{self, AskAgent, Continuation};
 pub use super::types::{AgentConfig, AgentEvent, RoleConfig};
 use super::write_bridge::{self, ParseOutcome};
 use crate::client::llm::{LLMClient, ModelConfig};
@@ -297,52 +298,52 @@ impl AgentSystem {
                 ParseOutcome::None => {}
             }
 
-            // Check for [[ASK_USER]]
-            if let Some(pos) = response.find("[[ASK_USER]]") {
-                let question = response[pos + "[[ASK_USER]]".len()..].trim().to_string();
-                let question_text = if question.is_empty() {
-                    "Agent requesting input...".to_string()
-                } else {
-                    question
-                };
+            let suborch_hit = suborch::parse(&response);
+            match turn_markers::continuation(&response, suborch_hit.is_some()) {
+                Continuation::AskUser(question) => {
+                    let question_text = if question.is_empty() {
+                        "Agent requesting input...".to_string()
+                    } else {
+                        question.to_string()
+                    };
 
-                emit_agent(bus, source, "question", question_text.clone());
+                    emit_agent(bus, source, "question", question_text.clone());
 
-                // Wait for input
-                let user_input = match input_rx.recv().await {
-                    Some(input) => input,
-                    None => return Err("User input channel closed".into()),
-                };
+                    // Wait for input
+                    let user_input = match input_rx.recv().await {
+                        Some(input) => input,
+                        None => return Err("User input channel closed".into()),
+                    };
 
-                emit_agent(bus, "User", "input", user_input.clone());
+                    emit_agent(bus, "User", "input", user_input.clone());
 
-                history.push_str("\n\nAgent: ");
-                history.push_str(&response);
-                history.push_str("\n\nUser: ");
-                history.push_str(&user_input);
-
-                // Loop again
-            } else if let Some(invocation) = suborch::parse(&response) {
-                let note = suborch::invoke(
-                    &invocation,
-                    source,
-                    &response,
-                    &self.config.roles,
-                    &self.client,
-                    &self.config.work_dir,
-                    bus,
-                    token.clone(),
-                    mcp_config_path,
-                    budget,
-                    &mut suborch_fanout,
-                )
-                .await?;
-                history.push_str(&note);
-            } else if let Some(pos) = response.find("[[ASK_AGENT:") {
-                let rest = &response[pos + "[[ASK_AGENT:".len()..];
-                if let Some(end_bracket) = rest.find("]]") {
-                    let target_role_name = &rest[..end_bracket];
-                    let question = rest[end_bracket + 2..].trim(); // +2 for ]]
+                    history.push_str("\n\nAgent: ");
+                    history.push_str(&response);
+                    history.push_str("\n\nUser: ");
+                    history.push_str(&user_input);
+                }
+                Continuation::Suborch => {
+                    let invocation = suborch_hit.expect("continuation reported a sub-orchestrator");
+                    let note = suborch::invoke(
+                        &invocation,
+                        source,
+                        &response,
+                        &self.config.roles,
+                        &self.client,
+                        &self.config.work_dir,
+                        bus,
+                        token.clone(),
+                        mcp_config_path,
+                        budget,
+                        &mut suborch_fanout,
+                    )
+                    .await?;
+                    history.push_str(&note);
+                }
+                Continuation::AskAgent(AskAgent::Call {
+                    role: target_role_name,
+                    question,
+                }) => {
                     let question = if question.is_empty() {
                         "Can you help me with this?"
                     } else {
@@ -441,11 +442,11 @@ impl AgentSystem {
                     history.push_str(&response);
                     history.push_str(&format!("\n\nAgent {}: ", target_role_name));
                     history.push_str(&answer);
-                } else {
+                }
+                Continuation::AskAgent(AskAgent::Malformed) => {
                     history.push_str("\n\nSystem: Malformed ASK_AGENT command.");
                 }
-            } else {
-                return Ok(response);
+                Continuation::Finished => return Ok(response),
             }
         }
     }

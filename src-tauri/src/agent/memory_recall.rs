@@ -1,3 +1,4 @@
+use super::memory_format::{fit_to_budget, format_prompt, RecallHit};
 use hub::HubStore;
 use serde::Serialize;
 
@@ -54,65 +55,37 @@ pub async fn append_recalled_memories(
         }
         return None;
     };
-    let recalled = format_memories(hits, CHAR_BUDGET);
+    let recalled = fit_to_budget(
+        hits.into_iter()
+            .map(|(record, score)| RecallHit {
+                id: record.id,
+                title: record.title,
+                body: record.body,
+                scope: record.scope,
+                tier: record.tier,
+                score,
+            })
+            .collect(),
+        CHAR_BUDGET,
+    );
     if recalled.is_empty() {
         return None;
     }
     prompt.push_str("Recalled Shared Memory (workspace and global; relevance-ranked):\n");
     prompt.push_str(&format_prompt(&recalled));
     prompt.push_str("\n\n");
-    Some((limit, recalled))
-}
-
-fn format_memories(hits: Vec<(hub::MemoryRecord, f32)>, budget: usize) -> Vec<RecalledMemory> {
-    let mut remaining = budget;
-    let mut recalled = Vec::new();
-    for (record, score) in hits {
-        let overhead = record
-            .title
-            .as_ref()
-            .map_or(0, |title| title.chars().count())
-            + 80;
-        if remaining <= overhead {
-            break;
-        }
-        let body = truncate(&record.body, remaining - overhead);
-        remaining = remaining.saturating_sub(overhead + body.chars().count());
-        recalled.push(RecalledMemory {
-            id: record.id,
-            title: record.title,
-            body,
-            scope: record.scope,
-            tier: record.tier,
-            score,
-        });
-    }
-    recalled
-}
-
-fn format_prompt(memories: &[RecalledMemory]) -> String {
-    memories
-        .iter()
-        .enumerate()
-        .map(|(index, memory)| {
-            format!(
-                "{}. [{} / {}, score {:.3}] {}\n{}",
-                index + 1,
-                memory.scope,
-                memory.tier,
-                memory.score,
-                memory.title.as_deref().unwrap_or("Untitled memory"),
-                memory.body
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n\n")
-}
-
-fn truncate(value: &str, max_chars: usize) -> String {
-    let mut truncated: String = value.chars().take(max_chars).collect();
-    if value.chars().count() > max_chars {
-        truncated.push('…');
-    }
-    truncated
+    Some((
+        limit,
+        recalled
+            .into_iter()
+            .map(|hit| RecalledMemory {
+                id: hit.id,
+                title: hit.title,
+                body: hit.body,
+                scope: hit.scope,
+                tier: hit.tier,
+                score: hit.score,
+            })
+            .collect(),
+    ))
 }
