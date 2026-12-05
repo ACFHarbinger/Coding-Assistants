@@ -90,6 +90,11 @@ package semver:
 test-all:
     @just test::all
 
+# Offline verification: IPC names, Tauri config shape, relative doc links.
+# Also runs tools/verify/units.sh when that file is present.
+verify:
+    python3 tools/verify/run.py
+
 # --- Validation (→ tools/validation) ---
 
 # Run the app's linters

@@ -114,11 +114,9 @@ Coding-Assistants/
 
 ## Testing
 
-- No test harness is configured by default.
-- If tests are requested:
-  - **Frontend**: Vitest + React Testing Library.
-  - **Backend**: `cargo test` in `src-tauri/`.
-- See [TESTING.md](../docs/TESTING.md) for detailed testing strategy.
+- `just verify` runs the offline IPC, Tauri-schema, and doc-link checks. See [verification_suite.md](../docs/moon/planning/verification_suite.md).
+- **Frontend**: Vitest (`npm test`). **Backend**: `cargo test` in `src-tauri/`.
+- See [TESTING.md](../docs/TESTING.md) for the testing strategy.
 
 ## Security Notes
 
