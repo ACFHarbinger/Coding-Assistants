@@ -8,10 +8,16 @@
 #endif
 
 #include <QApplication>
+#include <QClipboard>
+#include <QEventLoop>
+#include <QFrame>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMouseEvent>
 #include <QPixmap>
 #include <QPushButton>
+#include <QStringList>
+#include <QTimer>
 #include <QWheelEvent>
 
 #include <QDir>
@@ -884,6 +890,290 @@ void capture_real_data(const QString& dir) {
   }
 }
 
+QPushButton* button_with_tip(QWidget* root, const QString& tip) {
+  for (QPushButton* button : root->findChildren<QPushButton*>()) {
+    if (button->toolTip() == tip) return button;
+  }
+  return nullptr;
+}
+
+void send_mouse(QWidget* widget, QEvent::Type type, const QPointF& pos, Qt::MouseButton button,
+                Qt::MouseButtons buttons) {
+  QMouseEvent event(type, pos, pos, button, buttons, Qt::NoModifier);
+  QApplication::sendEvent(widget, &event);
+}
+
+void send_click(QWidget* widget, const QPointF& pos) {
+  send_mouse(widget, QEvent::MouseButtonPress, pos, Qt::LeftButton, Qt::LeftButton);
+  send_mouse(widget, QEvent::MouseButtonRelease, pos, Qt::LeftButton, Qt::NoButton);
+}
+
+// Mean absolute channel difference inside a rectangle (0..255).
+double patch_diff(const QImage& a, const QImage& b, int x0, int y0, int x1, int y1) {
+  if (a.size() != b.size() || a.isNull()) return 0.0;
+  x0 = std::clamp(x0, 0, a.width());
+  x1 = std::clamp(x1, 0, a.width());
+  y0 = std::clamp(y0, 0, a.height());
+  y1 = std::clamp(y1, 0, a.height());
+  double sum = 0.0;
+  int n = 0;
+  for (int y = y0; y < y1; ++y) {
+    for (int x = x0; x < x1; ++x) {
+      const QColor ca = a.pixelColor(x, y);
+      const QColor cb = b.pixelColor(x, y);
+      sum += std::abs(ca.red() - cb.red()) + std::abs(ca.green() - cb.green()) +
+             std::abs(ca.blue() - cb.blue());
+      ++n;
+    }
+  }
+  return n ? sum / (3.0 * n) : 0.0;
+}
+
+const BuildingSite* find_site(const AtlasSceneViewport& vp, const std::string& id) {
+  for (const auto& site : vp.sites()) {
+    if (site.id == id) return &site;
+  }
+  return nullptr;
+}
+
+// Screen point on a placed building's volume. Empty when it does not project into the view.
+QPointF site_screen_point(const AtlasSceneViewport& vp, const std::string& id) {
+  const BuildingSite* site = find_site(vp, id);
+  if (!site || !site->placed) return {};
+  const ProjectedPoint projected = vp.camera().project(
+      {site->east_m, std::max(1.0, site->footprint.height_m) * 0.45, site->south_m}, vp.width(),
+      vp.height());
+  if (!projected.visible || projected.x < 0.0 || projected.y < 0.0 || projected.x >= vp.width() ||
+      projected.y >= vp.height()) {
+    return {};
+  }
+  return {projected.x, projected.y};
+}
+
+// Hover, click-to-pick, focus cycling, collapsible HUD, compass pill, velvet chrome,
+// and Copy Link feedback. Uses its own viewport so the checks above stay put.
+void test_scene_chrome() {
+  const auto tmp = std::filesystem::temp_directory_path() /
+                   ("rp_scene_chrome_" + std::to_string(QCoreApplication::applicationPid()));
+  std::filesystem::remove_all(tmp);
+
+  AtlasSceneViewport vp;
+  vp.resize(960, 600);
+  vp.set_data_root(tmp / "empty");
+  vp.set_models_override_root({});
+  vp.set_world_map_path(tmp / "missing-world-map.json");
+  vp.enter_location("chrome_ward", "Chrome Ward", 0.5, 0.5, 7.5);
+
+  QPushButton* focus_prev = button_with_tip(&vp, QStringLiteral("Previous building ([)"));
+  QPushButton* focus_btn =
+      button_with_tip(&vp, QStringLiteral("Focus selected or next building ([ / ])"));
+  QPushButton* focus_next = button_with_tip(&vp, QStringLiteral("Next building (])"));
+  QPushButton* hud_btn = button_with_tip(&vp, QStringLiteral("Toggle technical HUD (I)"));
+  QPushButton* link_btn = button_with_tip(&vp, QStringLiteral("Copy scene deep-link URI"));
+  check(focus_prev && focus_btn && focus_next && hud_btn && link_btn,
+        "focus, HUD, and Copy Link controls exist");
+  QFrame* bar = vp.findChild<QFrame*>();
+  QLabel* hud = vp.findChildren<QLabel*>().isEmpty() ? nullptr : vp.findChildren<QLabel*>().last();
+  if (!focus_prev || !focus_btn || !focus_next || !hud_btn || !link_btn || !bar || !hud) {
+    std::filesystem::remove_all(tmp);
+    return;
+  }
+  check(focus_prev->isHidden() && focus_btn->isHidden() && focus_next->isHidden(),
+        "focus controls stay hidden until a building is placed");
+
+  check(bar->styleSheet().contains(QStringLiteral("rgba(24, 17, 13, 224)")) &&
+            bar->styleSheet().contains(QStringLiteral("#4e3729")) &&
+            bar->styleSheet().contains(QStringLiteral("#241914")),
+        "top bar uses the velvet overlay style");
+  check(hud->styleSheet().contains(QStringLiteral("rgba(24, 17, 13, 212)")) &&
+            hud->styleSheet().contains(QStringLiteral("#f0e2d0")) &&
+            hud->styleSheet().contains(QStringLiteral("monospace")),
+        "HUD label uses the velvet overlay style");
+  check(vp.is_hud_visible() && !hud->isHidden(), "HUD starts expanded");
+  check(hud_btn->styleSheet().contains(QStringLiteral("#e5b254")),
+        "HUD toggle uses the velvet active pill while the HUD is shown");
+
+  // Compass pill is painted under the bar, top-right. Yaw changes the heading and the
+  // needle; the open sky on the left does not.
+  vp.mutable_camera().yaw_deg = 0.0;
+  vp.mutable_camera().pitch_deg = 18.0;
+  const QImage compass_north = vp.grab().toImage();
+  vp.mutable_camera().yaw_deg = 90.0;
+  const QImage compass_east = vp.grab().toImage();
+  const int compass_y0 = bar->geometry().bottom() + 8;
+  const int compass_y1 = compass_y0 + 28;
+  const double compass_delta =
+      patch_diff(compass_north, compass_east, vp.width() - 160, compass_y0, vp.width() - 12, compass_y1);
+  const double sky_delta = patch_diff(compass_north, compass_east, 16, compass_y0, 120, compass_y1);
+  check(compass_delta > 2.0,
+        "compass pill repaints with the heading (" + std::to_string(compass_delta) + ")");
+  check(sky_delta < 1.0, "sky beside the compass stays put when only yaw changes (" +
+                             std::to_string(sky_delta) + ")");
+
+  auto make_site = [](const char* id, const char* title, const char* kind, double u, double v,
+                      bool placed_uv, Footprint footprint) {
+    BuildingSite site;
+    site.id = id;
+    site.title = title;
+    site.kind = kind;
+    site.has_world_uv = placed_uv;
+    site.world_u = u;
+    site.world_v = v;
+    site.footprint = footprint;
+    return site;
+  };
+  const BuildingSite east_site =
+      make_site("east_hall", "East Hall", "salon", 0.5, 0.5, true, Footprint{16.0, 14.0, 12.0});
+  const BuildingSite ghost_site =
+      make_site("ghost_hall", "Ghost Hall", "ruins", 0.5, 0.5, false, Footprint{10.0, 10.0, 8.0});
+  const BuildingSite west_site = make_site("west_hall", "West Hall", "temple",
+                                           0.5 + 70.0 / kStreetMetersPerUv, 0.5, true,
+                                           Footprint{18.0, 16.0, 14.0});
+  vp.set_sites({east_site, ghost_site, west_site});
+  check(vp.placed_building_count() == 2 && find_site(vp, "ghost_hall") &&
+            !find_site(vp, "ghost_hall")->placed,
+        "chrome: two placed halls, the site without world_uv stays unplaced");
+  check(!focus_prev->isHidden() && !focus_btn->isHidden() && !focus_next->isHidden() &&
+            focus_btn->text() == QStringLiteral("Focus"),
+        "focus controls appear, with no selection yet");
+  vp.grab();
+
+  const QPointF east_pt = site_screen_point(vp, "east_hall");
+  check(!east_pt.isNull(), "east hall projects into the framed view");
+  send_mouse(&vp, QEvent::MouseMove, east_pt, Qt::NoButton, Qt::NoButton);
+  check(vp.hovered_site_id() == QStringLiteral("east_hall"), "hover picks the building under the cursor");
+  check(vp.cursor().shape() == Qt::PointingHandCursor, "hover over a building uses the pointing-hand cursor");
+
+  QStringList picks;
+  QObject::connect(&vp, &AtlasSceneViewport::building_selected,
+                   [&](const QString& id) { picks.push_back(id); });
+  send_click(&vp, east_pt);
+  check(vp.selected_site_id() == QStringLiteral("east_hall") &&
+            vp.hovered_site_id() == QStringLiteral("east_hall"),
+        "click selects the hovered building");
+  check(!picks.isEmpty() && picks.back() == QStringLiteral("east_hall"),
+        "click emits building_selected");
+  check(focus_btn->text() == QStringLiteral("Focus: East Hall") &&
+            focus_btn->styleSheet().contains(QStringLiteral("#e5b254")),
+        "focus pill names the selection in the velvet active style");
+
+  bool cleared = false;
+  const QList<QPointF> empty_spots = {
+      QPointF(28.0, bar->geometry().bottom() + 36.0),
+      QPointF(vp.width() * 0.5, bar->geometry().bottom() + 16.0),
+      QPointF(28.0, vp.height() * 0.72),
+      QPointF(vp.width() - 28.0, vp.height() - 28.0),
+  };
+  for (const QPointF& spot : empty_spots) {
+    if (bar->geometry().contains(spot.toPoint()) || hud->geometry().contains(spot.toPoint())) continue;
+    send_mouse(&vp, QEvent::MouseMove, spot, Qt::NoButton, Qt::NoButton);
+    if (!vp.hovered_site_id().isEmpty()) continue;
+    send_click(&vp, spot);
+    cleared = vp.selected_site_id().isEmpty() && !picks.isEmpty() && picks.back().isEmpty();
+    break;
+  }
+  check(cleared, "clicking empty ground clears the building selection");
+  check(vp.cursor().shape() == Qt::ArrowCursor, "the cursor returns to an arrow off a building");
+
+  send_mouse(&vp, QEvent::MouseButtonDblClick, east_pt, Qt::LeftButton, Qt::LeftButton);
+  check(vp.selected_site_id() == QStringLiteral("east_hall") && vp.camera_mode() == CameraMode::Orbit,
+        "double-click focuses the picked building in Orbit");
+  {
+    const BuildingSite* east = find_site(vp, "east_hall");
+    if (!east) {
+      check(false, "double-click frames the picked building");
+    } else {
+      const double aspect = static_cast<double>(vp.width()) / static_cast<double>(vp.height());
+      const SceneFraming framed =
+          frame_site(*east, vp.camera().fov_y_deg, aspect, vp.camera().yaw_deg);
+      check(std::fabs(vp.camera().target.x - east->east_m) < 1e-6 &&
+                std::fabs(vp.camera().target.z - east->south_m) < 1e-6 &&
+                std::fabs(vp.camera().distance - framed.distance) < 1e-6,
+            "double-click frames the picked building");
+    }
+  }
+  check(!vp.focus_site("ghost_hall") && vp.selected_site_id() == QStringLiteral("east_hall"),
+        "focus_site refuses a site that is not placed");
+
+  vp.set_camera_mode(CameraMode::Walk);
+  int mode_events = 0;
+  const QMetaObject::Connection mode_conn = QObject::connect(
+      &vp, &AtlasSceneViewport::camera_mode_changed, [&](int) { ++mode_events; });
+  check(vp.camera_mode() == CameraMode::Walk && vp.focus_site("east_hall"),
+        "focus_site from Walk targets the placed hall");
+  check(vp.camera_mode() == CameraMode::Orbit && mode_events == 1,
+        "focus_site returns the camera to Orbit");
+  QObject::disconnect(mode_conn);
+
+  QKeyEvent next_key(QEvent::KeyPress, Qt::Key_BracketRight, Qt::NoModifier);
+  QApplication::sendEvent(&vp, &next_key);
+  check(vp.selected_site_id() == QStringLiteral("west_hall"),
+        "] cycles to the next placed building and skips the unplaced one");
+  {
+    const BuildingSite* west = find_site(vp, "west_hall");
+    check(west && std::fabs(vp.camera().target.x - west->east_m) < 1e-6 &&
+              std::fabs(vp.camera().target.z - west->south_m) < 1e-6,
+          "] frames the cycled building");
+  }
+  vp.grab();
+  const QPointF west_pt = site_screen_point(vp, "west_hall");
+  check(!west_pt.isNull(), "the focused west hall projects into the view");
+  if (!west_pt.isNull()) {
+    send_mouse(&vp, QEvent::MouseMove, west_pt, Qt::NoButton, Qt::NoButton);
+    check(vp.hovered_site_id() == QStringLiteral("west_hall"), "hover picks the focused building");
+  }
+  QKeyEvent prev_key(QEvent::KeyPress, Qt::Key_BracketLeft, Qt::NoModifier);
+  QApplication::sendEvent(&vp, &prev_key);
+  check(vp.selected_site_id() == QStringLiteral("east_hall"), "[ cycles back to the previous building");
+
+  focus_next->click();
+  check(vp.selected_site_id() == QStringLiteral("west_hall"), "Next building button cycles forward");
+  focus_prev->click();
+  check(vp.selected_site_id() == QStringLiteral("east_hall"), "Previous building button cycles back");
+
+  const double framed_distance = vp.camera().distance;
+  vp.mutable_camera().distance = 6.0;
+  focus_btn->click();
+  check(std::fabs(vp.camera().distance - framed_distance) < 1e-6 &&
+            vp.selected_site_id() == QStringLiteral("east_hall"),
+        "Focus button reframes the selected building");
+
+  hud_btn->click();
+  check(!vp.is_hud_visible() && hud->isHidden(), "HUD button collapses the technical HUD");
+  check(hud_btn->styleSheet().contains(QStringLiteral("#1c1410")),
+        "collapsed HUD toggle uses the muted velvet style");
+  QKeyEvent hud_key(QEvent::KeyPress, Qt::Key_I, Qt::NoModifier);
+  QApplication::sendEvent(&vp, &hud_key);
+  check(vp.is_hud_visible() && !hud->isHidden() &&
+            hud_btn->styleSheet().contains(QStringLiteral("#e5b254")),
+        "I expands the HUD and restores the active velvet pill");
+  vp.set_hud_visible(false);
+  check(!vp.is_hud_visible() && hud->isHidden(), "set_hud_visible(false) collapses the HUD");
+  vp.set_hud_visible(true);
+  check(vp.is_hud_visible() && !hud->isHidden(), "set_hud_visible(true) expands the HUD");
+
+  QString copied_uri;
+  QObject::connect(&vp, &AtlasSceneViewport::deep_link_copied,
+                   [&](const QString& uri) { copied_uri = uri; });
+  QClipboard* clipboard = QApplication::clipboard();
+  const QString saved_clipboard = clipboard ? clipboard->text() : QString();
+  const QString expect_uri = vp.current_deep_link();
+  link_btn->click();
+  check(link_btn->text() == QStringLiteral("Copied!") &&
+            link_btn->styleSheet().contains(QStringLiteral("#e5b254")),
+        "Copy Link shows Copied! in the velvet active pill");
+  check(copied_uri == expect_uri, "Copy Link emits the current deep link");
+  check(clipboard && clipboard->text() == expect_uri, "Copy Link writes the deep link to the clipboard");
+  QEventLoop feedback_loop;
+  QTimer::singleShot(1700, &feedback_loop, &QEventLoop::quit);
+  feedback_loop.exec();
+  check(link_btn->text() == QStringLiteral("Copy Link") && link_btn->styleSheet().isEmpty(),
+        "Copy Link feedback clears back to the resting label");
+  if (clipboard) clipboard->setText(saved_clipboard);
+
+  std::filesystem::remove_all(tmp);
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -1071,6 +1361,8 @@ int main(int argc, char** argv) {
   check(!map_lod_levels.empty() && map_lod_levels.back() == AtlasZoomLevel::Scene,
         "map LOD hook reached Scene level");
 #endif
+
+  test_scene_chrome();
 
   if (g_failures == 0) {
     std::cout << "atlas_scene_gui_smoke_test: " << g_checks << " checks passed\n";

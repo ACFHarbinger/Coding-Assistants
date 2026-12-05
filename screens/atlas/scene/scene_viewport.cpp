@@ -15,9 +15,11 @@
 #include <QNativeGestureEvent>
 #include <QPainter>
 #include <QPen>
+#include <QPointer>
 #include <QPolygonF>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
@@ -26,6 +28,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
+#include <limits>
 
 #include "dashboard/screens/atlas/buildings/atlas_building_model.hpp"
 
@@ -112,6 +115,52 @@ QColor surrounding_color(SurroundingKind kind) {
   return QColor(50, 56, 62);
 }
 
+QString velvet_bar_style() {
+  return QStringLiteral(
+      "QFrame { background: rgba(24, 17, 13, 224); border: 1px solid #4e3729; "
+      "border-radius: 7px; } "
+      "QPushButton { background: #241914; color: #f0e2d0; border: 1px solid #4e3729; "
+      "border-radius: 5px; padding: 3px 9px; font-size: 11px; } "
+      "QPushButton:hover { background: #33241b; border-color: #8c6a4a; color: #fff4e4; } "
+      "QPushButton:pressed { background: #3d2914; border-color: #e5b254; color: #f6d37b; } "
+      "QPushButton:disabled { color: #7c6858; border-color: #36261d; } "
+      "QLabel { color: #b79c84; border: none; background: transparent; }");
+}
+
+QString velvet_active_pill_style() {
+  return QStringLiteral(
+      "QPushButton, QPushButton:disabled { background: #3d2914; color: #f6d37b; "
+      "border: 1px solid #e5b254; border-radius: 5px; padding: 3px 9px; "
+      "font-weight: 600; font-size: 11px; } "
+      "QPushButton:hover { background: #4c331a; color: #fbe2a1; border-color: #f6d37b; }");
+}
+
+QString velvet_muted_toggle_style() {
+  return QStringLiteral(
+      "QPushButton { background: #1c1410; color: #a7927e; border: 1px solid #3c2a20; "
+      "border-radius: 5px; padding: 3px 9px; font-size: 11px; } "
+      "QPushButton:hover { background: #2d2019; border-color: #7c5e44; color: #f0e2d0; }");
+}
+
+QString velvet_compact_nav_style() {
+  return QStringLiteral(
+      "QPushButton { background: #241914; color: #f0e2d0; border: 1px solid #4e3729; "
+      "border-radius: 5px; padding: 3px 6px; font-size: 11px; font-weight: 600; } "
+      "QPushButton:hover { background: #33241b; border-color: #e5b254; color: #f6d37b; }");
+}
+
+QString velvet_hud_style() {
+  return QStringLiteral(
+      "background: rgba(24, 17, 13, 212); color: #f0e2d0; "
+      "border: 1px solid #4e3729; border-radius: 5px; padding: 4px 8px; "
+      "font-family: monospace; font-size: 11px;");
+}
+
+void merge_rect(QRectF& acc, const QRectF& add) {
+  if (!add.isValid() || add.isEmpty()) return;
+  acc = acc.isValid() ? acc.united(add) : add;
+}
+
 }  // namespace
 
 AtlasSceneViewport::AtlasSceneViewport(QWidget* parent)
@@ -123,6 +172,8 @@ AtlasSceneViewport::AtlasSceneViewport(QWidget* parent)
   setMinimumSize(320, 240);
   build_overlay_bar();
   rebuild_breadcrumbs();
+  update_focus_controls();
+  update_hud_toggle_style();
   update_hud_labels();
 }
 
@@ -132,13 +183,7 @@ void AtlasSceneViewport::build_overlay_bar() {
   outer->setSpacing(6);
 
   top_bar_ = new QFrame(this);
-  top_bar_->setStyleSheet(
-      QStringLiteral("QFrame { background: rgba(15, 20, 30, 210); border: 1px solid #2b384e; "
-                     "border-radius: 6px; } "
-                     "QPushButton { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; "
-                     "border-radius: 4px; padding: 3px 8px; } "
-                     "QPushButton:hover { background: #334155; } "
-                     "QLabel { color: #94a3b8; border: none; background: transparent; }"));
+  top_bar_->setStyleSheet(velvet_bar_style());
   auto* bar_l = new QHBoxLayout(top_bar_);
   bar_l->setContentsMargins(8, 5, 8, 5);
   bar_l->setSpacing(6);
@@ -150,9 +195,28 @@ void AtlasSceneViewport::build_overlay_bar() {
   breadcrumb_layout_->setSpacing(4);
   bar_l->addWidget(crumb_host, 1);
 
+  focus_prev_btn_ = new QPushButton(QStringLiteral("‹"), top_bar_);
+  focus_prev_btn_->setStyleSheet(velvet_compact_nav_style());
+  focus_prev_btn_->setToolTip(QStringLiteral("Previous building ([)"));
+  focus_btn_ = new QPushButton(QStringLiteral("Focus"), top_bar_);
+  focus_btn_->setToolTip(QStringLiteral("Focus selected or next building ([ / ])"));
+  focus_next_btn_ = new QPushButton(QStringLiteral("›"), top_bar_);
+  focus_next_btn_->setStyleSheet(velvet_compact_nav_style());
+  focus_next_btn_->setToolTip(QStringLiteral("Next building (])"));
+
+  hud_btn_ = new QPushButton(QStringLiteral("HUD"), top_bar_);
+  hud_btn_->setToolTip(QStringLiteral("Toggle technical HUD (I)"));
   mode_btn_ = new QPushButton(QStringLiteral("Mode: Orbit"), top_bar_);
+  mode_btn_->setToolTip(QStringLiteral("Toggle Walk / Orbit camera (Tab)"));
   reset_btn_ = new QPushButton(QStringLiteral("Reset"), top_bar_);
+  reset_btn_->setToolTip(QStringLiteral("Frame all buildings (F / R)"));
   link_btn_ = new QPushButton(QStringLiteral("Copy Link"), top_bar_);
+  link_btn_->setToolTip(QStringLiteral("Copy scene deep-link URI"));
+
+  bar_l->addWidget(focus_prev_btn_);
+  bar_l->addWidget(focus_btn_);
+  bar_l->addWidget(focus_next_btn_);
+  bar_l->addWidget(hud_btn_);
   bar_l->addWidget(mode_btn_);
   bar_l->addWidget(reset_btn_);
   bar_l->addWidget(link_btn_);
@@ -161,12 +225,16 @@ void AtlasSceneViewport::build_overlay_bar() {
   outer->addStretch(1);
 
   hud_label_ = new QLabel(this);
-  hud_label_->setStyleSheet(
-      QStringLiteral("background: rgba(15, 20, 30, 195); color: #cbd5e1; "
-                     "border: 1px solid #2b384e; border-radius: 4px; padding: 4px 8px; "
-                     "font-family: monospace; font-size: 11px;"));
+  hud_label_->setStyleSheet(velvet_hud_style());
   outer->addWidget(hud_label_, 0, Qt::AlignLeft | Qt::AlignBottom);
 
+  connect(focus_prev_btn_, &QPushButton::clicked, this, [this]() { cycle_focused_site(-1); });
+  connect(focus_next_btn_, &QPushButton::clicked, this, [this]() { cycle_focused_site(1); });
+  connect(focus_btn_, &QPushButton::clicked, this, [this]() {
+    if (!selected_site_id_.isEmpty() && focus_site(selected_site_id_.toStdString())) return;
+    cycle_focused_site(1);
+  });
+  connect(hud_btn_, &QPushButton::clicked, this, [this]() { set_hud_visible(!hud_visible_); });
   connect(mode_btn_, &QPushButton::clicked, this, &AtlasSceneViewport::toggle_camera_mode);
   connect(reset_btn_, &QPushButton::clicked, this, &AtlasSceneViewport::reset_camera);
   connect(link_btn_, &QPushButton::clicked, this, [this]() {
@@ -175,6 +243,15 @@ void AtlasSceneViewport::build_overlay_bar() {
       cb->setText(uri);
     }
     emit deep_link_copied(uri);
+    const int seq = ++copy_feedback_seq_;
+    link_btn_->setText(QStringLiteral("Copied!"));
+    link_btn_->setStyleSheet(velvet_active_pill_style());
+    QPointer<AtlasSceneViewport> self(this);
+    QTimer::singleShot(1500, this, [self, seq]() {
+      if (!self || self->copy_feedback_seq_ != seq) return;
+      self->link_btn_->setText(QStringLiteral("Copy Link"));
+      self->link_btn_->setStyleSheet(QString());
+    });
   });
 }
 
@@ -196,8 +273,7 @@ void AtlasSceneViewport::rebuild_breadcrumbs() {
     auto* btn = new QPushButton(QString::fromStdString(bc.label), top_bar_);
     btn->setEnabled(!bc.current);
     if (bc.current) {
-      btn->setStyleSheet(QStringLiteral(
-          "background: #2563eb; color: #f8fafc; border: 1px solid #60a5fa; font-weight: bold;"));
+      btn->setStyleSheet(velvet_active_pill_style());
     }
     const AtlasZoomLevel lvl = bc.level;
     const double target_z = bc.target_zoom;
@@ -254,8 +330,10 @@ void AtlasSceneViewport::set_sites(std::vector<BuildingSite> sites) {
     fallback_footprints_.push_back(fb);
   }
   place_buildings(sites_, u_, v_);
+  prune_selection_and_hover();
   refresh_layout();
   frame_location();
+  update_focus_controls();
   update_hud_labels();
   update();
 }
@@ -471,7 +549,9 @@ void AtlasSceneViewport::reload_placements() {
     if (!wm.empty()) load_world_map_sites(wm, region_id_.toStdString(), sites_);
   }
   place_buildings(sites_, u_, v_);
+  prune_selection_and_hover();
   refresh_layout();
+  update_focus_controls();
 }
 
 QString AtlasSceneViewport::hud_text(int max_line_px) const {
@@ -517,7 +597,7 @@ QString AtlasSceneViewport::hud_text(int max_line_px) const {
   }
   return QStringLiteral("Street scene · %1 bldgs · %2 · %3 props · %4\n"
                         "eye(%5, %6, %7) · yaw %8° pitch %9° · "
-                        "WASD: move · Drag: %10 · Tab: Walk/Orbit · Esc: map\n%11")
+                        "WASD · Drag: %10 · [ ]: focus · F: all · I: HUD · Tab · Esc\n%11")
       .arg(placed_building_count())
       .arg(models)
       .arg(static_cast<int>(surroundings_.size()))
@@ -542,6 +622,162 @@ void AtlasSceneViewport::update_hud_labels() {
   mode_btn_->setText(is_walk ? QStringLiteral("Mode: Walk") : QStringLiteral("Mode: Orbit"));
   hud_label_->setText(hud_text(hud_line_budget_px()));
   hud_label_->setMaximumWidth(std::max(120, width() - 20));
+}
+
+void AtlasSceneViewport::update_focus_controls() {
+  const bool has_buildings = placed_building_count() > 0;
+  if (focus_prev_btn_) focus_prev_btn_->setVisible(has_buildings);
+  if (focus_btn_) {
+    focus_btn_->setVisible(has_buildings);
+    if (!has_buildings) {
+      focus_btn_->setText(QStringLiteral("Focus"));
+      focus_btn_->setStyleSheet(QString());
+    } else if (!selected_site_id_.isEmpty()) {
+      QString label = selected_site_id_;
+      const std::string want = selected_site_id_.toStdString();
+      for (const auto& s : sites_) {
+        if (s.placed && s.id == want && !s.title.empty()) {
+          label = QString::fromStdString(s.title);
+          break;
+        }
+      }
+      if (label.size() > 18) label = label.left(17) + QStringLiteral("…");
+      focus_btn_->setText(QStringLiteral("Focus: %1").arg(label));
+      focus_btn_->setStyleSheet(velvet_active_pill_style());
+    } else {
+      focus_btn_->setText(QStringLiteral("Focus"));
+      focus_btn_->setStyleSheet(QString());
+    }
+  }
+  if (focus_next_btn_) focus_next_btn_->setVisible(has_buildings);
+}
+
+void AtlasSceneViewport::update_hud_toggle_style() {
+  if (!hud_btn_) return;
+  hud_btn_->setStyleSheet(hud_visible_ ? velvet_active_pill_style() : velvet_muted_toggle_style());
+}
+
+void AtlasSceneViewport::prune_selection_and_hover() {
+  building_hits_.clear();
+  hovered_site_id_.clear();
+  if (!selected_site_id_.isEmpty()) {
+    const std::string want = selected_site_id_.toStdString();
+    bool found = false;
+    for (const auto& s : sites_) {
+      if (s.placed && s.id == want) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) selected_site_id_.clear();
+  }
+}
+
+void AtlasSceneViewport::set_hud_visible(bool visible) {
+  if (hud_visible_ == visible && hud_label_ && !hud_label_->isHidden() == visible) return;
+  hud_visible_ = visible;
+  if (hud_label_) hud_label_->setVisible(visible);
+  update_hud_toggle_style();
+  update();
+}
+
+bool AtlasSceneViewport::focus_site(const std::string& site_id) {
+  const BuildingSite* target_site = nullptr;
+  for (const auto& s : sites_) {
+    if (s.placed && s.id == site_id) {
+      target_site = &s;
+      break;
+    }
+  }
+  if (!target_site) return false;
+  const double aspect = (width() > 1 && height() > 1)
+                            ? static_cast<double>(width()) / static_cast<double>(height())
+                            : 1.6;
+  const SceneFraming framing =
+      frame_site(*target_site, camera_.fov_y_deg, aspect, camera_.yaw_deg);
+  const bool mode_changed = (camera_.mode != CameraMode::Orbit);
+  camera_.mode = CameraMode::Orbit;
+  apply_framing(framing);
+  selected_site_id_ = QString::fromStdString(target_site->id);
+  update_focus_controls();
+  update_hud_labels();
+  if (mode_changed) {
+    emit camera_mode_changed(static_cast<int>(camera_.mode));
+  }
+  emit building_selected(selected_site_id_);
+  update();
+  return true;
+}
+
+bool AtlasSceneViewport::cycle_focused_site(int delta) {
+  const int idx = next_placed_site_index(sites_, selected_site_id_.toStdString(), delta);
+  if (idx < 0 || static_cast<std::size_t>(idx) >= sites_.size()) return false;
+  return focus_site(sites_[static_cast<std::size_t>(idx)].id);
+}
+
+int AtlasSceneViewport::hit_test_building(const QPointF& pos) const {
+  if (top_bar_ && !top_bar_->isHidden() && top_bar_->geometry().contains(pos.toPoint())) {
+    return -1;
+  }
+  if (hud_label_ && hud_visible_ && !hud_label_->isHidden() &&
+      hud_label_->geometry().contains(pos.toPoint())) {
+    return -1;
+  }
+  if (!building_hits_.empty()) {
+    for (auto it = building_hits_.rbegin(); it != building_hits_.rend(); ++it) {
+      if (it->site_index >= sites_.size() || !sites_[it->site_index].placed) continue;
+      if (it->rect.adjusted(-3.0, -3.0, 3.0, 3.0).contains(pos)) {
+        return static_cast<int>(it->site_index);
+      }
+    }
+    return -1;
+  }
+  // Fallback before the first paintEvent: project placed footprint boxes in painter order.
+  const double w = static_cast<double>(width());
+  const double h = static_cast<double>(height());
+  if (w <= 1.0 || h <= 1.0) return -1;
+  std::vector<std::size_t> placed_idx;
+  std::vector<Aabb2> boxes;
+  for (std::size_t i = 0; i < sites_.size(); ++i) {
+    if (!sites_[i].placed) continue;
+    placed_idx.push_back(i);
+    boxes.push_back(site_aabb(sites_[i]));
+  }
+  if (placed_idx.empty()) return -1;
+  const Vec3 eye = camera_.eye_position();
+  const std::vector<std::size_t> order = painter_order(boxes, eye.x, eye.z);
+  for (auto it = order.rbegin(); it != order.rend(); ++it) {
+    const std::size_t si = placed_idx[*it];
+    const BuildingSite& s = sites_[si];
+    const Aabb2 b = boxes[*it];
+    const double top_y = std::max(1.0, s.footprint.height_m);
+    double min_x = std::numeric_limits<double>::infinity();
+    double min_y = std::numeric_limits<double>::infinity();
+    double max_x = -std::numeric_limits<double>::infinity();
+    double max_y = -std::numeric_limits<double>::infinity();
+    bool any = false;
+    for (double x : {b.min_x, b.max_x}) {
+      for (double y : {0.0, top_y}) {
+        for (double z : {b.min_z, b.max_z}) {
+          const ProjectedPoint pp = camera_.project({x, y, z}, w, h);
+          if (!pp.visible) continue;
+          min_x = std::min(min_x, pp.x);
+          min_y = std::min(min_y, pp.y);
+          max_x = std::max(max_x, pp.x);
+          max_y = std::max(max_y, pp.y);
+          any = true;
+        }
+      }
+    }
+    if (!any) continue;
+    const QRectF r = QRectF(QPointF(min_x, min_y), QPointF(max_x, max_y))
+                         .normalized()
+                         .intersected(QRectF(0.0, 0.0, w, h));
+    if (!r.isEmpty() && r.adjusted(-3.0, -3.0, 3.0, 3.0).contains(pos)) {
+      return static_cast<int>(si);
+    }
+  }
+  return -1;
 }
 
 void AtlasSceneViewport::resizeEvent(QResizeEvent* event) {
@@ -750,7 +986,8 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
   const Vec3 clip_eye = camera_.eye_position();
   const Vec3 clip_fwd = camera_.forward_vector();
   const double clip_near = camera_.near_plane + 1e-3;
-  auto fill_quad = [&](const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d, const QColor& col) {
+  auto fill_quad = [&](const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& d, const QColor& col,
+                       QRectF* bounds_acc = nullptr) {
     const Vec3 in[4] = {a, b, c, d};
     double dist[4];
     bool any_in = false;
@@ -780,12 +1017,13 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
     p.setBrush(col);
     p.setPen(QPen(col.darker(130), 1.0));
     p.drawPolygon(poly);
+    if (bounds_acc) merge_rect(*bounds_acc, poly.boundingRect());
   };
 
   // Box of size bw (local X) × bh × bd (local Z) on the ground at (cx, cz), turned by yaw_deg
   // with the BuildingSite convention (yaw 90 lays the local Z / depth axis along +X).
   auto draw_box = [&](double cx, double y0, double cz, double bw, double bh, double bd,
-                      const QColor& col, double yaw_deg) {
+                      const QColor& col, double yaw_deg, QRectF* bounds_acc = nullptr) {
     const double yr = yaw_deg * (kPi / 180.0);
     const double cy = std::cos(yr), sy = std::sin(yr);
     auto at = [&](double lx, double y, double lz) {
@@ -816,7 +1054,7 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
     int i = 0;
     for (const auto& f : faces) {
       const int shade = 100 + std::min(40, i * 8);
-      fill_quad(f.a, f.b, f.c, f.d, col.lighter(shade));
+      fill_quad(f.a, f.b, f.c, f.d, col.lighter(shade), bounds_acc);
       ++i;
     }
   };
@@ -831,6 +1069,7 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
   }
 
   last_frame_triangles_ = 0;
+  building_hits_.clear();
   const Vec3 eye = camera_.eye_position();
 
   // Standing objects (buildings, lamp, crates, curb, pavement, drain) in one painter's order
@@ -878,7 +1117,8 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
   std::vector<ScreenTri> tris;
 
   // Draws one GLB building; false when its mesh is unavailable (caller draws the box).
-  auto draw_glb = [&](const BuildingSite& site, const SiteModel& sm, int level) -> bool {
+  auto draw_glb = [&](const BuildingSite& site, const SiteModel& sm, int level,
+                      QRectF& out_bounds, int& out_mesh_tris) -> bool {
     if (level < 0 || !sm.mesh_ok) return false;
     const auto mesh = mesh_for(sm.lods.levels[level]);
     if (!mesh) return false;
@@ -886,8 +1126,13 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
     const ModelPlacement place = model_placement(site, sm.fit);
     const bool eye_above_ground = eye.y > 0.0;
     const std::size_t ntri = mesh->tri_material.size();
+    out_mesh_tris = static_cast<int>(ntri);
     tris.clear();
     tris.reserve(ntri);
+    double min_x = std::numeric_limits<double>::infinity();
+    double min_y = std::numeric_limits<double>::infinity();
+    double max_x = -std::numeric_limits<double>::infinity();
+    double max_y = -std::numeric_limits<double>::infinity();
     const float* pos = mesh->positions.data();
     for (std::size_t t = 0; t < ntri; ++t) {
       double wx[3], wy[3], wz[3];
@@ -935,6 +1180,12 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
         zmax = std::max(zmax, z);
       }
       if (!ok) continue;
+      for (int k = 0; k < 3; ++k) {
+        min_x = std::min(min_x, st.pts[k].x());
+        min_y = std::min(min_y, st.pts[k].y());
+        max_x = std::max(max_x, st.pts[k].x());
+        max_y = std::max(max_y, st.pts[k].y());
+      }
       // Sort key = farthest vertex: a big wall triangle sorts behind the small door and
       // window panels set just in front of it (a centroid key gets that wrong).
       st.depth = zmax;
@@ -949,6 +1200,9 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
       p.setBrush(st.col);
       p.drawConvexPolygon(st.pts, 3);
     }
+    if (!tris.empty()) {
+      out_bounds = QRectF(QPointF(min_x, min_y), QPointF(max_x, max_y)).normalized();
+    }
     last_frame_triangles_ += static_cast<int>(tris.size());
     return true;
   };
@@ -961,6 +1215,7 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
     std::size_t site = 0;
   };
   std::vector<Label> labels;
+  const QRectF viewport_rect(0.0, 0.0, w, h);
 
   for (const std::size_t oi : order) {
     const Solid& solid = solids[oi];
@@ -976,7 +1231,14 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
     }
     const std::size_t si = solid.index;
     const BuildingSite* s = &sites_[si];
-    if (si < site_models_.size() && draw_glb(*s, site_models_[si], lod_choice[si])) {
+    QRectF screen_bounds;
+    int mesh_tris = 0;
+    if (si < site_models_.size() &&
+        draw_glb(*s, site_models_[si], lod_choice[si], screen_bounds, mesh_tris)) {
+      const QRectF clipped = screen_bounds.intersected(viewport_rect);
+      if (!clipped.isEmpty()) {
+        building_hits_.push_back({si, clipped, lod_choice[si], mesh_tris});
+      }
       labels.push_back({{s->east_m, site_models_[si].fit.height_m + 0.6, s->south_m},
                         QString::fromStdString(s->title), QColor(238, 226, 210), si});
       continue;
@@ -987,35 +1249,285 @@ void AtlasSceneViewport::paintEvent(QPaintEvent*) {
     const double wall_h = s->footprint.height_m * 0.72;
     const double wall_x = s->footprint.east_m * 0.94;
     const double wall_z = s->footprint.south_m * 0.94;
-    draw_box(s->east_m, 0.0, s->south_m, wall_x, wall_h, wall_z, stone, 0.0);
+    draw_box(s->east_m, 0.0, s->south_m, wall_x, wall_h, wall_z, stone, 0.0, &screen_bounds);
     if (lod.building_lod <= 1) {
       const QColor slate(28, 36, 48);
       draw_box(s->east_m, wall_h, s->south_m, s->footprint.east_m, s->footprint.height_m * 0.28,
-               s->footprint.south_m, slate, 0.0);
+               s->footprint.south_m, slate, 0.0, &screen_bounds);
     }
     if (lod.building_lod == 0) {
       const double zf = s->south_m + wall_z * 0.5 + 0.04;
-      draw_box(s->east_m - wall_x * 0.22, 0.25, zf, 1.4, 2.4, 0.12, QColor(72, 42, 22), 0.0);
-      draw_box(s->east_m + wall_x * 0.18, 1.15, zf, 1.1, 1.5, 0.10, QColor(210, 96, 32), 0.0);
-      draw_box(s->east_m + wall_x * 0.18, 4.05, zf, 1.1, 1.5, 0.10, QColor(122, 48, 18), 0.0);
+      draw_box(s->east_m - wall_x * 0.22, 0.25, zf, 1.4, 2.4, 0.12, QColor(72, 42, 22), 0.0,
+               &screen_bounds);
+      draw_box(s->east_m + wall_x * 0.18, 1.15, zf, 1.1, 1.5, 0.10, QColor(210, 96, 32), 0.0,
+               &screen_bounds);
+      draw_box(s->east_m + wall_x * 0.18, 4.05, zf, 1.1, 1.5, 0.10, QColor(122, 48, 18), 0.0,
+               &screen_bounds);
+    }
+    const QRectF clipped = screen_bounds.intersected(viewport_rect);
+    if (!clipped.isEmpty()) {
+      building_hits_.push_back({si, clipped, -1, 0});
     }
     labels.push_back({{s->east_m, s->footprint.height_m + 0.6, s->south_m},
                       QString::fromStdString(s->title), QColor(226, 232, 240), si});
   }
+
+  // Hover & selection highlights (ground footprint halo + crisp 2D corner brackets).
+  auto draw_building_highlight = [&](const BuildingScreenHit& hit, bool selected) {
+    const BuildingSite& s = sites_[hit.site_index];
+    const Aabb2 box = site_aabb(s);
+    const double pad = selected ? 0.35 : 0.25;
+    const double hy = 0.08;
+    const Vec3 c0{box.min_x - pad, hy, box.min_z - pad};
+    const Vec3 c1{box.max_x + pad, hy, box.min_z - pad};
+    const Vec3 c2{box.max_x + pad, hy, box.max_z + pad};
+    const Vec3 c3{box.min_x - pad, hy, box.max_z + pad};
+    if (selected) {
+      const QPen glow_pen(QColor(229, 178, 84, 110), 5.0);
+      draw_line(c0, c1, glow_pen);
+      draw_line(c1, c2, glow_pen);
+      draw_line(c2, c3, glow_pen);
+      draw_line(c3, c0, glow_pen);
+      const QPen gold_pen(QColor(246, 211, 123, 240), 2.2);
+      draw_line(c0, c1, gold_pen);
+      draw_line(c1, c2, gold_pen);
+      draw_line(c2, c3, gold_pen);
+      draw_line(c3, c0, gold_pen);
+    } else {
+      const QPen hover_pen(QColor(240, 226, 208, 190), 1.8);
+      draw_line(c0, c1, hover_pen);
+      draw_line(c1, c2, hover_pen);
+      draw_line(c2, c3, hover_pen);
+      draw_line(c3, c0, hover_pen);
+    }
+    const QRectF r = hit.rect.adjusted(-3.0, -3.0, 3.0, 3.0).intersected(viewport_rect.adjusted(4, 4, -4, -4));
+    if (r.width() >= 12.0 && r.height() >= 12.0) {
+      const double arm = std::clamp(std::min(r.width(), r.height()) * 0.16, 8.0, 18.0);
+      p.save();
+      p.setBrush(Qt::NoBrush);
+      p.setPen(selected ? QPen(QColor(246, 211, 123, 235), 2.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin)
+                        : QPen(QColor(229, 178, 84, 185), 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+      // Top-left, top-right, bottom-right, bottom-left corner brackets.
+      p.drawLine(QPointF(r.left(), r.top() + arm), QPointF(r.left(), r.top()));
+      p.drawLine(QPointF(r.left(), r.top()), QPointF(r.left() + arm, r.top()));
+      p.drawLine(QPointF(r.right() - arm, r.top()), QPointF(r.right(), r.top()));
+      p.drawLine(QPointF(r.right(), r.top()), QPointF(r.right(), r.top() + arm));
+      p.drawLine(QPointF(r.right(), r.bottom() - arm), QPointF(r.right(), r.bottom()));
+      p.drawLine(QPointF(r.right(), r.bottom()), QPointF(r.right() - arm, r.bottom()));
+      p.drawLine(QPointF(r.left() + arm, r.bottom()), QPointF(r.left(), r.bottom()));
+      p.drawLine(QPointF(r.left(), r.bottom()), QPointF(r.left(), r.bottom() - arm));
+      p.restore();
+    }
+  };
+
+  const std::string sel_std = selected_site_id_.toStdString();
+  const std::string hov_std = hovered_site_id_.toStdString();
+  for (const auto& hit : building_hits_) {
+    const std::string& sid = sites_[hit.site_index].id;
+    if (!hov_std.empty() && sid == hov_std && sid != sel_std) {
+      draw_building_highlight(hit, false);
+    }
+  }
+  for (const auto& hit : building_hits_) {
+    const std::string& sid = sites_[hit.site_index].id;
+    if (!sel_std.empty() && sid == sel_std) {
+      draw_building_highlight(hit, true);
+    }
+  }
+
   const Vec3 label_eye = camera_.eye_position();
   for (const Label& label : labels) {
     const ProjectedPoint at = camera_.project(label.at, w, h);
     if (!at.visible) continue;
     // No depth buffer: a roof label behind a nearer building would print on its facade.
     if (point_hidden_by_sites(label_eye, label.at, sites_, label.site)) continue;
-    p.setPen(label.col);
-    p.drawText(QPointF(at.x - 40.0, at.y), label.text);
+    const std::string& sid = sites_[label.site].id;
+    const bool is_selected = !sel_std.empty() && sid == sel_std;
+    const bool is_hovered = !hov_std.empty() && sid == hov_std;
+    if (is_selected || is_hovered) {
+      p.save();
+      QFont f = p.font();
+      f.setPointSize(9);
+      f.setWeight(is_selected ? QFont::DemiBold : QFont::Medium);
+      p.setFont(f);
+      const QFontMetrics fm(f);
+      const double tw = static_cast<double>(fm.horizontalAdvance(label.text));
+      const double th = static_cast<double>(fm.height());
+      const QRectF pill(at.x - tw * 0.5 - 7.0, at.y - th - 4.0, tw + 14.0, th + 6.0);
+      p.setBrush(is_selected ? QColor(36, 24, 15, 228) : QColor(24, 17, 13, 210));
+      p.setPen(QPen(is_selected ? QColor(229, 178, 84, 240) : QColor(140, 106, 74, 210),
+                    is_selected ? 1.3 : 1.0));
+      p.drawRoundedRect(pill, 5.0, 5.0);
+      p.setPen(is_selected ? QColor(251, 226, 161) : QColor(248, 236, 220));
+      p.drawText(pill, Qt::AlignCenter, label.text);
+      p.restore();
+    } else {
+      p.setPen(QColor(16, 11, 8, 175));
+      p.drawText(QPointF(at.x - 39.0, at.y + 1.0), label.text);
+      p.setPen(label.col);
+      p.drawText(QPointF(at.x - 40.0, at.y), label.text);
+    }
   }
+
+  paint_compass_pill(p, w);
+  paint_hover_pill(p, w, h);
+}
+
+void AtlasSceneViewport::paint_compass_pill(QPainter& p, double w) const {
+  const QString heading = QString::fromStdString(format_compass_heading(camera_.yaw_deg));
+  p.save();
+  QFont f = p.font();
+  f.setFamily(QStringLiteral("monospace"));
+  f.setPointSize(9);
+  f.setWeight(QFont::DemiBold);
+  p.setFont(f);
+  const QFontMetrics fm(f);
+
+  const double dial_d = 16.0;
+  const double pad_x = 9.0;
+  const double gap = 7.0;
+  const double text_w = static_cast<double>(fm.horizontalAdvance(heading));
+  const double pill_w = pad_x + dial_d + gap + text_w + pad_x;
+  const double pill_h = std::max(26.0, static_cast<double>(fm.height()) + 10.0);
+
+  const double top_y = (top_bar_ && top_bar_->height() > 0)
+                           ? static_cast<double>(top_bar_->geometry().bottom()) + 8.0
+                           : 52.0;
+  const QRectF pill(w - pill_w - 10.0, top_y, pill_w, pill_h);
+
+  p.setBrush(QColor(24, 17, 13, 218));
+  p.setPen(QPen(QColor(78, 55, 41, 230), 1.0));
+  p.drawRoundedRect(pill, 7.0, 7.0);
+
+  // Miniature compass dial with north needle rotated relative to camera yaw.
+  const QPointF dial_c(pill.left() + pad_x + dial_d * 0.5, pill.center().y());
+  p.setBrush(QColor(34, 24, 18, 220));
+  p.setPen(QPen(QColor(140, 106, 74, 200), 1.0));
+  p.drawEllipse(dial_c, dial_d * 0.5, dial_d * 0.5);
+
+  p.save();
+  p.translate(dial_c);
+  p.rotate(-normalize_heading_deg(camera_.yaw_deg));
+  QPolygonF north_tip;
+  north_tip << QPointF(0.0, -5.8) << QPointF(2.5, 0.4) << QPointF(-2.5, 0.4);
+  p.setPen(Qt::NoPen);
+  p.setBrush(QColor(246, 211, 123));
+  p.drawPolygon(north_tip);
+  QPolygonF south_tail;
+  south_tail << QPointF(0.0, 5.2) << QPointF(2.0, 0.4) << QPointF(-2.0, 0.4);
+  p.setBrush(QColor(130, 102, 82));
+  p.drawPolygon(south_tail);
+  p.restore();
+
+  const QRectF text_rect(pill.left() + pad_x + dial_d + gap, pill.top(), text_w + 2.0, pill_h);
+  p.setPen(QColor(240, 226, 208));
+  p.drawText(text_rect, Qt::AlignVCenter | Qt::AlignLeft, heading);
+  p.restore();
+}
+
+void AtlasSceneViewport::paint_hover_pill(QPainter& p, double w, double h) const {
+  if (hovered_site_id_.isEmpty()) return;
+  const std::string want = hovered_site_id_.toStdString();
+  const BuildingScreenHit* hit = nullptr;
+  for (const auto& bh : building_hits_) {
+    if (bh.site_index < sites_.size() && sites_[bh.site_index].id == want) {
+      hit = &bh;
+      break;
+    }
+  }
+  if (!hit) return;
+
+  const BuildingSite& site = sites_[hit->site_index];
+  const SiteModel* sm = (hit->site_index < site_models_.size()) ? &site_models_[hit->site_index] : nullptr;
+
+  const QString title = site.title.empty() ? QString::fromStdString(site.id)
+                                           : QString::fromStdString(site.title);
+  const QString id_q = QString::fromStdString(site.id);
+  QString line1 = title;
+  if (!id_q.isEmpty() && title.compare(id_q, Qt::CaseInsensitive) != 0) {
+    line1 += QStringLiteral("  [%1]").arg(id_q);
+  }
+
+  QStringList parts;
+  if (!site.kind.empty()) parts << QString::fromStdString(site.kind);
+  if (sm && sm->mesh_ok && hit->lod_level >= 0) {
+    parts << QStringLiteral("LOD%1").arg(hit->lod_level);
+    if (hit->triangles > 0) {
+      parts << QStringLiteral("%1 tris").arg(hit->triangles);
+    }
+    const std::string prov = ab::provenance_label(sm->provenance);
+    if (!prov.empty()) parts << QString::fromStdString(prov);
+  } else {
+    parts << QStringLiteral("Box");
+    QString src = QString::fromStdString(footprint_source_id(site.footprint_source));
+    if (sm && sm->unreadable) {
+      src += QStringLiteral(" (unreadable)");
+    } else if (sm && sm->rejected) {
+      src += QStringLiteral(" (too big)");
+    }
+    parts << src;
+  }
+  const QString line2 = parts.join(QStringLiteral(" · "));
+
+  p.save();
+  QFont f1 = p.font();
+  f1.setPointSize(9);
+  f1.setWeight(QFont::DemiBold);
+  QFont f2 = p.font();
+  f2.setFamily(QStringLiteral("monospace"));
+  f2.setPointSize(8);
+
+  const QFontMetrics fm1(f1);
+  const QFontMetrics fm2(f2);
+  const double pad_x = 10.0;
+  const double pad_y = 6.0;
+  const double gap_y = 3.0;
+  const double pill_w =
+      std::max(static_cast<double>(fm1.horizontalAdvance(line1)),
+               static_cast<double>(fm2.horizontalAdvance(line2))) +
+      pad_x * 2.0;
+  const double pill_h = static_cast<double>(fm1.height() + fm2.height()) + gap_y + pad_y * 2.0;
+
+  const double top_min = (top_bar_ && top_bar_->height() > 0)
+                             ? static_cast<double>(top_bar_->geometry().bottom()) + 8.0
+                             : 52.0;
+  const double bottom_reserve =
+      (hud_label_ && hud_visible_ && !hud_label_->isHidden() && hud_label_->height() > 0)
+          ? static_cast<double>(hud_label_->height()) + 16.0
+          : 12.0;
+
+  double px = hit->rect.center().x() - pill_w * 0.5;
+  double py = hit->rect.top() - pill_h - 12.0;
+  if (py < top_min) {
+    py = std::min(hit->rect.bottom() + 10.0, h - bottom_reserve - pill_h);
+  }
+  px = std::clamp(px, 12.0, std::max(12.0, w - pill_w - 12.0));
+  py = std::clamp(py, top_min, std::max(top_min, h - bottom_reserve - pill_h));
+
+  const QRectF pill(px, py, pill_w, pill_h);
+  p.setBrush(QColor(24, 17, 13, 234));
+  p.setPen(QPen(QColor(229, 178, 84, 225), 1.1));
+  p.drawRoundedRect(pill, 6.0, 6.0);
+
+  p.setFont(f1);
+  p.setPen(QColor(251, 226, 161));
+  const QRectF r1(pill.left() + pad_x, pill.top() + pad_y, pill.width() - pad_x * 2.0,
+                  static_cast<double>(fm1.height()));
+  p.drawText(r1, Qt::AlignLeft | Qt::AlignVCenter, line1);
+
+  p.setFont(f2);
+  p.setPen(QColor(224, 206, 186));
+  const QRectF r2(pill.left() + pad_x, r1.bottom() + gap_y, pill.width() - pad_x * 2.0,
+                  static_cast<double>(fm2.height()));
+  p.drawText(r2, Qt::AlignLeft | Qt::AlignVCenter, line2);
+  p.restore();
 }
 
 void AtlasSceneViewport::mousePressEvent(QMouseEvent* event) {
   setFocus(Qt::MouseFocusReason);
   last_mouse_pos_ = event->position();
+  press_mouse_pos_ = event->position();
+  left_drag_moved_ = false;
   if (event->button() == Qt::LeftButton) {
     dragging_orbit_ = true;
     setCursor(Qt::ClosedHandCursor);
@@ -1036,6 +1548,9 @@ void AtlasSceneViewport::mouseMoveEvent(QMouseEvent* event) {
   const QPointF delta = pos - last_mouse_pos_;
   last_mouse_pos_ = pos;
   if (dragging_orbit_) {
+    if ((pos - press_mouse_pos_).manhattanLength() > 4.0) {
+      left_drag_moved_ = true;
+    }
     const double pitch_sign = (camera_.mode == CameraMode::Orbit) ? 0.25 : -0.22;
     camera_.orbit_or_look(delta.x() * 0.30, delta.y() * pitch_sign);
     update_hud_labels();
@@ -1051,18 +1566,65 @@ void AtlasSceneViewport::mouseMoveEvent(QMouseEvent* event) {
     event->accept();
     return;
   }
+  const int hit = hit_test_building(pos);
+  const QString next_hover =
+      (hit >= 0) ? QString::fromStdString(sites_[static_cast<std::size_t>(hit)].id) : QString();
+  setCursor(hit >= 0 ? Qt::PointingHandCursor : Qt::ArrowCursor);
+  if (next_hover != hovered_site_id_) {
+    hovered_site_id_ = next_hover;
+    update();
+  }
   QWidget::mouseMoveEvent(event);
 }
 
 void AtlasSceneViewport::mouseReleaseEvent(QMouseEvent* event) {
   if (dragging_orbit_ || dragging_pan_) {
+    const bool was_left_click =
+        (event->button() == Qt::LeftButton) && dragging_orbit_ && !left_drag_moved_;
     dragging_orbit_ = false;
     dragging_pan_ = false;
-    setCursor(Qt::ArrowCursor);
+    left_drag_moved_ = false;
+    const int hit = hit_test_building(event->position());
+    setCursor(hit >= 0 ? Qt::PointingHandCursor : Qt::ArrowCursor);
+    if (was_left_click) {
+      if (hit >= 0) {
+        selected_site_id_ = QString::fromStdString(sites_[static_cast<std::size_t>(hit)].id);
+        hovered_site_id_ = selected_site_id_;
+        update_focus_controls();
+        emit building_selected(selected_site_id_);
+        update();
+      } else if (!selected_site_id_.isEmpty()) {
+        selected_site_id_.clear();
+        update_focus_controls();
+        emit building_selected(QString());
+        update();
+      }
+    }
     event->accept();
     return;
   }
   QWidget::mouseReleaseEvent(event);
+}
+
+void AtlasSceneViewport::mouseDoubleClickEvent(QMouseEvent* event) {
+  if (event->button() == Qt::LeftButton) {
+    const int hit = hit_test_building(event->position());
+    if (hit >= 0) {
+      focus_site(sites_[static_cast<std::size_t>(hit)].id);
+      event->accept();
+      return;
+    }
+  }
+  QWidget::mouseDoubleClickEvent(event);
+}
+
+void AtlasSceneViewport::leaveEvent(QEvent* event) {
+  if (!hovered_site_id_.isEmpty()) {
+    hovered_site_id_.clear();
+    if (!dragging_orbit_ && !dragging_pan_) setCursor(Qt::ArrowCursor);
+    update();
+  }
+  QWidget::leaveEvent(event);
 }
 
 void AtlasSceneViewport::wheelEvent(QWheelEvent* event) {
@@ -1123,10 +1685,23 @@ void AtlasSceneViewport::keyPressEvent(QKeyEvent* event) {
       }
       camera_.dolly(1.18);
       break;
+    case Qt::Key_BracketLeft:
+      cycle_focused_site(-1);
+      event->accept();
+      return;
+    case Qt::Key_BracketRight:
+      cycle_focused_site(1);
+      event->accept();
+      return;
+    case Qt::Key_I:
+      set_hud_visible(!hud_visible_);
+      event->accept();
+      return;
     case Qt::Key_Tab:
       toggle_camera_mode();
       event->accept();
       return;
+    case Qt::Key_F:
     case Qt::Key_R:
       reset_camera();
       event->accept();

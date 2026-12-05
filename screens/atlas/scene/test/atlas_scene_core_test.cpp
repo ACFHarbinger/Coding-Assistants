@@ -1056,6 +1056,57 @@ int main() {
     check(scene_glb_lod(95.0, 20.0, scene_floor, full) == 1, "20 m radius at 95 m -> LOD1");
   }
 
+  // 14. Compass heading formatter (0 = North/-Z, 90 = East/+X, 180 = South/+Z, 270 = West/-X).
+  {
+    check(near(normalize_heading_deg(0.0), 0.0, 1e-9), "heading 0 normalizes to 0");
+    check(near(normalize_heading_deg(-90.0), 270.0, 1e-9), "heading -90 normalizes to 270");
+    check(near(normalize_heading_deg(405.0), 45.0, 1e-9), "heading 405 normalizes to 45");
+    check(near(normalize_heading_deg(std::numeric_limits<double>::quiet_NaN()), 0.0, 1e-9),
+          "non-finite heading falls back to 0");
+    check(compass_cardinal(0.0) == "N" && compass_cardinal(45.0) == "NE" &&
+              compass_cardinal(90.0) == "E" && compass_cardinal(135.0) == "SE" &&
+              compass_cardinal(180.0) == "S" && compass_cardinal(225.0) == "SW" &&
+              compass_cardinal(270.0) == "W" && compass_cardinal(315.0) == "NW",
+          "8-point compass cardinals match yaw convention");
+    check(format_compass_heading(0.0) == "N · 0°", "format N 0");
+    check(format_compass_heading(45.0) == "NE · 45°", "format NE 45");
+    check(format_compass_heading(90.0) == "E · 90°", "format E 90");
+    check(format_compass_heading(-135.0) == "SW · 225°", "format negative yaw as SW 225");
+    check(format_compass_heading(359.8) == "N · 0°", "359.8 wraps to N 0 (never 360)");
+    check(format_compass_heading(720.0) == "N · 0°", "720 wraps to N 0");
+  }
+
+  // 15. Single-site focus framing and placed-site cycling helpers.
+  {
+    const BuildingSite tower = make_site("spires", "spires", 45.0, -30.0, Footprint{26.0, 28.0, 36.0});
+    const SceneFraming sf = frame_site(tower, 55.0, 1280.0 / 800.0, 60.0, 20.0);
+    check(near(sf.target_x, 45.0, 1e-9) && near(sf.target_z, -30.0, 1e-9) &&
+              near(sf.target_y, 18.0, 1e-9),
+          "frame_site centers on the building footprint and mid-height");
+    check(near(sf.yaw_deg, 60.0, 1e-9) && near(sf.pitch_deg, 20.0, 1e-9),
+          "frame_site preserves requested yaw/pitch");
+    check(!sf.framed_pad && sf.framed_ids.size() == 1 && sf.framed_ids[0] == "spires",
+          "frame_site records only the focused site id");
+    check(framing_shows_site(sf, tower, 1280.0, 800.0) && sf.distance <= kFrameMaxDistanceM,
+          "frame_site keeps the whole building in view");
+
+    BuildingSite unplaced = make_site("ghost", "salon", 0.0, 0.0, Footprint{12.0, 12.0, 10.0});
+    unplaced.placed = false;
+    std::vector<BuildingSite> list{
+        make_site("first", "salon", 0.0, 0.0, Footprint{12.0, 12.0, 10.0}),
+        unplaced,
+        make_site("second", "temple", 40.0, 0.0, Footprint{20.0, 20.0, 12.0}),
+        make_site("third", "ruins", 80.0, 0.0, Footprint{24.0, 24.0, 10.0}),
+    };
+    check(next_placed_site_index({}, "", 1) == -1, "empty list cycles to -1");
+    check(next_placed_site_index(list, "", 1) == 0, "empty selection +1 picks first placed site");
+    check(next_placed_site_index(list, "", -1) == 3, "empty selection -1 picks last placed site");
+    check(next_placed_site_index(list, "first", 1) == 2, "cycling skips unplaced site");
+    check(next_placed_site_index(list, "second", 1) == 3, "second +1 -> third");
+    check(next_placed_site_index(list, "third", 1) == 0, "third +1 wraps to first");
+    check(next_placed_site_index(list, "first", -1) == 3, "first -1 wraps to third");
+  }
+
   if (g_failures == 0) {
     std::cout << "atlas_scene_core_tests: " << g_checks << " checks passed\n";
     return 0;

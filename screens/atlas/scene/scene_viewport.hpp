@@ -19,6 +19,7 @@
 #pragma once
 
 #include <QPointF>
+#include <QRectF>
 #include <QString>
 #include <QWidget>
 
@@ -100,11 +101,19 @@ class AtlasSceneViewport : public QWidget {
   int current_lod_for(const std::string& site_id) const;
   int last_frame_triangles() const { return last_frame_triangles_; }
 
+  QString selected_site_id() const { return selected_site_id_; }
+  QString hovered_site_id() const { return hovered_site_id_; }
+  bool focus_site(const std::string& site_id);
+  bool cycle_focused_site(int delta);
+  void set_hud_visible(bool visible);
+  bool is_hud_visible() const { return hud_visible_; }
+
  signals:
   void breadcrumb_clicked(int level, double target_zoom);
   void exit_to_map_requested(double target_zoom);
   void camera_mode_changed(int mode);
   void deep_link_copied(const QString& uri);
+  void building_selected(const QString& site_id);
 
  protected:
   bool event(QEvent* ev) override;
@@ -112,14 +121,29 @@ class AtlasSceneViewport : public QWidget {
   void mousePressEvent(QMouseEvent* event) override;
   void mouseMoveEvent(QMouseEvent* event) override;
   void mouseReleaseEvent(QMouseEvent* event) override;
+  void mouseDoubleClickEvent(QMouseEvent* event) override;
+  void leaveEvent(QEvent* event) override;
   void wheelEvent(QWheelEvent* event) override;
   void keyPressEvent(QKeyEvent* event) override;
   void resizeEvent(QResizeEvent* event) override;
 
  private:
+  struct BuildingScreenHit {
+    std::size_t site_index = 0;
+    QRectF rect;
+    int lod_level = -1;
+    int triangles = 0;
+  };
+
   void build_overlay_bar();
   void rebuild_breadcrumbs();
   void update_hud_labels();
+  void update_focus_controls();
+  void update_hud_toggle_style();
+  void prune_selection_and_hover();
+  int hit_test_building(const QPointF& pos) const;
+  void paint_compass_pill(QPainter& p, double w) const;
+  void paint_hover_pill(QPainter& p, double w, double h) const;
   void reload_placements();
   // Footprints from the models, then overlaps, surroundings and the home framing from
   // those footprints.
@@ -157,10 +181,22 @@ class AtlasSceneViewport : public QWidget {
 
   bool dragging_orbit_ = false;
   bool dragging_pan_ = false;
+  bool left_drag_moved_ = false;
   QPointF last_mouse_pos_;
+  QPointF press_mouse_pos_;
+
+  QString selected_site_id_;
+  QString hovered_site_id_;
+  bool hud_visible_ = true;
+  int copy_feedback_seq_ = 0;
+  std::vector<BuildingScreenHit> building_hits_;
 
   QWidget* top_bar_ = nullptr;
   QHBoxLayout* breadcrumb_layout_ = nullptr;
+  QPushButton* focus_prev_btn_ = nullptr;
+  QPushButton* focus_btn_ = nullptr;
+  QPushButton* focus_next_btn_ = nullptr;
+  QPushButton* hud_btn_ = nullptr;
   QPushButton* mode_btn_ = nullptr;
   QPushButton* reset_btn_ = nullptr;
   QPushButton* link_btn_ = nullptr;
