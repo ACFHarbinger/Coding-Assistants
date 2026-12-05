@@ -1,8 +1,12 @@
 #include "crawl_screen.hpp"
 
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSizePolicy>
+
+#include <algorithm>
 
 #include "json_lite.hpp"
 
@@ -11,6 +15,9 @@
 #endif
 
 namespace rp::dashboard::crawl {
+
+namespace query_chips = rp::dashboard::query_chips;
+namespace query_desk = rp::dashboard::query_desk;
 
 CrawlWidget::CrawlWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
@@ -35,16 +42,35 @@ void CrawlWidget::build_ui() {
   exclude_edit_->setPlaceholderText("exclude tags (comma separated)");
   rating_edit_ = new QLineEdit(this);
   rating_edit_->setPlaceholderText("rating filter (optional, e.g. s)");
+  exclude_chips_host_ = new QWidget(this);
+  auto* chips_layout = new QHBoxLayout(exclude_chips_host_);
+  chips_layout->setContentsMargins(0, 0, 0, 0);
   layout->addWidget(new QLabel("Include", this));
   layout->addWidget(include_edit_);
   layout->addWidget(new QLabel("Exclude", this));
   layout->addWidget(exclude_edit_);
+  layout->addWidget(new QLabel("Effective excludes", this));
+  layout->addWidget(exclude_chips_host_);
   layout->addWidget(new QLabel("Rating", this));
   layout->addWidget(rating_edit_);
+  connect(exclude_edit_, &QLineEdit::textChanged, this, [this] { rebuild_exclude_chips(); });
+  rebuild_exclude_chips();
 
   dry_run_box_ = new QCheckBox("Dry run (no download)", this);
   dry_run_box_->setChecked(true);
   layout->addWidget(dry_run_box_);
+
+  auto add_metric = [this, layout](QLabel*& slot, const char* name, const QString& text) {
+    slot = new QLabel(text, this);
+    slot->setObjectName(QString::fromLatin1(name));
+    slot->setWordWrap(true);
+    layout->addWidget(slot);
+  };
+  add_metric(rate_label_, "desk-rate", QStringLiteral("Rate budget: unknown"));
+  add_metric(paid_label_, "desk-paid", QStringLiteral("Paid tier: unknown"));
+  add_metric(pass_label_, "desk-pass", QStringLiteral("Pass rate: —"));
+  add_metric(hits_label_, "desk-hits", QStringLiteral("Character hits: none"));
+  add_metric(samples_label_, "desk-samples", QStringLiteral("Preview samples: none"));
 
   enqueue_btn_ = new QPushButton("Queue dry-run crawl", this);
   message_ = new QLabel(this);
@@ -132,6 +158,75 @@ void CrawlWidget::set_draft(const TagQueryDraft& q) {
   include_edit_->setText(QString::fromStdString(join(q.include)));
   exclude_edit_->setText(QString::fromStdString(join(q.exclude)));
   rating_edit_->setText(q.rating ? QString::fromStdString(*q.rating) : QString());
+  rebuild_exclude_chips();
+}
+
+void CrawlWidget::show_source_status(const std::string& source, const std::string& sources_json) {
+  const query_desk::SourceStatus status = query_desk::source_status_from_json(sources_json, source);
+  rate_label_->setText(QString::fromStdString(status.rate_line));
+  paid_label_->setText(QString::fromStdString(status.paid_line));
+  paid_label_->setToolTip(QString::fromStdString(status.paid_notes));
+}
+
+void CrawlWidget::show_preview_metrics(const std::string& preview_json) {
+  const query_desk::PreviewMetrics metrics = query_desk::preview_metrics_from_json(preview_json);
+  pass_label_->setText(QString::fromStdString(metrics.pass_line));
+  hits_label_->setText(QString::fromStdString(metrics.character_line));
+  samples_label_->setText(QString::fromStdString(metrics.samples_line));
+}
+
+void CrawlWidget::set_preview_chips(const std::vector<query_chips::ChipView>& chips) {
+  preview_chips_ = chips;
+  rebuild_exclude_chips();
+}
+
+void CrawlWidget::remove_shown_chip(const query_chips::ChipView& chip) {
+  const bool partner = role_ == DashboardRole::Partner;
+  if (!query_chips::chip_remove_allowed(chip, partner)) return;
+  TagQueryDraft draft = current_draft();
+  query_chips::try_remove_transient(draft.exclude, chip, partner);
+  preview_chips_.erase(std::remove_if(preview_chips_.begin(), preview_chips_.end(),
+                                      [&](const query_chips::ChipView& item) {
+                                        return item.tag == chip.tag &&
+                                               !query_chips::chip_is_permanent(item);
+                                      }),
+                       preview_chips_.end());
+  set_draft(draft);
+}
+
+void CrawlWidget::rebuild_exclude_chips() {
+  QLayout* layout = exclude_chips_host_->layout();
+  while (QLayoutItem* item = layout->takeAt(0)) {
+    delete item->widget();
+    delete item;
+  }
+  const bool partner = role_ == DashboardRole::Partner;
+  const std::vector<query_chips::ChipView> chips =
+      query_chips::merge_exclude_chips(preview_chips_, current_draft().exclude);
+  for (const query_chips::ChipView& chip : chips) {
+    auto* frame = new QFrame(exclude_chips_host_);
+    frame->setObjectName(QStringLiteral("crawl-chip"));
+    frame->setProperty("chipTag", QString::fromStdString(chip.tag));
+    frame->setProperty("chipBadge", QString::fromStdString(chip.badge));
+    frame->setToolTip(QString::fromStdString(chip.reason));
+    auto* row = new QHBoxLayout(frame);
+    row->setContentsMargins(6, 2, 6, 2);
+    const QString label = QStringLiteral("[%1] %2")
+                              .arg(QString::fromStdString(chip.badge),
+                                   QString::fromStdString(chip.tag));
+    row->addWidget(new QLabel(label, frame));
+    if (query_chips::chip_remove_allowed(chip, partner)) {
+      auto* remove = new QPushButton(QStringLiteral("×"), frame);
+      remove->setObjectName(QStringLiteral("crawl-chip-remove"));
+      remove->setProperty("chipTag", QString::fromStdString(chip.tag));
+      remove->setFlat(true);
+      remove->setToolTip(QString::fromStdString(chip.reason));
+      row->addWidget(remove);
+      connect(remove, &QPushButton::clicked, this, [this, chip] { remove_shown_chip(chip); });
+    }
+    layout->addWidget(frame);
+  }
+  layout->addItem(new QSpacerItem(0, 0, QSizePolicy::Expanding, QSizePolicy::Minimum));
 }
 
 void CrawlWidget::set_role(DashboardRole role) {
@@ -139,8 +234,13 @@ void CrawlWidget::set_role(DashboardRole role) {
   const bool partner = role == DashboardRole::Partner;
   dry_run_box_->setEnabled(!partner);
   enqueue_btn_->setEnabled(!partner);
+  source_box_->setEnabled(!partner);
+  include_edit_->setEnabled(!partner);
+  exclude_edit_->setEnabled(!partner);
+  rating_edit_->setEnabled(!partner);
   if (partner) dry_run_box_->setChecked(true);
   enqueue_btn_->setText(dry_run_box_->isChecked() ? "Queue dry-run crawl" : "Queue crawl (overseer)");
+  rebuild_exclude_chips();
 }
 
 #if RP_DASHBOARD_CRAWL_HAS_SCREEN_IFACE

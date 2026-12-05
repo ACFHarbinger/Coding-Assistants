@@ -58,6 +58,14 @@ class SearchWidget : public QWidget {
   int current_sort_column() const { return sort_column_; }
   Qt::SortOrder current_sort_order() const { return sort_order_; }
   void set_hits_sort(int column, Qt::SortOrder order);
+  // Applies a parsed preview without the network. Offline tests use this to
+  // prove locked chips render with no remove control.
+  void apply_preview(PreviewResponse preview);
+  void show_source_status(const std::string& source, const std::string& sources_json);
+  void show_preview_metrics(const std::string& preview_json);
+  // Catalog graph edges for the current hit. A body that is not ready leaves
+  // the stub line in place.
+  void show_graph_neighbourhood(const std::string& graph_json);
 
  signals:
   void preview_refreshed(long long count);
@@ -102,6 +110,12 @@ class SearchWidget : public QWidget {
   QLineEdit* preset_label_edit_ = nullptr;
   QLabel* preview_count_label_ = nullptr;
   QLabel* preview_error_label_ = nullptr;
+  QLabel* rate_label_ = nullptr;
+  QLabel* paid_label_ = nullptr;
+  QLabel* pass_label_ = nullptr;
+  QLabel* hits_label_ = nullptr;
+  QLabel* samples_label_ = nullptr;
+  QLabel* graph_label_ = nullptr;
   QPushButton* show_effective_btn_ = nullptr;
   QWidget* effective_panel_ = nullptr;
   QLineEdit* nl_edit_ = nullptr;

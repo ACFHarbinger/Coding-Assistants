@@ -27,16 +27,32 @@
 #include <functional>
 #include <utility>
 
+#include "../common/query_chips.hpp"
+#include "../common/query_desk.hpp"
+
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif
 
 namespace rp::dashboard::search {
 
+namespace query_chips = rp::dashboard::query_chips;
+namespace query_desk = rp::dashboard::query_desk;
+
 namespace {
 
 const char* kSources[] = {"danbooru", "gelbooru", "reddit_booru"};
 const char* kPresetsKey = "search.queryPresets";
+
+query_chips::ChipView chip_view(const LockedChip& chip) {
+  query_chips::ChipView view;
+  view.tag = chip.tag;
+  view.badge = chip.badge;
+  view.locked = chip.locked;
+  view.reason = chip.reason;
+  view.removable = chip.removable;
+  return view;
+}
 
 QString chip_style(bool locked, const QString& badge) {
   QString border = badge == QStringLiteral("age") ? QStringLiteral("#f7768e")
@@ -166,6 +182,17 @@ void SearchWidget::build_ui() {
   preview_error_label_->setStyleSheet(QStringLiteral("color: #f7768e;"));
   preview_error_label_->setWordWrap(true);
   builder_layout->addWidget(preview_error_label_);
+  auto add_metric = [builder_card, builder_layout](QLabel*& slot, const char* name, const QString& text) {
+    slot = new QLabel(text, builder_card);
+    slot->setObjectName(QString::fromLatin1(name));
+    slot->setWordWrap(true);
+    builder_layout->addWidget(slot);
+  };
+  add_metric(rate_label_, "desk-rate", QStringLiteral("Rate budget: unknown"));
+  add_metric(paid_label_, "desk-paid", QStringLiteral("Paid tier: unknown"));
+  add_metric(pass_label_, "desk-pass", QStringLiteral("Pass rate: —"));
+  add_metric(hits_label_, "desk-hits", QStringLiteral("Character hits: none"));
+  add_metric(samples_label_, "desk-samples", QStringLiteral("Preview samples: none"));
   effective_panel_ = new QWidget(builder_card);
   effective_panel_->setLayout(new QHBoxLayout(effective_panel_));
   effective_panel_->setVisible(false);
@@ -189,9 +216,10 @@ void SearchWidget::build_ui() {
   graph_card->setFrameShape(QFrame::StyledPanel);
   auto* graph_layout = new QVBoxLayout(graph_card);
   graph_layout->addWidget(new QLabel(QStringLiteral("<b>Graph neighbourhood</b>"), graph_card));
-  graph_layout->addWidget(
-      new QLabel(QStringLiteral("Graph neighbourhood: stub (embeddings index not ready)."),
-                 graph_card));
+  graph_label_ = new QLabel(QStringLiteral("Graph neighbourhood: not ready"), graph_card);
+  graph_label_->setObjectName(QStringLiteral("graph-neighbourhood"));
+  graph_label_->setWordWrap(true);
+  graph_layout->addWidget(graph_label_);
   stubs->addWidget(graph_card);
   root->addLayout(stubs);
 
@@ -310,26 +338,58 @@ void SearchWidget::rebuild_include_chips() {
     delete item->widget();
     delete item;
   }
-  for (const std::string& tag : query_.include) {
-    auto* chip = new QFrame(include_chips_host_);
-    chip->setStyleSheet(chip_style(false, QStringLiteral("job")));
-    auto* row = new QHBoxLayout(chip);
+  const bool partner = role_ == "partner";
+  std::vector<std::string> shown;
+  auto add_chip = [&](const query_chips::ChipView& chip) {
+    if (chip.tag.empty()) return;
+    for (const std::string& tag : shown) {
+      if (tag == chip.tag) return;
+    }
+    shown.push_back(chip.tag);
+    auto* frame = new QFrame(include_chips_host_);
+    frame->setObjectName(QStringLiteral("chip-frame"));
+    frame->setProperty("chipTag", QString::fromStdString(chip.tag));
+    frame->setProperty("chipBadge", QString::fromStdString(chip.badge));
+    frame->setToolTip(QString::fromStdString(chip.reason));
+    frame->setStyleSheet(chip_style(query_chips::chip_is_permanent(chip),
+                                    QString::fromStdString(chip.badge)));
+    auto* row = new QHBoxLayout(frame);
     row->setContentsMargins(6, 2, 6, 2);
-    row->addWidget(new QLabel(QString::fromStdString(tag), chip));
-    if (role_ != "partner") {
-      auto* remove = new QPushButton(QStringLiteral("×"), chip);
+    row->addWidget(new QLabel(QString::fromStdString(chip.tag), frame));
+    if (query_chips::chip_remove_allowed(chip, partner)) {
+      auto* remove = new QPushButton(QStringLiteral("×"), frame);
+      remove->setObjectName(QStringLiteral("chip-remove"));
+      remove->setProperty("chipTag", QString::fromStdString(chip.tag));
       remove->setFlat(true);
+      remove->setToolTip(QString::fromStdString(chip.reason));
       row->addWidget(remove);
-      const std::string key = tag;
+      const query_chips::ChipView key = chip;
       connect(remove, &QPushButton::clicked, this, [this, key] {
-        query_.include.erase(std::remove(query_.include.begin(), query_.include.end(), key),
-                             query_.include.end());
+        if (!query_chips::try_remove_transient(query_.include, key, role_ == "partner")) return;
         persist_query_state();
         rebuild_include_chips();
         schedule_preview();
       });
     }
-    layout->addWidget(chip);
+    layout->addWidget(frame);
+  };
+  for (const LockedChip& chip : preview_.effective.locked_includes) {
+    const query_chips::ChipView view = chip_view(chip);
+    if (query_chips::chip_is_permanent(view)) add_chip(view);
+  }
+  for (const std::string& tag : query_.include) {
+    query_chips::ChipView job;
+    job.tag = tag;
+    job.badge = "job";
+    job.reason = "transient include";
+    job.removable = true;
+    for (const LockedChip& locked : preview_.effective.locked_includes) {
+      if (locked.tag == tag && query_chips::chip_is_permanent(chip_view(locked))) {
+        job = chip_view(locked);
+        break;
+      }
+    }
+    add_chip(job);
   }
   layout->addItem(new QSpacerItem(0, 0, QSizePolicy::Expanding, QSizePolicy::Minimum));
 }
@@ -340,52 +400,46 @@ void SearchWidget::rebuild_exclude_chips() {
     delete item->widget();
     delete item;
   }
-  // Web lockedChips memo: permanent (locked, not removable) first, then the
-  // API's removable job chips, then local transient excludes not already shown.
-  std::vector<LockedChip> chips;
-  for (const LockedChip& chip : preview_.effective.locked_excludes) {
-    if (!chip.removable) chips.push_back(chip);
-  }
-  for (const LockedChip& chip : preview_.effective.locked_excludes) {
-    if (chip.removable) chips.push_back(chip);
-  }
-  auto shown = [&](const std::string& tag) {
-    for (const LockedChip& chip : chips) {
-      if (chip.tag == tag) return true;
-    }
-    return false;
-  };
-  for (const std::string& tag : query_.exclude) {
-    if (!shown(tag)) {
-      LockedChip local;
-      local.tag = tag;
-      local.badge = "job";
-      local.reason = "transient exclude";
-      local.removable = true;
-      chips.push_back(local);
-    }
-  }
-  for (const LockedChip& chip : chips) {
+  std::vector<query_chips::ChipView> preview_views;
+  preview_views.reserve(preview_.effective.locked_excludes.size());
+  for (const LockedChip& chip : preview_.effective.locked_excludes)
+    preview_views.push_back(chip_view(chip));
+  const bool partner = role_ == "partner";
+  const std::vector<query_chips::ChipView> chips =
+      query_chips::merge_exclude_chips(preview_views, query_.exclude);
+  for (const query_chips::ChipView& chip : chips) {
     auto* frame = new QFrame(exclude_chips_host_);
-    frame->setStyleSheet(chip_style(chip.locked, QString::fromStdString(chip.badge)));
+    frame->setObjectName(QStringLiteral("chip-frame"));
+    frame->setProperty("chipTag", QString::fromStdString(chip.tag));
+    frame->setProperty("chipBadge", QString::fromStdString(chip.badge));
+    frame->setToolTip(QString::fromStdString(chip.reason));
+    frame->setStyleSheet(chip_style(query_chips::chip_is_permanent(chip),
+                                    QString::fromStdString(chip.badge)));
     auto* row = new QHBoxLayout(frame);
     row->setContentsMargins(6, 2, 6, 2);
     row->addWidget(new QLabel(QStringLiteral("−%1").arg(QString::fromStdString(chip.tag)), frame));
-    if (chip.removable && role_ != "partner") {
+    if (query_chips::chip_remove_allowed(chip, partner)) {
       auto* remove = new QPushButton(QStringLiteral("×"), frame);
+      remove->setObjectName(QStringLiteral("chip-remove"));
+      remove->setProperty("chipTag", QString::fromStdString(chip.tag));
       remove->setFlat(true);
       remove->setToolTip(QString::fromStdString(chip.reason));
       row->addWidget(remove);
-      const std::string key = chip.tag;
+      const query_chips::ChipView key = chip;
       connect(remove, &QPushButton::clicked, this, [this, key] {
-        query_.exclude.erase(std::remove(query_.exclude.begin(), query_.exclude.end(), key),
-                             query_.exclude.end());
+        if (!query_chips::chip_remove_allowed(key, role_ == "partner")) return;
+        query_chips::try_remove_transient(query_.exclude, key, role_ == "partner");
+        auto& stored = preview_.effective.locked_excludes;
+        stored.erase(std::remove_if(stored.begin(), stored.end(),
+                                    [&](const LockedChip& item) {
+                                      return item.tag == key.tag &&
+                                             !query_chips::chip_is_permanent(chip_view(item));
+                                    }),
+                     stored.end());
         persist_query_state();
         rebuild_exclude_chips();
         schedule_preview();
       });
-    } else {
-      frame->setToolTip(QString::fromStdString(chip.reason));
     }
     layout->addWidget(frame);
   }
@@ -500,23 +554,50 @@ void SearchWidget::refresh_preview() {
       preview_count_label_->setText(QStringLiteral("Preview count: —"));
       return;
     }
-    preview_error_label_->setText(QString());
-    preview_ = std::move(parsed);
-    if (preview_.preview_scope_catalog)
-      preview_count_label_->setText(
-          QStringLiteral("Catalog matches: %1 (local catalog; source listing not queried)")
-              .arg(preview_.preview_count));
-    else
-      preview_count_label_->setText(
-          QStringLiteral("Preview count: %1%2")
-              .arg(preview_.preview_count)
-              .arg(preview_.compiled.count_upper_bound_only
-                       ? QStringLiteral(" (upper bound — client-side filters may reduce further)")
-                       : QString()));
-    rebuild_exclude_chips();  // locked chips come from the preview
-    if (show_effective_btn_->isChecked()) rebuild_effective_panel();
-    emit preview_refreshed(preview_.preview_count);
+    apply_preview(std::move(parsed));
   });
+}
+
+void SearchWidget::show_source_status(const std::string& source, const std::string& sources_json) {
+  const query_desk::SourceStatus status = query_desk::source_status_from_json(sources_json, source);
+  rate_label_->setText(QString::fromStdString(status.rate_line));
+  paid_label_->setText(QString::fromStdString(status.paid_line));
+  paid_label_->setToolTip(QString::fromStdString(status.paid_notes));
+}
+
+void SearchWidget::show_preview_metrics(const std::string& preview_json) {
+  const query_desk::PreviewMetrics metrics = query_desk::preview_metrics_from_json(preview_json);
+  pass_label_->setText(QString::fromStdString(metrics.pass_line));
+  hits_label_->setText(QString::fromStdString(metrics.character_line));
+  samples_label_->setText(QString::fromStdString(metrics.samples_line));
+}
+
+void SearchWidget::show_graph_neighbourhood(const std::string& graph_json) {
+  const query_desk::GraphNeighbourhood graph = query_desk::graph_neighbourhood_from_json(graph_json);
+  graph_label_->setText(QString::fromStdString(graph.line));
+  graph_label_->setToolTip(graph.root_id.empty()
+                               ? QString()
+                               : QStringLiteral("root %1").arg(QString::fromStdString(graph.root_id)));
+}
+
+void SearchWidget::apply_preview(PreviewResponse preview) {
+  preview_error_label_->setText(QString());
+  preview_ = std::move(preview);
+  if (preview_.preview_scope_catalog)
+    preview_count_label_->setText(
+        QStringLiteral("Catalog matches: %1 (local catalog; source listing not queried)")
+            .arg(preview_.preview_count));
+  else
+    preview_count_label_->setText(
+        QStringLiteral("Preview count: %1%2")
+            .arg(preview_.preview_count)
+            .arg(preview_.compiled.count_upper_bound_only
+                     ? QStringLiteral(" (upper bound — client-side filters may reduce further)")
+                     : QString()));
+  rebuild_include_chips();
+  rebuild_exclude_chips();
+  if (show_effective_btn_->isChecked()) rebuild_effective_panel();
+  emit preview_refreshed(preview_.preview_count);
 }
 
 void SearchWidget::run_search() {

@@ -3,6 +3,7 @@
 #include <string>
 
 #include "search_model.hpp"
+#include "../../common/query_chips.hpp"
 
 using namespace rp::dashboard::search;
 
@@ -103,6 +104,29 @@ int main() {
   check(parse_session_role(R"({"role": "overseer"})") == "overseer", "overseer role");
   check(parse_session_role("not json") == "overseer", "overseer fallback on garbage");
   check(parse_session_role("{}") == "overseer", "overseer fallback on empty");
+
+  // Same locked-chip rule the Crawl screen uses (#59). A removable=true flag
+  // on a permanent badge does not make the chip removable.
+  namespace chips = rp::dashboard::query_chips;
+  chips::ChipView hostile;
+  hostile.tag = "age-rule";
+  hostile.badge = "age";
+  hostile.locked = true;
+  hostile.removable = true;
+  hostile.reason = "permanent age rule";
+  check(chips::chip_is_permanent(hostile) && !chips::chip_remove_allowed(hostile, false),
+        "hostile age chip stays locked");
+  chips::ChipView job;
+  job.tag = "job-rule";
+  job.badge = "job";
+  job.removable = true;
+  check(chips::chip_remove_allowed(job, false) && !chips::chip_remove_allowed(job, true),
+        "job chip is overseer-only");
+  std::vector<std::string> excludes = {"job-rule"};
+  check(!chips::try_remove_transient(excludes, hostile, false) && excludes.size() == 1,
+        "try_remove leaves a locked tag");
+  check(chips::try_remove_transient(excludes, job, false) && excludes.empty(),
+        "try_remove drops a job tag");
 
   if (failures == 0) std::cout << "search_core_tests OK\n";
   return failures == 0 ? 0 : 1;
