@@ -110,6 +110,10 @@ class AtlasMapWidget : public QWidget {
 
   // Maps-style continuous zoom & LOD hooks (Lane 21).
   atlas_scene::AtlasZoomLevel current_zoom_level() const { return current_zoom_level_; }
+  static QString format_zoom_hud_text(double zoom, atlas_scene::AtlasZoomLevel level);
+  QString zoom_hud_text() const;
+  QToolButton* street_view_hud_button() const { return street_view_btn_; }
+  void request_enter_scene();
   void set_lod_hook(atlas_scene::LodCallback cb);
   void set_continuous_scene_zoom_enabled(bool enabled) { continuous_scene_zoom_enabled_ = enabled; }
   bool continuous_scene_zoom_enabled() const { return continuous_scene_zoom_enabled_; }
@@ -429,6 +433,7 @@ class AtlasMapWidget : public QWidget {
   QLabel* zoom_label_ = nullptr;
   QToolButton* zoom_in_btn_ = nullptr;
   QToolButton* fit_btn_ = nullptr;
+  QToolButton* street_view_btn_ = nullptr;
   QToolButton* layers_btn_ = nullptr;
   QFrame* layers_popover_ = nullptr;
   QCheckBox* region_art_chk_ = nullptr;

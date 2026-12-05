@@ -23,6 +23,7 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QImage>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -130,7 +131,7 @@ QString pill_button_style(const QString& bg, const QString& fg, const QString& b
                           const QString& checked_border) {
   return QStringLiteral(
              "QPushButton { background: %1; color: %2; border: 1px solid %3; "
-             "border-radius: 12px; padding: 4px 11px; font-weight: bold; font-size: 12px; }"
+             "border-radius: 12px; padding: 4px 9px; font-weight: bold; font-size: 12px; }"
              "QPushButton:hover { border-color: #e5b254; }"
              "QPushButton:checked { background: %4; color: %5; border: 1px solid %6; }")
       .arg(bg, fg, border, checked_bg, checked_fg, checked_border);
@@ -429,20 +430,26 @@ void AtlasWidget::build_ui() {
           [this]() { reload(); });
   root->addWidget(status_strip_);
 
-  // Slim 46 px 3-zone header bar (U0 Mockup 01).
+  // Slim 44 px 3-zone header bar (U0 Mockup 01).
   auto* header_bar = new QFrame(this);
   header_bar->setFixedHeight(44);
+  header_bar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
   header_bar->setStyleSheet(
       "QFrame { background: #1c130f; border: 1px solid #463022; border-radius: 8px; }");
   auto* bar = new QHBoxLayout(header_bar);
   bar->setContentsMargins(8, 4, 8, 4);
   bar->setSpacing(4);
 
+  auto configure_header_button = [](QAbstractButton* btn) {
+    btn->setCursor(Qt::PointingHandCursor);
+    btn->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+  };
+
   // Zone 1 (Left): View segmented pills + 3D Graph Pop-Out trigger.
   map_view_btn_ = new QPushButton(QStringLiteral("Map"), header_bar);
   map_view_btn_->setCheckable(true);
   map_view_btn_->setChecked(true);
-  map_view_btn_->setCursor(Qt::PointingHandCursor);
+  configure_header_button(map_view_btn_);
   map_view_btn_->setToolTip(QStringLiteral("World Map view (M)"));
   map_view_btn_->setStyleSheet(
       pill_button_style("#261a14", "#f0e2d0", "#4e3729", "#e5b254", "#110b09", "#e5b254"));
@@ -452,7 +459,7 @@ void AtlasWidget::build_ui() {
 
   graph_view_btn_ = new QPushButton(QStringLiteral("2D Graph"), header_bar);
   graph_view_btn_->setCheckable(true);
-  graph_view_btn_->setCursor(Qt::PointingHandCursor);
+  configure_header_button(graph_view_btn_);
   graph_view_btn_->setToolTip(QStringLiteral("§7 Relationship Graph 2D view (M)"));
   graph_view_btn_->setStyleSheet(
       pill_button_style("#261a14", "#f0e2d0", "#4e3729", "#e5b254", "#110b09", "#e5b254"));
@@ -461,7 +468,7 @@ void AtlasWidget::build_ui() {
   bar->addWidget(graph_view_btn_);
 
   graph_3d_btn_ = new QPushButton(QStringLiteral("3D Graph ↗"), header_bar);
-  graph_3d_btn_->setCursor(Qt::PointingHandCursor);
+  configure_header_button(graph_3d_btn_);
   graph_3d_btn_->setToolTip(QStringLiteral(
       "Open §7 Relationship Graph in an independent Qt Quick 3D pop-out window (Shift+M)"));
   graph_3d_btn_->setStyleSheet(
@@ -479,12 +486,17 @@ void AtlasWidget::build_ui() {
 
   // Zone 2 (Center): Unified search & filter input.
   search_edit_ = new QLineEdit(header_bar);
-  search_edit_->setPlaceholderText(QStringLiteral("Search pins, cast, factions, edges… (Ctrl+K)"));
+  search_edit_->setPlaceholderText(QStringLiteral("Search pins, cast, factions, edges… (/)"));
+  search_edit_->setToolTip(QStringLiteral(
+      "Filter pins, cast, factions, edges, and open gaps (/ to focus, Esc to clear, Ctrl+K for commands)"));
   search_edit_->setClearButtonEnabled(true);
-  search_edit_->setMinimumWidth(90);
+  search_edit_->setMinimumWidth(140);
+  search_edit_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+  search_edit_->installEventFilter(this);
   search_edit_->setStyleSheet(
       "QLineEdit { background: #120c09; color: #f2e6d6; border: 1px solid #4e3729; "
-      "border-radius: 12px; padding: 4px 10px; }");
+      "border-radius: 12px; padding: 4px 10px; }"
+      "QLineEdit:focus { border-color: #e5b254; }");
   connect(search_edit_, &QLineEdit::textChanged, this, [this](const QString& q) {
     if (!restoring_filters_) {
       rp::dashboard::common::LayoutStore::save_filter_string(kScreenId, "search", q);
@@ -501,22 +513,22 @@ void AtlasWidget::build_ui() {
   bar->addWidget(search_edit_, 1);
 
   // Zone 3 (Right): Semantic toggle pills + compact Tools dropdown.
-  undecided_btn_ = new QPushButton(QStringLiteral("Undecided (U)"), header_bar);
+  undecided_btn_ = new QPushButton(QStringLiteral("Undecided"), header_bar);
   undecided_btn_->setCheckable(true);
-  undecided_btn_->setCursor(Qt::PointingHandCursor);
+  configure_header_button(undecided_btn_);
   undecided_btn_->setToolTip(QStringLiteral(
-      "Show only pins & characters with inferred/open placement, drafted coords, or untyped links"));
+      "Show only pins & characters with inferred/open placement, drafted coords, or untyped links (U)"));
   undecided_btn_->setStyleSheet(
       pill_button_style("#261a14", "#b6a18d", "#4e3729", "#3c2312", "#ee9442", "#ee9442"));
   connect(undecided_btn_, &QPushButton::toggled, this, [this](bool on) { set_undecided_only(on); });
   bar->addWidget(undecided_btn_);
 
-  mechanics_btn_ = new QPushButton(QStringLiteral("GDD (G): OFF"), header_bar);
+  mechanics_btn_ = new QPushButton(QStringLiteral("GDD: OFF"), header_bar);
   mechanics_btn_->setCheckable(true);
   mechanics_btn_->setChecked(false);  // Roadmap Rule 4: ALWAYS default OFF.
-  mechanics_btn_->setCursor(Qt::PointingHandCursor);
+  configure_header_button(mechanics_btn_);
   mechanics_btn_->setToolTip(QStringLiteral(
-      "Reveal GDD mechanics notes ([H], stage numbers, raw UVs, plate SHA-256). Off by default."));
+      "Reveal GDD mechanics notes ([H], stage numbers, raw UVs, plate SHA-256) (G). Off by default."));
   mechanics_btn_->setStyleSheet(
       pill_button_style("#261a14", "#847060", "#4e3729", "#3c2312", "#ee9442", "#ee9442"));
   connect(mechanics_btn_, &QPushButton::toggled, this,
@@ -526,7 +538,7 @@ void AtlasWidget::build_ui() {
   safe_share_btn_ = new QPushButton(QStringLiteral("Safe Share: Off"), header_bar);
   safe_share_btn_->setCheckable(true);
   safe_share_btn_->setChecked(false);
-  safe_share_btn_->setCursor(Qt::PointingHandCursor);
+  configure_header_button(safe_share_btn_);
   safe_share_btn_->setToolTip(QStringLiteral(
       "Server-enforced Safe-for-Sharing mask: masks any portrait not provably T0 (Rule 7)"));
   safe_share_btn_->setStyleSheet(
@@ -537,7 +549,7 @@ void AtlasWidget::build_ui() {
   motion_btn_ = new QPushButton(QStringLiteral("Motion: ON"), header_bar);
   motion_btn_->setCheckable(true);
   motion_btn_->setChecked(true);
-  motion_btn_->setCursor(Qt::PointingHandCursor);
+  configure_header_button(motion_btn_);
   motion_btn_->setToolTip(QStringLiteral(
       "Toggle smooth Atlas UI transitions (120–320 ms OutCubic). Turn OFF for instant 0 ms snaps."));
   motion_btn_->setStyleSheet(
@@ -549,7 +561,8 @@ void AtlasWidget::build_ui() {
   // Visible badge while Pin Nudge Workbench is active or has unsaved moves.
   nudge_status_btn_ = new QPushButton(QStringLiteral("Nudge (N)"), header_bar);
   nudge_status_btn_->setCheckable(true);
-  nudge_status_btn_->setCursor(Qt::PointingHandCursor);
+  configure_header_button(nudge_status_btn_);
+  nudge_status_btn_->setToolTip(QStringLiteral("Toggle Pin Nudge Workbench (N)"));
   nudge_status_btn_->setStyleSheet(
       pill_button_style("#3a2b12", "#f6d37b", "#e5b254", "#e5b254", "#110b09", "#e5b254"));
   connect(nudge_status_btn_, &QPushButton::toggled, this, [this](bool on) { set_nudge_mode(on); });
@@ -560,12 +573,12 @@ void AtlasWidget::build_ui() {
   views_btn_ = new QToolButton(header_bar);
   views_btn_->setText(QStringLiteral("Views ▾"));
   views_btn_->setPopupMode(QToolButton::InstantPopup);
-  views_btn_->setCursor(Qt::PointingHandCursor);
+  configure_header_button(views_btn_);
   views_btn_->setToolTip(QStringLiteral(
       "Saved Atlas views (zoom, pan, layers, selection, Safe Share) & #/atlas?view=<name> links"));
   views_btn_->setStyleSheet(
       "QToolButton { background: #32231b; color: #f2e6d6; border: 1px solid #76563e; "
-      "border-radius: 12px; padding: 4px 10px; font-weight: bold; font-size: 12px; }"
+      "border-radius: 12px; padding: 4px 9px; font-weight: bold; font-size: 12px; }"
       "QToolButton:hover { border-color: #e5b254; color: #f6d37b; }"
       "QToolButton::menu-indicator { image: none; }");
   views_menu_ = new QMenu(views_btn_);
@@ -576,17 +589,24 @@ void AtlasWidget::build_ui() {
   views_btn_->setMenu(views_menu_);
   bar->addWidget(views_btn_);
 
-  // Compact Tools menu (Causeway (3), Pin Nudge (N), Drawer toggle, Reload (F5)).
+  // Compact Tools menu (Street View, Causeway (3), Pin Nudge (N), Drawer toggle (\), Reload (F5)).
   tools_btn_ = new QToolButton(header_bar);
   tools_btn_->setText(QStringLiteral("Tools ▾"));
   tools_btn_->setPopupMode(QToolButton::InstantPopup);
-  tools_btn_->setCursor(Qt::PointingHandCursor);
+  configure_header_button(tools_btn_);
+  tools_btn_->setToolTip(QStringLiteral(
+      "Atlas tools: Street View, Causeway sites, Pin Nudge (N), Inspector drawer (\\), Export, Reload (F5)"));
   tools_btn_->setStyleSheet(
       "QToolButton { background: #32231b; color: #f2e6d6; border: 1px solid #76563e; "
-      "border-radius: 12px; padding: 4px 12px; font-weight: bold; font-size: 12px; }"
+      "border-radius: 12px; padding: 4px 10px; font-weight: bold; font-size: 12px; }"
       "QToolButton:hover { border-color: #e5b254; }"
       "QToolButton::menu-indicator { image: none; }");
   tools_menu_ = new QMenu(tools_btn_);
+  tools_street_view_act_ =
+      tools_menu_->addAction(QStringLiteral("Enter Street View (Selected Region)"));
+  tools_street_view_act_->setEnabled(false);
+  connect(tools_street_view_act_, &QAction::triggered, this,
+          [this]() { enter_street_view_for_selection(); });
   tools_causeway_act_ = tools_menu_->addAction(QStringLiteral("Causeway Island (3) Site List"));
   connect(tools_causeway_act_, &QAction::triggered, this, [this]() {
     set_drawer_collapsed(false);
@@ -596,7 +616,7 @@ void AtlasWidget::build_ui() {
   tools_nudge_act_ = tools_menu_->addAction(QStringLiteral("Pin Nudge Workbench (N)"));
   tools_nudge_act_->setCheckable(true);
   connect(tools_nudge_act_, &QAction::toggled, this, [this](bool on) { set_nudge_mode(on); });
-  tools_drawer_act_ = tools_menu_->addAction(QStringLiteral("Toggle Inspector Drawer"));
+  tools_drawer_act_ = tools_menu_->addAction(QStringLiteral("Toggle Inspector Drawer (\\)"));
   connect(tools_drawer_act_, &QAction::triggered, this,
           [this]() { set_drawer_collapsed(!drawer_collapsed_); });
   tools_export_act_ = tools_menu_->addAction(QStringLiteral("Export view…"));
@@ -612,7 +632,8 @@ void AtlasWidget::build_ui() {
   bar->addWidget(tools_btn_);
 
   reopen_drawer_btn_ = new QPushButton(QStringLiteral("⇤ Inspector"), header_bar);
-  reopen_drawer_btn_->setCursor(Qt::PointingHandCursor);
+  configure_header_button(reopen_drawer_btn_);
+  reopen_drawer_btn_->setToolTip(QStringLiteral("Expand Inspector drawer (\\)"));
   reopen_drawer_btn_->setStyleSheet(
       pill_button_style("#3a2b12", "#f6d37b", "#e5b254", "#e5b254", "#110b09", "#e5b254"));
   connect(reopen_drawer_btn_, &QPushButton::clicked, this, [this]() { set_drawer_collapsed(false); });
@@ -792,7 +813,8 @@ void AtlasWidget::build_ui() {
   collapse_drawer_btn_ = new QPushButton(QStringLiteral("⇥"), tab_bar);
   collapse_drawer_btn_->setFixedWidth(30);
   collapse_drawer_btn_->setCursor(Qt::PointingHandCursor);
-  collapse_drawer_btn_->setToolTip(QStringLiteral("Collapse inspector drawer for full map focus"));
+  collapse_drawer_btn_->setToolTip(
+      QStringLiteral("Collapse inspector drawer for full map focus (\\)"));
   collapse_drawer_btn_->setStyleSheet(
       "QPushButton { background: transparent; color: #b6a18d; border: 1px solid #4e3729; "
       "border-radius: 6px; padding: 2px; font-weight: bold; }"
@@ -1012,6 +1034,24 @@ void AtlasWidget::build_ui() {
   buildings_note_->setWordWrap(true);
   buildings_note_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
   buildings_note_->setStyleSheet("QLabel { color: #b6a18d; font-size: 11px; }");
+  enter_street_view_btn_ = new QPushButton(QStringLiteral("Enter Street View"), buildings_group_);
+  enter_street_view_btn_->setObjectName(QStringLiteral("atlasEnterStreetViewBtn"));
+  enter_street_view_btn_->setCursor(Qt::PointingHandCursor);
+  enter_street_view_btn_->setToolTip(QStringLiteral(
+      "Explore this region's 3D street scene directly (same as zooming past 7.2x on the map)"));
+  enter_street_view_btn_->setStyleSheet(
+      "QPushButton { background: #1c3a32; color: #8ae6c1; border: 1px solid #3e9b78; "
+      "border-radius: 8px; padding: 6px 12px; font-weight: bold; }"
+      "QPushButton:hover { background: #254d42; border-color: #5ed4a4; }"
+      "QPushButton:disabled { background: #1d1511; color: #6e5f53; border-color: #36261d; }");
+  connect(enter_street_view_btn_, &QPushButton::clicked, this,
+          [this]() { enter_street_view_for_selection(); });
+#ifndef RP_ATLAS_HAS_SCENE_VIEW
+  enter_street_view_btn_->setEnabled(false);
+  enter_street_view_btn_->setToolTip(QStringLiteral("Street View scene module not enabled in this build"));
+#endif
+  enter_street_view_btn_->hide();
+
   inspect_3d_btn_ = new QPushButton(QStringLiteral("Inspect 3D ↗"), buildings_group_);
   inspect_3d_btn_->setCursor(Qt::PointingHandCursor);
   inspect_3d_btn_->setStyleSheet(
@@ -1036,7 +1076,9 @@ void AtlasWidget::build_ui() {
   buildings_list_layout_->setSpacing(4);
   bld_lay->addLayout(buildings_list_layout_);
   auto* bld_btn_row = new QHBoxLayout();
+  bld_btn_row->setSpacing(6);
   bld_btn_row->addStretch(1);
+  bld_btn_row->addWidget(enter_street_view_btn_);
   bld_btn_row->addWidget(inspect_3d_btn_);
   bld_lay->addLayout(bld_btn_row);
   buildings_group_->hide();
@@ -1463,12 +1505,30 @@ void AtlasWidget::build_ui() {
   bind_key(QKeySequence(Qt::Key_Minus), [this]() { zoom_out(); });
   bind_key(QKeySequence(Qt::Key_0), [this]() { fit_map(); });
   bind_key(QKeySequence(Qt::Key_N), [this]() { set_nudge_mode(!nudge_mode()); });
+  bind_key(QKeySequence(Qt::Key_Slash), [this]() { focus_search(); });
+  bind_key(QKeySequence(Qt::Key_Backslash),
+           [this]() { set_drawer_collapsed(!drawer_collapsed_); });
   bind_key(QKeySequence(Qt::SHIFT | Qt::Key_M), [this]() { open_3d_graph_window(); });
   bind_key(QKeySequence(Qt::SHIFT | Qt::Key_B), [this]() {
     if (selection_kind_ == SelectionKind::Region && !selected_id_.isEmpty()) {
       open_building_viewer(selected_id_);
     }
   });
+}
+
+bool AtlasWidget::eventFilter(QObject* watched, QEvent* event) {
+  if (watched == search_edit_ && event && event->type() == QEvent::KeyPress) {
+    auto* ke = static_cast<QKeyEvent*>(event);
+    if (ke->key() == Qt::Key_Escape) {
+      if (!search_edit_->text().isEmpty()) {
+        search_edit_->clear();
+      }
+      focus_active_canvas();
+      ke->accept();
+      return true;
+    }
+  }
+  return QWidget::eventFilter(watched, event);
 }
 
 void AtlasWidget::restore_persisted_filters() {
@@ -1495,9 +1555,12 @@ void AtlasWidget::restore_persisted_filters() {
 }
 
 void AtlasWidget::sync_toolbar_state() {
-  if (map_view_btn_) map_view_btn_->setChecked(view_mode_ == AtlasViewMode::Map);
-  if (graph_view_btn_) graph_view_btn_->setChecked(view_mode_ == AtlasViewMode::Graph);
-  if (view_stack_) view_stack_->setCurrentIndex(view_mode_ == AtlasViewMode::Graph ? 1 : 0);
+  const bool in_scene = is_in_placeholder_scene();
+  if (map_view_btn_) map_view_btn_->setChecked(!in_scene && view_mode_ == AtlasViewMode::Map);
+  if (graph_view_btn_) graph_view_btn_->setChecked(!in_scene && view_mode_ == AtlasViewMode::Graph);
+  if (view_stack_ && !in_scene) {
+    view_stack_->setCurrentIndex(view_mode_ == AtlasViewMode::Graph ? 1 : 0);
+  }
 
   if (undecided_btn_) {
     QSignalBlocker b(undecided_btn_);
@@ -1506,8 +1569,8 @@ void AtlasWidget::sync_toolbar_state() {
   if (mechanics_btn_) {
     QSignalBlocker b(mechanics_btn_);
     mechanics_btn_->setChecked(show_mechanics_);
-    mechanics_btn_->setText(show_mechanics_ ? QStringLiteral("GDD (G): ON")
-                                            : QStringLiteral("GDD (G): OFF"));
+    mechanics_btn_->setText(show_mechanics_ ? QStringLiteral("GDD: ON")
+                                            : QStringLiteral("GDD: OFF"));
   }
   if (safe_share_btn_) {
     QSignalBlocker b(safe_share_btn_);
@@ -2727,6 +2790,7 @@ void AtlasWidget::populate_causeway_list(const QStringList& member_ids) {
 void AtlasWidget::set_view_mode(AtlasViewMode mode) {
   view_mode_ = mode;
   if (mode != AtlasViewMode::Map && nudge_mode()) set_nudge_mode(false);
+  if (view_stack_) view_stack_->setCurrentIndex(view_mode_ == AtlasViewMode::Graph ? 1 : 0);
   sync_toolbar_state();
   sync_connection_panel_visibility();
   if (!restoring_filters_) {
@@ -2857,6 +2921,26 @@ QString AtlasWidget::search_query() const {
   return search_edit_ ? search_edit_->text() : QString();
 }
 
+void AtlasWidget::focus_search() {
+  if (!search_edit_) return;
+  search_edit_->setFocus(Qt::ShortcutFocusReason);
+  search_edit_->selectAll();
+}
+
+void AtlasWidget::focus_active_canvas() {
+  if (is_in_placeholder_scene()) {
+#ifdef RP_ATLAS_HAS_SCENE_VIEW
+    if (scene_viewport_) scene_viewport_->setFocus(Qt::OtherFocusReason);
+#endif
+    return;
+  }
+  if (view_mode_ == AtlasViewMode::Graph) {
+    if (graph_widget_) graph_widget_->setFocus(Qt::OtherFocusReason);
+    return;
+  }
+  if (map_widget_) map_widget_->setFocus(Qt::OtherFocusReason);
+}
+
 void AtlasWidget::zoom_in() {
   if (view_mode_ == AtlasViewMode::Graph) {
     if (graph_widget_) {
@@ -2898,6 +2982,7 @@ void AtlasWidget::reset_layout() {
   drawer_tab_ = DrawerTab::Inspector;
   expanded_drawer_width_ = 430;
   view_mode_ = AtlasViewMode::Map;
+  if (view_stack_) view_stack_->setCurrentIndex(0);
   if (drawer_container_) drawer_container_->show();
   if (main_splitter_) main_splitter_->setSizes({920, 430});
   restoring_filters_ = false;
@@ -3790,6 +3875,25 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
   clear_layout(edges_layout_);
   clear_layout(buildings_list_layout_);
 
+  const bool can_enter_street_view =
+      (selection_kind_ == SelectionKind::Region && !selected_id_.isEmpty() &&
+       find_region(index_, selected_id_.toStdString()) != nullptr);
+  if (enter_street_view_btn_) {
+    enter_street_view_btn_->setVisible(can_enter_street_view);
+#ifdef RP_ATLAS_HAS_SCENE_VIEW
+    enter_street_view_btn_->setEnabled(can_enter_street_view);
+#else
+    enter_street_view_btn_->setEnabled(false);
+#endif
+  }
+  if (tools_street_view_act_) {
+#ifdef RP_ATLAS_HAS_SCENE_VIEW
+    tools_street_view_act_->setEnabled(can_enter_street_view);
+#else
+    tools_street_view_act_->setEnabled(false);
+#endif
+  }
+
   if (selection_kind_ == SelectionKind::None || selected_id_.isEmpty()) {
     hero_avatar_->hide();
     title_label_->setText(QStringLiteral("Select a pin or character"));
@@ -4609,8 +4713,14 @@ void AtlasWidget::enter_placeholder_scene(const QString& region_id, double u, do
       }
     }
   }
+  if (region_name == region_id) {
+    if (const auto* r = find_region(index_, region_id.toStdString()); r && !r->title.empty()) {
+      region_name = QString::fromStdString(r->title);
+    }
+  }
   scene_viewport_->enter_location(region_id, region_name, u, v, zoom);
   view_stack_->setCurrentWidget(scene_viewport_);
+  sync_toolbar_state();
   scene_viewport_->setFocus();
   if (status_cb_) {
     status_cb_(("Entered placeholder scene: " + region_name).toStdString());
@@ -4623,6 +4733,20 @@ void AtlasWidget::enter_placeholder_scene(const QString& region_id, double u, do
 #endif
 }
 
+bool AtlasWidget::enter_street_view_for_selection() {
+#ifdef RP_ATLAS_HAS_SCENE_VIEW
+  if (selection_kind_ != SelectionKind::Region || selected_id_.isEmpty()) return false;
+  const auto* r = find_region(index_, selected_id_.toStdString());
+  if (!r) return false;
+  const double u = r->has_uv ? std::clamp(r->world_u, 0.0, 1.0) : 0.5;
+  const double v = r->has_uv ? std::clamp(r->world_v, 0.0, 1.0) : 0.5;
+  enter_placeholder_scene(selected_id_, u, v, 7.5);
+  return is_in_placeholder_scene();
+#else
+  return false;
+#endif
+}
+
 void AtlasWidget::exit_placeholder_scene(double target_zoom) {
 #ifdef RP_ATLAS_HAS_SCENE_VIEW
   if (!view_stack_ || !map_widget_) return;
@@ -4630,6 +4754,7 @@ void AtlasWidget::exit_placeholder_scene(double target_zoom) {
   const double v = scene_viewport_ ? scene_viewport_->location_v() : 0.5;
   view_mode_ = AtlasViewMode::Map;
   view_stack_->setCurrentWidget(map_widget_);
+  sync_toolbar_state();
   map_widget_->focus_uv_at(u, v, target_zoom, /*allow_animation=*/animations_enabled_);
   map_widget_->setFocus();
 #else
@@ -4659,12 +4784,14 @@ bool AtlasWidget::open_scene_deep_link(const QString& uri) {
     }
     scene_viewport_->apply_deep_link(link, region_name);
     view_stack_->setCurrentWidget(scene_viewport_);
+    sync_toolbar_state();
     scene_viewport_->setFocus();
     return true;
   }
   if (map_widget_ && view_stack_) {
     view_mode_ = AtlasViewMode::Map;
     view_stack_->setCurrentWidget(map_widget_);
+    sync_toolbar_state();
     map_widget_->focus_uv_at(link.u, link.v, link.zoom, /*allow_animation=*/false);
     return true;
   }
@@ -4755,7 +4882,13 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
   out.push_back({"atlas.motion", "Toggle Animations (Reduce Motion)", "Atlas", "",
                  "atlas motion animation reduce off toggle",
                  [this]() { widget_->set_animations_enabled(!widget_->animations_enabled()); }});
-  out.push_back({"atlas.drawer.toggle", "Toggle Inspector Drawer", "Atlas", "",
+  out.push_back({"atlas.search.focus", "Focus Atlas Search", "Atlas", "/",
+                 "atlas search filter find query focus",
+                 [this]() { widget_->focus_search(); }});
+  out.push_back({"atlas.street_view.enter", "Enter Street View (Selected Region)", "Atlas", "",
+                 "atlas street view 3d scene explore walk orbit region",
+                 [this]() { widget_->enter_street_view_for_selection(); }});
+  out.push_back({"atlas.drawer.toggle", "Toggle Inspector Drawer", "Atlas", "\\",
                  "atlas drawer collapse expand inspector sidebar",
                  [this]() { widget_->set_drawer_collapsed(!widget_->drawer_collapsed()); }});
   out.push_back({"atlas.drawer.gaps", "Show Open Gaps Tab", "Atlas", "",
@@ -4918,14 +5051,18 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
 
 std::vector<rp::dashboard::ShortcutHint> AtlasScreen::shortcuts() const {
   return {
+      {"/", "Focus Atlas search box (Esc clears search and returns to canvas)", "Search"},
       {"M", "Switch between World Map and 2D §7 Relationship Graph", "View"},
       {"Shift+M", "Open §7 Relationship Graph in an independent 3D pop-out window", "View"},
       {"Shift+B", "Inspect local 3D glTF building models for the selected Region", "View"},
+      {"\\", "Toggle right Inspector drawer (collapse / expand)", "Inspector"},
+      {"O", "Open cited markdown source for current selection (read-only)", "Inspector"},
       {"U", "Toggle Undecided-Only filter (inferred / drafted / open)", "Filters"},
       {"G", "Toggle Show GDD / Mechanics (off by default)", "Filters"},
-      {"O", "Open cited markdown source for current selection (read-only)", "Inspector"},
       {"F5", "Reload /lore/index from control server", "Data"},
-      {"+ / - / 0", "Zoom in / Zoom out / Fit map to viewport", "Map"},
+      {"+ / - / 0 / Home", "Zoom in / Zoom out / Fit map to viewport", "Map"},
+      {"Arrow keys / WASD", "Pan map canvas smoothly (or nudge selected pin in Nudge mode)", "Map"},
+      {"Esc", "Close Layers popover or clear map selection (or clear search box)", "Map"},
       {"N", "Nudge pins: drag or arrow keys, preview the world_map.json diff", "Map"},
   };
 }

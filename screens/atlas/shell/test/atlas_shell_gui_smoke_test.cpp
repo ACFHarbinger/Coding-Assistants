@@ -4,8 +4,11 @@
 #include <QClipboard>
 #include <QDialog>
 #include <QImage>
+#include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
+#include <QShortcut>
 #include <QSplitter>
 
 #include <arpa/inet.h>
@@ -2060,6 +2063,105 @@ int main(int argc, char* argv[]) {
       dlg->close();
       app.processEvents();
     }
+  }
+
+  // 7k. Atlas Shell header bar ergonomics, keyboard shortcuts (/, Esc, \),
+  //     and Region Inspector "Enter Street View" action.
+  {
+    w->resize(1280, 760);
+    w->show();
+    w->activateWindow();
+    app.processEvents();
+
+    auto fire_shortcut = [&](const QKeySequence& seq) -> bool {
+      for (auto* sc : w->findChildren<QShortcut*>()) {
+        if (sc->key() == seq) {
+          emit sc->activated();
+          app.processEvents();
+          return true;
+        }
+      }
+      return false;
+    };
+
+    // Header bar keeps search_edit_ comfortably usable at 1280 px.
+    auto* search = w->search_edit();
+    check(search != nullptr && search->width() >= 140,
+          "Atlas header bar keeps search box usable (>=140 px) at 1280 px width");
+
+    // '/' focuses & selects search_edit_; Esc clears text and returns focus to active canvas.
+    w->set_view_mode(rp::dashboard::atlas_shell::AtlasViewMode::Map);
+    w->set_search_query(QStringLiteral("Conservatory"));
+    if (w->map_widget()) w->map_widget()->setFocus();
+    app.processEvents();
+    check(fire_shortcut(QKeySequence(Qt::Key_Slash)),
+          "'/' shortcut is registered on AtlasWidget");
+    check(search && search->hasFocus() && search->selectedText() == QStringLiteral("Conservatory"),
+          "'/' shortcut focuses and selects search_edit_");
+
+    QKeyEvent esc_ev(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    QApplication::sendEvent(search, &esc_ev);
+    app.processEvents();
+    check(w->search_query().isEmpty() && !search->hasFocus() &&
+              w->map_widget() != nullptr && w->map_widget()->hasFocus(),
+          "Esc inside search_edit_ clears search text and returns focus to Map canvas");
+
+    // '\' toggles right Inspector drawer collapsed <-> expanded.
+    w->set_animations_enabled(false);
+    w->set_drawer_collapsed(false);
+    app.processEvents();
+    check(fire_shortcut(QKeySequence(Qt::Key_Backslash)) && w->drawer_collapsed(),
+          "'\\' shortcut collapses the right Inspector drawer");
+    check(fire_shortcut(QKeySequence(Qt::Key_Backslash)) && !w->drawer_collapsed(),
+          "'\\' shortcut re-expands the right Inspector drawer");
+
+    // F1 shortcuts list accurately documents '/' and '\'.
+    bool has_slash_hint = false;
+    bool has_backslash_hint = false;
+    for (const auto& sh : screen.shortcuts()) {
+      if (sh.keys == "/") has_slash_hint = true;
+      if (sh.keys == "\\") has_backslash_hint = true;
+    }
+    check(has_slash_hint && has_backslash_hint,
+          "F1 shortcuts list reflects '/' search and '\\' inspector drawer shortcuts");
+
+    // "Enter Street View" button & Tools action are hidden/disabled for non-region selection,
+    // visible/enabled for a selected region, and enter the 3D placeholder scene.
+    auto* street_btn = w->enter_street_view_button();
+    auto* street_act = w->tools_street_view_action();
+    check(street_btn != nullptr && street_act != nullptr,
+          "Atlas exposes Enter Street View button and Tools menu action");
+
+    w->select_character(QStringLiteral("charlotte"), false);
+    app.processEvents();
+    check(street_btn->isHidden() && !street_act->isEnabled(),
+          "Enter Street View is hidden/disabled when a character (non-region) is selected");
+
+    check(w->select_pin(QStringLiteral("iron_conservatory"), false),
+          "Selects Iron Conservatory region before Street View test");
+    app.processEvents();
+    check(!street_btn->isHidden(),
+          "Enter Street View button is visible when a Region is selected");
+#ifdef RP_ATLAS_HAS_SCENE_VIEW
+    check(street_btn->isEnabled() && street_act->isEnabled(),
+          "Enter Street View button & Tools action are enabled for a selected Region");
+    street_btn->click();
+    app.processEvents();
+    check(w->is_in_placeholder_scene(),
+          "Clicking Enter Street View enters the 3D placeholder scene");
+
+    // Toggling the drawer with '\' while in Street View must keep Street View active.
+    check(fire_shortcut(QKeySequence(Qt::Key_Backslash)) && w->drawer_collapsed() &&
+              w->is_in_placeholder_scene(),
+          "Collapsing inspector drawer in Street View keeps placeholder scene active");
+    fire_shortcut(QKeySequence(Qt::Key_Backslash));
+
+    w->exit_placeholder_scene(4.0);
+    app.processEvents();
+    check(!w->is_in_placeholder_scene(),
+          "exit_placeholder_scene cleanly returns to Map view");
+#endif
+    w->set_animations_enabled(true);
   }
 
   // 8. Empty state on third /lore/index response.

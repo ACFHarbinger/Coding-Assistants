@@ -3,9 +3,11 @@
 #include <QApplication>
 #include <QBuffer>
 #include <QEventLoop>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QTimer>
+#include <QToolButton>
 #include <QWheelEvent>
 
 #include <cassert>
@@ -513,9 +515,88 @@ int main(int argc, char** argv) {
     const QImage poster_off = render_snap(snap_off);
     assert(poster_on != poster_off);  // emerald changed rings + legend row rendered in poster!
 
-    // Clean up state for section 6.
+    // Clean up state for section 5c.
     map.set_safe_share(false);
     map.set_changed_since_enabled(false);
+    map.set_animations_enabled(true);
+  }
+
+  // 5c. Zoom tier HUD readout formatting, keyboard navigation (+/-/0/Home/Arrows/Esc),
+  //     and subtle Street View HUD button affordance.
+  {
+    assert(AtlasMapWidget::format_zoom_hud_text(1.0, rp::dashboard::atlas_scene::AtlasZoomLevel::World) ==
+           QStringLiteral("World · 1.0x"));
+    assert(AtlasMapWidget::format_zoom_hud_text(2.2, rp::dashboard::atlas_scene::AtlasZoomLevel::Region) ==
+           QStringLiteral("Region · 2.2x"));
+    assert(AtlasMapWidget::format_zoom_hud_text(4.0, rp::dashboard::atlas_scene::AtlasZoomLevel::District) ==
+           QStringLiteral("District · 4.0x"));
+    assert(AtlasMapWidget::format_zoom_hud_text(6.5, rp::dashboard::atlas_scene::AtlasZoomLevel::Street) ==
+           QStringLiteral("Street · 6.5x"));
+
+    map.set_animations_enabled(false);
+    map.set_zoom(1.0);
+    assert(map.zoom_hud_text() == QStringLiteral("World · 1.0x"));
+    map.set_zoom(2.2);
+    assert(map.zoom_hud_text() == QStringLiteral("Region · 2.2x"));
+    map.set_zoom(4.0);
+    assert(map.zoom_hud_text() == QStringLiteral("District · 4.0x"));
+    map.set_zoom(6.5);
+    assert(map.zoom_hud_text() == QStringLiteral("Street · 6.5x"));
+
+    // Keyboard navigation on focused map canvas: +, -, Arrow pan, Home fit.
+    map.setFocus();
+    map.set_zoom(2.0);
+    const double z_before_plus = map.view_state().zoom;
+    QKeyEvent plus_ev(QEvent::KeyPress, Qt::Key_Plus, Qt::NoModifier);
+    QApplication::sendEvent(&map, &plus_ev);
+    assert(map.view_state().zoom > z_before_plus);
+
+    const double z_before_minus = map.view_state().zoom;
+    QKeyEvent minus_ev(QEvent::KeyPress, Qt::Key_Minus, Qt::NoModifier);
+    QApplication::sendEvent(&map, &minus_ev);
+    assert(map.view_state().zoom < z_before_minus);
+
+    const double pan_x_before = map.view_state().pan_x;
+    QKeyEvent right_ev(QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier);
+    QApplication::sendEvent(&map, &right_ev);
+    assert(map.view_state().pan_x < pan_x_before);
+
+    QKeyEvent home_ev(QEvent::KeyPress, Qt::Key_Home, Qt::NoModifier);
+    QApplication::sendEvent(&map, &home_ev);
+    assert(map.view_state().zoom < 1.35);
+
+    // Escape closes Layers popover first (keeping selection), then clears pin selection.
+    map.set_selected_pin(QStringLiteral("iron_conservatory"));
+    map.set_layers_popover_visible(true);
+    assert(map.layers_popover_visible());
+    assert(map.selected_pin() == QStringLiteral("iron_conservatory"));
+
+    QKeyEvent esc1(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    QApplication::sendEvent(&map, &esc1);
+    assert(!map.layers_popover_visible());
+    assert(map.selected_pin() == QStringLiteral("iron_conservatory"));
+
+    QKeyEvent esc2(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    QApplication::sendEvent(&map, &esc2);
+    assert(map.selected_pin().isEmpty());
+
+    // Subtle HUD Street button emits enter_scene_requested for selected pin.
+    assert(map.street_view_hud_button() != nullptr);
+    map.set_selected_pin(QStringLiteral("iron_conservatory"));
+    QString emitted_rid;
+    double emitted_zoom = 0.0;
+    const auto sc_conn = QObject::connect(
+        &map, &AtlasMapWidget::enter_scene_requested,
+        [&](const QString& rid, double, double, double zoom) {
+          emitted_rid = rid;
+          emitted_zoom = zoom;
+        });
+    map.street_view_hud_button()->click();
+    assert(emitted_rid == QStringLiteral("iron_conservatory"));
+    assert(emitted_zoom >= 7.2);
+    QObject::disconnect(sc_conn);
+
+    map.set_selected_pin(QString());
     map.set_animations_enabled(true);
   }
 
