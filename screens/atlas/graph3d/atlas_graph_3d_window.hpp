@@ -80,6 +80,8 @@ class Graph3DController : public QObject {
   Q_PROPERTY(QVariantList activeEdgeLabelsModel READ active_edge_labels_model NOTIFY scene_changed)
   Q_PROPERTY(double backgroundEdgeOpacity READ background_edge_opacity NOTIFY scene_changed)
   Q_PROPERTY(bool reducedMotion READ reduced_motion NOTIFY motion_changed)
+  Q_PROPERTY(bool labelsVisible READ labels_visible NOTIFY labels_visibility_changed)
+  Q_PROPERTY(QString emptyMessage READ empty_message NOTIFY empty_message_changed)
   Q_PROPERTY(float innerRingRadius READ inner_ring_radius CONSTANT)
   Q_PROPERTY(float midRingRadius READ mid_ring_radius CONSTANT)
   Q_PROPERTY(float outerRingRadius READ outer_ring_radius CONSTANT)
@@ -111,6 +113,7 @@ class Graph3DController : public QObject {
   Q_INVOKABLE void panBy(double dx_pixels, double dy_pixels, double viewport_height);
   Q_INVOKABLE void zoomBy(double scale_factor);
   Q_INVOKABLE void resetCamera();
+  Q_INVOKABLE void applyCameraPreset(int preset, double viewport_aspect);
   Q_INVOKABLE void focusSelected();
   Q_INVOKABLE void focusNode(const QString& id);
   Q_INVOKABLE void selectFromPick(const QString& object_name);
@@ -126,6 +129,10 @@ class Graph3DController : public QObject {
   double background_edge_opacity() const { return view_state_.background_edge_opacity; }
   bool reduced_motion() const { return reduced_motion_; }
   bool auto_orbit() const { return auto_orbit_; }
+  bool labels_visible() const { return labels_visible_; }
+  QString empty_message() const { return empty_message_; }
+  void set_labels_visible(bool visible);
+  void set_empty_message(const QString& message);
 
   float inner_ring_radius() const { return static_cast<float>(layout_.inner_ring_radius); }
   float mid_ring_radius() const { return static_cast<float>(layout_.mid_ring_radius); }
@@ -148,8 +155,11 @@ class Graph3DController : public QObject {
 
  signals:
   void camera_changed();
+  void camera_nudged();
   void scene_changed();
   void motion_changed();
+  void labels_visibility_changed();
+  void empty_message_changed();
   void node_selected_by_user(const QString& id);
   void selection_cleared_by_user();
 
@@ -178,6 +188,8 @@ class Graph3DController : public QObject {
   int camera_rev_ = 1;
   bool reduced_motion_ = false;
   bool auto_orbit_ = false;
+  bool labels_visible_ = true;
+  QString empty_message_;
 
   QVariantList nodes_model_;
   QVariantList active_edge_labels_model_;
@@ -214,6 +226,9 @@ class AtlasGraph3DWindow : public QWidget {
   // Camera actions.
   void reset_camera();
   void focus_selected();
+  void fit_camera();
+  void apply_camera_preset(CameraPreset preset);
+  int active_view_preset() const { return active_view_preset_; }
 
   // Inspection getters for tests and sync checks.
   QString selected_id() const { return controller_->selected_id(); }
@@ -222,6 +237,9 @@ class AtlasGraph3DWindow : public QWidget {
   bool safe_share() const { return safe_share_; }
   bool reduced_motion() const { return reduced_motion_; }
   bool auto_orbit() const { return auto_orbit_; }
+  bool labels_visible() const;
+  void set_labels_visible(bool visible);
+  QString empty_state_text() const;
   QString search_query() const { return query_; }
   const Graph3DLayout& layout() const { return controller_->layout(); }
   const Graph3DViewState& view_state() const { return controller_->view_state(); }
@@ -245,7 +263,9 @@ class AtlasGraph3DWindow : public QWidget {
   void build_ui();
   void setup_shortcuts();
   void sync_header_buttons();
+  void sync_view_buttons();
   void refresh_bottom_bar();
+  void refresh_empty_state();
   void load_portraits();
   void apply_offline_portrait(const Graph3DNode& node);
 
@@ -260,6 +280,8 @@ class AtlasGraph3DWindow : public QWidget {
   bool reduced_motion_ = false;
   bool auto_orbit_ = false;
   bool syncing_ui_ = false;
+  bool index_set_ = false;
+  int active_view_preset_ = -1;
 
   Graph3DController* controller_ = nullptr;
   AtlasPortraitImageProvider* portrait_provider_ = nullptr;  // Owned by QQmlEngine
@@ -273,7 +295,13 @@ class AtlasGraph3DWindow : public QWidget {
   QPushButton* motion_btn_ = nullptr;
   QPushButton* focus_btn_ = nullptr;
   QPushButton* reset_btn_ = nullptr;
+  QPushButton* fit_btn_ = nullptr;
+  QPushButton* front_btn_ = nullptr;
+  QPushButton* quarter_btn_ = nullptr;
+  QPushButton* top_btn_ = nullptr;
+  QPushButton* labels_btn_ = nullptr;
   QLabel* renderer_badge_ = nullptr;
+  QLabel* empty_fallback_ = nullptr;
 
   // Bottom bar controls.
   QLabel* selection_badge_ = nullptr;

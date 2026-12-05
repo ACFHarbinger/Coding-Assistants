@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -216,6 +218,26 @@ int main() {
     }
     check(found_e02, "fixture edge e02 present");
   }
+
+  using rp::dashboard::atlas_graph::fit_graph_canvas;
+  using rp::dashboard::atlas_graph::format_zoom_readout;
+  check(format_zoom_readout(1.0) == "1.0x", "zoom readout is 1.0x");
+  check(format_zoom_readout(1.44) == "1.4x", "zoom readout rounds 1.44 to 1.4x");
+  check(format_zoom_readout(1.46) == "1.5x", "zoom readout rounds 1.46 to 1.5x");
+  const auto fitted = fit_graph_canvas(1000.0, 500.0, 0.0, 40.0, 800.0, 400.0);
+  const double expect_zoom = std::min(800.0 / 1000.0, 400.0 / 500.0) * 0.94;
+  check(fitted.applied, "fit applies on a normal canvas");
+  check(std::abs(fitted.zoom - expect_zoom) < 1e-12, "fit uses 94% of the limiting axis");
+  check(fitted.zoom >= rp::dashboard::atlas_graph::kGraphMinZoom &&
+            fitted.zoom <= rp::dashboard::atlas_graph::kGraphMaxZoom,
+        "fit zoom stays inside the clamp");
+  const double used_w = 1000.0 * fitted.zoom;
+  const double used_h = 500.0 * fitted.zoom;
+  check(std::abs(fitted.pan_x - (800.0 - used_w) * 0.5) < 1e-9, "fit centres on x");
+  check(std::abs(fitted.pan_y - (40.0 + (400.0 - used_h) * 0.5)) < 1e-9,
+        "fit centres in the canvas under the header");
+  check(!fit_graph_canvas(1000.0, 500.0, 0.0, 0.0, 4.0, 400.0).applied, "a tiny canvas does not fit");
+  check(!fit_graph_canvas(0.0, 500.0, 0.0, 0.0, 800.0, 400.0).applied, "an empty layout does not fit");
 
   if (g_failures == 0) {
     std::cout << "ATLAS GRAPH CORE PASS\n";

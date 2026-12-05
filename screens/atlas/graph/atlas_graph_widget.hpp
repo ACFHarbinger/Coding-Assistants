@@ -50,6 +50,10 @@ class AtlasGraphWidget : public QWidget {
   void zoom_in();
   void zoom_out();
   void set_zoom(double target);
+  double zoom() const { return zoom_; }
+  QPointF pan() const { return pan_; }
+  QString zoom_readout() const;
+  QString hover_name() const;
 
   int visible_node_count() const { return static_cast<int>(view_.visible_nodes.size()); }
   int visible_edge_count() const { return static_cast<int>(view_.visible_edges.size()); }
@@ -72,12 +76,15 @@ class AtlasGraphWidget : public QWidget {
   void mouseReleaseEvent(QMouseEvent* event) override;
   void wheelEvent(QWheelEvent* event) override;
   void leaveEvent(QEvent* event) override;
+  void keyPressEvent(QKeyEvent* event) override;
 
  private:
   void rebuild_layout();
   void rebuild_view();
   void rebuild_labels();
   void update_summary_banner();
+  void update_readouts();
+  void pan_by_pixels(double dx, double dy);
   bool is_path_edge(const GraphLayoutEdge& e) const;
   bool is_path_node(const GraphLayoutNode& n) const;
   QPointF world_to_view(QPointF world) const;
@@ -112,6 +119,8 @@ class AtlasGraphWidget : public QWidget {
   QPoint last_mouse_;
 
   QLabel* summary_ = nullptr;
+  QLabel* zoom_readout_ = nullptr;
+  QLabel* hover_readout_ = nullptr;
 };
 
 }  // namespace rp::dashboard::atlas_graph

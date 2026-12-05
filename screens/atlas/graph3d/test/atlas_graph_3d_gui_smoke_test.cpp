@@ -10,6 +10,7 @@
 #include <QCoreApplication>
 
 #include <clocale>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -131,8 +132,23 @@ int main(int argc, char** argv) {
   win3d->set_reduced_motion(true);
   EXPECT(win3d->reduced_motion());
   EXPECT(!win3d->auto_orbit());
+  win3d->apply_camera_preset(rp::dashboard::atlas_graph_3d::CameraPreset::Front);
+  EXPECT(win3d->active_view_preset() ==
+         static_cast<int>(rp::dashboard::atlas_graph_3d::CameraPreset::Front));
+  EXPECT(std::abs(win3d->camera().yaw_deg) < 1e-6);
+  EXPECT(std::abs(win3d->camera().pitch_deg - 8.0) < 1e-6);
+  win3d->fit_camera();
+  EXPECT(win3d->active_view_preset() ==
+         static_cast<int>(rp::dashboard::atlas_graph_3d::CameraPreset::Fit));
+  EXPECT(std::abs(win3d->camera().yaw_deg + 18.0) < 1e-6);
+  EXPECT(win3d->camera().distance > win3d->layout().outer_ring_radius);
+  EXPECT(win3d->labels_visible());
+  win3d->set_labels_visible(false);
+  EXPECT(!win3d->labels_visible());
+  win3d->set_labels_visible(true);
   win3d->focus_selected();
   win3d->reset_camera();
+  EXPECT(win3d->active_view_preset() < 0);
   QCoreApplication::processEvents();
 
   // Close the 3D window cleanly; Atlas stays alive & responsive.
@@ -141,6 +157,34 @@ int main(int argc, char** argv) {
   EXPECT(!atlas.is_3d_graph_open());
   EXPECT(atlas.select_character(QStringLiteral("scarlett"), false));
   QCoreApplication::processEvents();
+
+  // A fresh window says what is missing, then a preset still frames an empty layout.
+  {
+    rp::dashboard::atlas_graph_3d::AtlasGraph3DWindow bare;
+    bare.resize(900, 620);
+    bare.show();
+    QCoreApplication::processEvents();
+    EXPECT(bare.selection_summary_text().contains(QStringLiteral("Waiting")));
+    const QString waiting = bare.empty_state_text();
+    EXPECT(waiting.contains(QStringLiteral("lore index")) ||
+           waiting.contains(QStringLiteral("Quick 3D")));
+
+    rp::dashboard::atlas_shell::AtlasIndex blank;
+    bare.set_index(blank);
+    QCoreApplication::processEvents();
+    EXPECT(bare.selection_summary_text().contains(QStringLiteral("Index loaded")));
+    if (bare.quick_ready()) {
+      EXPECT(bare.empty_state_text().contains(QStringLiteral("no §7")));
+    } else {
+      EXPECT(bare.empty_state_text().contains(QStringLiteral("Quick 3D")) ||
+             bare.empty_state_text().contains(QStringLiteral("no §7")));
+    }
+    bare.set_reduced_motion(true);
+    bare.apply_camera_preset(rp::dashboard::atlas_graph_3d::CameraPreset::Top);
+    EXPECT(bare.camera().pitch_deg > 65.0);
+    bare.apply_camera_preset(rp::dashboard::atlas_graph_3d::CameraPreset::ThreeQuarter);
+    EXPECT(bare.camera().yaw_deg < -30.0);
+  }
 
   if (g_failures > 0) {
     std::cerr << "atlas_graph_3d_gui_smoke FAILED (" << g_failures << " checks)\n";

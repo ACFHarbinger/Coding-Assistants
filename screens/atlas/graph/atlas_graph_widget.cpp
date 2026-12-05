@@ -3,6 +3,7 @@
 #include <QEvent>
 #include <QFont>
 #include <QFontMetrics>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
@@ -16,8 +17,18 @@
 namespace rp::dashboard::atlas_graph {
 namespace {
 
-constexpr double kMinZoom = 0.35;
-constexpr double kMaxZoom = 2.8;
+constexpr double kKeyPanPx = 56.0;
+
+QString readout_style(bool emphasis) {
+  if (emphasis) {
+    return QStringLiteral(
+        "QLabel { color: #f6d37b; background: #1b1410; border: 1px solid #d9a74a; "
+        "border-radius: 6px; padding: 3px 8px; font-weight: 700; font-size: 12px; }");
+  }
+  return QStringLiteral(
+      "QLabel { color: #b7a394; background: #1b1410; border: 1px solid #4a3527; "
+      "border-radius: 6px; padding: 3px 8px; font-size: 12px; }");
+}
 
 QColor kind_fill(const std::string& kind) {
   if (kind == "playable") return QColor("#18332a");
@@ -86,6 +97,20 @@ AtlasGraphWidget::AtlasGraphWidget(QWidget* parent) : QWidget(parent) {
   summary_->setStyleSheet(
       QStringLiteral("QLabel { color: #f0e2d0; background: #1a110e; padding: 8px 12px; "
                      "border-bottom: 1px solid #463022; font-weight: bold; }"));
+
+  zoom_readout_ = new QLabel(this);
+  zoom_readout_->setObjectName(QStringLiteral("atlasGraphZoomReadout"));
+  zoom_readout_->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+  zoom_readout_->setStyleSheet(readout_style(true));
+  zoom_readout_->setToolTip(QStringLiteral(
+      "Zoom. Keys: + and - zoom, arrow keys pan, 0 or Home fits the graph, Esc clears the selection."));
+
+  hover_readout_ = new QLabel(this);
+  hover_readout_->setObjectName(QStringLiteral("atlasGraphHoverReadout"));
+  hover_readout_->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+  hover_readout_->setStyleSheet(readout_style(false));
+  hover_readout_->setToolTip(QStringLiteral("Name of the node under the pointer."));
+  update_readouts();
 }
 
 bool AtlasGraphWidget::set_index_json(const std::string& json_text, std::string* error_out) {
@@ -269,24 +294,25 @@ QPointF AtlasGraphWidget::view_to_world(QPointF view) const {
 }
 
 void AtlasGraphWidget::fit_to_window() {
-  const QRect canvas = rect().adjusted(0, summary_ ? summary_->height() : 0, 0, 0);
-  if (layout_.width <= 1.0 || layout_.height <= 1.0 || canvas.width() < 8 || canvas.height() < 8) {
+  const double header = summary_ ? static_cast<double>(summary_->height()) : 0.0;
+  const GraphCanvasFit fit =
+      fit_graph_canvas(layout_.width, layout_.height, 0.0, header, static_cast<double>(width()),
+                       static_cast<double>(height()) - header);
+  if (!fit.applied) {
+    update_readouts();
     return;
   }
-  const double zx = static_cast<double>(canvas.width()) / layout_.width;
-  const double zy = static_cast<double>(canvas.height()) / layout_.height;
-  zoom_ = std::clamp(std::min(zx, zy) * 0.94, kMinZoom, kMaxZoom);
-  const double used_w = layout_.width * zoom_;
-  const double used_h = layout_.height * zoom_;
-  pan_ = QPointF(canvas.left() + (canvas.width() - used_w) * 0.5,
-                 canvas.top() + (canvas.height() - used_h) * 0.5);
+  zoom_ = fit.zoom;
+  pan_ = QPointF(fit.pan_x, fit.pan_y);
   fitted_once_ = true;
   user_view_ = false;
+  update_readouts();
   update();
 }
 
 void AtlasGraphWidget::set_zoom(double target) {
-  apply_zoom_at(QPointF(width() * 0.5, height() * 0.5), std::clamp(target, kMinZoom, kMaxZoom));
+  apply_zoom_at(QPointF(width() * 0.5, height() * 0.5),
+                std::clamp(target, kGraphMinZoom, kGraphMaxZoom));
 }
 
 void AtlasGraphWidget::zoom_in() { set_zoom(zoom_ * 1.18); }
@@ -296,8 +322,54 @@ void AtlasGraphWidget::zoom_out() { set_zoom(zoom_ / 1.18); }
 void AtlasGraphWidget::apply_zoom_at(QPointF view_pos, double new_zoom) {
   user_view_ = true;
   const QPointF world = view_to_world(view_pos);
-  zoom_ = std::clamp(new_zoom, kMinZoom, kMaxZoom);
+  zoom_ = std::clamp(new_zoom, kGraphMinZoom, kGraphMaxZoom);
   pan_ = QPointF(view_pos.x() - world.x() * zoom_, view_pos.y() - world.y() * zoom_);
+  update_readouts();
+  update();
+}
+
+QString AtlasGraphWidget::zoom_readout() const {
+  return QString::fromStdString(format_zoom_readout(zoom_));
+}
+
+QString AtlasGraphWidget::hover_name() const {
+  if (hovered_node_ < 0 || hovered_node_ >= static_cast<int>(layout_.nodes.size())) return {};
+  const auto& n = layout_.nodes[static_cast<std::size_t>(hovered_node_)];
+  if (!n.display.empty()) return QString::fromStdString(n.display);
+  return QString::fromStdString(n.id);
+}
+
+void AtlasGraphWidget::update_readouts() {
+  if (zoom_readout_) {
+    zoom_readout_->setText(zoom_readout());
+    zoom_readout_->adjustSize();
+    const int margin = 10;
+    zoom_readout_->move(std::max(margin, width() - zoom_readout_->width() - margin),
+                        std::max(margin, height() - zoom_readout_->height() - margin));
+    zoom_readout_->raise();
+  }
+  if (hover_readout_) {
+    const QString name = hover_name();
+    const bool named = !name.isEmpty();
+    hover_readout_->setStyleSheet(readout_style(named));
+    hover_readout_->setText(named ? name : QStringLiteral("Hover a node"));
+    hover_readout_->adjustSize();
+    const int margin = 10;
+    const int top = summary_ ? summary_->height() + 8 : margin;
+    int y = height() - hover_readout_->height() - margin;
+    if (zoom_readout_ && y + hover_readout_->height() > zoom_readout_->y() &&
+        hover_readout_->width() + margin * 2 + zoom_readout_->width() > width()) {
+      y = std::max(top, zoom_readout_->y() - hover_readout_->height() - 6);
+    }
+    hover_readout_->move(margin, std::max(top, y));
+    hover_readout_->raise();
+  }
+}
+
+void AtlasGraphWidget::pan_by_pixels(double dx, double dy) {
+  pan_ += QPointF(dx, dy);
+  user_view_ = true;
+  update_readouts();
   update();
 }
 
@@ -536,6 +608,7 @@ void AtlasGraphWidget::resizeEvent(QResizeEvent* event) {
   }
   // Keep the graph fitted (the stack resizes hidden pages too) until the user pans or zooms.
   if ((!fitted_once_ || !user_view_) && layout_.width > 1.0) fit_to_window();
+  else update_readouts();
 }
 
 void AtlasGraphWidget::showEvent(QShowEvent* event) {
@@ -588,6 +661,7 @@ void AtlasGraphWidget::mouseMoveEvent(QMouseEvent* event) {
     hovered_edge_ = edge;
     rebuild_labels();
     setCursor(node >= 0 || edge >= 0 ? Qt::PointingHandCursor : Qt::ArrowCursor);
+    update_readouts();
     update();
   }
 }
@@ -611,7 +685,56 @@ void AtlasGraphWidget::leaveEvent(QEvent* event) {
   hovered_edge_ = -1;
   panning_ = false;
   rebuild_labels();
+  update_readouts();
   update();
+}
+
+void AtlasGraphWidget::keyPressEvent(QKeyEvent* event) {
+  const double step = (event->modifiers() & Qt::ShiftModifier) ? kKeyPanPx * 3.0 : kKeyPanPx;
+  switch (event->key()) {
+    case Qt::Key_Plus:
+    case Qt::Key_Equal:
+      zoom_in();
+      event->accept();
+      return;
+    case Qt::Key_Minus:
+    case Qt::Key_Underscore:
+      zoom_out();
+      event->accept();
+      return;
+    case Qt::Key_0:
+    case Qt::Key_Home:
+      fit_to_window();
+      event->accept();
+      return;
+    case Qt::Key_Left:
+      pan_by_pixels(-step, 0.0);
+      event->accept();
+      return;
+    case Qt::Key_Right:
+      pan_by_pixels(step, 0.0);
+      event->accept();
+      return;
+    case Qt::Key_Up:
+      pan_by_pixels(0.0, -step);
+      event->accept();
+      return;
+    case Qt::Key_Down:
+      pan_by_pixels(0.0, step);
+      event->accept();
+      return;
+    case Qt::Key_Escape:
+      if (!selected_id_.isEmpty()) {
+        selected_id_.clear();
+        rebuild_labels();
+        update();
+      }
+      event->accept();
+      return;
+    default:
+      QWidget::keyPressEvent(event);
+      return;
+  }
 }
 
 }  // namespace rp::dashboard::atlas_graph
