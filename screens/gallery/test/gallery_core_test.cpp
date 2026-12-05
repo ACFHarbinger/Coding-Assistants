@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <iostream>
+#include <string>
 
 using namespace rp::dashboard::gallery;
 using rp::dashboard::extract::json_parse;
@@ -65,6 +66,26 @@ int main() {
 
     browser.set_query("sample");
     assert(browser.visible_images().size() == 2);
+    assert(browser.image_total() == 3);
+    assert(format_showing_count(browser.visible_images().size(), browser.image_total(), "images") ==
+           "Showing 2 of 3 images");
+    assert(format_showing_count(0, 0, "images") == "Showing 0 of 0 images");
+    assert(gallery_empty_sentence(0, false) ==
+           "This pack has no images. Open another folder, or press Refresh.");
+    assert(gallery_empty_sentence(3, true) ==
+           "No images match this filter. Clear the filter to see the rest of the pack.");
+    assert(gallery_empty_sentence(3, false).empty());
+
+    const auto short_crumbs = gallery_breadcrumbs("pack_01");
+    assert(elide_breadcrumb_label(short_crumbs, 64) == "Packs / pack_01");
+    const auto long_crumbs = gallery_breadcrumbs(
+        "pack_01/sheet_02/sheet_03/sheet_04/sheet_05/sheet_06/final_art");
+    const std::string elided = elide_breadcrumb_label(long_crumbs, 32);
+    assert(elided.find("Packs") == 0);
+    assert(elided.find("final_art") != std::string::npos);
+    assert(elided.find("sheet_04") == std::string::npos);
+    assert(elided.find("…") != std::string::npos);
+    assert(elided.size() < 80);
 
     std::cout << "gallery_core_tests: ALL PASSED\n";
     return 0;

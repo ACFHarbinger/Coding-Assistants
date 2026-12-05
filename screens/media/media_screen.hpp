@@ -64,6 +64,10 @@ class MediaWidget : public QWidget {
     QString current_sort_order() const;
     void set_filters_and_sort(const QString& kind, bool unreviewed_only, const QString& search,
                               const QString& sort_order);
+    QString showing_count_text() const;
+    QString empty_state_text() const;
+    QString path_text() const;
+    QString path_full_text() const;
 
   signals:
     void open_in_inspect_requested(const QString& ref_a, const QString& worktree);
@@ -108,6 +112,9 @@ class MediaWidget : public QWidget {
     QComboBox* root_combo_{nullptr};
     QPushButton* up_btn_{nullptr};
     QLabel* path_label_{nullptr};
+    QLabel* count_label_{nullptr};
+    QLabel* empty_label_{nullptr};
+    bool listing_ready_{false};
     QComboBox* kind_combo_{nullptr};
     QCheckBox* unrev_check_{nullptr};
     QLineEdit* search_edit_{nullptr};
@@ -136,6 +143,7 @@ class MediaScreen : public rp::dashboard::Screen {
     void on_activated(const rp::dashboard::NavigationRequest& request) override;
     void on_deactivated() override;
     void on_layout_reset() override;
+    std::vector<rp::dashboard::ShortcutHint> shortcuts() const override;
 
     MediaWidget* media_widget() { return widget_; }
 

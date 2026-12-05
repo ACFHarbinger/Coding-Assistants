@@ -1,6 +1,7 @@
 #include "gallery_screen.hpp"
 
 #include <QComboBox>
+#include <QEvent>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -11,7 +12,10 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QPushButton>
+#include <QResizeEvent>
+#include <QShortcut>
 #include <QSignalBlocker>
+#include <QSizePolicy>
 #include <QSplitter>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -20,6 +24,66 @@
 #include <cctype>
 
 namespace rp::dashboard::gallery {
+
+namespace {
+
+// Path label whose size hint stays narrow. The full path is the tooltip;
+// the painted text ellides in the middle once the layout gives it a width,
+// so a deep pack path cannot stretch the window.
+class ElidedLabel : public QLabel {
+  public:
+    explicit ElidedLabel(const QString& text, QWidget* parent = nullptr) : QLabel(parent) {
+        setObjectName(QStringLiteral("mutedLabel"));
+        setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        setMinimumWidth(0);
+        set_full_text(text, text);
+    }
+
+    void set_full_text(const QString& full, const QString& preferred = QString()) {
+        full_ = full;
+        preferred_ = preferred.isEmpty() ? full : preferred;
+        setToolTip(full_);
+        setAccessibleDescription(full_);
+        apply_elision();
+    }
+
+    QString full_text() const { return full_; }
+
+    QSize sizeHint() const override { return QSize(160, fontMetrics().height() + 4); }
+    QSize minimumSizeHint() const override { return QSize(48, fontMetrics().height() + 4); }
+
+  protected:
+    void resizeEvent(QResizeEvent* event) override {
+        QLabel::resizeEvent(event);
+        apply_elision();
+    }
+
+    void changeEvent(QEvent* event) override {
+        QLabel::changeEvent(event);
+        if (event->type() == QEvent::FontChange || event->type() == QEvent::StyleChange) {
+            apply_elision();
+        }
+    }
+
+  private:
+    void apply_elision() {
+        if (applying_) return;
+        applying_ = true;
+        const int width_px = width();
+        const int budget = width_px > 8 ? width_px - 4 : 220;
+        const QString& source =
+            (fontMetrics().horizontalAdvance(full_) <= budget) ? full_ : preferred_;
+        const QString shown = fontMetrics().elidedText(source, Qt::ElideMiddle, std::max(1, budget));
+        if (text() != shown) setText(shown);
+        applying_ = false;
+    }
+
+    QString full_;
+    QString preferred_;
+    bool applying_{false};
+};
+
+}  // namespace
 
 GalleryWidget::GalleryWidget(QWidget* parent) : QWidget(parent) {
     build_ui();
@@ -32,33 +96,59 @@ void GalleryWidget::build_ui() {
     auto* top_row = new QHBoxLayout();
     up_btn_ = new QPushButton("Up", this);
     auto* refresh_btn = new QPushButton("Refresh", this);
-    breadcrumb_label_ = new QLabel("Packs", this);
+    refresh_btn->setToolTip(QStringLiteral("Refresh this pack folder (F5)"));
+    breadcrumb_label_ = new ElidedLabel(QStringLiteral("Packs"), this);
     search_edit_ = new QLineEdit(this);
-    search_edit_->setPlaceholderText("Filter pack images…");
+    search_edit_->setPlaceholderText(QStringLiteral("Filter pack images…"));
+    search_edit_->setClearButtonEnabled(true);
+    search_edit_->setMinimumWidth(120);
+    search_edit_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     sort_combo_ = new QComboBox(this);
+    sort_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    sort_combo_->setMinimumContentsLength(11);
     sort_combo_->addItem("Name (A–Z)", "name_asc");
     sort_combo_->addItem("Name (Z–A)", "name_desc");
     top_row->addWidget(up_btn_);
     top_row->addWidget(refresh_btn);
     top_row->addWidget(breadcrumb_label_, 1);
     top_row->addWidget(search_edit_, 1);
-    top_row->addWidget(new QLabel("Sort:", this));
+    top_row->addWidget(new QLabel(QStringLiteral("Sort:"), this));
     top_row->addWidget(sort_combo_);
     root->addLayout(top_row);
+
+    auto* count_row = new QHBoxLayout();
+    count_label_ = new QLabel(QStringLiteral("Showing 0 of 0 images"), this);
+    count_label_->setObjectName(QStringLiteral("mutedLabel"));
+    count_row->addWidget(count_label_);
+    count_row->addStretch(1);
+    root->addLayout(count_row);
 
     splitter_ = new QSplitter(Qt::Horizontal, this);
     auto* splitter = splitter_;
 
     auto* folders_box = new QGroupBox("Pack Folders", splitter);
     auto* folders_lay = new QVBoxLayout(folders_box);
+    folders_box->setMinimumWidth(140);
     dirs_list_ = new QListWidget(folders_box);
+    dirs_list_->setTextElideMode(Qt::ElideMiddle);
+    dirs_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     folders_lay->addWidget(dirs_list_, 1);
     splitter->addWidget(folders_box);
 
     auto* imgs_box = new QGroupBox("Images", splitter);
+    imgs_box->setMinimumWidth(160);
     auto* imgs_lay = new QVBoxLayout(imgs_box);
     images_list_ = new QListWidget(imgs_box);
+    images_list_->setTextElideMode(Qt::ElideMiddle);
+    images_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    empty_label_ = new QLabel(imgs_box);
+    empty_label_->setObjectName(QStringLiteral("mutedLabel"));
+    empty_label_->setWordWrap(true);
+    empty_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    empty_label_->setMinimumWidth(0);
+    empty_label_->hide();
     imgs_lay->addWidget(images_list_, 1);
+    imgs_lay->addWidget(empty_label_);
     splitter->addWidget(imgs_box);
 
     auto* view_box = new QGroupBox("Preview (Read-only Packs)", splitter);
@@ -74,10 +164,15 @@ void GalleryWidget::build_ui() {
     viewer_label_ = new QLabel("Select an image", view_box);
     viewer_label_->setMinimumSize(280, 280);
     viewer_label_->setAlignment(Qt::AlignCenter);
+    viewer_label_->setWordWrap(true);
+    viewer_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Expanding);
     view_lay->addWidget(viewer_label_, 1);
 
     viewer_meta_ = new QLabel(view_box);
+    viewer_meta_->setObjectName(QStringLiteral("mutedLabel"));
     viewer_meta_->setWordWrap(true);
+    viewer_meta_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    viewer_meta_->setMinimumWidth(0);
     view_lay->addWidget(viewer_meta_);
     splitter->addWidget(view_box);
 
@@ -88,6 +183,10 @@ void GalleryWidget::build_ui() {
     root->addWidget(splitter, 1);
 
     status_label_ = new QLabel(this);
+    status_label_->setObjectName(QStringLiteral("mutedLabel"));
+    status_label_->setWordWrap(true);
+    status_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    status_label_->setMinimumWidth(0);
     root->addWidget(status_label_);
     status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
     root->insertWidget(0, status_strip_);
@@ -108,7 +207,10 @@ void GalleryWidget::build_ui() {
     restoring_layout_ = false;
 
     connect(up_btn_, &QPushButton::clicked, this, &GalleryWidget::on_up_clicked);
-    connect(refresh_btn, &QPushButton::clicked, this, [this]() { load_dir(browser_.current_path(), worktree_); });
+    connect(refresh_btn, &QPushButton::clicked, this, &GalleryWidget::refresh_current);
+    auto* refresh_sc = new QShortcut(QKeySequence(Qt::Key_F5), this);
+    refresh_sc->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(refresh_sc, &QShortcut::activated, this, &GalleryWidget::refresh_current);
     connect(search_edit_, &QLineEdit::textChanged, this, &GalleryWidget::on_query_changed);
     connect(sort_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
         if (!restoring_layout_) {
@@ -220,15 +322,23 @@ void GalleryWidget::apply_listing_json(const std::string& body) {
     JsonValue v;
     if (!rp::dashboard::extract::json_parse(body, v)) return;
     browser_.apply_listing(parse_gallery_listing(v));
+    listing_ready_ = true;
     rebuild_views();
 }
 
+void GalleryWidget::refresh_current() {
+    load_dir(browser_.current_path(), worktree_);
+}
+
 void GalleryWidget::rebuild_views() {
-    QStringList crumbs;
-    for (const auto& b : gallery_breadcrumbs(browser_.current_path())) {
-        crumbs << QString::fromStdString(b.label);
+    const auto crumbs = gallery_breadcrumbs(browser_.current_path());
+    QStringList parts;
+    for (const auto& b : crumbs) parts << QString::fromStdString(b.label);
+    const QString full = parts.join(QStringLiteral(" / "));
+    const QString preferred = QString::fromStdString(elide_breadcrumb_label(crumbs, 96));
+    if (auto* elided = static_cast<ElidedLabel*>(breadcrumb_label_)) {
+        elided->set_full_text(full, preferred);
     }
-    breadcrumb_label_->setText(crumbs.join(" / "));
     up_btn_->setEnabled(!browser_.current_path().empty());
 
     dirs_list_->clear();
@@ -249,13 +359,26 @@ void GalleryWidget::rebuild_views() {
         images_list_->addItem(label);
     }
     images_list_->blockSignals(false);
+    const std::size_t shown = displayed_images_.size();
+    const std::size_t total = browser_.image_total();
+    if (count_label_) {
+        count_label_->setText(QString::fromStdString(format_showing_count(shown, total, "images")));
+    }
+    const bool filter_active = search_edit_ && !search_edit_->text().trimmed().isEmpty();
+    const QString empty = (listing_ready_ && shown == 0)
+                              ? QString::fromStdString(gallery_empty_sentence(total, filter_active || total > 0))
+                              : QString();
+    if (empty_label_) {
+        empty_label_->setText(empty);
+        empty_label_->setVisible(!empty.isEmpty());
+    }
     if (!displayed_images_.empty()) {
         images_list_->setCurrentRow(0);
         browser_.open_index(0);
         fetch_current_image();
     } else {
         viewer_label_->setPixmap(QPixmap());
-        viewer_label_->setText("No images in this folder");
+        viewer_label_->setText(empty.isEmpty() ? QStringLiteral("Select an image") : empty);
         viewer_meta_->clear();
     }
 }
@@ -368,6 +491,23 @@ void GalleryWidget::set_filter_and_sort(const QString& search, const QString& so
     if (int idx = sort_combo_->findData(sort_order); idx >= 0) sort_combo_->setCurrentIndex(idx);
 }
 
+QString GalleryWidget::showing_count_text() const {
+    return count_label_ ? count_label_->text() : QString();
+}
+
+QString GalleryWidget::empty_state_text() const {
+    return empty_label_ ? empty_label_->text() : QString();
+}
+
+QString GalleryWidget::breadcrumb_text() const {
+    return breadcrumb_label_ ? breadcrumb_label_->text() : QString();
+}
+
+QString GalleryWidget::breadcrumb_full_text() const {
+    const auto* elided = static_cast<const ElidedLabel*>(breadcrumb_label_);
+    return elided ? elided->full_text() : QString();
+}
+
 #if RP_GALLERY_HAS_CORE_SCREEN
 GalleryScreen::GalleryScreen(QWidget* parent) : parent_(parent) {}
 
@@ -413,6 +553,10 @@ void GalleryScreen::on_deactivated() {}
 
 void GalleryScreen::on_layout_reset() {
     if (widget_) widget_->reset_layout_state();
+}
+
+std::vector<rp::dashboard::ShortcutHint> GalleryScreen::shortcuts() const {
+    return {{"F5", "Refresh the current pack folder", "Gallery"}};
 }
 #endif
 

@@ -2,6 +2,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QEvent>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QJsonDocument>
@@ -14,7 +15,10 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QPushButton>
+#include <QResizeEvent>
+#include <QShortcut>
 #include <QSignalBlocker>
+#include <QSizePolicy>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QUrl>
@@ -24,6 +28,65 @@
 #include <cctype>
 
 namespace rp::dashboard::media {
+
+namespace {
+
+// Path label whose size hint stays narrow. The full path is the tooltip;
+// the painted text ellides in the middle so a deep folder cannot stretch the window.
+class ElidedLabel : public QLabel {
+  public:
+    explicit ElidedLabel(const QString& text, QWidget* parent = nullptr) : QLabel(parent) {
+        setObjectName(QStringLiteral("mutedLabel"));
+        setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        setMinimumWidth(0);
+        set_full_text(text, text);
+    }
+
+    void set_full_text(const QString& full, const QString& preferred = QString()) {
+        full_ = full;
+        preferred_ = preferred.isEmpty() ? full : preferred;
+        setToolTip(full_);
+        setAccessibleDescription(full_);
+        apply_elision();
+    }
+
+    QString full_text() const { return full_; }
+
+    QSize sizeHint() const override { return QSize(160, fontMetrics().height() + 4); }
+    QSize minimumSizeHint() const override { return QSize(48, fontMetrics().height() + 4); }
+
+  protected:
+    void resizeEvent(QResizeEvent* event) override {
+        QLabel::resizeEvent(event);
+        apply_elision();
+    }
+
+    void changeEvent(QEvent* event) override {
+        QLabel::changeEvent(event);
+        if (event->type() == QEvent::FontChange || event->type() == QEvent::StyleChange) {
+            apply_elision();
+        }
+    }
+
+  private:
+    void apply_elision() {
+        if (applying_) return;
+        applying_ = true;
+        const int width_px = width();
+        const int budget = width_px > 8 ? width_px - 4 : 220;
+        const QString& source =
+            (fontMetrics().horizontalAdvance(full_) <= budget) ? full_ : preferred_;
+        const QString shown = fontMetrics().elidedText(source, Qt::ElideMiddle, std::max(1, budget));
+        if (text() != shown) setText(shown);
+        applying_ = false;
+    }
+
+    QString full_;
+    QString preferred_;
+    bool applying_{false};
+};
+
+}  // namespace
 
 MediaWidget::MediaWidget(QWidget* parent) : QWidget(parent) {
     build_ui();
@@ -35,16 +98,19 @@ void MediaWidget::build_ui() {
 
     auto* top_row = new QHBoxLayout();
     root_combo_ = new QComboBox(this);
+    root_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    root_combo_->setMinimumContentsLength(10);
     for (const auto& r : all_media_root_ids()) {
         root_combo_->addItem(QString::fromStdString(r), QString::fromStdString(r));
     }
     root_combo_->setCurrentIndex(1);  // concepts
     up_btn_ = new QPushButton("Up", this);
     auto* refresh_btn = new QPushButton("Refresh", this);
+    refresh_btn->setToolTip(QStringLiteral("Refresh this folder (F5)"));
     auto* mark_dir_btn = new QPushButton("Mark Folder Read", this);
-    path_label_ = new QLabel("concepts /", this);
+    path_label_ = new ElidedLabel(QStringLiteral("concepts /"), this);
 
-    top_row->addWidget(new QLabel("Root:", this));
+    top_row->addWidget(new QLabel(QStringLiteral("Root:"), this));
     top_row->addWidget(root_combo_);
     top_row->addWidget(up_btn_);
     top_row->addWidget(refresh_btn);
@@ -54,14 +120,21 @@ void MediaWidget::build_ui() {
 
     auto* flt_row = new QHBoxLayout();
     kind_combo_ = new QComboBox(this);
+    kind_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    kind_combo_->setMinimumContentsLength(8);
     kind_combo_->addItem("All kinds", "");
     kind_combo_->addItem("Image", "image");
     kind_combo_->addItem("Video", "video");
     kind_combo_->addItem("Model", "model");
     unrev_check_ = new QCheckBox("Unreviewed / Unseen only", this);
     search_edit_ = new QLineEdit(this);
-    search_edit_->setPlaceholderText("Filter media files…");
+    search_edit_->setPlaceholderText(QStringLiteral("Filter media files…"));
+    search_edit_->setClearButtonEnabled(true);
+    search_edit_->setMinimumWidth(120);
+    search_edit_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     sort_combo_ = new QComboBox(this);
+    sort_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    sort_combo_->setMinimumContentsLength(12);
     sort_combo_->addItem("Name (A–Z)", "name_asc");
     sort_combo_->addItem("Name (Z–A)", "name_desc");
     sort_combo_->addItem("Size (largest)", "size_desc");
@@ -69,23 +142,43 @@ void MediaWidget::build_ui() {
     flt_row->addWidget(kind_combo_);
     flt_row->addWidget(unrev_check_);
     flt_row->addWidget(search_edit_, 1);
-    flt_row->addWidget(new QLabel("Sort:", this));
+    flt_row->addWidget(new QLabel(QStringLiteral("Sort:"), this));
     flt_row->addWidget(sort_combo_);
     root->addLayout(flt_row);
+
+    auto* count_row = new QHBoxLayout();
+    count_label_ = new QLabel(QStringLiteral("Showing 0 of 0 files"), this);
+    count_label_->setObjectName(QStringLiteral("mutedLabel"));
+    count_row->addWidget(count_label_);
+    count_row->addStretch(1);
+    root->addLayout(count_row);
 
     splitter_ = new QSplitter(Qt::Horizontal, this);
     auto* splitter = splitter_;
 
     auto* dir_box = new QGroupBox("Folders", splitter);
+    dir_box->setMinimumWidth(140);
     auto* dir_lay = new QVBoxLayout(dir_box);
     dirs_list_ = new QListWidget(dir_box);
+    dirs_list_->setTextElideMode(Qt::ElideMiddle);
+    dirs_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     dir_lay->addWidget(dirs_list_, 1);
     splitter->addWidget(dir_box);
 
     auto* file_box = new QGroupBox("Files", splitter);
+    file_box->setMinimumWidth(160);
     auto* file_lay = new QVBoxLayout(file_box);
     files_list_ = new QListWidget(file_box);
+    files_list_->setTextElideMode(Qt::ElideMiddle);
+    files_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    empty_label_ = new QLabel(file_box);
+    empty_label_->setObjectName(QStringLiteral("mutedLabel"));
+    empty_label_->setWordWrap(true);
+    empty_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    empty_label_->setMinimumWidth(0);
+    empty_label_->hide();
     file_lay->addWidget(files_list_, 1);
+    file_lay->addWidget(empty_label_);
     splitter->addWidget(file_box);
 
     auto* right_box = new QGroupBox("Preview && Verdict", splitter);
@@ -93,10 +186,15 @@ void MediaWidget::build_ui() {
     preview_label_ = new QLabel("Select a media file", right_box);
     preview_label_->setMinimumSize(260, 260);
     preview_label_->setAlignment(Qt::AlignCenter);
+    preview_label_->setWordWrap(true);
+    preview_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Expanding);
     right_lay->addWidget(preview_label_, 1);
 
     info_label_ = new QLabel(right_box);
+    info_label_->setObjectName(QStringLiteral("mutedLabel"));
     info_label_->setWordWrap(true);
+    info_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    info_label_->setMinimumWidth(0);
     right_lay->addWidget(info_label_);
 
     auto* verdict_row = new QHBoxLayout();
@@ -105,6 +203,8 @@ void MediaWidget::build_ui() {
     score_spin_->setValue(3);
     note_edit_ = new QLineEdit(right_box);
     note_edit_->setPlaceholderText("Verdict note…");
+    note_edit_->setMinimumWidth(72);
+    note_edit_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     auto* keep_btn = new QPushButton("Keep", right_box);
     auto* maybe_btn = new QPushButton("Maybe", right_box);
     auto* reject_btn = new QPushButton("Reject", right_box);
@@ -126,6 +226,10 @@ void MediaWidget::build_ui() {
     root->addWidget(splitter, 1);
 
     status_label_ = new QLabel(this);
+    status_label_->setObjectName(QStringLiteral("mutedLabel"));
+    status_label_->setWordWrap(true);
+    status_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    status_label_->setMinimumWidth(0);
     root->addWidget(status_label_);
     status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
     root->insertWidget(0, status_strip_);
@@ -157,6 +261,9 @@ void MediaWidget::build_ui() {
     connect(root_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, &MediaWidget::on_root_changed);
     connect(up_btn_, &QPushButton::clicked, this, &MediaWidget::on_up_clicked);
     connect(refresh_btn, &QPushButton::clicked, this, &MediaWidget::refresh_roots_and_list);
+    auto* refresh_sc = new QShortcut(QKeySequence(Qt::Key_F5), this);
+    refresh_sc->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(refresh_sc, &QShortcut::activated, this, &MediaWidget::refresh_roots_and_list);
     connect(mark_dir_btn, &QPushButton::clicked, this, &MediaWidget::on_mark_dir_seen);
     connect(kind_combo_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
         if (!restoring_layout_) {
@@ -328,10 +435,14 @@ void MediaWidget::apply_listing_json(const std::string& body) {
     JsonValue v;
     if (!rp::dashboard::extract::json_parse(body, v)) return;
     listing_ = parse_media_listing(v);
+    listing_ready_ = true;
     current_root_ = listing_.root.empty() ? current_root_ : listing_.root;
     current_dir_ = listing_.path;
-    path_label_->setText(QString("%1 / %2").arg(QString::fromStdString(current_root_),
-                                                QString::fromStdString(current_dir_)));
+    const QString full_path = QString::fromStdString(media_path_label(current_root_, current_dir_));
+    const QString preferred_path = QString::fromStdString(elide_media_path(current_root_, current_dir_, 96));
+    if (auto* elided = static_cast<ElidedLabel*>(path_label_)) {
+        elided->set_full_text(full_path, preferred_path);
+    }
     up_btn_->setEnabled(!current_dir_.empty());
 
     dirs_list_->clear();
@@ -388,12 +499,27 @@ void MediaWidget::rebuild_file_list() {
         files_list_->addItem(label);
     }
     files_list_->blockSignals(false);
+    const std::size_t shown = visible_files_.size();
+    const std::size_t total = listing_.files.size();
+    if (count_label_) {
+        count_label_->setText(QString::fromStdString(format_showing_count(shown, total, "files")));
+    }
+    const bool filter_active = (search_edit_ && !search_edit_->text().trimmed().isEmpty()) ||
+                               (kind_combo_ && !kind_combo_->currentData().toString().isEmpty()) ||
+                               (unrev_check_ && unrev_check_->isChecked());
+    const QString empty = (listing_ready_ && shown == 0)
+                              ? QString::fromStdString(media_empty_sentence(total, filter_active || total > 0))
+                              : QString();
+    if (empty_label_) {
+        empty_label_->setText(empty);
+        empty_label_->setVisible(!empty.isEmpty());
+    }
     if (!visible_files_.empty()) {
         files_list_->setCurrentRow(0);
         on_file_selected();
     } else {
         preview_label_->setPixmap(QPixmap());
-        preview_label_->setText("No matching files");
+        preview_label_->setText(empty.isEmpty() ? QStringLiteral("Select a media file") : empty);
         info_label_->clear();
     }
 }
@@ -496,6 +622,23 @@ void MediaWidget::set_filters_and_sort(const QString& kind, bool unreviewed_only
     unrev_check_->setChecked(unreviewed_only);
     search_edit_->setText(search);
     if (int idx = sort_combo_->findData(sort_order); idx >= 0) sort_combo_->setCurrentIndex(idx);
+}
+
+QString MediaWidget::showing_count_text() const {
+    return count_label_ ? count_label_->text() : QString();
+}
+
+QString MediaWidget::empty_state_text() const {
+    return empty_label_ ? empty_label_->text() : QString();
+}
+
+QString MediaWidget::path_text() const {
+    return path_label_ ? path_label_->text() : QString();
+}
+
+QString MediaWidget::path_full_text() const {
+    const auto* elided = static_cast<const ElidedLabel*>(path_label_);
+    return elided ? elided->full_text() : QString();
 }
 
 void MediaWidget::on_up_clicked() {
@@ -618,6 +761,10 @@ void MediaScreen::on_deactivated() {}
 
 void MediaScreen::on_layout_reset() {
     if (widget_) widget_->reset_layout_state();
+}
+
+std::vector<rp::dashboard::ShortcutHint> MediaScreen::shortcuts() const {
+    return {{"F5", "Refresh the current media folder", "Media"}};
 }
 #endif
 

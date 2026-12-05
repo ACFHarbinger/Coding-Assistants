@@ -317,6 +317,51 @@ MediaSeenDirResult parse_media_seen_dir(const JsonValue& v) {
     return r;
 }
 
+namespace {
+
+std::string elide_ascii_middle(const std::string& text, std::size_t max_chars) {
+    if (text.size() <= max_chars) return text;
+    if (max_chars <= 3) return text.substr(0, max_chars);
+    const std::size_t keep = max_chars - 3;
+    const std::size_t left = keep / 2;
+    const std::size_t right = keep - left;
+    return text.substr(0, left) + "..." + text.substr(text.size() - right);
+}
+
+}  // namespace
+
+std::string format_showing_count(std::size_t shown, std::size_t total, const std::string& noun) {
+    return "Showing " + std::to_string(shown) + " of " + std::to_string(total) + " " + noun;
+}
+
+std::string media_empty_sentence(std::size_t total_files, bool filter_active) {
+    if (total_files == 0) {
+        return "This folder has no files. Open another folder, or press Refresh.";
+    }
+    if (filter_active) {
+        return "No files match this filter. Clear the filter to see the rest of the folder.";
+    }
+    return {};
+}
+
+std::string media_path_label(const std::string& root, const std::string& dir) {
+    if (dir.empty()) return root + " /";
+    return root + " / " + dir;
+}
+
+std::string elide_media_path(const std::string& root, const std::string& dir, std::size_t max_chars) {
+    const std::string full = media_path_label(root, dir);
+    if (full.size() <= max_chars) return full;
+    std::string leaf = dir;
+    const std::size_t slash = dir.find_last_of('/');
+    if (slash != std::string::npos) leaf = dir.substr(slash + 1);
+    const std::string sep = " / … / ";
+    if (root.size() + sep.size() + leaf.size() <= max_chars) return root + sep + leaf;
+    const std::size_t overhead = root.size() + sep.size();
+    if (overhead >= max_chars) return elide_ascii_middle(full, max_chars);
+    return root + sep + elide_ascii_middle(leaf, max_chars - overhead);
+}
+
 std::vector<MediaFileEntry> filter_media_files(const std::vector<MediaFileEntry>& files,
                                                std::optional<MediaKind> kind_filter,
                                                bool unreviewed_only,
