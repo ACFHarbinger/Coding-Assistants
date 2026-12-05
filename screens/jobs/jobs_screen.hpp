@@ -58,6 +58,7 @@ class JobQueueWidget : public QWidget {
   QString current_search_filter() const;
   QString current_sort_order() const;
   void set_filters_and_sort(JobFilter filter, const QString& search, const QString& sort_order);
+  QSize minimumSizeHint() const override;
 
  signals:
   void jobs_loaded(int count);
@@ -86,6 +87,10 @@ class JobQueueWidget : public QWidget {
   void stop_selected_workbench_job();
   void set_feedback(const QString& msg, bool is_error);
   const JobRecord* find_selected() const;
+  void move_job_selection(int delta);
+  void sync_queue_status(int shown, int total);
+  void complete_fetch_leg();
+  bool eventFilter(QObject* watched, QEvent* event) override;
 
   QString base_url_ = "http://127.0.0.1:8877";
   QString auth_header_;

@@ -106,6 +106,9 @@ StatusTone classify_job_status(std::string_view status);
 std::vector<JobRecord> filter_jobs(const std::vector<JobRecord>& jobs,
                                    JobFilter status_filter,
                                    std::string_view query);
+// Visible-row readout for the queue list. Filtering copies records; it does
+// not change the source job id used by Keep and Reject.
+std::string format_showing_count(std::size_t shown, std::size_t total);
 
 // Request JSON builders matching control/src/artlab/{jobs,server}.py & dashboard/api.py.
 std::string build_create_job_payload(const std::string& workflow,

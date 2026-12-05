@@ -126,12 +126,17 @@ std::vector<JobRecord> filter_jobs(const std::vector<JobRecord>& jobs,
       const bool hit = to_lower(item.id).find(q) != std::string::npos ||
                        to_lower(item.asset_id).find(q) != std::string::npos ||
                        to_lower(item.workflow).find(q) != std::string::npos ||
-                       to_lower(item.prompt).find(q) != std::string::npos;
+                       to_lower(item.prompt).find(q) != std::string::npos ||
+                       to_lower(item.image_sha256).find(q) != std::string::npos;
       if (!hit) continue;
     }
     out.push_back(item);
   }
   return out;
+}
+
+std::string format_showing_count(std::size_t shown, std::size_t total) {
+  return "Showing " + std::to_string(shown) + " of " + std::to_string(total);
 }
 
 std::string build_create_job_payload(const std::string& workflow,
