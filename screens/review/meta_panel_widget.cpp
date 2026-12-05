@@ -6,6 +6,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QSizePolicy>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -51,8 +52,13 @@ MetaPanelWidget::MetaPanelWidget(QNetworkAccessManager* nam, QWidget* parent)
   auto* layout = new QVBoxLayout(this);
   layout->setContentsMargins(4, 4, 4, 4);
   info_label_ = new QLabel(this);
+  info_label_->setObjectName(QStringLiteral("mutedLabel"));
   info_label_->setWordWrap(true);
+  info_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   restored_label_ = new QLabel(this);
+  restored_label_->setObjectName(QStringLiteral("mutedLabel"));
+  restored_label_->setWordWrap(true);
+  restored_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   discard_button_ = new QPushButton(QStringLiteral("Discard edits"), this);
   restored_label_->setText(QStringLiteral("Unsaved edits restored. "));
   QHBoxLayout* restored_row = new QHBoxLayout();
@@ -64,7 +70,12 @@ MetaPanelWidget::MetaPanelWidget(QNetworkAccessManager* nam, QWidget* parent)
   auto* save_row = new QHBoxLayout();
   save_button_ = new QPushButton(QStringLiteral("Save metadata"), this);
   status_label_ = new QLabel(this);
+  status_label_->setObjectName(QStringLiteral("mutedLabel"));
+  status_label_->setWordWrap(true);
+  status_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   error_label_ = new QLabel(this);
+  error_label_->setWordWrap(true);
+  error_label_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   save_row->addWidget(save_button_);
   save_row->addWidget(status_label_, 1);
   save_row->addWidget(error_label_);
@@ -357,7 +368,16 @@ void MetaPanelWidget::refresh_field_badges() {
     const bool mine = meta::is_manual(form_, field);
     if (row.badge) {
       row.badge->setText(mine ? QStringLiteral("yours") : QStringLiteral("auto"));
-      row.badge->setStyleSheet(mine ? QStringLiteral("color: #d8a657;") : QStringLiteral("color: #8a7f70;"));
+      row.badge->setWordWrap(true);
+      if (mine) {
+        row.badge->setObjectName(QString());
+        row.badge->setStyleSheet(QStringLiteral("color: #d8a657;"));
+      } else {
+        row.badge->setObjectName(QStringLiteral("mutedLabel"));
+        row.badge->setStyleSheet(QString());
+      }
+      row.badge->style()->unpolish(row.badge);
+      row.badge->style()->polish(row.badge);
     }
     if (row.reset) row.reset->setVisible(mine);
   }

@@ -273,6 +273,46 @@ void test_keyboard_flow() {
   assert(review_action_for_key("-", true) == ReviewAction::ZoomOut);
   assert(review_action_for_key("0", false) == ReviewAction::ZoomFit);
   assert(!review_action_for_key("x", true).has_value());
+  // F5 reloads the set; it is not a verdict and must not gain a ReviewAction.
+  assert(!review_action_for_key("F5", true).has_value());
+  assert(!review_action_for_key("F5", false).has_value());
+  assert(review_action_for_key("k", true) == ReviewAction::Keep);
+  assert(review_action_for_key("m", true) == ReviewAction::Maybe);
+  assert(review_action_for_key("r", true) == ReviewAction::Reject);
+  assert(!review_action_for_key("k", false).has_value());
+  assert(!review_action_for_key("j", true).has_value());
+}
+
+void test_position_and_hint() {
+  assert(format_review_position(0, 0) == "0 of 0");
+  assert(format_review_position(0, 12) == "0 of 12");
+  assert(format_review_position(3, 12) == "3 of 12");
+  assert(format_review_position(99, 12) == "12 of 12");
+  assert(format_review_position(-1, 4) == "0 of 4");
+  std::vector<GridItem> items(12);
+  for (int i = 0; i < 12; ++i) {
+    items[static_cast<size_t>(i)].library = Library::Concepts;
+    items[static_cast<size_t>(i)].name = "shot-" + std::to_string(i) + ".png";
+  }
+  items[0].worktree = "kimi";
+  assert(review_selection_index(items, "") == 0);
+  assert(review_selection_index(items, "missing") == 0);
+  assert(review_selection_index(items, item_key(items[0])) == 1);
+  assert(review_selection_index(items, item_key(items[2])) == 3);
+  assert(format_review_position(review_selection_index(items, item_key(items[2])),
+                                static_cast<int>(items.size())) == "3 of 12");
+  const std::string hint = review_keyboard_hint();
+  assert(hint.find("Left/Right") != std::string::npos);
+  assert(hint.find("K keep") != std::string::npos);
+  assert(hint.find("M maybe") != std::string::npos);
+  assert(hint.find("R reject") != std::string::npos);
+  assert(hint.find("F zoom") != std::string::npos);
+  assert(hint.find("+/- zoom") != std::string::npos);
+  assert(hint.find("0 fit") != std::string::npos);
+  assert(hint.find("Esc close") != std::string::npos);
+  assert(hint.find("F5 reload") != std::string::npos);
+  assert(hint.find("J ") == std::string::npos);
+  assert(hint.find("X ") == std::string::npos);
 }
 
 void test_display_helpers() {
@@ -457,6 +497,7 @@ int main() {
   test_url_builders();
   test_parse_review_nav();
   test_keyboard_flow();
+  test_position_and_hint();
   test_display_helpers();
   test_struct_parsers();
   test_verdict_filter();

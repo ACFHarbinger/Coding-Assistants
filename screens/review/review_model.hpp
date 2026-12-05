@@ -257,6 +257,14 @@ enum class ReviewAction { Prev, Next, Close, ToggleZoom, ZoomIn, ZoomOut, ZoomFi
 // gates navigation and the verdict keys (k/m/r keep, maybe, reject).
 std::optional<ReviewAction> review_action_for_key(const std::string& key_text, bool item_open);
 
+// 1-based index of `key` in `items`, or 0 when nothing is selected / the key is absent.
+int review_selection_index(const std::vector<GridItem>& items, const std::string& key);
+// "3 of 12". Index 0 (nothing selected) reads "0 of N"; an empty set is "0 of 0".
+std::string format_review_position(int index_1based, int total);
+// One line for the keys review_action_for_key and the widget already handle.
+// F5 reloads; it is not a verdict. No verdict keys beyond K/M/R.
+std::string review_keyboard_hint();
+
 // ---------------------------------------------------------------------------
 // Thumbnail pipeline (#240): off-UI-thread generation with a disk cache.
 // Pure helpers here; the Qt worker lives in review_thumb_provider.{hpp,cpp}.
