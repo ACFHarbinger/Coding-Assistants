@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Pure unit tests that do not build the Tauri app.
 # Turn markers and the memory budget compile with rustc alone.
-# Schedule timestamps and settings validation compile with the hub crate.
+# The hub library suite is included here: it already compiles for these
+# checks, and the tests themselves finish in seconds.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -22,5 +23,4 @@ fi
 
 run_rustc src-tauri/src/agent/turn_markers.rs
 run_rustc src-tauri/src/agent/memory_format.rs
-cargo test -p hub --lib schedule::time::tests
-cargo test -p hub --lib settings::validation::tests
+cargo test -p hub --lib

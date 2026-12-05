@@ -16,5 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Contract, schema, and doc-link checks
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Contract, schema, doc-link, and frontend unit checks
         run: python3 tools/verify/run.py

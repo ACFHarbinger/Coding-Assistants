@@ -8,9 +8,9 @@ it does not try to make that workflow green.
 
 | Workflow | What it runs | Gap |
 | --- | --- | --- |
-| CI, frontend | Source-length check, `npm ci`, lint, production build | Does not run `npm test`. `npm ci` is currently red on `main`. |
-| CI, Rust | `cargo fmt --all --check`, `cargo clippy -D warnings` and `cargo test` in `src-tauri/` | Clippy is red on `main`, so `cargo test` does not start. Crates outside `src-tauri/` are not tested here. |
-| CI, Android | `./gradlew ktlintCheck test` | Red on `main`: Android Gradle Plugin 8.2.0 is below the Kotlin plugin's minimum 8.5.2. |
+| CI, frontend | Source-length check, `npm ci`, lint, production build | Does not run `npm test`. `just verify` does. |
+| CI, Rust | `cargo fmt --all --check`, `cargo clippy -D warnings` and `cargo test` in `src-tauri/` | Crates outside `src-tauri/` are not tested here. |
+| CI, Android | `./gradlew ktlintCheck test` | Covered by CI. |
 | Docs | Website `npm test` and `npm run build` when `docs/**` changes | Does not check relative links in the rest of the repo. |
 | Pre-commit | eslint, clippy, ktlint, lychee on changed Markdown | Lychee is not a CI job. |
 
@@ -30,19 +30,20 @@ Known IPC misses are listed in `tools/verify/ipc_baseline.txt`. The check
 fails when a new miss appears, and it fails when a listed name is no longer
 a miss, so the list cannot go stale quietly.
 
+`just verify` also runs `npm test`. The Verify workflow installs Node and
+runs `npm ci` first, so a failing Vitest suite fails that job.
+
 When `tools/verify/units.sh` is in the tree, `just verify` runs it too.
 That script is the pure unit set: turn-marker precedence, the memory prompt
-budget, scheduled-goal RFC3339 timestamps, and settings checks for shell
-lines and secret-shaped names. `rustc --test` covers the first two, so they
-do not need GTK or a compiling Tauri crate. The Verify units workflow runs
-the same script.
+budget, and `cargo test -p hub --lib`. `rustc --test` covers the first two,
+so they do not need GTK or a compiling Tauri crate. The Verify units
+workflow runs the same script.
 
 ## Left open
 
 | Id | Work |
 | --- | --- |
 | VS-04 ([#428](https://github.com/ACFHarbinger/Coding-Assistants/issues/428)) | Retire the six names in `ipc_baseline.txt`. The Channels tab calls `hub_*_channel_workspace`; the registered commands are `claude_channel_connect`, `claude_channel_is_connected`, `claude_channel_rename_workspace` (`name`, not `displayName`), and `claude_channel_delete_workspace`. Journal audit calls `hub_approve_audit_event` / `hub_quarantine_audit_event`; the registered commands are `hub_approve_audit` / `hub_quarantine_audit` and take `id`. |
-| VS-05 ([#429](https://github.com/ACFHarbinger/Coding-Assistants/issues/429)) | Add `npm test` and `cargo test` of `hub` (and the other workspace crates) to this suite after the frontend install, the `async_openai` compile errors, and the Android Gradle Plugin failure on `main` are fixed. This lane does not fix those. |
 | VS-06 ([#430](https://github.com/ACFHarbinger/Coding-Assistants/issues/430)) | Drive `AgentSystem::interactive_completion` with a fake model client: `[[ASK_USER]]` waits, `[[ASK_AGENT]]` requires `APPROVED`, a malformed ask-agent is a system note, and the write bridge stops at its step cap. |
 | VS-07 ([#431](https://github.com/ACFHarbinger/Coding-Assistants/issues/431)) | Check capability permission names against Tauri's generated schema. `src-tauri/capabilities/default.json` points at `../gen/schemas/desktop-schema.json`, which is not in git. |
 
@@ -52,4 +53,5 @@ failed all three jobs: `npm ci` reported no `package-lock.json` even though
 that file is tracked; `cargo clippy` failed on unresolved `async_openai`
 imports (`Client` gated by the `_api` feature, chat-completion types, and
 `CompletionUsage`); Android failed because Android Gradle Plugin 8.2.0 is
-older than 8.5.2.
+older than 8.5.2. Those three failures were fixed in #436. The table above
+describes `main` after that fix.
