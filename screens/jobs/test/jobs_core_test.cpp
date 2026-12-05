@@ -68,6 +68,19 @@ int main() {
   expect(filter_jobs(jobs, JobFilter::Kept, "").size() == 1, "filter kept");
   expect(filter_jobs(jobs, JobFilter::Pending, "charlotte").size() == 1, "filter query hit");
   expect(filter_jobs(jobs, JobFilter::Rejected, "").empty(), "filter rejected empty");
+  expect(filter_jobs(jobs, JobFilter::Pending, "ChArLoTtE").size() == 1, "filter query folds case");
+  {
+    const std::string pending_id = jobs[0].id;
+    const std::string kept_id = jobs[1].id;
+    const auto by_hash = filter_jobs(jobs, JobFilter::All, "0123456789abcdef");
+    expect(by_hash.size() == 1 && by_hash[0].id == kept_id, "filter hash keeps the job id");
+    expect(filter_jobs(jobs, JobFilter::Kept, "  CHARLOTTE  ").empty(),
+           "status filter still applies when the query names another job");
+    expect(jobs.size() == 2 && jobs[0].id == pending_id && jobs[1].id == kept_id,
+           "filter_jobs does not drop source job identity");
+  }
+  expect(format_showing_count(1, 2) == "Showing 1 of 2", "showing count");
+  expect(format_showing_count(0, 0) == "Showing 0 of 0", "showing count empty");
 
   expect(classify_job_status("kept") == StatusTone::Ok, "kept -> Ok");
   expect(classify_job_status("rejected") == StatusTone::Error, "rejected -> Error");
@@ -85,8 +98,11 @@ int main() {
              v.int_or("overseer_rating") == 5,
          "rating clamped to 5");
   expect(rp::dashboard::json_lite::parse(build_decision_payload("keep", "ok"), v) &&
-             v.string_or("decision") == "keep",
-         "decision payload");
+             v.string_or("decision") == "keep" && v.string_or("note") == "ok",
+         "keep payload");
+  expect(rp::dashboard::json_lite::parse(build_decision_payload("reject", "no"), v) &&
+             v.string_or("decision") == "reject" && v.string_or("note") == "no",
+         "reject payload");
 
   CropEditParams ep;
   ep.x = 10;

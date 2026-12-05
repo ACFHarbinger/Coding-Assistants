@@ -1,11 +1,13 @@
 #include "jobs_screen.hpp"
 
+#include <QEvent>
 #include <QFile>
 #include <QFileDialog>
 #include <QFont>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QPixmap>
@@ -79,9 +81,10 @@ void JobQueueWidget::build_ui() {
   auto* top = new QHBoxLayout();
   auto* subtitle = new QLabel("Queue ComfyUI jobs, attach PNGs, crop/rotate, rate, and Keep/Reject", this);
   subtitle->setObjectName("mutedLabel");
-  top->addWidget(subtitle);
-  top->addStretch(1);
+  subtitle->setWordWrap(true);
+  top->addWidget(subtitle, 1);
   auto* reload_btn = new QPushButton("Reload", this);
+  reload_btn->setToolTip(QStringLiteral("Reload the job queue (F5)"));
   top->addWidget(reload_btn);
   outer->addLayout(top);
 
@@ -133,17 +136,22 @@ void JobQueueWidget::build_ui() {
   mid_box->setMinimumWidth(200);
   auto* ml = new QVBoxLayout(mid_box);
   auto* filter_row = new QHBoxLayout();
-  jobs_count_label_ = new QLabel("0 / 0", mid_box);
+  jobs_count_label_ = new QLabel(QString::fromStdString(format_showing_count(0, 0)), mid_box);
+  jobs_count_label_->setObjectName(QStringLiteral("mutedLabel"));
   filter_combo_ = new QComboBox(mid_box);
   filter_combo_->addItem("All", static_cast<int>(JobFilter::All));
   filter_combo_->addItem("Pending", static_cast<int>(JobFilter::Pending));
   filter_combo_->addItem("Kept", static_cast<int>(JobFilter::Kept));
   filter_combo_->addItem("Rejected", static_cast<int>(JobFilter::Rejected));
+  filter_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+  filter_combo_->setMinimumContentsLength(8);
   sort_combo_ = new QComboBox(mid_box);
   sort_combo_->addItem("Newest", "newest");
   sort_combo_->addItem("Oldest", "oldest");
   sort_combo_->addItem("Rating (high)", "rating_desc");
   sort_combo_->addItem("Title (A–Z)", "title_asc");
+  sort_combo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+  sort_combo_->setMinimumContentsLength(10);
   filter_row->addWidget(filter_combo_);
   filter_row->addWidget(sort_combo_);
   filter_row->addStretch(1);
@@ -152,11 +160,13 @@ void JobQueueWidget::build_ui() {
 
   search_edit_ = new QLineEdit(mid_box);
   search_edit_->setPlaceholderText("Filter jobs by asset id, workflow, or hash…");
+  search_edit_->setClearButtonEnabled(true);
   ml->addWidget(search_edit_);
 
   jobs_list_ = new QListWidget(mid_box);
   jobs_list_->setTextElideMode(Qt::ElideRight);
   jobs_list_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  jobs_list_->setToolTip(QStringLiteral("j and k, or Up and Down, move the selection. F5 reloads."));
   ml->addWidget(jobs_list_, 1);
 
   // 3. Right column: Selected job detail & actions.
@@ -181,7 +191,13 @@ void JobQueueWidget::build_ui() {
   selected_header_ = new QLabel(detail_panel_);
   selected_header_->setWordWrap(true);
   selected_meta_ = new QLabel(detail_panel_);
-  selected_meta_->setStyleSheet("color: #8f9bb3; font-size: 11px;");
+  selected_meta_->setObjectName(QStringLiteral("mutedLabel"));
+  selected_meta_->setWordWrap(true);
+  {
+    QFont meta_font = selected_meta_->font();
+    meta_font.setPixelSize(11);
+    selected_meta_->setFont(meta_font);
+  }
   preview_label_ = new QLabel(detail_panel_);
   preview_label_->setAlignment(Qt::AlignCenter);
   preview_label_->setMinimumHeight(140);
@@ -275,6 +291,8 @@ void JobQueueWidget::build_ui() {
   wb_name_edit_ = new QLineEdit(wb_box);
   wb_name_edit_->setPlaceholderText("run-name");
   wb_name_edit_->setText("solver-run");
+  wb_name_edit_->setMinimumWidth(72);
+  wb_name_edit_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
   wb_gpu_check_ = new QCheckBox("GPU", wb_box);
   wb_gpu_check_->setChecked(false);
   wb_slot_spin_ = new QSpinBox(wb_box);
@@ -380,6 +398,13 @@ void JobQueueWidget::build_ui() {
   connect(keep_btn_, &QPushButton::clicked, this, &JobQueueWidget::keep_selected);
   connect(reject_btn_, &QPushButton::clicked, this, &JobQueueWidget::reject_selected);
   connect(probe_btn_, &QPushButton::clicked, this, &JobQueueWidget::probe_comfy);
+
+  // F5 is delivered here when this widget is shown on its own. Inside the
+  // dashboard shell the window shortcut calls reload() and consumes the key,
+  // so a second QShortcut would make that shell binding ambiguous.
+  installEventFilter(this);
+  const auto watched = findChildren<QWidget*>();
+  for (QWidget* child : watched) child->installEventFilter(this);
 }
 
 void JobQueueWidget::set_control_endpoint(const QString& base_url, const QString& auth_header) {
@@ -431,6 +456,75 @@ const JobRecord* JobQueueWidget::find_selected() const {
   return nullptr;
 }
 
+QSize JobQueueWidget::minimumSizeHint() const {
+  QSize hint = QWidget::minimumSizeHint();
+  if (hint.width() > 1080) hint.setWidth(1080);
+  return hint;
+}
+
+void JobQueueWidget::move_job_selection(int delta) {
+  if (!jobs_list_ || jobs_list_->count() == 0 || delta == 0) return;
+  int row = jobs_list_->currentRow();
+  if (row < 0) {
+    row = delta > 0 ? 0 : jobs_list_->count() - 1;
+  } else {
+    row = std::clamp(row + delta, 0, jobs_list_->count() - 1);
+  }
+  jobs_list_->setCurrentRow(row);
+}
+
+void JobQueueWidget::sync_queue_status(int shown, int total) {
+  if (!status_strip_) return;
+  using State = rp::dashboard::common::ScreenStatusStrip::State;
+  const State state = status_strip_->state();
+  if (state == State::Loading || state == State::Error) return;
+  if (total <= 0) {
+    status_strip_->set_empty(
+        QStringLiteral("No jobs in the queue"),
+        QStringLiteral("Queue a job on the left, or press F5 to reload from the control server."));
+    return;
+  }
+  if (shown <= 0) {
+    status_strip_->set_empty(
+        QStringLiteral("No jobs match this filter"),
+        QStringLiteral("Clear the filter or choose another status to see the rest of the queue."));
+    return;
+  }
+  if (state == State::Empty) status_strip_->clear();
+}
+
+void JobQueueWidget::complete_fetch_leg() {
+  if (!status_strip_ || in_flight_ <= 0) return;
+  if (--in_flight_ != 0) return;
+  if (status_strip_->state() == rp::dashboard::common::ScreenStatusStrip::State::Loading) {
+    status_strip_->settle();
+  }
+  const int shown = jobs_list_ ? jobs_list_->count() : 0;
+  sync_queue_status(shown, static_cast<int>(jobs_.size()));
+}
+
+bool JobQueueWidget::eventFilter(QObject* watched, QEvent* event) {
+  if (event->type() != QEvent::KeyPress) return QWidget::eventFilter(watched, event);
+  const auto* key = static_cast<const QKeyEvent*>(event);
+  const Qt::KeyboardModifiers mods = key->modifiers() & ~Qt::KeypadModifier;
+  if (mods != Qt::NoModifier) return QWidget::eventFilter(watched, event);
+  if (key->key() == Qt::Key_F5) {
+    reload();
+    return true;
+  }
+  if (watched == jobs_list_) {
+    if (key->key() == Qt::Key_J || key->key() == Qt::Key_Down) {
+      move_job_selection(1);
+      return true;
+    }
+    if (key->key() == Qt::Key_K || key->key() == Qt::Key_Up) {
+      move_job_selection(-1);
+      return true;
+    }
+  }
+  return QWidget::eventFilter(watched, event);
+}
+
 void JobQueueWidget::reload() {
   status_strip_->set_loading(QStringLiteral("Loading the job queue…"));
   ++in_flight_;
@@ -446,8 +540,8 @@ void JobQueueWidget::reload() {
     if (wf_rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
       std::vector<std::string> wfs;
       if (parse_workflows_json(std::string_view(body.constData(), body.size()), wfs)) {
-        if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
         set_workflows(wfs);
+        complete_fetch_leg();
       }
     } else {
       in_flight_ = 0;
@@ -466,8 +560,8 @@ void JobQueueWidget::reload() {
     if (jobs_rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
       std::vector<JobRecord> list;
       if (parse_jobs_list_json(std::string_view(body.constData(), body.size()), list)) {
-        if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
         set_jobs(list);
+        complete_fetch_leg();
       }
     } else {
       in_flight_ = 0;
@@ -497,7 +591,9 @@ void JobQueueWidget::refresh_list() {
              QString::fromStdString(b.display_title()).toLower();
     });
   }
-  jobs_count_label_->setText(QString("%1 / %2").arg(filtered.size()).arg(jobs_.size()));
+  jobs_count_label_->setText(QString::fromStdString(
+      format_showing_count(filtered.size(), jobs_.size())));
+  sync_queue_status(static_cast<int>(filtered.size()), static_cast<int>(jobs_.size()));
 
   jobs_list_->blockSignals(true);
   jobs_list_->clear();
@@ -522,7 +618,19 @@ void JobQueueWidget::refresh_selected_panel() {
   const JobRecord* job = find_selected();
   empty_detail_label_->setVisible(job == nullptr);
   detail_panel_->setVisible(job != nullptr);
-  if (!job) return;
+  if (!job) {
+    if (jobs_.empty()) {
+      empty_detail_label_->setText(QStringLiteral(
+          "Queue a job on the left, or press F5 to reload the queue."));
+    } else if (jobs_list_ && jobs_list_->count() == 0) {
+      empty_detail_label_->setText(QStringLiteral(
+          "Clear the filter or choose another status to see jobs in this list."));
+    } else {
+      empty_detail_label_->setText(QStringLiteral(
+          "Select a job from the list to attach a PNG, crop, rate, or record a decision."));
+    }
+    return;
+  }
 
   QString head = QString("<b>%1</b> · seed <code>%2</code> · %3")
                      .arg(QString::fromStdString(job->workflow).toHtmlEscaped())
