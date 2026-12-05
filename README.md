@@ -279,6 +279,9 @@ The request cannot supply replacement provenance or review fields.
 Snapshots go to `$ROGUE_PLAY_HOT/datasets/{version_id}` through the storage guard
 and `export_snapshot` dataset gate before the version is recorded. Existing
 snapshots are never overwritten. A refused export creates no dataset version.
+`POST /sets/{id}/promote` runs the same hot-tier guard in a short subprocess
+before it copies kept images into `$ROGUE_PLAY_DATA/dashboard/ready/{id}`. A
+tripped guard is HTTP 409 and leaves any previous ready directory in place.
 Partner catalog responses use `Cache-Control: no-store`. Dataset mutations are
 audited without request bodies or tokens. A broken bridge returns 503 and never
 silently retries a mutation.
