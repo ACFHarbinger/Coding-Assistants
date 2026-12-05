@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -21,8 +21,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -103,19 +101,17 @@ fun ModelSelectionScreen(
             }
         },
     ) { padding ->
-        LazyColumn(
+        Column(
             modifier =
                 Modifier
                     .fillMaxSize()
                     .padding(padding)
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp)
+                    .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                Spacer(Modifier.height(8.dp))
-            }
-
-            itemsIndexed(state.selectedRoles) { index, role ->
+            Spacer(Modifier.height(8.dp))
+            state.selectedRoles.forEachIndexed { index, role ->
                 RoleCard(
                     role = role,
                     availableModels = state.availableModels,
@@ -124,15 +120,11 @@ fun ModelSelectionScreen(
                     onRemove = { onRemoveRole(index) },
                 )
             }
-
-            item {
-                Spacer(Modifier.height(8.dp))
-            }
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoleCard(
     role: RoleConfig,
@@ -146,10 +138,7 @@ fun RoleCard(
 
     val providerOptions =
         remember(availableModels, role.config.provider) {
-            (availableModels.keys + ProviderCatalog.labels.keys + role.config.provider)
-                .filter { it.isNotBlank() }
-                .toSortedSet()
-                .toList()
+            ProviderCatalog.providerChoices(availableModels, role.config.provider)
         }
 
     Card(
@@ -181,86 +170,58 @@ fun RoleCard(
 
             Spacer(Modifier.height(12.dp))
 
-            // Provider selection
-            ExposedDropdownMenuBox(
+            AnchoredDropdown(
+                label = "Provider",
+                value = ProviderCatalog.displayName(role.config.provider),
                 expanded = providerExpanded,
                 onExpandedChange = { providerExpanded = it },
             ) {
-                OutlinedTextField(
-                    value = ProviderCatalog.displayName(role.config.provider),
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Provider") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = providerExpanded) },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .menuAnchor(),
-                )
-                ExposedDropdownMenu(
-                    expanded = providerExpanded,
-                    onDismissRequest = { providerExpanded = false },
-                ) {
-                    providerOptions.forEach { provider ->
-                        DropdownMenuItem(
-                            text = { Text(ProviderCatalog.displayName(provider)) },
-                            onClick = {
-                                val models = availableModels[provider] ?: emptyList()
-                                val keepModel =
-                                    role.config.model.takeIf { model ->
-                                        model.isNotBlank() && (models.isEmpty() || model in models)
-                                    }
-                                onUpdate(
-                                    role.copy(
-                                        config =
-                                            role.config.copy(
-                                                provider = provider,
-                                                model = keepModel ?: models.firstOrNull() ?: role.config.model,
-                                            ),
-                                    ),
-                                )
-                                providerExpanded = false
-                            },
-                        )
-                    }
+                providerOptions.forEach { provider ->
+                    DropdownMenuItem(
+                        text = { Text(ProviderCatalog.displayName(provider)) },
+                        onClick = {
+                            val models = ProviderCatalog.modelsFor(availableModels, provider)
+                            val keepModel =
+                                role.config.model.takeIf { model ->
+                                    model.isNotBlank() && (models.isEmpty() || model in models)
+                                }
+                            onUpdate(
+                                role.copy(
+                                    config =
+                                        role.config.copy(
+                                            provider = provider,
+                                            model = keepModel ?: models.firstOrNull() ?: role.config.model,
+                                        ),
+                                ),
+                            )
+                            providerExpanded = false
+                        },
+                    )
                 }
             }
 
             Spacer(Modifier.height(8.dp))
 
-            // Model selection
-            val currentProviderModels = availableModels[role.config.provider] ?: emptyList()
-            ExposedDropdownMenuBox(
+            val currentProviderModels = ProviderCatalog.modelsFor(availableModels, role.config.provider)
+            AnchoredDropdown(
+                label = "Model",
+                value = role.config.model,
                 expanded = modelExpanded,
                 onExpandedChange = { modelExpanded = it },
+                readOnly = false,
+                onValueChange = { typed ->
+                    onUpdate(role.copy(config = role.config.copy(model = typed)))
+                },
+                placeholder = "Type a model name",
             ) {
-                OutlinedTextField(
-                    value = role.config.model,
-                    onValueChange = { typed ->
-                        onUpdate(role.copy(config = role.config.copy(model = typed)))
-                    },
-                    readOnly = false,
-                    label = { Text("Model") },
-                    placeholder = { Text("Type a model name") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = modelExpanded) },
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .menuAnchor(),
-                )
-                ExposedDropdownMenu(
-                    expanded = modelExpanded,
-                    onDismissRequest = { modelExpanded = false },
-                ) {
-                    currentProviderModels.forEach { model ->
-                        DropdownMenuItem(
-                            text = { Text(model) },
-                            onClick = {
-                                onUpdate(role.copy(config = role.config.copy(model = model)))
-                                modelExpanded = false
-                            },
-                        )
-                    }
+                currentProviderModels.forEach { model ->
+                    DropdownMenuItem(
+                        text = { Text(model) },
+                        onClick = {
+                            onUpdate(role.copy(config = role.config.copy(model = model)))
+                            modelExpanded = false
+                        },
+                    )
                 }
             }
 
