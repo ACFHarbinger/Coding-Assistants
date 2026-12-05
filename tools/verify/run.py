@@ -31,6 +31,16 @@ def main() -> int:
         else:
             checks.append((name, True, "ok"))
 
+    # Frontend unit tests. CI's lint-test-frontend job builds but does not
+    # run them. A missing npm or a failing suite is a failure, not a skip.
+    npm = subprocess.run(["npm", "test"], cwd=ROOT, text=True, capture_output=True)
+    npm_tail = (npm.stdout or npm.stderr).strip().splitlines()
+    npm_summary = npm_tail[-1] if npm_tail else f"exit {npm.returncode}"
+    checks.append(("npm test", npm.returncode == 0, npm_summary))
+    if npm.returncode != 0:
+        print(npm.stdout, file=sys.stderr)
+        print(npm.stderr, file=sys.stderr)
+
     units = ROOT / "tools/verify/units.sh"
     if units.is_file():
         run = subprocess.run(["bash", str(units)], cwd=ROOT, text=True, capture_output=True)
