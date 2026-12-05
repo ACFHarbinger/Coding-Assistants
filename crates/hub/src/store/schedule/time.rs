@@ -38,3 +38,35 @@ pub fn add_seconds(ts: &str, secs: i64) -> Result<String, HubError> {
 pub fn instant_le(left: &str, right: &str) -> Result<bool, HubError> {
     Ok(parse_utc("left", left)? <= parse_utc("right", right)?)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalizes_offsets_to_utc_millis_so_lexical_order_matches_time() {
+        let stamp = normalize_rfc3339("fire_at", "2026-01-02T03:04:05.678+01:00").unwrap();
+        assert_eq!(stamp, "2026-01-02T02:04:05.678Z");
+        let earlier = normalize_rfc3339("fire_at", "2026-01-02T02:04:05.677Z").unwrap();
+        assert!(earlier < stamp);
+        assert!(instant_le(&earlier, &stamp).unwrap());
+        assert!(!instant_le(&stamp, &earlier).unwrap());
+    }
+
+    #[test]
+    fn add_and_between_count_seconds_including_backwards() {
+        let start = "2026-01-02T02:04:05.000Z";
+        let later = add_seconds(start, 90).unwrap();
+        assert_eq!(later, "2026-01-02T02:05:35.000Z");
+        assert_eq!(seconds_between(start, &later).unwrap(), 90);
+        assert_eq!(seconds_between(&later, start).unwrap(), -90);
+    }
+
+    #[test]
+    fn rejects_a_value_that_is_not_rfc3339() {
+        let err = parse_utc("fire_at", "tomorrow").unwrap_err();
+        let message = err.to_string();
+        assert!(message.contains("fire_at"), "{message}");
+        assert!(message.contains("RFC3339"), "{message}");
+    }
+}

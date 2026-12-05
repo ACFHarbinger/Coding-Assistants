@@ -138,3 +138,52 @@ pub fn reject_secret_looking(value: &str, field: &str) -> Result<(), SettingsErr
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn profile_name_rejects_blank_secrets_and_spaces() {
+        assert!(validate_profile_name("  ").is_err());
+        assert!(validate_profile_name("sk-live").is_err());
+        assert!(validate_profile_name("has space").is_err());
+        assert_eq!(
+            validate_profile_name(" local.writer ").unwrap(),
+            "local.writer"
+        );
+    }
+
+    #[test]
+    fn executable_is_one_program_not_a_shell_line() {
+        assert_eq!(validate_executable(" claude ").unwrap(), "claude");
+        assert!(validate_executable("claude --dangerously-skip-permissions").is_err());
+        assert!(validate_executable("rm -rf /; echo").is_err());
+        assert!(validate_executable("echo `id`").is_err());
+        assert!(validate_executable("").is_err());
+    }
+
+    #[test]
+    fn secret_refs_reject_values_smuggled_as_names() {
+        assert!(validate_secret(&SecretReference::EnvVar {
+            name: "API_KEY".into()
+        })
+        .is_ok());
+        assert!(validate_secret(&SecretReference::EnvVar {
+            name: "not a name".into()
+        })
+        .is_err());
+        assert!(validate_secret(&SecretReference::Keychain {
+            id: "token=abc".into()
+        })
+        .is_err());
+        assert!(validate_secret(&SecretReference::ProviderLogin).is_ok());
+    }
+
+    #[test]
+    fn workdir_must_be_absolute_and_single_line() {
+        assert!(validate_workdir("relative/path").is_err());
+        assert!(validate_workdir("/tmp/workspace").is_ok());
+        assert!(validate_workdir("/tmp/a\nb").is_err());
+    }
+}
