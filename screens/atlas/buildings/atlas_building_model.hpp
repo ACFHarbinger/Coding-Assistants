@@ -43,6 +43,20 @@ enum class LightingPreset {
   Dusk = 3,       // Low warm key + cool rim + cool sky fill (default; reads detailed models)
 };
 
+enum class CameraViewPreset {
+  Iso = 0,    // 3/4 architectural isometric inspection view
+  Front = 1,  // +Z front facade elevation
+  Back = 2,   // -Z rear facade elevation
+  Left = 3,   // -X left elevation
+  Right = 4,  // +X right elevation
+  Top = 5,    // Plan / roof inspection view (clamped to max pitch)
+};
+
+struct CameraAngles {
+  double yaw_deg = 32.0;
+  double pitch_deg = 22.0;
+};
+
 struct GlbProbeResult {
   bool ok = false;
   bool is_binary_glb = false;
@@ -115,6 +129,7 @@ struct TurntableCamera3D {
 
   void frame_bounds(const Vec3& bounds_min, const Vec3& bounds_max);
   void reset();
+  void apply_view_preset(CameraViewPreset preset);
   void orbit_by(double delta_yaw_deg, double delta_pitch_deg);
   void pan_by(double dx_pixels, double dy_pixels, double viewport_height);
   void zoom_by(double scale_factor);
@@ -138,6 +153,20 @@ std::string provenance_label(ProvenanceKind kind);
 
 // Formats lighting preset label.
 std::string lighting_preset_label(LightingPreset preset);
+
+// Pure helper computing target (yaw_deg, pitch_deg) for a camera view preset.
+CameraAngles camera_view_preset_angles(CameraViewPreset preset);
+
+// Formats camera view preset label ("Iso", "Front", "Back", "Left", "Right", "Top").
+std::string camera_view_preset_label(CameraViewPreset preset);
+
+// Case-insensitive substring match against a building's title, id, kind, or filename.
+// Empty or whitespace-only `query` matches all entries.
+bool matches_building_filter(const BuildingEntry& entry, std::string_view query);
+
+// Returns indices into `catalog.buildings` matching `query`, preserving original catalog order.
+std::vector<int> filter_building_indices(const RegionBuildingsCatalog& catalog,
+                                         std::string_view query);
 
 // Formats placement or coordinate confidence verbatim without inventing canon ("?" when unknown).
 std::string display_building_confidence(std::string_view raw_confidence);

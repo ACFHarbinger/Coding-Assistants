@@ -295,6 +295,92 @@ void test_turntable_camera_math() {
   EXPECT(std::abs(snap.yaw_deg - dest.yaw_deg) < 1e-6);
 }
 
+// Iso / Front / Back / Left / Right / Top: published angles, labels, and apply_view_preset.
+// Iso follows the camera's framed defaults. The other five set yaw/pitch only.
+void test_camera_view_presets() {
+  struct Case {
+    CameraViewPreset preset;
+    const char* label;
+    double yaw;
+    double pitch;
+  };
+  const Case cases[] = {
+      {CameraViewPreset::Iso, "Iso", 32.0, 22.0},
+      {CameraViewPreset::Front, "Front", 0.0, 0.0},
+      {CameraViewPreset::Back, "Back", 180.0, 0.0},
+      {CameraViewPreset::Left, "Left", -90.0, 0.0},
+      {CameraViewPreset::Right, "Right", 90.0, 0.0},
+      {CameraViewPreset::Top, "Top", 0.0, TurntableCamera3D::kMaxPitchDeg},
+  };
+  for (const Case& c : cases) {
+    const CameraAngles angles = camera_view_preset_angles(c.preset);
+    EXPECT(std::abs(angles.yaw_deg - c.yaw) < 1e-9);
+    EXPECT(std::abs(angles.pitch_deg - c.pitch) < 1e-9);
+    EXPECT(camera_view_preset_label(c.preset) == c.label);
+  }
+
+  TurntableCamera3D cam;
+  cam.frame_bounds({-2.0, 0.0, -2.0}, {2.0, 4.0, 2.0});
+  cam.default_yaw_deg = 48.0;
+  cam.default_pitch_deg = 18.0;
+  cam.orbit_by(15.0, 8.0);
+  const double distance = cam.distance;
+  const Vec3 target = cam.target;
+
+  cam.apply_view_preset(CameraViewPreset::Front);
+  EXPECT(std::abs(cam.yaw_deg - 0.0) < 1e-9);
+  EXPECT(std::abs(cam.pitch_deg - 0.0) < 1e-9);
+  cam.apply_view_preset(CameraViewPreset::Back);
+  EXPECT(std::abs(cam.yaw_deg - 180.0) < 1e-9);
+  EXPECT(std::abs(cam.pitch_deg - 0.0) < 1e-9);
+  cam.apply_view_preset(CameraViewPreset::Left);
+  EXPECT(std::abs(cam.yaw_deg - (-90.0)) < 1e-9);
+  EXPECT(std::abs(cam.pitch_deg - 0.0) < 1e-9);
+  cam.apply_view_preset(CameraViewPreset::Right);
+  EXPECT(std::abs(cam.yaw_deg - 90.0) < 1e-9);
+  EXPECT(std::abs(cam.pitch_deg - 0.0) < 1e-9);
+  cam.apply_view_preset(CameraViewPreset::Top);
+  EXPECT(std::abs(cam.yaw_deg - 0.0) < 1e-9);
+  EXPECT(std::abs(cam.pitch_deg - TurntableCamera3D::kMaxPitchDeg) < 1e-9);
+  cam.apply_view_preset(CameraViewPreset::Iso);
+  EXPECT(std::abs(cam.yaw_deg - 48.0) < 1e-9);
+  EXPECT(std::abs(cam.pitch_deg - 18.0) < 1e-9);
+  // Presets retarget yaw/pitch and leave the framed distance and look-at point alone.
+  EXPECT(std::abs(cam.distance - distance) < 1e-9);
+  EXPECT(std::abs(cam.target.x - target.x) < 1e-9);
+  EXPECT(std::abs(cam.target.y - target.y) < 1e-9);
+  EXPECT(std::abs(cam.target.z - target.z) < 1e-9);
+}
+
+void test_building_sidebar_filter() {
+  BuildingEntry hall;
+  hall.id = "academy_halls";
+  hall.title = "Academy Halls";
+  hall.kind = "hall";
+  hall.file_path = "academy_halls.glb";
+  BuildingEntry salon;
+  salon.id = "velvet_salon";
+  salon.title = "Velvet Salon";
+  salon.kind = "salon";
+  salon.file_path = "rooms/velvet_salon.glb";
+
+  EXPECT(matches_building_filter(hall, ""));
+  EXPECT(matches_building_filter(hall, " \t "));
+  EXPECT(matches_building_filter(hall, "HALL"));
+  EXPECT(matches_building_filter(hall, "academy_halls"));
+  EXPECT(matches_building_filter(salon, "velvet_salon.glb"));
+  EXPECT(!matches_building_filter(salon, "courtyard"));
+  EXPECT(!matches_building_filter(hall, "salon"));
+
+  RegionBuildingsCatalog catalog;
+  catalog.buildings = {hall, salon};
+  const std::vector<int> all = filter_building_indices(catalog, "  ");
+  EXPECT(all.size() == 2 && all[0] == 0 && all[1] == 1);
+  const std::vector<int> velvet = filter_building_indices(catalog, " Velvet ");
+  EXPECT(velvet.size() == 1 && velvet[0] == 1);
+  EXPECT(filter_building_indices(catalog, "no-such-building").empty());
+}
+
 // GLB mesh reader: counts match the header probe, bounds match the writer's geometry,
 // node transforms apply, corrupt input fails cleanly.
 void test_glb_mesh_reader(const std::filesystem::path& tmp_root) {
@@ -611,6 +697,8 @@ int main(int argc, char** argv) {
   else test_atlas_draft_models(tmp_root / "drafts", repo, true);
   test_world_map_uv_and_overlap(repo);
   test_turntable_camera_math();
+  test_camera_view_presets();
+  test_building_sidebar_filter();
   test_glb_mesh_reader(tmp_root);
   test_lod_choice();
   test_override_precedence();
