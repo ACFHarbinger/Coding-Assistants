@@ -282,6 +282,7 @@ Item {
         anchors.fill: parent
         clip: true
         enabled: false
+        visible: graph3dController.labelsVisible
 
         // 1-hop active edge pills projected at 3D quadratic Bézier midpoints.
         Repeater {
@@ -383,7 +384,7 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: 10
-        width: hintText.implicitWidth + 16
+        width: Math.min(parent.width - 20, hintText.implicitWidth + 16)
         height: hintText.implicitHeight + 8
         radius: 6
         color: "#aa120d0a"
@@ -393,9 +394,38 @@ Item {
         Text {
             id: hintText
             anchors.centerIn: parent
-            text: "Drag: Orbit  ·  Right/Shift+Drag: Pan  ·  Wheel: Zoom  ·  Click: Select  ·  2×Click: Fly  ·  R: Reset  ·  F: Focus"
+            width: Math.min(implicitWidth, root.width - 36)
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            text: "Drag: Orbit · Right-drag: Pan · Wheel: Zoom · Click: Select · 0 Fit · 1 Front · 2 3/4 · 3 Top · L Labels"
             color: "#bfa992"
             font.pixelSize: 10
+        }
+    }
+
+    // Says what is missing while the index or the §7 graph has not arrived.
+    Rectangle {
+        id: emptyBanner
+        z: 6
+        visible: graph3dController.emptyMessage !== ""
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 48, 480)
+        height: emptyText.implicitHeight + 36
+        radius: 10
+        color: "#e6140f0c"
+        border.color: "#d9a74a"
+        border.width: 1
+
+        Text {
+            id: emptyText
+            anchors.fill: parent
+            anchors.margins: 16
+            text: graph3dController.emptyMessage
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: "#f6e7d4"
+            font.pixelSize: 14
         }
     }
 }

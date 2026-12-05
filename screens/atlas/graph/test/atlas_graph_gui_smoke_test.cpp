@@ -1,7 +1,11 @@
 #include <QApplication>
 #include <QImage>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QMouseEvent>
 
 #include <clocale>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -129,6 +133,73 @@ int main(int argc, char** argv) {
   app.processEvents();
   check(!w.has_highlighted_paths() && w.highlighted_edge_count() == 0,
         "#313 clear_highlighted_paths resets overlay");
+
+  w.set_search_query({});
+  w.set_undecided_only(false);
+  w.fit_to_window();
+  app.processEvents();
+  const double fitted_zoom = w.zoom();
+  const QString fitted_text = w.zoom_readout();
+  check(fitted_text.endsWith(QLatin1Char('x')), "zoom readout ends with x");
+  check(fitted_text == QString::fromStdString(rp::dashboard::atlas_graph::format_zoom_readout(fitted_zoom)),
+        "zoom readout matches the fitted zoom");
+  auto* zoom_lbl = w.findChild<QLabel*>(QStringLiteral("atlasGraphZoomReadout"));
+  check(zoom_lbl && zoom_lbl->isVisible() && zoom_lbl->text() == fitted_text,
+        "zoom label is visible and shows the readout");
+  auto* hover_lbl = w.findChild<QLabel*>(QStringLiteral("atlasGraphHoverReadout"));
+  check(hover_lbl && hover_lbl->isVisible() && hover_lbl->text() == QStringLiteral("Hover a node"),
+        "hover readout invites a node before the pointer is over one");
+
+  w.setFocus(Qt::OtherFocusReason);
+  QKeyEvent zoom_in_key(QEvent::KeyPress, Qt::Key_Equal, Qt::NoModifier);
+  QApplication::sendEvent(&w, &zoom_in_key);
+  app.processEvents();
+  const double zoomed = w.zoom();
+  check(zoomed > fitted_zoom + 0.01, "+ zooms in");
+  check(w.zoom_readout() != fitted_text, "zoom label updates after +");
+
+  QKeyEvent zoom_out_key(QEvent::KeyPress, Qt::Key_Minus, Qt::NoModifier);
+  QApplication::sendEvent(&w, &zoom_out_key);
+  app.processEvents();
+  check(w.zoom() < zoomed - 0.01, "- zooms back out");
+
+  const double pan_before = w.pan().x();
+  QKeyEvent pan_key(QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier);
+  QApplication::sendEvent(&w, &pan_key);
+  app.processEvents();
+  check(w.pan().x() > pan_before + 20.0, "right arrow pans the graph");
+
+  QKeyEvent fit_key(QEvent::KeyPress, Qt::Key_Home, Qt::NoModifier);
+  QApplication::sendEvent(&w, &fit_key);
+  app.processEvents();
+  check(std::abs(w.zoom() - fitted_zoom) < 1e-6, "Home fits the graph");
+  check(w.zoom_readout() == fitted_text, "fit restores the zoom readout");
+
+  w.zoom_in();
+  QKeyEvent zero_key(QEvent::KeyPress, Qt::Key_0, Qt::NoModifier);
+  QApplication::sendEvent(&w, &zero_key);
+  app.processEvents();
+  check(std::abs(w.zoom() - fitted_zoom) < 1e-6, "0 fits the graph");
+
+  w.set_selected_entity(QStringLiteral("charlotte"));
+  check(w.selected_entity() == QStringLiteral("charlotte"), "charlotte selected before Esc");
+  QKeyEvent esc_key(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+  QApplication::sendEvent(&w, &esc_key);
+  app.processEvents();
+  check(w.selected_entity().isEmpty(), "Escape clears the selection");
+
+  const auto* hover_ch = rp::dashboard::atlas_graph::find_layout_node(w.layout(), "charlotte");
+  check(hover_ch != nullptr, "charlotte still in the layout for hover");
+  if (hover_ch) {
+    const QPointF local(hover_ch->x * w.zoom() + w.pan().x(), hover_ch->y * w.zoom() + w.pan().y());
+    QMouseEvent move(QEvent::MouseMove, local, w.mapToGlobal(local), Qt::NoButton, Qt::NoButton,
+                     Qt::NoModifier);
+    QApplication::sendEvent(&w, &move);
+    app.processEvents();
+    check(w.hover_name() == QStringLiteral("Charlotte"), "hovering Charlotte shows her name");
+    check(hover_lbl && hover_lbl->text() == QStringLiteral("Charlotte"),
+          "hover readout shows Charlotte");
+  }
 
   if (g_failures == 0) {
     std::cout << "ATLAS GRAPH GUI SMOKE PASS\n";

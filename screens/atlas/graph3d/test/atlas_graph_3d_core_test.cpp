@@ -214,6 +214,42 @@ void test_orbit_camera_and_motion() {
   EXPECT(std::abs(snap.distance - dest.distance) < 1e-6);
 }
 
+void test_camera_presets(const Graph3DLayout& layout) {
+  EXPECT(camera_preset_label(CameraPreset::Front) == "Front");
+  EXPECT(camera_preset_label(CameraPreset::ThreeQuarter) == "Three-quarter");
+  EXPECT(camera_preset_label(CameraPreset::Fit) == "Fit");
+  EXPECT(camera_preset_label(CameraPreset::Top) == "Top");
+
+  const OrbitCamera3D reset = camera_for_preset(CameraPreset::Reset, layout, 16.0 / 9.0);
+  EXPECT(std::abs(reset.yaw_deg + 24.0) < 1e-9);
+  EXPECT(std::abs(reset.pitch_deg - 26.0) < 1e-9);
+  EXPECT(std::abs(reset.distance - 860.0) < 1e-9);
+
+  const OrbitCamera3D front = camera_for_preset(CameraPreset::Front, layout, 16.0 / 9.0);
+  const OrbitCamera3D quarter = camera_for_preset(CameraPreset::ThreeQuarter, layout, 16.0 / 9.0);
+  const OrbitCamera3D top = camera_for_preset(CameraPreset::Top, layout, 16.0 / 9.0);
+  const OrbitCamera3D fit = camera_for_preset(CameraPreset::Fit, layout, 16.0 / 9.0);
+  EXPECT(std::abs(front.yaw_deg) < 1e-9);
+  EXPECT(std::abs(front.pitch_deg - 8.0) < 1e-9);
+  EXPECT(quarter.yaw_deg < -30.0 && quarter.yaw_deg > -70.0);
+  EXPECT(top.pitch_deg > 65.0 && top.pitch_deg <= OrbitCamera3D::kMaxPitchDeg);
+  EXPECT(std::abs(fit.yaw_deg + 18.0) < 1e-9);
+  EXPECT(std::abs(fit.pitch_deg - 30.0) < 1e-9);
+  EXPECT(fit.distance > layout.outer_ring_radius);
+  EXPECT(fit.distance <= OrbitCamera3D::kMaxDistance);
+  EXPECT(std::abs(front.distance - fit.distance) < 1e-9);
+  EXPECT(std::abs(top.distance - fit.distance) < 1e-9);
+
+  const OrbitCamera3D narrow = camera_for_preset(CameraPreset::Fit, layout, 0.55);
+  EXPECT(narrow.distance + 1e-6 >= fit.distance);
+
+  Graph3DLayout empty;
+  const OrbitCamera3D empty_fit = camera_for_preset(CameraPreset::Fit, empty, 1.6);
+  EXPECT(std::isfinite(empty_fit.distance));
+  EXPECT(empty_fit.distance >= OrbitCamera3D::kMinDistance);
+  EXPECT(empty_fit.distance <= OrbitCamera3D::kMaxDistance);
+}
+
 void test_u1_portrait_contract_and_json_parse() {
   EXPECT(build_portrait_request_path("charlotte", false) ==
          "/lore/portrait/charlotte?size=thumb&safe=0");
@@ -303,6 +339,7 @@ int main() {
   test_bezier_edges_and_rule4_labels(idx);
   test_1hop_dimming_and_filters(idx);
   test_orbit_camera_and_motion();
+  test_camera_presets(layout_graph_3d(idx));
   test_u1_portrait_contract_and_json_parse();
 
   if (g_failures > 0) {

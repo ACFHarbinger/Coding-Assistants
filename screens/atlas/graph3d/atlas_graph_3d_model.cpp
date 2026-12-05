@@ -123,6 +123,21 @@ double wrap_angle_deg(double a) {
   return a;
 }
 
+// Distance that puts the outer ring, plus a little padding, inside a 44° vertical FOV.
+// A portrait viewport is limited by the horizontal field, so the camera steps back.
+double framing_distance(const Graph3DLayout& layout, double viewport_aspect) {
+  const double aspect =
+      (std::isfinite(viewport_aspect) && viewport_aspect > 0.05) ? viewport_aspect : (16.0 / 9.0);
+  const double outer = std::max(layout.outer_ring_radius, 80.0);
+  const double y_span = std::max(layout.outer_ring_y - layout.floor_y, 40.0);
+  const double radius = std::hypot(outer + 46.0, y_span * 0.5 + 34.0);
+  constexpr double kFovDeg = 44.0;
+  const double tan_v = std::tan(kFovDeg * 0.5 * kDegToRad);
+  const double tan_lim = std::min(tan_v, tan_v * aspect);
+  const double dist = (radius * 1.16) / std::max(tan_lim, 0.05);
+  return std::clamp(dist, OrbitCamera3D::kMinDistance, OrbitCamera3D::kMaxDistance);
+}
+
 }  // namespace
 
 void OrbitCamera3D::reset() {
@@ -202,6 +217,53 @@ OrbitCamera3D lerp_camera(const OrbitCamera3D& from, const OrbitCamera3D& to, do
   out.target.y = from.target.y + (to.target.y - from.target.y) * e;
   out.target.z = from.target.z + (to.target.z - from.target.z) * e;
   return out;
+}
+
+std::string camera_preset_label(CameraPreset preset) {
+  switch (preset) {
+    case CameraPreset::Reset:
+      return "Reset";
+    case CameraPreset::Fit:
+      return "Fit";
+    case CameraPreset::Front:
+      return "Front";
+    case CameraPreset::ThreeQuarter:
+      return "Three-quarter";
+    case CameraPreset::Top:
+      return "Top";
+  }
+  return "Reset";
+}
+
+OrbitCamera3D camera_for_preset(CameraPreset preset, const Graph3DLayout& layout,
+                                double viewport_aspect) {
+  OrbitCamera3D cam;
+  cam.reset();
+  if (preset == CameraPreset::Reset) return cam;
+
+  cam.target = {0.0, 12.0, 0.0};
+  cam.distance = framing_distance(layout, viewport_aspect);
+  switch (preset) {
+    case CameraPreset::Fit:
+      cam.yaw_deg = -18.0;
+      cam.pitch_deg = 30.0;
+      break;
+    case CameraPreset::Front:
+      cam.yaw_deg = 0.0;
+      cam.pitch_deg = 8.0;
+      break;
+    case CameraPreset::ThreeQuarter:
+      cam.yaw_deg = -48.0;
+      cam.pitch_deg = 34.0;
+      break;
+    case CameraPreset::Top:
+      cam.yaw_deg = -16.0;
+      cam.pitch_deg = 72.0;
+      break;
+    case CameraPreset::Reset:
+      break;
+  }
+  return cam;
 }
 
 std::string make_monogram(std::string_view display, std::string_view kind) {

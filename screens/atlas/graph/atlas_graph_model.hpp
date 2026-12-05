@@ -116,4 +116,25 @@ int hit_test_edge(const GraphLayout& layout, const GraphView& view, double world
 
 std::string normalize_query(std::string_view raw);
 
+// Zoom clamps shared by the widget and the fit helper.
+inline constexpr double kGraphMinZoom = 0.35;
+inline constexpr double kGraphMaxZoom = 2.8;
+
+// Pan/zoom that frames a layout inside a canvas. `applied` is false when the
+// layout or canvas is too small to fit (the caller keeps the current view).
+struct GraphCanvasFit {
+  double zoom = 1.0;
+  double pan_x = 0.0;
+  double pan_y = 0.0;
+  bool applied = false;
+};
+
+GraphCanvasFit fit_graph_canvas(double layout_w, double layout_h, double canvas_left,
+                                double canvas_top, double canvas_w, double canvas_h,
+                                double min_zoom = kGraphMinZoom,
+                                double max_zoom = kGraphMaxZoom);
+
+// Locale-independent zoom readout, always one decimal and a dot: "1.4x".
+std::string format_zoom_readout(double zoom);
+
 }  // namespace rp::dashboard::atlas_graph

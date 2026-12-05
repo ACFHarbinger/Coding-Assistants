@@ -444,4 +444,39 @@ int hit_test_edge(const GraphLayout& layout, const GraphView& view, double world
   return best;
 }
 
+GraphCanvasFit fit_graph_canvas(double layout_w, double layout_h, double canvas_left,
+                                double canvas_top, double canvas_w, double canvas_h,
+                                double min_zoom, double max_zoom) {
+  GraphCanvasFit fit;
+  if (!(layout_w > 1.0) || !(layout_h > 1.0) || !(canvas_w >= 8.0) || !(canvas_h >= 8.0)) {
+    return fit;
+  }
+  if (!(min_zoom > 0.0) || !(max_zoom >= min_zoom)) return fit;
+  const double zx = canvas_w / layout_w;
+  const double zy = canvas_h / layout_h;
+  fit.zoom = std::clamp(std::min(zx, zy) * 0.94, min_zoom, max_zoom);
+  const double used_w = layout_w * fit.zoom;
+  const double used_h = layout_h * fit.zoom;
+  fit.pan_x = canvas_left + (canvas_w - used_w) * 0.5;
+  fit.pan_y = canvas_top + (canvas_h - used_h) * 0.5;
+  fit.applied = true;
+  return fit;
+}
+
+std::string format_zoom_readout(double zoom) {
+  if (!std::isfinite(zoom)) zoom = 1.0;
+  const long scaled = std::lround(zoom * 10.0);
+  const bool neg = scaled < 0;
+  const long abs_scaled = neg ? -scaled : scaled;
+  const long whole = abs_scaled / 10;
+  const long frac = abs_scaled % 10;
+  std::string out;
+  if (neg) out.push_back('-');
+  out += std::to_string(whole);
+  out.push_back('.');
+  out.push_back(static_cast<char>('0' + frac));
+  out.push_back('x');
+  return out;
+}
+
 }  // namespace rp::dashboard::atlas_graph

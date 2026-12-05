@@ -4,6 +4,7 @@
 #include <QColor>
 #include <QFileInfo>
 #include <QFont>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QImageReader>
 #include <QKeySequence>
@@ -448,6 +449,7 @@ void Graph3DController::orbitBy(double delta_yaw_deg, double delta_pitch_deg) {
   camera_.orbit_by(delta_yaw_deg, delta_pitch_deg);
   ++camera_rev_;
   emit camera_changed();
+  emit camera_nudged();
 }
 
 void Graph3DController::panBy(double dx_pixels, double dy_pixels, double viewport_height) {
@@ -455,6 +457,7 @@ void Graph3DController::panBy(double dx_pixels, double dy_pixels, double viewpor
   camera_.pan_by(dx_pixels, dy_pixels, viewport_height);
   ++camera_rev_;
   emit camera_changed();
+  emit camera_nudged();
 }
 
 void Graph3DController::zoomBy(double scale_factor) {
@@ -462,12 +465,35 @@ void Graph3DController::zoomBy(double scale_factor) {
   camera_.zoom_by(scale_factor);
   ++camera_rev_;
   emit camera_changed();
+  emit camera_nudged();
 }
 
 void Graph3DController::resetCamera() {
   OrbitCamera3D dest;
   dest.reset();
   start_fly_to(dest);
+}
+
+void Graph3DController::applyCameraPreset(int preset, double viewport_aspect) {
+  if (preset < static_cast<int>(CameraPreset::Reset) ||
+      preset > static_cast<int>(CameraPreset::Top)) {
+    return;
+  }
+  const OrbitCamera3D dest =
+      camera_for_preset(static_cast<CameraPreset>(preset), layout_, viewport_aspect);
+  start_fly_to(dest);
+}
+
+void Graph3DController::set_labels_visible(bool visible) {
+  if (labels_visible_ == visible) return;
+  labels_visible_ = visible;
+  emit labels_visibility_changed();
+}
+
+void Graph3DController::set_empty_message(const QString& message) {
+  if (empty_message_ == message) return;
+  empty_message_ = message;
+  emit empty_message_changed();
 }
 
 void Graph3DController::focusSelected() {
@@ -684,11 +710,17 @@ AtlasGraph3DWindow::AtlasGraph3DWindow(QWidget* parent)
           [this]() { refresh_bottom_bar(); });
   connect(controller_, &Graph3DController::motion_changed, this,
           [this]() { sync_header_buttons(); });
+  connect(controller_, &Graph3DController::camera_nudged, this, [this]() {
+    if (active_view_preset_ < 0) return;
+    active_view_preset_ = -1;
+    sync_view_buttons();
+  });
 
   build_ui();
   setup_shortcuts();
   sync_header_buttons();
   refresh_bottom_bar();
+  refresh_empty_state();
 }
 
 AtlasGraph3DWindow::~AtlasGraph3DWindow() {
@@ -721,7 +753,7 @@ void AtlasGraph3DWindow::build_ui() {
   tf.setBold(true);
   tf.setPointSize(11);
   title_lbl->setFont(tf);
-  title_lbl->setStyleSheet(QStringLiteral("color: #f6e7d4; border: none;"));
+  title_lbl->setStyleSheet(QStringLiteral("color: #f6d37b; border: none;"));
   top_lay->addWidget(title_lbl);
 
   auto* sync_pill = new QLabel(QStringLiteral("⇄ Synced with Atlas"), top_bar);
@@ -810,6 +842,62 @@ void AtlasGraph3DWindow::build_ui() {
 
   root->addWidget(top_bar);
 
+  // View strip: fit and three orbit presets. Keys stay clear of R, F, G, U, and Esc.
+  auto* view_bar = new QWidget(this);
+  view_bar->setObjectName(QStringLiteral("atlasGraph3DViewBar"));
+  view_bar->setStyleSheet(QStringLiteral(
+      "background: #140f0c; border-bottom: 1px solid #3c2b20;"));
+  auto* view_lay = new QHBoxLayout(view_bar);
+  view_lay->setContentsMargins(12, 5, 12, 5);
+  view_lay->setSpacing(6);
+
+  auto* view_kicker = new QLabel(QStringLiteral("VIEW"), view_bar);
+  view_kicker->setStyleSheet(QStringLiteral(
+      "color: #d9a74a; font-size: 10px; font-weight: 700; letter-spacing: 0.8px; border: none;"));
+  view_lay->addWidget(view_kicker);
+
+  auto add_view_btn = [&](const QString& label, const QString& tip) {
+    auto* btn = new QPushButton(label, view_bar);
+    btn->setCheckable(true);
+    btn->setToolTip(tip);
+    btn->setStyleSheet(button_style(false));
+    view_lay->addWidget(btn);
+    return btn;
+  };
+  fit_btn_ = add_view_btn(QStringLiteral("Fit (0)"),
+                          QStringLiteral("Frame the whole relationship graph (0 or Home)"));
+  connect(fit_btn_, &QPushButton::clicked, this, [this]() { fit_camera(); });
+  front_btn_ = add_view_btn(QStringLiteral("Front (1)"),
+                            QStringLiteral("Look along the rings from the front (1)"));
+  connect(front_btn_, &QPushButton::clicked, this, [this]() {
+    apply_camera_preset(CameraPreset::Front);
+  });
+  quarter_btn_ = add_view_btn(QStringLiteral("3/4 (2)"),
+                              QStringLiteral("Three-quarter orbit, the easiest read of the rings (2)"));
+  connect(quarter_btn_, &QPushButton::clicked, this, [this]() {
+    apply_camera_preset(CameraPreset::ThreeQuarter);
+  });
+  top_btn_ = add_view_btn(QStringLiteral("Top (3)"),
+                          QStringLiteral("Look down on the rings (3)"));
+  connect(top_btn_, &QPushButton::clicked, this, [this]() {
+    apply_camera_preset(CameraPreset::Top);
+  });
+
+  view_lay->addSpacing(8);
+  labels_btn_ = new QPushButton(QStringLiteral("Labels: On"), view_bar);
+  labels_btn_->setCheckable(true);
+  labels_btn_->setChecked(true);
+  labels_btn_->setToolTip(QStringLiteral(
+      "Show or hide node names and 1-hop edge labels in the 3D view (L). "
+      "The selected name stays in the bar below."));
+  connect(labels_btn_, &QPushButton::toggled, this, [this](bool on) {
+    if (syncing_ui_) return;
+    set_labels_visible(on);
+  });
+  view_lay->addWidget(labels_btn_);
+  view_lay->addStretch(1);
+  root->addWidget(view_bar);
+
   // --- Central Qt Quick 3D Viewport ---
   quick_widget_ = new QQuickWidget(this);
   quick_widget_->setResizeMode(QQuickWidget::SizeRootObjectToView);
@@ -824,7 +912,27 @@ void AtlasGraph3DWindow::build_ui() {
   if (quick_widget_->status() == QQuickWidget::Error) {
     renderer_badge_->setText(QStringLiteral("Qt Quick 3D · Fallback"));
   }
-  root->addWidget(quick_widget_, 1);
+  connect(quick_widget_, &QQuickWidget::statusChanged, this,
+          [this](QQuickWidget::Status) { refresh_empty_state(); });
+
+  auto* stage = new QWidget(this);
+  auto* stage_grid = new QGridLayout(stage);
+  stage_grid->setContentsMargins(0, 0, 0, 0);
+  stage_grid->setSpacing(0);
+  stage_grid->addWidget(quick_widget_, 0, 0);
+
+  empty_fallback_ = new QLabel(stage);
+  empty_fallback_->setObjectName(QStringLiteral("atlasGraph3DEmptyState"));
+  empty_fallback_->setWordWrap(true);
+  empty_fallback_->setAlignment(Qt::AlignCenter);
+  empty_fallback_->setMaximumWidth(460);
+  empty_fallback_->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+  empty_fallback_->setStyleSheet(QStringLiteral(
+      "QLabel { color: #f6e7d4; background: rgba(20, 15, 12, 220); "
+      "border: 1px solid #d9a74a; border-radius: 10px; padding: 16px 18px; font-size: 13px; }"));
+  empty_fallback_->hide();
+  stage_grid->addWidget(empty_fallback_, 0, 0, Qt::AlignCenter);
+  root->addWidget(stage, 1);
 
   // --- Compact Bottom Selection & Sync Bar ---
   auto* bot_bar = new QWidget(this);
@@ -883,6 +991,14 @@ void AtlasGraph3DWindow::setup_shortcuts() {
   });
   bind(QKeySequence(Qt::Key_G), [this]() { gdd_btn_->toggle(); });
   bind(QKeySequence(Qt::Key_U), [this]() { undecided_btn_->toggle(); });
+  bind(QKeySequence(Qt::Key_0), [this]() { fit_camera(); });
+  bind(QKeySequence(Qt::Key_Home), [this]() { fit_camera(); });
+  bind(QKeySequence(Qt::Key_1), [this]() { apply_camera_preset(CameraPreset::Front); });
+  bind(QKeySequence(Qt::Key_2), [this]() { apply_camera_preset(CameraPreset::ThreeQuarter); });
+  bind(QKeySequence(Qt::Key_3), [this]() { apply_camera_preset(CameraPreset::Top); });
+  bind(QKeySequence(Qt::Key_L), [this]() {
+    if (labels_btn_) labels_btn_->toggle();
+  });
 }
 
 void AtlasGraph3DWindow::set_api_client(rp::dashboard::ApiClient* api) {
@@ -896,6 +1012,7 @@ void AtlasGraph3DWindow::set_repo_root(std::filesystem::path repo_root) {
 }
 
 void AtlasGraph3DWindow::set_index(const rp::dashboard::atlas_shell::AtlasIndex& index) {
+  index_set_ = true;
   controller_->set_index(index);
   controller_->clear_portraits();
   if (portrait_provider_) {
@@ -904,6 +1021,7 @@ void AtlasGraph3DWindow::set_index(const rp::dashboard::atlas_shell::AtlasIndex&
   }
   load_portraits();
   refresh_bottom_bar();
+  refresh_empty_state();
 }
 
 void AtlasGraph3DWindow::set_selected_id(const QString& id) {
@@ -947,9 +1065,44 @@ void AtlasGraph3DWindow::set_auto_orbit(bool enabled) {
   sync_header_buttons();
 }
 
-void AtlasGraph3DWindow::reset_camera() { controller_->resetCamera(); }
+void AtlasGraph3DWindow::reset_camera() {
+  active_view_preset_ = -1;
+  controller_->resetCamera();
+  sync_view_buttons();
+}
 
-void AtlasGraph3DWindow::focus_selected() { controller_->focusSelected(); }
+void AtlasGraph3DWindow::focus_selected() {
+  active_view_preset_ = -1;
+  controller_->focusSelected();
+  sync_view_buttons();
+}
+
+void AtlasGraph3DWindow::fit_camera() { apply_camera_preset(CameraPreset::Fit); }
+
+void AtlasGraph3DWindow::apply_camera_preset(CameraPreset preset) {
+  active_view_preset_ = static_cast<int>(preset);
+  double aspect = 16.0 / 9.0;
+  if (quick_widget_ && quick_widget_->height() >= 8) {
+    aspect = static_cast<double>(quick_widget_->width()) /
+             static_cast<double>(quick_widget_->height());
+  }
+  controller_->applyCameraPreset(static_cast<int>(preset), aspect);
+  sync_view_buttons();
+}
+
+bool AtlasGraph3DWindow::labels_visible() const {
+  return controller_ && controller_->labels_visible();
+}
+
+void AtlasGraph3DWindow::set_labels_visible(bool visible) {
+  if (!controller_) return;
+  controller_->set_labels_visible(visible);
+  sync_view_buttons();
+}
+
+QString AtlasGraph3DWindow::empty_state_text() const {
+  return controller_ ? controller_->empty_message() : QString();
+}
 
 bool AtlasGraph3DWindow::quick_ready() const {
   return quick_widget_ && quick_widget_->status() == QQuickWidget::Ready;
@@ -989,6 +1142,57 @@ void AtlasGraph3DWindow::sync_header_buttons() {
     motion_btn_->setStyleSheet(button_style(reduced_motion_, "#2a2320", "#8c7565", "#e2d4c8"));
   }
   syncing_ui_ = false;
+  sync_view_buttons();
+}
+
+void AtlasGraph3DWindow::sync_view_buttons() {
+  const auto mark = [this](QPushButton* btn, CameraPreset preset) {
+    if (!btn) return;
+    const bool on = active_view_preset_ == static_cast<int>(preset);
+    btn->setChecked(on);
+    btn->setStyleSheet(button_style(on));
+  };
+  mark(fit_btn_, CameraPreset::Fit);
+  mark(front_btn_, CameraPreset::Front);
+  mark(quarter_btn_, CameraPreset::ThreeQuarter);
+  mark(top_btn_, CameraPreset::Top);
+  if (labels_btn_ && controller_) {
+    const bool on = controller_->labels_visible();
+    syncing_ui_ = true;
+    labels_btn_->setChecked(on);
+    labels_btn_->setText(on ? QStringLiteral("Labels: On") : QStringLiteral("Labels: Off"));
+    labels_btn_->setStyleSheet(button_style(on));
+    syncing_ui_ = false;
+  }
+}
+
+void AtlasGraph3DWindow::refresh_empty_state() {
+  if (!controller_) return;
+  QString msg;
+  const bool quick_err = quick_widget_ && quick_widget_->status() == QQuickWidget::Error;
+  const bool quick_ok = quick_widget_ && quick_widget_->status() == QQuickWidget::Ready;
+  if (quick_err) {
+    msg = QStringLiteral(
+        "Qt Quick 3D did not load, so the 3D scene is missing. "
+        "Fit, Front, 3/4, and Top still move the camera from this window.");
+  } else if (!index_set_) {
+    msg = QStringLiteral(
+        "Waiting for a lore index. This view needs /lore/index graph nodes and edges "
+        "before it can draw the relationship map.");
+  } else if (controller_->layout().nodes.empty()) {
+    msg = QStringLiteral(
+        "This lore index has no §7 relationship graph. Nodes and edges are missing, "
+        "so there is nothing to orbit.");
+  }
+  controller_->set_empty_message(msg);
+  if (!empty_fallback_) return;
+  if (!quick_ok && !msg.isEmpty()) {
+    empty_fallback_->setText(msg);
+    empty_fallback_->show();
+    empty_fallback_->raise();
+  } else {
+    empty_fallback_->hide();
+  }
 }
 
 void AtlasGraph3DWindow::refresh_bottom_bar() {
@@ -997,6 +1201,15 @@ void AtlasGraph3DWindow::refresh_bottom_bar() {
   const auto& layout = controller_->layout();
   const auto& vs = controller_->view_state();
   const int idx = find_node_3d_index(layout, sel.toStdString());
+  if (layout.nodes.empty()) {
+    selection_badge_->setStyleSheet(
+        QStringLiteral("color: #8c7565; font-size: 14px; border: none;"));
+    selection_summary_->setText(
+        index_set_ ? QStringLiteral("Index loaded, but §7 nodes and edges are missing")
+                   : QStringLiteral("Waiting for /lore/index — graph nodes and edges are missing"));
+    jump_map_btn_->setEnabled(false);
+    return;
+  }
   if (idx < 0) {
     selection_badge_->setStyleSheet(
         QStringLiteral("color: #8c7565; font-size: 14px; border: none;"));

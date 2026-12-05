@@ -155,4 +155,21 @@ int find_node_3d_index(const Graph3DLayout& layout, std::string_view id);
 OrbitCamera3D lerp_camera(const OrbitCamera3D& from, const OrbitCamera3D& to, double t,
                           bool reduced_motion);
 
+// Named orbit poses for the pop-out. Reset is the authored overview. Fit frames the
+// outer ring inside a vertical field of view of 44° (the QML camera). Front, three-quarter,
+// and top keep that framing distance and only change the orbit angles.
+enum class CameraPreset {
+  Reset = 0,
+  Fit,
+  Front,
+  ThreeQuarter,
+  Top,
+};
+
+std::string camera_preset_label(CameraPreset preset);
+
+// `viewport_aspect` is width / height. Non-finite or tiny aspects fall back to 16:9.
+OrbitCamera3D camera_for_preset(CameraPreset preset, const Graph3DLayout& layout,
+                                double viewport_aspect = 16.0 / 9.0);
+
 }  // namespace rp::dashboard::atlas_graph_3d
