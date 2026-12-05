@@ -1,7 +1,7 @@
 /**
  * TOPOLOGY_VIEWS — the single registry for the Work dashboard topology
  * switcher (#381). To add a chart (#383 ribbon, #384 mirrored bars, #385
- * replay, #386 hex map): write a `({ ctx }) => JSX` view that reads only
+ * replay, #386 hex map, #387 3D template): write a `({ ctx }) => JSX` view that reads only
  * `TopologyViewContext`, gives each live mark an `OrionMark`, and append one
  * entry here. The shell supplies the window, the right-click agent filter,
  * the D1 drawer, and the interaction provider.
@@ -16,6 +16,7 @@
  */
 import type { ReactNode } from "react";
 import { BubbleView } from "./BubbleView";
+import { Collaboration3dSlot } from "./collaboration3d/Collaboration3dSlot";
 import { ConstellationView } from "./ConstellationView";
 import { DotFieldView } from "./DotFieldView";
 import { HoneycombView } from "./HoneycombView";
@@ -53,4 +54,5 @@ export const TOPOLOGY_VIEWS: TopologyViewDefinition[] = [
   { id: "ribbon", label: "Ribbon Flow", render: (ctx) => <RibbonFlowView ctx={ctx} />, needsActivity: true },
   { id: "mirrored", label: "Mirrored Bars", render: (ctx) => <MirroredBarsView ctx={ctx} /> },
   { id: "workspace-map", label: "Workspace Map", render: (ctx) => <WorkspaceMapView ctx={ctx} />, needsActivity: true, allowEmptyRoster: true },
+  { id: "collaboration-3d", label: "3D Collaboration", render: (ctx) => <Collaboration3dSlot ctx={ctx} />, filterKeepsPeers: true, replay: true },
 ];

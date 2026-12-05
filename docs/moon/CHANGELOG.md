@@ -23,6 +23,10 @@ project's GitHub Releases page.
 
 - **Desktop approval for pending OS tool commands (#64):** A pending `os_tool.proposed` row opens a dialog with the program, each argument, and the working directory. Approve runs that argv through `hub_approve_os_tool`. Reject quarantines the proposal and does not run it. The journal points at the dialog instead of a status-only approve.
 
+### Added — 2026-12-05 (one 3D collaboration view, #387)
+
+- The Work dashboard topology switcher gains **3D Collaboration**, the single D6 template. It draws the same agent, message, goal, and wake graph as the 2D constellation (replay cursor included) on one `three` **0.187.0** canvas (MIT, pinned; dev-only `@types/three` **0.187.0**; recorded in `docs/DEPENDENCY_POLICY.md`). `@react-three/fiber` is not used. `pixelRatio` is capped at 1. If the WebGL context cannot be created, or the canvas loses it, the panel shows the 2D constellation instead of a blank view. Cinematic orbit is off by default and is a toggle on this view only; the animation loop runs only while that toggle is on, the view is visible, and the user has not requested reduced motion. Turning the toggle off cancels the loop. Node meshes stay the roster plus the Hub, not one mesh per audit event. The view's module loads when that tab is selected, so `three` is not in the initial bundle.
+
 ### Fixed — 2026-12-05 (#211 Android system Back)
 
 - **Android system Back drops the session (#211):** Snapshot restore consumes the system Back gesture. A connected session returns to the dashboard; a signed-out restore returns to the connection screen. Configure and Execute still pop one screen. The dashboard still asks before disconnect. A restore in progress ignores Back instead of finishing the activity.
