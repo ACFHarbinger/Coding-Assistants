@@ -52,6 +52,10 @@ class GalleryWidget : public QWidget {
     QString current_search_filter() const;
     QString current_sort_order() const;
     void set_filter_and_sort(const QString& search, const QString& sort_order);
+    QString showing_count_text() const;
+    QString empty_state_text() const;
+    QString breadcrumb_text() const;
+    QString breadcrumb_full_text() const;
 
   signals:
     void status_message(const QString& msg);
@@ -67,6 +71,7 @@ class GalleryWidget : public QWidget {
   private:
     void build_ui();
     void rebuild_views();
+    void refresh_current();
     void fetch_current_image();
     void set_status(const QString& msg);
 
@@ -80,7 +85,10 @@ class GalleryWidget : public QWidget {
 
     GalleryBrowserState browser_;
     std::vector<GalleryImageEntry> displayed_images_;
+    bool listing_ready_{false};
     QLabel* breadcrumb_label_{nullptr};
+    QLabel* count_label_{nullptr};
+    QLabel* empty_label_{nullptr};
     QPushButton* up_btn_{nullptr};
     QLineEdit* search_edit_{nullptr};
     QComboBox* sort_combo_{nullptr};
@@ -106,6 +114,7 @@ class GalleryScreen : public rp::dashboard::Screen {
     void on_activated(const rp::dashboard::NavigationRequest& request) override;
     void on_deactivated() override;
     void on_layout_reset() override;
+    std::vector<rp::dashboard::ShortcutHint> shortcuts() const override;
 
     GalleryWidget* gallery_widget() { return widget_; }
 

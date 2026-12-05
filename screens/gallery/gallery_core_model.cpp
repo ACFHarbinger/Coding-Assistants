@@ -120,6 +120,54 @@ std::vector<Breadcrumb> gallery_breadcrumbs(const std::string& rel) {
     return out;
 }
 
+namespace {
+
+// Middle-cut an ASCII path piece. The ellipsis is inserted whole and the
+// slices stay on single-byte characters so the result stays valid UTF-8.
+std::string elide_ascii_middle(const std::string& text, std::size_t max_chars) {
+    if (text.size() <= max_chars) return text;
+    if (max_chars <= 3) return text.substr(0, max_chars);
+    const std::size_t keep = max_chars - 3;
+    const std::size_t left = keep / 2;
+    const std::size_t right = keep - left;
+    return text.substr(0, left) + "..." + text.substr(text.size() - right);
+}
+
+}  // namespace
+
+std::string format_showing_count(std::size_t shown, std::size_t total, const std::string& noun) {
+    return "Showing " + std::to_string(shown) + " of " + std::to_string(total) + " " + noun;
+}
+
+std::string gallery_empty_sentence(std::size_t total_images, bool filter_active) {
+    if (total_images == 0) {
+        return "This pack has no images. Open another folder, or press Refresh.";
+    }
+    if (filter_active) {
+        return "No images match this filter. Clear the filter to see the rest of the pack.";
+    }
+    return {};
+}
+
+std::string elide_breadcrumb_label(const std::vector<Breadcrumb>& crumbs, std::size_t max_chars) {
+    std::string full;
+    for (std::size_t i = 0; i < crumbs.size(); ++i) {
+        if (i > 0) full += " / ";
+        full += crumbs[i].label;
+    }
+    if (full.size() <= max_chars || crumbs.size() < 3) {
+        if (full.size() <= max_chars) return full;
+        return elide_ascii_middle(full, max_chars);
+    }
+    const std::string& head = crumbs.front().label;
+    const std::string& tail = crumbs.back().label;
+    const std::string sep = " / … / ";
+    if (head.size() + sep.size() + tail.size() <= max_chars) return head + sep + tail;
+    const std::size_t overhead = head.size() + sep.size();
+    if (overhead >= max_chars) return elide_ascii_middle(full, max_chars);
+    return head + sep + elide_ascii_middle(tail, max_chars - overhead);
+}
+
 std::string gallery_list_url(const std::string& rel, const std::string& worktree) {
     std::string url = "/gallery";
     bool first = true;

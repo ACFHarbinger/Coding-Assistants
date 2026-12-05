@@ -134,6 +134,18 @@ std::vector<MediaVerdict> parse_media_verdicts(const JsonValue& v);
 std::map<std::string, int> parse_media_unreviewed(const JsonValue& v);
 MediaSeenDirResult parse_media_seen_dir(const JsonValue& v);
 
+// "Showing 2 of 5 files". The noun is used as given (always plural).
+std::string format_showing_count(std::size_t shown, std::size_t total, const std::string& noun);
+
+// Sentence for an empty file list. Empty string when the folder has files and
+// the filter is not hiding them.
+std::string media_empty_sentence(std::size_t total_files, bool filter_active);
+
+// "concepts / dir" (or "concepts /" at a root). elide_media_path keeps the root
+// and the leaf segment when the joined path is longer than max_chars.
+std::string media_path_label(const std::string& root, const std::string& dir);
+std::string elide_media_path(const std::string& root, const std::string& dir, std::size_t max_chars);
+
 // Filtering helper
 std::vector<MediaFileEntry> filter_media_files(const std::vector<MediaFileEntry>& files,
                                                std::optional<MediaKind> kind_filter,

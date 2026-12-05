@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <iostream>
+#include <string>
 
 using namespace rp::dashboard::media;
 using rp::dashboard::extract::json_parse;
@@ -60,6 +61,20 @@ int main() {
 
     assert(filter_media_files(listing.files, MediaKind::Image, true, "").size() == 1);
     assert(filter_media_files(listing.files, std::nullopt, false, "clip").size() == 1);
+    assert(format_showing_count(1, 3, "files") == "Showing 1 of 3 files");
+    assert(format_showing_count(0, 0, "files") == "Showing 0 of 0 files");
+    assert(media_empty_sentence(0, false) ==
+           "This folder has no files. Open another folder, or press Refresh.");
+    assert(media_empty_sentence(3, true) ==
+           "No files match this filter. Clear the filter to see the rest of the folder.");
+    assert(media_empty_sentence(3, false).empty());
+    assert(media_path_label("concepts", "") == "concepts /");
+    assert(media_path_label("concepts", "mob-1") == "concepts / mob-1");
+    const std::string path_elided = elide_media_path("concepts", "a/b/c/d/e/final_pose", 28);
+    assert(path_elided.find("concepts") == 0);
+    assert(path_elided.find("final_pose") != std::string::npos);
+    assert(path_elided.find("/c/") == std::string::npos);
+    assert(path_elided.find("…") != std::string::npos);
 
     JsonValue unrev_v;
     assert(json_parse(R"({"counts":{"concepts":3,"clips":1}})", unrev_v));

@@ -37,6 +37,17 @@ std::string join_gallery_path(const std::string& base, const std::string& child)
 std::string parent_gallery_path(const std::string& rel);
 std::vector<Breadcrumb> gallery_breadcrumbs(const std::string& rel);
 
+// "Showing 2 of 5 images". The noun is used as given (tasks-style, always plural).
+std::string format_showing_count(std::size_t shown, std::size_t total, const std::string& noun);
+
+// Sentence for an empty image list. Empty string when the pack has images and
+// the filter is not hiding them.
+std::string gallery_empty_sentence(std::size_t total_images, bool filter_active);
+
+// Join breadcrumbs and, when longer than max_chars, keep the root and the leaf
+// ("Packs / … / final_art") so a deep pack path stays readable.
+std::string elide_breadcrumb_label(const std::vector<Breadcrumb>& crumbs, std::size_t max_chars);
+
 // Route builders matching control/src/dashboard/gallery.py (/gallery, /gallery/image).
 std::string gallery_list_url(const std::string& rel = "", const std::string& worktree = "");
 std::string gallery_image_url(const std::string& rel, const std::string& worktree = "");
@@ -57,6 +68,8 @@ class GalleryBrowserState {
     const std::string& current_path() const { return listing_.path; }
     const std::vector<std::string>& dirs() const { return listing_.dirs; }
     const std::vector<GalleryImageEntry>& visible_images() const { return visible_; }
+    std::size_t image_total() const { return listing_.images.size(); }
+    const std::string& query() const { return query_; }
     bool truncated() const { return listing_.truncated; }
 
     void open_index(size_t idx);
