@@ -6,10 +6,10 @@ const mockInvoke = vi.fn(async (cmd: string, args?: Record<string, unknown>) => 
   if (cmd === "claude_channel_list_workspaces") {
     return [{ workspace: "/ws/one", display_name: "Workspace One" }];
   }
-  if (cmd === "hub_is_channel_workspace_connected") return false;
-  if (cmd === "hub_connect_channel_workspace") return { ok: true, pid: 1234, detail: "started" };
-  if (cmd === "hub_rename_channel_workspace") return null;
-  if (cmd === "hub_delete_channel_workspace") return null;
+  if (cmd === "claude_channel_is_connected") return false;
+  if (cmd === "claude_channel_connect") return null;
+  if (cmd === "claude_channel_rename_workspace") return null;
+  if (cmd === "claude_channel_delete_workspace") return null;
   if (cmd === "hub_grok_leader_status") return { connected: false, detail: "no leader" };
   if (cmd === "hub_list_grok_sessions") return [];
   void args;
@@ -42,9 +42,9 @@ describe("ChannelsTab (standalone Channels panel)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("hub_rename_channel_workspace", {
+      expect(mockInvoke).toHaveBeenCalledWith("claude_channel_rename_workspace", {
         workspace: "/ws/one",
-        displayName: "Renamed",
+        name: "Renamed",
       });
     });
   });
@@ -56,7 +56,7 @@ describe("ChannelsTab (standalone Channels panel)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("hub_delete_channel_workspace", { workspace: "/ws/one" });
+      expect(mockInvoke).toHaveBeenCalledWith("claude_channel_delete_workspace", { workspace: "/ws/one" });
     });
   });
 
@@ -67,7 +67,7 @@ describe("ChannelsTab (standalone Channels panel)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
 
     await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("hub_connect_channel_workspace", { workspace: "/ws/one" });
+      expect(mockInvoke).toHaveBeenCalledWith("claude_channel_connect", { workspace: "/ws/one" });
     });
     expect(await screen.findByText(/Session connected/i)).toBeTruthy();
   });

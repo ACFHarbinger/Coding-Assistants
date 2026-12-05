@@ -26,7 +26,7 @@ export function useJournalAudit() {
   const approveAudit = async (eventId: string) => {
     setMutatingAuditId(eventId);
     try {
-      await invoke("hub_approve_audit_event", { eventId, approvedBy: "human" });
+      await invoke("hub_approve_audit", { id: eventId });
       setAuditError("");
     } catch (e) {
       setAuditError(String(e));
@@ -39,7 +39,7 @@ export function useJournalAudit() {
   const quarantineAudit = async (eventId: string) => {
     setMutatingAuditId(eventId);
     try {
-      await invoke("hub_quarantine_audit_event", { eventId, quarantinedBy: "human", reason: "Rejected via desktop journal" });
+      await invoke("hub_quarantine_audit", { id: eventId });
       setAuditError("");
     } catch (e) {
       setAuditError(String(e));

@@ -1,9 +1,3 @@
 # Frontend invoke() names that are not registered Tauri commands.
 # One name per line. Remove a line when the command is registered or the
 # call site is updated. See docs/moon/planning/verification_suite.md.
-hub_approve_audit_event
-hub_connect_channel_workspace
-hub_delete_channel_workspace
-hub_is_channel_workspace_connected
-hub_quarantine_audit_event
-hub_rename_channel_workspace
