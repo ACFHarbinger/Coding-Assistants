@@ -223,6 +223,7 @@ export default function WorkspaceRootSection({
       </label>
       <div style={{ color: NOC_SURFACES.textMuted, fontSize: "0.82rem", marginBottom: "0.75rem" }}>
         All team sessions, harness capture, and task delivery use this absolute repository path. Direct path entry and ~ expansion supported.
+        Browse uses the system file dialog, which hides names that start with a dot, including .agent/. Type the path here to select it.
       </div>
       <SavedWorkspacesPanel
         workDir={workDir}

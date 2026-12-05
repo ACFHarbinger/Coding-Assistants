@@ -10,6 +10,7 @@ macro_rules! invoke_handler {
             detect_agent_processes,
             get_resource_content,
             read_file_absolute,
+            list_agent_config_files,
             bootstrap_workspace,
             validate_workspace_path,
             get_available_models,

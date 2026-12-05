@@ -292,6 +292,75 @@ describe("WorkspaceRootSection Component (#215)", () => {
     invokeSpy.mockRestore();
   });
 
+  it("applies a typed hidden workspace path without the native dialog", async () => {
+    vi.spyOn(tauriLib, "isTauriRuntime").mockReturnValue(true);
+    vi.spyOn(tauriLib, "invoke").mockImplementation(async (cmd) => {
+      if (cmd === "validate_workspace_path") {
+        return {
+          path: "/home/user/.hidden-repo",
+          valid: true,
+          exists: true,
+          is_dir: true,
+          is_bootstrapped: true,
+          parent_exists: true,
+          is_system_dir: false,
+          error: null,
+        };
+      }
+      return null;
+    });
+    const onWorkDirChange = vi.fn();
+    const onWorkspaceApplied = vi.fn();
+
+    render(
+      <WorkspaceRootSection
+        workDir="/home/user/.hidden-repo"
+        onWorkDirChange={onWorkDirChange}
+        onWorkspaceApplied={onWorkspaceApplied}
+      />
+    );
+
+    expect(screen.getByText(/hides names that start with a dot/i)).toBeInTheDocument();
+    const input = screen.getByLabelText("Workspace Root");
+    fireEvent.change(input, { target: { value: "/home/user/project/.agent" } });
+    expect(onWorkDirChange).toHaveBeenCalledWith("/home/user/project/.agent");
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch Workspace" }));
+    await waitFor(() => {
+      expect(onWorkspaceApplied).toHaveBeenCalledWith("/home/user/.hidden-repo");
+    });
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("applies a hidden directory returned by Browse", async () => {
+    vi.mocked(open).mockResolvedValue("/home/user/.hidden-repo/.agent" as any);
+
+    const onWorkDirChange = vi.fn();
+    const onWorkspaceApplied = vi.fn();
+
+    render(
+      <WorkspaceRootSection
+        workDir="/home/user/.hidden-repo"
+        onWorkDirChange={onWorkDirChange}
+        onWorkspaceApplied={onWorkspaceApplied}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Browse" }));
+
+    await waitFor(() => {
+      expect(onWorkDirChange).toHaveBeenCalledWith("/home/user/.hidden-repo/.agent");
+      expect(onWorkspaceApplied).toHaveBeenCalledWith("/home/user/.hidden-repo/.agent");
+    });
+    expect(open).toHaveBeenCalledWith(
+      expect.objectContaining({
+        directory: true,
+        multiple: false,
+        defaultPath: "/home/user/.hidden-repo",
+      })
+    );
+  });
+
   it("handles directory browse dialog selection", async () => {
     vi.mocked(open).mockResolvedValue("/home/user/browsed-repo" as any);
 

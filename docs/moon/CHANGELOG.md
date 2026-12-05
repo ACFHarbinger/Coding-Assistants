@@ -15,6 +15,10 @@ project's GitHub Releases page.
 
 ## [Unreleased]
 
+### Fixed — 2026-12-05 (#215-A file picker hidden paths)
+
+- **Desktop file picker cannot show `.agent/` (#215-A):** xdg-desktop-portal's file chooser has no option to reveal dotfiles and no option to request the desktop dark theme. "Load External Config…" and "Browse" keep a typed path, so a file such as `.agent/mcp_config.valid.json` loads inside the app. JSON files directly under the workspace `.agent/` directory, including hidden names, are listed for selection. The native dialog's theme is unchanged.
+
 ### Added — 2026-12-02 (Hub interactive visualizations, #383–#386)
 
 - The Work dashboard topology switcher gains four hand-rolled SVG views on the #382 live-data contract, with no new dependency and no new poll. **Ribbon Flow** ([#383](https://github.com/ACFHarbinger/Coding-Assistants/issues/383)) fans an Owner, all-senders, or task source out into message, goal, and wake bands per agent, with a bowtie layout for one task's inbound traffic and its commands and files. **Mirrored Bars** ([#384](https://github.com/ACFHarbinger/Coding-Assistants/issues/384)) shows messages sent vs received per agent in the window. Operations Usage shows the same bars, using provider-reported tokens out vs cached when the quota window allows it. **Timeline replay** ([#385](https://github.com/ACFHarbinger/Coding-Assistants/issues/385)) adds a scrubber to Constellation and Honeycomb that does nothing until the user presses Play, steps, or drags; under reduced motion Play is off but stepping still works. **Workspace Map** ([#386](https://github.com/ACFHarbinger/Coding-Assistants/issues/386)) draws worktrees or hot files as hexes from the activity view, with agent callouts and message curves. Partial lists show `≥ n` floors marked estimated, unknown values show an em dash, and left click opens the D1 drawer while right click filters to the agent.
