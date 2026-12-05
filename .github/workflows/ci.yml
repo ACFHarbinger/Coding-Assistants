@@ -20,6 +20,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Source length check
+        run: node tools/dev/check-source-length.mjs
       - run: npm ci
       - run: npm run lint --if-present
       - run: npm run build

@@ -11,7 +11,7 @@ Keep only infrastructure with a current local or prototype use.
 | I5 | Remove obsolete Kubernetes, Helm, serverless, AWS, Azure Pipelines, WordPress, Webpack, Nginx, and proxy scaffolding | ✅ Done · 2026-09-18 (#326) — full-tree inventory: no K8s/Helm/serverless/Azure-Pipelines/WordPress/Webpack artifacts; removed commented AWS provider + S3 backend examples from `infra/terraform/versions.tf`; kept `nginx` (live I1 docs-site runtime) and `proxy` (API hostname / CLI subcommand, no scaffolding) |
 | I6 | Keep research and reports separate from active implementation roadmaps | 📋 Pending |
 | I7 | Rename crate/package `tauri-app`/`tauri_app_lib` → `coding-assistants`/`ca` (`src-tauri/Cargo.toml`, root `package.json`, `tauri.conf.json`, capability configs, lockfiles) — owner-confirmed 2026-08-10; dropped from the roadmap during the capability-file restructure, re-added here (Claude verification pass) | 📋 Pending |
-| I8 | Keep Rust and TypeScript/React source units bounded to 500 lines, organized by responsibility, without changing their public API, CLI, or UI contracts ([#158](https://github.com/ACFHarbinger/Coding-Assistants/issues/158)) | 🚧 **Reopened · 2026-08-15** — 5 hand-authored files exceeded the cap post-#161/#162 churn; **split by DeepSeek** (see below). Re-verify the source-length inventory at review. |
+| I8 | Keep Rust and TypeScript/React source units bounded to 500 lines, organized by responsibility, without changing their public API, CLI, or UI contracts ([#158](https://github.com/ACFHarbinger/Coding-Assistants/issues/158)) | ✅ **Done · 2026-12-05** — `node tools/dev/check-source-length.mjs` fails CI when any `.rs`, `.ts`, or `.tsx` file under `crates/`, `src-tauri/`, `src/`, or `docs/website/src/` exceeds 500 physical lines. No generated-code exceptions. |
 | I9 | Consolidate `crates/mcp-*` under `crates/mcp/` — each tool stays its own **library** crate (`crates/mcp/{core,aseprite,blender,godot,krita,opentoonz,unity,unreal}`), plus one `crates/mcp/bundle` binary (`coding-assistants-mcp <tool>`) so the desktop app ships **one** MCP sidecar instead of seven (owner-chosen scope, 2026-09-09) | ✅ Done |
 
 ## I8 — bounded source modules
@@ -48,6 +48,12 @@ Keep only infrastructure with a current local or prototype use.
   Channels UI extracted to `hub/ChannelsTab.tsx`. `bridge::grok` is the
   C12 adapter; C14 connect/spawn lives in `bridge::channels::grok`.
   Owned TS/TSX and Grok Rust files are ≤500 LoC.
+- **Cap restored (2026-12-05, #158):** three files had grown past 500 lines.
+  `AgentEvent`, `RoleConfig`, and `AgentConfig` moved to `agent/types.rs`
+  and stay re-exported from `orchestrator`. Write-bridge tests moved to
+  `write_bridge_tests.rs`. llama.cpp terminal-grid tests moved to
+  `HarnessTerminalGrid.llamacpp.test.tsx`. `tools/dev/check-source-length.mjs`
+  is the inventory, and CI runs it on every pull request.
 - **DeepSeek's slice (I8 reopen) — done (2026-08-15):** five files that
   exceeded the 500-line cap after #161/#162 churn were split, contracts
   preserved exactly:
