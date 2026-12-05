@@ -9,6 +9,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Fixed
 
+- **Android system Back (#211)**: Snapshot restore consumes Back and returns to the dashboard when a session is connected, or to the connection screen when it is not. Configure and Execute still pop one screen. The dashboard still confirms before disconnect. Back during an in-progress restore does not finish the activity.
 - **Claude harness spend for identical replies and tool-only responses (#84)**: Usage is recorded once per transcript session and provider message (`message.id`, otherwise the transcript entry id). Two billable replies with the same text are both counted. A response that contains only tool or thinking blocks still records its reported tokens. Repeated polls do not count the same message twice. Chat capture still collapses identical reply text.
 - **Disconnected OpenRouter and Grok Bot endpoints (#88)**: Disconnect is applied before those providers' own request paths. A disconnected or invalid saved endpoint does not send a paid request to the saved address.
 
