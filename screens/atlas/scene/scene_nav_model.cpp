@@ -540,6 +540,27 @@ bool SceneCamera::project_segment(const Vec3& a, const Vec3& b, double viewport_
   return out_a.visible && out_b.visible;
 }
 
+double normalize_heading_deg(double yaw_deg) {
+  if (!std::isfinite(yaw_deg)) return 0.0;
+  double norm = std::fmod(yaw_deg, 360.0);
+  if (norm < 0.0) norm += 360.0;
+  if (norm >= 360.0 || std::fabs(norm) < 1e-12) norm = 0.0;
+  return norm;
+}
+
+std::string compass_cardinal(double yaw_deg) {
+  static constexpr const char* kPoints[8] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+  const double norm = normalize_heading_deg(yaw_deg);
+  const int sector = static_cast<int>(std::floor((norm + 22.5) / 45.0)) % 8;
+  return kPoints[sector];
+}
+
+std::string format_compass_heading(double yaw_deg) {
+  const double norm = normalize_heading_deg(yaw_deg);
+  const int deg = static_cast<int>(std::lround(norm)) % 360;
+  return compass_cardinal(static_cast<double>(deg)) + " · " + std::to_string(deg) + "°";
+}
+
 // ---------------------------------------------------------------------------
 // Breadcrumbs & Deep-Link
 // ---------------------------------------------------------------------------

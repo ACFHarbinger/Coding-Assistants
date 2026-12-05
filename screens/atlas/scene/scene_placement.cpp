@@ -665,6 +665,87 @@ SceneFraming frame_scene(const std::vector<BuildingSite>& sites,
   return widest;
 }
 
+SceneFraming frame_site(const BuildingSite& site, double fov_y_deg, double aspect, double yaw_deg,
+                        double pitch_deg) {
+  SceneFraming out;
+  const double height = std::max(1.0, site.footprint.height_m);
+  out.target_x = site.east_m;
+  out.target_y = 0.5 * height;
+  out.target_z = site.south_m;
+  out.yaw_deg = std::isfinite(yaw_deg) ? yaw_deg : 32.0;
+  out.pitch_deg = std::isfinite(pitch_deg) ? std::clamp(pitch_deg, 10.0, 60.0) : 22.0;
+  out.framed_pad = false;
+  if (!site.id.empty()) out.framed_ids.push_back(site.id);
+
+  SceneCamera cam;
+  cam.reset();
+  cam.target = {out.target_x, out.target_y, out.target_z};
+  cam.yaw_deg = out.yaw_deg;
+  cam.pitch_deg = out.pitch_deg;
+  cam.fov_y_deg = std::clamp(fov_y_deg, 10.0, 120.0);
+  const double vh = 1000.0;
+  const double vw = vh * std::clamp(aspect, 0.2, 5.0);
+
+  const Aabb2 b = site_aabb(site);
+  std::vector<Vec3> pts;
+  pts.reserve(8);
+  for (const double x : {b.min_x, b.max_x}) {
+    for (const double y : {0.0, height}) {
+      for (const double z : {b.min_z, b.max_z}) pts.push_back({x, y, z});
+    }
+  }
+  auto fits = [&](double d) {
+    cam.distance = d;
+    for (const Vec3& q : pts) {
+      const ProjectedPoint p = cam.project(q, vw, vh);
+      if (!p.visible || p.x < kFrameMarginFrac * vw || p.x > (1.0 - kFrameMarginFrac) * vw ||
+          p.y < kFrameMarginFrac * vh || p.y > (1.0 - kFrameMarginFrac) * vh) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  double near_d = 10.0;
+  double far_d = kFrameMaxDistanceM;
+  if (fits(near_d)) {
+    out.distance = near_d;
+    return out;
+  }
+  if (!fits(far_d)) {
+    out.distance = far_d;
+    return out;
+  }
+  for (int i = 0; i < 40; ++i) {
+    const double mid = 0.5 * (near_d + far_d);
+    (fits(mid) ? far_d : near_d) = mid;
+  }
+  out.distance = far_d;
+  return out;
+}
+
+int next_placed_site_index(const std::vector<BuildingSite>& sites, std::string_view current_id,
+                           int delta) {
+  std::vector<int> placed_indices;
+  placed_indices.reserve(sites.size());
+  int current_pos = -1;
+  for (std::size_t i = 0; i < sites.size(); ++i) {
+    if (!sites[i].placed) continue;
+    if (!current_id.empty() && sites[i].id == current_id) {
+      current_pos = static_cast<int>(placed_indices.size());
+    }
+    placed_indices.push_back(static_cast<int>(i));
+  }
+  if (placed_indices.empty()) return -1;
+  const int n = static_cast<int>(placed_indices.size());
+  if (current_pos < 0) {
+    return delta < 0 ? placed_indices.back() : placed_indices.front();
+  }
+  const int step = (delta == 0) ? 0 : delta;
+  const int next_pos = ((current_pos + step) % n + n) % n;
+  return placed_indices[static_cast<std::size_t>(next_pos)];
+}
+
 bool point_clear_of_sites(double x, double z, const std::vector<BuildingSite>& sites,
                           double padding_m) {
   for (const auto& s : sites) {

@@ -313,6 +313,17 @@ SceneFraming frame_scene(const std::vector<BuildingSite>& sites,
                          const std::vector<SurroundingPiece>& surroundings,
                          double fov_y_deg = 55.0, double aspect = 1.6);
 
+// Orbit framing focused on a single placed building, keeping its whole footprint box inside
+// the view with kFrameMarginFrac margin (up to kFrameMaxDistanceM).
+SceneFraming frame_site(const BuildingSite& site, double fov_y_deg = 55.0, double aspect = 1.6,
+                        double yaw_deg = 32.0, double pitch_deg = 22.0);
+
+// Index of the next placed site when cycling by `delta` from `current_id` (-1 when no site
+// is placed). If `current_id` is empty or not placed, picks the first placed site for
+// delta >= 0 and the last placed site for delta < 0.
+int next_placed_site_index(const std::vector<BuildingSite>& sites, std::string_view current_id,
+                           int delta);
+
 // True when the ground point (x, z) is at least padding_m outside every placed footprint.
 bool point_clear_of_sites(double x, double z, const std::vector<BuildingSite>& sites,
                           double padding_m = kOverlapPaddingM);

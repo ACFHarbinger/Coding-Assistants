@@ -166,6 +166,12 @@ struct SceneCamera {
                        ProjectedPoint& out_a, ProjectedPoint& out_b) const;
 };
 
+// Compass heading helpers derived from camera yaw_deg (0 = North/-Z, 90 = East/+X,
+// 180 = South/+Z, 270 = West/-X).
+double normalize_heading_deg(double yaw_deg);
+std::string compass_cardinal(double yaw_deg);
+std::string format_compass_heading(double yaw_deg);
+
 // ---------------------------------------------------------------------------
 // Breadcrumb trail & deep-link URI serialization.
 // ---------------------------------------------------------------------------
