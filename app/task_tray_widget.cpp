@@ -1,5 +1,6 @@
 #include "dashboard/app/task_tray_widget.hpp"
 
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPushButton>
@@ -52,21 +53,11 @@ QLabel* wrapped_label(const QString& text, QWidget* parent) {
 TaskTrayWidget::TaskTrayWidget(QWidget* parent) : QFrame(parent) {
   setObjectName("taskTray");
   setFrameShape(QFrame::StyledPanel);
-  setStyleSheet(
-      "QFrame#taskTray { background: palette(window); border: 1px solid palette(mid);"
-      " border-radius: 8px; }"
-      "QPushButton#taskTrayHeader { text-align: left; font-weight: bold; padding: 6px 10px; }"
-      "QFrame#taskTrayRow { border: 1px solid palette(midlight); border-radius: 6px;"
-      " background: palette(base); }"
-      "QFrame#taskTrayRow:hover { border-color: palette(highlight); }"
-      "QFrame#taskTrayRow QLabel { background: transparent; border: none; }"
-      "QLabel#taskTraySection { color: palette(placeholder-text); font-size: 11px;"
-      " font-weight: bold; padding-top: 4px; }");
   setFixedWidth(kTrayWidth);
 
   auto* layout = new QVBoxLayout(this);
-  layout->setContentsMargins(4, 4, 4, 4);
-  layout->setSpacing(2);
+  layout->setContentsMargins(6, 6, 6, 6);
+  layout->setSpacing(4);
 
   header_btn_ = new QPushButton(this);
   header_btn_->setObjectName("taskTrayHeader");
@@ -75,16 +66,48 @@ TaskTrayWidget::TaskTrayWidget(QWidget* parent) : QFrame(parent) {
   connect(header_btn_, &QPushButton::clicked, this, [this]() { toggle_collapsed(); });
   layout->addWidget(header_btn_);
 
+  panel_header_ = new QWidget(this);
+  panel_header_->setObjectName("taskTrayTitleBar");
+  auto* ph_layout = new QHBoxLayout(panel_header_);
+  ph_layout->setContentsMargins(4, 2, 2, 2);
+  ph_layout->setSpacing(6);
+
+  auto* title_lbl = new QLabel(QStringLiteral("Open Tasks"), panel_header_);
+  title_lbl->setObjectName("taskTrayTitle");
+  ph_layout->addWidget(title_lbl, 1);
+
+  close_btn_ = new QPushButton(QStringLiteral("×"), panel_header_);
+  close_btn_->setObjectName("taskTrayClose");
+  close_btn_->setFixedSize(24, 24);
+  close_btn_->setCursor(Qt::PointingHandCursor);
+  close_btn_->setToolTip(QStringLiteral("Collapse task tray (Esc)"));
+  close_btn_->setAccessibleName(QStringLiteral("Collapse task tray"));
+  connect(close_btn_, &QPushButton::clicked, this, [this]() { set_collapsed(true); });
+  ph_layout->addWidget(close_btn_);
+  layout->addWidget(panel_header_);
+
   scroll_ = new QScrollArea(this);
   scroll_->setWidgetResizable(true);
   scroll_->setFrameShape(QFrame::NoFrame);
   scroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  if (QWidget* vp = scroll_->viewport()) {
+    vp->setObjectName("taskTrayViewport");
+  }
   body_ = new QWidget(scroll_);
+  body_->setObjectName("taskTrayBody");
   body_layout_ = new QVBoxLayout(body_);
-  body_layout_->setContentsMargins(4, 0, 4, 4);
+  body_layout_->setContentsMargins(2, 0, 2, 4);
   body_layout_->setSpacing(6);
   scroll_->setWidget(body_);
   layout->addWidget(scroll_);
+
+  footer_btn_ = new QPushButton(QStringLiteral("Open all tasks →"), this);
+  footer_btn_->setObjectName("taskTrayFooter");
+  footer_btn_->setCursor(Qt::PointingHandCursor);
+  footer_btn_->setToolTip(QStringLiteral("Open the full Tasks screen"));
+  footer_btn_->setAccessibleName(QStringLiteral("Open all tasks"));
+  connect(footer_btn_, &QPushButton::clicked, this, [this]() { emit open_all_tasks_requested(); });
+  layout->addWidget(footer_btn_);
 
   rebuild();
 }
@@ -97,7 +120,9 @@ void TaskTrayWidget::set_task_list(const tasks::TaskList& list) {
 void TaskTrayWidget::set_collapsed(bool collapsed) {
   if (collapsed_ == collapsed) return;
   collapsed_ = collapsed;
-  scroll_->setVisible(!collapsed_);
+  if (panel_header_) panel_header_->setVisible(!collapsed_);
+  if (scroll_) scroll_->setVisible(!collapsed_);
+  if (footer_btn_) footer_btn_->setVisible(!collapsed_);
   apply_visibility();
   update_header();
   reposition(top_);
@@ -148,9 +173,7 @@ QWidget* TaskTrayWidget::make_row(const tasks::Task& task, QWidget* parent) {
   if (!task.where.empty()) meta << QString::fromStdString(task.where);
   if (!task.created_by.empty()) meta << QStringLiteral("from ") + QString::fromStdString(task.created_by);
   auto* meta_label = wrapped_label(meta.join(QStringLiteral(" · ")), row);
-  QFont mf = meta_label->font();
-  mf.setPointSizeF(mf.pointSizeF() * 0.9);
-  meta_label->setFont(mf);
+  meta_label->setObjectName("taskTrayMeta");
   v->addWidget(meta_label);
 
   // Steps: the note's questions with a check once answered; else the description.
@@ -234,16 +257,25 @@ void TaskTrayWidget::reposition(int top) {
                     : 0;
   int height = chrome + header_h;
   if (!collapsed_) {
+    const int title_h =
+        panel_header_
+            ? std::max(panel_header_->sizeHint().height(), panel_header_->minimumSizeHint().height())
+            : 0;
+    const int footer_h =
+        footer_btn_
+            ? std::max(footer_btn_->sizeHint().height(), footer_btn_->minimumSizeHint().height())
+            : 0;
+    const int extra_chrome = title_h + footer_h + 2 * layout()->spacing();
     // Rows word-wrap, so measure the body at the tray's inner width.
     const int inner_w = kTrayWidth - m.left() - m.right() - 2 * frameWidth() - 4;
     body_layout_->activate();
     const int body_h = body_layout_->hasHeightForWidth()
                            ? body_layout_->totalHeightForWidth(inner_w)
                            : body_layout_->totalSizeHint().height();
-    const int room = std::max(120, p->height() - top_ - kMargin - height);
+    const int room = std::max(120, p->height() - top_ - kMargin - height - extra_chrome);
     const int scroll_h = std::min({body_h + 2, kMaxBodyHeight, room});
     scroll_->setFixedHeight(scroll_h);
-    height += (header_inside ? layout()->spacing() : 0) + scroll_h;
+    height += (header_inside ? layout()->spacing() : 0) + extra_chrome + scroll_h;
   }
   setFixedHeight(height);
   move(std::max(0, p->width() - width() - kMargin), top_);

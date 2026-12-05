@@ -17,6 +17,7 @@
 #include "dashboard/core/api/api_client.hpp"
 #include "dashboard/core/screen.h"
 #include "dashboard/core/settings_store.hpp"
+#include "dashboard/core/theme.hpp"
 #include "dashboard/screens/common/layout_store.hpp"
 #include "dashboard/screens/atlas/shell/atlas_screen.hpp"
 #include "dashboard/screens/jobs/jobs_screen.hpp"
@@ -843,6 +844,183 @@ int main(int argc, char* argv[]) {
       check(pal_f->execute_selected(), "Lane 28 Ctrl+K executes global.font_reset");
       check(w3.font_scale() > 0.99 && w3.font_scale() < 1.01, "Lane 28 font scale resets to 100%");
     }
+  }
+
+  // 10. Shell UI/UX: left-nav sync, back/forward history, collapsible sidebar,
+  // nav filter ergonomics, theme-driven TaskTrayWidget + Escape dismissal.
+  {
+    const auto ux_root = tmp_root / "ux_shell";
+    std::filesystem::create_directories(ux_root, ec);
+    rp::dashboard::SettingsStore ux_settings(
+        rp::dashboard::SettingsStore::default_path(ux_root));
+    rp::dashboard::ApiClient ux_api(ux_root);
+    ux_api.set_base_url("http://127.0.0.1:18879");
+    rp::dashboard::ServerLauncher ux_launcher(ux_root, "127.0.0.1", 18879);
+
+    rp::dashboard::MainWindow w(&ux_api, &ux_settings, &ux_launcher,
+                                ux_root.string(), ux_root.string());
+    w.resize(1360, 840);
+    w.show();
+    app.processEvents();
+
+    // 10a. Initial state + left-nav selection sync across navigate_to and filter rebuilds.
+    check(w.active_screen_id() == "overview", "U1 fresh window starts on overview");
+    check(w.selected_nav_screen_id() == "overview", "U1 nav_tree syncs to initial overview");
+    check(!w.can_go_back() && !w.can_go_forward(), "U1 initial history has no back/forward");
+    check(w.nav_back_button() != nullptr && !w.nav_back_button()->isEnabled() &&
+              w.nav_forward_button() != nullptr && !w.nav_forward_button()->isEnabled(),
+          "U1 Back/Forward header buttons start disabled");
+
+    check(w.navigate_to("jobs"), "U1 navigate_to(jobs)");
+    check(w.selected_nav_screen_id() == "jobs" && w.nav_tree()->currentItem() != nullptr,
+          "U1 navigate_to(jobs) syncs nav_tree current item");
+    // Duplicate consecutive navigate_to should not push a duplicate history entry.
+    check(w.navigate_to("jobs"), "U1 duplicate navigate_to(jobs)");
+    check(w.navigate_to("atlas"), "U1 navigate_to(atlas)");
+    check(w.selected_nav_screen_id() == "atlas", "U1 navigate_to(atlas) syncs nav_tree current item");
+
+    // Nav filter rebuild keeps active screen selected when matching.
+    w.set_nav_filter("Atlas");
+    check(w.selected_nav_screen_id() == "atlas", "U1 rebuild_nav_tree preserves active nav selection");
+    w.set_nav_filter("");
+    check(w.selected_nav_screen_id() == "atlas", "U1 clearing nav filter restores active nav selection");
+
+    // 10b. Back / Forward navigation history and button enabled states.
+    check(w.can_go_back() && !w.can_go_forward(), "U1 after overview->jobs->atlas: can go back only");
+    check(w.nav_back_button()->isEnabled() && !w.nav_forward_button()->isEnabled(),
+          "U1 Back button enabled, Forward disabled");
+    check(w.navigate_back() && w.active_screen_id() == "jobs" &&
+              w.selected_nav_screen_id() == "jobs",
+          "U1 navigate_back returns from atlas to jobs (deduplicated) and syncs nav");
+    check(w.can_go_back() && w.can_go_forward() &&
+              w.nav_back_button()->isEnabled() && w.nav_forward_button()->isEnabled(),
+          "U1 mid-history enables both Back and Forward");
+    check(w.navigate_back() && w.active_screen_id() == "overview",
+          "U1 second navigate_back returns to overview");
+    check(!w.can_go_back() && w.can_go_forward() &&
+              !w.nav_back_button()->isEnabled() && w.nav_forward_button()->isEnabled(),
+          "U1 at start of history: Back disabled, Forward enabled");
+    check(w.navigate_forward() && w.active_screen_id() == "jobs",
+          "U1 navigate_forward moves overview -> jobs");
+    check(w.navigate_forward() && w.active_screen_id() == "atlas" &&
+              w.selected_nav_screen_id() == "atlas",
+          "U1 second navigate_forward moves jobs -> atlas");
+    check(!w.can_go_forward() && !w.nav_forward_button()->isEnabled(),
+          "U1 at end of history: Forward disabled again");
+
+    // Branching after going back truncates forward history.
+    check(w.navigate_back() && w.active_screen_id() == "jobs", "U1 back to jobs before branching");
+    check(w.navigate_to("review") && !w.can_go_forward(),
+          "U1 navigating to new screen clears forward history");
+
+    // 10c. Collapsible sidebar toggle + settings persistence.
+    check(!w.is_sidebar_collapsed() && w.sidebar_widget() != nullptr &&
+              !w.sidebar_widget()->isHidden(),
+          "U1 sidebar starts visible");
+    w.sidebar_toggle_button()->click();
+    app.processEvents();
+    check(w.is_sidebar_collapsed() && w.sidebar_widget()->isHidden(),
+          "U1 sidebar toggle button hides sidebar");
+    check(ux_settings.get_bool("ui.sidebar_collapsed", false),
+          "U1 ui.sidebar_collapsed persisted as true");
+    w.sidebar_toggle_button()->click();
+    app.processEvents();
+    check(!w.is_sidebar_collapsed() && !w.sidebar_widget()->isHidden(),
+          "U1 second toggle click restores sidebar");
+    check(!ux_settings.get_bool("ui.sidebar_collapsed", true),
+          "U1 ui.sidebar_collapsed persisted as false");
+
+    // 10d. Nav filter ergonomics: clear button, Escape clears filter, Return jumps to first match.
+    check(w.nav_filter() != nullptr && w.nav_filter()->isClearButtonEnabled(),
+          "U1 nav_filter has clear button enabled");
+    w.set_nav_filter("Extract");
+    {
+      QKeyEvent esc(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+      QApplication::sendEvent(w.nav_filter(), &esc);
+      app.processEvents();
+    }
+    check(w.nav_filter()->text().isEmpty(), "U1 Escape in nav_filter clears non-empty text");
+    w.set_nav_filter("Extract");
+    {
+      QKeyEvent ret(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+      QApplication::sendEvent(w.nav_filter(), &ret);
+      app.processEvents();
+    }
+    check(w.active_screen_id() == "extract" && w.selected_nav_screen_id() == "extract",
+          "U1 Return in nav_filter navigates to first visible matching screen");
+    check(w.nav_filter()->text().isEmpty(), "U1 Return in nav_filter clears query after jump");
+
+    // 10e. TaskTrayWidget theme fidelity (no hardcoded palette()), close/footer actions,
+    // and reliable Escape dismissal even when a child widget receives the key event.
+    auto* tray = w.task_tray();
+    check(tray != nullptr && !tray->styleSheet().contains("palette("),
+          "U1 TaskTrayWidget has no hardcoded palette() inline styles");
+    check(tray->close_button() != nullptr && tray->footer_button() != nullptr,
+          "U1 TaskTrayWidget exposes close and footer buttons");
+    {
+      rp::dashboard::tasks::TaskList list;
+      const std::string json = R"({"tasks":[
+        {"id":"ux1","title":"Verify tray styling","status":"in_progress","where":"Shell","created_by":"agent"}],
+        "unread":1,"pending":0,"open":1})";
+      check(rp::dashboard::tasks::parse_task_list_json(json, list), "U1 tray fixture parses");
+      tray->set_task_list(list);
+      tray->set_collapsed(false);
+      app.processEvents();
+      check(tray->panel_shown() && !tray->is_collapsed(), "U1 tray expanded with open task");
+
+      // Send Escape to a child widget (the tray's footer button) -> tray still collapses!
+      {
+        QKeyEvent esc(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        QApplication::sendEvent(tray->footer_button(), &esc);
+        app.processEvents();
+      }
+      check(tray->is_collapsed() && !tray->panel_shown(),
+            "U1 Escape on child widget collapses floating task tray");
+
+      // Close button collapses the tray.
+      tray->set_collapsed(false);
+      app.processEvents();
+      tray->close_button()->click();
+      app.processEvents();
+      check(tray->is_collapsed() && !tray->panel_shown(), "U1 tray close button collapses tray");
+
+      // Footer button opens Tasks screen and collapses tray.
+      tray->set_collapsed(false);
+      app.processEvents();
+      tray->footer_button()->click();
+      app.processEvents();
+      check(w.active_screen_id() == "tasks" && tray->is_collapsed(),
+            "U1 tray footer button opens Tasks screen and collapses tray");
+    }
+
+    // 10f. F1 shortcut help documents Alt+Left, Alt+Right, Ctrl+B, and Esc.
+    {
+      auto* help = w.open_shortcut_help();
+      const QStringList keys = help->rendered_keys();
+      check(keys.contains("Alt+Left") && keys.contains("Alt+Right") &&
+                keys.contains("Ctrl+B") && keys.contains("Esc"),
+            "U1 F1 shortcut help lists Alt+Left, Alt+Right, Ctrl+B, and Esc");
+      help->close();
+      app.processEvents();
+    }
+
+    // 10g. Theme stylesheet includes task tray rules across Velvet, Obsidian, and Parchment.
+    for (const std::string_view tid : rp::dashboard::known_theme_ids()) {
+      const std::string qss = rp::dashboard::stylesheet_for_theme(tid);
+      const bool has_rules =
+          qss.find("QFrame#taskTray") != std::string::npos &&
+          qss.find("QPushButton#taskTrayHeader") != std::string::npos &&
+          qss.find("QFrame#taskTrayRow") != std::string::npos &&
+          qss.find("QLabel#taskTraySection") != std::string::npos &&
+          qss.find("QLabel#taskTrayMeta") != std::string::npos &&
+          qss.find("QPushButton#taskTrayClose") != std::string::npos &&
+          qss.find("QPushButton#taskTrayFooter") != std::string::npos &&
+          qss.find('@') == std::string::npos;
+      check(has_rules, "U1 theme stylesheet defines all taskTray rules cleanly");
+    }
+
+    w.close();
+    app.processEvents();
   }
 
   std::filesystem::remove_all(tmp_root, ec);

@@ -45,6 +45,8 @@ class TaskTrayWidget : public QFrame {
   bool panel_shown() const;
   // The toggle. MainWindow moves it into the header bar; the panel follows it.
   QPushButton* header_button() const { return header_btn_; }
+  QPushButton* close_button() const { return close_btn_; }
+  QPushButton* footer_button() const { return footer_btn_; }
 
   // Repositions the tray inside its parent: top-right, `top` px from the top.
   void reposition(int top);
@@ -52,6 +54,7 @@ class TaskTrayWidget : public QFrame {
  signals:
   void collapsed_changed(bool collapsed);
   void task_activated(const QString& task_id);
+  void open_all_tasks_requested();
 
  private:
   void rebuild();
@@ -69,9 +72,12 @@ class TaskTrayWidget : public QFrame {
   int top_ = 8;
 
   QPushButton* header_btn_ = nullptr;
+  QWidget* panel_header_ = nullptr;
+  QPushButton* close_btn_ = nullptr;
   QScrollArea* scroll_ = nullptr;
   QWidget* body_ = nullptr;
   QVBoxLayout* body_layout_ = nullptr;
+  QPushButton* footer_btn_ = nullptr;
 };
 
 }  // namespace rp::dashboard
