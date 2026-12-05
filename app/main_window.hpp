@@ -67,6 +67,15 @@ class MainWindow : public QMainWindow {
   // Navigates to a screen by id (resolving legacy aliases) and passes params.
   bool navigate_to(const NavigationRequest& request);
   bool navigate_to(const std::string& uri_or_id);
+  bool can_go_back() const;
+  bool can_go_forward() const;
+  bool navigate_back();
+  bool navigate_forward();
+
+  // Collapsible left navigation sidebar (Ctrl+B).
+  bool is_sidebar_collapsed() const { return sidebar_collapsed_; }
+  void set_sidebar_collapsed(bool collapsed);
+  void toggle_sidebar() { set_sidebar_collapsed(!sidebar_collapsed_); }
 
   // Handles single-instance activation from a secondary launch: focuses the
   // window and opens `--video` or `--screen` if provided.
@@ -75,6 +84,13 @@ class MainWindow : public QMainWindow {
   std::string active_screen_id() const { return active_screen_id_; }
   const NavigationRequest& active_route() const { return active_route_; }
   QSplitter* main_splitter() const { return main_splitter_; }
+  QWidget* sidebar_widget() const { return sidebar_; }
+  QTreeWidget* nav_tree() const { return nav_tree_; }
+  QLineEdit* nav_filter() const { return nav_filter_; }
+  QPushButton* nav_back_button() const { return nav_back_btn_; }
+  QPushButton* nav_forward_button() const { return nav_forward_btn_; }
+  QPushButton* sidebar_toggle_button() const { return sidebar_toggle_btn_; }
+  std::string selected_nav_screen_id() const;
   Screen* screen_by_id(const std::string& id) const;
   Screen* active_screen() const { return screen_by_id(active_screen_id_); }
   void set_nav_filter(const QString& query);
@@ -152,6 +168,10 @@ class MainWindow : public QMainWindow {
   Screen* ensure_screen_materialized(const std::string& resolved_id) const;
   ScreenDescriptor descriptor_for_id(const std::string& id) const;
   void rebuild_nav_tree(const QString& query);
+  void sync_nav_selection(const std::string& screen_id);
+  void update_nav_history_buttons();
+  void apply_sidebar_collapsed(bool collapsed, bool persist);
+  bool handle_escape_for_widget(QWidget* target);
   void update_tasks_nav_badge();
   void update_offline_banner(BannerMode mode, const QString& detail);
   void restore_window_geometry();
@@ -177,6 +197,11 @@ class MainWindow : public QMainWindow {
   bool defer_nav_rebuild_ = false;
   std::string active_screen_id_;
   NavigationRequest active_route_;
+  std::vector<NavigationRequest> nav_history_;
+  int nav_history_index_ = -1;
+  bool navigating_history_ = false;
+  bool sidebar_collapsed_ = false;
+  int last_sidebar_width_ = 240;
 
   // Tracks online state and avoids duplicate screen re-activation / overlapping polls.
   bool control_online_ = false;
@@ -189,9 +214,13 @@ class MainWindow : public QMainWindow {
   QTimer* health_timer_ = nullptr;
 
   QSplitter* main_splitter_ = nullptr;
+  QWidget* sidebar_ = nullptr;
   QLineEdit* nav_filter_ = nullptr;
   QTreeWidget* nav_tree_ = nullptr;
   QComboBox* theme_box_ = nullptr;
+  QPushButton* sidebar_toggle_btn_ = nullptr;
+  QPushButton* nav_back_btn_ = nullptr;
+  QPushButton* nav_forward_btn_ = nullptr;
   QLabel* header_title_ = nullptr;
   QLabel* header_summary_ = nullptr;
   QLabel* health_pill_ = nullptr;

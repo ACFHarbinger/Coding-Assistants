@@ -1,7 +1,9 @@
 #include "dashboard/app/main_window.hpp"
 
+#include <QApplication>
 #include <QBrush>
 #include <QColor>
+#include <QCoreApplication>
 #include <QFont>
 #include <QFrame>
 #include <QGuiApplication>
@@ -16,6 +18,7 @@
 #include <QRect>
 #include <QScreen>
 #include <QShortcut>
+#include <QSignalBlocker>
 #include <QSizePolicy>
 #include <QSplitter>
 #include <QStatusBar>
@@ -74,6 +77,46 @@ namespace rp::dashboard {
 namespace {
 
 constexpr int kRoleScreenId = Qt::UserRole + 1;
+constexpr size_t kMaxNavHistory = 100;
+
+bool same_navigation_request(const NavigationRequest& a, const NavigationRequest& b) {
+  return a.screen_id == b.screen_id && a.params == b.params;
+}
+
+class EscapeEventFilter final : public QObject {
+ public:
+  EscapeEventFilter(std::function<bool(QWidget*)> on_escape, QObject* parent)
+      : QObject(parent), on_escape_(std::move(on_escape)) {
+    if (QCoreApplication* app = QCoreApplication::instance()) {
+      app->installEventFilter(this);
+    }
+  }
+
+  ~EscapeEventFilter() override {
+    if (QCoreApplication* app = QCoreApplication::instance()) {
+      app->removeEventFilter(this);
+    }
+  }
+
+ protected:
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() == QEvent::KeyPress) {
+      auto* ke = static_cast<QKeyEvent*>(event);
+      if (ke->key() == Qt::Key_Escape && ke->modifiers() == Qt::NoModifier) {
+        if (auto* w = qobject_cast<QWidget*>(watched)) {
+          if (on_escape_ && on_escape_(w)) {
+            ke->accept();
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+ private:
+  std::function<bool(QWidget*)> on_escape_;
+};
 
 QPixmap paint_app_icon_pixmap(int sz) {
   QPixmap pm(sz, sz);
@@ -163,6 +206,9 @@ MainWindow::MainWindow(ApiClient* api,
   apply_theme(saved_theme);
 
   restore_window_geometry();
+  const bool start_sidebar_collapsed =
+      settings_ ? settings_->get_bool("ui.sidebar_collapsed", false) : false;
+  apply_sidebar_collapsed(start_sidebar_collapsed, false);
 
   health_timer_ = new QTimer(this);
   health_timer_->setInterval(2000);
@@ -361,27 +407,44 @@ void MainWindow::build_ui() {
   auto* splitter = main_splitter_;
 
   // Left navigation sidebar
-  auto* sidebar = new QWidget(splitter);
-  sidebar->setMinimumWidth(160);
-  sidebar->setMaximumWidth(320);
-  auto* side_layout = new QVBoxLayout(sidebar);
+  sidebar_ = new QWidget(splitter);
+  sidebar_->setMinimumWidth(160);
+  sidebar_->setMaximumWidth(320);
+  auto* side_layout = new QVBoxLayout(sidebar_);
   side_layout->setContentsMargins(10, 12, 10, 12);
   side_layout->setSpacing(8);
 
-  auto* brand = new QLabel("Rogue Play Dashboard", sidebar);
+  auto* brand = new QLabel("Rogue Play Dashboard", sidebar_);
   QFont bf = brand->font();
   bf.setPointSize(bf.pointSize() + 2);
   bf.setBold(true);
   brand->setFont(bf);
   side_layout->addWidget(brand);
 
-  nav_filter_ = new QLineEdit(sidebar);
+  nav_filter_ = new QLineEdit(sidebar_);
   nav_filter_->setPlaceholderText("Filter screens...");
+  nav_filter_->setClearButtonEnabled(true);
   QObject::connect(nav_filter_, &QLineEdit::textChanged, this,
                    [this](const QString& q) { rebuild_nav_tree(q); });
+  QObject::connect(nav_filter_, &QLineEdit::returnPressed, this, [this]() {
+    if (!nav_tree_) return;
+    for (int i = 0; i < nav_tree_->topLevelItemCount(); ++i) {
+      QTreeWidgetItem* group = nav_tree_->topLevelItem(i);
+      if (!group || group->childCount() == 0) continue;
+      QTreeWidgetItem* first = group->child(0);
+      const QString sid = first ? first->data(0, kRoleScreenId).toString() : QString();
+      if (!sid.isEmpty()) {
+        navigate_to(NavigationRequest{sid.toStdString(), {}});
+        if (nav_filter_ && !nav_filter_->text().isEmpty()) {
+          nav_filter_->clear();
+        }
+        return;
+      }
+    }
+  });
   side_layout->addWidget(nav_filter_);
 
-  nav_tree_ = new QTreeWidget(sidebar);
+  nav_tree_ = new QTreeWidget(sidebar_);
   nav_tree_->setHeaderHidden(true);
   nav_tree_->setIndentation(14);
   QObject::connect(nav_tree_, &QTreeWidget::itemClicked, this,
@@ -395,8 +458,8 @@ void MainWindow::build_ui() {
   side_layout->addWidget(nav_tree_, 1);
 
   auto* theme_row = new QHBoxLayout();
-  theme_row->addWidget(new QLabel("Theme:", sidebar));
-  theme_box_ = new QComboBox(sidebar);
+  theme_row->addWidget(new QLabel("Theme:", sidebar_));
+  theme_box_ = new QComboBox(sidebar_);
   theme_box_->addItem("Velvet", "velvet");
   theme_box_->addItem("Obsidian", "obsidian");
   theme_box_->addItem("Parchment", "parchment");
@@ -417,7 +480,41 @@ void MainWindow::build_ui() {
   auto* header = new QFrame(right);
   header->setObjectName("headerBar");
   auto* header_layout = new QHBoxLayout(header);
-  header_layout->setContentsMargins(16, 10, 16, 10);
+  header_layout->setContentsMargins(12, 10, 16, 10);
+  header_layout->setSpacing(6);
+
+  sidebar_toggle_btn_ = new QPushButton(QStringLiteral("☰"), header);
+  sidebar_toggle_btn_->setObjectName(QStringLiteral("headerNavBtn"));
+  sidebar_toggle_btn_->setFixedWidth(32);
+  sidebar_toggle_btn_->setCursor(Qt::PointingHandCursor);
+  sidebar_toggle_btn_->setToolTip(QStringLiteral("Hide sidebar (Ctrl+B)"));
+  sidebar_toggle_btn_->setAccessibleName(QStringLiteral("Toggle navigation sidebar"));
+  QObject::connect(sidebar_toggle_btn_, &QPushButton::clicked, this,
+                   [this]() { toggle_sidebar(); });
+  header_layout->addWidget(sidebar_toggle_btn_);
+
+  nav_back_btn_ = new QPushButton(QStringLiteral("<"), header);
+  nav_back_btn_->setObjectName(QStringLiteral("headerNavBtn"));
+  nav_back_btn_->setFixedWidth(30);
+  nav_back_btn_->setEnabled(false);
+  nav_back_btn_->setCursor(Qt::PointingHandCursor);
+  nav_back_btn_->setToolTip(QStringLiteral("Back (Alt+Left)"));
+  nav_back_btn_->setAccessibleName(QStringLiteral("Back"));
+  QObject::connect(nav_back_btn_, &QPushButton::clicked, this, [this]() { navigate_back(); });
+  header_layout->addWidget(nav_back_btn_);
+
+  nav_forward_btn_ = new QPushButton(QStringLiteral(">"), header);
+  nav_forward_btn_->setObjectName(QStringLiteral("headerNavBtn"));
+  nav_forward_btn_->setFixedWidth(30);
+  nav_forward_btn_->setEnabled(false);
+  nav_forward_btn_->setCursor(Qt::PointingHandCursor);
+  nav_forward_btn_->setToolTip(QStringLiteral("Forward (Alt+Right)"));
+  nav_forward_btn_->setAccessibleName(QStringLiteral("Forward"));
+  QObject::connect(nav_forward_btn_, &QPushButton::clicked, this,
+                   [this]() { navigate_forward(); });
+  header_layout->addWidget(nav_forward_btn_);
+
+  header_layout->addSpacing(6);
 
   auto* title_col = new QVBoxLayout();
   title_col->setSpacing(2);
@@ -503,9 +600,13 @@ void MainWindow::build_ui() {
   QObject::connect(task_tray_, &TaskTrayWidget::task_activated, this, [this](const QString& id) {
     navigate_to(NavigationRequest{"tasks", {{"open", id.toStdString()}}});
   });
+  QObject::connect(task_tray_, &TaskTrayWidget::open_all_tasks_requested, this, [this]() {
+    if (task_tray_) task_tray_->set_collapsed(true);
+    navigate_to(NavigationRequest{"tasks", {}});
+  });
   stack_->installEventFilter(this);
 
-  splitter->addWidget(sidebar);
+  splitter->addWidget(sidebar_);
   splitter->addWidget(right);
   splitter->setStretchFactor(0, 0);
   splitter->setStretchFactor(1, 1);
@@ -632,14 +733,19 @@ void MainWindow::build_ui() {
   bind_shortcut(QKeySequence(Qt::Key_F5), [this]() { refresh_active_screen(); });
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl+R")), [this]() { refresh_active_screen(); });
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl+L")), [this]() { focus_nav_filter(); });
-  bind_shortcut(QKeySequence(Qt::ALT | Qt::Key_Left), [this]() { cycle_screen(-1); });
-  bind_shortcut(QKeySequence(Qt::ALT | Qt::Key_Right), [this]() { cycle_screen(1); });
+  bind_shortcut(QKeySequence(QStringLiteral("Ctrl+B")), [this]() { toggle_sidebar(); });
+  bind_shortcut(QKeySequence(Qt::ALT | Qt::Key_Left), [this]() { navigate_back(); });
+  bind_shortcut(QKeySequence(Qt::ALT | Qt::Key_Right), [this]() { navigate_forward(); });
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl+[")), [this]() { cycle_screen(-1); });
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl+]")), [this]() { cycle_screen(1); });
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl+=")), [this]() { step_font_scale_by(1); });
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl++")), [this]() { step_font_scale_by(1); });
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl+-")), [this]() { step_font_scale_by(-1); });
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl+0")), [this]() { set_font_scale(1.0); });
+
+  // Window-scoped Escape handling (nav filter clear -> toast dismiss -> task tray collapse)
+  // even when a child widget has focus, without interfering with dialogs or popups.
+  new EscapeEventFilter([this](QWidget* target) { return handle_escape_for_widget(target); }, this);
 }
 
 ScreenContext MainWindow::make_context() const {
@@ -800,6 +906,25 @@ bool MainWindow::navigate_to(const NavigationRequest& request) {
   NavigationRequest normalized = request;
   normalized.screen_id = resolved_id;
   active_route_ = normalized;
+
+  if (!navigating_history_) {
+    const bool is_dup =
+        nav_history_index_ >= 0 &&
+        static_cast<size_t>(nav_history_index_) < nav_history_.size() &&
+        same_navigation_request(nav_history_[static_cast<size_t>(nav_history_index_)], normalized);
+    if (!is_dup) {
+      if (nav_history_index_ + 1 < static_cast<int>(nav_history_.size())) {
+        nav_history_.erase(nav_history_.begin() + nav_history_index_ + 1, nav_history_.end());
+      }
+      nav_history_.push_back(normalized);
+      if (nav_history_.size() > kMaxNavHistory) {
+        nav_history_.erase(nav_history_.begin());
+      }
+      nav_history_index_ = static_cast<int>(nav_history_.size()) - 1;
+    }
+  }
+  update_nav_history_buttons();
+
   target->on_activated(normalized);
 
   common::LayoutStore::save_last_route(normalized);
@@ -807,7 +932,89 @@ bool MainWindow::navigate_to(const NavigationRequest& request) {
     settings_->set_string("ui.last_screen", resolved_id);
     settings_->save();
   }
+  sync_nav_selection(resolved_id);
   return true;
+}
+
+bool MainWindow::can_go_back() const {
+  return nav_history_index_ > 0 && !nav_history_.empty();
+}
+
+bool MainWindow::can_go_forward() const {
+  return nav_history_index_ >= 0 &&
+         nav_history_index_ + 1 < static_cast<int>(nav_history_.size());
+}
+
+bool MainWindow::navigate_back() {
+  if (!can_go_back()) return false;
+  const int prev_idx = nav_history_index_;
+  const int target_idx = nav_history_index_ - 1;
+  const NavigationRequest req = nav_history_[static_cast<size_t>(target_idx)];
+  nav_history_index_ = target_idx;
+  navigating_history_ = true;
+  const bool ok = navigate_to(req);
+  navigating_history_ = false;
+  if (!ok) {
+    nav_history_index_ = prev_idx;
+  }
+  update_nav_history_buttons();
+  return ok;
+}
+
+bool MainWindow::navigate_forward() {
+  if (!can_go_forward()) return false;
+  const int prev_idx = nav_history_index_;
+  const int target_idx = nav_history_index_ + 1;
+  const NavigationRequest req = nav_history_[static_cast<size_t>(target_idx)];
+  nav_history_index_ = target_idx;
+  navigating_history_ = true;
+  const bool ok = navigate_to(req);
+  navigating_history_ = false;
+  if (!ok) {
+    nav_history_index_ = prev_idx;
+  }
+  update_nav_history_buttons();
+  return ok;
+}
+
+void MainWindow::update_nav_history_buttons() {
+  if (nav_back_btn_) nav_back_btn_->setEnabled(can_go_back());
+  if (nav_forward_btn_) nav_forward_btn_->setEnabled(can_go_forward());
+}
+
+void MainWindow::set_sidebar_collapsed(bool collapsed) {
+  apply_sidebar_collapsed(collapsed, true);
+}
+
+void MainWindow::apply_sidebar_collapsed(bool collapsed, bool persist) {
+  if (sidebar_) {
+    if (collapsed && !sidebar_->isHidden() && main_splitter_) {
+      const QList<int> sizes = main_splitter_->sizes();
+      if (!sizes.isEmpty() && sizes[0] >= 120) {
+        last_sidebar_width_ = sizes[0];
+      }
+    }
+    sidebar_->setVisible(!collapsed);
+    if (!collapsed && main_splitter_) {
+      const QList<int> sizes = main_splitter_->sizes();
+      if (sizes.size() >= 2 && sizes[0] < 120) {
+        const int total = std::max(width(), sizes[0] + sizes[1]);
+        const int side_w = std::clamp(last_sidebar_width_, 160, 320);
+        main_splitter_->setSizes({side_w, std::max(320, total - side_w)});
+      }
+    }
+  }
+  sidebar_collapsed_ = collapsed;
+  if (sidebar_toggle_btn_) {
+    sidebar_toggle_btn_->setToolTip(collapsed ? QStringLiteral("Show sidebar (Ctrl+B)")
+                                              : QStringLiteral("Hide sidebar (Ctrl+B)"));
+  }
+  if (persist && settings_) {
+    settings_->set_bool("ui.sidebar_collapsed", sidebar_collapsed_);
+    settings_->save();
+  }
+  place_task_tray();
+  place_toast_overlay();
 }
 
 void MainWindow::activate_from_external(const QString& video_path, const QString& screen_uri) {
@@ -895,6 +1102,42 @@ void MainWindow::rebuild_nav_tree(const QString& query) {
     }
   }
   update_tasks_nav_badge();
+  sync_nav_selection(active_screen_id_);
+}
+
+void MainWindow::sync_nav_selection(const std::string& screen_id) {
+  if (!nav_tree_) return;
+  const QSignalBlocker blocker(nav_tree_);
+  if (screen_id.empty()) {
+    nav_tree_->setCurrentItem(nullptr);
+    nav_tree_->clearSelection();
+    return;
+  }
+  const QString target = QString::fromStdString(screen_id);
+  for (int i = 0; i < nav_tree_->topLevelItemCount(); ++i) {
+    QTreeWidgetItem* group = nav_tree_->topLevelItem(i);
+    if (!group) continue;
+    for (int j = 0; j < group->childCount(); ++j) {
+      QTreeWidgetItem* child = group->child(j);
+      if (child && child->data(0, kRoleScreenId).toString() == target) {
+        group->setExpanded(true);
+        nav_tree_->clearSelection();
+        nav_tree_->setCurrentItem(child);
+        child->setSelected(true);
+        nav_tree_->scrollToItem(child);
+        return;
+      }
+    }
+  }
+  nav_tree_->setCurrentItem(nullptr);
+  nav_tree_->clearSelection();
+}
+
+std::string MainWindow::selected_nav_screen_id() const {
+  if (!nav_tree_) return {};
+  QTreeWidgetItem* cur = nav_tree_->currentItem();
+  if (!cur) return {};
+  return cur->data(0, kRoleScreenId).toString().toStdString();
 }
 
 void MainWindow::update_tasks_nav_badge() {
@@ -978,15 +1221,29 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
   return QMainWindow::eventFilter(watched, event);
 }
 
-void MainWindow::keyPressEvent(QKeyEvent* event) {
-  if (event->key() == Qt::Key_Escape && toast_overlay_ && toast_overlay_->isVisible()) {
-    dismiss_notification();
-    event->accept();
-    return;
+bool MainWindow::handle_escape_for_widget(QWidget* target) {
+  if (!target || target->window() != this) return false;
+  if (QApplication::activeModalWidget() != nullptr ||
+      QApplication::activePopupWidget() != nullptr) {
+    return false;
   }
-  if (event->key() == Qt::Key_Escape && task_tray_ && task_tray_->panel_shown() &&
-      !task_tray_->is_collapsed()) {
+  if (nav_filter_ && target == nav_filter_ && !nav_filter_->text().isEmpty()) {
+    nav_filter_->clear();
+    return true;
+  }
+  if (notification_visible()) {
+    dismiss_notification();
+    return true;
+  }
+  if (task_tray_ && task_tray_->panel_shown() && !task_tray_->is_collapsed()) {
     task_tray_->set_collapsed(true);
+    return true;
+  }
+  return false;
+}
+
+void MainWindow::keyPressEvent(QKeyEvent* event) {
+  if (event->key() == Qt::Key_Escape && handle_escape_for_widget(this)) {
     event->accept();
     return;
   }
@@ -1269,6 +1526,9 @@ QString MainWindow::status_bus_pill_text() const {
 
 void MainWindow::focus_nav_filter() {
   if (!nav_filter_) return;
+  if (sidebar_collapsed_) {
+    set_sidebar_collapsed(false);
+  }
   nav_filter_->setFocus(Qt::ShortcutFocusReason);
   nav_filter_->selectAll();
 }
@@ -1347,11 +1607,20 @@ std::vector<PaletteEntry> MainWindow::collect_palette_entries(
   push_action("global.nav_filter", "Focus Sidebar Screen Filter", "Global", "Ctrl+L",
               "sidebar search filter navigation screens", PaletteKind::GlobalAction,
               [self]() { self->focus_nav_filter(); });
-  push_action("global.screen.prev", "Previous Screen", "Global", "Alt+Left",
-              "previous screen back cycle navigation", PaletteKind::GlobalAction,
+  push_action("global.sidebar.toggle", "Toggle Navigation Sidebar", "Global", "Ctrl+B",
+              "sidebar collapse expand hide show navigation", PaletteKind::GlobalAction,
+              [self]() { self->toggle_sidebar(); });
+  push_action("global.nav.back", "Navigate Back", "Global", "Alt+Left",
+              "back history previous route navigation", PaletteKind::GlobalAction,
+              [self]() { self->navigate_back(); });
+  push_action("global.nav.forward", "Navigate Forward", "Global", "Alt+Right",
+              "forward history next route navigation", PaletteKind::GlobalAction,
+              [self]() { self->navigate_forward(); });
+  push_action("global.screen.prev", "Previous Screen", "Global", "Ctrl+[",
+              "previous screen cycle navigation", PaletteKind::GlobalAction,
               [self]() { self->cycle_screen(-1); });
-  push_action("global.screen.next", "Next Screen", "Global", "Alt+Right",
-              "next screen forward cycle navigation", PaletteKind::GlobalAction,
+  push_action("global.screen.next", "Next Screen", "Global", "Ctrl+]",
+              "next screen cycle navigation", PaletteKind::GlobalAction,
               [self]() { self->cycle_screen(1); });
   push_action("global.tray.collapse", "Collapse Task Tray", "Global", "Esc",
               "tasks tray hide overlay escape", PaletteKind::GlobalAction, [self]() {
@@ -1411,7 +1680,19 @@ std::vector<ShortcutGroup> MainWindow::collect_shortcut_groups() const {
       screen_shortcuts = it->second->shortcuts();
     }
   }
-  return build_shortcut_groups(active_label, screen_shortcuts, default_global_shortcuts());
+  const std::vector<ShortcutHint> global_shortcuts = {
+      {"Ctrl+K", "Open command palette (jump to any screen or run a command)", "Global"},
+      {"F1", "Show keyboard shortcuts for the active screen and global controls", "Global"},
+      {"F5 / Ctrl+R", "Refresh the active screen", "Global"},
+      {"Ctrl+L", "Focus the left sidebar screen filter", "Global"},
+      {"Ctrl+B", "Toggle left navigation sidebar", "Global"},
+      {"Alt+Left", "Go back in screen navigation history", "Global"},
+      {"Alt+Right", "Go forward in screen navigation history", "Global"},
+      {"Ctrl+[ / Ctrl+]", "Cycle to previous or next screen", "Global"},
+      {"Ctrl+= / Ctrl+- / Ctrl+0", "Increase, decrease, or reset font size", "Global"},
+      {"Esc", "Clear nav filter, dismiss toast, collapse task tray, or close dialog", "Global"},
+  };
+  return build_shortcut_groups(active_label, screen_shortcuts, global_shortcuts);
 }
 
 CommandPaletteDialog* MainWindow::open_command_palette() {
@@ -1486,6 +1767,7 @@ void MainWindow::reset_layout() {
   common::LayoutStore::clear_all();
   if (settings_) {
     settings_->set_string("ui.last_screen", "overview");
+    settings_->set_bool("ui.sidebar_collapsed", false);
     settings_->set_bool("window.has_pos", false);
     settings_->set_bool("window.maximized", false);
     settings_->set_int("window.width", 1360);
@@ -1497,6 +1779,7 @@ void MainWindow::reset_layout() {
     showNormal();
   }
   resize(1360, 860);
+  apply_sidebar_collapsed(false, false);
   if (main_splitter_) {
     main_splitter_->setSizes({240, 1120});
   }

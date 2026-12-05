@@ -151,6 +151,16 @@ std::string stylesheet_for_theme(std::string_view theme_id, double font_scale) {
       QPushButton:focus { border: 1px solid @text; outline: 1px solid @accent; outline-offset: 1px; }
       QFrame#headerBar { border-bottom: 1px solid @header_border; background: @bg; }
       QFrame#headerBar QPushButton { padding: 4px 9px; }
+      QPushButton#headerNavBtn, QFrame#headerBar QPushButton#headerNavBtn {
+        background: @input; color: @text; border: 1px solid @border; border-radius: 4px;
+        padding: 4px 6px; font-weight: 600;
+      }
+      QPushButton#headerNavBtn:hover, QFrame#headerBar QPushButton#headerNavBtn:hover {
+        background: @raised; border: 1px solid @accent; color: @text;
+      }
+      QPushButton#headerNavBtn:disabled, QFrame#headerBar QPushButton#headerNavBtn:disabled {
+        background: @bg; color: @disabled_text; border: 1px solid @border;
+      }
       QFrame#offlineBanner {
         background: @banner_bg; border-bottom: 1px solid @banner_border;
       }
@@ -172,6 +182,51 @@ std::string stylesheet_for_theme(std::string_view theme_id, double font_scale) {
       }
       QFrame#taskTray {
         background: @raised; border: 1px solid @border; border-radius: 8px;
+      }
+      QFrame#taskTray QScrollArea, QWidget#taskTrayViewport,
+      QWidget#taskTrayBody, QWidget#taskTrayTitleBar {
+        background: transparent; border: none;
+      }
+      QPushButton#taskTrayHeader, QFrame#headerBar QPushButton#taskTrayHeader {
+        background: @input; color: @text; border: 1px solid @border; border-radius: 4px;
+        text-align: left; font-weight: 600; padding: 4px 10px;
+      }
+      QPushButton#taskTrayHeader:hover, QFrame#headerBar QPushButton#taskTrayHeader:hover {
+        background: @raised; border: 1px solid @accent; color: @text;
+      }
+      QLabel#taskTrayTitle {
+        background: transparent; border: none; color: @text;
+        font-weight: bold; font-size: @fs_base; padding: 2px 4px;
+      }
+      QPushButton#taskTrayClose {
+        background: transparent; color: @muted; border: 1px solid transparent;
+        border-radius: 4px; padding: 1px 5px; font-weight: bold;
+      }
+      QPushButton#taskTrayClose:hover {
+        background: @input; color: @text; border: 1px solid @border;
+      }
+      QFrame#taskTrayRow {
+        background: @input; border: 1px solid @border; border-radius: 6px;
+      }
+      QFrame#taskTrayRow:hover {
+        border: 1px solid @accent;
+      }
+      QFrame#taskTrayRow QLabel {
+        background: transparent; border: none; color: @text;
+      }
+      QLabel#taskTraySection {
+        background: transparent; border: none; color: @muted;
+        font-size: @fs_caption; font-weight: bold; padding-top: 4px;
+      }
+      QLabel#taskTrayMeta, QFrame#taskTrayRow QLabel#taskTrayMeta {
+        background: transparent; border: none; color: @muted; font-size: @fs_caption;
+      }
+      QPushButton#taskTrayFooter {
+        background: @input; color: @accent; border: 1px solid @border;
+        border-radius: 5px; padding: 5px 10px; font-weight: 600;
+      }
+      QPushButton#taskTrayFooter:hover {
+        background: @accent; color: @accent_text; border: 1px solid @accent;
       }
       QFrame#screen_status_strip {
         background: @raised; border: 1px solid @border; border-radius: 5px;
