@@ -10,8 +10,8 @@ import urllib.request
 from src.artlab.accounts import bootstrap_overseer
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
-from src.dashboard import bench_annotations as ba
-from src.dashboard import bench_runs
+from src.dashboard.bench import annotations as ba
+from src.dashboard.bench import runs as bench_runs
 
 from test_bench_runs import BenchBase
 

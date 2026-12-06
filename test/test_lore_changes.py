@@ -20,8 +20,8 @@ from unittest.mock import patch
 
 from src.artlab.accounts import bootstrap_overseer
 from src.artlab.server import serve
-from src.dashboard import lore_changes
-from src.dashboard.lore_changes import LoreChangesError, change_feed
+from src.dashboard.lore import changes as lore_changes
+from src.dashboard.lore.changes import LoreChangesError, change_feed
 
 REPO = Path(__file__).resolve().parents[2]
 

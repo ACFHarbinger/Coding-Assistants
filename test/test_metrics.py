@@ -6,7 +6,7 @@ import os
 import tempfile
 import unittest
 
-from src.dashboard.economy import add_entry
+from src.dashboard.overseer.economy import add_entry
 from src.metrics.report import weekly_report
 
 

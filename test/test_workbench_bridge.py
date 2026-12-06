@@ -12,16 +12,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.artlab.jobs import JobError
-from src.dashboard import (
-    api,
-    bench_analytics,
-    bench_api,
-    bench_training,
-    hpo_studies,
-    run_index,
-    workbench_bridge,
-)
-from src.dashboard import workbench_runs as wb
+from src.dashboard import api
+from src.dashboard.bench import analytics as bench_analytics
+from src.dashboard.bench import api as bench_api
+from src.dashboard.bench import run_index
+from src.dashboard.bench import training as bench_training
+from src.dashboard.research import hpo_studies
+from src.dashboard.workbench import bridge as workbench_bridge
+from src.dashboard.workbench import runs as wb
 
 REAL_ID = "a" * 16
 DRY_ID = "b" * 16

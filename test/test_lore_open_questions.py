@@ -17,7 +17,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.dashboard import lore_open_questions
+from src.dashboard.lore import open_questions as lore_open_questions
 from src.dashboard import api
 
 REPO = Path(__file__).resolve().parents[2]

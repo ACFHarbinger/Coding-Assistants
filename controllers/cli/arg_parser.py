@@ -2,7 +2,7 @@
 
 ``build_studio_parser`` is the studio CLI parser that used to live in
 ``src/main.py`` (serve, task, jobs, lore-*, research-*, meta, ...). Modules that own
-their subcommands (``src.dashboard.tasks``, ``meta``, ``research_journals``,
+their subcommands (``src.dashboard.overseer.tasks``, ``meta``, ``research_journals``,
 ``research_runs``) still add them through their ``add_cli_parser(s)`` hooks.
 """
 
@@ -13,7 +13,10 @@ import argparse
 
 def build_studio_parser(prog: str = "python -m src.main") -> argparse.ArgumentParser:
     from src.config import host, port
-    from src.dashboard import meta, research_journals, research_runs, tasks
+    from src.dashboard.overseer import tasks
+    from src.dashboard.research import journals as research_journals
+    from src.dashboard.research import runs as research_runs
+    from src.dashboard.review import meta
 
     parser = argparse.ArgumentParser(prog=prog)
     sub = parser.add_subparsers(dest="command", required=True)

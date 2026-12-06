@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from src.artlab.jobs import JobError
 from src.artlab.png_edit import encode_png
-from src.dashboard import sets
+from src.dashboard.review import sets
 
 
 def _kept_set() -> str:

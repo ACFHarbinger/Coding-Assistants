@@ -21,7 +21,7 @@ from src.core.fsm import (
     replay,
     verify,
 )
-from src.dashboard.research_runs import _TERMINAL, LAUNCHER_FSM
+from src.dashboard.research.runs import _TERMINAL, LAUNCHER_FSM
 
 EXPECTED_LAUNCHER_EDGES = {
     ("queued", "waiting_gpu"), ("queued", "cancelled"), ("queued", "failed"),

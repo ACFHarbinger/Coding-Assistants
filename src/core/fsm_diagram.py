@@ -43,8 +43,8 @@ def machines() -> Mapping[str, Machine]:
     """Machines a doc may name; the name is the module-level constant's name."""
     from src.core.fsm import WORKBENCH_RUN_MACHINE
     from src.core.run_attempts import RUN_ATTEMPT_MACHINE
-    from src.dashboard.research_runs import LAUNCHER_FSM
-    from src.dashboard.tasks import TASK_MACHINE
+    from src.dashboard.overseer.tasks import TASK_MACHINE
+    from src.dashboard.research.runs import LAUNCHER_FSM
 
     return {"TASK_MACHINE": TASK_MACHINE, "LAUNCHER_FSM": LAUNCHER_FSM,
             "WORKBENCH_RUN_MACHINE": WORKBENCH_RUN_MACHINE,

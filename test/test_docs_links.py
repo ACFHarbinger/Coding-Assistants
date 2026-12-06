@@ -10,7 +10,8 @@ import unittest
 from unittest.mock import patch
 
 from src.artlab import jobs
-from src.dashboard import api, docs_links
+from src.dashboard import api
+from src.dashboard.files import docs_links
 from src import main
 
 

@@ -17,7 +17,7 @@ from unittest import mock
 from src.artlab.accounts import bootstrap_overseer, save_account
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
-from src.dashboard import extract as extract_dashboard
+from src.dashboard.review import extract as extract_dashboard
 from src.pipeline.store import JobStore
 from src.pipeline.supervisor import Supervisor
 

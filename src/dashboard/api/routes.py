@@ -7,26 +7,22 @@ from __future__ import annotations
 import re
 
 from src.artlab.jobs import JobError
-from src.dashboard import (
-    bench_api,
-    bench_review,
-    dataset_stats,
-    gpu_usage,
-    hpo_studies,
-    playtests,
-    research_journals,
-    research_runs,
-    viz_data,
-    workbench_bridge,
-    workbench_runs,
-)
 from src.dashboard import bus as agent_bus
+from src.dashboard.bench import api as bench_api
+from src.dashboard.bench import review as bench_review
+from src.dashboard.playtests import routes as playtests
+from src.dashboard.research import dataset_stats, gpu_usage, hpo_studies
+from src.dashboard.research import journals as research_journals
+from src.dashboard.research import runs as research_runs
+from src.dashboard.workbench import bridge as workbench_bridge
+from src.dashboard.workbench import runs as workbench_runs
+from src.dashboard.workbench import viz_data
 
 _SET = re.compile(r"^/sets/([a-z0-9][a-z0-9-]{0,48})(?:/(image|move|caption|tags|rating|edit|undo|warnings|diversity|promote))?$")
 _BLIND = re.compile(r"^/blind/([a-z0-9][a-z0-9-]{0,48})/(pair|review|reveal)$")
 _DRAFT = re.compile(r"^/drafts/([a-f0-9]{32})/(accept|assist)$")
 _BOARD = re.compile(r"^/studio/boards/([a-f0-9]{32})/(variant|assist|accept)$")
-# #202: dashboard Extract routes (control/src/dashboard/extract.py).
+# #202: dashboard Extract routes (control/src/dashboard/review/extract/).
 _EXTRACT_RUN = re.compile(r"^/extract/runs/([a-f0-9]{32})/frames$")
 _EXTRACT_PREVIEW_STATUS = re.compile(r"^/extract/preview/([^/]+)/status$")
 _PORTRAIT = re.compile(r"^/lore/portrait/([a-z0-9_]{1,48})$")

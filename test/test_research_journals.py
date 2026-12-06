@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 
 from src.artlab.jobs import JobError
-from src.dashboard import research_journals as rj
+from src.dashboard.research import journals as rj
 
 from _research_util import JOURNAL, MINUS, REPO, JournalBase
 

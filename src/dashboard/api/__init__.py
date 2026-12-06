@@ -7,46 +7,56 @@ import re  # noqa: F401
 from urllib.parse import parse_qs  # noqa: F401
 
 from src.artlab.jobs import JobError, rate_job, repo_root  # noqa: F401
-from src.dashboard import (  # noqa: F401  # noqa: F401  # noqa: F401  # noqa: F401
-    bench_api,
-    bench_review,
-    dataset_stats,
-    fsbrowse,
-    gpu_usage,
-    hpo_studies,
-    lore_changes,
-    lore_decisions,
-    lore_index,
-    lore_open_questions,
-    lore_portraits,
-    media,
-    meta,
-    playtests,
-    research_journals,
-    research_runs,
-    stitch_ws,
-    tasks,
-    viz_data,
-    workbench_bridge,
-    workbench_runs,
-    worktrees,
-)
 from src.dashboard import bus as agent_bus  # noqa: F401
-from src.dashboard import extract as extract_dashboard  # noqa: F401
-from src.dashboard.assist import assist  # noqa: F401
+from src.dashboard.bench import api as bench_api  # noqa: F401
+from src.dashboard.bench import review as bench_review  # noqa: F401
 from src.dashboard.bible import bible  # noqa: F401
-from src.dashboard.blind import get_review, list_packs, pack_info, pair_image, reveal, save_review  # noqa: F401
-from src.dashboard.browse import browse  # noqa: F401
-from src.dashboard.catalog import catalog  # noqa: F401
-from src.dashboard.drafts import accept_draft, create_draft, draft_text, list_drafts  # noqa: F401
-from src.dashboard.economy import add_entry  # noqa: F401
-from src.dashboard.economy import summary as economy_summary  # noqa: F401
-from src.dashboard.gallery import image_file, list_dir  # noqa: F401
-from src.dashboard.ledger import hash_model, ledger_rows  # noqa: F401
-from src.dashboard.networks import network_plans  # noqa: F401
+from src.dashboard.blind.pairs import (  # noqa: F401
+    get_review,
+    list_packs,
+    pack_info,
+    pair_image,
+    reveal,
+    save_review,
+)
+from src.dashboard.files import (
+    fsbrowse,  # noqa: F401
+    worktrees,  # noqa: F401
+)
+from src.dashboard.files.browse import browse  # noqa: F401
+from src.dashboard.lore import changes as lore_changes  # noqa: F401
+from src.dashboard.lore import decisions as lore_decisions  # noqa: F401
+from src.dashboard.lore import index as lore_index  # noqa: F401
+from src.dashboard.lore import open_questions as lore_open_questions  # noqa: F401
+from src.dashboard.lore import portraits as lore_portraits  # noqa: F401
+from src.dashboard.overseer import tasks  # noqa: F401
+from src.dashboard.overseer.assist import assist  # noqa: F401
+from src.dashboard.overseer.economy import add_entry  # noqa: F401
+from src.dashboard.overseer.economy import summary as economy_summary  # noqa: F401
+from src.dashboard.overseer.ledger import hash_model, ledger_rows  # noqa: F401
+from src.dashboard.overseer.stats import current_report, ingest_path, ingest_text  # noqa: F401
 from src.dashboard.overview import overview  # noqa: F401
-from src.dashboard.provenance_view import provenance  # noqa: F401
-from src.dashboard.sets import (  # noqa: F401
+from src.dashboard.playtests import routes as playtests  # noqa: F401
+from src.dashboard.research import (
+    dataset_stats,  # noqa: F401
+    gpu_usage,  # noqa: F401
+    hpo_studies,  # noqa: F401
+)
+from src.dashboard.research import journals as research_journals  # noqa: F401
+from src.dashboard.research import runs as research_runs  # noqa: F401
+from src.dashboard.research.networks import network_plans  # noqa: F401
+from src.dashboard.research.training_plan import training_plan  # noqa: F401
+from src.dashboard.review import extract as extract_dashboard  # noqa: F401
+from src.dashboard.review import (
+    media,  # noqa: F401
+    meta,  # noqa: F401
+    stitch_ws,  # noqa: F401
+)
+from src.dashboard.review.catalog import catalog  # noqa: F401
+from src.dashboard.review.drafts import accept_draft, create_draft, draft_text, list_drafts  # noqa: F401
+from src.dashboard.review.gallery import image_file, list_dir  # noqa: F401
+from src.dashboard.review.provenance_view import provenance  # noqa: F401
+from src.dashboard.review.sets import (  # noqa: F401
     add_image,
     create_set,
     diversity,
@@ -62,15 +72,16 @@ from src.dashboard.sets import (  # noqa: F401
     undo_image,
     warnings,
 )
-from src.dashboard.stats import current_report, ingest_path, ingest_text  # noqa: F401
-from src.dashboard.studio import (  # noqa: F401
+from src.dashboard.review.studio import (  # noqa: F401
     accept_variant,
     add_variant,
     assist_board,
     create_board,
     list_boards,
 )
-from src.dashboard.training_plan import training_plan  # noqa: F401
+from src.dashboard.workbench import bridge as workbench_bridge  # noqa: F401
+from src.dashboard.workbench import runs as workbench_runs  # noqa: F401
+from src.dashboard.workbench import viz_data  # noqa: F401
 from src.metrics.report import weekly_report  # noqa: F401
 from src.workflows.check import check_workflows  # noqa: F401
 

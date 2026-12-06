@@ -2,7 +2,7 @@
 
 A :class:`Machine` is a transition table: every legal ``from -> to`` edge is listed, terminal
 states have no exits, and :meth:`Machine.advance` raises :class:`IllegalTransition` for
-anything else. The style follows the task board (``dashboard/tasks.py``: ``_TRANSITIONS``
+anything else. The style follows the task board (``dashboard/overseer/tasks.py``: ``_TRANSITIONS``
 as ``dict[state, set[state]]``) and the cloud plane (``pipeline/src/core/interfaces/cloud.py``:
 ``TRANSITIONS`` plus ``check_transition`` raising ``TransitionError``).
 

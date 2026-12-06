@@ -1,4 +1,4 @@
-"""W1-4 tests for control/src/dashboard/run_index.py and the new Bench Lab routes:
+"""W1-4 tests for control/src/dashboard/bench/run_index.py and the new Bench Lab routes:
 stdlib SQLite cross-run index (rebuild, summary, detail, config_diff, compare-vs-base)
 plus route smoke for /research/bench/index*, /research/bench/blind/*."""
 
@@ -12,7 +12,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.artlab.jobs import JobError
-from src.dashboard import bench_api, bench_runs, blind_bt, run_index
+from src.dashboard.bench import api as bench_api
+from src.dashboard.bench import run_index
+from src.dashboard.bench import runs as bench_runs
+from src.dashboard.blind import bt as blind_bt
 
 
 def _write(path: Path, data) -> None:

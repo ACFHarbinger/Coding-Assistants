@@ -20,8 +20,9 @@ from unittest.mock import patch
 from src.artlab.accounts import bootstrap_overseer
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
-from src.dashboard import bench_launch, bench_runs
-from src.dashboard import research_runs as rr
+from src.dashboard.bench import launch as bench_launch
+from src.dashboard.bench import runs as bench_runs
+from src.dashboard.research import runs as rr
 
 REPO = Path(__file__).resolve().parents[2]
 def real_png(shade: int, size: int = 8) -> bytes:
@@ -305,7 +306,7 @@ class LaunchTests(BenchBase):
         self.assertEqual(req["split"], "eval")
         self.assertEqual(req["shots"], "shot-1.a")
         # bench_job passes --baseline-score to pipeline.benchmark score when base score exists
-        from src.dashboard import bench_job
+        from src.dashboard.bench import job as bench_job
         calls: list[list[str]] = []
         with patch.object(bench_job, "step", side_effect=lambda args: calls.append(args) or 0):
             rc = bench_job.main([

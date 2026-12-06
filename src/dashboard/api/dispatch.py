@@ -8,38 +8,41 @@ import re
 from urllib.parse import parse_qs
 
 from src.artlab.jobs import JobError, rate_job, repo_root
-from src.dashboard import (
-    bench_review,
-    fsbrowse,
-    lore_changes,
-    lore_decisions,
-    lore_index,
-    lore_open_questions,
-    lore_portraits,
-    media,
-    meta,
-    playtests,
-    stitch_ws,
-    tasks,
-    workbench_runs,
-    worktrees,
-)
 from src.dashboard import bus as agent_bus
-from src.dashboard import extract as extract_dashboard
-from src.dashboard.assist import assist
+from src.dashboard.bench import review as bench_review
 from src.dashboard.bible import bible
-from src.dashboard.blind import get_review, list_packs, pack_info, pair_image, reveal, save_review
-from src.dashboard.browse import browse
-from src.dashboard.catalog import catalog
-from src.dashboard.drafts import accept_draft, create_draft, draft_text, list_drafts
-from src.dashboard.economy import add_entry
-from src.dashboard.economy import summary as economy_summary
-from src.dashboard.gallery import image_file, list_dir
-from src.dashboard.ledger import hash_model, ledger_rows
-from src.dashboard.networks import network_plans
+from src.dashboard.blind.pairs import (
+    get_review,
+    list_packs,
+    pack_info,
+    pair_image,
+    reveal,
+    save_review,
+)
+from src.dashboard.files import fsbrowse, worktrees
+from src.dashboard.files.browse import browse
+from src.dashboard.lore import changes as lore_changes
+from src.dashboard.lore import decisions as lore_decisions
+from src.dashboard.lore import index as lore_index
+from src.dashboard.lore import open_questions as lore_open_questions
+from src.dashboard.lore import portraits as lore_portraits
+from src.dashboard.overseer import tasks
+from src.dashboard.overseer.assist import assist
+from src.dashboard.overseer.economy import add_entry
+from src.dashboard.overseer.economy import summary as economy_summary
+from src.dashboard.overseer.ledger import hash_model, ledger_rows
+from src.dashboard.overseer.stats import current_report, ingest_path, ingest_text
 from src.dashboard.overview import overview
-from src.dashboard.provenance_view import provenance
-from src.dashboard.sets import (
+from src.dashboard.playtests import routes as playtests
+from src.dashboard.research.networks import network_plans
+from src.dashboard.research.training_plan import training_plan
+from src.dashboard.review import extract as extract_dashboard
+from src.dashboard.review import media, meta, stitch_ws
+from src.dashboard.review.catalog import catalog
+from src.dashboard.review.drafts import accept_draft, create_draft, draft_text, list_drafts
+from src.dashboard.review.gallery import image_file, list_dir
+from src.dashboard.review.provenance_view import provenance
+from src.dashboard.review.sets import (
     add_image,
     create_set,
     diversity,
@@ -55,15 +58,14 @@ from src.dashboard.sets import (
     undo_image,
     warnings,
 )
-from src.dashboard.stats import current_report, ingest_path, ingest_text
-from src.dashboard.studio import (
+from src.dashboard.review.studio import (
     accept_variant,
     add_variant,
     assist_board,
     create_board,
     list_boards,
 )
-from src.dashboard.training_plan import training_plan
+from src.dashboard.workbench import runs as workbench_runs
 from src.metrics.report import weekly_report
 from src.workflows.check import check_workflows
 
@@ -212,7 +214,7 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
             raise JobError(f"lore index is not servable: {exc}", 500) from exc
         return 200, index, "application/json; charset=utf-8"
     if method == "GET" and path == "/lore/concordance":
-        from src.dashboard import lore_concordance
+        from src.dashboard.lore import concordance as lore_concordance
         term = (query.get("term") or [None])[0]
         try:
             report = lore_concordance.concordance(repo_root(), term)
@@ -220,14 +222,14 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
             raise JobError(f"lore concordance is not servable: {exc}", 500) from exc
         return 200, report, "application/json; charset=utf-8"
     if method == "GET" and path == "/lore/timeline":
-        from src.dashboard import lore_timeline
+        from src.dashboard.lore import timeline as lore_timeline
         try:
             report = lore_timeline.build_timeline(repo_root())
         except (lore_index.LoreIndexError, OSError, UnicodeError) as exc:
             raise JobError(f"lore timeline not servable: {exc}", 500) from exc
         return 200, report, "application/json; charset=utf-8"
     if method == "GET" and path == "/lore/docs-links":
-        from src.dashboard import docs_links
+        from src.dashboard.files import docs_links
         scope = (query.get("scope") or ["all"])[0]
         archive = (query.get("include_archive") or ["0"])[0]
         if scope not in docs_links.SCOPES:

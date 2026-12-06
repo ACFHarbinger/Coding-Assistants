@@ -15,9 +15,9 @@ from controllers.cli.runner import call_main
 TOOLS: dict[str, str] = {
     "board": "src.board.cli:main",
     "accounts": "src.artlab.accounts:main",
-    "lore-lint": "src.dashboard.lore_lint:main",
-    "lore-sync": "src.dashboard.lore_sync:main",
-    "lore-changes": "src.dashboard.lore_changes:main",
+    "lore-lint": "src.dashboard.lore.lint:main",
+    "lore-sync": "src.dashboard.lore.sync:main",
+    "lore-changes": "src.dashboard.lore.changes:main",
     "sandbox": "src.dashboard.sandbox:main",
 }
 

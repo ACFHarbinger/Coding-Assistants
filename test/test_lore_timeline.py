@@ -4,7 +4,9 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from src.dashboard import api, lore_index, lore_timeline
+from src.dashboard import api
+from src.dashboard.lore import index as lore_index
+from src.dashboard.lore import timeline as lore_timeline
 
 
 INDEX = {"characters": [

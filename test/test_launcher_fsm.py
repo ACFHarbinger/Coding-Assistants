@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.core.fsm import read_records, replay, verify
-from src.dashboard import research_runs as rr
+from src.dashboard.research import runs as rr
 
 FAKE_EXP = textwrap.dedent("""\
     import json, os, sys, time

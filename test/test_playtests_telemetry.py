@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 import pytest
-from src.dashboard import playtests_telemetry as tele
+from src.dashboard.playtests import telemetry as tele
 
 from _playtests_util import SAMPLE_JSONL, jsonl_lines
 

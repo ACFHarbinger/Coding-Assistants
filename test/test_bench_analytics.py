@@ -16,9 +16,9 @@ from unittest.mock import patch
 from src.artlab.accounts import bootstrap_overseer
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
-from src.dashboard import bench_analytics as ban
-from src.dashboard import bench_static
-from src.dashboard import bench_training as bt
+from src.dashboard.bench import analytics as ban
+from src.dashboard.bench import static as bench_static
+from src.dashboard.bench import training as bt
 
 from test_bench_runs import BenchBase
 

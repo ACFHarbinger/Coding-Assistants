@@ -23,8 +23,8 @@ from unittest.mock import patch
 
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
-from src.dashboard import research_journals as rj
-from src.dashboard import research_runs as rr
+from src.dashboard.research import journals as rj
+from src.dashboard.research import runs as rr
 
 REPO = Path(__file__).resolve().parents[2]
 PNG = b"\x89PNG\r\n\x1a\nfake"
@@ -311,7 +311,7 @@ class CrossSiteTests(RunsBase):
 
 ORPHANING_SERVER = textwrap.dedent("""\
     import os, sys, time
-    from src.dashboard import research_runs as rr
+    from src.dashboard.research import runs as rr
     launcher = rr.RunLauncher(command=lambda job: [sys.executable, "-c", "import time; time.sleep(3)"],
                               health=lambda: True, slot_up=lambda slot: True)
     job = launcher.submit({"name": "orphan", "base": "base_v2", "edit": "pass"})

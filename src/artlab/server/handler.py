@@ -106,13 +106,13 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             signed = False
             frame_req = is_read and path == "/extract/frame"
             if frame_req and not authorization:
-                from src.dashboard import extract as extract_dashboard
+                from src.dashboard.review import extract as extract_dashboard
                 query = query_map(parsed.query)
                 # <img> cannot send a bearer: accept the short-lived HMAC minted with the row's url.
                 signed = extract_dashboard.verify_frame((query.get("path") or [""])[0],
                                                    (query.get("sig") or [""])[0], (query.get("exp") or [""])[0])
             if preview_file and not authorization:
-                from src.dashboard import extract as extract_dashboard
+                from src.dashboard.review import extract as extract_dashboard
                 query = query_map(parsed.query)
                 # Short-lived signed URL bound to this preview id (no bearer in the URL).
                 signed = extract_dashboard.verify_preview(
@@ -138,7 +138,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                                  "session": self._session()})
                 return
             if preview_file:
-                from src.dashboard import extract as extract_dashboard
+                from src.dashboard.review import extract as extract_dashboard
                 pid, ext = preview_file.group(1), preview_file.group(2)
                 final = extract_dashboard.preview_path(pid, ext)
                 if not final.is_file() and ext == "ogv":
@@ -165,12 +165,12 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             if self._pipeline(method, path):
                 return
             if frame_req:
-                from src.dashboard import extract as extract_dashboard
+                from src.dashboard.review import extract as extract_dashboard
                 served, ctype = extract_dashboard.frame_file(query_map(parsed.query))
                 self._send_ranged(served, ctype, cache="private, max-age=3600", head_only=(method == "HEAD"))
                 return
             if method == "POST" and path == "/extract/export-job":
-                from src.dashboard import extract as extract_dashboard
+                from src.dashboard.review import extract as extract_dashboard
                 self._send(201, extract_dashboard.export_job(self._read_json(), self.server.supervisor))
                 return
             if dashboard_claims(method, path):
@@ -226,7 +226,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
 
     def _media_file(self, query: dict[str, list[str]], *, head_only: bool = False) -> None:
         """Serve one clip, still or model from a media root, with Range so players can seek."""
-        from src.dashboard import media
+        from src.dashboard.review import media
 
         tree = (query.get("worktree") or [""])[0] or None
         path, ctype = media.file_info((query.get("root") or [""])[0], (query.get("path") or [""])[0], tree)
@@ -234,7 +234,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
 
     def _playtests_stream(self, method: str, path: str, query: dict[str, list[str]]) -> bool:
         """Playtests routes that stream: raw-body uploads (temp file, never in memory) and ranged media GET."""
-        from src.dashboard import playtests, playtests_store
+        from src.dashboard.playtests import routes as playtests
+        from src.dashboard.playtests import store as playtests_store
 
         media = playtests.media_match(method, path)
         if media:

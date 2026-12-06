@@ -17,8 +17,8 @@ from unittest.mock import patch
 
 from src.artlab.accounts import bootstrap_overseer
 from src.artlab.server import serve
-from src.dashboard import lore_decisions
-from src.dashboard.lore_decisions import scan_decisions
+from src.dashboard.lore import decisions as lore_decisions
+from src.dashboard.lore.decisions import scan_decisions
 
 REPO = Path(__file__).resolve().parents[2]
 

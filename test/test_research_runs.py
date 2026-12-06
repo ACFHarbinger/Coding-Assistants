@@ -10,7 +10,7 @@ import time
 import unittest
 
 from src.artlab.jobs import JobError
-from src.dashboard import research_runs as rr
+from src.dashboard.research import runs as rr
 
 from _research_util import FAKE_EXP, PNG, RunsBase, _write
 

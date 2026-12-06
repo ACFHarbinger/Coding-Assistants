@@ -11,8 +11,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.dashboard import research_journals as rj
-from src.dashboard import research_runs as rr
+from src.dashboard.research import journals as rj
+from src.dashboard.research import runs as rr
 
 
 def _patch_journal_repo(repo):

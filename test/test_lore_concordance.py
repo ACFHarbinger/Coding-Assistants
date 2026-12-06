@@ -5,7 +5,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from src.dashboard import api, lore_concordance
+from src.dashboard import api
+from src.dashboard.lore import concordance as lore_concordance
 
 
 class LoreConcordanceTests(unittest.TestCase):

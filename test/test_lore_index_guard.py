@@ -13,8 +13,8 @@ import json
 import unittest
 from pathlib import Path
 
-from src.dashboard import lore_lint
-from src.dashboard.lore_index import WORLD_MAP_REL, build_index
+from src.dashboard.lore import lint as lore_lint
+from src.dashboard.lore.index import WORLD_MAP_REL, build_index
 
 REPO = Path(__file__).resolve().parents[2]
 

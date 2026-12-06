@@ -15,8 +15,8 @@ from unittest.mock import patch
 from src.artlab.accounts import bootstrap_overseer
 from src.artlab.jobs import repo_root
 from src.artlab.server import serve
-from src.dashboard import lore_index
-from src.dashboard.lore_index import (
+from src.dashboard.lore import index as lore_index
+from src.dashboard.lore.index import (
     LORE_BIBLE_REL,
     SQUAD2_DOC_REL,
     WORLD_MAP_REL,
@@ -234,7 +234,8 @@ class LoudFailureTests(unittest.TestCase):
     def test_duplicate_display_name_fails(self) -> None:
         # #322: the cast sheet showed the Cord-Bound Bailiff twice.
         from unittest import mock
-        from src.dashboard import lore_index, lore_portraits
+        from src.dashboard.lore import index as lore_index
+        from src.dashboard.lore import portraits as lore_portraits
         dup = ("bailiff_twin", "Cord-Bound Bailiff", "figure", None, None, None, None, "doc")
         portraits = dict(lore_portraits.PORTRAITS)
         portraits["bailiff_twin"] = portraits["cord_bound_bailiff"]
@@ -244,7 +245,7 @@ class LoudFailureTests(unittest.TestCase):
                 lore_index.build_index(repo_root())
 
     def test_bailiff_is_one_entity_with_alias(self) -> None:
-        from src.dashboard import lore_index
+        from src.dashboard.lore import index as lore_index
         index = lore_index.build_index(repo_root())
         rows = [c for c in index["characters"] if c["name"] == "Cord-Bound Bailiff"]
         self.assertEqual([c["id"] for c in rows], ["cord_bound_bailiff"])

@@ -13,8 +13,8 @@ from unittest.mock import patch
 
 from src.artlab.accounts import bootstrap_overseer
 from src.artlab.server import serve
-from src.dashboard import research_journals as rj
-from src.dashboard import research_runs as rr
+from src.dashboard.research import journals as rj
+from src.dashboard.research import runs as rr
 
 from _research_util import JOURNAL, PNG, RunsBase, _dead_port, _FakeComfy, _patch_journal_repo
 

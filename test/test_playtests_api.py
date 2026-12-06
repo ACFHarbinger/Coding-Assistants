@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 from src.artlab.jobs import JobError
-from src.dashboard import api, playtests
+from src.dashboard import api
+from src.dashboard.playtests import routes as playtests
 
 S = "a" * 32
 M = "b" * 12

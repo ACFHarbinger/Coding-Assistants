@@ -1,6 +1,6 @@
 """Property tests for the dashboard task validators and normalisers (roadmap L3).
 
-Written from the documented behaviour of ``src.dashboard.tasks``: ``validate_link`` accepts
+Written from the documented behaviour of ``src.dashboard.overseer.tasks``: ``validate_link`` accepts
 only in-app hash routes, ``_clip`` strips and bounds text, ``parse_item`` / ``link_from_items``
 turn ``worktree:path`` items into a Review deep link, and ``update`` only ever moves a task
 along the status table. The store is a temp dir (``ROGUE_PLAY_DATA``) set by the folder's
@@ -17,7 +17,7 @@ from hypothesis import given, strategies as st  # noqa: E402
 from urllib.parse import parse_qs  # noqa: E402
 
 from src.artlab.jobs import JobError  # noqa: E402
-from src.dashboard import tasks  # noqa: E402
+from src.dashboard.overseer import tasks
 
 _ALNUM = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 _TREE = st.text(alphabet=_ALNUM + "._-", min_size=1, max_size=20).filter(lambda s: s[0] in _ALNUM)

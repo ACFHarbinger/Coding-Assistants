@@ -19,7 +19,7 @@ from unittest.mock import patch
 
 from src.artlab.accounts import accounts_initialized, bootstrap_overseer
 from src.artlab.server import DashboardHTTPServer, _host_allowed, serve
-from src.dashboard import tasks
+from src.dashboard.overseer import tasks
 
 EVIL = "https://evil.example"
 REFUSED = "cross-site request refused"

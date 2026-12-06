@@ -354,7 +354,7 @@ def _stream_zeros(c: Client, sid: str, declared: int, send: int, head: bytes = b
 
 
 def test_real_body_over_video_limit_is_413_and_leaves_nothing(env) -> None:
-    from src.dashboard import playtests_store as store
+    from src.dashboard.playtests import store
 
     c = env["c"]
     sid = _new(c)

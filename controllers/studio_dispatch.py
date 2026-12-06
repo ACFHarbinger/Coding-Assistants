@@ -32,19 +32,19 @@ def dispatch_jobs(args: argparse.Namespace) -> int:
 
 
 def dispatch_stats(args: argparse.Namespace) -> int:
-    from src.dashboard.stats import current_report
+    from src.dashboard.overseer.stats import current_report
 
     return _print_json(current_report())
 
 
 def dispatch_economy(args: argparse.Namespace) -> int:
-    from src.dashboard.economy import summary
+    from src.dashboard.overseer.economy import summary
 
     return _print_json(summary())
 
 
 def dispatch_networks(args: argparse.Namespace) -> int:
-    from src.dashboard.networks import network_plans
+    from src.dashboard.research.networks import network_plans
 
     return _print_json(network_plans())
 
@@ -65,7 +65,7 @@ def dispatch_workflows(args: argparse.Namespace) -> int:
 
 def dispatch_lore_index(args: argparse.Namespace) -> int:
     from src.artlab.jobs import repo_root
-    from src.dashboard import lore_index
+    from src.dashboard.lore import index as lore_index
 
     print(lore_index.dumps(
         lore_index.build_index(repo_root(), include_lines=not args.fixture)), end="")
@@ -74,14 +74,14 @@ def dispatch_lore_index(args: argparse.Namespace) -> int:
 
 def dispatch_lore_concordance(args: argparse.Namespace) -> int:
     from src.artlab.jobs import repo_root
-    from src.dashboard import lore_concordance
+    from src.dashboard.lore import concordance as lore_concordance
 
     return _print_json(lore_concordance.concordance(repo_root(), args.term), ensure_ascii=False)
 
 
 def dispatch_lore_open_questions(args: argparse.Namespace) -> int:
     from src.artlab.jobs import repo_root
-    from src.dashboard import lore_open_questions
+    from src.dashboard.lore import open_questions as lore_open_questions
 
     argv = ["--repo", str(repo_root())]
     if args.json:
@@ -93,38 +93,38 @@ def dispatch_lore_open_questions(args: argparse.Namespace) -> int:
 
 def dispatch_lore_decisions(args: argparse.Namespace) -> int:
     from src.artlab.jobs import repo_root
-    from src.dashboard import lore_decisions
+    from src.dashboard.lore import decisions as lore_decisions
 
     return _print_json(lore_decisions.decisions(repo_root()), ensure_ascii=False, sort_keys=True)
 
 
 def dispatch_docs_links(args: argparse.Namespace) -> int:
     from src.artlab.jobs import repo_root
-    from src.dashboard import docs_links
+    from src.dashboard.files import docs_links
 
     return docs_links.run(repo_root(), as_json=args.json, strict=args.strict)
 
 
 def dispatch_research_journals(args: argparse.Namespace) -> int:
-    from src.dashboard import research_journals
+    from src.dashboard.research import journals as research_journals
 
     return research_journals.run_cli(args)
 
 
 def dispatch_research_runs(args: argparse.Namespace) -> int:
-    from src.dashboard import research_runs
+    from src.dashboard.research import runs as research_runs
 
     return research_runs.run_cli(args)
 
 
 def dispatch_task(args: argparse.Namespace) -> int:
-    from src.dashboard import tasks
+    from src.dashboard.overseer import tasks
 
     return tasks.run_cli(args)
 
 
 def dispatch_meta(args: argparse.Namespace) -> int:
-    from src.dashboard import meta
+    from src.dashboard.review import meta
 
     return meta.run_cli(args)
 

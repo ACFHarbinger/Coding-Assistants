@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 from src.artlab.jobs import JobError
-from src.dashboard import playtests_store as store
+from src.dashboard.playtests import store
 
 from _playtests_util import HAVE_FFMPEG, SAMPLE_JSONL, jsonl_lines, make_png, make_video
 

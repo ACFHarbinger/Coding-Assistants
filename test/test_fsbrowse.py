@@ -14,7 +14,7 @@ from unittest import mock
 
 from src.artlab.accounts import bootstrap_overseer, save_account
 from src.artlab.server import serve
-from src.dashboard import fsbrowse
+from src.dashboard.files import fsbrowse
 
 
 class FsBrowseTests(unittest.TestCase):

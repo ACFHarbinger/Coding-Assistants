@@ -9,7 +9,8 @@ import unittest
 from pathlib import Path
 
 from src.artlab.jobs import JobError
-from src.dashboard import api, hpo_studies
+from src.dashboard import api
+from src.dashboard.research import hpo_studies
 
 _PNG = b"\x89PNG\r\n\x1a\nfake"
 

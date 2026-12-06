@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.artlab.jobs import JobError
-from src.dashboard import notes, tasks
+from src.dashboard.overseer import notes, tasks
 from src.main import main
 
 NOTE = """# Plan

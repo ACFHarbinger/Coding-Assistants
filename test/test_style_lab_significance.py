@@ -26,7 +26,7 @@ if str(REPO) not in sys.path:
 from harness.src.style_lab import exp
 from harness.src.style_lab import significance as sg
 from harness.src.style_lab import suite_consistency as sc
-from src.dashboard import research_runs as rr
+from src.dashboard.research import runs as rr
 
 SHOTS = ("dev1_cap", "dev2_bucket", "dev3_gym", "dev4_behind", "dev5_cheer_stand",
          "dev6_cheer_shock", "dev7_bikini_up", "dev8_closeup")

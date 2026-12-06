@@ -8,7 +8,7 @@ from pathlib import Path
 
 from src.core import fsm_diagram
 from src.core.fsm import Machine
-from src.dashboard.tasks import TASK_MACHINE
+from src.dashboard.overseer.tasks import TASK_MACHINE
 
 DOC = Path(__file__).resolve().parents[2] / "docs" / "planning" / "state-machines.md"
 BEGIN = "<!-- fsm-diagram:begin TASK_MACHINE -->"

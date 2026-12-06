@@ -23,8 +23,8 @@ from unittest.mock import patch
 from src.artlab.accounts import bootstrap_overseer
 from src.artlab.jobs import repo_root
 from src.artlab.server import serve
-from src.dashboard import lore_portraits
-from src.dashboard.lore_index import LoreIndexError
+from src.dashboard.lore import portraits as lore_portraits
+from src.dashboard.lore.index import LoreIndexError
 
 REPO = Path(__file__).resolve().parents[2]
 

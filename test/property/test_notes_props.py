@@ -1,4 +1,4 @@
-"""Property tests for the note (ask-block) validators in ``src.dashboard.notes`` (roadmap L3).
+"""Property tests for the note (ask-block) validators in ``src.dashboard.overseer.notes`` (roadmap L3).
 
 Documented behaviour: a question id is lowercase letters, digits, ``-`` or ``_`` (max 40,
 starting with a letter or digit); answers are validated per question type and the stored
@@ -17,7 +17,7 @@ pytest.importorskip("hypothesis")
 from hypothesis import given, strategies as st  # noqa: E402
 
 from src.artlab.jobs import JobError  # noqa: E402
-from src.dashboard import notes  # noqa: E402
+from src.dashboard.overseer import notes
 
 
 def _fence(payload) -> str:

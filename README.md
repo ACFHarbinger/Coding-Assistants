@@ -51,7 +51,7 @@ The selection is overseer-only once accounts exist, is kept in memory and under
 take an exclusive lock and replace the file atomically, so the CLI and the API
 can share the store. The dashboard server does not need to be running for an agent
 to file a task. The store is shared across worktrees (`$ROGUE_PLAY_DATA`). If a
-worktree does not yet contain `control/src/dashboard/tasks.py`, run the CLI with
+worktree does not yet contain `control/src/dashboard/overseer/tasks.py`, run the CLI with
 `PYTHONPATH` pointed at the main checkout's `control/` directory.
 
 ```bash

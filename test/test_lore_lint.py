@@ -14,8 +14,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.dashboard import lore_lint, lore_portraits, lore_sync
-from src.dashboard.lore_index import LORE_BIBLE_REL, WORLD_MAP_REL, LoreIndexError, build_index
+from src.dashboard.lore import lint as lore_lint
+from src.dashboard.lore import portraits as lore_portraits
+from src.dashboard.lore import sync as lore_sync
+from src.dashboard.lore.index import LORE_BIBLE_REL, WORLD_MAP_REL, LoreIndexError, build_index
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -271,7 +273,7 @@ class RetiredNameLeakTests(unittest.TestCase):
     def test_live_repo_has_zero_unallowlisted_leaks(self):
         # The live allowlist covers today's deliberate mentions; the live lint
         # must stay green (rule fires only on NEW leaks).
-        from src.dashboard.lore_index import build_index
+        from src.dashboard.lore.index import build_index
         index = build_index(REPO)
         findings = lore_lint._check_retired_name_leaks(REPO, index)
         self.assertEqual(findings, [])

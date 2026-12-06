@@ -40,7 +40,7 @@ def _static(path: str) -> tuple[bytes, str] | None:
     if path in ("/", "/studio"):
         return _STUDIO.read_bytes(), "text/html; charset=utf-8"
     if path == "/benchlab" or path.startswith("/benchlab/"):  # Bench Lab web panel (static, no data)
-        from src.dashboard import bench_static
+        from src.dashboard.bench import static as bench_static
         return bench_static.static(path)
     return None
 

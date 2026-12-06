@@ -154,7 +154,7 @@ class JournalPairTests(unittest.TestCase):
         control = REPO / "control"
         if str(control) not in sys.path:
             sys.path.insert(0, str(control))
-        from src.dashboard import research_journals as rj
+        from src.dashboard.research import journals as rj
 
         parsed = rj.parse_text(JOURNAL_SNIPPET)
         self.assertEqual(parsed["errors"], [])
