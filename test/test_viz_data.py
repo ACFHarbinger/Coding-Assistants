@@ -82,7 +82,7 @@ def roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path]:
     monkeypatch.setenv("ROGUE_PLAY_RESEARCH_RUNS", str(paths["runs"]))
     monkeypatch.setenv("ROGUE_PLAY_PLAYTESTS_DIR", str(paths["playtests"]))
     monkeypatch.setenv("ROGUE_PLAY_LAUNCHER_LOG", str(paths["data"] / "dashboard" / "launcher.jsonl"))
-    monkeypatch.setattr(viz_data, "repo_root", lambda: paths["repo"])
+    monkeypatch.setattr(viz_data.sources, "repo_root", lambda: paths["repo"])
     viz_data._BUS_CACHE.clear()
     return paths
 

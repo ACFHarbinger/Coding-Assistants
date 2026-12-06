@@ -9,8 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
     "pyproject.toml",
     "src/main.py",
-    "src/artlab/server.py",
-    "src/dashboard/api.py",
+    "src/artlab/server/__init__.py",
+    "src/dashboard/api/__init__.py",
     "benchmark/bench_stats.py",
     "config/default.yaml",
     "test",

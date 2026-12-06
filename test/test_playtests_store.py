@@ -215,7 +215,7 @@ def test_image_guards(tmp_path: Path) -> None:
 
 def test_oversize_image(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     sid = _sess()["id"]
-    monkeypatch.setattr(store, "IMAGE_MAX", 1024)
+    monkeypatch.setattr(store.media, "IMAGE_MAX", 1024)
     big = _png_bytes(tmp_path) + b"\0" * 2048
     _expect(413, _upload, sid, tmp_path, big, "big.png")
     assert store.get_session(sid)["media"] == []
@@ -307,7 +307,7 @@ def test_telemetry_guards(tmp_path: Path) -> None:
 
 def test_telemetry_size_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     sid = _sess()["id"]
-    monkeypatch.setattr(store, "TELEMETRY_MAX", 100)
+    monkeypatch.setattr(store.media, "TELEMETRY_MAX", 100)
     p = tmp_path / "big.part"
     p.write_bytes(b'{"event": "a"}\n' * 20)
     _expect(413, store.add_telemetry, sid, p, "big.jsonl")
@@ -470,8 +470,8 @@ def test_slow_probe_does_not_hold_store_lock(tmp_path: Path, monkeypatch: pytest
         assert release.wait(10)
         return 2.0
 
-    monkeypatch.setattr(store, "_probe_duration", slow_probe)
-    monkeypatch.setattr(store, "_thumbnail", lambda video, out, duration: out.write_bytes(b"jpg") and True)
+    monkeypatch.setattr(store.media, "_probe_duration", slow_probe)
+    monkeypatch.setattr(store.media, "_thumbnail", lambda video, out, duration: out.write_bytes(b"jpg") and True)
     src = _fake_mp4(tmp_path / "up.part")
     result: dict = {}
     worker = threading.Thread(target=lambda: result.update(item=store.add_media(sid, src, "c.mp4", None, None)))
@@ -503,26 +503,26 @@ def test_slow_probe_does_not_hold_store_lock(tmp_path: Path, monkeypatch: pytest
 
 def test_failed_probe_or_save_leaves_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     sid = _sess(tester="t1", prototype="PA")["id"]
-    monkeypatch.setattr(store, "_probe_duration", lambda _p: 3.0)
-    monkeypatch.setattr(store, "_thumbnail", lambda video, out, duration: out.write_bytes(b"jpg") and True)
+    monkeypatch.setattr(store.media, "_probe_duration", lambda _p: 3.0)
+    monkeypatch.setattr(store.media, "_thumbnail", lambda video, out, duration: out.write_bytes(b"jpg") and True)
     src = _fake_mp4(tmp_path / "a.part")
 
     def boom(_session):
         raise OSError("disk full")
 
     real_save = store._save
-    monkeypatch.setattr(store, "_save", boom)
+    monkeypatch.setattr(store.media, "_save", boom)
     with pytest.raises(OSError):
         store.add_media(sid, src, "c.mp4", None, None)
     media = store.root() / sid / "media"
     assert not media.exists() or list(media.iterdir()) == []
     assert list(tmp_path.glob("a.part.thumb.jpg")) == []
-    monkeypatch.setattr(store, "_save", real_save)
+    monkeypatch.setattr(store.media, "_save", real_save)
     assert store.get_session(sid)["media"] == []
 
     # probe failure and too-long video: no thumbnail temp is left, no media recorded
     src2 = _fake_mp4(tmp_path / "b.part")
-    monkeypatch.setattr(store, "_probe_duration", lambda _p: store.VIDEO_SECONDS_MAX + 1)
+    monkeypatch.setattr(store.media, "_probe_duration", lambda _p: store.VIDEO_SECONDS_MAX + 1)
     assert _expect(413, store.add_media, sid, src2, "c.mp4", None, None)
     assert list(tmp_path.glob("*.thumb.jpg")) == []
 
@@ -534,8 +534,8 @@ def test_session_deleted_during_probe_cleans_thumbnail(tmp_path: Path, monkeypat
         store.delete_session(sid)
         return 1.0
 
-    monkeypatch.setattr(store, "_probe_duration", probe_then_delete)
-    monkeypatch.setattr(store, "_thumbnail", lambda video, out, duration: out.write_bytes(b"jpg") and True)
+    monkeypatch.setattr(store.media, "_probe_duration", probe_then_delete)
+    monkeypatch.setattr(store.media, "_thumbnail", lambda video, out, duration: out.write_bytes(b"jpg") and True)
     src = _fake_mp4(tmp_path / "c.part")
     assert _expect(404, store.add_media, sid, src, "c.mp4", None, None)
     assert list(tmp_path.glob("c.part.thumb.jpg")) == []

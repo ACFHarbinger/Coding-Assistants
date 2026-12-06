@@ -213,13 +213,13 @@ class PreviewTests(ServerCase):
             p.write_bytes(b"x" * 10)
             os.utime(p, (1000 + i, 1000 + i))
             files.append(p)
-        with mock.patch.object(extract_dashboard, "_PREVIEW_KEEP", 3):
+        with mock.patch.object(extract_dashboard.previews, "_PREVIEW_KEEP", 3):
             extract_dashboard._evict_previews(files[0])  # oldest is the one being built
         left = sorted(p.name for p in d.glob("*.ogv"))
         self.assertIn(files[0].name, left)
         self.assertEqual({p.name for p in files[5:]} - set(left), set())
         self.assertLessEqual(len(left), 4)
-        with mock.patch.object(extract_dashboard, "_PREVIEW_MAX_BYTES", 25):
+        with mock.patch.object(extract_dashboard.previews, "_PREVIEW_MAX_BYTES", 25):
             extract_dashboard._evict_previews(files[7])
         self.assertLessEqual(sum(p.stat().st_size for p in d.glob("*.ogv")), 30)
         self.assertTrue(files[7].exists())

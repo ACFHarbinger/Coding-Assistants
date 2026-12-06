@@ -238,7 +238,7 @@ class LoudFailureTests(unittest.TestCase):
         dup = ("bailiff_twin", "Cord-Bound Bailiff", "figure", None, None, None, None, "doc")
         portraits = dict(lore_portraits.PORTRAITS)
         portraits["bailiff_twin"] = portraits["cord_bound_bailiff"]
-        with mock.patch.object(lore_index, "_CHARACTERS", lore_index._CHARACTERS + (dup,)), \
+        with mock.patch.object(lore_index.parse, "_CHARACTERS", lore_index._CHARACTERS + (dup,)), \
                 mock.patch.object(lore_portraits, "PORTRAITS", portraits):
             with self.assertRaisesRegex(LoreIndexError, "duplicate display name"):
                 lore_index.build_index(repo_root())

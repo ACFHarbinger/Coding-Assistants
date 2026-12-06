@@ -107,7 +107,7 @@ class LoreConcordanceTests(unittest.TestCase):
                           return_value=self.index) as indexed:
             first = lore_concordance.concordance(self.repo, "Grand Arbiter Thalassa")
             self.assertEqual(len(first["entities"][0]["occurrences"]), 1)
-            with patch.object(api, "repo_root", return_value=self.repo):
+            with patch.object(api.dispatch, "repo_root", return_value=self.repo):
                 self.assertTrue(api.claims("GET", "/lore/concordance"))
                 self.assertFalse(api.claims("POST", "/lore/concordance"))
                 status, report, _ = api.handle(

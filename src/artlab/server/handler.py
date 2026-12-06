@@ -1,15 +1,13 @@
-"""Loopback HTTP dashboard for queue, edit, and human keep or reject."""
+"""HTTP request handler for the art lab and dashboard.
+
+Part of :mod:`src.artlab.server` (split from one module; the package re-exports every name)."""
 
 from __future__ import annotations
 
-import argparse
 import json
-import math
 import re
-import threading
 import uuid
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
+from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
 from src.artlab.accounts import (
@@ -35,89 +33,14 @@ from src.artlab.jobs import (
 )
 from src.artlab.presets import describe_presets
 from src.artlab.settings_routes import handle as settings_handle
-from src.config import allowed as config_allowed
 from src.dashboard.api import claims as dashboard_claims
 from src.dashboard.api import handle as dashboard_handle
 from src.dashboard.api import query_map
-from src.pipeline.catalog_bridge import CatalogBridge
 from src.pipeline.catalog_routes import handle as catalog_handle
 from src.pipeline.store import CONFIRM_KINDS, KIND_ALIASES, OVERSEER_KINDS
-from src.pipeline.supervisor import Supervisor
 from src.pipeline.training_routes import handle as training_handle
 
-_STUDIO = Path(__file__).with_name("studio.html")
-_HOST_HEADER = re.compile(r"(127\.0\.0\.1|localhost|\[::1\])(?::(\d{1,5}))?\Z")
-_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
-_JOB_PATH = re.compile(r"^/jobs/([a-f0-9]{32})(?:/(image|edit|undo|decision|comfy))?$")
-_PIPELINE_PATH = re.compile(
-    r"^/jobs/pipeline(?:/([a-f0-9]{32})(/(?:cancel|heartbeat))?)?$"
-)
-_JSON_LIMIT = 65_536
-_ANNOTATIONS_LIMIT = 1_048_576  # MAX_ITEMS=2000 fits easily inside 1 MiB
-_IMAGE_LIMIT = 32 * 1024 * 1024
-_LOOPBACK = {"127.0.0.1", "localhost", "::1"}
-
-
-def _sanitize_json(value):
-    """Replace non-finite floats (NaN/Inf) with None so responses are strict RFC 8259 JSON."""
-    if isinstance(value, float):
-        return value if math.isfinite(value) else None
-    if isinstance(value, dict):
-        return {k: _sanitize_json(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_sanitize_json(v) for v in value]
-    return value
-
-
-def _static(path: str) -> tuple[bytes, str] | None:
-    # The retired web dashboard (dashboard/dist) used to be served here; the
-    # native Qt dashboard (dashboard/) talks to this API directly, so only the bundled
-    # studio page is served. (#236)
-    if path in ("/", "/studio"):
-        return _STUDIO.read_bytes(), "text/html; charset=utf-8"
-    if path == "/benchlab" or path.startswith("/benchlab/"):  # Bench Lab web panel (static, no data)
-        from src.dashboard import bench_static
-        return bench_static.static(path)
-    return None
-
-
-_PREVIEW_FILE = re.compile(r"/extract/preview/([a-f0-9]{32})\.(mp4|ogv)")
-
-
-def _host_allowed(server, host: str) -> bool:
-    """DNS-rebinding defence: a loopback server answers only to a loopback name on its own port.
-
-    A page that rebinds its own name to 127.0.0.1 still sends that name in Host. An
-    ``ssh-forwarded`` session is reached through a local port the server cannot know, so only
-    the name is checked there. A server bound to a non-loopback address is not checked.
-    """
-    bound_host, bound_port = server.server_address[:2]
-    if bound_host not in _LOOPBACK or host in getattr(server, "allowed_hosts", ()):
-        return True
-    match = _HOST_HEADER.fullmatch(host)
-    if match is None:
-        return False
-    if getattr(server, "session_kind", "loopback") == "ssh-forwarded":
-        return True
-    return int(match.group(2) or 80) == bound_port
-
-
-def _same_origin_write(server, headers, host: str) -> bool:
-    """False for a state-changing request that a page on another origin made the browser send.
-
-    A browser names the page in Origin on every cross-origin write (Referer and Sec-Fetch-Site
-    are the fallbacks), and a text/plain POST needs no preflight. The desktop app, the CLI and
-    the job workers send none of the three.
-    """
-    source = headers.get("Origin", "").strip().lower()
-    if not source and headers.get("Referer"):
-        referer = urlparse(headers.get("Referer", "").strip().lower())
-        source = f"{referer.scheme}://{referer.netloc}"
-    if source:
-        own = {f"http://{host}"} if host else {f"http://{name}:{server.server_address[1]}"
-                                                for name in ("127.0.0.1", "localhost", "[::1]")}
-        return source in own or source in getattr(server, "allowed_origins", ())
-    return headers.get("Sec-Fetch-Site", "same-origin").strip().lower() in {"same-origin", "none"}
+from .security import _JSON_LIMIT
 
 
 class ArtLabHandler(BaseHTTPRequestHandler):
@@ -580,62 +503,16 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-class DashboardHTTPServer(ThreadingHTTPServer):
-    def __init__(self, address, *, supervisor=None, cpu_job_cap=2, catalog_bridge=None):
-        super().__init__(address, ArtLabHandler)
-        try:
-            self.allowed_origins = config_allowed("allowed_origins")
-            self.allowed_hosts = config_allowed("allowed_hosts")
-            self.supervisor = supervisor or Supervisor(cpu_job_cap=cpu_job_cap)
-            host, port = self.server_address[:2]
-            self.supervisor.control_url = f"http://{host}:{port}"
-            self.catalog_bridge = catalog_bridge or CatalogBridge(database=self.supervisor.store.path)
-            self.supervisor.start()
-        except BaseException:
-            super().server_close()
-            raise
-
-    def server_close(self) -> None:
-        # Safe when __init__ failed before these existed (e.g. the port was already in use).
-        if getattr(self, "catalog_bridge", None) is not None:
-            self.catalog_bridge.close()
-        if getattr(self, "supervisor", None) is not None:
-            self.supervisor.close()
-        super().server_close()
-
-
-def serve(host: str = "127.0.0.1", port: int = 8877, *,
-          session_kind: str = "loopback", supervisor=None, cpu_job_cap: int = 2,
-          catalog_bridge=None) -> ThreadingHTTPServer:
-    if host not in _LOOPBACK:
-        raise SystemExit("art dashboard binds to loopback only")
-    if session_kind not in {"loopback", "ssh-forwarded"}:
-        raise ValueError("invalid session kind")
-    server = DashboardHTTPServer((host, port), supervisor=supervisor, cpu_job_cap=cpu_job_cap,
-                            catalog_bridge=catalog_bridge)
-    server.session_kind = session_kind
-    thread = threading.Thread(target=server.serve_forever, name="artlab", daemon=True)
-    thread.start()
-    return server
-
-
-def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Serve the Rogue Play art dashboard on loopback.")
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8877)
-    parser.add_argument("--cpu-job-cap", type=int, default=2)
-    parser.add_argument("--session-kind", choices=("loopback", "ssh-forwarded"),
-                        default="loopback", help="operator-declared transport; not inferred from headers")
-    args = parser.parse_args(argv)
-    if args.host not in _LOOPBACK:
-        raise SystemExit("art dashboard binds to loopback only")
-    server = DashboardHTTPServer((args.host, args.port), cpu_job_cap=args.cpu_job_cap)
-    server.session_kind = args.session_kind
-    bound_host, bound_port = server.server_address[:2]
-    print(f"art dashboard http://{bound_host}:{bound_port}/", flush=True)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("art dashboard stopped", flush=True)
-    finally:
-        server.server_close()
+# Sibling imports come last so the modules can import each other in any order.
+from .security import (
+    _ANNOTATIONS_LIMIT,
+    _IMAGE_LIMIT,
+    _JOB_PATH,
+    _PIPELINE_PATH,
+    _PREVIEW_FILE,
+    _SAFE_METHODS,
+    _host_allowed,
+    _same_origin_write,
+    _sanitize_json,
+    _static,
+)

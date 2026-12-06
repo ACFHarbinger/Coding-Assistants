@@ -1,4 +1,4 @@
-"""Tests for Workbench L2 launch & monitor (control/src/dashboard/workbench_runs.py).
+"""Tests for Workbench L2 launch & monitor (control/src/dashboard/workbench_runs/).
 
 Uses a fake child script, tmp workbench root, tmp GPU lock file and tmp bus file:
 never touches real GPUs, ComfyUI, or the real agent bus.
@@ -209,7 +209,7 @@ class WorkbenchRunsTests(unittest.TestCase):
         self.assertTrue(api.claims("POST", "/workbench/runs/0123456789abcdef/stop"))
         self.assertFalse(api.claims("DELETE", "/workbench/runs"))
 
-        with patch.object(wb, "_DEFAULT_MANAGER", self.mgr):
+        with patch.object(wb.manager, "_DEFAULT_MANAGER", self.mgr):
             code, created, _ = api.handle(
                 "POST", "/workbench/runs", {}, {"kind": "solver", "name": "api_run", "gpu": False}, b"", None
             )

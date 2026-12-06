@@ -477,7 +477,7 @@ class JournalAppendGuardTests(unittest.TestCase):
                 "Find a recipe.\n", "Find a recipe.\nAnd write it down.\n"), encoding="utf-8")
             return found
 
-        with patch.object(rj, "_find", side_effect=find_then_concurrent_edit):
+        with patch.object(rj.write, "_find", side_effect=find_then_concurrent_edit):
             out = call("review-line", payload, self.repo)
         self.assertIn("And write it down.", self.path.read_text(encoding="utf-8"))
         self.assertEqual(rj.get_journal("review-line", self.repo)["errors"], [])

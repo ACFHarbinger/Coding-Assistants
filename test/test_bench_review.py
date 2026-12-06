@@ -36,7 +36,7 @@ class BenchReviewTests(unittest.TestCase):
         self._write_run("child_run", 20, 0.74, 0.65, [("dev1_cap_s101.png", 0.70), ("dev2_bucket_s101.png", 0.61)])
         (self.root / "child_run" / "sheet_1.png").write_bytes(PNG)
         (self.root / "child_run" / "summary.json").write_text(json.dumps({"base": "base_run"}), encoding="utf-8")
-        self.patch = patch("src.dashboard.research_runs.runs_root", return_value=self.root)
+        self.patch = patch.dict(os.environ, {"ROGUE_PLAY_RESEARCH_RUNS": str(self.root)})
         self.patch.start()
 
     def tearDown(self):

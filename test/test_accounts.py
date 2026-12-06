@@ -179,7 +179,7 @@ class AccountTests(unittest.TestCase):
         })
         self.assertEqual(status, 201)
         job = json.loads(raw)["id"]
-        with patch("src.artlab.server.image_bytes", return_value=b"png"):
+        with patch("src.artlab.server.handler.image_bytes", return_value=b"png"):
             status, headers, raw = self.call(f"/jobs/{job}/image", self.partner)
         self.assertEqual(status, 200)
         self.assertEqual(headers["Cache-Control"], "no-store")

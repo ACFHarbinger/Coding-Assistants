@@ -169,7 +169,7 @@ class ExtractRouteTests(unittest.TestCase):
 
     def test_probe_route_with_mocked_cli(self):
         fake = mock.Mock(return_value={"available": True, "echo": ["probe", "/tmp/x.mp4"]})
-        with mock.patch.object(extract_dashboard, "_cli", fake):
+        with mock.patch.object(extract_dashboard.frames, "_cli", fake):
             video = self.root / "clip.mp4"
             video.write_bytes(b"x")
             status, info = self.call("POST", "/extract/probe", {"source": str(video)}, token=self.overseer)

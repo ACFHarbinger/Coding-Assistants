@@ -336,7 +336,7 @@ class LaunchTests(BenchBase):
         def command(job):
             return [*bench_launch.command(job), "--dry-run"]
 
-        with patch.object(rr, "style_python", return_value=sys.executable):
+        with patch.object(rr.run_launcher, "style_python", return_value=sys.executable):
             launcher = rr.RunLauncher(command=command, health=lambda: True, lock_path=lambda: self.tmp / "lab" / "gpu.lock")
             job = launcher.submit({"kind": "benchmark", "name": "dry", "config": "cfg_a", "base": "_agent_claude_bench_base"})
             done = launcher.wait(job["id"], timeout=120)

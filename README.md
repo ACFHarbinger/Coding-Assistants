@@ -178,7 +178,7 @@ once the client can attach the header (or when a partner needs access).
 ### Request gate
 
 Every request passes two checks before any route runs (`_host_allowed` and
-`_same_origin_write` in `src/artlab/server.py`):
+`_same_origin_write` in `src/artlab/server/`):
 
 - **Host.** A request whose `Host` header is not `127.0.0.1`, `localhost` or `[::1]`
   on the listening port gets `403 host not allowed`. This stops a web page that

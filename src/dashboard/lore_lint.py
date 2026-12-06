@@ -1,6 +1,6 @@
 """Lore lint for the atlas (#262, Mistral Cross half of lane A).
 
-Consumes Kimi Cross's ``build_index(repo)`` (``control/src/dashboard/lore_index.py``)
+Consumes Kimi Cross's ``build_index(repo)`` (``control/src/dashboard/lore_index/``)
 and adds the repo-hygiene checks the issue lists:
 
 - index build failure (broken §7 mermaid fence, renamed section header,

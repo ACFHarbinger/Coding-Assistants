@@ -137,7 +137,7 @@ class ParityTests(unittest.TestCase):
             Path(args[args.index("--out") + 1]).write_bytes(b"\xff\xd8thumb")
             return {}
 
-        with mock.patch.object(extract_dashboard, "_cli", fake_cli):
+        with mock.patch.object(extract_dashboard.frames, "_cli", fake_cli):
             status, body, headers = self.req("GET", self.frame_path(self.img, 240), raw=True)
             self.assertEqual((status, body, headers["Content-Type"]), (200, b"\xff\xd8thumb", "image/jpeg"))
             self.assertEqual(self.req("GET", self.frame_path(self.img, 240), raw=True)[0], 200)
@@ -225,7 +225,7 @@ class ParityTests(unittest.TestCase):
             Path(args[args.index("--out") + 1]).write_bytes(b"\xff\xd8\xff\xc0\x00\x0b\x08\x00\x20\x00\x40\x01\x01\x11\x00\xff\xd9")
             return {}
 
-        with mock.patch.object(extract_dashboard, "_cli", fake_cli):
+        with mock.patch.object(extract_dashboard.frames, "_cli", fake_cli):
             body = self.req("POST", "/extract/still", {"source": str(clip), "t_ms": 300000})[1]
             self.req("POST", "/extract/still", {"source": str(clip), "t_ms": 300000})
         self.assertEqual(len(calls), 1)

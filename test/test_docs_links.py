@@ -135,7 +135,7 @@ class DocsLinkTests(unittest.TestCase):
         def get(query):
             return api.handle("GET", "/lore/docs-links", query, None, b"", None)
 
-        with patch.object(api, "repo_root", return_value=self.repo):
+        with patch.object(api.dispatch, "repo_root", return_value=self.repo):
             self.assertTrue(api.claims("GET", "/lore/docs-links"))
             self.assertFalse(api.claims("POST", "/lore/docs-links"))
             status, result, content_type = get({})
@@ -158,7 +158,7 @@ class DocsLinkTests(unittest.TestCase):
                    "[Missing](missing.md#anchor)\n[Empty](../empty.md#section)\n")
         self.write("docs/target.md", "# Combat Tactics\n## Map Navigation\n")
         self.write("docs/empty.md", "No headings here.\n")
-        with patch.object(api, "repo_root", return_value=self.repo):
+        with patch.object(api.dispatch, "repo_root", return_value=self.repo):
             code, report, _ = api.handle(
                 "GET", "/lore/docs-links", {"scope": ["design"]}, None, b"", None)
         self.assertEqual(code, 200)
