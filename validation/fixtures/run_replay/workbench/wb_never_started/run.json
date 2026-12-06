@@ -1,0 +1,12 @@
+{
+ "kind": "solver",
+ "name": "synthetic",
+ "agent": "test",
+ "gpu": false,
+ "gpu_slot": null,
+ "started_at": null,
+ "pid": null,
+ "error": null,
+ "id": "dddddddddddddddd",
+ "status": "cancelled"
+}

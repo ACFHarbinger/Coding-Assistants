@@ -1,0 +1,13 @@
+{
+ "kind": "solver",
+ "name": "synthetic",
+ "agent": "test",
+ "gpu": false,
+ "gpu_slot": null,
+ "started_at": "2026-01-01T00:00:00Z",
+ "pid": 123,
+ "error": "exit code 1",
+ "id": "bbbbbbbbbbbbbbbb",
+ "status": "failed",
+ "returncode": 1
+}
