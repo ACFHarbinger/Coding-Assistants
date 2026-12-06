@@ -1,7 +1,7 @@
 """Read-only ``GET /bus/claims`` and ``GET /bus/feed``: claims plus the recent post feed.
 
-The parsing lives in ``tools/agent/bus_parse.py`` (also used by the ``bus.py`` CLI); it is loaded by
-path so ``control`` does not need ``tools/`` on ``sys.path``. The bus file is only ever read, never
+The parsing lives in ``ci/agent/bus_parse.py`` (also used by the ``bus.py`` CLI); it is loaded by
+path so ``control`` does not need ``ci/`` on ``sys.path``. The bus file is only ever read, never
 written. Path: env ``ROGUE_PLAY_BUS``, else the main checkout's ``.agent/cache/AGENT_BUS.md`` (found
 through ``git rev-parse --git-common-dir``, so it works from any worktree). The response carries the
 file name only, never the absolute path.
@@ -18,7 +18,7 @@ from src.artlab.jobs import JobError
 
 JSON = "application/json; charset=utf-8"
 REPO_ROOT = Path(__file__).resolve().parents[3]
-_PARSER_PATH = REPO_ROOT / "tools" / "agent" / "bus_parse.py"
+_PARSER_PATH = REPO_ROOT / "ci" / "agent" / "bus_parse.py"
 _MODULE = "rp_bus_parse"
 
 
