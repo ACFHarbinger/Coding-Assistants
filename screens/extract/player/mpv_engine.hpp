@@ -64,7 +64,7 @@ struct MpvSnapshot {
 // Qt-free, thread-safe libmpv controller used by both `MpvWidget` (Qt 6 OpenGL
 // render API) and headless/live C++ integration tests (SW render API).
 //
-// Core invariants (docs/planning/native-dashboard-plan.md & #217):
+// Core invariants (docs/archive/planning/native-dashboard-plan.md & #217):
 //   - Opens the local source file directly: no proxy, no `/extract/preview`.
 //   - `hr-seek=yes`, `keep-open=yes`.
 //   - Seeking (`seek_absolute_ms`, `seek_relative_ms`, `frame_step`,

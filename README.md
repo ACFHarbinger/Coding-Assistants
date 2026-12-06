@@ -2,7 +2,7 @@
 
 Native C++17 / Qt 6 Widgets + libmpv desktop shell talking to the existing local
 Python control server (`http://127.0.0.1:8877`). See
-`docs/planning/native-dashboard-plan.md`.
+`docs/archive/planning/native-dashboard-plan.md`.
 
 ## Build prerequisites (Ubuntu/Debian)
 
