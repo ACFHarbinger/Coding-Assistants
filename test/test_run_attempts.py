@@ -18,7 +18,7 @@ from src.core.run_attempts import (
     RunAttempts,
 )
 
-DOC = Path(__file__).resolve().parents[2] / "docs" / "planning" / "run-attempt-machine.md"
+DOC = Path(__file__).resolve().parents[2] / "docs" / "planning" / "state-machines.md"
 OK = {"name": "checker", "passed": True}
 BAD = {"name": "checker", "passed": False}
 
@@ -75,7 +75,7 @@ class TableTests(Base):
         self.assertTrue(any("done must only move to invalidated" in p for p in problems))
 
     def test_diagram_doc_matches(self):
-        known = {"RUN_ATTEMPT_MACHINE": RUN_ATTEMPT_MACHINE}
+        known = {**fsm_diagram.machines(), "RUN_ATTEMPT_MACHINE": RUN_ATTEMPT_MACHINE}
         self.assertEqual(fsm_diagram.stale_blocks(DOC.read_text(encoding="utf-8"), known), [])
         stale = DOC.read_text(encoding="utf-8").replace("queued --> running", "queued --> done", 1)
         self.assertEqual(fsm_diagram.stale_blocks(stale, known), ["RUN_ATTEMPT_MACHINE"])

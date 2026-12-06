@@ -4,8 +4,8 @@ A doc embeds the block between ``<!-- fsm-diagram:begin NAME -->`` and
 ``<!-- fsm-diagram:end -->``; ``--check`` fails when it differs from the generated one and
 ``--write`` regenerates it. Run from ``control/``::
 
-    python -m src.core.fsm_diagram --check ../docs/planning/task-board-state-machine.md
-    python -m src.core.fsm_diagram --write ../docs/planning/task-board-state-machine.md
+    python -m src.core.fsm_diagram --check ../docs/planning/state-machines.md
+    python -m src.core.fsm_diagram --write ../docs/planning/state-machines.md
 """
 
 from __future__ import annotations
@@ -42,11 +42,13 @@ def render_block(machine: Machine) -> str:
 def machines() -> Mapping[str, Machine]:
     """Machines a doc may name; the name is the module-level constant's name."""
     from src.core.fsm import WORKBENCH_RUN_MACHINE
+    from src.core.run_attempts import RUN_ATTEMPT_MACHINE
     from src.dashboard.research_runs import LAUNCHER_FSM
     from src.dashboard.tasks import TASK_MACHINE
 
     return {"TASK_MACHINE": TASK_MACHINE, "LAUNCHER_FSM": LAUNCHER_FSM,
-            "WORKBENCH_RUN_MACHINE": WORKBENCH_RUN_MACHINE}
+            "WORKBENCH_RUN_MACHINE": WORKBENCH_RUN_MACHINE,
+            "RUN_ATTEMPT_MACHINE": RUN_ATTEMPT_MACHINE}
 
 
 def regenerate(text: str, known: Mapping[str, Machine] | None = None) -> str:

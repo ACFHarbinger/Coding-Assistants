@@ -10,7 +10,7 @@ from src.core import fsm_diagram
 from src.core.fsm import Machine
 from src.dashboard.tasks import TASK_MACHINE
 
-DOC = Path(__file__).resolve().parents[2] / "docs" / "planning" / "task-board-state-machine.md"
+DOC = Path(__file__).resolve().parents[2] / "docs" / "planning" / "state-machines.md"
 BEGIN = "<!-- fsm-diagram:begin TASK_MACHINE -->"
 END = "<!-- fsm-diagram:end -->"
 
@@ -43,10 +43,10 @@ class DocTests(unittest.TestCase):
         edited = Machine("task_board", states=TASK_MACHINE.states, initial="pending", terminal=(),
                          transitions={**TASK_MACHINE.transitions,
                                       "done": {"pending", "in_progress"}})
-        self.assertEqual(fsm_diagram.stale_blocks(text, {"TASK_MACHINE": edited}), ["TASK_MACHINE"])
-        fixed = fsm_diagram.regenerate(text, {"TASK_MACHINE": edited})
+        self.assertEqual(fsm_diagram.stale_blocks(text, {**fsm_diagram.machines(), "TASK_MACHINE": edited}), ["TASK_MACHINE"])
+        fixed = fsm_diagram.regenerate(text, {**fsm_diagram.machines(), "TASK_MACHINE": edited})
         self.assertNotEqual(fixed, text)
-        self.assertEqual(fsm_diagram.stale_blocks(fixed, {"TASK_MACHINE": edited}), [])
+        self.assertEqual(fsm_diagram.stale_blocks(fixed, {**fsm_diagram.machines(), "TASK_MACHINE": edited}), [])
 
     def test_hand_edited_block_is_stale(self):
         text = DOC.read_text(encoding="utf-8").replace("    done --> pending", "    done --> rejected")
