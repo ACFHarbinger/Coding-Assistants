@@ -6,6 +6,7 @@
 #include <QKeySequence>
 #include <QShortcut>
 #include <QSizePolicy>
+#include <QTabWidget>
 
 #include <algorithm>
 
@@ -20,7 +21,14 @@ namespace rp::dashboard::blind {
 BlindWidget::BlindWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
 
 void BlindWidget::build_ui() {
-  auto* layout = new QVBoxLayout(this);
+  auto* outer = new QVBoxLayout(this);
+  auto* tabs = new QTabWidget(this);
+  outer->addWidget(tabs);
+  auto* pair_page = new QWidget(tabs);
+  auto* layout = new QVBoxLayout(pair_page);
+  tabs->addTab(pair_page, "A/B pairs");
+  best_of_four_ = new BestOfFourWidget(tabs);
+  tabs->addTab(best_of_four_, "Best of 4");
   status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
   layout->addWidget(status_strip_);
   connect(status_strip_, &rp::dashboard::common::ScreenStatusStrip::retry_clicked, this,
@@ -265,7 +273,10 @@ QString BlindWidget::progress_text() const {
   return progress_label_ ? progress_label_->text() : QString();
 }
 
-void BlindWidget::set_api(ApiClient* api) { api_ = api; }
+void BlindWidget::set_api(ApiClient* api) {
+  api_ = api;
+  if (best_of_four_) best_of_four_->set_api(api);
+}
 
 void BlindWidget::reload_packs() {
   status_strip_->set_loading(QStringLiteral("Loading blind packs…"));
@@ -397,6 +408,7 @@ void BlindWidget::set_reveal(const Reveal& reveal) {
 }
 
 void BlindWidget::save(bool submit) {
+  (void)submit;
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   if (!api_ || pack_.empty()) return;
   const std::string reviewer = reviewer_edit_->text().trimmed().toStdString();
@@ -431,7 +443,7 @@ BlindScreen::BlindScreen(QWidget* parent) { widget_ = new BlindWidget(parent); }
 
 rp::dashboard::ScreenDescriptor BlindScreen::descriptor() const {
   return {"blind", "Blind", "Art Review",
-          "Blind A/B stitch comparison: pair picks, review drafts, reveal CSV"};
+          "Blind A/B comparisons and randomized best-of-4 pick sheets"};
 }
 
 void BlindScreen::attach(const rp::dashboard::ScreenContext& ctx) {

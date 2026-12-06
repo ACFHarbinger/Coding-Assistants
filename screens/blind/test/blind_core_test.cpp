@@ -5,6 +5,7 @@
 #include <string>
 
 #include "../blind_model.hpp"
+#include "../best_of_four_model.hpp"
 #include "../json_lite.hpp"
 
 using namespace rp::dashboard::blind;
@@ -72,6 +73,28 @@ int main() {
 
   expect(url_encode("a b&c") == "a%20b%26c", "url encode");
   expect(url_encode("ok-tag_1.0~") == "ok-tag_1.0~", "url encode safe");
+
+  expect(rp::dashboard::json_lite::parse(R"({
+    "sheet_id":"123e4567-e89b-12d3-a456-426614174000", "set_id":"set-a",
+    "order":[1,2,3,4], "reject_reasons":["anatomy","detail"]
+  })", root), "best-of-four sheet parse");
+  FourSheet sheet;
+  expect(parse_four_sheet(root, sheet) && sheet.sheet_id.size() == 36, "best-of-four ids");
+  expect(sheet.order[3] == 4 && sheet.reject_reasons.size() == 2, "best-of-four controls");
+  std::array<FourCandidate, 4> candidates;
+  for (size_t i = 0; i < candidates.size(); ++i) {
+    candidates[i] = {"run", "image.png", "recipe", static_cast<int64_t>(i + 1), 0.8};
+  }
+  const Value create = build_four_sheet_payload("set-a", candidates);
+  expect(create.string_or("set_id") == "set-a", "best-of-four create set");
+  const auto* rows = create.find("candidates");
+  expect(rows && rows->is_array() && rows->arr_val.size() == 4, "best-of-four create candidates");
+  expect(rows->arr_val[3].int_or("seed") == 4, "best-of-four create seed");
+  expect(rows->arr_val[0].find("scores")->find("composite")->is_number(), "best-of-four score");
+  const Value picked = build_four_pick_payload("sheet", "Cross", 0, "anatomy");
+  expect(picked.string_or("reviewer") == "Cross" && picked.int_or("selected_slot") == 0,
+         "best-of-four reject payload");
+  expect(picked.string_or("reject_reason") == "anatomy", "best-of-four reject reason");
 
   std::cout << "blind_core_test OK\n";
   return 0;

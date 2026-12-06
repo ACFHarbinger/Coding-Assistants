@@ -16,6 +16,7 @@
 #include <string>
 
 #include "blind_model.hpp"
+#include "best_of_four_widget.hpp"
 #include "../common/screen_status_strip.hpp"
 
 #if __has_include("dashboard/core/screen.h")
@@ -54,6 +55,7 @@ class BlindWidget : public QWidget {
   void trigger_save_draft();
   void trigger_submit();
   void trigger_reveal();
+  BestOfFourWidget* best_of_four() const { return best_of_four_; }
 
  private:
   void build_ui();
@@ -90,6 +92,7 @@ class BlindWidget : public QWidget {
   rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
   int in_flight_ = 0;
   QTextEdit* reveal_view_ = nullptr;
+  BestOfFourWidget* best_of_four_ = nullptr;
 };
 
 #if RP_DASHBOARD_BLIND_HAS_SCREEN_IFACE

@@ -1,6 +1,7 @@
 // Offscreen GUI smoke for the native Blind screen (#230).
 
 #include <QApplication>
+#include <QColor>
 #include <QComboBox>
 #include <QListWidget>
 #include <iostream>
@@ -103,6 +104,28 @@ int main(int argc, char* argv[]) {
             "choice change records pick under raw UserRole pair id");
       check(widget->progress_text() == "Picked 2 / 3 pairs",
             "progress updates to 2 / 3 after combo pick");
+    }
+    auto* four = widget->best_of_four();
+    check(four != nullptr, "best-of-four tab exists");
+    if (four) {
+      check(four->displayed_candidate_count() == 0, "best-of-four starts empty");
+      rp::dashboard::blind::FourSheet sheet;
+      sheet.sheet_id = "123e4567-e89b-12d3-a456-426614174000";
+      sheet.set_id = "set-a";
+      sheet.reject_reasons = {"anatomy", "detail"};
+      four->set_sheet(sheet);
+      app.processEvents();
+      check(four->displayed_candidate_count() == 4, "best-of-four shows all four candidates");
+      check(four->sheet_id().toStdString() == sheet.sheet_id, "best-of-four retains opaque sheet id");
+      for (int slot = 1; slot <= 4; ++slot) {
+        QPixmap image(24, 24);
+        image.fill(QColor(slot * 40, 80, 120));
+        four->set_slot_image(slot, image);
+      }
+      four->trigger_pick(2);
+      check(four->last_selected_slot() == 2, "best-of-four candidate pick action");
+      four->trigger_pick(0);
+      check(four->last_selected_slot() == 0, "best-of-four reject-all action");
     }
   }
 

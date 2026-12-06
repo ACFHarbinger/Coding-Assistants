@@ -13,6 +13,8 @@ add_library(blind_core STATIC
   json_lite.hpp
   blind_model.cpp
   blind_model.hpp
+  best_of_four_model.cpp
+  best_of_four_model.hpp
 )
 target_include_directories(blind_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}
@@ -35,6 +37,8 @@ if(Qt6_FOUND)
     register.hpp
     blind_screen.cpp
     blind_screen.hpp
+    best_of_four_widget.cpp
+    best_of_four_widget.hpp
   )
   set_target_properties(blind_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(blind_qt PUBLIC
