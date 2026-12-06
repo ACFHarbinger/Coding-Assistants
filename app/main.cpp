@@ -1,6 +1,7 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QElapsedTimer>
+#include <QLoggingCategory>
 #include <QTimer>
 
 #include <clocale>
@@ -23,6 +24,10 @@
 int main(int argc, char* argv[]) {
   QElapsedTimer startup_timer;
   startup_timer.start();
+
+  // Without an installed .desktop file (`just dashboard-install`) the xdg portal cannot map our app
+  // id and Qt prints a harmless warning on every launch; QT_LOGGING_RULES still overrides this.
+  QLoggingCategory::setFilterRules("qt.qpa.services.warning=false");
 
   QApplication app(argc, argv);
   // libmpv and JSON formatting require C numeric locale after QApplication init.
