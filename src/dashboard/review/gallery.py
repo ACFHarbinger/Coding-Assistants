@@ -12,8 +12,8 @@ import re
 from pathlib import Path
 
 from src.artlab.jobs import JobError
-from src.dashboard.blind.pairs import packs_root
 from src.dashboard.files import worktrees
+from src.dashboard.review.blind.pairs import packs_root
 
 _PART = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")
 _HIDDEN = {"PRIVATE", "reviews"}

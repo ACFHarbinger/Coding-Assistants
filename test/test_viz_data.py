@@ -20,7 +20,7 @@ from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.core import fsm
 from src.dashboard import api
-from src.dashboard.workbench import viz_data
+from src.dashboard.bridge import viz as viz_data
 
 NOW = datetime(2026, 12, 2, 12, 0)  # naive local, like the bus
 RECENT = NOW - timedelta(days=2)

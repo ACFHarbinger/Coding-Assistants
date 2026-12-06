@@ -33,7 +33,7 @@ import re
 from pathlib import Path
 
 from src.artlab.jobs import JobError, repo_root
-from src.dashboard.workbench import bridge as workbench_bridge
+from src.dashboard.bridge import workbench as workbench_bridge
 
 MAX_POINTS = 2000
 MAX_LINES = 200_000

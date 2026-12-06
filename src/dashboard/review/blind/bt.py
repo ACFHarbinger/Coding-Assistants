@@ -17,7 +17,7 @@ import random
 from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root
-from src.dashboard.blind import pairs as blind
+from src.dashboard.review.blind import pairs as blind
 
 BASELINE = "baseline"
 

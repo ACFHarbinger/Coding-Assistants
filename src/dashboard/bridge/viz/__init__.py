@@ -36,10 +36,10 @@ from src.core import fsm  # noqa: F401
 from src.dashboard import bus as agent_bus  # noqa: F401
 from src.dashboard.bench import analytics as bench_analytics  # noqa: F401
 from src.dashboard.bench import runs as bench_runs  # noqa: F401
+from src.dashboard.bridge import jobs as workbench_runs  # noqa: F401
 from src.dashboard.overseer import tasks  # noqa: F401
 from src.dashboard.research import hpo_studies  # noqa: F401
 from src.dashboard.research import runs as rr  # noqa: F401
-from src.dashboard.workbench import runs as workbench_runs  # noqa: F401
 
 from .charts import (  # noqa: F401
     _MACHINE_MODULES,

@@ -29,8 +29,8 @@ from pathlib import Path
 from src.artlab.jobs import JobError
 from src.dashboard.bench import annotations as bench_annotations
 from src.dashboard.bench import runs as bench_runs
+from src.dashboard.bridge import workbench as workbench_bridge
 from src.dashboard.research import runs as rr
-from src.dashboard.workbench import bridge as workbench_bridge
 
 MAX_EMBED_IMAGES = 600
 _LORA = re.compile(r"[^A-Za-z0-9_.-]+")

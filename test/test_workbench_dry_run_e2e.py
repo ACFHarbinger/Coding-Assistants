@@ -27,8 +27,8 @@ if str(_REPO) not in sys.path:
 from pipeline.src.core.contracts import validate
 from pipeline.src.core.contracts.component import COMPONENT_SCHEMA
 from src.dashboard.bench import analytics as bench_analytics
+from src.dashboard.bridge import jobs as workbench_runs
 from src.dashboard.research import hpo_studies
-from src.dashboard.workbench import runs as workbench_runs
 
 
 def _optimizer() -> dict:

@@ -21,7 +21,7 @@ import re
 from collections.abc import Iterable
 from pathlib import Path
 
-from src.dashboard.workbench import runs as workbench_runs
+from src.dashboard.bridge import jobs as workbench_runs
 
 SOURCE = "workbench"
 PREFIX = "wb-"

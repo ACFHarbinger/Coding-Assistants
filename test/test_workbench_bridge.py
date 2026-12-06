@@ -17,9 +17,9 @@ from src.dashboard.bench import analytics as bench_analytics
 from src.dashboard.bench import api as bench_api
 from src.dashboard.bench import run_index
 from src.dashboard.bench import training as bench_training
+from src.dashboard.bridge import jobs as wb
+from src.dashboard.bridge import workbench as workbench_bridge
 from src.dashboard.research import hpo_studies
-from src.dashboard.workbench import bridge as workbench_bridge
-from src.dashboard.workbench import runs as wb
 
 REAL_ID = "a" * 16
 DRY_ID = "b" * 16

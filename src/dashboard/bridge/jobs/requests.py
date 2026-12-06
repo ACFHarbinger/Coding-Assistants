@@ -1,6 +1,6 @@
 """Workbench run constants, storage helpers, metric and checkpoint line parsers, and run request normalization.
 
-Part of :mod:`src.dashboard.workbench.runs` (split from one module; the package re-exports every name)."""
+Part of :mod:`src.dashboard.bridge.jobs` (split from one module; the package re-exports every name)."""
 
 from __future__ import annotations
 

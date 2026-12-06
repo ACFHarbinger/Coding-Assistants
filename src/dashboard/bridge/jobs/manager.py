@@ -1,6 +1,6 @@
 """Workbench run manager and its HTTP handlers.
 
-Part of :mod:`src.dashboard.workbench.runs` (split from one module; the package re-exports every name)."""
+Part of :mod:`src.dashboard.bridge.jobs` (split from one module; the package re-exports every name)."""
 
 from __future__ import annotations
 

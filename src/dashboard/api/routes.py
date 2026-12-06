@@ -10,13 +10,13 @@ from src.artlab.jobs import JobError
 from src.dashboard import bus as agent_bus
 from src.dashboard.bench import api as bench_api
 from src.dashboard.bench import review as bench_review
+from src.dashboard.bridge import jobs as workbench_runs
+from src.dashboard.bridge import viz as viz_data
+from src.dashboard.bridge import workbench as workbench_bridge
 from src.dashboard.playtests import routes as playtests
 from src.dashboard.research import dataset_stats, gpu_usage, hpo_studies
 from src.dashboard.research import journals as research_journals
 from src.dashboard.research import runs as research_runs
-from src.dashboard.workbench import bridge as workbench_bridge
-from src.dashboard.workbench import runs as workbench_runs
-from src.dashboard.workbench import viz_data
 
 _SET = re.compile(r"^/sets/([a-z0-9][a-z0-9-]{0,48})(?:/(image|move|caption|tags|rating|edit|undo|warnings|diversity|promote))?$")
 _BLIND = re.compile(r"^/blind/([a-z0-9][a-z0-9-]{0,48})/(pair|review|reveal)$")

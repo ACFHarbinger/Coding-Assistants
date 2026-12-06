@@ -1,6 +1,6 @@
 """Readers for tasks, bus posts, runs, sessions and the asset register, plus shared helpers for the viz data.
 
-Part of :mod:`src.dashboard.workbench.viz_data` (split from one module; the package re-exports every name)."""
+Part of :mod:`src.dashboard.bridge.viz` (split from one module; the package re-exports every name)."""
 
 from __future__ import annotations
 

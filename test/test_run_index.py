@@ -15,7 +15,6 @@ from src.artlab.jobs import JobError
 from src.dashboard.bench import api as bench_api
 from src.dashboard.bench import run_index
 from src.dashboard.bench import runs as bench_runs
-from src.dashboard.blind import bt as blind_bt
 
 
 def _write(path: Path, data) -> None:

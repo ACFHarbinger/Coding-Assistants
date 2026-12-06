@@ -15,8 +15,8 @@ from src.dashboard.bench import launch as bench_launch
 from src.dashboard.bench import run_index
 from src.dashboard.bench import runs as bench_runs
 from src.dashboard.bench import training as bench_training
-from src.dashboard.blind import bt as blind_bt
-from src.dashboard.workbench import bridge as workbench_bridge
+from src.dashboard.bridge import workbench as workbench_bridge
+from src.dashboard.review.blind import bt as blind_bt
 
 JSON = "application/json; charset=utf-8"
 _TRAIN = re.compile(r"^/research/bench/training/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})$")

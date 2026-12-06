@@ -1,6 +1,6 @@
 """Summary, flow and network payloads for the viz tab.
 
-Part of :mod:`src.dashboard.workbench.viz_data` (split from one module; the package re-exports every name)."""
+Part of :mod:`src.dashboard.bridge.viz` (split from one module; the package re-exports every name)."""
 
 from __future__ import annotations
 

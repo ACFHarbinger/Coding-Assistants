@@ -11,14 +11,7 @@ from src.artlab.jobs import JobError, rate_job, repo_root
 from src.dashboard import bus as agent_bus
 from src.dashboard.bench import review as bench_review
 from src.dashboard.bible import bible
-from src.dashboard.blind.pairs import (
-    get_review,
-    list_packs,
-    pack_info,
-    pair_image,
-    reveal,
-    save_review,
-)
+from src.dashboard.bridge import jobs as workbench_runs
 from src.dashboard.files import fsbrowse, worktrees
 from src.dashboard.files.browse import browse
 from src.dashboard.lore import changes as lore_changes
@@ -38,6 +31,14 @@ from src.dashboard.research.networks import network_plans
 from src.dashboard.research.training_plan import training_plan
 from src.dashboard.review import extract as extract_dashboard
 from src.dashboard.review import media, meta, stitch_ws
+from src.dashboard.review.blind.pairs import (
+    get_review,
+    list_packs,
+    pack_info,
+    pair_image,
+    reveal,
+    save_review,
+)
 from src.dashboard.review.catalog import catalog
 from src.dashboard.review.drafts import accept_draft, create_draft, draft_text, list_drafts
 from src.dashboard.review.gallery import image_file, list_dir
@@ -65,7 +66,6 @@ from src.dashboard.review.studio import (
     create_board,
     list_boards,
 )
-from src.dashboard.workbench import runs as workbench_runs
 from src.metrics.report import weekly_report
 from src.workflows.check import check_workflows
 

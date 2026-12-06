@@ -1,4 +1,4 @@
-"""W1-4 tests for control/src/dashboard/blind/bt.py: post-reveal BT leaderboard
+"""W1-4 tests for control/src/dashboard/review/blind/bt.py: post-reveal BT leaderboard
 (blinding preserved pre-reveal), verdict summary, next-pair selector, Spearman/LOSO.
 Stdlib only; synthetic packs and verdict logs in a tmp dir."""
 
@@ -12,8 +12,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.artlab.jobs import JobError
-from src.dashboard.blind import bt as blind_bt
-from src.dashboard.blind import pairs as blind
+from src.dashboard.review.blind import bt as blind_bt
+from src.dashboard.review.blind import pairs as blind
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 

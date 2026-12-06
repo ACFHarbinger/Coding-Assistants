@@ -1,4 +1,4 @@
-"""Tests for Workbench L2 launch & monitor (control/src/dashboard/workbench/runs/).
+"""Tests for Workbench L2 launch & monitor (control/src/dashboard/bridge/jobs/).
 
 Uses a fake child script, tmp workbench root, tmp GPU lock file and tmp bus file:
 never touches real GPUs, ComfyUI, or the real agent bus.
@@ -17,7 +17,7 @@ from unittest.mock import patch
 from src.artlab.jobs import JobError
 from src.core.fsm import WORKBENCH_RUN_MACHINE, read_records, replay, verify
 from src.dashboard import api
-from src.dashboard.workbench import runs as wb
+from src.dashboard.bridge import jobs as wb
 
 FAKE_WORKER = textwrap.dedent("""\
     import json, os, signal, sys, time

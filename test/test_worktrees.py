@@ -15,9 +15,9 @@ from unittest.mock import patch
 from src.artlab.accounts import bootstrap_overseer
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
-from src.dashboard.blind.pairs import packs_root
 from src.dashboard.files import worktrees
 from src.dashboard.review import gallery, media
+from src.dashboard.review.blind.pairs import packs_root
 
 
 def _git(cwd: Path, *args: str) -> None:

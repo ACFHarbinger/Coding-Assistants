@@ -1,6 +1,6 @@
 """Machine, activity, score, diverging, radar and bubble payloads, and the combined build.
 
-Part of :mod:`src.dashboard.workbench.viz_data` (split from one module; the package re-exports every name)."""
+Part of :mod:`src.dashboard.bridge.viz` (split from one module; the package re-exports every name)."""
 
 from __future__ import annotations
 
@@ -14,13 +14,13 @@ from src.artlab.jobs import JobError
 from src.core import fsm
 from src.dashboard.bench import analytics as bench_analytics
 from src.dashboard.bench import runs as bench_runs
+from src.dashboard.bridge import jobs as workbench_runs
 from src.dashboard.overseer import tasks
 from src.dashboard.research import runs as rr
-from src.dashboard.workbench import runs as workbench_runs
 
 # ------------------------------------------------------------------ 4 machines
 
-_MACHINE_MODULES = ("src.core.fsm", "src.dashboard.research.runs", "src.dashboard.workbench.runs", "src.dashboard.overseer.tasks")
+_MACHINE_MODULES = ("src.core.fsm", "src.dashboard.research.runs", "src.dashboard.bridge.jobs", "src.dashboard.overseer.tasks")
 
 
 def discover_machines() -> list[tuple[str, fsm.Machine]]:

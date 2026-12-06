@@ -24,8 +24,8 @@ from pathlib import Path
 from src.artlab.jobs import JobError, data_root
 from src.dashboard.bench import analytics as bench_analytics
 from src.dashboard.bench import runs as bench_runs
+from src.dashboard.bridge import workbench as workbench_bridge
 from src.dashboard.research import runs as rr
-from src.dashboard.workbench import bridge as workbench_bridge
 
 SCHEMA = "rp-run-index@1"
 
