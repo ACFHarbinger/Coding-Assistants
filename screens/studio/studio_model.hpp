@@ -73,7 +73,7 @@ struct BoardDraft {
     int64_t seed{1};
 };
 
-// Validates a BoardDraft against control/src/dashboard/studio.py rules.
+// Validates a BoardDraft against control/src/dashboard/review/studio.py rules.
 // Returns empty string when valid, else a human-readable error.
 std::string validate_board_draft(const BoardDraft& draft);
 std::string validate_prompt_text(const std::string& prompt);

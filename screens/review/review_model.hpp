@@ -276,14 +276,14 @@ std::string fnv1a64_hex(const std::string& raw);
 std::string thumb_cache_key(const std::string& root, const std::string& rel, long long mtime, int px);
 std::string thumb_cache_filename(const std::string& key);  // "<hex>.png"
 
-// Local root resolution mirroring control/src/dashboard/media.py: env overrides
+// Local root resolution mirroring control/src/dashboard/review/media.py: env overrides
 // (ROGUE_PLAY_MEDIA_*, ROGUE_PLAY_PACKS) win, then repo-relative defaults,
 // then the external outfits path under $HOME. Ids with no resolution map to
 // "" (the Qt layer falls back to HTTP for those).
 std::map<std::string, std::string> resolve_media_roots(const std::string& repo_root,
                                                        const std::map<std::string, std::string>& env);
 
-// Tag-filter index from the append-only meta log (control/src/dashboard/meta.py
+// Tag-filter index from the append-only meta log (control/src/dashboard/review/meta.py
 // writes {root,path,worktree,overrides} rows; the newest row per item wins).
 // Each line is one raw JSONL row; unparseable lines are skipped. The returned
 // map is keyed by badge_key(path, worktree) with the override's list fields

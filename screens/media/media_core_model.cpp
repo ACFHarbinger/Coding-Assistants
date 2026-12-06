@@ -42,7 +42,7 @@ bool is_external_media_root(const std::string& root) {
 }
 
 bool is_valid_media_segment(const std::string& seg) {
-    // Matches control/src/dashboard/media.py _PART = ^[A-Za-z0-9][A-Za-z0-9._ ()-]{0,120}$
+    // Matches control/src/dashboard/review/media.py _PART = ^[A-Za-z0-9][A-Za-z0-9._ ()-]{0,120}$
     if (seg.empty() || seg.size() > 121) return false;
     if (!std::isalnum(static_cast<unsigned char>(seg[0]))) return false;
     for (size_t i = 1; i < seg.size(); ++i) {

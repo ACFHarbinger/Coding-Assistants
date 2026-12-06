@@ -64,7 +64,7 @@ struct NoteQuestion {
   std::string high_label;
 };
 
-// Typed answer value matching control/src/dashboard/notes.py `_clean_answer()`.
+// Typed answer value matching control/src/dashboard/overseer/notes.py `_clean_answer()`.
 struct AnswerValue {
   QuestionType kind = QuestionType::Text;
   std::string text;                   // text / short / yesno ("yes" | "no")
@@ -147,7 +147,7 @@ bool parse_task_json(std::string_view json, Task& out, std::string* error_out = 
 std::map<TaskStatus, std::vector<Task>> group_tasks_by_status(const std::vector<Task>& tasks);
 
 // Splits a note's markdown into interleaved Markdown prose chunks and AskBlock
-// question-id lists, matching control/src/dashboard/notes.py and MarkdownView.tsx.
+// question-id lists, matching control/src/dashboard/overseer/notes.py and MarkdownView.tsx.
 std::vector<NoteSegment> split_note_markdown(std::string_view markdown);
 
 // Answer validation and plain-text summary (NoteReader.tsx parity).

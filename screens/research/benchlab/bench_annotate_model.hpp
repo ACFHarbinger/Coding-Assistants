@@ -2,7 +2,7 @@
 
 // Bench Lab step 2, Qt-free: defect annotations (bbox / polyline / point + label, defect,
 // severity, note) for one run, matching the control sidecar ``rp-bench-annotations@1``
-// (control/src/dashboard/bench_annotations.py). Coordinates are normalised 0..1 in image
+// (control/src/dashboard/bench/annotations.py). Coordinates are normalised 0..1 in image
 // space, so they do not depend on the zoom or the widget size.
 
 #include <cstdint>

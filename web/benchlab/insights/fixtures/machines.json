@@ -8,7 +8,7 @@
   {
    "id": "research_run",
    "label": "research run",
-   "module": "src.dashboard.research_runs",
+   "module": "src.dashboard.research.runs",
    "states": [
     "queued",
     "cancelled",
@@ -212,7 +212,7 @@
   {
    "id": "task_board",
    "label": "task board",
-   "module": "src.dashboard.tasks",
+   "module": "src.dashboard.overseer.tasks",
    "states": [
     "pending",
     "done",

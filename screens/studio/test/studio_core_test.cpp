@@ -9,7 +9,7 @@ using rp::dashboard::extract::json_parse;
 using rp::dashboard::extract::json_stringify;
 
 int main() {
-    // Validation rules matching control/src/dashboard/studio.py
+    // Validation rules matching control/src/dashboard/review/studio.py
     assert(is_valid_asset_id("charlotte_portrait_v1"));
     assert(!is_valid_asset_id(""));
     assert(!is_valid_asset_id("../bad"));

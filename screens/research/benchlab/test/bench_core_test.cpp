@@ -1,5 +1,5 @@
 // Qt-free tests for the Bench Lab model, on fixtures generated from the real control
-// code (control/src/dashboard/bench_runs.py and bench_launch.py over a synthetic runs
+// code (control/src/dashboard/bench/runs.py and bench_launch.py over a synthetic runs
 // root; see control/test/test_bench_runs.py).
 
 #include <clocale>

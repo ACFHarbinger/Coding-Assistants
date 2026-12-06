@@ -1,5 +1,5 @@
 // Live POSIX loopback HTTP integration test for Tasks (#222) against a real
-// local control server (control/src/dashboard/tasks.py + notes.py).
+// local control server (control/src/dashboard/overseer/tasks.py + notes.py).
 //
 // Creates a real markdown note task with ```ask blocks via POST /tasks, fetches
 // GET /tasks, saves draft answers via PUT /tasks/<id>/answers (submit=false),
