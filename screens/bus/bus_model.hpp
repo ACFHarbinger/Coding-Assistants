@@ -2,7 +2,7 @@
 
 // Qt-free core for the native Agent Bus screen: parses the read-only
 // GET /bus/claims report (open claims, GPU slots, stale claims) and formats it
-// for display. The screen never posts to the bus; `tools/agent/bus.py` does.
+// for display. The screen never posts to the bus; `ci/agent/bus.py` does.
 
 #include <cstdint>
 #include <string>
