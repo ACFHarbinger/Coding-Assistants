@@ -135,6 +135,30 @@ class LineGlossTests(unittest.TestCase):
         self.assertLess(lg.line_gloss(base, lg.LineGlossSettings(width_scale=0.5))
                         .stats["after"]["width"], lg.measure(base)["width"])
 
+    def test_width_is_monotone_for_one_to_four_pixel_strokes(self):
+        scales = (0.5, 0.7, 0.85, 0.95, 1.0, 1.05, 1.25, 1.5, 2.0)
+        for width in range(1, 5):
+            hard = canvas()
+            hard[38:38 + width] = INK
+            for kind, base in (("hard", hard), ("anti-aliased", aa_line(width))):
+                with self.subTest(width=width, kind=kind):
+                    results = [lg.line_gloss(base, lg.LineGlossSettings(width_scale=scale))
+                               for scale in scales]
+                    widths = [result.stats["after"]["width"] for result in results]
+                    self.assertTrue(all(a < b for a, b in zip(widths, widths[1:])), widths)
+                    np.testing.assert_array_equal(results[4].image, base)
+
+    def test_thinning_uses_fill_on_the_same_side_of_the_image(self):
+        base = canvas(colour=(240, 218, 198))
+        base[:, SIZE // 2:] = (162, 181, 205)
+        base[38:40] = INK
+        result = lg.line_gloss(base, lg.LineGlossSettings(width_scale=0.5)).image
+        for column in (SIZE // 4, 3 * SIZE // 4):
+            fill = base[37, column]
+            np.testing.assert_array_equal(result[38:40, column], np.tile(np.rint(0.1 * np.asarray(INK) + 0.9 * fill), (2, 1)))
+        np.testing.assert_array_equal(result[:38], base[:38])
+        np.testing.assert_array_equal(result[40:], base[40:])
+
     def test_contrast_darkens_ink(self):
         base = aa_line(2.0)
         row = lg.line_gloss(base, lg.LineGlossSettings(contrast_scale=0.5))
