@@ -71,6 +71,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(research_qt STATIC
     research_net.cpp
     research_net.hpp
+    paper_briefing.cpp
     research_journals_panel.cpp
     research_journals_panel.hpp
     research_runs_panel.cpp

@@ -1,7 +1,13 @@
 # Native Dashboard Research Screen (`dashboard/screens/research`) — round 11l
 
-Research journals (`docs/design/journals/*.md`), experiment runs, and a Graphs tab,
+Design journals (`docs/design/journals/*.md`), paper briefings (`docs/moon/research/journal-*.md`), experiment runs, and a Graphs tab,
 against the control routes `/research/journals…` and `/research/runs…`.
+
+## Paper briefings
+
+Select a paper in **Research → Journals**. **Metrics** lets you select a source table and a measurement, with signed bars above the original values. Bracketed positions identify values in slash-separated measurements in their published order. **Examples** opens a thumbnail strip with captions and an enlarged preview. **Experiment queue** shows the selected experiment’s hypothesis, budget or gate as recorded in that paper. **Lessons and future work** collects the journal’s findings and open questions.
+
+The journal detail API includes a `briefing` object for paper journals. Figure requests use `GET /research/journals/<id>/figures/<digest>`. The journal’s Example figures table supplies the path, SHA-256 prefix, NudeNet maximum and caption. The server verifies the hash before returning bytes. Repo assets resolve from the checkout. Paths beginning with `runs/` resolve under `ROGUE_PLAY_RESEARCH_RUNS` when configured outside the reference-frame library.
 
 ## Targets
 - `research_core` (Qt-free C++17): `research_model.{hpp,cpp}` parses the journal and run

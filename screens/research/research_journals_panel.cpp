@@ -10,6 +10,8 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QJsonDocument>
+#include "paper_briefing.hpp"
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -110,9 +112,6 @@ void JournalsPanel::build_ui() {
   journal_list_ = new QListWidget(left);
   journal_list_->setObjectName("researchJournalList");
   left_layout->addWidget(journal_list_, 1);
-  auto* list_hint = new QLabel(tr("docs/design/journals/*.md"), left);
-  list_hint->setStyleSheet("color: #8f9bb3; font-size: 11px;");
-  left_layout->addWidget(list_hint);
   connect(journal_list_, &QListWidget::currentRowChanged, this, [this](int row) {
     if (updating_ || row < 0) return;
     auto* item = journal_list_->item(row);
@@ -398,7 +397,7 @@ void JournalsPanel::set_journals(const std::vector<JournalSummary>& journals) {
   journals_ = journals;
   if (journals_.empty()) {
     status_strip_->set_empty(tr("No research journals yet"),
-                             tr("Journals live in docs/design/journals/ (see its README for "
+                             tr("Journals live in docs/design/journals/ and docs/moon/research/ (see the journal README for "
                                 "the format)."));
   } else {
     status_strip_->settle();
@@ -503,11 +502,23 @@ void JournalsPanel::load_detail(const std::string& id) {
     }
     if (d.id.empty()) d.id = id;
     status_strip_->settle();
+    const bool open_briefing = detail_.id != id || inner_tabs_->currentWidget() == briefing_;
+    const auto data = QJsonDocument::fromJson(r.body).object().value("briefing");
     set_journal_detail(d);
+    if (data.isObject()) {
+      briefing_ = make_paper_briefing(data.toObject(), qs(id), client_, inner_tabs_);
+      inner_tabs_->addTab(briefing_, tr("Paper briefing"));
+      if (open_briefing) inner_tabs_->setCurrentWidget(briefing_);
+    }
   });
 }
 
 void JournalsPanel::set_journal_detail(const JournalDetail& detail) {
+  if (briefing_) {
+    inner_tabs_->removeTab(inner_tabs_->indexOf(briefing_));
+    delete briefing_;
+    briefing_ = nullptr;
+  }
   detail_ = detail;
   if (selected_id_.empty()) selected_id_ = detail_.id;
   all_rows_ = detail_.all_rows();

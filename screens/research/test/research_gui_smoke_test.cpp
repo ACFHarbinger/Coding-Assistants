@@ -16,6 +16,8 @@
 #include <QHeaderView>
 #include <QImage>
 #include <QLabel>
+#include <QListWidget>
+#include <QTextEdit>
 #include <QPushButton>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -165,6 +167,16 @@ class FakeControl : public QObject {
     if (r.method == "GET" && p == "/research/journals") return fixture("journals.json");
     if (r.method == "GET" && p == "/research/journals/comfyui-style-recreation") {
       return fixture("journal_comfyui_style_recreation.json");
+    }
+    if (p == "/research/journals/journal-demo")
+      return R"({"id":"journal-demo","briefing":{
+        "metrics":[{"title":"Scores","columns":["Sample","Width","Distance"],"rows":[["A","0.3","-1.0"]]}],
+        "queue":[{"columns":["ID","Gate"],"rows":[["Q1","First gate"],["Q2","Second gate"]]}],
+        "figures":[{"path":"docs/deck/assets/chart.png","digest":"0123456789ab","caption":"Edge comparison"}],
+        "notes":[{"title":"What worked","markdown":"Measured widths"}]}})";
+    if (p == "/research/journals/journal-demo/figures/0123456789ab") {
+      type = "image/png";
+      return png_;
     }
     if (r.method == "POST" && p.endsWith("/rows")) {
       if (r.body.contains("\"id\":\"dup_server\"")) {
@@ -669,6 +681,32 @@ int main(int argc, char** argv) {
   w->set_graphs_widget(nullptr);
   expect(tabs->widget(2)->findChild<QLabel*>() != nullptr && w->graphs_widget() == nullptr,
          "graphs hook restores placeholder");
+
+  JournalsPanel paper_panel(w->client());
+  paper_panel.show();
+  paper_panel.select_journal("journal-demo");
+  expect(wait_until([&] { return paper_panel.detail().id == "journal-demo"; }), "paper journal opened");
+  auto* briefing = qobject_cast<QTabWidget*>(paper_panel.inner_tabs()->currentWidget());
+  expect(briefing && briefing->count() == 4, "paper opens on its briefing");
+  auto* measure = briefing->findChild<QComboBox*>("paperMeasure");
+  expect(measure && measure->count() == 2, "both metric series available");
+  measure->setCurrentIndex(1);
+  briefing->setCurrentIndex(1);
+  expect(wait_until([&] { return fake.count("GET", "/research/journals/journal-demo/figures/") == 1; }),
+         "paper figure fetched from its journal");
+  auto* thumbnails = briefing->currentWidget()->findChild<QListWidget*>();
+  expect(wait_until([&] { return thumbnails && thumbnails->count() == 1 &&
+                                !thumbnails->item(0)->icon().isNull(); }), "screened figure decoded");
+  briefing->setCurrentIndex(2);
+  auto* queue = briefing->currentWidget()->findChild<QListWidget*>();
+  queue->setCurrentRow(1);
+  expect(briefing->currentWidget()->findChild<QTextEdit*>()->toPlainText().contains("Second gate"),
+         "queue selection displays experiment gate");
+  briefing->setCurrentIndex(3);
+  expect(qobject_cast<QTextEdit*>(briefing->currentWidget())->toPlainText().contains("Measured widths"),
+         "paper lessons visible");
+  paper_panel.select_journal("comfyui-style-recreation");
+  expect(wait_until([&] { return paper_panel.inner_tabs()->count() == 3; }), "switching clears the paper briefing");
 
   // Error + retry state: point at a dead port.
   w->set_control_endpoint("http://127.0.0.1:1");

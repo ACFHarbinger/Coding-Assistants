@@ -113,6 +113,8 @@ class JournalsPanel : public QWidget {
   QLabel* header_errors_ = nullptr;
   QTabWidget* inner_tabs_ = nullptr;
 
+  QWidget* briefing_ = nullptr;
+
   // Experiments tab.
   QComboBox* verdict_filter_ = nullptr;
   QComboBox* shots_filter_ = nullptr;
