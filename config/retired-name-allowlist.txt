@@ -23,5 +23,5 @@ docs/design/characters/character_1_brief.md	Starlit Weaver-Duelist	replaces the 
 docs/design/characters/character_1_brief.md	Starlit Weaver-Duelist	stays retired
 docs/design/characters/character_2_brief.md	Lady Séraphine	formerly Lady
 docs/design/characters/character_2_brief.md	Séraphine	formerly Lady
-docs/design/enemy_design.md	Lady Séraphine	not the Mirror Duellist
-docs/design/enemy_design.md	Séraphine	not the Mirror Duellist
+docs/archive/design/enemy_design.md	Lady Séraphine	not the Mirror Duellist
+docs/archive/design/enemy_design.md	Séraphine	not the Mirror Duellist
