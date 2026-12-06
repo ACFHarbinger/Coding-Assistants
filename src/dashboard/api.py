@@ -69,6 +69,7 @@ _PORTRAIT = re.compile(r"^/lore/portrait/([a-z0-9_]{1,48})$")
 _CHANGES_DIFF = re.compile(r"^/lore/changes/([^/]+)/diff$")  # Mistral Cross #316
 # Round 11l Research screen: journals and style-lab runs (writes are overseer routes).
 _R_JOURNAL = re.compile(r"^/research/journals/([a-z0-9][a-z0-9-]{0,63})(?:/(sessions|rows))?$")
+_R_FIGURE = re.compile(r"^/research/journals/([a-z0-9][a-z0-9-]{0,63})/figures/([a-f0-9]{12,64})$")
 _R_JOB = re.compile(r"^/research/runs/jobs/([a-f0-9]{32})(/cancel)?$")
 _R_RUN = re.compile(r"^/research/runs/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})(?:/(image|graph|t1))?$")
 _R_VIZ = re.compile(r"^/research/viz/(summary|flows|network|machines|activity|scores|diverging|radar|bubbles)$")
@@ -96,7 +97,7 @@ def _research_claims(method: str, path: str) -> bool:
         return method == "GET"
     if path in {"/research/gpu-usage", "/research/datasets"}:  # Lane 27 telemetry sources
         return method == "GET"
-    if path == "/research/journals":
+    if path == "/research/journals" or _R_FIGURE.fullmatch(path):
         return method == "GET"
     journal = _R_JOURNAL.fullmatch(path)
     if journal:
@@ -130,6 +131,10 @@ def _research(method: str, path: str, query: dict[str, list[str]], body: dict | 
         return 200, dataset_stats.report(), json_type
     if method == "GET" and path == "/research/journals":
         return 200, research_journals.list_journals(), json_type
+    figure = _R_FIGURE.fullmatch(path)
+    if figure and method == "GET":
+        data, mime = research_journals.figure_image(*figure.groups())
+        return 200, data, mime
     journal = _R_JOURNAL.fullmatch(path)
     if journal:
         jid, action = journal.groups()

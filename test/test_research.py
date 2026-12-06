@@ -9,6 +9,7 @@ reads the real journal in docs/design/journals and asserts it parses with 0 erro
 from __future__ import annotations
 
 import fcntl
+import hashlib
 import json
 import os
 import stat
@@ -1054,6 +1055,66 @@ class ResearchApiTests(RunsBase):
             out = json.loads(exc.read().decode() or "{}")
             exc.close()
             return exc.code, out
+
+    def test_paper_briefing_and_screened_figure_route(self):
+        papers = self.repo / rj.PAPERS_REL
+        papers.mkdir(parents=True)
+        asset = self.repo / "docs/deck/assets/chart.png"
+        asset.parent.mkdir(parents=True)
+        asset.write_bytes(b"screened test bytes")
+        digest = hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
+        (papers / "notes.md").write_text("unrelated")
+        (asset.parent / "alias.png").symlink_to(asset)
+        figures = [
+            ("docs/deck/assets/chart.png", "0.39"),
+            ("docs/deck/assets/alias.png", "0"),
+            ("temp/ref-frames/runs/example.png", "0"),
+            ("generation/benchmark/keys/example.png", "0"),
+            ("game/art/anchors/example.png", "0"),
+            ("game/art/allure-t2/example.png", "0"),
+            ("game/art/../private.png", "0"),
+            ("game/art/rejected.png", "0.4"),
+            ("game/art/missing-screen.png", "nan"),
+        ]
+        paper = papers / "journal-test.md"
+        paper.write_text(JOURNAL.replace("journal: test-line", "journal: journal-test") + """
+## Metric tables
+### Accuracy
+| Case | Score |
+| --- | --- |
+| First | -0.5 |
+
+## Experiment queue
+| Queue ID | Change |
+| --- | --- |
+| Q1 | Evaluate `a||b` |
+
+## Example figures
+| Figure path | SHA-256 (prefix) | NudeNet max | What it demonstrates |
+| --- | --- | --- | --- |
+""" + "".join(f"| `{path}` | `{digest}` | {score} | Sample |\n" for path, score in figures))
+        route = "/research/journals/journal-test"
+        _, listed = self._req("GET", "/research/journals")
+        self.assertEqual([j["id"] for j in listed["journals"]], ["test-line", "journal-test"])
+        status, journal = self._req("GET", route)
+        self.assertEqual(status, 200)
+        briefing = journal["briefing"]
+        self.assertEqual(briefing["metrics"][0]["rows"], [["First", "-0.5"]])
+        self.assertEqual(briefing["queue"][0]["rows"], [["Q1", "Evaluate a||b"]])
+        self.assertIn("Dead ends", [s["title"] for s in briefing["notes"]])
+        self.assertEqual([f["path"] for f in briefing["figures"]], [figures[0][0]])
+        url = route + "/figures/" + digest
+        self.assertEqual(self._req("GET", url), (200, asset.read_bytes()))
+        asset.write_bytes(b"changed")
+        self.assertEqual(self._req("GET", url)[0], 404)
+
+    def test_paper_run_gallery_root(self):
+        with patch.dict(os.environ, {"ROGUE_PLAY_RESEARCH_RUNS": str(self.tmp / "approved-runs")}):
+            self.assertEqual(rj._figure_path("runs/pass/example.jpg", self.repo),
+                             self.tmp / "approved-runs/pass/example.jpg")
+        for blocked in ("temp/ref-frames/runs", "generation/benchmark/keys"):
+            with patch.dict(os.environ, {"ROGUE_PLAY_RESEARCH_RUNS": str(self.tmp / blocked)}):
+                self.assertIsNone(rj._figure_path("runs/pass/example.jpg", self.repo))
 
     def test_journal_routes(self):
         status, listed = self._req("GET", "/research/journals")
