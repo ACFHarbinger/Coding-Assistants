@@ -31,6 +31,7 @@ from src.dashboard.research.networks import network_plans
 from src.dashboard.research.training_plan import training_plan
 from src.dashboard.review import extract as extract_dashboard
 from src.dashboard.review import media, meta, stitch_ws
+from src.dashboard.review.blind import best_of_four
 from src.dashboard.review.blind.pairs import (
     get_review,
     list_packs,
@@ -176,6 +177,16 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
     if method == "GET" and path == "/gallery/image":
         data, ctype = image_file((query.get("path") or [""])[0], (query.get("worktree") or [""])[0] or None)
         return 200, data, ctype
+    if method == "POST" and path == "/blind4/sheet":
+        return 201, best_of_four.create_sheet(body or {}), "application/json; charset=utf-8"
+    if method == "GET" and path == "/blind4/image":
+        try:
+            slot = int((query.get("slot") or [""])[0])
+        except ValueError as exc:
+            raise JobError("slot must be an integer from 1 to 4") from exc
+        return 200, best_of_four.image_bytes((query.get("sheet") or [""])[0], slot), "image/png"
+    if method == "POST" and path == "/blind4/pick":
+        return 201, best_of_four.record_pick(body or {}), "application/json; charset=utf-8"
     if method == "GET" and path == "/blind":
         return 200, list_packs(), "application/json; charset=utf-8"
     blind_pack = re.fullmatch(r"/blind/([a-z0-9][a-z0-9-]{0,48})", path)
