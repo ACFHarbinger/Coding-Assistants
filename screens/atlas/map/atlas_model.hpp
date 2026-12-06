@@ -92,7 +92,7 @@ std::string placement_confidence_label(PlacementConfidence c);
 std::string coord_confidence_label(CoordConfidence c);
 std::string zoom_band_id(ZoomBand b);
 
-// U1 portrait contract (docs/planning/lore-index-contract-v0.md §Portraits).
+// U1 portrait contract (docs/planning/lore-contracts.md §Portraits).
 struct CharacterPortraitSpec {
   bool available = false;
   std::string path;        // repo-relative path, empty if unavailable

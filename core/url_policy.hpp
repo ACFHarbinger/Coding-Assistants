@@ -40,7 +40,7 @@ NavigationRequest parse_navigation_uri(std::string_view uri);
 // Formats a NavigationRequest back into "#/id?k=v".
 std::string format_navigation_uri(const NavigationRequest& req);
 
-// Rejects forbidden output directories per docs/planning/extract-stitch-dashboard-contract.md:
+// Rejects forbidden output directories per docs/planning/extract-tab.md:
 // never ~/Downloads/Data, Rogue-Play-Datasets, or game/. Returns empty string if allowed.
 std::string validate_output_dir(std::string_view out_dir);
 

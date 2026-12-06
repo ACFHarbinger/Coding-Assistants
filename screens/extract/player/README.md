@@ -1,6 +1,6 @@
 # Native Extract Player (`dashboard/screens/extract/player`) — Issue `#217`
 
-C++17 / Qt 6 Widgets + `libmpv` render-API video player for the native Rogue Play Dashboard (see [native-dashboard-plan.md](../../../../docs/archive/planning/native-dashboard-plan.md) and [extractor-parity-gap-table.md](../../../../docs/planning/extractor-parity-gap-table.md)).
+C++17 / Qt 6 Widgets + `libmpv` render-API video player for the native Rogue Play Dashboard (see [native-dashboard-plan.md](../../../../docs/archive/planning/native-dashboard-plan.md) and [extract-tab.md](../../../../docs/planning/extract-tab.md#extractor-parity-audit-image-toolkit-extractor-vs-the-rogue-play-dashboard-extract-tab)).
 
 ## Architecture
 
