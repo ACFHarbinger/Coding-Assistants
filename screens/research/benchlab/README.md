@@ -17,7 +17,7 @@ profile, bearer interceptor and same-origin navigation guard as Analytics and La
   - `density.html`: hour × day activity, score dot matrix and mirrored playtest/bench outcomes.
   - `compare.html`: radar across score metrics, plus packed HPO/asset bubbles.
   The pages link to each other through their own header nav. The kit and its rules are in that folder's `README.md`.
-- **Data:** read-only `GET /research/viz/<name>?range=1w|1m|3m|1y|all[&kind=…]` (`control/src/dashboard/viz_data.py`).
+- **Data:** read-only `GET /research/viz/<name>?range=1w|1m|3m|1y|all[&kind=…]` (`control/src/dashboard/viz_data/`).
   The nine names are `summary`, `flows`, `network`, `machines`, `activity`, `scores`, `diverging`, `radar` and `bubbles`.
   Each response has `{name, range, source, empty, note}` plus its payload. When `empty` is true the page shows `note` and never makes numbers up.
 - **Offline:** add `?fixtures=1` to a page URL and it reads `insights/fixtures/<name>[-<kind>].json` instead.

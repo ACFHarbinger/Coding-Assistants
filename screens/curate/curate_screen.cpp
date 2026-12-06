@@ -550,7 +550,7 @@ void CurateWidget::upload_png_file(const QString& path) {
     const std::string safe_name = sanitize_upload_name(QFileInfo(path).fileName().toStdString());
     const std::string set_id = current_set_->id;
 
-    // Server reads X-Image-Name header with raw image/png bytes (control/src/artlab/server.py).
+    // Server reads X-Image-Name header with raw image/png bytes (control/src/artlab/server/).
     QNetworkRequest req(QUrl(QString::fromStdString(base_origin_ + set_image_upload_url(set_id))));
     req.setHeader(QNetworkRequest::ContentTypeHeader, "image/png");
     req.setRawHeader(kImageNameHeaderTitle, QByteArray::fromStdString(safe_name));

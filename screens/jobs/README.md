@@ -1,6 +1,6 @@
 # Native Dashboard Job Queue Screen (`dashboard/screens/jobs`) — Issue `#222`
 
-Port of `dashboard/src/screens/JobQueue.tsx` against `control/src/artlab/jobs.py` and `control/src/dashboard/api.py` (`/workflows`, `/jobs`, `/jobs/<id>/{image,edit,undo,rating,decision,comfy}`).
+Port of `dashboard/src/screens/JobQueue.tsx` against `control/src/artlab/jobs.py` and `control/src/dashboard/api/` (`/workflows`, `/jobs`, `/jobs/<id>/{image,edit,undo,rating,decision,comfy}`).
 
 ## Targets
 - `jobs_core` (Qt-free C++17): `jobs_model.{hpp,cpp}`

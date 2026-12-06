@@ -159,7 +159,7 @@ std::string render_answer_text(const NoteQuestion& q, const AnswerValue* value);
 std::string format_answers_summary(const NoteDoc& doc,
                                    const std::map<std::string, AnswerValue>& values);
 
-// Request JSON builders matching control/src/dashboard/api.py & tasks.py.
+// Request JSON builders matching control/src/dashboard/api/ & tasks.py.
 std::string build_patch_task_payload(std::optional<TaskStatus> status,
                                      const std::string& note,
                                      std::optional<bool> read);

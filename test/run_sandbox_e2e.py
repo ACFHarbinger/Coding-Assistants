@@ -4,7 +4,7 @@
 Starts an isolated throwaway sandbox under ``/tmp/sandbox_e2e_<pid>/sandbox``
 on a spare loopback port (never touching real ``~/RoguePlay-Data/``,
 ``~/RoguePlay-Data/sandbox/``, or port ``8877``), seeds all sandbox entities
-through ``control/src/dashboard/sandbox.py``, runs ``dashboard_sandbox_e2e``
+through ``control/src/dashboard/sandbox/``, runs ``dashboard_sandbox_e2e``
 (``QT_QPA_PLATFORM=offscreen`` by default; ``--real-window`` for live Wayland
 verification with external screenshots), asserts server-side truth directly on
 the control HTTP APIs afterwards, and guarantees server termination & cleanup.
