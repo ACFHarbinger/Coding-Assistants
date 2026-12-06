@@ -31,7 +31,7 @@ CONCEPTS_MANIFEST_REL = "game/art/concepts/manifest.json"
 # (stdlib-only control cannot crop JPEG/PNG at serve time, so a cropped
 # entry is served from a pre-cropped derivative under
 # $ROGUE_PLAY_DATA/atlas/portraits/<id>.<ext>; regenerate it with the
-# documented command in docs/planning/lore-index-contract-v0.md, and the
+# documented command in docs/planning/lore-contracts.md, and the
 # index still carries the rect for client-side cropping as a fallback).
 # One line per re-point; art direction stays with Rogue Play Cross.
 # Characters absent from this table (or the anonymous mysteries) have no

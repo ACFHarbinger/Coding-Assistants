@@ -1,4 +1,4 @@
-"""Dashboard Extract routes (#202, contract: docs/planning/extract-stitch-dashboard-contract.md).
+"""Dashboard Extract routes (#202, contract: docs/planning/extract-tab.md).
 
 Routes ``POST /extract/probe``, ``POST /extract/snapshot``, ``POST /extract/export``
 (synchronous, small) and ``GET /extract/runs/{id}/frames``. The HTTP process
