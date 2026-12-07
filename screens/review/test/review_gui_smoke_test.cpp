@@ -218,6 +218,7 @@ int main(int argc, char** argv) {
   ReviewScreen screen;
   auto* shell_review = qobject_cast<ReviewWidget*>(screen.widget());
   assert(shell_review != nullptr);
+  shell_review->set_api_client(&api);  // closed port, or it would ask the default URL
   shell_review->show_grid_items(items);
   shell_review->open_filtered_index(2);
   const std::string kept_key = shell_review->open_key();
