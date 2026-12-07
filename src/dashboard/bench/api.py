@@ -12,6 +12,7 @@ import re
 from src.dashboard.bench import analytics as bench_analytics
 from src.dashboard.bench import annotations as bench_annotations
 from src.dashboard.bench import launch as bench_launch
+from src.dashboard.bench import lora_norms as bench_lora_norms
 from src.dashboard.bench import run_index
 from src.dashboard.bench import runs as bench_runs
 from src.dashboard.bench import training as bench_training
@@ -20,6 +21,7 @@ from src.dashboard.review.blind import bt as blind_bt
 
 JSON = "application/json; charset=utf-8"
 _TRAIN = re.compile(r"^/research/bench/training/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})$")
+_TRAIN_NORMS = re.compile(r"^/research/bench/training/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})/norms$")
 _RUN = re.compile(r"^/research/bench/runs/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})(?:/(image|image_info|annotations))?$")
 _INDEX_RUN = re.compile(r"^/research/bench/index/([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})$")
 
@@ -35,7 +37,8 @@ def claims(method: str, path: str) -> bool:
                 "/research/bench/compare", "/research/bench/embedding",
                 "/research/bench/training", "/research/bench/index",
                 "/research/bench/blind/leaderboard", "/research/bench/blind/verdicts",
-                "/research/bench/blind/next-pair"} or _TRAIN.fullmatch(path) or _INDEX_RUN.fullmatch(path):
+                "/research/bench/blind/next-pair"} or _TRAIN.fullmatch(path) or _TRAIN_NORMS.fullmatch(path) \
+            or _INDEX_RUN.fullmatch(path):
         return method == "GET"
     run = _RUN.fullmatch(path)
     if run:
@@ -74,6 +77,9 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
     train = _TRAIN.fullmatch(path)
     if method == "GET" and train:
         return 200, bench_training.get_training(train.group(1)), JSON
+    norms = _TRAIN_NORMS.fullmatch(path)
+    if method == "GET" and norms:  # LoRA layer norms / stable rank per saved epoch (read-only)
+        return 200, bench_lora_norms.get_norms(norms.group(1)), JSON
     run = _RUN.fullmatch(path)
     if run:
         name, action = run.groups()
