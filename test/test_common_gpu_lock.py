@@ -1,0 +1,378 @@
+"""CPU-only tests for ``common.gpu_lock``: a temporary hot folder, real processes, no GPU."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import textwrap
+import threading
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from common import gpu_lock
+
+REPO = Path(__file__).resolve().parents[2]
+TIMEOUT_S = 60
+_SCRUB = ("AGENT", "ROGUE_PLAY_AGENT", "CUDA_VISIBLE_DEVICES", "ROGUE_PLAY_GPU_SLOT",
+          gpu_lock.HELD_ENV, gpu_lock.DEVICES_ENV, gpu_lock.FD_ENV)
+
+# Holds the devices of argv[1] until a line arrives on stdin.
+HOLDER = """
+    import sys
+    from common import gpu_lock
+    say = lambda text: print(text, flush=True)
+    with gpu_lock.acquire(sys.argv[1].split(","), purpose="holder",
+                          announce=lambda message: say("waiting")):
+        say("held")
+        sys.stdin.readline()
+    say("released")
+"""
+
+
+class LockCase(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        env = {k: v for k, v in os.environ.items() if k not in _SCRUB}
+        env.update({"ROGUE_PLAY_DATA": str(self.tmp / "data"),
+                    "ROGUE_PLAY_HOT": str(self.tmp / "hot"), "PYTHONPATH": str(REPO)})
+        patcher = mock.patch.dict(os.environ, env, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def spawn(self, code: str, *args: str, **kwargs) -> subprocess.Popen:
+        proc = subprocess.Popen([sys.executable, "-c", textwrap.dedent(code), *args],
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                                cwd=self.tmp, **kwargs)
+        timer = threading.Timer(TIMEOUT_S, proc.kill)  # a deadlock fails, never hangs
+        timer.start()
+
+        def stop() -> None:
+            timer.cancel()
+            if proc.poll() is None:
+                proc.kill()
+            proc.communicate()
+
+        self.addCleanup(stop)
+        return proc
+
+    def line(self, proc: subprocess.Popen) -> str:
+        assert proc.stdout is not None
+        return proc.stdout.readline().strip()
+
+    def say(self, proc: subprocess.Popen) -> None:
+        assert proc.stdin is not None
+        proc.stdin.write("go\n")
+        proc.stdin.flush()
+
+    def in_thread(self, fn):
+        out: list = []
+
+        def run() -> None:
+            try:
+                out.append(("ok", fn()))
+            except Exception as exc:  # noqa: BLE001 — handed to the test
+                out.append(("raised", exc))
+
+        thread = threading.Thread(target=run)
+        thread.start()
+        thread.join(TIMEOUT_S)
+        self.assertFalse(thread.is_alive(), "thread is still waiting")
+        return out[0]
+
+
+class NameTests(LockCase):
+    def test_file_is_named_by_device_in_the_hot_folder(self):
+        self.assertEqual(gpu_lock.lock_path(1), (self.tmp / "hot" / "gpu" / "gpu-1.lock").resolve())
+        self.assertEqual(gpu_lock.lock_path("01"), gpu_lock.lock_path(1))
+        self.assertEqual(gpu_lock.lock_path("remote-box_2").name, "gpu-remote-box_2.lock")
+        self.assertEqual(gpu_lock.holder_path(0).name, "gpu-0.lock.holder.json")
+
+    def test_a_list_position_or_junk_is_not_a_device(self):
+        for bad in ("", "-1", "0,1", "cuda:0", "None", "../x", -1):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                gpu_lock.device_key(bad)
+        for bad in (None, True, 1.0):
+            with self.assertRaises(TypeError, msg=repr(bad)):
+                gpu_lock.device_key(bad)
+        with self.assertRaises(ValueError):
+            gpu_lock.acquire([])
+
+
+class HoldTests(LockCase):
+    def test_holder_record_while_held_and_lock_file_never_removed(self):
+        self.assertFalse(gpu_lock.is_held(0))
+        self.assertFalse(gpu_lock.lock_dir().exists(), "a probe creates nothing")
+        os.environ["AGENT"] = "tester"
+        with gpu_lock.acquire(0, purpose="p", info={"slot": 3, "url": "http://x"}) as held:
+            self.assertEqual(held.devices, ("0",))
+            self.assertTrue(gpu_lock.is_held(0))
+            record = json.loads(gpu_lock.holder_path(0).read_text(encoding="utf-8"))
+            self.assertEqual(set(record), {"slot", "url", "cuda", "holder", "pid", "started",
+                                           "purpose", "command"})
+            self.assertEqual((record["slot"], record["cuda"], record["holder"], record["pid"]),
+                             (3, "0", "tester", os.getpid()))
+            self.assertEqual(gpu_lock.read_holder(0), record)
+            inode = gpu_lock.lock_path(0).stat().st_ino
+        self.assertFalse(gpu_lock.is_held(0))
+        self.assertFalse(gpu_lock.holder_path(0).exists())
+        self.assertEqual(gpu_lock.lock_path(0).stat().st_ino, inode)
+
+    def test_info_callable_and_extra_fields(self):
+        with gpu_lock.acquire([0, 1], info=lambda key: {"run_id": f"r{key}", "pid": 1}):
+            for key in ("0", "1"):
+                record = gpu_lock.read_holder(key)
+                self.assertEqual((record["run_id"], record["pid"]), (f"r{key}", os.getpid()))
+
+    def test_a_dead_holder_record_is_ignored_and_the_file_content_is_not_touched(self):
+        gpu_lock.lock_dir().mkdir(parents=True)
+        gpu_lock.lock_path(0).write_text("not json", encoding="utf-8")
+        done = subprocess.Popen([sys.executable, "-c", "pass"])
+        done.wait()
+        gpu_lock.holder_path(0).write_text(json.dumps({"pid": done.pid}), encoding="utf-8")
+        self.assertIsNone(gpu_lock.read_holder(0))
+        with gpu_lock.acquire(0, wait=False):
+            pass
+        self.assertEqual(gpu_lock.lock_path(0).read_text(encoding="utf-8"), "not json")
+
+    def test_reentrant_in_one_thread_only(self):
+        def try_it():
+            gpu_lock.acquire(0, wait=False).release()
+
+        outer = gpu_lock.acquire(0, purpose="outer")
+        inner = gpu_lock.acquire(0, purpose="inner")
+        self.assertEqual(self.in_thread(try_it)[0], "raised")
+        outer.release()  # not in nesting order: the inner hold keeps the lock
+        outer.release()  # and releasing twice does nothing
+        self.assertTrue(gpu_lock.is_held(0))
+        self.assertEqual(gpu_lock.read_holder(0)["purpose"], "outer")
+        inner.release()
+        self.assertFalse(gpu_lock.is_held(0))
+        self.assertEqual(self.in_thread(try_it)[0], "ok")
+
+    def test_several_devices_are_taken_in_device_order(self):
+        order: list[str] = []
+        with gpu_lock.acquire([10, "2", 2], info=lambda key: order.append(key) or {}) as held:
+            self.assertEqual(held.devices, ("2", "10"))
+            self.assertEqual(order, ["2", "10"])
+            self.assertEqual(len(held.filenos()), 2)
+        self.assertFalse(gpu_lock.is_held(2) or gpu_lock.is_held(10))
+
+    def test_all_or_none(self):
+        other = self.spawn(HOLDER, "1")
+        self.assertEqual(self.line(other), "held")
+        with self.assertRaises(gpu_lock.LockHeld):
+            gpu_lock.acquire([0, 1], wait=False)
+        self.assertFalse(gpu_lock.is_held(0))
+        self.assertFalse(gpu_lock.holder_path(0).exists())
+        self.assertTrue(gpu_lock.is_held(1))
+
+    def test_a_failing_info_callable_leaves_nothing_locked(self):
+        def info(key):
+            if key == "1":
+                raise KeyError(key)
+            return {}
+
+        with self.assertRaises(KeyError):
+            gpu_lock.acquire([0, 1], info=info)
+        self.assertFalse(gpu_lock.is_held(0) or gpu_lock.is_held(1))
+
+    def test_waiting_below_a_held_device_is_refused(self):
+        with gpu_lock.acquire(1):
+            with self.assertRaises(gpu_lock.LockOrderError):
+                gpu_lock.acquire(0)
+            gpu_lock.acquire(0, wait=False).release()  # trying cannot deadlock
+            gpu_lock.acquire(2).release()  # upwards is in order
+            gpu_lock.acquire([1]).release()
+        with gpu_lock.acquire([0, 1]), gpu_lock.acquire(0), gpu_lock.acquire([1, 2]):
+            pass
+        self.assertFalse(any(gpu_lock.is_held(d) for d in (0, 1, 2)))
+
+    def test_cancel_stops_the_wait_and_returns_what_was_taken(self):
+        other = self.spawn(HOLDER, "1")
+        self.assertEqual(self.line(other), "held")
+        answers = iter([False, False, False, True])
+        said: list[str] = []
+        with self.assertRaises(gpu_lock.LockCancelled):
+            gpu_lock.acquire([0, 1], cancelled=lambda: next(answers), poll=0.01,
+                             announce=said.append)
+        self.assertFalse(gpu_lock.is_held(0))
+        self.assertEqual(len(said), 1)
+        self.assertIn("held by unknown", said[0])
+
+
+class FirstFreeTests(LockCase):
+    def test_takes_the_first_free_one_in_the_order_given(self):
+        other = self.spawn(HOLDER, "1")
+        self.assertEqual(self.line(other), "held")
+        with gpu_lock.acquire_first([1, 0]) as held:
+            self.assertEqual(held.devices, ("0",))
+            # "any device" inside a hold means the one already held
+            with gpu_lock.acquire_first([1, 0]) as again:
+                self.assertEqual(again.devices, ("0",))
+        with self.assertRaises(gpu_lock.LockHeld):
+            gpu_lock.acquire_first([1], wait=False)
+
+    def test_waits_until_one_is_free(self):
+        first, second = self.spawn(HOLDER, "0"), self.spawn(HOLDER, "1")
+        self.assertEqual((self.line(first), self.line(second)), ("held", "held"))
+        with self.assertRaises(gpu_lock.LockHeld):
+            gpu_lock.acquire_first([0, 1], wait=False)
+
+        def release_second(message: str) -> None:
+            self.say(second)
+
+        with gpu_lock.acquire_first([0, 1], poll=0.01, announce=release_second) as held:
+            self.assertEqual(held.devices, ("1",))
+
+
+class ProcessTests(LockCase):
+    def test_a_second_process_waits_until_the_first_releases(self):
+        first = self.spawn(HOLDER, "0")
+        self.assertEqual(self.line(first), "held")
+        second = self.spawn(HOLDER, "0")
+        self.assertEqual(self.line(second), "waiting")
+        self.assertEqual(gpu_lock.read_holder(0)["pid"], first.pid)
+        self.say(first)
+        self.assertEqual(self.line(second), "held")
+        self.assertEqual(gpu_lock.read_holder(0)["pid"], second.pid)
+        self.say(second)
+        self.assertEqual(self.line(second), "released")
+
+    def test_a_killed_holder_frees_the_lock(self):
+        first = self.spawn(HOLDER, "0")
+        self.assertEqual(self.line(first), "held")
+        first.kill()
+        first.wait()
+        gpu_lock.acquire(0, wait=False).release()
+
+    def test_two_holders_of_both_devices_never_deadlock(self):
+        loop = """
+            import sys
+            from common import gpu_lock
+            for _ in range(200):
+                with gpu_lock.acquire(sys.argv[1].split(","), announce=lambda m: None):
+                    pass
+            print("done", flush=True)
+        """
+        procs = [self.spawn(loop, "0,1"), self.spawn(loop, "1,0")]
+        self.assertEqual([self.line(p) for p in procs], ["done", "done"])
+
+
+class ChildTests(LockCase):
+    # Reports, for each device of argv[1], whether the child locked it itself.
+    CHILD = """
+        import json, os, sys
+        from common import gpu_lock
+        out = {"cuda": os.environ.get("CUDA_VISIBLE_DEVICES")}
+        for device in sys.argv[1].split(","):
+            try:
+                with gpu_lock.acquire(device, wait=False):
+                    record = gpu_lock.read_holder(device)
+                    out[device] = "own" if record and record["pid"] == os.getpid() else "parent"
+            except gpu_lock.LockHeld:
+                out[device] = "busy"
+        print(json.dumps(out), flush=True)
+    """
+
+    def run_child(self, devices: str, env: dict) -> dict:
+        proc = self.spawn(self.CHILD, devices, env=env)
+        return json.loads(self.line(proc))
+
+    def test_child_skips_the_parents_device_and_locks_any_other(self):
+        with gpu_lock.acquire(0) as held:
+            env = held.child_env()
+            self.assertEqual((env[gpu_lock.HELD_ENV], env[gpu_lock.DEVICES_ENV]), ("1", "0"))
+            self.assertEqual(self.run_child("0,1", env), {"cuda": "0", "0": "parent", "1": "own"})
+            self.assertTrue(gpu_lock.is_held(0))
+
+    def test_child_of_a_two_device_hold(self):
+        with gpu_lock.acquire([1, 0]) as held:
+            env = held.child_env()
+            self.assertEqual(env["CUDA_VISIBLE_DEVICES"], "0,1")
+            self.assertEqual(self.run_child("0,1", env),
+                             {"cuda": "0,1", "0": "parent", "1": "parent"})
+
+    def test_a_remote_hold_hides_the_local_cards(self):
+        os.environ["CUDA_VISIBLE_DEVICES"] = "0"
+        with gpu_lock.acquire("remote-box") as held:
+            env = held.child_env()
+            self.assertNotIn("CUDA_VISIBLE_DEVICES", env)
+            self.assertEqual(self.run_child("remote-box,0", env),
+                             {"cuda": None, "remote-box": "parent", "0": "own"})
+
+    def test_which_devices_a_held_flag_covers(self):
+        covered = gpu_lock.inherited_devices
+        self.assertEqual(covered({}), frozenset())
+        self.assertEqual(covered({"CUDA_VISIBLE_DEVICES": "1"}), frozenset())
+        self.assertEqual(covered({gpu_lock.HELD_ENV: "1"}), {"0"})
+        self.assertEqual(covered({gpu_lock.HELD_ENV: "1", "CUDA_VISIBLE_DEVICES": "1"}), {"1"})
+        self.assertEqual(covered({gpu_lock.HELD_ENV: "1", "CUDA_VISIBLE_DEVICES": ""}), frozenset())
+        self.assertEqual(covered({gpu_lock.HELD_ENV: "1", "CUDA_VISIBLE_DEVICES": "1",
+                                  gpu_lock.DEVICES_ENV: "0"}), {"0"})
+
+    def test_a_released_hold_gives_no_child_env(self):
+        held = gpu_lock.acquire(0)
+        held.release()
+        with self.assertRaises(RuntimeError):
+            held.child_env()
+        self.assertEqual(held.filenos(), ())
+
+    def test_child_releases_the_parents_lock_early(self):
+        child = """
+            import os, sys
+            from common import gpu_lock
+            wrong = gpu_lock.release_inherited(1)
+            right = gpu_lock.release_inherited(0)
+            say = lambda *a: print(*a, flush=True)
+            say(wrong, right, gpu_lock.HELD_ENV in os.environ)
+            sys.stdin.readline()
+        """
+        gpu_lock.lock_dir().mkdir(parents=True)
+        gpu_lock.lock_path(1).touch()
+        self.assertFalse(gpu_lock.release_inherited(0), "nothing was inherited")
+        held = gpu_lock.acquire(0, purpose="parent")
+        proc = self.spawn(child, env=held.child_env(child_may_release=True),
+                          pass_fds=held.filenos())
+        self.assertEqual(self.line(proc), "False True False")
+        self.assertFalse(gpu_lock.is_held(0))
+        # Someone else takes it; the parent's late release leaves their record alone.
+        other = self.spawn(HOLDER, "0")
+        self.assertEqual(self.line(other), "held")
+        held.release()
+        self.assertTrue(gpu_lock.is_held(0))
+        self.assertEqual(gpu_lock.read_holder(0)["pid"], other.pid)
+
+    def test_an_inherited_descriptor_keeps_the_lock_after_the_parent_is_gone(self):
+        parent = """
+            import subprocess, sys
+            from common import gpu_lock
+            held = gpu_lock.acquire(0)
+            subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.readline()"],
+                             pass_fds=held.filenos(), env=held.child_env())
+            print("started", flush=True)
+            import os
+            os._exit(0)
+        """
+        proc = self.spawn(parent)  # the grandchild shares this stdin
+        self.assertEqual(self.line(proc), "started")
+        proc.wait()
+        self.assertTrue(gpu_lock.is_held(0))
+        self.say(proc)
+        self.assertEqual(proc.stdout.read(), "")  # closed once the grandchild ends
+        gpu_lock.acquire(0).release()
+
+
+class ImportTests(LockCase):
+    def test_standard_library_only(self):
+        code = "import common.paths, common.gpu_lock, common.fsio"
+        subprocess.run([sys.executable, "-S", "-c", code], cwd=REPO, check=True, timeout=TIMEOUT_S)
+
+
+if __name__ == "__main__":
+    unittest.main()
