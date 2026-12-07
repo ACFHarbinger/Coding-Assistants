@@ -73,6 +73,7 @@ class MediaPanel : public QWidget {
   void stop_video();
   void discard_video();  // abort any download, release and delete the temp video
   void load_video(const MediaItem& item);
+  void ensure_player();  // QMediaPlayer/QAudioOutput: creating them probes PipeWire
   const MediaItem* current_item() const;
 
   rp::dashboard::ApiClient* api_ = nullptr;

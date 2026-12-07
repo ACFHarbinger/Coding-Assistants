@@ -109,6 +109,20 @@ WebPanel::WebPanel(const QString& page, QWidget* parent) : QWidget(parent), page
   root->setContentsMargins(0, 0, 0, 0);
 #if RP_BENCH_WEB
   engine_ = new Engine;
+#else
+  fallback_ = new QLabel(this);
+  fallback_->setObjectName("benchWebFallback");
+  fallback_->setWordWrap(true);
+  fallback_->setAlignment(Qt::AlignCenter);
+  fallback_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  view_ = fallback_;
+  root->addWidget(fallback_);
+#endif
+}
+
+void WebPanel::ensure_engine() {
+#if RP_BENCH_WEB
+  if (engine_->view) return;
   // Off the record: no cookies, cache or local storage on disk.
   engine_->profile = new QWebEngineProfile(this);
   engine_->interceptor = new AuthInterceptor(engine_->profile);
@@ -125,15 +139,7 @@ WebPanel::WebPanel(const QString& page, QWidget* parent) : QWidget(parent), page
     emit load_finished(ok);
   });
   view_ = engine_->view;
-  root->addWidget(view_);
-#else
-  fallback_ = new QLabel(this);
-  fallback_->setObjectName("benchWebFallback");
-  fallback_->setWordWrap(true);
-  fallback_->setAlignment(Qt::AlignCenter);
-  fallback_->setTextInteractionFlags(Qt::TextSelectableByMouse);
-  view_ = fallback_;
-  root->addWidget(fallback_);
+  layout()->addWidget(view_);
 #endif
 }
 
@@ -171,9 +177,11 @@ void WebPanel::set_endpoint(const QString& base_url, const QString& auth_header)
   if (!b.isEmpty()) base_url_ = b;
   auth_header_ = auth_header;
 #if RP_BENCH_WEB
-  const QUrl origin(base_url_);
-  engine_->interceptor->set_endpoint(origin, auth_header_.toUtf8());
-  if (engine_->page) engine_->page->set_origin(origin);
+  if (engine_->interceptor) {
+    const QUrl origin(base_url_);
+    engine_->interceptor->set_endpoint(origin, auth_header_.toUtf8());
+    if (engine_->page) engine_->page->set_origin(origin);
+  }
   if (requested_ && base_changed) load();
 #else
   (void)base_changed;
@@ -186,6 +194,7 @@ void WebPanel::set_endpoint(const QString& base_url, const QString& auth_header)
 void WebPanel::load() {
   requested_ = true;
 #if RP_BENCH_WEB
+  ensure_engine();
   loaded_ = false;
   if (engine_->page) engine_->page->clear_errors();
   engine_->view->load(QUrl(page_url()));
@@ -205,6 +214,7 @@ void WebPanel::showEvent(QShowEvent* event) {
 
 void WebPanel::run_js(const QString& script, std::function<void(const QString&)> done) {
 #if RP_BENCH_WEB
+  ensure_engine();
   engine_->view->page()->runJavaScript(script, [done](const QVariant& v) {
     if (done) done(v.toString());
   });

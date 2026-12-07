@@ -2,9 +2,11 @@
 #include <QCommandLineParser>
 #include <QElapsedTimer>
 #include <QLoggingCategory>
+#include <QString>
 #include <QTimer>
 
 #include <clocale>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <iostream>
@@ -21,13 +23,41 @@
 #include "dashboard/screens/common/layout_store.hpp"
 #include "dashboard/screens/server/server_core.hpp"
 
+namespace {
+
+void install_qt_runtime_filters() {
+  // NVIDIA cannot allocate GBM buffers for Chromium. Ask for Vulkan before Qt
+  // WebEngine probes GBM and prints the fallback warning. Tests/users can still
+  // set QTWEBENGINE_CHROMIUM_FLAGS themselves.
+  if (!qEnvironmentVariableIsSet("QTWEBENGINE_CHROMIUM_FLAGS")) {
+    qputenv("QTWEBENGINE_CHROMIUM_FLAGS",
+            "--use-gl=angle --enable-features=Vulkan --use-vulkan=native");
+  }
+  // QT_LOGGING_RULES still overrides this. FFmpeg banner is a GPL notice; the
+  // QFuture line is Qt Multimedia listing more than one audio device.
+  QLoggingCategory::setFilterRules(
+      "qt.qpa.services.warning=false\n"
+      "qt.multimedia.ffmpeg.info=false\n"
+      "qt.core.qfuture.continuations.warning=false\n");
+  qInstallMessageHandler([](QtMsgType type, const QMessageLogContext& ctx, const QString& msg) {
+    if (msg.contains(QLatin1String(
+            "GBM is not supported with the current configuration. Fallback to Vulkan rendering in Chromium."))) {
+      return;
+    }
+    if (msg.startsWith(QLatin1String("spaVisitChoice:"))) return;
+    const QByteArray local = qFormatLogMessage(type, ctx, msg).toLocal8Bit();
+    std::fwrite(local.constData(), 1, static_cast<size_t>(local.size()), stderr);
+    std::fputc('\n', stderr);
+  });
+}
+
+}  // namespace
+
 int main(int argc, char* argv[]) {
   QElapsedTimer startup_timer;
   startup_timer.start();
 
-  // Without an installed .desktop file (`just dashboard-install`) the xdg portal cannot map our app
-  // id and Qt prints a harmless warning on every launch; QT_LOGGING_RULES still overrides this.
-  QLoggingCategory::setFilterRules("qt.qpa.services.warning=false");
+  install_qt_runtime_filters();
 
   QApplication app(argc, argv);
   // libmpv and JSON formatting require C numeric locale after QApplication init.

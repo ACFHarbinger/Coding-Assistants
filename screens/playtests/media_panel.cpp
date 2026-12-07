@@ -110,10 +110,6 @@ MediaPanel::MediaPanel(QWidget* parent) : QWidget(parent) {
 #ifdef RP_PLAYTESTS_HAS_MULTIMEDIA
   video_ = new QVideoWidget(stack_);
   stack_->addWidget(video_);
-  player_ = new QMediaPlayer(this);
-  audio_ = new QAudioOutput(this);
-  player_->setAudioOutput(audio_);
-  player_->setVideoOutput(video_);
 #endif
   rl->addWidget(stack_, 1);
 
@@ -191,6 +187,7 @@ MediaPanel::MediaPanel(QWidget* parent) : QWidget(parent) {
   });
   connect(play_btn_, &QPushButton::clicked, this, [this] {
 #ifdef RP_PLAYTESTS_HAS_MULTIMEDIA
+    ensure_player();
     if (player_->playbackState() == QMediaPlayer::PlayingState) player_->pause();
     else player_->play();
 #endif
@@ -223,6 +220,16 @@ const MediaItem* MediaPanel::current_item() const {
 void MediaPanel::set_status(const QString& text, bool error) {
   status_->setStyleSheet(error ? QStringLiteral("color: #c0392b;") : QString());
   status_->setText(text);
+}
+
+void MediaPanel::ensure_player() {
+#ifdef RP_PLAYTESTS_HAS_MULTIMEDIA
+  if (player_) return;
+  player_ = new QMediaPlayer(this);
+  audio_ = new QAudioOutput(this);
+  player_->setAudioOutput(audio_);
+  player_->setVideoOutput(video_);
+#endif
 }
 
 void MediaPanel::stop_video() {
@@ -391,6 +398,7 @@ void MediaPanel::load_video(const MediaItem& item) {
         }
         self->open_btn_->setVisible(true);
 #ifdef RP_PLAYTESTS_HAS_MULTIMEDIA
+        self->ensure_player();
         self->player_->setSource(QUrl::fromLocalFile(path));
         self->stack_->setCurrentWidget(self->video_);
         self->play_btn_->setEnabled(true);
