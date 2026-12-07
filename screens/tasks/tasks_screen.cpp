@@ -2,6 +2,14 @@
 
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QDialog>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QMouseEvent>
+#include <QPixmap>
+#include <QRegularExpression>
+#include <QScreen>
+#include <QVBoxLayout>
 #include <QClipboard>
 #include <QFrame>
 #include <QGroupBox>
@@ -82,6 +90,82 @@ QNetworkRequest make_request(const QString& base_url,
   }
   return req;
 }
+
+// Embedded images: a markdown line that is only ``![label](path)`` renders as an image card
+// instead of inside the note text. Double-click opens it full screen; double-click or Esc closes.
+struct NotePart {
+  bool image = false;
+  QString text;   // markdown, or the image path
+  QString label;  // image alt text
+};
+
+std::vector<NotePart> split_note_images(const QString& markdown) {
+  static const QRegularExpression img_line(R"(^\s*!\[([^\]]*)\]\(([^)\s]+)\)\s*$)");
+  std::vector<NotePart> parts;
+  QStringList text;
+  auto flush = [&] {
+    const QString joined = text.join('\n');
+    if (!joined.trimmed().isEmpty()) parts.push_back({false, joined, {}});
+    text.clear();
+  };
+  for (const QString& line : markdown.split('\n')) {
+    const auto m = img_line.match(line);
+    if (m.hasMatch()) {
+      flush();
+      QString path = m.captured(2);
+      if (path.startsWith("file://")) path = QUrl(path).toLocalFile();
+      parts.push_back({true, path, m.captured(1)});
+    } else {
+      text << line;
+    }
+  }
+  flush();
+  return parts;
+}
+
+class FullscreenImage : public QLabel {
+ public:
+  explicit FullscreenImage(const QPixmap& pm) {
+    setAttribute(Qt::WA_DeleteOnClose);
+    setWindowFlag(Qt::Window);
+    setAlignment(Qt::AlignCenter);
+    setStyleSheet("background: black;");
+    const QSize screen = QGuiApplication::primaryScreen() ? QGuiApplication::primaryScreen()->size() : pm.size();
+    setPixmap(pm.scaled(screen, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+  }
+
+ protected:
+  void mouseDoubleClickEvent(QMouseEvent*) override { close(); }
+  void keyPressEvent(QKeyEvent* e) override {
+    if (e->key() == Qt::Key_Escape) close();
+    else QLabel::keyPressEvent(e);
+  }
+};
+
+class NoteImage : public QLabel {
+ public:
+  NoteImage(const QString& path, const QString& label, QWidget* parent) : QLabel(parent), full_(path) {
+    if (full_.isNull()) {
+      setText(QStringLiteral("Missing image: %1").arg(label.isEmpty() ? path : label));
+      setObjectName("mutedLabel");
+      return;
+    }
+    const int w = std::min(full_.width(), 760);
+    setPixmap(full_.scaledToWidth(w, Qt::SmoothTransformation));
+    setToolTip(QStringLiteral("%1 (double-click for full screen)").arg(label));
+    setCursor(Qt::PointingHandCursor);
+  }
+
+ protected:
+  void mouseDoubleClickEvent(QMouseEvent*) override {
+    if (full_.isNull()) return;
+    auto* view = new FullscreenImage(full_);
+    view->showFullScreen();
+  }
+
+ private:
+  QPixmap full_;
+};
 
 QString extract_reply_error(QNetworkReply* reply, const QByteArray& body) {
   json_lite::Value v;
@@ -486,18 +570,29 @@ void NoteReaderWidget::rebuild() {
 
   for (const auto& seg : segments) {
     if (seg.kind == NoteSegment::Kind::Markdown) {
-      auto* md = new QTextBrowser(this);
-      md->setOpenExternalLinks(false);
-      md->setReadOnly(true);
-      md->setFrameShape(QFrame::NoFrame);
-      md->setStyleSheet("background: transparent; border: none;");
-      md->document()->setDocumentMargin(4);
-      md->setMarkdown(QString::fromStdString(seg.markdown));
-      md->document()->setTextWidth(640);
-      const int ideal_h = static_cast<int>(md->document()->size().height()) + 16;
-      md->setFixedHeight(std::clamp(ideal_h, 44, 240));
-      md->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-      content_layout_->addWidget(md);
+      for (const auto& part : split_note_images(QString::fromStdString(seg.markdown))) {
+        if (part.image) {
+          content_layout_->addWidget(new NoteImage(part.text, part.label, this));
+          if (!part.label.isEmpty()) {
+            auto* cap = new QLabel(part.label, this);
+            cap->setObjectName("mutedLabel");
+            content_layout_->addWidget(cap);
+          }
+          continue;
+        }
+        auto* md = new QTextBrowser(this);
+        md->setOpenExternalLinks(false);
+        md->setReadOnly(true);
+        md->setFrameShape(QFrame::NoFrame);
+        md->setStyleSheet("background: transparent; border: none;");
+        md->document()->setDocumentMargin(4);
+        md->setMarkdown(part.text);
+        md->document()->setTextWidth(640);
+        const int ideal_h = static_cast<int>(md->document()->size().height()) + 16;
+        md->setFixedHeight(std::clamp(ideal_h, 44, 240));
+        md->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        content_layout_->addWidget(md);
+      }
     } else {
       for (const auto& qid : seg.question_ids) {
         if (auto it = by_id.find(qid); it != by_id.end()) {
