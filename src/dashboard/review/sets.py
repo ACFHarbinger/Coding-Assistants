@@ -1,4 +1,7 @@
-"""Curation sets. Files move between inbox, kept, and rejected. Nothing is deleted."""
+"""Curation sets. Files move between inbox, kept, and rejected.
+
+Nothing staged is deleted; ``add_frames`` only takes back its own stills on a failed add.
+"""
 
 from __future__ import annotations
 
@@ -7,14 +10,18 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
+import tempfile
 import threading
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root, repo_root
-from src.artlab.png_edit import crop, decode_png, encode_png, rotate
+from src.artlab.png_edit import decode_png, edit_png
+from src.dashboard.review import set_quality
 
 _LOCK = threading.Lock()
 _SET = re.compile(r"^[a-z0-9][a-z0-9-]{0,48}$")
@@ -23,7 +30,7 @@ _BUCKETS = ("inbox", "kept", "rejected")
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _root():
@@ -68,9 +75,15 @@ def _load_meta(folder, image: str) -> dict:
 def _save_meta(folder, image: str, meta: dict) -> None:
     path = _meta_path(folder, image)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-    temporary.replace(path)
+    # Atomic: a unique temp file in the same folder, then os.replace. A reader sees
+    # the old caption or the new one, never half of either.
+    temporary = path.with_name(f".{path.name}.{os.getpid()}-{uuid.uuid4().hex[:8]}.tmp")
+    try:
+        temporary.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        os.replace(temporary, path)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
 
 
 def _find(folder, image: str) -> tuple[str, object]:
@@ -258,12 +271,10 @@ def edit_image(set_id: str, image: str, bucket: str, *, x=None, y=None, w=None, 
         if not original.is_file():
             original.write_bytes(path.read_bytes())
         try:
-            width, height, bpp, rows = decode_png(path.read_bytes())
-            if wants_crop:
-                width, height, rows = crop(width, height, bpp, rows, int(x), int(y), int(w), int(h))
-            if rotate_degrees is not None:
-                width, height, rows = rotate(width, height, bpp, rows, int(rotate_degrees))
-            encoded = encode_png(width, height, bpp, rows)
+            box = (int(x), int(y), int(w), int(h)) if wants_crop else None
+            degrees = int(rotate_degrees) if rotate_degrees is not None else None
+            # Keeps the source's ComfyUI prompt/workflow chunks (Dark Star adjust.py).
+            encoded, width, height = edit_png(path.read_bytes(), box=box, degrees=degrees)
         except (ValueError, TypeError) as exc:
             raise JobError(str(exc)) from exc
         path.write_bytes(encoded)
@@ -292,10 +303,22 @@ def undo_image(set_id: str, image: str, bucket: str) -> dict:
         return _public_image(folder, image, bucket)
 
 
+def _soft_variance(path) -> float | None:
+    """Laplacian variance of one set PNG, or None when it cannot be decoded."""
+    try:
+        width, height, bpp, rows = decode_png(path.read_bytes())
+    except (OSError, ValueError):
+        return None
+    return set_quality.laplacian_variance(width, height, bpp, rows)
+
+
+# Soft-image check ported from Project-Dark-Star control/src/datasets/warn.py at 7d720ab.
 def warnings(set_id: str) -> dict:
+    """Missing caption, duplicate, short side, and soft (blurry) images. Read only."""
     with _LOCK:
         folder = _folder(set_id)
         found = []
+        pending = []
         digests: dict[str, str] = {}
         for bucket in _BUCKETS:
             for path in sorted((folder / bucket).glob("*.png")):
@@ -312,12 +335,23 @@ def warnings(set_id: str) -> dict:
                 height = meta.get("height") or 0
                 if isinstance(width, int) and isinstance(height, int) and min(width, height) < 256:
                     found.append({"image": path.name, "bucket": bucket, "code": "short_side", "message": "short side is under 256"})
-        return {"warnings": found}
+                pending.append((bucket, path))
+    # Decoding every PNG is slow (~0.4 s at 1024px), so it runs after the lock is released.
+    # A file moved meanwhile cannot be read and gets no soft entry.
+    for bucket, path in pending:
+        variance = _soft_variance(path)
+        if variance is not None and set_quality.is_soft(variance):
+            limit = set_quality.LAPLACIAN_VARIANCE_MIN
+            message = f"laplacian variance {variance:.1f} is below {limit:.0f}"
+            found.append({"image": path.name, "bucket": bucket, "code": "soft", "message": message})
+    return {"warnings": found}
 
 
+# Aspect buckets ported from Project-Dark-Star control/src/datasets/diversity.py at 7d720ab.
 def diversity(set_id: str) -> dict:
     with _LOCK:
         folder = _folder(set_id)
+        aspects = {"square": 0, "portrait": 0, "landscape": 0}
         buckets = {bucket: 0 for bucket in _BUCKETS}
         tags: dict[str, int] = {}
         digests = set()
@@ -329,9 +363,139 @@ def diversity(set_id: str) -> dict:
                 meta = _load_meta(folder, path.name)
                 if meta.get("sha256"):
                     digests.add(meta["sha256"])
+                shape = set_quality.aspect_bucket(meta.get("width"), meta.get("height"))
+                if shape is not None:
+                    aspects[shape] += 1
                 for tag in meta.get("tags") or []:
                     tags[str(tag)] = tags.get(str(tag), 0) + 1
-        return {"buckets": buckets, "tags": tags, "unique_sha": len(digests), "images": images}
+        return {
+            "buckets": buckets,
+            "tags": tags,
+            "unique_sha": len(digests),
+            "images": images,
+            "aspects": aspects,
+        }
+
+
+# Ported from Project-Dark-Star control/src/datasets/agent_api.py (stamp_directory) at 7d720ab.
+def revision(set_id: str) -> dict:
+    """A stamp of the set folder listing. Any move, caption or edit changes it. Read only."""
+    with _LOCK:
+        folder = _folder(set_id)
+        return {"id": set_id, "revision": set_quality.revision_stamp(set_quality.listing(folder))}
+
+
+def _local_path(raw: object, kind: str) -> Path:
+    try:
+        return set_quality.local_path(raw, kind)
+    except set_quality.PathRefused as exc:
+        raise JobError(str(exc), exc.status) from exc
+
+
+# Ported from Project-Dark-Star control/src/datasets/stage.py at 7d720ab: copy a local
+# folder into the set. Here it adds to an existing set's inbox and skips what it cannot take.
+def stage_folder(set_id: str, folder: object) -> dict:
+    """Copy regular PNGs from one local folder level into the set inbox.
+
+    Each file goes through ``add_image``. Symlinks, non-images, PNGs the set cannot
+    decode, and names already in the set are skipped and reported. A sibling
+    ``<stem>.txt`` becomes the caption. The source is only read; nothing is deleted
+    or overwritten.
+    """
+    source = _local_path(folder, "folder")
+    if not source.is_dir():
+        raise JobError("folder is not a directory")
+    with _LOCK:
+        _folder(set_id)
+    added: list[dict] = []
+    skipped: list[dict] = []
+    for entry in sorted(source.iterdir(), key=lambda item: item.name):
+        info = os.lstat(entry)
+        suffix = entry.suffix.lower()
+        if stat.S_ISLNK(info.st_mode):
+            skipped.append({"name": entry.name, "reason": "symlink"})
+            continue
+        if not stat.S_ISREG(info.st_mode) or suffix != ".png":
+            if suffix != ".txt":
+                skipped.append({"name": entry.name, "reason": "not a png"})
+            continue
+        name = entry.name if _IMAGE.fullmatch(entry.name) else None
+        try:
+            image = add_image(set_id, entry.read_bytes(), name)
+        except (JobError, OSError) as exc:
+            skipped.append({"name": entry.name, "reason": str(exc)})
+            continue
+        caption = entry.with_suffix(".txt")
+        if caption.is_file() and not caption.is_symlink():
+            try:
+                text = caption.read_text(encoding="utf-8").strip()
+                image = set_caption(set_id, image["name"], text)
+            except (JobError, OSError, UnicodeError):
+                pass
+        added.append({"source": entry.name, **image})
+    return {"id": set_id, "added": added, "skipped": skipped}
+
+
+def _run_ffmpeg(command: list[str]) -> subprocess.CompletedProcess:
+    """One ffmpeg call, no shell, no hardware decode. A launch failure is a 502."""
+    try:
+        return subprocess.run(
+            command, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=120
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise JobError("ffmpeg failed", 502) from exc
+
+
+# Ported from Project-Dark-Star control/src/datasets/frames.py (extract_frames) at 7d720ab.
+def add_frames(set_id: str, video: object, count: int = set_quality.DEFAULT_FRAMES) -> dict:
+    """Extract ``count`` (1..40) PNG stills from one local video into the set inbox.
+
+    URLs, symlinks, missing files and frame names already in the set are refused
+    before ffmpeg runs (status 400/404). Stills go to a temp folder first and reach
+    the inbox through ``add_image`` only after every ffmpeg call succeeded, so an
+    ffmpeg failure (status 502/503) leaves the set as it was. The clip is not edited.
+    """
+    try:
+        count = set_quality.check_frame_count(count)
+    except ValueError as exc:
+        raise JobError(str(exc)) from exc
+    video_path = _local_path(video, "video")
+    if not video_path.is_file():
+        raise JobError("video is not a regular file")
+    names = set_quality.frame_names(video_path.stem, count)
+    with _LOCK:
+        folder = _folder(set_id)
+        for name in names:
+            if any((folder / bucket / name).exists() for bucket in _BUCKETS):
+                raise JobError(f"set already has {name}")
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        raise JobError("ffmpeg is not on PATH", 503)
+    probe = _run_ffmpeg([ffmpeg, "-nostdin", "-hide_banner", "-i", os.fspath(video_path)])
+    duration = set_quality.parse_duration((probe.stderr or b"").decode("utf-8", errors="replace"))
+    if duration is None:
+        raise JobError("ffmpeg could not read the video", 502)
+    stills: list[tuple[str, bytes]] = []
+    with tempfile.TemporaryDirectory(prefix="rp-frames-") as scratch:
+        for name, at in zip(names, set_quality.frame_times(duration, count)):
+            dest = Path(scratch) / name
+            done = _run_ffmpeg(set_quality.still_command(ffmpeg, video_path, at, dest))
+            if done.returncode != 0 or not dest.is_file() or dest.stat().st_size == 0:
+                raise JobError("ffmpeg failed", 502)
+            stills.append((name, dest.read_bytes()))
+    added: list[dict] = []
+    try:
+        for name, data in stills:
+            added.append(add_image(set_id, data, name))
+    except JobError:
+        # Take back only the stills this call put in the inbox.
+        with _LOCK:
+            folder = _folder(set_id)
+            for image in added:
+                (folder / "inbox" / image["name"]).unlink(missing_ok=True)
+                _meta_path(folder, image["name"]).unlink(missing_ok=True)
+        raise
+    return {"id": set_id, "video": video_path.name, "count": len(added), "added": added}
 
 
 def _training_rows(files: list[str]) -> list[dict]:

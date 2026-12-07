@@ -1,4 +1,7 @@
-"""Crop and rotate 8-bit RGB or RGBA PNGs. Stdlib only."""
+"""Crop and rotate 8-bit RGB or RGBA PNGs. Stdlib only.
+
+``edit_png`` keeps the source's ComfyUI ``prompt`` and ``workflow`` text chunks.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +9,8 @@ import struct
 import zlib
 
 _SIG = b"\x89PNG\r\n\x1a\n"
+_TEXT_TAGS = (b"tEXt", b"iTXt")
+_KEPT_KEYWORDS = (b"prompt", b"workflow")
 
 
 def _paeth(a: int, b: int, c: int) -> int:
@@ -87,7 +92,46 @@ def decode_png(data: bytes) -> tuple[int, int, int, list[bytearray]]:
     return width, height, bpp, rows
 
 
-def encode_png(width: int, height: int, bpp: int, rows: list[bytearray]) -> bytes:
+def _iter_chunks(data: bytes):
+    """Yield ``(tag, body)`` for each chunk. Stops at IEND or a truncated chunk."""
+    pos = len(_SIG)
+    while pos + 8 <= len(data):
+        length = struct.unpack(">I", data[pos : pos + 4])[0]
+        tag = data[pos + 4 : pos + 8]
+        end = pos + 8 + length
+        if end + 4 > len(data):
+            return
+        yield tag, data[pos + 8 : end]
+        if tag == b"IEND":
+            return
+        pos = end + 4
+
+
+# Ported from Project-Dark-Star control/src/datasets/adjust.py (_pnginfo) at 7d720ab:
+# the ComfyUI "prompt" and "workflow" chunks survive a crop or rotate.
+def text_chunks(data: bytes) -> list[tuple[bytes, bytes]]:
+    """Raw ``tEXt``/``iTXt`` chunks whose keyword is ``prompt`` or ``workflow``.
+
+    Bodies are kept byte for byte. A file that is not a PNG has none.
+    """
+    if not data.startswith(_SIG):
+        return []
+    kept = []
+    for tag, body in _iter_chunks(data):
+        if tag in _TEXT_TAGS and body.split(b"\x00", 1)[0] in _KEPT_KEYWORDS:
+            kept.append((tag, bytes(body)))
+    return kept
+
+
+def encode_png(
+    width: int,
+    height: int,
+    bpp: int,
+    rows: list[bytearray],
+    *,
+    text: list[tuple[bytes, bytes]] | tuple = (),
+) -> bytes:
+    """Encode rows. ``text`` chunks (``tEXt``/``iTXt`` only) go between IHDR and IDAT."""
     if bpp not in (3, 4):
         raise ValueError("bpp must be 3 or 4")
     color = 2 if bpp == 3 else 6
@@ -96,14 +140,39 @@ def encode_png(width: int, height: int, bpp: int, rows: list[bytearray]) -> byte
     for row in rows:
         raw.append(0)
         raw += row
+    extra = []
+    for tag, body in text:
+        if tag not in _TEXT_TAGS:
+            raise ValueError("only tEXt and iTXt chunks can be kept")
+        extra.append(_chunk(tag, body))
     return b"".join(
         (
             _SIG,
             _chunk(b"IHDR", ihdr),
+            *extra,
             _chunk(b"IDAT", zlib.compress(bytes(raw), 9)),
             _chunk(b"IEND", b""),
         )
     )
+
+
+# Ported from Project-Dark-Star control/src/datasets/adjust.py (crop/rotate with pnginfo) at 7d720ab.
+def edit_png(
+    data: bytes,
+    *,
+    box: tuple[int, int, int, int] | None = None,
+    degrees: int | None = None,
+) -> tuple[bytes, int, int]:
+    """Crop (``box`` is x, y, w, h) then rotate. Returns new bytes, width, height.
+
+    The source's ``prompt`` and ``workflow`` text chunks are written into the result.
+    """
+    width, height, bpp, rows = decode_png(data)
+    if box is not None:
+        width, height, rows = crop(width, height, bpp, rows, *box)
+    if degrees is not None:
+        width, height, rows = rotate(width, height, bpp, rows, degrees)
+    return encode_png(width, height, bpp, rows, text=text_chunks(data)), width, height
 
 
 def crop(
