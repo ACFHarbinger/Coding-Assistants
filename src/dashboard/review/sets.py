@@ -1,4 +1,7 @@
-"""Curation sets. Files move between inbox, kept, and rejected. Nothing is deleted."""
+"""Curation sets. Files move between inbox, kept, and rejected.
+
+Nothing staged is deleted; ``add_frames`` only takes back its own stills on a failed add.
+"""
 
 from __future__ import annotations
 
@@ -315,6 +318,7 @@ def warnings(set_id: str) -> dict:
     with _LOCK:
         folder = _folder(set_id)
         found = []
+        pending = []
         digests: dict[str, str] = {}
         for bucket in _BUCKETS:
             for path in sorted((folder / bucket).glob("*.png")):
@@ -331,12 +335,16 @@ def warnings(set_id: str) -> dict:
                 height = meta.get("height") or 0
                 if isinstance(width, int) and isinstance(height, int) and min(width, height) < 256:
                     found.append({"image": path.name, "bucket": bucket, "code": "short_side", "message": "short side is under 256"})
-                variance = _soft_variance(path)
-                if variance is not None and set_quality.is_soft(variance):
-                    limit = set_quality.LAPLACIAN_VARIANCE_MIN
-                    message = f"laplacian variance {variance:.1f} is below {limit:.0f}"
-                    found.append({"image": path.name, "bucket": bucket, "code": "soft", "message": message})
-        return {"warnings": found}
+                pending.append((bucket, path))
+    # Decoding every PNG is slow (~0.4 s at 1024px), so it runs after the lock is released.
+    # A file moved meanwhile cannot be read and gets no soft entry.
+    for bucket, path in pending:
+        variance = _soft_variance(path)
+        if variance is not None and set_quality.is_soft(variance):
+            limit = set_quality.LAPLACIAN_VARIANCE_MIN
+            message = f"laplacian variance {variance:.1f} is below {limit:.0f}"
+            found.append({"image": path.name, "bucket": bucket, "code": "soft", "message": message})
+    return {"warnings": found}
 
 
 # Aspect buckets ported from Project-Dark-Star control/src/datasets/diversity.py at 7d720ab.

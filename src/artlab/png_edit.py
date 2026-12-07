@@ -156,6 +156,7 @@ def encode_png(
     )
 
 
+# Ported from Project-Dark-Star control/src/datasets/adjust.py (crop/rotate with pnginfo) at 7d720ab.
 def edit_png(
     data: bytes,
     *,
