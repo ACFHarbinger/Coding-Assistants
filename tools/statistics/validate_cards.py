@@ -32,7 +32,8 @@ def collect(paths):
                 yield f, card
 
 
-def main(schema_path, paths):
+def check(schema_path, paths):
+    """Return (cards, problems): cards maps id to (file, card); problems is a list of messages."""
     validator = Draft202012Validator(json.loads(Path(schema_path).read_text(encoding="utf-8")))
     cards, problems = {}, []
     for f, card in collect(paths):
@@ -62,6 +63,11 @@ def main(schema_path, paths):
             elif back[0].get("gate") != pair.get("gate"):
                 problems.append(f"{f.name}: gate {pair.get('gate')!r} differs from {back[0].get('gate')!r} on {cards[other][0].name}")
 
+    return cards, problems
+
+
+def main(schema_path, paths):
+    cards, problems = check(schema_path, paths)
     print(f"{len(cards)} cards checked, {len(problems)} problems")
     for line in problems:
         print("-", line)
