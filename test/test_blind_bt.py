@@ -5,6 +5,7 @@ Stdlib only; synthetic packs and verdict logs in a tmp dir."""
 from __future__ import annotations
 
 import json
+import math
 import os
 import tempfile
 import unittest
@@ -85,7 +86,9 @@ class BlindingTests(PackEnv):
         self.assertEqual(lb["variantB"]["losses"], 1)
         # sorted by rating desc: baseline first (2-2 with head-to-head split -> rating ~0, others negative)
         self.assertEqual(board["leaderboard"][0]["item"], "baseline")
+        self.assertTrue(board["mle_exists"])  # each variant won and lost against the baseline
         for row in board["leaderboard"]:
+            self.assertTrue(row["estimable"])
             self.assertLessEqual(row["ci95"][0], row["rating"] + 1e-9)
             self.assertLessEqual(row["rating"], row["ci95"][1] + 1e-9)
 
@@ -118,6 +121,116 @@ class BTTests(unittest.TestCase):
         self.assertGreater(b1["A"]["rating"], b1["baseline"]["rating"])
         self.assertLessEqual(b1["A"]["lo"], b1["A"]["rating"] + 1e-9)
         self.assertGreaterEqual(b1["A"]["hi"], b1["A"]["rating"] - 1e-9)
+
+
+def _score_residuals(items: list[str], outcomes: list[tuple[str, str]], ratings: dict,
+                     prior: float = 0.0) -> dict:
+    """Gradient of the (penalised) BT log-likelihood per item; zero at the optimum.
+
+    ``wins_i - sum_j n_ij * sigmoid(b_i - b_j) - prior * b_i``, written out independently
+    of the fitter so it serves as a reference for any maximiser.
+    """
+    grad = {item: -prior * ratings[item] for item in items}
+    for w, l in outcomes:
+        p = 1.0 / (1.0 + math.exp(-(ratings[w] - ratings[l])))
+        grad[w] += 1.0 - p
+        grad[l] -= 1.0 - p
+    return grad
+
+
+class BTSeparationTests(unittest.TestCase):
+    """R8: the MLE exists only when the win graph of each component is strongly connected."""
+
+    def test_two_item_record_matches_the_closed_form(self):
+        fit = blind_bt.bt_fit(["a", "b"], [("a", "b")] * 6 + [("b", "a")] * 2)
+        r = fit["ratings"]
+        self.assertAlmostEqual(r["a"] - r["b"], math.log(3.0), places=9)
+        self.assertTrue(fit["mle_exists"])
+        self.assertEqual(fit["separated"], [])
+        self.assertEqual(fit["components"], [["a", "b"]])
+
+    def test_three_item_fit_solves_the_score_equations(self):
+        items = ["a", "b", "c"]
+        outcomes = ([("a", "b")] * 5 + [("b", "a")] * 3 + [("b", "c")] * 4 + [("c", "b")] * 2
+                    + [("a", "c")] * 6 + [("c", "a")] * 1)
+        fit = blind_bt.bt_fit(items, outcomes)
+        for item, g in _score_residuals(items, outcomes, fit["ratings"]).items():
+            self.assertAlmostEqual(g, 0.0, places=8, msg=item)
+        # brute-force grid optimum of the log-likelihood (step 0.01), from the inventory check
+        for item, ref in zip(items, (0.72, 0.08, -0.80)):
+            self.assertAlmostEqual(fit["ratings"][item], ref, delta=0.01)
+        self.assertTrue(fit["mle_exists"])
+
+    def test_item_that_wins_every_comparison_is_flagged(self):
+        items = ["a", "b", "c"]
+        outcomes = [("a", "b")] * 3 + [("a", "c")] * 2 + [("b", "c")] * 2 + [("c", "b")] * 1
+        fit = blind_bt.bt_fit(items, outcomes)
+        self.assertFalse(fit["mle_exists"])
+        self.assertEqual(fit["unbeaten"], ["a"])
+        self.assertEqual(fit["winless"], [])
+        self.assertEqual(fit["separated"], ["a", "b", "c"])
+        self.assertTrue(fit["connected"])
+
+    def test_item_that_loses_every_comparison_is_flagged(self):
+        fit = blind_bt.bt_fit(["a", "b"], [("a", "b")] * 5)
+        self.assertFalse(fit["mle_exists"])
+        self.assertEqual(fit["unbeaten"], ["a"])
+        self.assertEqual(fit["winless"], ["b"])
+        self.assertEqual(fit["separated"], ["a", "b"])
+        items = ["a", "b", "c"]
+        outcomes = [("a", "b")] * 3 + [("b", "a")] * 2 + [("a", "c")] * 2 + [("b", "c")] * 1
+        fit = blind_bt.bt_fit(items, outcomes)
+        self.assertEqual((fit["unbeaten"], fit["winless"]), ([], ["c"]))
+        self.assertFalse(fit["mle_exists"])
+
+    def test_separation_without_an_unbeaten_or_winless_item_is_flagged(self):
+        # {a, b} and {c, d} trade wins internally, but a and b beat c and d every time
+        outcomes = ([("a", "b"), ("b", "a"), ("c", "d"), ("d", "c")]
+                    + [("a", "c"), ("b", "d"), ("a", "d")])
+        fit = blind_bt.bt_fit(["a", "b", "c", "d"], outcomes)
+        self.assertEqual((fit["unbeaten"], fit["winless"]), ([], []))
+        self.assertEqual(fit["separated"], ["a", "b", "c", "d"])
+        self.assertFalse(fit["mle_exists"])
+
+    def test_disconnected_comparison_graph(self):
+        items = ["a", "b", "c", "d", "e"]
+        outcomes = [("a", "b")] * 6 + [("b", "a")] * 2 + [("c", "d")] * 6 + [("d", "c")] * 2
+        fit = blind_bt.bt_fit(items, outcomes)
+        r = fit["ratings"]
+        self.assertAlmostEqual(r["a"] - r["b"], math.log(3.0), places=8)
+        self.assertAlmostEqual(r["c"] - r["d"], math.log(3.0), places=8)
+        self.assertEqual(fit["components"], [["a", "b"], ["c", "d"]])
+        self.assertFalse(fit["connected"])
+        self.assertEqual(fit["separated"], [])
+        self.assertEqual(fit["unrated"], ["e"])
+        self.assertFalse(fit["mle_exists"])
+
+    def test_prior_gives_a_finite_posterior_mode_and_zero_prior_keeps_old_ratings(self):
+        items = ["a", "b", "c"]
+        outcomes = [("a", "b")] * 3 + [("a", "c")] * 2 + [("b", "c")] * 2 + [("c", "b")] * 1
+        plain = blind_bt.bt_fit(items, outcomes)
+        self.assertEqual(plain["ratings"], blind_bt.bt_fit(items, outcomes, prior=0.0)["ratings"])
+        self.assertGreater(plain["ratings"]["a"], 5.0)  # iteration-limited, not an estimate
+        fit = blind_bt.bt_fit(items, outcomes, prior=0.1)
+        for item, g in _score_residuals(items, outcomes, fit["ratings"], prior=0.1).items():
+            self.assertAlmostEqual(g, 0.0, places=8, msg=item)
+        self.assertLess(fit["ratings"]["a"], 5.0)
+        self.assertGreater(fit["ratings"]["a"], fit["ratings"]["b"])
+        self.assertFalse(fit["mle_exists"])  # still describes the data, not the prior
+        with self.assertRaises(ValueError):
+            blind_bt.bt_fit(items, outcomes, prior=-1.0)
+
+
+class SeparatedLeaderboardTests(PackEnv):
+    def test_leaderboard_marks_separated_items_not_estimable(self):
+        pack = make_pack(self.packs)
+        submit_review(pack, "alice", {"01": "left", "02": "right"})  # baseline wins both
+        (pack / "reviews" / "reveal.json").write_text(json.dumps({"revealed": True}))
+        board = blind_bt.pack_leaderboard("demo")
+        self.assertFalse(board["mle_exists"])
+        self.assertEqual(board["separated"], ["baseline", "variantA", "variantB"])
+        self.assertTrue(all(row["estimable"] is False for row in board["leaderboard"]))
+        json.dumps(board, allow_nan=False)  # finite values only: the API stays valid JSON
 
 
 class SelectorTests(unittest.TestCase):

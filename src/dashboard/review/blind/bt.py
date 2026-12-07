@@ -102,19 +102,117 @@ def _solve(a: list[list[float]], b: list[float]) -> list[float]:
     return x
 
 
-def bt_fit(items: list[str], outcomes: list[tuple[str, str]], iters: int = 100) -> dict:
-    """Bradley-Terry MLE via IRLS on the logistic pairwise model. Pure stdlib.
+def _reach(start: str, adj: dict[str, set[str]]) -> set[str]:
+    """Items reachable from ``start`` along ``adj`` (``start`` included)."""
+    seen = {start}
+    stack = [start]
+    while stack:
+        for nxt in adj[stack.pop()]:
+            if nxt not in seen:
+                seen.add(nxt)
+                stack.append(nxt)
+    return seen
 
-    ``outcomes`` are (winner, loser) item-name pairs. Returns ratings (log-odds scale,
-    mean-centred) and the number of outcomes used. Items without outcomes get 0.0.
+
+def bt_identifiability(items: list[str], outcomes: list[tuple[str, str]]) -> dict:
+    """Whether the Bradley-Terry maximum-likelihood ratings exist, from the outcome graph.
+
+    Graph: one node per item, one directed edge winner -> loser per outcome (unknown
+    items and self-pairs are dropped, as in :func:`bt_fit`). Within a weakly connected
+    component the likelihood has a finite maximiser (unique up to a common shift) if and
+    only if the component is strongly connected, i.e. for every split of the component
+    into two non-empty sides each side has beaten the other at least once. Otherwise
+    the likelihood keeps increasing as some rating gaps grow without bound (complete
+    or quasi-complete separation).
+
+    Returns:
+        ``components``: weakly connected components of the items that have at least one
+        outcome, each a sorted name list, ordered by their first item. Rating gaps
+        between two components are not estimated by the data; they come only from the
+        mean-centring in :func:`bt_fit`.
+        ``separated``: sorted items that sit in a component which is not strongly
+        connected. Their fitted ratings (and the gaps to them) are not estimates.
+        ``unbeaten`` / ``winless``: sorted items with at least one win and no loss, or at
+        least one loss and no win (the simplest separated cases; both are subsets of
+        ``separated``).
+        ``unrated``: sorted items with no outcome at all (``bt_fit`` gives them 0.0).
+        ``connected``: at most one component.
+        ``mle_exists``: every item has an outcome, there is exactly one component and it
+        is strongly connected. Only then are all fitted ratings maximum-likelihood
+        estimates on one common scale.
     """
+    items = list(dict.fromkeys(items))
+    known = set(items)
+    outcomes = [(w, l) for w, l in outcomes if w in known and l in known and w != l]
+    fwd: dict[str, set[str]] = {item: set() for item in items}
+    rev: dict[str, set[str]] = {item: set() for item in items}
+    for w, l in outcomes:
+        fwd[w].add(l)
+        rev[l].add(w)
+    played = [item for item in items if fwd[item] or rev[item]]
+    both = {item: fwd[item] | rev[item] for item in items}
+    components: list[list[str]] = []
+    separated: set[str] = set()
+    assigned: set[str] = set()
+    for item in played:
+        if item in assigned:
+            continue
+        comp = _reach(item, both)
+        assigned |= comp
+        components.append(sorted(comp))
+        if _reach(item, fwd) != comp or _reach(item, rev) != comp:
+            separated |= comp
+    unrated = sorted(item for item in items if item not in assigned)
+    return {
+        "components": components,
+        "separated": sorted(separated),
+        "unbeaten": sorted(item for item in played if fwd[item] and not rev[item]),
+        "winless": sorted(item for item in played if rev[item] and not fwd[item]),
+        "unrated": unrated,
+        "connected": len(components) <= 1,
+        "mle_exists": bool(len(components) == 1 and not separated and not unrated),
+    }
+
+
+def bt_fit(items: list[str], outcomes: list[tuple[str, str]], iters: int = 100,
+           *, prior: float = 0.0) -> dict:
+    """Bradley-Terry fit by Newton (IRLS) steps on the logistic pairwise model. Pure stdlib.
+
+    ``outcomes`` are (winner, loser) item-name pairs; unknown items and self-pairs are
+    dropped. The objective is ``sum log sigmoid(b_w - b_l) - (prior / 2) * sum b_i**2``
+    over the outcomes and items. Each step solves ``(X'WX + (prior + 1e-6) I) s = X'(1 - p)
+    - prior * b`` with ``W = max(p (1 - p), 1e-9)``; the 1e-6 is a numerical ridge on the
+    Hessian only and does not move the fixed point. Iteration stops when the largest step
+    is below 1e-10 or after ``iters`` steps. Ratings are on the log-odds scale and
+    mean-centred; items without outcomes get 0.0.
+
+    ``prior`` (default 0.0, the plain likelihood) is the precision of an independent
+    zero-mean Gaussian prior on each rating, so a positive value gives the posterior mode
+    instead of the MLE. It always has a finite, unique maximiser. Ratings shrink toward
+    zero: with 0.1 (prior standard deviation about 3.2 log-odds) the gap of a 6-2 record
+    moves from log 3 = 1.0986 to 1.0635. With ``prior=0`` the ratings are bit-identical
+    to the earlier versions of this function (which had no ``prior``); only the extra
+    result keys are new.
+
+    Separation: with ``prior=0`` the MLE does not exist when the outcome graph is not
+    strongly connected (for example an item that won, or lost, every comparison). The
+    ratings returned then are finite only because the step count, the weight floor and
+    the ridge stop the iteration; they are not estimates and grow slowly with the record
+    size (two items: 1-0 ends at +/-9.47, 5-0 at +/-10.27, 50-0 at +/-11.38). The
+    result therefore carries the :func:`bt_identifiability` report: ``mle_exists``,
+    ``separated``, ``unbeaten``, ``winless``, ``unrated``,
+    ``components`` and ``connected``. With ``prior > 0`` the ratings are finite
+    posterior modes, but those keys still describe what the data alone determine.
+    """
+    if prior < 0.0 or math.isnan(prior):
+        raise ValueError(f"bt_fit prior must be >= 0; got {prior}")
     items = list(dict.fromkeys(items))
     idx = {item: i for i, item in enumerate(items)}
     outcomes = [(w, l) for w, l in outcomes if w in idx and l in idx and w != l]
     n = len(items)
     beta = [0.0] * n
     if outcomes:
-        ridge = 1e-6
+        ridge = 1e-6 + prior
         for _ in range(iters):
             # X' W X and X' (y - p) for the pairwise logistic model
             xtwx = [[0.0] * n for _ in range(n)]
@@ -132,6 +230,8 @@ def bt_fit(items: list[str], outcomes: list[tuple[str, str]], iters: int = 100) 
                 xtb[j] -= resid
             for i in range(n):
                 xtwx[i][i] += ridge
+                if prior:
+                    xtb[i] -= prior * beta[i]
             try:
                 step = _solve(xtwx, xtb)
             except (ZeroDivisionError, OverflowError):
@@ -141,18 +241,30 @@ def bt_fit(items: list[str], outcomes: list[tuple[str, str]], iters: int = 100) 
                 break
     mean = sum(beta) / n if n else 0.0
     ratings = {item: beta[idx[item]] - mean for item in items}
-    return {"ratings": ratings, "n_outcomes": len(outcomes)}
+    out = {"ratings": ratings, "n_outcomes": len(outcomes), "prior": prior}
+    out.update(bt_identifiability(items, outcomes))
+    return out
 
 
-def bt_bootstrap(items: list[str], outcomes: list[tuple[str, str]], n_boot: int = 200, seed: int = 1234) -> dict:
-    """Deterministic bootstrap CIs (2.5/97.5 percentiles) around the BT point ratings."""
+def bt_bootstrap(items: list[str], outcomes: list[tuple[str, str]], n_boot: int = 200, seed: int = 1234,
+                 *, prior: float = 0.0) -> dict:
+    """Deterministic bootstrap intervals (2.5/97.5 percentiles) around the BT point ratings.
+
+    Outcomes are resampled singly with replacement (not by shot or by reviewer), and each
+    resample is refitted with :func:`bt_fit` and the same ``prior``. With ``prior=0`` a
+    resample is often separated even when the full record is not (e.g. an 8-2 record
+    resampled to 10-0), and that refit returns an iteration-limited value (for two items
+    roughly 9 to 12 log-odds either side of the mean, see :func:`bt_fit`), so interval
+    endpoints of that size mean "unbounded in this direction", not a measured limit.
+    No flag is kept per resample.
+    """
     rng = random.Random(seed)
-    base = bt_fit(items, outcomes)["ratings"]
+    base = bt_fit(items, outcomes, prior=prior)["ratings"]
     samples: dict[str, list[float]] = {item: [] for item in items}
     usable = [(w, l) for w, l in outcomes if w in base and l in base and w != l]
     for _ in range(max(n_boot, 1)):
         resampled = [usable[rng.randrange(len(usable))] for _ in usable] if usable else []
-        fit = bt_fit(items, resampled)["ratings"]
+        fit = bt_fit(items, resampled, prior=prior)["ratings"]
         for item in items:
             samples[item].append(fit.get(item, 0.0))
     out = {}
@@ -210,7 +322,15 @@ def pack_outcomes(pack: str) -> dict:
 
 
 def pack_leaderboard(pack: str) -> dict:
-    """Post-reveal BT leaderboard for a pack: ratings + bootstrap CIs + pick counts."""
+    """Post-reveal BT leaderboard for a pack: ratings + bootstrap CIs + pick counts.
+
+    Ratings use the plain likelihood (``prior=0``). ``mle_exists``, ``separated``,
+    ``unrated`` and ``connected`` come from :func:`bt_identifiability`; each row's
+    ``estimable`` is False when the item is separated or unrated, in which case its
+    rating and interval are iteration-limited values, not estimates. ``estimable`` only
+    covers gaps inside the item's own component; when ``connected`` is False, gaps between
+    components are set by the mean-centring alone.
+    """
     data = pack_outcomes(pack)
     items = [BASELINE] + data["variants"]
     fit = bt_fit(items, data["outcomes"])
@@ -226,9 +346,14 @@ def pack_leaderboard(pack: str) -> dict:
         "pairs": data["pairs"],
         "ties": data["ties"],
         "n_outcomes": fit["n_outcomes"],
+        "mle_exists": fit["mle_exists"],
+        "connected": fit["connected"],
+        "separated": fit["separated"],
+        "unrated": fit["unrated"],
         "leaderboard": [
             {"item": item, "rating": boot[item]["rating"], "ci95": [boot[item]["lo"], boot[item]["hi"]],
-             "wins": counts.get(item, {}).get("wins", 0), "losses": counts.get(item, {}).get("losses", 0)}
+             "wins": counts.get(item, {}).get("wins", 0), "losses": counts.get(item, {}).get("losses", 0),
+             "estimable": item not in fit["separated"] and item not in fit["unrated"]}
             for item in sorted(items, key=lambda i: (-boot[i]["rating"], i))
         ],
     }
