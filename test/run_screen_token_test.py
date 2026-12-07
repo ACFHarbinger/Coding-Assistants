@@ -37,8 +37,8 @@ NOTE = (
 SCREENS: dict[str, tuple[str, list[tuple[str, str, int]]]] = {
     "review": ("#/review?library=concepts", [
         ("GET", r"/media/list\?root=concepts", 1),
-        # two grid thumbnails (worker thread) and the opened still
-        ("GET", r"/media/file\?root=concepts", 3),
+        # the opened still; the grid thumbnails have their own check below
+        ("GET", r"/media/file\?root=concepts", 1),
         ("GET", r"/media/meta\?", 1),
         ("GET", r"/media/info\?", 1),
         ("POST", r"/media/seen$", 1),
@@ -206,6 +206,15 @@ def run_mode(binary: str, screen: str, with_accounts: bool, player: bool) -> int
         good = sum(1 for code in hits if 200 <= code < 300)
         if not hits or good < fewest:
             problems.append(f"{method} {pattern}: wanted {max(fewest, 1)}, answers {hits}")
+    if screen == "review":
+        # Only the thumbnail worker fetches files before any item is opened (the driver
+        # waits for it); opening one is what asks for /media/info.
+        paths = [p for _, p, _, _, _ in seen]
+        opened = next((i for i, p in enumerate(paths) if p.startswith("/media/info?")), len(paths))
+        thumbs = {p for _, p, code, _, _ in seen[:opened]
+                  if p.startswith("/media/file?root=concepts") and code == 200}
+        if len(thumbs) < 2:
+            problems.append(f"thumbnail worker fetched {len(thumbs)} of 2 grid images")
     if screen == "curate":
         kinds = {kind for m, p, _, kind, _ in seen if m == "POST" and p.endswith("/image")}
         if kinds != {"image/png"}:
