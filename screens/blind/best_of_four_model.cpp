@@ -28,6 +28,49 @@ bool parse_four_sheet(const json_lite::Value& root, FourSheet& out) {
   return true;
 }
 
+bool parse_four_progress(const json_lite::Value& root, FourProgress& out) {
+  if (!root.is_object()) return false;
+  const auto* picked = root.find("picked");
+  const auto* total = root.find("total");
+  if (!picked || !total || !picked->is_number() || !total->is_number()) return false;
+  out.picked = static_cast<int>(root.int_or("picked"));
+  out.total = static_cast<int>(root.int_or("total"));
+  return out.picked >= 0 && out.total >= out.picked;
+}
+
+bool parse_four_next(const json_lite::Value& root, FourNext& out) {
+  if (!root.is_object()) return false;
+  out = FourNext{};
+  const auto* progress = root.find("progress");
+  if (!progress || !parse_four_progress(*progress, out.progress)) return false;
+  const auto* sheet = root.find("sheet");
+  if (!sheet || sheet->is_null()) return true;
+  out.has_sheet = parse_four_sheet(*sheet, out.sheet);
+  return out.has_sheet;
+}
+
+std::string format_four_progress(const FourProgress& progress) {
+  return "Picked " + std::to_string(progress.picked) + " / " + std::to_string(progress.total) + " sheets";
+}
+
+json_lite::Value build_four_queue_payload(int limit) {
+  return json_lite::Value::object({{"limit", json_lite::Value::integer(limit)}});
+}
+
+bool format_four_queue_result(const json_lite::Value& root, std::string& out) {
+  if (!root.is_object() || !root.find("created") || !root.find("queue_total")) return false;
+  const int created = static_cast<int>(root.int_or("created"));
+  const int failed = static_cast<int>(root.int_or("failed"));
+  out = "Added " + std::to_string(created) + (created == 1 ? " sheet" : " sheets");
+  if (failed > 0) out += " (" + std::to_string(failed) + " failed)";
+  out += ". Picked " + std::to_string(root.int_or("queue_picked")) + " / " +
+         std::to_string(root.int_or("queue_total")) + ".";
+  if (created == 0 && root.int_or("eligible_sets") == 0) {
+    out += " No new sets: T1-check more scored images in Research > Runs.";
+  }
+  return true;
+}
+
 json_lite::Value build_four_sheet_payload(const std::string& set_id,
                                           const std::array<FourCandidate, 4>& candidates) {
   std::vector<json_lite::Value> rows;

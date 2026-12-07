@@ -91,6 +91,32 @@ int main() {
   expect(rows && rows->is_array() && rows->arr_val.size() == 4, "best-of-four create candidates");
   expect(rows->arr_val[3].int_or("seed") == 4, "best-of-four create seed");
   expect(rows->arr_val[0].find("scores")->find("composite")->is_number(), "best-of-four score");
+  Value next;
+  FourNext queued;
+  expect(rp::dashboard::json_lite::parse(R"({
+    "sheet":{"sheet_id":"123e4567-e89b-12d3-a456-426614174000","set_id":"set-a",
+             "order":[1,2,3,4],"reject_reasons":["anatomy"]},
+    "progress":{"picked":3,"total":7}
+  })", next), "next parse json");
+  expect(parse_four_next(next, queued) && queued.has_sheet && queued.progress.picked == 3 &&
+             queued.progress.total == 7, "next sheet and progress");
+  expect(format_four_progress(queued.progress) == "Picked 3 / 7 sheets", "progress text");
+  expect(rp::dashboard::json_lite::parse(R"({"sheet":null,"progress":{"picked":7,"total":7}})", next),
+         "empty queue json");
+  expect(parse_four_next(next, queued) && !queued.has_sheet && queued.progress.total == 7, "empty queue");
+  expect(rp::dashboard::json_lite::parse(R"({"sheet":null,"progress":{"picked":9,"total":7}})", next) &&
+             !parse_four_next(next, queued), "progress picked above total is rejected");
+  expect(rp::dashboard::json_lite::parse(R"({"sheet":{"sheet_id":"x"},"progress":{"picked":0,"total":1}})", next) &&
+             !parse_four_next(next, queued), "malformed sheet is rejected");
+  expect(build_four_queue_payload(200).int_or("limit") == 200, "queue payload");
+  std::string text;
+  expect(rp::dashboard::json_lite::parse(
+             R"({"created":12,"failed":0,"eligible_sets":12,"queue_picked":2,"queue_total":14})", next) &&
+             format_four_queue_result(next, text) && text == "Added 12 sheets. Picked 2 / 14.", "queue result text");
+  expect(rp::dashboard::json_lite::parse(
+             R"({"created":0,"failed":0,"eligible_sets":0,"queue_picked":0,"queue_total":0})", next) &&
+             format_four_queue_result(next, text) && text.find("T1-check") != std::string::npos,
+         "queue result hints at T1 checks");
   const Value picked = build_four_pick_payload("sheet", "Cross", 0, "anatomy");
   expect(picked.string_or("reviewer") == "Cross" && picked.int_or("selected_slot") == 0,
          "best-of-four reject payload");

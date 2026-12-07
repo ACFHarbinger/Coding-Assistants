@@ -126,6 +126,28 @@ int main(int argc, char* argv[]) {
       check(four->last_selected_slot() == 2, "best-of-four candidate pick action");
       four->trigger_pick(0);
       check(four->last_selected_slot() == 0, "best-of-four reject-all action");
+
+      // Queue flow: the next-sheet reply drives the tab, and the recipe form stays hidden.
+      check(four->manual_form_hidden(), "best-of-four manual recipe form is hidden by default");
+      rp::dashboard::blind::FourNext empty;
+      empty.progress = {5, 5};
+      four->set_next(empty, "Candidate 2 logged.");
+      check(four->displayed_candidate_count() == 0, "finished queue shows no sheet");
+      check(four->progress_text() == "Picked 5 / 5 sheets", "finished queue progress");
+      check(four->status_text().contains("All 5 sheets are picked"), "finished queue status");
+      rp::dashboard::blind::FourNext queued;
+      queued.has_sheet = true;
+      queued.sheet = sheet;
+      queued.sheet.sheet_id = "223e4567-e89b-12d3-a456-426614174000";
+      queued.progress = {5, 9};
+      four->set_next(queued, "Candidate 2 logged.");
+      check(four->displayed_candidate_count() == 4, "next queued sheet shows four candidates");
+      check(four->sheet_id().toStdString() == queued.sheet.sheet_id, "next sheet keeps its opaque id");
+      check(four->progress_text() == "Picked 5 / 9 sheets", "queue progress shown");
+      check(four->status_text().startsWith("Candidate 2 logged."), "pick note is kept");
+      check(four->manual_form_hidden(), "recipe form stays hidden while a queued sheet is shown");
+      four->set_next(queued);  // same sheet again (Next pressed with no pick): no reload
+      check(four->sheet_id().toStdString() == queued.sheet.sheet_id, "same sheet is kept");
     }
   }
 
