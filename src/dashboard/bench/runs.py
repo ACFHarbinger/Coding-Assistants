@@ -22,6 +22,7 @@ import re
 from pathlib import Path
 
 from src.artlab.jobs import JobError, repo_root
+from src.core.records import NotServable, read_bundle_file
 from src.dashboard.research import runs as rr
 
 SCHEMA = "rp-benchmark-run@1"
@@ -252,18 +253,18 @@ def _og_ref_for(run: Path, shot: str) -> str | None:
     return None
 
 
-def image_path(name: str, kind: str, *, file: str = "", shot: str = "") -> Path:
-    """Resolve one servable image. ``kind`` is ``gen`` (an image in the run's image folder),
-    ``og`` (the OG frame the run recorded for ``shot``) or ``sheet`` (``contact_sheet.jpg``)."""
+def _bundle_ref(name: str, kind: str, *, file: str = "", shot: str = "") -> tuple[Path, str, Path, str]:
+    """``(bundle root, relative path, symlink-check root, 404 message)`` for one servable
+    image. ``kind`` is ``gen`` (an image in the run's image folder), ``og`` (the OG frame
+    the run recorded for ``shot``) or ``sheet`` (``contact_sheet.jpg``)."""
     run = rr.run_dir(name)
     if kind == "gen":
         if not _PNG.fullmatch(file or "") or ".." in (file or "") or "key" in (file or "").lower():
             raise JobError("bad image file", 400)
         folder = rr._images_dir(run)
-        path = folder / file if folder else None
-        if folder is None or path is None or not path.is_file() or not _no_symlinks(path, folder):
+        if folder is None:
             raise JobError("no such image", 404)
-        return path
+        return folder, file, folder, "no such image"
     if kind == "og":
         if not _SHOT.fullmatch(shot or "") or ".." in (shot or ""):
             raise JobError("bad shot", 400)
@@ -273,26 +274,34 @@ def image_path(name: str, kind: str, *, file: str = "", shot: str = "") -> Path:
         assert ref is not None
         root = rr.ref_root()
         parts = ref.split("/")
-        tier_dir = root / parts[0] / parts[1]
-        path = root / ref
-        if not _no_symlinks(path, tier_dir) or not path.is_file():
-            raise JobError("no OG frame for this shot", 404)
-        return path
+        return root, ref, root / parts[0] / parts[1], "no OG frame for this shot"
     if kind == "sheet":
-        path = run / "contact_sheet.jpg"
-        if not path.is_file() or not _no_symlinks(path, run):
-            raise JobError("no contact sheet", 404)
-        return path
+        return run, "contact_sheet.jpg", run, "no contact sheet"
     raise JobError("kind must be gen, og or sheet", 400)
+
+
+def image_path(name: str, kind: str, *, file: str = "", shot: str = "") -> Path:
+    """Resolve one servable image (validated; see :func:`_bundle_ref`)."""
+    root, rel, check_root, not_found = _bundle_ref(name, kind, file=file, shot=shot)
+    path = root / rel
+    if not path.is_file() or not _no_symlinks(path, check_root):
+        raise JobError(not_found, 404)
+    return path
 
 
 _CONTENT_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".png": "image/png"}
 
 
 def image_bytes(name: str, kind: str, *, file: str = "", shot: str = "") -> tuple[bytes, str]:
-    path = image_path(name, kind, file=file, shot=shot)
-    ctype = _CONTENT_TYPES.get(path.suffix.lower(), "image/png")
-    return path.read_bytes(), ctype
+    """Serve one image, opened via :func:`src.core.records.read_bundle_file` so a
+    symlinked or escaping path can never be read (lane 1g working example)."""
+    root, rel, _check_root, not_found = _bundle_ref(name, kind, file=file, shot=shot)
+    ctype = _CONTENT_TYPES.get(Path(rel).suffix.lower(), "image/png")
+    try:
+        data = read_bundle_file(root, rel)
+    except NotServable as exc:
+        raise JobError(not_found, 404) from exc
+    return data, ctype
 
 
 _PNG_COLOUR = {0: "grey", 2: "RGB", 3: "palette", 4: "grey+alpha", 6: "RGBA"}

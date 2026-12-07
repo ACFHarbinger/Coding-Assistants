@@ -155,6 +155,20 @@ class CompareTests(BenchBase):
             with self.assertRaises(JobError, msg=f"{kind} {kw}"):
                 bench_runs.image_path("_agent_claude_bench_child", kind, **kw)
 
+    def test_image_bytes_refuses_a_symlinked_image(self):
+        # Lane 1g: image_bytes now opens through src.core.records.read_bundle_file,
+        # so a symlinked file inside the images bundle is refused at open time.
+        outside = self.tmp / "outside.png"
+        outside.write_bytes(b"not-served")
+        link = self.child / "images" / "dev1_cap_s999.png"
+        link.symlink_to(outside)
+        with self.assertRaises(JobError) as ctx:
+            bench_runs.image_bytes("_agent_claude_bench_child", "gen", file="dev1_cap_s999.png")
+        self.assertEqual(ctx.exception.status, 404)
+        with self.assertRaises(JobError):
+            bench_runs.image_path("_agent_claude_bench_child", "gen", file="dev1_cap_s999.png")
+        link.unlink()
+
     def test_image_info_reads_headers(self):
         info = bench_runs.image_info("_agent_claude_bench_child", "gen", file="dev1_cap_s101.png")
         self.assertEqual((info["format"], info["width"], info["height"], info["colour"], info["bit_depth"], info["alpha"]),
