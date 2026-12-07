@@ -17,6 +17,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from src.artlab.paths import resolve_data_root
 from src.artlab.png_edit import crop, decode_png, encode_png, rotate
 
 JOB_ID = re.compile(r"^[a-f0-9]{32}$")
@@ -40,8 +41,7 @@ def repo_root() -> Path:
 
 
 def data_root() -> Path:
-    raw = os.environ.get("ROGUE_PLAY_DATA", "").strip()
-    root = (Path(raw).expanduser() if raw else Path.home() / "RoguePlay-Data").resolve()
+    root = resolve_data_root()
     _migrate_legacy_desk_dir(root)
     return root
 

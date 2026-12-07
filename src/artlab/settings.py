@@ -14,9 +14,10 @@ Both settings are independent and default to false.
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any
+
+from src.artlab.paths import resolve_data_root
 
 # Default cloud settings
 DEFAULT_CLOUD_SETTINGS = {
@@ -27,10 +28,7 @@ DEFAULT_CLOUD_SETTINGS = {
 
 def _settings_dir() -> Path:
     """Get the settings directory path."""
-    base = os.environ.get("ROGUE_PLAY_DATA", "").strip()
-    if not base:
-        base = os.path.expanduser("~/RoguePlay-Data")
-    return Path(base) / "settings"
+    return resolve_data_root() / "settings"
 
 
 def _cloud_settings_path() -> Path:
