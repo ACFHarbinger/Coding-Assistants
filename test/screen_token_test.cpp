@@ -21,7 +21,7 @@
 #include "dashboard/core/settings_store.hpp"
 #include "dashboard/core/url_policy.hpp"
 #include "dashboard/screens/curate/curate_screen.hpp"
-#ifdef RP_SCREEN_TOKEN_HAS_PLAYER
+#ifdef SCREEN_TOKEN_HAS_PLAYER
 #include "dashboard/screens/extract/player/mpv_engine.hpp"
 #include "dashboard/screens/extract/player/mpv_widget.hpp"
 #endif
@@ -69,7 +69,7 @@ QListWidget* list_with_rows(QWidget* root) {
   return nullptr;
 }
 
-#ifdef RP_SCREEN_TOKEN_HAS_PLAYER
+#ifdef SCREEN_TOKEN_HAS_PLAYER
 // libmpv fetches clips itself. First: the screen hands its player the client's token.
 // Second: a player given that token really sends it (any file the server serves will do).
 bool drive_clips(rp::dashboard::review::ReviewWidget* review, const rp::dashboard::ApiClient& api) {
@@ -130,7 +130,7 @@ bool drive_review(QWidget* widget, const rp::dashboard::ApiClient& api) {
   QKeyEvent keep(QEvent::KeyPress, Qt::Key_K, Qt::NoModifier, QStringLiteral("k"));
   QApplication::sendEvent(review, &keep);
   pump(900);
-#ifdef RP_SCREEN_TOKEN_HAS_PLAYER
+#ifdef SCREEN_TOKEN_HAS_PLAYER
   return drive_clips(review, api);
 #else
   (void)api;

@@ -264,7 +264,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     set(_screen_token_player "")
     if(TARGET extract_player_qt)
       target_link_libraries(screen_token_test PRIVATE extract_player_qt)
-      target_compile_definitions(screen_token_test PRIVATE RP_SCREEN_TOKEN_HAS_PLAYER=1)
+      target_compile_definitions(screen_token_test PRIVATE SCREEN_TOKEN_HAS_PLAYER=1)
       set(_screen_token_player --player)
     endif()
     foreach(_screen review drafts presets provenance search training tasks overview jobs
