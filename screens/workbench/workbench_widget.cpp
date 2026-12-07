@@ -516,19 +516,25 @@ void WorkbenchWidget::rebuild_palette() {
 }
 
 void WorkbenchWidget::rebuild_inspector() {
-  auto* old_layout = param_container_->layout();
-  if (old_layout) {
-    QLayoutItem* child = nullptr;
-    while ((child = old_layout->takeAt(0)) != nullptr) {
-      delete child->widget();
-      delete child;
+  auto* form = qobject_cast<QFormLayout*>(param_container_->layout());
+  if (!form) {
+    if (QLayout* old_layout = param_container_->layout()) {
+      while (old_layout->count() > 0) {
+        QLayoutItem* child = old_layout->takeAt(0);
+        if (!child) break;
+        delete child->widget();
+        delete child;
+      }
+      delete old_layout;
     }
-    delete old_layout;
+    form = new QFormLayout(param_container_);
+    form->setContentsMargins(6, 6, 6, 6);
+    form->setSpacing(6);
+  } else {
+    // QFormLayout::takeAt(0) on an empty form prints "Invalid index 0".
+    // removeRow(0) drops the label and field together while rows remain.
+    while (form->rowCount() > 0) form->removeRow(0);
   }
-
-  auto* form = new QFormLayout(param_container_);
-  form->setContentsMargins(6, 6, 6, 6);
-  form->setSpacing(6);
 
   GraphNode* node = graph_.find_node_mut(selected_node_id_);
   if (!node) {

@@ -16,6 +16,7 @@ using namespace rp::dashboard::workbench;
 namespace {
 
 int g_checks = 0;
+int g_form_takeat_warnings = 0;
 
 void check(bool cond, const char* msg) {
   ++g_checks;
@@ -25,10 +26,18 @@ void check(bool cond, const char* msg) {
   }
 }
 
+void capture_qt_message(QtMsgType type, const QMessageLogContext& ctx, const QString& msg) {
+  (void)type;
+  (void)ctx;
+  if (msg.contains(QLatin1String("QFormLayout::takeAt"))) ++g_form_takeat_warnings;
+  std::cerr << msg.toStdString() << "\n";
+}
+
 }  // namespace
 
 int main(int argc, char* argv[]) {
   rp::dashboard::test::IsolatedSettings isolated_settings;
+  qInstallMessageHandler(capture_qt_message);
   QApplication app(argc, argv);
   std::setlocale(LC_NUMERIC, "C");
 
@@ -141,6 +150,8 @@ int main(int argc, char* argv[]) {
   w->select_nodes({"n1"});
   check(w->ungroup_selected(), "ungroup_selected removes group");
   check(w->graph().groups.empty(), "groups empty after ungroup");
+
+  check(g_form_takeat_warnings == 0, "inspector rebuild does not warn QFormLayout::takeAt");
 
   std::cout << "workbench_gui_smoke_test: " << g_checks << " checks passed\n";
   return 0;
