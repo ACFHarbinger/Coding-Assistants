@@ -6,7 +6,6 @@ No metrics venv, GPU or run folders needed. The edge tests skip when numpy is ab
 
 from __future__ import annotations
 
-import os
 import sys
 import textwrap
 import unittest
@@ -218,6 +217,7 @@ class PairDeltaTests(unittest.TestCase):
 class SlotPoolTests(unittest.TestCase):
     def test_slot_device(self):
         self.assertEqual(sx.slot_device({"cuda": "1"}, {}), "cuda:1")
+        self.assertEqual(sx.slot_device({"cuda": "1"}, {"CUDA_VISIBLE_DEVICES": ""}), "cuda:1")
         self.assertEqual(sx.slot_device({"cuda": "1"}, {"CUDA_VISIBLE_DEVICES": "1"}), "cuda")
         self.assertEqual(sx.slot_device({"cuda": "1"}, {"ROGUE_PLAY_METRICS_DEVICE": "cpu"}), "cpu")
         self.assertIsNone(sx.slot_device({"cuda": None}, {}))
@@ -242,7 +242,7 @@ class SlotPoolTests(unittest.TestCase):
             self.assertEqual(built, [])  # nothing loaded or locked until a feature is needed
             self.assertIsNone(hold.fh)
             scorer.features(Path("a.png"))
-            self.assertEqual(built, ["cuda:1"] if "CUDA_VISIBLE_DEVICES" not in os.environ else ["cuda"])
+            self.assertEqual(built, [sx.slot_device(slot)])
             hold.release()
             self.assertIsNone(scorer._real)  # models dropped with the slot
             hold.ensure()  # a later hold waits for the same slot, not the pool
