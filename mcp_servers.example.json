@@ -65,6 +65,17 @@
         "src/server.py"
       ],
       "env": {}
+    },
+    "colab": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/colab",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
     }
   }
 }

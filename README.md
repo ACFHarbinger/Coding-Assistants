@@ -1,6 +1,6 @@
 # Rogue Play Local MCP Servers (`mcp/`)
 
-Self-contained, offline-capable Python [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers for the Rogue Play art, animation, audio/video, and Godot asset pipelines.
+Self-contained, offline-capable Python [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) servers for the Rogue Play art, animation, audio/video, and Godot asset pipelines. The one exception to offline is `colab`, which talks to Google.
 
 All servers speak **MCP over `stdio`** using the official Python SDK (`mcp>=1.2,<2`, `FastMCP`) and are launched via `uv` with zero global Python pollution.
 
@@ -16,6 +16,7 @@ All servers speak **MCP over `stdio`** using the official Python SDK (`mcp>=1.2,
 | **inkscape** | `mcp/inkscape/` | `src/server.py` | Inkscape (`/usr/bin/inkscape`) + SVG XML | `health` / `inkscape_info`, `inspect_svg`, `export_svg`, `batch_export_icons`, `query_bounds`, `optimize_plain_svg` |
 | **media** | `mcp/media/` | `src/server.py` | FFmpeg & FFprobe (`/usr/bin/ffmpeg`, `/usr/bin/ffprobe`) | `health` / `media_info`, `probe_media`, `process_sfx`, `generate_sfx_tone`, `mix_audio`, `convert_to_ogv`, `extract_frames`, `make_contact_sheet` |
 | **godot** | `mcp/godot/` | `src/server.py` | Pillow, GIMP (`/usr/bin/gimp`), Godot (`~/Downloads/Apps/Godot_v*-stable_linux.x86_64`) | `health` / `toolchain_info`, `pack_spritesheet`, `slice_spritesheet`, `analyze_sprite`, `gimp_convert`, `godot_inspect_project`, `godot_headless_check` |
+| **colab** | `mcp/colab/` | `src/server.py` | `google-colab-cli` 0.8.1 (online; [sign-in and limits](./colab/README.md)) | `health`, `list_sessions`, `new_session`, `run_job`, `run_code`, `upload_file`, `download_file`, `stop_session` and more |
 
 Shared helpers (binary globbing, safe path validation, bounded subprocess execution, asset loading, response envelopes) live in `mcp/_common/src/mcp_common/`.
 
@@ -23,7 +24,7 @@ Shared helpers (binary globbing, safe path validation, bounded subprocess execut
 
 ## Quick Start & Client Configuration
 
-Replace `/path/to/Project-Rogue-Play` with your local checkout path (for example `$(pwd)`). Ready-to-copy JSON entries for all six servers are in [`mcp_servers.example.json`](./mcp_servers.example.json).
+Replace `/path/to/Project-Rogue-Play` with your local checkout path (for example `$(pwd)`). Ready-to-copy JSON entries for all seven servers are in [`mcp_servers.example.json`](./mcp_servers.example.json).
 
 ### Prerequisites
 
@@ -71,6 +72,10 @@ args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/media", "python",
 [mcp_servers.godot]
 command = "uv"
 args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/godot", "python", "src/server.py"]
+
+[mcp_servers.colab]
+command = "uv"
+args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/colab", "python", "src/server.py"]
 ```
 
 ---
@@ -139,6 +144,7 @@ uv run --directory mcp/blender pytest
 uv run --directory mcp/inkscape pytest
 uv run --directory mcp/media pytest
 uv run --directory mcp/godot pytest
+uv run --directory mcp/colab pytest
 uv run --directory mcp/_common pytest
 ```
 

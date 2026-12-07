@@ -62,6 +62,7 @@ def run_subprocess(
     cwd: Path | str | None = None,
     env: dict[str, str] | None = None,
     max_output_chars: int = 8000,
+    stdin: int | None = None,
 ) -> dict[str, Any]:
     """Run an external command safely (no shell=True) with structured capture."""
     if not cmd:
@@ -75,6 +76,7 @@ def run_subprocess(
             timeout=timeout,
             cwd=str(cwd) if cwd is not None else None,
             env=env,
+            stdin=stdin,
             shell=False,
             check=False,
         )
