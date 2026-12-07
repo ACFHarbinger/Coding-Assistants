@@ -17,6 +17,7 @@ from src.dashboard.playtests import routes as playtests
 from src.dashboard.research import dataset_stats, gpu_usage, hpo_studies
 from src.dashboard.research import journals as research_journals
 from src.dashboard.research import runs as research_runs
+from src.dashboard.research.runs import t1_batch
 
 _SET = re.compile(r"^/sets/([a-z0-9][a-z0-9-]{0,48})(?:/(image|move|caption|tags|rating|edit|undo|warnings|diversity|promote))?$")
 _BLIND = re.compile(r"^/blind/([a-z0-9][a-z0-9-]{0,48})/(pair|review|reveal)$")
@@ -64,6 +65,10 @@ def _research_claims(method: str, path: str) -> bool:
         return method == ("GET" if journal.group(2) is None else "POST")
     if path == "/research/runs":
         return method in {"GET", "POST"}
+    if path == "/research/runs/t1-batch":
+        return method in {"GET", "POST"}
+    if path == "/research/runs/t1-batch/undo":
+        return method == "POST"
     if path in {"/research/runs/jobs", "/research/runs/lineage", "/research/comfy/queue", "/research/gpu-lock"}:
         return method == "GET"
     if path == "/research/runs/sweep":
@@ -72,7 +77,7 @@ def _research_claims(method: str, path: str) -> bool:
     if job:
         return method == ("POST" if job.group(2) else "GET")
     run = _R_RUN.fullmatch(path)
-    if run and run.group(1) not in {"jobs", "lineage", "sweep"}:
+    if run and run.group(1) not in {"jobs", "lineage", "sweep", "t1-batch"}:
         action = run.group(2)
         return (method == "GET" and action in {None, "image", "graph"}) or (method == "PUT" and action == "t1")
     return False
@@ -105,6 +110,12 @@ def _research(method: str, path: str, query: dict[str, list[str]], body: dict | 
         if method == "POST" and action == "rows":
             return 201, research_journals.append_row(jid, body or {}), json_type
         return None
+    if method == "GET" and path == "/research/runs/t1-batch":
+        return 200, t1_batch.preview((query.get("shot") or [None])[0], (query.get("seed") or [None])[0]), json_type
+    if method == "POST" and path == "/research/runs/t1-batch":
+        return 200, t1_batch.apply(body or {}), json_type
+    if method == "POST" and path == "/research/runs/t1-batch/undo":
+        return 200, t1_batch.undo(body or {}), json_type
     if method == "GET" and path == "/research/runs":
         return 200, research_runs.list_runs((query.get("prefix") or [""])[0]), json_type
     if method == "POST" and path == "/research/runs":
@@ -129,6 +140,8 @@ def _research(method: str, path: str, query: dict[str, list[str]], body: dict | 
     run = _R_RUN.fullmatch(path)
     if run and run.group(1) not in {"jobs", "lineage", "sweep"}:
         name, action = run.groups()
+        if name == "t1-batch":
+            return None
         if method == "GET" and action is None:
             return 200, research_runs.get_run(name), json_type
         if method == "GET" and action == "image":

@@ -87,6 +87,11 @@ WRITES = [
     ("POST", "/research/runs/sweep", {}),
     ("POST", f"/research/runs/jobs/{ID}/cancel", {}),
     ("PUT", "/research/runs/r/t1", {}),
+    ("POST", "/research/runs/t1-batch", {"shot": "shotA", "seed": 101}),
+    ("POST", "/research/runs/t1-batch/undo", {"batch_id": "0" * 8 + "-0000-0000-0000-" + "0" * 12}),
+    ("POST", "/blind4/sheet", {}),
+    ("POST", "/blind4/pick", {}),
+    ("POST", "/blind4/queue", {}),
     ("POST", "/no/such/route", {}),
 ]
 

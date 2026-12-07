@@ -11,7 +11,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_overseer
+from src.artlab.accounts import bootstrap_overseer, save_account
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.dashboard.api import claims
@@ -196,6 +196,43 @@ class QueueTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as caught:
             call("POST", "/blind4/queue", {}, headers={})
         self.assertIn(caught.exception.code, (401, 403))
+
+    def test_every_blind4_route_requires_an_overseer(self) -> None:
+        self.runs_four()
+        overseer = bootstrap_overseer("test-overseer")
+        partner = save_account("pat", "partner")["token"]
+        server = serve("127.0.0.1", 0)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        host, port = server.server_address[:2]
+        base = f"http://{host}:{port}"
+
+        def status(method, path, body=None, token=None):
+            headers = {"Content-Type": "application/json"}
+            if token is not None:
+                headers["Authorization"] = "Bearer " + token
+            data = json.dumps(body).encode() if body is not None else None
+            request = urllib.request.Request(base + path, data=data, method=method, headers=headers)
+            try:
+                with urllib.request.urlopen(request) as response:
+                    return response.status
+            except urllib.error.HTTPError as exc:
+                code = exc.code
+                exc.close()
+                return code
+
+        routes = [
+            ("POST", "/blind4/sheet", {"set_id": "set-a", "candidates": []}),
+            ("GET", "/blind4/image?sheet=x&slot=1", None),
+            ("GET", "/blind4/next", None),
+            ("GET", "/blind4/progress", None),
+            ("POST", "/blind4/pick", {"sheet_id": "x", "reviewer": "Cross", "selected_slot": 1}),
+            ("POST", "/blind4/queue", {"limit": 1}),
+        ]
+        for method, path, body in routes:
+            self.assertEqual(status(method, path, body), 401, msg=path)
+            self.assertEqual(status(method, path, body, token=partner), 403, msg=path)
+        self.assertEqual(status("GET", "/blind4/progress", token=overseer), 200)
 
     def test_routes_are_claimed(self) -> None:
         self.assertTrue(claims("GET", "/blind4/next"))

@@ -337,8 +337,10 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             return True  # overseer-only: agent bus claims name agents and files
         if path.startswith("/research/bench/"):
             return True  # overseer-only: reads and writes benchmark/training runs & OG frames
-        if path == "/blind4/queue":
-            return True  # overseer-only: builds sheets from runs the overseer T1-checked
+        if path.startswith("/blind4/"):
+            return True  # overseer-only: pick sheets, images, queue, progress and picks
+        if path == "/research/runs/t1-batch" or path == "/research/runs/t1-batch/undo":
+            return True  # overseer-only: preview or write a shot+seed T1 batch
         if path.startswith("/research/viz/"):
             return True  # overseer-only: aggregates bus agents/paths, playtest scores and bench runs
         if path == "/accounts" or path.startswith("/accounts/"):
