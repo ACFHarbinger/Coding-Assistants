@@ -17,7 +17,20 @@ import random
 from pathlib import Path
 
 from src.artlab.jobs import JobError, data_root
+from src.core.records import MetricSpec
+from src.core.records import error as record_error
+from src.core.records import ok as record_ok
+from src.core.records import unavailable as record_unavailable
 from src.dashboard.review.blind import pairs as blind
+
+_RHO_SPEC = MetricSpec(
+    name="spearman_rho",
+    unit="rho",
+    direction="higher_is_better",
+    version="1",
+    model_id="src/dashboard/review/blind/bt.py",
+    licence="MIT (in-repo method)",
+)
 
 BASELINE = "baseline"
 
@@ -439,5 +452,20 @@ def loso_spearman(rows: list[dict], metric_key: str, rating_key: str, group_key:
     per_group: dict[str, float | None] = {}
     for g, grp in sorted(groups.items()):
         per_group[g] = spearman([float(r[metric_key]) for r in grp], [float(r[rating_key]) for r in grp])
-    overall = spearman([float(r[metric_key]) for r in rows], [float(r[rating_key]) for r in rows])
-    return {"overall": overall, "per_group": per_group, "n_groups": len(groups), "n_rows": len(rows)}
+    xs = [float(r[metric_key]) for r in rows]
+    ys = [float(r[rating_key]) for r in rows]
+    overall = spearman(xs, ys)
+    # Lane 1g working example: the overall coefficient as a metric record, so an
+    # undefined correlation is "unavailable" with a reason instead of a silent None.
+    if overall is None:
+        if len(xs) != len(ys) or len(xs) < 2:
+            record = record_unavailable(_RHO_SPEC, "all groups", "fewer than 2 paired rows")
+        else:
+            record = record_unavailable(_RHO_SPEC, "all groups", "flat input (zero variance in metric or rating)")
+    else:
+        try:
+            record = record_ok(_RHO_SPEC, overall, "all groups")
+        except Exception as exc:  # pragma: no cover - defensive
+            record = record_error(_RHO_SPEC, "all groups", f"{type(exc).__name__}: {exc}")
+    return {"overall": overall, "overall_record": record.to_json(),
+            "per_group": per_group, "n_groups": len(groups), "n_rows": len(rows)}

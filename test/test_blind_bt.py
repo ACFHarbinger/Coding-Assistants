@@ -13,6 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.artlab.jobs import JobError
+from src.core.records import valid_record
 from src.dashboard.review.blind import bt as blind_bt
 from src.dashboard.review.blind import pairs as blind
 
@@ -273,6 +274,27 @@ class CorrelationTests(unittest.TestCase):
         self.assertAlmostEqual(out["per_group"]["dev1"], 1.0)
         self.assertAlmostEqual(out["per_group"]["dev2"], -1.0)
         self.assertAlmostEqual(out["overall"], 0.0, places=6)
+        # lane 1g: the overall coefficient also arrives as a metric record
+        rec = out["overall_record"]
+        self.assertEqual(rec["status"], "ok")
+        self.assertAlmostEqual(rec["value"], 0.0, places=6)
+        self.assertEqual(rec["name"], "spearman_rho")
+        self.assertTrue(valid_record(rec))
+
+    def test_loso_spearman_overall_record_unavailable_not_silent_none(self):
+        rows = [{"group": "dev1", "metric": 1.0, "rating": 2.0}]  # single row -> undefined rho
+        out = blind_bt.loso_spearman(rows, "metric", "rating", "group")
+        self.assertIsNone(out["overall"])
+        rec = out["overall_record"]
+        self.assertEqual(rec["status"], "unavailable")
+        self.assertIsNone(rec["value"])
+        self.assertEqual(rec["reason"], "fewer than 2 paired rows")
+        self.assertTrue(valid_record(rec))
+        flat = [{"group": f"g{i}", "metric": 1.0, "rating": float(i)} for i in range(4)]  # flat metric
+        out2 = blind_bt.loso_spearman(flat, "metric", "rating", "group")
+        self.assertIsNone(out2["overall"])
+        self.assertEqual(out2["overall_record"]["status"], "unavailable")
+        self.assertIn("flat input", out2["overall_record"]["reason"])
 
 
 class VerdictSummaryTests(unittest.TestCase):
