@@ -20,9 +20,7 @@ _NEVER_UPLOAD = re.compile(
       (^|/)(keys|anon|og|ref[-_]?frames)(/|$)
     | (^|/)anchors(\.json)?(/|$)
     | (^|[/_.-])t2([/_.-]|$)
-    | (^|/)config/(banned|warning)_tags\.txt$
-    | (^|/)pipeline/src/filter/
-    | banned_tags
+    | ^(config|git/private|pipeline/src/filter)/
     | (^|/)(\.git|\.ssh|\.gnupg|\.config|\.netrc|\.env[^/]*)(/|$)
     | (^|/)[^/]*(credential|secret|token)[^/]*\.(json|txt|ya?ml)$
     | \.(pem|key|p12)$

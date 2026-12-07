@@ -44,7 +44,7 @@ def checkout(tmp_path, monkeypatch):
 
     repo = tmp_path / "repo"
     repo.mkdir()
-    for relative in ("tool.py", "cards/anchor.json", "config/banned_tags.txt", "generation/benchmark/cast/anchors.json", "art/set-t2/x.png"):
+    for relative in ("tool.py", "cards/anchor.json", "config/any.txt", "git/private/any.py", "pipeline/src/filter/any.py", "generation/benchmark/cast/anchors.json", "art/set-t2/x.png"):
         (repo / relative).parent.mkdir(parents=True, exist_ok=True)
         (repo / relative).write_text("x")
     subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
@@ -69,7 +69,9 @@ def test_tracked_and_staged_files_can_be_sent(checkout, calls, path):
     "path",
     [
         "untracked.py",
-        "config/banned_tags.txt",
+        "config/any.txt",
+        "git/private/any.py",
+        "pipeline/src/filter/any.py",
         "generation/benchmark/cast/anchors.json",
         "generation/benchmark/keys/k.csv",
         "art/set-t2/x.png",

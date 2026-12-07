@@ -35,8 +35,8 @@ To use gcloud Application Default Credentials instead, set `COLAB_MCP_AUTH=adc` 
 They are in `src/limits.py`. The `colab` command itself has none of them.
 
 - **Upload and run:** only files in this checkout that git tracks, or that sit in
-  `temp/colab/`. Key, anchor, reference-frame, T2, tag-list, filter and secret files are
-  refused by path.
+  `temp/colab/`. Key, anchor, reference-frame, T2 and secret files, and everything
+  under `config/`, `git/private/` and `pipeline/src/filter/`, are refused by path.
 - **Download:** only into `temp/colab/`, without overwriting unless asked.
 - **Spend:** anything but a plain CPU runtime needs `confirm_spend=true`. Unknown
   accelerator names are refused (the CLI would rent an A100).
