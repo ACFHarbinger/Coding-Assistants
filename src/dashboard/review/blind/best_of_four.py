@@ -102,7 +102,8 @@ def create_sheet(payload: dict) -> dict:
     order = list(range(4))
     secrets.SystemRandom().shuffle(order)
     sheet_id = str(uuid.uuid4())
-    sheet = {"sheet_id": sheet_id, "set_id": set_id, "candidates": candidates, "order": order}
+    sheet = {"sheet_id": sheet_id, "set_id": set_id, "candidates": candidates, "order": order,
+             "created_at": datetime.now(timezone.utc).isoformat()}
     path = _sheet_path(sheet_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(sheet, indent=1) + "\n", encoding="utf-8")
@@ -137,6 +138,39 @@ def image_bytes(sheet_id: str, slot: int) -> bytes:
     if hashlib.sha256(image).hexdigest() != candidate["image_sha256"]:
         raise JobError("candidate image changed after the sheet was created", 409)
     return image
+
+
+def sheet_ids() -> list[str]:
+    """Every readable sheet id, oldest first (the queue order)."""
+    folder = _folder() / "sheets"
+    found = []
+    if folder.is_dir():
+        for path in folder.glob("*.json"):
+            try:
+                sheet = json.loads(path.read_text(encoding="utf-8"))
+                created = sheet.get("created_at") or ""
+                if sheet.get("sheet_id") != path.stem:
+                    continue
+            except (OSError, ValueError, AttributeError):
+                continue
+            found.append((created, path.stat().st_mtime, path.stem))
+    return [sheet_id for _created, _mtime, sheet_id in sorted(found)]
+
+
+def progress() -> dict:
+    """Queue progress. Counts only: nothing here can reveal a recipe, seed, run or file."""
+    ids = sheet_ids()
+    picked = _picked_ids()
+    return {"picked": sum(1 for sheet_id in ids if sheet_id in picked), "total": len(ids)}
+
+
+def next_sheet() -> dict:
+    """The oldest sheet with no logged pick, in its public (blind) form, plus the progress."""
+    picked = _picked_ids()
+    for sheet_id in sheet_ids():
+        if sheet_id not in picked:
+            return {"sheet": _public_sheet(_load_sheet(sheet_id)), "progress": progress()}
+    return {"sheet": None, "progress": progress()}
 
 
 def _picked_ids() -> set[str]:

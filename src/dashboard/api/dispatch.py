@@ -31,7 +31,7 @@ from src.dashboard.research.networks import network_plans
 from src.dashboard.research.training_plan import training_plan
 from src.dashboard.review import extract as extract_dashboard
 from src.dashboard.review import media, meta, stitch_ws
-from src.dashboard.review.blind import best_of_four
+from src.dashboard.review.blind import best_of_four, best_of_four_queue
 from src.dashboard.review.blind.pairs import (
     get_review,
     list_packs,
@@ -185,6 +185,14 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         except ValueError as exc:
             raise JobError("slot must be an integer from 1 to 4") from exc
         return 200, best_of_four.image_bytes((query.get("sheet") or [""])[0], slot), "image/png"
+    if method == "GET" and path == "/blind4/next":
+        return 200, best_of_four.next_sheet(), "application/json; charset=utf-8"
+    if method == "GET" and path == "/blind4/progress":
+        return 200, best_of_four.progress(), "application/json; charset=utf-8"
+    if method == "POST" and path == "/blind4/queue":
+        payload = body or {}
+        limit = payload.get("limit", best_of_four_queue.DEFAULT_LIMIT)
+        return 201, best_of_four_queue.build_queue(limit, payload.get("dry_run") is True), "application/json; charset=utf-8"
     if method == "POST" and path == "/blind4/pick":
         return 201, best_of_four.record_pick(body or {}), "application/json; charset=utf-8"
     if method == "GET" and path == "/blind":

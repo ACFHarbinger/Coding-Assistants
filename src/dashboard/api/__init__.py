@@ -47,7 +47,7 @@ from src.dashboard.review import (  # noqa: F401
     meta,
     stitch_ws,
 )
-from src.dashboard.review.blind import best_of_four  # noqa: F401
+from src.dashboard.review.blind import best_of_four, best_of_four_queue  # noqa: F401
 from src.dashboard.review.blind.pairs import (  # noqa: F401
     get_review,
     list_packs,

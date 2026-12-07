@@ -19,6 +19,7 @@ TOOLS: dict[str, str] = {
     "lore-sync": "src.dashboard.lore.sync:main",
     "lore-changes": "src.dashboard.lore.changes:main",
     "sandbox": "src.dashboard.sandbox:main",
+    "blind4-queue": "src.dashboard.review.blind.best_of_four_queue:main",
 }
 
 HELP: dict[str, str] = {
@@ -28,6 +29,7 @@ HELP: dict[str, str] = {
     "lore-sync": "report-only engine-vs-lore sync",
     "lore-changes": "lore change feed",
     "sandbox": "seed/launch or clean the throwaway dashboard sandbox",
+    "blind4-queue": "fill the Best of 4 queue from T1-checked, scored runs (--limit N, --dry-run)",
 }
 
 

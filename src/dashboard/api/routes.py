@@ -237,6 +237,10 @@ def claims(method: str, path: str) -> bool:
         return True
     if path == "/blind4/pick" and method == "POST":
         return True
+    if path in {"/blind4/next", "/blind4/progress"} and method == "GET":
+        return True
+    if path == "/blind4/queue" and method == "POST":
+        return True
     if path == "/blind" and method == "GET":
         return True
     if re.fullmatch(r"/blind/[a-z0-9][a-z0-9-]{0,48}", path) and method == "GET":
