@@ -70,7 +70,6 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   endif()
   if(TARGET dashboard_api)
     target_link_libraries(presets_qt PUBLIC dashboard_api)
-    target_compile_definitions(presets_qt PRIVATE RP_DASHBOARD_HAS_API_CLIENT=1)
   endif()
   target_compile_options(presets_qt PRIVATE -Wall -Wextra -Wpedantic)
 

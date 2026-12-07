@@ -9,7 +9,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QNetworkAccessManager>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QWidget>
@@ -20,6 +19,7 @@
 #include "library_model.hpp"
 #include "../common/layout_store.hpp"
 #include "../common/screen_status_strip.hpp"
+#include "dashboard/core/api/api_link.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -36,7 +36,7 @@ class LibraryWidget : public QWidget {
  public:
   explicit LibraryWidget(QWidget* parent = nullptr);
 
-  void set_control_endpoint(const QString& base_url, const QString& auth_header = QString());
+  void set_api_client(rp::dashboard::ApiClient* api) { api_.use(api); }
   void set_status_callback(std::function<void(const std::string&)> cb);
 
   void reload();
@@ -62,9 +62,7 @@ class LibraryWidget : public QWidget {
   void refresh_ledger_view();
   void hash_model_file(const std::string& key);
 
-  QString base_url_ = "http://127.0.0.1:8877";
-  QString auth_header_;
-  QNetworkAccessManager nam_;
+  rp::dashboard::ApiLink api_{this};
   std::function<void(const std::string&)> status_cb_;
 
   CatalogData catalog_;

@@ -56,10 +56,11 @@ ClipPlayerWidget::ClipPlayerWidget(QWidget* parent) : QWidget(parent) {
 
 ClipPlayerWidget::~ClipPlayerWidget() = default;
 
-void ClipPlayerWidget::open(const QString& url) {
+void ClipPlayerWidget::open(const QString& url, const QString& authorization) {
   was_eof_ = false;
   watched_ = false;
   update_counter();
+  mpv_->engine().set_http_authorization(authorization.toStdString());
   mpv_->open_file(url, /*start_paused=*/true);
 }
 

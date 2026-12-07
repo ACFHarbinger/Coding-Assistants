@@ -292,7 +292,9 @@ int main(int argc, char** argv) {
   expect(screen != nullptr && screen->descriptor().id == "research", "ResearchScreen registered");
   auto* w = dynamic_cast<ResearchWidget*>(screen->widget());
   expect(w != nullptr, "ResearchWidget cast");
-  w->set_control_endpoint(fake.url());
+  rp::dashboard::ApiClient api(rp::dashboard::ApiTarget{
+      rp::dashboard::validate_control_url(fake.url().toStdString()).url, {}});
+  w->set_api_client(&api);
   w->resize(1500, 950);
   w->show();
 
@@ -754,14 +756,16 @@ int main(int argc, char** argv) {
   expect(wait_until([&] { return paper_panel.inner_tabs()->count() == 3; }), "switching clears the paper briefing");
 
   // Error + retry state: point at a dead port.
-  w->set_control_endpoint("http://127.0.0.1:1");
+  rp::dashboard::ApiClient closed_port(rp::dashboard::ApiTarget{
+      rp::dashboard::validate_control_url("http://127.0.0.1:1").url, {}});
+  w->set_api_client(&closed_port);
   w->reload();
   expect(wait_until([&] {
            return jp->status_strip()->state() ==
                   rp::dashboard::common::ScreenStatusStrip::State::Error;
          }),
          "unreachable server shows the error strip");
-  w->set_control_endpoint(fake.url());
+  w->set_api_client(&api);
   jp->status_strip()->retry_clicked();
   expect(wait_until([&] {
            return jp->status_strip()->state() !=

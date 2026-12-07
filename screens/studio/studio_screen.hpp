@@ -3,7 +3,6 @@
 #include "studio_model.hpp"
 #include "../common/screen_status_strip.hpp"
 
-#include <QNetworkAccessManager>
 #include <QWidget>
 
 #include <memory>
@@ -17,12 +16,7 @@
 #define RP_STUDIO_HAS_CORE_SCREEN 0
 #endif
 
-#if __has_include("dashboard/core/api/api_client.hpp")
-#include "dashboard/core/api/api_client.hpp"
-#define RP_STUDIO_HAS_API_CLIENT 1
-#else
-#define RP_STUDIO_HAS_API_CLIENT 0
-#endif
+#include "dashboard/core/api/api_link.hpp"
 
 class QComboBox;
 class QLabel;
@@ -40,10 +34,7 @@ class StudioWidget : public QWidget {
   public:
     explicit StudioWidget(QWidget* parent = nullptr);
 
-    void set_base_url(const std::string& origin, const std::string& auth_header = "");
-#if RP_STUDIO_HAS_API_CLIENT
-    void set_api_client(rp::dashboard::ApiClient* api);
-#endif
+    void set_api_client(rp::dashboard::ApiClient* api) { api_.use(api); }
 
     void refresh_all();
     void apply_workflows_json(const std::string& body);
@@ -78,12 +69,7 @@ class StudioWidget : public QWidget {
     void post_json_val(const std::string& path, const JsonValue& payload,
                        std::function<void(bool, const std::string&, const QString&)> cb);
 
-    std::string base_origin_{"http://127.0.0.1:8877"};
-    std::string auth_header_;
-    QNetworkAccessManager nam_;
-#if RP_STUDIO_HAS_API_CLIENT
-    rp::dashboard::ApiClient* api_{nullptr};
-#endif
+    rp::dashboard::ApiLink api_{this};
 
     std::vector<std::string> workflows_;
     std::vector<StudioBoard> boards_;

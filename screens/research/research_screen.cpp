@@ -10,10 +10,6 @@
 #include "research_net.hpp"
 #include "research_runs_panel.hpp"
 
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-#include "dashboard/core/api/api_client.hpp"
-#endif
-
 namespace rp::dashboard::research {
 
 ResearchWidget::ResearchWidget(QWidget* parent) : QWidget(parent) {
@@ -82,8 +78,8 @@ void ResearchWidget::set_graphs_widget(QWidget* widget) {
   if (was_current) tabs_->setCurrentIndex(GraphsTab);
 }
 
-void ResearchWidget::set_control_endpoint(const QString& base_url, const QString& auth_header) {
-  client_->set_endpoint(base_url, auth_header);
+void ResearchWidget::set_api_client(rp::dashboard::ApiClient* api) {
+  client_->set_api_client(api);
 }
 
 void ResearchWidget::set_status_callback(std::function<void(const std::string&)> cb) {
@@ -150,12 +146,7 @@ rp::dashboard::ScreenDescriptor ResearchScreen::descriptor() const {
 }
 
 void ResearchScreen::attach(const rp::dashboard::ScreenContext& ctx) {
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-  if (ctx.api) {
-    widget_->set_control_endpoint(QString::fromStdString(ctx.api->base_url().origin),
-                                  QString::fromStdString(ctx.api->auth().authorization_header));
-  }
-#endif
+  widget_->set_api_client(ctx.api);
   if (ctx.set_status) widget_->set_status_callback(ctx.set_status);
 }
 

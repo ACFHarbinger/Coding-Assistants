@@ -15,8 +15,10 @@ int main(int argc, char** argv) {
   QApplication app(argc, argv);
   std::setlocale(LC_NUMERIC, "C");
 
+  rp::dashboard::ApiClient api(rp::dashboard::ApiTarget{
+      rp::dashboard::validate_control_url("http://127.0.0.1:1").url, {}});
   DraftsWidget widget;
-  widget.set_control_endpoint(QStringLiteral("http://127.0.0.1:1"));
+  widget.set_api_client(&api);
   widget.resize(1200, 800);
   widget.show();
 

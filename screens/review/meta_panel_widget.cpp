@@ -7,14 +7,10 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QSizePolicy>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
 #include <QToolButton>
-#include <QUrl>
 #include <QVBoxLayout>
 
 #include <functional>
@@ -47,8 +43,8 @@ std::vector<std::string> suggest_list(const meta::Suggestions& suggest, meta::Me
 
 }  // namespace
 
-MetaPanelWidget::MetaPanelWidget(QNetworkAccessManager* nam, QWidget* parent)
-    : QWidget(parent), nam_(nam) {
+MetaPanelWidget::MetaPanelWidget(rp::dashboard::ApiLink* link, QWidget* parent)
+    : QWidget(parent), link_(link) {
   auto* layout = new QVBoxLayout(this);
   layout->setContentsMargins(4, 4, 4, 4);
   info_label_ = new QLabel(this);
@@ -430,18 +426,15 @@ void MetaPanelWidget::discard_draft() {
 
 void MetaPanelWidget::get_json(const QString& path, std::function<void(const QString&)> on_ok,
                                std::function<void(const QString&)> on_fail) {
-  QNetworkRequest request{QUrl(base_url_ + path)};
-  request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-  QNetworkReply* reply = nam_->get(request);
-  connect(reply, &QNetworkReply::finished, this, [this, reply, on_ok = std::move(on_ok),
-                                                  on_fail = std::move(on_fail)] {
-    const QByteArray body = reply->readAll();
-    const bool ok = reply->error() == QNetworkReply::NoError;
-    reply->deleteLater();
-    if (ok) {
-      on_ok(QString::fromUtf8(body));
+  rp::dashboard::ApiRequest request;
+  request.path = path;
+  // The panel is the context: its replies are dropped once it is gone.
+  link_->client()->send(request, this, [on_ok = std::move(on_ok), on_fail = std::move(on_fail)](
+                                           const rp::dashboard::ApiResponse& reply) {
+    if (reply.ok) {
+      on_ok(QString::fromUtf8(reply.raw_body));
     } else if (on_fail) {
-      on_fail(reply->errorString());
+      on_fail(reply.transport_error);
     }
   });
 }
@@ -449,18 +442,17 @@ void MetaPanelWidget::get_json(const QString& path, std::function<void(const QSt
 void MetaPanelWidget::post_json(const QString& path, const std::string& body,
                                 std::function<void(const QString&)> on_ok,
                                 std::function<void(const QString&)> on_fail) {
-  QNetworkRequest request{QUrl(base_url_ + path)};
-  request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-  QNetworkReply* reply = nam_->post(request, QByteArray::fromStdString(body));
-  connect(reply, &QNetworkReply::finished, this, [this, reply, on_ok = std::move(on_ok),
-                                                  on_fail = std::move(on_fail)] {
-    const QByteArray body = reply->readAll();
-    const bool ok = reply->error() == QNetworkReply::NoError;
-    reply->deleteLater();
-    if (ok) {
-      on_ok(QString::fromUtf8(body));
+  rp::dashboard::ApiRequest request;
+  request.verb = "POST";
+  request.path = path;
+  request.body = QByteArray::fromStdString(body);
+  request.content_type = "application/json";
+  link_->client()->send(request, this, [on_ok = std::move(on_ok), on_fail = std::move(on_fail)](
+                                           const rp::dashboard::ApiResponse& reply) {
+    if (reply.ok) {
+      on_ok(QString::fromUtf8(reply.raw_body));
     } else if (on_fail) {
-      on_fail(reply->errorString());
+      on_fail(reply.transport_error);
     }
   });
 }

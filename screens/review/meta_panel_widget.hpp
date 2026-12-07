@@ -5,6 +5,7 @@
 #pragma once
 
 #include "meta/meta_model.hpp"
+#include "dashboard/core/api/api_link.hpp"
 
 #include <map>
 #include <optional>
@@ -16,8 +17,6 @@ class QComboBox;
 class QHBoxLayout;
 class QLabel;
 class QLineEdit;
-class QNetworkAccessManager;
-class QNetworkReply;
 class QPlainTextEdit;
 class QPushButton;
 class QVBoxLayout;
@@ -28,9 +27,9 @@ class MetaPanelWidget : public QWidget {
   Q_OBJECT
 
  public:
-  MetaPanelWidget(QNetworkAccessManager* nam, QWidget* parent = nullptr);
+  // `link` is the owning screen's way to the control server.
+  MetaPanelWidget(rp::dashboard::ApiLink* link, QWidget* parent = nullptr);
 
-  void set_base_url(const QString& base_url) { base_url_ = base_url; }
   void load(const std::string& root, const std::string& path, const std::optional<std::string>& worktree);
   void clear();
 
@@ -55,8 +54,7 @@ class MetaPanelWidget : public QWidget {
   void post_json(const QString& path, const std::string& body, std::function<void(const QString&)> on_ok,
                  std::function<void(const QString&)> on_fail = {});
 
-  QNetworkAccessManager* nam_;
-  QString base_url_ = QStringLiteral("http://127.0.0.1:8877");
+  rp::dashboard::ApiLink* link_;
 
   std::string root_, path_;
   std::optional<std::string> worktree_;

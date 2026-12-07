@@ -20,8 +20,10 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     std::setlocale(LC_NUMERIC, "C");
 
+    rp::dashboard::ApiClient api(rp::dashboard::ApiTarget{
+        rp::dashboard::validate_control_url("http://127.0.0.1:1").url, {}});
     GalleryWidget w;
-    w.set_base_url("http://127.0.0.1:1");
+    w.set_api_client(&api);
     w.apply_listing_json(R"({
       "path": "pack_01",
       "dirs": ["sub", "PRIVATE"],

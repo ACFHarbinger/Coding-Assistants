@@ -5,22 +5,15 @@
 #include <QHBoxLayout>
 #include <QKeySequence>
 #include <QLayout>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QScrollArea>
 #include <QShortcut>
 #include <QStyle>
 #include <QTime>
-#include <QUrl>
 
 #include <algorithm>
 #include <vector>
 
 #include "json_lite.hpp"
-
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-#include "dashboard/core/api/api_client.hpp"
-#endif
 
 namespace rp::dashboard::overview {
 
@@ -332,11 +325,6 @@ void OverviewWidget::build_ui() {
   connect(refresh_btn_, &QPushButton::clicked, this, &OverviewWidget::reload);
 }
 
-void OverviewWidget::set_control_endpoint(const QString& base_url, const QString& auth_header) {
-  base_url_ = base_url;
-  auth_header_ = auth_header;
-}
-
 void OverviewWidget::set_navigate_callback(std::function<void(const std::string&)> cb) {
   navigate_cb_ = std::move(cb);
 }
@@ -362,21 +350,11 @@ void OverviewWidget::reload() {
   ++in_flight_;
   error_label_->hide();
   refresh_btn_->setEnabled(false);
-  QString base = base_url_;
-  while (base.endsWith('/')) base.chop(1);
-  QNetworkRequest req(QUrl(base + "/overview"));
-  req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
-                   QNetworkRequest::ManualRedirectPolicy);
-  req.setRawHeader("Cache-Control", "no-store");
-  if (!auth_header_.isEmpty()) {
-    req.setRawHeader("Authorization", auth_header_.toUtf8());
-  }
-  QNetworkReply* reply = nam_.get(req);
-  connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+  api_.get("/overview", [this](const rp::dashboard::ApiResponse& reply) {
     refresh_btn_->setEnabled(true);
-    const QByteArray body = reply->readAll();
-    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (reply->error() == QNetworkReply::NoError && status >= 200 && status < 300) {
+    const QByteArray& body = reply.raw_body;
+    const int status = reply.status;
+    if (reply.ok) {
       OverviewData parsed;
       std::string err;
       if (parse_overview_json(std::string_view(body.constData(), body.size()), parsed, &err)) {
@@ -390,15 +368,14 @@ void OverviewWidget::reload() {
         emit error_occurred(QString::fromStdString(err));
       }
     } else {
-      const QString msg = status > 0 ? QString("HTTP %1: %2").arg(status).arg(reply->errorString())
-                                     : reply->errorString();
+      const QString msg = status > 0 ? QString("HTTP %1: %2").arg(status).arg(reply.transport_error)
+                                     : reply.transport_error;
       in_flight_ = 0;
       status_strip_->set_error(msg);
       error_label_->setText(msg);
       error_label_->show();
       emit error_occurred(msg);
     }
-    reply->deleteLater();
   });
 }
 
@@ -510,13 +487,7 @@ rp::dashboard::ScreenDescriptor OverviewScreen::descriptor() const {
 }
 
 void OverviewScreen::attach(const rp::dashboard::ScreenContext& ctx) {
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-  if (ctx.api) {
-    widget_->set_control_endpoint(
-        QString::fromStdString(ctx.api->base_url().origin),
-        QString::fromStdString(ctx.api->auth().authorization_header));
-  }
-#endif
+  widget_->set_api_client(ctx.api);
   if (ctx.navigate) {
     widget_->set_navigate_callback([nav = ctx.navigate](const std::string& uri) {
       nav(parse_local_nav_uri(uri));

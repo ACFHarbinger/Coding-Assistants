@@ -8,60 +8,18 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QKeyEvent>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QPixmap>
 #include <QRandomGenerator>
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSplitter>
-#include <QUrl>
 #include <QVBoxLayout>
 
 #include <algorithm>
 
 #include "json_lite.hpp"
 
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-#include "dashboard/core/api/api_client.hpp"
-#endif
-
 namespace rp::dashboard::jobs {
-
-namespace {
-
-QNetworkRequest make_req(const QString& base_url,
-                         const QString& path,
-                         const QString& auth_header,
-                         const QByteArray& content_type = {}) {
-  QString base = base_url;
-  while (base.endsWith('/')) base.chop(1);
-  const QString clean = path.startsWith('/') ? path : ("/" + path);
-  QNetworkRequest req(QUrl(base + clean));
-  req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
-                   QNetworkRequest::ManualRedirectPolicy);
-  req.setRawHeader("Cache-Control", "no-store");
-  if (!content_type.isEmpty()) {
-    req.setHeader(QNetworkRequest::ContentTypeHeader, content_type);
-  }
-  if (!auth_header.isEmpty()) {
-    req.setRawHeader("Authorization", auth_header.toUtf8());
-  }
-  return req;
-}
-
-QString reply_error(QNetworkReply* reply, const QByteArray& body) {
-  json_lite::Value v;
-  if (!body.isEmpty() && json_lite::parse(std::string_view(body.constData(), body.size()), v) &&
-      v.is_object()) {
-    const std::string err = v.string_or("error");
-    if (!err.empty()) return QString::fromStdString(err);
-  }
-  const int st = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-  return st > 0 ? QString("HTTP %1: %2").arg(st).arg(reply->errorString()) : reply->errorString();
-}
-
-}  // namespace
 
 JobQueueWidget::JobQueueWidget(QWidget* parent) : QWidget(parent) {
   build_ui();
@@ -407,11 +365,6 @@ void JobQueueWidget::build_ui() {
   for (QWidget* child : watched) child->installEventFilter(this);
 }
 
-void JobQueueWidget::set_control_endpoint(const QString& base_url, const QString& auth_header) {
-  base_url_ = base_url;
-  auth_header_ = auth_header;
-}
-
 void JobQueueWidget::set_status_callback(std::function<void(const std::string&)> cb) {
   status_cb_ = std::move(cb);
 }
@@ -533,11 +486,9 @@ void JobQueueWidget::reload() {
       feedback_label_->styleSheet().contains("#eb3b5a")) {
     feedback_label_->hide();
   }
-  QNetworkReply* wf_rep = nam_.get(make_req(base_url_, "/workflows", auth_header_));
-  connect(wf_rep, &QNetworkReply::finished, this, [this, wf_rep]() {
-    const QByteArray body = wf_rep->readAll();
-    const int st = wf_rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (wf_rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+  api_.get("/workflows", [this](const rp::dashboard::ApiResponse& wf_rep) {
+    const QByteArray& body = wf_rep.raw_body;
+    if (wf_rep.ok) {
       std::vector<std::string> wfs;
       if (parse_workflows_json(std::string_view(body.constData(), body.size()), wfs)) {
         set_workflows(wfs);
@@ -545,19 +496,16 @@ void JobQueueWidget::reload() {
       }
     } else {
       in_flight_ = 0;
-      const QString err = reply_error(wf_rep, body);
+      const QString err = wf_rep.error;
       set_feedback(err, true);
       status_strip_->set_error(err);
     }
-    wf_rep->deleteLater();
   });
 
-  QNetworkReply* jobs_rep = nam_.get(make_req(base_url_, "/jobs", auth_header_));
   load_workbench_jobs();
-  connect(jobs_rep, &QNetworkReply::finished, this, [this, jobs_rep]() {
-    const QByteArray body = jobs_rep->readAll();
-    const int st = jobs_rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (jobs_rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+  api_.get("/jobs", [this](const rp::dashboard::ApiResponse& jobs_rep) {
+    const QByteArray& body = jobs_rep.raw_body;
+    if (jobs_rep.ok) {
       std::vector<JobRecord> list;
       if (parse_jobs_list_json(std::string_view(body.constData(), body.size()), list)) {
         set_jobs(list);
@@ -565,11 +513,10 @@ void JobQueueWidget::reload() {
       }
     } else {
       in_flight_ = 0;
-      const QString err = reply_error(jobs_rep, body);
+      const QString err = jobs_rep.error;
       set_feedback(err, true);
       status_strip_->set_error(err);
     }
-    jobs_rep->deleteLater();
   });
 }
 
@@ -673,35 +620,28 @@ void JobQueueWidget::load_selected_image() {
     return;
   }
   const QString path = QString("/jobs/%1/image").arg(QString::fromStdString(job->id));
-  QNetworkReply* rep = nam_.get(make_req(base_url_, path, auth_header_));
   const std::string expected_id = job->id;
-  connect(rep, &QNetworkReply::finished, this, [this, rep, expected_id]() {
-    if (selected_id_ == expected_id && rep->error() == QNetworkReply::NoError) {
+  api_.get_bytes(path, [this, expected_id](const rp::dashboard::ApiResponse& rep) {
+    if (selected_id_ == expected_id && rep.ok) {
       QPixmap pm;
-      if (pm.loadFromData(rep->readAll())) {
+      if (pm.loadFromData(rep.raw_body)) {
         preview_label_->setPixmap(pm.scaled(320, 240, Qt::KeepAspectRatio, Qt::SmoothTransformation));
         preview_label_->show();
       }
     }
-    rep->deleteLater();
   });
 }
 
 void JobQueueWidget::post_json(const QString& path,
                                const std::string& json_body,
                                std::function<void(const QByteArray&)> on_ok) {
-  QNetworkReply* rep =
-      nam_.post(make_req(base_url_, path, auth_header_, "application/json"),
-                QByteArray::fromStdString(json_body));
-  connect(rep, &QNetworkReply::finished, this, [this, rep, cb = std::move(on_ok)]() {
-    const QByteArray body = rep->readAll();
-    const int st = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+  api_.post(path, QByteArray::fromStdString(json_body), [this, cb = std::move(on_ok)](const rp::dashboard::ApiResponse& rep) {
+    const QByteArray& body = rep.raw_body;
+    if (rep.ok) {
       if (cb) cb(body);
     } else {
-      set_feedback(reply_error(rep, body), true);
+      set_feedback(rep.error, true);
     }
-    rep->deleteLater();
   });
 }
 
@@ -733,19 +673,15 @@ void JobQueueWidget::upload_png_file() {
   }
   const QByteArray bytes = f.readAll();
   const QString path = QString("/jobs/%1/image").arg(QString::fromStdString(job->id));
-  QNetworkReply* rep = nam_.post(make_req(base_url_, path, auth_header_, "image/png"), bytes);
-  connect(rep, &QNetworkReply::finished, this, [this, rep]() {
-    const QByteArray body = rep->readAll();
-    const int st = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+  api_.post(path, bytes, [this](const rp::dashboard::ApiResponse& rep) {
+    if (rep.ok) {
       set_feedback("PNG attached.", false);
       reload();
       load_selected_image();
     } else {
-      set_feedback(reply_error(rep, body), true);
+      set_feedback(rep.error, true);
     }
-    rep->deleteLater();
-  });
+  }, "image/png");
 }
 
 void JobQueueWidget::apply_edit() {
@@ -862,11 +798,9 @@ void JobQueueWidget::set_filters_and_sort(JobFilter filter, const QString& searc
 }
 
 void JobQueueWidget::load_workbench_jobs() {
-  QNetworkReply* rep = nam_.get(make_req(base_url_, "/workbench/runs", auth_header_));
-  connect(rep, &QNetworkReply::finished, this, [this, rep]() {
-    const QByteArray body = rep->readAll();
-    const int st = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+  api_.get("/workbench/runs", [this](const rp::dashboard::ApiResponse& rep) {
+    const QByteArray& body = rep.raw_body;
+    if (rep.ok) {
       std::vector<WorkbenchJobRecord> parsed;
       if (parse_workbench_jobs_json(std::string_view(body.constData(), body.size()), parsed)) {
         wb_jobs_ = std::move(parsed);
@@ -874,7 +808,6 @@ void JobQueueWidget::load_workbench_jobs() {
         if (!selected_wb_id_.empty()) poll_selected_workbench_job(true);
       }
     }
-    rep->deleteLater();
   });
 }
 
@@ -920,11 +853,9 @@ void JobQueueWidget::poll_selected_workbench_job(bool reset_cursors) {
           .arg(wb_log_seq_)
           .arg(wb_metric_seq_)
           .arg(wb_ckpt_seq_);
-  QNetworkReply* rep = nam_.get(make_req(base_url_, path, auth_header_));
-  connect(rep, &QNetworkReply::finished, this, [this, rep]() {
-    const QByteArray body = rep->readAll();
-    const int st = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+  api_.get(path, [this](const rp::dashboard::ApiResponse& rep) {
+    const QByteArray& body = rep.raw_body;
+    if (rep.ok) {
       WorkbenchJobRecord rec;
       WorkbenchJobStream stream;
       if (parse_workbench_job_detail_json(std::string_view(body.constData(), body.size()),
@@ -948,7 +879,6 @@ void JobQueueWidget::poll_selected_workbench_job(bool reset_cursors) {
         }
       }
     }
-    rep->deleteLater();
   });
 }
 
@@ -996,13 +926,7 @@ rp::dashboard::ScreenDescriptor JobQueueScreen::descriptor() const {
 }
 
 void JobQueueScreen::attach(const rp::dashboard::ScreenContext& ctx) {
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-  if (ctx.api) {
-    widget_->set_control_endpoint(
-        QString::fromStdString(ctx.api->base_url().origin),
-        QString::fromStdString(ctx.api->auth().authorization_header));
-  }
-#endif
+  widget_->set_api_client(ctx.api);
   if (ctx.set_status) {
     widget_->set_status_callback(ctx.set_status);
   }

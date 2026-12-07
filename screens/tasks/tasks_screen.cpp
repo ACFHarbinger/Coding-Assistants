@@ -17,8 +17,6 @@
 #include <QHBoxLayout>
 #include <QKeySequence>
 #include <QLineEdit>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QPlainTextEdit>
 #include <QRadioButton>
 #include <QSet>
@@ -31,10 +29,6 @@
 #include <set>
 
 #include "json_lite.hpp"
-
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-#include "dashboard/core/api/api_client.hpp"
-#endif
 
 namespace rp::dashboard::tasks {
 
@@ -70,26 +64,6 @@ rp::dashboard::NavigationRequest parse_local_nav_uri(const std::string& raw) {
   return req;
 }
 #endif
-
-QNetworkRequest make_request(const QString& base_url,
-                             const QString& path,
-                             const QString& auth_header,
-                             bool json_body = false) {
-  QString base = base_url;
-  while (base.endsWith('/')) base.chop(1);
-  const QString clean = path.startsWith('/') ? path : ("/" + path);
-  QNetworkRequest req(QUrl(base + clean));
-  req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
-                   QNetworkRequest::ManualRedirectPolicy);
-  req.setRawHeader("Cache-Control", "no-store");
-  if (json_body) {
-    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-  }
-  if (!auth_header.isEmpty()) {
-    req.setRawHeader("Authorization", auth_header.toUtf8());
-  }
-  return req;
-}
 
 // Embedded images: a markdown line that is only ``![label](path)`` renders as an image card
 // instead of inside the note text. Double-click opens it full screen; double-click or Esc closes.
@@ -167,20 +141,6 @@ class NoteImage : public QLabel {
   QPixmap full_;
 };
 
-QString extract_reply_error(QNetworkReply* reply, const QByteArray& body) {
-  json_lite::Value v;
-  if (!body.isEmpty() && json_lite::parse(std::string_view(body.constData(), body.size()), v) &&
-      v.is_object()) {
-    const std::string err = v.string_or("error");
-    if (!err.empty()) return QString::fromStdString(err);
-  }
-  const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-  if (status > 0) {
-    return QString("HTTP %1: %2").arg(status).arg(reply->errorString());
-  }
-  return reply->errorString();
-}
-
 }  // namespace
 
 // ===========================================================================
@@ -188,15 +148,11 @@ QString extract_reply_error(QNetworkReply* reply, const QByteArray& body) {
 // ===========================================================================
 
 NoteReaderWidget::NoteReaderWidget(const Task& task,
-                                   QString base_url,
-                                   QString auth_header,
-                                   QNetworkAccessManager* nam,
+                                   rp::dashboard::ApiClient* api,
                                    QWidget* parent)
     : QWidget(parent),
       task_(task),
-      base_url_(std::move(base_url)),
-      auth_header_(std::move(auth_header)),
-      nam_(nam) {
+      api_(api) {
   if (task_.answers.has_value()) {
     values_ = task_.answers->values;
     if (task_.answers->submitted_at.has_value()) {
@@ -283,12 +239,12 @@ void NoteReaderWidget::submit_now() {
 }
 
 void NoteReaderWidget::schedule_autosave() {
-  if (!nam_) return;
+  if (!api_) return;
   autosave_timer_->start();
 }
 
 void NoteReaderWidget::save_answers(bool submit) {
-  if (!task_.doc.has_value() || !nam_) return;
+  if (!task_.doc.has_value() || !api_) return;
   if (submit) {
     const auto missing = missing_required_ids(*task_.doc, values_);
     if (!missing.empty()) {
@@ -300,12 +256,14 @@ void NoteReaderWidget::save_answers(bool submit) {
   error_label_->hide();
   const std::string body = build_answers_payload(*task_.doc, values_, submit);
   const QString path = QString("/tasks/%1/answers").arg(QString::fromStdString(task_.id));
-  QNetworkRequest req = make_request(base_url_, path, auth_header_, true);
-  QNetworkReply* reply = nam_->put(req, QByteArray::fromStdString(body));
-  connect(reply, &QNetworkReply::finished, this, [this, reply, submit]() {
-    const QByteArray raw = reply->readAll();
-    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (reply->error() == QNetworkReply::NoError && status >= 200 && status < 300) {
+  rp::dashboard::ApiRequest request;
+  request.verb = "PUT";
+  request.path = path;
+  request.body = QByteArray::fromStdString(body);
+  request.content_type = "application/json";
+  api_->send(request, this, [this, submit](const rp::dashboard::ApiResponse& reply) {
+    const QByteArray& raw = reply.raw_body;
+    if (reply.ok) {
       Task updated;
       if (parse_task_json(std::string_view(raw.constData(), raw.size()), updated)) {
         task_ = std::move(updated);
@@ -330,10 +288,9 @@ void NoteReaderWidget::save_answers(bool submit) {
       }
       emit status_changed(status_text_);
     } else {
-      error_label_->setText(extract_reply_error(reply, raw));
+      error_label_->setText(reply.error);
       error_label_->show();
     }
-    reply->deleteLater();
   });
 }
 
@@ -784,11 +741,6 @@ void TasksWidget::build_ui() {
   });
 }
 
-void TasksWidget::set_control_endpoint(const QString& base_url, const QString& auth_header) {
-  base_url_ = base_url;
-  auth_header_ = auth_header;
-}
-
 void TasksWidget::set_navigate_callback(std::function<void(const std::string&)> cb) {
   navigate_cb_ = std::move(cb);
 }
@@ -828,12 +780,10 @@ void TasksWidget::reload() {
   error_label_->hide();
   status_strip_->set_loading(QStringLiteral("Loading tasks…"));
   ++in_flight_;
-  QNetworkRequest req = make_request(base_url_, "/tasks", auth_header_, false);
-  QNetworkReply* reply = nam_.get(req);
-  connect(reply, &QNetworkReply::finished, this, [this, reply]() {
-    const QByteArray body = reply->readAll();
-    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (reply->error() == QNetworkReply::NoError && status >= 200 && status < 300) {
+  api_.get("/tasks", [this](const rp::dashboard::ApiResponse& reply) {
+    const QByteArray& body = reply.raw_body;
+    const int status = reply.status;
+    if (reply.ok) {
       TaskList parsed;
       std::string err;
       if (parse_task_list_json(std::string_view(body.constData(), body.size()), parsed, &err)) {
@@ -846,7 +796,7 @@ void TasksWidget::reload() {
       }
     } else {
       in_flight_ = 0;
-      const QString msg = extract_reply_error(reply, body);
+      const QString msg = reply.error;
       error_label_->setText(msg);
       error_label_->show();
       // Connection-level failures and 5xx paint the strip; plain 4xx stays a
@@ -856,7 +806,6 @@ void TasksWidget::reload() {
       }
       emit error_occurred(msg);
     }
-    reply->deleteLater();
   });
 }
 
@@ -867,41 +816,36 @@ void TasksWidget::patch_task(const Task& task,
   error_label_->hide();
   const std::string payload = build_patch_task_payload(status, note, read);
   const QString path = QString("/tasks/%1").arg(QString::fromStdString(task.id));
-  QNetworkRequest req = make_request(base_url_, path, auth_header_, true);
-  QNetworkReply* reply = nam_.sendCustomRequest(req, "PATCH", QByteArray::fromStdString(payload));
+  rp::dashboard::ApiRequest request;
+  request.verb = "PATCH";
+  request.path = path;
+  request.body = QByteArray::fromStdString(payload);
+  request.content_type = "application/json";
   const std::string tid = task.id;
-  connect(reply, &QNetworkReply::finished, this, [this, reply, tid]() {
-    const QByteArray body = reply->readAll();
-    const int st = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (reply->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+  api_.send(request, [this, tid](const rp::dashboard::ApiResponse& reply) {
+    if (reply.ok) {
       note_drafts_.erase(tid);
       if (status_cb_) status_cb_("Task updated.");
       reload();
     } else {
-      const QString msg = extract_reply_error(reply, body);
+      const QString msg = reply.error;
       error_label_->setText(msg);
       error_label_->show();
       emit error_occurred(msg);
     }
-    reply->deleteLater();
   });
 }
 
 void TasksWidget::mark_all_read() {
   error_label_->hide();
-  QNetworkRequest req = make_request(base_url_, "/tasks/read", auth_header_, true);
-  QNetworkReply* reply = nam_.post(req, QByteArray("{}"));
-  connect(reply, &QNetworkReply::finished, this, [this, reply]() {
-    const QByteArray body = reply->readAll();
-    const int st = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (reply->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+  api_.post("/tasks/read", QByteArray("{}"), [this](const rp::dashboard::ApiResponse& reply) {
+    if (reply.ok) {
       reload();
     } else {
-      const QString msg = extract_reply_error(reply, body);
+      const QString msg = reply.error;
       error_label_->setText(msg);
       error_label_->show();
     }
-    reply->deleteLater();
   });
 }
 
@@ -1044,7 +988,7 @@ void TasksWidget::rebuild_cards() {
         });
 
         if (shown) {
-          auto* reader = new NoteReaderWidget(task, base_url_, auth_header_, &nam_, card);
+          auto* reader = new NoteReaderWidget(task, api_.client(), card);
           note_readers_[task.id] = reader;
           connect(reader, &NoteReaderWidget::answers_submitted, this, [this](const QString&) {
             if (status_cb_) status_cb_("Task answers submitted.");
@@ -1223,13 +1167,7 @@ rp::dashboard::ScreenDescriptor TasksScreen::descriptor() const {
 
 void TasksScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   ctx_ = ctx;
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-  if (ctx.api) {
-    widget_->set_control_endpoint(
-        QString::fromStdString(ctx.api->base_url().origin),
-        QString::fromStdString(ctx.api->auth().authorization_header));
-  }
-#endif
+  widget_->set_api_client(ctx.api);
   if (ctx.navigate) {
     widget_->set_navigate_callback([nav = ctx.navigate](const std::string& uri) {
       nav(parse_local_nav_uri(uri));

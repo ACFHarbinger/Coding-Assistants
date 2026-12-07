@@ -5,7 +5,6 @@
 
 #include <QGridLayout>
 #include <QLabel>
-#include <QNetworkAccessManager>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QVBoxLayout>
@@ -17,6 +16,7 @@
 
 #include "overview_model.hpp"
 #include "../common/screen_status_strip.hpp"
+#include "dashboard/core/api/api_link.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -33,7 +33,7 @@ class OverviewWidget : public QWidget {
  public:
   explicit OverviewWidget(QWidget* parent = nullptr);
 
-  void set_control_endpoint(const QString& base_url, const QString& auth_header = QString());
+  void set_api_client(rp::dashboard::ApiClient* api) { api_.use(api); }
   void set_navigate_callback(std::function<void(const std::string&)> cb);
 
   void reload();
@@ -56,9 +56,7 @@ class OverviewWidget : public QWidget {
   void render_data();
   void emit_nav(const std::string& uri);
 
-  QString base_url_ = "http://127.0.0.1:8877";
-  QString auth_header_;
-  QNetworkAccessManager nam_;
+  rp::dashboard::ApiLink api_{this};
   OverviewData data_;
   std::function<void(const std::string&)> navigate_cb_;
 

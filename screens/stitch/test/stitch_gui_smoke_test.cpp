@@ -15,14 +15,16 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     std::setlocale(LC_NUMERIC, "C");
 
+    rp::dashboard::ApiClient api(rp::dashboard::ApiTarget{
+        rp::dashboard::validate_control_url("http://127.0.0.1:1").url, {}});
     StitchWidget stitch;
-    stitch.set_base_url("http://127.0.0.1:1");
+    stitch.set_api_client(&api);
     stitch.apply_inputs_param("#/stitch?inputs=/tmp/a.png,/tmp/b.png&mode=panorama");
     assert(stitch.form_state().inputs.size() == 2);
     assert(stitch.form_state().mode == StitchMode::Panorama);
 
     StitchWorkspaceWidget ws;
-    ws.set_base_url("http://127.0.0.1:1");
+    ws.set_api_client(&api);
     assert(ws.feature_tabs()->count() == 5);
     ws.apply_workspace_json(R"({
       "output_path": "/tmp/pan_stitch1.png",

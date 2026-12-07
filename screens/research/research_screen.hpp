@@ -18,6 +18,10 @@
 
 class QTabWidget;
 
+namespace rp::dashboard {
+class ApiClient;
+}
+
 namespace rp::dashboard::research {
 
 class ResearchClient;
@@ -35,7 +39,7 @@ class ResearchWidget : public QWidget {
 
   explicit ResearchWidget(QWidget* parent = nullptr);
 
-  void set_control_endpoint(const QString& base_url, const QString& auth_header = QString());
+  void set_api_client(rp::dashboard::ApiClient* api);
   void set_status_callback(std::function<void(const std::string&)> cb);
 
   void reload();

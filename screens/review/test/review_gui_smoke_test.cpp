@@ -30,8 +30,11 @@ int main(int argc, char** argv) {
   qputenv("QT_QPA_PLATFORM", "offscreen");
   QApplication app(argc, argv);
 
+  // closed port: error path only
+  rp::dashboard::ApiClient api(rp::dashboard::ApiTarget{
+      rp::dashboard::validate_control_url("http://127.0.0.1:1").url, {}});
   ReviewWidget widget;
-  widget.set_base_url(QStringLiteral("http://127.0.0.1:1"));  // closed port: error path only
+  widget.set_api_client(&api);
   widget.resize(1280, 800);
   widget.show();
 

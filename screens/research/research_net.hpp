@@ -8,7 +8,6 @@
 #include <QByteArray>
 #include <QHash>
 #include <QImage>
-#include <QNetworkAccessManager>
 #include <QObject>
 #include <QSize>
 #include <QString>
@@ -17,6 +16,8 @@
 
 #include <functional>
 #include <string>
+
+#include "dashboard/core/api/api_link.hpp"
 
 namespace rp::dashboard::research {
 
@@ -39,9 +40,9 @@ class ResearchClient : public QObject {
   explicit ResearchClient(QObject* parent = nullptr);
   ~ResearchClient() override;
 
-  void set_endpoint(const QString& base_url, const QString& auth_header = QString());
-  QString base_url() const { return base_url_; }
-  QString auth_header() const { return auth_header_; }
+  void set_api_client(rp::dashboard::ApiClient* api) { api_.use(api); }
+  // Where requests go and as whom, for views that load pages themselves.
+  rp::dashboard::ApiTarget target() { return api_.client()->target(); }
 
   // Every request is aborted when no byte moves for this long, and its callback
   // runs with status 0 and `timed_out`. Without it one hung request never
@@ -68,9 +69,7 @@ class ResearchClient : public QObject {
   void decode_async(const QByteArray& bytes, QSize max_size, QObject* context, ImageCallback cb);
   void cache_put(const QString& key, const QByteArray& bytes);
 
-  QString base_url_ = QStringLiteral("http://127.0.0.1:8877");
-  QString auth_header_;
-  QNetworkAccessManager nam_;
+  rp::dashboard::ApiLink api_{this};
   QThreadPool pool_;
   QHash<QString, QByteArray> cache_;
   QStringList cache_order_;

@@ -3,7 +3,6 @@
 #include "stitch_model.hpp"
 #include "../common/screen_status_strip.hpp"
 
-#include <QNetworkAccessManager>
 #include <QTimer>
 #include <QWidget>
 
@@ -19,12 +18,7 @@
 #define RP_DASHBOARD_HAS_CORE_SCREEN 0
 #endif
 
-#if __has_include("dashboard/core/api/api_client.hpp")
-#include "dashboard/core/api/api_client.hpp"
-#define RP_STITCH_HAS_API_CLIENT 1
-#else
-#define RP_STITCH_HAS_API_CLIENT 0
-#endif
+#include "dashboard/core/api/api_link.hpp"
 
 class QCheckBox;
 class QComboBox;
@@ -42,10 +36,7 @@ class StitchWidget : public QWidget {
   public:
     explicit StitchWidget(QWidget* parent = nullptr);
 
-    void set_base_url(const std::string& origin, const std::string& auth_header = "");
-#if RP_STITCH_HAS_API_CLIENT
-    void set_api_client(rp::dashboard::ApiClient* api);
-#endif
+    void set_api_client(rp::dashboard::ApiClient* api) { api_.use(api); }
 
     StitchFormState form_state() const;
     void set_form_state(const StitchFormState& state);
@@ -102,12 +93,7 @@ class StitchWidget : public QWidget {
     void post_json_raw(const std::string& path, const std::string& body,
                        std::function<void(bool, const std::string&, const QString&)> cb);
 
-    std::string base_origin_{"http://127.0.0.1:8877"};
-    std::string auth_header_;
-    QNetworkAccessManager nam_;
-#if RP_STITCH_HAS_API_CLIENT
-    rp::dashboard::ApiClient* api_{nullptr};
-#endif
+    rp::dashboard::ApiLink api_{this};
 
     StitchFormState state_;
     std::vector<std::string> known_outputs_;

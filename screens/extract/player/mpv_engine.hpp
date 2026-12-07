@@ -100,6 +100,11 @@ class MpvEngine {
   void set_render_update_callback(std::function<void()> cb);
   void set_wakeup_callback(std::function<void()> cb);
 
+  // `Authorization` header value sent when the next opened source is an HTTP URL
+  // (the control server's clips). Empty sends none.
+  void set_http_authorization(const std::string& value) { http_authorization_ = value; }
+  const std::string& http_authorization() const { return http_authorization_; }
+
   // Direct local file open (only place `loadfile` is ever called).
   bool open_file(const std::string& path, bool start_paused = true,
                  int64_t initial_pos_ms = 0, std::string* error_out = nullptr);
@@ -161,6 +166,7 @@ class MpvEngine {
 
   const MpvApi* api_ = nullptr;
   mpv_handle* mpv_ = nullptr;
+  std::string http_authorization_;
   mpv_render_context* render_ctx_ = nullptr;
   bool render_is_sw_ = false;
 

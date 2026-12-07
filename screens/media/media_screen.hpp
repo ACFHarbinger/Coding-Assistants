@@ -4,7 +4,6 @@
 #include "../common/layout_store.hpp"
 #include "../common/screen_status_strip.hpp"
 
-#include <QNetworkAccessManager>
 #include <QWidget>
 
 #include <map>
@@ -19,12 +18,7 @@
 #define RP_MEDIA_HAS_CORE_SCREEN 0
 #endif
 
-#if __has_include("dashboard/core/api/api_client.hpp")
-#include "dashboard/core/api/api_client.hpp"
-#define RP_MEDIA_HAS_API_CLIENT 1
-#else
-#define RP_MEDIA_HAS_API_CLIENT 0
-#endif
+#include "dashboard/core/api/api_link.hpp"
 
 class QCheckBox;
 class QComboBox;
@@ -43,10 +37,7 @@ class MediaWidget : public QWidget {
   public:
     explicit MediaWidget(QWidget* parent = nullptr);
 
-    void set_base_url(const std::string& origin, const std::string& auth_header = "");
-#if RP_MEDIA_HAS_API_CLIENT
-    void set_api_client(rp::dashboard::ApiClient* api);
-#endif
+    void set_api_client(rp::dashboard::ApiClient* api) { api_.use(api); }
 
     void refresh_roots_and_list();
     void load_dir(const std::string& root, const std::string& rel = "", const std::string& worktree = "");
@@ -94,15 +85,10 @@ class MediaWidget : public QWidget {
     void post_json_val(const std::string& path, const JsonValue& payload,
                        std::function<void(bool, const std::string&, const QString&)> cb);
 
-    std::string base_origin_{"http://127.0.0.1:8877"};
-    std::string auth_header_;
     std::string current_root_{"concepts"};
     std::string current_dir_;
     std::string worktree_;
-    QNetworkAccessManager nam_;
-#if RP_MEDIA_HAS_API_CLIENT
-    rp::dashboard::ApiClient* api_{nullptr};
-#endif
+    rp::dashboard::ApiLink api_{this};
 
     std::vector<MediaRootStatus> roots_;
     std::map<std::string, int> unreviewed_;

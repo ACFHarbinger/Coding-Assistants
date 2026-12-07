@@ -27,10 +27,30 @@ struct ApiResponse {
   bool ok = false;
   QJsonDocument json;
   QByteArray raw_body;
-  QString error;
+  QString error;            // the server's "error" text when it sent one, else a summary
+  QString transport_error;  // Qt's description of a failed request; empty on success
+  bool timed_out = false;   // aborted after ApiRequest::timeout_ms without a byte moving
 };
 
 using ApiCallback = std::function<void(const ApiResponse&)>;
+
+// Where a client talks to and as whom. A plain value: take it on the client's own thread
+// and hand it to a worker, which builds its own ApiClient from it.
+struct ApiTarget {
+  ParsedControlUrl url;
+  AuthResolution auth;
+};
+
+// One request for `ApiClient::send`. `body` goes out as given, under `content_type`.
+struct ApiRequest {
+  QByteArray verb = "GET";
+  QString path;
+  QByteArray body;
+  QByteArray content_type;
+  QList<QPair<QByteArray, QByteArray>> headers;
+  int timeout_ms = 0;      // 0 = no transfer timeout
+  bool parse_json = true;  // false for images and other binary replies
+};
 
 // Loopback-only JSON + binary HTTP client for the Python control server
 // (`http://127.0.0.1:8877`). Uses `dashboard/core/url_policy` and `dashboard/core/auth`
@@ -40,6 +60,10 @@ class ApiClient : public QObject {
 
  public:
   explicit ApiClient(std::filesystem::path data_root, QObject* parent = nullptr);
+  // A client with a fixed target that reads no accounts store (workers and tests).
+  explicit ApiClient(ApiTarget target, QObject* parent = nullptr);
+
+  ApiTarget target() const { return {base_url_, auth_}; }
 
   bool set_base_url(const std::string& raw_url, std::string* error_out = nullptr);
   const ParsedControlUrl& base_url() const { return base_url_; }
@@ -79,6 +103,10 @@ class ApiClient : public QObject {
 
   void check_health(ApiCallback callback);
 
+  // The general form of the calls above. With a `context`, the callback is dropped if
+  // that object is destroyed before the reply arrives.
+  void send(const ApiRequest& request, QObject* context, ApiCallback callback);
+
  signals:
   void auth_error(const QString& message);
 
@@ -90,7 +118,9 @@ class ApiClient : public QObject {
                     bool parse_json,
                     ApiCallback callback,
                     const RawHeaders& extra_headers = {},
-                    QIODevice* device = nullptr);
+                    QIODevice* device = nullptr,
+                    QObject* context = nullptr,
+                    int timeout_ms = 0);
 
   std::filesystem::path data_root_;
   ParsedControlUrl base_url_;

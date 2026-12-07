@@ -9,7 +9,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QNetworkAccessManager>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSpinBox>
@@ -22,6 +21,7 @@
 
 #include "training_model.hpp"
 #include "../common/screen_status_strip.hpp"
+#include "dashboard/core/api/api_link.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -38,7 +38,7 @@ class TrainingWidget : public QWidget {
  public:
   explicit TrainingWidget(QWidget* parent = nullptr);
 
-  void set_control_endpoint(const QString& base_url);
+  void set_api_client(rp::dashboard::ApiClient* api) { api_.use(api); }
   void reload();
 
   const TrainingPlan& plan() const { return plan_; }
@@ -70,8 +70,7 @@ class TrainingWidget : public QWidget {
   void post_json(const QString& path, const std::string& json_body,
                  std::function<void(const QByteArray&)> on_ok);
 
-  QString base_url_ = QStringLiteral("http://127.0.0.1:8877");
-  QNetworkAccessManager nam_;
+  rp::dashboard::ApiLink api_{this};
   rp::dashboard::common::ScreenStatusStrip* status_strip_ = nullptr;
   int in_flight_ = 0;
   TrainingPlan plan_;

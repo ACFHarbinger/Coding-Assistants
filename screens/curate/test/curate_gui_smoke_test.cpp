@@ -15,8 +15,10 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     std::setlocale(LC_NUMERIC, "C");
 
+    rp::dashboard::ApiClient api(rp::dashboard::ApiTarget{
+        rp::dashboard::validate_control_url("http://127.0.0.1:1").url, {}});
     CurateWidget w;
-    w.set_base_url("http://127.0.0.1:1");
+    w.set_api_client(&api);
     w.apply_sets_json(R"({"sets":[{"id":"s1","name":"Charlotte Set","created":"2026-11-25","counts":{"inbox":1,"kept":1}}]})");
     assert(w.sets().size() == 1);
 

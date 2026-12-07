@@ -21,9 +21,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QPixmap>
 #include <QPlainTextEdit>
 #include <QPointer>
@@ -41,13 +38,6 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
-
-#if RP_DASHBOARD_HAS_CORE_SCREEN && __has_include("dashboard/core/api/api_client.hpp")
-#include "dashboard/core/api/api_client.hpp"
-#define RP_REVIEW_HAS_API_CLIENT 1
-#else
-#define RP_REVIEW_HAS_API_CLIENT 0
-#endif
 
 #include "meta_panel_widget.hpp"
 
@@ -128,28 +118,13 @@ QString mark_for(const Verdict& verdict) {
 
 }  // namespace
 
-ReviewWidget::ReviewWidget(QWidget* parent) : QWidget(parent), nam_(new QNetworkAccessManager(this)) {
+ReviewWidget::ReviewWidget(QWidget* parent) : QWidget(parent) {
   setFocusPolicy(Qt::StrongFocus);
   thumbs_ = new ThumbnailProvider(this);
   QObject::connect(thumbs_, &ThumbnailProvider::thumbReady, this,
                    &ReviewWidget::on_thumb_ready);
   build_ui();
   restore_session();
-  refresh_all();
-}
-
-void ReviewWidget::set_base_url(const QString& base_url) {
-  const QString clean =
-      base_url.endsWith(QLatin1Char('/')) ? base_url.left(base_url.size() - 1) : base_url;
-  if (clean == base_url_) return;
-  base_url_ = clean;
-  if (thumbs_) thumbs_->set_http_fallback_base(base_url_);
-  // The meta panel issues its own /media/meta* fetches; keep it on the same base.
-  if (meta_panel_) meta_panel_->set_base_url(base_url_);
-  // The constructor already kicked a load against the previous (default) URL;
-  // a later URL change (shell attach, standalone embedder) must reload, or the
-  // screen sits empty until the user manually re-navigates.
-  refresh_all();
 }
 
 void ReviewWidget::apply_nav_string(const std::string& hash) { apply_nav(parse_review_nav(hash)); }
@@ -391,9 +366,8 @@ void ReviewWidget::build_ui() {
   viewer_layout_all->addWidget(last_verdict_label_);
   viewer_layout_all->addWidget(record_view_);
   // #224: overseer metadata editor (images) under the verdict form.
-  meta_panel_ = new MetaPanelWidget(nam_, viewer_);
+  meta_panel_ = new MetaPanelWidget(&api_, viewer_);
   meta_panel_->setObjectName(QStringLiteral("meta_panel"));
-  meta_panel_->set_base_url(base_url_);
   QObject::connect(meta_panel_, &MetaPanelWidget::status_message, this,
                    [this](const QString& msg) { emit status_message(msg); });
   QObject::connect(meta_panel_, &MetaPanelWidget::saved, this, [this] { refresh_listing(); });
@@ -594,35 +568,27 @@ void ReviewWidget::set_notice(const QString& msg) {
 
 void ReviewWidget::get_json(const QString& path, std::function<void(const QString&)> on_ok,
                             std::function<void(const QString&)> on_fail) {
-  // Snapshot the base: set_base_url() supersedes every in-flight call, and a
-  // stale reply (e.g. the constructor's load against the default URL) must
-  // never paint the shared status strip.
-  const QString req_base = base_url_;
-  QNetworkRequest request{QUrl(base_url_ + path)};
-  request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-  QNetworkReply* reply = nam_->get(request);
-  connect(reply, &QNetworkReply::finished, this, [this, reply, path, req_base, on_ok = std::move(on_ok),
-                                                  on_fail = std::move(on_fail)] {
-    const QByteArray body = reply->readAll();
-    const bool ok = reply->error() == QNetworkReply::NoError;
-    const auto qerr = reply->error();
-    const QString err = reply->errorString();
-    reply->deleteLater();
-    if (ok) {
-      on_ok(QString::fromUtf8(body));
+  // Snapshot the base: the Server screen can retarget the client while a request is in
+  // flight, and a stale reply must never paint the shared status strip.
+  const QString req_base = QString::fromStdString(api_.origin());
+  api_.get(path, [this, path, req_base, on_ok = std::move(on_ok), on_fail = std::move(on_fail)](
+                     const rp::dashboard::ApiResponse& reply) {
+    if (reply.ok) {
+      on_ok(QString::fromUtf8(reply.raw_body));
+      return;
+    }
+    const QString err = reply.transport_error;
+    // A missing folder (404) is skippable per-tree; anything else — above all
+    // connection-level failures — must paint the shared status strip (#252),
+    // unless a newer base URL already superseded this request.
+    if (reply.status != 404 && req_base == QString::fromStdString(api_.origin())) {
+      in_flight_ = 0;
+      status_strip_->set_error(QStringLiteral("GET %1 failed: %2").arg(req_base + path, err));
+    }
+    if (on_fail) {
+      on_fail(err);
     } else {
-      // A missing folder (404) is skippable per-tree; anything else — above all
-      // connection-level failures — must paint the shared status strip (#252),
-      // unless a newer base URL already superseded this request.
-      if (qerr != QNetworkReply::ContentNotFoundError && req_base == base_url_) {
-        in_flight_ = 0;
-        status_strip_->set_error(QStringLiteral("GET %1 failed: %2").arg(base_url_ + path, err));
-      }
-      if (on_fail) {
-        on_fail(err);
-      } else {
-        set_error(QStringLiteral("GET %1 failed: %2").arg(base_url_ + path, err));
-      }
+      set_error(QStringLiteral("GET %1 failed: %2").arg(req_base + path, err));
     }
   });
 }
@@ -630,22 +596,16 @@ void ReviewWidget::get_json(const QString& path, std::function<void(const QStrin
 void ReviewWidget::post_json(const QString& path, const std::string& body,
                              std::function<void(const QString&)> on_ok,
                              std::function<void(const QString&)> on_fail) {
-  QNetworkRequest request{QUrl(base_url_ + path)};
-  request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-  QNetworkReply* reply = nam_->post(request, QByteArray::fromStdString(body));
-  connect(reply, &QNetworkReply::finished, this, [this, reply, path, on_ok = std::move(on_ok),
-                                                  on_fail = std::move(on_fail)] {
-    const QByteArray body = reply->readAll();
-    const bool ok = reply->error() == QNetworkReply::NoError;
-    const QString err = reply->errorString();
-    reply->deleteLater();
-    if (ok) {
-      if (on_ok) on_ok(QString::fromUtf8(body));
-    } else {
-      set_error(QStringLiteral("POST failed: %1").arg(err));
-      if (on_fail) on_fail(err);
-    }
-  });
+  api_.post(path, QByteArray::fromStdString(body),
+            [this, on_ok = std::move(on_ok),
+             on_fail = std::move(on_fail)](const rp::dashboard::ApiResponse& reply) {
+              if (reply.ok) {
+                if (on_ok) on_ok(QString::fromUtf8(reply.raw_body));
+              } else {
+                set_error(QStringLiteral("POST failed: %1").arg(reply.transport_error));
+                if (on_fail) on_fail(reply.transport_error);
+              }
+            });
 }
 
 // ---------------------------------------------------------------------------
@@ -1324,6 +1284,7 @@ void ReviewWidget::apply_filter_and_rebuild() {
 void ReviewWidget::rebuild_grid() {
   thumb_cells_.clear();
   thumbs_requested_at_ = QDateTime::currentMSecsSinceEpoch();
+  thumbs_->set_http_fallback(api_.client()->target());
   first_thumb_ready_at_ = 0;
   all_thumbs_ready_at_ = 0;
   thumbs_ready_count_ = 0;
@@ -1514,13 +1475,9 @@ void ReviewWidget::rebuild_viewer() {
       } else {
         meta_panel_->load(library_id(item->library), item_rel(*item, ""), item->worktree);
       }
-      QNetworkRequest request{QUrl(base_url_ + qstr(url))};
-      QNetworkReply* reply = nam_->get(request);
-      connect(reply, &QNetworkReply::finished, this, [this, reply] {
-        const QByteArray bytes = reply->readAll();
-        reply->deleteLater();
+      api_.get_bytes(qstr(url), [this](const rp::dashboard::ApiResponse& reply) {
         QPixmap pixmap;
-        if (pixmap.loadFromData(bytes)) {
+        if (pixmap.loadFromData(reply.raw_body)) {
           const double factor = zoom_.value_or(0.0);  // 0 = fit width
           const int target_w = factor > 0 ? static_cast<int>(pixmap.width() * factor)
                                           : std::min(920, viewer_image_->width() - 12);
@@ -1606,7 +1563,9 @@ void ReviewWidget::rebuild_clip_area() {
   if (!item || item->kind != Kind::Video) return;
   viewer_stack_->setCurrentIndex(1);
   const std::string rel = item_rel(*item, "");
-  const std::string url = base_url_.toStdString() + media_file_url(item->library, rel, item->worktree);
+  const std::string url = api_.origin() + media_file_url(item->library, rel, item->worktree);
+  // libmpv fetches the clip itself, so it gets the same token as every other request.
+  const QString authorization = qstr(api_.client()->auth().authorization_header);
 
   sync_group_.clear();
   if (!primary_clip_) {
@@ -1617,7 +1576,7 @@ void ReviewWidget::rebuild_clip_area() {
     qobject_cast<QVBoxLayout*>(clip_players_host_->layout())->addWidget(primary_clip_);
   }
   primary_clip_->set_take_fps(clip_fps_);
-  primary_clip_->open(qstr(url));
+  primary_clip_->open(qstr(url), authorization);
   sync_group_.add_player(0.0);
 
   const std::optional<GridItem> target = compare_target(filtered_, compare_key_);
@@ -1630,9 +1589,9 @@ void ReviewWidget::rebuild_clip_area() {
     }
     const std::string target_rel = item_rel(*target, "");
     const std::string target_url =
-        base_url_.toStdString() + media_file_url(target->library, target_rel, target->worktree);
+        api_.origin() + media_file_url(target->library, target_rel, target->worktree);
     compare_clip_->set_take_fps(clip_fps_);
-    compare_clip_->open(qstr(target_url));
+    compare_clip_->open(qstr(target_url), authorization);
     compare_clip_->setVisible(true);
     sync_group_.add_player(0.0);
     // Compare verdict pre-fill from the prior verdict, like the web effect.
@@ -1869,11 +1828,7 @@ rp::dashboard::ScreenDescriptor ReviewScreen::descriptor() const {
 }
 
 void ReviewScreen::attach(const rp::dashboard::ScreenContext& ctx) {
-#if RP_REVIEW_HAS_API_CLIENT
-  if (ctx.api) {
-    widget_.set_base_url(QString::fromStdString(ctx.api->base_url().origin));
-  }
-#endif
+  widget_.set_api_client(ctx.api);
   widget_.set_data_root(QString::fromStdString(ctx.data_root));
   widget_.set_repo_root(QString::fromStdString(ctx.repo_root));
   // Surface ReviewWidget status lines through the shell status bar when wired.

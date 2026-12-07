@@ -14,6 +14,10 @@
 #include <QSet>
 #include <QString>
 
+#include <optional>
+
+#include "dashboard/core/api/api_client.hpp"
+
 namespace rp::dashboard::review {
 
 class ThumbnailProvider : public QObject {
@@ -28,7 +32,8 @@ class ThumbnailProvider : public QObject {
   // Root id (library_id()/packs) -> absolute directory; ids mapping to "" or
   // absent ids fall back to HTTP.
   void set_local_roots(const QMap<QString, QString>& roots);
-  void set_http_fallback_base(const QString& base_url);
+  // Where unresolved thumbnails are fetched from; unset means no HTTP fallback.
+  void set_http_fallback(const rp::dashboard::ApiTarget& target) { target_ = target; }
 
   // Enqueue a thumbnail. `mtime` <= 0 skips the disk cache (memory only) and
   // pins the key to "unknown version" — used for packs listings that carry no
@@ -50,7 +55,7 @@ class ThumbnailProvider : public QObject {
 
   QMap<QString, QString> roots_;
   QString cache_dir_;
-  QString base_url_;
+  std::optional<rp::dashboard::ApiTarget> target_;
   QHash<QString, QImage> memory_;
   QSet<QString> pending_;
   QMutex mutex_;

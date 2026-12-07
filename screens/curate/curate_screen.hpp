@@ -3,7 +3,6 @@
 #include "curate_model.hpp"
 #include "../common/screen_status_strip.hpp"
 
-#include <QNetworkAccessManager>
 #include <QWidget>
 
 #include <memory>
@@ -17,12 +16,7 @@
 #define RP_CURATE_HAS_CORE_SCREEN 0
 #endif
 
-#if __has_include("dashboard/core/api/api_client.hpp")
-#include "dashboard/core/api/api_client.hpp"
-#define RP_CURATE_HAS_API_CLIENT 1
-#else
-#define RP_CURATE_HAS_API_CLIENT 0
-#endif
+#include "dashboard/core/api/api_link.hpp"
 
 class QCheckBox;
 class QComboBox;
@@ -43,10 +37,7 @@ class CurateWidget : public QWidget {
   public:
     explicit CurateWidget(QWidget* parent = nullptr);
 
-    void set_base_url(const std::string& origin, const std::string& auth_header = "");
-#if RP_CURATE_HAS_API_CLIENT
-    void set_api_client(rp::dashboard::ApiClient* api);
-#endif
+    void set_api_client(rp::dashboard::ApiClient* api) { api_.use(api); }
 
     void refresh_all();
     void upload_png_file(const QString& local_path);
@@ -94,12 +85,7 @@ class CurateWidget : public QWidget {
     void get_raw(const std::string& path,
                  std::function<void(bool, const QByteArray&, const QString&)> cb);
 
-    std::string base_origin_{"http://127.0.0.1:8877"};
-    std::string auth_header_;
-    QNetworkAccessManager nam_;
-#if RP_CURATE_HAS_API_CLIENT
-    rp::dashboard::ApiClient* api_{nullptr};
-#endif
+    rp::dashboard::ApiLink api_{this};
 
     std::vector<SetSummary> sets_;
     std::optional<ArtSet> current_set_;

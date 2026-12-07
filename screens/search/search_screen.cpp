@@ -11,14 +11,11 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QPlainTextEdit>
 #include <QScrollArea>
 #include <QSettings>
 #include <QSignalBlocker>
 #include <QSplitter>
-#include <QUrl>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -29,10 +26,6 @@
 
 #include "../common/query_chips.hpp"
 #include "../common/query_desk.hpp"
-
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-#include "dashboard/core/api/api_client.hpp"
-#endif
 
 namespace rp::dashboard::search {
 
@@ -71,10 +64,6 @@ SearchWidget::SearchWidget(QWidget* parent) : QWidget(parent) {
   preview_debounce_.setSingleShot(true);
   preview_debounce_.setInterval(200);  // web debounce
   connect(&preview_debounce_, &QTimer::timeout, this, [this] { refresh_preview(); });
-}
-
-void SearchWidget::set_control_endpoint(const QString& base_url) {
-  base_url_ = base_url.endsWith(QLatin1Char('/')) ? base_url.left(base_url.size() - 1) : base_url;
 }
 
 void SearchWidget::reload() {
@@ -753,64 +742,58 @@ void SearchWidget::save_presets() {
 }
 
 void SearchWidget::get_json(const QString& path, std::function<void(const QByteArray&)> on_ok) {
-  QNetworkRequest request{QUrl(base_url_ + path)};
-  QNetworkReply* reply = nam_.get(request);
-  connect(reply, &QNetworkReply::finished, this,
-          [this, reply, path, on_ok = std::move(on_ok)] {
-            const QByteArray body = reply->readAll();
-            const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-            reply->deleteLater();
-            if (status >= 200 && status < 300) {
-              on_ok(body);
-            } else {
-              const QString msg = status > 0
-                  ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
-                  : QStringLiteral("Cannot reach the control server (%1)").arg(reply->errorString());
-              // /session stays optional in the 4xx sense (no session configured is
-              // the overseer default); connection-level failures and 5xx must surface.
-              if (path == QStringLiteral("/session") && status > 0 && status < 500) {
-                if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
-              } else {
-                in_flight_ = 0;
-                // Connection-level failures and 5xx paint the strip; plain 4xx on an
-                // optional resource stays a local notice only (#252).
-                if (status == 0 || status >= 500) status_strip_->set_error(msg);
-                emit error_occurred(msg);
-              }
-            }
-          });
+  api_.get(path, [this, path, on_ok = std::move(on_ok)](
+                     const rp::dashboard::ApiResponse& reply) {
+    const QByteArray& body = reply.raw_body;
+    const int status = reply.status;
+    if (status >= 200 && status < 300) {
+      on_ok(body);
+    } else {
+      const QString msg = status > 0
+          ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
+          : QStringLiteral("Cannot reach the control server (%1)").arg(reply.transport_error);
+      // /session stays optional in the 4xx sense (no session configured is
+      // the overseer default); connection-level failures and 5xx must surface.
+      if (path == QStringLiteral("/session") && status > 0 && status < 500) {
+        if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
+      } else {
+        in_flight_ = 0;
+        // Connection-level failures and 5xx paint the strip; plain 4xx on an
+        // optional resource stays a local notice only (#252).
+        if (status == 0 || status >= 500) status_strip_->set_error(msg);
+        emit error_occurred(msg);
+      }
+    }
+  });
 }
 
 void SearchWidget::post_json(const QString& path, const std::string& body,
                              std::function<void(const QByteArray&)> on_ok) {
-  QNetworkRequest request{QUrl(base_url_ + path)};
-  request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-  QNetworkReply* reply = nam_.post(request, QByteArray::fromStdString(body));
-  connect(reply, &QNetworkReply::finished, this,
-          [this, reply, path, on_ok = std::move(on_ok)] {
-            const QByteArray body_bytes = reply->readAll();
-            const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-            reply->deleteLater();
-            if (status >= 200 && status < 300) {
-              on_ok(body_bytes);
-            } else {
-              if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
-              const QString msg = status > 0
-                  ? QStringLiteral("POST %1 failed (HTTP %2)").arg(path).arg(status)
-                  : QStringLiteral("Cannot reach the control server (%1)").arg(reply->errorString());
-              if (status == 0 || status >= 500) status_strip_->set_error(msg);
-              if (path == QStringLiteral("/pipeline/query/preview")) {
-                preview_ = PreviewResponse{};
-                preview_error_label_->setText(
-                    QStringLiteral("Query preview unavailable (HTTP %1). The counts, drop stats "
-                                   "and locked rules below are not current.")
-                        .arg(status));
-                preview_count_label_->setText(QStringLiteral("Preview count: —"));
-              } else {
-                emit error_occurred(msg);
-              }
-            }
-          });
+  api_.post(
+      path, QByteArray::fromStdString(body),
+      [this, path, on_ok = std::move(on_ok)](const rp::dashboard::ApiResponse& reply) {
+    const QByteArray& body_bytes = reply.raw_body;
+    const int status = reply.status;
+    if (status >= 200 && status < 300) {
+      on_ok(body_bytes);
+    } else {
+      if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
+      const QString msg = status > 0
+          ? QStringLiteral("POST %1 failed (HTTP %2)").arg(path).arg(status)
+          : QStringLiteral("Cannot reach the control server (%1)").arg(reply.transport_error);
+      if (status == 0 || status >= 500) status_strip_->set_error(msg);
+      if (path == QStringLiteral("/pipeline/query/preview")) {
+        preview_ = PreviewResponse{};
+        preview_error_label_->setText(
+            QStringLiteral("Query preview unavailable (HTTP %1). The counts, drop stats "
+                           "and locked rules below are not current.")
+                .arg(status));
+        preview_count_label_->setText(QStringLiteral("Preview count: —"));
+      } else {
+        emit error_occurred(msg);
+      }
+    }
+  });
 }
 
 #if RP_SEARCH_HAS_SCREEN_IFACE
@@ -822,12 +805,7 @@ rp::dashboard::ScreenDescriptor SearchScreen::descriptor() const {
 }
 
 void SearchScreen::attach(const rp::dashboard::ScreenContext& ctx) {
-  (void)ctx;
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-  if (ctx.api) {
-    widget_->set_control_endpoint(QString::fromStdString(ctx.api->base_url().origin));
-  }
-#endif
+  widget_->set_api_client(ctx.api);
 }
 
 void SearchScreen::on_activated(const rp::dashboard::NavigationRequest& request) {

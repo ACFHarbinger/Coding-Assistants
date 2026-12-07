@@ -66,7 +66,9 @@ int main(int argc, char** argv) {
   expect(!widget->is_ready_card_emphasized(), "ready card returns to neutral at 0");
 
   if (const char* port_env = std::getenv("RP_OVERVIEW_LIVE_PORT"); port_env && *port_env) {
-    widget->set_control_endpoint(QString("http://127.0.0.1:%1").arg(port_env));
+    rp::dashboard::ApiClient live(rp::dashboard::ApiTarget{
+        rp::dashboard::validate_control_url(std::string("http://127.0.0.1:") + port_env).url, {}});
+    widget->set_api_client(&live);
     QEventLoop loop;
     bool ok = false;
     QObject::connect(widget, &OverviewWidget::overview_loaded, &loop, [&](int, int steps) {

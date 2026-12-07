@@ -7,12 +7,8 @@
 #include <QFileInfo>
 #include <QImageReader>
 #include <QImageWriter>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QSize>
 #include <QThreadPool>
-#include <QUrl>
 
 #include <utility>
 
@@ -26,14 +22,15 @@ namespace {
 class ThumbTask : public QRunnable {
  public:
   ThumbTask(ThumbnailProvider* provider, QString key, QString root, QString rel, long long mtime,
-            int px, QString base_url, QMap<QString, QString> roots, QString cache_file)
+            int px, std::optional<rp::dashboard::ApiTarget> target, QMap<QString, QString> roots,
+            QString cache_file)
       : provider_(provider),
         key_(std::move(key)),
         root_(std::move(root)),
         rel_(std::move(rel)),
         mtime_(mtime),
         px_(px),
-        base_url_(std::move(base_url)),
+        target_(std::move(target)),
         roots_(std::move(roots)),
         cache_file_(std::move(cache_file)) {}
 
@@ -75,18 +72,20 @@ class ThumbTask : public QRunnable {
       }
     }
     // 3. HTTP fallback (packs without local roots, foreign servers).
-    if (image.isNull() && !base_url_.isEmpty()) {
-      QNetworkAccessManager nam;
-      const QString sep = rel_.startsWith(QLatin1Char('/')) ? QString() : QStringLiteral("/");
-      QNetworkRequest request{QUrl(base_url_ + QStringLiteral("/media/file?root=") + root_ +
-                                   QStringLiteral("&path=") +
-                                   QString::fromStdString(url_encode(stdstr(rel_))))};
-      QNetworkReply* reply = nam.get(request);
+    if (image.isNull() && target_) {
+      // This is a pool thread, so it gets a client of its own.
+      rp::dashboard::ApiClient client(*target_);
+      rp::dashboard::ApiRequest request;
+      request.path = QStringLiteral("/media/file?root=") + root_ + QStringLiteral("&path=") +
+                     QString::fromStdString(url_encode(stdstr(rel_)));
+      request.parse_json = false;
+      QByteArray bytes;
       QEventLoop loop;
-      QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+      client.send(request, &loop, [&bytes, &loop](const rp::dashboard::ApiResponse& reply) {
+        bytes = reply.raw_body;
+        loop.quit();
+      });
       loop.exec();
-      const QByteArray bytes = reply->readAll();
-      reply->deleteLater();
       QImage decoded;
       if (decoded.loadFromData(bytes)) {
         const int w = decoded.width();
@@ -119,7 +118,7 @@ class ThumbTask : public QRunnable {
   QString rel_;
   long long mtime_;
   int px_;
-  QString base_url_;
+  std::optional<rp::dashboard::ApiTarget> target_;
   QMap<QString, QString> roots_;
   QString cache_file_;
 };
@@ -145,8 +144,6 @@ void ThumbnailProvider::set_disk_cache_dir(const QString& dir) {
 
 void ThumbnailProvider::set_local_roots(const QMap<QString, QString>& roots) { roots_ = roots; }
 
-void ThumbnailProvider::set_http_fallback_base(const QString& base_url) { base_url_ = base_url; }
-
 QString ThumbnailProvider::cache_file_for(const QString& key) const {
   if (cache_dir_.isEmpty()) return QString();
   return cache_dir_ + QLatin1Char('/') +
@@ -170,7 +167,7 @@ QString ThumbnailProvider::request(const QString& root, const QString& rel, long
     pending_.insert(key);
   }
   const QString cache_file = mtime > 0 ? cache_file_for(key) : QString();
-  auto* task = new ThumbTask(this, key, root, rel, mtime, px, base_url_, roots_, cache_file);
+  auto* task = new ThumbTask(this, key, root, rel, mtime, px, target_, roots_, cache_file);
   QThreadPool::globalInstance()->start(task);
   return key;
 }

@@ -16,8 +16,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QPixmap>
 #include <QPointer>
 #include <QPushButton>
@@ -26,7 +24,6 @@
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTextEdit>
-#include <QUrl>
 #include <QVBoxLayout>
 
 namespace rp::dashboard::curate {
@@ -268,21 +265,6 @@ void CurateWidget::build_ui() {
     connect(export_btn, &QPushButton::clicked, this, &CurateWidget::on_export_dataset);
 }
 
-void CurateWidget::set_base_url(const std::string& origin, const std::string& auth_header) {
-    base_origin_ = origin;
-    auth_header_ = auth_header;
-}
-
-#if RP_CURATE_HAS_API_CLIENT
-void CurateWidget::set_api_client(rp::dashboard::ApiClient* api) {
-    api_ = api;
-    if (api_) {
-        base_origin_ = api_->base_url().origin;
-        auth_header_ = api_->auth().authorization_header;
-    }
-}
-#endif
-
 void CurateWidget::set_status(const QString& msg) {
     status_label_->setText(msg);
     emit status_message(msg);
@@ -290,53 +272,17 @@ void CurateWidget::set_status(const QString& msg) {
 
 void CurateWidget::get_raw(const std::string& path,
                            std::function<void(bool, const QByteArray&, const QString&)> cb) {
-    QPointer<CurateWidget> guard(this);
-#if RP_CURATE_HAS_API_CLIENT
-    if (api_) {
-        api_->get_bytes(QString::fromStdString(path), [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
-            if (!guard) return;
-            cb(r.ok, r.raw_body, r.error);
-        });
-        return;
-    }
-#endif
-    QNetworkRequest req(QUrl(QString::fromStdString(base_origin_ + path)));
-    if (!auth_header_.empty()) req.setRawHeader("Authorization", QByteArray::fromStdString(auth_header_));
-    auto* reply = nam_.get(req);
-    connect(reply, &QNetworkReply::finished, this, [guard, reply, cb = std::move(cb)]() {
-        const bool ok = (reply->error() == QNetworkReply::NoError);
-        const QByteArray bytes = reply->readAll();
-        const QString err = ok ? QString() : reply->errorString();
-        reply->deleteLater();
-        if (guard) cb(ok, bytes, err);
+    api_.get_bytes(QString::fromStdString(path), [cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
+        cb(r.ok, r.raw_body, r.error);
     });
 }
 
 void CurateWidget::post_json_str(const std::string& path, const std::string& json_body,
                                  std::function<void(bool, const std::string&, const QString&)> cb) {
-    QPointer<CurateWidget> guard(this);
-#if RP_CURATE_HAS_API_CLIENT
-    if (api_) {
-        const auto doc = QJsonDocument::fromJson(QByteArray::fromStdString(json_body));
-        api_->post_json(QString::fromStdString(path), doc.object(),
-                        [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
-                            if (!guard) return;
-                            cb(r.ok, r.raw_body.toStdString(), r.error);
-                        });
-        return;
-    }
-#endif
-    QNetworkRequest req(QUrl(QString::fromStdString(base_origin_ + path)));
-    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    if (!auth_header_.empty()) req.setRawHeader("Authorization", QByteArray::fromStdString(auth_header_));
-    auto* reply = nam_.post(req, QByteArray::fromStdString(json_body));
-    connect(reply, &QNetworkReply::finished, this, [guard, reply, cb = std::move(cb)]() {
-        const bool ok = (reply->error() == QNetworkReply::NoError);
-        const std::string body = reply->readAll().toStdString();
-        const QString err = ok ? QString() : reply->errorString();
-        reply->deleteLater();
-        if (guard) cb(ok, body, err);
-    });
+    api_.post(QString::fromStdString(path), QByteArray::fromStdString(json_body),
+              [cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
+                  cb(r.ok, r.raw_body.toStdString(), r.error);
+              });
 }
 
 void CurateWidget::refresh_all() {
@@ -551,24 +497,17 @@ void CurateWidget::upload_png_file(const QString& path) {
     const std::string set_id = current_set_->id;
 
     // Server reads X-Image-Name header with raw image/png bytes (control/src/artlab/server/).
-    QNetworkRequest req(QUrl(QString::fromStdString(base_origin_ + set_image_upload_url(set_id))));
-    req.setHeader(QNetworkRequest::ContentTypeHeader, "image/png");
-    req.setRawHeader(kImageNameHeaderTitle, QByteArray::fromStdString(safe_name));
-    if (!auth_header_.empty()) req.setRawHeader("Authorization", QByteArray::fromStdString(auth_header_));
+    rp::dashboard::ApiRequest request;
+    request.verb = "POST";
+    request.path = QString::fromStdString(set_image_upload_url(set_id));
+    request.body = png_bytes;
+    request.content_type = "image/png";
+    request.headers = {{kImageNameHeaderTitle, QByteArray::fromStdString(safe_name)}};
 
     QPointer<CurateWidget> guard(this);
-    auto* reply = nam_.post(req, png_bytes);
-    connect(reply, &QNetworkReply::finished, this, [guard, reply, set_id]() {
-        const bool ok = (reply->error() == QNetworkReply::NoError);
-        const QByteArray resp_body = reply->readAll();
-        QString err = ok ? QString() : reply->errorString();
-        if (!ok && !resp_body.isEmpty()) {
-            const auto doc = QJsonDocument::fromJson(resp_body);
-            if (doc.isObject() && doc.object().contains("error")) {
-                err = doc.object().value("error").toString(err);
-            }
-        }
-        reply->deleteLater();
+    api_.send(request, [guard, set_id](const rp::dashboard::ApiResponse& r) {
+        const bool ok = r.ok;
+        const QString err = r.json.object().value("error").toString(r.transport_error);
         if (!guard) return;
         if (!ok) {
             guard->set_status("PNG upload failed: " + err);
@@ -759,9 +698,7 @@ QWidget* CurateScreen::widget() {
 void CurateScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new CurateWidget(parent_);
-#if RP_CURATE_HAS_API_CLIENT
     widget_->set_api_client(ctx_.api);
-#endif
     QObject::connect(widget_, &CurateWidget::status_message, widget_, [this](const QString& msg) {
         if (ctx_.set_status) ctx_.set_status(msg.toStdString());
     });
@@ -769,9 +706,6 @@ void CurateScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 
 void CurateScreen::on_activated(const rp::dashboard::NavigationRequest& /*request*/) {
     if (!widget_) return;
-#if RP_CURATE_HAS_API_CLIENT
-    if (ctx_.api) widget_->set_api_client(ctx_.api);
-#endif
     widget_->refresh_all();
 }
 

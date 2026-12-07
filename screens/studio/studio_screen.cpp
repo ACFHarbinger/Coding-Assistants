@@ -9,15 +9,12 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QPointer>
 #include <QPushButton>
 #include <QRandomGenerator>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QTextEdit>
-#include <QUrl>
 #include <QVBoxLayout>
 
 namespace rp::dashboard::studio {
@@ -132,21 +129,6 @@ void StudioWidget::build_ui() {
     connect(variants_list_, &QListWidget::currentRowChanged, this, &StudioWidget::on_variant_selected);
 }
 
-void StudioWidget::set_base_url(const std::string& origin, const std::string& auth_header) {
-    base_origin_ = origin;
-    auth_header_ = auth_header;
-}
-
-#if RP_STUDIO_HAS_API_CLIENT
-void StudioWidget::set_api_client(rp::dashboard::ApiClient* api) {
-    api_ = api;
-    if (api_) {
-        base_origin_ = api_->base_url().origin;
-        auth_header_ = api_->auth().authorization_header;
-    }
-}
-#endif
-
 void StudioWidget::set_status(const QString& msg, bool is_error) {
     status_label_->setStyleSheet(is_error ? "color: #d9534f;" : "");
     status_label_->setText(msg);
@@ -155,52 +137,18 @@ void StudioWidget::set_status(const QString& msg, bool is_error) {
 
 void StudioWidget::get_raw(const std::string& path,
                            std::function<void(bool, const QByteArray&, const QString&)> cb) {
-    QPointer<StudioWidget> guard(this);
-#if RP_STUDIO_HAS_API_CLIENT
-    if (api_) {
-        api_->get_bytes(QString::fromStdString(path), [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
-            if (guard) cb(r.ok, r.raw_body, r.error);
-        });
-        return;
-    }
-#endif
-    QNetworkRequest req(QUrl(QString::fromStdString(base_origin_ + path)));
-    if (!auth_header_.empty()) req.setRawHeader("Authorization", QByteArray::fromStdString(auth_header_));
-    auto* reply = nam_.get(req);
-    connect(reply, &QNetworkReply::finished, this, [guard, reply, cb = std::move(cb)]() {
-        const bool ok = (reply->error() == QNetworkReply::NoError);
-        const QByteArray bytes = reply->readAll();
-        const QString err = ok ? QString() : reply->errorString();
-        reply->deleteLater();
-        if (guard) cb(ok, bytes, err);
+    api_.get_bytes(QString::fromStdString(path), [cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
+        cb(r.ok, r.raw_body, r.error);
     });
 }
 
 void StudioWidget::post_json_val(const std::string& path, const JsonValue& payload,
                                  std::function<void(bool, const std::string&, const QString&)> cb) {
     const std::string raw = rp::dashboard::extract::json_stringify(payload);
-    QPointer<StudioWidget> guard(this);
-#if RP_STUDIO_HAS_API_CLIENT
-    if (api_) {
-        const auto doc = QJsonDocument::fromJson(QByteArray::fromStdString(raw));
-        api_->post_json(QString::fromStdString(path), doc.object(),
-                        [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
-                            if (guard) cb(r.ok, r.raw_body.toStdString(), r.error);
-                        });
-        return;
-    }
-#endif
-    QNetworkRequest req(QUrl(QString::fromStdString(base_origin_ + path)));
-    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    if (!auth_header_.empty()) req.setRawHeader("Authorization", QByteArray::fromStdString(auth_header_));
-    auto* reply = nam_.post(req, QByteArray::fromStdString(raw));
-    connect(reply, &QNetworkReply::finished, this, [guard, reply, cb = std::move(cb)]() {
-        const bool ok = (reply->error() == QNetworkReply::NoError);
-        const std::string body = reply->readAll().toStdString();
-        const QString err = ok ? QString() : reply->errorString();
-        reply->deleteLater();
-        if (guard) cb(ok, body, err);
-    });
+    api_.post(QString::fromStdString(path), QByteArray::fromStdString(raw),
+              [cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
+                  cb(r.ok, r.raw_body.toStdString(), r.error);
+              });
 }
 
 void StudioWidget::refresh_all() {
@@ -497,9 +445,7 @@ QWidget* StudioScreen::widget() {
 void StudioScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new StudioWidget(parent_);
-#if RP_STUDIO_HAS_API_CLIENT
     widget_->set_api_client(ctx_.api);
-#endif
     QObject::connect(widget_, &StudioWidget::status_message, widget_, [this](const QString& msg) {
         if (ctx_.set_status) ctx_.set_status(msg.toStdString());
     });
@@ -507,9 +453,6 @@ void StudioScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 
 void StudioScreen::on_activated(const rp::dashboard::NavigationRequest& /*request*/) {
     if (!widget_) return;
-#if RP_STUDIO_HAS_API_CLIENT
-    if (ctx_.api) widget_->set_api_client(ctx_.api);
-#endif
     widget_->refresh_all();
 }
 

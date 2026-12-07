@@ -6,12 +6,9 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QPointer>
 #include <QPushButton>
 #include <QTableWidget>
-#include <QUrl>
 #include <QVBoxLayout>
 
 namespace rp::dashboard::dataset {
@@ -96,21 +93,6 @@ void DatasetWidget::build_ui() {
     connect(dataset_edit_, &QLineEdit::returnPressed, this, &DatasetWidget::on_refresh_clicked);
 }
 
-void DatasetWidget::set_base_url(const std::string& origin, const std::string& auth_header) {
-    base_origin_ = origin;
-    auth_header_ = auth_header;
-}
-
-#if RP_DATASET_HAS_API_CLIENT
-void DatasetWidget::set_api_client(rp::dashboard::ApiClient* api) {
-    api_ = api;
-    if (api_) {
-        base_origin_ = api_->base_url().origin;
-        auth_header_ = api_->auth().authorization_header;
-    }
-}
-#endif
-
 void DatasetWidget::on_refresh_clicked() {
     refresh();
 }
@@ -121,44 +103,23 @@ void DatasetWidget::refresh() {
     const std::string path = catalog_stats_url(ds);
 
     QPointer<DatasetWidget> guard(this);
-#if RP_DATASET_HAS_API_CLIENT
-    if (api_) {
-        api_->get_bytes(QString::fromStdString(path), [guard](const rp::dashboard::ApiResponse& r) {
-            if (!guard) return;
-            if (!r.ok) {
-                guard->in_flight_ = 0;
-                guard->status_label_->setText("Catalog stats unavailable: " + r.error);
-                emit guard->status_message("Catalog stats unavailable: " + r.error);
-                guard->status_strip_->set_error(
-                    QStringLiteral("Catalog stats unavailable: %1").arg(r.error));
-                return;
-            }
-            if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) guard->status_strip_->settle();
-            if (!guard->apply_stats_json(r.raw_body.toStdString())) {
-                guard->status_label_->setText("Invalid JSON from /catalog/stats.");
-                return;
-            }
-            guard->status_label_->setText("Loaded catalog stats.");
-            emit guard->status_message("Loaded catalog stats.");
-        });
-        return;
-    }
-#endif
-    QNetworkRequest req(QUrl(QString::fromStdString(base_origin_ + path)));
-    if (!auth_header_.empty()) req.setRawHeader("Authorization", QByteArray::fromStdString(auth_header_));
-    auto* reply = nam_.get(req);
-    connect(reply, &QNetworkReply::finished, this, [guard, reply]() {
-        const bool ok = (reply->error() == QNetworkReply::NoError);
-        const std::string body = reply->readAll().toStdString();
-        const QString err = ok ? QString() : reply->errorString();
-        reply->deleteLater();
+    api_.get_bytes(QString::fromStdString(path), [guard](const rp::dashboard::ApiResponse& r) {
         if (!guard) return;
-        if (!ok) {
-            guard->status_label_->setText("Catalog stats unavailable: " + err);
+        if (!r.ok) {
+            guard->in_flight_ = 0;
+            guard->status_label_->setText("Catalog stats unavailable: " + r.error);
+            emit guard->status_message("Catalog stats unavailable: " + r.error);
+            guard->status_strip_->set_error(
+                QStringLiteral("Catalog stats unavailable: %1").arg(r.error));
             return;
         }
-        guard->apply_stats_json(body);
+        if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) guard->status_strip_->settle();
+        if (!guard->apply_stats_json(r.raw_body.toStdString())) {
+            guard->status_label_->setText("Invalid JSON from /catalog/stats.");
+            return;
+        }
         guard->status_label_->setText("Loaded catalog stats.");
+        emit guard->status_message("Loaded catalog stats.");
     });
 }
 
@@ -261,9 +222,7 @@ QWidget* DatasetScreen::widget() {
 void DatasetScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new DatasetWidget(parent_);
-#if RP_DATASET_HAS_API_CLIENT
     widget_->set_api_client(ctx_.api);
-#endif
     QObject::connect(widget_, &DatasetWidget::status_message, widget_, [this](const QString& msg) {
         if (ctx_.set_status) ctx_.set_status(msg.toStdString());
     });
@@ -271,9 +230,6 @@ void DatasetScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 
 void DatasetScreen::on_activated(const rp::dashboard::NavigationRequest& /*request*/) {
     if (!widget_) return;
-#if RP_DATASET_HAS_API_CLIENT
-    if (ctx_.api) widget_->set_api_client(ctx_.api);
-#endif
     widget_->refresh();
 }
 

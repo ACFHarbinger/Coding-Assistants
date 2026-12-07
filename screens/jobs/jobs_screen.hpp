@@ -8,7 +8,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QNetworkAccessManager>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSpinBox>
@@ -24,6 +23,7 @@
 #include "jobs_model.hpp"
 #include "../common/layout_store.hpp"
 #include "../common/screen_status_strip.hpp"
+#include "dashboard/core/api/api_link.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -40,7 +40,7 @@ class JobQueueWidget : public QWidget {
  public:
   explicit JobQueueWidget(QWidget* parent = nullptr);
 
-  void set_control_endpoint(const QString& base_url, const QString& auth_header = QString());
+  void set_api_client(rp::dashboard::ApiClient* api) { api_.use(api); }
   void set_status_callback(std::function<void(const std::string&)> cb);
 
   void reload();
@@ -92,9 +92,7 @@ class JobQueueWidget : public QWidget {
   void complete_fetch_leg();
   bool eventFilter(QObject* watched, QEvent* event) override;
 
-  QString base_url_ = "http://127.0.0.1:8877";
-  QString auth_header_;
-  QNetworkAccessManager nam_;
+  rp::dashboard::ApiLink api_{this};
   std::function<void(const std::string&)> status_cb_;
 
   std::vector<std::string> workflows_;

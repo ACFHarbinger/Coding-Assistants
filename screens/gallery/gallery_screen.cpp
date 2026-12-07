@@ -7,8 +7,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QPixmap>
 #include <QPointer>
 #include <QPushButton>
@@ -17,7 +15,6 @@
 #include <QSignalBlocker>
 #include <QSizePolicy>
 #include <QSplitter>
-#include <QUrl>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -226,21 +223,6 @@ void GalleryWidget::build_ui() {
     connect(next_btn, &QPushButton::clicked, this, &GalleryWidget::on_next_image);
 }
 
-void GalleryWidget::set_base_url(const std::string& origin, const std::string& auth_header) {
-    base_origin_ = origin;
-    auth_header_ = auth_header;
-}
-
-#if RP_GALLERY_HAS_API_CLIENT
-void GalleryWidget::set_api_client(rp::dashboard::ApiClient* api) {
-    api_ = api;
-    if (api_) {
-        base_origin_ = api_->base_url().origin;
-        auth_header_ = api_->auth().authorization_header;
-    }
-}
-#endif
-
 void GalleryWidget::set_status(const QString& msg) {
     status_label_->setText(msg);
     emit status_message(msg);
@@ -260,51 +242,15 @@ void GalleryWidget::load_dir(const std::string& rel, const std::string& worktree
     const std::string url = gallery_list_url(*safe, worktree_);
 
     QPointer<GalleryWidget> guard(this);
-#if RP_GALLERY_HAS_API_CLIENT
-    if (api_) {
-        api_->get_bytes(QString::fromStdString(url), [guard](const rp::dashboard::ApiResponse& r) {
-            if (!guard) return;
-            if (!r.ok) {
-                guard->in_flight_ = 0;
-                // A missing pack folder (404) is an empty gallery, not an outage.
-                if (r.status == 0 || r.status >= 500) {
-                    guard->status_strip_->set_error(
-                        QStringLiteral("Gallery load failed: %1").arg(r.error));
-                    guard->set_status("Gallery load failed: " + r.error);
-                } else {
-                    guard->status_strip_->set_empty(
-                        QStringLiteral("No pack art found"),
-                        QStringLiteral("The pack art folder is missing or empty. Generate or sync "
-                                       "pack art, then press Refresh."));
-                    guard->set_status("No pack art found.");
-                }
-                return;
-            }
-            if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) guard->status_strip_->settle();
-            guard->apply_listing_json(r.raw_body.toStdString());
-            guard->set_status(QString("Loaded %1 folder(s), %2 image(s).")
-                                  .arg(guard->browser_.dirs().size())
-                                  .arg(guard->browser_.visible_images().size()));
-        });
-        return;
-    }
-#endif
-    QNetworkRequest req(QUrl(QString::fromStdString(base_origin_ + url)));
-    if (!auth_header_.empty()) req.setRawHeader("Authorization", QByteArray::fromStdString(auth_header_));
-    auto* reply = nam_.get(req);
-    connect(reply, &QNetworkReply::finished, this, [guard, reply]() {
-        const bool ok = (reply->error() == QNetworkReply::NoError);
-        const std::string body = reply->readAll().toStdString();
-        const QString err = reply->errorString();
-        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        reply->deleteLater();
+    api_.get_bytes(QString::fromStdString(url), [guard](const rp::dashboard::ApiResponse& r) {
         if (!guard) return;
-        if (!ok) {
+        if (!r.ok) {
             guard->in_flight_ = 0;
-            if (status == 0 || status >= 500) {
+            // A missing pack folder (404) is an empty gallery, not an outage.
+            if (r.status == 0 || r.status >= 500) {
                 guard->status_strip_->set_error(
-                    QStringLiteral("Gallery load failed: %1").arg(err));
-                guard->set_status("Gallery load failed: " + err);
+                    QStringLiteral("Gallery load failed: %1").arg(r.error));
+                guard->set_status("Gallery load failed: " + r.error);
             } else {
                 guard->status_strip_->set_empty(
                     QStringLiteral("No pack art found"),
@@ -314,7 +260,11 @@ void GalleryWidget::load_dir(const std::string& rel, const std::string& worktree
             }
             return;
         }
-        guard->apply_listing_json(body);
+        if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) guard->status_strip_->settle();
+        guard->apply_listing_json(r.raw_body.toStdString());
+        guard->set_status(QString("Loaded %1 folder(s), %2 image(s).")
+                              .arg(guard->browser_.dirs().size())
+                              .arg(guard->browser_.visible_images().size()));
     });
 }
 
@@ -396,31 +346,13 @@ void GalleryWidget::fetch_current_image() {
     const std::string url = gallery_image_url(img->rel_path, img->worktree);
 
     QPointer<GalleryWidget> guard(this);
-#if RP_GALLERY_HAS_API_CLIENT
-    if (api_) {
-        api_->get_bytes(QString::fromStdString(url), [guard](const rp::dashboard::ApiResponse& r) {
-            if (!guard || !r.ok) return;
-            QPixmap px;
-            if (px.loadFromData(r.raw_body)) {
-                guard->viewer_label_->setPixmap(
-                    px.scaled(guard->viewer_label_->size().boundedTo(QSize(720, 720)),
-                              Qt::KeepAspectRatio, Qt::SmoothTransformation));
-            }
-        });
-        return;
-    }
-#endif
-    QNetworkRequest req(QUrl(QString::fromStdString(base_origin_ + url)));
-    if (!auth_header_.empty()) req.setRawHeader("Authorization", QByteArray::fromStdString(auth_header_));
-    auto* reply = nam_.get(req);
-    connect(reply, &QNetworkReply::finished, this, [guard, reply]() {
-        const bool ok = (reply->error() == QNetworkReply::NoError);
-        const QByteArray bytes = reply->readAll();
-        reply->deleteLater();
-        if (!guard || !ok) return;
+    api_.get_bytes(QString::fromStdString(url), [guard](const rp::dashboard::ApiResponse& r) {
+        if (!guard || !r.ok) return;
         QPixmap px;
-        if (px.loadFromData(bytes)) {
-            guard->viewer_label_->setPixmap(px.scaled(480, 480, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        if (px.loadFromData(r.raw_body)) {
+            guard->viewer_label_->setPixmap(
+                px.scaled(guard->viewer_label_->size().boundedTo(QSize(720, 720)),
+                          Qt::KeepAspectRatio, Qt::SmoothTransformation));
         }
     });
 }
@@ -528,9 +460,7 @@ QWidget* GalleryScreen::widget() {
 void GalleryScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new GalleryWidget(parent_);
-#if RP_GALLERY_HAS_API_CLIENT
     widget_->set_api_client(ctx_.api);
-#endif
     QObject::connect(widget_, &GalleryWidget::status_message, widget_, [this](const QString& msg) {
         if (ctx_.set_status) ctx_.set_status(msg.toStdString());
     });
@@ -538,9 +468,6 @@ void GalleryScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 
 void GalleryScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
     if (!widget_) return;
-#if RP_GALLERY_HAS_API_CLIENT
-    if (ctx_.api) widget_->set_api_client(ctx_.api);
-#endif
     std::string dir;
     std::string wt;
     if (auto it = request.params.find("dir"); it != request.params.end()) dir = it->second;

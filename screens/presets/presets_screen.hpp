@@ -4,7 +4,6 @@
 // and the dashboard rules from GET /bible. Ports dashboard/src/screens/Presets.tsx.
 
 #include <QLabel>
-#include <QNetworkAccessManager>
 #include <QWidget>
 
 #include <string>
@@ -12,6 +11,7 @@
 
 #include "presets_model.hpp"
 #include "../common/screen_status_strip.hpp"
+#include "dashboard/core/api/api_link.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -28,7 +28,7 @@ class PresetsWidget : public QWidget {
  public:
   explicit PresetsWidget(QWidget* parent = nullptr);
 
-  void set_control_endpoint(const QString& base_url);
+  void set_api_client(rp::dashboard::ApiClient* api) { api_.use(api); }
   void reload();
 
   const std::vector<Preset>& presets() const { return presets_; }
@@ -45,8 +45,7 @@ class PresetsWidget : public QWidget {
   void rebuild_rules();
   void get_json(const QString& path, std::function<void(const QByteArray&)> on_ok);
 
-  QString base_url_ = QStringLiteral("http://127.0.0.1:8877");
-  QNetworkAccessManager nam_;
+  rp::dashboard::ApiLink api_{this};
   std::vector<Preset> presets_;
   Bible bible_;
 

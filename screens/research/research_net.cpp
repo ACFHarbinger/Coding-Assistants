@@ -2,10 +2,7 @@
 
 #include <QCoreApplication>
 #include <QMetaObject>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QPointer>
-#include <QUrl>
 
 #include "research_model.hpp"
 
@@ -20,13 +17,6 @@ ResearchClient::ResearchClient(QObject* parent) : QObject(parent) {
 }
 
 ResearchClient::~ResearchClient() { pool_.waitForDone(); }
-
-void ResearchClient::set_endpoint(const QString& base_url, const QString& auth_header) {
-  QString b = base_url;
-  while (b.endsWith('/')) b.chop(1);
-  if (!b.isEmpty()) base_url_ = b;
-  auth_header_ = auth_header;
-}
 
 void ResearchClient::set_transfer_timeout_ms(int ms) { timeout_ms_ = ms > 0 ? ms : 0; }
 
@@ -46,43 +36,37 @@ void ResearchClient::put(const QString& path, const std::string& json, QObject* 
 
 void ResearchClient::send(const QByteArray& verb, const QString& path, const QByteArray& body,
                           QObject* context, HttpCallback cb) {
-  const QString clean = path.startsWith('/') ? path : ("/" + path);
-  QNetworkRequest req(QUrl(base_url_ + clean));
-  req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
-                   QNetworkRequest::ManualRedirectPolicy);
-  req.setRawHeader("Cache-Control", "no-store");
-  if (timeout_ms_ > 0) req.setTransferTimeout(timeout_ms_);
-  if (!auth_header_.isEmpty()) req.setRawHeader("Authorization", auth_header_.toUtf8());
-  if (verb != "GET") req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-  QNetworkReply* reply = verb == "GET" ? nam_.get(req) : nam_.sendCustomRequest(req, verb, body);
+  rp::dashboard::ApiRequest request;
+  request.verb = verb;
+  request.path = path.startsWith('/') ? path : ("/" + path);
+  request.body = body;
+  if (verb != "GET") request.content_type = "application/json";
+  request.timeout_ms = timeout_ms_;
+  request.parse_json = false;
   ++in_flight_;
   QPointer<QObject> guard(context ? context : this);
   const int timeout_ms = timeout_ms_;
-  connect(reply, &QNetworkReply::finished, this, [this, reply, guard, timeout_ms, cb = std::move(cb)]() {
+  api_.send(request, [this, guard, timeout_ms,
+                      cb = std::move(cb)](const rp::dashboard::ApiResponse& reply) {
     --in_flight_;
     HttpResult r;
-    r.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (reply->isOpen()) r.body = reply->readAll();  // an aborted reply is closed
+    r.status = reply.status;
+    r.body = reply.raw_body;
     r.ok = r.status >= 200 && r.status < 300;
     if (!r.ok) {
       const std::string msg = server_error_message(r.body_str());
-      // Qt reports its own transfer-timeout abort as TimeoutError (OperationCanceledError
-      // in older releases).
-      r.timed_out = r.status == 0 && timeout_ms > 0 &&
-                    (reply->error() == QNetworkReply::TimeoutError ||
-                     reply->error() == QNetworkReply::OperationCanceledError);
+      r.timed_out = reply.timed_out;
       if (r.timed_out) {
         r.error = QStringLiteral("Control server did not answer within %1 s (request aborted)")
                       .arg(QString::number(timeout_ms / 1000.0, 'g', 3));
       } else if (r.status == 0) {
-        r.error = QStringLiteral("Control server unreachable (%1)").arg(reply->errorString());
+        r.error = QStringLiteral("Control server unreachable (%1)").arg(reply.transport_error);
       } else if (!msg.empty()) {
         r.error = QStringLiteral("HTTP %1: %2").arg(r.status).arg(QString::fromStdString(msg));
       } else {
-        r.error = QStringLiteral("HTTP %1: %2").arg(r.status).arg(reply->errorString());
+        r.error = QStringLiteral("HTTP %1: %2").arg(r.status).arg(reply.transport_error);
       }
     }
-    reply->deleteLater();
     if (guard && cb) cb(r);
   });
 }

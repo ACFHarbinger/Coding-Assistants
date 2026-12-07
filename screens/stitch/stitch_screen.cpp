@@ -16,15 +16,12 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QPixmap>
 #include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QSplitter>
-#include <QUrl>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -278,69 +275,19 @@ StitchWidget::StitchWidget(QWidget* parent) : QWidget(parent) {
     refresh_ui();
 }
 
-void StitchWidget::set_base_url(const std::string& origin, const std::string& auth_header) {
-    base_origin_ = origin;
-    auth_header_ = auth_header;
-}
-
-#if RP_STITCH_HAS_API_CLIENT
-void StitchWidget::set_api_client(rp::dashboard::ApiClient* api) {
-    api_ = api;
-    if (api_) {
-        base_origin_ = api_->base_url().origin;
-        auth_header_ = api_->auth().authorization_header;
-    }
-}
-#endif
-
 void StitchWidget::get_raw(const std::string& path,
                            std::function<void(bool, const QByteArray&, const QString&)> cb) {
-    QPointer<StitchWidget> guard(this);
-#if RP_STITCH_HAS_API_CLIENT
-    if (api_) {
-        api_->get_bytes(QString::fromStdString(path),
-                        [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
-                            if (guard) cb(r.ok, r.raw_body, r.error);
-                        });
-        return;
-    }
-#endif
-    QNetworkRequest req(QUrl(QString::fromStdString(base_origin_ + path)));
-    if (!auth_header_.empty()) req.setRawHeader("Authorization", QByteArray::fromStdString(auth_header_));
-    auto* reply = nam_.get(req);
-    connect(reply, &QNetworkReply::finished, this, [guard, reply, cb = std::move(cb)]() {
-        const bool ok = (reply->error() == QNetworkReply::NoError);
-        const QByteArray bytes = reply->readAll();
-        const QString err = ok ? QString() : reply->errorString();
-        reply->deleteLater();
-        if (guard) cb(ok, bytes, err);
+    api_.get_bytes(QString::fromStdString(path), [cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
+        cb(r.ok, r.raw_body, r.error);
     });
 }
 
 void StitchWidget::post_json_raw(const std::string& path, const std::string& body,
                                  std::function<void(bool, const std::string&, const QString&)> cb) {
-    QPointer<StitchWidget> guard(this);
-#if RP_STITCH_HAS_API_CLIENT
-    if (api_) {
-        const auto doc = QJsonDocument::fromJson(QByteArray::fromStdString(body));
-        api_->post_json(QString::fromStdString(path), doc.object(),
-                        [guard, cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
-                            if (guard) cb(r.ok, r.raw_body.toStdString(), r.error);
-                        });
-        return;
-    }
-#endif
-    QNetworkRequest req(QUrl(QString::fromStdString(base_origin_ + path)));
-    req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    if (!auth_header_.empty()) req.setRawHeader("Authorization", QByteArray::fromStdString(auth_header_));
-    auto* reply = nam_.post(req, QByteArray::fromStdString(body));
-    connect(reply, &QNetworkReply::finished, this, [guard, reply, cb = std::move(cb)]() {
-        const bool ok = (reply->error() == QNetworkReply::NoError);
-        const std::string resp = reply->readAll().toStdString();
-        const QString err = ok ? QString() : reply->errorString();
-        reply->deleteLater();
-        if (guard) cb(ok, resp, err);
-    });
+    api_.post(QString::fromStdString(path), QByteArray::fromStdString(body),
+              [cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
+                  cb(r.ok, r.raw_body.toStdString(), r.error);
+              });
 }
 
 StitchFormState StitchWidget::form_state() const {
@@ -818,9 +765,7 @@ QWidget* StitchScreen::widget() {
 void StitchScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new StitchWidget();
-#if RP_STITCH_HAS_API_CLIENT
     widget_->set_api_client(ctx_.api);
-#endif
     QObject::connect(widget_, &StitchWidget::open_workspace_requested, widget_, [this](const QString& path) {
         if (ctx_.navigate) {
             ctx_.navigate(rp::dashboard::NavigationRequest{"stitch-workspace", {{"path", path.toStdString()}}});
@@ -838,9 +783,6 @@ void StitchScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 
 void StitchScreen::on_activated(const rp::dashboard::NavigationRequest& req) {
     if (!widget_) return;
-#if RP_STITCH_HAS_API_CLIENT
-    if (ctx_.api) widget_->set_api_client(ctx_.api);
-#endif
     widget_->refresh_recent_jobs();
     auto it = req.params.find("inputs");
     if (it != req.params.end() && !it->second.empty()) {

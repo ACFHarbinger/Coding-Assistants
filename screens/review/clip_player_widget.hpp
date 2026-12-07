@@ -29,7 +29,8 @@ class ClipPlayerWidget : public QWidget {
   explicit ClipPlayerWidget(QWidget* parent = nullptr);
   ~ClipPlayerWidget() override;
 
-  void open(const QString& url);
+  // `authorization` is the control server's bearer header value; empty sends none.
+  void open(const QString& url, const QString& authorization = QString());
   bool is_loaded() const;
 
   // Take fps from the clip's .take.json record (frameRate() in the web);

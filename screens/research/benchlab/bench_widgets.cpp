@@ -689,7 +689,9 @@ BenchLabWidget::BenchLabWidget(ResearchClient* client, QWidget* parent) : QWidge
   connect(tabs_, &QTabWidget::currentChanged, this, [this](int) {
     for (WebPanel* web : {analytics_, lab_, insights_}) {
       if (tabs_->currentWidget() == web) {
-        web->set_endpoint(client_->base_url(), client_->auth_header());
+        const rp::dashboard::ApiTarget target = client_->target();
+        web->set_endpoint(QString::fromStdString(target.url.origin),
+                          QString::fromStdString(target.auth.authorization_header));
         web->ensure_loaded();
       }
     }

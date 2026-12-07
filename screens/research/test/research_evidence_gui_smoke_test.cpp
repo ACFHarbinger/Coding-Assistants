@@ -176,8 +176,10 @@ int main(int argc, char** argv) {
   rp::dashboard::test::IsolatedSettings isolated_settings;
   QApplication app(argc, argv);
   FakeControl fake;
+  rp::dashboard::ApiClient api(rp::dashboard::ApiTarget{
+      rp::dashboard::validate_control_url(fake.url().toStdString()).url, {}});
   ResearchClient client;
-  client.set_endpoint(fake.url());
+  client.set_api_client(&api);
   RunsPanel panel(&client);
   panel.resize(1700, 1000);
   panel.show();

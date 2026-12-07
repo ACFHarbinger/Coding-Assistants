@@ -5,20 +5,13 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QScrollArea>
 #include <QSignalBlocker>
-#include <QUrl>
 #include <QVBoxLayout>
 
 #include <algorithm>
 
 #include "json_lite.hpp"
-
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-#include "dashboard/core/api/api_client.hpp"
-#endif
 
 namespace rp::dashboard::library {
 
@@ -200,11 +193,6 @@ void LibraryWidget::build_ui() {
   });
 }
 
-void LibraryWidget::set_control_endpoint(const QString& base_url, const QString& auth_header) {
-  base_url_ = base_url;
-  auth_header_ = auth_header;
-}
-
 void LibraryWidget::set_status_callback(std::function<void(const std::string&)> cb) {
   status_cb_ = std::move(cb);
 }
@@ -230,24 +218,10 @@ void LibraryWidget::reload() {
   ++in_flight_;
   error_label_->hide();
 
-  auto make_get = [&](const QString& path) {
-    QString base = base_url_;
-    while (base.endsWith('/')) base.chop(1);
-    QNetworkRequest req(QUrl(base + path));
-    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
-                     QNetworkRequest::ManualRedirectPolicy);
-    req.setRawHeader("Cache-Control", "no-store");
-    if (!auth_header_.isEmpty()) {
-      req.setRawHeader("Authorization", auth_header_.toUtf8());
-    }
-    return nam_.get(req);
-  };
-
-  QNetworkReply* cat_rep = make_get("/catalog");
-  connect(cat_rep, &QNetworkReply::finished, this, [this, cat_rep]() {
-    const QByteArray body = cat_rep->readAll();
-    const int st = cat_rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (cat_rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+  api_.get("/catalog", [this](const rp::dashboard::ApiResponse& cat_rep) {
+    const QByteArray& body = cat_rep.raw_body;
+    const int st = cat_rep.status;
+    if (cat_rep.ok) {
       CatalogData parsed;
       std::string err;
       if (parse_catalog_json(std::string_view(body.constData(), body.size()), parsed, &err)) {
@@ -261,22 +235,20 @@ void LibraryWidget::reload() {
         emit error_occurred(QString::fromStdString(err));
       }
     } else {
-      const QString msg = st > 0 ? QString("HTTP %1: %2").arg(st).arg(cat_rep->errorString())
-                                 : cat_rep->errorString();
+      const QString msg = st > 0 ? QString("HTTP %1: %2").arg(st).arg(cat_rep.transport_error)
+                                 : cat_rep.transport_error;
       in_flight_ = 0;
       status_strip_->set_error(msg);
       error_label_->setText(msg);
       error_label_->show();
       emit error_occurred(msg);
     }
-    cat_rep->deleteLater();
   });
 
-  QNetworkReply* led_rep = make_get("/ledger");
-  connect(led_rep, &QNetworkReply::finished, this, [this, led_rep]() {
-    const QByteArray body = led_rep->readAll();
-    const int st = led_rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (led_rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+  api_.get("/ledger", [this](const rp::dashboard::ApiResponse& led_rep) {
+    const QByteArray& body = led_rep.raw_body;
+    const int st = led_rep.status;
+    if (led_rep.ok) {
       LedgerData parsed;
       std::string err;
       if (parse_ledger_json(std::string_view(body.constData(), body.size()), parsed, &err)) {
@@ -290,15 +262,14 @@ void LibraryWidget::reload() {
         emit error_occurred(QString::fromStdString(err));
       }
     } else {
-      const QString msg = st > 0 ? QString("HTTP %1: %2").arg(st).arg(led_rep->errorString())
-                                 : led_rep->errorString();
+      const QString msg = st > 0 ? QString("HTTP %1: %2").arg(st).arg(led_rep.transport_error)
+                                 : led_rep.transport_error;
       in_flight_ = 0;
       status_strip_->set_error(msg);
       error_label_->setText(msg);
       error_label_->show();
       emit error_occurred(msg);
     }
-    led_rep->deleteLater();
   });
 }
 
@@ -413,23 +384,12 @@ void LibraryWidget::hash_model_file(const std::string& key) {
   hash_note_label_->show();
   refresh_ledger_view();
 
-  QString base = base_url_;
-  while (base.endsWith('/')) base.chop(1);
-  QNetworkRequest req(QUrl(base + "/ledger/hash"));
-  req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
-                   QNetworkRequest::ManualRedirectPolicy);
-  req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-  req.setRawHeader("Cache-Control", "no-store");
-  if (!auth_header_.isEmpty()) {
-    req.setRawHeader("Authorization", auth_header_.toUtf8());
-  }
-
-  QNetworkReply* rep = nam_.post(req, QByteArray::fromStdString(build_hash_request_payload(key)));
-  connect(rep, &QNetworkReply::finished, this, [this, rep, key]() {
+  api_.post("/ledger/hash", QByteArray::fromStdString(build_hash_request_payload(key)),
+            [this, key](const rp::dashboard::ApiResponse& rep) {
     hashing_key_.clear();
-    const QByteArray body = rep->readAll();
-    const int st = rep->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (rep->error() == QNetworkReply::NoError && st >= 200 && st < 300) {
+    const QByteArray& body = rep.raw_body;
+    const int st = rep.status;
+    if (rep.ok) {
       HashResult res;
       if (parse_hash_result_json(std::string_view(body.constData(), body.size()), res)) {
         const QString note = res.matches
@@ -440,14 +400,13 @@ void LibraryWidget::hash_model_file(const std::string& key) {
         if (status_cb_) status_cb_(note.toStdString());
       }
     } else {
-      const QString msg = st > 0 ? QString("HTTP %1: %2").arg(st).arg(rep->errorString())
-                                 : rep->errorString();
+      const QString msg = st > 0 ? QString("HTTP %1: %2").arg(st).arg(rep.transport_error)
+                                 : rep.transport_error;
       error_label_->setText(msg);
       error_label_->show();
       emit error_occurred(msg);
     }
     refresh_ledger_view();
-    rep->deleteLater();
   });
 }
 
@@ -490,13 +449,7 @@ rp::dashboard::ScreenDescriptor LibraryScreen::descriptor() const {
 }
 
 void LibraryScreen::attach(const rp::dashboard::ScreenContext& ctx) {
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-  if (ctx.api) {
-    widget_->set_control_endpoint(
-        QString::fromStdString(ctx.api->base_url().origin),
-        QString::fromStdString(ctx.api->auth().authorization_header));
-  }
-#endif
+  widget_->set_api_client(ctx.api);
   if (ctx.set_status) {
     widget_->set_status_callback(ctx.set_status);
   }

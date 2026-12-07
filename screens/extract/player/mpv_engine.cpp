@@ -314,6 +314,10 @@ bool MpvEngine::open_file(const std::string& path, bool start_paused, int64_t in
     api_->set_property_string(mpv_, "start", "none");
   }
 
+  const std::string header =
+      http_authorization_.empty() ? std::string() : "Authorization: " + http_authorization_;
+  api_->set_property_string(mpv_, "http-header-fields", header.c_str());
+
   const char* cmd[] = {"loadfile", path.c_str(), "replace", nullptr};
   const int rc = api_->command(mpv_, cmd);
   if (rc < 0) {

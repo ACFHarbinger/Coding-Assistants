@@ -205,7 +205,9 @@ int main(int argc, char** argv) {
   auto screen = create_research_screen();
   auto* w = dynamic_cast<ResearchWidget*>(screen->widget());
   expect(w != nullptr, "ResearchWidget");
-  w->set_control_endpoint(fake.url());
+  rp::dashboard::ApiClient api(rp::dashboard::ApiTarget{
+      rp::dashboard::validate_control_url(fake.url().toStdString()).url, {}});
+  w->set_api_client(&api);
   w->resize(1500, 950);
   w->show();
   expect(w->tabs()->tabText(ResearchWidget::BenchLabTab) == "Bench Lab", "Bench Lab tab");

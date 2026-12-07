@@ -4,9 +4,6 @@
 #include <QColor>
 #include <QHBoxLayout>
 #include <QListWidgetItem>
-#include <QNetworkReply>
-#include <QNetworkRequest>
-#include <QUrl>
 #include <QVBoxLayout>
 
 #include <functional>
@@ -14,17 +11,9 @@
 
 #include "../extract/options/json_util.hpp"
 
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-#include "dashboard/core/api/api_client.hpp"
-#endif
-
 namespace rp::dashboard::drafts {
 
 DraftsWidget::DraftsWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
-
-void DraftsWidget::set_control_endpoint(const QString& base_url) {
-  base_url_ = base_url.endsWith(QLatin1Char('/')) ? base_url.left(base_url.size() - 1) : base_url;
-}
 
 void DraftsWidget::reload() {
   status_strip_->set_loading(QStringLiteral("Loading drafts…"));
@@ -256,45 +245,39 @@ void DraftsWidget::accept_draft() {
 }
 
 void DraftsWidget::get_json(const QString& path, std::function<void(const QByteArray&)> on_ok) {
-  QNetworkRequest request{QUrl(base_url_ + path)};
-  QNetworkReply* reply = nam_.get(request);
-  connect(reply, &QNetworkReply::finished, this,
-          [this, reply, path, on_ok = std::move(on_ok)] {
-            const QByteArray body = reply->readAll();
-            const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-            reply->deleteLater();
-            if (status >= 200 && status < 300) {
-              on_ok(body);
-            } else {
-              in_flight_ = 0;
-              const QString msg = status > 0
-                  ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
-                  : QStringLiteral("Cannot reach the control server (%1)").arg(reply->errorString());
-              // Connection-level failures and 5xx paint the strip; plain 4xx on an
-              // optional resource stays a local notice only (#252).
-              if (status == 0 || status >= 500) status_strip_->set_error(msg);
-              emit error_occurred(msg);
-            }
-          });
+  api_.get(path, [this, path, on_ok = std::move(on_ok)](
+                     const rp::dashboard::ApiResponse& reply) {
+    const QByteArray& body = reply.raw_body;
+    const int status = reply.status;
+    if (status >= 200 && status < 300) {
+      on_ok(body);
+    } else {
+      in_flight_ = 0;
+      const QString msg = status > 0
+          ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
+          : QStringLiteral("Cannot reach the control server (%1)").arg(reply.transport_error);
+      // Connection-level failures and 5xx paint the strip; plain 4xx on an
+      // optional resource stays a local notice only (#252).
+      if (status == 0 || status >= 500) status_strip_->set_error(msg);
+      emit error_occurred(msg);
+    }
+  });
 }
 
 void DraftsWidget::post_json(const QString& path, const std::string& body,
                              std::function<void(const QByteArray&)> on_ok) {
-  QNetworkRequest request{QUrl(base_url_ + path)};
-  request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-  QNetworkReply* reply = nam_.post(request, QByteArray::fromStdString(body));
-  connect(reply, &QNetworkReply::finished, this,
-          [this, reply, path, on_ok = std::move(on_ok)] {
-            const QByteArray body_bytes = reply->readAll();
-            const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-            reply->deleteLater();
-            if (status >= 200 && status < 300) {
-              on_ok(body_bytes);
-            } else {
-              emit error_occurred(
-                  QStringLiteral("%1 failed (%2)").arg(path).arg(status));
-            }
-          });
+  api_.post(
+      path, QByteArray::fromStdString(body),
+      [this, path, on_ok = std::move(on_ok)](const rp::dashboard::ApiResponse& reply) {
+    const QByteArray& body_bytes = reply.raw_body;
+    const int status = reply.status;
+    if (status >= 200 && status < 300) {
+      on_ok(body_bytes);
+    } else {
+      emit error_occurred(
+          QStringLiteral("%1 failed (%2)").arg(path).arg(status));
+    }
+  });
 }
 
 #if RP_DRAFTS_HAS_SCREEN_IFACE
@@ -306,12 +289,7 @@ rp::dashboard::ScreenDescriptor DraftsScreen::descriptor() const {
 }
 
 void DraftsScreen::attach(const rp::dashboard::ScreenContext& ctx) {
-  (void)ctx;
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-  if (ctx.api) {
-    widget_->set_control_endpoint(QString::fromStdString(ctx.api->base_url().origin));
-  }
-#endif
+  widget_->set_api_client(ctx.api);
 }
 
 void DraftsScreen::on_activated(const rp::dashboard::NavigationRequest& request) {

@@ -15,8 +15,10 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     std::setlocale(LC_NUMERIC, "C");
 
+    rp::dashboard::ApiClient api(rp::dashboard::ApiTarget{
+        rp::dashboard::validate_control_url("http://127.0.0.1:1").url, {}});
     StudioWidget w;
-    w.set_base_url("http://127.0.0.1:1");
+    w.set_api_client(&api);
     w.apply_workflows_json(R"({"workflows":["character_sheet","bg_pass"]})");
     assert(w.workflows().size() == 2);
     w.apply_boards_json(R"({

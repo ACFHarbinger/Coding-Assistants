@@ -255,6 +255,28 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
               --bin $<TARGET_FILE:dashboard_sandbox_e2e>
     )
     set_tests_properties(dashboard_sandbox_e2e PROPERTIES TIMEOUT 120)
+
+    # One test per screen: open it against a throwaway control server on a spare port,
+    # without and with an accounts store; no request may be answered 401.
+    add_executable(screen_token_test test/screen_token_test.cpp)
+    target_link_libraries(screen_token_test PRIVATE dashboard_shell)
+    target_compile_options(screen_token_test PRIVATE -Wall -Wextra -Wpedantic)
+    set(_screen_token_player "")
+    if(TARGET extract_player_qt)
+      target_link_libraries(screen_token_test PRIVATE extract_player_qt)
+      target_compile_definitions(screen_token_test PRIVATE RP_SCREEN_TOKEN_HAS_PLAYER=1)
+      set(_screen_token_player --player)
+    endif()
+    foreach(_screen review drafts presets provenance search training tasks overview jobs
+                    library curate dataset gallery inspect media studio stitch
+                    stitch-workspace research)
+      add_test(
+        NAME screen_token_${_screen}
+        COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/test/run_screen_token_test.py
+                --bin $<TARGET_FILE:screen_token_test> --screen ${_screen} ${_screen_token_player}
+      )
+      set_tests_properties(screen_token_${_screen} PROPERTIES TIMEOUT 240)
+    endforeach()
   endif()
 else()
   message(WARNING

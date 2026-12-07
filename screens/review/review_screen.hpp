@@ -8,6 +8,7 @@
 #include "review_model.hpp"
 #include "../common/screen_status_strip.hpp"
 #include "review_thumb_provider.hpp"
+#include "dashboard/core/api/api_link.hpp"
 
 #include <set>
 
@@ -22,8 +23,6 @@ class QGridLayout;
 class QKeyEvent;
 class QLabel;
 class QLineEdit;
-class QNetworkAccessManager;
-class QNetworkReply;
 class QPlainTextEdit;
 class QPushButton;
 class QScrollArea;
@@ -56,8 +55,8 @@ class ReviewWidget : public QWidget {
  public:
   explicit ReviewWidget(QWidget* parent = nullptr);
 
-  void set_base_url(const QString& base_url);
-  QString base_url() const { return base_url_; }
+  // The control server client; the widget loads on reload or navigation.
+  void set_api_client(rp::dashboard::ApiClient* api) { api_.use(api); }
   // #240: data dir for the thumbnail disk cache + the meta tag index; repo
   // root for local media root resolution (both empty = HTTP fallback only).
   void set_data_root(const QString& dir);
@@ -155,8 +154,7 @@ class ReviewWidget : public QWidget {
   // Escape leaves a text field or combo before it closes the viewer. True when handled.
   bool defer_escape(QWidget* target);
 
-  QString base_url_ = QStringLiteral("http://127.0.0.1:8877");
-  QNetworkAccessManager* nam_ = nullptr;
+  rp::dashboard::ApiLink api_{this};
   // #240 thumbnail pipeline.
   ThumbnailProvider* thumbs_ = nullptr;
   QHash<QString, QList<QPointer<QToolButton>>> thumb_cells_;

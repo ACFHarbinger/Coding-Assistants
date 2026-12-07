@@ -40,7 +40,9 @@ int main(int argc, char** argv) {
   expect(widget->catalog().workflows.size() == 1, "catalog applied");
 
   if (const char* port_env = std::getenv("RP_LIBRARY_LIVE_PORT"); port_env && *port_env) {
-    widget->set_control_endpoint(QString("http://127.0.0.1:%1").arg(port_env));
+    rp::dashboard::ApiClient live(rp::dashboard::ApiTarget{
+        rp::dashboard::validate_control_url(std::string("http://127.0.0.1:") + port_env).url, {}});
+    widget->set_api_client(&live);
     QEventLoop loop;
     bool cat_ok = false;
     bool led_ok = false;

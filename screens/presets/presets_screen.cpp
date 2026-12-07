@@ -3,19 +3,12 @@
 
 #include <QFrame>
 #include <QLabel>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QScrollArea>
 #include <QSplitter>
-#include <QUrl>
 #include <QVBoxLayout>
 
 #include <functional>
 #include <utility>
-
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-#include "dashboard/core/api/api_client.hpp"
-#endif
 
 namespace rp::dashboard::presets {
 
@@ -36,10 +29,6 @@ QString join_context(const Preset& preset) {
 }  // namespace
 
 PresetsWidget::PresetsWidget(QWidget* parent) : QWidget(parent) { build_ui(); }
-
-void PresetsWidget::set_control_endpoint(const QString& base_url) {
-  base_url_ = base_url.endsWith(QLatin1Char('/')) ? base_url.left(base_url.size() - 1) : base_url;
-}
 
 void PresetsWidget::reload() {
   status_strip_->set_loading(QStringLiteral("Loading local presets…"));
@@ -155,13 +144,10 @@ void PresetsWidget::rebuild_rules() {
 }
 
 void PresetsWidget::get_json(const QString& path, std::function<void(const QByteArray&)> on_ok) {
-  QNetworkRequest request{QUrl(base_url_ + path)};
-  QNetworkReply* reply = nam_.get(request);
-  connect(reply, &QNetworkReply::finished, this,
-          [this, reply, path, on_ok = std::move(on_ok)] {
-    const QByteArray body = reply->readAll();
-    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    reply->deleteLater();
+  api_.get(path, [this, path, on_ok = std::move(on_ok)](
+                     const rp::dashboard::ApiResponse& reply) {
+    const QByteArray& body = reply.raw_body;
+    const int status = reply.status;
     if (status >= 200 && status < 300) {
       on_ok(body);
     } else {
@@ -169,7 +155,7 @@ void PresetsWidget::get_json(const QString& path, std::function<void(const QByte
       const QString msg = status > 0
                               ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
                               : QStringLiteral("Cannot reach the control server at %1 (%2)")
-                                    .arg(base_url_, reply->errorString());
+                                    .arg(QString::fromStdString(api_.origin()), reply.transport_error);
       // Connection-level failures and 5xx paint the strip; plain 4xx on an
       // optional resource (e.g. the training dataset browser on a missing
       // folder) stays a local notice only (#252).
@@ -190,12 +176,7 @@ rp::dashboard::ScreenDescriptor PresetsScreen::descriptor() const {
 }
 
 void PresetsScreen::attach(const rp::dashboard::ScreenContext& ctx) {
-  (void)ctx;
-#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-  if (ctx.api) {
-    widget_->set_control_endpoint(QString::fromStdString(ctx.api->base_url().origin));
-  }
-#endif
+  widget_->set_api_client(ctx.api);
 }
 
 void PresetsScreen::on_activated(const rp::dashboard::NavigationRequest& request) {

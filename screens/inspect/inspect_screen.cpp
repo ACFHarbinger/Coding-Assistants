@@ -11,8 +11,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMouseEvent>
-#include <QNetworkReply>
-#include <QNetworkRequest>
 #include <QPainter>
 #include <QPointer>
 #include <QPushButton>
@@ -667,21 +665,6 @@ void InspectWidget::update_mode_controls() {
     edge_style_combo_->setVisible(is_edges);
 }
 
-void InspectWidget::set_base_url(const std::string& origin, const std::string& auth_header) {
-    base_origin_ = origin;
-    auth_header_ = auth_header;
-}
-
-#if RP_INSPECT_HAS_API_CLIENT
-void InspectWidget::set_api_client(rp::dashboard::ApiClient* api) {
-    api_ = api;
-    if (api_) {
-        base_origin_ = api_->base_url().origin;
-        auth_header_ = api_->auth().authorization_header;
-    }
-}
-#endif
-
 void InspectWidget::set_status(const QString& msg) {
     status_label_->setText(msg);
     emit status_message(msg);
@@ -812,50 +795,21 @@ void InspectWidget::fetch_ref(bool is_a, const InspectRef& ref) {
     const QString route = "/media/file?" + q.toString(QUrl::FullyEncoded);
 
     QPointer<InspectWidget> guard(this);
-#if RP_INSPECT_HAS_API_CLIENT
-    if (api_) {
-        api_->get_bytes(route, [guard, is_a](const rp::dashboard::ApiResponse& r) {
-            if (!guard) return;
-            if (!r.ok) {
-                guard->in_flight_ = 0;
-                guard->set_status("Failed to fetch image: " + r.error);
-                guard->status_strip_->set_error(QStringLiteral("Failed to fetch image: %1").arg(r.error));
-                return;
-            }
-            QImage loaded;
-            if (loaded.loadFromData(r.raw_body)) {
-                if (is_a) guard->img_a_ = loaded;
-                else guard->img_b_ = loaded;
-                guard->canvas_->set_images(guard->img_a_, guard->img_b_);
-                if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) guard->status_strip_->settle();
-                guard->set_status(is_a ? "Loaded Image A." : "Loaded Image B.");
-            } else if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) {
-                guard->status_strip_->settle();
-            }
-        });
-        return;
-    }
-#endif
-    QNetworkRequest req(QUrl(QString::fromStdString(base_origin_) + route));
-    if (!auth_header_.empty()) req.setRawHeader("Authorization", QByteArray::fromStdString(auth_header_));
-    auto* reply = nam_.get(req);
-    connect(reply, &QNetworkReply::finished, this, [guard, reply, is_a]() {
-        const bool ok = (reply->error() == QNetworkReply::NoError);
-        const QByteArray bytes = reply->readAll();
-        const QString err = reply->errorString();
-        reply->deleteLater();
+    api_.get_bytes(route, [guard, is_a](const rp::dashboard::ApiResponse& r) {
         if (!guard) return;
-        if (!ok) {
+        if (!r.ok) {
             guard->in_flight_ = 0;
-            guard->status_strip_->set_error(QStringLiteral("Failed to fetch image: %1").arg(err));
+            guard->set_status("Failed to fetch image: " + r.error);
+            guard->status_strip_->set_error(QStringLiteral("Failed to fetch image: %1").arg(r.error));
             return;
         }
         QImage loaded;
-        if (loaded.loadFromData(bytes)) {
+        if (loaded.loadFromData(r.raw_body)) {
             if (is_a) guard->img_a_ = loaded;
             else guard->img_b_ = loaded;
             guard->canvas_->set_images(guard->img_a_, guard->img_b_);
             if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) guard->status_strip_->settle();
+            guard->set_status(is_a ? "Loaded Image A." : "Loaded Image B.");
         } else if (guard->in_flight_ > 0 && --guard->in_flight_ == 0) {
             guard->status_strip_->settle();
         }
@@ -943,17 +897,15 @@ void InspectWidget::on_submit_verdict(const QString& verdict) {
     payload["watched_all"] = true;
     if (!worktree_.empty()) payload["worktree"] = QString::fromStdString(worktree_);
 
-#if RP_INSPECT_HAS_API_CLIENT
-    if (api_) {
+    if (api_.has_shared()) {
         QPointer<InspectWidget> guard(this);
-        api_->post_json("/media/verdict", payload, [guard, verdict](const rp::dashboard::ApiResponse& r) {
+        api_.client()->post_json("/media/verdict", payload, [guard, verdict](const rp::dashboard::ApiResponse& r) {
             if (!guard) return;
             if (!r.ok) guard->set_status("Verdict failed: " + r.error);
             else guard->set_status("Saved Inspect verdict (" + verdict + ") for Image B.");
         });
         return;
     }
-#endif
     set_status("Verdict ready (" + verdict + ") — connect control API to save.");
 }
 
@@ -977,9 +929,7 @@ QWidget* InspectScreen::widget() {
 void InspectScreen::attach(const rp::dashboard::ScreenContext& ctx) {
     ctx_ = ctx;
     if (!widget_) widget_ = new InspectWidget(parent_);
-#if RP_INSPECT_HAS_API_CLIENT
     widget_->set_api_client(ctx_.api);
-#endif
     QObject::connect(widget_, &InspectWidget::status_message, widget_, [this](const QString& msg) {
         if (ctx_.set_status) ctx_.set_status(msg.toStdString());
     });
@@ -988,9 +938,6 @@ void InspectScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 void InspectScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
     if (!widget_) return;
     widget_->resume_for_activation();
-#if RP_INSPECT_HAS_API_CLIENT
-    if (ctx_.api) widget_->set_api_client(ctx_.api);
-#endif
     std::string raw_a;
     std::string raw_b;
     std::string wt;

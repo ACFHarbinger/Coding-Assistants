@@ -3,7 +3,6 @@
 #include "dataset_model.hpp"
 #include "../common/screen_status_strip.hpp"
 
-#include <QNetworkAccessManager>
 #include <QWidget>
 
 #include <memory>
@@ -16,12 +15,7 @@
 #define RP_DATASET_HAS_CORE_SCREEN 0
 #endif
 
-#if __has_include("dashboard/core/api/api_client.hpp")
-#include "dashboard/core/api/api_client.hpp"
-#define RP_DATASET_HAS_API_CLIENT 1
-#else
-#define RP_DATASET_HAS_API_CLIENT 0
-#endif
+#include "dashboard/core/api/api_link.hpp"
 
 class QLabel;
 class QLineEdit;
@@ -35,10 +29,7 @@ class DatasetWidget : public QWidget {
   public:
     explicit DatasetWidget(QWidget* parent = nullptr);
 
-    void set_base_url(const std::string& origin, const std::string& auth_header = "");
-#if RP_DATASET_HAS_API_CLIENT
-    void set_api_client(rp::dashboard::ApiClient* api);
-#endif
+    void set_api_client(rp::dashboard::ApiClient* api) { api_.use(api); }
 
     void refresh();
     bool apply_stats_json(const std::string& body);
@@ -58,12 +49,7 @@ class DatasetWidget : public QWidget {
                                  const std::vector<std::pair<std::string, long long>>& rows);
     static void fill_tag_table(QTableWidget* table, const std::vector<TagCount>& rows);
 
-    std::string base_origin_{"http://127.0.0.1:8877"};
-    std::string auth_header_;
-    QNetworkAccessManager nam_;
-#if RP_DATASET_HAS_API_CLIENT
-    rp::dashboard::ApiClient* api_{nullptr};
-#endif
+    rp::dashboard::ApiLink api_{this};
 
     CatalogStats stats_;
     bool has_stats_{false};

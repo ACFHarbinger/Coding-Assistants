@@ -77,8 +77,17 @@ int main(int argc, char** argv) {
   }
   const QString token = arg_value(args, "--token");
 
+  const auto control = rp::dashboard::validate_control_url(url.toStdString());
+  if (!control.ok) {
+    std::cerr << "bad --url: " << control.error << "\n";
+    return 2;
+  }
+  rp::dashboard::ApiTarget target{control.url, {}};
+  if (!token.isEmpty()) target.auth.authorization_header = "Bearer " + token.toStdString();
+  rp::dashboard::ApiClient api(target);
+
   ResearchWidget w;
-  w.set_control_endpoint(url, token.isEmpty() ? QString() : "Bearer " + token);
+  w.set_api_client(&api);
   w.resize(1900, 1150);
   w.show();
   w.reload();

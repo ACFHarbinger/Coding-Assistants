@@ -7,7 +7,7 @@
 #include <QComboBox>
 #include <QLabel>
 #include <QLineEdit>
-#include <QNetworkAccessManager>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QString>
@@ -22,6 +22,7 @@
 #include "tasks_model.hpp"
 #include "../common/layout_store.hpp"
 #include "../common/screen_status_strip.hpp"
+#include "dashboard/core/api/api_link.hpp"
 
 #if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
@@ -38,9 +39,7 @@ class NoteReaderWidget : public QWidget {
 
  public:
   NoteReaderWidget(const Task& task,
-                   QString base_url,
-                   QString auth_header,
-                   QNetworkAccessManager* nam,
+                   rp::dashboard::ApiClient* api,  // null: answers are not saved
                    QWidget* parent = nullptr);
 
   const std::map<std::string, AnswerValue>& current_values() const { return values_; }
@@ -61,9 +60,7 @@ class NoteReaderWidget : public QWidget {
   void update_footer();
 
   Task task_;
-  QString base_url_;
-  QString auth_header_;
-  QNetworkAccessManager* nam_ = nullptr;
+  QPointer<rp::dashboard::ApiClient> api_;
   std::map<std::string, AnswerValue> values_;
   bool editing_ = false;
   QString status_text_;
@@ -88,7 +85,7 @@ class TasksWidget : public QWidget {
  public:
   explicit TasksWidget(QWidget* parent = nullptr);
 
-  void set_control_endpoint(const QString& base_url, const QString& auth_header = QString());
+  void set_api_client(rp::dashboard::ApiClient* api) { api_.use(api); }
   void set_navigate_callback(std::function<void(const std::string&)> cb);
   void set_status_callback(std::function<void(const std::string&)> cb);
 
@@ -128,9 +125,7 @@ class TasksWidget : public QWidget {
   void handle_go(const Task& task);
   bool is_note_open(const Task& task) const;
 
-  QString base_url_ = "http://127.0.0.1:8877";
-  QString auth_header_;
-  QNetworkAccessManager nam_;
+  rp::dashboard::ApiLink api_{this};
   TaskList list_;
   std::string open_id_;
   std::map<std::string, bool> open_notes_;

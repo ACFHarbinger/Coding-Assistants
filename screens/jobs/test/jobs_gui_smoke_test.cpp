@@ -227,7 +227,9 @@ int main(int argc, char** argv) {
   }
   expect(saw_reload_cmd, "palette command jobs.reload is F5");
 
-  widget->set_control_endpoint(QStringLiteral("http://127.0.0.1:1"));
+  rp::dashboard::ApiClient closed_port(rp::dashboard::ApiTarget{
+      rp::dashboard::validate_control_url("http://127.0.0.1:1").url, {}});
+  widget->set_api_client(&closed_port);
   bool saw_error = false;
   QObject::connect(widget, &JobQueueWidget::error_occurred, &app, [&](const QString&) {
     saw_error = true;
@@ -250,7 +252,9 @@ int main(int argc, char** argv) {
          "error state says to start the control server");
 
   if (const char* port_env = std::getenv("RP_JOBS_LIVE_PORT"); port_env && *port_env) {
-    widget->set_control_endpoint(QString("http://127.0.0.1:%1").arg(port_env));
+    rp::dashboard::ApiClient live(rp::dashboard::ApiTarget{
+        rp::dashboard::validate_control_url(std::string("http://127.0.0.1:") + port_env).url, {}});
+    widget->set_api_client(&live);
     QEventLoop loop;
     bool wf_ok = false;
     bool jobs_ok = false;

@@ -2,6 +2,7 @@
 
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QPointer>
 #include <QUrl>
 
 #include <memory>
@@ -18,6 +19,14 @@ ApiClient::ApiClient(std::filesystem::path data_root, QObject* parent)
     base_url_ = validate_control_url(kDefaultControlUrl).url;
   }
   refresh_auth();
+}
+
+ApiClient::ApiClient(ApiTarget target, QObject* parent)
+    : QObject(parent), base_url_(std::move(target.url)), auth_(std::move(target.auth)) {}
+
+void ApiClient::send(const ApiRequest& request, QObject* context, ApiCallback callback) {
+  send_request(request.verb, request.path, request.body, request.content_type, request.parse_json,
+               std::move(callback), request.headers, nullptr, context, request.timeout_ms);
 }
 
 bool ApiClient::set_base_url(const std::string& raw_url, std::string* error_out) {
@@ -139,6 +148,7 @@ QNetworkReply* ApiClient::get_to_device(const QString& path, QIODevice* device,
                      } else {
                        out.error = reply->errorString();
                      }
+                     if (!out.ok) out.transport_error = reply->errorString();
                      reply->deleteLater();
                      if (cb) cb(out);
                    });
@@ -156,13 +166,16 @@ void ApiClient::send_request(const QByteArray& verb,
                              bool parse_json,
                              ApiCallback callback,
                              const RawHeaders& extra_headers,
-                             QIODevice* device) {
+                             QIODevice* device,
+                             QObject* context,
+                             int timeout_ms) {
   const QString clean_path = path.startsWith('/') ? path : ("/" + path);
   const QUrl url(QString::fromStdString(base_url_.origin) + clean_path);
   QNetworkRequest req(url);
   req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                    QNetworkRequest::ManualRedirectPolicy);
   req.setRawHeader("Cache-Control", "no-store");
+  if (timeout_ms > 0) req.setTransferTimeout(timeout_ms);
   if (!content_type.isEmpty()) {
     req.setHeader(QNetworkRequest::ContentTypeHeader, content_type);
   }
@@ -189,12 +202,14 @@ void ApiClient::send_request(const QByteArray& verb,
     reply = nam_.sendCustomRequest(req, verb, body);
   }
 
+  const bool guarded = context != nullptr;
   QObject::connect(reply, &QNetworkReply::finished, this,
-                   [reply, parse_json, cb = std::move(callback)]() {
+                   [reply, parse_json, guarded, timeout_ms, guard = QPointer<QObject>(context),
+                    cb = std::move(callback)]() {
                      ApiResponse out;
                      out.status =
                          reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-                     out.raw_body = reply->readAll();
+                     if (reply->isOpen()) out.raw_body = reply->readAll();  // not once aborted
                      if (parse_json && !out.raw_body.isEmpty()) {
                        QJsonParseError perr {};
                        out.json = QJsonDocument::fromJson(out.raw_body, &perr);
@@ -204,16 +219,24 @@ void ApiClient::send_request(const QByteArray& verb,
                        out.ok = true;
                      } else {
                        out.ok = false;
-                       if (out.json.isObject() && out.json.object().contains("error")) {
-                         out.error = out.json.object().value("error").toString();
+                       const QString server_error =
+                           out.json.object().value("error").toString();
+                       if (!server_error.isEmpty()) {
+                         out.error = server_error;
                        } else if (out.status > 0) {
                          out.error = QString("HTTP %1: %2").arg(out.status).arg(reply->errorString());
                        } else {
                          out.error = reply->errorString();
                        }
+                       out.transport_error = reply->errorString();
+                       // Qt reports its own transfer-timeout abort as TimeoutError
+                       // (OperationCanceledError in older releases).
+                       out.timed_out = out.status == 0 && timeout_ms > 0 &&
+                                       (reply->error() == QNetworkReply::TimeoutError ||
+                                        reply->error() == QNetworkReply::OperationCanceledError);
                      }
                      reply->deleteLater();
-                     if (cb) cb(out);
+                     if (cb && (!guarded || guard)) cb(out);
                    });
 }
 
