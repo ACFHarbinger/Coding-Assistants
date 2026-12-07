@@ -117,7 +117,10 @@ def _root(name: str, worktree_id: str | None = None) -> Path:
 
 def _resolve(root_name: str, rel: str, worktree_id: str | None = None) -> Path:
     root = _root(root_name, worktree_id)
-    parts = [p for p in (rel or "").split("/") if p]
+    text = rel or ""
+    if text.startswith("/") or text.startswith("~"):
+        raise JobError("invalid media path")
+    parts = [p for p in text.split("/") if p]
     for part in parts:
         if not _PART.fullmatch(part):
             raise JobError("invalid media path")
@@ -133,15 +136,19 @@ def list_roots() -> dict:
     return {"roots": [{"id": name, "present": path.is_dir()} for name, path in roots().items()]}
 
 
+def _empty_listing(root_name: str, rel: str, worktree_id: str | None) -> dict:
+    base = "/".join(p for p in (rel or "").split("/") if p)
+    return {"root": root_name, "path": base, "dirs": [], "files": [], "truncated": False,
+            "worktree": worktree_id}
+
+
 def _list_one(root_name: str, rel: str, worktree_id: str | None) -> dict:
     if is_external(root_name):
         worktree_id = None
     path = _resolve(root_name, rel, worktree_id)
-    if not path.exists() and not rel:
-        return {"root": root_name, "path": "", "dirs": [], "files": [], "truncated": False,
-                "worktree": worktree_id}
     if not path.is_dir():
-        raise JobError("unknown folder", 404)
+        # Missing root or nested folder: empty listing, same as a tree that lacks the dir.
+        return _empty_listing(root_name, rel, worktree_id)
     dirs: list[str] = []
     files: list[dict] = []
     for item in sorted(path.iterdir(), key=lambda p: p.name.lower()):
@@ -178,7 +185,13 @@ def list_dir(root_name: str, rel: str, worktree_id: str | None = None) -> dict:
     if _fixed(root_name):
         return _list_one(root_name, rel, None if is_external(root_name) else worktree_id)
     if worktree_id:
-        return _list_one(root_name, rel, worktree_id)
+        try:
+            return _list_one(root_name, rel, worktree_id)
+        except JobError as exc:
+            # A deleted worktree (task links still name art-lab) lists as empty, not 404.
+            if exc.status == 404 and str(exc) == "unknown worktree":
+                return _empty_listing(root_name, rel, worktree_id)
+            raise
     trees = worktrees.read_paths()
     if len(trees) == 1:
         return _list_one(root_name, rel, trees[0][0])

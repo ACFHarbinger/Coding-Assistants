@@ -115,4 +115,5 @@ from .routes import (  # noqa: F401
     _research,
     _research_claims,
     claims,
+    media_worktree_path,
 )

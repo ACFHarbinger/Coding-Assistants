@@ -14,6 +14,7 @@ from unittest.mock import patch
 from src.artlab.accounts import bootstrap_overseer
 from src.artlab.jobs import JobError
 from src.artlab.server import serve
+from src.dashboard import api
 from src.dashboard.review import media
 
 
@@ -69,6 +70,38 @@ class MediaTests(unittest.TestCase):
         root_ids = {r["id"]: r["present"] for r in media.list_roots()["roots"]}
         self.assertTrue(root_ids["ui"])
         self.assertTrue(root_ids["art_models"])
+
+    def test_missing_folder_and_unknown_worktree_are_empty(self):
+        missing = media.list_dir("clips", "layered-gt-w1/adult_f_tpose")
+        self.assertEqual(missing["files"], [])
+        self.assertEqual(missing["dirs"], [])
+        self.assertEqual(missing["path"], "layered-gt-w1/adult_f_tpose")
+        with patch.dict(os.environ, {"ROGUE_PLAY_MEDIA_MODELS": ""}):
+            gone = media.list_dir("models", "layered-gt-w1/adult_f_tpose", "no-such-tree")
+        self.assertEqual(gone["files"], [])
+        self.assertEqual(gone["dirs"], [])
+        self.assertEqual(gone["worktree"], "no-such-tree")
+        with self.assertRaises(JobError):
+            media.list_dir("nope", "")
+
+    def test_media_worktree_listing_alias(self):
+        self.assertEqual(api.media_worktree_path("/media/art-lab"), "art-lab")
+        self.assertIsNone(api.media_worktree_path("/media/list"))
+        self.assertIsNone(api.media_worktree_path("/media/file"))
+        self.assertIsNone(api.media_worktree_path("/media/meta"))
+        self.assertTrue(api.claims("GET", "/media/art-lab"))
+        self.assertTrue(api.claims("GET", "/media/list"))
+        status, body, ctype = api.handle(
+            "GET", "/media/art-lab",
+            {"root": ["models"], "dir": ["layered-gt-w1/adult_f_tpose"], "worktree": ["art-lab"]},
+            None, b"", None,
+        )
+        self.assertEqual((status, ctype.split(";")[0]), (200, "application/json"))
+        self.assertEqual(body["root"], "models")
+        self.assertEqual(body["path"], "layered-gt-w1/adult_f_tpose")
+        self.assertEqual(body["files"], [])
+        self.assertEqual(body["dirs"], [])
+        self.assertEqual(body["worktree"], "art-lab")
 
     def test_mark_dir_seen_is_recursive_idempotent_and_keeps_verdicts(self):
         (self.ui / "icons" / "sub").mkdir()

@@ -9,6 +9,7 @@ from urllib.parse import parse_qs
 
 from src.artlab.jobs import JobError, rate_job, repo_root
 from src.dashboard import bus as agent_bus
+from src.dashboard.api.routes import media_worktree_path
 from src.dashboard.bench import review as bench_review
 from src.dashboard.bible import bible
 from src.dashboard.bridge import jobs as workbench_runs
@@ -97,6 +98,10 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
     if method == "GET" and path == "/media/list":
         return 200, media.list_dir((query.get("root") or [""])[0], (query.get("dir") or [""])[0],
                                    (query.get("worktree") or [""])[0] or None), "application/json; charset=utf-8"
+    tree = media_worktree_path(path)
+    if method == "GET" and tree:
+        return 200, media.list_dir((query.get("root") or [""])[0], (query.get("dir") or [""])[0],
+                                   tree), "application/json; charset=utf-8"
     if method == "GET" and path == "/media/info":
         return 200, media.record((query.get("root") or [""])[0], (query.get("path") or [""])[0],
                                  (query.get("worktree") or [""])[0] or None), "application/json; charset=utf-8"

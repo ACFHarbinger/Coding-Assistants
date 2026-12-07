@@ -39,6 +39,22 @@ _HPO_STUDY = re.compile(rf"^/hpo/studies/({_HPO_NAME})$")
 _HPO_FILES = re.compile(rf"^/hpo/studies/({_HPO_NAME})/trials/(\d+)/files$")
 _HPO_MEDIA = re.compile(rf"^/hpo/studies/({_HPO_NAME})/trials/(\d+)/media$")
 _HPO_SHEET = re.compile(rf"^/hpo/studies/({_HPO_NAME})/sheet$")
+# Review listing alias: GET /media/<worktree>?root=&dir= (same payload as /media/list).
+_MEDIA_TREE = re.compile(r"^/media/([A-Za-z0-9][A-Za-z0-9._-]{0,79})$")
+_MEDIA_RESERVED = frozenset({
+    "list", "file", "info", "verdicts", "unreviewed", "verdict", "seen", "meta",
+})
+
+
+def media_worktree_path(path: str) -> str | None:
+    """Worktree id when ``path`` is ``/media/<id>`` and ``id`` is not a reserved route."""
+    match = _MEDIA_TREE.fullmatch(path)
+    if not match:
+        return None
+    ident = match.group(1)
+    if ident in _MEDIA_RESERVED:
+        return None
+    return ident
 
 
 def _query_int(query: dict[str, list[str]], key: str, default: int) -> int:
@@ -229,6 +245,8 @@ def claims(method: str, path: str) -> bool:
     if path in {"/gallery", "/gallery/image"} and method == "GET":
         return True
     if path in {"/media", "/media/list", "/media/info", "/media/verdicts", "/media/unreviewed"} and method == "GET":
+        return True
+    if method == "GET" and media_worktree_path(path):
         return True
     if path == "/tasks" and method in {"GET", "POST"}:
         return True
