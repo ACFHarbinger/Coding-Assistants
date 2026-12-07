@@ -64,7 +64,7 @@ class GeneratedConfigTest(unittest.TestCase):
             self.assertNotIn("AGENT_BUS", target, link)
             resolved = (sac.ROOT / Path(link).parent / target).resolve()
             self.assertTrue(resolved.is_dir(), f"{link} -> {target}")
-        for agent_dir in (".agents", ".claude", ".codex", ".cursor", ".vibe", ".gemini", ".kimi"):
+        for agent_dir in (".agents", ".claude", ".codex", ".cursor", ".vibe", ".gemini", ".kimi-code"):
             for sub in ("skills", "workflows", "prompts", "tools", "archive"):
                 self.assertIn(f"{agent_dir}/{sub}", link_map)
             if agent_dir != ".cursor":

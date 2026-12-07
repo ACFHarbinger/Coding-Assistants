@@ -13,7 +13,7 @@
     .cursor/commands                                        -> ../.agent/workflows
     .vibe/{skills,rules,workflows,prompts,tools,archive}    -> ../.agent/...  Mistral Vibe
     .gemini/{skills,rules,workflows,prompts,tools,archive}  -> ../.agent/...  Gemini CLI
-    .kimi/{skills,rules,workflows,prompts,tools,archive}    -> ../.agent/...  Kimi CLI
+    .kimi-code/{skills,rules,workflows,prompts,tools,archive} -> ../.agent/...  Kimi CLI
 
   generated files (re-run after adding or renaming a rule, workflow or server)
     .agent/plugins/rogue-play-mcp/plugin.json               Antigravity workspace MCP plugin manifest
@@ -87,12 +87,12 @@ SYMLINKS: list[tuple[str, str]] = [
     (".gemini/prompts", "../.agent/prompts"),
     (".gemini/tools", "../.agent/tools"),
     (".gemini/archive", "../.agent/archive"),
-    (".kimi/skills", "../.agent/skills"),
-    (".kimi/rules", "../.agent/rules"),
-    (".kimi/workflows", "../.agent/workflows"),
-    (".kimi/prompts", "../.agent/prompts"),
-    (".kimi/tools", "../.agent/tools"),
-    (".kimi/archive", "../.agent/archive"),
+    (".kimi-code/skills", "../.agent/skills"),
+    (".kimi-code/rules", "../.agent/rules"),
+    (".kimi-code/workflows", "../.agent/workflows"),
+    (".kimi-code/prompts", "../.agent/prompts"),
+    (".kimi-code/tools", "../.agent/tools"),
+    (".kimi-code/archive", "../.agent/archive"),
 ]
 
 # Cursor rule files that are maintained by hand and must never be generated over.
