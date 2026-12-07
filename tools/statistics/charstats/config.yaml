@@ -21,6 +21,8 @@ coverage:
 
 design_next:
   top: 12
+  # Empty age bands that end below this are still counted, but not proposed as something to design.
+  min_age: 20
   exclude_fields: [category, wing, apparent_age]
 
 lookalike:
@@ -40,6 +42,17 @@ lookalike:
     - {name: palette, fields: [stats.palette_main, stats.palette_accent], weight: 2}
     - {name: features, fields: [stats.features], weight: 1.5}
     - {name: named colours, fields: [physical.palette], weight: 1}
+
+# The concept suggester: trait sheets that fill gaps and look unlike everyone.
+suggest:
+  fields: [species, apparent_age, stats.height_class, stats.build, stats.bust, stats.skin_tone, stats.hair_colour,
+           stats.hair_length, stats.hair_texture, stats.hair_style, stats.eye_colour, stats.palette_main,
+           stats.palette_accent, abilities.combat_role, abilities.weapon, abilities.element, personality.archetype]
+  min_apparent_age: mid-20s    # youngest apparent_age a suggestion may take, in the schema's order
+  max_features: 2              # distinctive features per suggestion
+  samples: 1500                # candidate sheets scored per request
+  distinct_weight: 1.0         # weight of looking unlike the cast, against filling gaps
+  max_between: 0.45            # two listed suggestions are never more alike than this
 
 palette:
   group_by: [wing, location]

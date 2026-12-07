@@ -35,11 +35,29 @@ def _contexts(a: Record, b: Record, paired: set) -> list[str]:
     return out
 
 
+def feature_sets(r: Record, feats: list[dict]) -> list:
+    return [_feature_set(r, f) for f in feats]
+
+
+def pair_score(sets_a: list, sets_b: list, feats: list[dict]) -> tuple[float | None, float, list]:
+    """(similarity, share of the total weight compared, per-feature detail). TBD features are left out."""
+    total = sum(f["weight"] for f in feats) or 1.0
+    got = compared = 0.0
+    detail = []
+    for feat, sa, sb in zip(feats, sets_a, sets_b):
+        if sa is None or sb is None or not (sa | sb):
+            continue
+        j = len(sa & sb) / len(sa | sb)
+        got += feat["weight"] * j
+        compared += feat["weight"]
+        detail.append({"name": feat["name"], "match": round(j, 3), "shared": sorted(sa & sb)})
+    return (round(got / compared, 4) if compared else None), compared / total, detail
+
+
 def lookalikes(records: list[Record], cfg: dict) -> dict:
     """Weighted pairwise similarity over the visual features. TBD features are left out of a pair's score."""
     feats = cfg.get("features", [])
-    total = sum(f["weight"] for f in feats) or 1.0
-    sets = {r.id: [_feature_set(r, f) for f in feats] for r in records}
+    sets = {r.id: feature_sets(r, feats) for r in records}
     paired = {frozenset((r.base_id, p["with"])) for r in records for p in (r.value("romance.pairs") or [])}
     ids = [r.id for r in records]
     index = {rid: i for i, rid in enumerate(ids)}
@@ -48,17 +66,7 @@ def lookalikes(records: list[Record], cfg: dict) -> dict:
     for a, b in combinations(records, 2):
         if a.base_id == b.base_id:
             continue
-        got = compared = 0.0
-        detail = []
-        for feat, sa, sb in zip(feats, sets[a.id], sets[b.id]):
-            if sa is None or sb is None or not (sa | sb):
-                continue
-            j = len(sa & sb) / len(sa | sb)
-            got += feat["weight"] * j
-            compared += feat["weight"]
-            detail.append({"name": feat["name"], "match": round(j, 3), "shared": sorted(sa & sb)})
-        cover = compared / total
-        score = round(got / compared, 4) if compared else None
+        score, cover, detail = pair_score(sets[a.id], sets[b.id], feats)
         usable = score is not None and cover >= cfg.get("min_compared", 0)
         if usable:
             matrix[index[a.id]][index[b.id]] = matrix[index[b.id]][index[a.id]] = score

@@ -55,9 +55,32 @@ shows the effect on diversity and the closest existing look-alikes.
 
 Pass another file with `--config`.
 
+## JSON service
+
+`charstats.service` reads one JSON request on stdin and writes one JSON answer. It is what a server calls.
+
+```bash
+echo '{"op": "health"}' | PYTHONPATH=dashboard/tools/statistics python3 -m charstats.service
+```
+
+| `op` | Extra keys | Answer |
+|---|---|---|
+| `meta` | | categories, fields and allowed values, swatches, character list |
+| `view` | `category`, `forms` | every number for one filter, and the records behind it |
+| `profile` | `id` | one character: card, nearest look-alikes, undecided fields, art locks, issues |
+| `health` | | locked art that is missing or changed, moved briefs, wing disagreements, expression coverage |
+| `composition` | | combat role, element and weapon cover per squad; who staffs each wing |
+| `whatif` | `traits`, `category`, `forms` | a sketch scored against the cast |
+| `suggest` | `fixed`, `count`, `seed` | trait sheets that fill gaps and look unlike everyone; the same seed gives the same sheets |
+| `stub` | `traits`, `category` | a valid card with the sketch filled in, as text; nothing is saved |
+| `html` | | writes the explorer to `temp/character_stats/` and returns its path |
+
+The suggester never proposes a name. Its youngest apparent age is `suggest.min_apparent_age`, and empty age
+bands under `design_next.min_age` are counted but not proposed.
+
 ## Layout
 
 `schema.py` reads the schema, `parser.py` validates and normalises, `compute.py`,
-`relations.py` and `explore.py` do the numbers, `build.py` assembles the views, `summary.py`
+`relations.py`, `explore.py`, `health.py`, `composition.py` and `design.py` do the numbers, `build.py` assembles the views, `summary.py`
 writes the Markdown, and `report.py` inlines `assets/` into the HTML. Tests and their made-up
 fixture cards are in `../test/`.

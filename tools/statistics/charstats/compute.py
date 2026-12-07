@@ -200,4 +200,6 @@ def design_next(all_counts: dict, schema: SchemaInfo, cover: dict, age: dict, cf
     take.sort(key=lambda x: (-x["gain"], x["path"]))
     avoid = [{"path": p, **c} for p, cov in cover.items() if p not in skip for c in cov["crowded"]]
     avoid.sort(key=lambda x: (-x["share"], x["path"]))
-    return {"take": take[: cfg.get("top", 12)], "avoid": avoid, "empty_age_bands": age["empty_bands"]}
+    floor = cfg.get("min_age", 0)
+    empty = [b["label"] for b in age["bands"] if not b["count"] and b["hi"] >= floor]
+    return {"take": take[: cfg.get("top", 12)], "avoid": avoid, "empty_age_bands": empty}
