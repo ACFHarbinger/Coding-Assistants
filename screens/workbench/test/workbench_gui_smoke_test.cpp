@@ -153,6 +153,12 @@ int main(int argc, char* argv[]) {
 
   check(g_form_takeat_warnings == 0, "inspector rebuild does not warn QFormLayout::takeAt");
 
+  // Parentless widget: destroy it while QApplication is still alive so a
+  // QGraphicsScene::selectionChanged-after-~WorkbenchCanvas abort is caught here.
+  delete w;
+  screen.reset();
+  QApplication::processEvents();
+
   std::cout << "workbench_gui_smoke_test: " << g_checks << " checks passed\n";
   return 0;
 }

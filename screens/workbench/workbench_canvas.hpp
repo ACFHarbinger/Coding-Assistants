@@ -28,6 +28,7 @@ class WorkbenchCanvas : public QGraphicsView {
 
  public:
   explicit WorkbenchCanvas(QWidget* parent = nullptr);
+  ~WorkbenchCanvas() override;
 
   void set_graph(const WorkbenchGraph* graph, const ComponentCatalog* catalog);
   void rebuild();

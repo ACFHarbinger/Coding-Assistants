@@ -342,6 +342,24 @@ WorkbenchCanvas::WorkbenchCanvas(QWidget* parent) : QGraphicsView(parent) {
   });
 }
 
+WorkbenchCanvas::~WorkbenchCanvas() {
+  // QGraphicsScene is a QObject child. If it is deleted in ~QObject after this
+  // vtable is already QObject, selectionChanged still invokes
+  // on_scene_selection_changed and Qt asserts "destructor may have already run".
+  rebuilding_ = true;
+  if (!scene_) return;
+  disconnect(scene_, nullptr, this, nullptr);
+  scene_->blockSignals(true);
+  node_items_.clear();
+  edge_items_.clear();
+  group_items_.clear();
+  preview_path_ = nullptr;
+  scene_->clear();
+  setScene(nullptr);
+  delete scene_;
+  scene_ = nullptr;
+}
+
 void WorkbenchCanvas::set_graph(const WorkbenchGraph* graph, const ComponentCatalog* catalog) {
   graph_ = graph;
   catalog_ = catalog;
