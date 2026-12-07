@@ -303,6 +303,38 @@ void test_runs() {
   check(t1_put_body_json({{"dev1_cap_s101.png", true}, {"dev1_cap_s202.png", false}}) ==
             "{\"dev1_cap_s101.png\":true,\"dev1_cap_s202.png\":false}",
         "t1 PUT body");
+  T1BatchPreview preview;
+  check(parse_t1_batch_preview(
+            "{\"shot\":\"shotA\",\"seed\":101,\"file\":\"shotA_s101.png\",\"count\":2,"
+            "\"already_checked\":1,\"would_mark\":1,\"images\":["
+            "{\"run\":\"runA\",\"file\":\"shotA_s101.png\",\"checked\":false},"
+            "{\"run\":\"runB\",\"file\":\"shotA_s101.png\",\"checked\":true}]}",
+            preview) &&
+            preview.would_mark == 1 && preview.images[0].run == "runA" && !preview.images[0].checked,
+        "t1 batch preview parse");
+  check(t1_batch_summary(preview).find("1 image") != std::string::npos, "t1 batch summary");
+  check(t1_batch_preview_path("shotA", 101) == "/research/runs/t1-batch?shot=shotA&seed=101",
+        "t1 batch preview path");
+  check(!parse_t1_batch_preview(
+            "{\"shot\":\"shotA\",\"seed\":101,\"file\":\"shotA_s101.png\",\"count\":2,"
+            "\"already_checked\":1,\"would_mark\":1,\"images\":[]}",
+            preview),
+        "preview count must match the image list");
+  T1BatchResult applied;
+  check(parse_t1_batch_result(
+            "{\"batch_id\":\"12345678-1234-1234-1234-1234567890ab\",\"shot\":\"shotA\","
+            "\"seed\":101,\"file\":\"shotA_s101.png\",\"count\":2,\"already_checked\":1,"
+            "\"marked\":1}",
+            applied) && applied.marked == 1 && applied.batch_id.size() == 36,
+        "t1 batch result parse");
+  check(!parse_t1_batch_result(
+            "{\"shot\":\"shotA\",\"seed\":101,\"file\":\"shotA_s101.png\",\"marked\":1}", applied),
+        "a mark without a batch id is rejected");
+  T1BatchUndo undone;
+  check(parse_t1_batch_undo(
+            "{\"batch_id\":\"12345678-1234-1234-1234-1234567890ab\",\"undone\":true,\"restored\":1}",
+            undone) && undone.restored == 1,
+        "t1 batch undo parse");
   check(d.config_json.find("\"cfg\": 5") != std::string::npos, "config pretty dump");
 
   // Score-JSON fallback shape: plain numbers, no base.

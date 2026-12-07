@@ -555,6 +555,13 @@ void RunsPanel::build_ui() {
                               "(ID, base, shots, change, DEV/EVAL); you pick the verdict"));
   head->addWidget(journal_btn_);
   connect(journal_btn_, &QPushButton::clicked, this, &RunsPanel::request_add_to_journal);
+  undo_t1_btn_ = new QPushButton(tr("Undo last T1 batch"), detail);
+  undo_t1_btn_->setObjectName("researchUndoT1Batch");
+  undo_t1_btn_->setToolTip(tr("Restore the T1 checks from the last shot+seed batch marked in this session"));
+  undo_t1_btn_->setEnabled(false);
+  undo_t1_btn_->hide();
+  head->addWidget(undo_t1_btn_);
+  connect(undo_t1_btn_, &QPushButton::clicked, this, &RunsPanel::undo_last_t1_batch);
   meta_ = new QLabel(detail);
   meta_->setWordWrap(true);
   meta_->setStyleSheet("color: #8f9bb3;");
@@ -1035,6 +1042,8 @@ void RunsPanel::rebuild_detail() {
   graph_combo_->setVisible(has_graphs);
   graph_btn_->setVisible(has_graphs);
   journal_btn_->setVisible(has_detail_);
+  undo_t1_btn_->setVisible(has_detail_);
+  undo_t1_btn_->setEnabled(has_detail_ && !last_t1_batch_id_.isEmpty());
   if (!has_detail_) {
     notes_->hide();
     alerts_->hide();
@@ -1350,6 +1359,19 @@ QWidget* RunsPanel::make_tile(const QString& caption, const std::string& run_nam
     connect(box, &QCheckBox::toggled, this, [this, file](bool on) { put_t1(file, on); });
     t1_boxes_[file] = box;
     v->addWidget(box);
+    if (const auto ss = parse_shot_file(file)) {
+      auto* mark = new QPushButton(tr("Mark this shot + seed T1-checked across runs"), tile);
+      mark->setObjectName("researchMarkShotSeedT1");
+      mark->setProperty("file", qs(file));
+      mark->setProperty("shot", qs(ss->shot));
+      mark->setProperty("seed", ss->seed);
+      mark->setMaximumWidth(kThumb.width());
+      mark->setToolTip(tr("After a confirm dialog, mark this shot and seed T1-checked in every run that rendered it"));
+      const std::string shot = ss->shot;
+      const int seed = ss->seed;
+      connect(mark, &QPushButton::clicked, this, [this, shot, seed] { open_t1_batch(shot, seed); });
+      v->addWidget(mark);
+    }
   }
   return tile;
 }
@@ -1495,6 +1517,21 @@ int RunsPanel::image_tile_count() const {
 
 int RunsPanel::t1_checkbox_count() const { return static_cast<int>(t1_boxes_.size()); }
 
+int RunsPanel::t1_batch_button_count() const {
+  return static_cast<int>(findChildren<QPushButton*>("researchMarkShotSeedT1").size());
+}
+
+bool RunsPanel::trigger_t1_batch(const QString& file) {
+  for (auto* button : findChildren<QPushButton*>("researchMarkShotSeedT1")) {
+    if (button->property("file").toString() == file) {
+      button->click();
+      return true;
+    }
+  }
+  return false;
+}
+
+
 bool RunsPanel::toggle_t1(const QString& file, bool checked) {
   auto it = t1_boxes_.find(file.toStdString());
   if (it == t1_boxes_.end()) return false;
@@ -1538,7 +1575,189 @@ void RunsPanel::put_t1(const std::string& file, bool checked) {
                });
 }
 
+void RunsPanel::open_t1_batch(const std::string& shot, int seed) {
+  if (!client_) {
+    status_strip_->set_error(tr("Control server is offline."));
+    return;
+  }
+  const QString path = qs(t1_batch_preview_path(shot, seed));
+  status_strip_->set_loading(tr("Listing images for this shot and seed…"));
+  client_->get(path, this, [this, shot, seed](const HttpResult& r) {
+    if (!r.ok) {
+      status_strip_->set_error(tr("Could not list this shot and seed: %1").arg(r.error));
+      return;
+    }
+    T1BatchPreview preview;
+    std::string err;
+    if (!parse_t1_batch_preview(r.body_str(), preview, &err) || preview.shot != shot ||
+        preview.seed != seed) {
+      status_strip_->set_error(tr("Could not read the shot+seed list."));
+      return;
+    }
+    status_strip_->clear();
+    if (t1_batch_dialog_) {
+      t1_batch_dialog_->close();
+      t1_batch_dialog_ = nullptr;
+    }
+    auto* dlg = new QDialog(this);
+    t1_batch_dialog_ = dlg;
+    dlg->setObjectName("researchT1BatchDialog");
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    dlg->setWindowTitle(tr("Mark this shot + seed T1-checked across runs"));
+    dlg->setModal(true);
+    auto* layout = new QVBoxLayout(dlg);
+    auto* summary = new QLabel(qs(t1_batch_summary(preview)), dlg);
+    summary->setObjectName("researchT1BatchSummary");
+    summary->setWordWrap(true);
+    layout->addWidget(summary);
+    auto* hint = new QLabel(tr("Shot %1, seed %2. Confirm only after you have looked at every thumbnail.")
+                                .arg(qs(preview.shot))
+                                .arg(preview.seed),
+                            dlg);
+    hint->setWordWrap(true);
+    hint->setStyleSheet("color: #8f9bb3;");
+    layout->addWidget(hint);
+    auto* scroll = new QScrollArea(dlg);
+    scroll->setWidgetResizable(true);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setMinimumHeight(110);
+    auto* strip = new QWidget(scroll);
+    auto* row = new QHBoxLayout(strip);
+    row->setContentsMargins(0, 0, 0, 0);
+    const QSize thumb(120, 68);
+    std::vector<T1BatchImage> shown;
+    for (const auto& image : preview.images) {
+      if (preview.would_mark > 0 && image.checked) continue;
+      shown.push_back(image);
+    }
+    if (shown.empty()) shown = preview.images;
+    for (const auto& image : shown) {
+      auto* cell = new QWidget(strip);
+      auto* col = new QVBoxLayout(cell);
+      col->setContentsMargins(0, 0, 0, 0);
+      auto* pic = new QLabel(tr("loading…"), cell);
+      pic->setFixedSize(thumb);
+      pic->setAlignment(Qt::AlignCenter);
+      pic->setStyleSheet("background: #1b1f2a; color: #8f9bb3;");
+      auto* cap = new QLabel(qs(image.run), cell);
+      cap->setMaximumWidth(thumb.width());
+      cap->setWordWrap(true);
+      if (image.checked) cap->setText(cap->text() + tr("\n(already checked)"));
+      col->addWidget(pic);
+      col->addWidget(cap);
+      row->addWidget(cell);
+      if (client_) {
+        const QString img = qs(image_route(image.run, ImageRef{ImageSet::Run, image.file}));
+        QPointer<QLabel> hold(pic);
+        client_->load_image(img, thumb, pic, [hold](const QImage& loaded, const QString& error) {
+          if (!hold) return;
+          if (loaded.isNull()) {
+            hold->setText(error.isEmpty() ? tr("image failed") : error);
+            return;
+          }
+          hold->setPixmap(QPixmap::fromImage(loaded));
+        });
+      }
+    }
+    row->addStretch();
+    scroll->setWidget(strip);
+    layout->addWidget(scroll);
+    auto* buttons = new QDialogButtonBox(dlg);
+    auto* confirm = buttons->addButton(tr("Mark %n image(s) T1-checked", nullptr, preview.would_mark),
+                                       QDialogButtonBox::AcceptRole);
+    confirm->setObjectName("researchT1BatchConfirm");
+    confirm->setEnabled(preview.would_mark > 0);
+    auto* undo = buttons->addButton(tr("Undo this batch"), QDialogButtonBox::ActionRole);
+    undo->setObjectName("researchT1BatchUndo");
+    undo->setEnabled(false);
+    auto* close = buttons->addButton(QDialogButtonBox::Close);
+    layout->addWidget(buttons);
+    connect(close, &QPushButton::clicked, dlg, &QDialog::reject);
+    connect(dlg, &QDialog::finished, this, [this, dlg](int) {
+      if (t1_batch_dialog_ == dlg) t1_batch_dialog_ = nullptr;
+    });
+    QPointer<QLabel> summary_hold(summary);
+    QPointer<QPushButton> confirm_hold(confirm);
+    QPointer<QPushButton> undo_hold(undo);
+    connect(confirm, &QPushButton::clicked, this, [this, shot, seed, dlg, summary_hold, confirm_hold, undo_hold] {
+      if (!client_) return;
+      if (confirm_hold) confirm_hold->setEnabled(false);
+      const std::string body = std::string("{\"shot\":\"") + shot + "\",\"seed\":" + std::to_string(seed) + "}";
+      client_->post("/research/runs/t1-batch", body, this,
+                    [this, dlg, summary_hold, confirm_hold, undo_hold](const HttpResult& r) {
+                      if (!r.ok) {
+                        if (confirm_hold) confirm_hold->setEnabled(true);
+                        if (summary_hold) summary_hold->setText(tr("Could not mark T1: %1").arg(r.error));
+                        status_strip_->set_error(tr("T1 batch was not saved: %1").arg(r.error));
+                        return;
+                      }
+                      T1BatchResult applied;
+                      if (!parse_t1_batch_result(r.body_str(), applied)) {
+                        if (confirm_hold) confirm_hold->setEnabled(true);
+                        if (summary_hold) summary_hold->setText(tr("Could not read the batch result."));
+                        return;
+                      }
+                      if (!applied.batch_id.empty()) last_t1_batch_id_ = qs(applied.batch_id);
+                      undo_t1_btn_->setEnabled(has_detail_ && !last_t1_batch_id_.isEmpty());
+                      if (summary_hold) {
+                        summary_hold->setText(tr("Marked %n image(s) T1-checked. You can undo this batch.",
+                                                 nullptr, applied.marked));
+                      }
+                      if (undo_hold) undo_hold->setEnabled(!applied.batch_id.empty());
+                      if (!selected_.empty()) load_detail(selected_, false);
+                      if (!compare_name_.empty()) load_detail(compare_name_, true);
+                      status_strip_->settle();
+                      emit status_message(tr("Marked %n image(s) T1-checked.", nullptr, applied.marked));
+                    });
+    });
+    connect(undo, &QPushButton::clicked, this, [this, dlg, summary_hold, undo_hold] {
+      undo_last_t1_batch();
+      Q_UNUSED(dlg);
+      Q_UNUSED(summary_hold);
+      Q_UNUSED(undo_hold);
+    });
+    dlg->show();
+  });
+}
+
+void RunsPanel::undo_last_t1_batch() {
+  if (!client_ || last_t1_batch_id_.isEmpty()) return;
+  const std::string body = std::string("{\"batch_id\":\"") + last_t1_batch_id_.toStdString() + "\"}";
+  undo_t1_btn_->setEnabled(false);
+  if (auto* undo = t1_batch_dialog_ ? t1_batch_dialog_->findChild<QPushButton*>("researchT1BatchUndo") : nullptr) {
+    undo->setEnabled(false);
+  }
+  client_->post("/research/runs/t1-batch/undo", body, this, [this](const HttpResult& r) {
+    if (!r.ok) {
+      undo_t1_btn_->setEnabled(!last_t1_batch_id_.isEmpty());
+      if (auto* undo = t1_batch_dialog_ ? t1_batch_dialog_->findChild<QPushButton*>("researchT1BatchUndo") : nullptr) {
+        undo->setEnabled(true);
+      }
+      status_strip_->set_error(tr("T1 batch was not undone: %1").arg(r.error));
+      return;
+    }
+    T1BatchUndo undone;
+    if (!parse_t1_batch_undo(r.body_str(), undone)) {
+      status_strip_->set_error(tr("Could not read the undo result."));
+      return;
+    }
+    last_t1_batch_id_.clear();
+    undo_t1_btn_->setEnabled(false);
+    if (t1_batch_dialog_) {
+      if (auto* summary = t1_batch_dialog_->findChild<QLabel*>("researchT1BatchSummary")) {
+        summary->setText(tr("Restored %n previous T1 check(s).", nullptr, undone.restored));
+      }
+    }
+    if (!selected_.empty()) load_detail(selected_, false);
+    if (!compare_name_.empty()) load_detail(compare_name_, true);
+    status_strip_->settle();
+    emit status_message(tr("Restored %n previous T1 check(s).", nullptr, undone.restored));
+  });
+}
+
 void RunsPanel::open_zoom(const QString& title, const QString& path) {
+
   auto* dlg = new QDialog(this);
   dlg->setAttribute(Qt::WA_DeleteOnClose);
   dlg->setWindowTitle(title);

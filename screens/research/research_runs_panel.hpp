@@ -148,6 +148,12 @@ class RunsPanel : public QWidget {
   int loaded_image_count() const { return loaded_images_; }
   int t1_checkbox_count() const;
   bool toggle_t1(const QString& file, bool checked);  // as if the box was clicked
+  int t1_batch_button_count() const;
+  // Clicks the per-tile "Mark this shot + seed T1-checked across runs" button.
+  bool trigger_t1_batch(const QString& file);
+  QDialog* t1_batch_dialog() const { return t1_batch_dialog_; }
+  QPushButton* t1_batch_undo_button() const { return undo_t1_btn_; }
+  QString last_t1_batch_id() const { return last_t1_batch_id_; }
   QString notes_text() const;
   common::ScreenStatusStrip* status_strip() const { return status_strip_; }
   QTabWidget* side_tabs() const { return side_tabs_; }
@@ -189,6 +195,8 @@ class RunsPanel : public QWidget {
   void poll_job();
   void fetch_jobs();
   void put_t1(const std::string& file, bool checked);
+  void open_t1_batch(const std::string& shot, int seed);
+  void undo_last_t1_batch();
 
   ResearchClient* client_ = nullptr;
   std::vector<RunSummary> runs_;
@@ -235,6 +243,9 @@ class RunsPanel : public QWidget {
   QComboBox* graph_combo_ = nullptr;
   QPushButton* graph_btn_ = nullptr;
   QPushButton* journal_btn_ = nullptr;
+  QPushButton* undo_t1_btn_ = nullptr;
+  QDialog* t1_batch_dialog_ = nullptr;
+  QString last_t1_batch_id_;
   QTableWidget* metrics_ = nullptr;
   QWidget* grid_host_ = nullptr;
   QGridLayout* grid_ = nullptr;

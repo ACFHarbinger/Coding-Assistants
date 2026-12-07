@@ -423,6 +423,41 @@ std::string url_encode_component(std::string_view text);
 
 std::string t1_put_body_json(const std::map<std::string, bool>& checks);
 
+// GET /research/runs/t1-batch and the POST apply/undo replies.
+struct T1BatchImage {
+  std::string run;
+  std::string file;
+  bool checked = false;
+};
+struct T1BatchPreview {
+  std::string shot;
+  int seed = 0;
+  std::string file;
+  int count = 0;
+  int already_checked = 0;
+  int would_mark = 0;
+  std::vector<T1BatchImage> images;
+};
+struct T1BatchResult {
+  std::string batch_id;
+  std::string shot;
+  int seed = 0;
+  std::string file;
+  int count = 0;
+  int already_checked = 0;
+  int marked = 0;
+};
+struct T1BatchUndo {
+  std::string batch_id;
+  bool undone = false;
+  int restored = 0;
+};
+bool parse_t1_batch_preview(std::string_view json, T1BatchPreview& out, std::string* error = nullptr);
+bool parse_t1_batch_result(std::string_view json, T1BatchResult& out, std::string* error = nullptr);
+bool parse_t1_batch_undo(std::string_view json, T1BatchUndo& out, std::string* error = nullptr);
+std::string t1_batch_preview_path(std::string_view shot, int seed);
+std::string t1_batch_summary(const T1BatchPreview& preview);
+
 // --- launch -----------------------------------------------------------------
 
 struct LaunchForm {

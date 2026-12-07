@@ -11,6 +11,7 @@
 #include <QBuffer>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialog>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QHeaderView>
@@ -228,6 +229,20 @@ class FakeControl : public QObject {
       const bool c = cancelled_.count(rest.toStdString()) > 0;
       return job(rest, c ? "cancelled" : "done", "_agent_claude_smoke");
     }
+    if (r.method == "GET" && p == "/research/runs/t1-batch") {
+      return R"({"shot":"dev3_gym","seed":101,"file":"dev3_gym_s101.png","count":2,)"
+             R"("already_checked":0,"would_mark":2,"images":[)"
+             R"({"run":"run_left","file":"dev3_gym_s101.png","checked":false},)"
+             R"({"run":"run_right","file":"dev3_gym_s101.png","checked":false}]})";
+    }
+    if (r.method == "POST" && p == "/research/runs/t1-batch") {
+      return R"({"batch_id":"12345678-1234-1234-1234-1234567890ab","shot":"dev3_gym",)"
+             R"("seed":101,"file":"dev3_gym_s101.png","count":2,"already_checked":0,)"
+             R"("marked":2,"images":[]})";
+    }
+    if (r.method == "POST" && p == "/research/runs/t1-batch/undo") {
+      return R"({"batch_id":"12345678-1234-1234-1234-1234567890ab","undone":true,"restored":2})";
+    }
     if (p.startsWith("/research/runs/")) {
       QString rest = p.mid(QStringLiteral("/research/runs/").size());
       if (rest.endsWith("/image")) {
@@ -441,6 +456,36 @@ int main(int argc, char** argv) {
   expect(put && put->path == "/research/runs/_agent_claude_d3n_neg_calm/t1" &&
              put->body == "{\"dev3_gym_s101.png\":false}",
          "T1 PUT body");
+  expect(rp_->t1_batch_button_count() == rp_->t1_checkbox_count(),
+         "a mark-across-runs button sits on every T1-checked tile");
+  expect(rp_->trigger_t1_batch("dev3_gym_s101.png"), "tile button opens the shot+seed dialog");
+  expect(wait_until([&] { return rp_->t1_batch_dialog() != nullptr; }), "confirm dialog opens");
+  {
+    QDialog* batch = rp_->t1_batch_dialog();
+    expect(batch && batch->objectName() == "researchT1BatchDialog" && batch->isVisible(),
+           "dialog is the T1 batch confirm");
+    auto* summary = batch->findChild<QLabel*>("researchT1BatchSummary");
+    expect(summary && summary->text().contains("2"), "dialog shows the image count");
+    const Request* preview = fake.last("GET", "/research/runs/t1-batch");
+    expect(preview && preview->query.queryItemValue("shot") == "dev3_gym" &&
+               preview->query.queryItemValue("seed") == "101",
+           "preview is a GET with shot and seed");
+    const int posts_before = fake.count("POST", "/research/runs/t1-batch");
+    auto* confirm = batch->findChild<QPushButton*>("researchT1BatchConfirm");
+    expect(confirm && confirm->isEnabled(), "confirm is enabled when images would be marked");
+    if (confirm) confirm->click();
+    expect(wait_until([&] { return fake.count("POST", "/research/runs/t1-batch") == posts_before + 1; }),
+           "confirm posts the batch");
+    expect(wait_until([&] { return rp_->last_t1_batch_id() == "12345678-1234-1234-1234-1234567890ab"; }),
+           "batch id kept for undo");
+    expect(rp_->t1_batch_undo_button() && rp_->t1_batch_undo_button()->isEnabled(),
+           "header Undo last T1 batch is enabled");
+    rp_->t1_batch_undo_button()->click();
+    expect(wait_until([&] { return fake.last("POST", "/research/runs/t1-batch/undo") != nullptr; }),
+           "undo posts the batch id");
+    expect(wait_until([&] { return rp_->last_t1_batch_id().isEmpty(); }), "undo clears the stored batch");
+    if (rp_->t1_batch_dialog()) rp_->t1_batch_dialog()->close();
+  }
   const Request* img = fake.last("GET", "/research/runs/_agent_claude_d3n_neg_calm/image");
   expect(img && !img->query.queryItemValue("set").isEmpty(), "image route carries set=");
 
