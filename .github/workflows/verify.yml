@@ -21,5 +21,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # `cargo test -p hub` links keyring's secret-service backend. Without
+      # libdbus the build script panics and the suite job fails. The Verify
+      # units workflow installs the same packages.
+      - name: Install hub build dependencies
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev
       - name: Contract, schema, doc-link, and frontend unit checks
         run: python3 tools/verify/run.py
