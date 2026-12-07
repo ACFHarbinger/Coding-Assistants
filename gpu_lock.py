@@ -17,7 +17,8 @@ Usage::
         use(held.devices[0])
 
 - A thread that asks again for a device it holds gets it at once; the lock is released when
-  the outermost hold ends. Another thread or process waits.
+  the outermost hold ends. Another thread or process waits. A lent lock (below) is the
+  exception.
 - Several devices are always taken in the same order. Waiting for a device below one that is
   already held raises :class:`LockOrderError`, because two holders could wait on each other.
 - ``wait=False`` raises :class:`LockHeld` instead of waiting; ``cancelled`` (a callable
@@ -26,6 +27,12 @@ Usage::
   :meth:`Hold.child_env`, which sets ``ROGUE_PLAY_GPU_LOCK_HELD=1``, names the held devices
   in ``ROGUE_PLAY_GPU_LOCK_DEVICES`` and sets ``CUDA_VISIBLE_DEVICES``. The child skips the
   lock for those devices only and takes any other one itself.
+- ``child_env(child_may_release=True)`` lends the lock: the child can give it back at any
+  moment (:func:`release_inherited`), so the parent counts nothing on it from then on, whether
+  or not that has happened yet. Asking for the device again in the same thread raises
+  :class:`LockHeld` and the hold gives no further ``child_env``. :meth:`Hold.release` and
+  :meth:`Hold.filenos` work as before; after the release, :func:`acquire` locks afresh. Only a
+  lock with one hold and no earlier ``child_env`` can be lent.
 - A ``flock <lock file> <command>`` wrapper around a command that takes the same lock here
   waits for ever: the wrapper holds the lock the command is waiting for.
 """
@@ -58,7 +65,8 @@ Info = Mapping[str, Any] | Callable[[str], Mapping[str, Any]] | None
 
 
 class LockHeld(RuntimeError):
-    """The lock is taken and the caller asked not to wait."""
+    """The lock is taken and the caller asked not to wait, or this thread has lent it to a
+    child (waiting would not help)."""
 
 
 class LockCancelled(RuntimeError):
@@ -75,6 +83,8 @@ class _Entry:
     handle: IO[str]
     record: dict[str, Any]
     count: int = 0
+    vouched: bool = False  # a child_env has named it
+    lent: bool = False  # a child may unlock it at any moment: nothing new rests on it
 
 
 # Re-entrancy: lock file path -> entry, per thread.
@@ -215,10 +225,19 @@ class Hold:
                   child_may_release: bool = False) -> dict[str, str]:
         """Environment for a child that runs under this hold.
 
-        With ``child_may_release`` the child can give the lock back early
-        (:func:`release_inherited`); start it with ``pass_fds=hold.filenos()``."""
+        With ``child_may_release`` the lock is lent: the child can give it back early
+        (:func:`release_inherited`); start it with ``pass_fds=hold.filenos()``.
+
+        Raises :class:`RuntimeError` when the lock is no longer this process's to vouch for:
+        the hold is released, the lock is lent, or it was the parent's and has been given
+        back."""
         if self._released:
             raise RuntimeError("this hold has been released")
+        entries = [self._held[path] for path in self._counted]
+        if any(entry.lent for entry in entries):
+            raise RuntimeError("this lock has been lent to a child that may release it")
+        if not set(self.devices) - {e.device for e in entries} <= inherited_devices():
+            raise RuntimeError("the parent's lock under this hold has been given back")
         env = dict(os.environ if base is None else base)
         env[HELD_ENV] = "1"
         env[DEVICES_ENV] = ",".join(self.devices)
@@ -229,9 +248,14 @@ class Hold:
             env.pop(_CUDA_ENV, None)
         env.pop(FD_ENV, None)
         if child_may_release:
-            if len(self.devices) != 1 or len(self._counted) != 1:
+            if len(self.devices) != 1 or len(entries) != 1:
                 raise ValueError("only one lock taken by this process can be handed to a child")
+            if entries[0].count != 1 or entries[0].vouched:
+                raise ValueError("another hold or an earlier child_env rests on this lock")
             env[FD_ENV] = str(self.filenos()[0])
+            entries[0].lent = True
+        for entry in entries:
+            entry.vouched = True
         return env
 
     def release(self) -> None:
@@ -337,6 +361,11 @@ def _record(key: str, purpose: str, holder: str | None, info: Info) -> dict[str,
     return json.loads(json.dumps(record))  # as it will read back from the file
 
 
+def _lent(held: dict[str, _Entry], path: str) -> bool:
+    entry = held.get(path)
+    return entry is not None and entry.lent
+
+
 def acquire(devices: Device | Iterable[Device], *, purpose: str = "", holder: str | None = None,
             info: Info = None, wait: bool = True, cancelled: Callable[[], bool] | None = None,
             poll: float = 2.0, announce: Callable[[str], None] = _announce) -> Hold:
@@ -348,6 +377,9 @@ def acquire(devices: Device | Iterable[Device], *, purpose: str = "", holder: st
     held = _mine()
     inherited = inherited_devices()
     files = {key: str(lock_path(key)) for key in keys}
+    for key in keys:
+        if _lent(held, files[key]):
+            raise LockHeld(f"GPU {key} is lent to a child of this thread: release that hold first")
     wanted = [key for key in keys if files[key] not in held and key not in inherited]
     if wait and wanted:
         _check_order(wanted, held, inherited)
@@ -380,17 +412,22 @@ def acquire_first(candidates: Iterable[Device], *, purpose: str = "", holder: st
                   announce: Callable[[str], None] = _announce) -> Hold:
     """Take one of ``candidates``: the first free one, in the order given.
 
-    A candidate this thread (or its parent) already holds is returned at once."""
+    A candidate this thread (or its parent) already holds is returned at once; one this
+    thread has lent to a child is passed over."""
     keys = _keys(candidates)
     options: dict[str, Any] = {"purpose": purpose, "holder": holder, "info": info,
                                "poll": poll, "announce": announce}
     held = _mine()
     inherited = inherited_devices()
     for key in keys:
-        if key in inherited or str(lock_path(key)) in held:
+        path = str(lock_path(key))
+        if key in inherited or (path in held and not held[path].lent):
             return acquire(key, **options)
     if len(keys) == 1:
         return acquire(keys[0], wait=wait, cancelled=cancelled, **options)
+    keys = [key for key in keys if not _lent(held, str(lock_path(key)))]
+    if not keys:
+        raise LockHeld("every GPU asked for is lent to a child of this thread")
     announced = False
     while True:
         _check_cancelled(cancelled)
@@ -410,7 +447,7 @@ def release_inherited(device: Device) -> bool:
     """Give back the lock a parent holds for this process, before the process ends.
 
     Needs the parent's ``child_may_release``. Both share one open file, so this ends the
-    parent's hold too. The claim is also dropped from ``os.environ``, so a later
+    parent's lock too; the parent stopped counting on it when it lent it. The claim is also dropped from ``os.environ``, so a later
     :func:`acquire` here locks for real; an environment copied earlier still carries it.
     Returns False, changing nothing, when the inherited descriptor is not this device's."""
     key = device_key(device)

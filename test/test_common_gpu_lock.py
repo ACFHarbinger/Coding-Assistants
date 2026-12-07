@@ -348,6 +348,93 @@ class ChildTests(LockCase):
         self.assertTrue(gpu_lock.is_held(0))
         self.assertEqual(gpu_lock.read_holder(0)["pid"], other.pid)
 
+    # Gives device 0 back when told to, then stays until told again.
+    BORROWER = """
+        import sys
+        from common import gpu_lock
+        sys.stdin.readline()
+        print(gpu_lock.release_inherited(0), flush=True)
+        sys.stdin.readline()
+    """
+
+    def assert_not_counted_on(self, held: gpu_lock.Hold) -> None:
+        for options in ({"wait": False}, {"cancelled": lambda: True}):
+            with self.assertRaises(gpu_lock.LockHeld, msg=repr(options)):
+                gpu_lock.acquire(0, **options)
+        with self.assertRaises(gpu_lock.LockHeld):
+            gpu_lock.acquire([1, 0], wait=False)
+        self.assertFalse(gpu_lock.is_held(1), "all or none")
+        with self.assertRaises(gpu_lock.LockHeld):
+            gpu_lock.acquire_first([0], wait=False)
+        with gpu_lock.acquire_first([0, 1], wait=False) as other:
+            self.assertEqual(other.devices, ("1",))
+        for may_release in (False, True):
+            with self.assertRaises(RuntimeError, msg=may_release):
+                held.child_env(child_may_release=may_release)
+
+    def test_a_lent_lock_is_not_counted_on_before_or_after_the_child_gives_it_back(self):
+        held = gpu_lock.acquire(0, purpose="parent")
+        env = held.child_env(child_may_release=True)
+        proc = self.spawn(self.BORROWER, env=env, pass_fds=held.filenos())
+        self.assertTrue(gpu_lock.is_held(0))
+        self.assert_not_counted_on(held)  # the child could give it back at any moment
+        self.say(proc)
+        self.assertEqual(self.line(proc), "True")
+        self.assert_not_counted_on(held)
+        self.assertFalse(gpu_lock.is_held(0), "asking did not take it back")
+        other = self.spawn(HOLDER, "0")
+        self.assertEqual(self.line(other), "held")
+        self.assert_not_counted_on(held)
+        self.say(other)
+        self.assertEqual(self.line(other), "released")
+        held.release()
+        with gpu_lock.acquire(0, wait=False) as again:  # a lock of its own again
+            self.assertEqual(self.line(self.spawn(HOLDER, "0")), "waiting")
+            self.assertEqual(gpu_lock.read_holder(0)["pid"], os.getpid())
+            self.assertEqual(again.child_env()[gpu_lock.HELD_ENV], "1")
+
+    def test_every_candidate_lent_does_not_wait(self):
+        with gpu_lock.acquire(0) as first, gpu_lock.acquire(1) as second:
+            first.child_env(child_may_release=True)
+            second.child_env(child_may_release=True)
+            with self.assertRaises(gpu_lock.LockHeld):
+                gpu_lock.acquire_first([0, 1], cancelled=lambda: True)
+
+    def test_only_a_lock_nothing_else_rests_on_can_be_lent(self):
+        with gpu_lock.acquire(0) as outer:
+            with gpu_lock.acquire(0) as inner:
+                for held in (inner, outer):
+                    with self.assertRaises(ValueError):
+                        held.child_env(child_may_release=True)
+                # a refusal lends nothing
+                gpu_lock.acquire(0, wait=False).release()
+            outer.child_env(child_may_release=True)  # the only hold left
+        with gpu_lock.acquire(0) as held:
+            held.child_env()  # that child may still be running
+            with self.assertRaises(ValueError):
+                held.child_env(child_may_release=True)
+            held.child_env()
+        with gpu_lock.acquire([0, 1]) as both, self.assertRaises(ValueError):
+            both.child_env(child_may_release=True)
+
+    def test_a_child_that_gave_the_lock_back_vouches_for_it_no_more(self):
+        child = """
+            from common import gpu_lock
+            held = gpu_lock.acquire(0)
+            before = held.child_env()[gpu_lock.HELD_ENV]
+            given = gpu_lock.release_inherited(0)
+            try:
+                held.child_env()
+                after = "vouched"
+            except RuntimeError:
+                after = "refused"
+            print(before, given, after, flush=True)
+        """
+        with gpu_lock.acquire(0) as held:
+            proc = self.spawn(child, env=held.child_env(child_may_release=True),
+                              pass_fds=held.filenos())
+            self.assertEqual(self.line(proc), "1 True refused")
+
     def test_an_inherited_descriptor_keeps_the_lock_after_the_parent_is_gone(self):
         parent = """
             import subprocess, sys
