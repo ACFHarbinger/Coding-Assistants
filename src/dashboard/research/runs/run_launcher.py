@@ -58,7 +58,7 @@ def _pool_env(pool: list[dict]) -> str:
     if any(x.get("remote") for x in pool):  # only the JSON form keeps a remote slot remote
         keys = ("url", "cuda", "remote", "name", "host", "ready_path")
         return json.dumps([{k: x.get(k) for k in keys} for x in pool])
-    return ",".join(f"{x['url']}={x['cuda']}" if x.get("cuda") is not None else str(x["url"]) for x in pool)
+    return ",".join(f"{x['url']}={x['device']}" for x in pool)
 
 
 class RunLauncher:

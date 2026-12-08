@@ -54,7 +54,7 @@ class ExpScriptTests(RunsBase):
         self.assertEqual(listed["_agent_tester_e1"]["base"], "base_v2")
         self.assertEqual(listed["_agent_tester_e1"]["dev"]["delta"], 0.05)
         # Slot bookkeeping: base_v2 predates the pool, so a shot-local run warns.
-        self.assertEqual(summary["slot"], {"index": 0, "url": "http://127.0.0.1:9", "cuda": None, "warmup": True})
+        self.assertEqual(summary["slot"], {"index": 0, "url": "http://127.0.0.1:9", "cuda": "0", "warmup": True})
         self.assertIsNone(summary["base_slot"])
         self.assertIn("slot_warning", summary)
         self.assertIn("WARNING: base base_v2 was rendered on an unknown slot", proc.stdout)
@@ -170,12 +170,21 @@ class ExpScriptTests(RunsBase):
         self.assertEqual(lab_slot(self.runs / "base_v2" / "_slot1_full16")["url"], "http://127.0.0.1:9")
 
     def test_a_caller_holding_a_slot_names_it(self):
-        _proc, out = self._run_exp("hs1", env_extra={
-            "ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:8=0,http://127.0.0.1:9=1",
-            "ROGUE_PLAY_GPU_LOCK_HELD": "1", "ROGUE_PLAY_GPU_SLOT": "1"})
-        summary = json.loads((out / "summary.json").read_text())
-        self.assertEqual(summary["slot"], {"index": 1, "url": "http://127.0.0.1:9", "cuda": "1", "warmup": True})
-        self.assertFalse((self.runs / "_claude_lab" / "gpu-1.lock").exists())  # the caller holds it, not exp.py
+        # The caller's hold is real. exp.py must render under it: were it to lock device 1
+        # itself it would wait for ever, and were it to lock another card that file would show.
+        pool = "http://127.0.0.1:8=0,http://127.0.0.1:9=1"
+        for hidden in (False, True):
+            with self.subTest(cuda="empty" if hidden else "as the caller sets it"), \
+                    gpu_lock.acquire(1, purpose="the caller") as held:
+                env = held.child_env({"ROGUE_PLAY_GPU_POOL": pool, "ROGUE_PLAY_GPU_SLOT": "1"})
+                if hidden:  # the claim is then in ROGUE_PLAY_GPU_LOCK_DEVICES alone
+                    env["CUDA_VISIBLE_DEVICES"] = ""
+                _proc, out = self._run_exp(f"hs{int(hidden)}", env_extra=env)
+                summary = json.loads((out / "summary.json").read_text())
+                self.assertEqual(summary["slot"],
+                                 {"index": 1, "url": "http://127.0.0.1:9", "cuda": "1", "warmup": True})
+                self.assertEqual(gpu_lock.read_holder(1)["purpose"], "the caller")  # still the caller's
+                self.assertEqual(sorted(p.name for p in gpu_lock.lock_dir().glob("*.lock")), ["gpu-1.lock"])
 
     def test_extra_folds_key_deltas_into_summary(self):
         proc, out = self._run_exp("x1", "--extra")

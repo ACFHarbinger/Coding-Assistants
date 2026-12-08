@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import unittest
 import urllib.error
 import urllib.request
@@ -342,6 +343,36 @@ class LaunchTests(BenchBase):
         listed = bench_launch.list_configs()
         self.assertEqual([c["name"] for c in listed["configs"]], ["cfg_a"])
         self.assertNotIn("positive", json.dumps(listed))
+
+    def test_cuda_scoring_holds_the_card_it_scores_on(self):
+        # The launcher lends the job its slot. A local card is also where scoring runs, so the
+        # job keeps it; a remote slot is not, so it goes back and the local card is locked.
+        from common import gpu_lock
+        from src.dashboard.bench import job as bench_job
+
+        for slot, card in (("1", "1"), ("remote-spot", "0")):
+            with self.subTest(slot=slot), gpu_lock.acquire(slot) as hold:
+                env = hold.child_env({}, child_may_release=True)
+                seen, codes = [], []
+
+                def step(args):
+                    seen.append((args[0], [d for d in ("0", "1", "remote-spot") if gpu_lock.is_held(d)]))
+                    return 0
+
+                def job():
+                    codes.append(bench_job.main(["--config", "c.json", "--out-dir", str(self.tmp / "out"),
+                                                 "--seeds", "1", "--score-device", "cuda"]))
+
+                with patch.dict(os.environ, env), patch.object(bench_job, "step", step):
+                    if "CUDA_VISIBLE_DEVICES" not in env:
+                        os.environ.pop("CUDA_VISIBLE_DEVICES", None)
+                    child = threading.Thread(target=job)  # a hold of its own, as in a child process
+                    child.start()
+                    child.join(30)
+                self.assertEqual(codes, [0])
+                self.assertEqual(dict(seen)["run"], [slot])
+                self.assertEqual(dict(seen)["score"], [card])
+                self.assertEqual(dict(seen)["sheet"], [])
 
     def test_launcher_runs_benchmark_job_end_to_end_dry(self):
         """Real pipeline.benchmark ``run --dry-run`` -> sheet, through RunLauncher."""

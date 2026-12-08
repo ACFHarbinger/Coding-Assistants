@@ -115,7 +115,7 @@ class GpuPoolTests(unittest.TestCase):
         slots = self.slots("http://127.0.0.1:8188=0, http://127.0.0.1:8189/=1")
         self.assertEqual([(s["index"], s["url"], s["cuda"], s["device"]) for s in slots],
                          [(0, "http://127.0.0.1:8188", "0", "0"), (1, "http://127.0.0.1:8189", "1", "1")])
-        self.assertEqual(self.slots("http://127.0.0.1:8188")[0]["cuda"], None)
+        self.assertEqual(self.slots("http://127.0.0.1:8188")[0]["cuda"], "0")  # the card it locks
 
     def test_one_comfyui_listed_twice_is_refused(self):
         # Two slots on one ComfyUI are two locks for one GPU: two jobs would render at once.

@@ -163,7 +163,7 @@ class QueueWatcherTests(RunsBase):
 
     def test_gpu_lock_held_and_free(self):
         lock = Path(rr.pool_slots()[0]["lock"])
-        free = {"lock": "free", "slots": [{"index": 0, "url": rr.comfy_url(), "cuda": None, "lock": "free"}]}
+        free = {"lock": "free", "slots": [{"index": 0, "url": rr.comfy_url(), "cuda": "0", "lock": "free"}]}
         self.assertEqual(rr.gpu_lock_state(), free)
         self.assertFalse(lock.exists(), "probing never creates the lock file")
         lock.parent.mkdir(parents=True, exist_ok=True)
