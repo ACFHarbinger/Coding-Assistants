@@ -98,8 +98,12 @@ def test_golden_record_covers_unknown_paths() -> None:
 # Cut off, an integer past Python's digit limit, and nesting past its recursion limit. The
 # last two ended in 500 until the Cast server was merged.
 _UNREADABLE = (b"{", b'{"n": ' + b"9" * 5000 + b"}", b"[" * 60_000)
-# Server-answered routes that read JSON before they look anything up.
+# Server-answered routes that read JSON before they look anything up. Two more read it with the
+# same reader but check something first: the job heartbeat (its token) and a telemetry upload
+# (its session).
 _SERVER_JSON = {
+    ("POST", "/catalog/search"), ("POST", "/pipeline/query/preview"),
+    ("POST", "/catalog/datasets"), ("PUT", "/settings/cloud"),
     ("POST", "/accounts"), ("PUT", "/accounts"), ("POST", "/jobs"), ("POST", "/jobs/pipeline"),
     ("POST", "/jobs/pipeline/{id32}/cancel"), ("POST", "/extract/export-job"),
     ("POST", "/jobs/{id32}/edit"), ("POST", "/jobs/{id32}/decision"),
@@ -112,7 +116,6 @@ def test_an_unreadable_body_is_400_on_every_route_that_reads_json(tmp_path, monk
         monkeypatch.setenv(f"ROGUE_PLAY_{name}", str(tmp_path / name.lower()))
     rows = [row for row in ROUTES
             if row.method in ("POST", "PUT", "PATCH") and not _sample(row).endswith("/image")
-            # The server looks the session up before it reads a telemetry upload.
             and row.path != "/playtests/sessions/{id32}/telemetry"
             and (not isinstance(row.call, str) or (row.method, row.path) in _SERVER_JSON)]
     assert _SERVER_JSON <= {(row.method, row.path) for row in rows}
