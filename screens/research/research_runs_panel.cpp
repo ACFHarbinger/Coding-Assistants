@@ -1443,8 +1443,8 @@ void RunsPanel::rebuild_grid() {
       std::sort(left_seeds.begin(), left_seeds.end());
     }
   }
-  for (int seed : left_seeds) headers << QStringLiteral("%1 s%2").arg(left_name).arg(seed);
-  for (int seed : seeds) headers << QStringLiteral("%1 s%2").arg(right_name).arg(seed);
+  for (int seed : left_seeds) headers << QStringLiteral("%1 s%2").arg(left_name, QString::number(seed));
+  for (int seed : seeds) headers << QStringLiteral("%1 s%2").arg(right_name, QString::number(seed));
   for (int c = 0; c < headers.size(); ++c) {
     auto* h = new QLabel(headers[c], grid_host_);
     QFont f = h->font();
@@ -1485,7 +1485,7 @@ void RunsPanel::rebuild_grid() {
   const RunDetail& b = cmp ? compare_ : a;
   const std::vector<std::string> others = other_images(b);
   if (!others.empty()) {
-    auto* h = new QLabel(tr("Other images of %1 (%2)").arg(right_name).arg(others.size()), grid_host_);
+    auto* h = new QLabel(tr("Other images of %1 (%2)").arg(right_name, QString::number(others.size())), grid_host_);
     QFont f = h->font();
     f.setBold(true);
     h->setFont(f);
@@ -1611,8 +1611,7 @@ void RunsPanel::open_t1_batch(const std::string& shot, int seed) {
     summary->setWordWrap(true);
     layout->addWidget(summary);
     auto* hint = new QLabel(tr("Shot %1, seed %2. Confirm only after you have looked at every thumbnail.")
-                                .arg(qs(preview.shot))
-                                .arg(preview.seed),
+                                .arg(qs(preview.shot), QString::number(preview.seed)),
                             dlg);
     hint->setWordWrap(true);
     hint->setStyleSheet("color: #8f9bb3;");

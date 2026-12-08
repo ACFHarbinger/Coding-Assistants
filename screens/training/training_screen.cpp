@@ -207,9 +207,8 @@ void TrainingWidget::rebuild_network_cards() {
         card);
     card_layout->addWidget(header);
     card_layout->addWidget(new QLabel(QStringLiteral("%1 · dim %2 / alpha %3")
-                                          .arg(QString::fromStdString(variant.module))
-                                          .arg(variant.dim)
-                                          .arg(variant.alpha),
+                                          .arg(QString::fromStdString(variant.module),
+                                               QString::number(variant.dim), QString::number(variant.alpha)),
                                       card));
     if (!variant.available)
       card_layout->addWidget(new QLabel(QString::fromStdString(variant.reason), card));
@@ -240,10 +239,8 @@ void TrainingWidget::rebuild_plan_card() {
   layout->addWidget(title);
   layout->addWidget(new QLabel(
       QStringLiteral("<b>%1</b> · %2px · %3 epochs · %4 repeats")
-          .arg(QString::fromStdString(plan_.output_name))
-          .arg(plan_.resolution)
-          .arg(plan_.epochs)
-          .arg(plan_.repeats),
+          .arg(QString::fromStdString(plan_.output_name), QString::number(plan_.resolution),
+               QString::number(plan_.epochs), QString::number(plan_.repeats)),
       plan_host_));
   auto* badges = new QLabel(
       QStringLiteral("checkpoint: %1 · trainer: %2 · dataset: %3 · sd-scripts %4")
@@ -347,8 +344,7 @@ void TrainingWidget::rebuild_wb_runs_list() {
             .arg(QString::fromStdString(r.status),
                  QString::fromStdString(r.kind),
                  QString::fromStdString(r.name),
-                 gpu_tag)
-            .arg(r.checkpoint_count));
+                 gpu_tag, QString::number(r.checkpoint_count)));
     if (r.id == selected_wb_run_id_) select_row = static_cast<int>(i);
   }
   if (select_row >= 0) {

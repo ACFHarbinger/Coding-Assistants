@@ -100,7 +100,7 @@ void AnnotationCanvas::paint_overlay(QPainter& p) {
     for (int i : set_->indices_for(image_ref_)) {
       const Annotation& a = set_->items[static_cast<size_t>(i)];
       draw(a.shape, a.points, colour(set_, a.label), i == selected_,
-           QStringLiteral("%1 · %2%3").arg(q(a.label)).arg(a.severity).arg(a.defect.empty() ? QString() : " · " + q(a.defect)));
+           QStringLiteral("%1 · %2%3").arg(q(a.label), QString::number(a.severity), a.defect.empty() ? QString() : " · " + q(a.defect)));
     }
   }
   if (!draft_.empty()) {
@@ -352,7 +352,7 @@ void AnnotateView::rebuild_images() {
     images_->addItem(q(ref.label()) + (n ? QStringLiteral("  (%1)").arg(n) : QString()));
   }
   header_->setText(tr("%1 · %2 annotations · sidecar annotations.json%3")
-                       .arg(run_).arg(set_.items.size()).arg(dirty_ ? tr(" · unsaved") : QString()));
+                       .arg(run_, QString::number(set_.items.size()), dirty_ ? tr(" · unsaved") : QString()));
   if (!refs_.empty()) select_image(current_ >= 0 && current_ < static_cast<int>(refs_.size()) ? current_ : 0);
 }
 
@@ -364,7 +364,7 @@ void AnnotateView::refresh_counts() {
                               (n ? QStringLiteral("  (%1)").arg(n) : QString()));
   }
   header_->setText(tr("%1 · %2 annotations · sidecar annotations.json%3")
-                       .arg(run_).arg(set_.items.size()).arg(dirty_ ? tr(" · unsaved") : QString()));
+                       .arg(run_, QString::number(set_.items.size()), dirty_ ? tr(" · unsaved") : QString()));
   rebuild_items();
 }
 
@@ -396,8 +396,9 @@ void AnnotateView::rebuild_items() {
   if (current_ >= 0) {
     for (int i : set_.indices_for(refs_[static_cast<size_t>(current_)])) {
       const Annotation& a = set_.items[static_cast<size_t>(i)];
-      items_->addItem(QStringLiteral("%1 %2 · sev %3%4").arg(q(shape_name(a.shape)), q(a.label)).arg(a.severity)
-                          .arg(a.defect.empty() ? QString() : " · " + q(a.defect)));
+      items_->addItem(QStringLiteral("%1 %2 · sev %3%4")
+                          .arg(q(shape_name(a.shape)), q(a.label), QString::number(a.severity),
+                               a.defect.empty() ? QString() : " · " + q(a.defect)));
     }
   }
   syncing_ = false;
@@ -486,7 +487,7 @@ void AnnotateView::mark_dirty(bool dirty) {
   if (save_) save_->setText(dirty ? tr("Save *") : tr("Save"));
   if (header_ && !run_.isEmpty()) {
     header_->setText(tr("%1 · %2 annotations · sidecar annotations.json%3")
-                         .arg(run_).arg(set_.items.size()).arg(dirty_ ? tr(" · unsaved") : QString()));
+                         .arg(run_, QString::number(set_.items.size()), dirty_ ? tr(" · unsaved") : QString()));
   }
 }
 

@@ -580,9 +580,8 @@ void JobQueueWidget::refresh_selected_panel() {
   }
 
   QString head = QString("<b>%1</b> · seed <code>%2</code> · %3")
-                     .arg(QString::fromStdString(job->workflow).toHtmlEscaped())
-                     .arg(job->seed)
-                     .arg(QString::fromStdString(job->status).toHtmlEscaped());
+                     .arg(QString::fromStdString(job->workflow).toHtmlEscaped(), QString::number(job->seed),
+                          QString::fromStdString(job->status).toHtmlEscaped());
   if (job->overseer_rating.has_value()) {
     head += QString(" · rated %1/5").arg(*job->overseer_rating);
   }
@@ -824,8 +823,7 @@ void JobQueueWidget::refresh_workbench_list() {
             .arg(QString::fromStdString(r.status),
                  QString::fromStdString(r.kind),
                  QString::fromStdString(r.name),
-                 gpu_tag)
-            .arg(r.checkpoint_count));
+                 gpu_tag, QString::number(r.checkpoint_count)));
     if (r.id == selected_wb_id_) select_row = static_cast<int>(i);
   }
   if (select_row >= 0) {

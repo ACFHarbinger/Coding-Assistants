@@ -595,10 +595,8 @@ void ExtractPlayerWidget::apply_player_viewport_size() {
   mpv_->setFixedSize(fw, fh);
   if (host_layout) host_layout->setAlignment(mpv_, Qt::AlignCenter);
   mpv_->setToolTip(QString("Player viewport: %1 (%2×%3%4)")
-                       .arg(QString::fromStdString(preset))
-                       .arg(target_w)
-                       .arg(target_h)
-                       .arg(vertical ? " portrait" : ""));
+                       .arg(QString::fromStdString(preset), QString::number(target_w),
+                            QString::number(target_h), QString(vertical ? " portrait" : "")));
 }
 
 void ExtractPlayerWidget::seek_to_ms(qint64 ms, bool pause_after) {
@@ -831,9 +829,8 @@ void ExtractPlayerWidget::refresh_ui_from_session() {
     const int64_t eff_ms = session_.effective_range_duration_ms();
     if (valid_range) {
       range_info_label_->setText(QString("Range: %1 (%2 cuts, %3 tags)")
-                                     .arg(QString::fromStdString(format_duration_short(eff_ms)))
-                                     .arg(cur->cuts.size())
-                                     .arg(cur->tags.size()));
+                                     .arg(QString::fromStdString(format_duration_short(eff_ms)),
+                                          QString::number(cur->cuts.size()), QString::number(cur->tags.size())));
     } else {
       range_info_label_->setText(QString("No range (%1 cuts, %2 tags)")
                                      .arg(cur->cuts.size())
@@ -913,8 +910,8 @@ void ExtractPlayerWidget::rebuild_chips_bar() {
     for (size_t i = 0; i < cur->cuts.size(); ++i) {
       const auto cut = cur->cuts[i];
       const QString txt = QString("[%1–%2]")
-                              .arg(QString::fromStdString(format_time_ms(cut.start_ms, fmt)))
-                              .arg(QString::fromStdString(format_time_ms(cut.end_ms, fmt)));
+                              .arg(QString::fromStdString(format_time_ms(cut.start_ms, fmt)),
+                                   QString::fromStdString(format_time_ms(cut.end_ms, fmt)));
       auto* btn = new QPushButton(txt, chips_bar_);
       btn->setFocusPolicy(Qt::NoFocus);
       btn->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -981,8 +978,8 @@ void ExtractPlayerWidget::rebuild_chips_bar() {
     for (size_t i = 0; i < cur->tags.size(); ++i) {
       const auto tag = cur->tags[i];
       const QString txt = QString("%1 (%2)")
-                              .arg(QString::fromStdString(tag.label))
-                              .arg(QString::fromStdString(format_time_ms(tag.time_ms, fmt)));
+                              .arg(QString::fromStdString(tag.label),
+                                   QString::fromStdString(format_time_ms(tag.time_ms, fmt)));
       auto* btn = new QPushButton(txt, chips_bar_);
       btn->setFocusPolicy(Qt::NoFocus);
       btn->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -1056,9 +1053,9 @@ void ExtractPlayerWidget::show_context_menu(const QPoint& global_pos,
     QMenu* jump_menu = menu.addMenu("Jump to Tag");
     for (const auto& tag : cur->tags) {
       const QString lbl = QString("%1 (%2)")
-                              .arg(QString::fromStdString(tag.label))
-                              .arg(QString::fromStdString(format_time_ms(
-                                  tag.time_ms, session_.preferences().time_format)));
+                              .arg(QString::fromStdString(tag.label),
+                                   QString::fromStdString(format_time_ms(
+                                       tag.time_ms, session_.preferences().time_format)));
       QAction* act = jump_menu->addAction(lbl);
       const int64_t t = tag.time_ms;
       connect(act, &QAction::triggered, this, [this, t]() { seek_to_ms(t, true); });
