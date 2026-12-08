@@ -741,9 +741,9 @@ void StitchWidget::refresh_ui() {
         } else {
             result_label_->setText(
                 QString("Job %1: %2 %3")
-                    .arg(QString::fromStdString(active_job_->id))
-                    .arg(QString::fromStdString(active_job_->state))
-                    .arg(QString::fromStdString(active_job_->error.empty() ? active_job_->status_text : active_job_->error)));
+                    .arg(QString::fromStdString(active_job_->id),
+                         QString::fromStdString(active_job_->state),
+                         QString::fromStdString(active_job_->error.empty() ? active_job_->status_text : active_job_->error)));
         }
     }
 }

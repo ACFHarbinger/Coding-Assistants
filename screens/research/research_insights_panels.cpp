@@ -622,8 +622,8 @@ void QueueWatcher::poll() {
         for (const auto& it : q.items) {
           tip << QStringLiteral("%1 %2%3 · %4 nodes")
                      .arg(qs(it.state), qs(it.prompt_id),
-                          it.number ? QStringLiteral(" #%1").arg(*it.number) : QString())
-                     .arg(it.nodes);
+                          it.number ? QStringLiteral(" #%1").arg(*it.number) : QString(),
+                          QString::number(it.nodes));
         }
         comfy_->setToolTip(tip.join("\n"));
       } else {

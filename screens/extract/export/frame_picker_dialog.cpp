@@ -161,9 +161,8 @@ void FramePickerDialog::update_meta_label() {
     meta_label_->setText(QString("Frame %1 / %2 · %3 (%4 ms · %5 fps)")
                              .arg(idx)
                              .arg(total_frames_ - 1)
-                             .arg(QString::fromStdString(format_time_ms(ms)))
-                             .arg(ms)
-                             .arg(fps_, 0, 'f', 2));
+                             .arg(QString::fromStdString(format_time_ms(ms)), QString::number(ms),
+                                  QString::number(fps_, 'f', 2)));
 }
 
 void FramePickerDialog::schedule_preview() {

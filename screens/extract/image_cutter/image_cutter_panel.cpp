@@ -398,8 +398,8 @@ void ImageCutterPanel::refresh_overlay() {
             .arg(source_image_.width())
             .arg(source_image_.height())
             .arg(planned_rects_.size())
-            .arg(partial_count > 0 ? QString(" (%1 partial)").arg(partial_count) : QString())
-            .arg(QString::fromStdString(target_out)));
+            .arg(partial_count > 0 ? QString(" (%1 partial)").arg(partial_count) : QString(),
+                 QString::fromStdString(target_out)));
     cut_btn_->setEnabled(!running_ && !planned_rects_.empty());
 }
 

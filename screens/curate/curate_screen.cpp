@@ -359,7 +359,7 @@ void CurateWidget::rebuild_sets_list() {
         const auto counts = sorted_counts(s.counts);
         QStringList badges;
         for (const auto& [b, n] : counts) {
-            badges << QString("%1:%2").arg(QString::fromStdString(bucket_id(b))).arg(n);
+            badges << QString("%1:%2").arg(QString::fromStdString(bucket_id(b)), QString::number(n));
         }
         auto* item = new QListWidgetItem(
             QString("%1 (%2)").arg(QString::fromStdString(s.name), badges.join(" ")), sets_list_);

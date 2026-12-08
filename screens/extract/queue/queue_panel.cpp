@@ -208,10 +208,8 @@ void ExtractQueuePanel::refresh_ui() {
             : QString("Sequential");
     summary_label_->setText(
         QString("Mode: %1 · On Hold: %2 · Active: %3 · Finished: %4")
-            .arg(mode_tag)
-            .arg(model_.hold_items().size())
-            .arg(active.size())
-            .arg(finished.size()));
+            .arg(mode_tag, QString::number(model_.hold_items().size()), QString::number(active.size()),
+                 QString::number(finished.size())));
 }
 
 QString ExtractQueuePanel::selected_hold_id() const {

@@ -318,8 +318,8 @@ void NoteReaderWidget::rebuild() {
     ql->setSpacing(6);
 
     const QString meta = QString("%1%2")
-                             .arg(QString::fromStdString(question_kind_label(q.type)))
-                             .arg(q.required ? " · Required" : " · Optional");
+                             .arg(QString::fromStdString(question_kind_label(q.type)),
+                                  QString(q.required ? " · Required" : " · Optional"));
     auto* meta_lbl = new QLabel(meta, box);
     meta_lbl->setObjectName("mutedLabel");
     ql->addWidget(meta_lbl);
@@ -915,7 +915,7 @@ void TasksWidget::rebuild_cards() {
     const auto& bucket = groups.at(status);
     visible_count += bucket.size();
     auto* section = new QGroupBox(
-        QString("%1 (%2)").arg(QString::fromStdString(status_label(status))).arg(bucket.size()),
+        QString("%1 (%2)").arg(QString::fromStdString(status_label(status)), QString::number(bucket.size())),
         cards_host_);
     auto* sl = new QVBoxLayout(section);
     sl->setSpacing(8);
@@ -945,8 +945,8 @@ void TasksWidget::rebuild_cards() {
       cl->addLayout(head);
 
       QString meta = QString("by %1 · %2")
-                         .arg(QString::fromStdString(task.created_by))
-                         .arg(QString::fromStdString(task.created_at));
+                         .arg(QString::fromStdString(task.created_by),
+                              QString::fromStdString(task.created_at));
       if (!task.where.empty()) meta += QString(" · %1").arg(QString::fromStdString(task.where));
       auto* meta_lbl = new QLabel(meta, card);
       meta_lbl->setObjectName("mutedLabel");
@@ -1076,8 +1076,8 @@ void TasksWidget::rebuild_cards() {
         QStringList hist_lines;
         for (const auto& ev : task.history) {
           QString line = QString("%1 · %2")
-                             .arg(QString::fromStdString(status_label(parse_task_status(ev.status))))
-                             .arg(QString::fromStdString(ev.at));
+                             .arg(QString::fromStdString(status_label(parse_task_status(ev.status))),
+                                  QString::fromStdString(ev.at));
           if (!ev.note.empty()) line += QString(" — %1").arg(QString::fromStdString(ev.note));
           hist_lines << line;
         }

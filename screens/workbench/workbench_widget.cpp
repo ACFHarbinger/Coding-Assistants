@@ -658,9 +658,8 @@ void WorkbenchWidget::refresh_validation_and_preview() {
     const bool is_err = (iss.severity == IssueSeverity::Error);
     if (is_err) ++err_count;
     QString text = QStringLiteral("[%1] %2: %3")
-                       .arg(is_err ? QStringLiteral("ERROR") : QStringLiteral("WARN"))
-                       .arg(QString::fromStdString(iss.path))
-                       .arg(QString::fromStdString(iss.message));
+                       .arg(is_err ? QStringLiteral("ERROR") : QStringLiteral("WARN"),
+                            QString::fromStdString(iss.path), QString::fromStdString(iss.message));
     if (!iss.hint.empty()) {
       text += QStringLiteral("\n  Hint: %1").arg(QString::fromStdString(iss.hint));
     }

@@ -115,9 +115,8 @@ void ClipPlayerWidget::update_counter() {
       duration > 0.0 ? QString::number(static_cast<int>(std::llround(duration * take_fps_))) : QStringLiteral("?");
   counter_->setText(QStringLiteral("frame %1 / %2 at %3 fps%4")
                         .arg(frame)
-                        .arg(total)
-                        .arg(take_fps_)
-                        .arg(watched_ ? QStringLiteral(" · played to the end once") : QString()));
+                        .arg(total, QString::number(take_fps_),
+                             watched_ ? QStringLiteral(" · played to the end once") : QString()));
 }
 
 }  // namespace rp::dashboard::review

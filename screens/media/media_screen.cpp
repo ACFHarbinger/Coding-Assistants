@@ -374,7 +374,7 @@ void MediaWidget::apply_unreviewed_json(const std::string& body) {
     for (int i = 0; i < root_combo_->count(); ++i) {
         const std::string id = root_combo_->itemData(i).toString().toStdString();
         const int cnt = unreviewed_.count(id) ? unreviewed_.at(id) : 0;
-        root_combo_->setItemText(i, cnt > 0 ? QString("%1 (%2 new)").arg(QString::fromStdString(id)).arg(cnt)
+        root_combo_->setItemText(i, cnt > 0 ? QString("%1 (%2 new)").arg(QString::fromStdString(id), QString::number(cnt))
                                             : QString::fromStdString(id));
     }
 }

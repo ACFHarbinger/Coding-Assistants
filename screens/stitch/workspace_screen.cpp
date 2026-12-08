@@ -850,8 +850,8 @@ void StitchWorkspaceWidget::apply_workspace_json(const std::string& json_text) {
                            .arg(data_.summary.inlier_edges)
                            .arg(data_.summary.outlier_edges)
                            .arg(data_.summary.mean_residual_px, 0, 'f', 3)
-                           .arg(QString::fromStdString(data_.pan_mode.empty() ? "asp" : data_.pan_mode))
-                           .arg(data_.anchor);
+                           .arg(QString::fromStdString(data_.pan_mode.empty() ? "asp" : data_.pan_mode),
+                                QString::number(data_.anchor));
         if (!data_.summary.blending_mode.empty()) {
             text += QString(" · blend=%1").arg(QString::fromStdString(data_.summary.blending_mode));
         }
@@ -1613,11 +1613,9 @@ void StitchWorkspaceWidget::record_blind_ab_rating(const QString& preference, in
     blind_ab_.rating = r;
     ab_result_label_->setText(
         QString("Recorded blind rating: pref=%1 · A=%2/4 (vetoes: %3) · B=%4/4 (vetoes: %5). Click Reveal Identities to unblind.")
-            .arg(preference)
-            .arg(r.score_a)
-            .arg((r.a_torn_face || r.a_duplicated_body) ? "YES" : "none")
-            .arg(r.score_b)
-            .arg((r.b_torn_face || r.b_duplicated_body) ? "YES" : "none"));
+            .arg(preference, QString::number(r.score_a),
+                 QString((r.a_torn_face || r.a_duplicated_body) ? "YES" : "none"), QString::number(r.score_b),
+                 QString((r.b_torn_face || r.b_duplicated_body) ? "YES" : "none")));
     set_status("Blind A/B rating recorded (still blinded).");
 }
 
