@@ -1557,10 +1557,24 @@ int main(int argc, char* argv[]) {
     w->select_pin(QStringLiteral("iron_conservatory"), false);
     check(!w->export_character_sheet_button_visible(),
           "Export character sheet button hidden when a region pin is selected");
+    check(!w->show_in_cast_button_visible() && !w->show_selected_in_cast(),
+          "Show in Cast is not offered for a region");
 
     w->select_character(QStringLiteral("charlotte"), false);
     check(w->export_character_sheet_button_visible(),
           "Export character sheet button visible when a character is selected");
+    {
+      rp::dashboard::NavigationRequest sent;
+      w->set_navigate_callback(
+          [&sent](const rp::dashboard::NavigationRequest& request) { sent = request; });
+      w->select_pin(QStringLiteral("iron_conservatory"), false);
+      w->select_character(QStringLiteral("charlotte"), false);
+      check(w->show_in_cast_button_visible(), "Show in Cast is offered for a character");
+      check(w->show_selected_in_cast() && sent.screen_id == "cast" &&
+                sent.params["who"] == "charlotte" && sent.params["tab"] == "characters",
+            "Show in Cast asks for that character's profile on the Cast screen");
+      w->set_navigate_callback(nullptr);
+    }
 
     w->set_safe_share(true);
     const auto snap = w->capture_character_sheet_snapshot(QStringLiteral("charlotte"));

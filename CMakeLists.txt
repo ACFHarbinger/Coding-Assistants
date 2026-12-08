@@ -115,6 +115,7 @@ add_subdirectory(screens/presets)
 add_subdirectory(screens/provenance)
 add_subdirectory(screens/search)
 add_subdirectory(screens/stats)
+add_subdirectory(screens/cast)
 add_subdirectory(screens/economy)
 add_subdirectory(screens/playtests)
 add_subdirectory(screens/bus)
@@ -211,6 +212,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     provenance_qt
     search_qt
     stats_qt
+    cast_qt
     economy_qt
     playtests_qt
     bus_qt

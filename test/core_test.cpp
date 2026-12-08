@@ -378,6 +378,12 @@ void test_nav_registry() {
   check(filtered.size() == 1 && filtered[0].id == "extract", "filter matches Extract summary");
   const auto atlas_hits = rp::dashboard::filter_screens(items, "atlas");
   check(!atlas_hits.empty() && atlas_hits[0].id == "atlas", "default nav includes Atlas screen");
+  bool cast_beside_atlas = false;
+  for (std::size_t i = 1; i < items.size(); ++i) {
+    cast_beside_atlas = cast_beside_atlas || (items[i].id == "cast" && items[i - 1].id == "atlas" &&
+                                              items[i].group == items[i - 1].group);
+  }
+  check(cast_beside_atlas, "Cast sits after the Atlas in the same nav section");
 }
 
 void test_command_palette_and_shortcuts() {

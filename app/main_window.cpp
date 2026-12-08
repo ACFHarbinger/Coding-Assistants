@@ -39,6 +39,7 @@
 #include "dashboard/screens/atlas/shell/register.hpp"
 #include "dashboard/screens/blind/blind_screen.hpp"
 #include "dashboard/screens/bus/bus_screen.hpp"
+#include "dashboard/screens/cast/register.hpp"
 #include "dashboard/screens/crawl/crawl_screen.hpp"
 #include "dashboard/screens/curate/register.hpp"
 #include "dashboard/screens/dataset/register.hpp"
@@ -187,7 +188,7 @@ MainWindow::MainWindow(ApiClient* api,
   }
   build_ui();
 
-  // Register lazy factories for all 25 native screens so first paint only
+  // Register lazy factories for all native screens so first paint only
   // instantiates the active screen (< 1 s startup target).
   server_control_ = std::make_shared<LauncherServerControl>(launcher_);
   register_default_screens();
@@ -302,6 +303,8 @@ void MainWindow::register_default_screens() {
   reg(desc_or("atlas", "Atlas", "Command & Telemetry",
               "Interactive lore world map, §7 relationship graph, and cited canon inspector"),
       [this]() { return atlas_shell::create_atlas_screen(stack_); });
+  reg(desc_or("cast", "Cast", "Command & Telemetry", "Character statistics"),
+      [this]() { return cast::create_cast_screen(stack_); });
   reg(desc_or("stats", "Stats", "Command & Telemetry", "Dataset and pipeline statistics"),
       []() { return std::make_unique<stats::StatsScreen>(); });
   reg(desc_or("economy", "Economy", "Command & Telemetry", "Cost ledger and spend breakdown"),
@@ -1372,6 +1375,8 @@ void MainWindow::check_control_health() {
 void MainWindow::apply_theme(const std::string& theme_id) {
   const std::string clean = normalize_theme_id(theme_id);
   current_theme_ = clean;
+  // Painted widgets read the palette from this; set it before the restyle repaints them.
+  setProperty("theme_id", QString::fromStdString(clean));
   setStyleSheet(QString::fromStdString(stylesheet_for_theme(clean, font_scale_)));
   update_tasks_nav_badge();
   update_status_bar_pills();

@@ -168,6 +168,10 @@ class AtlasWidget : public QWidget {
   void open_character_sheet_export_dialog();
   bool export_character_sheet_button_visible() const;
 
+  // Opens the selected character's statistics profile on the Cast screen.
+  bool show_selected_in_cast();
+  bool show_in_cast_button_visible() const;
+
   // Cast batch sheet + contact sheet export (#315, building on #309 & #297).
   std::vector<CharacterSheetExportSnapshot> capture_cast_sheet_snapshots(
       const CastExportFilter& filter = {}, bool force_safe_share = false) const;
@@ -540,6 +544,7 @@ class AtlasWidget : public QWidget {
   QPushButton* open_source_btn_ = nullptr;
   QPushButton* open_review_btn_ = nullptr;
   QPushButton* export_char_sheet_btn_ = nullptr;
+  QPushButton* show_in_cast_btn_ = nullptr;
   AtlasMentionsSection* mentions_section_ = nullptr;
 
   // Tab 1: Directory

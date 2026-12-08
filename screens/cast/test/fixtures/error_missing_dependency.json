@@ -1,0 +1,1 @@
+{"ok": false, "contract": 1, "error": "missing_dependency", "message": "yaml is not installed for /fixture-venv/bin/python"}
