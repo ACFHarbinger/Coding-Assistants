@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.dashboard import api
 from src.dashboard.bench import review as br
+from src.server import routes
 from src.shared.errors import JobError
 
 PNG = b"\x89PNG\r\n\x1a\nfake-sheet"
@@ -100,15 +100,15 @@ class BenchReviewTests(unittest.TestCase):
             br.sheet_bytes("child_run", "notes.txt")
 
     def test_api_claims_get_only(self):
-        self.assertTrue(api.claims("GET", "/bench-review/runs"))
-        self.assertTrue(api.claims("GET", "/bench-review/trends"))
-        self.assertFalse(api.claims("POST", "/bench-review/runs"))
-        self.assertFalse(api.claims("GET", "/bench-review/secret"))
-        status, payload, ctype = api.handle("GET", "/bench-review/runs", {}, None, b"", None)
+        self.assertTrue(routes.claims("GET", "/bench-review/runs"))
+        self.assertTrue(routes.claims("GET", "/bench-review/trends"))
+        self.assertFalse(routes.claims("POST", "/bench-review/runs"))
+        self.assertFalse(routes.claims("GET", "/bench-review/secret"))
+        status, payload, ctype = routes.handle("GET", "/bench-review/runs", {}, None, b"", None)
         self.assertEqual(status, 200)
         self.assertIn("application/json", ctype)
         self.assertEqual(len(payload["runs"]), 2)
-        status, body, image_type = api.handle(
+        status, body, image_type = routes.handle(
             "GET", "/bench-review/sheet", {"run": ["child_run"], "file": ["sheet_1.png"]}, None, b"", None)
         self.assertEqual(status, 200)
         self.assertEqual(image_type, "image/png")

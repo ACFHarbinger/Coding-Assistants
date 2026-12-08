@@ -5,7 +5,7 @@ journal as front matter, level-2 sections, dated log sessions and one 8-column
 experiment table per session. Appends splice new lines into the file and leave every
 other byte as it was; the write goes to a temp file that is renamed over the journal.
 
-Routes (control/src/dashboard/api.py): ``GET /research/journals``,
+Routes (control/src/server/routes.py): ``GET /research/journals``,
 ``GET /research/journals/<id>``, ``POST /research/journals/<id>/sessions`` and
 ``POST /research/journals/<id>/rows`` (the two POSTs are overseer routes).
 """

@@ -15,8 +15,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.core.fsm import WORKBENCH_RUN_MACHINE, read_records, replay, verify
-from src.dashboard import api
 from src.dashboard.bridge import jobs as wb
+from src.server import routes
 from src.shared.errors import JobError
 
 FAKE_WORKER = textwrap.dedent("""\
@@ -199,33 +199,33 @@ class WorkbenchRunsTests(unittest.TestCase):
         self.assertFalse(solver_req["gpu"])
 
     def test_api_routing_and_filters(self) -> None:
-        self.assertTrue(api.claims("GET", "/workbench/runs"))
-        self.assertTrue(api.claims("POST", "/workbench/runs"))
-        self.assertTrue(api.claims("GET", "/workbench/runs/transitions"))
-        self.assertTrue(api.claims("GET", "/workbench/runs/0123456789abcdef"))
-        self.assertTrue(api.claims("GET", "/workbench/runs/0123456789abcdef/logs"))
-        self.assertTrue(api.claims("GET", "/workbench/runs/0123456789abcdef/metrics"))
-        self.assertTrue(api.claims("GET", "/workbench/runs/0123456789abcdef/checkpoints"))
-        self.assertTrue(api.claims("POST", "/workbench/runs/0123456789abcdef/stop"))
-        self.assertFalse(api.claims("DELETE", "/workbench/runs"))
+        self.assertTrue(routes.claims("GET", "/workbench/runs"))
+        self.assertTrue(routes.claims("POST", "/workbench/runs"))
+        self.assertTrue(routes.claims("GET", "/workbench/runs/transitions"))
+        self.assertTrue(routes.claims("GET", "/workbench/runs/0123456789abcdef"))
+        self.assertTrue(routes.claims("GET", "/workbench/runs/0123456789abcdef/logs"))
+        self.assertTrue(routes.claims("GET", "/workbench/runs/0123456789abcdef/metrics"))
+        self.assertTrue(routes.claims("GET", "/workbench/runs/0123456789abcdef/checkpoints"))
+        self.assertTrue(routes.claims("POST", "/workbench/runs/0123456789abcdef/stop"))
+        self.assertFalse(routes.claims("DELETE", "/workbench/runs"))
 
         with patch.object(wb.manager, "_DEFAULT_MANAGER", self.mgr):
-            code, created, _ = api.handle(
+            code, created, _ = routes.handle(
                 "POST", "/workbench/runs", {}, {"kind": "solver", "name": "api_run", "gpu": False}, b"", None
             )
             self.assertEqual(code, 201)
             rid = created["id"]
             self.mgr.wait(rid)
 
-            code, listed, _ = api.handle("GET", "/workbench/runs", {"kind": ["solver"]}, None, b"", None)
+            code, listed, _ = routes.handle("GET", "/workbench/runs", {"kind": ["solver"]}, None, b"", None)
             self.assertEqual(code, 200)
             self.assertEqual([r["id"] for r in listed["runs"]], [rid])
 
-            code, logs, _ = api.handle("GET", f"/workbench/runs/{rid}/logs", {"since": ["0"]}, None, b"", None)
+            code, logs, _ = routes.handle("GET", f"/workbench/runs/{rid}/logs", {"since": ["0"]}, None, b"", None)
             self.assertEqual(code, 200)
             self.assertGreaterEqual(len(logs["lines"]), 4)
 
-            code, trans, _ = api.handle("GET", "/workbench/runs/transitions", {}, None, b"", None)
+            code, trans, _ = routes.handle("GET", "/workbench/runs/transitions", {}, None, b"", None)
             self.assertEqual(code, 200)
             self.assertTrue(trans["ok"])
 

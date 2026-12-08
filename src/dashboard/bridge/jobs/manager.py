@@ -1,4 +1,4 @@
-"""Workbench run manager and its HTTP handlers.
+"""Workbench run manager and what its routes read from a request.
 
 Part of :mod:`src.dashboard.bridge.jobs` (split from one module; the package re-exports every name)."""
 
@@ -27,11 +27,10 @@ from src.core.fsm import (
     verify,
 )
 from src.shared.errors import JobError
+from src.shared.request import Request
 
 from .requests import (
-    _ROUTE_RUN,
     _RUN_ID_RE,
-    JSON_CTYPE,
     RUN_KINDS,
     _atomic_write_json,
     _read_jsonl,
@@ -334,60 +333,43 @@ def _qint(query: dict[str, list[str]], key: str, default: int = 0) -> int:
         raise JobError(f"{key} must be a non-negative integer", 400) from exc
 
 
-def claims(method: str, path: str) -> bool:
-    if path == "/workbench/runs":
-        return method in {"GET", "POST"}
-    if path == "/workbench/runs/transitions":
-        return method == "GET"
-    match = _ROUTE_RUN.fullmatch(path)
-    if match:
-        action = match.group(2)
-        if action == "stop":
-            return method == "POST"
-        return method == "GET"
-    return False
+def list_request(r: Request):
+    raw_kind = r.q("kind").strip()
+    kinds = {k.strip() for k in raw_kind.split(",") if k.strip()} if raw_kind else None
+    return default_manager().list_runs(kinds=kinds, status=r.q("status").strip())
 
 
-def handle(
-    method: str,
-    path: str,
-    query: dict[str, list[str]],
-    body: dict[str, Any] | None,
-    *,
-    manager: WorkbenchRunManager | None = None,
-):
-    mgr = manager or _DEFAULT_MANAGER
-    if path == "/workbench/runs":
-        if method == "GET":
-            raw_kind = (query.get("kind") or [""])[0].strip()
-            kinds = {k.strip() for k in raw_kind.split(",") if k.strip()} if raw_kind else None
-            status = (query.get("status") or [""])[0].strip()
-            return 200, mgr.list_runs(kinds=kinds, status=status), JSON_CTYPE
-        if method == "POST":
-            return 201, mgr.submit(body or {}), JSON_CTYPE
-    if path == "/workbench/runs/transitions" and method == "GET":
-        return 200, mgr.transitions_summary(limit=_qint(query, "limit", 100)), JSON_CTYPE
-    match = _ROUTE_RUN.fullmatch(path)
-    if match:
-        run_id, action = match.groups()
-        if action is None and method == "GET":
-            return (
-                200,
-                mgr.get(
-                    run_id,
-                    since_log=_qint(query, "since_log", 0),
-                    since_metric=_qint(query, "since_metric", 0),
-                    since_checkpoint=_qint(query, "since_checkpoint", 0),
-                    log_limit=_qint(query, "log_limit", 200) or 200,
-                ),
-                JSON_CTYPE,
-            )
-        if action == "logs" and method == "GET":
-            return 200, mgr.logs(run_id, since=_qint(query, "since", 0), limit=_qint(query, "limit", 200) or 200), JSON_CTYPE
-        if action == "metrics" and method == "GET":
-            return 200, mgr.metrics(run_id, since=_qint(query, "since", 0), limit=_qint(query, "limit", 500) or 500), JSON_CTYPE
-        if action == "checkpoints" and method == "GET":
-            return 200, mgr.checkpoints(run_id, since=_qint(query, "since", 0)), JSON_CTYPE
-        if action == "stop" and method == "POST":
-            return 200, mgr.stop(run_id), JSON_CTYPE
-    return None
+def submit_request(r: Request):
+    return default_manager().submit(r.body)
+
+
+def transitions_request(r: Request):
+    return default_manager().transitions_summary(limit=_qint(r.query, "limit", 100))
+
+
+def get_request(r: Request):
+    return default_manager().get(
+        r.args[0],
+        since_log=_qint(r.query, "since_log", 0),
+        since_metric=_qint(r.query, "since_metric", 0),
+        since_checkpoint=_qint(r.query, "since_checkpoint", 0),
+        log_limit=_qint(r.query, "log_limit", 200) or 200,
+    )
+
+
+def logs_request(r: Request):
+    return default_manager().logs(r.args[0], since=_qint(r.query, "since", 0),
+                                  limit=_qint(r.query, "limit", 200) or 200)
+
+
+def metrics_request(r: Request):
+    return default_manager().metrics(r.args[0], since=_qint(r.query, "since", 0),
+                                     limit=_qint(r.query, "limit", 500) or 500)
+
+
+def checkpoints_request(r: Request):
+    return default_manager().checkpoints(r.args[0], since=_qint(r.query, "since", 0))
+
+
+def stop_request(r: Request):
+    return default_manager().stop(r.args[0])

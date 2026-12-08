@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 
 from src.dashboard.lore import open_questions as lore_open_questions
-from src.dashboard import api
+from src.server import routes
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -331,14 +331,14 @@ class LiveRepoTests(unittest.TestCase):
                 self.assertIsNotNone(question["age"], question["quote"])
 
     def test_route_claims_and_formats(self):
-        self.assertTrue(api.claims("GET", "/lore/open-questions"))
-        self.assertFalse(api.claims("POST", "/lore/open-questions"))
-        status, body, ctype = api.handle(
+        self.assertTrue(routes.claims("GET", "/lore/open-questions"))
+        self.assertFalse(routes.claims("POST", "/lore/open-questions"))
+        status, body, ctype = routes.handle(
             "GET", "/lore/open-questions", {}, None, b"", None)
         self.assertEqual(status, 200)
         self.assertIn("text/markdown", ctype)
         self.assertIn("# Lore open questions", body)
-        status, body, ctype = api.handle(
+        status, body, ctype = routes.handle(
             "GET", "/lore/open-questions", {"format": ["json"]}, None, b"", None)
         self.assertEqual(status, 200)
         self.assertIn("application/json", ctype)

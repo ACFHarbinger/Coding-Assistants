@@ -152,14 +152,14 @@ class NoteTaskTests(unittest.TestCase):
             tasks.create("t", "d", created_by="claude", markdown="```ask\nnope\n```")
 
     def test_api_create_and_answer(self) -> None:
-        from src.dashboard import api
+        from src.server import routes
 
-        self.assertTrue(api.claims("PUT", "/tasks/" + "a" * 32 + "/answers"))
-        status, task, _ = api.handle(
+        self.assertTrue(routes.claims("PUT", "/tasks/" + "a" * 32 + "/answers"))
+        status, task, _ = routes.handle(
             "POST", "/tasks", {}, {"title": "Plan", "description": "d", "created_by": "claude", "markdown": NOTE}, b"", None
         )
         self.assertEqual(status, 201)
-        status, row, _ = api.handle(
+        status, row, _ = routes.handle(
             "PUT",
             f"/tasks/{task['id']}/answers",
             {},
@@ -170,7 +170,7 @@ class NoteTaskTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(row["answers"]["values"]["route"]["choice"], "Warp")
         with self.assertRaises(JobError):
-            api.handle("PUT", f"/tasks/{task['id']}/answers", {}, {"answers": {}, "submit": True}, b"", None)
+            routes.handle("PUT", f"/tasks/{task['id']}/answers", {}, {"answers": {}, "submit": True}, b"", None)
 
     def test_markdown_over_the_limit_rejected(self) -> None:
         with self.assertRaises(JobError):
@@ -185,13 +185,13 @@ class NoteTaskTests(unittest.TestCase):
         self.assertEqual(saved["answers"]["values"]["route"]["choice"], "Warp")
 
     def test_answers_to_unknown_task_is_404(self) -> None:
-        from src.dashboard import api
+        from src.server import routes
 
         with self.assertRaises(JobError) as ctx:
             tasks.save_answers("f" * 32, {})
         self.assertEqual(ctx.exception.status, 404)
         with self.assertRaises(JobError) as ctx:
-            api.handle("PUT", f"/tasks/{'f' * 32}/answers", {}, {"answers": {}}, b"", None)
+            routes.handle("PUT", f"/tasks/{'f' * 32}/answers", {}, {"answers": {}}, b"", None)
         self.assertEqual(ctx.exception.status, 404)
 
     def test_cli_add_and_answers(self) -> None:

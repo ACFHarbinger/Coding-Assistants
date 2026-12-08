@@ -17,17 +17,11 @@ from src.shared.errors import JobError
 METRICS = rr.METRICS
 _SHEET = re.compile(r"^sheet[A-Za-z0-9_.-]{0,96}\.(?:jpg|jpeg|png|webp)$")
 _CONTENT = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
-_JSON = "application/json; charset=utf-8"
 _SPLITS = ("dev", "eval")
 
 
 def _finite(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
-
-
-def _q(query: dict[str, list[str]], key: str, default: str = "") -> str:
-    raw = (query.get(key) or [default])[0]
-    return raw if isinstance(raw, str) else default
 
 
 def _metric(name: str) -> str:
@@ -188,29 +182,3 @@ def sheet_bytes(run: str, file: str) -> tuple[bytes, str]:
     except OSError as exc:
         raise JobError("no sheet", 404) from exc
     return data, _CONTENT.get(path.suffix.lower(), "application/octet-stream")
-
-
-def claims(method: str, path: str) -> bool:
-    if method != "GET":
-        return False
-    if path in {"/bench-review/runs", "/bench-review/trends", "/bench-review/deltas", "/bench-review/sheets"}:
-        return True
-    return path == "/bench-review/sheet"
-
-
-def handle(method: str, path: str, query: dict[str, list[str]], body: dict | None):
-    del body
-    if method != "GET":
-        return None
-    if path == "/bench-review/runs":
-        return 200, list_runs(), _JSON
-    if path == "/bench-review/trends":
-        return 200, trends(_q(query, "metric", "composite_score"), _q(query, "split", "both")), _JSON
-    if path == "/bench-review/deltas":
-        return 200, deltas(_q(query, "run"), _q(query, "base"), _q(query, "split", "both")), _JSON
-    if path == "/bench-review/sheets":
-        return 200, sheets(_q(query, "run")), _JSON
-    if path == "/bench-review/sheet":
-        data, ctype = sheet_bytes(_q(query, "run"), _q(query, "file"))
-        return 200, data, ctype
-    return None

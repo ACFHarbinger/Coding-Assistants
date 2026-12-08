@@ -19,6 +19,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 _REPO = Path(__file__).resolve().parents[2]
 if str(_REPO) not in sys.path:
@@ -29,6 +30,7 @@ from pipeline.src.core.contracts.component import COMPONENT_SCHEMA
 from src.dashboard.bench import analytics as bench_analytics
 from src.dashboard.bridge import jobs as workbench_runs
 from src.dashboard.research import hpo_studies
+from src.server import routes
 
 
 def _optimizer() -> dict:
@@ -186,9 +188,10 @@ class WorkbenchDryRunE2ETests(unittest.TestCase):
         spec = _export(self.component, run_name=run_name, iterations=iterations)
         payload = {**spec, "dry_run": True, "gpu": False, "agent": "cursor"}
         manager = workbench_runs.WorkbenchRunManager(root=self.root / "workbench", bus_audit=False)
-        status, body, _ctype = workbench_runs.handle(
-            "POST", "/workbench/runs", {}, payload, manager=manager
-        )
+        with patch.object(workbench_runs.manager, "_DEFAULT_MANAGER", manager):
+            status, body, _ctype = routes.handle(
+                "POST", "/workbench/runs", {}, payload, b"", None
+            )
         self.assertEqual(status, 201)
         finished = manager.wait(body["id"], timeout=120)
         self.assertEqual(finished["status"], "done", finished.get("error"))

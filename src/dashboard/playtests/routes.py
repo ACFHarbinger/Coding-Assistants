@@ -1,8 +1,8 @@
-"""Playtests tab routes under ``/playtests/`` (dispatched from ``dashboard/api.py``).
+"""Playtests tab: the parts of ``/playtests/`` that are more than a store call.
 
-Every route is overseer-only, reads included (``server/handler.py``). Raw-body uploads and the
-Range-served media GET are handled by the server through ``match_upload``/``upload``/``media_file``
-because they stream; everything else is JSON through ``claims``/``handle``.
+``src/server/routes.py`` lists the routes; every one is overseer-only, reads included.
+Raw-body uploads and the Range-served media GET are answered by the server through
+``match_upload``/``upload``/``media_file`` because they stream.
 """
 
 from __future__ import annotations
@@ -12,16 +12,14 @@ from pathlib import Path
 
 from src.dashboard.playtests import store
 from src.shared.errors import JobError
+from src.shared.request import Request
 
 JSON = "application/json; charset=utf-8"
 _ID = r"([0-9a-f]{32})"
 _IT = r"([0-9a-f]{12})"
-_SESSION = re.compile(rf"^/playtests/sessions/{_ID}$")
 _MEDIA_ADD = re.compile(rf"^/playtests/sessions/{_ID}/media$")
 _MEDIA = re.compile(rf"^/playtests/sessions/{_ID}/media/{_IT}$")
 _TELE_ADD = re.compile(rf"^/playtests/sessions/{_ID}/telemetry$")
-_TELE_SUMMARY = re.compile(rf"^/playtests/sessions/{_ID}/telemetry/{_IT}/summary$")
-_TELE = re.compile(rf"^/playtests/sessions/{_ID}/telemetry/{_IT}$")
 
 
 def _q(query: dict[str, list[str]], key: str) -> str:
@@ -69,63 +67,12 @@ def upload(kind: str, session_id: str, tmp_path: Path, headers) -> tuple[int, di
         Path(tmp_path).unlink(missing_ok=True)
 
 
-def claims(method: str, path: str) -> bool:
-    if path in {"/playtests/sessions"}:
-        return method in {"GET", "POST"}
-    if path in {"/playtests/telemetry/candidates", "/playtests/compare"}:
-        return method == "GET"
-    if path == "/playtests/reindex":
-        return method == "POST"
-    if _SESSION.fullmatch(path):
-        return method in {"GET", "PATCH", "DELETE"}
-    if _MEDIA.fullmatch(path):
-        return method in {"PATCH", "DELETE"}  # GET is the ranged file, served by the server
-    if _TELE_ADD.fullmatch(path):
-        return method == "POST"  # JSON {"auto": true}; raw uploads are intercepted by the server
-    if _TELE_SUMMARY.fullmatch(path):
-        return method == "GET"
-    if _TELE.fullmatch(path):
-        return method == "DELETE"
-    return False
+def add_telemetry_auto(r: Request):
+    """JSON ``{"auto": true}`` on the telemetry route; the server streams raw uploads itself."""
+    if not r.body.get("auto"):
+        raise JobError('send the .jsonl bytes as the raw body, or JSON {"auto": true}')
+    return store.add_telemetry(r.args[0], None, None, auto=True)
 
 
-def handle(method: str, path: str, query: dict[str, list[str]], body: dict | None):
-    if path == "/playtests/sessions":
-        if method == "GET":
-            return 200, store.list_sessions(query), JSON
-        if method == "POST":
-            return 201, store.create_session(body or {}), JSON
-    if path == "/playtests/telemetry/candidates" and method == "GET":
-        return 200, store.telemetry_candidates(), JSON
-    if path == "/playtests/compare" and method == "GET":
-        return 200, store.compare(_q(query, "group") or "build", _q(query, "metric") or "avg"), JSON
-    if path == "/playtests/reindex" and method == "POST":
-        return 200, store.reindex(), JSON
-    found = _SESSION.fullmatch(path)
-    if found:
-        sid = found.group(1)
-        if method == "GET":
-            return 200, store.get_session(sid), JSON
-        if method == "PATCH":
-            return 200, store.update_session(sid, body or {}), JSON
-        if method == "DELETE":
-            return 200, store.delete_session(sid), JSON
-    found = _MEDIA.fullmatch(path)
-    if found:
-        sid, mid = found.groups()
-        if method == "PATCH":
-            return 200, store.patch_media(sid, mid, body or {}), JSON
-        if method == "DELETE":
-            return 200, store.delete_media(sid, mid), JSON
-    found = _TELE_ADD.fullmatch(path)
-    if found and method == "POST":
-        if not (body or {}).get("auto"):
-            raise JobError('send the .jsonl bytes as the raw body, or JSON {"auto": true}')
-        return 201, store.add_telemetry(found.group(1), None, None, auto=True), JSON
-    found = _TELE_SUMMARY.fullmatch(path)
-    if found and method == "GET":
-        return 200, store.telemetry_summary(*found.groups()), JSON
-    found = _TELE.fullmatch(path)
-    if found and method == "DELETE":
-        return 200, store.delete_telemetry(*found.groups()), JSON
-    return None
+def compare(r: Request):
+    return store.compare(r.q("group") or "build", r.q("metric") or "avg")

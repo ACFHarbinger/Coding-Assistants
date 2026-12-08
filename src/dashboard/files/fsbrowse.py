@@ -1,8 +1,7 @@
 """Overseer-only, read-only server-side file browser for the dashboard pickers.
 
-Lists names, sizes and mtimes only; never file contents. Routes (claimed in
-dashboard/api.py, overseer-gated in server/handler.py): ``GET /fs/roots`` and
-``GET /fs/list``.
+Lists names, sizes and mtimes only; never file contents. Routes (listed in
+server/routes.py as overseer reads): ``GET /fs/roots`` and ``GET /fs/list``.
 """
 
 from __future__ import annotations

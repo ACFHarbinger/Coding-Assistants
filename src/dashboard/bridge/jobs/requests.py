@@ -28,10 +28,6 @@ _NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
 _AGENT_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 _KV_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_.-]*)=([^\s]+)")
 
-_ROUTE_RUN = re.compile(
-    r"^/workbench/runs/([a-f0-9]{12,32})(?:/(logs|metrics|checkpoints|stop))?$"
-)
-
 _METRIC_KEYS = frozenset({
     "loss", "val_loss", "train_loss", "objective", "best_objective",
     "score", "composite", "composite_score", "accuracy", "lr", "grad_norm",

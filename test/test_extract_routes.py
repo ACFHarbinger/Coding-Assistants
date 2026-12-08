@@ -25,9 +25,8 @@ from pathlib import Path
 from unittest import mock
 
 from src import REPO_ROOT
-from src.dashboard import api as dashboard_api
 from src.dashboard.review import extract as extract_dashboard
-from src.server import serve
+from src.server import routes, serve
 from src.server.accounts import bootstrap_overseer, save_account
 from src.shared.errors import JobError
 from src.supervise.store import KINDS, JobStore
@@ -153,9 +152,9 @@ class ExtractRouteTests(unittest.TestCase):
             400,
         )
         # Claims gate: the routes are claimed by the dashboard API.
-        self.assertTrue(dashboard_api.claims("POST", "/extract/probe"))
-        self.assertTrue(dashboard_api.claims("GET", "/extract/runs/" + "a" * 32 + "/frames"))
-        self.assertFalse(dashboard_api.claims("GET", "/extract/probe"))
+        self.assertTrue(routes.claims("POST", "/extract/probe"))
+        self.assertTrue(routes.claims("GET", "/extract/runs/" + "a" * 32 + "/frames"))
+        self.assertFalse(routes.claims("GET", "/extract/probe"))
 
     def test_probe_route_runs_cli_subprocess(self):
         if not shutil.which("ffmpeg"):

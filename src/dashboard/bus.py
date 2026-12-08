@@ -17,7 +17,6 @@ from common.paths import repo_root
 
 from src.shared.errors import JobError
 
-JSON = "application/json; charset=utf-8"
 REPO_ROOT = repo_root()
 _PARSER_PATH = REPO_ROOT / "ci" / "agent" / "bus_parse.py"
 _MODULE = "rp_bus_parse"
@@ -55,18 +54,6 @@ def claims_report(now: datetime | None = None) -> dict:
         "now": result["now"],
         "stale_after_minutes": result["stale_after_minutes"],
     }
-
-
-def claims(method: str, path: str) -> bool:
-    return method == "GET" and path in {"/bus/claims", "/bus/feed"}
-
-
-def handle(method: str, path: str) -> tuple[int, dict, str]:
-    if not claims(method, path):
-        raise JobError("not found", 404)
-    if path == "/bus/feed":
-        return 200, feed(), JSON
-    return 200, claims_report(), JSON
 
 
 FEED_LIMIT = 40

@@ -19,9 +19,8 @@ from pathlib import Path
 from unittest import mock
 
 from src import REPO_ROOT
-from src.dashboard import api as dashboard_api
 from src.dashboard.review import extract as extract_dashboard
-from src.server import serve
+from src.server import routes, serve
 from src.server.accounts import bootstrap_overseer, save_account
 from src.supervise.store import JobStore
 from src.supervise.supervisor import Supervisor
@@ -135,10 +134,10 @@ class StitchWorkspaceTests(unittest.TestCase):
         self.assertEqual(self.ws(out, token=self.partner)[0], 403)
         for path in ("/stitch/adjustments", "/stitch/rerun"):
             self.assertEqual(self.call("POST", path, {}, token=self.partner)[0], 403, path)
-        self.assertTrue(dashboard_api.claims("GET", "/stitch/workspace"))
-        self.assertTrue(dashboard_api.claims("POST", "/stitch/adjustments"))
-        self.assertTrue(dashboard_api.claims("POST", "/stitch/rerun"))
-        self.assertFalse(dashboard_api.claims("GET", "/stitch/rerun"))
+        self.assertTrue(routes.claims("GET", "/stitch/workspace"))
+        self.assertTrue(routes.claims("POST", "/stitch/adjustments"))
+        self.assertTrue(routes.claims("POST", "/stitch/rerun"))
+        self.assertFalse(routes.claims("GET", "/stitch/rerun"))
 
     # -- path rules ----------------------------------------------------------
 

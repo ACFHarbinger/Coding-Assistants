@@ -9,10 +9,10 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src.dashboard.api import claims
 from src.dashboard.research.runs import t1_batch
 from src.server import serve
 from src.server.accounts import bootstrap_overseer, save_account
+from src.server.routes import claims
 from src.shared.errors import JobError
 
 

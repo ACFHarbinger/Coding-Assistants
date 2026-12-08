@@ -25,6 +25,13 @@ def dispatch_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def dispatch_routes(args: argparse.Namespace) -> int:
+    from src.server.routes import format_table
+
+    print(format_table())
+    return 0
+
+
 def dispatch_jobs(args: argparse.Namespace) -> int:
     from src.supervise.store import JobStore
 
@@ -131,6 +138,7 @@ def dispatch_meta(args: argparse.Namespace) -> int:
 
 COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
     "serve": dispatch_serve,
+    "routes": dispatch_routes,
     "jobs": dispatch_jobs,
     "stats": dispatch_stats,
     "economy": dispatch_economy,

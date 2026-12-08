@@ -27,6 +27,7 @@ def build_studio_parser(prog: str = "python -m src.main") -> argparse.ArgumentPa
     serve.add_argument("--session-kind", choices=("loopback", "ssh-forwarded"),
                        default="loopback")
     sub.add_parser("jobs", help="List persisted pipeline jobs")
+    sub.add_parser("routes", help="Print the HTTP route table and who may call each route")
     sub.add_parser("stats", help="Print the current telemetry report")
     sub.add_parser("economy", help="Print the local monetization ledger")
     sub.add_parser("networks", help="Print LoRA, LoHa, LoKr, and DoRA plans")

@@ -1,17 +1,19 @@
 """Synthetic Markdown checks and strict baseline behavior for #306."""
 
+import json
+import subprocess
+import unittest
 from contextlib import redirect_stdout
 from io import StringIO
-import json
 from pathlib import Path
-import subprocess
 from tempfile import TemporaryDirectory
-import unittest
 from unittest.mock import patch
 
-from src.dashboard import api
-from src.dashboard.files import docs_links
 from src import main
+from src.dashboard.api import lore
+from src.dashboard.files import docs_links
+from src.server import routes
+from src.shared.errors import JobError
 
 
 class DocsLinkTests(unittest.TestCase):
@@ -133,11 +135,11 @@ class DocsLinkTests(unittest.TestCase):
         self.write("docs/README.md", "# Overview\n")
 
         def get(query):
-            return api.handle("GET", "/lore/docs-links", query, None, b"", None)
+            return routes.handle("GET", "/lore/docs-links", query, None, b"", None)
 
-        with patch.object(api.dispatch, "repo_root", return_value=self.repo):
-            self.assertTrue(api.claims("GET", "/lore/docs-links"))
-            self.assertFalse(api.claims("POST", "/lore/docs-links"))
+        with patch.object(lore, "repo_root", return_value=self.repo):
+            self.assertTrue(routes.claims("GET", "/lore/docs-links"))
+            self.assertFalse(routes.claims("POST", "/lore/docs-links"))
             status, result, content_type = get({})
             self.assertEqual((status, content_type), (200, "application/json; charset=utf-8"))
             self.assertEqual(result["counts"]["documents"], 3)
@@ -148,7 +150,7 @@ class DocsLinkTests(unittest.TestCase):
                 self.assertEqual({f["source"] for f in result["findings"]},
                                  {f"docs/{scope}/notes.md", "docs/archive/notes.md"})
             for query in ({"scope": ["typo"]}, {"include_archive": ["yes"]}):
-                with self.assertRaises(api.JobError) as error:
+                with self.assertRaises(JobError) as error:
                     get(query)
                 self.assertEqual(error.exception.status, 400)
 
@@ -158,8 +160,8 @@ class DocsLinkTests(unittest.TestCase):
                    "[Missing](missing.md#anchor)\n[Empty](../empty.md#section)\n")
         self.write("docs/target.md", "# Combat Tactics\n## Map Navigation\n")
         self.write("docs/empty.md", "No headings here.\n")
-        with patch.object(api.dispatch, "repo_root", return_value=self.repo):
-            code, report, _ = api.handle(
+        with patch.object(lore, "repo_root", return_value=self.repo):
+            code, report, _ = routes.handle(
                 "GET", "/lore/docs-links", {"scope": ["design"]}, None, b"", None)
         self.assertEqual(code, 200)
         self.assertEqual([(f["kind"], f["suggestion"]) for f in report["findings"]], [

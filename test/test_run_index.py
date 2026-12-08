@@ -11,9 +11,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.dashboard.bench import api as bench_api
 from src.dashboard.bench import run_index
 from src.dashboard.bench import runs as bench_runs
+from src.server import routes
 from src.shared.errors import JobError
 
 
@@ -99,26 +99,26 @@ class IndexTests(IndexEnv):
 
 class RouteTests(IndexEnv):
     def test_index_routes(self):
-        self.assertTrue(bench_api.claims("GET", "/research/bench/index"))
-        self.assertTrue(bench_api.claims("POST", "/research/bench/index/rebuild"))
-        self.assertTrue(bench_api.claims("GET", "/research/bench/index/_child"))
-        self.assertFalse(bench_api.claims("POST", "/research/bench/index"))
-        status, body, _ = bench_api.handle("GET", "/research/bench/index", {}, None)
+        self.assertTrue(routes.claims("GET", "/research/bench/index"))
+        self.assertTrue(routes.claims("POST", "/research/bench/index/rebuild"))
+        self.assertTrue(routes.claims("GET", "/research/bench/index/_child"))
+        self.assertFalse(routes.claims("POST", "/research/bench/index"))
+        status, body, _ = routes.handle("GET", "/research/bench/index", {}, None, b"", None)
         self.assertEqual(status, 200)
         self.assertEqual(body["summary"]["runs"], 2)
-        status, body, _ = bench_api.handle("GET", "/research/bench/index/_child", {}, None)
+        status, body, _ = routes.handle("GET", "/research/bench/index/_child", {}, None, b"", None)
         self.assertEqual(status, 200)
         self.assertEqual(body["run"]["name"], "_child")
         self.assertIsNotNone(body["config_diff"])
 
     def test_blind_routes_pre_reveal_409(self):
-        self.assertTrue(bench_api.claims("GET", "/research/bench/blind/verdicts"))
-        self.assertTrue(bench_api.claims("GET", "/research/bench/blind/leaderboard"))
-        status, body, _ = bench_api.handle("GET", "/research/bench/blind/verdicts", {}, None)
+        self.assertTrue(routes.claims("GET", "/research/bench/blind/verdicts"))
+        self.assertTrue(routes.claims("GET", "/research/bench/blind/leaderboard"))
+        status, body, _ = routes.handle("GET", "/research/bench/blind/verdicts", {}, None, b"", None)
         self.assertEqual(status, 200)
         self.assertEqual(body["files"], 0)  # empty tmp data root
         with self.assertRaises(JobError):
-            bench_api.handle("GET", "/research/bench/blind/leaderboard", {"pack": ["demo"]}, None)
+            routes.handle("GET", "/research/bench/blind/leaderboard", {"pack": ["demo"]}, None, b"", None)
 
 
 if __name__ == "__main__":

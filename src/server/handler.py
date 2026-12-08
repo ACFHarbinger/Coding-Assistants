@@ -24,9 +24,7 @@ from src.artlab.jobs import (
 )
 from src.artlab.presets import describe_presets
 from src.artlab.settings_routes import handle as settings_handle
-from src.dashboard.api import claims as dashboard_claims
-from src.dashboard.api import handle as dashboard_handle
-from src.dashboard.api import query_map
+from src.server import routes
 from src.server.accounts import (
     accounts_initialized,
     audit,
@@ -36,6 +34,7 @@ from src.server.accounts import (
     save_account,
 )
 from src.shared.errors import JobError
+from src.shared.request import query_map
 from src.supervise.catalog_routes import handle as catalog_handle
 from src.supervise.store import CONFIRM_KINDS, KIND_ALIASES, OVERSEER_KINDS
 from src.supervise.training_routes import handle as training_handle
@@ -123,10 +122,10 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                     authorization = f"Bearer {token}" if token else ""
             self.account = ({"name": "preview-url", "role": "overseer"} if signed
                             else authenticate(authorization))
-            if is_read and (preview_file or path.startswith(("/extract/", "/fs/"))):
-                require_role(self.account)  # overseer-only reads (no audit: Range requests are chatty)
-            privileged = self._overseer_route(method, path)
-            if privileged:
+            # Who may call what is server/routes.py. Reads are not audited: Range requests are chatty.
+            if routes.overseer_read(method, path):
+                require_role(self.account)
+            if routes.overseer_route(method, path):
                 self.privileged_action = f"{method} {path}"
                 require_role(self.account)
                 # Record the attempt before any privileged side effect.
@@ -173,7 +172,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 from src.dashboard.review import extract as extract_dashboard
                 self._send(201, extract_dashboard.export_job(self._read_json(), self.server.supervisor))
                 return
-            if dashboard_claims(method, path):
+            if routes.claims(method, path):
                 query = query_map(parsed.query)
                 image_name = self.headers.get("X-Image-Name")
                 raw = b""
@@ -183,7 +182,7 @@ class ArtLabHandler(BaseHTTPRequestHandler):
                 elif method in {"POST", "PUT", "PATCH"}:
                     limit = _ANNOTATIONS_LIMIT if (method == "PUT" and path.startswith("/research/bench/runs/") and path.endswith("/annotations")) else _JSON_LIMIT
                     body = self._read_json(limit)
-                dashboard = dashboard_handle(method, path, query, body, raw, image_name)
+                dashboard = routes.handle(method, path, query, body, raw, image_name)
                 if dashboard is None:
                     raise JobError("not found", 404)
                 if path == "/overview" and isinstance(dashboard[1], dict):
@@ -248,7 +247,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         kind, session_id = upload
         playtests_store.get_session(session_id)  # 404 before reading any body
         if kind == "telemetry" and self.headers.get("Content-Type", "").lower().startswith("application/json"):
-            status, payload, ctype = playtests.handle(method, path, query, self._read_json())
+            status, payload, ctype = routes.handle(
+                method, path, query, self._read_json(), b"", None)
             self._send(status, payload, ctype)
             return True
         limit = playtests.upload_limit(kind)
@@ -326,32 +326,6 @@ class ArtLabHandler(BaseHTTPRequestHandler):
         return {"kind": getattr(self.server, "session_kind", "loopback"),
                 "account": self.account,
                 "accounts_initialized": accounts_initialized()}
-
-    @staticmethod
-    def _overseer_route(method: str, path: str) -> bool:
-        if path in {"/stitch/workspace", "/stitch/adjustments", "/stitch/rerun"}:
-            return True  # overseer-only: reads and writes pipeline output sidecars
-        if path == "/playtests" or path.startswith("/playtests/"):
-            return True  # overseer-only for every method: playtest media may be adult content
-        if path == "/bus/claims":
-            return True  # overseer-only: agent bus claims name agents and files
-        if path.startswith("/research/bench/"):
-            return True  # overseer-only: reads and writes benchmark/training runs & OG frames
-        if path.startswith("/blind4/"):
-            return True  # overseer-only: pick sheets, images, queue, progress and picks
-        if path == "/research/runs/t1-batch" or path == "/research/runs/t1-batch/undo":
-            return True  # overseer-only: preview or write a shot+seed T1 batch
-        if path.startswith("/research/viz/"):
-            return True  # overseer-only: aggregates bus agents/paths, playtest scores and bench runs
-        if path == "/accounts" or path.startswith("/accounts/"):
-            return True
-        if method not in {"POST", "PUT", "PATCH", "DELETE"}:
-            return False
-        return (path in {"/filters", "/settings", "/sources", "/training", "/comfy", "/worktree", "/tasks", "/tasks/read"}
-                or path.startswith(("/filters/", "/settings/", "/sources/", "/training/", "/comfy/", "/tasks/", "/research/"))  # round 11l: journal appends, T1 checks, run launches
-                or path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview",
-                            "/extract/still", "/extract/export-job", "/extract/delete"}  # #202: overseer-only
-                or path.endswith(("/promote", "/adult-confirm")))
 
     def _admin(self, method: str, path: str) -> bool:
         if path == "/accounts":

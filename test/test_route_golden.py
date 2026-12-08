@@ -18,10 +18,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from src.dashboard.api import claims
 from src.server import ArtLabHandler
-
-overseer_route = ArtLabHandler._overseer_route
+from src.server.routes import claims, overseer_route
 
 METHODS = ("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE")
 GATE_METHODS = ("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE")  # the ones that reach _dispatch

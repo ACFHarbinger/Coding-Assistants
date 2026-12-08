@@ -7,9 +7,10 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from src.dashboard import api
 from src.dashboard import bus as agent_bus
 from src.dashboard.research import dataset_stats, gpu_usage
+from src.server import routes
+from src.shared.errors import JobError
 
 BUS = """# AGENT_BUS
 
@@ -51,17 +52,17 @@ class _FakeSlots:
 
 
 def test_routes_are_get_only() -> None:
-    assert api.claims("GET", "/research/gpu-usage") is True
-    assert api.claims("GET", "/research/datasets") is True
-    assert api.claims("GET", "/bus/feed") is True
+    assert routes.claims("GET", "/research/gpu-usage") is True
+    assert routes.claims("GET", "/research/datasets") is True
+    assert routes.claims("GET", "/bus/feed") is True
     for method, path in (("POST", "/research/gpu-usage"), ("PUT", "/research/datasets"),
                          ("POST", "/research/gpu-usage/x"), ("GET", "/research/gpu-usage/x"),
                          ("POST", "/bus/feed"), ("GET", "/bus/feed/x")):
-        assert api.claims(method, path) is False, (method, path)
+        assert routes.claims(method, path) is False, (method, path)
 
 
 def test_handle_serves_gpu_usage(monkeypatch: pytest.MonkeyPatch) -> None:
-    status, payload, ctype = api.handle("GET", "/research/gpu-usage", {}, None, b"", None)
+    status, payload, ctype = routes.handle("GET", "/research/gpu-usage", {}, None, b"", None)
     assert status == 200 and ctype.startswith("application/json")
     assert isinstance(payload.get("slots"), list)  # real helper or [] on a machine without ComfyUI
 
@@ -88,7 +89,7 @@ def test_gpu_usage_helper_errors_are_job_errors(monkeypatch: pytest.MonkeyPatch)
         def status(self):
             raise RuntimeError("nvidia-smi vanished")
 
-    with pytest.raises(api.JobError):
+    with pytest.raises(JobError):
         gpu_usage.report(module=Broken())
 
 
@@ -140,7 +141,7 @@ def test_bus_feed_events_and_claims(bus_file: Path) -> None:
 
 
 def test_bus_feed_limit_validation(bus_file: Path) -> None:
-    with pytest.raises(api.JobError):
+    with pytest.raises(JobError):
         agent_bus.feed(limit="not-a-number")
     assert len(agent_bus.feed(limit=0)["events"]) == 1  # clamped to >= 1
     assert len(agent_bus.feed(limit=999)["events"]) == 2  # clamped to the posts that exist
@@ -148,6 +149,6 @@ def test_bus_feed_limit_validation(bus_file: Path) -> None:
 
 def test_dataset_route_handle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ROGUE_PLAY_DATA", str(tmp_path))
-    status, payload, ctype = api.handle("GET", "/research/datasets", {}, None, b"", None)
+    status, payload, ctype = routes.handle("GET", "/research/datasets", {}, None, b"", None)
     assert status == 200 and ctype.startswith("application/json")
     assert payload["datasets"] == []

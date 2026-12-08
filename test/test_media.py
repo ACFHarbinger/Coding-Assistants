@@ -11,9 +11,8 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src.dashboard import api
 from src.dashboard.review import media
-from src.server import serve
+from src.server import routes, serve
 from src.server.accounts import bootstrap_overseer
 from src.shared.errors import JobError
 
@@ -85,13 +84,13 @@ class MediaTests(unittest.TestCase):
             media.list_dir("nope", "")
 
     def test_media_worktree_listing_alias(self):
-        self.assertEqual(api.media_worktree_path("/media/art-lab"), "art-lab")
-        self.assertIsNone(api.media_worktree_path("/media/list"))
-        self.assertIsNone(api.media_worktree_path("/media/file"))
-        self.assertIsNone(api.media_worktree_path("/media/meta"))
-        self.assertTrue(api.claims("GET", "/media/art-lab"))
-        self.assertTrue(api.claims("GET", "/media/list"))
-        status, body, ctype = api.handle(
+        row, args = routes.find("GET", "/media/art-lab")
+        self.assertEqual((row.path, args), ("/media/{worktree}", ("art-lab",)))
+        for reserved in ("/media/list", "/media/file", "/media/meta"):
+            self.assertEqual(routes.find("GET", reserved)[0].path, reserved)
+        self.assertTrue(routes.claims("GET", "/media/art-lab"))
+        self.assertTrue(routes.claims("GET", "/media/list"))
+        status, body, ctype = routes.handle(
             "GET", "/media/art-lab",
             {"root": ["models"], "dir": ["layered-gt-w1/adult_f_tpose"], "worktree": ["art-lab"]},
             None, b"", None,

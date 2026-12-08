@@ -1,12 +1,12 @@
-"""Playtests route table and dispatch (api.claims / api.handle), no HTTP."""
+"""Playtests routes and dispatch (routes.claims / routes.handle), no HTTP."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
-from src.dashboard import api
 from src.dashboard.playtests import routes as playtests
+from src.server import routes
 from src.shared.errors import JobError
 
 S = "a" * 32
@@ -38,12 +38,12 @@ NOT_CLAIMED = [
 
 @pytest.mark.parametrize(("method", "path"), CLAIMED)
 def test_claimed(method: str, path: str) -> None:
-    assert api.claims(method, path) is True
+    assert routes.claims(method, path) is True
 
 
 @pytest.mark.parametrize(("method", "path"), NOT_CLAIMED)
 def test_not_claimed(method: str, path: str) -> None:
-    assert api.claims(method, path) is False
+    assert routes.claims(method, path) is False
 
 
 def test_is_playtests_prefix() -> None:
@@ -64,31 +64,27 @@ def test_upload_and_media_matchers() -> None:
 
 
 def test_handle_round_trip_through_api() -> None:
-    status, created, ctype = api.handle("POST", "/playtests/sessions", {}, {"tester": "t1", "scores": {"fun": 6}}, b"", None)
+    status, created, ctype = routes.handle("POST", "/playtests/sessions", {}, {"tester": "t1", "scores": {"fun": 6}}, b"", None)
     assert status == 201 and ctype.startswith("application/json")
     sid = created["id"]
-    assert api.handle("GET", "/playtests/sessions", {"tester": ["t1"]}, None, b"", None)[1]["total"] == 1
-    assert api.handle("PATCH", f"/playtests/sessions/{sid}", {}, {"notes": "n"}, b"", None)[1]["notes"] == "n"
-    assert api.handle("GET", "/playtests/compare", {"group": ["prototype"], "metric": ["fun"]}, None, b"", None)[1]["group"] == "prototype"
-    assert api.handle("GET", "/playtests/compare", {}, None, b"", None)[1]["group"] == "build"  # defaults
-    assert api.handle("GET", "/playtests/telemetry/candidates", {}, None, b"", None)[1]["runs"] == []
-    assert api.handle("POST", "/playtests/reindex", {}, None, b"", None)[1] == {"sessions": 1}
-    assert api.handle("DELETE", f"/playtests/sessions/{sid}", {}, None, b"", None)[1] == {"deleted": True}
+    assert routes.handle("GET", "/playtests/sessions", {"tester": ["t1"]}, None, b"", None)[1]["total"] == 1
+    assert routes.handle("PATCH", f"/playtests/sessions/{sid}", {}, {"notes": "n"}, b"", None)[1]["notes"] == "n"
+    assert routes.handle("GET", "/playtests/compare", {"group": ["prototype"], "metric": ["fun"]}, None, b"", None)[1]["group"] == "prototype"
+    assert routes.handle("GET", "/playtests/compare", {}, None, b"", None)[1]["group"] == "build"  # defaults
+    assert routes.handle("GET", "/playtests/telemetry/candidates", {}, None, b"", None)[1]["runs"] == []
+    assert routes.handle("POST", "/playtests/reindex", {}, None, b"", None)[1] == {"sessions": 1}
+    assert routes.handle("DELETE", f"/playtests/sessions/{sid}", {}, None, b"", None)[1] == {"deleted": True}
 
 
 def test_handle_errors() -> None:
-    sid = api.handle("POST", "/playtests/sessions", {}, {}, b"", None)[1]["id"]
+    sid = routes.handle("POST", "/playtests/sessions", {}, {}, b"", None)[1]["id"]
     with pytest.raises(JobError) as exc:
-        api.handle("POST", f"/playtests/sessions/{sid}/telemetry", {}, {}, b"", None)
+        routes.handle("POST", f"/playtests/sessions/{sid}/telemetry", {}, {}, b"", None)
     assert exc.value.status == 400
     with pytest.raises(JobError) as exc:
-        api.handle("GET", f"/playtests/sessions/{S}", {}, None, b"", None)
+        routes.handle("GET", f"/playtests/sessions/{S}", {}, None, b"", None)
     assert exc.value.status == 404
     with pytest.raises(JobError) as exc:
-        api.handle("GET", "/playtests/compare", {"metric": ["zzz"]}, None, b"", None)
+        routes.handle("GET", "/playtests/compare", {"metric": ["zzz"]}, None, b"", None)
     assert exc.value.status == 400
-    assert api.handle("GET", "/playtests/unknown", {}, None, b"", None) is None
-
-
-def test_other_routes_unaffected() -> None:
-    assert not playtests.claims("GET", "/tasks")
+    assert routes.handle("GET", "/playtests/unknown", {}, None, b"", None) is None

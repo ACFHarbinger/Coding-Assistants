@@ -7,9 +7,8 @@ import json
 from pathlib import Path
 
 import pytest
-from src.dashboard import api
 from src.dashboard import bus as agent_bus
-from src.server import serve
+from src.server import routes, serve
 from src.server.accounts import bootstrap_overseer, save_account
 from src.shared.errors import JobError
 
@@ -36,10 +35,10 @@ def bus_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def test_route_is_claimed_only_for_get() -> None:
-    assert api.claims("GET", "/bus/claims") is True
+    assert routes.claims("GET", "/bus/claims") is True
     for method, path in (("POST", "/bus/claims"), ("PUT", "/bus/claims"), ("DELETE", "/bus/claims"),
                          ("GET", "/bus/other"), ("GET", "/bus/claims/x"), ("GET", "/bus")):
-        assert api.claims(method, path) is False, (method, path)
+        assert routes.claims(method, path) is False, (method, path)
 
 
 def test_report_shape_and_content(bus_file: Path) -> None:
@@ -59,12 +58,10 @@ def test_report_shape_and_content(bus_file: Path) -> None:
 
 
 def test_handle_returns_json_and_rejects_other_routes(bus_file: Path) -> None:
-    status, payload, ctype = api.handle("GET", "/bus/claims", {}, None, b"", None)
+    status, payload, ctype = routes.handle("GET", "/bus/claims", {}, None, b"", None)
     assert (status, ctype) == (200, "application/json; charset=utf-8")
     assert len(payload["open_claims"]) == 2
-    with pytest.raises(JobError) as err:
-        api.handle("POST", "/bus/claims", {}, {}, b"", None)
-    assert err.value.status == 404
+    assert routes.handle("POST", "/bus/claims", {}, {}, b"", None) is None
 
 
 def test_missing_bus_is_404(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

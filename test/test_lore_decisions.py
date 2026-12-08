@@ -208,9 +208,9 @@ class DecisionsRouteTests(unittest.TestCase):
             self.assertIn(key, first)
 
     def test_route_is_read_only_get_only(self):
-        from src.dashboard import api
-        self.assertTrue(api.claims("GET", "/lore/decisions"))
-        self.assertFalse(api.claims("POST", "/lore/decisions"))
+        from src.server import routes
+        self.assertTrue(routes.claims("GET", "/lore/decisions"))
+        self.assertFalse(routes.claims("POST", "/lore/decisions"))
 
 
 if __name__ == "__main__":

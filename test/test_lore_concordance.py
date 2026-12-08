@@ -5,7 +5,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from src.dashboard import api
+from src.dashboard.api import lore
+from src.server import routes
 from src.dashboard.lore import concordance as lore_concordance
 
 
@@ -108,10 +109,10 @@ class LoreConcordanceTests(unittest.TestCase):
                           return_value=self.index) as indexed:
             first = lore_concordance.concordance(self.repo, "Grand Arbiter Thalassa")
             self.assertEqual(len(first["entities"][0]["occurrences"]), 1)
-            with patch.object(api.dispatch, "repo_root", return_value=self.repo):
-                self.assertTrue(api.claims("GET", "/lore/concordance"))
-                self.assertFalse(api.claims("POST", "/lore/concordance"))
-                status, report, _ = api.handle(
+            with patch.object(lore, "repo_root", return_value=self.repo):
+                self.assertTrue(routes.claims("GET", "/lore/concordance"))
+                self.assertFalse(routes.claims("POST", "/lore/concordance"))
+                status, report, _ = routes.handle(
                     "GET", "/lore/concordance", {"term": ["THALASSA"]}, None, b"", None)
             self.assertEqual((status, report), (200, first))
             self.assertEqual(indexed.call_count, 1)

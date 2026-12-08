@@ -7,6 +7,7 @@ monetization ledger stay under `$ROGUE_PLAY_DATA`.
 ```bash
 cd control
 PYTHONPATH=. python3 -m src.main serve
+PYTHONPATH=. python3 -m src.main routes   # every route and who may call it
 PYTHONPATH=. python3 -m src.main report
 PYTHONPATH=. python3 -m src.main workflows
 PYTHONPATH=. python3 -m unittest discover -s test -v
@@ -17,7 +18,7 @@ PYTHONPATH=. python3 -m unittest discover -s benchmark -v
 | --- | --- |
 | `src/` | Service source. `python -m src.main` is the CLI. |
 | `src/artlab/` | Review jobs, PNG edit, T0 screen, llama.cpp preset list. |
-| `src/server/` | Loopback HTTP server, request gate, accounts and audit, studio page. |
+| `src/server/` | Loopback HTTP server, request gate, accounts and audit, studio page. `routes.py` is the route table. |
 | `src/shared/` | Request error and checks, record clock, data root. |
 | `src/supervise/` | Pipeline job store, worker supervisor and brokers (the work itself is in `pipeline/`). |
 | `src/dashboard/` | Catalog, ledger, curation, stats, economy, studio, training plans. |

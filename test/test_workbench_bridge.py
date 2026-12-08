@@ -11,14 +11,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.dashboard import api
 from src.dashboard.bench import analytics as bench_analytics
-from src.dashboard.bench import api as bench_api
 from src.dashboard.bench import run_index
 from src.dashboard.bench import training as bench_training
 from src.dashboard.bridge import jobs as wb
 from src.dashboard.bridge import workbench as workbench_bridge
 from src.dashboard.research import hpo_studies
+from src.server import routes
 from src.shared.errors import JobError
 
 REAL_ID = "a" * 16
@@ -93,15 +92,15 @@ class AnalyticsTests(BridgeEnv):
         self.assertFalse(any(p["run"] == f"wb-{DRY_ID}" for p in bench_analytics.analytics()["per_image"]))
 
     def test_routes_and_importance(self) -> None:
-        code, body, _ = bench_api.handle("GET", "/research/bench/analytics", {}, None)
+        code, body, _ = routes.handle("GET", "/research/bench/analytics", {}, None, b"", None)
         self.assertEqual(code, 200)
         self.assertNotIn(f"wb-{DRY_ID}", [r["name"] for r in body["runs"]])
-        _, body, _ = bench_api.handle("GET", "/research/bench/analytics", {"include_dry_runs": ["1"]}, None)
+        _, body, _ = routes.handle("GET", "/research/bench/analytics", {"include_dry_runs": ["1"]}, None, b"", None)
         self.assertIn(f"wb-{DRY_ID}", [r["name"] for r in body["runs"]])
-        _, imp, _ = bench_api.handle("GET", "/research/bench/importance",
-                                     {"include_dry_runs": ["1"], "kind": ["workbench"]}, None)
+        _, imp, _ = routes.handle("GET", "/research/bench/importance",
+                                     {"include_dry_runs": ["1"], "kind": ["workbench"]}, None, b"", None)
         self.assertEqual(imp["runs_considered"], 2)
-        _, imp, _ = bench_api.handle("GET", "/research/bench/importance", {"kind": ["workbench"]}, None)
+        _, imp, _ = routes.handle("GET", "/research/bench/importance", {"kind": ["workbench"]}, None, b"", None)
         self.assertEqual(imp["runs_considered"], 1)
 
     def test_compare_by_exact_name_and_unknown(self) -> None:
@@ -132,7 +131,7 @@ class IndexTests(BridgeEnv):
         self.assertEqual(run_index.summary(True)["runs"], 3)
         detail = run_index.run_detail(f"wb-{DRY_ID}")
         self.assertEqual(detail["run"]["source"], "workbench")
-        _, body, _ = bench_api.handle("GET", "/research/bench/index", {"include_dry_runs": ["yes"]}, None)
+        _, body, _ = routes.handle("GET", "/research/bench/index", {"include_dry_runs": ["yes"]}, None, b"", None)
         self.assertEqual(body["summary"]["runs"], 3)
 
 
@@ -150,7 +149,7 @@ class TrainingTests(BridgeEnv):
         self.assertIn("loss", detail["curves"])
         with self.assertRaises(JobError):
             bench_training.get_training("wb-" + "e" * 16)
-        _, body, _ = bench_api.handle("GET", "/research/bench/training", {"include_dry_runs": ["1"]}, None)
+        _, body, _ = routes.handle("GET", "/research/bench/training", {"include_dry_runs": ["1"]}, None, b"", None)
         self.assertEqual(len(body["runs"]), 2)
 
 
@@ -164,11 +163,11 @@ class HpoTests(BridgeEnv):
         self.assertIn(f"wb-{DRY_ID}", rows)
 
     def test_route_and_detail(self) -> None:
-        _, body, _ = api._hpo("GET", "/hpo/studies", {})
+        _, body, _ = routes.handle("GET", "/hpo/studies", {}, None, b"", None)
         self.assertNotIn(f"wb-{DRY_ID}", [r["name"] for r in body["studies"]])
-        _, body, _ = api._hpo("GET", "/hpo/studies", {"include_dry_runs": ["true"]})
+        _, body, _ = routes.handle("GET", "/hpo/studies", {"include_dry_runs": ["true"]}, None, b"", None)
         self.assertIn(f"wb-{DRY_ID}", [r["name"] for r in body["studies"]])
-        _, doc, _ = api._hpo("GET", f"/hpo/studies/wb-{REAL_ID}", {})
+        _, doc, _ = routes.handle("GET", f"/hpo/studies/wb-{REAL_ID}", {}, None, b"", None)
         self.assertEqual(doc["source"], "workbench")
         self.assertEqual(doc["best"]["objective"], 0.8)
         with self.assertRaises(JobError):

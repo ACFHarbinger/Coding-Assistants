@@ -1,13 +1,13 @@
 """Synthetic partial-order cases and read-only route coverage for #323."""
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
-from src.dashboard import api
 from src.dashboard.lore import index as lore_index
 from src.dashboard.lore import timeline as lore_timeline
-
+from src.server import routes
+from src.shared.errors import JobError
 
 INDEX = {"characters": [
     {"id": "thalassa", "name": "Thalassa", "aliases": ["Grand Arbiter Thalassa"]},
@@ -87,18 +87,18 @@ class LoreTimelineTests(unittest.TestCase):
 
     def test_get_route_exposes_report_and_surfaces_parse_error(self):
         def get():
-            return api.handle("GET", "/lore/timeline", {}, None, b"", None)
+            return routes.handle("GET", "/lore/timeline", {}, None, b"", None)
 
         with patch.object(lore_index, "_read_lines", return_value=BIBLE.splitlines()), \
              patch.object(lore_index, "build_index", return_value=INDEX):
-            self.assertTrue(api.claims("GET", "/lore/timeline"))
-            self.assertFalse(api.claims("POST", "/lore/timeline"))
+            self.assertTrue(routes.claims("GET", "/lore/timeline"))
+            self.assertFalse(routes.claims("POST", "/lore/timeline"))
             status, result, kind = get()
             self.assertEqual((status, result, kind),
                              (200, self.parse(), "application/json; charset=utf-8"))
         with patch.object(lore_index, "_read_lines", return_value=[]), \
              patch.object(lore_index, "build_index", return_value=INDEX):
-            with self.assertRaises(api.JobError) as error:
+            with self.assertRaises(JobError) as error:
                 get()
             self.assertEqual(error.exception.status, 500)
 

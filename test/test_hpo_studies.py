@@ -8,8 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.dashboard import api
 from src.dashboard.research import hpo_studies
+from src.server import routes
 from src.shared.errors import JobError
 
 _PNG = b"\x89PNG\r\n\x1a\nfake"
@@ -110,30 +110,30 @@ class HpoStudiesTests(unittest.TestCase):
 
     def test_routes_are_get_only(self) -> None:
         _study(self.root)
-        self.assertTrue(api.claims("GET", "/hpo/studies"))
-        self.assertTrue(api.claims("GET", "/hpo/studies/demo"))
-        self.assertTrue(api.claims("GET", "/hpo/studies/demo/trials/0/files"))
-        self.assertTrue(api.claims("GET", "/hpo/studies/demo/trials/0/media"))
-        self.assertFalse(api.claims("POST", "/hpo/studies"))
-        self.assertFalse(api.claims("PUT", "/hpo/studies/demo"))
-        self.assertTrue(api.claims("POST", "/hpo/studies/demo/sheet"))
-        self.assertTrue(api.claims("GET", "/hpo/studies/demo/sheet"))
+        self.assertTrue(routes.claims("GET", "/hpo/studies"))
+        self.assertTrue(routes.claims("GET", "/hpo/studies/demo"))
+        self.assertTrue(routes.claims("GET", "/hpo/studies/demo/trials/0/files"))
+        self.assertTrue(routes.claims("GET", "/hpo/studies/demo/trials/0/media"))
+        self.assertFalse(routes.claims("POST", "/hpo/studies"))
+        self.assertFalse(routes.claims("PUT", "/hpo/studies/demo"))
+        self.assertTrue(routes.claims("POST", "/hpo/studies/demo/sheet"))
+        self.assertTrue(routes.claims("GET", "/hpo/studies/demo/sheet"))
         with self.assertRaises(JobError) as missing_sheet:
-            api.handle("GET", "/hpo/studies/demo/sheet", {}, None, b"", None)
+            routes.handle("GET", "/hpo/studies/demo/sheet", {}, None, b"", None)
         self.assertEqual(missing_sheet.exception.status, 404)
         with self.assertRaises(JobError) as no_shots:
-            api.handle("POST", "/hpo/studies/demo/sheet", {}, {}, b"", None)
+            routes.handle("POST", "/hpo/studies/demo/sheet", {}, {}, b"", None)
         self.assertEqual(no_shots.exception.status, 400)
         with self.assertRaises(JobError) as bad_out:
             hpo_studies.build_sheet("demo", {"out": "../x.png"})
         self.assertEqual(bad_out.exception.status, 400)
 
-        status, body, ctype = api.handle("GET", "/hpo/studies", {}, None, b"", None)
+        status, body, ctype = routes.handle("GET", "/hpo/studies", {}, None, b"", None)
         self.assertEqual(status, 200)
         self.assertEqual(body["studies"][0]["name"], "demo")
         self.assertIn("json", ctype)
 
-        status, raw, ctype = api.handle(
+        status, raw, ctype = routes.handle(
             "GET", "/hpo/studies/demo/trials/0/media", {"rel": ["sheet.png"]}, None, b"", None
         )
         self.assertEqual(status, 200)
@@ -141,7 +141,7 @@ class HpoStudiesTests(unittest.TestCase):
         self.assertEqual(ctype, "image/png")
 
         with self.assertRaises(JobError) as missing:
-            api.handle("GET", "/hpo/studies/nope", {}, None, b"", None)
+            routes.handle("GET", "/hpo/studies/nope", {}, None, b"", None)
         self.assertEqual(missing.exception.status, 404)
 
 

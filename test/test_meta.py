@@ -9,9 +9,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.dashboard import api
 from src.dashboard.overseer import tasks
 from src.dashboard.review import media, meta
+from src.server import routes
 from src.shared.errors import JobError
 
 SYNC_SCRIPT = '''import json, pathlib, sys
@@ -232,19 +232,19 @@ class OutfitMetaTests(unittest.TestCase):
         self.assertNotIn("worktree=", link)
 
     def test_http_routes(self):
-        self.assertTrue(api.claims("GET", "/media/meta"))
-        self.assertTrue(api.claims("POST", "/media/meta"))
-        self.assertTrue(api.claims("GET", "/media/meta/list"))
-        self.assertTrue(api.claims("GET", "/media/meta/suggest"))
-        self.assertTrue(api.claims("POST", "/media/meta/sync"))
-        status, body, _ = api.handle("POST", "/media/meta", {}, {
+        self.assertTrue(routes.claims("GET", "/media/meta"))
+        self.assertTrue(routes.claims("POST", "/media/meta"))
+        self.assertTrue(routes.claims("GET", "/media/meta/list"))
+        self.assertTrue(routes.claims("GET", "/media/meta/suggest"))
+        self.assertTrue(routes.claims("POST", "/media/meta/sync"))
+        status, body, _ = routes.handle("POST", "/media/meta", {}, {
             "root": "outfits", "path": self.batch_19, "overrides": {"labels": ["wing"]}}, b"", None)
         self.assertEqual(status, 200)
         self.assertEqual(body["effective"]["labels"], ["wing"])
-        status, body, _ = api.handle("GET", "/media/meta/list", {"root": ["outfits"], "dir": ["batches/batch-01"]},
+        status, body, _ = routes.handle("GET", "/media/meta/list", {"root": ["outfits"], "dir": ["batches/batch-01"]},
                                      None, b"", None)
         self.assertEqual(len(body["files"]), 3)
-        status, body, _ = api.handle("GET", "/media/meta", {"root": ["outfits"], "path": [self.batch_19]},
+        status, body, _ = routes.handle("GET", "/media/meta", {"root": ["outfits"], "path": [self.batch_19]},
                                      None, b"", None)
         self.assertEqual(body["manual"], {"labels": ["wing"]})
 

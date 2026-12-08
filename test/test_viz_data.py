@@ -16,9 +16,8 @@ from pathlib import Path
 
 import pytest
 from src.core import fsm
-from src.dashboard import api
 from src.dashboard.bridge import viz as viz_data
-from src.server import serve
+from src.server import routes, serve
 from src.server.accounts import bootstrap_overseer, save_account
 from src.shared.errors import JobError
 
@@ -158,14 +157,14 @@ ROUTES = [("summary", {}), ("flows", {"kind": "tasks"}), ("flows", {"kind": "ass
 
 def test_routes_are_claimed_for_get_only() -> None:
     for name in viz_data.NAMES:
-        assert api.claims("GET", f"/research/viz/{name}") is True
-        assert api.claims("POST", f"/research/viz/{name}") is False
-    assert api.claims("GET", "/research/viz/other") is False
-    assert api.claims("GET", "/research/viz/summary/x") is False
+        assert routes.claims("GET", f"/research/viz/{name}") is True
+        assert routes.claims("POST", f"/research/viz/{name}") is False
+    assert routes.claims("GET", "/research/viz/other") is False
+    assert routes.claims("GET", "/research/viz/summary/x") is False
 
 
 def test_handle_dispatches(populated) -> None:
-    status, payload, ctype = api.handle("GET", "/research/viz/radar", {"range": ["all"]}, None, b"", None)
+    status, payload, ctype = routes.handle("GET", "/research/viz/radar", {"range": ["all"]}, None, b"", None)
     assert (status, ctype) == (200, "application/json; charset=utf-8")
     assert payload["name"] == "radar"
 
