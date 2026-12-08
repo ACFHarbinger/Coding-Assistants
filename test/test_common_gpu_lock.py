@@ -469,6 +469,83 @@ class ChildTests(LockCase):
         gpu_lock.acquire(0).release()
 
 
+class CardTests(LockCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.cards = {"0": "GPU-aaaa-1", "1": "GPU-bbbb-2"}
+        patcher = mock.patch.object(gpu_lock, "_cards", lambda: dict(self.cards))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_visible_devices_reads_numbers_and_uuids_as_cuda_does(self):
+        for raw, want in ((None, ("0", "1")), ("1", ("1",)), ("1,0", ("1", "0")), ("GPU-bbbb", ("1",)),
+                          ("", ()), ("-1", ()), ("1,-1,0", ("1",))):
+            env = {} if raw is None else {"CUDA_VISIBLE_DEVICES": raw}
+            self.assertEqual(gpu_lock.visible_devices(env), want, raw)
+        self.cards = {}
+        self.assertEqual(gpu_lock.visible_devices({}), ("0",))
+
+    def test_a_card_nobody_can_name_is_an_error_not_an_unlocked_run(self):
+        for name in ("GPU-cccc", "GPU-", "MIG-1"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                gpu_lock.device_numbers([name])
+
+    def test_torch_card_follows_the_visible_order(self):
+        self.assertEqual(gpu_lock.torch_card("cuda", {}), "0")
+        self.assertEqual(gpu_lock.torch_card("cuda:1", {}), "1")
+        self.assertEqual(gpu_lock.torch_card("cuda", {"CUDA_VISIBLE_DEVICES": "1"}), "1")
+        self.assertEqual(gpu_lock.torch_card("cuda:1", {"CUDA_VISIBLE_DEVICES": "1,0"}), "0")
+        for device, raw in (("cpu", "0"), ("cuda:2", "0,1"), ("cuda", "")):
+            self.assertIsNone(gpu_lock.torch_card(device, {"CUDA_VISIBLE_DEVICES": raw}), (device, raw))
+
+    def test_held_devices_is_this_threads_and_the_parents_but_not_a_lent_one(self):
+        with gpu_lock.acquire(0) as hold:
+            self.assertEqual(gpu_lock.held_devices(), {"0"})
+            self.assertEqual(self.in_thread(gpu_lock.held_devices), ("ok", frozenset()))
+            hold.child_env(child_may_release=True)
+            self.assertEqual(gpu_lock.held_devices(), frozenset())
+        with mock.patch.dict(os.environ, {gpu_lock.HELD_ENV: "1", gpu_lock.DEVICES_ENV: "1"}):
+            self.assertEqual(gpu_lock.held_devices(), {"1"})
+
+
+class ExecTests(LockCase):
+    COMMAND = """
+        import os, sys
+        print(os.environ.get("ROGUE_PLAY_GPU_LOCK_DEVICES"), os.environ.get("ROGUE_PLAY_GPU_LOCK_HELD"),
+              os.getpid(), flush=True)
+        sys.stdin.readline()
+    """
+
+    def run_exec(self, **env: str) -> subprocess.Popen:
+        with mock.patch.dict(os.environ, env):
+            proc = subprocess.Popen(
+                [sys.executable, str(REPO / "common" / "gpu_exec.py"), "--purpose", "server", "--",
+                 sys.executable, "-c", textwrap.dedent(self.COMMAND)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        timer = threading.Timer(TIMEOUT_S, proc.kill)
+        timer.start()
+        self.addCleanup(lambda: (timer.cancel(), proc.kill(), proc.communicate()))
+        return proc
+
+    def test_the_command_holds_the_locks_until_it_ends(self):
+        proc = self.run_exec(CUDA_VISIBLE_DEVICES="1,0")
+        self.assertEqual(self.line(proc), f"0,1 1 {proc.pid}")  # the same process, now the command
+        self.assertTrue(gpu_lock.is_held(0) and gpu_lock.is_held(1))
+        record = gpu_lock.read_holder(1)
+        self.assertEqual((record["pid"], record["purpose"]), (proc.pid, "server"))
+        self.say(proc)
+        proc.wait(TIMEOUT_S)
+        self.assertFalse(gpu_lock.is_held(0) or gpu_lock.is_held(1))
+        self.assertIsNone(gpu_lock.read_holder(0))
+
+    def test_no_visible_card_means_no_lock(self):
+        proc = self.run_exec(CUDA_VISIBLE_DEVICES="")
+        self.assertEqual(self.line(proc), f"None None {proc.pid}")
+        self.assertFalse((self.tmp / "hot" / "gpu").exists())
+        self.say(proc)
+        self.assertEqual(proc.wait(TIMEOUT_S), 0)
+
+
 class ImportTests(LockCase):
     def test_standard_library_only(self):
         code = "import common.paths, common.gpu_lock, common.fsio"

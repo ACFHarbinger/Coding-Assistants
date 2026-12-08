@@ -36,7 +36,10 @@ Usage::
   :meth:`Hold.filenos` work as before; after the release, :func:`acquire` locks afresh. Only a
   lock with one hold and no earlier ``child_env`` can be lent.
 - A ``flock <lock file> <command>`` wrapper around a command that takes the same lock here
-  waits for ever: the wrapper holds the lock the command is waiting for.
+  waits for ever: the wrapper holds the lock the command is waiting for. For a command that
+  does not lock for itself (a server, say) use ``common/gpu_exec.py``.
+- :func:`torch_card` and :func:`visible_devices` turn ``CUDA_VISIBLE_DEVICES`` (numbers or
+  GPU UUIDs) into the numbers to lock.
 """
 
 from __future__ import annotations
@@ -47,6 +50,7 @@ import fcntl
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -211,6 +215,78 @@ def inherited_devices(env: Mapping[str, str] | None = None) -> frozenset[str]:
         with contextlib.suppress(ValueError):  # empty, -1 or a UUID: covers nothing
             keys.add(device_key(item))
     return frozenset(keys)
+
+
+def held_devices() -> frozenset[str]:
+    """The devices this thread can use without waiting: those it holds (not one it has lent
+    to a child) and those a parent holds for this process."""
+    mine = {entry.device for entry in _mine().values() if not entry.lent}
+    return frozenset(mine) | inherited_devices()
+
+
+# --- which cards -------------------------------------------------------------------------
+
+def _cards() -> dict[str, str]:
+    """``{number: UUID}`` of the cards ``nvidia-smi`` lists; empty when it cannot say."""
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=index,uuid", "--format=csv,noheader"],
+            capture_output=True, text=True, timeout=10, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    rows = (line.split(",", 1) for line in out.splitlines() if "," in line)
+    return {number.strip(): uuid.strip() for number, uuid in rows}
+
+
+def device_numbers(names: Iterable[str]) -> list[str]:
+    """CUDA numbers for cards named as ``CUDA_VISIBLE_DEVICES`` names them: a number, or a
+    GPU UUID (a unique start of one is enough).
+
+    Raises :class:`ValueError` for a name that is neither, so that nobody runs unlocked."""
+    numbers: list[str] = []
+    cards: dict[str, str] | None = None
+    for name in (str(item).strip() for item in names):
+        if name.isascii() and name.isdigit():
+            numbers.append(str(int(name)))
+            continue
+        cards = _cards() if cards is None else cards
+        found = [n for n, uuid in cards.items() if name.startswith("GPU-") and uuid.startswith(name)]
+        if len(found) != 1:
+            raise ValueError(f"cannot tell which GPU {name!r} is, so cannot lock it")
+        numbers.append(found[0])
+    return numbers
+
+
+def visible_devices(env: Mapping[str, str] | None = None) -> tuple[str, ...]:
+    """The numbers of the cards a process with ``env`` can compute on, in CUDA's order.
+
+    Without ``CUDA_VISIBLE_DEVICES`` that is every card (card 0 when ``nvidia-smi`` cannot
+    say). As in CUDA, an empty or negative entry hides itself and everything after it."""
+    env = os.environ if env is None else env
+    raw = env.get(_CUDA_ENV)
+    if raw is None:
+        return tuple(sorted(_cards(), key=_order)) or ("0",)
+    names: list[str] = []
+    for item in (part.strip() for part in raw.split(",")):
+        if not item or item.startswith("-"):
+            break
+        names.append(item)
+    return tuple(device_numbers(names))
+
+
+def torch_card(device: str = "cuda", env: Mapping[str, str] | None = None) -> str | None:
+    """The card number behind a torch device (``cuda`` or ``cuda:N``), to lock it.
+
+    ``None`` for any other device, and when ``CUDA_VISIBLE_DEVICES`` leaves no such card."""
+    env = os.environ if env is None else env
+    kind, _, ordinal = str(device).partition(":")
+    if kind != "cuda" or (ordinal and not ordinal.isdigit()):
+        return None
+    index = int(ordinal or 0)
+    if env.get(_CUDA_ENV) is None:
+        return str(index)
+    seen = visible_devices(env)
+    return seen[index] if index < len(seen) else None
 
 
 # --- holding -----------------------------------------------------------------------------
