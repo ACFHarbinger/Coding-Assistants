@@ -22,7 +22,7 @@ from typing import Self
 
 from common import gpu_lock
 from harness.src.style_lab import gpu_slot as gs
-from harness.src.style_lab import lab_paths, run_t1_baseline
+from harness.src.style_lab import lab_paths, run_t1_baseline, timing_run
 
 QUIET = {"announce": lambda m: None, "poll": 0.02}
 
@@ -43,6 +43,12 @@ class _FakeResp:
 
 UNLISTED = "http://unlisted.invalid:8188"  # a host no pool lists: nothing may reach it unpaid
 UNLISTED_DEVICE = "remote-unlisted_invalid_8188"
+LAB_CONFIG = json.loads((Path(__file__).resolve().parent / "fixtures" / "style_lab"
+                         / "default_graphs.json").read_text(encoding="utf-8"))["config"]
+
+
+class _Sent(Exception):
+    """A request reached the patched ``urlopen``; the runner stops there."""
 
 
 class RemoteServerBudgetTests(unittest.TestCase):
@@ -159,6 +165,85 @@ class RemoteServerBudgetTests(unittest.TestCase):
                 patch.object(lab_paths, "acquire_slot", never), \
                 self.assertRaises(gpu_lock.RemoteBudgetError), gs.gpu_slot(**QUIET):
             self.fail("the body ran")
+
+    # -- runners that send without a hold of their own: a budget check only, never a lock
+
+    def sends(self, main, *argv: object) -> list[str]:
+        """Run a runner's ``main`` and return the URLs it asked for; its first request ends it."""
+        self.seen: list[str] = []
+
+        def urlopen(req, *args, **kw):
+            self.seen.append(getattr(req, "full_url", req))
+            raise _Sent
+
+        with patch.object(sys, "argv", ["runner", *map(str, argv)]), patch("urllib.request.urlopen", urlopen):
+            try:
+                main()
+            except _Sent:
+                pass
+        return self.seen
+
+    def budget(self, raw: str | None):
+        return patch.dict(os.environ, {} if raw is None else {"ROGUE_PLAY_BUDGET_USD": raw})
+
+    def test_the_budget_check_alone_takes_no_lock(self) -> None:
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": f"colab={UNLISTED}"}):
+            for raw in (None, "", "0", "-1", "nan", "plenty"):
+                with self.subTest(budget=raw), self.budget(raw), \
+                        self.assertRaisesRegex(gpu_lock.RemoteBudgetError, "ROGUE_PLAY_BUDGET_USD"):
+                    gs.require_server_budget(UNLISTED)
+            with self.budget("2.5"):
+                self.assertEqual(gs.require_server_budget(UNLISTED)["device"], "remote-colab")
+            self.assert_untouched("remote-colab")
+        with self.budget("plenty"):  # a local job never reads the variable
+            self.assertFalse(gs.require_server_budget("http://localhost:8188")["remote"])
+        with patch.dict(os.environ, {"COMFYUI_URL": UNLISTED}), self.assertRaises(gpu_lock.RemoteBudgetError):
+            gs.require_server_budget()  # no URL given: the server COMFYUI_URL names
+
+    def test_the_runner_refuses_a_remote_server_before_its_first_request(self) -> None:
+        """``run_t1_baseline.py`` typed directly, or started by a parent with no budget to pass on.
+        With ``--warmup`` its first request is the warm-up prompt."""
+        cfg = self.tmp / "config.json"
+        cfg.write_text(json.dumps(LAB_CONFIG), encoding="utf-8")
+        for pool, url in (("", UNLISTED), ("tunnel=http://127.0.0.1:9188", "http://127.0.0.1:9188")):
+            out = self.tmp / f"out_{pool[:6]}"
+            argv = ("--config", cfg, "--out-dir", out)
+            with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": pool, "COMFYUI_URL": url}):
+                for raw in (None, "0", "nan"):
+                    with self.subTest(url=url, budget=raw), self.budget(raw):
+                        with self.assertRaisesRegex(gpu_lock.RemoteBudgetError, "ROGUE_PLAY_BUDGET_USD"):
+                            self.sends(run_t1_baseline.main, *argv, "--warmup")
+                        self.assertEqual(self.seen, [])
+                        self.assertFalse(out.exists(), "the refused run left a folder")
+                with self.subTest(url=url, budget="1"), self.budget("1"):  # paid for: the warm-up goes out
+                    self.assertEqual(self.sends(run_t1_baseline.main, *argv, "--warmup"), [f"{url}/prompt"])
+                with self.subTest(url=url, graphs_only=True):  # nothing is sent, so nothing is asked
+                    self.assertEqual(self.sends(run_t1_baseline.main, *argv, "--graphs-only"), [])
+
+    def test_the_runner_sends_to_a_local_server_whatever_the_variable_says(self) -> None:
+        cfg = self.tmp / "config.json"
+        cfg.write_text(json.dumps(LAB_CONFIG), encoding="utf-8")
+        with patch.dict(os.environ, {"COMFYUI_URL": "http://localhost:8188"}), self.budget("plenty"):
+            self.assertEqual(self.sends(run_t1_baseline.main, "--config", cfg, "--out-dir", self.tmp / "out"),
+                             ["http://localhost:8188/prompt"])
+
+    def test_the_timing_run_refuses_a_remote_server_before_it_queues(self) -> None:
+        one = {"workflow_defaults": {**LAB_CONFIG["workflow_defaults"], "seeds": [101]},
+               "shots": {"shot_a": LAB_CONFIG["shots"]["shot_a"]}}
+        cfg = self.tmp / "one.json"
+        cfg.write_text(json.dumps(one), encoding="utf-8")
+        argv = ("--config", cfg, "--trace", self.tmp / "trace.jsonl", "--out-dir", self.tmp / "timing",
+                "--tone-dp", self.tmp / "tone_dp.py")
+        with patch.dict(os.environ, {"COMFYUI_URL": UNLISTED}):
+            for raw in (None, "0", "nan"):
+                with self.subTest(budget=raw), self.budget(raw):
+                    with self.assertRaisesRegex(gpu_lock.RemoteBudgetError, "ROGUE_PLAY_BUDGET_USD"):
+                        self.sends(timing_run.main, *argv)
+                    self.assertEqual(self.seen, [])
+            with self.budget("1"):
+                self.assertEqual(self.sends(timing_run.main, *argv), [f"{UNLISTED}/prompt"])
+            self.assertEqual(self.sends(timing_run.main, *argv, "--graph-only"), [])
+        self.assert_untouched(UNLISTED_DEVICE)
 
     def test_every_copy_of_the_module_raises_the_one_refusal_type(self) -> None:
         # The HPO modules and cast_objective load gpu_slot.py by path, under other names.
