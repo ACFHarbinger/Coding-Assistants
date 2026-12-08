@@ -39,7 +39,7 @@ Usage::
   waits for ever: the wrapper holds the lock the command is waiting for. For a command that
   does not lock for itself (a server, say) use ``common/gpu_exec.py``.
 - :func:`torch_card` and :func:`visible_devices` turn ``CUDA_VISIBLE_DEVICES`` (numbers or
-  GPU UUIDs) into the numbers to lock.
+  GPU UUIDs) into the numbers to lock; :func:`torch_device` goes the other way.
 """
 
 from __future__ import annotations
@@ -287,6 +287,17 @@ def torch_card(device: str = "cuda", env: Mapping[str, str] | None = None) -> st
         return str(index)
     seen = visible_devices(env)
     return seen[index] if index < len(seen) else None
+
+
+def torch_device(card: Device, env: Mapping[str, str] | None = None) -> str | None:
+    """The torch device that is card ``card`` in a process with ``env``, to compute on a card
+    already locked. ``None`` when ``CUDA_VISIBLE_DEVICES`` leaves that card out."""
+    env = os.environ if env is None else env
+    key = device_key(card)
+    if env.get(_CUDA_ENV) is None:
+        return f"cuda:{key}"
+    seen = visible_devices(env)
+    return f"cuda:{seen.index(key)}" if key in seen else None
 
 
 # --- holding -----------------------------------------------------------------------------

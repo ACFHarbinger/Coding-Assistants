@@ -498,6 +498,13 @@ class CardTests(LockCase):
         for device, raw in (("cpu", "0"), ("cuda:2", "0,1"), ("cuda", "")):
             self.assertIsNone(gpu_lock.torch_card(device, {"CUDA_VISIBLE_DEVICES": raw}), (device, raw))
 
+    def test_torch_device_is_torch_card_the_other_way(self):
+        self.assertEqual(gpu_lock.torch_device("1", {}), "cuda:1")
+        self.assertEqual(gpu_lock.torch_device(1, {"CUDA_VISIBLE_DEVICES": "1"}), "cuda:0")
+        self.assertEqual(gpu_lock.torch_device("0", {"CUDA_VISIBLE_DEVICES": "1,0"}), "cuda:1")
+        for card, raw in (("0", "1"), ("0", ""), ("1", "-1")):
+            self.assertIsNone(gpu_lock.torch_device(card, {"CUDA_VISIBLE_DEVICES": raw}), (card, raw))
+
     def test_held_devices_is_this_threads_and_the_parents_but_not_a_lent_one(self):
         with gpu_lock.acquire(0) as hold:
             self.assertEqual(gpu_lock.held_devices(), {"0"})
