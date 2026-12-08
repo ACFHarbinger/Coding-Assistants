@@ -304,7 +304,7 @@ void TrainingWidget::get_json(const QString& path, std::function<void(const QByt
     } else if (!optional) {
       in_flight_ = 0;
       const QString msg = status > 0
-          ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
+          ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path, QString::number(status))
           : QStringLiteral("Cannot reach the control server (%1)").arg(reply.transport_error);
       // Connection-level failures and 5xx paint the strip; plain 4xx on an
       // optional resource stays a local notice only (#252).
@@ -325,7 +325,7 @@ void TrainingWidget::post_json(const QString& path, const std::string& json_body
       on_ok(body);
     } else {
       const QString msg = status > 0
-          ? QStringLiteral("POST %1 failed (HTTP %2)").arg(path).arg(status)
+          ? QStringLiteral("POST %1 failed (HTTP %2)").arg(path, QString::number(status))
           : QStringLiteral("Cannot reach the control server (%1)").arg(reply.transport_error);
       status_label_->setText(msg);
       emit error_occurred(msg);

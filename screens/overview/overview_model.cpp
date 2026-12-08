@@ -109,7 +109,7 @@ std::vector<QuickJump> default_quick_jumps() {
 }
 
 std::string home_keyboard_hint() {
-  return "Ctrl+K command palette · F1 shortcuts · Esc close task tray · Alt+Left/Right next screen";
+  return "Ctrl+K command palette · F1 shortcuts · Esc close task tray · Ctrl+[ / Ctrl+] previous/next screen";
 }
 
 }  // namespace rp::dashboard::overview

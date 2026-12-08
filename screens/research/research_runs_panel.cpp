@@ -994,7 +994,7 @@ void RunsPanel::open_selected_graph() {
                                 QString::fromUtf8(QUrl::toPercentEncoding(file)));
   client_->get(path, this, [this, run, file](const HttpResult& r) {
     if (!r.ok) {
-      emit status_message(tr("Could not load graph %1 (HTTP %2)").arg(file).arg(r.status));
+      emit status_message(tr("Could not load graph %1 (HTTP %2)").arg(file, QString::number(r.status)));
       return;
     }
     emit graph_requested(r.body, run + QStringLiteral(" · ") + file);

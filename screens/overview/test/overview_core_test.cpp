@@ -49,6 +49,10 @@ int main() {
   expect(default_quick_jumps().size() >= 8, "home strip has at least 8 jumps");
   expect(home_keyboard_hint().find("Ctrl+K") != std::string::npos, "home keyboard hint names Ctrl+K");
   expect(home_keyboard_hint().find("Esc") != std::string::npos, "home keyboard hint names Esc");
+  expect(home_keyboard_hint().find("Ctrl+[ / Ctrl+] previous/next screen") != std::string::npos,
+         "home keyboard hint names the keys that change screen");
+  expect(home_keyboard_hint().find("Alt+Left") == std::string::npos,
+         "Alt+Left/Right are history back and forward, not next screen");
 
   std::cout << "overview_core_tests: ALL PASS\n";
   return 0;

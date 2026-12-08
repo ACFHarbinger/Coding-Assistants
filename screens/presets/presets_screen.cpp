@@ -153,7 +153,7 @@ void PresetsWidget::get_json(const QString& path, std::function<void(const QByte
     } else {
       in_flight_ = 0;
       const QString msg = status > 0
-                              ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
+                              ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path, QString::number(status))
                               : QStringLiteral("Cannot reach the control server at %1 (%2)")
                                     .arg(QString::fromStdString(api_.origin()), reply.transport_error);
       // Connection-level failures and 5xx paint the strip; plain 4xx on an

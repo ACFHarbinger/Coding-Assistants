@@ -156,8 +156,9 @@ void StudioWidget::refresh_all() {
     ++in_flight_;
     ++in_flight_;
     get_raw(workflows_list_path(), [this](bool ok, const QByteArray& bytes, const QString& err) {
+        if (in_flight_ > 0) --in_flight_;
+        if (in_flight_ == 0) status_strip_->settle();
         if (!ok) {
-            --in_flight_;
             return;  // the boards handler reports the strip error
         }
         if (!ok) {

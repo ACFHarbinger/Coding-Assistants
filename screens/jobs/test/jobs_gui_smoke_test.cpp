@@ -77,6 +77,16 @@ int main(int argc, char** argv) {
   rp::dashboard::test::IsolatedSettings isolated_settings;
   QApplication app(argc, argv);
 
+  // The strip cannot know why a request failed, so it must not say the server is unreachable.
+  rp::dashboard::common::ScreenStatusStrip failed;
+  failed.set_error(QStringLiteral("HTTP 500: the handler raised"));
+  expect(failed.accessibleDescription().startsWith(QStringLiteral("HTTP 500: the handler raised")),
+         "error strip shows the caller's message");
+  expect(!failed.accessibleDescription().contains(QStringLiteral("is unreachable")),
+         "an HTTP 500 is not reported as an unreachable server");
+  expect(failed.accessibleDescription().contains(QStringLiteral("just art-serve")),
+         "error strip still says how to start the server");
+
   auto screen = create_jobs_screen();
   expect(screen != nullptr && screen->descriptor().id == "jobs", "JobQueueScreen registered");
 
