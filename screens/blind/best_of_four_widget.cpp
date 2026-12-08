@@ -315,7 +315,7 @@ void BestOfFourWidget::load_images() {
   if (!api_ || !active_) return;
   const QString sheet = QString::fromStdString(sheet_.sheet_id);
   for (int slot = 1; slot <= 4; ++slot) {
-    api_->get_bytes(QString("/blind4/image?sheet=%1&slot=%2").arg(sheet).arg(slot),
+    api_->get_bytes(QString("/blind4/image?sheet=%1&slot=%2").arg(sheet, QString::number(slot)),
                     [this, sheet, slot](const ApiResponse& response) {
                       if (!active_ || sheet_id() != sheet) return;
                       if (!response.ok) {

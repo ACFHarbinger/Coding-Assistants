@@ -863,8 +863,7 @@ void StitchWorkspaceWidget::apply_workspace_json(const std::string& json_text) {
         summary_label_->setText(text);
     } else {
         summary_label_->setText(QString("Loaded %1 (%2 frames)")
-                                    .arg(QString::fromStdString(data_.output_path))
-                                    .arg(data_.frames.size()));
+                                    .arg(QString::fromStdString(data_.output_path), QString::number(data_.frames.size())));
     }
 
     if (data_.adjustment_versions.empty()) {
@@ -921,11 +920,9 @@ void StitchWorkspaceWidget::apply_rerun_json(const std::string& json_text) {
     rerun_ = RerunResult::from_json(parsed);
     result_label_->setText(
         QString("Re-run complete: %1 (%2×%3, %4/%5 frames enabled)")
-            .arg(QString::fromStdString(rerun_->output_path))
-            .arg(rerun_->width)
-            .arg(rerun_->height)
-            .arg(rerun_->enabled_frames)
-            .arg(rerun_->total_frames));
+            .arg(QString::fromStdString(rerun_->output_path), QString::number(rerun_->width),
+                 QString::number(rerun_->height), QString::number(rerun_->enabled_frames),
+                 QString::number(rerun_->total_frames)));
     const std::string ab = inspect_local_ab_target(data_.output_path, rerun_->output_path);
     ab_btn_->setEnabled(!ab.empty());
     load_rerun_btn_->setEnabled(!rerun_->output_path.empty());
@@ -1636,9 +1633,9 @@ void StitchWorkspaceWidget::reveal_blind_ab() {
     if (!blind_ab_.active) return;
     blind_ab_.revealed = true;
     const QString summary = QString("REVEALED — Option A = %1 | Option B = %2 | Winner = %3")
-                                .arg(QString::fromStdString(blind_ab_.option_a_label()))
-                                .arg(QString::fromStdString(blind_ab_.option_b_label()))
-                                .arg(QString::fromStdString(blind_ab_.winner_identity()));
+                                .arg(QString::fromStdString(blind_ab_.option_a_label()),
+                                     QString::fromStdString(blind_ab_.option_b_label()),
+                                     QString::fromStdString(blind_ab_.winner_identity()));
     blind_history_.push_back(summary.toStdString());
     ab_result_label_->setText(summary);
     refresh_blind_ab_ui();

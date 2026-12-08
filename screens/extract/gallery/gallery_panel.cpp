@@ -448,8 +448,7 @@ void ExtractGalleryPanel::on_copy_to_folder() {
     }
     const QString msg = QString("Copied %1 file(s) to %2%3")
                             .arg(res.copied_paths.size())
-                            .arg(dest)
-                            .arg(res.failed.empty() ? QString() : QString(" (%1 failed)").arg(res.failed.size()));
+                            .arg(dest, res.failed.empty() ? QString() : QString(" (%1 failed)").arg(res.failed.size()));
     emit status_message(msg);
 }
 

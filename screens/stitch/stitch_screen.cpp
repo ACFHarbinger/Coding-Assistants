@@ -661,10 +661,7 @@ void StitchWidget::rebuild_recent_jobs_list() {
             const QFileInfo fi(QString::fromStdString(j.result->output_path));
             const QString eng = QString::fromStdString(j.result->engine_used.empty() ? j.result->mode : j.result->engine_used);
             label += QString(" · %1 (%2×%3, %4)")
-                         .arg(fi.fileName())
-                         .arg(j.result->width)
-                         .arg(j.result->height)
-                         .arg(eng);
+                         .arg(fi.fileName(), QString::number(j.result->width), QString::number(j.result->height), eng);
         } else if (!j.error.empty()) {
             label += " · " + QString::fromStdString(j.error);
         }
@@ -735,10 +732,10 @@ void StitchWidget::refresh_ui() {
         if (has_res) {
             result_label_->setText(
                 QString("Output: %1 (%2×%3, engine=%4)")
-                    .arg(QString::fromStdString(active_job_->result->output_path))
-                    .arg(active_job_->result->width)
-                    .arg(active_job_->result->height)
-                    .arg(QString::fromStdString(active_job_->result->engine_used.empty()
+                    .arg(QString::fromStdString(active_job_->result->output_path),
+                         QString::number(active_job_->result->width),
+                         QString::number(active_job_->result->height),
+                         QString::fromStdString(active_job_->result->engine_used.empty()
                                                     ? active_job_->result->mode
                                                     : active_job_->result->engine_used)));
         } else {

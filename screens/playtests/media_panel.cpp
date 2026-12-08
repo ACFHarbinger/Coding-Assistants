@@ -476,7 +476,7 @@ void MediaPanel::start_next_upload() {
     start_next_upload();
     return;
   }
-  set_status(tr("Uploading %1 (%2 queued)...").arg(info.fileName()).arg(upload_queue_.size()));
+  set_status(tr("Uploading %1 (%2 queued)...").arg(info.fileName(), QString::number(upload_queue_.size())));
   QPointer<MediaPanel> self(this);
   const QString fname = info.fileName();
   api_->post_device(

@@ -234,8 +234,7 @@ bool save_poster_png(const QImage& image,
     if (ec) {
       if (error_out) {
         *error_out = QStringLiteral("Could not create export directory %1: %2")
-                         .arg(QString::fromStdString(parent_dir.string()))
-                         .arg(QString::fromStdString(ec.message()));
+                         .arg(QString::fromStdString(parent_dir.string()), QString::fromStdString(ec.message()));
       }
       return false;
     }

@@ -517,7 +517,7 @@ bool ResearchGraphEditor::open_json(const QByteArray& bytes, const QString& disp
   refresh_issues();
   refresh_changes();
   fit_to_view();
-  set_status(tr("Opened %1 — %2 nodes").arg(display_name).arg(static_cast<int>(workflow_.nodes().size())));
+  set_status(tr("Opened %1 — %2 nodes").arg(display_name, QString::number(workflow_.nodes().size())));
   return true;
 }
 
@@ -551,9 +551,8 @@ bool ResearchGraphEditor::open_file(const QString& path, QString* error) {
   refresh_changes();
   fit_to_view();
   set_status(tr("Opened %1 — %2 nodes, %3 links")
-                 .arg(QFileInfo(path).fileName())
-                 .arg(workflow_.nodes().size())
-                 .arg(workflow_.edges().size()));
+                 .arg(QFileInfo(path).fileName(), QString::number(workflow_.nodes().size()),
+                      QString::number(workflow_.edges().size())));
   emit workflow_loaded(opened_path_);
   return true;
 }
@@ -583,7 +582,7 @@ bool ResearchGraphEditor::save_as(const QString& path, QString* error) {
   out.write(text.data(), static_cast<qint64>(text.size()));
   if (!out.commit()) return fail(tr("Cannot write %1: %2").arg(path, out.errorString()));
   const auto changes = diff_against_original(workflow_);
-  set_status(tr("Saved %1 (%2 change(s) vs the opened file)").arg(target.fileName()).arg(changes.size()));
+  set_status(tr("Saved %1 (%2 change(s) vs the opened file)").arg(target.fileName(), QString::number(changes.size())));
   emit workflow_saved(target.absoluteFilePath());
   return true;
 }

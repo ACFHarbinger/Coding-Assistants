@@ -524,10 +524,8 @@ void CurateWidget::on_image_selected() {
     if (!img.has_value()) return;
     image_meta_label_->setText(
         QString("%1 · %2×%3 · bucket=%4")
-            .arg(QString::fromStdString(img->name))
-            .arg(img->width)
-            .arg(img->height)
-            .arg(QString::fromStdString(bucket_id(img->bucket))));
+            .arg(QString::fromStdString(img->name), QString::number(img->width), QString::number(img->height),
+                 QString::fromStdString(bucket_id(img->bucket))));
     caption_edit_->setPlainText(QString::fromStdString(img->caption));
     QStringList tlist;
     for (const auto& t : img->tags) tlist << QString::fromStdString(t);

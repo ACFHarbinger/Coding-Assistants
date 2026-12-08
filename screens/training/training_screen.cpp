@@ -387,10 +387,8 @@ void TrainingWidget::poll_selected_workbench_run(bool reset_cursors) {
   }
   const QString path =
       QStringLiteral("/workbench/runs/%1?since_log=%2&since_metric=%3&since_checkpoint=%4")
-          .arg(QString::fromStdString(selected_wb_run_id_))
-          .arg(wb_log_seq_)
-          .arg(wb_metric_seq_)
-          .arg(wb_ckpt_seq_);
+          .arg(QString::fromStdString(selected_wb_run_id_), QString::number(wb_log_seq_),
+               QString::number(wb_metric_seq_), QString::number(wb_ckpt_seq_));
   get_json(path,
            [this](const QByteArray& body) {
              WorkbenchRunDetail detail;

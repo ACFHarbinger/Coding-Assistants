@@ -329,11 +329,10 @@ void InspectView::select_image(int row) {
     const int64_t bytes = v.int_or("bytes");
     const QString sz = bytes < 1024 ? tr("%1 B").arg(bytes) : tr("%1 KB").arg((bytes + 512) / 1024);
     info_->setText(tr("%1 · %2 %3×%4 · %5 %6-bit%7 · %8 · decoded as 8-bit RGBA")
-                       .arg(q(v.string_or("name")), q(v.string_or("format")).toUpper())
-                       .arg(v.int_or("width")).arg(v.int_or("height"))
-                       .arg(q(v.string_or("colour"))).arg(v.int_or("bit_depth"))
-                       .arg(v.bool_or("alpha") ? tr(" · has alpha") : QString())
-                       .arg(sz));
+                       .arg(q(v.string_or("name")), q(v.string_or("format")).toUpper(),
+                            QString::number(v.int_or("width")), QString::number(v.int_or("height")),
+                            q(v.string_or("colour")), QString::number(v.int_or("bit_depth")),
+                            v.bool_or("alpha") ? tr(" · has alpha") : QString(), sz));
   });
   load_reference();
 }
@@ -399,7 +398,7 @@ void InspectView::render() {
       if (r.size() != src_.size()) r = r.scaled(src_.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
       const auto heat = diff_heatmap(v, view_of(r), gain_->value(), &diff_);
       canvas_->set_image(from_buffer(heat, diff_.width, diff_.height),
-                         tr("%1 vs %2 · max-channel |Δ| × %3 (inferno)").arg(name, reference_->currentText()).arg(gain_->value()));
+                         tr("%1 vs %2 · max-channel |Δ| × %3 (inferno)").arg(name, reference_->currentText(), QString::number(gain_->value())));
       break;
     }
   }
