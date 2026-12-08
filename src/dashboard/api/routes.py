@@ -13,6 +13,7 @@ from src.dashboard.bench import review as bench_review
 from src.dashboard.bridge import jobs as workbench_runs
 from src.dashboard.bridge import viz as viz_data
 from src.dashboard.bridge import workbench as workbench_bridge
+from src.dashboard.cast import routes as cast_routes
 from src.dashboard.playtests import routes as playtests
 from src.dashboard.research import dataset_stats, gpu_usage, hpo_studies
 from src.dashboard.research import journals as research_journals
@@ -222,6 +223,8 @@ def claims(method: str, path: str) -> bool:
         return _hpo_claims(method, path)
     if path.startswith("/bench-review/"):
         return bench_review.claims(method, path)
+    if path.startswith("/cast/"):
+        return cast_routes.claims(method, path)
     if path.startswith("/bus/"):
         return agent_bus.claims(method, path)
     if path.startswith("/research/"):

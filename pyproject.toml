@@ -9,7 +9,9 @@ description = "Loopback control service for Rogue Play: telemetry, the art dashb
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "ACFHarbinger" }]
-dependencies = []
+# For the character statistics (src/dashboard/cast), which the server runs as a subprocess;
+# the server itself is stdlib only.
+dependencies = ["jsonschema>=4.18", "PyYAML>=6.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0.0", "ruff>=0.5.0"]

@@ -19,7 +19,8 @@ Layout
                          lore-open-questions, lore-decisions, docs-links,
                          research-journals, research-runs, task, meta
 - ``tools_dispatch.py``  ``TOOLS`` table name -> ``"module:main"`` for board,
-                         accounts, lore-lint, lore-sync, lore-changes, sandbox
+                         accounts, lore-lint, lore-sync, lore-changes, sandbox,
+                         character-stats, character-cards
 
 Kept entry files (still work, used by the dashboard and other agents)
 

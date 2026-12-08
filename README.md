@@ -1,6 +1,7 @@
 # control/
 
-Rogue Play's loopback control service. The runtime is the Python standard library.
+Rogue Play's loopback control service. The server runs on the Python standard library; the
+character statistics (`src/dashboard/cast/`, run as a subprocess) need PyYAML and jsonschema.
 `pyproject.toml` is the package metadata. Image bytes, telemetry ingests, and the
 monetization ledger stay under `$ROGUE_PLAY_DATA`.
 
@@ -18,6 +19,7 @@ PYTHONPATH=. python3 -m unittest discover -s benchmark -v
 | `src/` | Service source. `python -m src.main` is the CLI. |
 | `src/artlab/` | Review jobs, PNG edit, T0 screen, llama.cpp preset list. |
 | `src/dashboard/` | Catalog, ledger, curation, stats, economy, studio, training plans. |
+| `src/dashboard/cast/` | Character statistics and card validator, `/cast/*` routes ([README](src/dashboard/cast/README.md)). |
 | `test/` | Unit tests. |
 | `benchmark/` | Timing check for telemetry ingest. |
 | `config/` | Loopback host, port, ComfyUI URL, llama port. |

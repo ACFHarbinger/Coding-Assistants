@@ -18,6 +18,8 @@ TOOLS: dict[str, str] = {
     "lore-lint": "src.dashboard.lore.lint:main",
     "lore-sync": "src.dashboard.lore.sync:main",
     "lore-changes": "src.dashboard.lore.changes:main",
+    "character-stats": "src.dashboard.cast.__main__:main",
+    "character-cards": "src.dashboard.cast.validate_cards:main",
     "sandbox": "src.dashboard.sandbox:main",
     "blind4-queue": "src.dashboard.review.blind.best_of_four_queue:main",
     "datasets": "src.dashboard.review.sets_cli:main",
@@ -29,6 +31,8 @@ HELP: dict[str, str] = {
     "lore-lint": "lore lint on the live repo",
     "lore-sync": "report-only engine-vs-lore sync",
     "lore-changes": "lore change feed",
+    "character-stats": "cast statistics: Markdown summary, JSON and the HTML explorer",
+    "character-cards": "validate character cards: SCHEMA PATH [PATH ...]",
     "sandbox": "seed/launch or clean the throwaway dashboard sandbox",
     "blind4-queue": "fill the Best of 4 queue from T1-checked, scored runs (--limit N, --dry-run)",
     "datasets": "headless curation sets: list/create/stage/frames/move/caption/tags/warn/"

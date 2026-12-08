@@ -13,6 +13,7 @@ from src.dashboard.api.routes import media_worktree_path
 from src.dashboard.bench import review as bench_review
 from src.dashboard.bible import bible
 from src.dashboard.bridge import jobs as workbench_runs
+from src.dashboard.cast import routes as cast_routes
 from src.dashboard.files import fsbrowse, worktrees
 from src.dashboard.files.browse import browse
 from src.dashboard.lore import changes as lore_changes
@@ -82,6 +83,8 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         return _hpo(method, path, query, body)
     if path.startswith("/bench-review/"):
         return bench_review.handle(method, path, query, body)
+    if path.startswith("/cast/"):
+        return cast_routes.handle(method, path, query, body)
     if path.startswith("/bus/"):
         return agent_bus.handle(method, path)
     if path.startswith("/research/"):

@@ -14,6 +14,7 @@ from src.dashboard.bible import bible  # noqa: F401
 from src.dashboard.bridge import jobs as workbench_runs  # noqa: F401
 from src.dashboard.bridge import viz as viz_data  # noqa: F401
 from src.dashboard.bridge import workbench as workbench_bridge  # noqa: F401
+from src.dashboard.cast import routes as cast_routes  # noqa: F401
 from src.dashboard.files import (  # noqa: F401
     fsbrowse,
     worktrees,
