@@ -9,8 +9,8 @@ import threading
 from http.server import ThreadingHTTPServer
 
 from src.config import allowed as config_allowed
-from src.pipeline.catalog_bridge import CatalogBridge
-from src.pipeline.supervisor import Supervisor
+from src.supervise.catalog_bridge import CatalogBridge
+from src.supervise.supervisor import Supervisor
 
 
 class DashboardHTTPServer(ThreadingHTTPServer):

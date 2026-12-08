@@ -18,12 +18,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src import REPO_ROOT
-from src.pipeline.broker import BrokerError, GpuBroker, pipeline_command
-from src.pipeline.store import JobStore
-from src.pipeline.supervisor import Supervisor, _group_alive, _process_info
 from src.server import serve
 from src.server.accounts import bootstrap_overseer, save_account
 from src.shared.errors import JobError
+from src.supervise.broker import BrokerError, GpuBroker, pipeline_command
+from src.supervise.store import JobStore
+from src.supervise.supervisor import Supervisor, _group_alive, _process_info
 
 
 class FakeBroker:

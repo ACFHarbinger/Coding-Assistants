@@ -29,9 +29,9 @@ from typing import Any  # noqa: F401
 
 from common.paths import repo_root  # noqa: F401
 
-from src.pipeline.broker import pipeline_command, worker_environment  # noqa: F401
-from src.pipeline.store import JobStore, database_path  # noqa: F401
 from src.shared.errors import JobError  # noqa: F401
+from src.supervise.broker import pipeline_command, worker_environment  # noqa: F401
+from src.supervise.store import JobStore, database_path  # noqa: F401
 
 from .files import (  # noqa: F401
     _FRAME_URL_TTL,

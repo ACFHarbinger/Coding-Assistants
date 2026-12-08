@@ -17,8 +17,9 @@ from pathlib import Path
 
 from common.paths import repo_root
 
-from src.pipeline.broker import BrokerError, GpuBroker, pipeline_command, worker_environment
-from src.pipeline.store import (
+from src.shared.errors import JobError
+from src.supervise.broker import BrokerError, GpuBroker, pipeline_command, worker_environment
+from src.supervise.store import (
     DRY_RUN_KINDS,
     KIND_ALIASES,
     KINDS,
@@ -28,7 +29,6 @@ from src.pipeline.store import (
     timestamp,
     token_matches,
 )
-from src.shared.errors import JobError
 
 _LOG = logging.getLogger(__name__)
 

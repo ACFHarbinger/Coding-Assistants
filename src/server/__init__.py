@@ -31,11 +31,6 @@ from src.config import allowed as config_allowed  # noqa: F401
 from src.dashboard.api import claims as dashboard_claims  # noqa: F401
 from src.dashboard.api import handle as dashboard_handle  # noqa: F401
 from src.dashboard.api import query_map  # noqa: F401
-from src.pipeline.catalog_bridge import CatalogBridge  # noqa: F401
-from src.pipeline.catalog_routes import handle as catalog_handle  # noqa: F401
-from src.pipeline.store import CONFIRM_KINDS, KIND_ALIASES, OVERSEER_KINDS  # noqa: F401
-from src.pipeline.supervisor import Supervisor  # noqa: F401
-from src.pipeline.training_routes import handle as training_handle  # noqa: F401
 from src.server.accounts import (  # noqa: F401
     accounts_initialized,
     audit,
@@ -45,6 +40,11 @@ from src.server.accounts import (  # noqa: F401
     save_account,
 )
 from src.shared.errors import JobError  # noqa: F401
+from src.supervise.catalog_bridge import CatalogBridge  # noqa: F401
+from src.supervise.catalog_routes import handle as catalog_handle  # noqa: F401
+from src.supervise.store import CONFIRM_KINDS, KIND_ALIASES, OVERSEER_KINDS  # noqa: F401
+from src.supervise.supervisor import Supervisor  # noqa: F401
+from src.supervise.training_routes import handle as training_handle  # noqa: F401
 
 from .handler import (  # noqa: F401
     ArtLabHandler,

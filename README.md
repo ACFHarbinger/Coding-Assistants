@@ -19,6 +19,7 @@ PYTHONPATH=. python3 -m unittest discover -s benchmark -v
 | `src/artlab/` | Review jobs, PNG edit, T0 screen, llama.cpp preset list. |
 | `src/server/` | Loopback HTTP server, request gate, accounts and audit, studio page. |
 | `src/shared/` | Request error and checks, record clock, data root. |
+| `src/supervise/` | Pipeline job store, worker supervisor and brokers (the work itself is in `pipeline/`). |
 | `src/dashboard/` | Catalog, ledger, curation, stats, economy, studio, training plans. |
 | `test/` | Unit tests. |
 | `benchmark/` | Timing check for telemetry ingest. |
@@ -205,7 +206,7 @@ allowed_hosts: desk.example:8443                              # extra Host value
 
 ## Pipeline jobs
 
-`src/pipeline/` supervises one subprocess per job. Its SQLite table lives at
+`src/supervise/` supervises one subprocess per job. Its SQLite table lives at
 `$ROGUE_PLAY_HOT/jobs.sqlite3` (default `$ROGUE_PLAY_DATA/hot/jobs.sqlite3`),
 separate from the art queue. Start the service with
 `python3 -m src.main serve --cpu-job-cap 2`; `python3 -m src.main jobs` lists

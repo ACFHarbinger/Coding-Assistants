@@ -10,8 +10,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.pipeline.store import JobStore
-from src.pipeline.supervisor import Supervisor
+from src.supervise.store import JobStore
+from src.supervise.supervisor import Supervisor
 
 
 class _NullBroker:

@@ -26,7 +26,7 @@ def dispatch_serve(args: argparse.Namespace) -> int:
 
 
 def dispatch_jobs(args: argparse.Namespace) -> int:
-    from src.pipeline.store import JobStore
+    from src.supervise.store import JobStore
 
     return _print_json({"jobs": JobStore().list(newest_first=True)})
 

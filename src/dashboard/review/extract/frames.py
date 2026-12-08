@@ -12,9 +12,9 @@ from typing import Any
 
 from common.paths import repo_root
 
-from src.pipeline.broker import pipeline_command, worker_environment
-from src.pipeline.store import JobStore, database_path
 from src.shared.errors import JobError
+from src.supervise.broker import pipeline_command, worker_environment
+from src.supervise.store import JobStore, database_path
 
 _CLI_TIMEOUT = 300  # snapshot/export are small ranges; extraction goes through jobs
 _FORBIDDEN_OUT = ("Rogue-Play-Datasets",)

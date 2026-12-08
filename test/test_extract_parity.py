@@ -15,11 +15,11 @@ from pathlib import Path
 from unittest import mock
 
 from src.dashboard.review import extract as extract_dashboard
-from src.pipeline.store import JobStore
-from src.pipeline.supervisor import Supervisor
 from src.server import serve
 from src.server.accounts import bootstrap_overseer, save_account
 from src.shared.errors import JobError
+from src.supervise.store import JobStore
+from src.supervise.supervisor import Supervisor
 
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a5e90000000049454e44ae426082")
 

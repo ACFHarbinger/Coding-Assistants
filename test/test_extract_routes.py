@@ -27,11 +27,11 @@ from unittest import mock
 from src import REPO_ROOT
 from src.dashboard import api as dashboard_api
 from src.dashboard.review import extract as extract_dashboard
-from src.pipeline.store import KINDS, JobStore
-from src.pipeline.supervisor import Supervisor
 from src.server import serve
 from src.server.accounts import bootstrap_overseer, save_account
 from src.shared.errors import JobError
+from src.supervise.store import KINDS, JobStore
+from src.supervise.supervisor import Supervisor
 
 
 class _NullBroker:

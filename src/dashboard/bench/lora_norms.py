@@ -19,8 +19,8 @@ import subprocess
 from common.paths import repo_root
 
 from src.dashboard.bench.training import _run_dir
-from src.pipeline.broker import pipeline_command
 from src.shared.errors import JobError
+from src.supervise.broker import pipeline_command
 
 MODULE = "pipeline.src.train.lora.norms"
 TIMEOUT = 300

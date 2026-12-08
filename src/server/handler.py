@@ -27,9 +27,6 @@ from src.artlab.settings_routes import handle as settings_handle
 from src.dashboard.api import claims as dashboard_claims
 from src.dashboard.api import handle as dashboard_handle
 from src.dashboard.api import query_map
-from src.pipeline.catalog_routes import handle as catalog_handle
-from src.pipeline.store import CONFIRM_KINDS, KIND_ALIASES, OVERSEER_KINDS
-from src.pipeline.training_routes import handle as training_handle
 from src.server.accounts import (
     accounts_initialized,
     audit,
@@ -39,6 +36,9 @@ from src.server.accounts import (
     save_account,
 )
 from src.shared.errors import JobError
+from src.supervise.catalog_routes import handle as catalog_handle
+from src.supervise.store import CONFIRM_KINDS, KIND_ALIASES, OVERSEER_KINDS
+from src.supervise.training_routes import handle as training_handle
 
 from .security import _JSON_LIMIT
 
