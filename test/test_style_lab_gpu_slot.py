@@ -270,7 +270,8 @@ class WatchdogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             bus = Path(tmp) / "AGENT_BUS.md"
             bus.write_text("# bus\n")
-            env = {"ROGUE_PLAY_RESEARCH_RUNS": tmp, "ROGUE_PLAY_GPU_POOL": POOL, "ROGUE_PLAY_AGENT_BUS": str(bus)}
+            env = {"ROGUE_PLAY_RESEARCH_RUNS": tmp, "ROGUE_PLAY_GPU_POOL": POOL, "ROGUE_PLAY_AGENT_BUS": str(bus),
+                   "ROGUE_PLAY_HOT": tmp + "/hot"}
             with patch.dict(os.environ, env), patch.object(gs, "gpu_use", lambda cuda: 1.0):
                 os.environ.pop("ROGUE_PLAY_GPU_LOCK_HELD", None)
                 os.environ.pop("ROGUE_PLAY_GPU_SLOT", None)

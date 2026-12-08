@@ -68,6 +68,7 @@ def run_sandbox(
     existing_pp = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = f"{ctrl_pp}:{existing_pp}" if existing_pp else ctrl_pp
     env["ROGUE_PLAY_DATA"] = str(root)
+    env.pop("ROGUE_PLAY_HOT", None)  # the sandbox's own <root>/hot, not the caller's
     env["ROGUE_PLAY_PACKS"] = str(packs_dir)
     env["ROGUE_PLAY_PIPELINE_PYTHON"] = detect_pipeline_python()
     env["ROGUE_PLAY_CONTROL_URL"] = base_url

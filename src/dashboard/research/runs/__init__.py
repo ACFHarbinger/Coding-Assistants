@@ -24,7 +24,6 @@ from __future__ import annotations
 # Module imports kept as package attributes (callers and tests patch some of them).
 import argparse  # noqa: F401
 import collections  # noqa: F401
-import fcntl  # noqa: F401
 import json  # noqa: F401
 import logging  # noqa: F401
 import math  # noqa: F401

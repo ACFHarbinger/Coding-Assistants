@@ -18,7 +18,8 @@ class BestOfFourTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
-        env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": self._tmp.name})
+        env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": self._tmp.name,
+                                      "ROGUE_PLAY_HOT": self._tmp.name + "/hot"})
         env.start()
         self.addCleanup(env.stop)
         self.images = {f"run-{i}": {f"image-{i}.png": bytes([i]) * 20} for i in range(4)}

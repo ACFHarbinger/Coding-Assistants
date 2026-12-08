@@ -26,6 +26,7 @@ class QueueTests(unittest.TestCase):
         self.runs = self.root / "runs"
         self.runs.mkdir()
         env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": str(self.root / "data"),
+                                      "ROGUE_PLAY_HOT": str(self.root / "hot"),
                                       "ROGUE_PLAY_RESEARCH_RUNS": str(self.runs)})
         env.start()
         self.addCleanup(env.stop)
