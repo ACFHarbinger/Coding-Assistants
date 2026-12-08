@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import io
 import json
 import os
@@ -19,6 +20,7 @@ if str(REPO) not in sys.path:
 
 from typing import Self
 
+from common import gpu_lock
 from harness.src.style_lab import gpu_slot as gs
 from harness.src.style_lab import lab_paths, run_t1_baseline
 
@@ -37,6 +39,135 @@ class _FakeResp:
 
     def __exit__(self, *exc: object) -> None:
         return None
+
+
+UNLISTED = "http://unlisted.invalid:8188"  # a host no pool lists: nothing may reach it unpaid
+UNLISTED_DEVICE = "remote-unlisted_invalid_8188"
+
+
+class RemoteServerBudgetTests(unittest.TestCase):
+    """A remote ComfyUI gets no job without a positive budget, however it was chosen."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.main_runs = self.tmp / "main-runs"  # stands in for the main checkout's pool
+        env = {"ROGUE_PLAY_RESEARCH_RUNS": str(self.tmp / "runs"), "ROGUE_PLAY_HOT": str(self.tmp / "hot"),
+               "ROGUE_PLAY_AGENT_BUS": str(self.tmp / "bus.md"), "AGENT": "tester"}
+        for patcher in (patch.dict(os.environ, env),
+                        patch.object(lab_paths, "_main_runs", lambda: self.main_runs)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        for key in ("ROGUE_PLAY_GPU_POOL", "ROGUE_PLAY_GPU_SLOT", gpu_lock.HELD_ENV, gpu_lock.DEVICES_ENV,
+                    "ROGUE_PLAY_BUDGET_USD", "COMFYUI_URL", "CUDA_VISIBLE_DEVICES"):
+            os.environ.pop(key, None)
+
+    def main_pool(self, text: str) -> None:
+        (self.main_runs / "_claude_lab").mkdir(parents=True, exist_ok=True)
+        (self.main_runs / "_claude_lab" / "gpu_pool.txt").write_text(text, encoding="utf-8")
+
+    def assert_untouched(self, device: str) -> None:
+        self.assertFalse(gpu_lock.is_held(device))
+        self.assertFalse(gpu_lock.lock_path(device).exists(), "the lock was taken before the refusal")
+
+    def test_server_hold_refuses_a_remote_server_before_it_locks(self) -> None:
+        cases = (("", UNLISTED, UNLISTED_DEVICE), (f"colab={UNLISTED}", UNLISTED, "remote-colab"),
+                 ("tunnel=http://127.0.0.1:9188", "http://localhost:9188", "remote-tunnel"))
+        for pool, url, device in cases:
+            for raw in (None, "", "0", "-1", "nan", "NaN", "plenty"):
+                env = {"ROGUE_PLAY_GPU_POOL": pool}
+                if raw is not None:
+                    env["ROGUE_PLAY_BUDGET_USD"] = raw
+                with self.subTest(url=url, pool=pool, budget=raw), patch.dict(os.environ, env):
+                    with self.assertRaisesRegex(ValueError, "ROGUE_PLAY_BUDGET_USD") as caught, \
+                            gs.server_hold(url, **QUIET):
+                        self.fail("the body ran")
+                    self.assertIsInstance(caught.exception, gpu_lock.RemoteBudgetError)
+                    self.assertNotIn("None", str(caught.exception))
+                    self.assert_untouched(device)
+
+    def test_server_hold_with_a_budget_locks_the_remote_server(self) -> None:
+        with patch.dict(os.environ, {"ROGUE_PLAY_BUDGET_USD": "2.5"}), \
+                gs.server_hold(UNLISTED, **QUIET) as slot:
+            self.assertEqual((slot["device"], slot["remote"]), (UNLISTED_DEVICE, True))
+            self.assertTrue(gpu_lock.is_held(UNLISTED_DEVICE))
+        self.assertFalse(gpu_lock.is_held(UNLISTED_DEVICE))
+
+    def test_a_local_server_needs_no_budget_whatever_the_variable_says(self) -> None:
+        for raw in ("", "nan", "plenty"):
+            with self.subTest(budget=raw), patch.dict(os.environ, {"ROGUE_PLAY_BUDGET_USD": raw}), \
+                    gs.server_hold("http://localhost:8188", **QUIET) as slot:
+                self.assertEqual((slot["device"], slot["remote"]), ("0", False))
+
+    def test_a_nan_budget_is_refused_by_gpu_slot(self) -> None:
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": f"colab={UNLISTED}"}):
+            with self.assertRaises(gpu_lock.RemoteBudgetError), \
+                    gs.gpu_slot("colab", budget_usd=float("nan"), **QUIET):
+                self.fail("the body ran")
+            with patch.dict(os.environ, {"ROGUE_PLAY_BUDGET_USD": "nan"}):
+                with self.assertRaises(gpu_lock.RemoteBudgetError), gs.gpu_slot("colab", **QUIET):
+                    self.fail("the body ran")
+                with self.assertRaises(gpu_lock.RemoteBudgetError), gs.gpu_slot(**QUIET):
+                    self.fail("the body ran")
+            self.assert_untouched("remote-colab")
+
+    def test_comfyui_url_and_a_named_url_are_the_same_server(self) -> None:
+        self.main_pool("http://127.0.0.1:8189=1\nhttp://box.invalid:8188=1\n"
+                       "colab=http://paid.invalid:8188\n")
+        cases = {
+            "http://127.0.0.1:8188": ("0", False),
+            "http://localhost:8188/": ("0", False),
+            "http://LocalHost:8188": ("0", False),
+            "http://[::1]:8188": ("0", False),
+            "http://0.0.0.0:8188": ("0", False),
+            "127.0.0.1:8188": ("0", False),
+            "http://localhost:8189": ("1", False),  # listed as card 1
+            "http://box.invalid:8188": ("1", False),  # a pool says this host is a card here
+            "http://paid.invalid:8188": ("remote-colab", True),
+            UNLISTED: (UNLISTED_DEVICE, True),
+            "https://unlisted.invalid": ("remote-unlisted_invalid_443", True),
+            "http://127.0.1.1:8188": ("remote-127_0_1_1_8188", True),  # not a listed loopback spelling
+        }
+        for url, expected in cases.items():
+            with self.subTest(url=url), patch.dict(os.environ, {"COMFYUI_URL": url}):
+                (default,) = lab_paths.gpu_slots()
+                named = lab_paths.server_slot(url)
+                self.assertEqual((default["device"], default["remote"]), expected)
+                self.assertEqual((named["device"], named["remote"]), expected)
+                self.assertEqual(default["index"], 0)
+                self.assertEqual(default["cuda"], None if expected[1] else expected[0])
+
+    def test_the_default_slot_of_an_unlisted_remote_server_needs_a_budget(self) -> None:
+        with patch.dict(os.environ, {"COMFYUI_URL": UNLISTED}):
+            for index in (None, 0):
+                with self.subTest(index=index):
+                    with self.assertRaises(gpu_lock.RemoteBudgetError), gs.gpu_slot(index, **QUIET):
+                        self.fail("the body ran")
+                    self.assert_untouched(UNLISTED_DEVICE)
+            self.assertFalse(gpu_lock.lock_path("0").exists())
+            # img2img-run holds the slot and then the server again: one lock, no order error.
+            with patch.dict(os.environ, {"ROGUE_PLAY_BUDGET_USD": "1"}), \
+                    gs.gpu_slot(**QUIET) as slot, gs.server_hold(slot["url"], **QUIET) as server:
+                self.assertEqual((slot["device"], server["device"]), (UNLISTED_DEVICE, UNLISTED_DEVICE))
+
+    def test_gpu_slot_refuses_remote_only_candidates_before_it_waits(self) -> None:
+        def never(**_):
+            raise AssertionError("queued for a lock it may not use")
+
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": f"colab={UNLISTED}"}), \
+                patch.object(lab_paths, "acquire_slot", never), \
+                self.assertRaises(gpu_lock.RemoteBudgetError), gs.gpu_slot(**QUIET):
+            self.fail("the body ran")
+
+    def test_every_copy_of_the_module_raises_the_one_refusal_type(self) -> None:
+        # The HPO modules and cast_objective load gpu_slot.py by path, under other names.
+        spec = importlib.util.spec_from_file_location("_gpu_slot_copy", REPO / "harness/src/style_lab/gpu_slot.py")
+        copy = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(copy)
+        self.assertTrue(issubclass(gpu_lock.RemoteBudgetError, ValueError))
+        with self.assertRaises(gpu_lock.RemoteBudgetError), copy.server_hold(UNLISTED, **QUIET):
+            self.fail("the body ran")
 
 
 class RemoteSlotTests(unittest.TestCase):
