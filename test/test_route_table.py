@@ -22,7 +22,8 @@ _SAMPLES = {
     "journal": "demo", "portrait": "demo", "study": "demo", "run": "demo_run",
     "style_run": "demo_run", "index_run": "demo_run", "worktree": "art-lab", "int": "1",
     "segment": "abc", "image_id": "abc", "rest": "index.html", "viz": "radar",
-    "set_action": "move", "video": "mp4",
+    "set_action": "move", "video": "mp4", "cast_get_other": "nothing",
+    "cast_post_other": "nothing",
 }
 
 

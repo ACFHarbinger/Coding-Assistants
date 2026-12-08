@@ -2,7 +2,7 @@
 
 Studio verbs (serve, task, jobs, lore-*, research-*, meta, ...) go to
 ``studio_dispatch``; tool names (board, accounts, lore-lint, lore-sync,
-lore-changes, sandbox) go to ``tools_dispatch``.
+lore-changes, sandbox, character-stats, character-cards) go to ``tools_dispatch``.
 """
 
 from __future__ import annotations

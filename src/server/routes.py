@@ -33,6 +33,7 @@ from src.dashboard.bench import runs as bench_runs
 from src.dashboard.bench import training as bench_training
 from src.dashboard.bible import bible
 from src.dashboard.bridge import jobs as workbench
+from src.dashboard.cast import routes as cast
 from src.dashboard.files import fsbrowse, worktrees
 from src.dashboard.overseer import tasks
 from src.dashboard.overseer.economy import summary as economy_summary
@@ -73,7 +74,9 @@ BY_JOB_KIND = "any (overseer by job kind)"  # checked by ArtLabHandler._pipeline
 
 JSON = "application/json; charset=utf-8"
 PNG = "image/png"
-FROM_CALL = None  # the function returns (data, content type)
+# As the content type: the function returns (data, content type).
+# As the status and the content type: it returns (status, data, content type).
+FROM_CALL = None
 
 
 class Route(NamedTuple):
@@ -81,7 +84,7 @@ class Route(NamedTuple):
     path: str  # {name} is a parameter of the kind ``name`` in ``_PARAMS``
     role: str
     call: Callable[[Request], object] | str | None
-    status: int = 200
+    status: int | None = 200
     ctype: str | None = JSON
 
 
@@ -108,6 +111,9 @@ _PARAMS = {
     "viz": r"summary|flows|network|machines|activity|scores|diverging|radar|bubbles",
     "set_action": r"image|move|caption|tags|rating|edit|undo|warnings|diversity|promote",
     "video": r"mp4|ogv",
+    # Under /cast/, whatever has no row of its own for that method.
+    "cast_get_other": r"(?!(?:meta|view|profile|health|composition|art)\Z).*",
+    "cast_post_other": r"(?!(?:whatif|suggest|stub|html)\Z).*",
 }
 
 # Served by handler.py ahead of the dashboard routes.
@@ -402,10 +408,35 @@ _BENCH = (
     ("GET", _B + "/blind/next-pair", OVERSEER, bench_api.next_pair),
 )
 
+# Character statistics. The service picks the status, so every row returns all three values.
+_CAST_OWN = (
+    ("GET", "/cast/meta", lambda r: cast.get("meta", r.query)),
+    ("GET", "/cast/view", lambda r: cast.get("view", r.query, "category", "forms")),
+    ("GET", "/cast/profile", lambda r: cast.profile(r.query)),
+    ("GET", "/cast/health", lambda r: cast.get("health", r.query)),
+    ("GET", "/cast/composition", lambda r: cast.get("composition", r.query)),
+    ("GET", "/cast/art", lambda r: cast.art(r.query)),
+    ("POST", "/cast/whatif",
+     lambda r: cast.post("whatif", r.body, "traits", "category", "forms")),
+    ("POST", "/cast/suggest",
+     lambda r: cast.post("suggest", r.body, "fixed", "count", "seed", "category", "forms")),
+    ("POST", "/cast/stub", lambda r: cast.post("stub", r.body, "traits", "category")),
+    ("POST", "/cast/html", lambda r: cast.post("html", r.body)),
+)
+# Unknown /cast/ requests get the 404 in the cast envelope. HEAD is not claimed.
+_CAST_OTHER = tuple(
+    (method, f"/cast/{{{kind}}}",
+     lambda r, method=method: cast.unknown(method, "/cast/" + r.args[0]))
+    for method, kind in (("GET", "cast_get_other"), ("POST", "cast_post_other"),
+                         ("PUT", "rest"), ("PATCH", "rest"), ("DELETE", "rest"))
+)
+_CAST = tuple((method, path, ANY, call, FROM_CALL, FROM_CALL)
+              for method, path, call in (*_CAST_OWN, *_CAST_OTHER))
+
 ROUTES: tuple[Route, ...] = tuple(
     Route(*row)
     for group in (_BY_SERVER, _OVERVIEW, _TASKS, _MEDIA, _LORE, _BLIND, _STUDIO, _SETS, _FILES,
-                  _PLAYTESTS, _WORKBENCH, _STUDIES, _RESEARCH, _BENCH)
+                  _PLAYTESTS, _WORKBENCH, _STUDIES, _RESEARCH, _BENCH, _CAST)
     for row in group
 )
 
@@ -482,6 +513,8 @@ def handle(method: str, path: str, query: dict[str, list[str]], body: dict | Non
         if row.call is None:
             return None
         result = row.call(Request(args, query, body, raw, image_name))
+        if row.status is FROM_CALL:
+            return result
         if row.ctype is FROM_CALL:
             data, ctype = result
             return row.status, data, ctype
