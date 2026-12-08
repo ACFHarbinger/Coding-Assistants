@@ -153,7 +153,7 @@ int natural_compare(const std::string& a, const std::string& b) {
     return 0;
 }
 
-std::vector<GalleryItem> parse_run_frames_response(const JsonValue& v) {
+std::vector<GalleryItem> parse_run_frames_response(const json_util::JsonValue& v) {
     std::vector<GalleryItem> out;
     const auto* frames = v.find("frames");
     if (!frames || !frames->is_array()) return out;
@@ -185,7 +185,7 @@ std::vector<GalleryItem> parse_run_frames_response(const JsonValue& v) {
     return out;
 }
 
-std::vector<GalleryItem> parse_outputs_response(const JsonValue& v) {
+std::vector<GalleryItem> parse_outputs_response(const json_util::JsonValue& v) {
     std::vector<GalleryItem> out;
     const auto* items = v.find("items");
     if (!items || !items->is_array()) return out;
@@ -514,17 +514,17 @@ bool export_paths_list(const std::vector<GalleryItem>& items,
     return true;
 }
 
-JsonValue build_delete_payload(const std::vector<std::string>& paths) {
-    JsonArray arr;
+json_util::JsonValue build_delete_payload(const std::vector<std::string>& paths) {
+    json_util::JsonArray arr;
     for (const auto& p : paths) {
         if (!p.empty()) arr.emplace_back(p);
     }
-    JsonObject obj;
-    obj["paths"] = JsonValue(std::move(arr));
-    return JsonValue(std::move(obj));
+    json_util::JsonObject obj;
+    obj["paths"] = json_util::JsonValue(std::move(arr));
+    return json_util::JsonValue(std::move(obj));
 }
 
-DeleteSummary parse_delete_response(const JsonValue& response) {
+DeleteSummary parse_delete_response(const json_util::JsonValue& response) {
     DeleteSummary summary;
     if (const auto* td = response.find("trash_dir")) summary.trash_dir = td->as_string();
     if (const auto* moved = response.find("moved"); moved && moved->is_array()) {

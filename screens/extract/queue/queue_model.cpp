@@ -75,18 +75,18 @@ double parse_iso8601_epoch_seconds(const std::string& iso) {
     return static_cast<double>(timegm(&tm_val));
 }
 
-JsonValue HoldItem::to_json() const {
-    JsonObject obj;
+json_util::JsonValue HoldItem::to_json() const {
+    json_util::JsonObject obj;
     obj["id"] = id;
     obj["label"] = label;
     obj["kind"] = to_string(kind);
     obj["options"] = options.to_json();
     obj["video_duration_ms"] = video_duration_ms;
     obj["created_at"] = created_at;
-    return JsonValue(std::move(obj));
+    return json_util::JsonValue(std::move(obj));
 }
 
-HoldItem HoldItem::from_json(const JsonValue& v) {
+HoldItem HoldItem::from_json(const json_util::JsonValue& v) {
     HoldItem item;
     if (const auto* f = v.find("id")) item.id = f->as_string();
     if (const auto* f = v.find("label")) item.label = f->as_string();
@@ -102,7 +102,7 @@ bool ServerJobEntry::is_terminal() const {
     return is_terminal_job_state(state);
 }
 
-ServerJobEntry ServerJobEntry::from_server_json(const JsonValue& v, double now_epoch_s) {
+ServerJobEntry ServerJobEntry::from_server_json(const json_util::JsonValue& v, double now_epoch_s) {
     ServerJobEntry entry;
     if (const auto* f = v.find("id")) entry.id = f->as_string();
     if (const auto* f = v.find("kind")) entry.kind = f->as_string();
@@ -227,8 +227,8 @@ bool ExtractQueueModel::is_dismissed(const std::string& id) const {
     return std::find(dismissed_ids_.begin(), dismissed_ids_.end(), id) != dismissed_ids_.end();
 }
 
-void ExtractQueueModel::sync_server_jobs(const JsonValue& jobs_response, double now_epoch_s) {
-    const JsonArray* rows = nullptr;
+void ExtractQueueModel::sync_server_jobs(const json_util::JsonValue& jobs_response, double now_epoch_s) {
+    const json_util::JsonArray* rows = nullptr;
     if (jobs_response.is_array()) {
         rows = jobs_response.as_array();
     } else if (const auto* j = jobs_response.find("jobs")) {
@@ -291,22 +291,22 @@ std::optional<ExtractOptionsState> ExtractQueueModel::load_config_from_job(const
     return job->payload_options;
 }
 
-JsonValue ExtractQueueModel::save_state_json() const {
-    JsonObject obj;
-    JsonArray hold_arr;
+json_util::JsonValue ExtractQueueModel::save_state_json() const {
+    json_util::JsonObject obj;
+    json_util::JsonArray hold_arr;
     for (const auto& item : hold_) hold_arr.push_back(item.to_json());
-    obj["hold"] = JsonValue(std::move(hold_arr));
+    obj["hold"] = json_util::JsonValue(std::move(hold_arr));
 
-    JsonArray dism;
+    json_util::JsonArray dism;
     for (const auto& id : dismissed_ids_) dism.emplace_back(id);
-    obj["dismissed_ids"] = JsonValue(std::move(dism));
+    obj["dismissed_ids"] = json_util::JsonValue(std::move(dism));
     obj["execution_mode"] = to_string(execution_mode_);
     obj["parallel_workers"] = parallel_workers_;
     obj["next_hold_seq"] = static_cast<int64_t>(next_hold_seq_);
-    return JsonValue(std::move(obj));
+    return json_util::JsonValue(std::move(obj));
 }
 
-void ExtractQueueModel::load_state_json(const JsonValue& v) {
+void ExtractQueueModel::load_state_json(const json_util::JsonValue& v) {
     hold_.clear();
     dismissed_ids_.clear();
     if (const auto* arr = v.find("hold"); arr && arr->is_array()) {

@@ -484,8 +484,8 @@ std::string inspect_ab_target(const std::string& before_path, const std::string&
     const std::string a = review_ref(before_path);
     const std::string b = review_ref(after_path);
     if (a.empty() || b.empty()) return "";
-    return "inspect?a=" + rp::dashboard::extract::url_encode(a) +
-           "&b=" + rp::dashboard::extract::url_encode(b);
+    return "inspect?a=" + rp::dashboard::json_util::url_encode(a) +
+           "&b=" + rp::dashboard::json_util::url_encode(b);
 }
 
 std::string inspect_local_ab_target(const std::string& before_path, const std::string& after_path) {
@@ -494,8 +494,8 @@ std::string inspect_local_ab_target(const std::string& before_path, const std::s
     const std::string ref_b = review_ref(after_path);
     const std::string a = ref_a.empty() ? before_path : ref_a;
     const std::string b = ref_b.empty() ? after_path : ref_b;
-    return "inspect?a=" + rp::dashboard::extract::url_encode(a) +
-           "&b=" + rp::dashboard::extract::url_encode(b);
+    return "inspect?a=" + rp::dashboard::json_util::url_encode(a) +
+           "&b=" + rp::dashboard::json_util::url_encode(b);
 }
 
 }  // namespace rp::dashboard::stitch

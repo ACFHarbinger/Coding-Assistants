@@ -4,7 +4,7 @@
 #include <iostream>
 #include <string>
 
-#include "../json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 #include "../stats_model.hpp"
 
 using namespace rp::dashboard::stats;

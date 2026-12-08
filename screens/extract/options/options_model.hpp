@@ -1,6 +1,6 @@
 #pragma once
 
-#include "json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -69,8 +69,8 @@ struct ExtractOptionsState {
 
     std::string out_dir;            // empty => backend default ($ROGUE_PLAY_DATA/extract/...)
 
-    JsonValue to_json() const;
-    static ExtractOptionsState from_json(const JsonValue& v);
+    json_util::JsonValue to_json() const;
+    static ExtractOptionsState from_json(const json_util::JsonValue& v);
 };
 
 // Persistent Extract Settings that are genuinely applied to player seek, export, extract,
@@ -85,8 +85,8 @@ struct ExtractSettings {
     std::string default_out_dir;    // empty => backend default
 
     void sanitize();
-    JsonValue to_json() const;
-    static ExtractSettings from_json(const JsonValue& v);
+    json_util::JsonValue to_json() const;
+    static ExtractSettings from_json(const json_util::JsonValue& v);
 };
 
 std::string to_string(ExtractMode mode);

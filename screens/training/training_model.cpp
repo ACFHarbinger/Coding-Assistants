@@ -3,16 +3,16 @@
 
 #include <sstream>
 
-#include "../extract/options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 
 namespace rp::dashboard::training {
 
-using rp::dashboard::extract::JsonArray;
-using rp::dashboard::extract::JsonObject;
-using rp::dashboard::extract::JsonValue;
-using rp::dashboard::extract::json_parse;
-using rp::dashboard::extract::json_stringify;
-using rp::dashboard::extract::url_encode;
+using rp::dashboard::json_util::JsonArray;
+using rp::dashboard::json_util::JsonObject;
+using rp::dashboard::json_util::JsonValue;
+using rp::dashboard::json_util::json_parse;
+using rp::dashboard::json_util::json_stringify;
+using rp::dashboard::json_util::url_encode;
 
 bool parse_training_plan_json(const std::string& body, TrainingPlan& out) {
   JsonValue root;

@@ -5,7 +5,7 @@
 //
 // Spawn first (see README.md), then: curate_live_test --host 127.0.0.1 --port 18879
 #include "../curate_model.hpp"
-#include "../json.hpp"
+#include "dashboard/core/json/json.hpp"
 
 #include <sys/socket.h>
 #include <netinet/in.h>
@@ -184,8 +184,8 @@ int main(int argc, char** argv) {
     const auto r = http_request(host, port, "POST", set_url(set_id) + "/promote",
                                 promote_request_json(true));
     assert(r.status == 200);
-    rp::dashboard::review::JsonValue payload;
-    assert(rp::dashboard::review::json_parse(r.body, payload));
+    rp::dashboard::json::JsonValue payload;
+    assert(rp::dashboard::json::json_parse(r.body, payload));
     assert(!payload.at("ready_dir").as_string().empty());
     assert(payload.at("training_manifest").as_bool());
   }

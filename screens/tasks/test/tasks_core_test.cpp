@@ -2,7 +2,7 @@
 #include <iostream>
 #include <string>
 
-#include "json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 #include "tasks_model.hpp"
 
 using namespace rp::dashboard::tasks;

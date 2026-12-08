@@ -141,8 +141,8 @@ void ExtractQueuePanel::retarget_hold_out_dir(const std::string& new_out_dir) {
 }
 
 void ExtractQueuePanel::sync_server_jobs_json(const std::string& json_text, double now_epoch_s) {
-    JsonValue parsed;
-    if (!json_parse(json_text, parsed)) return;
+    json_util::JsonValue parsed;
+    if (!json_util::json_parse(json_text, parsed)) return;
     model_.sync_server_jobs(parsed, now_epoch_s);
     refresh_ui();
     if (queue_running_) {

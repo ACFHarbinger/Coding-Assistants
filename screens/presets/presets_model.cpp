@@ -1,12 +1,12 @@
 // Qt-free core for the native dashboard Presets screen (#229).
 #include "presets_model.hpp"
 
-#include "../extract/options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 
 namespace rp::dashboard::presets {
 
-using rp::dashboard::extract::JsonValue;
-using rp::dashboard::extract::json_parse;
+using rp::dashboard::json_util::JsonValue;
+using rp::dashboard::json_util::json_parse;
 
 bool parse_presets_json(const std::string& body, std::vector<Preset>& out) {
   JsonValue root;

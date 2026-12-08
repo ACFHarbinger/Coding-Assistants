@@ -6,11 +6,11 @@
 #include <string>
 #include <vector>
 
-#include "../extract/options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 
 namespace rp::dashboard::provenance {
 
-using rp::dashboard::extract::JsonValue;
+using rp::dashboard::json_util::JsonValue;
 
 struct ProvenanceData {
   bool missing = false;

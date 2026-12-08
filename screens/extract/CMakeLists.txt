@@ -39,10 +39,11 @@ add_screen_test(NAME extract_player_gui_smoke DIR player SOURCES test/player_gui
 
 # ---- side panels -------------------------------------------------------------
 add_screen(extract_side DIR .
-  CORE options/json_util.cpp options/options_model.cpp export/export_model.cpp queue/queue_model.cpp
+  CORE options/options_model.cpp export/export_model.cpp queue/queue_model.cpp
     recents/recents_model.cpp gallery/gallery_model.cpp folder/folder_thumb_cache.cpp
     image_cutter/image_cutter_model.cpp extract_screen_session.cpp
   CORE_INCLUDES .
+  CORE_LINK dashboard_core
   QT options/options_panel.cpp options/options_panel.hpp export/export_panel.cpp export/export_panel.hpp
     export/frame_picker_dialog.cpp export/frame_picker_dialog.hpp queue/queue_panel.cpp queue/queue_panel.hpp
     recents/recents_panel.cpp recents/recents_panel.hpp gallery/gallery_panel.cpp gallery/gallery_panel.hpp

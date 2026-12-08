@@ -131,29 +131,29 @@ bool ExtractExportPanel::confirm_if_needed(const LongRunConfirmation& check, con
 
 void ExtractExportPanel::on_snapshot() {
     if (options_.source.empty() || !validate_extract_output_dir(options_.out_dir, options_.source).empty()) return;
-    const JsonValue payload = build_snapshot_payload(options_, current_t_ms_, settings_);
-    emit snapshot_requested(QString::fromStdString(json_stringify(payload)));
+    const json_util::JsonValue payload = build_snapshot_payload(options_, current_t_ms_, settings_);
+    emit snapshot_requested(QString::fromStdString(json_util::json_stringify(payload)));
 }
 
 void ExtractExportPanel::on_extract() {
     if (options_.source.empty() || !validate_extract_output_dir(options_.out_dir, options_.source).empty()) return;
     if (!confirm_if_needed(check_extract_confirmation(options_, duration_ms_), "Confirm Long Extraction")) return;
-    const JsonValue body = build_extract_job_body(options_, settings_);
-    emit extract_requested(QString::fromStdString(json_stringify(body)));
+    const json_util::JsonValue body = build_extract_job_body(options_, settings_);
+    emit extract_requested(QString::fromStdString(json_util::json_stringify(body)));
 }
 
 void ExtractExportPanel::on_export_gif() {
     if (options_.source.empty() || !validate_extract_output_dir(options_.out_dir, options_.source).empty()) return;
     if (!confirm_if_needed(check_export_confirmation(options_, ExportFormat::Gif, duration_ms_), "Confirm Long GIF Export")) return;
-    const JsonValue payload = build_export_job_payload(options_, ExportFormat::Gif, duration_ms_, settings_);
-    emit export_job_requested("gif", QString::fromStdString(json_stringify(payload)));
+    const json_util::JsonValue payload = build_export_job_payload(options_, ExportFormat::Gif, duration_ms_, settings_);
+    emit export_job_requested("gif", QString::fromStdString(json_util::json_stringify(payload)));
 }
 
 void ExtractExportPanel::on_export_mp4() {
     if (options_.source.empty() || !validate_extract_output_dir(options_.out_dir, options_.source).empty()) return;
     if (!confirm_if_needed(check_export_confirmation(options_, ExportFormat::Mp4, duration_ms_), "Confirm Long MP4 Export")) return;
-    const JsonValue payload = build_export_job_payload(options_, ExportFormat::Mp4, duration_ms_, settings_);
-    emit export_job_requested("mp4", QString::fromStdString(json_stringify(payload)));
+    const json_util::JsonValue payload = build_export_job_payload(options_, ExportFormat::Mp4, duration_ms_, settings_);
+    emit export_job_requested("mp4", QString::fromStdString(json_util::json_stringify(payload)));
 }
 
 void ExtractExportPanel::refresh_labels() {

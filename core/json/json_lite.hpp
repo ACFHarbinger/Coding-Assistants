@@ -1,10 +1,8 @@
 #pragma once
 
-// Research copy (own namespace, locale-independent number parsing; the other
-// screens share an identical copy in rp::dashboard::json_lite).
 // Minimal, dependency-free C++17 JSON parser and serializer for Qt-free dashboard
-// screen cores (#222). Handles full RFC 8259 JSON (objects, arrays, strings
-// with escapes including \uXXXX -> UTF-8, numbers, booleans, null).
+// code (#222). Handles full RFC 8259 JSON (objects, arrays, strings with escapes
+// including \uXXXX -> UTF-8, numbers, booleans, null). Objects keep field order.
 
 #include <cctype>
 #include <charconv>
@@ -20,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-namespace rp::dashboard::research::json_lite {
+namespace rp::dashboard::json_lite {
 
 struct Value {
   enum class Type { Null, Bool, Int, Double, String, Array, Object };
@@ -409,4 +407,4 @@ inline std::string dump(const Value& v) {
   return os.str();
 }
 
-}  // namespace rp::dashboard::research::json_lite
+}  // namespace rp::dashboard::json_lite

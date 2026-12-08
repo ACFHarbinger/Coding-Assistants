@@ -5,10 +5,10 @@
 #include <string>
 
 #include "../bus_model.hpp"
-#include "../json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 
 using namespace rp::dashboard::bus;
-using rp::dashboard::bus::json_lite::Value;
+using rp::dashboard::json_lite::Value;
 
 namespace {
 
@@ -43,7 +43,7 @@ int main() {
     ]
   })";
   Value root;
-  expect(rp::dashboard::bus::json_lite::parse(body, root), "parse body");
+  expect(rp::dashboard::json_lite::parse(body, root), "parse body");
   Report r;
   expect(parse_report(root, r), "parse report");
   expect(r.bus_path_name == "AGENT_BUS.md" && r.posts == 235, "header fields");
@@ -66,13 +66,13 @@ int main() {
   expect(summary_line(r) == "2 open claims, 1 stale; GPU: 1 held, 1 free", "summary");
 
   Value minimal;
-  expect(rp::dashboard::bus::json_lite::parse(R"({"open_claims": []})", minimal), "parse minimal");
+  expect(rp::dashboard::json_lite::parse(R"({"open_claims": []})", minimal), "parse minimal");
   Report m;
   expect(parse_report(minimal, m) && m.open_claims.empty() && m.stale_after_minutes == 120, "minimal");
   expect(summary_line(m) == "0 open claims, 0 stale; GPU: 0 held, 0 free", "empty summary");
   expect(!parse_report(Value::array(), m), "reject non-object");
   Value other;
-  expect(rp::dashboard::bus::json_lite::parse(R"({"nope": 1})", other) && !parse_report(other, m),
+  expect(rp::dashboard::json_lite::parse(R"({"nope": 1})", other) && !parse_report(other, m),
          "reject foreign object");
   std::cout << "bus_core_test OK\n";
   return 0;

@@ -95,10 +95,10 @@ LongRunConfirmation check_export_confirmation(const ExtractOptionsState& options
     return {false, "", out_ms};
 }
 
-JsonValue build_snapshot_payload(const ExtractOptionsState& options,
+json_util::JsonValue build_snapshot_payload(const ExtractOptionsState& options,
                                  int64_t t_ms,
                                  const ExtractSettings& settings) {
-    JsonObject obj;
+    json_util::JsonObject obj;
     obj["source"] = options.source;
     obj["t_ms"] = std::max<int64_t>(0, t_ms);
     obj["size"] = to_string(options.size);
@@ -107,15 +107,15 @@ JsonValue build_snapshot_payload(const ExtractOptionsState& options,
     if (!out.empty()) {
         obj["out"] = out;
     }
-    return JsonValue(std::move(obj));
+    return json_util::JsonValue(std::move(obj));
 }
 
-JsonValue build_extract_job_body(const ExtractOptionsState& options,
+json_util::JsonValue build_extract_job_body(const ExtractOptionsState& options,
                                  const ExtractSettings& settings) {
     ExtractSettings clean_settings = settings;
     clean_settings.sanitize();
 
-    JsonObject payload;
+    json_util::JsonObject payload;
     payload["source"] = options.source;
     const std::string out = effective_out_dir(options, clean_settings);
     if (out.empty()) {
@@ -125,10 +125,10 @@ JsonValue build_extract_job_body(const ExtractOptionsState& options,
     }
 
     if (options.range.has_value() && options.range->valid()) {
-        JsonObject r;
+        json_util::JsonObject r;
         r["start_ms"] = options.range->start_ms;
         r["end_ms"] = options.range->end_ms;
-        payload["range"] = JsonValue(std::move(r));
+        payload["range"] = json_util::JsonValue(std::move(r));
     } else {
         payload["range"] = nullptr;
     }
@@ -156,24 +156,24 @@ JsonValue build_extract_job_body(const ExtractOptionsState& options,
         const int64_t r_end = (options.range && options.range->valid()) ? options.range->end_ms : INT64_MAX / 4;
         const auto merged = normalize_cuts_for_range(options.cuts_ms, r_start, r_end);
         if (!merged.empty()) {
-            JsonArray cuts;
+            json_util::JsonArray cuts;
             for (const auto& seg : merged) {
-                JsonArray pair;
+                json_util::JsonArray pair;
                 pair.emplace_back(seg.start_ms);
                 pair.emplace_back(seg.end_ms);
                 cuts.emplace_back(std::move(pair));
             }
-            payload["cuts_ms"] = JsonValue(std::move(cuts));
+            payload["cuts_ms"] = json_util::JsonValue(std::move(cuts));
         }
     }
 
-    JsonObject body;
+    json_util::JsonObject body;
     body["kind"] = "extract";
-    body["payload"] = JsonValue(std::move(payload));
-    return JsonValue(std::move(body));
+    body["payload"] = json_util::JsonValue(std::move(payload));
+    return json_util::JsonValue(std::move(body));
 }
 
-JsonValue build_export_job_payload(const ExtractOptionsState& options,
+json_util::JsonValue build_export_job_payload(const ExtractOptionsState& options,
                                    ExportFormat format,
                                    int64_t video_duration_ms,
                                    const ExtractSettings& settings) {
@@ -187,7 +187,7 @@ JsonValue build_export_job_payload(const ExtractOptionsState& options,
         end_ms = options.range->end_ms;
     }
 
-    JsonObject obj;
+    json_util::JsonObject obj;
     obj["source"] = options.source;
     obj["start_ms"] = std::max<int64_t>(0, start_ms);
     obj["end_ms"] = std::max<int64_t>(start_ms + 1, end_ms);
@@ -214,17 +214,17 @@ JsonValue build_export_job_payload(const ExtractOptionsState& options,
 
     const auto merged = normalize_cuts_for_range(options.cuts_ms, start_ms, end_ms);
     if (!merged.empty()) {
-        JsonArray cuts;
+        json_util::JsonArray cuts;
         for (const auto& seg : merged) {
-            JsonArray pair;
+            json_util::JsonArray pair;
             pair.emplace_back(seg.start_ms);
             pair.emplace_back(seg.end_ms);
             cuts.emplace_back(std::move(pair));
         }
-        obj["cuts_ms"] = JsonValue(std::move(cuts));
+        obj["cuts_ms"] = json_util::JsonValue(std::move(cuts));
     }
 
-    return JsonValue(std::move(obj));
+    return json_util::JsonValue(std::move(obj));
 }
 
 std::string format_extract_button_label(const ExtractOptionsState& options) {

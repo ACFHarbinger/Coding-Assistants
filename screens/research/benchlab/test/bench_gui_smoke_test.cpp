@@ -32,7 +32,7 @@
 #include "benchlab/bench_web.hpp"
 #include "benchlab/bench_widgets.hpp"
 #include "dashboard/util/isolated_settings.hpp"
-#include "json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 #include "register.hpp"
 #include "research_net.hpp"
 #include "research_screen.hpp"
@@ -291,9 +291,9 @@ int main(int argc, char** argv) {
   shot(dlg, "benchlab_step1_launch_dialog");
   dlg->submit();
   expect(wait_until([&] { return fake.count("POST", "/research/runs") == 1; }), "launch posted");
-  rp::dashboard::research::json_lite::Value body;
+  rp::dashboard::json_lite::Value body;
   for (const auto& r : fake.log) {
-    if (r.method == "POST") rp::dashboard::research::json_lite::parse(r.body.toStdString(), body);
+    if (r.method == "POST") rp::dashboard::json_lite::parse(r.body.toStdString(), body);
   }
   expect(body.string_or("kind") == "benchmark" && body.string_or("config") == "cfg_a" &&
              body.string_or("base") == "_agent_claude_bench_base" && body.find("seeds")->arr_val.size() == 2,
@@ -354,8 +354,8 @@ int main(int argc, char** argv) {
     if (r.method == "PUT") put = &r;
   }
   expect(put && put->path == "/research/bench/runs/_agent_claude_bench_child/annotations", "PUT route");
-  rp::dashboard::research::json_lite::Value sent;
-  expect(rp::dashboard::research::json_lite::parse(put->body.toStdString(), sent) && sent.find("items")->arr_val.size() == 3,
+  rp::dashboard::json_lite::Value sent;
+  expect(rp::dashboard::json_lite::parse(put->body.toStdString(), sent) && sent.find("items")->arr_val.size() == 3,
          "PUT carries 3 items");
   expect(sent.find("items")->arr_val[0].find("image")->string_or("file") == "dev1_cap_s101.png", "image ref in body");
   // Delete the selected annotation (select the point, then delete).

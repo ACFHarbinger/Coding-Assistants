@@ -10,7 +10,7 @@
 
 #include <algorithm>
 
-#include "../jobs/json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 #ifdef RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
 #endif

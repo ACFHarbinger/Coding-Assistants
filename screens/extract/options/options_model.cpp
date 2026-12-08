@@ -151,10 +151,10 @@ void ExtractSettings::sanitize() {
     default_out_dir = trim(default_out_dir);
 }
 
-JsonValue ExtractSettings::to_json() const {
+json_util::JsonValue ExtractSettings::to_json() const {
     ExtractSettings copy = *this;
     copy.sanitize();
-    JsonObject obj;
+    json_util::JsonObject obj;
     obj["seek_step_ms"] = copy.seek_step_ms;
     obj["gif_colors"] = copy.gif_colors;
     obj["fps_clamp"] = copy.fps_clamp;
@@ -162,10 +162,10 @@ JsonValue ExtractSettings::to_json() const {
     obj["thumb_size"] = copy.thumb_size;
     obj["recents_limit"] = copy.recents_limit;
     obj["default_out_dir"] = copy.default_out_dir;
-    return JsonValue(std::move(obj));
+    return json_util::JsonValue(std::move(obj));
 }
 
-ExtractSettings ExtractSettings::from_json(const JsonValue& v) {
+ExtractSettings ExtractSettings::from_json(const json_util::JsonValue& v) {
     ExtractSettings s;
     if (const auto* f = v.find("seek_step_ms")) s.seek_step_ms = static_cast<int>(f->as_int(s.seek_step_ms));
     if (const auto* f = v.find("gif_colors")) s.gif_colors = static_cast<int>(f->as_int(s.gif_colors));
@@ -178,27 +178,27 @@ ExtractSettings ExtractSettings::from_json(const JsonValue& v) {
     return s;
 }
 
-JsonValue ExtractOptionsState::to_json() const {
-    JsonObject obj;
+json_util::JsonValue ExtractOptionsState::to_json() const {
+    json_util::JsonObject obj;
     obj["source"] = source;
     obj["source_is_folder"] = source_is_folder;
     if (range.has_value() && range->valid()) {
-        JsonObject r;
+        json_util::JsonObject r;
         r["start_ms"] = range->start_ms;
         r["end_ms"] = range->end_ms;
-        obj["range"] = JsonValue(std::move(r));
+        obj["range"] = json_util::JsonValue(std::move(r));
     } else {
         obj["range"] = nullptr;
     }
-    JsonArray cuts;
+    json_util::JsonArray cuts;
     for (const auto& seg : cuts_ms) {
         if (!seg.valid()) continue;
-        JsonArray pair;
+        json_util::JsonArray pair;
         pair.emplace_back(seg.start_ms);
         pair.emplace_back(seg.end_ms);
         cuts.emplace_back(std::move(pair));
     }
-    obj["cuts_ms"] = JsonValue(std::move(cuts));
+    obj["cuts_ms"] = json_util::JsonValue(std::move(cuts));
     obj["mode"] = to_string(mode);
     obj["interval"] = std::clamp(interval, 1, 1000);
     obj["scene_threshold"] = sanitize_scene_threshold(scene_threshold);
@@ -216,10 +216,10 @@ JsonValue ExtractOptionsState::to_json() const {
     obj["export_speed"] = std::clamp(export_speed, 0.25, 4.0);
     obj["keep_audio"] = keep_audio;
     obj["out_dir"] = out_dir;
-    return JsonValue(std::move(obj));
+    return json_util::JsonValue(std::move(obj));
 }
 
-ExtractOptionsState ExtractOptionsState::from_json(const JsonValue& v) {
+ExtractOptionsState ExtractOptionsState::from_json(const json_util::JsonValue& v) {
     ExtractOptionsState s;
     if (const auto* f = v.find("source")) s.source = f->as_string();
     if (const auto* f = v.find("source_is_folder")) s.source_is_folder = f->as_bool(false);

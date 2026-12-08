@@ -9,7 +9,7 @@
 #include <functional>
 #include <utility>
 
-#include "../extract/options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 
 namespace rp::dashboard::drafts {
 
@@ -23,8 +23,8 @@ void DraftsWidget::reload() {
     workflows_.clear();
     // The workflows list is small and stable: reuse the JSON core parser via
     // a drafts-shaped parse would be wrong, so parse inline with json_util.
-    rp::dashboard::extract::JsonValue root;
-    if (rp::dashboard::extract::json_parse(QString::fromUtf8(body).toStdString(), root) &&
+    rp::dashboard::json_util::JsonValue root;
+    if (rp::dashboard::json_util::json_parse(QString::fromUtf8(body).toStdString(), root) &&
         root.is_object()) {
       if (const auto* list = root.find("workflows"); list != nullptr && list->is_array()) {
         for (const auto& entry : *list->as_array()) {

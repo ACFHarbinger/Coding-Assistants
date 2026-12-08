@@ -7,11 +7,11 @@
 #include <locale>
 #include <sstream>
 
-#include "json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 
 namespace rp::dashboard::research::bench {
 
-namespace jl = rp::dashboard::research::json_lite;
+namespace jl = rp::dashboard::json_lite;
 
 const char* shape_name(Annotation::Shape s) {
   switch (s) {

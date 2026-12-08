@@ -16,9 +16,9 @@
 #include <vector>
 
 using namespace rp::dashboard::stitch;
-using rp::dashboard::extract::json_parse;
-using rp::dashboard::extract::json_stringify;
-using rp::dashboard::extract::url_encode;
+using rp::dashboard::json_util::json_parse;
+using rp::dashboard::json_util::json_stringify;
+using rp::dashboard::json_util::url_encode;
 
 namespace {
 

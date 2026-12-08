@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../extract/options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 
 #include <cstdint>
 #include <map>
@@ -10,9 +10,9 @@
 
 namespace rp::dashboard::media {
 
-using rp::dashboard::extract::JsonArray;
-using rp::dashboard::extract::JsonObject;
-using rp::dashboard::extract::JsonValue;
+using rp::dashboard::json_util::JsonArray;
+using rp::dashboard::json_util::JsonObject;
+using rp::dashboard::json_util::JsonValue;
 
 enum class MediaKind {
     Video,

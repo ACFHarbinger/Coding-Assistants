@@ -4,13 +4,13 @@
 #include <algorithm>
 #include <cctype>
 
-#include "../extract/options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 
 namespace rp::dashboard::drafts {
 
-using rp::dashboard::extract::JsonValue;
-using rp::dashboard::extract::json_parse;
-using rp::dashboard::extract::json_stringify;
+using rp::dashboard::json_util::JsonValue;
+using rp::dashboard::json_util::json_parse;
+using rp::dashboard::json_util::json_stringify;
 
 namespace {
 
@@ -78,7 +78,7 @@ std::vector<Draft> filter_drafts(const std::vector<Draft>& drafts, const std::st
 std::string build_create_draft_payload(const std::string& title, const std::string& workflow,
                                        const std::string& asset_id, const std::string& prompt,
                                        long long seed) {
-  rp::dashboard::extract::JsonObject obj;
+  rp::dashboard::json_util::JsonObject obj;
   obj["title"] = JsonValue(title);
   obj["workflow"] = JsonValue(workflow);
   obj["asset_id"] = JsonValue(asset_id);
@@ -88,7 +88,7 @@ std::string build_create_draft_payload(const std::string& title, const std::stri
 }
 
 std::string build_assist_payload(int port, const std::string& prompt) {
-  rp::dashboard::extract::JsonObject obj;
+  rp::dashboard::json_util::JsonObject obj;
   obj["port"] = JsonValue(static_cast<int64_t>(port));
   obj["prompt"] = JsonValue(prompt);
   return json_stringify(JsonValue(std::move(obj)));

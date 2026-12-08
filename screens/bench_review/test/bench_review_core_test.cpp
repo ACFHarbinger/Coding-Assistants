@@ -3,7 +3,7 @@
 #include <string>
 
 #include "../bench_review_model.hpp"
-#include "../json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 
 using namespace rp::dashboard::bench_review;
 

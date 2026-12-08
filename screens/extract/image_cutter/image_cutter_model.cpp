@@ -48,10 +48,10 @@ void ImageCutterConfig::sanitize() {
     spacing_y = std::clamp(spacing_y, 0, 4096);
 }
 
-JsonValue ImageCutterConfig::to_json() const {
+json_util::JsonValue ImageCutterConfig::to_json() const {
     ImageCutterConfig clean = *this;
     clean.sanitize();
-    JsonObject obj;
+    json_util::JsonObject obj;
     obj["source_path"] = clean.source_path;
     obj["out_dir"] = clean.out_dir;
     obj["arrangement"] = to_string(clean.arrangement);
@@ -62,10 +62,10 @@ JsonValue ImageCutterConfig::to_json() const {
     obj["spacing_x"] = clean.spacing_x;
     obj["spacing_y"] = clean.spacing_y;
     obj["include_partial"] = clean.include_partial;
-    return JsonValue(std::move(obj));
+    return json_util::JsonValue(std::move(obj));
 }
 
-ImageCutterConfig ImageCutterConfig::from_json(const JsonValue& v) {
+ImageCutterConfig ImageCutterConfig::from_json(const json_util::JsonValue& v) {
     ImageCutterConfig c;
     if (const auto* f = v.find("source_path")) c.source_path = f->as_string();
     if (const auto* f = v.find("out_dir")) c.out_dir = f->as_string();

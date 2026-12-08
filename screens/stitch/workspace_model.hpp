@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../extract/options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 
 #include <map>
 #include <optional>
@@ -11,9 +11,9 @@
 
 namespace rp::dashboard::stitch {
 
-using rp::dashboard::extract::JsonArray;
-using rp::dashboard::extract::JsonObject;
-using rp::dashboard::extract::JsonValue;
+using rp::dashboard::json_util::JsonArray;
+using rp::dashboard::json_util::JsonObject;
+using rp::dashboard::json_util::JsonValue;
 
 constexpr double kMaxOffsetPx = 100000.0;
 constexpr double kMinEffectiveScale = 0.05;

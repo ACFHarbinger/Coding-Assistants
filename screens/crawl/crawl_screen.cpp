@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-#include "json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"

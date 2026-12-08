@@ -329,8 +329,8 @@ ParsedStitchInputs parse_stitch_inputs_param(const std::string& raw_or_hash) {
             std::string kv = (amp == std::string::npos) ? qs.substr(pos) : qs.substr(pos, amp - pos);
             size_t eq = kv.find('=');
             if (eq != std::string::npos) {
-                const std::string key = to_lower(rp::dashboard::extract::url_decode(kv.substr(0, eq)));
-                const std::string val = rp::dashboard::extract::url_decode(kv.substr(eq + 1));
+                const std::string key = to_lower(rp::dashboard::json_util::url_decode(kv.substr(0, eq)));
+                const std::string val = rp::dashboard::json_util::url_decode(kv.substr(eq + 1));
                 if (key == "inputs") inputs_raw = trim(val);
                 else if (key == "mode") out.mode = parse_stitch_mode(val);
             }

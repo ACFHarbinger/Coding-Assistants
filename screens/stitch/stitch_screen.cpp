@@ -349,7 +349,7 @@ void StitchWidget::apply_inputs_param(const std::string& inputs_param) {
 
 void StitchWidget::fetch_extract_run_frames_http(const std::string& run_id,
                                                  const std::vector<std::string>& frame_ids) {
-    const std::string url = "/extract/runs/" + rp::dashboard::extract::url_encode(run_id) + "/frames";
+    const std::string url = "/extract/runs/" + rp::dashboard::json_util::url_encode(run_id) + "/frames";
     get_raw(url, [this, run_id, frame_ids](bool ok, const QByteArray& bytes, const QString& err) {
         if (!ok) {
             emit status_message("Failed to load extract run frames: " + err);
@@ -366,7 +366,7 @@ void StitchWidget::apply_extract_run_frames_json(const std::string& run_id,
                                                  const std::vector<std::string>& frame_ids,
                                                  const std::string& json_text) {
     JsonValue parsed;
-    if (!rp::dashboard::extract::json_parse(json_text, parsed)) return;
+    if (!rp::dashboard::json_util::json_parse(json_text, parsed)) return;
     const auto refs = parse_extract_run_frames(parsed);
     const auto selected = select_frames_by_ids(refs, frame_ids);
     const bool had = !state_.inputs.empty();
@@ -391,7 +391,7 @@ void StitchWidget::set_known_output_paths(const std::vector<std::string>& paths)
 
 void StitchWidget::apply_job_json(const std::string& json_text) {
     JsonValue parsed;
-    if (!rp::dashboard::extract::json_parse(json_text, parsed)) return;
+    if (!rp::dashboard::json_util::json_parse(json_text, parsed)) return;
     const JsonValue* job_val = parsed.find("job");
     active_job_ = StitchJobRecord::from_json(job_val && job_val->is_object() ? *job_val : parsed);
     if (active_job_->result.has_value() && !active_job_->result->output_path.empty()) {
@@ -409,7 +409,7 @@ void StitchWidget::apply_job_json(const std::string& json_text) {
 
 void StitchWidget::apply_recent_jobs_json(const std::string& json_text) {
     JsonValue parsed;
-    if (!rp::dashboard::extract::json_parse(json_text, parsed)) return;
+    if (!rp::dashboard::json_util::json_parse(json_text, parsed)) return;
     const JsonValue* arr = parsed.is_array() ? &parsed : parsed.find("jobs");
     if (!arr || !arr->is_array()) return;
     recent_jobs_.clear();
@@ -465,7 +465,7 @@ void StitchWidget::submit_stitch_job_http(const std::string& json_body) {
 }
 
 void StitchWidget::cancel_stitch_job_http(const std::string& job_id) {
-    post_json_raw("/jobs/pipeline/" + rp::dashboard::extract::url_encode(job_id) + "/cancel", "{}",
+    post_json_raw("/jobs/pipeline/" + rp::dashboard::json_util::url_encode(job_id) + "/cancel", "{}",
                   [this](bool ok, const std::string& resp, const QString& err) {
                       if (!ok) {
                           emit status_message("Cancel failed: " + err);
@@ -482,7 +482,7 @@ void StitchWidget::on_poll_active_job() {
         return;
     }
     const std::string id = active_job_->id;
-    get_raw("/jobs/pipeline/" + rp::dashboard::extract::url_encode(id),
+    get_raw("/jobs/pipeline/" + rp::dashboard::json_util::url_encode(id),
             [this](bool ok, const QByteArray& bytes, const QString&) {
                 if (!ok) return;
                 apply_job_json(bytes.toStdString());
@@ -597,7 +597,7 @@ void StitchWidget::on_submit() {
     if (static_cast<int>(state_.inputs.size()) < state_.min_inputs()) return;
     if (!validate_stitch_output_dir(state_.out_dir).empty()) return;
     const JsonValue body = build_stitch_job_body(state_);
-    const std::string body_str = rp::dashboard::extract::json_stringify(body);
+    const std::string body_str = rp::dashboard::json_util::json_stringify(body);
     emit submit_stitch_job_requested(QString::fromStdString(body_str));
     submit_stitch_job_http(body_str);
 }

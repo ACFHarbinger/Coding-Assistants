@@ -53,10 +53,7 @@ baselined: the runner exits 2 and lists the units. Baselining parse errors
 would hide every real finding in those files.
 
 Units clang cannot parse are listed in `excluded_units.txt` with the reason
-and skipped (the runner prints them every run). Today that is the three units
-that include more than one of the byte-identical `json_lite.hpp` copies: GCC
-merges identical files under `#pragma once`, clang does not, so clang sees
-redefinitions. Their headers are still analysed through other units.
+and skipped (the runner prints them every run). Today the list is empty.
 
 The baseline records the analyser versions (`# version ...`). A different
 version prints a warning, since new or fixed counts may then come from the

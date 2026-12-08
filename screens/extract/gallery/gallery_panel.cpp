@@ -150,8 +150,8 @@ std::vector<GalleryItem> ExtractGalleryPanel::selected_items() const {
 }
 
 void ExtractGalleryPanel::apply_delete_response_json(const std::string& json_text) {
-    JsonValue parsed;
-    if (!json_parse(json_text, parsed)) return;
+    json_util::JsonValue parsed;
+    if (!json_util::json_parse(json_text, parsed)) return;
     const DeleteSummary summary = parse_delete_response(parsed);
     if (!summary.moved.empty()) {
         std::set<std::string> moved_set(summary.moved.begin(), summary.moved.end());
@@ -385,8 +385,8 @@ void ExtractGalleryPanel::open_lightbox_at(size_t start_idx) {
         connect(lightbox_, &LightboxDialog::jump_to_source_time_requested,
                 this, &ExtractGalleryPanel::jump_to_source_time_requested);
         connect(lightbox_, &LightboxDialog::delete_item_requested, this, [this](const QString& path) {
-            const JsonValue payload = build_delete_payload({path.toStdString()});
-            emit delete_paths_requested(QString::fromStdString(json_stringify(payload)));
+            const json_util::JsonValue payload = build_delete_payload({path.toStdString()});
+            emit delete_paths_requested(QString::fromStdString(json_util::json_stringify(payload)));
         });
     }
     lightbox_->open_items(visible_items_, start_idx);
@@ -494,8 +494,8 @@ void ExtractGalleryPanel::on_delete_selected() {
     std::vector<std::string> paths;
     paths.reserve(sel.size());
     for (const auto& item : sel) paths.push_back(item.path);
-    const JsonValue payload = build_delete_payload(paths);
-    emit delete_paths_requested(QString::fromStdString(json_stringify(payload)));
+    const json_util::JsonValue payload = build_delete_payload(paths);
+    emit delete_paths_requested(QString::fromStdString(json_util::json_stringify(payload)));
 }
 
 void ExtractGalleryPanel::select_indices(const std::vector<size_t>& indices) {

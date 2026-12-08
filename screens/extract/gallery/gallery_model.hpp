@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -100,8 +100,8 @@ struct LightboxState {
 int natural_compare(const std::string& a, const std::string& b);
 
 // Parses `/extract/runs/{id}/frames` or `/extract/outputs?dir=...` JSON into GalleryItems.
-std::vector<GalleryItem> parse_run_frames_response(const JsonValue& v);
-std::vector<GalleryItem> parse_outputs_response(const JsonValue& v);
+std::vector<GalleryItem> parse_run_frames_response(const json_util::JsonValue& v);
+std::vector<GalleryItem> parse_outputs_response(const json_util::JsonValue& v);
 
 // Operator search: supports `-exclude`, `"quoted phrase"`, `a|b` OR, case-insensitive.
 bool matches_gallery_query(const GalleryItem& item, const std::string& query);
@@ -125,8 +125,8 @@ bool export_paths_list(const std::vector<GalleryItem>& items,
                        std::string* error = nullptr);
 
 // 4. Delete to trash payload (`POST /extract/delete`) + response parser with partial-failure reporting.
-JsonValue build_delete_payload(const std::vector<std::string>& paths);
-DeleteSummary parse_delete_response(const JsonValue& response);
+json_util::JsonValue build_delete_payload(const std::vector<std::string>& paths);
+DeleteSummary parse_delete_response(const json_util::JsonValue& response);
 
 // 5. Stitch handoff parameter (`<run-id>:<indices>` or comma-separated paths).
 std::string build_stitch_inputs_param(const std::string& run_id,

@@ -5,7 +5,7 @@
 #include <string>
 
 using namespace rp::dashboard::media;
-using rp::dashboard::extract::json_parse;
+using rp::dashboard::json_util::json_parse;
 
 int main() {
     // 6 known roots + external outfits allowlist

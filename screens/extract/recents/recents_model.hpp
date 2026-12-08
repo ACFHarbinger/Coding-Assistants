@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 #include "../options/options_model.hpp"
 
 #include <cstdint>
@@ -26,8 +26,8 @@ struct RecentEntry {
     int64_t video_duration_ms{0};
     ExtractOptionsState options;
 
-    JsonValue to_json() const;
-    static RecentEntry from_json(const JsonValue& v);
+    json_util::JsonValue to_json() const;
+    static RecentEntry from_json(const json_util::JsonValue& v);
 };
 
 struct RecentPickResult {
@@ -78,8 +78,8 @@ class RecentsModel {
         const std::string& id,
         const std::function<bool(const std::string&)>& exists_fn = {}) const;
 
-    JsonValue save_json() const;
-    void load_json(const JsonValue& v, int recents_limit = 20);
+    json_util::JsonValue save_json() const;
+    void load_json(const json_util::JsonValue& v, int recents_limit = 20);
 
   private:
     std::vector<RecentEntry> entries_;

@@ -5,7 +5,7 @@
 #include "../playtests_model.hpp"
 
 using namespace rp::dashboard::playtests;
-namespace jl = rp::dashboard::playtests::json_lite;
+namespace jl = rp::dashboard::json_lite;
 
 static int failures = 0;
 static void check(bool cond, const char* msg) {

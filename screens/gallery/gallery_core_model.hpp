@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../extract/options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 
 #include <optional>
 #include <string>
@@ -8,7 +8,7 @@
 
 namespace rp::dashboard::gallery {
 
-using rp::dashboard::extract::JsonValue;
+using rp::dashboard::json_util::JsonValue;
 
 struct GalleryImageEntry {
     std::string name;

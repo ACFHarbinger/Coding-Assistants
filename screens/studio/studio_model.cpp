@@ -139,15 +139,15 @@ std::string workflows_list_path() { return "/workflows"; }
 std::string create_board_path() { return "/studio/boards"; }
 
 std::string add_variant_path(const std::string& board_id) {
-    return "/studio/boards/" + rp::dashboard::extract::url_encode(board_id) + "/variant";
+    return "/studio/boards/" + rp::dashboard::json_util::url_encode(board_id) + "/variant";
 }
 
 std::string assist_board_path(const std::string& board_id) {
-    return "/studio/boards/" + rp::dashboard::extract::url_encode(board_id) + "/assist";
+    return "/studio/boards/" + rp::dashboard::json_util::url_encode(board_id) + "/assist";
 }
 
 std::string accept_variant_path(const std::string& board_id) {
-    return "/studio/boards/" + rp::dashboard::extract::url_encode(board_id) + "/accept";
+    return "/studio/boards/" + rp::dashboard::json_util::url_encode(board_id) + "/accept";
 }
 
 JsonValue build_create_board_payload(const BoardDraft& draft) {

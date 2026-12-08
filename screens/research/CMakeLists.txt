@@ -5,7 +5,7 @@
 # Core: journals, runs, filters, colouring decisions, form validation.
 add_screen(research DIR .
   CORE research_model.cpp research_model.hpp research_insights.cpp research_insights.hpp
-    research_evidence.cpp research_evidence.hpp json_lite.hpp
+    research_evidence.cpp research_evidence.hpp
     benchlab/bench_model.cpp benchlab/bench_model.hpp
     benchlab/bench_annotate_model.cpp benchlab/bench_annotate_model.hpp
     benchlab/bench_pixels.cpp benchlab/bench_pixels.hpp

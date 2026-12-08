@@ -8,7 +8,7 @@
 #include "../telemetry_model.hpp"
 
 using rp::dashboard::telemetry::Snapshot;
-using rp::dashboard::telemetry::json_lite::Value;
+using rp::dashboard::json_lite::Value;
 
 namespace {
 
@@ -22,7 +22,7 @@ void check(bool cond, const std::string& msg) {
 
 Value parse(const char* text) {
   Value v;
-  if (!rp::dashboard::telemetry::json_lite::parse(text, v)) {
+  if (!rp::dashboard::json_lite::parse(text, v)) {
     std::cerr << "CORE FAIL: synthetic JSON did not parse: " << text << "\n";
     ++failures;
   }

@@ -818,7 +818,7 @@ void StitchWorkspaceWidget::load_workspace(const QString& output_path) {
     status_strip_->set_loading(QStringLiteral("Loading the stitch workspace…"));
     ++in_flight_;
     const std::string route = "/stitch/workspace?path=" +
-                              rp::dashboard::extract::url_encode(trimmed.toStdString());
+                              rp::dashboard::json_util::url_encode(trimmed.toStdString());
     get_raw(route, [this](bool ok, const QByteArray& bytes, const QString& err) {
         if (!ok) {
             in_flight_ = 0;
@@ -834,7 +834,7 @@ void StitchWorkspaceWidget::load_workspace(const QString& output_path) {
 
 void StitchWorkspaceWidget::apply_workspace_json(const std::string& json_text) {
     JsonValue parsed;
-    if (!rp::dashboard::extract::json_parse(json_text, parsed)) return;
+    if (!rp::dashboard::json_util::json_parse(json_text, parsed)) return;
     data_ = WorkspaceData::from_json(parsed);
     edits_.clear();
     disabled_edges_.clear();
@@ -888,7 +888,7 @@ void StitchWorkspaceWidget::apply_workspace_json(const std::string& json_text) {
 
 void StitchWorkspaceWidget::apply_saved_adjustments_json(const std::string& json_text) {
     JsonValue parsed;
-    if (!rp::dashboard::extract::json_parse(json_text, parsed)) return;
+    if (!rp::dashboard::json_util::json_parse(json_text, parsed)) return;
     saved_ = SavedAdjustmentsResult::from_json(parsed);
     if (!saved_->adjustments_path.empty()) {
         const std::string vname = QFileInfo(QString::fromStdString(saved_->adjustments_path)).fileName().toStdString();
@@ -900,7 +900,7 @@ void StitchWorkspaceWidget::apply_saved_adjustments_json(const std::string& json
         for (const auto& v : data_.adjustment_versions) vs << QString::fromStdString(v);
         versions_label_->setText("Adjustment versions: " + vs.join(", "));
         const JsonValue body = build_rerun_payload(saved_->adjustments_path);
-        const std::string body_str = rp::dashboard::extract::json_stringify(body);
+        const std::string body_str = rp::dashboard::json_util::json_stringify(body);
         emit rerun_requested(QString::fromStdString(body_str));
         set_status(QString("Saved adjustments v%1 — re-compositing panorama…").arg(saved_->version));
         post_json_raw("/stitch/rerun", body_str,
@@ -917,7 +917,7 @@ void StitchWorkspaceWidget::apply_saved_adjustments_json(const std::string& json
 
 void StitchWorkspaceWidget::apply_rerun_json(const std::string& json_text) {
     JsonValue parsed;
-    if (!rp::dashboard::extract::json_parse(json_text, parsed)) return;
+    if (!rp::dashboard::json_util::json_parse(json_text, parsed)) return;
     rerun_ = RerunResult::from_json(parsed);
     result_label_->setText(
         QString("Re-run complete: %1 (%2×%3, %4/%5 frames enabled)")
@@ -1025,7 +1025,7 @@ void StitchWorkspaceWidget::on_reset_all() {
 void StitchWorkspaceWidget::on_save_and_rerun() {
     if (data_.output_path.empty() || !current_validation().ok()) return;
     const JsonValue body = build_adjustments_payload(data_, edits_, disabled_edges_);
-    const std::string body_str = rp::dashboard::extract::json_stringify(body);
+    const std::string body_str = rp::dashboard::json_util::json_stringify(body);
     emit save_adjustments_requested(QString::fromStdString(body_str));
     set_status("Saving adjustments sidecar…");
     post_json_raw("/stitch/adjustments", body_str,

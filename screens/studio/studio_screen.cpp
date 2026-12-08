@@ -144,7 +144,7 @@ void StudioWidget::get_raw(const std::string& path,
 
 void StudioWidget::post_json_val(const std::string& path, const JsonValue& payload,
                                  std::function<void(bool, const std::string&, const QString&)> cb) {
-    const std::string raw = rp::dashboard::extract::json_stringify(payload);
+    const std::string raw = rp::dashboard::json_util::json_stringify(payload);
     api_.post(QString::fromStdString(path), QByteArray::fromStdString(raw),
               [cb = std::move(cb)](const rp::dashboard::ApiResponse& r) {
                   cb(r.ok, r.raw_body.toStdString(), r.error);
@@ -185,14 +185,14 @@ void StudioWidget::refresh_all() {
 
 void StudioWidget::apply_workflows_json(const std::string& body) {
     JsonValue v;
-    if (!rp::dashboard::extract::json_parse(body, v)) return;
+    if (!rp::dashboard::json_util::json_parse(body, v)) return;
     workflows_ = parse_workflows_response(v);
     rebuild_workflows_combo();
 }
 
 void StudioWidget::apply_boards_json(const std::string& body) {
     JsonValue v;
-    if (!rp::dashboard::extract::json_parse(body, v)) return;
+    if (!rp::dashboard::json_util::json_parse(body, v)) return;
     boards_ = parse_boards_response(v);
     rebuild_boards_list();
     rebuild_variants_list();
@@ -299,7 +299,7 @@ void StudioWidget::on_save_board() {
                           return;
                       }
                       JsonValue v;
-                      if (rp::dashboard::extract::json_parse(body, v)) {
+                      if (rp::dashboard::json_util::json_parse(body, v)) {
                           const auto created = StudioBoard::from_json(v);
                           selected_board_id_ = created.id;
                           selected_variant_id_.clear();
@@ -326,7 +326,7 @@ void StudioWidget::on_save_variant() {
                       }
                       selected_variant_id_.clear();
                       JsonValue v;
-                      if (rp::dashboard::extract::json_parse(body, v)) {
+                      if (rp::dashboard::json_util::json_parse(body, v)) {
                           const auto updated = StudioBoard::from_json(v);
                           if (!updated.id.empty() && !updated.variants.empty()) {
                               selected_variant_id_ = updated.variants.back().id;
@@ -349,7 +349,7 @@ void StudioWidget::on_assist() {
                           return;
                       }
                       JsonValue v;
-                      if (rp::dashboard::extract::json_parse(body, v)) {
+                      if (rp::dashboard::json_util::json_parse(body, v)) {
                           const auto reply = AssistReply::from_json(v);
                           if (!reply.suggestion.text.empty()) {
                               prompt_edit_->setPlainText(QString::fromStdString(reply.suggestion.text));
@@ -378,7 +378,7 @@ void StudioWidget::on_accept_variant(bool queue) {
                           return;
                       }
                       JsonValue v;
-                      if (rp::dashboard::extract::json_parse(body, v)) {
+                      if (rp::dashboard::json_util::json_parse(body, v)) {
                           const auto reply = AcceptReply::from_json(v);
                           job_label_->setText(QString::fromStdString(reply.job_id));
                           set_status(queue && !reply.job_id.empty() ? "Accepted and queued."

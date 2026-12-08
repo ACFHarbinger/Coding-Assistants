@@ -11,7 +11,7 @@ used; nothing new was needed server-side.
   diversity parsing, bucket filters and badges, upload-name safety, rating
   validation, catalog image parsing, tier/adult-review rules, role handling,
   all URL and request-body builders.
-- `json.hpp` — minimal header-only JSON (same one the Review lane uses).
+- JSON comes from `dashboard/core/json/json.hpp`.
 - `test/curate_core_test.cpp` — hermetic unit tests.
 - `test/curate_live_test.cpp` — POSIX loopback HTTP against a real isolated
   control server: create set, PNG upload (raw bytes + `X-Image-Name` header),

@@ -29,6 +29,7 @@ include(cmake/DashboardScreen.cmake)
 add_library(dashboard_core STATIC
   core/auth.cpp
   core/command_palette.cpp
+  core/json/json_util.cpp
   core/layout_keys.cpp
   core/nav_registry.cpp
   core/server_config.cpp
@@ -45,6 +46,12 @@ if(BUILD_TESTING)
   target_link_libraries(dashboard_core_tests PRIVATE dashboard_core)
   target_compile_options(dashboard_core_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME dashboard_core_tests COMMAND dashboard_core_tests)
+
+  add_executable(core_json_tests test/core_json_test.cpp)
+  target_link_libraries(core_json_tests PRIVATE dashboard_core)
+  target_compile_options(core_json_tests PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME core_json_tests COMMAND core_json_tests)
+  set_tests_properties(core_json_tests PROPERTIES SKIP_RETURN_CODE 77)
 
   add_executable(status_bar_model_tests test/status_bar_model_test.cpp)
   target_link_libraries(status_bar_model_tests PRIVATE dashboard_core)

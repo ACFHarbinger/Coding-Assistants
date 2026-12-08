@@ -5,6 +5,8 @@
 # and rerun with --update-baseline to shrink this file. Do not hand-add lines.
 # version clang-tidy 21.1.8
 # version clazy 1.17 checks=level0,no-qcolor-from-literal,no-connect-by-name
+clang-tidy	dashboard/core/json/json_util.cpp	bugprone-misplaced-widening-cast	3f82339da1db	either cast from 'int' to 'size_t' (aka 'unsigned long') is ineffective, or there is loss of precision before the conversion
+clang-tidy	dashboard/core/json/json_util.cpp	bugprone-misplaced-widening-cast	3f82339da1db	either cast from 'int' to 'size_t' (aka 'unsigned long') is ineffective, or there is loss of precision before the conversion
 clang-tidy	dashboard/core/layout_keys.cpp	bugprone-branch-clone	7e659c15b88d	repeated branch body in conditional chain
 clang-tidy	dashboard/screens/atlas/buildings/atlas_building_model.cpp	bugprone-implicit-widening-of-multiplication-result	42f533e77776	performing an implicit widening conversion to type 'std::uint64_t' (aka 'unsigned long') of a multiplication performed in type 'unsigned int'
 clang-tidy	dashboard/screens/atlas/graph3d/atlas_graph_3d_geometry.cpp	bugprone-implicit-widening-of-multiplication-result	12d38740ea17	result of multiplication in type 'int' is used as a pointer offset after an implicit widening conversion to type 'ptrdiff_t'
@@ -33,8 +35,6 @@ clang-tidy	dashboard/screens/editor/editor_screen.cpp	bugprone-inc-dec-in-condit
 clang-tidy	dashboard/screens/editor/editor_screen.cpp	bugprone-inc-dec-in-conditions	271291e37111	decrementing and referencing a variable in a complex condition can cause unintended side-effects due to C++'s order of evaluation, consider moving the modification outside of the condition to avoid misunderstandings
 clang-tidy	dashboard/screens/editor/editor_screen.cpp	bugprone-inc-dec-in-conditions	271291e37111	decrementing and referencing a variable in a complex condition can cause unintended side-effects due to C++'s order of evaluation, consider moving the modification outside of the condition to avoid misunderstandings
 clang-tidy	dashboard/screens/extract/folder/folder_thumb_cache.cpp	performance-unnecessary-copy-initialization	a26361044324	the const qualified variable 'p' is copy-constructed from a const reference; consider making it a const reference
-clang-tidy	dashboard/screens/extract/options/json_util.cpp	bugprone-misplaced-widening-cast	3f82339da1db	either cast from 'int' to 'size_t' (aka 'unsigned long') is ineffective, or there is loss of precision before the conversion
-clang-tidy	dashboard/screens/extract/options/json_util.cpp	bugprone-misplaced-widening-cast	3f82339da1db	either cast from 'int' to 'size_t' (aka 'unsigned long') is ineffective, or there is loss of precision before the conversion
 clang-tidy	dashboard/screens/extract/player/mpv_engine.cpp	bugprone-branch-clone	5dafb3d721cc	repeated branch body in conditional chain
 clang-tidy	dashboard/screens/gallery/gallery_screen.cpp	bugprone-inc-dec-in-conditions	38a5499f1753	decrementing and referencing a variable in a complex condition can cause unintended side-effects due to C++'s order of evaluation, consider moving the modification outside of the condition to avoid misunderstandings
 clang-tidy	dashboard/screens/inspect/inspect_screen.cpp	bugprone-inc-dec-in-conditions	38a5499f1753	decrementing and referencing a variable in a complex condition can cause unintended side-effects due to C++'s order of evaluation, consider moving the modification outside of the condition to avoid misunderstandings

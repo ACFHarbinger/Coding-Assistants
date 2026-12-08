@@ -13,7 +13,7 @@
 #include "benchlab/bench_annotate_model.hpp"
 #include "benchlab/bench_model.hpp"
 #include "benchlab/bench_pixels.hpp"
-#include "json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 
 #ifndef RP_BENCH_FIXTURE_DIR
 #error "RP_BENCH_FIXTURE_DIR must point at dashboard/screens/research/benchlab/test/fixtures"
@@ -143,8 +143,8 @@ void test_launch_form() {
   f.steps = 24;
   f.base = "_agent_claude_bench_base";
   check(f.validate().empty(), "overrides valid");
-  rp::dashboard::research::json_lite::Value v;
-  check(rp::dashboard::research::json_lite::parse(f.to_json(), v), "to_json parses");
+  rp::dashboard::json_lite::Value v;
+  check(rp::dashboard::json_lite::parse(f.to_json(), v), "to_json parses");
   check(v.string_or("kind") == "benchmark" && v.string_or("base") == "_agent_claude_bench_base", "json kind/base");
   const auto* seeds = v.find("seeds");
   check(seeds && seeds->arr_val.size() == 3 && seeds->arr_val[2].int_val == 303, "json seeds");

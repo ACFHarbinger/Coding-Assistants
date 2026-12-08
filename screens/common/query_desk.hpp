@@ -11,11 +11,9 @@
 #include <utility>
 #include <vector>
 
-#include "dashboard/screens/crawl/json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 
 namespace rp::dashboard::query_desk {
-
-namespace json = rp::dashboard::json_lite;
 
 struct SourceStatus {
   std::string rate_line = "Rate budget: unknown";
@@ -45,9 +43,9 @@ inline std::string format_interval_seconds(double seconds) {
   return buf;
 }
 
-inline const json::Value* source_block(const json::Value& root, const std::string& source) {
-  if (const json::Value* sources = root.find("sources"); sources && sources->is_object()) {
-    if (const json::Value* block = sources->find(source); block && block->is_object()) return block;
+inline const json_lite::Value* source_block(const json_lite::Value& root, const std::string& source) {
+  if (const json_lite::Value* sources = root.find("sources"); sources && sources->is_object()) {
+    if (const json_lite::Value* block = sources->find(source); block && block->is_object()) return block;
     return nullptr;
   }
   if (root.is_object() && (root.find("interval_s") || root.find("paid_tier") || root.find("rate")))
@@ -55,16 +53,16 @@ inline const json::Value* source_block(const json::Value& root, const std::strin
   return nullptr;
 }
 
-inline std::optional<double> number_at(const json::Value& obj, const char* key) {
-  const json::Value* v = obj.find(key);
+inline std::optional<double> number_at(const json_lite::Value& obj, const char* key) {
+  const json_lite::Value* v = obj.find(key);
   if (!v || !v->is_number()) return std::nullopt;
-  if (v->type == json::Value::Type::Int) return static_cast<double>(v->int_val);
+  if (v->type == json_lite::Value::Type::Int) return static_cast<double>(v->int_val);
   return v->double_val;
 }
 
-inline SourceStatus source_status(const json::Value& root, const std::string& source) {
+inline SourceStatus source_status(const json_lite::Value& root, const std::string& source) {
   SourceStatus out;
-  const json::Value* block = source_block(root, source);
+  const json_lite::Value* block = source_block(root, source);
   if (!block) return out;
   if (const auto interval = number_at(*block, "interval_s")) {
     const std::string shown = format_interval_seconds(*interval);
@@ -80,7 +78,7 @@ inline SourceStatus source_status(const json::Value& root, const std::string& so
       out.rate_line = "Rate budget: " + note;
     }
   }
-  if (const json::Value* paid = block->find("paid_tier"); paid && paid->is_bool()) {
+  if (const json_lite::Value* paid = block->find("paid_tier"); paid && paid->is_bool()) {
     out.paid_known = true;
     out.paid_enabled = paid->bool_val;
     out.paid_line = out.paid_enabled ? "Paid tier: on" : "Paid tier: off";
@@ -90,8 +88,8 @@ inline SourceStatus source_status(const json::Value& root, const std::string& so
 }
 
 inline SourceStatus source_status_from_json(const std::string& body, const std::string& source) {
-  json::Value root;
-  if (!json::parse(body, root)) return {};
+  json_lite::Value root;
+  if (!json_lite::parse(body, root)) return {};
   return source_status(root, source);
 }
 
@@ -106,11 +104,11 @@ struct CharacterHit {
   long long count = 0;
 };
 
-inline std::vector<CharacterHit> character_hits_from_value(const json::Value& root) {
+inline std::vector<CharacterHit> character_hits_from_value(const json_lite::Value& root) {
   std::vector<CharacterHit> out;
-  const json::Value* rows = root.find("character_hits");
+  const json_lite::Value* rows = root.find("character_hits");
   if (!rows || !rows->is_array()) return out;
-  for (const json::Value& row : rows->arr_val) {
+  for (const json_lite::Value& row : rows->arr_val) {
     if (!row.is_object()) continue;
     const std::string tag = row.string_or("tag");
     const auto count = number_at(row, "count");
@@ -158,11 +156,11 @@ struct PreviewSample {
   std::string sha256_prefix;
 };
 
-inline std::vector<PreviewSample> preview_samples_from_value(const json::Value& root) {
+inline std::vector<PreviewSample> preview_samples_from_value(const json_lite::Value& root) {
   std::vector<PreviewSample> out;
-  const json::Value* rows = root.find("samples");
+  const json_lite::Value* rows = root.find("samples");
   if (!rows || !rows->is_array()) return out;
-  for (const json::Value& row : rows->arr_val) {
+  for (const json_lite::Value& row : rows->arr_val) {
     if (out.size() >= 8) break;
     if (!row.is_object()) continue;
     PreviewSample sample;
@@ -188,10 +186,10 @@ inline std::string format_samples(const std::vector<PreviewSample>& samples) {
   return line;
 }
 
-inline PreviewMetrics preview_metrics_from_value(const json::Value& root) {
+inline PreviewMetrics preview_metrics_from_value(const json_lite::Value& root) {
   PreviewMetrics out;
-  const json::Value* stats = root.find("stats");
-  const json::Value& rate_obj = (stats && stats->is_object()) ? *stats : root;
+  const json_lite::Value* stats = root.find("stats");
+  const json_lite::Value& rate_obj = (stats && stats->is_object()) ? *stats : root;
   if (const auto rate = number_at(rate_obj, "filter_pass_rate")) {
     if (std::isfinite(*rate) && *rate >= 0.0 && *rate <= 1.0) {
       out.pass_known = true;
@@ -205,8 +203,8 @@ inline PreviewMetrics preview_metrics_from_value(const json::Value& root) {
 }
 
 inline PreviewMetrics preview_metrics_from_json(const std::string& body) {
-  json::Value root;
-  if (!json::parse(body, root) || !root.is_object()) return {};
+  json_lite::Value root;
+  if (!json_lite::parse(body, root) || !root.is_object()) return {};
   return preview_metrics_from_value(root);
 }
 
@@ -225,15 +223,15 @@ struct GraphNeighbourhood {
 
 // ready=false, or a body that does not parse, stays the stub line. An empty
 // ready neighbourhood says "none" rather than pretending the index is down.
-inline GraphNeighbourhood graph_neighbourhood_from_value(const json::Value& root) {
+inline GraphNeighbourhood graph_neighbourhood_from_value(const json_lite::Value& root) {
   GraphNeighbourhood out;
   if (!root.is_object()) return out;
-  const json::Value* ready = root.find("ready");
+  const json_lite::Value* ready = root.find("ready");
   if (!ready || !ready->is_bool() || !ready->bool_val) return out;
   out.ready = true;
   out.root_id = root.string_or("root_id");
-  if (const json::Value* edges = root.find("edges"); edges && edges->is_array()) {
-    for (const json::Value& row : edges->arr_val) {
+  if (const json_lite::Value* edges = root.find("edges"); edges && edges->is_array()) {
+    for (const json_lite::Value& row : edges->arr_val) {
       if (out.edges.size() >= 12) break;
       if (!row.is_object()) continue;
       GraphEdge edge;
@@ -262,8 +260,8 @@ inline GraphNeighbourhood graph_neighbourhood_from_value(const json::Value& root
 }
 
 inline GraphNeighbourhood graph_neighbourhood_from_json(const std::string& body) {
-  json::Value root;
-  if (!json::parse(body, root)) return {};
+  json_lite::Value root;
+  if (!json_lite::parse(body, root)) return {};
   return graph_neighbourhood_from_value(root);
 }
 

@@ -11,8 +11,7 @@ same JSON routes the web screen used; nothing new was needed server-side.
   tree helpers, "include subfolders" BFS policy, mark-read notice text, URL/request
   builders, `#/review?...` deep-link parsing, keyboard map, JSON→struct parsing.
   Unit-tested without Qt in `test/review_core_test.cpp`.
-- `json.hpp` — minimal header-only JSON, separate from the Extract screen's
-  `json_util`.
+- JSON comes from `dashboard/core/json/json.hpp`.
 - `review_thumb_provider.{hpp,cpp}` — off-UI-thread thumbnail pipeline (#240):
   local media roots are decoded at the requested size on a `QThreadPool`
   (decode-time scaling via `QImageReader`), cached in memory (LRU-ish clear at

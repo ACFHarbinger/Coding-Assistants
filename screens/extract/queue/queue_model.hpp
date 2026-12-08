@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 #include "../options/options_model.hpp"
 
 #include <cstdint>
@@ -29,8 +29,8 @@ struct HoldItem {
     int64_t video_duration_ms{0};
     std::string created_at;
 
-    JsonValue to_json() const;
-    static HoldItem from_json(const JsonValue& v);
+    json_util::JsonValue to_json() const;
+    static HoldItem from_json(const json_util::JsonValue& v);
 };
 
 struct ServerJobEntry {
@@ -52,7 +52,7 @@ struct ServerJobEntry {
     bool is_terminal() const;
     bool is_active() const { return !is_terminal(); }
 
-    static ServerJobEntry from_server_json(const JsonValue& v, double now_epoch_s = 0.0);
+    static ServerJobEntry from_server_json(const json_util::JsonValue& v, double now_epoch_s = 0.0);
 };
 
 class ExtractQueueModel {
@@ -82,7 +82,7 @@ class ExtractQueueModel {
     std::vector<HoldItem> take_next_dispatchable(size_t current_active_count);
 
     // Server jobs (In Process / Finished)
-    void sync_server_jobs(const JsonValue& jobs_response, double now_epoch_s = 0.0);
+    void sync_server_jobs(const json_util::JsonValue& jobs_response, double now_epoch_s = 0.0);
     std::vector<ServerJobEntry> active_jobs() const;
     std::vector<ServerJobEntry> finished_jobs() const;
     std::optional<ServerJobEntry> find_job(const std::string& id) const;
@@ -93,8 +93,8 @@ class ExtractQueueModel {
     std::optional<ExtractOptionsState> load_config_from_job(const std::string& id) const;
 
     // Persistence for On Hold queue + dismissed server job IDs
-    JsonValue save_state_json() const;
-    void load_state_json(const JsonValue& v);
+    json_util::JsonValue save_state_json() const;
+    void load_state_json(const json_util::JsonValue& v);
 
   private:
     std::vector<HoldItem> hold_;

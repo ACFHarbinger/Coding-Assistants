@@ -4,12 +4,12 @@
 #include <algorithm>
 #include <cctype>
 
-#include "../extract/options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 
 namespace rp::dashboard::provenance {
 
-using rp::dashboard::extract::json_parse;
-using rp::dashboard::extract::json_stringify;
+using rp::dashboard::json_util::json_parse;
+using rp::dashboard::json_util::json_stringify;
 
 bool parse_provenance_json(const std::string& body, ProvenanceData& out) {
   JsonValue root;

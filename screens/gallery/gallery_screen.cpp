@@ -270,7 +270,7 @@ void GalleryWidget::load_dir(const std::string& rel, const std::string& worktree
 
 void GalleryWidget::apply_listing_json(const std::string& body) {
     JsonValue v;
-    if (!rp::dashboard::extract::json_parse(body, v)) return;
+    if (!rp::dashboard::json_util::json_parse(body, v)) return;
     browser_.apply_listing(parse_gallery_listing(v));
     listing_ready_ = true;
     rebuild_views();

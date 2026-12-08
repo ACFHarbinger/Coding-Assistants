@@ -5,7 +5,7 @@
 #include <string>
 
 #include "../crawl_model.hpp"
-#include "../json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 #include "../../common/query_chips.hpp"
 #include "../../common/query_desk.hpp"
 

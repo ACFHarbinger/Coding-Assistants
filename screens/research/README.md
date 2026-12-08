@@ -12,7 +12,7 @@ The journal detail API includes a `briefing` object for paper journals. Figure r
 ## Targets
 - `research_core` (Qt-free C++17): `research_model.{hpp,cpp}` parses the journal and run
   JSON and handles filtering, sorting, delta colouring, and form and launch validation.
-  `json_lite.hpp` is a private copy in its own namespace that parses numbers without
+  JSON comes from `dashboard/core/json/json_lite.hpp`, which parses numbers without
   depending on the locale.
 - `research_qt` (Qt 6 Widgets + Network): `ResearchClient` (async JSON, plus PNG decode on a
   private thread pool), `JournalsPanel`, `RunsPanel` + `LaunchDialog`, `ResearchWidget`,

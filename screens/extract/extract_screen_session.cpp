@@ -72,11 +72,11 @@ void ExtractScreenSession::sanitize() {
     if (active_duration_ms < 0) active_duration_ms = 0;
 }
 
-JsonValue ExtractScreenSession::to_json() const {
+json_util::JsonValue ExtractScreenSession::to_json() const {
     ExtractScreenSession clean = *this;
     clean.sanitize();
 
-    JsonObject obj;
+    json_util::JsonObject obj;
     obj["schema"] = "rp-extract-screen-session@1";
     obj["active_video_path"] = clean.active_video_path;
     obj["active_video_is_folder"] = clean.active_video_is_folder;
@@ -93,10 +93,10 @@ JsonValue ExtractScreenSession::to_json() const {
     obj["right_tab_index"] = clean.right_tab_index;
     obj["splitter_ratio"] = clean.splitter_ratio;
     obj["gallery_splitter_ratio"] = clean.gallery_splitter_ratio;
-    return JsonValue(std::move(obj));
+    return json_util::JsonValue(std::move(obj));
 }
 
-ExtractScreenSession ExtractScreenSession::from_json(const JsonValue& v) {
+ExtractScreenSession ExtractScreenSession::from_json(const json_util::JsonValue& v) {
     ExtractScreenSession s;
     if (const auto* f = v.find("active_video_path")) s.active_video_path = f->as_string();
     if (const auto* f = v.find("active_video_is_folder")) s.active_video_is_folder = f->as_bool(false);
@@ -120,12 +120,12 @@ ExtractScreenSession ExtractScreenSession::from_json(const JsonValue& v) {
 }
 
 std::string ExtractScreenSession::serialize() const {
-    return json_stringify(to_json(), false);
+    return json_util::json_stringify(to_json(), false);
 }
 
 bool ExtractScreenSession::deserialize(const std::string& text, ExtractScreenSession& out) {
-    JsonValue parsed;
-    if (!json_parse(text, parsed) || !parsed.is_object()) return false;
+    json_util::JsonValue parsed;
+    if (!json_util::json_parse(text, parsed) || !parsed.is_object()) return false;
     out = from_json(parsed);
     return true;
 }

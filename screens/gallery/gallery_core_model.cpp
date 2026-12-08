@@ -177,7 +177,7 @@ std::string gallery_list_url(const std::string& rel, const std::string& worktree
         first = false;
         url += k;
         url += "=";
-        url += rp::dashboard::extract::url_encode(v);
+        url += rp::dashboard::json_util::url_encode(v);
     };
     add("dir", rel);
     add("worktree", worktree);
@@ -185,9 +185,9 @@ std::string gallery_list_url(const std::string& rel, const std::string& worktree
 }
 
 std::string gallery_image_url(const std::string& rel, const std::string& worktree) {
-    std::string url = "/gallery/image?path=" + rp::dashboard::extract::url_encode(rel);
+    std::string url = "/gallery/image?path=" + rp::dashboard::json_util::url_encode(rel);
     if (!worktree.empty()) {
-        url += "&worktree=" + rp::dashboard::extract::url_encode(worktree);
+        url += "&worktree=" + rp::dashboard::json_util::url_encode(worktree);
     }
     return url;
 }

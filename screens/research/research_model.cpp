@@ -8,11 +8,11 @@
 #include <regex>
 #include <set>
 
-#include "json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 
 namespace rp::dashboard::research {
 
-namespace jl = rp::dashboard::research::json_lite;
+namespace jl = rp::dashboard::json_lite;
 
 namespace {
 

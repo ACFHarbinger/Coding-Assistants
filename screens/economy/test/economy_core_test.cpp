@@ -5,7 +5,7 @@
 #include <string>
 
 #include "../economy_model.hpp"
-#include "../json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 
 using namespace rp::dashboard::economy;
 using rp::dashboard::json_lite::Value;

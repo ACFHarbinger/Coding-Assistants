@@ -1,6 +1,6 @@
 #pragma once
 
-#include "options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 #include "options/options_model.hpp"
 
 #include <cstdint>
@@ -36,9 +36,9 @@ struct ExtractScreenSession {
     std::string player_session_json;  // opaque JSON from ExtractPlayerWidget::save_session_json()
     ExtractOptionsState options;
     ExtractSettings settings;
-    JsonValue queue_state_json{JsonObject{}};
-    JsonValue recents_json{JsonObject{}};
-    JsonValue image_cutter_json{JsonObject{}};
+    json_util::JsonValue queue_state_json{json_util::JsonObject{}};
+    json_util::JsonValue recents_json{json_util::JsonObject{}};
+    json_util::JsonValue image_cutter_json{json_util::JsonObject{}};
 
     std::string active_run_id;
     int top_tab_index{0};             // 0=Video Extract, 1=Image Sheet
@@ -47,8 +47,8 @@ struct ExtractScreenSession {
     double gallery_splitter_ratio{0.33};  // top available-media gallery share (0.15..0.65)
 
     void sanitize();
-    JsonValue to_json() const;
-    static ExtractScreenSession from_json(const JsonValue& v);
+    json_util::JsonValue to_json() const;
+    static ExtractScreenSession from_json(const json_util::JsonValue& v);
     std::string serialize() const;
     static bool deserialize(const std::string& text, ExtractScreenSession& out);
 };

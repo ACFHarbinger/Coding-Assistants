@@ -13,7 +13,7 @@
 
 #include <cmath>
 
-#include "json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 #include "research_net.hpp"
 
 namespace rp::dashboard::research::bench {

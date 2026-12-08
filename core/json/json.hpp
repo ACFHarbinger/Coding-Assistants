@@ -1,19 +1,20 @@
-// Minimal header-only JSON parser/serializer for the native dashboard Review screen (#219).
-// Qt-free and dependency-free so review_core and the live loopback test build with
-// plain C++17 (the dashboard builds standalone before #216-#218 merge, so this screen
-// cannot reuse dashboard/screens/extract/options/json_util.cpp).
+// Minimal header-only JSON parser/serializer used by the Review, Curate and Dataset
+// models (#219). Qt-free and dependency-free. Object keys are sorted and every
+// number is a double. Numbers are read and written the same way under every
+// LC_NUMERIC.
 #pragma once
 
 #include <cctype>
+#include <charconv>
 #include <cstdio>
-#include <cstdlib>
 #include <map>
 #include <memory>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 
-namespace rp::dashboard::review {
+namespace rp::dashboard::json {
 
 class JsonValue {
  public:
@@ -173,11 +174,10 @@ inline bool parse_string(const std::string& text, size_t& pos, std::string& out)
 }
 
 inline bool parse_number(const std::string& text, size_t& pos, double& out) {
-  const char* begin = text.c_str() + pos;
-  char* end = nullptr;
-  out = std::strtod(begin, &end);
-  if (end == begin) return false;
-  pos += static_cast<size_t>(end - begin);
+  const char* begin = text.data() + pos;
+  const auto res = std::from_chars(begin, text.data() + text.size(), out);
+  if (res.ec != std::errc()) return false;
+  pos += static_cast<size_t>(res.ptr - begin);
   return true;
 }
 
@@ -314,7 +314,9 @@ inline void append_value(std::string& out, const JsonValue& v) {
       if (v.number == static_cast<double>(static_cast<long long>(v.number))) {
         std::snprintf(buf, sizeof(buf), "%lld", static_cast<long long>(v.number));
       } else {
-        std::snprintf(buf, sizeof(buf), "%.17g", v.number);
+        // Same text as "%.17g" in the "C" locale.
+        const auto res = std::to_chars(buf, buf + sizeof(buf) - 1, v.number, std::chars_format::general, 17);
+        *res.ptr = '\0';
       }
       out += buf;
       break;
@@ -364,4 +366,4 @@ inline std::string json_stringify(const JsonValue& v) {
   return out;
 }
 
-}  // namespace rp::dashboard::review
+}  // namespace rp::dashboard::json

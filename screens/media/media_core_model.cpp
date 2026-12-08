@@ -126,34 +126,34 @@ std::string MediaVerdict::scoped_key() const {
 std::string media_roots_url() { return "/media"; }
 
 std::string media_list_url(const std::string& root, const std::string& rel, const std::string& worktree) {
-    std::string url = "/media/list?root=" + rp::dashboard::extract::url_encode(root);
-    if (!rel.empty()) url += "&dir=" + rp::dashboard::extract::url_encode(rel);
-    if (!worktree.empty()) url += "&worktree=" + rp::dashboard::extract::url_encode(worktree);
+    std::string url = "/media/list?root=" + rp::dashboard::json_util::url_encode(root);
+    if (!rel.empty()) url += "&dir=" + rp::dashboard::json_util::url_encode(rel);
+    if (!worktree.empty()) url += "&worktree=" + rp::dashboard::json_util::url_encode(worktree);
     return url;
 }
 
 std::string media_file_url(const std::string& root, const std::string& rel, const std::string& worktree) {
-    std::string url = "/media/file?root=" + rp::dashboard::extract::url_encode(root) +
-                      "&path=" + rp::dashboard::extract::url_encode(rel);
-    if (!worktree.empty()) url += "&worktree=" + rp::dashboard::extract::url_encode(worktree);
+    std::string url = "/media/file?root=" + rp::dashboard::json_util::url_encode(root) +
+                      "&path=" + rp::dashboard::json_util::url_encode(rel);
+    if (!worktree.empty()) url += "&worktree=" + rp::dashboard::json_util::url_encode(worktree);
     return url;
 }
 
 std::string media_info_url(const std::string& root, const std::string& rel, const std::string& worktree) {
-    std::string url = "/media/info?root=" + rp::dashboard::extract::url_encode(root) +
-                      "&path=" + rp::dashboard::extract::url_encode(rel);
-    if (!worktree.empty()) url += "&worktree=" + rp::dashboard::extract::url_encode(worktree);
+    std::string url = "/media/info?root=" + rp::dashboard::json_util::url_encode(root) +
+                      "&path=" + rp::dashboard::json_util::url_encode(rel);
+    if (!worktree.empty()) url += "&worktree=" + rp::dashboard::json_util::url_encode(worktree);
     return url;
 }
 
 std::string media_unreviewed_url(const std::string& worktree) {
     if (worktree.empty()) return "/media/unreviewed";
-    return "/media/unreviewed?worktree=" + rp::dashboard::extract::url_encode(worktree);
+    return "/media/unreviewed?worktree=" + rp::dashboard::json_util::url_encode(worktree);
 }
 
 std::string media_verdicts_url(const std::string& root) {
     if (root.empty()) return "/media/verdicts";
-    return "/media/verdicts?root=" + rp::dashboard::extract::url_encode(root);
+    return "/media/verdicts?root=" + rp::dashboard::json_util::url_encode(root);
 }
 
 std::string media_seen_path() { return "/media/seen"; }

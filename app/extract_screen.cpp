@@ -210,7 +210,7 @@ void ExtractScreenWidget::wire_signals() {
             if (opts.source.empty()) return;
             const auto payload =
                 extract::build_snapshot_payload(opts, snapped_ms, options_panel_->settings());
-            on_snapshot_requested(QString::fromStdString(extract::json_stringify(payload)));
+            on_snapshot_requested(QString::fromStdString(json_util::json_stringify(payload)));
           });
   connect(player_, &extract::ExtractPlayerWidget::extract_range_requested, this, [this]() {
     submit_extract_now();
@@ -542,7 +542,7 @@ void ExtractScreenWidget::submit_snapshot_now() {
       extract::snap_to_frame_ms(player_->current_position_ms(), player_->fps());
   const auto payload =
       extract::build_snapshot_payload(opts, snapped_ms, options_panel_->settings());
-  on_snapshot_requested(QString::fromStdString(extract::json_stringify(payload)));
+  on_snapshot_requested(QString::fromStdString(json_util::json_stringify(payload)));
 }
 
 void ExtractScreenWidget::open_snapshot_frame_picker() {
@@ -556,7 +556,7 @@ void ExtractScreenWidget::open_snapshot_frame_picker() {
     export_panel_->set_current_time_ms(picked_ms);
     const auto payload =
         extract::build_snapshot_payload(opts, picked_ms, options_panel_->settings());
-    on_snapshot_requested(QString::fromStdString(extract::json_stringify(payload)));
+    on_snapshot_requested(QString::fromStdString(json_util::json_stringify(payload)));
   }
 }
 
@@ -564,7 +564,7 @@ void ExtractScreenWidget::submit_extract_now() {
   const auto opts = options_panel_->options();
   if (opts.source.empty()) return;
   const auto body = extract::build_extract_job_body(opts, options_panel_->settings());
-  on_extract_requested(QString::fromStdString(extract::json_stringify(body)));
+  on_extract_requested(QString::fromStdString(json_util::json_stringify(body)));
 }
 
 void ExtractScreenWidget::submit_export_now(extract::ExportFormat format) {
@@ -573,7 +573,7 @@ void ExtractScreenWidget::submit_export_now(extract::ExportFormat format) {
   const auto payload = extract::build_export_job_payload(
       opts, format, player_->duration_ms(), options_panel_->settings());
   on_export_job_requested(QString::fromStdString(extract::to_string(format)),
-                          QString::fromStdString(extract::json_stringify(payload)));
+                          QString::fromStdString(json_util::json_stringify(payload)));
 }
 
 void ExtractScreenWidget::load_run_frames(const QString& job_id) {
@@ -610,8 +610,8 @@ void ExtractScreenWidget::load_output_folder_gallery(const QString& dir_path) {
       self->set_status("Failed to load output folder: " + resp.error);
       return;
     }
-    extract::JsonValue parsed;
-    if (extract::json_parse(resp.raw_body.toStdString(), parsed)) {
+    json_util::JsonValue parsed;
+    if (json_util::json_parse(resp.raw_body.toStdString(), parsed)) {
       const auto items = extract::parse_outputs_response(parsed);
       self->gallery_panel_->set_items(items, "");
       self->side_tabs_->setCurrentWidget(self->gallery_panel_);
@@ -932,13 +932,13 @@ void ExtractScreenWidget::on_start_hold_item(const extract::HoldItem& item) {
   const auto settings = options_panel_->settings();
   if (item.kind == extract::HoldKind::Extract) {
     on_extract_requested(QString::fromStdString(
-        extract::json_stringify(extract::build_extract_job_body(item.options, settings))));
+        json_util::json_stringify(extract::build_extract_job_body(item.options, settings))));
   } else {
     const auto fmt = (item.kind == extract::HoldKind::ExportGif) ? extract::ExportFormat::Gif
                                                                  : extract::ExportFormat::Mp4;
     on_export_job_requested(
         QString::fromStdString(extract::to_string(fmt)),
-        QString::fromStdString(extract::json_stringify(
+        QString::fromStdString(json_util::json_stringify(
             extract::build_export_job_payload(item.options, fmt, item.video_duration_ms, settings))));
   }
 }
@@ -977,8 +977,8 @@ void ExtractScreenWidget::on_view_job_frames(const QString& job_id) {
       self->set_status("Failed to load run frames: " + resp.error);
       return;
     }
-    extract::JsonValue parsed;
-    if (extract::json_parse(resp.raw_body.toStdString(), parsed)) {
+    json_util::JsonValue parsed;
+    if (json_util::json_parse(resp.raw_body.toStdString(), parsed)) {
       const auto items = extract::parse_run_frames_response(parsed);
       self->gallery_panel_->set_items(items, job_id.toStdString());
       self->side_tabs_->setCurrentWidget(self->gallery_panel_);

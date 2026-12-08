@@ -1,15 +1,13 @@
 // Qt-free C++17 core for the native dashboard Curate screen (#224). See curate_model.hpp.
 #include "curate_model.hpp"
 
-#include "json.hpp"
+#include "dashboard/core/json/json.hpp"
 
 #include <algorithm>
 #include <cctype>
 #include <sstream>
 
 namespace rp::dashboard::curate {
-
-namespace json = rp::dashboard::review;
 
 using json::JsonValue;
 using json::json_parse;

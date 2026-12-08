@@ -2,7 +2,7 @@
 #include <iostream>
 
 #include "jobs_model.hpp"
-#include "json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 
 using namespace rp::dashboard::jobs;
 

@@ -3,7 +3,7 @@
 #include "folder/folder_thumb_cache.hpp"
 #include "gallery/gallery_model.hpp"
 #include "image_cutter/image_cutter_model.hpp"
-#include "options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 #include "options/options_model.hpp"
 #include "queue/queue_model.hpp"
 #include "recents/recents_model.hpp"
@@ -15,6 +15,7 @@
 #include <string>
 
 using namespace rp::dashboard::extract;
+using namespace rp::dashboard::json_util;
 
 namespace {
 

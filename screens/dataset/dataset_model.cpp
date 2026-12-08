@@ -1,7 +1,7 @@
 // Qt-free C++17 core for the native dashboard Dataset screen (#224). See dataset_model.hpp.
 #include "dataset_model.hpp"
 
-#include "json.hpp"
+#include "dashboard/core/json/json.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -12,7 +12,7 @@ namespace rp::dashboard::dataset {
 
 namespace {
 
-using rp::dashboard::review::JsonValue;
+using rp::dashboard::json::JsonValue;
 
 std::map<std::string, long long> count_map(const JsonValue& raw) {
   std::map<std::string, long long> out;
@@ -55,7 +55,7 @@ std::optional<NumericSummary> numeric_summary(const JsonValue& raw) {
 
 bool catalog_stats_from_json(const std::string& body, CatalogStats& out) {
   JsonValue root;
-  if (!rp::dashboard::review::json_parse(body, root) || !root.is_object()) return false;
+  if (!rp::dashboard::json::json_parse(body, root) || !root.is_object()) return false;
   out = CatalogStats{};
   out.route = root.at("route").as_string();
   const JsonValue& dataset = root.at("dataset");

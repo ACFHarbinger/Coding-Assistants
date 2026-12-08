@@ -5,8 +5,8 @@
 #include <string>
 
 using namespace rp::dashboard::studio;
-using rp::dashboard::extract::json_parse;
-using rp::dashboard::extract::json_stringify;
+using rp::dashboard::json_util::json_parse;
+using rp::dashboard::json_util::json_stringify;
 
 int main() {
     // Validation rules matching control/src/dashboard/review/studio.py

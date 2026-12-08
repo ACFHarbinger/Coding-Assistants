@@ -6,7 +6,7 @@
 
 #include "../blind_model.hpp"
 #include "../best_of_four_model.hpp"
-#include "../json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 
 using namespace rp::dashboard::blind;
 using rp::dashboard::json_lite::Value;

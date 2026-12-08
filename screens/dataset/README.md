@@ -9,7 +9,7 @@ allowlist-as-blocker defect check, sorted count tables and display formatting.
 - `dataset_model.{hpp,cpp}` (`dataset_core`): `CatalogStats` parsing
   (`catalogTypes.ts` shape), alarm derivations, sorted counts, scope/percent
   formatting, URL building.
-- `json.hpp` — shared minimal JSON from the Review lane (`../review`).
+- JSON comes from `dashboard/core/json/json.hpp`.
 - `test/dataset_core_test.cpp` — hermetic unit tests with a full fixture
   payload.
 

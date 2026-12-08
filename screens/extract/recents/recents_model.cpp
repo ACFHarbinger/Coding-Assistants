@@ -74,18 +74,18 @@ std::string format_recent_label(size_t one_based_index, const RecentEntry& entry
     return idx + " " + ts + " " + video + " (" + span + ") [" + upper_mode(entry) + "]";
 }
 
-JsonValue RecentEntry::to_json() const {
-    JsonObject obj;
+json_util::JsonValue RecentEntry::to_json() const {
+    json_util::JsonObject obj;
     obj["id"] = id;
     obj["kind"] = to_string(kind);
     obj["saved_at"] = saved_at;
     obj["snapshot_t_ms"] = snapshot_t_ms;
     obj["video_duration_ms"] = video_duration_ms;
     obj["options"] = options.to_json();
-    return JsonValue(std::move(obj));
+    return json_util::JsonValue(std::move(obj));
 }
 
-RecentEntry RecentEntry::from_json(const JsonValue& v) {
+RecentEntry RecentEntry::from_json(const json_util::JsonValue& v) {
     RecentEntry e;
     if (const auto* f = v.find("id")) e.id = f->as_string();
     if (const auto* f = v.find("kind")) e.kind = parse_recent_kind(f->as_string());
@@ -211,16 +211,16 @@ RecentPickResult RecentsModel::pick_single(
     return res;
 }
 
-JsonValue RecentsModel::save_json() const {
-    JsonObject obj;
-    JsonArray arr;
+json_util::JsonValue RecentsModel::save_json() const {
+    json_util::JsonObject obj;
+    json_util::JsonArray arr;
     for (const auto& e : entries_) arr.push_back(e.to_json());
-    obj["entries"] = JsonValue(std::move(arr));
+    obj["entries"] = json_util::JsonValue(std::move(arr));
     obj["next_seq"] = static_cast<int64_t>(next_seq_);
-    return JsonValue(std::move(obj));
+    return json_util::JsonValue(std::move(obj));
 }
 
-void RecentsModel::load_json(const JsonValue& v, int recents_limit) {
+void RecentsModel::load_json(const json_util::JsonValue& v, int recents_limit) {
     entries_.clear();
     if (const auto* arr = v.find("entries"); arr && arr->is_array()) {
         for (const auto& elem : *arr->as_array()) {

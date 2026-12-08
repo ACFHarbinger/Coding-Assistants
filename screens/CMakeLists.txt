@@ -24,7 +24,7 @@ add_subdirectory(extract)
 add_screen(stitch
   CORE stitch_model.cpp workspace_model.cpp
   CORE_INCLUDES . ..
-  CORE_LINK extract_side_core
+  CORE_LINK dashboard_core
   QT stitch_screen.cpp stitch_screen.hpp workspace_screen.cpp workspace_screen.hpp)
 add_screen_test(NAME stitch_core_tests DIR stitch SOURCES test/stitch_core_test.cpp LINK stitch_core)
 # Driven by hand against a running control server.
@@ -44,6 +44,7 @@ endif()
 add_screen(review
   CORE review_model.cpp meta/meta_model.cpp
   CORE_INCLUDES .
+  CORE_LINK dashboard_core
   QT review_screen.cpp meta_panel_widget.cpp review_thumb_provider.cpp ${review_player_sources}
     ../../resources/icons/dashboard_icons.qrc
   QT_LINK screen_common_qt review_core Qt6::Widgets Qt6::Network ${review_player_lib}
@@ -67,7 +68,7 @@ add_screen_test(NAME review_gui_smoke_test DIR review SOURCES test/review_gui_sm
 
 # ---- tasks -------------------------------------------------------------------
 add_screen(tasks
-  CORE json_lite.hpp tasks_model.cpp tasks_model.hpp
+  CORE tasks_model.cpp tasks_model.hpp
   QT register.cpp register.hpp tasks_screen.cpp tasks_screen.hpp)
 add_screen_test(NAME tasks_core_tests DIR tasks SOURCES test/tasks_core_test.cpp LINK tasks_core)
 add_screen_test(NAME tasks_live_test DIR tasks SOURCES test/tasks_live_test.cpp LINK tasks_core
@@ -76,7 +77,7 @@ add_screen_test(NAME tasks_gui_smoke_test DIR tasks SOURCES test/tasks_gui_smoke
 
 # ---- overview ----------------------------------------------------------------
 add_screen(overview
-  CORE json_lite.hpp overview_model.cpp overview_model.hpp
+  CORE overview_model.cpp overview_model.hpp
   QT overview_screen.cpp overview_screen.hpp register.cpp register.hpp)
 add_screen_test(NAME overview_core_tests DIR overview SOURCES test/overview_core_test.cpp LINK overview_core)
 add_screen_test(NAME overview_live_test DIR overview SOURCES test/overview_live_test.cpp LINK overview_core
@@ -86,7 +87,7 @@ add_screen_test(NAME overview_gui_smoke_test DIR overview SOURCES test/overview_
 
 # ---- jobs --------------------------------------------------------------------
 add_screen(jobs
-  CORE jobs_model.cpp jobs_model.hpp json_lite.hpp
+  CORE jobs_model.cpp jobs_model.hpp
   QT jobs_screen.cpp jobs_screen.hpp register.cpp register.hpp)
 add_screen_test(NAME jobs_core_tests DIR jobs SOURCES test/jobs_core_test.cpp LINK jobs_core)
 add_screen_test(NAME jobs_live_test DIR jobs SOURCES test/jobs_live_test.cpp LINK jobs_core
@@ -123,7 +124,7 @@ add_screen_test(NAME workbench_gui_smoke_test DIR workbench SOURCES test/workben
 
 # ---- bench_review ------------------------------------------------------------
 add_screen(bench_review ANY_QT API_CLIENT
-  CORE json_lite.hpp bench_review_model.cpp bench_review_model.hpp
+  CORE bench_review_model.cpp bench_review_model.hpp
   QT register.cpp register.hpp bench_review_screen.cpp bench_review_screen.hpp)
 add_screen_test(NAME bench_review_core_tests DIR bench_review SOURCES test/bench_review_core_test.cpp
   LINK bench_review_core)
@@ -132,7 +133,7 @@ add_screen_test(NAME bench_review_gui_smoke_test DIR bench_review SOURCES test/b
 
 # ---- library -----------------------------------------------------------------
 add_screen(library
-  CORE json_lite.hpp library_model.cpp library_model.hpp
+  CORE library_model.cpp library_model.hpp
   QT library_screen.cpp library_screen.hpp register.cpp register.hpp)
 add_screen_test(NAME library_core_tests DIR library SOURCES test/library_core_test.cpp LINK library_core)
 add_screen_test(NAME library_live_test DIR library SOURCES test/library_live_test.cpp LINK library_core
@@ -144,6 +145,7 @@ add_screen_test(NAME library_gui_smoke_test DIR library SOURCES test/library_gui
 add_screen(curate
   CORE curate_model.cpp
   CORE_INCLUDES .
+  CORE_LINK dashboard_core
   QT curate_screen.cpp curate_screen.hpp register.cpp register.hpp)
 add_screen_test(NAME curate_core_tests DIR curate SOURCES test/curate_core_test.cpp LINK curate_core)
 add_screen_test(NAME curate_live_test DIR curate SOURCES test/curate_live_test.cpp LINK curate_core
@@ -153,7 +155,8 @@ add_screen_test(NAME curate_gui_smoke_test DIR curate SOURCES test/curate_gui_sm
 # ---- dataset -----------------------------------------------------------------
 add_screen(dataset
   CORE dataset_model.cpp
-  CORE_INCLUDES . ../review  # shared minimal JSON header
+  CORE_INCLUDES .
+  CORE_LINK dashboard_core
   QT dataset_screen.cpp dataset_screen.hpp register.cpp register.hpp)
 add_screen_test(NAME dataset_core_tests DIR dataset SOURCES test/dataset_core_test.cpp LINK dataset_core)
 add_screen_test(NAME dataset_gui_smoke_test DIR dataset SOURCES test/dataset_gui_smoke_test.cpp
@@ -172,7 +175,7 @@ add_screen_test(NAME inspect_gui_smoke_test DIR inspect SOURCES test/inspect_gui
 add_screen(gallery
   CORE gallery_core_model.cpp
   CORE_INCLUDES . ..
-  CORE_LINK extract_side_core
+  CORE_LINK dashboard_core
   QT gallery_screen.cpp gallery_screen.hpp register.cpp register.hpp)
 add_screen_test(NAME gallery_core_tests DIR gallery SOURCES test/gallery_core_test.cpp LINK gallery_core)
 add_screen_test(NAME gallery_gui_smoke_test DIR gallery SOURCES test/gallery_gui_smoke_test.cpp
@@ -181,7 +184,7 @@ add_screen_test(NAME gallery_gui_smoke_test DIR gallery SOURCES test/gallery_gui
 add_screen(media
   CORE media_core_model.cpp
   CORE_INCLUDES . ..
-  CORE_LINK extract_side_core
+  CORE_LINK dashboard_core
   QT media_screen.cpp media_screen.hpp register.cpp register.hpp)
 add_screen_test(NAME media_core_tests DIR media SOURCES test/media_core_test.cpp LINK media_core)
 add_screen_test(NAME media_gui_smoke_test DIR media SOURCES test/media_gui_smoke_test.cpp LINK media_qt GUI)
@@ -189,7 +192,7 @@ add_screen_test(NAME media_gui_smoke_test DIR media SOURCES test/media_gui_smoke
 add_screen(studio
   CORE studio_model.cpp
   CORE_INCLUDES . ..
-  CORE_LINK extract_side_core
+  CORE_LINK dashboard_core
   QT studio_screen.cpp studio_screen.hpp register.cpp register.hpp)
 add_screen_test(NAME studio_core_tests DIR studio SOURCES test/studio_core_test.cpp LINK studio_core)
 add_screen_test(NAME studio_gui_smoke_test DIR studio SOURCES test/studio_gui_smoke_test.cpp
@@ -207,7 +210,7 @@ endif()
 add_screen(training
   CORE training_model.cpp
   CORE_INCLUDES . .. "${DASHBOARD_INCLUDE_ROOT}"
-  CORE_LINK extract_side_core
+  CORE_LINK dashboard_core
   QT training_screen.cpp training_screen.hpp)
 add_screen_test(NAME training_core_tests DIR training SOURCES test/training_core_test.cpp LINK training_core)
 add_screen_test(NAME training_live_test DIR training SOURCES test/training_live_test.cpp LINK training_core
@@ -218,7 +221,7 @@ add_screen_test(NAME training_gui_smoke_test DIR training SOURCES test/training_
 add_screen(drafts
   CORE drafts_model.cpp
   CORE_INCLUDES . .. "${DASHBOARD_INCLUDE_ROOT}"
-  CORE_LINK extract_side_core
+  CORE_LINK dashboard_core
   QT drafts_screen.cpp drafts_screen.hpp)
 add_screen_test(NAME drafts_core_tests DIR drafts SOURCES test/drafts_core_test.cpp LINK drafts_core)
 add_screen_test(NAME drafts_live_test DIR drafts SOURCES test/drafts_live_test.cpp LINK drafts_core
@@ -229,7 +232,7 @@ add_screen_test(NAME drafts_gui_smoke_test DIR drafts SOURCES test/drafts_gui_sm
 add_screen(presets
   CORE presets_model.cpp
   CORE_INCLUDES . .. "${DASHBOARD_INCLUDE_ROOT}"
-  CORE_LINK extract_side_core
+  CORE_LINK dashboard_core
   QT presets_screen.cpp presets_screen.hpp)
 add_screen_test(NAME presets_core_tests DIR presets SOURCES test/presets_core_test.cpp LINK presets_core)
 add_screen_test(NAME presets_live_test DIR presets SOURCES test/presets_live_test.cpp LINK presets_core
@@ -240,7 +243,7 @@ add_screen_test(NAME presets_gui_smoke_test DIR presets SOURCES test/presets_gui
 add_screen(provenance
   CORE provenance_model.cpp
   CORE_INCLUDES . .. "${DASHBOARD_INCLUDE_ROOT}"
-  CORE_LINK extract_side_core
+  CORE_LINK dashboard_core
   QT provenance_screen.cpp provenance_screen.hpp)
 add_screen_test(NAME provenance_core_tests DIR provenance SOURCES test/provenance_core_test.cpp
   LINK provenance_core)
@@ -252,7 +255,7 @@ add_screen_test(NAME provenance_gui_smoke_test DIR provenance SOURCES test/prove
 add_screen(search
   CORE search_model.cpp
   CORE_INCLUDES . .. "${DASHBOARD_INCLUDE_ROOT}"
-  CORE_LINK extract_side_core
+  CORE_LINK dashboard_core
   QT search_screen.cpp search_screen.hpp)
 add_screen_test(NAME search_core_tests DIR search SOURCES test/search_core_test.cpp LINK search_core)
 add_screen_test(NAME search_live_test DIR search SOURCES test/search_live_test.cpp LINK search_core
@@ -262,14 +265,14 @@ add_screen_test(NAME search_gui_smoke_test DIR search SOURCES test/search_gui_sm
 
 # ---- stats, economy ----------------------------------------------------------
 add_screen(stats ANY_QT API_CLIENT
-  CORE json_lite.hpp stats_model.cpp stats_model.hpp
+  CORE stats_model.cpp stats_model.hpp
   QT register.cpp register.hpp stats_screen.cpp stats_screen.hpp)
 add_screen_test(NAME stats_core_tests DIR stats SOURCES test/stats_core_test.cpp LINK stats_core)
 add_screen_test(NAME stats_gui_smoke_test DIR stats SOURCES test/stats_gui_smoke_test.cpp
   LINK stats_qt GUI ANY_QT)
 
 add_screen(economy ANY_QT API_CLIENT
-  CORE json_lite.hpp economy_model.cpp economy_model.hpp
+  CORE economy_model.cpp economy_model.hpp
   QT register.cpp register.hpp economy_screen.cpp economy_screen.hpp)
 add_screen_test(NAME economy_core_tests DIR economy SOURCES test/economy_core_test.cpp LINK economy_core)
 add_screen_test(NAME economy_gui_smoke_test DIR economy SOURCES test/economy_gui_smoke_test.cpp
@@ -285,7 +288,7 @@ if(TARGET dashboard_api)
 endif()
 # Core: parsing, payloads and upload pre-checks.
 add_screen(playtests
-  CORE json_lite.hpp playtests_model.cpp playtests_model.hpp
+  CORE playtests_model.cpp playtests_model.hpp
   QT register.cpp register.hpp playtests_screen.cpp playtests_screen.hpp media_panel.cpp media_panel.hpp
     telemetry_panel.cpp telemetry_panel.hpp compare_view.cpp compare_view.hpp qt_json.hpp
   QT_LINK screen_common_qt playtests_core Qt6::Widgets Qt6::Network ${playtests_media_libs}
@@ -307,13 +310,13 @@ endif()
 
 # ---- bus, telemetry ----------------------------------------------------------
 add_screen(bus ANY_QT API_CLIENT
-  CORE json_lite.hpp bus_model.cpp bus_model.hpp
+  CORE bus_model.cpp bus_model.hpp
   QT register.cpp register.hpp bus_screen.cpp bus_screen.hpp)
 add_screen_test(NAME bus_core_tests DIR bus SOURCES test/bus_core_test.cpp LINK bus_core)
 add_screen_test(NAME bus_gui_smoke_test DIR bus SOURCES test/bus_gui_smoke_test.cpp LINK bus_qt GUI ANY_QT)
 
 add_screen(telemetry ANY_QT API_CLIENT
-  CORE json_lite.hpp telemetry_theme.hpp telemetry_model.cpp telemetry_model.hpp
+  CORE telemetry_theme.hpp telemetry_model.cpp telemetry_model.hpp
   QT register.cpp register.hpp telemetry_screen.cpp telemetry_screen.hpp
     telemetry_widgets.cpp telemetry_widgets.hpp)
 add_screen_test(NAME telemetry_core_tests DIR telemetry SOURCES test/telemetry_core_test.cpp LINK telemetry_core)
@@ -334,21 +337,21 @@ add_screen_test(NAME server_gui_smoke_test DIR server SOURCES test/server_gui_sm
 
 # ---- report, crawl, blind, editor --------------------------------------------
 add_screen(report ANY_QT API_CLIENT
-  CORE json_lite.hpp report_model.cpp report_model.hpp
+  CORE report_model.cpp report_model.hpp
   QT register.cpp register.hpp report_screen.cpp report_screen.hpp)
 add_screen_test(NAME report_core_tests DIR report SOURCES test/report_core_test.cpp LINK report_core)
 add_screen_test(NAME report_gui_smoke_test DIR report SOURCES test/report_gui_smoke_test.cpp
   LINK report_qt GUI ANY_QT)
 
 add_screen(crawl ANY_QT API_CLIENT
-  CORE json_lite.hpp crawl_model.cpp crawl_model.hpp
+  CORE crawl_model.cpp crawl_model.hpp
   QT register.cpp register.hpp crawl_screen.cpp crawl_screen.hpp)
 add_screen_test(NAME crawl_core_tests DIR crawl SOURCES test/crawl_core_test.cpp LINK crawl_core)
 add_screen_test(NAME crawl_gui_smoke_test DIR crawl SOURCES test/crawl_gui_smoke_test.cpp
   LINK crawl_qt GUI ANY_QT)
 
 add_screen(blind ANY_QT API_CLIENT
-  CORE json_lite.hpp blind_model.cpp blind_model.hpp best_of_four_model.cpp best_of_four_model.hpp
+  CORE blind_model.cpp blind_model.hpp best_of_four_model.cpp best_of_four_model.hpp
   QT register.cpp register.hpp blind_screen.cpp blind_screen.hpp
     best_of_four_widget.cpp best_of_four_widget.hpp)
 add_screen_test(NAME blind_core_tests DIR blind SOURCES test/blind_core_test.cpp LINK blind_core)
@@ -356,7 +359,7 @@ add_screen_test(NAME blind_gui_smoke_test DIR blind SOURCES test/blind_gui_smoke
   LINK blind_qt GUI ANY_QT)
 
 add_screen(editor ANY_QT API_CLIENT
-  CORE json_lite.hpp editor_model.cpp editor_model.hpp
+  CORE editor_model.cpp editor_model.hpp
   QT register.cpp register.hpp editor_screen.cpp editor_screen.hpp)
 add_screen_test(NAME editor_core_tests DIR editor SOURCES test/editor_core_test.cpp LINK editor_core)
 add_screen_test(NAME editor_gui_smoke_test DIR editor SOURCES test/editor_gui_smoke_test.cpp

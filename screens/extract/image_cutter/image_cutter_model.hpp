@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 
 #include <string>
 #include <vector>
@@ -26,8 +26,8 @@ struct ImageCutterConfig {
     bool include_partial{false};
 
     void sanitize();
-    JsonValue to_json() const;
-    static ImageCutterConfig from_json(const JsonValue& v);
+    json_util::JsonValue to_json() const;
+    static ImageCutterConfig from_json(const json_util::JsonValue& v);
 };
 
 struct SheetCutRect {

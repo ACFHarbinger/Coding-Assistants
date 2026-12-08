@@ -10,12 +10,11 @@
 #include <string>
 #include <vector>
 
-#include "json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 
 namespace rp::dashboard::telemetry {
 
 // json_lite.hpp is the shared per-screen copy (currently namespaced under `bus`).
-namespace json_lite = rp::dashboard::bus::json_lite;
 
 struct GpuSlot {
   int index = 0;

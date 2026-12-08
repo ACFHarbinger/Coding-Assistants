@@ -11,7 +11,7 @@
 
 #include <algorithm>
 
-#include "json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 
 namespace rp::dashboard::library {
 

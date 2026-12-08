@@ -5,7 +5,7 @@
 #include <string>
 
 using namespace rp::dashboard::gallery;
-using rp::dashboard::extract::json_parse;
+using rp::dashboard::json_util::json_parse;
 
 int main() {
     // Hidden & traversal path guards matching control/src/dashboard/review/gallery.py

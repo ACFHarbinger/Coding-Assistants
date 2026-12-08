@@ -184,7 +184,7 @@ void test_workspace_graph_geometry_and_validation() {
 
     // Multi-band blending + Animation Cluster summary parsing (#239)
     JsonValue parsed_ws;
-    const bool parsed_ok = rp::dashboard::extract::json_parse(
+    const bool parsed_ok = rp::dashboard::json_util::json_parse(
         R"({"output_path":"/tmp/pan.png","match_graph":{"pan_mode":"skip","anchor":0,)"
         R"("summary":{"valid_edges":14,"total_edges":14,"inlier_edges":14,"outlier_edges":0,)"
         R"("mean_residual_px":0.0287,"blending_mode":"multiband_cluster",)"

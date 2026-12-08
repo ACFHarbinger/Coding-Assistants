@@ -3,7 +3,7 @@
 #include <cmath>
 #include <sstream>
 
-#include "../jobs/json_lite.hpp"
+#include "dashboard/core/json/json_lite.hpp"
 
 namespace rp::dashboard::hpo {
 namespace {

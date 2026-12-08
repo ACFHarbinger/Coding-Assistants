@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../options/json_util.hpp"
+#include "dashboard/core/json/json_util.hpp"
 #include "../options/options_model.hpp"
 
 #include <cstdint>
@@ -43,19 +43,19 @@ LongRunConfirmation check_export_confirmation(const ExtractOptionsState& options
 // Builds POST /extract/snapshot payload.
 // Omits "out" when options.out_dir is blank so the control server resolves
 // $ROGUE_PLAY_DATA/extract/<stem>/snapshots (avoiding EXTRACT-2 default-path bug).
-JsonValue build_snapshot_payload(const ExtractOptionsState& options,
+json_util::JsonValue build_snapshot_payload(const ExtractOptionsState& options,
                                  int64_t t_ms,
                                  const ExtractSettings& settings);
 
 // Builds POST /jobs/pipeline body: {"kind": "extract", "payload": {...}}.
 // Applies ExtractSettings (threads, default_out_dir) and stacks interval with
 // mpdecimate/scene when interval > 1.
-JsonValue build_extract_job_body(const ExtractOptionsState& options,
+json_util::JsonValue build_extract_job_body(const ExtractOptionsState& options,
                                  const ExtractSettings& settings);
 
 // Builds POST /extract/export-job payload (cancellable export job).
 // Applies ExtractSettings (gif_colors, fps_clamp, default_out_dir), speed, audio, cuts_ms.
-JsonValue build_export_job_payload(const ExtractOptionsState& options,
+json_util::JsonValue build_export_job_payload(const ExtractOptionsState& options,
                                    ExportFormat format,
                                    int64_t video_duration_ms,
                                    const ExtractSettings& settings);

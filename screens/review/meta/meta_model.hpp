@@ -5,7 +5,7 @@
 // over the existing /media/meta* routes; nothing new is needed server-side.
 #pragma once
 
-#include "json.hpp"
+#include "dashboard/core/json/json.hpp"
 
 #include <map>
 #include <optional>
@@ -13,6 +13,10 @@
 #include <vector>
 
 namespace rp::dashboard::review::meta {
+
+using rp::dashboard::json::JsonValue;
+using rp::dashboard::json::json_parse;
+using rp::dashboard::json::json_stringify;
 
 // ---------------------------------------------------------------------------
 // Fields
