@@ -40,14 +40,6 @@ def dispatch_tool(name: str, argv: list[str]) -> int:
     return call_main(TOOLS[name], argv, prog=f"python -m controllers {name}")
 
 
-def dispatch_board(argv: list[str]) -> int:
-    return dispatch_tool("board", argv)
-
-
-def dispatch_sandbox(argv: list[str]) -> int:
-    return dispatch_tool("sandbox", argv)
-
-
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] not in TOOLS:

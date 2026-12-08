@@ -18,7 +18,6 @@ from pathlib import Path
 
 from src.shared.errors import JobError
 
-JSON = "application/json; charset=utf-8"
 DATA_ENV = "ROGUE_PLAY_DATA"
 _MAX_DEPTH = 4
 _MAX_DATASETS = 40
@@ -106,13 +105,3 @@ def report(root: Path | str | None = None, now: datetime | None = None) -> dict:
             break
     datasets.sort(key=lambda row: (str(row.get("created_at") or ""), str(row.get("path") or "")), reverse=True)
     return {"root": base.name, "generated_at": now.isoformat(timespec="seconds"), "datasets": datasets}
-
-
-def claims(method: str, path: str) -> bool:
-    return method == "GET" and path == "/research/datasets"
-
-
-def handle(method: str, path: str, query: dict[str, list[str]], body: dict | None) -> tuple[int, dict, str]:
-    if not claims(method, path):
-        raise JobError("not found", 404)
-    return 200, report(), JSON

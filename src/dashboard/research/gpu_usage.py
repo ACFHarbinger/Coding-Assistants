@@ -22,7 +22,6 @@ from common.paths import repo_root
 
 from src.shared.errors import JobError
 
-JSON = "application/json; charset=utf-8"
 REPO_ROOT = repo_root()
 _HELPER = REPO_ROOT / "harness" / "src" / "style_lab" / "gpu_slot.py"
 _MODULE = "rp_dashboard_gpu_slot"
@@ -93,13 +92,3 @@ def report(module=None, now: datetime | None = None) -> dict:
     if module is None:
         _cache.update(at=time.monotonic(), payload=payload)
     return payload
-
-
-def claims(method: str, path: str) -> bool:
-    return method == "GET" and path == "/research/gpu-usage"
-
-
-def handle(method: str, path: str, query: dict[str, list[str]], body: dict | None) -> tuple[int, dict, str]:
-    if not claims(method, path):
-        raise JobError("not found", 404)
-    return 200, report(), JSON

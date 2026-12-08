@@ -60,13 +60,3 @@ def build_studio_parser(prog: str = "python -m src.main") -> argparse.ArgumentPa
     tasks.add_cli_parsers(sub)
     meta.add_cli_parsers(sub)
     return parser
-
-
-def build_router_parser(prog: str, areas: dict[str, str], epilog: str = "") -> argparse.ArgumentParser:
-    """A help-only parser listing the router's areas; area args are passed through."""
-    parser = argparse.ArgumentParser(
-        prog=prog, epilog=epilog, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("area", choices=sorted(areas), metavar="area",
-                        help="; ".join(f"{name}: {text}" for name, text in sorted(areas.items())))
-    parser.add_argument("args", nargs=argparse.REMAINDER, help="arguments for the area")
-    return parser

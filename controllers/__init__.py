@@ -11,8 +11,7 @@ Run with ``control/`` on ``sys.path`` (``PYTHONPATH=control`` from the repo root
 Layout
 
 - ``router.py``          top-level router (``__main__`` calls it)
-- ``cli/arg_parser.py``  ``build_studio_parser`` (the studio CLI parser) and the
-                         help-only router parser
+- ``cli/arg_parser.py``  ``build_studio_parser`` (the studio CLI parser)
 - ``cli/runner.py``      ``import_target`` / ``call_main`` helpers
 - ``studio_dispatch.py`` ``dispatch_<verb>(args)`` for serve, jobs, stats, economy,
                          networks, report, workflows, lore-index, lore-concordance,
