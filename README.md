@@ -112,7 +112,7 @@ Every server under `mcp/<name>/` follows one uniform standard:
    │   ├── <module>.py        # modular Python implementation (<500 LoC/file)
    │   ├── templates/         # non-code XML/SVG/TNZ/TSCN/JSON templates
    │   └── scripts/           # separate-language / target-runtime scripts
-   └── tests/
+   └── test/
        └── test_*.py              # unit tests (<500 LoC/file)
    ```
    Shared helpers live under `mcp/_common/src/mcp_common/` and are imported as `mcp_common` (added via `pyproject.toml` `pythonpath = ["src", "../_common/src"]` for pytest and a top-of-file `sys.path` bootstrap in `src/server.py`, which also puts `src/` itself on the path). Server modules import each other as top-level modules (`from constants import ...`), so do not name a module after a stdlib or third-party top-level module.
