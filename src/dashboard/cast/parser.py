@@ -35,6 +35,7 @@ class Record:
     file: str
     form_id: str | None = None
     form_kind: str | None = None
+    form_tier: str | None = None
 
     @property
     def is_form(self) -> bool:
@@ -79,7 +80,8 @@ def load_cast(cards_path: str | Path, schema_path: str | Path, include_forms: bo
             layer = {k: form[k] for k in ("physical", "stats", "abilities") if isinstance(form.get(k), dict)}
             form_name = form.get("name") or form["id"]
             records.append(Record(f"{cid}/{form['id']}", cid, card["name"], f"{card['name']} ({form_name})",
-                                  card["category"], _overlay(base, layer), path.name, form["id"], form.get("kind")))
+                                  card["category"], _overlay(base, layer), path.name, form["id"], form.get("kind"),
+                                  form.get("tier")))
     return records
 
 

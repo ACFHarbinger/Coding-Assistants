@@ -26,13 +26,37 @@ def load(path):
     return yaml.safe_load(text)
 
 
-def collect(paths):
+def _why(err):
+    """One line for a file that cannot be loaded, without the local path an OSError carries."""
+    mark = getattr(err, "problem_mark", None)
+    if mark is not None:
+        return f"line {mark.line + 1}, column {mark.column + 1}: {err.problem}"
+    return f"{type(err).__name__}: {getattr(err, 'strerror', None) or err}"
+
+
+def collect(paths, problems):
+    """Yield (file, card) for every mapping; a file that cannot be loaded is added to problems."""
     for p in map(Path, paths):
         files = sorted(f for f in p.rglob("*") if f.suffix in (".md", ".yaml", ".yml")) if p.is_dir() else [p]
         for f in files:
-            card = load(f)
+            try:
+                card = load(f)
+            except ModuleNotFoundError:
+                raise  # PyYAML is absent: not the card's fault
+            except Exception as err:  # PyYAML also raises ValueError, KeyError and others
+                problems.append(f"{f.name}: cannot be loaded: {_why(err)}")
+                continue
             if isinstance(card, dict):
                 yield f, card
+
+
+# The checks across files also run over cards the schema has rejected, so they assume no types.
+def _mapping(value):
+    return value if isinstance(value, dict) else {}
+
+
+def _mappings(value):
+    return [x for x in value if isinstance(x, dict)] if isinstance(value, list) else []
 
 
 def check(schema_path, paths):
@@ -41,28 +65,37 @@ def check(schema_path, paths):
 
     validator = Draft202012Validator(json.loads(Path(schema_path).read_text(encoding="utf-8")))
     cards, problems = {}, []
-    for f, card in collect(paths):
-        for e in sorted(validator.iter_errors(card), key=lambda e: list(e.absolute_path)):
+    for f, card in collect(paths, problems):
+        try:
+            errors = sorted(validator.iter_errors(card),
+                            key=lambda e: [(isinstance(x, str), x) for x in e.absolute_path])
+        except (TypeError, RecursionError) as err:  # jsonschema fails on a key such as `on:` or `1:`
+            problems.append(f"{f.name}: (card): cannot be checked, is every key text? ({err})")
+            errors = []
+        for e in errors:
             where = ".".join(str(x) for x in e.absolute_path) or "(card)"
             problems.append(f"{f.name}: {where}: {e.message}")
-        cid = card.get("id") or f.stem
+        cid = card.get("id")
+        if not isinstance(cid, str) or not cid:
+            cid = f.stem
         if cid in cards:
             problems.append(f"{f.name}: id {cid!r} is already used by {cards[cid][0].name}")
         cards[cid] = (f, card)
 
     for cid, (f, card) in cards.items():
-        forms = [x.get("id") for x in card.get("forms") or []]
+        forms = [x["id"] for x in _mappings(card.get("forms")) if isinstance(x.get("id"), str)]
         for dup in {x for x in forms if forms.count(x) > 1}:
             problems.append(f"{f.name}: form id {dup!r} is used twice")
-        for lock in (card.get("art") or {}).get("locks") or []:
+        for lock in _mappings(_mapping(card.get("art")).get("locks")):
             if lock.get("form") and lock["form"] not in forms:
                 problems.append(f"{f.name}: art lock names unknown form {lock['form']!r}")
-        for pair in (card.get("romance") or {}).get("pairs") or []:
+        for pair in _mappings(_mapping(card.get("romance")).get("pairs")):
             other = pair.get("with")
-            if other not in cards:
+            if not isinstance(other, str) or other not in cards:
                 problems.append(f"{f.name}: pair target {other!r} has no card")
                 continue
-            back = [p for p in (cards[other][1].get("romance") or {}).get("pairs") or [] if p.get("with") == cid]
+            theirs = _mappings(_mapping(cards[other][1].get("romance")).get("pairs"))
+            back = [p for p in theirs if p.get("with") == cid]
             if not back:
                 problems.append(f"{f.name}: pair with {other!r} is not mirrored on {cards[other][0].name}")
             elif back[0].get("gate") != pair.get("gate"):

@@ -81,6 +81,7 @@ echo '{"op": "health"}' | PYTHONPATH=control uv run --frozen --package rogue-pla
 | `suggest` | `fixed`, `count`, `seed` | trait sheets that fill gaps and look unlike everyone; the same seed gives the same sheets |
 | `stub` | `traits`, `category` | a valid card with the sketch filled in, as text; nothing is saved |
 | `html` | | writes the explorer to `temp/character_stats/` and returns its path |
+| `art` | `id` | the card's art locks, each marked when the cards make its file T2; `/cast/art` asks this |
 
 Its exit code is 0 except for a `profile` of an unknown id (3), which the server turns into a 404.
 
@@ -110,7 +111,8 @@ Roles are those of the Atlas lore routes: any account, with a token once account
 
 The service runs as a subprocess, under the repo's `.venv` when there is one and otherwise under the
 server's interpreter, and is stopped after 60 s. `/cast/art` serves only files that the card lists and
-that resolve inside `game/art/concepts`, and never a T2 file.
+that resolve inside `game/art/concepts`, and never a T2 file: one that either asset manifest registers as
+T2, or that a card locks under `art.tier: T2` or for a form with `tier: T2`.
 
 ## Layout
 

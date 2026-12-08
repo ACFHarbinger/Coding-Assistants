@@ -6,6 +6,7 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from src.dashboard.cast import design, service
 from src.dashboard.cast.build import load_config
@@ -20,6 +21,23 @@ ART = "game/art/concepts/fixture/alder.png"
 needs_jsonschema = unittest.skipUnless(
     importlib.util.find_spec("jsonschema"),
     "jsonschema is not installed here; `just validation::character-stats-test` runs this")
+# name -> (text in alder.md, its replacement): typos and wrong types an author can make
+MALFORMED = {
+    "unclosed quote": ('role: "fixture role"', 'role: "fixture role'),
+    "tab indent": ('  build: "slim"', '\tbuild: "slim"'),
+    "impossible date": ("voice: []", "voice: []\nx-date: 2026-13-45"),
+    "id is a list": ("id: alder", "id: [alder]"),
+    "forms is text": ("forms:\n  - id: storm", "forms: nope\nx-forms:\n  - id: storm"),
+    "form is text": ("forms:\n  - id: storm", "forms:\n  - nope\n  - id: storm"),
+    "form id is a list": ("  - id: storm", "  - id: [storm]"),
+    "art is text": ("art:\n  status", "art: nope\nx-art:\n  status"),
+    "locks is text": ("  locks:\n", "  locks: nope\n  x-locks:\n"),
+    "lock is text": ("  locks:\n", "  locks:\n    - nope\n"),
+    "romance is text": ("romance:\n", "romance: nope\nx-romance:\n"),
+    "pair is text": ("pairs: [{", "pairs: [nope, {"),
+    "pair target is a list": ("with: birch", "with: [birch]"),
+    "key is not text": ("voice: []", "voice: []\non: 1"),
+}
 
 
 @needs_jsonschema
@@ -60,6 +78,12 @@ class FixtureRepo(unittest.TestCase):
         answer = self.ask(op, **extra)
         self.assertTrue(answer["ok"], answer)
         return answer["data"]
+
+    def edit_alder(self, old, new):
+        card = self.cards / "alder.md"
+        text = card.read_text()
+        self.assertIn(old, text)
+        card.write_text(text.replace(old, new, 1))
 
     def codes(self):
         return {(i["id"], i["code"]) for i in self.data("health")["issues"]}
@@ -180,6 +204,35 @@ class ServiceTests(FixtureRepo):
         answer = self.ask("view")
         self.assertEqual((answer["ok"], answer["error"]), (False, "invalid_cards"))
         self.assertTrue(answer["problems"])
+
+    def test_a_malformed_card_is_invalid_cards_naming_the_file(self):
+        original = (self.cards / "alder.md").read_text()
+        for name, (old, new) in MALFORMED.items():
+            with self.subTest(name):
+                (self.cards / "alder.md").write_text(original)
+                self.edit_alder(old, new)
+                answer = self.ask("view")
+                self.assertEqual(answer.get("error"), "invalid_cards", answer)
+                self.assertTrue(any(p.startswith("alder.md: ") for p in answer["problems"]),
+                                answer["problems"])
+
+    def test_a_yaml_error_gives_the_line_in_the_card(self):
+        self.edit_alder('role: "fixture role"', 'role: ]')
+        line = (self.cards / "alder.md").read_text().splitlines().index("role: ]") + 1
+        self.assertIn(f"alder.md: cannot be loaded: line {line}, column 7", self.ask("meta")["problems"][0])
+
+    def test_a_failed_html_write_leaves_the_old_file_whole(self):
+        path = Path(self.data("html")["path"])
+        before = path.read_bytes()
+
+        def half(target, text, **_):
+            target.write_bytes(text[:100].encode())
+            raise OSError("disk full")
+
+        with patch.object(Path, "write_text", half), self.assertRaises(OSError):
+            self.ask("html")
+        self.assertEqual(path.read_bytes(), before)
+        self.assertEqual([p.name for p in path.parent.iterdir()], [path.name])
 
     def test_html_is_written_under_temp(self):
         path = Path(self.data("html")["path"])

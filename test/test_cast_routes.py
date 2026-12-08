@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -87,6 +88,18 @@ class RunTests(unittest.TestCase):
                                     command=[sys.executable, "-S", "-m", routes.MODULE])
         self.assertEqual((status, answer["error"]), (503, "missing_dependency"), answer)
 
+    def test_input_the_service_cannot_answer_is_a_bad_request(self):
+        # Written as text: the deep one would not survive json.dumps in this process.
+        for text in ('{"op": "whatif", "traits": {"\\ud800": 1}}',
+                     '{"op": "suggest", "fixed": {"x": "\\udfff"}}',
+                     '{"op": "whatif", "traits": ' + "[" * 30000 + "]" * 30000 + "}",
+                     '{"op": "whatif", "traits": {"x": ' + "[" * 40 + "]" * 40 + "}}",
+                     '{"op": "suggest", "seed": ' + "9" * 5000 + "}"):
+            proc = subprocess.run([sys.executable, "-m", routes.MODULE], input=text, cwd=routes.CONTROL,
+                                  capture_output=True, encoding="utf-8", timeout=60, check=False)
+            self.assertEqual(proc.returncode, 0, (text[:60], proc.stderr[-300:]))
+            self.assertEqual(json.loads(proc.stdout)["error"], "bad_request", text[:60])
+
     def test_the_repo_venv_is_used_when_it_exists(self):
         repo = _temp(self)
         _patch(self, patch.object(routes, "repo_root", return_value=repo))
@@ -103,10 +116,10 @@ class ArtTests(unittest.TestCase):
         (self.repo / LOCK).write_bytes(b"pixels")
         _write_manifests(self.repo)
         self.locks = [{"path": LOCK}]
-        self.card_tier = "T1"
+        self.card_t2 = False
         _patch(self, patch.object(routes, "repo_root", return_value=self.repo))
         _patch(self, patch.object(routes, "run", side_effect=lambda request: (
-            200, {"ok": True, "data": {"art": {"tier": self.card_tier, "locks": self.locks}}})))
+            200, {"ok": True, "data": {"locks": [{"t2": self.card_t2, **lock} for lock in self.locks]}})))
 
     def get(self, **query):
         query = {"id": "one", "index": "0", **query}
@@ -148,8 +161,9 @@ class ArtTests(unittest.TestCase):
         self.locks = [{"path": "game/art/concepts/fixture/alias.jpg"}]
         self.refused()
         _write_manifests(self.repo)
-        self.card_tier = "T2"
+        self.card_t2 = True
         self.refused()
+        self.refused(safe="1")
 
     def test_safe_masks_everything_not_registered_as_t0(self):
         mask = (200, portraits.mask_png(), "image/png")
@@ -263,6 +277,57 @@ class LiveRouteTests(fixture.FixtureRepo):
         self.assertTrue((self.repo / service.HTML_REL).is_file())
         self.assertEqual(_call(self.base, "/cast/art?id=alder&index=0"),
                          (200, "image/png", b"pixels"))
+
+    def lock_for(self, name: str, form: str | None = None, tier: str | None = None) -> None:
+        """Give alder a second lock on a made-up file; tier is the card's art.tier."""
+        path = f"game/art/concepts/fixture/{name}.png"
+        (self.repo / path).write_bytes(name.encode())
+        self.edit_alder("  locks:\n", (f"  tier: {tier}\n" if tier else "") +
+                        f"  locks:\n    - {{path: {path}" + (f", form: {form}" if form else "") + "}\n")
+
+    def art(self, query: str) -> tuple[int, bytes]:
+        found, _, raw = _call(self.base, "/cast/art?" + query)
+        return found, raw
+
+    def test_a_lock_for_a_t2_form_is_never_served(self):
+        self.lock_for("stormy", form="storm", tier="T1")
+        self.assertEqual(self.art("id=alder&index=0"), (200, b"stormy"))
+        self.edit_alder("    kind: state\n", "    kind: state\n    tier: T2\n")
+        for cid in ("alder", "alder%2Fstorm"):
+            for safe in ("", "&safe=1"):
+                self.json(404, f"/cast/art?id={cid}&index=0{safe}")
+            # the base look beside it is not T2
+            self.assertEqual(self.art(f"id={cid}&index=1"), (200, b"pixels"))
+
+    def test_a_t2_file_stays_t2_under_every_lock_that_names_it(self):
+        self.edit_alder("    kind: state\n", "    kind: state\n    tier: T2\n")
+        self.lock_for("shared", form="storm")
+        self.lock_for("shared")  # the same file again, as a base lock
+        birch = self.cards / "birch.md"
+        head, mark, tail = birch.read_text().rpartition("\n---\n")
+        birch.write_text(head + "\nart:\n  locks:\n    - {path: game/art/concepts/fixture/shared.png}" + mark + tail)
+        for query in ("id=alder&index=0", "id=alder&index=1", "id=birch&index=0"):
+            self.assertEqual(self.art(query)[0], 404, query)
+
+    def test_a_t2_card_serves_no_lock(self):
+        self.lock_for("any", tier="T2")
+        for index in (0, 1):
+            self.json(404, f"/cast/art?id=alder&index={index}")
+
+    def test_a_malformed_card_is_422_on_every_reading_route(self):
+        original = (self.cards / "alder.md").read_text()
+        for name in ("unclosed quote", "forms is text"):
+            (self.cards / "alder.md").write_text(original)
+            self.edit_alder(*fixture.MALFORMED[name])
+            for path in ("/cast/meta", "/cast/view", "/cast/health", "/cast/art?id=alder&index=0"):
+                with self.subTest(name=name, path=path):
+                    answer = self.json(422, path)
+                    self.assertTrue(any(p.startswith("alder.md: ") for p in answer["problems"]), answer)
+
+    def test_a_date_under_an_extension_key_does_not_break_the_profile(self):
+        self.edit_alder("voice: []", "voice: []\nx-updated: 2026-01-02")
+        card = self.json(200, "/cast/profile?id=alder")["data"]["card"]
+        self.assertEqual(card["x-updated"], "2026-01-02")
 
     def test_failures(self):
         self.assertEqual(self.json(404, "/cast/profile?id=nobody")["error"], "bad_request")

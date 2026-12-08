@@ -7,7 +7,8 @@ because the interpreter that runs the server may lack jsonschema. This module is
 ``GET /cast/art`` serves a file only when the character's card names it in ``art.locks`` and it
 resolves inside ``game/art/concepts``. Tiers follow :mod:`src.dashboard.lore.portraits`: they come
 from the two asset manifests, never from a file name, and ``safe=1`` masks whatever is not
-registered as T0. A T2 file (by either manifest or by the card) is never served.
+registered as T0. A T2 file is never served: T2 by either manifest, or by a card that locks it,
+through the card's ``art.tier`` or the tier of the form the lock names.
 """
 
 from __future__ import annotations
@@ -107,14 +108,14 @@ def art(query: dict[str, list[str]]) -> tuple[int, dict | bytes, str]:
     cid, index = _first(query, "id"), _first(query, "index") or ""
     if not cid or not _INDEX.fullmatch(index):
         return (*_failed("bad_request", "id and a whole-number index are required"), _JSON)
-    status, answer = run({"op": "profile", "id": cid})
+    status, answer = run({"op": "art", "id": cid})
     if status != 200:
         return status, answer, _JSON
-    row = answer["data"].get("art") or {}
-    locks = row.get("locks") or []
+    locks = answer["data"]["locks"]
     if int(index) >= len(locks):
         return (*_failed("not_found", f"{cid!r} has no lock {int(index)}"), _JSON)
-    declared = locks[int(index)]["path"]
+    lock = locks[int(index)]
+    declared = lock["path"]
     repo = repo_root().resolve()
     target = (repo / declared).resolve()
     ctype = _IMAGE_TYPES.get(target.suffix.lower())
@@ -127,7 +128,7 @@ def art(query: dict[str, list[str]]) -> tuple[int, dict | bytes, str]:
     # The file that holds the bytes decides; the path as written can only make it stricter.
     tier = rows.get(portraits._res_path(target.relative_to(repo).as_posix()), {}).get("tier")
     named = rows.get(portraits._res_path(declared), {}).get("tier")
-    if "T2" in (tier, named, row.get("tier")):
+    if lock["t2"] or "T2" in (tier, named):
         return (*_failed("not_found", "that lock is not served: T2"), _JSON)
     if _first(query, "safe") in ("1", "true") and tier != "T0":
         return 200, portraits.mask_png(), "image/png"

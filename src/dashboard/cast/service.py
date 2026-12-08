@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -22,6 +23,7 @@ UNKNOWN_CHARACTER_EXIT = 3
 REPO = Path(__file__).resolve().parents[4]
 CARDS_REL = "docs/design/characters"
 HTML_REL = "temp/character_stats/character_stats.html"
+MAX_NESTING = 16  # a real request is three levels deep
 
 
 class BadRequest(ValueError):
@@ -108,13 +110,39 @@ def _composition(ctx: _Context, request: dict) -> dict:
             "wings": composition.wings(ctx.records, health.load_wings(ctx.repo))}
 
 
-def _profile(ctx: _Context, request: dict) -> dict:
-    from . import compute, explore, health, relations
-
+def _record(ctx: _Context, request: dict):
     cid = request.get("id")
     record = next((r for r in ctx.records if r.id == cid), None)
     if record is None:
         raise UnknownCharacter(f"no character with id {cid!r}")
+    return record
+
+
+def _art(ctx: _Context, request: dict) -> dict:
+    """For GET /cast/art: the locks in the profile's order, each marked when the cards make its file T2.
+
+    A file is T2 when any card that locks it is T2, or locks it for a T2 form.
+    """
+    record = _record(ctx, request)
+    form_tier = {(r.base_id, r.form_id): r.form_tier for r in ctx.records if r.is_form}
+    locks, t2 = {}, set()
+    for r in ctx.records:
+        if r.is_form:
+            continue
+        art = r.value("art") or {}
+        locks[r.id] = []
+        for lock in art.get("locks") or []:
+            target = (ctx.repo / lock["path"]).resolve()
+            locks[r.id].append((lock["path"], target))
+            if "T2" in (art.get("tier"), form_tier.get((r.id, lock.get("form")))):
+                t2.add(target)
+    return {"locks": [{"path": path, "t2": target in t2} for path, target in locks[record.base_id]]}
+
+
+def _profile(ctx: _Context, request: dict) -> dict:
+    from . import compute, explore, health, relations
+
+    record = _record(ctx, request)
     base = [r for r in ctx.records if not r.is_form]
     cast = base if not record.is_form else base + [record]
     look_cfg = ctx.cfg.get("lookalike", {})
@@ -171,12 +199,18 @@ def _html(ctx: _Context, request: dict) -> dict:
 
     target = ctx.repo / HTML_REL
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(report.render(build(ctx.cards, ctx.schema_path)), encoding="utf-8")
+    # Replaced in one step: a reader, also of a second request's run, never sees half a file.
+    partial = target.with_name(f"{target.name}.{os.getpid()}.tmp")
+    try:
+        partial.write_text(report.render(build(ctx.cards, ctx.schema_path)), encoding="utf-8")
+        os.replace(partial, target)
+    finally:
+        partial.unlink(missing_ok=True)
     return {"path": str(target)}
 
 
 OPS = {"meta": _meta, "view": _view, "profile": _profile, "health": _health, "composition": _composition,
-       "whatif": _what_if, "suggest": _suggest, "stub": _stub, "html": _html}
+       "whatif": _what_if, "suggest": _suggest, "stub": _stub, "html": _html, "art": _art}
 
 
 def respond(request, repo: Path = REPO) -> tuple[dict, int]:
@@ -204,6 +238,22 @@ def handle(request, repo: Path = REPO) -> dict:
     return respond(request, repo)[0]
 
 
+def _unusable(request) -> str | None:
+    """Why a parsed request cannot be answered, since an answer may quote it back as UTF-8."""
+    todo = [(request, 0)]
+    while todo:
+        value, depth = todo.pop()
+        if depth > MAX_NESTING:
+            return "the request is nested too deeply"
+        if isinstance(value, str) and any("\ud800" <= c <= "\udfff" for c in value):
+            return "the request holds text that is not valid Unicode"
+        if isinstance(value, dict):
+            todo += [(x, depth + 1) for pair in value.items() for x in pair]
+        elif isinstance(value, list):
+            todo += [(x, depth + 1) for x in value]
+    return None
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="character-stats-service", description=__doc__.splitlines()[0])
     ap.add_argument("--repo", default=str(REPO), help="checkout whose cards are read")
@@ -211,12 +261,16 @@ def main(argv=None) -> int:
     code = 0
     try:
         request = json.loads(sys.stdin.read() or "{}")
-    except json.JSONDecodeError as err:
+    except (ValueError, RecursionError) as err:
         answer = failure("bad_request", f"not JSON: {err}")
     else:
-        answer, code = respond(request, repo)
-    json.dump(answer, sys.stdout, ensure_ascii=False)
-    sys.stdout.write("\n")
+        why = _unusable(request)
+        if why:
+            answer = failure("bad_request", why)
+        else:
+            answer, code = respond(request, repo)
+    # default=str: YAML reads a bare date under an x- key as a date object.
+    sys.stdout.write(json.dumps(answer, ensure_ascii=False, default=str) + "\n")
     return code
 
 
