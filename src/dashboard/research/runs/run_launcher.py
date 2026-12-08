@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import argparse
 import collections
-import fcntl
 import json
 import logging
 import os
@@ -21,6 +20,7 @@ import uuid
 from collections.abc import Callable
 from pathlib import Path
 
+from common import gpu_lock
 from common.paths import repo_root
 
 from src.core.fsm import IllegalTransition, Machine, TransitionLog, TransitionRecord
@@ -54,16 +54,23 @@ def _slot_view(slot: dict) -> dict:
     return {"index": slot.get("index"), "url": slot.get("url"), "cuda": slot.get("cuda")}
 
 
+def _pool_env(pool: list[dict]) -> str:
+    """The pool as ``ROGUE_PLAY_GPU_POOL`` for a child, so that it reads the same devices."""
+    if any(x.get("remote") for x in pool):  # only the JSON form keeps a remote slot remote
+        keys = ("url", "cuda", "remote", "name", "host", "ready_path")
+        return json.dumps([{k: x.get(k) for k in keys} for x in pool])
+    return ",".join(f"{x['url']}={x['cuda']}" if x.get("cuda") is not None else str(x["url"]) for x in pool)
+
+
 class RunLauncher:
     """Up to one job per GPU slot at a time; a job holds its slot's lock from start to end.
 
     ``slots`` returns the pool (default: ``pool_slots``); one worker thread per slot takes
     jobs off one queue, and each job takes the first free slot through
-    ``lab_paths.acquire_slot``. ``lock_path`` alone (the older signature) means a single slot
-    with that lock. ``slot_up`` tells whether a slot's ComfyUI answers; slots that do not are
-    skipped (default: checked for the pool, not for an explicit ``slots``/``lock_path``).
+    ``lab_paths.acquire_slot``. ``slot_up`` tells whether a slot's ComfyUI answers; slots that
+    do not are skipped (default: checked for the pool, not for an explicit ``slots``).
     ``interrupt`` stops the prompt a cancelled job left running on its slot's ComfyUI (default
-    for the pool: ``POST <url>/interrupt``; none for an explicit ``slots``/``lock_path``).
+    for the pool: ``POST <url>/interrupt``; none for an explicit ``slots``).
 
     Status changes are checked against ``LAUNCHER_FSM`` and appended to ``transition_log``
     (a path or a ``TransitionLog``; default ``transition_log_path()``, read when the first
@@ -73,7 +80,7 @@ class RunLauncher:
     that fails never blocks or fails the job; it is reported in the job's log tail."""
 
     def __init__(self, *, command: Callable[[dict], list[str]] = default_command,
-                 health: Callable[[], bool] = comfy_up, lock_path: Callable[[], Path] | None = None,
+                 health: Callable[[], bool] = comfy_up,
                  slots: Callable[[], list[dict]] | None = None,
                  slot_up: Callable[[dict], bool] | None = None,
                  interrupt: Callable[[dict], None] | None = None,
@@ -83,10 +90,7 @@ class RunLauncher:
         self._fsm = LAUNCHER_FSM
         self._transition_log = transition_log
         self._health = health
-        if slots is None and lock_path is not None:
-            def slots() -> list[dict]:
-                return [{"index": 0, "url": comfy_url(), "cuda": None, "lock": lock_path()}]
-        elif slots is None:
+        if slots is None:
             slots = pool_slots
             if slot_up is None:
                 def slot_up(slot: dict) -> bool:
@@ -347,37 +351,33 @@ class RunLauncher:
             if not slots:
                 self._set(jid, status="failed", ended=time.time(), error="no ComfyUI in the GPU pool is answering")
                 return
-        lock, slot = lab_paths().acquire_slot(poll=self._lock_poll, announce=lambda message: None,
-                                              cancelled=lambda: self._cancelled(jid), slots=slots)
-        if lock is None:
+        request = self._jobs[jid]["request"]
+        hold, slot = lab_paths().acquire_slot(poll=self._lock_poll, announce=lambda message: None,
+                                              cancelled=lambda: self._cancelled(jid), slots=slots,
+                                              purpose=f"research run {request['run']}",
+                                              holder=request.get("agent"))
+        if hold is None:
             self._set(jid, status="cancelled", ended=time.time())
             return
-        try:
+        with hold:
             self._set(jid, slot=_slot_view(slot))
-            self._run_locked(jid, slot, pool, lock.fileno())
-        finally:
-            fcntl.flock(lock, fcntl.LOCK_UN)
-            lock.close()
+            self._run_locked(jid, slot, pool, hold)
 
-    def _run_locked(self, jid: str, slot: dict, pool: list[dict], lock_fd: int | None = None) -> None:
+    def _run_locked(self, jid: str, slot: dict, pool: list[dict], hold: gpu_lock.Hold) -> None:
         with self._mutex:
             job = self._jobs[jid]
             request = dict(job["request"])
         cmd = self._command({"id": jid, "request": request, "slot": _slot_view(slot)})
         # The child gets the launcher's pool and the index of the slot it holds, so exp.py
         # renders and scores on that slot (ComfyUI URL + CUDA device) and records it.
-        env = lab_paths().slot_env(slot)
-        env.update({"BASE": request["base"], "AGENT": request["agent"], "ROGUE_PLAY_GPU_LOCK_HELD": "1",
+        # The lock is lent: exp.py releases it once its renders are done, because scoring is
+        # mostly CPU and must not block the slot. The scorers then take the slot themselves.
+        env = hold.child_env(lab_paths().slot_env(slot), child_may_release=True)
+        env.update({"BASE": request["base"], "AGENT": request["agent"],
                     "ROGUE_PLAY_GPU_SLOT": str(pool.index(slot)),
-                    "ROGUE_PLAY_GPU_POOL": ",".join(
-                        f"{x['url']}={x['cuda']}" if x.get("cuda") is not None else str(x["url"]) for x in pool),
+                    "ROGUE_PLAY_GPU_POOL": _pool_env(pool),
                     "ROGUE_PLAY_RESEARCH_RUNS": str(runs_root()), "ROGUE_PLAY_REF_FRAMES": str(ref_root()),
                     "ROGUE_PLAY_STYLE_PYTHON": style_python(), "PYTHONUNBUFFERED": "1"})
-        if lock_fd is not None:
-            # exp.py unlocks this descriptor once its renders are done (the open file
-            # description is shared, so that ends our hold too): scoring is mostly CPU and
-            # must not block the slot. The scorers then take the slot themselves.
-            env["ROGUE_PLAY_GPU_LOCK_FD"] = str(lock_fd)
         released = False
         self._set(jid, status="running")
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
@@ -386,7 +386,7 @@ class RunLauncher:
                                 # The experiment inherits the lock's descriptor: it runs in its own
                                 # session, so if this server dies it keeps rendering, and the flock
                                 # must stay held until it exits, not until we do.
-                                pass_fds=() if lock_fd is None else (lock_fd,))
+                                pass_fds=hold.filenos())
         with self._mutex:
             self._procs[jid] = proc
             cancel_now = jid in self._cancel

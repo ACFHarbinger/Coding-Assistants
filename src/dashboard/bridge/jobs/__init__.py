@@ -6,11 +6,12 @@ Extends ``control/src/core/fsm.py`` (``WORKBENCH_RUN_MACHINE`` + hash-chained
 job path) without duplicating them.
 
 GPU runs follow the GPU CLAIM and RELEASE rules:
-- Exclusive ``fcntl.flock`` on the GPU slot lock file + ``<lock>.holder.json``
-  sidecar (compatible with ``harness/src/style_lab/gpu_slot.py``).
+- ``common.gpu_lock`` on the card of the requested render-pool slot (the same lock
+  ``harness/src/style_lab/gpu_slot.py`` takes), with its holder record.
 - Optional append-only ``CLAIM`` / ``RELEASE`` audit lines to the agent bus
   (enabled when ``bus_audit=True`` or ``ROGUE_PLAY_WORKBENCH_BUS_AUDIT=1``).
-- Child processes receive ``ROGUE_PLAY_GPU_SLOT`` and ``ROGUE_PLAY_GPU_LOCK_HELD=1``.
+- Child processes receive ``ROGUE_PLAY_GPU_SLOT``, ``CUDA_VISIBLE_DEVICES`` and
+  ``common.gpu_lock``'s held-lock variables for that card.
 
 Logs, metrics and checkpoints are persisted as append-only JSONL under
 ``$ROGUE_PLAY_DATA/workbench/runs/<id>/`` and served with monotonic sequence
@@ -71,14 +72,12 @@ from .requests import (  # noqa: F401
     _atomic_write_json,
     _coerce_number,
     _data_root,
-    _hot_root,
     _publish_dry_run_viewers,
     _read_jsonl,
     _spec_numeric_params,
     _utc_now,
     default_bus_path,
     default_command,
-    default_gpu_lock_path,
     default_workbench_root,
     normalize_run_request,
     parse_checkpoint_line,

@@ -224,30 +224,33 @@ class SlotPoolTests(unittest.TestCase):
         self.assertIsNone(sx.slot_device(None, {}))
 
     def test_hold_takes_a_pool_slot_then_keeps_it_and_drops_models_on_release(self):
+        import os
         import tempfile
+        from unittest.mock import patch
 
-        with tempfile.TemporaryDirectory() as tmp:
-            lock = Path(tmp) / "gpu-1.lock"
-            slot = {"index": 1, "url": "http://127.0.0.1:8189", "cuda": "1", "lock": lock}
-            calls = []
+        from common import gpu_lock
 
-            def acquire():
-                calls.append(1)
-                return open(lock, "a+"), slot  # noqa: SIM115 — closed by release()
-
-            hold = sx.GpuHold(acquire=acquire)
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "ROGUE_PLAY_HOT": tmp + "/hot", "ROGUE_PLAY_RESEARCH_RUNS": tmp,
+                "ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:8189=1"}):
+            for name in ("ROGUE_PLAY_GPU_LOCK_HELD", "ROGUE_PLAY_GPU_SLOT", "CUDA_VISIBLE_DEVICES",
+                         "ROGUE_PLAY_METRICS_DEVICE"):
+                os.environ.pop(name, None)
+            hold = sx.GpuHold()
             built = []
             scorer = sx.LazyScorer(hold, factory=lambda device: built.append(device) or _FakeScorer())
             self.assertEqual(scorer.settings, sx.cpu_settings())
             self.assertEqual(built, [])  # nothing loaded or locked until a feature is needed
-            self.assertIsNone(hold.fh)
+            self.assertEqual((hold.held, gpu_lock.is_held(1)), (False, False))
             scorer.features(Path("a.png"))
-            self.assertEqual(built, [sx.slot_device(slot)])
+            self.assertEqual(built, [sx.slot_device(hold.slot)])
+            self.assertTrue(gpu_lock.is_held(1))
             hold.release()
             self.assertIsNone(scorer._real)  # models dropped with the slot
+            self.assertFalse(gpu_lock.is_held(1))
             hold.ensure()  # a later hold waits for the same slot, not the pool
-            self.assertEqual(calls, [1])
-            self.assertIs(hold.slot, slot)
+            self.assertEqual(hold.slot["index"], 0)
+            self.assertTrue(gpu_lock.is_held(1))
             hold.release()
 
 

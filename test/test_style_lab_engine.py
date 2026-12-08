@@ -294,7 +294,8 @@ class SlotTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.runs = Path(self._tmp.name)
-        env = patch.dict(os.environ, {"ROGUE_PLAY_RESEARCH_RUNS": str(self.runs)})
+        env = patch.dict(os.environ, {"ROGUE_PLAY_RESEARCH_RUNS": str(self.runs),
+                                      "ROGUE_PLAY_HOT": str(self.runs / "hot")})
         env.start()
         self.addCleanup(env.stop)
 
@@ -302,17 +303,18 @@ class SlotTests(unittest.TestCase):
         import os
         from unittest.mock import patch
 
+        from common import gpu_lock
         from harness.src.style_lab import lab_paths
 
-        lab = self.runs.resolve() / "_claude_lab"
         with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:8188=0,http://127.0.0.1:8189=1"}):
-            self.assertEqual([s["lock"] for s in lab_paths.gpu_slots()], [lab / "gpu.lock", lab / "gpu-1.lock"])
+            self.assertEqual([s["lock"] for s in lab_paths.gpu_slots()],
+                             [gpu_lock.lock_path(0), gpu_lock.lock_path(1)])
         with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:8189=1"}):
             (slot,) = lab_paths.gpu_slots()
-            self.assertEqual((slot["index"], slot["lock"]), (0, lab / "gpu-1.lock"))
+            self.assertEqual((slot["index"], slot["device"]), (0, "1"))
             self.assertEqual(lab_paths.slot_tag(slot), "slot1")
         with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://a:1,http://b:2"}):
-            self.assertEqual([s["lock"].name for s in lab_paths.gpu_slots()], ["gpu.lock", "gpu-1.lock"])
+            self.assertEqual([s["device"] for s in lab_paths.gpu_slots()], ["0", "1"])
             self.assertEqual(lab_paths.slot_tag(lab_paths.gpu_slots()[1]), "slot1")
 
     def test_read_and_compare_slot_records(self):
@@ -336,31 +338,37 @@ class SlotTests(unittest.TestCase):
         self.assertTrue(exp.slot_mismatch(None, slot0))
         self.assertFalse(lab_paths.same_slot(dict(slot0, render_mode="static"), dict(slot0, render_mode="dynamic")))
 
-    def test_held_slot_and_cancellable_acquire(self):
-        import fcntl
+    def test_a_thread_keeps_its_slot_and_a_cancelled_wait_gives_up(self):
         import os
+        import threading
         from unittest.mock import patch
 
         from harness.src.style_lab import lab_paths
 
         pool = {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:8188=0,http://127.0.0.1:8189=1"}
         with patch.dict(os.environ, pool):
-            os.environ.pop("ROGUE_PLAY_GPU_SLOT", None)
-            self.assertEqual(lab_paths.held_slot()["url"], "http://127.0.0.1:8188")
-            with patch.dict(os.environ, {"ROGUE_PLAY_GPU_SLOT": "1"}):
-                self.assertEqual(lab_paths.held_slot()["cuda"], "1")
-            with patch.dict(os.environ, {"ROGUE_PLAY_GPU_SLOT": "5"}), self.assertRaises(SystemExit):
-                lab_paths.held_slot()
+            os.environ.pop("ROGUE_PLAY_GPU_LOCK_HELD", None)
+            got: list = []
+
+            def take():
+                got.append(lab_paths.acquire_slot(announce=lambda m: None))
+
             first, s0 = lab_paths.acquire_slot(announce=lambda m: None)
-            second, s1 = lab_paths.acquire_slot(announce=lambda m: None)
-            self.assertEqual((s0["index"], s1["index"]), (0, 1))  # one job per slot
-            polls = []
-            none = lab_paths.acquire_slot(poll=0.01, announce=lambda m: None,
-                                          cancelled=lambda: polls.append(1) or len(polls) > 2)
-            self.assertEqual(none, (None, None))  # pool full: a cancelled wait gives up
-            for fh in (first, second):
-                fcntl.flock(fh, fcntl.LOCK_UN)
-                fh.close()
+            again, same = lab_paths.acquire_slot(announce=lambda m: None)  # not a second card
+            self.assertEqual((s0["index"], same["index"]), (0, 0))
+            other = threading.Thread(target=take)
+            other.start()
+            other.join(5)
+            second, s1 = got[0]
+            self.assertEqual(s1["index"], 1)  # one job per slot
+            polls, none = [], []
+            waiter = threading.Thread(target=lambda: none.append(lab_paths.acquire_slot(
+                poll=0.01, announce=lambda m: None, cancelled=lambda: polls.append(1) or len(polls) > 2)))
+            waiter.start()
+            waiter.join(5)
+            self.assertEqual(none, [(None, None)])  # pool full: a cancelled wait gives up
+            for hold in (again, first, second):
+                hold.release()
 
     def test_rebase_plan(self):
         from harness.src.style_lab import exp

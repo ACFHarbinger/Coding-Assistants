@@ -44,7 +44,7 @@ class RemoteSlotTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.tmp = Path(self._tmp.name)
-        env = {"ROGUE_PLAY_RESEARCH_RUNS": str(self.tmp), "AGENT": "tester"}
+        env = {"ROGUE_PLAY_RESEARCH_RUNS": str(self.tmp), "AGENT": "tester", "ROGUE_PLAY_HOT": str(self.tmp / "hot")}
         p = patch.dict(os.environ, env)
         p.start()
         self.addCleanup(p.stop)
@@ -134,10 +134,10 @@ class RemoteSlotTests(unittest.TestCase):
             os.environ,
             {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:9188=remote:gcp-0,http://127.0.0.1:8188=0"},
         ):
-            fh, slot = lab_paths.acquire_slot(poll=0.02, announce=lambda _: None)
+            hold, slot = lab_paths.acquire_slot(poll=0.02, announce=lambda _: None)
             self.assertFalse(slot["remote"])
             self.assertEqual(slot["url"], "http://127.0.0.1:8188")
-            fh.close()
+            hold.release()
 
     def test_slot_env_and_fetch_output_force_view_for_remote(self) -> None:
         remote_slot = {

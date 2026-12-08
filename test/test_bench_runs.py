@@ -24,6 +24,8 @@ from src.server import serve
 from src.server.accounts import bootstrap_overseer
 from src.shared.errors import JobError
 
+from _research_util import one_slot
+
 REPO = Path(__file__).resolve().parents[2]
 def real_png(shade: int, size: int = 8) -> bytes:
     """A valid grey RGBA PNG (stdlib only)."""
@@ -352,7 +354,7 @@ class LaunchTests(BenchBase):
             return [*bench_launch.command(job), "--dry-run"]
 
         with patch.object(rr.run_launcher, "style_python", return_value=sys.executable):
-            launcher = rr.RunLauncher(command=command, health=lambda: True, lock_path=lambda: self.tmp / "lab" / "gpu.lock")
+            launcher = rr.RunLauncher(command=command, health=lambda: True, slots=one_slot)
             job = launcher.submit({"kind": "benchmark", "name": "dry", "config": "cfg_a", "base": "_agent_claude_bench_base"})
             done = launcher.wait(job["id"], timeout=120)
         self.assertEqual(done["status"], "done", done["log_tail"])
@@ -368,7 +370,7 @@ class LaunchTests(BenchBase):
         script = self.tmp / "slow.py"
         script.write_text("import time\nprint('[style_lab] phase=render', flush=True)\ntime.sleep(30)\n")
         launcher = rr.RunLauncher(command=lambda job: [sys.executable, str(script)], health=lambda: True,
-                                  lock_path=lambda: self.tmp / "lab" / "gpu.lock")
+                                  slots=one_slot)
         job = launcher.submit({"kind": "benchmark", "name": "slow", "config": "cfg_a"})
         for _ in range(200):
             if launcher.get(job["id"])["status"] == "running":

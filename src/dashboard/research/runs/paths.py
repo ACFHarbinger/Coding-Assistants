@@ -56,10 +56,6 @@ def comfy_url() -> str:
     return (os.environ.get("COMFYUI_URL", "").strip() or "http://127.0.0.1:8188").rstrip("/")
 
 
-def gpu_lock_path() -> Path:
-    return runs_root() / LAB_DIR / "gpu.lock"
-
-
 def transition_log_path() -> Path:
     """The launcher's hash-chained transition log (``src.core.fsm``): outside the repo.
 

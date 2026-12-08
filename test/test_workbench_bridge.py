@@ -191,7 +191,7 @@ class GpuDefaultTests(unittest.TestCase):
     def _manager(self, tmp: Path) -> wb.WorkbenchRunManager:
         return wb.WorkbenchRunManager(
             root=tmp / "wb", command=lambda run, rdir: ["python3", "-c", "print('ok')"],
-            lock_path=lambda slot: tmp / "locks" / f"gpu_slot_{slot}.lock", bus_audit=False, cwd=tmp)
+            bus_audit=False, cwd=tmp)
 
     def _wait(self, mgr, run_id):
         for _ in range(200):
@@ -201,17 +201,18 @@ class GpuDefaultTests(unittest.TestCase):
         self.fail("run did not finish")
 
     def test_launcher_touches_no_slot_for_dry_but_does_for_real(self) -> None:
-        with tempfile.TemporaryDirectory() as t:
+        with tempfile.TemporaryDirectory() as t, patch.dict(os.environ, {
+                "ROGUE_PLAY_HOT": t + "/hot", "ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:9=0"}):
             tmp = Path(t)
             mgr = self._manager(tmp)
             dry = self._wait(mgr, mgr.submit({"kind": "train", "name": "d", "dry_run": True})["id"])
             self.assertEqual(dry["status"], "done")
             self.assertFalse(dry["gpu"])
-            self.assertFalse((tmp / "locks").exists())
+            self.assertFalse((tmp / "hot" / "gpu").exists())
             real = self._wait(mgr, mgr.submit({"kind": "train", "name": "r"})["id"])
             self.assertEqual(real["status"], "done")
             self.assertTrue(real["gpu"])
-            self.assertTrue((tmp / "locks" / "gpu_slot_0.lock").exists())
+            self.assertTrue((tmp / "hot" / "gpu" / "gpu-0.lock").exists())
 
 
 class RootPointedAtWorkbenchTests(BridgeEnv):

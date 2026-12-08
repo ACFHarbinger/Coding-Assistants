@@ -17,6 +17,7 @@ from src.dashboard.research import runs as rr
 from src.shared.errors import JobError
 
 from _research_util import FAKE_PYTHON, REPO, SLOT_EXP, RunsBase, _write, lab_slot
+from common import gpu_lock
 
 
 class ExpScriptTests(RunsBase):
@@ -48,7 +49,7 @@ class ExpScriptTests(RunsBase):
         self.assertEqual(summary["dev_shots"], {"dev3_gym_s101.png": 0.1, "dev3_gym_s202.png": 0.1})
         self.assertIn("[style_lab] phase=score", proc.stdout)
         self.assertIn("dev3_gym_s101.png (0.0s)", (out / "run.log").read_text())
-        self.assertTrue((self.runs / "_claude_lab" / "gpu.lock").exists())
+        self.assertTrue(gpu_lock.lock_path(0).exists())
         listed = {r["name"]: r for r in rr.list_runs()["runs"]}
         self.assertEqual(listed["_agent_tester_e1"]["base"], "base_v2")
         self.assertEqual(listed["_agent_tester_e1"]["dev"]["delta"], 0.05)
@@ -102,7 +103,7 @@ class ExpScriptTests(RunsBase):
         with open(lock, "a+") as held:
             fcntl.flock(held, fcntl.LOCK_EX)
             proc, _ = self._run_exp("fd1", "--extra", pass_fds=(held.fileno(),), env_extra={
-                "ROGUE_PLAY_GPU_LOCK_HELD": "1", "ROGUE_PLAY_GPU_SLOT": "0",
+                "ROGUE_PLAY_GPU_LOCK_HELD": "1", "ROGUE_PLAY_GPU_LOCK_DEVICES": "1", "ROGUE_PLAY_GPU_SLOT": "0",
                 "ROGUE_PLAY_GPU_LOCK_FD": str(held.fileno())})
             out = proc.stdout
             self.assertIn("[style_lab] slot released", out)
@@ -116,7 +117,7 @@ class ExpScriptTests(RunsBase):
         other.write_text("")
         with open(lock, "a+") as held, open(other, "a+") as wrong:
             fcntl.flock(held, fcntl.LOCK_EX)
-            base = {"ROGUE_PLAY_GPU_LOCK_HELD": "1", "ROGUE_PLAY_GPU_SLOT": "0"}
+            base = {"ROGUE_PLAY_GPU_LOCK_HELD": "1", "ROGUE_PLAY_GPU_LOCK_DEVICES": "1", "ROGUE_PLAY_GPU_SLOT": "0"}
             proc, _ = self._run_exp("fd2", env_extra=base)
             self.assertNotIn("slot released", proc.stdout)
             proc, _ = self._run_exp("fd3", pass_fds=(wrong.fileno(),),
@@ -129,7 +130,7 @@ class ExpScriptTests(RunsBase):
         proc, out = self._run_exp("rb1", "--rebase")
         cache = self.runs / "base_v2" / "_slot1_full16"
         self.assertIn("phase=rebase", proc.stdout)
-        self.assertTrue((self.runs / "_claude_lab" / "gpu-1.lock").exists())  # locked by device, not position
+        self.assertTrue(gpu_lock.lock_path(1).exists())  # locked by device, not position
         imgs = sorted(p.name for p in (cache / "images").glob("*.png"))
         self.assertEqual(len(imgs), 15)
         self.assertNotIn("dev3_gym_s202.png", imgs)
@@ -200,9 +201,8 @@ class SlotPoolLauncherTests(RunsBase):
         self.script = self.tmp / "slot_exp.py"
         self.script.write_text(SLOT_EXP)
         self.trace = self.tmp / "trace.jsonl"
-        lab = self.tmp / "lab"
-        self.pool = [{"index": 0, "url": "http://127.0.0.1:9", "cuda": "0", "lock": lab / "gpu.lock"},
-                     {"index": 1, "url": "http://127.0.0.1:10", "cuda": "1", "lock": lab / "gpu-1.lock"}]
+        self.pool = [{"index": i, "url": f"http://127.0.0.1:{9 + i}", "cuda": str(i), "device": str(i),
+                      "lock": gpu_lock.lock_path(i)} for i in (0, 1)]
         self.up = {0: True, 1: True}
         self.sleep = "0.6"
 
@@ -350,7 +350,6 @@ class SlotPoolLauncherTests(RunsBase):
         self.assertTrue(any("could not interrupt ComfyUI" in line for line in done["log_tail"]))
 
     def test_explicit_launchers_never_touch_a_real_comfyui(self):
-        self.assertIsNone(rr.RunLauncher(command=lambda job: ["true"], lock_path=lambda: self.tmp / "x.lock")._interrupt)
         self.assertIsNone(rr.RunLauncher(command=lambda job: ["true"], slots=lambda: list(self.pool))._interrupt)
         self.assertIs(rr.RunLauncher()._interrupt, rr.comfy_interrupt)
 
@@ -358,8 +357,8 @@ class SlotPoolLauncherTests(RunsBase):
         with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:9=0,http://127.0.0.1:10=1"}):
             slots = rr.pool_slots()
         self.assertEqual([(s["index"], s["url"], s["cuda"], s["lock"].name) for s in slots],
-                         [(0, "http://127.0.0.1:9", "0", "gpu.lock"), (1, "http://127.0.0.1:10", "1", "gpu-1.lock")])
-        self.assertEqual(slots[0]["lock"], rr.gpu_lock_path())
+                         [(0, "http://127.0.0.1:9", "0", "gpu-0.lock"), (1, "http://127.0.0.1:10", "1", "gpu-1.lock")])
+        self.assertEqual(slots[0]["lock"], gpu_lock.lock_path(0))
 
 
 if __name__ == "__main__":

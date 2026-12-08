@@ -7,7 +7,6 @@ the runner and the scorer with in-process fakes.
 from __future__ import annotations
 
 import copy
-import fcntl
 import json
 import os
 import sys
@@ -106,7 +105,7 @@ class GpuPoolTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
-        self.env = {"ROGUE_PLAY_RESEARCH_RUNS": self._tmp.name}
+        self.env = {"ROGUE_PLAY_RESEARCH_RUNS": self._tmp.name, "ROGUE_PLAY_HOT": self._tmp.name + "/hot"}
 
     def slots(self, spec: str) -> list[dict]:
         with patch.dict(os.environ, {**self.env, "ROGUE_PLAY_GPU_POOL": spec}):
@@ -114,8 +113,8 @@ class GpuPoolTests(unittest.TestCase):
 
     def test_pool_spec(self):
         slots = self.slots("http://127.0.0.1:8188=0, http://127.0.0.1:8189/=1")
-        self.assertEqual([(s["index"], s["url"], s["cuda"], s["lock"].name) for s in slots],
-                         [(0, "http://127.0.0.1:8188", "0", "gpu.lock"), (1, "http://127.0.0.1:8189", "1", "gpu-1.lock")])
+        self.assertEqual([(s["index"], s["url"], s["cuda"], s["device"]) for s in slots],
+                         [(0, "http://127.0.0.1:8188", "0", "0"), (1, "http://127.0.0.1:8189", "1", "1")])
         self.assertEqual(self.slots("http://127.0.0.1:8188")[0]["cuda"], None)
 
     def test_one_comfyui_listed_twice_is_refused(self):
@@ -131,20 +130,27 @@ class GpuPoolTests(unittest.TestCase):
 
     def test_two_holders_never_share_a_slot_and_a_third_waits(self):
         with patch.dict(os.environ, {**self.env, "ROGUE_PLAY_GPU_POOL": "http://a:1=0,http://b:2=1"}):
-            h1, s1 = lab_paths.acquire_slot(poll=0.02)
-            h2, s2 = lab_paths.acquire_slot(poll=0.02)
-            self.addCleanup(h1.close)
-            self.assertEqual((s1["index"], s2["index"]), (0, 1))
-            got: list = []
-            waiter = threading.Thread(target=lambda: got.append(lab_paths.acquire_slot(poll=0.02, announce=got.append)))
+            os.environ.pop("ROGUE_PLAY_GPU_LOCK_HELD", None)
+            holds: list = []
+
+            def take(announce=lambda message: None):
+                holds.append(lab_paths.acquire_slot(poll=0.02, announce=announce))
+
+            for _ in range(2):  # a holder is a thread: the same thread would get its slot again
+                holder = threading.Thread(target=take)
+                holder.start()
+                holder.join(5)
+            self.assertEqual([slot["index"] for _, slot in holds], [0, 1])
+            said: list = []
+            waiter = threading.Thread(target=take, args=(said.append,))
             waiter.start()
             time.sleep(0.2)
-            self.assertEqual(got, ["waiting for a free GPU slot (2 in the pool)..."])
-            fcntl.flock(h2, fcntl.LOCK_UN)
-            h2.close()
+            self.assertEqual((len(holds), said), (2, ["waiting for a free GPU (0, 1)..."]))
+            holds[1][0].release()
             waiter.join(5)
-            self.assertEqual(got[-1][1]["index"], 1)
-            got[-1][0].close()
+            self.assertEqual(holds[-1][1]["index"], 1)
+            holds[-1][0].release()
+            holds[0][0].release()
 
     def test_slot_env_binds_the_url_and_the_device(self):
         env = lab_paths.slot_env({"url": "http://b:2", "cuda": "1"}, {"COMFYUI_URL": "http://a:1", "CUDA_VISIBLE_DEVICES": "0"})

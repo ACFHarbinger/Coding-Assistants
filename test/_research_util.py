@@ -171,6 +171,11 @@ class RunsBase(unittest.TestCase):
 
 # --------------------------------------------------------------------- launcher
 
+def one_slot() -> list[dict]:
+    """A pool of one slot on device 0, for a launcher given its slots explicitly."""
+    return [{"index": 0, "url": rr.comfy_url(), "cuda": None, "device": "0"}]
+
+
 FAKE_EXP = textwrap.dedent("""\
     import json, os, sys, time
     from pathlib import Path
@@ -204,7 +209,7 @@ FAKE_PYTHON = textwrap.dedent("""\
         return args[args.index(name) + 1] if name in args else default
     def slot_held():
         import fcntl, os
-        for lock in (Path(os.environ["ROGUE_PLAY_RESEARCH_RUNS"]) / "_claude_lab").glob("gpu*.lock"):
+        for lock in (Path(os.environ["ROGUE_PLAY_HOT"]) / "gpu").glob("gpu-*.lock"):
             with open(lock, "a+") as fh:
                 try:
                     fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)

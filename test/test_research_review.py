@@ -26,6 +26,9 @@ from src.dashboard.research import runs as rr
 from src.server import serve
 from src.shared.errors import JobError
 
+from _research_util import one_slot
+from common import gpu_lock
+
 REPO = Path(__file__).resolve().parents[2]
 PNG = b"\x89PNG\r\n\x1a\nfake"
 SHOTS = ("dev1_cap", "dev2_bucket", "dev3_gym", "dev4_behind", "dev5_cheer_stand",
@@ -265,7 +268,7 @@ class CrossSiteTests(RunsBase):
         launcher = rr.RunLauncher(
             command=lambda job: [sys.executable, "-c",
                                  f"open({str(self.marker)!r}, 'w').write('ran')"],
-            health=lambda: True, lock_path=lambda: self.tmp / "lab" / "gpu.lock")
+            health=lambda: True, slots=one_slot)
         rr.set_launcher(launcher)
         self.addCleanup(rr.set_launcher, None)
         self.server = serve("127.0.0.1", 0)
@@ -324,7 +327,9 @@ ORPHANING_SERVER = textwrap.dedent("""\
 
 class LauncherLockTests(RunsBase):
     def _lock_is_free(self) -> bool:
-        with open(self.runs / "_claude_lab" / "gpu.lock", "a+") as handle:
+        lock = gpu_lock.lock_path(0)
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        with open(lock, "a+") as handle:
             try:
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
@@ -332,7 +337,7 @@ class LauncherLockTests(RunsBase):
             return True
 
     def test_gpu_lock_outlives_the_server_while_its_experiment_still_runs(self):
-        env = dict(os.environ, PYTHONPATH=str(REPO / "control"))
+        env = dict(os.environ, PYTHONPATH=str(REPO / "control"), ROGUE_PLAY_GPU_POOL=f"{rr.comfy_url()}=0")
         subprocess.run([sys.executable, "-c", ORPHANING_SERVER], env=env, check=True, timeout=30)
         # The experiment was told the lock is held (ROGUE_PLAY_GPU_LOCK_HELD=1) and is still
         # rendering. If the lock were free now, another exp.py would take the same GPU slot.

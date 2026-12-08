@@ -33,11 +33,13 @@ class GpuSlotTests(unittest.TestCase):
         self.bus = Path(self._tmp.name) / "bus" / "AGENT_BUS.md"
         self.bus.parent.mkdir()
         env = {"ROGUE_PLAY_RESEARCH_RUNS": self._tmp.name, "ROGUE_PLAY_GPU_POOL": POOL,
+               "ROGUE_PLAY_HOT": self._tmp.name + "/hot",
                "ROGUE_PLAY_AGENT_BUS": str(self.bus), "AGENT": "tester"}
         p = patch.dict(os.environ, env)
         p.start()
         self.addCleanup(p.stop)
-        for name in ("ROGUE_PLAY_GPU_LOCK_HELD", "ROGUE_PLAY_GPU_SLOT", "CUDA_VISIBLE_DEVICES"):
+        for name in ("ROGUE_PLAY_GPU_LOCK_HELD", "ROGUE_PLAY_GPU_LOCK_DEVICES", "ROGUE_PLAY_GPU_SLOT",
+                     "CUDA_VISIBLE_DEVICES"):
             os.environ.pop(name, None)
         u = patch.object(gs, "gpu_use", lambda cuda: 0.0)
         u.start()
@@ -109,7 +111,7 @@ class GpuSlotTests(unittest.TestCase):
             order.append("first done")
         t.join(5)
         self.assertEqual(order, ["first done", "second"])
-        self.assertEqual(said, [f"waiting for GPU slot 0 (held by tester, pid {os.getpid()}: render y)..."])
+        self.assertEqual(said, [f"waiting for GPU 0 (held by tester, pid {os.getpid()}: render y)..."])
 
     def test_nested_use_of_a_held_slot_does_not_deadlock(self):
         with gs.gpu_slot(1, purpose="outer", **QUIET) as outer:
@@ -136,11 +138,37 @@ class GpuSlotTests(unittest.TestCase):
             self.assertFalse(gs.holder_file(slot).exists())
 
     def test_a_caller_that_holds_another_slot_names_it(self):
-        # The launcher runs one job per slot: it holds slot 1 and says so (lab_paths.held_slot).
-        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_LOCK_HELD": "1", "ROGUE_PLAY_GPU_SLOT": "1"}), \
-                gs.gpu_slot(**QUIET) as slot:
+        # The launcher runs one job per slot: it holds device 1 and names slot 1.
+        claim = {"ROGUE_PLAY_GPU_LOCK_HELD": "1", "ROGUE_PLAY_GPU_LOCK_DEVICES": "1", "ROGUE_PLAY_GPU_SLOT": "1"}
+        with patch.dict(os.environ, claim), gs.gpu_slot(**QUIET) as slot:
             self.assertEqual(slot["index"], 1)
             self.assertFalse(self.locked(1))
+
+    def test_a_claim_on_one_card_does_not_skip_the_lock_of_another(self):
+        claim = {"ROGUE_PLAY_GPU_LOCK_HELD": "1", "ROGUE_PLAY_GPU_LOCK_DEVICES": "0"}
+        with patch.dict(os.environ, claim), gs.gpu_slot(1, **QUIET):
+            self.assertTrue(self.locked(1))
+
+    def test_a_card_argument_locks_that_device_and_a_server_url_locks_its_own(self):
+        with gs.gpu_slot(0, card="1", **QUIET) as slot:
+            self.assertEqual(slot["index"], 0)
+            self.assertEqual((self.locked(0), self.locked(1)), (False, True))
+        with gs.server_hold("http://b:2/", **QUIET) as slot:
+            self.assertEqual(slot["device"], "1")
+            self.assertTrue(self.locked(1))
+        with patch.object(lab_paths, "_main_runs", lambda: Path(self._tmp.name) / "no-pool"):
+            self.assertEqual(lab_paths.server_slot("http://localhost:5999")["device"], "0")
+            self.assertEqual(lab_paths.server_slot("http://10.0.0.7:8188")["device"], "remote-10_0_0_7_8188")
+
+    def test_a_checkout_without_the_url_asks_the_main_checkouts_pool(self):
+        runs = Path(self._tmp.name) / "main-runs"
+        (runs / "_claude_lab").mkdir(parents=True)
+        (runs / "_claude_lab" / "gpu_pool.txt").write_text("http://127.0.0.1:8189=1\n")
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "", "COMFYUI_URL": "http://localhost:8189"}), \
+                patch.object(lab_paths, "_main_runs", lambda: runs):
+            self.assertEqual(lab_paths.server_slot("http://localhost:8189")["device"], "1")
+            (slot,) = lab_paths.gpu_slots()
+            self.assertEqual((slot["index"], slot["device"]), (0, "1"))
 
     def test_a_holder_file_left_by_a_dead_process_is_ignored(self):
         slot = gs.slot_by_index(0)
