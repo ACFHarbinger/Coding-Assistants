@@ -115,6 +115,7 @@ class RunLauncher:
     # -- public API
     def submit(self, payload: dict) -> dict:
         request = self._validate(payload or {})
+        self._require_budget(request)
         if not self._health():
             raise JobError(f"ComfyUI is not answering at {comfy_url()}/system_stats", 503)
         with self._mutex:
@@ -202,6 +203,20 @@ class RunLauncher:
         return self.get(job_id)
 
     # -- internals
+    def _require_budget(self, request: dict) -> None:
+        """Refuse a benchmark job that could be given a remote (paid) slot while this server
+        has no budget (``bench_launch.require_budget``). Before the health probe and the
+        queue: no request goes out, no job is recorded and no slot is locked. An ``exp.py``
+        job is not asked here: it takes its slot through ``gpu_slot()``, which asks."""
+        if request.get("kind") != "benchmark":
+            return
+        from src.dashboard.bench import launch as bench_launch
+        try:
+            pool = list(self._slots())
+        except ValueError as exc:  # unreadable pool: nobody can say the job stays on a local card
+            raise JobError(f"bad GPU pool: {exc}", 500) from exc
+        bench_launch.require_budget(pool)
+
     def _enqueue(self, request: dict) -> dict:
         """Add one validated job (the caller holds the mutex)."""
         jid = uuid.uuid4().hex

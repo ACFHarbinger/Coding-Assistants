@@ -9,6 +9,10 @@ The config is a saved one (``generation/benchmark/configs/<name>.json``, overrid
 folder with ``ROGUE_PLAY_BENCH_CONFIGS``) or an existing run's ``config.json``. A launch
 may change ``workflow_defaults`` sampling fields only, never a prompt: any new prompt
 needs Cross's approval first, so prompts are not editable here.
+
+A launch that could reach a remote (paid) slot is refused unless this server was started
+with a positive ``ROGUE_PLAY_BUDGET_USD`` (``require_budget``). The request cannot carry a
+budget: the server's own environment is where it comes from, and the job inherits it.
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ import re
 import tempfile
 from pathlib import Path
 
+from common import gpu_lock
 from common.paths import repo_root
 
 from src.dashboard.bench import runs as bench_runs
@@ -213,6 +218,29 @@ def validate(payload: dict) -> dict:
             "config": source, "config_path": str(cfg_path), "base_config": str(base_cfg) if base_cfg else "",
             "shots": shots, "seeds": seeds, "split": split, "tier": tier, "overrides": overrides,
             "suite": suite, "score_device": device}
+
+
+def require_budget(slots: list[dict]) -> None:
+    """JobError unless a benchmark job may be started on every slot in ``slots``.
+
+    The launcher gives a job the first free slot of its pool, so each remote (paid) one
+    counts. The rule is the style lab's (``gpu_slot.require_budget``: a positive
+    ``ROGUE_PLAY_BUDGET_USD``, read only when a slot is remote), applied to this server's
+    environment. ``pipeline.benchmark`` asks again before its first request; that check is
+    the backstop, this one refuses before a job is queued or a slot locked."""
+    from src.dashboard.research import gpu_usage
+
+    remote = [slot for slot in slots if slot.get("remote")]
+    if not remote:
+        return
+    helper = gpu_usage._module()
+    for slot in remote:
+        try:
+            helper.require_budget(slot)
+        except gpu_lock.RemoteBudgetError as exc:
+            raise JobError("a benchmark job may be given a remote (paid) slot of the GPU pool, and the "
+                           f"control server has no budget for one. {exc}. Set it where the control "
+                           "server is started.", 409) from exc
 
 
 def merged_config(request: dict) -> Path:

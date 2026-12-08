@@ -28,6 +28,16 @@ from src.shared.errors import JobError
 from _research_util import one_slot
 
 REPO = Path(__file__).resolve().parents[2]
+PAID = {"index": 1, "url": "http://paid.invalid:8188", "cuda": None, "device": "remote-paid", "remote": True,
+        "name": "paid", "host": "paid.invalid"}  # a remote (paid) pool slot: no job without a budget
+
+
+def paid_slot() -> list[dict]:
+    return [dict(PAID)]
+
+
+def mixed_pool() -> list[dict]:
+    return [*one_slot(), dict(PAID)]
 def real_png(shade: int, size: int = 8) -> bytes:
     """A valid grey RGBA PNG (stdlib only)."""
     import struct
@@ -397,6 +407,65 @@ class LaunchTests(BenchBase):
         self.assertEqual(bench_runs.base_run(meta), "_agent_claude_bench_base")
         self.assertTrue((run / "contact_sheet.jpg").is_file())
 
+    def test_a_benchmark_launch_that_could_reach_a_paid_slot_needs_the_servers_budget(self):
+        """Refused at launch: nothing queued, nothing started, no slot locked. The budget is
+        the control server's own ``ROGUE_PLAY_BUDGET_USD``; the request cannot carry one."""
+        from common import gpu_lock
+
+        started = []
+
+        def command(job):
+            started.append(job["request"]["run"])
+            return [sys.executable, "-c", "pass"]
+
+        payload = {"kind": "benchmark", "name": "paid", "config": "cfg_a", "budget_usd": 5,
+                   "ROGUE_PLAY_BUDGET_USD": "5"}
+        for slots in (paid_slot, mixed_pool):  # the launcher may give the job any slot of its pool
+            launcher = rr.RunLauncher(command=command, health=lambda: True, slots=slots)
+            for raw in (None, "", "0", "-1", "nan", "plenty"):
+                env = {} if raw is None else {"ROGUE_PLAY_BUDGET_USD": raw}
+                with self.subTest(pool=slots.__name__, budget=raw), patch.dict(os.environ, env):
+                    if raw is None:
+                        os.environ.pop("ROGUE_PLAY_BUDGET_USD", None)
+                    with self.assertRaises(JobError) as caught:
+                        launcher.submit(payload)
+                    self.assertEqual(caught.exception.status, 409)
+                    self.assertIn("ROGUE_PLAY_BUDGET_USD", str(caught.exception))
+                    self.assertEqual(launcher.list(), {"jobs": []})
+            self.assertEqual(started, [])
+            self.assertFalse(launcher._workers, "a worker was started for a refused launch")
+        for device in ("0", "remote-paid"):
+            self.assertFalse(gpu_lock.is_held(device))
+            self.assertFalse(gpu_lock.lock_path(device).exists(), f"device {device} was locked")
+        self.assertFalse((self.runs / rr.LAB_DIR / bench_launch.BENCH_DIR).exists(), "a job config was written")
+
+    def test_a_benchmark_launch_is_refused_while_the_pool_cannot_be_read(self):
+        # Nobody can say such a job stays on a local card, so it is not queued.
+        def broken() -> list[dict]:
+            raise ValueError("bad GPU pool entry 'x'")
+
+        launcher = rr.RunLauncher(command=lambda job: [sys.executable, "-c", "pass"], health=lambda: True,
+                                  slots=broken)
+        with self.assertRaises(JobError) as caught:
+            launcher.submit({"kind": "benchmark", "name": "nopool", "config": "cfg_a"})
+        self.assertEqual((caught.exception.status, str(caught.exception)), (500, "bad GPU pool: bad GPU pool entry 'x'"))
+        self.assertEqual(launcher.list(), {"jobs": []})
+
+    def test_a_benchmark_launch_on_a_paid_slot_runs_with_the_servers_budget(self):
+        launcher = rr.RunLauncher(command=lambda job: [sys.executable, "-c", "pass"], health=lambda: True,
+                                  slots=paid_slot)
+        with patch.dict(os.environ, {"ROGUE_PLAY_BUDGET_USD": "2.5"}):
+            job = launcher.submit({"kind": "benchmark", "name": "paid", "config": "cfg_a"})
+            done = launcher.wait(job["id"], timeout=60)
+        self.assertEqual((done["status"], done["slot"]["url"]), ("done", PAID["url"]), done["log_tail"])
+
+    def test_a_local_pool_needs_no_budget_whatever_the_variable_says(self):
+        launcher = rr.RunLauncher(command=lambda job: [sys.executable, "-c", "pass"], health=lambda: True,
+                                  slots=one_slot)
+        with patch.dict(os.environ, {"ROGUE_PLAY_BUDGET_USD": "plenty"}):
+            job = launcher.submit({"kind": "benchmark", "name": "local", "config": "cfg_a"})
+            self.assertEqual(launcher.wait(job["id"], timeout=60)["status"], "done")
+
     def test_cancel_stops_a_benchmark_job(self):
         script = self.tmp / "slow.py"
         script.write_text("import time\nprint('[style_lab] phase=render', flush=True)\ntime.sleep(30)\n")
@@ -431,6 +500,28 @@ class RouteTests(BenchBase):
             body = exc.read()
             exc.close()
             return exc.code, "", body
+
+    def test_post_research_runs_refuses_a_benchmark_on_a_paid_slot_without_a_budget(self):
+        """``POST /research/runs`` answers in its usual error shape, and no job is listed."""
+        started = []
+        rr.set_launcher(rr.RunLauncher(command=lambda job: started.append(job) or [sys.executable, "-c", "pass"],
+                                       health=lambda: True, slots=paid_slot))
+        self.addCleanup(rr.set_launcher, None)
+        os.environ.pop("ROGUE_PLAY_BUDGET_USD", None)  # BenchBase's patch.dict puts it back
+        req = urllib.request.Request(
+            self.url + "/research/runs", method="POST",
+            data=json.dumps({"kind": "benchmark", "name": "paid", "config": "cfg_a"}).encode(),
+            headers={"Authorization": "Bearer " + self.token, "content-type": "application/json"})
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(req)
+        body = json.loads(caught.exception.read())
+        caught.exception.close()
+        self.assertEqual(caught.exception.code, 409)
+        self.assertEqual(list(body), ["error"])
+        self.assertIn("ROGUE_PLAY_BUDGET_USD", body["error"])
+        status, _, jobs = self._get("/research/runs/jobs")
+        self.assertEqual((status, json.loads(jobs)), (200, {"jobs": []}))
+        self.assertEqual(started, [])
 
     def test_routes(self):
         status, ctype, body = self._get("/research/bench/runs/_agent_claude_bench_child")
