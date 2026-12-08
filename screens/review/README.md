@@ -11,8 +11,8 @@ same JSON routes the web screen used; nothing new was needed server-side.
   tree helpers, "include subfolders" BFS policy, mark-read notice text, URL/request
   builders, `#/review?...` deep-link parsing, keyboard map, JSON→struct parsing.
   Unit-tested without Qt in `test/review_core_test.cpp`.
-- `json.hpp` — minimal header-only JSON (the dashboard builds standalone before
-  `#216`–`#218` merge, so this screen cannot reuse their `json_util`).
+- `json.hpp` — minimal header-only JSON, separate from the Extract screen's
+  `json_util`.
 - `review_thumb_provider.{hpp,cpp}` — off-UI-thread thumbnail pipeline (#240):
   local media roots are decoded at the requested size on a `QThreadPool`
   (decode-time scaling via `QImageReader`), cached in memory (LRU-ish clear at
@@ -44,13 +44,13 @@ same JSON routes the web screen used; nothing new was needed server-side.
 
 ## Build and test
 
-Works both standalone and via `add_subdirectory(dashboard/screens/review)` from the
-`#216` scaffold once that lands:
+Built with the rest of the dashboard:
 
 ```bash
-cmake -S dashboard/screens/review -B /tmp/rp-review-build
-cmake --build /tmp/rp-review-build --parallel
-ctest --test-dir /tmp/rp-review-build --output-on-failure   # core tests (+ live/gui when enabled)
+cd dashboard
+cmake --preset debug   # `core-only` without Qt 6
+cmake --build --preset debug -j 8
+ctest --test-dir build/debug -R '^(review|meta|compare)_' --output-on-failure
 ```
 
 Qt 6 Widgets/Network targets build automatically when `qt6-base-dev` is installed;
@@ -58,8 +58,7 @@ without it the Qt-free core and its tests still build and run (verified state on
 2026-11-25: both the Qt-free cores and the full Qt 6 + libmpv layers compile
 with `-Wall -Wextra -Wpedantic` and pass ctest on a host with qt6-base-dev and
 libmpv-dev; embedded clip playback additionally needs the `#217` player
-target, which the integrated dashboard build provides and standalone builds pull in
-automatically).
+target).
 
 ### Live test
 
@@ -86,11 +85,11 @@ ROGUE_PLAY_PACKS="$FIX/packs" \
 PYTHONPATH=control python3 -m src.main serve --host 127.0.0.1 --port 18879 &
 SERVER=$!
 sleep 1.5
-/tmp/rp-review-build/review_live_test --host 127.0.0.1 --port 18879
+dashboard/build/debug/screens/review/review_live_test --host 127.0.0.1 --port 18879
 kill $SERVER
 ```
 
-Or with ctest: `RP_REVIEW_LIVE_PORT=18879 ctest --test-dir /tmp/rp-review-build`.
+ctest also runs it when `RP_REVIEW_LIVE_PORT=18879` is exported at configure time.
 
 ## Parity notes (honest gaps vs the web screen)
 
@@ -104,8 +103,7 @@ Closed in `#224`:
   `MpvWidget`: play/pause, frame step at the take fps, speed presets
   (0.1/0.25/0.5/1/2×), loop switch, frame counter, "played to the end once"
   auto-ticks watched-all. Enabled when the `extract_player_qt` target is
-  available (integrated dashboard build or standalone via the player's
-  `add_subdirectory` guard).
+  available.
 - **Blind compare "Play both / step both"** — `SyncedClipGroup` +
   `next_shared_time` in `review_model` (`compare_core_tests`), a "Compare
   with" dropdown over the other videos, Play both / Pause both / Step both

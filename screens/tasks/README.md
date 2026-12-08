@@ -8,7 +8,8 @@ Port of `dashboard/src/screens/Tasks.tsx` and `dashboard/src/components/NoteRead
 
 ## Build & Test
 ```bash
-cmake -S dashboard/screens/tasks -B /tmp/rp-tasks-build -G Ninja
-cmake --build /tmp/rp-tasks-build
-ctest --test-dir /tmp/rp-tasks-build --output-on-failure
+cd dashboard
+cmake --preset debug   # `core-only` without Qt 6
+cmake --build --preset debug -j 8
+ctest --test-dir build/debug -R '^tasks_' --output-on-failure
 ```

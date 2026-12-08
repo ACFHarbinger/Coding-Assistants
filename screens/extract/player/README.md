@@ -12,33 +12,26 @@ C++17 / Qt 6 Widgets + `libmpv` render-API video player for the native Rogue Pla
 
 ## Integration Contract for `#216` & `#218`
 
-- In `dashboard/CMakeLists.txt`, include via `add_subdirectory(screens/extract/player)` and link `extract_player_qt` (or `extract_player_core` in core-only builds).
+- `dashboard/screens/extract/CMakeLists.txt` defines both libraries; link `extract_player_qt` (or `extract_player_core` in core-only builds).
 - `#218` Extract side panels drop `rp::dashboard::extract::ExtractPlayerWidget` into the Extract screen and connect:
   - Signals: `active_video_changed`, `position_changed`, `duration_changed`, `playback_state_changed`, `range_changed`, `cuts_changed`, `tags_changed`, `snapshot_requested`, `extract_range_requested`, `hover_thumbnail_requested`, `open_external_requested`, `status_message`, `error_message`.
   - Slots: `open_video`, `close_tab`, `seek_to_ms`, `set_hover_thumbnail`, `save_session_json`, `restore_session_json`.
 
 ## Build & Test
 
-### Standalone core + live `libmpv.so.2` tests (works without `qt6-base-dev` / `libmpv-dev`)
+The player is built with the rest of the dashboard. Its core and live `libmpv.so.2` tests also work without `qt6-base-dev` / `libmpv-dev` (`core-only` preset); the widget, offscreen smoke and demo need the packages `sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config`.
 
 ```bash
-cmake -S dashboard/screens/extract/player -B /tmp/rp-extract-player-build
-cmake --build /tmp/rp-extract-player-build --parallel
-ctest --test-dir /tmp/rp-extract-player-build --output-on-failure
+cd dashboard
+cmake --preset debug   # `core-only` without Qt 6
+cmake --build --preset debug -j 8
+ctest --test-dir build/debug -R '^extract_player_' --output-on-failure
 ```
 
-To point the live `libmpv` test at a specific local episode:
+To point the live `libmpv` test at a specific local episode, or to open the demo:
 
 ```bash
 RP_LIVE_TEST_VIDEO="/path/to/episode.mkv" \
-  /tmp/rp-extract-player-build/extract_player_mpv_live_test
-```
-
-### Full Qt 6 player widget + offscreen smoke + standalone demo (after `sudo apt install qt6-base-dev qt6-multimedia-dev libmpv-dev ninja-build pkg-config`)
-
-```bash
-cmake -S dashboard/screens/extract/player -B /tmp/rp-extract-player-qt -DRP_EXTRACT_PLAYER_REQUIRE_QT=ON
-cmake --build /tmp/rp-extract-player-qt --parallel
-ctest --test-dir /tmp/rp-extract-player-qt --output-on-failure
-/tmp/rp-extract-player-qt/extract_player_demo /path/to/episode.mkv
+  ./dashboard/build/debug/screens/extract/player/extract_player_mpv_live_test
+./dashboard/build/debug/screens/extract/player/extract_player_demo /path/to/episode.mkv
 ```

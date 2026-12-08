@@ -1,111 +1,38 @@
-cmake_minimum_required(VERSION 3.22)
+# Research screen family: the screen with its Bench Lab (benchlab/) and the workflow
+# graph editor (graphs/).
 
-if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-  project(rp_dashboard_research LANGUAGES CXX)
-  set(CMAKE_CXX_STANDARD 17)
-  set(CMAKE_CXX_STANDARD_REQUIRED ON)
-  set(CMAKE_CXX_EXTENSIONS OFF)
-  include(CTest)
-endif()
+# ---- research ----------------------------------------------------------------
+# Core: journals, runs, filters, colouring decisions, form validation.
+add_screen(research DIR .
+  CORE research_model.cpp research_model.hpp research_insights.cpp research_insights.hpp
+    research_evidence.cpp research_evidence.hpp json_lite.hpp
+    benchlab/bench_model.cpp benchlab/bench_model.hpp
+    benchlab/bench_annotate_model.cpp benchlab/bench_annotate_model.hpp
+    benchlab/bench_pixels.cpp benchlab/bench_pixels.hpp
+  QT research_net.cpp research_net.hpp paper_briefing.cpp
+    research_journals_panel.cpp research_journals_panel.hpp
+    research_runs_panel.cpp research_runs_panel.hpp
+    research_insights_panels.cpp research_insights_panels.hpp
+    research_screen.cpp research_screen.hpp register.cpp register.hpp
+    benchlab/bench_widgets.cpp benchlab/bench_widgets.hpp
+    benchlab/bench_annotate.cpp benchlab/bench_annotate.hpp
+    benchlab/bench_inspect.cpp benchlab/bench_inspect.hpp
+    benchlab/bench_web.cpp benchlab/bench_web.hpp)
 
-# Qt-free model: journals, runs, filters, colouring decisions, form validation.
-add_library(research_core STATIC
-  research_model.cpp
-  research_model.hpp
-  research_insights.cpp
-  research_insights.hpp
-  research_evidence.cpp
-  research_evidence.hpp
-  json_lite.hpp
-  benchlab/bench_model.cpp
-  benchlab/bench_model.hpp
-  benchlab/bench_annotate_model.cpp
-  benchlab/bench_annotate_model.hpp
-  benchlab/bench_pixels.cpp
-  benchlab/bench_pixels.hpp
-)
-target_include_directories(research_core PUBLIC
-  ${CMAKE_CURRENT_SOURCE_DIR}
-  ${CMAKE_CURRENT_SOURCE_DIR}/../../..
-)
-target_compile_options(research_core PRIVATE -Wall -Wextra -Wpedantic)
+set(research_fixtures RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
+set(bench_fixtures RP_BENCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/benchlab/test/fixtures")
 
-if(BUILD_TESTING)
-  add_executable(research_core_tests test/research_core_test.cpp)
-  target_link_libraries(research_core_tests PRIVATE research_core)
-  target_compile_definitions(research_core_tests PRIVATE
-    RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
-  target_compile_options(research_core_tests PRIVATE -Wall -Wextra -Wpedantic)
-  add_test(NAME research_core_tests COMMAND research_core_tests)
+add_screen_test(NAME research_core_tests DIR . SOURCES test/research_core_test.cpp
+  LINK research_core DEFINES ${research_fixtures})
+add_screen_test(NAME research_insights_tests DIR . SOURCES test/research_insights_test.cpp
+  LINK research_core DEFINES ${research_fixtures})
+add_screen_test(NAME research_evidence_tests DIR . SOURCES test/research_evidence_test.cpp
+  LINK research_core DEFINES ${research_fixtures})
+# Bench Lab (Qt-free core).
+add_screen_test(NAME bench_core_tests DIR . SOURCES benchlab/test/bench_core_test.cpp
+  LINK research_core DEFINES ${bench_fixtures})
 
-  add_executable(research_insights_tests test/research_insights_test.cpp)
-  target_link_libraries(research_insights_tests PRIVATE research_core)
-  target_compile_definitions(research_insights_tests PRIVATE
-    RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
-  target_compile_options(research_insights_tests PRIVATE -Wall -Wextra -Wpedantic)
-  add_test(NAME research_insights_tests COMMAND research_insights_tests)
-
-  add_executable(research_evidence_tests test/research_evidence_test.cpp)
-  target_link_libraries(research_evidence_tests PRIVATE research_core)
-  target_compile_definitions(research_evidence_tests PRIVATE
-    RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
-  target_compile_options(research_evidence_tests PRIVATE -Wall -Wextra -Wpedantic)
-  add_test(NAME research_evidence_tests COMMAND research_evidence_tests)
-
-  # Bench Lab (Qt-free core).
-  add_executable(bench_core_tests benchlab/test/bench_core_test.cpp)
-  target_link_libraries(bench_core_tests PRIVATE research_core)
-  target_compile_definitions(bench_core_tests PRIVATE
-    RP_BENCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/benchlab/test/fixtures")
-  target_compile_options(bench_core_tests PRIVATE -Wall -Wextra -Wpedantic)
-  add_test(NAME bench_core_tests COMMAND bench_core_tests)
-endif()
-
-option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
-if(RP_DASHBOARD_ENABLE_QT)
-  find_package(Qt6 QUIET COMPONENTS Widgets Network)
-else()
-  set(Qt6_FOUND FALSE)
-endif()
-if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
-  add_library(research_qt STATIC
-    research_net.cpp
-    research_net.hpp
-    paper_briefing.cpp
-    research_journals_panel.cpp
-    research_journals_panel.hpp
-    research_runs_panel.cpp
-    research_runs_panel.hpp
-    research_insights_panels.cpp
-    research_insights_panels.hpp
-    research_screen.cpp
-    research_screen.hpp
-    register.cpp
-    register.hpp
-    benchlab/bench_widgets.cpp
-    benchlab/bench_widgets.hpp
-    benchlab/bench_annotate.cpp
-    benchlab/bench_annotate.hpp
-    benchlab/bench_inspect.cpp
-    benchlab/bench_inspect.hpp
-    benchlab/bench_web.cpp
-    benchlab/bench_web.hpp
-  )
-  set_target_properties(research_qt PROPERTIES AUTOMOC ON)
-  target_link_libraries(research_qt PUBLIC
-    screen_common_qt
-    research_core
-    Qt6::Widgets
-    Qt6::Network
-  )
-  if(TARGET dashboard_core)
-    target_link_libraries(research_qt PUBLIC dashboard_core)
-  endif()
-  if(TARGET dashboard_api)
-    target_link_libraries(research_qt PUBLIC dashboard_api)
-  endif()
-  target_compile_options(research_qt PRIVATE -Wall -Wextra -Wpedantic)
-
+if(TARGET research_qt)
   # Bench Lab web panel (steps 4-5): Qt WebEngine is optional. Debian/Ubuntu ship it in
   # qt6-webengine-dev; without root, the dev files can be unpacked next to the system's
   # runtime libraries (see benchlab/README.md) and found through RP_QT_WEBENGINE_CMAKE_DIR.
@@ -124,62 +51,55 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     target_link_libraries(research_qt PUBLIC Qt6::WebEngineWidgets)
     target_compile_definitions(research_qt PRIVATE RP_BENCH_HAS_WEBENGINE=1)
     message(STATUS "Bench Lab web panel: Qt WebEngine found")
-    if(BUILD_TESTING)
-      add_executable(bench_web_smoke_test benchlab/test/bench_web_smoke_test.cpp)
-      target_link_libraries(bench_web_smoke_test PRIVATE research_qt)
-      target_compile_definitions(bench_web_smoke_test PRIVATE RP_BENCH_HAS_WEBENGINE=1
-        RP_BENCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/benchlab/test/fixtures"
-        RP_BENCH_WEB_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../web/benchlab")
-      target_compile_options(bench_web_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
-      add_test(NAME bench_web_smoke_test COMMAND bench_web_smoke_test analytics.html)
-      add_test(NAME bench_web_lab_smoke_test COMMAND bench_web_smoke_test lab.html)
-      # Insights tab: walks insights/index, flow, density, compare against /research/viz/* fixtures.
-      add_test(NAME bench_web_insights_smoke_test COMMAND bench_web_smoke_test insights/index.html)
-      # Offscreen, GPU off: the pages take their 2D fallbacks (SwiftShader WebGL crashes the
-      # in-process GPU thread under the offscreen platform). The sandbox needs user namespaces.
-      set_tests_properties(bench_web_smoke_test bench_web_lab_smoke_test bench_web_insights_smoke_test PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox --disable-gpu"
-        TIMEOUT 120)
-    endif()
+    # Offscreen, GPU off: the pages take their 2D fallbacks (SwiftShader WebGL crashes the
+    # in-process GPU thread under the offscreen platform). The sandbox needs user namespaces.
+    set(web_env "QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox --disable-gpu")
+    add_screen_test(NAME bench_web_smoke_test DIR . SOURCES benchlab/test/bench_web_smoke_test.cpp
+      LINK research_qt
+      DEFINES RP_BENCH_HAS_WEBENGINE=1 ${bench_fixtures}
+        RP_BENCH_WEB_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../web/benchlab"
+      ARGS analytics.html GUI ENV "${web_env}" TIMEOUT 120)
+    add_screen_ctest(NAME bench_web_lab_smoke_test DIR . COMMAND bench_web_smoke_test lab.html
+      GUI ENV "${web_env}" TIMEOUT 120)
+    # Insights tab: walks insights/index, flow, density, compare against /research/viz/* fixtures.
+    add_screen_ctest(NAME bench_web_insights_smoke_test DIR .
+      COMMAND bench_web_smoke_test insights/index.html GUI ENV "${web_env}" TIMEOUT 120)
   else()
     message(STATUS "Bench Lab web panel: Qt WebEngine not found (the Analytics/Lab tabs show a notice)")
   endif()
+endif()
 
-  if(BUILD_TESTING)
-    add_executable(research_gui_smoke_test test/research_gui_smoke_test.cpp)
-    target_link_libraries(research_gui_smoke_test PRIVATE research_qt)
-    target_compile_definitions(research_gui_smoke_test PRIVATE
-      RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
-    target_compile_options(research_gui_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
-    add_test(NAME research_gui_smoke_test COMMAND research_gui_smoke_test)
-    set_tests_properties(research_gui_smoke_test PROPERTIES
-      ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
-      TIMEOUT 60)
+add_screen_test(NAME research_gui_smoke_test DIR . SOURCES test/research_gui_smoke_test.cpp
+  LINK research_qt DEFINES ${research_fixtures} GUI TIMEOUT 60)
+add_screen_test(NAME research_evidence_gui_smoke_test DIR . SOURCES test/research_evidence_gui_smoke_test.cpp
+  LINK research_qt DEFINES ${research_fixtures} GUI TIMEOUT 90)
+add_screen_test(NAME bench_gui_smoke_test DIR . SOURCES benchlab/test/bench_gui_smoke_test.cpp
+  LINK research_qt DEFINES ${bench_fixtures} GUI TIMEOUT 90)
+if(TARGET research_qt AND BUILD_TESTING)
+  # Not a test: renders the screen offscreen (QWidget::grab) against a control
+  # server you start yourself. See the header of the source file.
+  add_screen_program(research_offscreen_shots DIR . SOURCES test/research_offscreen_shots.cpp
+    LINK research_qt)
+endif()
 
-    add_executable(research_evidence_gui_smoke_test test/research_evidence_gui_smoke_test.cpp)
-    target_link_libraries(research_evidence_gui_smoke_test PRIVATE research_qt)
-    target_compile_definitions(research_evidence_gui_smoke_test PRIVATE
-      RP_RESEARCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures")
-    target_compile_options(research_evidence_gui_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
-    add_test(NAME research_evidence_gui_smoke_test COMMAND research_evidence_gui_smoke_test)
-    set_tests_properties(research_evidence_gui_smoke_test PROPERTIES
-      ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
-      TIMEOUT 90)
+# ---- graphs ------------------------------------------------------------------
+# ComfyUI API-format workflow viewer/editor. Core: JSON, parse, validate, layout, edit,
+# diff. Qt: ResearchGraphEditor and the create_research_graph_editor() factory.
+add_screen(research_graphs DIR graphs
+  CORE research_graphs_core.cpp research_graphs_core.hpp research_graphs_json.cpp research_graphs_json.hpp
+  CORE_INCLUDES "${DASHBOARD_INCLUDE_ROOT}"
+  QT research_graph_editor.cpp research_graph_editor.hpp
+  QT_LINK research_graphs_core dashboard_core Qt6::Widgets Qt6::Network)
 
-    add_executable(bench_gui_smoke_test benchlab/test/bench_gui_smoke_test.cpp)
-    target_link_libraries(bench_gui_smoke_test PRIVATE research_qt)
-    target_compile_definitions(bench_gui_smoke_test PRIVATE
-      RP_BENCH_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/benchlab/test/fixtures")
-    target_compile_options(bench_gui_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
-    add_test(NAME bench_gui_smoke_test COMMAND bench_gui_smoke_test)
-    set_tests_properties(bench_gui_smoke_test PROPERTIES
-      ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
-      TIMEOUT 90)
+add_screen_test(NAME research_graphs_core_tests DIR graphs SOURCES test/research_graphs_core_test.cpp
+  LINK research_graphs_core)
+# Port 9 (discard) on loopback: the object_info fetch fails fast and the test never
+# talks to a real ComfyUI.
+add_screen_test(NAME research_graphs_gui_smoke DIR graphs SOURCES test/research_graph_editor_gui_smoke_test.cpp
+  LINK research_graphs_qt screen_common_qt GUI ENV COMFYUI_URL=http://127.0.0.1:9)
 
-    # Not a test: renders the screen offscreen (QWidget::grab) against a control
-    # server you start yourself. See the header of the source file.
-    add_executable(research_offscreen_shots test/research_offscreen_shots.cpp)
-    target_link_libraries(research_offscreen_shots PRIVATE research_qt)
-    target_compile_options(research_offscreen_shots PRIVATE -Wall -Wextra -Wpedantic)
-  endif()
+# The graph editor fills the Research screen's Graphs tab.
+if(TARGET research_qt AND TARGET research_graphs_qt)
+  target_link_libraries(research_qt PUBLIC research_graphs_qt)
+  target_compile_definitions(research_qt PRIVATE RP_RESEARCH_HAS_GRAPHS=1)
 endif()

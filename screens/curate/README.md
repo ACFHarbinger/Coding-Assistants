@@ -20,9 +20,10 @@ used; nothing new was needed server-side.
 ## Build and test
 
 ```bash
-cmake -S dashboard/screens/curate -B /tmp/rp-curate-build
-cmake --build /tmp/rp-curate-build
-ctest --test-dir /tmp/rp-curate-build --output-on-failure
+cd dashboard
+cmake --preset debug   # `core-only` without Qt 6
+cmake --build --preset debug -j 8
+ctest --test-dir build/debug -R '^curate_' --output-on-failure
 ```
 
 ### Live test
@@ -35,11 +36,11 @@ ROGUE_PLAY_MEDIA_UI="$FIX/ui" ROGUE_PLAY_MEDIA_MODELS="$FIX/models" \
 ROGUE_PLAY_MEDIA_ART_MODELS="$FIX/art_models" ROGUE_PLAY_MEDIA_OUTFITS="$FIX/outfits" \
 ROGUE_PLAY_PACKS="$FIX/packs" \
 PYTHONPATH=control python3 -m src.main serve --host 127.0.0.1 --port 18879 &
-/tmp/rp-curate-build/curate_live_test --host 127.0.0.1 --port 18879
+dashboard/build/debug/screens/curate/curate_live_test --host 127.0.0.1 --port 18879
 kill %1
 ```
 
-Or with ctest: `RP_CURATE_LIVE_PORT=18879 ctest --test-dir /tmp/rp-curate-build`.
+ctest also runs it when `RP_CURATE_LIVE_PORT=18879` is exported at configure time.
 
 ## Parity notes (honest gaps vs the web screen)
 

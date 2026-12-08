@@ -8,7 +8,8 @@ Port of `dashboard/src/screens/Library.tsx` against `control/src/dashboard/{cata
 
 ## Build & Test
 ```bash
-cmake -S dashboard/screens/library -B /tmp/rp-library-build -G Ninja
-cmake --build /tmp/rp-library-build
-ctest --test-dir /tmp/rp-library-build --output-on-failure
+cd dashboard
+cmake --preset debug   # `core-only` without Qt 6
+cmake --build --preset debug -j 8
+ctest --test-dir build/debug -R '^library_' --output-on-failure
 ```

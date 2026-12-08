@@ -18,10 +18,11 @@ just dashboard-build
 just dashboard-test
 ```
 
-Standalone side-panel core & Qt build:
+Only the Extract tests (side panels and player):
 
 ```bash
-cmake -S dashboard/screens/extract -B /tmp/rp-extract-build -G Ninja
-cmake --build /tmp/rp-extract-build -j
-ctest --test-dir /tmp/rp-extract-build --output-on-failure
+cd dashboard
+cmake --preset debug   # `core-only` without Qt 6
+cmake --build --preset debug -j 8
+ctest --test-dir build/debug -R '^extract_' --output-on-failure
 ```

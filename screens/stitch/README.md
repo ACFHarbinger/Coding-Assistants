@@ -14,9 +14,10 @@ Qt 6 Widgets + Qt-free C++17 core porting both `Stitch` and `StitchWorkspace` na
 ## Build & Test
 
 ```bash
-cmake -S dashboard/screens/stitch -B /tmp/rp-stitch-build
-cmake --build /tmp/rp-stitch-build -j
-ctest --test-dir /tmp/rp-stitch-build --output-on-failure
+cd dashboard
+cmake --preset debug   # `core-only` without Qt 6
+cmake --build --preset debug -j 8
+ctest --test-dir build/debug -R '^stitch_' --output-on-failure
 ```
 
 When `qt6-base-dev` is installed, `stitch_qt` and `stitch_gui_smoke_test` build and run automatically alongside `stitch_core`.

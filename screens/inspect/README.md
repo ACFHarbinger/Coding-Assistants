@@ -17,9 +17,10 @@ edge maps, cyan/coral edge overlay, diff heatmap, nearest-neighbour fit).
 ## Build and test
 
 ```bash
-cmake -S dashboard/screens/inspect -B /tmp/rp-inspect-build
-cmake --build /tmp/rp-inspect-build
-ctest --test-dir /tmp/rp-inspect-build --output-on-failure
+cd dashboard
+cmake --preset debug   # `core-only` without Qt 6
+cmake --build --preset debug -j 8
+ctest --test-dir build/debug -R '^inspect_' --output-on-failure
 ```
 
 ## Parity notes (honest gaps vs the web screen)

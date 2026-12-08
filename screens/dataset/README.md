@@ -16,9 +16,10 @@ allowlist-as-blocker defect check, sorted count tables and display formatting.
 ## Build and test
 
 ```bash
-cmake -S dashboard/screens/dataset -B /tmp/rp-dataset-build
-cmake --build /tmp/rp-dataset-build
-ctest --test-dir /tmp/rp-dataset-build --output-on-failure
+cd dashboard
+cmake --preset debug   # `core-only` without Qt 6
+cmake --build --preset debug -j 8
+ctest --test-dir build/debug -R '^dataset_' --output-on-failure
 ```
 
 ## Parity notes (honest gaps vs the web screen)

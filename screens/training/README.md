@@ -21,18 +21,18 @@ not launch training; these are pinned module plans only.
 
 ## Build and test
 
-Works both standalone and via `add_subdirectory(dashboard/screens/training)` from
-the dashboard scaffold:
+Built with the rest of the dashboard:
 
 ```bash
-cmake -S dashboard/screens/training -B /tmp/rp-training-build
-cmake --build /tmp/rp-training-build --parallel
-ctest --test-dir /tmp/rp-training-build --output-on-failure
+cd dashboard
+cmake --preset debug   # `core-only` without Qt 6
+cmake --build --preset debug -j 8
+ctest --test-dir build/debug -R '^training_' --output-on-failure
 ```
 
 Live test against a real local control server (see the dashboard README for the
 full fixture recipe):
 
 ```bash
-RP_TRAINING_LIVE_PORT=18886 ctest --test-dir /tmp/rp-training-build -R training_live_test
+dashboard/build/debug/screens/training/training_live_test --host 127.0.0.1 --port 18886
 ```

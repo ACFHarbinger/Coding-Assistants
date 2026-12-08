@@ -21,6 +21,7 @@ if(RP_SANITIZE)
 endif()
 
 include(CTest)
+include(cmake/DashboardScreen.cmake)
 
 # ---------------------------------------------------------------------------
 # 1. Qt-free core library (`dashboard_core`) — always builds & runs under ctest.
@@ -36,7 +37,7 @@ add_library(dashboard_core STATIC
   core/theme.cpp
   core/url_policy.cpp
 )
-target_include_directories(dashboard_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_include_directories(dashboard_core PUBLIC ${DASHBOARD_INCLUDE_ROOT})
 target_compile_options(dashboard_core PRIVATE -Wall -Wextra -Wpedantic)
 
 if(BUILD_TESTING)
@@ -83,81 +84,9 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
 endif()
 
 # ---------------------------------------------------------------------------
-# 3. Screen lanes (each provides a Qt-free *_core lib + ctest and, when Qt6
-#    is enabled/found, a *_qt widget lib + offscreen GUI smoke test).
-#    Order matters: `screens/extract` precedes `screens/stitch` so `stitch_core`
-#    links `extract_side_core` without duplicate `json_util.cpp` compilation.
+# 3. Screens (screens/CMakeLists.txt; helpers in cmake/DashboardScreen.cmake).
 # ---------------------------------------------------------------------------
-add_subdirectory(screens/common)
-add_subdirectory(screens/extract/player)
-add_subdirectory(screens/extract)
-add_subdirectory(screens/stitch)
-add_subdirectory(screens/review)
-add_subdirectory(screens/tasks)
-add_subdirectory(screens/overview)
-add_subdirectory(screens/jobs)
-add_subdirectory(screens/hpo)
-add_subdirectory(screens/research)
-add_subdirectory(screens/workbench)
-add_subdirectory(screens/bench_review)
-add_subdirectory(screens/library)
-add_subdirectory(screens/curate)
-add_subdirectory(screens/dataset)
-add_subdirectory(screens/inspect)
-add_subdirectory(screens/gallery)
-add_subdirectory(screens/media)
-add_subdirectory(screens/studio)
-# #229: Training, Drafts, Presets, Provenance, Search lanes (Qt-free cores +
-# Qt widgets; each is self-contained and Qt-optional).
-add_subdirectory(screens/training)
-add_subdirectory(screens/drafts)
-add_subdirectory(screens/presets)
-add_subdirectory(screens/provenance)
-add_subdirectory(screens/search)
-add_subdirectory(screens/stats)
-add_subdirectory(screens/economy)
-add_subdirectory(screens/playtests)
-add_subdirectory(screens/bus)
-add_subdirectory(screens/telemetry)
-add_subdirectory(screens/server)
-add_subdirectory(screens/report)
-add_subdirectory(screens/crawl)
-add_subdirectory(screens/blind)
-add_subdirectory(screens/editor)
-add_subdirectory(screens/atlas/scene)
-add_subdirectory(screens/atlas/map)
-add_subdirectory(screens/atlas/tiles)
-add_subdirectory(screens/atlas/shell)
-add_subdirectory(screens/atlas/graph)
-add_subdirectory(screens/atlas/graph3d)
-add_subdirectory(screens/atlas/buildings)
-add_subdirectory(screens/research/graphs)
-# Round 11l: the graph editor fills the Research screen's Graphs tab.
-if(TARGET research_qt AND TARGET research_graphs_qt)
-  target_link_libraries(research_qt PUBLIC research_graphs_qt)
-  target_compile_definitions(research_qt PRIVATE RP_RESEARCH_HAS_GRAPHS=1)
-endif()
-# Lane D (#265), Lane U2 (#274), and Lane U6 (#278) are added after the shell so their cores can
-# link atlas_shell_core. The Qt links are made here once those targets exist.
-if(TARGET atlas_shell_qt)
-  target_link_libraries(atlas_shell_qt PUBLIC atlas_graph_qt)
-  if(TARGET atlas_graph_3d_qt)
-    target_link_libraries(atlas_shell_qt PUBLIC atlas_graph_3d_qt)
-    target_compile_definitions(atlas_shell_qt PUBLIC RP_ATLAS_HAS_GRAPH_3D=1)
-  endif()
-  if(TARGET atlas_buildings_qt)
-    target_link_libraries(atlas_shell_qt PUBLIC atlas_buildings_qt)
-    target_compile_definitions(atlas_shell_qt PUBLIC RP_ATLAS_HAS_BUILDING_VIEWER=1)
-  endif()
-  if(TARGET atlas_scene_qt)
-    target_link_libraries(atlas_shell_qt PUBLIC atlas_scene_qt)
-    target_compile_definitions(atlas_shell_qt PUBLIC RP_ATLAS_HAS_SCENE_VIEW=1)
-  endif()
-endif()
-if(TARGET atlas_scene_gui_smoke_test AND TARGET atlas_map_qt)
-  target_link_libraries(atlas_scene_gui_smoke_test PRIVATE atlas_map_qt)
-  target_compile_definitions(atlas_scene_gui_smoke_test PRIVATE RP_SCENE_TEST_HAS_MAP=1)
-endif()
+add_subdirectory(screens)
 
 # ---------------------------------------------------------------------------
 # 4. Qt 6 Widgets dashboard shell & executable (`dashboard_shell`, `rogue_play_dashboard`).

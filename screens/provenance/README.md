@@ -20,18 +20,18 @@ dashboard, read as the spec). Talks to the existing Python control server on
 
 ## Build and test
 
-Works both standalone and via `add_subdirectory(dashboard/screens/provenance)`
-from the dashboard scaffold:
+Built with the rest of the dashboard:
 
 ```bash
-cmake -S dashboard/screens/provenance -B /tmp/rp-provenance-build
-cmake --build /tmp/rp-provenance-build --parallel
-ctest --test-dir /tmp/rp-provenance-build --output-on-failure
+cd dashboard
+cmake --preset debug   # `core-only` without Qt 6
+cmake --build --preset debug -j 8
+ctest --test-dir build/debug -R '^provenance_' --output-on-failure
 ```
 
 Live test against a real local control server (see the dashboard README for the
 full fixture recipe):
 
 ```bash
-RP_PROVENANCE_LIVE_PORT=18886 ctest --test-dir /tmp/rp-provenance-build -R provenance_live_test
+dashboard/build/debug/screens/provenance/provenance_live_test --host 127.0.0.1 --port 18886
 ```

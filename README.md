@@ -36,6 +36,7 @@ ctest --preset core-only
 - `dashboard/core/` — Qt-free C++17 static library (`url_policy`, `auth`, `settings_store`, `server_config`, `nav_registry`).
 - `dashboard/core/api/` — Qt 6 `QNetworkAccessManager` loopback JSON/binary client matching `control/src/artlab/accounts.py`.
 - `dashboard/app/` — `MainWindow` (left nav, filter, themes, control health pill, persistent stacked screens), `ServerLauncher` (`python3 -m src.main serve` child process: start/stop/restart with the Server screen's launch options, attaches to a healthy server already on the port instead of launching a second, stopped on exit only if started by us), `LauncherServerControl` (adapter exposing the launcher to the Server screen), `main.cpp`.
+- `dashboard/cmake/DashboardScreen.cmake` — the screen build helpers (`add_screen`, `add_screen_test`). `dashboard/screens/CMakeLists.txt` lists the screens; `screens/{atlas,extract,research}/CMakeLists.txt` hold those three families.
 - `dashboard/screens/server/` — Server screen (lane 29): launch form (loopback host, port, `--cpu-job-cap`, `--session-kind`), attach detection, `/health` state, PID, uptime, live log tail, and the opt-in auto-start setting (`server.auto_start`, default off).
 - `dashboard/test/` — `dashboard_core_tests` (Qt-free ctest), `dashboard_gui_smoke` (`QT_QPA_PLATFORM=offscreen`), `dashboard_server_launcher_test` (start/attach/stop/crash-restart against a fake `src.main`; skips without python3).
 

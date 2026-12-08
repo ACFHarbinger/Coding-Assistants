@@ -20,18 +20,18 @@ read as the spec). Talks to the existing Python control server on
 
 ## Build and test
 
-Works both standalone and via `add_subdirectory(dashboard/screens/drafts)` from
-the dashboard scaffold:
+Built with the rest of the dashboard:
 
 ```bash
-cmake -S dashboard/screens/drafts -B /tmp/rp-drafts-build
-cmake --build /tmp/rp-drafts-build --parallel
-ctest --test-dir /tmp/rp-drafts-build --output-on-failure
+cd dashboard
+cmake --preset debug   # `core-only` without Qt 6
+cmake --build --preset debug -j 8
+ctest --test-dir build/debug -R '^drafts_' --output-on-failure
 ```
 
 Live test against a real local control server (see the dashboard README for the
 full fixture recipe):
 
 ```bash
-RP_PRESETS_LIVE_PORT=18886 ctest --test-dir /tmp/rp-drafts-build -R drafts_live_test
+dashboard/build/debug/screens/drafts/drafts_live_test --host 127.0.0.1 --port 18886
 ```

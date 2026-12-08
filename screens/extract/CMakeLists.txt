@@ -1,93 +1,59 @@
-cmake_minimum_required(VERSION 3.20)
-if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-    project(rp_dashboard_extract_side LANGUAGES CXX)
-    set(CMAKE_CXX_STANDARD 17)
-    set(CMAKE_CXX_STANDARD_REQUIRED ON)
-    set(CMAKE_CXX_EXTENSIONS OFF)
-    include(CTest)
+# Extract screen family: the libmpv player (player/) and the side panels.
+
+# ---- player ------------------------------------------------------------------
+# Core: Qt-free session logic and the libmpv engine, against libmpv-dev when present and
+# otherwise loading libmpv.so.2 at run time. Qt: the widget and its OpenGL surface.
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+  pkg_check_modules(MPV QUIET IMPORTED_TARGET mpv)
 endif()
-
-option(RP_DASHBOARD_ENABLE_QT "Enable Qt 6 widget targets when Qt6 is installed" ON)
-
-# Qt-free C++17 core library: compiles & tests without Qt6 installed.
-add_library(extract_side_core STATIC
-    options/json_util.cpp
-    options/options_model.cpp
-    export/export_model.cpp
-    queue/queue_model.cpp
-    recents/recents_model.cpp
-    gallery/gallery_model.cpp
-    folder/folder_thumb_cache.cpp
-    image_cutter/image_cutter_model.cpp
-    extract_screen_session.cpp
-)
-target_include_directories(extract_side_core PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}
-)
-target_compile_options(extract_side_core PRIVATE
-    -Wall -Wextra -Wpedantic
-)
-
-if(BUILD_TESTING)
-    add_executable(extract_side_core_tests
-        test/extract_side_core_test.cpp
-    )
-    target_link_libraries(extract_side_core_tests PRIVATE extract_side_core)
-    target_compile_options(extract_side_core_tests PRIVATE -Wall -Wextra -Wpedantic)
-    add_test(NAME extract_side_core_tests COMMAND extract_side_core_tests)
-endif()
-
-# Live POSIX loopback HTTP integration test binary (driven against a real local control server).
-add_executable(extract_side_live_test
-    test/extract_side_live_test.cpp
-)
-target_link_libraries(extract_side_live_test PRIVATE extract_side_core)
-target_compile_options(extract_side_live_test PRIVATE -Wall -Wextra -Wpedantic)
-
-# Qt 6 Widgets layer: enabled automatically when Qt6::Widgets is installed.
-if(RP_DASHBOARD_ENABLE_QT)
-    find_package(Qt6 COMPONENTS Widgets QUIET)
+if(MPV_FOUND)
+  set(player_mpv_define RP_DASHBOARD_HAS_MPV_DEV=1)
+  set(player_mpv_lib PkgConfig::MPV)
 else()
-    set(Qt6_FOUND FALSE)
+  set(player_mpv_define RP_DASHBOARD_HAS_MPV_DEV=0)
+  set(player_mpv_lib ${CMAKE_DL_LIBS})
 endif()
-if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
-    add_library(extract_side_qt STATIC
-        options/options_panel.cpp
-        options/options_panel.hpp
-        export/export_panel.cpp
-        export/export_panel.hpp
-        export/frame_picker_dialog.cpp
-        export/frame_picker_dialog.hpp
-        queue/queue_panel.cpp
-        queue/queue_panel.hpp
-        recents/recents_panel.cpp
-        recents/recents_panel.hpp
-        gallery/gallery_panel.cpp
-        gallery/gallery_panel.hpp
-        gallery/lightbox_dialog.cpp
-        gallery/lightbox_dialog.hpp
-        folder/folder_media_grid.cpp
-        folder/folder_media_grid.hpp
-        image_cutter/image_cutter_panel.cpp
-        image_cutter/image_cutter_panel.hpp
-    )
-    set_target_properties(extract_side_qt PROPERTIES AUTOMOC ON)
-    target_link_libraries(extract_side_qt PUBLIC
-    screen_common_qt
-        extract_side_core
-        Qt6::Widgets
-    )
-    target_compile_options(extract_side_qt PRIVATE -Wall -Wextra -Wpedantic)
 
-    if(BUILD_TESTING)
-        add_executable(extract_side_gui_smoke_test
-            test/extract_side_gui_smoke_test.cpp
-        )
-        target_link_libraries(extract_side_gui_smoke_test PRIVATE extract_side_qt)
-        target_compile_options(extract_side_gui_smoke_test PRIVATE -Wall -Wextra -Wpedantic)
-        add_test(NAME extract_side_gui_smoke_test COMMAND extract_side_gui_smoke_test)
-        set_tests_properties(extract_side_gui_smoke_test PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-    endif()
-else()
-    message(STATUS "Qt6::Widgets not found or disabled — built extract_side_core + extract_side_core_tests + extract_side_live_test.")
+add_screen(extract_player DIR player
+  CORE mpv_capi.hpp mpv_engine.cpp mpv_engine.hpp mpv_loader.cpp mpv_loader.hpp
+    player_session.cpp player_session.hpp shortcuts.cpp shortcuts.hpp time_format.cpp time_format.hpp
+  CORE_LINK ${player_mpv_lib}
+  QT extract_player_widget.cpp extract_player_widget.hpp mpv_widget.cpp mpv_widget.hpp
+    scrub_bar_widget.cpp scrub_bar_widget.hpp time_input_widget.cpp time_input_widget.hpp
+    video_tabs_widget.cpp video_tabs_widget.hpp
+  QT_LINK extract_player_core Qt6::Widgets Qt6::OpenGLWidgets)
+target_compile_definitions(extract_player_core PUBLIC ${player_mpv_define})
+
+add_screen_test(NAME extract_player_core_tests DIR player SOURCES test/player_core_test.cpp
+  LINK extract_player_core)
+add_screen_test(NAME extract_player_mpv_live_test DIR player SOURCES test/mpv_live_test.cpp
+  LINK extract_player_core)
+# Demos and GUI tests link screen_common_qt to isolate LayoutStore (util/isolated_settings.hpp).
+if(TARGET extract_player_qt)
+  add_screen_program(extract_player_demo DIR player SOURCES demo_main.cpp
+    LINK extract_player_qt screen_common_qt)
 endif()
+add_screen_test(NAME extract_player_gui_smoke DIR player SOURCES test/player_gui_smoke_test.cpp
+  LINK extract_player_qt screen_common_qt GUI)
+
+# ---- side panels -------------------------------------------------------------
+add_screen(extract_side DIR .
+  CORE options/json_util.cpp options/options_model.cpp export/export_model.cpp queue/queue_model.cpp
+    recents/recents_model.cpp gallery/gallery_model.cpp folder/folder_thumb_cache.cpp
+    image_cutter/image_cutter_model.cpp extract_screen_session.cpp
+  CORE_INCLUDES .
+  QT options/options_panel.cpp options/options_panel.hpp export/export_panel.cpp export/export_panel.hpp
+    export/frame_picker_dialog.cpp export/frame_picker_dialog.hpp queue/queue_panel.cpp queue/queue_panel.hpp
+    recents/recents_panel.cpp recents/recents_panel.hpp gallery/gallery_panel.cpp gallery/gallery_panel.hpp
+    gallery/lightbox_dialog.cpp gallery/lightbox_dialog.hpp folder/folder_media_grid.cpp
+    folder/folder_media_grid.hpp image_cutter/image_cutter_panel.cpp image_cutter/image_cutter_panel.hpp
+  QT_LINK screen_common_qt extract_side_core Qt6::Widgets)
+
+add_screen_test(NAME extract_side_core_tests DIR . SOURCES test/extract_side_core_test.cpp
+  LINK extract_side_core)
+# Driven by hand against a running control server.
+add_screen_program(extract_side_live_test DIR . SOURCES test/extract_side_live_test.cpp
+  LINK extract_side_core)
+add_screen_test(NAME extract_side_gui_smoke_test DIR . SOURCES test/extract_side_gui_smoke_test.cpp
+  LINK extract_side_qt GUI)

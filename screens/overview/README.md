@@ -11,7 +11,8 @@ come from `dashboard/core/theme.hpp`, not per-widget hex.
 
 ## Build & Test
 ```bash
-cmake -S dashboard/screens/overview -B /tmp/rp-overview-build -G Ninja
-cmake --build /tmp/rp-overview-build
-ctest --test-dir /tmp/rp-overview-build --output-on-failure
+cd dashboard
+cmake --preset debug   # `core-only` without Qt 6
+cmake --build --preset debug -j 8
+ctest --test-dir build/debug -R '^overview_' --output-on-failure
 ```
