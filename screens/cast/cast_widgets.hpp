@@ -2,6 +2,7 @@
 
 // Small widgets and table helpers shared by the Cast views.
 
+#include <QComboBox>
 #include <QIcon>
 #include <QMap>
 #include <QScrollArea>
@@ -22,6 +23,16 @@ class ViewBase;
 
 // Item data: the character a cell or tree item stands for.
 inline constexpr int kIdRole = Qt::UserRole + 1;
+
+// A combo box that the wheel never changes: scrolling past it scrolls the page it is on.
+// Its open list and the keyboard work as usual.
+class PickerBox : public QComboBox {
+ public:
+  explicit PickerBox(QWidget* parent = nullptr);
+
+ protected:
+  void wheelEvent(QWheelEvent* event) override;
+};
 
 QLabel* heading(const QString& text, QWidget* parent);
 QLabel* muted_label(const QString& text, QWidget* parent);

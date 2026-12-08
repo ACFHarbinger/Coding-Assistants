@@ -193,11 +193,11 @@ void CastWidget::request_suggestions(const QJsonObject& fixed, int count, int se
 }
 
 void CastWidget::request_stub(const QJsonObject& traits, const QString& category,
-                              const QString& what) {
+                              const QString& source) {
   const quint64 generation = ++stub_generation_;
   const QJsonObject body = stub_body(traits, category);
-  request("POST", QStringLiteral("/cast/stub"), &body, [this, generation,
-                                                        what](const Reply& reply) {
+  request("POST", QStringLiteral("/cast/stub"), &body, [this, generation, traits,
+                                                        source](const Reply& reply) {
     if (generation != stub_generation_) return;  // the clipboard gets the latest ask only
     const QString markdown = reply.data.value(QStringLiteral("markdown")).toString();
     if (!reply.ok() || markdown.isEmpty()) {
@@ -206,9 +206,28 @@ void CastWidget::request_stub(const QJsonObject& traits, const QString& category
       return;
     }
     QGuiApplication::clipboard()->setText(markdown);
-    const QString done = QStringLiteral("Copied the card stub of %1 to the clipboard.").arg(what);
+    QStringList left_out;
+    for (const QString& path : traits_not_in_stub(markdown, traits)) left_out << field_label(path);
+    const qsizetype carried = traits.size() - left_out.size();
+    QString what = source;
+    if (what.isEmpty() && traits.isEmpty()) {
+      what = QStringLiteral("a blank card (no trait is picked)");
+    } else if (what.isEmpty() && carried == 0) {
+      what = QStringLiteral("a blank card");
+    } else if (what.isEmpty()) {
+      what = left_out.isEmpty()
+                 ? QStringLiteral("the %1 picked trait(s)").arg(carried)
+                 : QStringLiteral("%1 of the %2 picked traits").arg(carried).arg(traits.size());
+    }
+    QString done = QStringLiteral("Copied the card stub of %1 to the clipboard.").arg(what);
+    QString footer = QStringLiteral("Cast: card stub copied");
+    if (!left_out.isEmpty()) {
+      const QString names = left_out.join(QStringLiteral(", "));
+      done += QStringLiteral(" The stub leaves out: %1.").arg(names);
+      footer += QStringLiteral(" without %1").arg(names);
+    }
     designer_->show_status(done);
-    if (status_callback_) status_callback_("Cast: " + done.toStdString());
+    if (status_callback_) status_callback_(footer.toStdString());
   });
 }
 

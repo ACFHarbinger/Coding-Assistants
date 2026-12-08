@@ -116,7 +116,7 @@ class CastWidget : public QWidget {
   void fetch_art(const QString& id, int index);
   void request_whatif(const QJsonObject& traits);
   void request_suggestions(const QJsonObject& fixed, int count, int seed);
-  void request_stub(const QJsonObject& traits, const QString& category, const QString& what);
+  void request_stub(const QJsonObject& traits, const QString& category, const QString& source);
 
   ApiClient* api_ = nullptr;
   Transport transport_;

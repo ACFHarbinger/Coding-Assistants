@@ -56,6 +56,7 @@ DesignerView::DesignerView(QWidget* parent) : ViewBase(parent) {
   auto* layout = new QVBoxLayout(this);
   layout->addWidget(splitter_, 1);
   status_ = muted_label(QString(), this);
+  status_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   layout->addWidget(status_);
   common::LayoutStore::bind_splitter("cast", "designer", splitter_, {340, 660});
 }
@@ -69,11 +70,12 @@ QWidget* DesignerView::build_pickers(QWidget* parent) {
   body->addWidget(scroll_page(page, box), 1);
 
   auto* row = new QHBoxLayout;
-  stub_category_ = new QComboBox(box);
+  stub_category_ = new PickerBox(box);
   stub_category_->setAccessibleName(QStringLiteral("Category of the card stub"));
   auto* copy = new QPushButton(QStringLiteral("Copy card stub"), box);
   copy->setObjectName(QStringLiteral("cast_copy_stub"));
-  copy->setToolTip(QStringLiteral("Copy a card with the traits picked above to the clipboard"));
+  copy->setToolTip(QStringLiteral(
+      "Copy a card stub of the picked traits to the clipboard; any it leaves out are named below"));
   row->addWidget(stub_category_, 1);
   row->addWidget(copy);
   body->addLayout(row);
@@ -129,7 +131,7 @@ QWidget* DesignerView::build_results(QWidget* parent) {
   copy_suggestion_ = new QPushButton(QStringLiteral("Copy its stub"), ideas);
   copy_suggestion_->setObjectName(QStringLiteral("cast_copy_suggestion"));
   copy_suggestion_->setToolTip(
-      QStringLiteral("Copy a card with the chosen suggestion's traits to the clipboard"));
+      QStringLiteral("Copy a card stub of the chosen suggestion to the clipboard"));
   copy_suggestion_->setEnabled(false);
   row->addWidget(new QLabel(QStringLiteral("Count"), ideas));
   row->addWidget(count_);
@@ -187,7 +189,7 @@ void DesignerView::set_meta(const Meta& meta) {
       multis_.insert(field.path, list);
       continue;
     }
-    auto* combo = new QComboBox;
+    auto* combo = new PickerBox;
     combo->setAccessibleName(label);
     combo->addItem(QStringLiteral("(any)"));
     for (const auto& value : field.values) {
@@ -297,23 +299,22 @@ void DesignerView::enable_suggestion_actions() {
 }
 
 void DesignerView::copy_stub() {
-  const QJsonObject picked = traits();
-  const QString what = picked.isEmpty()
-                           ? QStringLiteral("a blank card (no trait is picked)")
-                           : QStringLiteral("the %1 picked trait(s)").arg(picked.size());
-  show_status(QStringLiteral("Asking for the stub of %1...").arg(what));
-  emit stub_requested(picked, stub_category(), what);
+  show_status(QStringLiteral("Asking for the card stub..."));
+  emit stub_requested(traits(), stub_category(), QString());
 }
 
 void DesignerView::copy_suggestion_stub() {
   const int index = chosen_suggestion();
   if (index < 0) return;
-  const QString what = QStringLiteral("suggestion %1").arg(index + 1);
-  show_status(QStringLiteral("Asking for the stub of %1...").arg(what));
-  emit stub_requested(sketches_[static_cast<size_t>(index)].traits, stub_category(), what);
+  const QString source = QStringLiteral("suggestion %1").arg(index + 1);
+  show_status(QStringLiteral("Asking for the stub of %1...").arg(source));
+  emit stub_requested(sketches_[static_cast<size_t>(index)].traits, stub_category(), source);
 }
 
-void DesignerView::show_status(const QString& text) { status_->setText(text); }
+void DesignerView::show_status(const QString& text) {
+  status_->setText(text);
+  status_->setToolTip(text);  // whole even where a long path is clipped
+}
 
 QString DesignerView::status() const { return status_->text(); }
 

@@ -167,6 +167,24 @@ void test_requests_and_text() {
   CHECK(!matches_selection("", "alder") && !matches_selection("alder", "birch"));
 }
 
+// stub_picked is the service's stub for a sheet with squad, wing and a trait of every group.
+void test_traits_the_stub_leaves_out() {
+  const QString markdown = data("stub_picked").value("markdown").toString();
+  const QJsonObject traits{{"squad", 1},
+                           {"wing", "command"},
+                           {"species", "human"},
+                           {"apparent_age", "30s"},
+                           {"stats.build", "slim"},
+                           {"stats.hair_colour", "silver"},
+                           {"stats.features", QJsonArray{"glasses"}},
+                           {"abilities.element", "physical"},
+                           {"personality.archetype", "kuudere"}};
+  CHECK((traits_not_in_stub(markdown, traits) == QStringList{"squad", "wing"}));
+  CHECK(traits_not_in_stub(markdown, {}).isEmpty());
+  CHECK((traits_not_in_stub(markdown, {{"stats.eye_colour", "blue"}}) ==
+         QStringList{"stats.eye_colour"}));  // written as null
+}
+
 }  // namespace
 
 int main() {
@@ -177,6 +195,7 @@ int main() {
   test_designer_replies();
   test_failures();
   test_requests_and_text();
+  test_traits_the_stub_leaves_out();
   if (g_failures) {
     std::cerr << g_failures << " check(s) failed\n";
     return 1;

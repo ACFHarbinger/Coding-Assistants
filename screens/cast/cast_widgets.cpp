@@ -12,6 +12,7 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
+#include <QWheelEvent>
 
 #include <algorithm>
 #include <vector>
@@ -120,6 +121,12 @@ QLabel* heading(const QString& text, QWidget* parent) {
   label->setFont(font);
   return label;
 }
+
+PickerBox::PickerBox(QWidget* parent) : QComboBox(parent) {
+  setFocusPolicy(Qt::StrongFocus);  // the default also takes focus from the wheel
+}
+
+void PickerBox::wheelEvent(QWheelEvent* event) { event->ignore(); }
 
 QLabel* muted_label(const QString& text, QWidget* parent) {
   auto* label = new QLabel(text, parent);

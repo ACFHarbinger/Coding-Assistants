@@ -210,11 +210,15 @@ void test_designer(CastWidget& cast, FakeServer& server) {
   CHECK(designer->seed() == 1 && server.last_body("/cast/suggest").value("seed").toInt() == 1);
   CHECK(designer->suggestion_tree()->topLevelItemCount() == 3);
 
+  server.instead.insert("/cast/stub", fixture("stub_picked"));
   designer->copy_stub();
+  server.instead.remove("/cast/stub");
   CHECK(server.last_body("/cast/stub").value("category").toString() == designer->stub_category());
   CHECK(server.last_body("/cast/stub").value("traits").toObject() == designer->traits());
   CHECK(QApplication::clipboard()->text().startsWith("---\nversion:"));
-  CHECK(designer->status().contains("picked trait(s) to the clipboard"));
+  // The stub has no squad, so the line counts what it does carry and names the rest.
+  CHECK(designer->status().contains("2 of the 3 picked traits to the clipboard"));
+  CHECK(designer->status().endsWith("leaves out: squad."));
 
   designer->use_suggestion();
   CHECK(designer->traits().value("stats.hair_colour").toString() == "silver");

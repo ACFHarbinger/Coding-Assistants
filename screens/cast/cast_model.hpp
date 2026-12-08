@@ -28,6 +28,10 @@ bool is_colour_field(const QString& path);
 // The swatch whose word is the longest one found in `word`; empty when there is none.
 QString swatch_for(const QString& word, const QMap<QString, QString>& swatches);
 
+// The picked trait paths that a card stub's front matter has no value for (the service
+// writes no squad or wing, for one), so that the screen does not claim to have copied them.
+QStringList traits_not_in_stub(const QString& markdown, const QJsonObject& traits);
+
 // "alder/storm" -> "alder"
 QString base_id_of(const QString& id);
 // A character and its forms highlight together; two forms of one character do not.

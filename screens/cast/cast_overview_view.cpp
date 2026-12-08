@@ -81,7 +81,7 @@ OverviewView::OverviewView(QWidget* parent) : ViewBase(parent) {
   top->addWidget(age_box, 1);
 
   auto* count_box = section(QStringLiteral("Counts"), page, &body);
-  count_field_ = new QComboBox(count_box);
+  count_field_ = new PickerBox(count_box);
   count_field_->setAccessibleName(QStringLiteral("Field to count"));
   counts_ = new BarChart(count_box);
   counts_->setAccessibleName(QStringLiteral("Characters per value"));

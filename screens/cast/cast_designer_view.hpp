@@ -65,8 +65,8 @@ class DesignerView : public ViewBase {
  signals:
   void whatif_requested(const QJsonObject& traits);
   void suggest_requested(const QJsonObject& fixed, int count, int seed);
-  // `what` names the source of the traits, for the message once the stub is copied.
-  void stub_requested(const QJsonObject& traits, const QString& category, const QString& what);
+  // `source` names the suggestion the traits come from; empty: they come from the pickers.
+  void stub_requested(const QJsonObject& traits, const QString& category, const QString& source);
   void html_requested();
 
  private:

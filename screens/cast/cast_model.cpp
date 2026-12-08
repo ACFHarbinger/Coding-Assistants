@@ -244,6 +244,31 @@ QString swatch_for(const QString& word, const QMap<QString, QString>& swatches) 
   return best.isEmpty() ? QString() : swatches.value(best);
 }
 
+QStringList traits_not_in_stub(const QString& markdown, const QJsonObject& traits) {
+  // The front matter is block-style YAML at most two levels deep: "key:" or "  key: value".
+  QSet<QString> written;
+  QString group;
+  int fences = 0;
+  for (const QString& line : markdown.split(QLatin1Char('\n'))) {
+    if (line == QStringLiteral("---")) {
+      if (++fences == 2) break;
+      continue;
+    }
+    const int colon = static_cast<int>(line.indexOf(QLatin1Char(':')));
+    const QString key = line.left(colon).trimmed();
+    if (colon < 0 || key.startsWith(QLatin1Char('-'))) continue;
+    const bool nested = line.startsWith(QLatin1Char(' '));
+    if (!nested) group = key;
+    if (line.mid(colon + 1).trimmed() == QStringLiteral("null")) continue;
+    written.insert(nested ? group + QLatin1Char('.') + key : key);
+  }
+  QStringList out;
+  for (const QString& path : traits.keys()) {
+    if (!written.contains(path)) out << path;
+  }
+  return out;
+}
+
 QString base_id_of(const QString& id) { return id.section(QLatin1Char('/'), 0, 0); }
 
 bool matches_selection(const QString& selected, const QString& id) {

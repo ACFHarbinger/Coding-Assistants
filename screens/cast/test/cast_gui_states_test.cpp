@@ -147,6 +147,75 @@ void test_stub_says_and_copies_its_source() {
   CHECK(designer->status().contains("suggestion 2"));
 }
 
+void test_stub_names_what_it_leaves_out() {
+  Shell shell;
+  std::string footer;
+  shell.cast->set_status_callback([&footer](const std::string& text) { footer = text; });
+  shell.server.instead.insert("/cast/stub", cast_test::fixture("stub_picked"));
+  shell.server.instead.insert("/cast/suggest", edited("suggest", [](QJsonObject& data) {
+    QJsonArray suggestions = data.value("suggestions").toArray();
+    suggestions[0] = QJsonObject{
+        {"score", 1.0}, {"traits", QJsonObject{{"stats.build", "slim"}, {"wing", "command"}}}};
+    data["suggestions"] = suggestions;
+  }));
+  shell.cast->reload();
+  shell.show(Tab::Designer);
+  DesignerView* designer = shell.cast->designer();
+  designer->set_trait("squad", 1);
+  designer->set_trait("wing", "command");
+  designer->set_trait("stats.build", "slim");
+  shell.button("cast_copy_stub")->click();
+  CHECK(designer->status().contains("1 of the 3 picked traits"));
+  CHECK(designer->status().endsWith("leaves out: squad, wing."));
+  CHECK(footer == "Cast: card stub copied without squad, wing");
+
+  designer->set_trait("stats.build", QJsonValue());
+  shell.button("cast_copy_stub")->click();
+  CHECK(designer->status().contains("stub of a blank card to the clipboard"));
+  CHECK(designer->status().endsWith("leaves out: squad, wing."));
+
+  designer->request_suggestions();
+  shell.button("cast_copy_suggestion")->click();
+  CHECK(designer->status().contains("suggestion 1"));
+  CHECK(designer->status().endsWith("leaves out: wing."));
+
+  designer->set_traits({});
+  shell.button("cast_copy_stub")->click();
+  CHECK(designer->status().contains("no trait is picked"));
+  CHECK(footer == "Cast: card stub copied");
+}
+
+// The shell's footer does not wrap, so a long path or server message would widen the window.
+void test_footer_stays_short() {
+  Shell shell(1060, 620);
+  std::string footer;
+  shell.cast->set_status_callback([&footer](const std::string& text) { footer = text; });
+  const QString path =
+      "/made-up/" + QString("a-rather-deep-folder/").repeated(12) + "character_stats.html";
+  shell.server.instead.insert("/cast/html", edited("html", [&path](QJsonObject& data) {
+    data["path"] = path;
+  }));
+  shell.cast->reload();
+  shell.show(Tab::Designer);
+  const int narrowest = shell.cast->minimumSizeHint().width();
+  shell.cast->set_opener([](const QString&) { return true; });
+  shell.cast->open_html_explorer();
+  QApplication::processEvents();
+  CHECK(footer == "Cast: Opened character_stats.html");
+  CHECK(shell.cast->designer()->status() == "Opened " + path);
+  CHECK(shell.cast->minimumSizeHint().width() == narrowest);
+  shell.cast->set_opener([](const QString&) { return false; });
+  shell.cast->open_html_explorer();
+  CHECK(footer == "Cast: Wrote character_stats.html, but could not open it.");
+  CHECK(shell.cast->designer()->status().contains(path));
+
+  shell.server.fail_status = 503;
+  shell.server.fail_body = cast_test::fixture("error_missing_dependency");
+  shell.cast->open_html_explorer();
+  CHECK(footer.find('/') == std::string::npos && footer.size() < 60);
+  CHECK(shell.cast->designer()->status().contains("/"));  // the interpreter it names
+}
+
 void test_late_whatif_after_clearing() {
   Shell shell;
   shell.cast->reload();
@@ -314,6 +383,18 @@ void test_matrix_scale() {
   }
   MatrixKey* key = shell.cast->lookalikes()->key();
   CHECK(key->isVisible() && key->text().contains("0.89"));
+
+  // An empty cell says why: forms of one character are never compared.
+  shell.cast->set_include_forms(true);
+  auto tip = [matrix](const QString& a, const QString& b) {
+    for (const Mark& mark : matrix->marks()) {
+      if (mark.column >= 0 && mark.ids == QStringList{a, b}) return mark.tip;
+    }
+    return QString();
+  };
+  CHECK(tip("alder", "alder/storm").endsWith("not compared: the same character"));
+  CHECK(tip("ember/second", "ember").endsWith("not compared: the same character"));
+  CHECK(tip("alder/storm", "cedar").endsWith("not compared: too much is undecided"));
 }
 
 void test_empty_tables_say_so() {
@@ -374,6 +455,8 @@ int main(int argc, char** argv) {
   test_pairings_across_the_filter();
   test_form_is_not_called_decided();
   test_stub_says_and_copies_its_source();
+  test_stub_names_what_it_leaves_out();
+  test_footer_stays_short();
   test_late_whatif_after_clearing();
   test_a_change_too_small_to_show();
   test_palette_words_get_swatches();

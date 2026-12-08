@@ -4,6 +4,8 @@
 
 #include <algorithm>
 
+#include "dashboard/screens/cast/cast_model.hpp"
+
 namespace rp::dashboard::cast {
 namespace {
 
@@ -141,12 +143,15 @@ std::vector<Mark> MatrixChart::layout_marks() const {
     for (int column = 0; column < ids_.size(); ++column) {
       if (row == column) continue;
       const auto& score = matrix_[static_cast<size_t>(row)][static_cast<size_t>(column)];
+      // The service never compares a character with their own forms.
+      const bool same = base_id_of(ids_.at(row)) == base_id_of(ids_.at(column));
+      const QString why = same ? QStringLiteral("not compared: the same character")
+                               : QStringLiteral("not compared: too much is undecided");
       Mark mark;
       mark.hit = QRectF(origin + column * cell, origin + row * cell, cell, cell);
       mark.tip = QStringLiteral("%1 and %2\n%3")
                      .arg(labels_.at(row), labels_.at(column),
-                          score ? QStringLiteral("similarity %1").arg(*score, 0, 'f', 2)
-                                : QStringLiteral("not compared: too much is undecided"));
+                          score ? QStringLiteral("similarity %1").arg(*score, 0, 'f', 2) : why);
       mark.primary = ids_.at(row);
       mark.ids = {ids_.at(row), ids_.at(column)};
       mark.row = row;

@@ -191,8 +191,8 @@ void CastWidget::connect_designer() {
             request_suggestions(fixed, count, seed);
           });
   connect(designer_, &DesignerView::stub_requested, this,
-          [this](const QJsonObject& traits, const QString& category, const QString& what) {
-            request_stub(traits, category, what);
+          [this](const QJsonObject& traits, const QString& category, const QString& source) {
+            request_stub(traits, category, source);
           });
   connect(designer_, &DesignerView::html_requested, this, [this]() { open_html_explorer(); });
 }
@@ -384,18 +384,24 @@ void CastWidget::open_html_explorer() {
   const QJsonObject body;
   request("POST", QStringLiteral("/cast/html"), &body, [this](const Reply& reply) {
     const QString path = reply.data.value(QStringLiteral("path")).toString();
+    // The shell's footer is one unwrapped line that widens the window when it is long,
+    // so it gets the file name; the Designer's wrapped line has the whole text.
     QString outcome;
+    QString footer;
     if (!reply.ok()) {
       outcome = reply.title + QStringLiteral(": ") + reply.message;
+      footer = reply.title;
     } else if (!path.endsWith(QStringLiteral(".html")) || !QFileInfo(path).isAbsolute()) {
-      outcome = QStringLiteral("The server did not return an HTML file path.");
-    } else if (opener_ && opener_(path)) {
-      outcome = QStringLiteral("Opened %1").arg(path);
+      outcome = footer = QStringLiteral("The server did not return an HTML file path.");
     } else {
-      outcome = QStringLiteral("Wrote %1, but could not open it.").arg(path);
+      const QString text = opener_ && opener_(path)
+                               ? QStringLiteral("Opened %1")
+                               : QStringLiteral("Wrote %1, but could not open it.");
+      outcome = text.arg(path);
+      footer = text.arg(QFileInfo(path).fileName());
     }
     designer_->show_status(outcome);
-    if (status_callback_) status_callback_("Cast: " + outcome.toStdString());
+    if (status_callback_) status_callback_("Cast: " + footer.toStdString());
   });
 }
 
