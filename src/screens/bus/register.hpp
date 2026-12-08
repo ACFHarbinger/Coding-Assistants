@@ -1,0 +1,15 @@
+#pragma once
+
+// Screen registration entry point for the Agent Bus screen.
+
+#include <memory>
+
+#include "core/screen.h"
+
+class QWidget;
+
+namespace rp::dashboard::bus {
+
+std::unique_ptr<rp::dashboard::Screen> create_bus_screen(QWidget* parent = nullptr);
+
+}  // namespace rp::dashboard::bus

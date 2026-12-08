@@ -36,7 +36,7 @@ Checks: >
   misc-redundant-expression
 # Only report diagnostics in dashboard sources, never in Qt/system headers or
 # in generated moc/uic/autogen files under dashboard/build*/.
-HeaderFilterRegex: '.*/dashboard/(app|core|screens|test|testutil)/.*'
+HeaderFilterRegex: '.*/dashboard/(src|test|demo)/.*'
 SystemHeaders: false
 WarningsAsErrors: ''
 FormatStyle: none

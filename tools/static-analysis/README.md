@@ -25,7 +25,7 @@ python3 tools/static-analysis/run_static_analysis.py --update-baseline   # after
 ```
 
 Options: `--tools clang-tidy` or `--tools clazy` to run one analyser,
-`--filter screens/review` to analyse only matching units (never with
+`--filter src/screens/review` to analyse only matching units (never with
 `--update-baseline`), `--clazy-checks level0,level1`, `--require-tools`
 (exit 2 instead of skipping a missing analyser), `-j N`.
 
@@ -102,7 +102,7 @@ The test preset sets `QT_QPA_PLATFORM=offscreen`,
 `UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1` and
 `LSAN_OPTIONS=suppressions=tools/static-analysis/lsan.supp`. The WebEngine
 tests keep their own `QTWEBENGINE_CHROMIUM_FLAGS=--no-sandbox --disable-gpu`
-from `screens/research/CMakeLists.txt`.
+from `src/screens/research/CMakeLists.txt`.
 
 Sanitizer failures are findings to fix in the code. Add a `lsan.supp` line
 only for a leak whose stack is entirely third-party, with a comment.
@@ -127,6 +127,6 @@ only for a leak whose stack is entirely third-party, with a comment.
 - `atlas_building_gui_smoke`, `atlas_graph_3d_gui_smoke`: 600 bytes in 3
   indirect leaks allocated by `QQuick3DViewport::setupOffscreenRenderer`,
   reached from `AtlasWidget::open_building_viewer` /
-  `AtlasWidget::open_3d_graph_window` (`screens/atlas/shell/atlas_screen.cpp`).
+  `AtlasWidget::open_3d_graph_window` (`src/screens/atlas/shell/atlas_screen.cpp`).
   These are not suppressed: the owner may be a Quick 3D window the dashboard
   or the test never deletes. They are the two remaining failures.

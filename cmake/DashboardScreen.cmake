@@ -1,18 +1,25 @@
-# Build helpers for dashboard/screens.
+# Build helpers for dashboard/src/screens.
 #
 #   add_screen          the <name>_core and <name>_qt libraries of a screen
 #   add_screen_test     a test program and its ctest entry
-#   add_screen_program  a program that is not a test (demo, benchmark, live driver)
+#   add_screen_program  a program that is not a test (benchmark, live driver)
+#   add_screen_demo     the demo program of a screen, built with DASHBOARD_BUILD_DEMOS
 #   add_screen_ctest    one more ctest entry
 #
-# DIR is the screen's folder, relative to the calling CMakeLists.txt. Source files are
-# relative to it, and what gets built lands in the same folder of the build tree.
+# DIR is the screen's folder, relative to the calling CMakeLists.txt. Library sources are
+# relative to it; test and program sources to the same folder under test/; demo_main.cpp
+# is in the same folder under demo/ (which has no screens/ level). What gets built lands
+# in the folder of the build tree that matches DIR.
 # Every target gets the warning flags below.
 
 include_guard(GLOBAL)
 
-# The folder that `#include "dashboard/..."` is resolved from.
-set(DASHBOARD_INCLUDE_ROOT "${PROJECT_SOURCE_DIR}/..")
+# `#include "core/..."`, "net/...", "ui/..." and "screens/..." are resolved from src/;
+# tests and demos also resolve "support/..." from test/.
+set(DASHBOARD_INCLUDE_ROOT "${PROJECT_SOURCE_DIR}/src")
+set(DASHBOARD_TEST_ROOT "${PROJECT_SOURCE_DIR}/test")
+set(DASHBOARD_DEMO_ROOT "${PROJECT_SOURCE_DIR}/demo")
+option(DASHBOARD_BUILD_DEMOS "Build the demo programs under demo/" ON)
 set(DASHBOARD_WARNINGS -Wall -Wextra -Wpedantic)
 
 # Qt code needs dashboard_api, which exists when Qt is enabled and found. ANY_QT code is
@@ -26,16 +33,23 @@ function(screen_qt_enabled out any_qt)
   endif()
 endfunction()
 
-# Absolute paths for entries given relative to the screen folder.
-function(_screen_paths out dir)
+# Absolute paths for entries given relative to a folder.
+function(_screen_paths out base)
   set(paths)
   foreach(entry IN LISTS ARGN)
     if(NOT IS_ABSOLUTE "${entry}")
-      get_filename_component(entry "${CMAKE_CURRENT_SOURCE_DIR}/${dir}/${entry}" ABSOLUTE)
+      get_filename_component(entry "${base}/${entry}" ABSOLUTE)
     endif()
     list(APPEND paths "${entry}")
   endforeach()
   set(${out} "${paths}" PARENT_SCOPE)
+endfunction()
+
+# The folder under `root` that matches the screen folder's place under `source_root`.
+function(_screen_mirror out root source_root dir)
+  get_filename_component(path "${CMAKE_CURRENT_SOURCE_DIR}/${dir}" ABSOLUTE)
+  file(RELATIVE_PATH relative "${source_root}" "${path}")
+  set(${out} "${root}/${relative}" PARENT_SCOPE)
 endfunction()
 
 function(_screen_output_dir out dir)
@@ -54,10 +68,8 @@ endfunction()
 
 # add_screen(<name> [DIR <folder, default name>]
 #   [CORE <sources>]        Qt-free library <name>_core
-#   [CORE_INCLUDES <dirs>]  default: the screen folder and DASHBOARD_INCLUDE_ROOT
 #   [CORE_LINK <libs>]
 #   [QT <sources>]          widget library <name>_qt (AUTOMOC, and AUTORCC for .qrc files)
-#   [QT_INCLUDES <dirs>]
 #   [QT_LINK <libs>]        default: screen_common_qt, <name>_core, Widgets, Network, API
 #   [API]                   with QT_LINK: also link dashboard_api when it exists
 #   [API_CLIENT]            define RP_DASHBOARD_HAS_API_CLIENT when dashboard_api is linked
@@ -66,7 +78,7 @@ function(add_screen name)
   cmake_parse_arguments(PARSE_ARGV 1 ARG
     "ANY_QT;API;API_CLIENT"
     "DIR"
-    "CORE;CORE_INCLUDES;CORE_LINK;QT;QT_INCLUDES;QT_LINK")
+    "CORE;CORE_LINK;QT;QT_LINK")
   if(ARG_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "add_screen(${name}): unknown arguments ${ARG_UNPARSED_ARGUMENTS}")
   endif()
@@ -75,13 +87,9 @@ function(add_screen name)
   endif()
 
   if(ARG_CORE)
-    _screen_paths(sources "${ARG_DIR}" ${ARG_CORE})
+    _screen_paths(sources "${CMAKE_CURRENT_SOURCE_DIR}/${ARG_DIR}" ${ARG_CORE})
     add_library(${name}_core STATIC ${sources})
-    if(NOT ARG_CORE_INCLUDES)
-      set(ARG_CORE_INCLUDES . "${DASHBOARD_INCLUDE_ROOT}")
-    endif()
-    _screen_paths(includes "${ARG_DIR}" ${ARG_CORE_INCLUDES})
-    target_include_directories(${name}_core PUBLIC ${includes})
+    target_include_directories(${name}_core PUBLIC "${DASHBOARD_INCLUDE_ROOT}")
     if(ARG_CORE_LINK)
       target_link_libraries(${name}_core PUBLIC ${ARG_CORE_LINK})
     endif()
@@ -91,16 +99,13 @@ function(add_screen name)
 
   screen_qt_enabled(qt_enabled "${ARG_ANY_QT}")
   if(ARG_QT AND qt_enabled)
-    _screen_paths(sources "${ARG_DIR}" ${ARG_QT})
+    _screen_paths(sources "${CMAKE_CURRENT_SOURCE_DIR}/${ARG_DIR}" ${ARG_QT})
     add_library(${name}_qt STATIC ${sources})
     set_target_properties(${name}_qt PROPERTIES AUTOMOC ON)
     if(sources MATCHES "\\.qrc(;|$)")
       set_target_properties(${name}_qt PROPERTIES AUTORCC ON)
     endif()
-    if(ARG_QT_INCLUDES)
-      _screen_paths(includes "${ARG_DIR}" ${ARG_QT_INCLUDES})
-      target_include_directories(${name}_qt PUBLIC ${includes})
-    endif()
+    target_include_directories(${name}_qt PUBLIC "${DASHBOARD_INCLUDE_ROOT}")
     if(NOT ARG_QT_LINK)
       set(ARG_QT_LINK screen_common_qt ${name}_core Qt6::Widgets Qt6::Network)
       set(ARG_API TRUE)
@@ -118,17 +123,22 @@ function(add_screen name)
 endfunction()
 
 # add_screen_program(<target> DIR <folder> SOURCES <files> [LINK <libs>]
+#   [SOURCE_DIR <folder of SOURCES, default the screen's folder under test/>]
 #   [DEFINES <definitions>] [AUTOMOC] [NO_WARNINGS])
 function(add_screen_program target)
   cmake_parse_arguments(PARSE_ARGV 1 ARG
     "AUTOMOC;NO_WARNINGS"
-    "DIR"
+    "DIR;SOURCE_DIR"
     "SOURCES;LINK;DEFINES")
   if(ARG_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "add_screen_program(${target}): unknown arguments ${ARG_UNPARSED_ARGUMENTS}")
   endif()
-  _screen_paths(sources "${ARG_DIR}" ${ARG_SOURCES})
+  if(NOT ARG_SOURCE_DIR)
+    _screen_mirror(ARG_SOURCE_DIR "${DASHBOARD_TEST_ROOT}" "${DASHBOARD_INCLUDE_ROOT}" "${ARG_DIR}")
+  endif()
+  _screen_paths(sources "${ARG_SOURCE_DIR}" ${ARG_SOURCES})
   add_executable(${target} ${sources})
+  target_include_directories(${target} PRIVATE "${DASHBOARD_TEST_ROOT}")
   if(ARG_AUTOMOC)
     set_target_properties(${target} PROPERTIES AUTOMOC ON)
   endif()
@@ -142,14 +152,28 @@ function(add_screen_program target)
   _screen_place(${target} "${ARG_DIR}")
   if(Qt6::Test IN_LIST ARG_LINK)
     # Qt6::Test would name the folders of the calling CMakeLists.txt; QFINDTESTDATA
-    # should search the screen's.
+    # should search the folder of the test's sources.
     _screen_output_dir(output "${ARG_DIR}")
-    get_filename_component(source_dir "${CMAKE_CURRENT_SOURCE_DIR}/${ARG_DIR}" ABSOLUTE)
+    get_filename_component(source_dir "${ARG_SOURCE_DIR}" ABSOLUTE)
     set_target_properties(${target} PROPERTIES QT_SKIP_DEFAULT_TESTCASE_DIRS ON)
     target_compile_definitions(${target} PRIVATE
       QT_TESTCASE_BUILDDIR="${output}"
       QT_TESTCASE_SOURCEDIR="${source_dir}")
   endif()
+endfunction()
+
+# add_screen_demo(<target> DIR <folder> [LINK <libs>] [DEFINES <definitions>])
+function(add_screen_demo target)
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "DIR" "LINK;DEFINES")
+  if(ARG_UNPARSED_ARGUMENTS)
+    message(FATAL_ERROR "add_screen_demo(${target}): unknown arguments ${ARG_UNPARSED_ARGUMENTS}")
+  endif()
+  if(NOT DASHBOARD_BUILD_DEMOS)
+    return()
+  endif()
+  _screen_mirror(source_dir "${DASHBOARD_DEMO_ROOT}" "${DASHBOARD_INCLUDE_ROOT}/screens" "${ARG_DIR}")
+  add_screen_program(${target} DIR "${ARG_DIR}" SOURCE_DIR "${source_dir}" SOURCES demo_main.cpp
+    LINK ${ARG_LINK} DEFINES ${ARG_DEFINES})
 endfunction()
 
 # add_screen_ctest(NAME <test> DIR <folder> COMMAND <command...>
