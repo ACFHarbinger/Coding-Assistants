@@ -18,11 +18,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src import REPO_ROOT
-from src.artlab.accounts import bootstrap_overseer, save_account
-from src.artlab.server import serve
 from src.pipeline.broker import BrokerError, GpuBroker, pipeline_command
 from src.pipeline.store import JobStore
 from src.pipeline.supervisor import Supervisor, _group_alive, _process_info
+from src.server import serve
+from src.server.accounts import bootstrap_overseer, save_account
 from src.shared.errors import JobError
 
 

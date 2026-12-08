@@ -10,14 +10,14 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.accounts import (
+from src.server import serve
+from src.server.accounts import (
     accounts_path,
     authenticate,
     bootstrap_overseer,
     list_accounts,
     save_account,
 )
-from src.artlab.server import serve
 from src.shared.errors import JobError
 
 
@@ -179,7 +179,7 @@ class AccountTests(unittest.TestCase):
         })
         self.assertEqual(status, 201)
         job = json.loads(raw)["id"]
-        with patch("src.artlab.server.handler.image_bytes", return_value=b"png"):
+        with patch("src.server.handler.image_bytes", return_value=b"png"):
             status, headers, raw = self.call(f"/jobs/{job}/image", self.partner)
         self.assertEqual(status, 200)
         self.assertEqual(headers["Cache-Control"], "no-store")
@@ -188,7 +188,7 @@ class AccountTests(unittest.TestCase):
     def test_cli_forwards_session_kind(self):
         from src.main import main
 
-        with patch("src.artlab.server.main") as serve_main:
+        with patch("src.server.main") as serve_main:
             self.assertEqual(main(["serve", "--session-kind", "ssh-forwarded"]), 0)
         self.assertEqual(serve_main.call_args.args[0][-2:],
                          ["--session-kind", "ssh-forwarded"])

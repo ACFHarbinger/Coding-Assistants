@@ -1,1 +1,1 @@
-"""Loopback art dashboard for Rogue Play: queue, edit, and human keep or reject."""
+"""Art job records (queue, edit, human keep or reject), presets and cloud settings."""

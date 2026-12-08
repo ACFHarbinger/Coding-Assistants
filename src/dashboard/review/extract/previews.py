@@ -21,7 +21,7 @@ from src.shared.errors import JobError
 # -- #207/#214: Faststart H.264/AAC MP4 proxy window for the dashboard player ----------------------------------------------
 # Any local video (mkv/AV1/10-bit HEVC/...) is transcoded once per 3-min window
 # into $ROGUE_PLAY_DATA/extract/_preview/<id>.mp4 (never next to the source) and
-# served with Range + HEAD + private caching by artlab/server.py.
+# served with Range + HEAD + private caching by server/handler.py.
 # Verified in real WebKit2GTK 4.1 (2.52.6 + GStreamer 1.28.2): baseline H.264 +
 # 1s keyframes (-g 24) + +faststart encodes ~13x faster than libtheora, loads in
 # 1 HTTP request (vs 6 Range binary searches for unindexed Ogg), and seeks/steps

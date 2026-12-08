@@ -13,11 +13,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src import REPO_ROOT
-from src.artlab.accounts import bootstrap_overseer
-from src.artlab.server import serve
 from src.dashboard.lore import index as lore_index
 from src.dashboard.lore import portraits as lore_portraits
 from src.dashboard.lore.index import LoreIndexError, build_index
+from src.server import serve
+from src.server.accounts import bootstrap_overseer
 
 EXPECTED_GAPS = {"client", "childhood_friend", "louise", "maelis", "kestra", "victoria"}
 

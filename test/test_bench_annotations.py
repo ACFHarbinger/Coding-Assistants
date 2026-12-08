@@ -7,10 +7,10 @@ import json
 import urllib.error
 import urllib.request
 
-from src.artlab.accounts import bootstrap_overseer
-from src.artlab.server import serve
 from src.dashboard.bench import annotations as ba
 from src.dashboard.bench import runs as bench_runs
+from src.server import serve
+from src.server.accounts import bootstrap_overseer
 from src.shared.errors import JobError
 
 from test_bench_runs import BenchBase

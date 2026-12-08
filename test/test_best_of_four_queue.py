@@ -11,10 +11,10 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_overseer, save_account
-from src.artlab.server import serve
 from src.dashboard.api import claims
 from src.dashboard.review.blind import best_of_four, best_of_four_queue
+from src.server import serve
+from src.server.accounts import bootstrap_overseer, save_account
 from src.shared.errors import JobError
 
 

@@ -21,9 +21,9 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.server import serve
 from src.dashboard.research import journals as rj
 from src.dashboard.research import runs as rr
+from src.server import serve
 from src.shared.errors import JobError
 
 REPO = Path(__file__).resolve().parents[2]

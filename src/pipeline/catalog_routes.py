@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 
-from src.artlab.accounts import audit, require_grant
 from src.shared.errors import JobError
 
 _IMAGE = re.compile(r"^/catalog/images/([^/]{1,256})$")
@@ -40,6 +39,9 @@ def handle(handler, method, path, query):
         operation = {"/pipeline/query/preview": "preview", "/catalog/datasets": "dataset",
                      "/catalog/search": "search"}[path]
         if operation == "dataset":
+            # Here, not at the top: the server package imports this module while it loads.
+            from src.server.accounts import audit, require_grant
+
             handler.privileged_action = f"POST {path}"
             require_grant(handler.account, "dataset_export")
             audit(handler.account["name"], handler.privileged_action, "attempt")

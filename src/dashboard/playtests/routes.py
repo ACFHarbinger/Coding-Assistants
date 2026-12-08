@@ -1,6 +1,6 @@
 """Playtests tab routes under ``/playtests/`` (dispatched from ``dashboard/api.py``).
 
-Every route is overseer-only, reads included (``artlab/server.py``). Raw-body uploads and the
+Every route is overseer-only, reads included (``server/handler.py``). Raw-body uploads and the
 Range-served media GET are handled by the server through ``match_upload``/``upload``/``media_file``
 because they stream; everything else is JSON through ``claims``/``handle``.
 """

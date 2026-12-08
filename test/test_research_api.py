@@ -11,10 +11,10 @@ import urllib.error
 import urllib.request
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_overseer
-from src.artlab.server import serve
 from src.dashboard.research import journals as rj
 from src.dashboard.research import runs as rr
+from src.server import serve
+from src.server.accounts import bootstrap_overseer
 
 from _research_util import JOURNAL, PNG, RunsBase, _dead_port, _FakeComfy, _patch_journal_repo
 

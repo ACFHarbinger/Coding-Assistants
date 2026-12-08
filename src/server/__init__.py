@@ -13,14 +13,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: F40
 from pathlib import Path  # noqa: F401
 from urllib.parse import urlparse  # noqa: F401
 
-from src.artlab.accounts import (  # noqa: F401
-    accounts_initialized,
-    audit,
-    authenticate,
-    list_accounts,
-    require_role,
-    save_account,
-)
 from src.artlab.jobs import (  # noqa: F401
     attach_image,
     create_job,
@@ -44,6 +36,14 @@ from src.pipeline.catalog_routes import handle as catalog_handle  # noqa: F401
 from src.pipeline.store import CONFIRM_KINDS, KIND_ALIASES, OVERSEER_KINDS  # noqa: F401
 from src.pipeline.supervisor import Supervisor  # noqa: F401
 from src.pipeline.training_routes import handle as training_handle  # noqa: F401
+from src.server.accounts import (  # noqa: F401
+    accounts_initialized,
+    audit,
+    authenticate,
+    list_accounts,
+    require_role,
+    save_account,
+)
 from src.shared.errors import JobError  # noqa: F401
 
 from .handler import (  # noqa: F401

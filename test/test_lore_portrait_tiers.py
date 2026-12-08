@@ -21,10 +21,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src import REPO_ROOT
-from src.artlab.accounts import bootstrap_overseer
-from src.artlab.server import serve
 from src.dashboard.lore import portraits as lore_portraits
 from src.dashboard.lore.index import LoreIndexError
+from src.server import serve
+from src.server.accounts import bootstrap_overseer
 
 REPO = Path(__file__).resolve().parents[2]
 

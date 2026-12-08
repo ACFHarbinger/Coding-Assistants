@@ -10,9 +10,9 @@ import urllib.error
 import urllib.request
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_overseer
 from src.artlab.png_edit import encode_png
-from src.artlab.server import main, serve
+from src.server import main, serve
+from src.server.accounts import bootstrap_overseer
 
 
 class ServerTests(unittest.TestCase):

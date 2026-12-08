@@ -2,7 +2,7 @@
 
 Launching a benchmark uses the existing ``POST /research/runs`` with ``"kind":
 "benchmark"`` (same queue, GPU slots and cancel as ``exp.py`` jobs). Writes under
-``/research/`` are overseer-only (``artlab/server.py``).
+``/research/`` are overseer-only (``server/handler.py``).
 """
 
 from __future__ import annotations

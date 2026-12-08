@@ -14,7 +14,7 @@ from controllers.cli.runner import call_main
 # name -> "module:main". main(argv) is preferred; main() reads sys.argv.
 TOOLS: dict[str, str] = {
     "board": "src.board.cli:main",
-    "accounts": "src.artlab.accounts:main",
+    "accounts": "src.server.accounts:main",
     "lore-lint": "src.dashboard.lore.lint:main",
     "lore-sync": "src.dashboard.lore.sync:main",
     "lore-changes": "src.dashboard.lore.changes:main",

@@ -1,6 +1,6 @@
 """HTTP server class, serve() and the CLI entry point.
 
-Part of :mod:`src.artlab.server` (split from one module; the package re-exports every name)."""
+Part of :mod:`src.server` (split from one module; the package re-exports every name)."""
 
 from __future__ import annotations
 

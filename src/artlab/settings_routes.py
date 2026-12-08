@@ -11,7 +11,6 @@ The handler checks:
 
 from __future__ import annotations
 
-from src.artlab.accounts import audit, require_role
 from src.artlab.settings import get_cloud_settings_handler, put_cloud_settings_handler
 from src.shared.errors import JobError
 
@@ -29,6 +28,9 @@ def handle(handler, method, path):
     """
     if path != "/settings/cloud":
         return False
+
+    # Here, not at the top: the server package imports this module while it loads.
+    from src.server.accounts import audit, require_role
 
     # Authentication is handled by handler.account being set in _dispatch
     # If not authenticated, it will fail before reaching here

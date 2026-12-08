@@ -17,11 +17,11 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_overseer
-from src.artlab.server import serve
 from src.dashboard.bench import launch as bench_launch
 from src.dashboard.bench import runs as bench_runs
 from src.dashboard.research import runs as rr
+from src.server import serve
+from src.server.accounts import bootstrap_overseer
 from src.shared.errors import JobError
 
 REPO = Path(__file__).resolve().parents[2]
@@ -418,7 +418,7 @@ class RouteTests(BenchBase):
         self.assertIn(status, (401, 403))
 
         # Partner token is forbidden from all /research/bench/* routes
-        from src.artlab.accounts import save_account
+        from src.server.accounts import save_account
         partner = save_account("partner", "partner")["token"]
         for p in ("/research/bench/runs/_agent_claude_bench_child", "/research/bench/configs"):
             req = urllib.request.Request(self.url + p, headers={"Authorization": "Bearer " + partner})

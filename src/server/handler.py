@@ -1,6 +1,6 @@
 """HTTP request handler for the art lab and dashboard.
 
-Part of :mod:`src.artlab.server` (split from one module; the package re-exports every name)."""
+Part of :mod:`src.server` (split from one module; the package re-exports every name)."""
 
 from __future__ import annotations
 
@@ -10,14 +10,6 @@ import uuid
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
-from src.artlab.accounts import (
-    accounts_initialized,
-    audit,
-    authenticate,
-    list_accounts,
-    require_role,
-    save_account,
-)
 from src.artlab.jobs import (
     attach_image,
     create_job,
@@ -38,6 +30,14 @@ from src.dashboard.api import query_map
 from src.pipeline.catalog_routes import handle as catalog_handle
 from src.pipeline.store import CONFIRM_KINDS, KIND_ALIASES, OVERSEER_KINDS
 from src.pipeline.training_routes import handle as training_handle
+from src.server.accounts import (
+    accounts_initialized,
+    audit,
+    authenticate,
+    list_accounts,
+    require_role,
+    save_account,
+)
 from src.shared.errors import JobError
 
 from .security import _JSON_LIMIT

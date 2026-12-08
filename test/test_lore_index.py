@@ -13,8 +13,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src import REPO_ROOT
-from src.artlab.accounts import bootstrap_overseer
-from src.artlab.server import serve
 from src.dashboard.lore import index as lore_index
 from src.dashboard.lore.index import (
     LORE_BIBLE_REL,
@@ -24,6 +22,8 @@ from src.dashboard.lore.index import (
     build_index,
     dumps,
 )
+from src.server import serve
+from src.server.accounts import bootstrap_overseer
 
 FIXTURE_REL = "control/test/fixtures/lore_index_v0.json"
 

@@ -11,8 +11,8 @@ import urllib.parse
 from pathlib import Path
 
 import pytest
-from src.artlab.accounts import bootstrap_overseer, save_account
-from src.artlab.server import serve
+from src.server import serve
+from src.server.accounts import bootstrap_overseer, save_account
 
 from _playtests_util import HAVE_FFMPEG, SAMPLE_JSONL, make_png, make_video
 

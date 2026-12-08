@@ -27,6 +27,6 @@ Kept entry files (still work, used by the dashboard and other agents)
   launches ``-m src.main serve`` and ``server_config.cpp`` both finds the repo root
   by that file and recognises the server process by ``src.main`` in its command
   line, so the serve path stays on ``src.main``.
-- ``src/board/__main__.py``, ``src/artlab/__main__.py`` and the ``-m src.dashboard.<tool>``
+- ``src/board/__main__.py``, ``src/server/__main__.py`` and the ``-m src.dashboard.<tool>``
   module mains.
 """

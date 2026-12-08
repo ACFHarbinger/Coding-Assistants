@@ -18,8 +18,8 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_overseer
-from src.artlab.server import serve
+from src.server.accounts import bootstrap_overseer
+from src.server import serve
 from src.dashboard.lore import changes as lore_changes
 from src.dashboard.lore.changes import LoreChangesError, change_feed
 

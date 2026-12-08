@@ -1,6 +1,6 @@
 """Static files, host and same-origin checks for the art lab server.
 
-Part of :mod:`src.artlab.server` (split from one module; the package re-exports every name)."""
+Part of :mod:`src.server` (split from one module; the package re-exports every name)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlparse
 
-_STUDIO = Path(__file__).parent.with_name("studio.html")
+_STUDIO = Path(__file__).with_name("studio.html")
 _HOST_HEADER = re.compile(r"(127\.0\.0\.1|localhost|\[::1\])(?::(\d{1,5}))?\Z")
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 _JOB_PATH = re.compile(r"^/jobs/([a-f0-9]{32})(?:/(image|edit|undo|decision|comfy))?$")

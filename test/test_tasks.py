@@ -11,11 +11,11 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.accounts import bootstrap_overseer
-from src.artlab.server import serve
 from src.dashboard.overseer import tasks
 from src.dashboard.review import media
 from src.main import main
+from src.server import serve
+from src.server.accounts import bootstrap_overseer
 from src.shared.errors import JobError
 
 

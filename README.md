@@ -17,6 +17,8 @@ PYTHONPATH=. python3 -m unittest discover -s benchmark -v
 | --- | --- |
 | `src/` | Service source. `python -m src.main` is the CLI. |
 | `src/artlab/` | Review jobs, PNG edit, T0 screen, llama.cpp preset list. |
+| `src/server/` | Loopback HTTP server, request gate, accounts and audit, studio page. |
+| `src/shared/` | Request error and checks, record clock, data root. |
 | `src/dashboard/` | Catalog, ledger, curation, stats, economy, studio, training plans. |
 | `test/` | Unit tests. |
 | `benchmark/` | Timing check for telemetry ingest. |
@@ -138,7 +140,7 @@ Bootstrap the first overseer locally before using the API:
 
 ```bash
 cd control
-PYTHONPATH=. python3 -m src.artlab.accounts afonso
+PYTHONPATH=. python3 -m controllers accounts afonso
 ```
 
 This prints the new bearer token once. Store it privately; API requests use
@@ -178,7 +180,7 @@ once the client can attach the header (or when a partner needs access).
 ### Request gate
 
 Every request passes two checks before any route runs (`_host_allowed` and
-`_same_origin_write` in `src/artlab/server/`):
+`_same_origin_write` in `src/server/`):
 
 - **Host.** A request whose `Host` header is not `127.0.0.1`, `localhost` or `[::1]`
   on the listening port gets `403 host not allowed`. This stops a web page that

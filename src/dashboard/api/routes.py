@@ -304,19 +304,19 @@ def claims(method: str, path: str) -> bool:
         return True
     if method == "POST" and re.fullmatch(r"/jobs/[a-f0-9]{32}/rating", path):
         return True
-    # #202: dashboard Extract routes (overseer-gated POSTs in artlab/server.py).
+    # #202: dashboard Extract routes (overseer-gated POSTs in server/handler.py).
     if method == "POST" and path in {"/extract/probe", "/extract/snapshot", "/extract/export", "/extract/preview",
                                      "/extract/still", "/extract/delete"}:
         return True
     if method == "GET" and path in {"/extract/frame", "/extract/outputs"}:
-        return True  # overseer-gated in artlab/server.py (frame bytes are served there)
+        return True  # overseer-gated in server/handler.py (frame bytes are served there)
     if method == "GET" and _EXTRACT_PREVIEW_STATUS.fullmatch(path):
         return True
     if method == "GET" and _EXTRACT_RUN.fullmatch(path):
         return True
     if method == "GET" and path in {"/fs/roots", "/fs/list"}:
-        return True  # overseer-gated in artlab/server.py
-    # Stitch workspace (overseer-gated in artlab/server.py).
+        return True  # overseer-gated in server/handler.py
+    # Stitch workspace (overseer-gated in server/handler.py).
     if method == "GET" and path == "/stitch/workspace":
         return True
     if method == "POST" and path in {"/stitch/adjustments", "/stitch/rerun"}:

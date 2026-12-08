@@ -12,9 +12,9 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from src.artlab.accounts import bootstrap_overseer, save_account
-from src.artlab.server import serve
 from src.dashboard.files import fsbrowse
+from src.server import serve
+from src.server.accounts import bootstrap_overseer, save_account
 
 
 class FsBrowseTests(unittest.TestCase):
