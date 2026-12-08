@@ -1210,6 +1210,15 @@ void AtlasWidget::build_ui() {
   export_char_sheet_btn_->hide();
   src_lay->addWidget(export_char_sheet_btn_);
 
+  show_in_cast_btn_ = new QPushButton(QStringLiteral("Show in Cast ↗"), source_group_);
+  show_in_cast_btn_->setCursor(Qt::PointingHandCursor);
+  show_in_cast_btn_->setToolTip(QStringLiteral(
+      "Open this character's profile on the Cast screen, if a card has the same id"));
+  show_in_cast_btn_->setStyleSheet(open_review_btn_->styleSheet());
+  connect(show_in_cast_btn_, &QPushButton::clicked, this, [this]() { show_selected_in_cast(); });
+  show_in_cast_btn_->hide();
+  src_lay->addWidget(show_in_cast_btn_);
+
   source_group_->hide();
   right_lay->addWidget(source_group_);
 
@@ -1717,6 +1726,22 @@ void AtlasWidget::open_character_sheet_export_dialog() {
             }
           });
   dlg.exec();
+}
+
+bool AtlasWidget::show_selected_in_cast() {
+  if (!navigate_cb_ || selection_kind_ != SelectionKind::Character || selected_id_.isEmpty()) {
+    return false;
+  }
+  rp::dashboard::NavigationRequest request;
+  request.screen_id = "cast";
+  request.params["who"] = selected_id_.toStdString();
+  request.params["tab"] = "characters";
+  navigate_cb_(request);
+  return true;
+}
+
+bool AtlasWidget::show_in_cast_button_visible() const {
+  return show_in_cast_btn_ && !show_in_cast_btn_->isHidden();
 }
 
 bool AtlasWidget::export_character_sheet_button_visible() const {
@@ -3871,6 +3896,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
   clear_layout(links_layout_);
   clear_layout(edges_layout_);
   clear_layout(buildings_list_layout_);
+  if (show_in_cast_btn_) show_in_cast_btn_->hide();
 
   const bool can_enter_street_view =
       (selection_kind_ == SelectionKind::Region && !selected_id_.isEmpty() &&
@@ -4198,6 +4224,7 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
     open_review_btn_->setVisible(ch->portrait.available && !ch->portrait.path.empty() &&
                                  navigate_cb_ != nullptr);
     if (export_char_sheet_btn_) export_char_sheet_btn_->show();
+    show_in_cast_btn_->setVisible(navigate_cb_ != nullptr);
 
     // Linked Regions.
     const auto regs = regions_for_character(index_, ch->id);
@@ -4935,6 +4962,9 @@ std::vector<rp::dashboard::ScreenCommand> AtlasScreen::commands() {
                    widget_->set_drawer_tab(DrawerTab::Inspector);
                    widget_->open_character_sheet_export_dialog();
                  }});
+  out.push_back({"atlas.show_in_cast", "Show Selected Character in Cast", "Atlas", "",
+                 "atlas cast statistics profile character look-alikes",
+                 [this]() { widget_->show_selected_in_cast(); }});
   out.push_back({"atlas.export_cast_sheets", "Export Cast Sheets & Contact Sheet…", "Atlas", "",
                  "atlas export cast sheets contact sheet batch png squad kind safe share",
                  [this]() { widget_->open_cast_export_dialog(); }});

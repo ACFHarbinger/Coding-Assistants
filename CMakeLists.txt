@@ -145,6 +145,7 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     provenance_qt
     search_qt
     stats_qt
+    cast_qt
     economy_qt
     playtests_qt
     bus_qt

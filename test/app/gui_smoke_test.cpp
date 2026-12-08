@@ -2,6 +2,7 @@
 #include <QKeyEvent>
 #include <unistd.h>
 
+#include <algorithm>
 #include <clocale>
 #include <filesystem>
 #include <fstream>
@@ -20,6 +21,7 @@
 #include "core/theme.hpp"
 #include "ui/frame/layout_store.hpp"
 #include "screens/atlas/shell/atlas_screen.hpp"
+#include "screens/cast/cast_screen.hpp"
 #include "screens/jobs/jobs_screen.hpp"
 #include "screens/library/library_screen.hpp"
 #include "screens/overview/overview_screen.hpp"
@@ -276,6 +278,19 @@ int main(int argc, char* argv[]) {
   check(window.active_screen_id() == "atlas", "active screen updated to atlas");
   check(window.navigate_to("#/atlas?who=thalassa&view=graph"), "deep-link navigate to atlas who");
   check(window.active_screen_id() == "atlas", "active screen stays on atlas for who deep link");
+
+  check(window.navigate_to("#/cast?who=alder&tab=characters"), "deep-link navigate to cast who");
+  auto* cast_scr = dynamic_cast<rp::dashboard::cast::CastScreen*>(window.screen_by_id("cast"));
+  check(window.active_screen_id() == "cast" && cast_scr != nullptr,
+        "Cast screen is registered as real CastScreen");
+  if (cast_scr) {
+    check(cast_scr->cast_widget()->current_tab() == rp::dashboard::cast::Tab::Characters,
+          "Cast deep link opens the Characters view");
+    const auto cast_entries = window.collect_palette_entries();
+    check(std::any_of(cast_entries.begin(), cast_entries.end(),
+                      [](const auto& e) { return e.id == "cast.view.designer"; }),
+          "Ctrl+K palette surfaces the Cast screen's commands");
+  }
 
   check(window.navigate_to("extract"), "navigate back to extract");
   if (extract_scr) {

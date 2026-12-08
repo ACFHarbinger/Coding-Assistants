@@ -262,6 +262,36 @@ add_screen_test(NAME economy_core_tests DIR economy SOURCES economy_core_test.cp
 add_screen_test(NAME economy_gui_smoke_test DIR economy SOURCES economy_gui_smoke_test.cpp
   LINK economy_qt GUI ANY_QT)
 
+# ---- cast --------------------------------------------------------------------
+# Character statistics over the control server's /cast routes. cast_core parses the
+# replies with Qt's JSON types, so the whole screen needs Qt.
+if(TARGET dashboard_api)
+  add_screen(cast
+    CORE cast_detail_parse.cpp cast_model.cpp cast_model.hpp cast_parse_common.hpp
+      cast_reply.cpp cast_reply.hpp cast_types.hpp
+    CORE_LINK Qt6::Core
+    QT cast_bar_chart.cpp cast_chart.cpp cast_chart.hpp cast_characters_view.cpp
+      cast_characters_view.hpp cast_charts.hpp cast_designer_view.cpp cast_designer_view.hpp
+      cast_fetch.cpp cast_health_view.cpp cast_health_view.hpp cast_lookalikes_view.cpp
+      cast_lookalikes_view.hpp cast_matrix_chart.cpp cast_overview_view.cpp
+      cast_overview_view.hpp cast_profile_panel.cpp cast_profile_panel.hpp
+      cast_relations_view.cpp cast_relations_view.hpp cast_scatter_chart.cpp cast_screen.cpp
+      cast_screen.hpp cast_squads_view.cpp cast_squads_view.hpp cast_theme.cpp cast_theme.hpp
+      cast_view_base.hpp cast_widgets.cpp cast_widgets.hpp register.cpp register.hpp)
+  set(cast_fixtures_define CAST_FIXTURE_DIR="${DASHBOARD_TEST_ROOT}/screens/cast/fixtures")
+  add_screen_test(NAME cast_core_tests DIR cast SOURCES cast_core_test.cpp LINK cast_core
+    DEFINES ${cast_fixtures_define})
+  add_screen_test(NAME cast_gui_smoke_test DIR cast SOURCES cast_gui_smoke_test.cpp
+    LINK cast_qt DEFINES ${cast_fixtures_define} GUI)
+  add_screen_test(NAME cast_gui_states_test DIR cast SOURCES cast_gui_states_test.cpp
+    LINK cast_qt DEFINES ${cast_fixtures_define} GUI)
+  # QTest::wheelEvent, the only public way to send a window-system wheel, is Qt 6.8+.
+  if(TARGET Qt6::Test AND Qt6Test_VERSION VERSION_GREATER_EQUAL 6.8)
+    add_screen_test(NAME cast_gui_wheel_test DIR cast SOURCES cast_gui_wheel_test.cpp
+      LINK cast_qt Qt6::Test DEFINES ${cast_fixtures_define} GUI)
+  endif()
+endif()
+
 # ---- playtests ---------------------------------------------------------------
 set(playtests_media_libs)
 if(TARGET dashboard_api)
