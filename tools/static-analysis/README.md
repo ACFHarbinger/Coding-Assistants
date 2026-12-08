@@ -45,7 +45,7 @@ finding reported once per including unit is de-duplicated by
 `(file, line, column, check)` first. Output and the baseline are sorted, so a
 rerun on the same tree is byte-identical.
 
-Only files under `dashboard/{app,core,screens,test,testutil}/` count. Units
+Only files under `dashboard/{src,test,demo}/` count. Units
 under the build tree (moc, qrc, autogen) are skipped.
 
 `clang-diagnostic-error` (the analyser could not parse a file) is never
