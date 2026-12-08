@@ -360,9 +360,8 @@ void MediaPanel::load_video(const MediaItem& item) {
   const int token = view_token_;
   const QString ext = QFileInfo(QString::fromStdString(item.filename)).suffix().toLower();
   const QString path = temp_.filePath(QStringLiteral("%1-%2.%3")
-                                          .arg(QString::fromStdString(item.id))
-                                          .arg(token)
-                                          .arg(ext.isEmpty() ? QStringLiteral("mp4") : ext));
+                                          .arg(QString::fromStdString(item.id), QString::number(token),
+                                               ext.isEmpty() ? QStringLiteral("mp4") : ext));
   auto* file = new QFile(path);
   if (!file->open(QIODevice::WriteOnly)) {
     delete file;
