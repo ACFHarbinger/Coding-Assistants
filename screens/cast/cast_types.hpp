@@ -257,6 +257,8 @@ struct Profile {
   std::vector<Neighbour> neighbours;
   std::optional<double> rarity_bits;
   QString rarest;
+  // False when the service sends no list at all (it does for forms): that is not "none".
+  bool undecided_known = false;
   QStringList undecided;
   QStringList open_with_value;
   std::optional<ArtRow> art;

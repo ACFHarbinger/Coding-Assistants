@@ -231,6 +231,10 @@ QString value_text(const QJsonValue& value) {
   }
 }
 
+bool is_colour_field(const QString& path) {
+  return path.contains(QStringLiteral("colour")) || path.contains(QStringLiteral("palette"));
+}
+
 QString swatch_for(const QString& word, const QMap<QString, QString>& swatches) {
   const QString lower = word.toLower();
   QString best;

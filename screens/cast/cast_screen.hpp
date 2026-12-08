@@ -90,6 +90,9 @@ class CastWidget : public QWidget {
   HealthView* health() const { return health_; }
   DesignerView* designer() const { return designer_; }
 
+ protected:
+  void changeEvent(QEvent* event) override;
+
  private:
   void build_ui();
   QWidget* build_filters();
@@ -113,7 +116,7 @@ class CastWidget : public QWidget {
   void fetch_art(const QString& id, int index);
   void request_whatif(const QJsonObject& traits);
   void request_suggestions(const QJsonObject& fixed, int count, int seed);
-  void request_stub(const QJsonObject& traits, const QString& category);
+  void request_stub(const QJsonObject& traits, const QString& category, const QString& what);
 
   ApiClient* api_ = nullptr;
   Transport transport_;
@@ -126,6 +129,7 @@ class CastWidget : public QWidget {
   QString pending_character_;  // from a deep link, until the cast is known
   QString profile_requested_;  // id whose profile is loaded or on its way
   Failure failure_ = Failure::None;
+  bool failure_announced_ = false;  // the footer still shows it
 
   std::optional<Meta> meta_;
   std::optional<View> view_;
@@ -137,6 +141,7 @@ class CastWidget : public QWidget {
   quint64 profile_generation_ = 0;
   quint64 whatif_generation_ = 0;
   quint64 suggest_generation_ = 0;
+  quint64 stub_generation_ = 0;
 
   QComboBox* category_box_ = nullptr;
   QCheckBox* forms_box_ = nullptr;

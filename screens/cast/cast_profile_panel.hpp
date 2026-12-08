@@ -12,6 +12,7 @@
 
 class QHBoxLayout;
 class QLabel;
+class QScrollArea;
 class QStackedWidget;
 class QTableWidget;
 class QToolButton;
@@ -39,6 +40,7 @@ class ProfilePanel : public ViewBase {
   QTableWidget* pairs() const { return pairs_; }
   QTableWidget* issues() const { return issues_; }
   QString undecided_text() const;
+  QScrollArea* scroll() const { return scroll_; }
 
  signals:
   void art_needed(const QString& id, int index);
@@ -51,6 +53,9 @@ class ProfilePanel : public ViewBase {
   void enlarge(int index);
 
   QString profile_id_;
+  QString scrolled_id_;  // whose page the scroll position belongs to
+  QScrollArea* scroll_ = nullptr;
+  QScrollArea* art_scroll_ = nullptr;
   QStackedWidget* stack_ = nullptr;
   QLabel* message_title_ = nullptr;
   QLabel* message_detail_ = nullptr;

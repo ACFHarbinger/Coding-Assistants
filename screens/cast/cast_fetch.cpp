@@ -85,6 +85,10 @@ void CastWidget::fetch_view() {
     failure_ = Failure::None;
     pages_->setCurrentIndex(0);
     apply_view(parse_view(reply.data));
+    if (failure_announced_ && status_callback_) {
+      status_callback_("Cast: the cards loaded");  // replaces the old failure
+    }
+    failure_announced_ = false;
   });
 }
 
@@ -160,6 +164,10 @@ void CastWidget::fetch_art(const QString& id, int index) {
 
 void CastWidget::request_whatif(const QJsonObject& traits) {
   const quint64 generation = ++whatif_generation_;
+  if (traits.isEmpty()) {
+    designer_->show_whatif_message(QStringLiteral("Pick a trait to see its effect."));
+    return;
+  }
   const QJsonObject body = whatif_body(traits, category_, forms_);
   request("POST", QStringLiteral("/cast/whatif"), &body, [this, generation](const Reply& reply) {
     if (generation != whatif_generation_) return;
@@ -184,9 +192,13 @@ void CastWidget::request_suggestions(const QJsonObject& fixed, int count, int se
   });
 }
 
-void CastWidget::request_stub(const QJsonObject& traits, const QString& category) {
+void CastWidget::request_stub(const QJsonObject& traits, const QString& category,
+                              const QString& what) {
+  const quint64 generation = ++stub_generation_;
   const QJsonObject body = stub_body(traits, category);
-  request("POST", QStringLiteral("/cast/stub"), &body, [this](const Reply& reply) {
+  request("POST", QStringLiteral("/cast/stub"), &body, [this, generation,
+                                                        what](const Reply& reply) {
+    if (generation != stub_generation_) return;  // the clipboard gets the latest ask only
     const QString markdown = reply.data.value(QStringLiteral("markdown")).toString();
     if (!reply.ok() || markdown.isEmpty()) {
       designer_->show_status(reply.ok() ? QStringLiteral("The server returned an empty stub.")
@@ -194,8 +206,9 @@ void CastWidget::request_stub(const QJsonObject& traits, const QString& category
       return;
     }
     QGuiApplication::clipboard()->setText(markdown);
-    designer_->show_status(QStringLiteral("Card stub copied to the clipboard."));
-    if (status_callback_) status_callback_("Cast: card stub copied to the clipboard");
+    const QString done = QStringLiteral("Copied the card stub of %1 to the clipboard.").arg(what);
+    designer_->show_status(done);
+    if (status_callback_) status_callback_("Cast: " + done.toStdString());
   });
 }
 

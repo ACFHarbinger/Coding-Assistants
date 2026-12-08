@@ -130,6 +130,7 @@ class GraphChart : public Chart {
   explicit GraphChart(QWidget* parent = nullptr);
   void set_graph(std::vector<GraphNode> nodes, std::vector<GraphEdge> edges);
   const std::vector<GraphNode>& nodes() const { return nodes_; }
+  int label_room() const;  // width given to a name beside the ring
 
  protected:
   std::vector<Mark> layout_marks() const override;
@@ -153,6 +154,8 @@ class MatrixChart : public Chart {
                   const std::vector<std::vector<std::optional<double>>>& matrix,
                   const QStringList& order);
   const QStringList& ordered_ids() const { return ids_; }
+  double top_score() const { return top_; }  // the highest score, which gets full colour
+  int label_width() const;                   // room for the widest name, even in bold
   QSize sizeHint() const override;
   QSize minimumSizeHint() const override;
 
@@ -162,12 +165,34 @@ class MatrixChart : public Chart {
   int step_mark(int from, int key) const override;
 
  private:
-  int label_width() const;
   double cell_size() const;
 
   QStringList ids_;
   QStringList labels_;
   std::vector<std::vector<std::optional<double>>> matrix_;
+  double top_ = 0.0;
+};
+
+// The fill of a matrix cell. The ramp runs up to `top`, and its low end stays clear of
+// the background so that a compared pair never looks like an empty cell.
+QColor matrix_color(const Colors& colors, double score, double top);
+
+// Colour scale of the similarity matrix.
+class MatrixKey : public QWidget {
+  Q_OBJECT
+
+ public:
+  explicit MatrixKey(QWidget* parent = nullptr);
+  void set_top(double top);
+  QString text() const;  // what the scale says
+  QSize sizeHint() const override;
+  QSize minimumSizeHint() const override { return sizeHint(); }
+
+ protected:
+  void paintEvent(QPaintEvent* event) override;
+
+ private:
+  double top_ = 0.0;
 };
 
 }  // namespace rp::dashboard::cast

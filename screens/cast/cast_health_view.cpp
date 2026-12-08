@@ -42,7 +42,11 @@ QString HealthView::summary() const { return summary_->text(); }
 
 void HealthView::show_message(const QString& text) {
   summary_->setText(text);
-  for (QTableWidget* table : {issues_, locks_, expressions_}) table->setRowCount(0);
+  for (QTableWidget* table : {issues_, locks_, expressions_}) {
+    table->setRowCount(0);
+    fit_rows(table, 1);
+    note_empty(table, {});  // a failed load is not "no problems"
+  }
 }
 
 void HealthView::set_data(const Health& health, const QString& category) {
@@ -69,6 +73,7 @@ void HealthView::set_data(const Health& health, const QString& category) {
     issues_->setItem(row, 2, cell(issue.message, issue.id));
   }
   fit_rows(issues_, 8);
+  note_empty(issues_, QStringLiteral("No errors or warnings."));
 
   locks_->setRowCount(0);
   int locks_ok = 0;
@@ -94,6 +99,7 @@ void HealthView::set_data(const Health& health, const QString& category) {
     }
   }
   fit_rows(locks_, 8);
+  note_empty(locks_, QStringLiteral("No art is locked."));
 
   expressions_->setRowCount(0);
   expressions_->setColumnCount(static_cast<int>(health.expressions.size()) + 1);
@@ -117,6 +123,7 @@ void HealthView::set_data(const Health& health, const QString& category) {
     }
   }
   fit_rows(expressions_, 10);
+  note_empty(expressions_, QStringLiteral("No cards to show."));
 
   summary_->setText(QStringLiteral("%1 error(s), %2 warning(s). Art locks intact: %3 of %4.%5")
                         .arg(errors)

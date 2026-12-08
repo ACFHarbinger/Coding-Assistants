@@ -46,7 +46,7 @@ std::vector<rp::dashboard::ScreenCommand> CastScreen::commands() {
                    widget_->show_tab(Tab::Designer);
                    widget_->designer()->request_suggestions();
                  }});
-  out.push_back({"cast.copy_stub", "Cast: copy a card stub", "Cast", "",
+  out.push_back({"cast.copy_stub", "Cast: copy a card stub of the picked traits", "Cast", "",
                  "cast designer card stub clipboard", [this]() {
                    widget_->show_tab(Tab::Designer);
                    widget_->designer()->copy_stub();

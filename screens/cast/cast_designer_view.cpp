@@ -29,10 +29,6 @@ bool is_trait(const Field& field) {
          field.path != QStringLiteral("status") && !field.path.startsWith(QStringLiteral("art."));
 }
 
-bool is_colour(const QString& path) {
-  return path.contains(QStringLiteral("colour")) || path.contains(QStringLiteral("palette"));
-}
-
 QString trait_lines(const std::vector<TraitValue>& values) {
   QStringList out;
   for (const TraitValue& v : values) out << field_label(v.path) + QStringLiteral(" ") + v.value;
@@ -70,8 +66,7 @@ QWidget* DesignerView::build_pickers(QWidget* parent) {
   stub_category_->setAccessibleName(QStringLiteral("Category of the card stub"));
   auto* copy = new QPushButton(QStringLiteral("Copy card stub"), box);
   copy->setObjectName(QStringLiteral("cast_copy_stub"));
-  copy->setToolTip(QStringLiteral(
-      "Copy a card with these traits (or the chosen suggestion) to the clipboard"));
+  copy->setToolTip(QStringLiteral("Copy a card with the traits picked above to the clipboard"));
   row->addWidget(stub_category_, 1);
   row->addWidget(copy);
   body->addLayout(row);
@@ -99,6 +94,7 @@ QWidget* DesignerView::build_results(QWidget* parent) {
   auto* split = new QHBoxLayout;
   neighbours_ = make_table({"Looks most like", "Score", "Both have"},
                            QStringLiteral("What-if look-alikes"), what);
+  wrap_last_column(neighbours_, 140);
   split->addWidget(neighbours_, 3);
   deltas_ = new BarChart;
   deltas_->setAccessibleName(QStringLiteral("Change in diversity per field"));
@@ -123,6 +119,11 @@ QWidget* DesignerView::build_results(QWidget* parent) {
   again->setObjectName(QStringLiteral("cast_reroll"));
   use_ = new QPushButton(QStringLiteral("Use in pickers"), ideas);
   use_->setEnabled(false);
+  copy_suggestion_ = new QPushButton(QStringLiteral("Copy its stub"), ideas);
+  copy_suggestion_->setObjectName(QStringLiteral("cast_copy_suggestion"));
+  copy_suggestion_->setToolTip(
+      QStringLiteral("Copy a card with the chosen suggestion's traits to the clipboard"));
+  copy_suggestion_->setEnabled(false);
   row->addWidget(new QLabel(QStringLiteral("Count"), ideas));
   row->addWidget(count_);
   row->addWidget(new QLabel(QStringLiteral("Seed"), ideas));
@@ -130,9 +131,10 @@ QWidget* DesignerView::build_results(QWidget* parent) {
   row->addWidget(suggest);
   row->addWidget(again);
   row->addWidget(use_);
+  row->addWidget(copy_suggestion_);
   row->addStretch(1);
   body->addLayout(row);
-  suggest_note_ = muted_label(QString(), ideas);
+  suggest_note_ = muted_label(QStringLiteral("Press Suggest for trait sheets."), ideas);
   body->addWidget(suggest_note_);
   suggestions_ = new QTreeWidget(ideas);
   suggestions_->setAccessibleName(QStringLiteral("Suggestions"));
@@ -144,8 +146,10 @@ QWidget* DesignerView::build_results(QWidget* parent) {
   connect(suggest, &QPushButton::clicked, this, [this]() { request_suggestions(); });
   connect(again, &QPushButton::clicked, this, [this]() { reroll(); });
   connect(use_, &QPushButton::clicked, this, [this]() { use_suggestion(); });
+  connect(copy_suggestion_, &QPushButton::clicked, this,
+          [this]() { copy_suggestion_stub(); });
   connect(suggestions_, &QTreeWidget::currentItemChanged, this,
-          [this]() { use_->setEnabled(chosen_suggestion() >= 0); });
+          [this]() { enable_suggestion_actions(); });
   return column;
 }
 
@@ -181,7 +185,7 @@ void DesignerView::set_meta(const Meta& meta) {
     combo->addItem(QStringLiteral("(any)"));
     for (const auto& value : field.values) {
       const QString text = value_text(value);
-      combo->addItem(is_colour(field.path) ? swatch_icon(swatch_for(text, meta.swatches)) : QIcon(),
+      combo->addItem(is_colour_field(field.path) ? swatch_icon(swatch_for(text, meta.swatches)) : QIcon(),
                      text, value.toVariant());
     }
     connect(combo, &QComboBox::currentIndexChanged, this, [this]() { traits_changed(); });
@@ -252,12 +256,7 @@ void DesignerView::traits_changed() { debounce_->start(); }
 
 void DesignerView::flush_whatif() {
   debounce_->stop();
-  const QJsonObject picked = traits();
-  if (picked.isEmpty()) {
-    show_whatif_message(QStringLiteral("Pick a trait to see its effect."));
-    return;
-  }
-  emit whatif_requested(picked);
+  emit whatif_requested(traits());  // empty too: it supersedes a request still on its way
 }
 
 int DesignerView::seed() const { return seed_->value(); }
@@ -284,13 +283,27 @@ void DesignerView::use_suggestion() {
   if (index >= 0) set_traits(sketches_[static_cast<size_t>(index)].traits);
 }
 
+void DesignerView::enable_suggestion_actions() {
+  const bool chosen = chosen_suggestion() >= 0;
+  use_->setEnabled(chosen);
+  copy_suggestion_->setEnabled(chosen);
+}
+
 void DesignerView::copy_stub() {
+  const QJsonObject picked = traits();
+  const QString what = picked.isEmpty()
+                           ? QStringLiteral("a blank card (no trait is picked)")
+                           : QStringLiteral("the %1 picked trait(s)").arg(picked.size());
+  show_status(QStringLiteral("Asking for the stub of %1...").arg(what));
+  emit stub_requested(picked, stub_category(), what);
+}
+
+void DesignerView::copy_suggestion_stub() {
   const int index = chosen_suggestion();
-  const QJsonObject picked =
-      index >= 0 ? sketches_[static_cast<size_t>(index)].traits : traits();
-  show_status(index >= 0 ? QStringLiteral("Asking for the stub of suggestion %1...").arg(index + 1)
-                         : QStringLiteral("Asking for the stub of the picked traits..."));
-  emit stub_requested(picked, stub_category());
+  if (index < 0) return;
+  const QString what = QStringLiteral("suggestion %1").arg(index + 1);
+  show_status(QStringLiteral("Asking for the stub of %1...").arg(what));
+  emit stub_requested(sketches_[static_cast<size_t>(index)].traits, stub_category(), what);
 }
 
 void DesignerView::show_status(const QString& text) { status_->setText(text); }
@@ -302,6 +315,7 @@ QString DesignerView::whatif_summary() const { return whatif_summary_->text(); }
 void DesignerView::show_whatif_message(const QString& text) {
   whatif_summary_->setText(text);
   neighbours_->setRowCount(0);
+  note_empty(neighbours_, {});  // the line above says why there is nothing
   deltas_->set_bars({}, BarChart::Mode::Change);
 }
 
@@ -325,6 +339,7 @@ void DesignerView::show_whatif(const Sketch& sketch) {
     neighbours_->setItem(row, 2, cell(n.shared.join(QStringLiteral("; ")), n.id,
                                       n.shared.join(QStringLiteral("\n"))));
   }
+  note_empty(neighbours_, QStringLiteral("Nobody to compare looks with."));
   std::vector<Bar> bars;
   for (const DiversityDelta& d : sketch.diversity) {
     Bar bar;
@@ -366,14 +381,14 @@ void DesignerView::show_suggestions(const Suggestions& suggestions) {
     for (auto it = sketch.traits.begin(); it != sketch.traits.end(); ++it) {
       const QString text = value_text(it.value());
       auto* child = new QTreeWidgetItem(top, {field_label(it.key()), text});
-      if (is_colour(it.key())) child->setIcon(1, swatch_icon(swatch_for(text, meta_.swatches)));
+      if (is_colour_field(it.key())) child->setIcon(1, swatch_icon(swatch_for(text, meta_.swatches)));
     }
     top->setExpanded(i == 0);
   }
-  use_->setEnabled(false);
   if (suggestions_->topLevelItemCount() > 0) {
     suggestions_->setCurrentItem(suggestions_->topLevelItem(0));
   }
+  enable_suggestion_actions();
 }
 
 void DesignerView::set_selected(const QString& id) {

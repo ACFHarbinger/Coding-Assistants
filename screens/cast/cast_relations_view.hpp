@@ -27,6 +27,7 @@ class RelationsView : public ViewBase {
   GraphChart* graph() const { return graph_; }
   QTableWidget* pairings() const { return pairings_; }
   QTableWidget* clashes() const { return clashes_; }
+  QString graph_note() const;
 
  private:
   QSplitter* splitter_ = nullptr;

@@ -47,7 +47,8 @@ OverviewView::OverviewView(QWidget* parent) : ViewBase(parent) {
 
   auto* tiles = new QHBoxLayout;
   const char* captions[5] = {"characters in view", "allowed values nobody has", "crowded values",
-                             "flagged look-alike pairs", "undecided fields"};
+                             "flagged look-alike pairs",
+                             "undecided fields on base cards"};
   for (int i = 0; i < 5; ++i) {
     auto* tile = new QFrame(page);
     tile->setObjectName(QStringLiteral("pipelineRow"));
@@ -217,9 +218,7 @@ void OverviewView::fill_counts() {
                     .arg(counts.n)
                     .arg(names(view_, v.ids));
       const QString swatch = swatch_for(label, meta_.swatches);
-      if (path.contains(QStringLiteral("colour")) || path.contains(QStringLiteral("palette"))) {
-        if (!swatch.isEmpty()) bar.swatch = QColor(swatch);
-      }
+      if (is_colour_field(path) && !swatch.isEmpty()) bar.swatch = QColor(swatch);
       bars.push_back(std::move(bar));
     };
     for (const ValueCount& v : counts.values) {
@@ -247,6 +246,7 @@ void OverviewView::fill_gaps() {
     gaps_->setItem(row, 2, cell(c.gaps.join(QStringLiteral(", "))));
   }
   fit_rows(gaps_, 8);
+  note_empty(gaps_, QStringLiteral("No gaps or crowded values."));
 }
 
 void OverviewView::fill_diversity() {
@@ -286,19 +286,20 @@ void OverviewView::fill_next() {
     auto* item = cell(values.join(QStringLiteral(", ")), {},
                       (take.unused ? QStringLiteral("Unused: ") : QStringLiteral("Rare: ")) +
                           values.join(QStringLiteral(", ")));
-    if (!values.isEmpty() && take.path.contains(QStringLiteral("colour"))) {
+    if (!values.isEmpty() && is_colour_field(take.path)) {
       set_swatch(item, values.first(), meta_.swatches);
     }
     take_->setItem(row, 2, item);
   }
   fit_rows(take_, 6);
+  note_empty(take_, QStringLiteral("No value would raise diversity."));
   avoid_->setRowCount(0);
   for (const Avoid& avoid : view_.avoid) {
     const int row = avoid_->rowCount();
     avoid_->insertRow(row);
     avoid_->setItem(row, 0, cell(field_label(avoid.path)));
     auto* item = cell(avoid.value);
-    if (avoid.path.contains(QStringLiteral("colour"))) {
+    if (is_colour_field(avoid.path)) {
       set_swatch(item, avoid.value, meta_.swatches);
     }
     avoid_->setItem(row, 1, item);
@@ -307,6 +308,7 @@ void OverviewView::fill_next() {
                                      .arg(qRound(avoid.share * 100))));
   }
   fit_rows(avoid_, 5);
+  note_empty(avoid_, QStringLiteral("No value is crowded."));
   next_note_->setText(view_.empty_age_bands.isEmpty()
                           ? QString()
                           : QStringLiteral("Empty age bands: %1")

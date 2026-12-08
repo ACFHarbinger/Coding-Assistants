@@ -47,10 +47,13 @@ QSize BarChart::sizeHint() const {
 }
 
 int BarChart::label_width() const {
+  QFont bold = font();
+  bold.setBold(true);  // a chosen label is drawn bold
+  const QFontMetrics metrics(bold);
   int widest = 40;
   for (const Bar& bar : bars_) {
     const int swatch = bar.swatch.isValid() ? kSwatch + 4 : 0;
-    widest = std::max(widest, fontMetrics().horizontalAdvance(bar.label) + swatch);
+    widest = std::max(widest, metrics.horizontalAdvance(bar.label) + swatch);
   }
   // A few spare pixels: a rect of exactly the measured width can still elide the label.
   return std::min(widest + 6, std::max(60, width() * 2 / 5));

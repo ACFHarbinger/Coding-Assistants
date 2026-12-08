@@ -83,6 +83,7 @@ Profile parse_profile(const QJsonObject& data) {
     out.rarest = field_label(str(rarest, "path")) + QStringLiteral(": ") +
                  value_text(rarest.value(QStringLiteral("value")));
   }
+  out.undecided_known = data.value(QStringLiteral("undecided")).isObject();
   const QJsonObject undecided = obj(data, "undecided");
   out.undecided = strings(undecided.value(QStringLiteral("null")));
   out.open_with_value = strings(undecided.value(QStringLiteral("open_with_value")));

@@ -212,8 +212,19 @@ void ScatterChart::paint_chart(QPainter& painter, const Colors& colors) {
 }
 
 namespace {
-constexpr int kLabelRoom = 100;
+constexpr double kMinRing = 40;  // radius kept for the ring however long the names are
 }  // namespace
+
+int GraphChart::label_room() const {
+  QFont bold = font();
+  bold.setBold(true);  // the selected name is drawn bold
+  const QFontMetrics metrics(bold);
+  int widest = 40;
+  for (const GraphNode& node : nodes_) {
+    widest = std::max(widest, metrics.horizontalAdvance(node.label) + 4);
+  }
+  return std::min(widest, std::max(40, static_cast<int>(width() / 2.0 - 14 - kMinRing)));
+}
 
 GraphChart::GraphChart(QWidget* parent) : Chart(parent) { setMinimumSize(280, 240); }
 
@@ -245,7 +256,7 @@ void GraphChart::set_graph(std::vector<GraphNode> nodes, std::vector<GraphEdge> 
 QPointF GraphChart::place(int node) const {
   const double angle = -kPi / 2 + 2 * kPi * node / std::max<size_t>(1, nodes_.size());
   // The side margin holds a label on either end of the ring.
-  return {width() / 2.0 + std::max(20.0, width() / 2.0 - kLabelRoom - 14) * std::cos(angle),
+  return {width() / 2.0 + std::max(20.0, width() / 2.0 - label_room() - 14) * std::cos(angle),
           height() / 2.0 + std::max(20.0, height() / 2.0 - 30) * std::sin(angle)};
 }
 
@@ -288,7 +299,7 @@ void GraphChart::paint_chart(QPainter& painter, const Colors& colors) {
   painter.fillRect(rect(), colors.surface);
   if (nodes_.empty()) {
     painter.setPen(colors.muted);
-    painter.drawText(rect(), Qt::AlignCenter, QStringLiteral("No pairings in this view"));
+    painter.drawText(rect(), Qt::AlignCenter, QStringLiteral("No pairings between characters in this view"));
     return;
   }
   for (const GraphEdge& e : edges_) {
@@ -315,10 +326,12 @@ void GraphChart::paint_chart(QPainter& painter, const Colors& colors) {
     painter.setFont(font);
     painter.setPen(colors.text);
     const bool leftwards = at.x() < width() / 2.0 - 1;
-    const QRectF label(leftwards ? at.x() - kLabelRoom - 14 : at.x() + 14, at.y() - 9, kLabelRoom,
-                       18);
+    const int room = label_room();
+    const double line = QFontMetrics(font).height() + 2;
+    const QRectF label(leftwards ? at.x() - room - 14 : at.x() + 14, at.y() - line / 2, room,
+                       line);
     painter.drawText(label, (leftwards ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter,
-                     QFontMetrics(font).elidedText(node.label, Qt::ElideRight, kLabelRoom));
+                     QFontMetrics(font).elidedText(node.label, Qt::ElideRight, room));
   }
 }
 

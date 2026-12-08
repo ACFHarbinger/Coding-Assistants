@@ -23,6 +23,8 @@ Suggestions parse_suggestions(const QJsonObject& data);
 QString field_label(const QString& path);
 // A card value as one line: lists are joined, null reads "TBD".
 QString value_text(const QJsonValue& value);
+// Fields whose values are colour words, so they get a swatch.
+bool is_colour_field(const QString& path);
 // The swatch whose word is the longest one found in `word`; empty when there is none.
 QString swatch_for(const QString& word, const QMap<QString, QString>& swatches);
 

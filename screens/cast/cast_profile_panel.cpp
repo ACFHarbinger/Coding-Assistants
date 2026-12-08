@@ -3,6 +3,7 @@
 #include <QDialog>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QScrollBar>
 #include <QStackedWidget>
 #include <QStyle>
 #include <QTableWidget>
@@ -73,13 +74,14 @@ ProfilePanel::ProfilePanel(QWidget* parent) : ViewBase(parent) {
   art_row_ = new QHBoxLayout(strip);
   art_row_->setContentsMargins(0, 0, 0, 0);
   art_row_->setAlignment(Qt::AlignLeft);
-  auto* art_area = scroll_page(strip, page);
-  art_area->setFixedHeight(kThumbHeight + 62);
-  layout->addWidget(art_area);
+  art_scroll_ = scroll_page(strip, page);
+  art_scroll_->setFixedHeight(kThumbHeight + 62);
+  layout->addWidget(art_scroll_);
 
   layout->addWidget(heading(QStringLiteral("Nearest look-alikes"), page));
-  neighbours_ = make_table({"Character", "Score", "Share a", "Both have"},
+  neighbours_ = make_table({"Character", "Score", "Connection", "Both have"},
                            QStringLiteral("Nearest look-alikes"), page);
+  wrap_last_column(neighbours_, 160, true);
   layout->addWidget(neighbours_);
   layout->addWidget(heading(QStringLiteral("Pairs"), page));
   pairs_ = make_table({"With", "Gate", "Status"}, QStringLiteral("Pairs"), page);
@@ -94,7 +96,8 @@ ProfilePanel::ProfilePanel(QWidget* parent) : ViewBase(parent) {
   traits_ = make_table({"Field", "Value"}, QStringLiteral("Traits"), page);
   layout->addWidget(traits_);
   layout->addStretch(1);
-  stack_->addWidget(scroll_page(page, stack_));
+  scroll_ = scroll_page(page, stack_);
+  stack_->addWidget(scroll_);
 
   auto* outer = new QVBoxLayout(this);
   outer->setContentsMargins(0, 0, 0, 0);
@@ -139,6 +142,13 @@ void ProfilePanel::show_profile(const Profile& profile, const Meta& meta) {
   fill_tables(profile, meta);
   stack_->setCurrentIndex(1);
   fill_art(profile);
+  // Another character starts at the top; a reload of the same one keeps the place.
+  if (scrolled_id_ != profile.id) {
+    scroll_->verticalScrollBar()->setValue(0);
+    scroll_->horizontalScrollBar()->setValue(0);
+    art_scroll_->horizontalScrollBar()->setValue(0);
+    scrolled_id_ = profile.id;
+  }
 }
 
 void ProfilePanel::fill_forms(const Profile& profile) {
@@ -251,11 +261,12 @@ void ProfilePanel::fill_tables(const Profile& profile, const Meta& meta) {
     neighbours_->insertRow(row);
     neighbours_->setItem(row, 0, cell(n.label, n.id));
     neighbours_->setItem(row, 1, cell(QString::number(n.score, 'f', 2), n.id));
-    neighbours_->setItem(row, 2, cell(n.contexts.join(QStringLiteral(", ")), n.id));
+    neighbours_->setItem(row, 2, cell(n.contexts.join(QStringLiteral("\n")), n.id));
     neighbours_->setItem(row, 3, cell(n.shared.join(QStringLiteral("; ")), n.id,
                                       n.shared.join(QStringLiteral("\n"))));
   }
-  fit_rows(neighbours_, 5);
+  note_empty(neighbours_, QStringLiteral("Nobody to compare looks with."));
+  refit_wrapped(neighbours_);
 
   pairs_->setRowCount(0);
   for (const Pairing& p : profile.pairs) {
@@ -266,6 +277,7 @@ void ProfilePanel::fill_tables(const Profile& profile, const Meta& meta) {
     pairs_->setItem(row, 2, cell(p.status, p.with));
   }
   fit_rows(pairs_, 4);
+  note_empty(pairs_, QStringLiteral("No pairs on this card."));
 
   issues_->setRowCount(0);
   for (const Issue& issue : profile.issues) {
@@ -279,7 +291,15 @@ void ProfilePanel::fill_tables(const Profile& profile, const Meta& meta) {
     issues_->setItem(row, 1, cell(issue.message));
   }
   fit_rows(issues_, 4);
+  note_empty(issues_, QStringLiteral("No health issues on this card."));
 
+  if (!profile.undecided_known) {
+    undecided_->setText(profile.id == base_id_of(profile.id)
+                            ? QStringLiteral("The service sends no list for this card.")
+                            : QStringLiteral("Not worked out for forms. The base card lists "
+                                             "what is open."));
+    return;
+  }
   QStringList lines;
   if (!profile.undecided.isEmpty()) lines << profile.undecided.join(QStringLiteral(", "));
   if (!profile.open_with_value.isEmpty()) {

@@ -14,6 +14,7 @@ namespace rp::dashboard::cast {
 
 class Legend;
 class MatrixChart;
+class MatrixKey;
 class ScatterChart;
 
 class LookalikesView : public ViewBase {
@@ -29,6 +30,7 @@ class LookalikesView : public ViewBase {
   ScatterChart* map() const { return map_; }
   MatrixChart* matrix() const { return matrix_; }
   QTableWidget* pairs() const { return pairs_; }
+  MatrixKey* key() const { return key_; }
 
  private:
   QSplitter* splitter_ = nullptr;
@@ -36,6 +38,7 @@ class LookalikesView : public ViewBase {
   Legend* legend_ = nullptr;
   ScatterChart* map_ = nullptr;
   MatrixChart* matrix_ = nullptr;
+  MatrixKey* key_ = nullptr;
   QTableWidget* pairs_ = nullptr;
   QLabel* map_note_ = nullptr;
   QLabel* pairs_note_ = nullptr;

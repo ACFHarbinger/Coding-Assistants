@@ -3,6 +3,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDesktopServices>
+#include <QEvent>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -13,6 +14,7 @@
 #include <QSignalBlocker>
 #include <QStackedWidget>
 #include <QTabWidget>
+#include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -189,8 +191,8 @@ void CastWidget::connect_designer() {
             request_suggestions(fixed, count, seed);
           });
   connect(designer_, &DesignerView::stub_requested, this,
-          [this](const QJsonObject& traits, const QString& category) {
-            request_stub(traits, category);
+          [this](const QJsonObject& traits, const QString& category, const QString& what) {
+            request_stub(traits, category, what);
           });
   connect(designer_, &DesignerView::html_requested, this, [this]() { open_html_explorer(); });
 }
@@ -280,7 +282,19 @@ void CastWidget::show_notice(const Reply& reply) {
   notice_problems_->addItems(reply.problems);
   notice_problems_->setVisible(!reply.problems.isEmpty());
   pages_->setCurrentIndex(1);
+  failure_announced_ = status_callback_ != nullptr;
   if (status_callback_) status_callback_("Cast: " + reply.title.toStdString());
+}
+
+// Item brushes and fonts hold the colours they were filled with, unlike painted widgets.
+// The shell sets the theme id before the style sheet; refill once the restyle is done.
+void CastWidget::changeEvent(QEvent* event) {
+  QWidget::changeEvent(event);
+  if (event->type() != QEvent::StyleChange) return;
+  QTimer::singleShot(0, this, [this]() {
+    if (health_data_) health_->set_data(*health_data_, category_);
+    apply_selection();
+  });
 }
 
 QString CastWidget::notice_title() const {

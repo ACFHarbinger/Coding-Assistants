@@ -82,6 +82,8 @@ void CharactersView::fill() {
                                     : QStringLiteral("-"),
                                 r.id, QStringLiteral("Mean surprisal of the decided traits")));
   }
+  note_empty(list_, needle.isEmpty() ? QStringLiteral("No characters in this view.")
+                                     : QStringLiteral("No character matches the filter."));
   set_selected(selected_);
 }
 

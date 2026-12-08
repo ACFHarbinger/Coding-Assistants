@@ -38,6 +38,14 @@ void set_swatch(QTableWidgetItem* item, const QString& word,
                 const QMap<QString, QString>& swatches);
 // Height that shows `rows` rows (all of them when there are fewer).
 void fit_rows(QTableWidget* table, int rows);
+// A line inside the table while it has no rows; empty `none` shows nothing.
+void note_empty(QTableWidget* table, const QString& none);
+QString empty_note(const QTableWidget* table);  // the line on show, if any
+// For a table whose last column holds long text: it wraps into the room the other columns
+// leave and never gets narrower than `min_width` (the table then scrolls sideways).
+// With `whole`, the table is as tall as its rows.
+void wrap_last_column(QTableWidget* table, int min_width, bool whole = false);
+void refit_wrapped(QTableWidget* table);  // after the rows change; else does nothing
 
 // Moving to a cell or item picks its character; Enter or double click opens it.
 void wire_selection(QTableWidget* table, ViewBase* view);

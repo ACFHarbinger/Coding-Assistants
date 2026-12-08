@@ -1,21 +1,117 @@
 #include "dashboard/screens/cast/cast_widgets.hpp"
 
+#include <QEvent>
 #include <QHeaderView>
 #include <QLabel>
 #include <QPainter>
 #include <QPixmap>
+#include <QRegularExpression>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QTableWidget>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <vector>
 
 #include "dashboard/screens/cast/cast_model.hpp"
 #include "dashboard/screens/cast/cast_view_base.hpp"
 
 namespace rp::dashboard::cast {
+namespace {
+
+const QString kWrapper = QStringLiteral("cast_wrap");
+constexpr int kCellPadding = 14;
+
+// The label note_empty put into the viewport; it keeps muted_label's object name, which
+// carries the theme's colour, so it is told apart by a property.
+QLabel* note_of(const QTableWidget* table) {
+  for (QLabel* label : table->viewport()->findChildren<QLabel*>()) {
+    if (label->property("emptyNote").toBool()) return label;
+  }
+  return nullptr;
+}
+
+// The narrowest a column can be and still wrap only between words.
+int word_width(const QTableWidget* table, int column) {
+  QFont bold = table->font();
+  bold.setBold(true);  // the highlighted row is bold
+  const QFontMetrics metrics(bold);
+  static const QRegularExpression space(QStringLiteral("\\s+"));
+  int widest = 0;
+  for (int row = 0; row < table->rowCount(); ++row) {
+    const auto* item = table->item(row, column);
+    if (!item) continue;
+    for (const QString& word : item->text().split(space, Qt::SkipEmptyParts)) {
+      widest = std::max(widest, metrics.horizontalAdvance(word) + kCellPadding);
+    }
+  }
+  return std::max(widest, table->horizontalHeader()->sectionSizeHint(column));
+}
+
+class LastColumnWrap : public QObject {
+ public:
+  LastColumnWrap(QTableWidget* table, int min_width, bool whole)
+      : QObject(table), table_(table), min_width_(min_width), whole_(whole) {
+    setObjectName(kWrapper);
+    table->viewport()->installEventFilter(this);
+  }
+
+  void fit() {
+    const int last = table_->columnCount() - 1;
+    if (busy_ || last < 0) return;
+    busy_ = true;
+    const int room = table_->viewport()->width();
+    std::vector<int> widths;
+    std::vector<int> spare;  // how much each column can give up by wrapping
+    int taken = 0;
+    int spares = 0;
+    for (int column = 0; column < last; ++column) {
+      table_->resizeColumnToContents(column);
+      widths.push_back(table_->columnWidth(column));
+      spare.push_back(std::max(0, widths.back() - word_width(table_, column)));
+      taken += widths.back();
+      spares += spare.back();
+    }
+    const int excess = std::min(spares, taken + min_width_ - room);
+    if (excess > 0) {
+      taken = 0;
+      for (int column = 0; column < last; ++column) {
+        const auto i = static_cast<size_t>(column);
+        const int width = widths[i] - (excess * spare[i] + spares - 1) / spares;
+        table_->setColumnWidth(column, width);
+        taken += table_->columnWidth(column);
+      }
+    }
+    table_->setColumnWidth(last, std::max(min_width_, room - taken));
+    table_->resizeRowsToContents();
+    if (whole_) {
+      int height = table_->horizontalHeader()->sizeHint().height() + 2 * table_->frameWidth();
+      for (int row = 0; row < table_->rowCount(); ++row) height += table_->rowHeight(row);
+      if (table_->rowCount() == 0) height += table_->verticalHeader()->defaultSectionSize();
+      if (taken + min_width_ > table_->viewport()->width()) {
+        height += table_->horizontalScrollBar()->sizeHint().height();
+      }
+      table_->setFixedHeight(height);
+    }
+    busy_ = false;
+  }
+
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() == QEvent::Resize) fit();
+    return QObject::eventFilter(watched, event);
+  }
+
+ private:
+  QTableWidget* table_;
+  int min_width_;
+  bool whole_;
+  bool busy_ = false;
+};
+
+}  // namespace
 
 QLabel* heading(const QString& text, QWidget* parent) {
   auto* label = new QLabel(text, parent);
@@ -95,6 +191,42 @@ void fit_rows(QTableWidget* table, int rows) {
   const int shown = std::max(1, std::min(rows, table->rowCount()));
   const int row = table->verticalHeader()->defaultSectionSize();
   table->setMinimumHeight(table->horizontalHeader()->sizeHint().height() + shown * row + 20);
+  // Without rows a table must not stand there as a large blank box.
+  table->setMaximumHeight(table->rowCount() == 0 ? table->minimumHeight() : QWIDGETSIZE_MAX);
+}
+
+void note_empty(QTableWidget* table, const QString& none) {
+  QLabel* note = note_of(table);
+  if (!note) {
+    note = muted_label(QString(), table->viewport());
+    note->setAlignment(Qt::AlignCenter);
+    auto* layout = new QVBoxLayout(table->viewport());
+    layout->setContentsMargins(6, 0, 6, 0);
+    layout->addWidget(note);
+    note->setProperty("emptyNote", true);
+  }
+  note->setText(none);
+  note->setVisible(table->rowCount() == 0 && !none.isEmpty());
+}
+
+QString empty_note(const QTableWidget* table) {
+  const QLabel* note = note_of(table);
+  return note && !note->isHidden() ? note->text() : QString();
+}
+
+void wrap_last_column(QTableWidget* table, int min_width, bool whole) {
+  table->setWordWrap(true);
+  table->horizontalHeader()->setStretchLastSection(false);
+  table->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+  table->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
+  table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+  new LastColumnWrap(table, min_width, whole);
+}
+
+void refit_wrapped(QTableWidget* table) {
+  if (auto* wrap = table->findChild<QObject*>(kWrapper, Qt::FindDirectChildrenOnly)) {
+    static_cast<LastColumnWrap*>(wrap)->fit();
+  }
 }
 
 void wire_selection(QTableWidget* table, ViewBase* view) {
@@ -138,12 +270,18 @@ void highlight_rows(QTableWidget* table, const QString& selected) {
     for (int column = 0; column < table->columnCount(); ++column) {
       auto* item = table->item(row, column);
       if (!item) continue;
-      QFont font = table->font();
-      font.setBold(match);
-      item->setFont(font);
-      item->setBackground(match ? QBrush(tint) : QBrush());
+      if (match) {
+        QFont font = table->font();
+        font.setBold(true);
+        item->setFont(font);
+        item->setBackground(QBrush(tint));
+      } else {
+        item->setData(Qt::FontRole, QVariant());
+        item->setData(Qt::BackgroundRole, QVariant());
+      }
     }
   }
+  refit_wrapped(table);  // bold text is wider
 }
 
 void highlight_items(QTreeWidget* tree, const QString& selected) {

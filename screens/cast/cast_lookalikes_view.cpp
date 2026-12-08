@@ -40,15 +40,21 @@ LookalikesView::LookalikesView(QWidget* parent) : ViewBase(parent) {
   map_layout->addWidget(map_, 1);
   map_layout->addWidget(map_note_);
   tabs_->addTab(map_page, QStringLiteral("Cast map"));
+  auto* matrix_page = new QWidget(tabs_);
+  auto* matrix_layout = new QVBoxLayout(matrix_page);
   matrix_ = new MatrixChart;
   matrix_->setAccessibleName(QStringLiteral("Similarity matrix"));
-  tabs_->addTab(scroll_page(matrix_, tabs_), QStringLiteral("Similarity matrix"));
+  key_ = new MatrixKey(matrix_page);
+  matrix_layout->addWidget(key_);  // outside the scroll area, so it is always on screen
+  matrix_layout->addWidget(scroll_page(matrix_, matrix_page), 1);
+  tabs_->addTab(matrix_page, QStringLiteral("Similarity matrix"));
   splitter_->addWidget(tabs_);
 
   QVBoxLayout* body = nullptr;
   auto* box = section(QStringLiteral("Closest pairs"), splitter_, &body);
-  pairs_ = make_table({"Character", "Looks like", "Score", "Share a", "Both have"},
+  pairs_ = make_table({"Character", "Looks like", "Score", "Connection", "Both have"},
                       QStringLiteral("Closest pairs"), box);
+  wrap_last_column(pairs_, 150);
   body->addWidget(pairs_, 1);
   pairs_note_ = muted_label(QString(), box);
   body->addWidget(pairs_note_);
@@ -56,7 +62,7 @@ LookalikesView::LookalikesView(QWidget* parent) : ViewBase(parent) {
 
   auto* layout = new QVBoxLayout(this);
   layout->addWidget(splitter_);
-  common::LayoutStore::bind_splitter("cast", "lookalikes", splitter_, {560, 440});
+  common::LayoutStore::bind_splitter("cast", "lookalikes", splitter_, {460, 540});
 
   for (Chart* chart : {static_cast<Chart*>(map_), static_cast<Chart*>(matrix_)}) {
     connect(chart, &Chart::character_picked, this, &ViewBase::character_picked);
@@ -65,7 +71,7 @@ LookalikesView::LookalikesView(QWidget* parent) : ViewBase(parent) {
   wire_selection(pairs_, this);
 }
 
-void LookalikesView::reset_layout() { splitter_->setSizes({560, 440}); }
+void LookalikesView::reset_layout() { splitter_->setSizes({460, 540}); }
 
 void LookalikesView::set_data(const Meta& meta, const View& view) {
   const QStringList order = meta.category_order();
@@ -106,6 +112,7 @@ void LookalikesView::set_data(const Meta& meta, const View& view) {
 
   matrix_->set_names(labels);
   matrix_->set_matrix(view.matrix_ids, view.matrix_labels, view.matrix, view.cluster_order);
+  key_->set_top(matrix_->top_score());
 
   pairs_->setRowCount(0);
   for (const LookPair& pair : view.closest) {
@@ -116,12 +123,14 @@ void LookalikesView::set_data(const Meta& meta, const View& view) {
     pairs_->setItem(row, 1, cell(pair.b_label, pair.b));
     pairs_->setItem(row, 2, cell(QStringLiteral("%1%2")
                                      .arg(pair.score, 0, 'f', 2)
-                                     .arg(pair.flagged ? QStringLiteral(" (flagged)")
+                                     .arg(pair.flagged ? QStringLiteral("\nflagged")
                                                        : QString()),
                                  pair.a));
-    pairs_->setItem(row, 3, cell(pair.contexts.join(QStringLiteral(", ")), pair.a));
+    pairs_->setItem(row, 3, cell(pair.contexts.join(QStringLiteral("\n")), pair.a));
     pairs_->setItem(row, 4, cell(shared, pair.a));
   }
+  note_empty(pairs_, QStringLiteral("No pair in this view can be compared."));
+  refit_wrapped(pairs_);
   pairs_note_->setText(
       QStringLiteral("%1 flagged: alike and sharing a place. %2 pair(s) not compared because too "
                      "much is undecided.")

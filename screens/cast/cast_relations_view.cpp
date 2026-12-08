@@ -1,6 +1,7 @@
 #include "dashboard/screens/cast/cast_relations_view.hpp"
 
 #include <QLabel>
+#include <QSet>
 #include <QSplitter>
 #include <QTableWidget>
 #include <QVBoxLayout>
@@ -82,23 +83,47 @@ void RelationsView::set_data(const Meta& meta, const View& view) {
     pairings_->setItem(row, 2, cell(gate, e.a));
     pairings_->setItem(row, 3, cell(notes.join(QStringLiteral(", ")), e.a));
   }
+  // The service only knows the cards inside the filter, so a "missing" target may be a
+  // card the filter left out. meta lists every card.
+  QMap<QString, CharacterRef> cards;
+  for (const CharacterRef& card : meta.characters) cards.insert(card.id, card);
+  QSet<QString> paired_outside;
   for (const Listing& missing : view.missing_targets) {
+    const auto card = cards.constFind(missing.to);
+    const bool outside = card != cards.constEnd();
+    if (outside) paired_outside.insert(missing.from);
     const int row = pairings_->rowCount();
     pairings_->insertRow(row);
     pairings_->setItem(row, 0, cell(labels.value(missing.from, missing.from), missing.from));
-    pairings_->setItem(row, 1, cell(missing.to, missing.from));
-    pairings_->setItem(row, 2, cell(missing.gate, missing.from));
-    pairings_->setItem(row, 3, cell(QStringLiteral("no card with this id"), missing.from));
+    pairings_->setItem(row, 1, cell(outside ? card->label : missing.to,
+                                    outside ? missing.to : missing.from));
+    pairings_->setItem(row, 2, cell(missing.gate.isEmpty() ? QStringLiteral("no gate")
+                                                           : missing.gate,
+                                    missing.from));
+    pairings_->setItem(
+        row, 3,
+        cell(outside ? QStringLiteral("outside this filter (%1)").arg(card->category)
+                     : QStringLiteral("no card with this id"),
+             missing.from));
   }
+  note_empty(pairings_, QStringLiteral("No pairing is listed on these cards."));
   graph_->set_names(labels);
   graph_->set_graph(std::move(nodes), std::move(edges));
 
   QStringList unpaired;
-  for (const QString& id : view.unpaired) unpaired << labels.value(id, id);
-  graph_note_->setText(unpaired.isEmpty()
-                           ? QStringLiteral("Everyone in view has a pairing.")
-                           : QStringLiteral("No pairing: %1")
-                                 .arg(unpaired.join(QStringLiteral(", "))));
+  for (const QString& id : view.unpaired) {
+    if (!paired_outside.contains(id)) unpaired << labels.value(id, id);
+  }
+  // Under a filter, a card that was left out may still name one of these.
+  const bool filtered = view.nodes.size() < meta.characters.size();
+  QString note = QStringLiteral("Everyone in view has a pairing.");
+  if (!unpaired.isEmpty()) {
+    note = (filtered ? QStringLiteral("No pairing on their own card: %1 (cards outside this "
+                                      "filter are not read here)")
+                     : QStringLiteral("No pairing: %1"))
+               .arg(unpaired.join(QStringLiteral(", ")));
+  }
+  graph_note_->setText(note);
 
   clashes_->setRowCount(0);
   for (const PaletteClash& clash : view.clashes) {
@@ -116,7 +141,10 @@ void RelationsView::set_data(const Meta& meta, const View& view) {
     clashes_->setItem(row, 3, main);
     clashes_->setItem(row, 4, cell(clash.where.join(QStringLiteral(", ")), clash.a));
   }
+  note_empty(clashes_, QStringLiteral("No palette clashes in this view."));
 }
+
+QString RelationsView::graph_note() const { return graph_note_->text(); }
 
 void RelationsView::set_selected(const QString& id) {
   graph_->set_selected(id);

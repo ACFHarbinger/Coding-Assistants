@@ -77,7 +77,7 @@ void test_profile() {
         profile.art->locks[1].state == "missing");
   CHECK(profile.issues.size() == 1 && profile.issues.front().code == "lock_missing");
   CHECK(profile.pairs.size() == 1 && profile.pairs.front().with == "birch");
-  CHECK(profile.undecided.contains("psych.wants"));
+  CHECK(profile.undecided_known && profile.undecided.contains("psych.wants"));
   CHECK(profile.rarity_bits.has_value());
 
   bool has_hair = false;
@@ -87,7 +87,9 @@ void test_profile() {
     has_art = has_art || path.startsWith("art") || path == "romance.pairs";
   }
   CHECK(has_hair && !has_art);
-  CHECK(parse_profile(data("profile_alder_storm")).id == "alder/storm");
+  const Profile storm = parse_profile(data("profile_alder_storm"));
+  CHECK(storm.id == "alder/storm");
+  CHECK(!storm.undecided_known);  // the service sends no list for a form
 }
 
 void test_health_and_composition() {
@@ -151,6 +153,8 @@ void test_requests_and_text() {
   CHECK(stub_body(traits, "boss").value("category").toString() == "boss");
 
   CHECK(field_label("stats.hair_colour") == "hair colour");
+  CHECK(is_colour_field("stats.hair_colour") && is_colour_field("stats.palette_main"));
+  CHECK(!is_colour_field("stats.build"));
   CHECK(field_label("art.status") == "art status");
   CHECK(value_text(QJsonValue()) == "TBD" && value_text(QJsonArray{}) == "none");
   CHECK(value_text(QJsonArray{"a", "b"}) == "a, b" && value_text(2) == "2");

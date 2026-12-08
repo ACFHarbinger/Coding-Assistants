@@ -3,9 +3,7 @@
 // process, and settings go to a temporary file.
 
 #include <QApplication>
-#include <QBuffer>
 #include <QClipboard>
-#include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QKeyEvent>
@@ -17,7 +15,7 @@
 #include <iostream>
 #include <vector>
 
-#include "cast_fixtures.hpp"
+#include "cast_fake_server.hpp"
 #include "dashboard/screens/cast/cast_characters_view.hpp"
 #include "dashboard/screens/cast/cast_charts.hpp"
 #include "dashboard/screens/cast/cast_designer_view.hpp"
@@ -34,102 +32,11 @@
 using namespace rp::dashboard::cast;
 using rp::dashboard::ApiCallback;
 using rp::dashboard::ApiRequest;
-using rp::dashboard::ApiResponse;
+using cast_test::FakeServer;
 using cast_test::fixture;
+using cast_test::g_failures;
 
 namespace {
-
-int g_failures = 0;
-
-void check(bool ok, const char* what, int line) {
-  if (ok) return;
-  std::cerr << "FAIL [line " << line << "]: " << what << "\n";
-  ++g_failures;
-}
-
-#define CHECK(cond) check((cond), #cond, __LINE__)
-
-ApiResponse reply(int status, const QByteArray& body) {
-  ApiResponse out;
-  out.status = status;
-  out.ok = status >= 200 && status < 300;
-  out.raw_body = body;
-  if (status == 0) out.transport_error = QStringLiteral("Connection refused");
-  return out;
-}
-
-struct FakeServer {
-  std::vector<ApiRequest> asked;
-  int fail_status = -1;  // >= 0: every request gets this answer instead
-  QByteArray fail_body;
-  QString unlisted;  // a card /cast/meta does not list yet
-
-  QByteArray png() const {
-    QImage image(40, 60, QImage::Format_RGB32);
-    image.fill(Qt::darkCyan);
-    QByteArray out;
-    QBuffer buffer(&out);
-    buffer.open(QIODevice::WriteOnly);
-    image.save(&buffer, "PNG");
-    return out;
-  }
-
-  static QByteArray meta_without(const QString& id) {
-    QJsonObject envelope = QJsonDocument::fromJson(fixture("meta")).object();
-    QJsonObject data = envelope.value("data").toObject();
-    QJsonArray kept;
-    for (const auto& c : data.value("characters").toArray()) {
-      if (c.toObject().value("id").toString() != id) kept.append(c);
-    }
-    data["characters"] = kept;
-    envelope["data"] = data;
-    return QJsonDocument(envelope).toJson();
-  }
-
-  void answer(const ApiRequest& request, const ApiCallback& done) {
-    asked.push_back(request);
-    if (fail_status >= 0) {
-      done(reply(fail_status, fail_body));
-      return;
-    }
-    const QString path = request.path;
-    const char* name = nullptr;
-    if (path == "/cast/meta") name = "meta";
-    else if (path == "/cast/view?category=all&forms=0") name = "view_all";
-    else if (path == "/cast/view?category=all&forms=1") name = "view_forms";
-    else if (path == "/cast/view?category=staff&forms=0") name = "view_staff";
-    else if (path == "/cast/profile?id=alder") name = "profile_alder";
-    else if (path == "/cast/profile?id=alder%2Fstorm") name = "profile_alder_storm";
-    else if (path == "/cast/health") name = "health";
-    else if (path == "/cast/composition") name = "composition";
-    else if (path == "/cast/whatif") name = "whatif";
-    else if (path == "/cast/suggest") name = "suggest";
-    else if (path == "/cast/stub") name = "stub";
-    else if (path == "/cast/html") name = "html";
-    if (name && path == "/cast/meta" && !unlisted.isEmpty()) {
-      done(reply(200, meta_without(unlisted)));
-    } else if (name) {
-      done(reply(200, fixture(name)));
-    } else if (path.startsWith("/cast/art?")) {
-      done(reply(200, png()));
-    } else {
-      done(reply(404, fixture("error_unknown")));
-    }
-  }
-
-  int count(const QString& path) const {
-    int n = 0;
-    for (const auto& r : asked) n += r.path == path ? 1 : 0;
-    return n;
-  }
-
-  QJsonObject last_body(const QString& path) const {
-    for (auto it = asked.rbegin(); it != asked.rend(); ++it) {
-      if (it->path == path) return QJsonDocument::fromJson(it->body).object();
-    }
-    return {};
-  }
-};
 
 void press(QWidget* widget, int key) {
   QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier);
@@ -305,9 +212,9 @@ void test_designer(CastWidget& cast, FakeServer& server) {
 
   designer->copy_stub();
   CHECK(server.last_body("/cast/stub").value("category").toString() == designer->stub_category());
-  CHECK(!server.last_body("/cast/stub").value("traits").toObject().isEmpty());
+  CHECK(server.last_body("/cast/stub").value("traits").toObject() == designer->traits());
   CHECK(QApplication::clipboard()->text().startsWith("---\nversion:"));
-  CHECK(designer->status().contains("copied"));
+  CHECK(designer->status().contains("picked trait(s) to the clipboard"));
 
   designer->use_suggestion();
   CHECK(designer->traits().value("stats.hair_colour").toString() == "silver");

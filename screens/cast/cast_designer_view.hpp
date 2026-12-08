@@ -1,7 +1,7 @@
 #pragma once
 
 // Sketch a new character: trait pickers, a live what-if, suggestions that can be
-// rerolled, a card stub for the clipboard and the HTML explorer.
+// rerolled, a card stub (of the pickers or of a suggestion) and the HTML explorer.
 
 #include <QJsonObject>
 #include <QJsonValue>
@@ -46,7 +46,8 @@ class DesignerView : public ViewBase {
   void flush_whatif();  // send a pending what-if now
   void request_suggestions();
   void reroll();
-  void copy_stub();  // of the chosen suggestion, else of the pickers
+  void copy_stub();             // of the pickers
+  void copy_suggestion_stub();  // of the chosen suggestion
   void use_suggestion();
 
   void show_whatif(const Sketch& sketch);
@@ -64,7 +65,8 @@ class DesignerView : public ViewBase {
  signals:
   void whatif_requested(const QJsonObject& traits);
   void suggest_requested(const QJsonObject& fixed, int count, int seed);
-  void stub_requested(const QJsonObject& traits, const QString& category);
+  // `what` names the source of the traits, for the message once the stub is copied.
+  void stub_requested(const QJsonObject& traits, const QString& category, const QString& what);
   void html_requested();
 
  private:
@@ -72,6 +74,7 @@ class DesignerView : public ViewBase {
   QWidget* build_results(QWidget* parent);
   void traits_changed();
   int chosen_suggestion() const;
+  void enable_suggestion_actions();
 
   Meta meta_;
   QSplitter* splitter_ = nullptr;
@@ -87,6 +90,7 @@ class DesignerView : public ViewBase {
   QSpinBox* seed_ = nullptr;
   QTreeWidget* suggestions_ = nullptr;
   QPushButton* use_ = nullptr;
+  QPushButton* copy_suggestion_ = nullptr;
   QLabel* suggest_note_ = nullptr;
   QLabel* status_ = nullptr;
   std::vector<Sketch> sketches_;

@@ -9,8 +9,61 @@ namespace {
 
 constexpr double kMinCell = 16;
 constexpr double kMaxCell = 34;
+constexpr double kNumberCell = 22;  // below this a score cannot be read
+constexpr int kMaxLabel = 220;
+constexpr double kRampFloor = 0.2;
+constexpr int kRampWidth = 90;
+
+// Dark or light text, whichever reads better on `fill`.
+QColor ink_on(const QColor& fill) {
+  const double luma = 0.299 * fill.red() + 0.587 * fill.green() + 0.114 * fill.blue();
+  return luma > 135 ? QColor("#191919") : QColor("#f5f5f5");
+}
 
 }  // namespace
+
+QColor matrix_color(const Colors& colors, double score, double top) {
+  const double share = top > 0 ? std::clamp(score / top, 0.0, 1.0) : 0.0;
+  return ramp_color(colors, kRampFloor + (1.0 - kRampFloor) * share);
+}
+
+MatrixKey::MatrixKey(QWidget* parent) : QWidget(parent) {
+  setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+  setAccessibleName(QStringLiteral("Similarity scale"));
+  setToolTip(QStringLiteral("Colour runs up to the highest score in this view. "
+                            "An outlined cell was not compared."));
+}
+
+void MatrixKey::set_top(double top) {
+  top_ = top;
+  setAccessibleDescription(text());
+  updateGeometry();
+  update();
+}
+
+QString MatrixKey::text() const {
+  return QStringLiteral("0.00 to %1 (highest here); outline: not compared").arg(top_, 0, 'f', 2);
+}
+
+QSize MatrixKey::sizeHint() const {
+  return {kRampWidth + fontMetrics().horizontalAdvance(text()) + 40,
+          std::max(14, fontMetrics().height() + 2)};
+}
+
+void MatrixKey::paintEvent(QPaintEvent*) {
+  const Colors colors = theme_colors(this);
+  QPainter painter(this);
+  const double h = height() - 4;
+  for (int x = 0; x < kRampWidth; ++x) {
+    painter.fillRect(QRectF(x, 2, 1, h), matrix_color(colors, x, kRampWidth - 1));
+  }
+  painter.setPen(QPen(colors.border, 1));
+  painter.setBrush(Qt::NoBrush);
+  painter.drawRect(QRectF(kRampWidth + 8, 2, h - 1, h - 1));
+  painter.setPen(colors.muted);
+  painter.drawText(QRectF(kRampWidth + h + 16, 0, width() - kRampWidth - h - 16, height()),
+                   Qt::AlignLeft | Qt::AlignVCenter, text());
+}
 
 MatrixChart::MatrixChart(QWidget* parent) : Chart(parent) {}
 
@@ -29,6 +82,7 @@ void MatrixChart::set_matrix(const QStringList& ids, const QStringList& labels,
   ids_.clear();
   labels_.clear();
   matrix_.clear();
+  top_ = 0.0;
   for (const int row : index) {
     ids_ << ids.at(row);
     labels_ << labels.value(row, ids.at(row));
@@ -38,6 +92,7 @@ void MatrixChart::set_matrix(const QStringList& ids, const QStringList& labels,
                          column < static_cast<int>(matrix[static_cast<size_t>(row)].size());
       cells.push_back(known ? matrix[static_cast<size_t>(row)][static_cast<size_t>(column)]
                             : std::nullopt);
+      if (row != column && cells.back()) top_ = std::max(top_, *cells.back());
     }
     matrix_.push_back(std::move(cells));
   }
@@ -47,11 +102,14 @@ void MatrixChart::set_matrix(const QStringList& ids, const QStringList& labels,
 }
 
 int MatrixChart::label_width() const {
+  QFont bold = font();
+  bold.setBold(true);  // the selected name is drawn bold
+  const QFontMetrics metrics(bold);
   int widest = 40;
   for (const QString& label : labels_) {
-    widest = std::max(widest, fontMetrics().horizontalAdvance(label) + 8);
+    widest = std::max(widest, metrics.horizontalAdvance(label) + 10);
   }
-  return std::min(widest, 140);
+  return std::min(widest, kMaxLabel);
 }
 
 QSize MatrixChart::minimumSizeHint() const {
@@ -158,11 +216,15 @@ void MatrixChart::paint_chart(QPainter& painter, const Colors& colors) {
         painter.drawRect(r.adjusted(0, 0, -1, -1));
         continue;
       }
-      painter.fillRect(r, ramp_color(colors, *score));
-      if (cell >= 28) {
-        const QColor fill = ramp_color(colors, *score);
-        painter.setPen(fill.lightness() > 140 ? QColor("#191919") : QColor("#f5f5f5"));
-        painter.drawText(r, Qt::AlignCenter, QString::number(qRound(*score * 100)));
+      const QColor fill = matrix_color(colors, *score, top_);
+      painter.fillRect(r, fill);
+      if (cell >= kNumberCell) {
+        QFont small = font();
+        small.setBold(false);
+        small.setPixelSize(std::clamp(static_cast<int>(cell * 0.38), 8, 12));
+        painter.setFont(small);
+        painter.setPen(ink_on(fill));
+        painter.drawText(r, Qt::AlignCenter, QString::number(*score, 'f', 2));
       }
     }
   }
