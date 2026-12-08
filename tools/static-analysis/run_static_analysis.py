@@ -50,7 +50,7 @@ EXCLUDED_UNITS = HERE / "excluded_units.txt"
 
 # Source folders whose diagnostics count. Anything else (Qt headers, system
 # headers, moc/uic output under dashboard/build*/) is dropped.
-SOURCE_DIRS = ("app", "core", "screens", "test", "testutil")
+SOURCE_DIRS = ("src", "test", "demo")
 
 # GCC-only flags that clang/libclang rejects. They are stripped from a filtered
 # copy of compile_commands.json written into the build dir; the build itself

@@ -1,0 +1,15 @@
+#pragma once
+
+// Screen registration entry point for the Editor screen (#230).
+
+#include <memory>
+
+#include "core/screen.h"
+
+class QWidget;
+
+namespace rp::dashboard::editor {
+
+std::unique_ptr<rp::dashboard::Screen> create_editor_screen(QWidget* parent = nullptr);
+
+}  // namespace rp::dashboard::editor

@@ -1,0 +1,15 @@
+#pragma once
+
+// Screen registration entry point for the Command Telemetry screen.
+
+#include <memory>
+
+#include "core/screen.h"
+
+class QWidget;
+
+namespace rp::dashboard::telemetry {
+
+std::unique_ptr<rp::dashboard::Screen> create_telemetry_screen(QWidget* parent = nullptr);
+
+}  // namespace rp::dashboard::telemetry

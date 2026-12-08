@@ -28,7 +28,7 @@ button->setIcon(QIcon(":/ui/feedback/checkbox_checked.svg"));
 ```
 
 The `review_qt` target compiles this file automatically via CMake `AUTORCC` (see
-`dashboard/screens/review/CMakeLists.txt`); any other dashboard target can add the same
+`dashboard/src/screens/CMakeLists.txt`); any other dashboard target can add the same
 `.qrc` to its sources the same way.
 
 ## Verify / regenerate

@@ -32,12 +32,18 @@ ctest --preset core-only
 
 ## Layout
 
-- `dashboard/core/screen.h` — shared `rp::dashboard::Screen` interface for all feature lanes (`#217`–`#219`).
-- `dashboard/core/` — Qt-free C++17 static library (`url_policy`, `auth`, `settings_store`, `server_config`, `nav_registry`).
-- `dashboard/core/api/` — Qt 6 `QNetworkAccessManager` loopback JSON/binary client matching `control/src/artlab/accounts.py`.
-- `dashboard/app/` — `MainWindow` (left nav, filter, themes, control health pill, persistent stacked screens), `ServerLauncher` (`python3 -m src.main serve` child process: start/stop/restart with the Server screen's launch options, attaches to a healthy server already on the port instead of launching a second, stopped on exit only if started by us), `LauncherServerControl` (adapter exposing the launcher to the Server screen), `PlaceholderScreen`, `main.cpp`.
-- `dashboard/screens/server/` — Server screen (lane 29): launch form (loopback host, port, `--cpu-job-cap`, `--session-kind`), attach detection, `/health` state, PID, uptime, live log tail, and the opt-in auto-start setting (`server.auto_start`, default off).
-- `dashboard/test/` — `dashboard_core_tests` (Qt-free ctest), `dashboard_gui_smoke` (`QT_QPA_PLATFORM=offscreen`), `dashboard_server_launcher_test` (start/attach/stop/crash-restart against a fake `src.main`; skips without python3).
+Sources are under `dashboard/src/` (includes are written from there: `core/…`, `net/…`, `ui/…`,
+`screens/…`), tests under `dashboard/test/`, demo programs under `dashboard/demo/`.
+
+- `dashboard/src/core/screen.h` — shared `rp::dashboard::Screen` interface for all feature lanes (`#217`–`#219`).
+- `dashboard/src/core/` — Qt-free C++17 static library (`url_policy`, `auth`, `settings_store`, `server_config`, `nav_registry`).
+- `dashboard/src/net/` — Qt 6 `QNetworkAccessManager` loopback JSON/binary client matching `control/src/artlab/accounts.py`.
+- `dashboard/src/app/` — `MainWindow` (left nav, filter, themes, control health pill, persistent stacked screens), `ServerLauncher` (`python3 -m src.main serve` child process: start/stop/restart with the Server screen's launch options, attaches to a healthy server already on the port instead of launching a second, stopped on exit only if started by us), `LauncherServerControl` (adapter exposing the launcher to the Server screen), `main.cpp`.
+- `dashboard/src/ui/` — widgets shared by screens: `frame/` (status strip, `LayoutStore`) and `data/` (query chips, query desk).
+- `dashboard/cmake/DashboardScreen.cmake` — the screen build helpers (`add_screen`, `add_screen_test`, `add_screen_demo`). `dashboard/src/screens/CMakeLists.txt` lists the screens; `dashboard/src/screens/{atlas,extract,research}/CMakeLists.txt` hold those three families.
+- `dashboard/src/screens/server/` — Server screen (lane 29): launch form (loopback host, port, `--cpu-job-cap`, `--session-kind`), attach detection, `/health` state, PID, uptime, live log tail, and the opt-in auto-start setting (`server.auto_start`, default off).
+- `dashboard/demo/` — demo programs for the Atlas views and the Extract player (`-DDASHBOARD_BUILD_DEMOS=OFF` leaves them out).
+- `dashboard/test/` — mirrors `src/` (`core/`, `app/`, `screens/<name>/`, plus `support/` for shared helpers): `dashboard_core_tests` (Qt-free ctest), `dashboard_gui_smoke` (`QT_QPA_PLATFORM=offscreen`), `dashboard_server_launcher_test` (start/attach/stop/crash-restart against a fake `src.main`; skips without python3).
 
 ## Server screen (lane 29)
 
