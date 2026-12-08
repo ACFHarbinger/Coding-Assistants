@@ -160,6 +160,12 @@ class ArtTests(unittest.TestCase):
         (self.repo / LOCK).with_name("alias.jpg").symlink_to(self.repo / LOCK)
         self.locks = [{"path": "game/art/concepts/fixture/alias.jpg"}]
         self.refused()
+        # registered under a link's name, locked under the file's own
+        alias = "game/art/concepts/fixture/alias.jpg"
+        _write_manifests(self.repo, {alias: "T2"})
+        self.locks = [{"path": LOCK}]
+        self.refused()
+        self.refused(safe="1")
         _write_manifests(self.repo)
         self.card_t2 = True
         self.refused()

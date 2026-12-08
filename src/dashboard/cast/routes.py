@@ -125,10 +125,11 @@ def art(query: dict[str, list[str]]) -> tuple[int, dict | bytes, str]:
         rows = portraits._manifest_rows(repo)
     except LoreIndexError as exc:
         return (*_failed("internal", f"tiers are not readable: {exc}"), _JSON)
-    # The file that holds the bytes decides; the path as written can only make it stricter.
+    # The file that holds the bytes decides, whatever name a manifest or a card gives it.
+    t2_files = {(repo / "game" / key.removeprefix("res://")).resolve()
+                for key, row in rows.items() if row.get("tier") == "T2" and key.startswith("res://")}
     tier = rows.get(portraits._res_path(target.relative_to(repo).as_posix()), {}).get("tier")
-    named = rows.get(portraits._res_path(declared), {}).get("tier")
-    if lock["t2"] or "T2" in (tier, named):
+    if lock["t2"] or target in t2_files:
         return (*_failed("not_found", "that lock is not served: T2"), _JSON)
     if _first(query, "safe") in ("1", "true") and tier != "T0":
         return 200, portraits.mask_png(), "image/png"
