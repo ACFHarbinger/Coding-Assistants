@@ -11,14 +11,18 @@
 #include <algorithm>
 
 #include "../jobs/json_lite.hpp"
+#ifdef RP_DASHBOARD_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
+#endif
 
 namespace rp::dashboard::hpo {
 namespace {
 
 QString cell(double value, int digits = 4) { return QString::number(value, 'f', digits); }
 
+#ifdef RP_DASHBOARD_HAS_API_CLIENT
 QString encoded(const QString& text) { return QString::fromUtf8(QUrl::toPercentEncoding(text)); }
+#endif
 
 }  // namespace
 
@@ -180,6 +184,7 @@ HpoWidget::HpoWidget(QWidget* parent) : QWidget(parent) {
   connect(refresh_, &QPushButton::clicked, this, [this] { reload(); });
   connect(sheet_, &QPushButton::clicked, this, [this] {
     if (!api_ || study_.name.empty()) return;
+#ifdef RP_DASHBOARD_HAS_API_CLIENT
     status_->setText("Building comparison sheet");
     const QString path = "/hpo/studies/" + encoded(QString::fromStdString(study_.name)) + "/sheet";
     api_->post_json(path, QJsonObject{{"top", 3}}, [this, path](const ApiResponse& response) {
@@ -196,10 +201,14 @@ HpoWidget::HpoWidget(QWidget* parent) : QWidget(parent) {
         status_->setText("Comparison sheet");
       });
     });
+#else
+    status_->setText("Control API is not linked in this build");
+#endif
   });
   connect(studies_, &QListWidget::currentTextChanged, this, [this](const QString& name) {
     if (name.isEmpty() || !api_) return;
     status_->setText("Loading " + name);
+#ifdef RP_DASHBOARD_HAS_API_CLIENT
     api_->get_json("/hpo/studies/" + encoded(name), [this](const ApiResponse& response) {
       if (!response.ok) {
         status_->setText(response.error.isEmpty() ? "Study request failed" : response.error);
@@ -207,12 +216,16 @@ HpoWidget::HpoWidget(QWidget* parent) : QWidget(parent) {
       }
       show_study(response.raw_body.toStdString());
     });
+#else
+    status_->setText("Control API is not linked in this build");
+#endif
   });
   connect(trials_, &QTableWidget::currentCellChanged, this, [this](int row, int, int, int) {
     if (row < 0 || !api_ || study_.name.empty()) return;
     auto* item = trials_->item(row, 0);
     if (!item) return;
     const int index = item->text().toInt();
+#ifdef RP_DASHBOARD_HAS_API_CLIENT
     api_->get_json("/hpo/studies/" + encoded(QString::fromStdString(study_.name)) + "/trials/" +
                        QString::number(index) + "/files",
                    [this, index](const ApiResponse& response) {
@@ -222,11 +235,16 @@ HpoWidget::HpoWidget(QWidget* parent) : QWidget(parent) {
                      }
                      show_files(index, response.raw_body.toStdString());
                    });
+#else
+    (void)index;
+    status_->setText("Control API is not linked in this build");
+#endif
   });
   connect(files_, &QListWidget::currentItemChanged, this, [this](QListWidgetItem* current, QListWidgetItem*) {
     if (!current || !api_ || study_.name.empty()) return;
     const int index = current->data(Qt::UserRole).toInt();
     const QString rel = current->data(Qt::UserRole + 1).toString();
+#ifdef RP_DASHBOARD_HAS_API_CLIENT
     api_->get_bytes("/hpo/studies/" + encoded(QString::fromStdString(study_.name)) + "/trials/" +
                         QString::number(index) + "/media?rel=" + encoded(rel),
                     [this](const ApiResponse& response) {
@@ -236,6 +254,11 @@ HpoWidget::HpoWidget(QWidget* parent) : QWidget(parent) {
                       }
                       show_image(response.raw_body);
                     });
+#else
+    (void)index;
+    (void)rel;
+    status_->setText("Control API is not linked in this build");
+#endif
   });
 }
 
@@ -250,6 +273,7 @@ void HpoWidget::reload() {
     return;
   }
   status_->setText("Loading studies");
+#ifdef RP_DASHBOARD_HAS_API_CLIENT
   api_->get_json("/hpo/studies", [this](const ApiResponse& response) {
     if (!response.ok) {
       status_->setText(response.error.isEmpty() ? "Could not list studies" : response.error);
@@ -257,6 +281,9 @@ void HpoWidget::reload() {
     }
     show_list(response.raw_body.toStdString());
   });
+#else
+  status_->setText("Control API is not linked in this build");
+#endif
 }
 
 void HpoWidget::show_list(const std::string& json) {
