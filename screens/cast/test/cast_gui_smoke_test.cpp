@@ -3,6 +3,7 @@
 // process, and settings go to a temporary file.
 
 #include <QApplication>
+#include <QLabel>
 #include <QClipboard>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -61,6 +62,10 @@ void test_loading_and_views(CastWidget& cast, FakeServer& server) {
   CHECK(server.count("/cast/health") == 1 && server.count("/cast/composition") == 1);
   CHECK(cast.status_strip()->state() == rp::dashboard::common::ScreenStatusStrip::State::Hidden);
   CHECK(cast.view() && cast.view()->n == 5);
+  // Nobody is selected yet, so the profile panel must not claim to be loading one.
+  for (const QLabel* label : cast.characters()->profile()->findChildren<QLabel*>()) {
+    CHECK(label->text() != "Loading the profile...");
+  }
   CHECK(cast.characters()->list()->rowCount() == 5);
   CHECK(cast.lookalikes()->map()->dots().size() == 5);
   CHECK(cast.lookalikes()->matrix()->ordered_ids().size() == 5);

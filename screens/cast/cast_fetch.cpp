@@ -57,7 +57,9 @@ void CastWidget::reload() {
   art_cache_.clear();
   profile_requested_.clear();
   // Drop the shown art at once: Safe Share may have changed since it was fetched.
-  characters_->profile()->show_message(QStringLiteral("Loading the profile..."));
+  if (!characters_->profile()->profile_id().isEmpty()) {  // otherwise keep its placeholder
+    characters_->profile()->show_message(QStringLiteral("Loading the profile..."));
+  }
   strip_->set_loading(QStringLiteral("Reading the character cards..."));
   request("GET", meta_path(), nullptr, [this, generation](const Reply& reply) {
     if (generation != load_generation_) return;
