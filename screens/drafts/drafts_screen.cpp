@@ -280,7 +280,6 @@ void DraftsWidget::post_json(const QString& path, const std::string& body,
   });
 }
 
-#if RP_DRAFTS_HAS_SCREEN_IFACE
 DraftsScreen::DraftsScreen(QWidget* parent) : widget_(new DraftsWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor DraftsScreen::descriptor() const {
@@ -296,6 +295,5 @@ void DraftsScreen::on_activated(const rp::dashboard::NavigationRequest& request)
   (void)request;
   widget_->reload();
 }
-#endif
 
 }  // namespace rp::dashboard::drafts

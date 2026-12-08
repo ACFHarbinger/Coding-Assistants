@@ -202,7 +202,6 @@ void DatasetWidget::render_stats() {
     fill_count_table(skip_table_, sorted_counts(stats_.skip_log_by_rule));
 }
 
-#if RP_DATASET_HAS_CORE_SCREEN
 DatasetScreen::DatasetScreen(QWidget* parent) : parent_(parent) {}
 
 rp::dashboard::ScreenDescriptor DatasetScreen::descriptor() const {
@@ -234,6 +233,5 @@ void DatasetScreen::on_activated(const rp::dashboard::NavigationRequest& /*reque
 }
 
 void DatasetScreen::on_deactivated() {}
-#endif
 
 }  // namespace rp::dashboard::dataset

@@ -1,8 +1,6 @@
 #include "atlas_map_widget.hpp"
 
-#if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
 #include "dashboard/core/api/api_client.hpp"
-#endif
 
 #include <QCheckBox>
 #include <QDir>
@@ -832,13 +830,11 @@ void AtlasMapWidget::set_model(AtlasMapModel model) {
   update();
 }
 
-#if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
 void AtlasMapWidget::set_api_client(rp::dashboard::ApiClient* api) {
   api_ = api;
   clear_portrait_cache();
   update();
 }
-#endif
 
 void AtlasMapWidget::set_portrait_fetcher(PortraitFetcher fetcher) {
   portrait_fetcher_ = std::move(fetcher);
@@ -1185,7 +1181,6 @@ void AtlasMapWidget::request_character_portrait(const std::string& char_id) {
   }
 
   // 2. Live control server via ApiClient::get_bytes (server enforces Rule 7 safe=1 masking!).
-#if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
   if (api_) {
     portrait_in_flight_.insert(key);
     api_->get_bytes(QString::fromStdString(url), [self, gen, key](const rp::dashboard::ApiResponse& resp) {
@@ -1201,7 +1196,6 @@ void AtlasMapWidget::request_character_portrait(const std::string& char_id) {
     });
     return;
   }
-#endif
 
   // 3. Offline local preview fallback (demo / standalone tests):
   //    Strict Rule 7 safety: NEVER decode raw bytes when safe_share_ && tier != T0!

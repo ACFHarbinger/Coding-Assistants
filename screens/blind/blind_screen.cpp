@@ -438,7 +438,6 @@ void BlindWidget::save(bool submit) {
 #endif
 }
 
-#if RP_DASHBOARD_BLIND_HAS_SCREEN_IFACE
 BlindScreen::BlindScreen(QWidget* parent) { widget_ = new BlindWidget(parent); }
 
 rp::dashboard::ScreenDescriptor BlindScreen::descriptor() const {
@@ -474,6 +473,5 @@ std::vector<rp::dashboard::ShortcutHint> BlindScreen::shortcuts() const {
       {"Enter", "Commit note edit on the current pair", "Blind A/B"},
   };
 }
-#endif
 
 }  // namespace rp::dashboard::blind

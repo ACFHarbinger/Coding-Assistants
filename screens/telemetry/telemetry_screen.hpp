@@ -19,12 +19,7 @@
 #include "telemetry_widgets.hpp"
 #include "../common/screen_status_strip.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DASHBOARD_TELEMETRY_HAS_SCREEN_IFACE 1
-#else
-#define RP_DASHBOARD_TELEMETRY_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard {
 class ApiClient;
@@ -159,7 +154,6 @@ class TelemetryWidget : public QWidget {
   std::string selected_trial_params_;  // last clicked trial, for the detail label/CSV export
 };
 
-#if RP_DASHBOARD_TELEMETRY_HAS_SCREEN_IFACE
 class TelemetryScreen : public rp::dashboard::Screen {
  public:
   explicit TelemetryScreen(QWidget* parent = nullptr);
@@ -172,6 +166,5 @@ class TelemetryScreen : public rp::dashboard::Screen {
   TelemetryWidget* widget_ = nullptr;
   rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::telemetry

@@ -12,12 +12,7 @@
 #include "bus_model.hpp"
 #include "../common/screen_status_strip.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DASHBOARD_BUS_HAS_SCREEN_IFACE 1
-#else
-#define RP_DASHBOARD_BUS_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard {
 class ApiClient;
@@ -57,7 +52,6 @@ class BusWidget : public QWidget {
   QTableWidget* claims_table_ = nullptr;
 };
 
-#if RP_DASHBOARD_BUS_HAS_SCREEN_IFACE
 class BusScreen : public rp::dashboard::Screen {
  public:
   explicit BusScreen(QWidget* parent = nullptr);
@@ -71,6 +65,5 @@ class BusScreen : public rp::dashboard::Screen {
   BusWidget* widget_ = nullptr;
   rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::bus

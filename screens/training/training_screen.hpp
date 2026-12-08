@@ -23,12 +23,7 @@
 #include "../common/screen_status_strip.hpp"
 #include "dashboard/core/api/api_link.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_TRAINING_HAS_SCREEN_IFACE 1
-#else
-#define RP_TRAINING_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard::training {
 
@@ -105,7 +100,6 @@ class TrainingWidget : public QWidget {
   QTimer* wb_poll_timer_ = nullptr;
 };
 
-#if RP_TRAINING_HAS_SCREEN_IFACE
 class TrainingScreen : public rp::dashboard::Screen {
  public:
   explicit TrainingScreen(QWidget* parent = nullptr);
@@ -118,6 +112,5 @@ class TrainingScreen : public rp::dashboard::Screen {
  private:
   TrainingWidget* widget_ = nullptr;
 };
-#endif
 
 }  // namespace rp::dashboard::training

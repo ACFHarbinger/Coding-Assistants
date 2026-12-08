@@ -21,12 +21,7 @@
 #include "server_core.hpp"
 #include "../common/screen_status_strip.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DASHBOARD_SERVER_HAS_SCREEN_IFACE 1
-#else
-#define RP_DASHBOARD_SERVER_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard {
 class ApiClient;
@@ -106,7 +101,6 @@ class ServerWidget : public QWidget {
   std::string rendered_log_last_;
 };
 
-#if RP_DASHBOARD_SERVER_HAS_SCREEN_IFACE
 class ServerScreen : public rp::dashboard::Screen {
  public:
   explicit ServerScreen(QWidget* parent, std::shared_ptr<ServerControl> control);
@@ -121,6 +115,5 @@ class ServerScreen : public rp::dashboard::Screen {
   ServerWidget* widget_ = nullptr;
   rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::server

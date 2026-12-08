@@ -1712,7 +1712,6 @@ void StitchWorkspaceWidget::refresh_blind_ab_ui() {
 // StitchWorkspaceScreen (rp::dashboard::Screen adapter)
 // ============================================================================
 
-#if RP_DASHBOARD_WS_HAS_CORE_SCREEN
 rp::dashboard::ScreenDescriptor StitchWorkspaceScreen::descriptor() const {
     return {"stitch-workspace", "Stitch Workspace", "Dataset & Models",
             "ASP Match Graph, Adjustments, Hybrid HITL, Animation Clusters, and Blind A/B"};
@@ -1753,6 +1752,5 @@ void StitchWorkspaceScreen::on_activated(const rp::dashboard::NavigationRequest&
 }
 
 void StitchWorkspaceScreen::on_deactivated() {}
-#endif
 
 }  // namespace rp::dashboard::stitch

@@ -796,7 +796,6 @@ void SearchWidget::post_json(const QString& path, const std::string& body,
   });
 }
 
-#if RP_SEARCH_HAS_SCREEN_IFACE
 SearchScreen::SearchScreen(QWidget* parent) : widget_(new SearchWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor SearchScreen::descriptor() const {
@@ -816,6 +815,5 @@ void SearchScreen::on_activated(const rp::dashboard::NavigationRequest& request)
 void SearchScreen::on_layout_reset() {
   if (widget_) widget_->reset_layout_state();
 }
-#endif
 
 }  // namespace rp::dashboard::search

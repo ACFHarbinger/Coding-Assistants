@@ -17,12 +17,7 @@
 #include "../common/screen_status_strip.hpp"
 #include "dashboard/core/api/api_link.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_PROVENANCE_HAS_SCREEN_IFACE 1
-#else
-#define RP_PROVENANCE_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard::provenance {
 
@@ -61,7 +56,6 @@ class ProvenanceWidget : public QWidget {
   QTableWidget* table_ = nullptr;
 };
 
-#if RP_PROVENANCE_HAS_SCREEN_IFACE
 class ProvenanceScreen : public rp::dashboard::Screen {
  public:
   explicit ProvenanceScreen(QWidget* parent = nullptr);
@@ -74,6 +68,5 @@ class ProvenanceScreen : public rp::dashboard::Screen {
  private:
   ProvenanceWidget* widget_ = nullptr;
 };
-#endif
 
 }  // namespace rp::dashboard::provenance

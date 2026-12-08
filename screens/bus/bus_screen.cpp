@@ -135,7 +135,6 @@ void BusWidget::render() {
   }
 }
 
-#if RP_DASHBOARD_BUS_HAS_SCREEN_IFACE
 BusScreen::BusScreen(QWidget* parent) { widget_ = new BusWidget(parent); }
 
 rp::dashboard::ScreenDescriptor BusScreen::descriptor() const {
@@ -149,6 +148,5 @@ void BusScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 }
 
 void BusScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
-#endif
 
 }  // namespace rp::dashboard::bus

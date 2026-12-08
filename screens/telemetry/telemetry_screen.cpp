@@ -814,7 +814,6 @@ void TelemetryWidget::export_png_dialog() {
   if (!path.isEmpty()) export_png(path);
 }
 
-#if RP_DASHBOARD_TELEMETRY_HAS_SCREEN_IFACE
 TelemetryScreen::TelemetryScreen(QWidget* parent) { widget_ = new TelemetryWidget(parent); }
 
 rp::dashboard::ScreenDescriptor TelemetryScreen::descriptor() const {
@@ -829,6 +828,5 @@ void TelemetryScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 }
 
 void TelemetryScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
-#endif
 
 }  // namespace rp::dashboard::telemetry

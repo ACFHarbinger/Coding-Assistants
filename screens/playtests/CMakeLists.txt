@@ -60,7 +60,6 @@ if(Qt6_FOUND AND TARGET dashboard_api)
   endif()
   if(TARGET dashboard_api)
     target_link_libraries(playtests_qt PUBLIC dashboard_api)
-    target_compile_definitions(playtests_qt PUBLIC RP_DASHBOARD_HAS_API_CLIENT=1)
   endif()
   target_compile_options(playtests_qt PRIVATE -Wall -Wextra -Wpedantic)
 

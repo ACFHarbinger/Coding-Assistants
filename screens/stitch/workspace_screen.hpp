@@ -13,12 +13,7 @@
 #include <string>
 #include <vector>
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DASHBOARD_WS_HAS_CORE_SCREEN 1
-#else
-#define RP_DASHBOARD_WS_HAS_CORE_SCREEN 0
-#endif
 
 #include "dashboard/core/api/api_link.hpp"
 
@@ -291,7 +286,6 @@ class StitchWorkspaceWidget : public QWidget {
     QLabel* ab_result_label_{nullptr};
 };
 
-#if RP_DASHBOARD_WS_HAS_CORE_SCREEN
 class StitchWorkspaceScreen : public rp::dashboard::Screen {
   public:
     rp::dashboard::ScreenDescriptor descriptor() const override;
@@ -304,6 +298,5 @@ class StitchWorkspaceScreen : public rp::dashboard::Screen {
     StitchWorkspaceWidget* widget_{nullptr};
     rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::stitch

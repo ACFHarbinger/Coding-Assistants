@@ -13,12 +13,7 @@
 #include "../common/screen_status_strip.hpp"
 #include "dashboard/core/api/api_link.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_PRESETS_HAS_SCREEN_IFACE 1
-#else
-#define RP_PRESETS_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard::presets {
 
@@ -56,7 +51,6 @@ class PresetsWidget : public QWidget {
   int in_flight_ = 0;
 };
 
-#if RP_PRESETS_HAS_SCREEN_IFACE
 class PresetsScreen : public rp::dashboard::Screen {
  public:
   explicit PresetsScreen(QWidget* parent = nullptr);
@@ -69,6 +63,5 @@ class PresetsScreen : public rp::dashboard::Screen {
  private:
   PresetsWidget* widget_ = nullptr;
 };
-#endif
 
 }  // namespace rp::dashboard::presets

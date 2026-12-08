@@ -315,7 +315,6 @@ void ServerWidget::render_log() {
   log_view_->verticalScrollBar()->setValue(log_view_->verticalScrollBar()->maximum());
 }
 
-#if RP_DASHBOARD_SERVER_HAS_SCREEN_IFACE
 ServerScreen::ServerScreen(QWidget* parent, std::shared_ptr<ServerControl> control) {
   widget_ = new ServerWidget(parent);
   widget_->set_control(std::move(control));
@@ -349,6 +348,5 @@ std::vector<rp::dashboard::ScreenCommand> ServerScreen::commands() {
                  [w = widget_]() { w->restart_button()->click(); }});
   return out;
 }
-#endif
 
 }  // namespace rp::dashboard::server

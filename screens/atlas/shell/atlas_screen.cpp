@@ -411,9 +411,7 @@ void AtlasWidget::set_api_client(rp::dashboard::ApiClient* api) {
   if (changes_panel_) changes_panel_->set_api_client(api_);
   if (decisions_panel_) decisions_panel_->set_api_client(api_);
   if (active_commit_diff_dialog_) active_commit_diff_dialog_->set_api_client(api_);
-#if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
   if (map_widget_) map_widget_->set_api_client(api_);  // U4 pin portraits via /lore/portrait
-#endif
 #ifdef RP_ATLAS_HAS_GRAPH_3D
   if (auto* w = graph_3d_window()) w->set_api_client(api_);
 #endif

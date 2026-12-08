@@ -14,12 +14,7 @@
 #include "bench_review_model.hpp"
 #include "../common/screen_status_strip.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DASHBOARD_BENCH_REVIEW_HAS_SCREEN_IFACE 1
-#else
-#define RP_DASHBOARD_BENCH_REVIEW_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard {
 class ApiClient;
@@ -78,7 +73,6 @@ class BenchReviewWidget : public QWidget {
   QLabel* sheet_view_ = nullptr;
 };
 
-#if RP_DASHBOARD_BENCH_REVIEW_HAS_SCREEN_IFACE
 class BenchReviewScreen : public rp::dashboard::Screen {
  public:
   explicit BenchReviewScreen(QWidget* parent = nullptr);
@@ -91,6 +85,5 @@ class BenchReviewScreen : public rp::dashboard::Screen {
  private:
   BenchReviewWidget* widget_ = nullptr;
 };
-#endif
 
 }  // namespace rp::dashboard::bench_review

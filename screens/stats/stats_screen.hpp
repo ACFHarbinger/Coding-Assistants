@@ -17,12 +17,7 @@
 #include "stats_model.hpp"
 #include "../common/screen_status_strip.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DASHBOARD_STATS_HAS_SCREEN_IFACE 1
-#else
-#define RP_DASHBOARD_STATS_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard {
 class ApiClient;
@@ -62,7 +57,6 @@ class StatsWidget : public QWidget {
   int in_flight_ = 0;
 };
 
-#if RP_DASHBOARD_STATS_HAS_SCREEN_IFACE
 class StatsScreen : public rp::dashboard::Screen {
  public:
   explicit StatsScreen(QWidget* parent = nullptr);
@@ -76,6 +70,5 @@ class StatsScreen : public rp::dashboard::Screen {
   StatsWidget* widget_ = nullptr;
   rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::stats

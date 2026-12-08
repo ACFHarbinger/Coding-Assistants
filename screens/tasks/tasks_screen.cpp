@@ -34,7 +34,6 @@ namespace rp::dashboard::tasks {
 
 namespace {
 
-#if RP_TASKS_HAS_SCREEN_IFACE
 rp::dashboard::NavigationRequest parse_local_nav_uri(const std::string& raw) {
   rp::dashboard::NavigationRequest req;
   std::string s = raw;
@@ -63,7 +62,6 @@ rp::dashboard::NavigationRequest parse_local_nav_uri(const std::string& raw) {
   }
   return req;
 }
-#endif
 
 // Embedded images: a markdown line that is only ``![label](path)`` renders as an image card
 // instead of inside the note text. Double-click opens it full screen; double-click or Esc closes.
@@ -1157,7 +1155,6 @@ void TasksWidget::set_filters_and_sort(const QString& status, bool unread_only,
   if (int idx = sort_combo_->findData(sort_order); idx >= 0) sort_combo_->setCurrentIndex(idx);
 }
 
-#if RP_TASKS_HAS_SCREEN_IFACE
 TasksScreen::TasksScreen(QWidget* parent) : widget_(new TasksWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor TasksScreen::descriptor() const {
@@ -1198,6 +1195,5 @@ std::vector<rp::dashboard::ScreenCommand> TasksScreen::commands() {
 void TasksScreen::on_layout_reset() {
   if (widget_) widget_->reset_layout_state();
 }
-#endif
 
 }  // namespace rp::dashboard::tasks

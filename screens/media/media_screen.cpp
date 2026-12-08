@@ -653,7 +653,6 @@ void MediaWidget::on_send_to_inspect() {
     emit open_in_inspect_requested(ref, QString::fromStdString(f->worktree));
 }
 
-#if RP_MEDIA_HAS_CORE_SCREEN
 MediaScreen::MediaScreen(QWidget* parent) : parent_(parent) {}
 
 rp::dashboard::ScreenDescriptor MediaScreen::descriptor() const {
@@ -709,6 +708,5 @@ void MediaScreen::on_layout_reset() {
 std::vector<rp::dashboard::ShortcutHint> MediaScreen::shortcuts() const {
     return {{"F5", "Refresh the current media folder", "Media"}};
 }
-#endif
 
 }  // namespace rp::dashboard::media

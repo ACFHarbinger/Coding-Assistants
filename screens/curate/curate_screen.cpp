@@ -678,7 +678,6 @@ void CurateWidget::on_export_dataset() {
                   });
 }
 
-#if RP_CURATE_HAS_CORE_SCREEN
 CurateScreen::CurateScreen(QWidget* parent) : parent_(parent) {}
 
 rp::dashboard::ScreenDescriptor CurateScreen::descriptor() const {
@@ -710,6 +709,5 @@ void CurateScreen::on_activated(const rp::dashboard::NavigationRequest& /*reques
 }
 
 void CurateScreen::on_deactivated() {}
-#endif
 
 }  // namespace rp::dashboard::curate

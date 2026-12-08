@@ -425,7 +425,6 @@ void BenchReviewWidget::request_sheet(const QString& file) {
 #endif
 }
 
-#if RP_DASHBOARD_BENCH_REVIEW_HAS_SCREEN_IFACE
 BenchReviewScreen::BenchReviewScreen(QWidget* parent) { widget_ = new BenchReviewWidget(parent); }
 
 rp::dashboard::ScreenDescriptor BenchReviewScreen::descriptor() const {
@@ -438,6 +437,5 @@ void BenchReviewScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 }
 
 void BenchReviewScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
-#endif
 
 }  // namespace rp::dashboard::bench_review

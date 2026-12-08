@@ -909,7 +909,6 @@ void InspectWidget::on_submit_verdict(const QString& verdict) {
     set_status("Verdict ready (" + verdict + ") — connect control API to save.");
 }
 
-#if RP_INSPECT_HAS_CORE_SCREEN
 InspectScreen::InspectScreen(QWidget* parent) : parent_(parent) {}
 
 rp::dashboard::ScreenDescriptor InspectScreen::descriptor() const {
@@ -959,6 +958,5 @@ void InspectScreen::on_activated(const rp::dashboard::NavigationRequest& request
 void InspectScreen::on_deactivated() {
     if (widget_) widget_->pause_for_deactivation();
 }
-#endif
 
 }  // namespace rp::dashboard::inspect

@@ -11,12 +11,7 @@
 
 #include "hpo_model.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_HPO_HAS_SCREEN_IFACE 1
-#else
-#define RP_HPO_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard {
 class ApiClient;
@@ -75,7 +70,6 @@ class HpoWidget : public QWidget {
   QPushButton* sheet_ = nullptr;
 };
 
-#if RP_HPO_HAS_SCREEN_IFACE
 class HpoScreen : public rp::dashboard::Screen {
  public:
   explicit HpoScreen(QWidget* parent = nullptr);
@@ -87,6 +81,5 @@ class HpoScreen : public rp::dashboard::Screen {
  private:
   HpoWidget* widget_ = nullptr;
 };
-#endif
 
 }  // namespace rp::dashboard::hpo

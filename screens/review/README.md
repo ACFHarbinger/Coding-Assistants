@@ -26,8 +26,7 @@ same JSON routes the web screen used; nothing new was needed server-side.
   thumbs from `/media/file` / `/gallery/image`, viewer with zoom + verdict form,
   `#224` MetaPanel tag editor, embedded clip playback with blind compare,
   keyboard flow ←/→/Esc/`f`/`+`/`-`/`0`), plus `ReviewScreen`, an
-  `rp::dashboard::Screen` adapter compiled only when `dashboard/core/screen.h` (`#216`) is
-  present — same `__has_include` pattern as `#218`.
+  `rp::dashboard::Screen` adapter (`dashboard/core/screen.h`, `#216`).
 - `meta/meta_model.{hpp,cpp}` — Qt-free MetaPanel core (`#224`): field model,
   manual-vs-auto overrides, chip editing, draft round-trip, `/media/meta*`
   builders and response parsing. Unit-tested in `test/meta_core_test.cpp`.

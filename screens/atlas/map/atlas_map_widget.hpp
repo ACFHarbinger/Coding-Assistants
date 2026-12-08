@@ -42,11 +42,9 @@ class QTimer;
 class QToolButton;
 class QVariantAnimation;
 
-#if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
 namespace rp::dashboard {
 class ApiClient;
 }
-#endif
 
 namespace rp::dashboard::atlas {
 
@@ -75,9 +73,7 @@ class AtlasMapWidget : public QWidget {
   const AtlasMapModel& model() const { return model_; }
 
   // Asset roots & U1 portrait transport (U3 shell plugs in ApiClient + roots on attach).
-#if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
   void set_api_client(rp::dashboard::ApiClient* api);
-#endif
   void set_portrait_fetcher(PortraitFetcher fetcher);
   void set_repo_root(const QString& repo_root);
   void set_data_root(const QString& data_root);
@@ -341,9 +337,7 @@ class AtlasMapWidget : public QWidget {
   QRect hover_card_rect_;
 
   // U4 / U8b state: Safe Share, Region Art, Deep-Zoom Buildings, Portraits & Animations
-#if defined(RP_ATLAS_MAP_HAS_API_CLIENT) && RP_ATLAS_MAP_HAS_API_CLIENT
   rp::dashboard::ApiClient* api_ = nullptr;
-#endif
   PortraitFetcher portrait_fetcher_;
   QString repo_root_;
   QString data_root_;

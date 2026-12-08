@@ -18,12 +18,7 @@
 #include "../common/screen_status_strip.hpp"
 #include "dashboard/core/api/api_link.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_OVERVIEW_HAS_SCREEN_IFACE 1
-#else
-#define RP_OVERVIEW_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard::overview {
 
@@ -90,7 +85,6 @@ class OverviewWidget : public QWidget {
   QProgressBar* bar_rejected_ = nullptr;
 };
 
-#if RP_OVERVIEW_HAS_SCREEN_IFACE
 class OverviewScreen : public rp::dashboard::Screen {
  public:
   explicit OverviewScreen(QWidget* parent = nullptr);
@@ -104,6 +98,5 @@ class OverviewScreen : public rp::dashboard::Screen {
  private:
   OverviewWidget* widget_ = nullptr;
 };
-#endif
 
 }  // namespace rp::dashboard::overview

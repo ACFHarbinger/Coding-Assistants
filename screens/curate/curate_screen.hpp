@@ -9,12 +9,7 @@
 #include <string>
 #include <vector>
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_CURATE_HAS_CORE_SCREEN 1
-#else
-#define RP_CURATE_HAS_CORE_SCREEN 0
-#endif
 
 #include "dashboard/core/api/api_link.hpp"
 
@@ -125,7 +120,6 @@ class CurateWidget : public QWidget {
     QLabel* catalog_status_label_{nullptr};
 };
 
-#if RP_CURATE_HAS_CORE_SCREEN
 class CurateScreen : public rp::dashboard::Screen {
   public:
     explicit CurateScreen(QWidget* parent = nullptr);
@@ -143,6 +137,5 @@ class CurateScreen : public rp::dashboard::Screen {
     CurateWidget* widget_{nullptr};
     rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::curate

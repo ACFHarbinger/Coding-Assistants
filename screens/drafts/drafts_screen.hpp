@@ -20,12 +20,7 @@
 #include "../common/screen_status_strip.hpp"
 #include "dashboard/core/api/api_link.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DRAFTS_HAS_SCREEN_IFACE 1
-#else
-#define RP_DRAFTS_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard::drafts {
 
@@ -80,7 +75,6 @@ class DraftsWidget : public QWidget {
   QLabel* status_label_ = nullptr;
 };
 
-#if RP_DRAFTS_HAS_SCREEN_IFACE
 class DraftsScreen : public rp::dashboard::Screen {
  public:
   explicit DraftsScreen(QWidget* parent = nullptr);
@@ -93,6 +87,5 @@ class DraftsScreen : public rp::dashboard::Screen {
  private:
   DraftsWidget* widget_ = nullptr;
 };
-#endif
 
 }  // namespace rp::dashboard::drafts

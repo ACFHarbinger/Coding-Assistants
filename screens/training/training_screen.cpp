@@ -461,7 +461,6 @@ void TrainingWidget::stop_selected_workbench_run() {
   });
 }
 
-#if RP_TRAINING_HAS_SCREEN_IFACE
 TrainingScreen::TrainingScreen(QWidget* parent) : widget_(new TrainingWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor TrainingScreen::descriptor() const {
@@ -477,6 +476,5 @@ void TrainingScreen::on_activated(const rp::dashboard::NavigationRequest& reques
   (void)request;
   widget_->reload();
 }
-#endif
 
 }  // namespace rp::dashboard::training

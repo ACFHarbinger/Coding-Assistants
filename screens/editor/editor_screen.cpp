@@ -280,7 +280,6 @@ void EditorWidget::undo() {
 #endif
 }
 
-#if RP_DASHBOARD_EDITOR_HAS_SCREEN_IFACE
 EditorScreen::EditorScreen(QWidget* parent) { widget_ = new EditorWidget(parent); }
 
 rp::dashboard::ScreenDescriptor EditorScreen::descriptor() const {
@@ -294,6 +293,5 @@ void EditorScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 }
 
 void EditorScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload_lists(); }
-#endif
 
 }  // namespace rp::dashboard::editor

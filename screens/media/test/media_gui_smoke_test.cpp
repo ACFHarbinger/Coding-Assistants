@@ -104,13 +104,11 @@ int main(int argc, char** argv) {
     }
     assert(refresh_tip);
 
-#if RP_MEDIA_HAS_CORE_SCREEN
     MediaScreen screen;
     bool hinted = false;
     for (const auto& hint : screen.shortcuts()) {
         if (hint.keys == "F5") hinted = true;
     }
     assert(hinted);
-#endif
     return 0;
 }

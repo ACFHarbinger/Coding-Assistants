@@ -140,7 +140,6 @@ void ProvenanceWidget::get_json(const QString& path, std::function<void(const QB
   });
 }
 
-#if RP_PROVENANCE_HAS_SCREEN_IFACE
 ProvenanceScreen::ProvenanceScreen(QWidget* parent) : widget_(new ProvenanceWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor ProvenanceScreen::descriptor() const {
@@ -156,6 +155,5 @@ void ProvenanceScreen::on_activated(const rp::dashboard::NavigationRequest& requ
   (void)request;
   widget_->reload(widget_->limit());
 }
-#endif
 
 }  // namespace rp::dashboard::provenance

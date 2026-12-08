@@ -21,12 +21,7 @@
 #include "../common/screen_status_strip.hpp"
 #include "dashboard/core/api/api_link.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_LIBRARY_HAS_SCREEN_IFACE 1
-#else
-#define RP_LIBRARY_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard::library {
 
@@ -96,7 +91,6 @@ class LibraryWidget : public QWidget {
   QTableWidget* ledger_table_ = nullptr;
 };
 
-#if RP_LIBRARY_HAS_SCREEN_IFACE
 class LibraryScreen : public rp::dashboard::Screen {
  public:
   explicit LibraryScreen(QWidget* parent = nullptr);
@@ -111,6 +105,5 @@ class LibraryScreen : public rp::dashboard::Screen {
  private:
   LibraryWidget* widget_ = nullptr;
 };
-#endif
 
 }  // namespace rp::dashboard::library

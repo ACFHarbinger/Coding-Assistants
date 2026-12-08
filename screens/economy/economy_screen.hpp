@@ -14,12 +14,7 @@
 #include "economy_model.hpp"
 #include "../common/screen_status_strip.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DASHBOARD_ECONOMY_HAS_SCREEN_IFACE 1
-#else
-#define RP_DASHBOARD_ECONOMY_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard {
 class ApiClient;
@@ -60,7 +55,6 @@ class EconomyWidget : public QWidget {
   QLabel* form_message_ = nullptr;
 };
 
-#if RP_DASHBOARD_ECONOMY_HAS_SCREEN_IFACE
 class EconomyScreen : public rp::dashboard::Screen {
  public:
   explicit EconomyScreen(QWidget* parent = nullptr);
@@ -74,6 +68,5 @@ class EconomyScreen : public rp::dashboard::Screen {
   EconomyWidget* widget_ = nullptr;
   rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::economy

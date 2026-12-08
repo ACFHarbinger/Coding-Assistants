@@ -122,7 +122,6 @@ void apply_actionable_card_style(QPushButton* card,
   card->update();
 }
 
-#if RP_OVERVIEW_HAS_SCREEN_IFACE
 rp::dashboard::NavigationRequest parse_local_nav_uri(const std::string& raw) {
   rp::dashboard::NavigationRequest req;
   std::string s = raw;
@@ -148,7 +147,6 @@ rp::dashboard::NavigationRequest parse_local_nav_uri(const std::string& raw) {
   }
   return req;
 }
-#endif
 
 QString tone_color(BadgeTone tone) {
   switch (tone) {
@@ -478,7 +476,6 @@ bool OverviewWidget::is_ready_card_emphasized() const {
   return ready_card_ && ready_card_->property("actionableActive").toBool();
 }
 
-#if RP_OVERVIEW_HAS_SCREEN_IFACE
 OverviewScreen::OverviewScreen(QWidget* parent) : widget_(new OverviewWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor OverviewScreen::descriptor() const {
@@ -508,6 +505,5 @@ std::vector<rp::dashboard::ScreenCommand> OverviewScreen::commands() {
        [this]() { if (widget_) widget_->jump_to("#/jobs"); }},
   };
 }
-#endif
 
 }  // namespace rp::dashboard::overview

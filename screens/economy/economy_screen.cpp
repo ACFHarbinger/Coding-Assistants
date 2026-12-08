@@ -141,7 +141,6 @@ void EconomyWidget::render() {
   }
 }
 
-#if RP_DASHBOARD_ECONOMY_HAS_SCREEN_IFACE
 EconomyScreen::EconomyScreen(QWidget* parent) { widget_ = new EconomyWidget(parent); }
 
 rp::dashboard::ScreenDescriptor EconomyScreen::descriptor() const {
@@ -155,6 +154,5 @@ void EconomyScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 }
 
 void EconomyScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
-#endif
 
 }  // namespace rp::dashboard::economy

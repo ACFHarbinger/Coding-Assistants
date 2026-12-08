@@ -11,12 +11,7 @@
 #include <string>
 #include <vector>
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DASHBOARD_HAS_CORE_SCREEN 1
-#else
-#define RP_DASHBOARD_HAS_CORE_SCREEN 0
-#endif
 
 #include "dashboard/core/api/api_link.hpp"
 
@@ -131,7 +126,6 @@ class StitchWidget : public QWidget {
     QPushButton* copy_out_btn_{nullptr};
 };
 
-#if RP_DASHBOARD_HAS_CORE_SCREEN
 class StitchScreen : public rp::dashboard::Screen {
   public:
     rp::dashboard::ScreenDescriptor descriptor() const override;
@@ -145,6 +139,5 @@ class StitchScreen : public rp::dashboard::Screen {
     StitchWidget* widget_{nullptr};
     rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::stitch

@@ -20,12 +20,7 @@
 #include "../common/screen_status_strip.hpp"
 #include "dashboard/core/api/api_link.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_SEARCH_HAS_SCREEN_IFACE 1
-#else
-#define RP_SEARCH_HAS_SCREEN_IFACE 0
-#endif
 
 class QScrollArea;
 class QSettings;
@@ -126,7 +121,6 @@ class SearchWidget : public QWidget {
   Qt::SortOrder sort_order_ = Qt::AscendingOrder;
 };
 
-#if RP_SEARCH_HAS_SCREEN_IFACE
 class SearchScreen : public rp::dashboard::Screen {
  public:
   explicit SearchScreen(QWidget* parent = nullptr);
@@ -140,6 +134,5 @@ class SearchScreen : public rp::dashboard::Screen {
  private:
   SearchWidget* widget_ = nullptr;
 };
-#endif
 
 }  // namespace rp::dashboard::search

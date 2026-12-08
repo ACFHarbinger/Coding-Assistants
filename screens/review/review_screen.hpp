@@ -1,7 +1,6 @@
 // Qt 6 Widgets layer for the native dashboard Review screen (#219).
 // ReviewWidget is the drop-in widget (works standalone and under the #216 shell);
-// ReviewScreen adapts it to rp::dashboard::Screen when dashboard/core/screen.h is present
-// (same __has_include pattern as #218). Decision logic lives in review_model
+// ReviewScreen adapts it to rp::dashboard::Screen. Decision logic lives in review_model
 // (Qt-free); this file only fetches, renders and posts.
 #pragma once
 
@@ -32,12 +31,7 @@ class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DASHBOARD_HAS_CORE_SCREEN 1
-#else
-#define RP_DASHBOARD_HAS_CORE_SCREEN 0
-#endif
 
 namespace rp::dashboard::review {
 
@@ -256,7 +250,6 @@ class ReviewWidget : public QWidget {
   SyncedClipGroup sync_group_;
 };
 
-#if RP_DASHBOARD_HAS_CORE_SCREEN
 class ReviewScreen : public rp::dashboard::Screen {
  public:
   ReviewScreen();
@@ -270,6 +263,5 @@ class ReviewScreen : public rp::dashboard::Screen {
  private:
   ReviewWidget widget_;
 };
-#endif
 
 }  // namespace rp::dashboard::review

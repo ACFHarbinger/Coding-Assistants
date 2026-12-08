@@ -1819,7 +1819,6 @@ void ReviewWidget::keyPressEvent(QKeyEvent* event) {
   }
 }
 
-#if RP_DASHBOARD_HAS_CORE_SCREEN
 ReviewScreen::ReviewScreen() = default;
 
 rp::dashboard::ScreenDescriptor ReviewScreen::descriptor() const {
@@ -1884,6 +1883,5 @@ std::vector<rp::dashboard::ShortcutHint> ReviewScreen::shortcuts() const {
       {"F5", "Reload the current review set", "Viewer"},
   };
 }
-#endif
 
 }  // namespace rp::dashboard::review

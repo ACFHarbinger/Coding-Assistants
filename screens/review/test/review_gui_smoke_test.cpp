@@ -212,7 +212,6 @@ int main(int argc, char** argv) {
   QApplication::sendEvent(&widget, &esc_done);
   assert(widget.open_key().empty());
 
-#if RP_DASHBOARD_HAS_CORE_SCREEN
   // Shell F5 calls on_activated with no params. That reloads; it does not
   // clear the open item the way apply_nav("#/review") would.
   ReviewScreen screen;
@@ -227,7 +226,6 @@ int main(int argc, char** argv) {
   assert(shell_review->reload_tick() == shell_tick + 1);
   assert(shell_review->open_key() == kept_key);
   assert(shell_review->position_text() == "2 of 12");
-#endif
 
   // #224: MetaPanel starts hidden; no clip player exists until a video item is
   // actually opened; compare selection starts empty.

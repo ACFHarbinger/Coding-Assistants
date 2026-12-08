@@ -9,12 +9,7 @@
 #include <string>
 #include <vector>
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_STUDIO_HAS_CORE_SCREEN 1
-#else
-#define RP_STUDIO_HAS_CORE_SCREEN 0
-#endif
 
 #include "dashboard/core/api/api_link.hpp"
 
@@ -98,7 +93,6 @@ class StudioWidget : public QWidget {
     QListWidget* variants_list_{nullptr};
 };
 
-#if RP_STUDIO_HAS_CORE_SCREEN
 class StudioScreen : public rp::dashboard::Screen {
   public:
     explicit StudioScreen(QWidget* parent = nullptr);
@@ -116,6 +110,5 @@ class StudioScreen : public rp::dashboard::Screen {
     StudioWidget* widget_{nullptr};
     rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::studio

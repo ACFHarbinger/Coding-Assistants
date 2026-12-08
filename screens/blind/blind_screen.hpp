@@ -19,12 +19,7 @@
 #include "best_of_four_widget.hpp"
 #include "../common/screen_status_strip.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DASHBOARD_BLIND_HAS_SCREEN_IFACE 1
-#else
-#define RP_DASHBOARD_BLIND_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard {
 class ApiClient;
@@ -95,7 +90,6 @@ class BlindWidget : public QWidget {
   BestOfFourWidget* best_of_four_ = nullptr;
 };
 
-#if RP_DASHBOARD_BLIND_HAS_SCREEN_IFACE
 class BlindScreen : public rp::dashboard::Screen {
  public:
   explicit BlindScreen(QWidget* parent = nullptr);
@@ -111,6 +105,5 @@ class BlindScreen : public rp::dashboard::Screen {
   BlindWidget* widget_ = nullptr;
   rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::blind

@@ -10,12 +10,7 @@
 #include <optional>
 #include <string>
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_INSPECT_HAS_CORE_SCREEN 1
-#else
-#define RP_INSPECT_HAS_CORE_SCREEN 0
-#endif
 
 #include "dashboard/core/api/api_link.hpp"
 
@@ -197,7 +192,6 @@ class InspectWidget : public QWidget {
     int in_flight_ = 0;
 };
 
-#if RP_INSPECT_HAS_CORE_SCREEN
 class InspectScreen : public rp::dashboard::Screen {
   public:
     explicit InspectScreen(QWidget* parent = nullptr);
@@ -215,6 +209,5 @@ class InspectScreen : public rp::dashboard::Screen {
     InspectWidget* widget_{nullptr};
     rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::inspect

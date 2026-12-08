@@ -9,12 +9,7 @@
 #include <functional>
 #include <string>
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_RESEARCH_HAS_SCREEN_IFACE 1
-#else
-#define RP_RESEARCH_HAS_SCREEN_IFACE 0
-#endif
 
 class QTabWidget;
 
@@ -79,7 +74,6 @@ class ResearchWidget : public QWidget {
   bool loaded_once_ = false;
 };
 
-#if RP_RESEARCH_HAS_SCREEN_IFACE
 class ResearchScreen : public rp::dashboard::Screen {
  public:
   explicit ResearchScreen(QWidget* parent = nullptr);
@@ -100,6 +94,5 @@ class ResearchScreen : public rp::dashboard::Screen {
  private:
   ResearchWidget* widget_ = nullptr;
 };
-#endif
 
 }  // namespace rp::dashboard::research

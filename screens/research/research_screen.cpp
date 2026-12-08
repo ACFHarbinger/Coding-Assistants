@@ -137,7 +137,6 @@ void ResearchWidget::reset_layout_state() {
   runs_->reset_layout_state();
 }
 
-#if RP_RESEARCH_HAS_SCREEN_IFACE
 ResearchScreen::ResearchScreen(QWidget* parent) : widget_(new ResearchWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor ResearchScreen::descriptor() const {
@@ -220,6 +219,5 @@ void ResearchScreen::on_layout_reset() {
 void ResearchScreen::set_graphs_widget(QWidget* widget) {
   if (widget_) widget_->set_graphs_widget(widget);
 }
-#endif
 
 }  // namespace rp::dashboard::research

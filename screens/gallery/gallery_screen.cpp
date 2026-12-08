@@ -440,7 +440,6 @@ QString GalleryWidget::breadcrumb_full_text() const {
     return elided ? elided->full_text() : QString();
 }
 
-#if RP_GALLERY_HAS_CORE_SCREEN
 GalleryScreen::GalleryScreen(QWidget* parent) : parent_(parent) {}
 
 rp::dashboard::ScreenDescriptor GalleryScreen::descriptor() const {
@@ -485,6 +484,5 @@ void GalleryScreen::on_layout_reset() {
 std::vector<rp::dashboard::ShortcutHint> GalleryScreen::shortcuts() const {
     return {{"F5", "Refresh the current pack folder", "Gallery"}};
 }
-#endif
 
 }  // namespace rp::dashboard::gallery

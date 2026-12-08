@@ -440,7 +440,6 @@ void LibraryWidget::set_filters_and_sort(const QString& search, bool issues_only
   if (int idx = sort_combo_->findData(sort_order); idx >= 0) sort_combo_->setCurrentIndex(idx);
 }
 
-#if RP_LIBRARY_HAS_SCREEN_IFACE
 LibraryScreen::LibraryScreen(QWidget* parent) : widget_(new LibraryWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor LibraryScreen::descriptor() const {
@@ -469,6 +468,5 @@ std::vector<rp::dashboard::ScreenCommand> LibraryScreen::commands() {
 void LibraryScreen::on_layout_reset() {
   if (widget_) widget_->reset_layout_state();
 }
-#endif
 
 }  // namespace rp::dashboard::library

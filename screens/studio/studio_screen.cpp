@@ -425,7 +425,6 @@ void StudioWidget::on_filter_changed() {
     rebuild_boards_list();
 }
 
-#if RP_STUDIO_HAS_CORE_SCREEN
 StudioScreen::StudioScreen(QWidget* parent) : parent_(parent) {}
 
 rp::dashboard::ScreenDescriptor StudioScreen::descriptor() const {
@@ -457,6 +456,5 @@ void StudioScreen::on_activated(const rp::dashboard::NavigationRequest& /*reques
 }
 
 void StudioScreen::on_deactivated() {}
-#endif
 
 }  // namespace rp::dashboard::studio

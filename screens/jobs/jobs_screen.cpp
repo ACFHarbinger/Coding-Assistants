@@ -917,7 +917,6 @@ void JobQueueWidget::stop_selected_workbench_job() {
   });
 }
 
-#if RP_JOBS_HAS_SCREEN_IFACE
 JobQueueScreen::JobQueueScreen(QWidget* parent) : widget_(new JobQueueWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor JobQueueScreen::descriptor() const {
@@ -947,6 +946,5 @@ std::vector<rp::dashboard::ScreenCommand> JobQueueScreen::commands() {
 void JobQueueScreen::on_layout_reset() {
   if (widget_) widget_->reset_layout_state();
 }
-#endif
 
 }  // namespace rp::dashboard::jobs

@@ -9,12 +9,7 @@
 #include <memory>
 #include <string>
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_GALLERY_HAS_CORE_SCREEN 1
-#else
-#define RP_GALLERY_HAS_CORE_SCREEN 0
-#endif
 
 #include "dashboard/core/api/api_link.hpp"
 
@@ -89,7 +84,6 @@ class GalleryWidget : public QWidget {
     int in_flight_ = 0;
 };
 
-#if RP_GALLERY_HAS_CORE_SCREEN
 class GalleryScreen : public rp::dashboard::Screen {
   public:
     explicit GalleryScreen(QWidget* parent = nullptr);
@@ -109,6 +103,5 @@ class GalleryScreen : public rp::dashboard::Screen {
     GalleryWidget* widget_{nullptr};
     rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::gallery

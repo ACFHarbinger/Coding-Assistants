@@ -162,7 +162,6 @@ void StatsWidget::render() {
   }
 }
 
-#if RP_DASHBOARD_STATS_HAS_SCREEN_IFACE
 StatsScreen::StatsScreen(QWidget* parent) {
   widget_ = new StatsWidget(parent);
 }
@@ -178,6 +177,5 @@ void StatsScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 }
 
 void StatsScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
-#endif
 
 }  // namespace rp::dashboard::stats

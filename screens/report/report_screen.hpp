@@ -13,12 +13,7 @@
 #include "report_model.hpp"
 #include "../common/screen_status_strip.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DASHBOARD_REPORT_HAS_SCREEN_IFACE 1
-#else
-#define RP_DASHBOARD_REPORT_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard {
 class ApiClient;
@@ -58,7 +53,6 @@ class ReportWidget : public QWidget {
   QListWidget* workflows_list_ = nullptr;
 };
 
-#if RP_DASHBOARD_REPORT_HAS_SCREEN_IFACE
 class ReportScreen : public rp::dashboard::Screen {
  public:
   explicit ReportScreen(QWidget* parent = nullptr);
@@ -72,6 +66,5 @@ class ReportScreen : public rp::dashboard::Screen {
   ReportWidget* widget_ = nullptr;
   rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::report

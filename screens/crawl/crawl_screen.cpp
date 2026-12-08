@@ -243,7 +243,6 @@ void CrawlWidget::set_role(DashboardRole role) {
   rebuild_exclude_chips();
 }
 
-#if RP_DASHBOARD_CRAWL_HAS_SCREEN_IFACE
 CrawlScreen::CrawlScreen(QWidget* parent) { widget_ = new CrawlWidget(parent); }
 
 rp::dashboard::ScreenDescriptor CrawlScreen::descriptor() const {
@@ -257,6 +256,5 @@ void CrawlScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 }
 
 void CrawlScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload_session(); }
-#endif
 
 }  // namespace rp::dashboard::crawl

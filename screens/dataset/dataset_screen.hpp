@@ -8,12 +8,7 @@
 #include <memory>
 #include <string>
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_DATASET_HAS_CORE_SCREEN 1
-#else
-#define RP_DATASET_HAS_CORE_SCREEN 0
-#endif
 
 #include "dashboard/core/api/api_link.hpp"
 
@@ -70,7 +65,6 @@ class DatasetWidget : public QWidget {
     int in_flight_ = 0;
 };
 
-#if RP_DATASET_HAS_CORE_SCREEN
 class DatasetScreen : public rp::dashboard::Screen {
   public:
     explicit DatasetScreen(QWidget* parent = nullptr);
@@ -88,6 +82,5 @@ class DatasetScreen : public rp::dashboard::Screen {
     DatasetWidget* widget_{nullptr};
     rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::dataset

@@ -51,7 +51,6 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   )
   if(TARGET dashboard_api)
     target_link_libraries(workbench_qt PUBLIC dashboard_api)
-    target_compile_definitions(workbench_qt PRIVATE RP_WORKBENCH_HAS_API_CLIENT=1)
   endif()
   target_compile_options(workbench_qt PRIVATE -Wall -Wextra -Wpedantic)
 

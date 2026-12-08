@@ -32,9 +32,7 @@
 
 #include "dashboard/screens/workbench/workbench_canvas.hpp"
 
-#if defined(RP_WORKBENCH_HAS_API_CLIENT)
 #include "dashboard/core/api/api_client.hpp"
-#endif
 
 namespace rp::dashboard::workbench {
 
@@ -834,7 +832,6 @@ bool WorkbenchWidget::run_graph(QString* error) {
   // Set all nodes to Queued immediately for crisp visual feedback.
   apply_run_status("queued", {});
 
-#if defined(RP_WORKBENCH_HAS_API_CLIENT)
   if (api_ != nullptr) {
     QJsonParseError jerr{};
     const QJsonDocument doc =
@@ -879,7 +876,6 @@ bool WorkbenchWidget::run_graph(QString* error) {
                     });
     return true;
   }
-#endif
 
   // Offline / detached fallback: deterministic local dry-run stepping every node in topo order.
   if (!dry_run) {
@@ -908,7 +904,6 @@ bool WorkbenchWidget::run_graph(QString* error) {
 void WorkbenchWidget::stop_run() {
   poll_timer_->stop();
   if (stop_btn_) stop_btn_->setEnabled(false);
-#if defined(RP_WORKBENCH_HAS_API_CLIENT)
   if (api_ != nullptr && !active_run_id_.isEmpty()) {
     const QString path = QStringLiteral("/workbench/runs/%1/stop").arg(active_run_id_);
     QPointer<WorkbenchWidget> guard(this);
@@ -919,13 +914,11 @@ void WorkbenchWidget::stop_run() {
     });
     return;
   }
-#endif
   apply_run_status("cancelled", active_log_lines_);
   set_status(QStringLiteral("Run cancelled"));
 }
 
 void WorkbenchWidget::poll_active_run() {
-#if defined(RP_WORKBENCH_HAS_API_CLIENT)
   if (api_ == nullptr || active_run_id_.isEmpty()) {
     poll_timer_->stop();
     return;
@@ -972,9 +965,6 @@ void WorkbenchWidget::poll_active_run() {
                      guard->run_log_view_->setPlainText(joined);
                    }
                  });
-#else
-  poll_timer_->stop();
-#endif
 }
 
 void WorkbenchWidget::apply_run_status(const std::string& run_status,
@@ -1130,7 +1120,6 @@ void WorkbenchWidget::on_export_l2_clicked() {
   if (!path.isEmpty()) export_l2_file(path);
 }
 
-#if RP_WORKBENCH_HAS_SCREEN_IFACE
 WorkbenchScreen::WorkbenchScreen(QWidget* parent) : widget_(new WorkbenchWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor WorkbenchScreen::descriptor() const {
@@ -1183,6 +1172,5 @@ std::vector<rp::dashboard::ShortcutHint> WorkbenchScreen::shortcuts() const {
 }
 
 void WorkbenchScreen::on_layout_reset() { widget_->reset_layout_state(); }
-#endif
 
 }  // namespace rp::dashboard::workbench

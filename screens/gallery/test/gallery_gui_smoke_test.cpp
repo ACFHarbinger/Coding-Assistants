@@ -98,13 +98,11 @@ int main(int argc, char** argv) {
     }
     assert(refresh_tip);
 
-#if RP_GALLERY_HAS_CORE_SCREEN
     GalleryScreen screen;
     bool hinted = false;
     for (const auto& hint : screen.shortcuts()) {
         if (hint.keys == "F5") hinted = true;
     }
     assert(hinted);
-#endif
     return 0;
 }

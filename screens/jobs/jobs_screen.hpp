@@ -25,12 +25,7 @@
 #include "../common/screen_status_strip.hpp"
 #include "dashboard/core/api/api_link.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_JOBS_HAS_SCREEN_IFACE 1
-#else
-#define RP_JOBS_HAS_SCREEN_IFACE 0
-#endif
 
 namespace rp::dashboard::jobs {
 
@@ -156,7 +151,6 @@ class JobQueueWidget : public QWidget {
   QTimer* wb_poll_timer_ = nullptr;
 };
 
-#if RP_JOBS_HAS_SCREEN_IFACE
 class JobQueueScreen : public rp::dashboard::Screen {
  public:
   explicit JobQueueScreen(QWidget* parent = nullptr);
@@ -171,6 +165,5 @@ class JobQueueScreen : public rp::dashboard::Screen {
  private:
   JobQueueWidget* widget_ = nullptr;
 };
-#endif
 
 }  // namespace rp::dashboard::jobs

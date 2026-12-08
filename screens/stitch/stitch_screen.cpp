@@ -751,7 +751,6 @@ void StitchWidget::refresh_ui() {
     }
 }
 
-#if RP_DASHBOARD_HAS_CORE_SCREEN
 rp::dashboard::ScreenDescriptor StitchScreen::descriptor() const {
     return {"stitch", "Stitch", "Dataset & Models",
             "Join frames or stitch overlapping panoramas (ASP / OpenCV)"};
@@ -803,6 +802,5 @@ std::vector<rp::dashboard::ScreenCommand> StitchScreen::commands() {
          [this]() { if (widget_) widget_->submit_current_job(); }},
     };
 }
-#endif
 
 }  // namespace rp::dashboard::stitch

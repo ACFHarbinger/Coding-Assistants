@@ -114,7 +114,6 @@ void ReportWidget::render() {
   }
 }
 
-#if RP_DASHBOARD_REPORT_HAS_SCREEN_IFACE
 ReportScreen::ReportScreen(QWidget* parent) { widget_ = new ReportWidget(parent); }
 
 rp::dashboard::ScreenDescriptor ReportScreen::descriptor() const {
@@ -128,6 +127,5 @@ void ReportScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 }
 
 void ReportScreen::on_activated(const rp::dashboard::NavigationRequest&) { widget_->reload(); }
-#endif
 
 }  // namespace rp::dashboard::report

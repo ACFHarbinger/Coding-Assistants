@@ -11,12 +11,7 @@
 #include <string>
 #include <vector>
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_MEDIA_HAS_CORE_SCREEN 1
-#else
-#define RP_MEDIA_HAS_CORE_SCREEN 0
-#endif
 
 #include "dashboard/core/api/api_link.hpp"
 
@@ -118,7 +113,6 @@ class MediaWidget : public QWidget {
     int in_flight_ = 0;
 };
 
-#if RP_MEDIA_HAS_CORE_SCREEN
 class MediaScreen : public rp::dashboard::Screen {
   public:
     explicit MediaScreen(QWidget* parent = nullptr);
@@ -138,6 +132,5 @@ class MediaScreen : public rp::dashboard::Screen {
     MediaWidget* widget_{nullptr};
     rp::dashboard::ScreenContext ctx_{};
 };
-#endif
 
 }  // namespace rp::dashboard::media

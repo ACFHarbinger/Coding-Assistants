@@ -17,12 +17,7 @@
 #include "dashboard/screens/workbench/workbench_graph.hpp"
 #include "dashboard/screens/workbench/workbench_spec.hpp"
 
-#if __has_include("dashboard/core/screen.h")
 #include "dashboard/core/screen.h"
-#define RP_WORKBENCH_HAS_SCREEN_IFACE 1
-#else
-#define RP_WORKBENCH_HAS_SCREEN_IFACE 0
-#endif
 
 class QCheckBox;
 class QComboBox;
@@ -157,7 +152,6 @@ class WorkbenchWidget : public QWidget {
   QLabel* status_label_ = nullptr;
 };
 
-#if RP_WORKBENCH_HAS_SCREEN_IFACE
 class WorkbenchScreen : public rp::dashboard::Screen {
  public:
   explicit WorkbenchScreen(QWidget* parent = nullptr);
@@ -174,6 +168,5 @@ class WorkbenchScreen : public rp::dashboard::Screen {
  private:
   WorkbenchWidget* widget_ = nullptr;
 };
-#endif
 
 }  // namespace rp::dashboard::workbench

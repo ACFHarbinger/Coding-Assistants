@@ -167,7 +167,6 @@ void PresetsWidget::get_json(const QString& path, std::function<void(const QByte
   });
 }
 
-#if RP_PRESETS_HAS_SCREEN_IFACE
 PresetsScreen::PresetsScreen(QWidget* parent) : widget_(new PresetsWidget(parent)) {}
 
 rp::dashboard::ScreenDescriptor PresetsScreen::descriptor() const {
@@ -183,6 +182,5 @@ void PresetsScreen::on_activated(const rp::dashboard::NavigationRequest& request
   (void)request;
   widget_->reload();
 }
-#endif
 
 }  // namespace rp::dashboard::presets
