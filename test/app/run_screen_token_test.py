@@ -145,8 +145,8 @@ def run_mode(binary: str, screen: str, with_accounts: bool, player: bool) -> int
     os.environ.pop("ROGUE_PLAY_CONTROL_URL", None)
 
     sys.path.insert(0, str(REPO / "control"))
-    from src.artlab.accounts import bootstrap_overseer
-    from src.artlab.server import serve
+    from src.server import serve
+    from src.server.accounts import bootstrap_overseer
 
     server = serve("127.0.0.1", 0)
     host, port = server.server_address[:2]
