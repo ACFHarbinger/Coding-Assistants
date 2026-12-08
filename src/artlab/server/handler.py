@@ -465,7 +465,8 @@ class ArtLabHandler(BaseHTTPRequestHandler):
             return {}
         try:
             value = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        # ValueError also covers an integer past Python's digit limit.
+        except (ValueError, RecursionError) as exc:
             raise JobError("body must be JSON") from exc
         if not isinstance(value, dict):
             raise JobError("body must be a JSON object")

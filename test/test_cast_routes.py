@@ -233,6 +233,11 @@ class RouteTests(unittest.TestCase):
             self.assertEqual((found, answer["ok"], answer["contract"]), (status, False, 1), path)
         self.assertEqual(self.asked, [])
 
+    def test_a_body_python_cannot_parse_is_400_not_500(self):
+        for body in (b"{", b'{"seed": ' + b"9" * 5000 + b"}"):
+            self.assertEqual(_call(self.base, "/cast/suggest", body=body)[0], 400, body[:20])
+        self.assertEqual(self.asked, [])
+
     def test_roles_are_those_of_the_atlas_lore_routes(self):
         """Any account may call them; once accounts exist, a token is needed."""
         for path in GETS:
@@ -328,6 +333,13 @@ class LiveRouteTests(fixture.FixtureRepo):
         self.edit_alder("voice: []", "voice: []\nx-updated: 2026-01-02")
         card = self.json(200, "/cast/profile?id=alder")["data"]["card"]
         self.assertEqual(card["x-updated"], "2026-01-02")
+
+    def test_unanswerable_input_is_400_over_http(self):
+        for path, body in (("/cast/whatif", b'{"traits": {"\\ud800": 1}}'),
+                           ("/cast/suggest", b'{"fixed": {"\\ud800": 1}}'),
+                           ("/cast/whatif", b'{"traits": ' + b"[" * 30000 + b"]" * 30000 + b"}"),
+                           ("/cast/suggest", b'{"seed": ' + b"9" * 5000 + b"}")):
+            self.assertEqual(_call(self.base, path, body=body)[0], 400, (path, body[:30]))
 
     def test_failures(self):
         self.assertEqual(self.json(404, "/cast/profile?id=nobody")["error"], "bad_request")
