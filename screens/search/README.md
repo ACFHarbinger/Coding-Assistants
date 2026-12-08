@@ -17,7 +17,6 @@ the same JSON routes the web screen used (`POST /catalog/search`,
   permanent-filter badges, QSettings presets, debounced compile preview with
   the effective-query panel, NL/graph stubs, results table with the server
   estimate) and `SearchScreen`, an `rp::dashboard::Screen` adapter.
-- `register.{hpp,cpp}` — `rp::dashboard::Screen` factory for the dashboard shell.
 - `test/search_live_test.cpp` — POSIX loopback HTTP against a real isolated
   control server (asserts the locked permanent filters are never removable).
 - `test/search_gui_smoke_test.cpp` — offscreen widget smoke.

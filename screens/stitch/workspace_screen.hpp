@@ -304,8 +304,6 @@ class StitchWorkspaceScreen : public rp::dashboard::Screen {
     StitchWorkspaceWidget* widget_{nullptr};
     rp::dashboard::ScreenContext ctx_{};
 };
-
-std::unique_ptr<rp::dashboard::Screen> create_stitch_workspace_screen(QWidget* parent = nullptr);
 #endif
 
 }  // namespace rp::dashboard::stitch

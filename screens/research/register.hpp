@@ -11,6 +11,5 @@ class QWidget;
 namespace rp::dashboard::research {
 
 std::unique_ptr<rp::dashboard::Screen> create_research_screen(QWidget* parent = nullptr);
-rp::dashboard::ScreenFactory research_screen_factory();
 
 }  // namespace rp::dashboard::research

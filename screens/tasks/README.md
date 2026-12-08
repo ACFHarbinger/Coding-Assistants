@@ -4,7 +4,7 @@ Port of `dashboard/src/screens/Tasks.tsx` and `dashboard/src/components/NoteRead
 
 ## Targets
 - `tasks_core` (Qt-free C++17): `tasks_model.{hpp,cpp}` — `/tasks` parsing, status grouping/transitions, inline markdown + fenced ```` ```ask ```` block segmentation, all 6 question types (`single`, `multi`, `text`, `short`, `scale`, `yesno`), required validation, plain-text answer summary, and `PATCH /tasks/<id>` / `PUT /tasks/<id>/answers` JSON builders.
-- `tasks_qt` (Qt 6 `Widgets` + `Network`): `TasksWidget`, `NoteReaderWidget`, `TasksScreen` (`rp::dashboard::Screen`, id `"tasks"`), and `register.{hpp,cpp}` (`create_tasks_screen`, `tasks_screen_factory`).
+- `tasks_qt` (Qt 6 `Widgets` + `Network`): `TasksWidget`, `NoteReaderWidget`, `TasksScreen` (`rp::dashboard::Screen`, id `"tasks"`), and `register.{hpp,cpp}` (`create_tasks_screen`).
 
 ## Build & Test
 ```bash

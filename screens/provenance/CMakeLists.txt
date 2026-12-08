@@ -55,8 +55,6 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(provenance_qt STATIC
     provenance_screen.cpp
     provenance_screen.hpp
-    register.cpp
-    register.hpp
   )
   set_target_properties(provenance_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(provenance_qt PUBLIC

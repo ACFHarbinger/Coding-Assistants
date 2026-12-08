@@ -55,8 +55,6 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(search_qt STATIC
     search_screen.cpp
     search_screen.hpp
-    register.cpp
-    register.hpp
   )
   set_target_properties(search_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(search_qt PUBLIC

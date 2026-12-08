@@ -55,8 +55,6 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(presets_qt STATIC
     presets_screen.cpp
     presets_screen.hpp
-    register.cpp
-    register.hpp
   )
   set_target_properties(presets_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(presets_qt PUBLIC

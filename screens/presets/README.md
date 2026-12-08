@@ -14,7 +14,6 @@ read as the spec). Talks to the existing Python control server on
   ctx/split context, plus the dashboard rules list) and `PresetsScreen`, an
   `rp::dashboard::Screen` adapter. JSON parsing lives in the core; this layer only
   fetches and renders.
-- `register.{hpp,cpp}` — `rp::dashboard::Screen` factory for the dashboard shell.
 - `test/presets_live_test.cpp` — POSIX loopback HTTP against a real isolated
   control server.
 - `test/presets_gui_smoke_test.cpp` — offscreen widget smoke.

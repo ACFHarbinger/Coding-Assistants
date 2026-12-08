@@ -31,7 +31,6 @@
 
 #include "dashboard/app/extract_screen.hpp"
 #include "dashboard/app/launcher_server_control.hpp"
-#include "dashboard/app/placeholder_screen.hpp"
 #include "dashboard/core/layout_keys.hpp"
 #include "dashboard/core/theme.hpp"
 #include "dashboard/core/nav_registry.hpp"
@@ -385,13 +384,6 @@ void MainWindow::register_default_screens() {
       [this]() { return std::make_unique<search::SearchScreen>(stack_); });
   reg(desc_or("dataset", "Dataset", "Dataset & Models", "Catalog statistics and pass-rate health"),
       [this]() { return dataset::create_dataset_screen(stack_); });
-
-  // Any remaining default descriptor gets a lazy placeholder fallback.
-  for (const auto& d : default_screen_descriptors()) {
-    if (!screen_factories_.count(d.id) && !screens_.count(d.id)) {
-      reg(d, [this, d]() { return std::make_unique<PlaceholderScreen>(d, stack_); });
-    }
-  }
 
   defer_nav_rebuild_ = false;
   rebuild_nav_tree(nav_filter_ ? nav_filter_->text() : QString());

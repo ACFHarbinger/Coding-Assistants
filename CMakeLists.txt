@@ -172,8 +172,6 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     app/launcher_server_control.hpp
     app/main_window.cpp
     app/main_window.hpp
-    app/placeholder_screen.cpp
-    app/placeholder_screen.hpp
     app/server_launcher.cpp
     app/server_launcher.hpp
     app/shortcut_help_dialog.cpp

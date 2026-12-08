@@ -55,8 +55,6 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(drafts_qt STATIC
     drafts_screen.cpp
     drafts_screen.hpp
-    register.cpp
-    register.hpp
   )
   set_target_properties(drafts_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(drafts_qt PUBLIC

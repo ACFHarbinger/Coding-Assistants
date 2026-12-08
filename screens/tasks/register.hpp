@@ -12,6 +12,5 @@ class QWidget;
 namespace rp::dashboard::tasks {
 
 std::unique_ptr<rp::dashboard::Screen> create_tasks_screen(QWidget* parent = nullptr);
-rp::dashboard::ScreenFactory tasks_screen_factory();
 
 }  // namespace rp::dashboard::tasks

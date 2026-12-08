@@ -15,7 +15,6 @@ not launch training; these are pinned module plans only.
   `TrainingWidget` (network plan cards with available badges + copy-command
   buttons, pinned plan card, dataset directory browser) and `TrainingScreen`,
   an `rp::dashboard::Screen` adapter.
-- `register.{hpp,cpp}` — `rp::dashboard::Screen` factory for the dashboard shell.
 - `test/training_live_test.cpp` — POSIX loopback HTTP against a real isolated
   control server.
 - `test/training_gui_smoke_test.cpp` — offscreen widget smoke.

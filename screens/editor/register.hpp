@@ -11,6 +11,5 @@ class QWidget;
 namespace rp::dashboard::editor {
 
 std::unique_ptr<rp::dashboard::Screen> create_editor_screen(QWidget* parent = nullptr);
-rp::dashboard::ScreenFactory editor_screen_factory();
 
 }  // namespace rp::dashboard::editor

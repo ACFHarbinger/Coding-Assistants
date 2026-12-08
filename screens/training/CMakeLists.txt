@@ -55,8 +55,6 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
   add_library(training_qt STATIC
     training_screen.cpp
     training_screen.hpp
-    register.cpp
-    register.hpp
   )
   set_target_properties(training_qt PROPERTIES AUTOMOC ON)
   target_link_libraries(training_qt PUBLIC

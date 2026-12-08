@@ -11,6 +11,5 @@ class QWidget;
 namespace rp::dashboard::telemetry {
 
 std::unique_ptr<rp::dashboard::Screen> create_telemetry_screen(QWidget* parent = nullptr);
-rp::dashboard::ScreenFactory telemetry_screen_factory();
 
 }  // namespace rp::dashboard::telemetry
