@@ -5,14 +5,18 @@ Usage, from the repo root (or `just validation::character-cards` for every card)
 PATH is a .yaml/.yml file, a .md card with YAML front matter, or a folder (scanned recursively).
 Cross-file checks: unique ids, pair targets exist, pairs are mirrored with the same gate,
 form ids are unique per card, and art.locks[].form names a form of that card.
+A card the tools cannot pass on as JSON is not loaded: see plain().
 Exit code 1 when anything fails. Needs PyYAML and jsonschema.
 
 This module imports nothing from its package, so it also runs as a plain script. PyYAML and
 jsonschema are imported where they are used: importing the module needs neither.
 """
 import json
+import math
 import sys
 from pathlib import Path
+
+MAX_DEPTH, MAX_VALUES = 100, 100_000  # far above any real card
 
 
 def load(path):
@@ -34,6 +38,48 @@ def _why(err):
     return f"{type(err).__name__}: {getattr(err, 'strerror', None) or err}"
 
 
+def plain(card):
+    """A copy of the card as JSON can carry it: dates and other YAML types, also as keys, become text.
+
+    Raises ValueError, naming the top-level key, for what has no such form: a value that refers
+    to itself or expands without end, half a surrogate pair, a number that is infinite, not a
+    number or too long to print. x- keys take any YAML, so the schema does not stop these.
+    """
+    seen = 0
+
+    def convert(value, depth):
+        nonlocal seen
+        seen += 1
+        if depth > MAX_DEPTH or seen > MAX_VALUES:
+            raise ValueError("refers to itself, or is too deep or too large")
+        if isinstance(value, dict):
+            out = {}
+            for key, item in value.items():
+                try:
+                    name = convert(key, depth + 1)
+                    out[name if isinstance(name, str) else json.dumps(name)] = convert(item, depth + 1)
+                except ValueError as err:
+                    if depth:
+                        raise
+                    shown = str(key).encode("ascii", "backslashreplace").decode()
+                    raise ValueError(f"{shown}: {err}") from None
+            return out
+        if isinstance(value, set):
+            value = sorted(value, key=repr)
+        if isinstance(value, (list, tuple)):
+            return [convert(item, depth + 1) for item in value]
+        if value is None or isinstance(value, (int, float)):
+            if isinstance(value, float) and not math.isfinite(value):
+                raise ValueError(f"{value} is not a finite number")
+            str(value)  # raises for a whole number too long to print
+            return value
+        text = str(value)
+        text.encode("utf-8")  # raises for half a surrogate pair
+        return text
+
+    return convert(card, 0)
+
+
 def collect(paths, problems):
     """Yield (file, card) for every mapping; a file that cannot be loaded is added to problems."""
     for p in map(Path, paths):
@@ -41,6 +87,8 @@ def collect(paths, problems):
         for f in files:
             try:
                 card = load(f)
+                if isinstance(card, dict):
+                    plain(card)  # before any check: those print and walk the values
             except ModuleNotFoundError:
                 raise  # PyYAML is absent: not the card's fault
             except Exception as err:  # PyYAML also raises ValueError, KeyError and others
@@ -60,7 +108,7 @@ def _mappings(value):
 
 
 def check(schema_path, paths):
-    """Return (cards, problems): cards maps id to (file, card); problems is a list of messages."""
+    """Return (cards, problems): cards maps id to (file, plain card); problems is a list of messages."""
     from jsonschema import Draft202012Validator
 
     validator = Draft202012Validator(json.loads(Path(schema_path).read_text(encoding="utf-8")))
@@ -101,7 +149,8 @@ def check(schema_path, paths):
             elif back[0].get("gate") != pair.get("gate"):
                 problems.append(f"{f.name}: gate {pair.get('gate')!r} differs from {back[0].get('gate')!r} on {cards[other][0].name}")
 
-    return cards, problems
+    # Converted only now: the schema has to see a date where the author wrote one.
+    return {cid: (f, plain(card)) for cid, (f, card) in cards.items()}, problems
 
 
 def main(argv=None):

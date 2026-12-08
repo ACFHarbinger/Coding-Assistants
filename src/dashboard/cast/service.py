@@ -269,8 +269,7 @@ def main(argv=None) -> int:
             answer = failure("bad_request", why)
         else:
             answer, code = respond(request, repo)
-    # default=str: YAML reads a bare date under an x- key as a date object.
-    sys.stdout.write(json.dumps(answer, ensure_ascii=False, default=str) + "\n")
+    sys.stdout.write(json.dumps(answer, ensure_ascii=False) + "\n")
     return code
 
 

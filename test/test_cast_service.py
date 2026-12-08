@@ -37,6 +37,15 @@ MALFORMED = {
     "pair is text": ("pairs: [{", "pairs: [nope, {"),
     "pair target is a list": ("with: birch", "with: [birch]"),
     "key is not text": ("voice: []", "voice: []\non: 1"),
+    "date where text belongs": ('role: "fixture role"', "role: 2026-01-02"),
+    # YAML that JSON cannot carry; x- keys let it past the schema
+    "value holds itself": ("voice: []", "voice: []\nx-loop: &a [*a]"),
+    "aliases expand without end": ("voice: []", "voice: []\nx-a: &a [1, 1, 1, 1, 1, 1, 1, 1, 1]\n" + "\n".join(
+        f"x-{c}: &{c} [{', '.join(['*' + p] * 9)}]" for p, c in zip("abcdefg", "bcdefgh"))),
+    "half a surrogate pair": ("voice: []", 'voice: []\nx-s: "\\ud800"'),
+    "surrogate in a checked field": ("category: ", 'category: "\\ud800" #'),
+    "not a number": ("stats:\n", "stats:\n  head_heights: .nan\n"),
+    "number too long to print": ("voice: []", "voice: []\nx-n: 0x" + "f" * 5000),
 }
 
 
@@ -215,6 +224,7 @@ class ServiceTests(FixtureRepo):
                 self.assertEqual(answer.get("error"), "invalid_cards", answer)
                 self.assertTrue(any(p.startswith("alder.md: ") for p in answer["problems"]),
                                 answer["problems"])
+                json.dumps(answer, ensure_ascii=False, allow_nan=False).encode("utf-8")
 
     def test_a_yaml_error_gives_the_line_in_the_card(self):
         self.edit_alder('role: "fixture role"', 'role: ]')

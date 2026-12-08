@@ -329,10 +329,25 @@ class LiveRouteTests(fixture.FixtureRepo):
                     answer = self.json(422, path)
                     self.assertTrue(any(p.startswith("alder.md: ") for p in answer["problems"]), answer)
 
-    def test_a_date_under_an_extension_key_does_not_break_the_profile(self):
-        self.edit_alder("voice: []", "voice: []\nx-updated: 2026-01-02")
-        card = self.json(200, "/cast/profile?id=alder")["data"]["card"]
-        self.assertEqual(card["x-updated"], "2026-01-02")
+    def test_yaml_types_under_an_extension_key_reach_the_profile_as_text(self):
+        self.edit_alder("voice: []", "voice: []\nx-updated: 2026-01-02\n"
+                        "x-history:\n  2026-01-02: first draft\n  ? !!binary aGk=\n  : !!set {b, a}\n  7: seven")
+        for cid in ("alder", "alder%2Fstorm"):
+            card = self.json(200, f"/cast/profile?id={cid}")["data"]["card"]
+            self.assertEqual(card["x-updated"], "2026-01-02")
+            self.assertEqual(card["x-history"], {"2026-01-02": "first draft", "b'hi'": ["a", "b"], "7": "seven"})
+
+    def test_a_card_json_cannot_carry_is_422_not_a_failed_service(self):
+        original = (self.cards / "alder.md").read_text()
+        for name in ("value holds itself", "half a surrogate pair", "not a number"):
+            (self.cards / "alder.md").write_text(original)
+            self.edit_alder(*fixture.MALFORMED[name])
+            for path, body in (("/cast/profile?id=alder", None), ("/cast/view?forms=1", None),
+                               ("/cast/html", b"{}")):
+                with self.subTest(name=name, path=path):
+                    status, _, raw = _call(self.base, path, body=body)
+                    self.assertEqual(status, 422, raw)
+                    self.assertTrue(any(p.startswith("alder.md: ") for p in json.loads(raw)["problems"]), raw)
 
     def test_unanswerable_input_is_400_over_http(self):
         for path, body in (("/cast/whatif", b'{"traits": {"\\ud800": 1}}'),
