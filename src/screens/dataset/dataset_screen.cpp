@@ -153,9 +153,8 @@ void DatasetWidget::render_stats() {
     scope_label_->setText(
         QString("%1: %2 · %3 images · filter list %4")
             .arg(QString::fromStdString(scope_label(stats_)),
-                 QString::fromStdString(scope_meta(stats_)))
-            .arg(stats_.images)
-            .arg(QString::fromStdString(stats_.list_version.empty() ? "—" : stats_.list_version)));
+                 QString::fromStdString(scope_meta(stats_)), QString::number(stats_.images),
+                 QString::fromStdString(stats_.list_version.empty() ? "—" : stats_.list_version)));
 
     const QString pct = QString::fromStdString(pass_rate_percent(stats_.filter_pass_rate));
     if (pass_rate_below_alarm(stats_.filter_pass_rate)) {

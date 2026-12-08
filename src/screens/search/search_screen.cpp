@@ -750,7 +750,7 @@ void SearchWidget::get_json(const QString& path, std::function<void(const QByteA
       on_ok(body);
     } else {
       const QString msg = status > 0
-          ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
+          ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path, QString::number(status))
           : QStringLiteral("Cannot reach the control server (%1)").arg(reply.transport_error);
       // /session stays optional in the 4xx sense (no session configured is
       // the overseer default); connection-level failures and 5xx must surface.
@@ -779,7 +779,7 @@ void SearchWidget::post_json(const QString& path, const std::string& body,
     } else {
       if (in_flight_ > 0 && --in_flight_ == 0) status_strip_->settle();
       const QString msg = status > 0
-          ? QStringLiteral("POST %1 failed (HTTP %2)").arg(path).arg(status)
+          ? QStringLiteral("POST %1 failed (HTTP %2)").arg(path, QString::number(status))
           : QStringLiteral("Cannot reach the control server (%1)").arg(reply.transport_error);
       if (status == 0 || status >= 500) status_strip_->set_error(msg);
       if (path == QStringLiteral("/pipeline/query/preview")) {

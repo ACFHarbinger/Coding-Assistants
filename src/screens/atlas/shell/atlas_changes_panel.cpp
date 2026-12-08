@@ -741,8 +741,8 @@ void AtlasChangesPanel::apply_filters_and_rebuild() {
     summary_label_->setText(
         QStringLiteral("%1 lore commit%2%3 · %4 · HEAD %5")
             .arg(displayed_changes_.size())
-            .arg(displayed_changes_.size() == 1 ? QString() : QStringLiteral("s"))
-            .arg(hidden_note, filter_desc, head_short));
+            .arg(displayed_changes_.size() == 1 ? QString() : QStringLiteral("s"), hidden_note,
+                 filter_desc, head_short));
   }
 
   rebuild_cards();

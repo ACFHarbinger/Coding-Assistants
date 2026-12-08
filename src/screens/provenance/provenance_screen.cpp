@@ -130,7 +130,7 @@ void ProvenanceWidget::get_json(const QString& path, std::function<void(const QB
     } else {
       in_flight_ = 0;
       const QString msg = status > 0
-          ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
+          ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path, QString::number(status))
           : QStringLiteral("Cannot reach the control server (%1)").arg(reply.transport_error);
       // Connection-level failures and 5xx paint the strip; plain 4xx on an
       // optional resource stays a local notice only (#252).

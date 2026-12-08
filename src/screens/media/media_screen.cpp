@@ -374,7 +374,7 @@ void MediaWidget::apply_unreviewed_json(const std::string& body) {
     for (int i = 0; i < root_combo_->count(); ++i) {
         const std::string id = root_combo_->itemData(i).toString().toStdString();
         const int cnt = unreviewed_.count(id) ? unreviewed_.at(id) : 0;
-        root_combo_->setItemText(i, cnt > 0 ? QString("%1 (%2 new)").arg(QString::fromStdString(id)).arg(cnt)
+        root_combo_->setItemText(i, cnt > 0 ? QString("%1 (%2 new)").arg(QString::fromStdString(id), QString::number(cnt))
                                             : QString::fromStdString(id));
     }
 }
@@ -481,10 +481,8 @@ std::optional<MediaFileEntry> MediaWidget::selected_file() const {
 void MediaWidget::fetch_file_preview_and_info(const MediaFileEntry& entry) {
     info_label_->setText(
         QString("%1 · %2 bytes · seen=%3 · reviewed=%4")
-            .arg(QString::fromStdString(entry.rel_path))
-            .arg(entry.size_bytes)
-            .arg(entry.seen ? "yes" : "no")
-            .arg(entry.reviewed ? "yes" : "no"));
+            .arg(QString::fromStdString(entry.rel_path), QString::number(entry.size_bytes),
+                 QString(entry.seen ? "yes" : "no"), QString(entry.reviewed ? "yes" : "no")));
 
     if (entry.kind == MediaKind::Image) {
         get_raw(media_file_url(entry.root, entry.rel_path, entry.worktree),

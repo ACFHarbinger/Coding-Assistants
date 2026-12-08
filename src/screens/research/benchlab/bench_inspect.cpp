@@ -329,11 +329,10 @@ void InspectView::select_image(int row) {
     const int64_t bytes = v.int_or("bytes");
     const QString sz = bytes < 1024 ? tr("%1 B").arg(bytes) : tr("%1 KB").arg((bytes + 512) / 1024);
     info_->setText(tr("%1 · %2 %3×%4 · %5 %6-bit%7 · %8 · decoded as 8-bit RGBA")
-                       .arg(q(v.string_or("name")), q(v.string_or("format")).toUpper())
-                       .arg(v.int_or("width")).arg(v.int_or("height"))
-                       .arg(q(v.string_or("colour"))).arg(v.int_or("bit_depth"))
-                       .arg(v.bool_or("alpha") ? tr(" · has alpha") : QString())
-                       .arg(sz));
+                       .arg(q(v.string_or("name")), q(v.string_or("format")).toUpper(),
+                            QString::number(v.int_or("width")), QString::number(v.int_or("height")),
+                            q(v.string_or("colour")), QString::number(v.int_or("bit_depth")),
+                            v.bool_or("alpha") ? tr(" · has alpha") : QString(), sz));
   });
   load_reference();
 }
@@ -399,7 +398,7 @@ void InspectView::render() {
       if (r.size() != src_.size()) r = r.scaled(src_.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
       const auto heat = diff_heatmap(v, view_of(r), gain_->value(), &diff_);
       canvas_->set_image(from_buffer(heat, diff_.width, diff_.height),
-                         tr("%1 vs %2 · max-channel |Δ| × %3 (inferno)").arg(name, reference_->currentText()).arg(gain_->value()));
+                         tr("%1 vs %2 · max-channel |Δ| × %3 (inferno)").arg(name, reference_->currentText(), QString::number(gain_->value())));
       break;
     }
   }
@@ -421,17 +420,18 @@ void InspectView::inspect_pixel(int x, int y) {
     const int ry = ref_.height() == src_.height() ? y : int(double(y) * ref_.height() / src_.height());
     const PixelSample rs = sample(view_of(ref_), rx, ry);
     if (rs.valid) {
-      ref_line = tr("\nref   %1  Δ %2 %3 %4 %5").arg(q(rs.argb_hex()))
-                     .arg(int(current_.r) - rs.r).arg(int(current_.g) - rs.g).arg(int(current_.b) - rs.b)
-                     .arg(int(current_.a) - rs.a);
+      ref_line = tr("\nref   %1  Δ %2 %3 %4 %5").arg(q(rs.argb_hex()),
+                     QString::number(int(current_.r) - rs.r), QString::number(int(current_.g) - rs.g),
+                     QString::number(int(current_.b) - rs.b), QString::number(int(current_.a) - rs.a));
     }
   }
   readout_->setText(tr("x %1  y %2%3\nARGB  %4\nRGBA  %5 %6 %7 %8\nHSV   %9° %10% %11%\nluma  %12")
-                        .arg(x).arg(y).arg(pinned_ ? tr("  (pinned)") : QString())
-                        .arg(q(current_.argb_hex()))
-                        .arg(current_.r).arg(current_.g).arg(current_.b).arg(current_.a)
-                        .arg(current_.h, 0, 'f', 0).arg(current_.s * 100, 0, 'f', 0).arg(current_.v * 100, 0, 'f', 0)
-                        .arg(current_.luma, 0, 'f', 1) +
+                        .arg(x).arg(y)
+                        .arg(pinned_ ? tr("  (pinned)") : QString(), q(current_.argb_hex()),
+                             QString::number(current_.r), QString::number(current_.g),
+                             QString::number(current_.b), QString::number(current_.a),
+                             QString::number(current_.h, 'f', 0), QString::number(current_.s * 100, 'f', 0),
+                             QString::number(current_.v * 100, 'f', 0), QString::number(current_.luma, 'f', 1)) +
                     ref_line);
 }
 

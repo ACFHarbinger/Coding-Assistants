@@ -172,8 +172,8 @@ void MetaPanelWidget::build_form() {
     QStringList tiers;
     for (const auto& tier : info.allowed_target_tiers) tiers << qstr(tier);
     info_text += QStringLiteral("\nUsable as an input for %1 targets%2")
-                     .arg(tiers.join(QStringLiteral(", ")))
-                     .arg(info.curated_id.has_value() ? QStringLiteral(" · curated %1").arg(qstr(*info.curated_id))
+                     .arg(tiers.join(QStringLiteral(", ")),
+                          info.curated_id.has_value() ? QStringLiteral(" · curated %1").arg(qstr(*info.curated_id))
                                                       : QString());
   }
   info_label_->setText(info_text.trimmed());

@@ -580,9 +580,8 @@ void JobQueueWidget::refresh_selected_panel() {
   }
 
   QString head = QString("<b>%1</b> · seed <code>%2</code> · %3")
-                     .arg(QString::fromStdString(job->workflow).toHtmlEscaped())
-                     .arg(job->seed)
-                     .arg(QString::fromStdString(job->status).toHtmlEscaped());
+                     .arg(QString::fromStdString(job->workflow).toHtmlEscaped(), QString::number(job->seed),
+                          QString::fromStdString(job->status).toHtmlEscaped());
   if (job->overseer_rating.has_value()) {
     head += QString(" · rated %1/5").arg(*job->overseer_rating);
   }
@@ -606,8 +605,8 @@ void JobQueueWidget::refresh_selected_panel() {
   if (job->comfy.has_value()) {
     comfy_output_->setText(
         QString("%1%2")
-            .arg(job->comfy->reachable ? "ComfyUI answered. " : "ComfyUI did not answer. ")
-            .arg(QString::fromStdString(job->comfy->batch_command)));
+            .arg(QString(job->comfy->reachable ? "ComfyUI answered. " : "ComfyUI did not answer. "),
+                 QString::fromStdString(job->comfy->batch_command)));
   } else {
     comfy_output_->setText("Probe records the batch command. It does not start generation.");
   }
@@ -824,8 +823,7 @@ void JobQueueWidget::refresh_workbench_list() {
             .arg(QString::fromStdString(r.status),
                  QString::fromStdString(r.kind),
                  QString::fromStdString(r.name),
-                 gpu_tag)
-            .arg(r.checkpoint_count));
+                 gpu_tag, QString::number(r.checkpoint_count)));
     if (r.id == selected_wb_id_) select_row = static_cast<int>(i);
   }
   if (select_row >= 0) {
@@ -849,10 +847,8 @@ void JobQueueWidget::poll_selected_workbench_job(bool reset_cursors) {
   }
   const QString path =
       QStringLiteral("/workbench/runs/%1?since_log=%2&since_metric=%3&since_checkpoint=%4")
-          .arg(QString::fromStdString(selected_wb_id_))
-          .arg(wb_log_seq_)
-          .arg(wb_metric_seq_)
-          .arg(wb_ckpt_seq_);
+          .arg(QString::fromStdString(selected_wb_id_), QString::number(wb_log_seq_),
+               QString::number(wb_metric_seq_), QString::number(wb_ckpt_seq_));
   api_.get(path, [this](const rp::dashboard::ApiResponse& rep) {
     const QByteArray& body = rep.raw_body;
     if (rep.ok) {

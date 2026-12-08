@@ -2757,9 +2757,9 @@ void AtlasMapWidget::paint_hover_card(QPainter& p, const LaidOutItem& item) {
     for (const auto& mid : item.member_ids) {
       if (const MapPin* mp = model_.find_pin(mid)) {
         names << QString("• %1 [%2 / %3]")
-                     .arg(QString::fromStdString(mp->title))
-                     .arg(QString::fromStdString(placement_confidence_label(mp->placement_confidence)))
-                     .arg(QString::fromStdString(coord_confidence_label(mp->coord_confidence)));
+                     .arg(QString::fromStdString(mp->title),
+                          QString::fromStdString(placement_confidence_label(mp->placement_confidence)),
+                          QString::fromStdString(coord_confidence_label(mp->coord_confidence)));
         for (const auto& c : mp->characters) {
           cast_links.push_back(c);
         }

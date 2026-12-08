@@ -599,16 +599,15 @@ QString AtlasSceneViewport::hud_text(int max_line_px) const {
                         "eye(%5, %6, %7) · yaw %8° pitch %9° · "
                         "WASD · Drag: %10 · [ ]: focus · F: all · I: HUD · Tab · Esc\n%11")
       .arg(placed_building_count())
-      .arg(models)
-      .arg(static_cast<int>(surroundings_.size()))
-      .arg(QString::fromStdString(lod.label))
-      .arg(eye.x, 0, 'f', 1)
-      .arg(eye.y, 0, 'f', 1)
-      .arg(eye.z, 0, 'f', 1)
-      .arg(camera_.yaw_deg, 0, 'f', 0)
-      .arg(camera_.pitch_deg, 0, 'f', 0)
-      .arg(is_walk ? QStringLiteral("look") : QStringLiteral("orbit"))
-      .arg(layout);
+      .arg(models, QString::number(static_cast<int>(surroundings_.size())),
+           QString::fromStdString(lod.label),
+           QString::number(eye.x, 'f', 1),
+           QString::number(eye.y, 'f', 1),
+           QString::number(eye.z, 'f', 1),
+           QString::number(camera_.yaw_deg, 'f', 0),
+           QString::number(camera_.pitch_deg, 'f', 0),
+           is_walk ? QStringLiteral("look") : QStringLiteral("orbit"),
+           layout);
 }
 
 int AtlasSceneViewport::hud_line_budget_px() const {

@@ -172,9 +172,8 @@ void ExtractExportPanel::refresh_labels() {
     const int64_t eff_ms = compute_effective_duration_ms(options_.range, duration_ms_, options_.cuts_ms);
     summary_label_->setText(
         QString("Effective clip: %1 · GIF colors: %2 · FPS cap: %3")
-            .arg(QString::fromStdString(format_time_ms(eff_ms)))
-            .arg(settings_.gif_colors)
-            .arg(clamp_export_fps(options_.gif_fps, settings_)));
+            .arg(QString::fromStdString(format_time_ms(eff_ms)), QString::number(settings_.gif_colors),
+                 QString::number(clamp_export_fps(options_.gif_fps, settings_))));
 }
 
 }  // namespace rp::dashboard::extract

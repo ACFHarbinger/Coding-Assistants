@@ -216,8 +216,8 @@ void AtlasMentionsSection::rebuild_body() {
     wlay->addLayout(top);
 
     const QString loc_text = f.anchor.empty()
-                                 ? QStringLiteral("%1 · L%2").arg(frel).arg(fline)
-                                 : QStringLiteral("%1 · %2 · L%3").arg(frel, fanchor).arg(fline);
+                                 ? QStringLiteral("%1 · L%2").arg(frel, QString::number(fline))
+                                 : QStringLiteral("%1 · %2 · L%3").arg(frel, fanchor, QString::number(fline));
     auto* loc_lbl = new QLabel(loc_text, warn);
     loc_lbl->setWordWrap(true);
     loc_lbl->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
@@ -257,7 +257,7 @@ void AtlasMentionsSection::rebuild_body() {
     glay->setSpacing(5);
 
     auto* file_hdr =
-        new QLabel(QStringLiteral("%1  (%2)").arg(file_q).arg(fg.occurrences.size()), grp);
+        new QLabel(QStringLiteral("%1  (%2)").arg(file_q, QString::number(fg.occurrences.size())), grp);
     file_hdr->setWordWrap(true);
     file_hdr->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);
     file_hdr->setToolTip(file_q);
@@ -284,8 +284,7 @@ void AtlasMentionsSection::rebuild_body() {
       const QString anchor_q =
           occ.anchor.empty() ? QStringLiteral("L%1").arg(occ.line)
                              : QStringLiteral("%1 · L%2")
-                                   .arg(QString::fromStdString(occ.anchor))
-                                   .arg(occ.line);
+                                   .arg(QString::fromStdString(occ.anchor), QString::number(occ.line));
       auto* anchor_lbl = new QLabel(anchor_q, row);
       anchor_lbl->setWordWrap(true);
       anchor_lbl->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);

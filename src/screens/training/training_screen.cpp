@@ -207,9 +207,8 @@ void TrainingWidget::rebuild_network_cards() {
         card);
     card_layout->addWidget(header);
     card_layout->addWidget(new QLabel(QStringLiteral("%1 · dim %2 / alpha %3")
-                                          .arg(QString::fromStdString(variant.module))
-                                          .arg(variant.dim)
-                                          .arg(variant.alpha),
+                                          .arg(QString::fromStdString(variant.module),
+                                               QString::number(variant.dim), QString::number(variant.alpha)),
                                       card));
     if (!variant.available)
       card_layout->addWidget(new QLabel(QString::fromStdString(variant.reason), card));
@@ -240,18 +239,15 @@ void TrainingWidget::rebuild_plan_card() {
   layout->addWidget(title);
   layout->addWidget(new QLabel(
       QStringLiteral("<b>%1</b> · %2px · %3 epochs · %4 repeats")
-          .arg(QString::fromStdString(plan_.output_name))
-          .arg(plan_.resolution)
-          .arg(plan_.epochs)
-          .arg(plan_.repeats),
+          .arg(QString::fromStdString(plan_.output_name), QString::number(plan_.resolution),
+               QString::number(plan_.epochs), QString::number(plan_.repeats)),
       plan_host_));
   auto* badges = new QLabel(
       QStringLiteral("checkpoint: %1 · trainer: %2 · dataset: %3 · sd-scripts %4")
-          .arg(plan_.checkpoint_present ? QStringLiteral("on disk")
-                                        : QStringLiteral("missing"))
-          .arg(plan_.trainer_present ? QStringLiteral("present") : QStringLiteral("missing"))
-          .arg(plan_.dataset_present ? QStringLiteral("present") : QStringLiteral("missing"))
-          .arg(QString::fromStdString(plan_.sd_scripts_commit.substr(0, 12))),
+          .arg(plan_.checkpoint_present ? QStringLiteral("on disk") : QStringLiteral("missing"),
+               plan_.trainer_present ? QStringLiteral("present") : QStringLiteral("missing"),
+               plan_.dataset_present ? QStringLiteral("present") : QStringLiteral("missing"),
+               QString::fromStdString(plan_.sd_scripts_commit.substr(0, 12))),
       plan_host_);
   layout->addWidget(badges);
   auto* command = new QPlainTextEdit(QString::fromStdString(plan_.command), plan_host_);
@@ -304,7 +300,7 @@ void TrainingWidget::get_json(const QString& path, std::function<void(const QByt
     } else if (!optional) {
       in_flight_ = 0;
       const QString msg = status > 0
-          ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path).arg(status)
+          ? QStringLiteral("GET %1 failed (HTTP %2)").arg(path, QString::number(status))
           : QStringLiteral("Cannot reach the control server (%1)").arg(reply.transport_error);
       // Connection-level failures and 5xx paint the strip; plain 4xx on an
       // optional resource stays a local notice only (#252).
@@ -325,7 +321,7 @@ void TrainingWidget::post_json(const QString& path, const std::string& json_body
       on_ok(body);
     } else {
       const QString msg = status > 0
-          ? QStringLiteral("POST %1 failed (HTTP %2)").arg(path).arg(status)
+          ? QStringLiteral("POST %1 failed (HTTP %2)").arg(path, QString::number(status))
           : QStringLiteral("Cannot reach the control server (%1)").arg(reply.transport_error);
       status_label_->setText(msg);
       emit error_occurred(msg);
@@ -347,8 +343,7 @@ void TrainingWidget::rebuild_wb_runs_list() {
             .arg(QString::fromStdString(r.status),
                  QString::fromStdString(r.kind),
                  QString::fromStdString(r.name),
-                 gpu_tag)
-            .arg(r.checkpoint_count));
+                 gpu_tag, QString::number(r.checkpoint_count)));
     if (r.id == selected_wb_run_id_) select_row = static_cast<int>(i);
   }
   if (select_row >= 0) {
@@ -387,10 +382,8 @@ void TrainingWidget::poll_selected_workbench_run(bool reset_cursors) {
   }
   const QString path =
       QStringLiteral("/workbench/runs/%1?since_log=%2&since_metric=%3&since_checkpoint=%4")
-          .arg(QString::fromStdString(selected_wb_run_id_))
-          .arg(wb_log_seq_)
-          .arg(wb_metric_seq_)
-          .arg(wb_ckpt_seq_);
+          .arg(QString::fromStdString(selected_wb_run_id_), QString::number(wb_log_seq_),
+               QString::number(wb_metric_seq_), QString::number(wb_ckpt_seq_));
   get_json(path,
            [this](const QByteArray& body) {
              WorkbenchRunDetail detail;

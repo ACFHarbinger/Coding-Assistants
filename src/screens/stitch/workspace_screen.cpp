@@ -850,8 +850,8 @@ void StitchWorkspaceWidget::apply_workspace_json(const std::string& json_text) {
                            .arg(data_.summary.inlier_edges)
                            .arg(data_.summary.outlier_edges)
                            .arg(data_.summary.mean_residual_px, 0, 'f', 3)
-                           .arg(QString::fromStdString(data_.pan_mode.empty() ? "asp" : data_.pan_mode))
-                           .arg(data_.anchor);
+                           .arg(QString::fromStdString(data_.pan_mode.empty() ? "asp" : data_.pan_mode),
+                                QString::number(data_.anchor));
         if (!data_.summary.blending_mode.empty()) {
             text += QString(" · blend=%1").arg(QString::fromStdString(data_.summary.blending_mode));
         }
@@ -863,8 +863,7 @@ void StitchWorkspaceWidget::apply_workspace_json(const std::string& json_text) {
         summary_label_->setText(text);
     } else {
         summary_label_->setText(QString("Loaded %1 (%2 frames)")
-                                    .arg(QString::fromStdString(data_.output_path))
-                                    .arg(data_.frames.size()));
+                                    .arg(QString::fromStdString(data_.output_path), QString::number(data_.frames.size())));
     }
 
     if (data_.adjustment_versions.empty()) {
@@ -921,11 +920,9 @@ void StitchWorkspaceWidget::apply_rerun_json(const std::string& json_text) {
     rerun_ = RerunResult::from_json(parsed);
     result_label_->setText(
         QString("Re-run complete: %1 (%2×%3, %4/%5 frames enabled)")
-            .arg(QString::fromStdString(rerun_->output_path))
-            .arg(rerun_->width)
-            .arg(rerun_->height)
-            .arg(rerun_->enabled_frames)
-            .arg(rerun_->total_frames));
+            .arg(QString::fromStdString(rerun_->output_path), QString::number(rerun_->width),
+                 QString::number(rerun_->height), QString::number(rerun_->enabled_frames),
+                 QString::number(rerun_->total_frames)));
     const std::string ab = inspect_local_ab_target(data_.output_path, rerun_->output_path);
     ab_btn_->setEnabled(!ab.empty());
     load_rerun_btn_->setEnabled(!rerun_->output_path.empty());
@@ -1268,13 +1265,13 @@ void StitchWorkspaceWidget::refresh_hitl_canvas() {
     hitl_pose_label_->setText(
         QString("Target #%1 (%2): effective=(%3, %4, scale %5) · delta=(dtx=%6, dty=%7, dscale=%8)")
             .arg(tf->index)
-            .arg(effective_enabled(*tf, ted) ? "enabled" : "DISABLED")
-            .arg(ttx, 0, 'f', 1)
-            .arg(tty, 0, 'f', 1)
-            .arg(tsc, 0, 'f', 3)
-            .arg(effective_dtx(*tf, ted), 0, 'f', 2)
-            .arg(effective_dty(*tf, ted), 0, 'f', 2)
-            .arg(effective_dscale(*tf, ted), 0, 'f', 4));
+            .arg(QString(effective_enabled(*tf, ted) ? "enabled" : "DISABLED"),
+                 QString::number(ttx, 'f', 1),
+                 QString::number(tty, 'f', 1),
+                 QString::number(tsc, 'f', 3),
+                 QString::number(effective_dtx(*tf, ted), 'f', 2),
+                 QString::number(effective_dty(*tf, ted), 'f', 2),
+                 QString::number(effective_dscale(*tf, ted), 'f', 4)));
     hitl_note_edit_->setText(QString::fromStdString(effective_note(*tf, ted)));
 }
 
@@ -1616,11 +1613,9 @@ void StitchWorkspaceWidget::record_blind_ab_rating(const QString& preference, in
     blind_ab_.rating = r;
     ab_result_label_->setText(
         QString("Recorded blind rating: pref=%1 · A=%2/4 (vetoes: %3) · B=%4/4 (vetoes: %5). Click Reveal Identities to unblind.")
-            .arg(preference)
-            .arg(r.score_a)
-            .arg((r.a_torn_face || r.a_duplicated_body) ? "YES" : "none")
-            .arg(r.score_b)
-            .arg((r.b_torn_face || r.b_duplicated_body) ? "YES" : "none"));
+            .arg(preference, QString::number(r.score_a),
+                 QString((r.a_torn_face || r.a_duplicated_body) ? "YES" : "none"), QString::number(r.score_b),
+                 QString((r.b_torn_face || r.b_duplicated_body) ? "YES" : "none")));
     set_status("Blind A/B rating recorded (still blinded).");
 }
 
@@ -1636,9 +1631,9 @@ void StitchWorkspaceWidget::reveal_blind_ab() {
     if (!blind_ab_.active) return;
     blind_ab_.revealed = true;
     const QString summary = QString("REVEALED — Option A = %1 | Option B = %2 | Winner = %3")
-                                .arg(QString::fromStdString(blind_ab_.option_a_label()))
-                                .arg(QString::fromStdString(blind_ab_.option_b_label()))
-                                .arg(QString::fromStdString(blind_ab_.winner_identity()));
+                                .arg(QString::fromStdString(blind_ab_.option_a_label()),
+                                     QString::fromStdString(blind_ab_.option_b_label()),
+                                     QString::fromStdString(blind_ab_.winner_identity()));
     blind_history_.push_back(summary.toStdString());
     ab_result_label_->setText(summary);
     refresh_blind_ab_ui();

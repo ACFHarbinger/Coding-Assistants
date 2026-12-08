@@ -3546,15 +3546,14 @@ void AtlasWidget::show_source_preview_dialog(const std::filesystem::path& abs_pa
   auto* dlg = new QDialog(this);
   dlg->setAttribute(Qt::WA_DeleteOnClose);
   dlg->setWindowTitle(
-      QStringLiteral("Source (Read-Only): %1:%2").arg(QString::fromStdString(ref.file)).arg(line));
+      QStringLiteral("Source (Read-Only): %1:%2").arg(QString::fromStdString(ref.file), QString::number(line)));
   dlg->resize(760, 520);
 
   auto* lay = new QVBoxLayout(dlg);
   auto* hdr = new QLabel(
       QStringLiteral("%1  (line %2%3)")
-          .arg(QString::fromStdString(ref.file))
-          .arg(line)
-          .arg(ref.anchor.empty() ? QString()
+          .arg(QString::fromStdString(ref.file), QString::number(line),
+               ref.anchor.empty() ? QString()
                                   : QStringLiteral(" · ") + QString::fromStdString(ref.anchor)),
       dlg);
   hdr->setWordWrap(true);
@@ -4065,10 +4064,9 @@ void AtlasWidget::refresh_inspector(bool animate_crossfade) {
       }
       if (!index_.plate.sha256.empty()) {
         mech << QStringLiteral("Plate: %1 (%2x%3 · sha256 %4…)")
-                    .arg(QString::fromStdString(index_.plate.path))
-                    .arg(index_.plate.width)
-                    .arg(index_.plate.height)
-                    .arg(QString::fromStdString(index_.plate.sha256.substr(0, 12)));
+                    .arg(QString::fromStdString(index_.plate.path), QString::number(index_.plate.width),
+                         QString::number(index_.plate.height),
+                         QString::fromStdString(index_.plate.sha256.substr(0, 12)));
       }
       mechanics_body_->setText(mech.join("\n"));
       mechanics_group_->show();

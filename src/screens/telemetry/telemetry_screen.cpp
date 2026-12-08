@@ -641,9 +641,9 @@ QString TelemetryWidget::selected_trial_text() const {
   }
   QString text = QStringLiteral("Trial #%1 · %2 · objective %3 · fidelity %4")
                      .arg(trial.index)
-                     .arg(QString::fromStdString(trial.status.empty() ? "?" : trial.status))
-                     .arg(trial.has_objective ? num(trial.objective) : QStringLiteral("—"))
-                     .arg(trial.fidelity);
+                     .arg(QString::fromStdString(trial.status.empty() ? "?" : trial.status),
+                          trial.has_objective ? num(trial.objective) : QStringLiteral("—"),
+                          QString::number(trial.fidelity));
   if (!params.isEmpty()) text += QStringLiteral(" · %1").arg(params);
   if (!trial.run_dir.empty()) text += QStringLiteral(" · runs: %1").arg(QString::fromStdString(trial.run_dir));
   if (!trial.error.empty()) text += QStringLiteral(" · error: %1").arg(QString::fromStdString(trial.error));
@@ -668,9 +668,7 @@ void TelemetryWidget::render_training() {
     auto delta = compare_series(a, b);
     delta_label_->setText(QStringLiteral("Compare: %1 aligned steps · mean Δ %2 · last Δ %3 · max |Δ| %4")
                               .arg(delta.n)
-                              .arg(num(delta.mean_delta))
-                              .arg(num(delta.last_delta))
-                              .arg(num(delta.max_abs_delta)));
+                              .arg(num(delta.mean_delta), num(delta.last_delta), num(delta.max_abs_delta)));
   } else {
     delta_label_->setText(QStringLiteral("Pick a metric and a second run to compare; "
                                          "curves share the step axis."));

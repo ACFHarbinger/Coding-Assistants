@@ -39,7 +39,7 @@ QString score_text(const ScoreMap& scores) {
   QStringList parts;
   for (const auto& [key, metrics] : scores) {
     const auto it = metrics.find("dino_style_cos");
-    if (it != metrics.end()) parts << QStringLiteral("%1 style %2").arg(q(key)).arg(it->second, 0, 'f', 3);
+    if (it != metrics.end()) parts << QStringLiteral("%1 style %2").arg(q(key), QString::number(it->second, 'f', 3));
   }
   return parts.join("  ");
 }
@@ -346,14 +346,14 @@ void CompareView::rebuild_grid() {
   std::string key;
   const auto head = headline_composite(a_.scores, &key);
   summary_->setText(tr("%1 · %2 · %3/%4 · base %5 · %6 shots · seeds %7%8")
-                        .arg(q(a_.name), q(a_.kind), q(a_.ref_split), q(a_.tier), a_.base.empty() ? tr("—") : q(a_.base))
-                        .arg(a_.shots.size())
-                        .arg([this]() {
-                          QStringList s;
-                          for (auto v : a_.seeds) s << QString::number(v);
-                          return s.join(",");
-                        }())
-                        .arg(head ? tr(" · composite %1 (%2)").arg(*head, 0, 'f', 4).arg(q(key)) : QString()));
+                        .arg(q(a_.name), q(a_.kind), q(a_.ref_split), q(a_.tier), a_.base.empty() ? tr("—") : q(a_.base),
+                             QString::number(a_.shots.size()),
+                             [this]() {
+                               QStringList s;
+                               for (auto v : a_.seeds) s << QString::number(v);
+                               return s.join(",");
+                             }(),
+                             head ? tr(" · composite %1 (%2)").arg(*head, 0, 'f', 4).arg(q(key)) : QString()));
 }
 
 void CompareView::rebuild_pairs() {
