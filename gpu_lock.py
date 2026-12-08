@@ -84,6 +84,12 @@ class LockOrderError(RuntimeError):
     """Waiting here would take devices out of order."""
 
 
+class RemoteBudgetError(ValueError):
+    """A remote (paid) card may not be used: no positive budget is set. It lives here, not in
+    ``gpu_slot.py``, because that file is loaded under several module names and a caller must
+    be able to catch this one type. It is a setup error: a retry fails the same way."""
+
+
 @dataclass
 class _Entry:
     device: str
