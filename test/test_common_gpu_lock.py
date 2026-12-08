@@ -417,23 +417,37 @@ class ChildTests(LockCase):
         with gpu_lock.acquire([0, 1]) as both, self.assertRaises(ValueError):
             both.child_env(child_may_release=True)
 
-    def test_a_child_that_gave_the_lock_back_vouches_for_it_no_more(self):
+    def test_a_child_cannot_give_the_lock_back_while_it_is_still_using_it(self):
         child = """
+            import threading
             from common import gpu_lock
-            held = gpu_lock.acquire(0)
-            before = held.child_env()[gpu_lock.HELD_ENV]
-            given = gpu_lock.release_inherited(0)
-            try:
-                held.child_env()
-                after = "vouched"
-            except RuntimeError:
-                after = "refused"
-            print(before, given, after, flush=True)
+            with gpu_lock.acquire(0):
+                inside = gpu_lock.release_inherited(0)
+            started, done = threading.Event(), threading.Event()
+            def work():
+                with gpu_lock.acquire(0):
+                    started.set()
+                    done.wait()
+            worker = threading.Thread(target=work)
+            worker.start()
+            started.wait()
+            beside = gpu_lock.release_inherited(0)
+            print(inside, beside, gpu_lock.is_held(0), flush=True)
+            done.set()
+            worker.join()
+            try:  # a failed acquire must not keep counting on the parent's lock
+                gpu_lock.acquire([0, 1], wait=False)
+            except gpu_lock.LockHeld:
+                pass
+            print(gpu_lock.release_inherited(0), gpu_lock.is_held(0), flush=True)
         """
+        other = self.spawn(HOLDER, "1")
+        self.assertEqual(self.line(other), "held")
         with gpu_lock.acquire(0) as held:
-            proc = self.spawn(child, env=held.child_env(child_may_release=True),
-                              pass_fds=held.filenos())
-            self.assertEqual(self.line(proc), "1 True refused")
+            env = held.child_env(child_may_release=True)
+            proc = self.spawn(child, env=env, pass_fds=held.filenos())
+            self.assertEqual(self.line(proc), "False False True")
+            self.assertEqual(self.line(proc), "True False")
 
     def test_an_inherited_descriptor_keeps_the_lock_after_the_parent_is_gone(self):
         parent = """

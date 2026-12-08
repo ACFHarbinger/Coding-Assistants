@@ -27,6 +27,8 @@ Usage::
   :meth:`Hold.child_env`, which sets ``ROGUE_PLAY_GPU_LOCK_HELD=1``, names the held devices
   in ``ROGUE_PLAY_GPU_LOCK_DEVICES`` and sets ``CUDA_VISIBLE_DEVICES``. The child skips the
   lock for those devices only and takes any other one itself.
+- :func:`release_inherited` refuses while any hold in the child, in any thread, still uses the
+  parent's lock.
 - ``child_env(child_may_release=True)`` lends the lock: the child can give it back at any
   moment (:func:`release_inherited`), so the parent counts nothing on it from then on, whether
   or not that has happened yet. Asking for the device again in the same thread raises
@@ -39,6 +41,7 @@ Usage::
 
 from __future__ import annotations
 
+import collections
 import contextlib
 import fcntl
 import json
@@ -89,6 +92,16 @@ class _Entry:
 
 # Re-entrancy: lock file path -> entry, per thread.
 _local = threading.local()
+
+# Open holds that rest on a parent's lock: device key -> how many. Process-wide, because
+# release_inherited ends the lock for every thread.
+_borrowed: collections.Counter[str] = collections.Counter()
+_borrow_guard = threading.RLock()
+
+
+def _stop_borrowing(keys: Iterable[str]) -> None:
+    with _borrow_guard:
+        _borrowed.subtract(keys)
 
 
 def _mine() -> dict[str, _Entry]:
@@ -207,8 +220,10 @@ class Hold:
 
     ``devices`` are their keys in lock order."""
 
-    def __init__(self, devices: Sequence[str], held: dict[str, _Entry], counted: list[str]):
+    def __init__(self, devices: Sequence[str], held: dict[str, _Entry], counted: list[str],
+                 borrowed: Sequence[str] = ()):
         self.devices = tuple(devices)
+        self._borrowed = tuple(borrowed)  # devices this hold uses under a parent's lock
         self._held = held  # the acquiring thread's, even if another thread releases
         self._counted = counted  # lock files this hold counts on (none for a parent's)
         self._released = False
@@ -229,15 +244,12 @@ class Hold:
         (:func:`release_inherited`); start it with ``pass_fds=hold.filenos()``.
 
         Raises :class:`RuntimeError` when the lock is no longer this process's to vouch for:
-        the hold is released, the lock is lent, or it was the parent's and has been given
-        back."""
+        the hold is released or the lock is lent."""
         if self._released:
             raise RuntimeError("this hold has been released")
         entries = [self._held[path] for path in self._counted]
         if any(entry.lent for entry in entries):
             raise RuntimeError("this lock has been lent to a child that may release it")
-        if not set(self.devices) - {e.device for e in entries} <= inherited_devices():
-            raise RuntimeError("the parent's lock under this hold has been given back")
         env = dict(os.environ if base is None else base)
         env[HELD_ENV] = "1"
         env[DEVICES_ENV] = ",".join(self.devices)
@@ -268,6 +280,7 @@ class Hold:
             entry.count -= 1
             if entry.count == 0:
                 _unlock(self._held, path)
+        _stop_borrowing(self._borrowed)
 
     def __enter__(self) -> Hold:
         return self
@@ -375,16 +388,19 @@ def acquire(devices: Device | Iterable[Device], *, purpose: str = "", holder: st
     callable given the device key) adds fields to the holder record or replaces them."""
     keys = sorted(_keys(devices), key=_order)
     held = _mine()
-    inherited = inherited_devices()
     files = {key: str(lock_path(key)) for key in keys}
     for key in keys:
         if _lent(held, files[key]):
             raise LockHeld(f"GPU {key} is lent to a child of this thread: release that hold first")
-    wanted = [key for key in keys if files[key] not in held and key not in inherited]
-    if wait and wanted:
-        _check_order(wanted, held, inherited)
+    with _borrow_guard:  # reading the claim and counting on it are one step
+        inherited = inherited_devices()
+        borrowed = [key for key in keys if key in inherited and files[key] not in held]
+        _borrowed.update(borrowed)
     taken: list[str] = []
     try:
+        wanted = [key for key in keys if files[key] not in held and key not in inherited]
+        if wait and wanted:
+            _check_order(wanted, held, inherited)
         for key in wanted:
             handle = _lock(key, wait=wait, cancelled=cancelled, poll=poll, announce=announce)
             try:
@@ -399,11 +415,12 @@ def acquire(devices: Device | Iterable[Device], *, purpose: str = "", holder: st
     except BaseException:
         for path in reversed(taken):
             _unlock(held, path)
+        _stop_borrowing(borrowed)
         raise
     counted = [files[key] for key in keys if files[key] in held]
     for path in counted:
         held[path].count += 1
-    return Hold(keys, held, counted)
+    return Hold(keys, held, counted, borrowed)
 
 
 def acquire_first(candidates: Iterable[Device], *, purpose: str = "", holder: str | None = None,
@@ -422,7 +439,7 @@ def acquire_first(candidates: Iterable[Device], *, purpose: str = "", holder: st
     for key in keys:
         path = str(lock_path(key))
         if key in inherited or (path in held and not held[path].lent):
-            return acquire(key, **options)
+            return acquire(key, wait=wait, cancelled=cancelled, **options)
     if len(keys) == 1:
         return acquire(keys[0], wait=wait, cancelled=cancelled, **options)
     keys = [key for key in keys if not _lent(held, str(lock_path(key)))]
@@ -447,25 +464,27 @@ def release_inherited(device: Device) -> bool:
     """Give back the lock a parent holds for this process, before the process ends.
 
     Needs the parent's ``child_may_release``. Both share one open file, so this ends the
-    parent's lock too; the parent stopped counting on it when it lent it. The claim is also dropped from ``os.environ``, so a later
-    :func:`acquire` here locks for real; an environment copied earlier still carries it.
-    Returns False, changing nothing, when the inherited descriptor is not this device's."""
+    parent's lock too; the parent stopped counting on it when it lent it. The claim is also
+    dropped from ``os.environ``, so a later :func:`acquire` here locks for real; an environment
+    copied earlier still carries it. Returns False, changing nothing, while a hold in this
+    process still uses the lock, or when the inherited descriptor is not this device's."""
     key = device_key(device)
-    raw = os.environ.get(FD_ENV, "").strip()
-    if os.environ.get(HELD_ENV) != "1" or not raw.isdigit():
-        return False
-    try:
-        mine, lock = os.fstat(int(raw)), os.stat(lock_path(key))
-        if (mine.st_dev, mine.st_ino) != (lock.st_dev, lock.st_ino):
+    with _borrow_guard:
+        raw = os.environ.get(FD_ENV, "").strip()
+        if _borrowed[key] > 0 or os.environ.get(HELD_ENV) != "1" or not raw.isdigit():
             return False
-        fcntl.flock(int(raw), fcntl.LOCK_UN)
-    except OSError:
-        return False
-    left = sorted(inherited_devices() - {key}, key=_order)
-    os.environ.pop(FD_ENV, None)
-    if left:
-        os.environ[DEVICES_ENV] = ",".join(left)
-    else:
-        os.environ.pop(HELD_ENV, None)
-        os.environ.pop(DEVICES_ENV, None)
+        try:
+            mine, lock = os.fstat(int(raw)), os.stat(lock_path(key))
+            if (mine.st_dev, mine.st_ino) != (lock.st_dev, lock.st_ino):
+                return False
+            fcntl.flock(int(raw), fcntl.LOCK_UN)
+        except OSError:
+            return False
+        left = sorted(inherited_devices() - {key}, key=_order)
+        os.environ.pop(FD_ENV, None)
+        if left:
+            os.environ[DEVICES_ENV] = ",".join(left)
+        else:
+            os.environ.pop(HELD_ENV, None)
+            os.environ.pop(DEVICES_ENV, None)
     return True
