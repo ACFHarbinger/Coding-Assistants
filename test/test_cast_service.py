@@ -2,6 +2,7 @@
 import hashlib
 import importlib.util
 import json
+import os
 import shutil
 import tempfile
 import unittest
@@ -225,6 +226,13 @@ class ServiceTests(FixtureRepo):
                 self.assertTrue(any(p.startswith("alder.md: ") for p in answer["problems"]),
                                 answer["problems"])
                 json.dumps(answer, ensure_ascii=False, allow_nan=False).encode("utf-8")
+
+    def test_a_card_whose_file_name_is_not_utf8_is_invalid_cards(self):
+        (self.cards / "ember.md").rename(self.cards / os.fsdecode(b"emb\xffr.md"))
+        answer = self.ask("view")
+        self.assertEqual(answer.get("error"), "invalid_cards", answer)
+        self.assertTrue(any(p.startswith("emb\\udcffr.md: ") for p in answer["problems"]), answer["problems"])
+        json.dumps(answer, ensure_ascii=False).encode("utf-8")
 
     def test_a_yaml_error_gives_the_line_in_the_card(self):
         self.edit_alder('role: "fixture role"', 'role: ]')

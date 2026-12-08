@@ -87,12 +87,14 @@ def collect(paths, problems):
         for f in files:
             try:
                 card = load(f)
-                if isinstance(card, dict):
-                    plain(card)  # before any check: those print and walk the values
+                if isinstance(card, dict):  # before any check: those print and walk the values
+                    plain({"file name": f.name})  # the answers carry it
+                    plain(card)
             except ModuleNotFoundError:
                 raise  # PyYAML is absent: not the card's fault
             except Exception as err:  # PyYAML also raises ValueError, KeyError and others
-                problems.append(f"{f.name}: cannot be loaded: {_why(err)}")
+                shown = f.name.encode("utf-8", "backslashreplace").decode()
+                problems.append(f"{shown}: cannot be loaded: {_why(err)}")
                 continue
             if isinstance(card, dict):
                 yield f, card
