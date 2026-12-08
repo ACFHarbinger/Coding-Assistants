@@ -355,11 +355,11 @@ class LaunchTests(BenchBase):
                 env = hold.child_env({}, child_may_release=True)
                 seen, codes = [], []
 
-                def step(args):
+                def step(args, seen=seen):
                     seen.append((args[0], [d for d in ("0", "1", "remote-spot") if gpu_lock.is_held(d)]))
                     return 0
 
-                def job():
+                def job(codes=codes):
                     codes.append(bench_job.main(["--config", "c.json", "--out-dir", str(self.tmp / "out"),
                                                  "--seeds", "1", "--score-device", "cuda"]))
 

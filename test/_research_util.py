@@ -135,6 +135,13 @@ class RunsBase(unittest.TestCase):
                                       "ROGUE_PLAY_HOT": str(self.tmp / "hot")})
         env.start()
         self.addCleanup(env.stop)
+        # The default pool, whatever this shell points at: no URL or pool of the developer's,
+        # and not the main checkout's pool file.
+        for name in ("COMFYUI_URL", "ROGUE_PLAY_GPU_POOL", "ROGUE_PLAY_GPU_SLOT"):
+            os.environ.pop(name, None)
+        main_pool = patch.object(rr.lab_paths(), "_main_runs", lambda: self.tmp / "main")
+        main_pool.start()
+        self.addCleanup(main_pool.stop)
         # Reference frames: names sort in shot order.
         for i, _shot in enumerate(rr.DEV_SHOTS):
             _write(self.ref / "dev" / "t1" / f"Show - 0{i} [x]_{i}ms.png", PNG + bytes([i]))

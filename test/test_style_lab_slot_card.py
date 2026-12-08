@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[2]
@@ -54,7 +55,7 @@ class SlotCardBase(unittest.TestCase):
 
 
 class SlotCardTests(SlotCardBase):
-    POOLS = {
+    POOLS: ClassVar[dict[str, tuple[str, str]]] = {
         "own pool, no card": (f"{A},{B}", ""),
         "own pool, JSON, no card": (f'[{{"url":"{A}"}},{{"url":"{B}"}}]', ""),
         "own pool, named line": (f"a={A} remote=false\nb={B} remote=false", ""),
@@ -137,10 +138,10 @@ class ScorerHoldTests(SlotCardBase):
 
 class LocalCardUnderARemoteSlotTests(SlotCardBase):
     def test_gpu_slot_with_a_card_locks_that_card_even_for_a_remote_slot(self) -> None:
-        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": f"{B}=remote:spot"}):
-            with gs.gpu_slot(0, card="0", announce=lambda m: None):
-                self.assertEqual(self.locked(), ["0"])
-                self.assertNotIn("remote", gpu_lock.read_holder(0))
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": f"{B}=remote:spot"}), \
+                gs.gpu_slot(0, card="0", announce=lambda m: None):
+            self.assertEqual(self.locked(), ["0"])
+            self.assertNotIn("remote", gpu_lock.read_holder(0))
 
 
 if __name__ == "__main__":
