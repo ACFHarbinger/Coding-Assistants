@@ -451,6 +451,25 @@ class LaunchTests(BenchBase):
         self.assertEqual((caught.exception.status, str(caught.exception)), (500, "bad GPU pool: bad GPU pool entry 'x'"))
         self.assertEqual(launcher.list(), {"jobs": []})
 
+    def test_a_benchmark_launch_is_refused_while_the_main_checkouts_pool_cannot_be_read(self):
+        """A control server run from a worktree has no pool of its own. The main checkout's
+        pool marks the paid tunnel; with one bad entry in it the launch is refused, not
+        started on what would then look like local card 0."""
+        started = []
+        pool = self.tmp / "main" / rr.LAB_DIR / "gpu_pool.txt"
+        pool.parent.mkdir(parents=True)
+        pool.write_text("tunnel=http://127.0.0.1:8188\n=remot\n", encoding="utf-8")
+        launcher = rr.RunLauncher(command=lambda job: started.append(job) or [sys.executable, "-c", "pass"],
+                                  health=lambda: True)  # the default pool: lab_paths.gpu_slots()
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "", "COMFYUI_URL": "http://127.0.0.1:8188"}), \
+                patch.object(rr.lab_paths(), "_main_runs", lambda: self.tmp / "main"), \
+                self.assertRaises(JobError) as caught:
+            launcher.submit({"kind": "benchmark", "name": "tunnel", "config": "cfg_a"})
+        self.assertEqual(caught.exception.status, 500)
+        self.assertIn("bad GPU pool: the main checkout's GPU pool", str(caught.exception))
+        self.assertEqual((launcher.list(), started), ({"jobs": []}, []))
+        self.assertFalse(launcher._workers, "a worker was started for a refused launch")
+
     def test_a_benchmark_launch_on_a_paid_slot_runs_with_the_servers_budget(self):
         launcher = rr.RunLauncher(command=lambda job: [sys.executable, "-c", "pass"], health=lambda: True,
                                   slots=paid_slot)

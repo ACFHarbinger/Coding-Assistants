@@ -69,9 +69,9 @@ class RemoteServerBudgetTests(unittest.TestCase):
                     "ROGUE_PLAY_BUDGET_USD", "COMFYUI_URL", "CUDA_VISIBLE_DEVICES"):
             os.environ.pop(key, None)
 
-    def main_pool(self, text: str) -> None:
+    def main_pool(self, text: str, name: str = "gpu_pool.txt") -> None:
         (self.main_runs / "_claude_lab").mkdir(parents=True, exist_ok=True)
-        (self.main_runs / "_claude_lab" / "gpu_pool.txt").write_text(text, encoding="utf-8")
+        (self.main_runs / "_claude_lab" / name).write_text(text, encoding="utf-8")
 
     def assert_untouched(self, device: str) -> None:
         self.assertFalse(gpu_lock.is_held(device))
@@ -165,6 +165,61 @@ class RemoteServerBudgetTests(unittest.TestCase):
                 patch.object(lab_paths, "acquire_slot", never), \
                 self.assertRaises(gpu_lock.RemoteBudgetError), gs.gpu_slot(**QUIET):
             self.fail("the body ran")
+
+    def test_a_main_pool_that_cannot_be_read_never_makes_a_paid_tunnel_local(self) -> None:
+        """A worktree has no pool of its own: the main checkout's says which loopback address
+        is a paid tunnel. One bad entry there used to drop the whole pool, and the tunnel was
+        then card 0 with no budget asked. Now nothing is locked or sent until it is repaired."""
+        tunnel = "http://127.0.0.1:9188"
+        cfg = self.tmp / "config.json"
+        cfg.write_text(json.dumps(LAB_CONFIG), encoding="utf-8")
+        listed = f"http://127.0.0.1:8188=0\ntunnel={tunnel}\n"
+        broken = {
+            "a mistyped flag": (listed + "=remot\n", "gpu_pool.txt"),
+            "a stray token": (listed + "name=gcp\n", "gpu_pool.txt"),
+            "one bad entry in a line": (f"{tunnel}=remot", "gpu_pool.txt"),
+            "JSON that is not a list": (json.dumps({"url": tunnel, "remote": True}), "gpu_pool.json"),
+            "cut-off JSON": (json.dumps([{"url": tunnel, "remote": True}])[:-2], "gpu_pool.json"),
+        }
+        for why, (text, name) in broken.items():
+            for stale in (self.main_runs / "_claude_lab").glob("gpu_pool.*"):
+                stale.unlink()
+            self.main_pool(text, name)
+            for raw in (None, "5"):  # a budget does not help: nobody can say which lock is the server's
+                with self.subTest(pool=why, budget=raw), patch.dict(os.environ, {"COMFYUI_URL": tunnel}), \
+                        self.budget(raw):
+                    with self.assertRaisesRegex(ValueError, "main checkout's GPU pool .*_claude_lab"):
+                        lab_paths.server_slot(tunnel)
+                    with self.assertRaisesRegex(ValueError, "main checkout's GPU pool"):
+                        lab_paths.gpu_slots()  # the default slot is COMFYUI_URL
+                    with self.assertRaisesRegex(ValueError, "main checkout's GPU pool"):
+                        gs.require_server_budget()
+                    with self.assertRaisesRegex(ValueError, "main checkout's GPU pool"), \
+                            gs.server_hold(tunnel, **QUIET):
+                        self.fail("the body ran")
+                    for index in (None, 0):
+                        with self.assertRaisesRegex(ValueError, "main checkout's GPU pool"), \
+                                gs.gpu_slot(index, **QUIET):
+                            self.fail("the body ran")
+                    out = self.tmp / "out_broken"
+                    with self.assertRaisesRegex(ValueError, "main checkout's GPU pool"):
+                        self.sends(run_t1_baseline.main, "--config", cfg, "--out-dir", out, "--warmup")
+                    self.assertEqual(self.seen, [])
+                    self.assertFalse(out.exists(), "the refused run left a folder")
+                    for device in ("0", "remote-tunnel"):
+                        self.assert_untouched(device)
+            # This checkout's own pool lists the server, so the main checkout's is never asked.
+            with self.subTest(pool=why, own_pool=True), \
+                    patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": f"mine={tunnel}", "COMFYUI_URL": tunnel}):
+                self.assertEqual(lab_paths.server_slot(tunnel)["device"], "remote-mine")
+                with self.assertRaises(gpu_lock.RemoteBudgetError):
+                    gs.require_server_budget()
+
+    def test_a_main_checkout_without_a_pool_file_is_no_error(self) -> None:
+        self.assertFalse(self.main_runs.exists())
+        self.assertEqual(lab_paths.server_slot("http://127.0.0.1:9188")["device"], "0")
+        self.main_pool("# nothing listed yet\n")
+        self.assertEqual(lab_paths.server_slot("http://127.0.0.1:9188")["device"], "0")
 
     # -- runners that send without a hold of their own: a budget check only, never a lock
 
