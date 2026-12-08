@@ -37,7 +37,7 @@ Sources are under `dashboard/src/` (includes are written from there: `core/…`,
 
 - `dashboard/src/core/screen.h` — shared `rp::dashboard::Screen` interface for all feature lanes (`#217`–`#219`).
 - `dashboard/src/core/` — Qt-free C++17 static library (`url_policy`, `auth`, `settings_store`, `server_config`, `nav_registry`).
-- `dashboard/src/net/` — Qt 6 `QNetworkAccessManager` loopback JSON/binary client matching `control/src/artlab/accounts.py`.
+- `dashboard/src/net/` — Qt 6 `QNetworkAccessManager` loopback JSON/binary client matching `control/src/server/accounts.py`.
 - `dashboard/src/app/` — `MainWindow` (left nav, filter, themes, control health pill, persistent stacked screens), `ServerLauncher` (`python3 -m src.main serve` child process: start/stop/restart with the Server screen's launch options, attaches to a healthy server already on the port instead of launching a second, stopped on exit only if started by us), `LauncherServerControl` (adapter exposing the launcher to the Server screen), `main.cpp`.
 - `dashboard/src/ui/` — widgets shared by screens: `frame/` (status strip, `LayoutStore`) and `data/` (query chips, query desk).
 - `dashboard/cmake/DashboardScreen.cmake` — the screen build helpers (`add_screen`, `add_screen_test`, `add_screen_demo`). `dashboard/src/screens/CMakeLists.txt` lists the screens; `dashboard/src/screens/{atlas,extract,research}/CMakeLists.txt` hold those three families.

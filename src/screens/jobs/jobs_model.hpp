@@ -110,7 +110,7 @@ std::vector<JobRecord> filter_jobs(const std::vector<JobRecord>& jobs,
 // not change the source job id used by Keep and Reject.
 std::string format_showing_count(std::size_t shown, std::size_t total);
 
-// Request JSON builders matching control/src/artlab/{jobs,server}.py & dashboard/api.py.
+// Request JSON builders matching control/src/artlab/jobs.py, control/src/server/ & control/src/dashboard/api/.
 std::string build_create_job_payload(const std::string& workflow,
                                      const std::string& prompt,
                                      int64_t seed,

@@ -54,7 +54,7 @@ struct ApiRequest {
 
 // Loopback-only JSON + binary HTTP client for the Python control server
 // (`http://127.0.0.1:8877`). Uses `dashboard/src/core/url_policy` and `dashboard/src/core/auth`
-// so requests never leave loopback and match `control/src/artlab/accounts.py`.
+// so requests never leave loopback and match `control/src/server/accounts.py`.
 class ApiClient : public QObject {
   Q_OBJECT
 

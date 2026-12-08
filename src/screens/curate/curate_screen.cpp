@@ -496,7 +496,7 @@ void CurateWidget::upload_png_file(const QString& path) {
     const std::string safe_name = sanitize_upload_name(QFileInfo(path).fileName().toStdString());
     const std::string set_id = current_set_->id;
 
-    // Server reads X-Image-Name header with raw image/png bytes (control/src/artlab/server/).
+    // Server reads X-Image-Name header with raw image/png bytes (control/src/server/handler.py).
     rp::dashboard::ApiRequest request;
     request.verb = "POST";
     request.path = QString::fromStdString(set_image_upload_url(set_id));
