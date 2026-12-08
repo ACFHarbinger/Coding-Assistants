@@ -29,6 +29,13 @@ bool is_trait(const Field& field) {
          field.path != QStringLiteral("status") && !field.path.startsWith(QStringLiteral("art."));
 }
 
+// To the two decimals shown, so a change that reads 0.00 draws no bar and no minus sign.
+double shown(double change) { return qRound(change * 100) / 100.0; }
+
+QString signed_text(double change) {
+  return (change >= 0 ? QStringLiteral("+") : QString()) + QString::number(change, 'f', 2);
+}
+
 QString trait_lines(const std::vector<TraitValue>& values) {
   QStringList out;
   for (const TraitValue& v : values) out << field_label(v.path) + QStringLiteral(" ") + v.value;
@@ -321,10 +328,9 @@ void DesignerView::show_whatif_message(const QString& text) {
 
 void DesignerView::show_whatif(const Sketch& sketch) {
   whatif_summary_->setText(
-      QStringLiteral("Diversity %1%2. Fills gaps: %3. Joins crowds: %4.")
-          .arg(sketch.total_gain >= 0 ? QStringLiteral("+") : QString())
-          .arg(sketch.total_gain, 0, 'f', 2)
-          .arg(trait_lines(sketch.fills_gaps), trait_lines(sketch.adds_to_crowded)));
+      QStringLiteral("Diversity %1. Fills gaps: %2. Joins crowds: %3.")
+          .arg(signed_text(shown(sketch.total_gain)), trait_lines(sketch.fills_gaps),
+               trait_lines(sketch.adds_to_crowded)));
   if (sketch.neighbours.empty()) {
     whatif_summary_->setText(whatif_summary_->text() +
                              QStringLiteral(" Too little is decided to compare looks with anyone; "
@@ -344,9 +350,8 @@ void DesignerView::show_whatif(const Sketch& sketch) {
   for (const DiversityDelta& d : sketch.diversity) {
     Bar bar;
     bar.label = field_label(d.path);
-    bar.value = d.delta;
-    bar.value_text = (d.delta >= 0 ? QStringLiteral("+") : QString()) +
-                     QString::number(d.delta, 'f', 2);
+    bar.value = shown(d.delta);
+    bar.value_text = signed_text(bar.value);
     bar.tip = QStringLiteral("%1: diversity %2 to %3")
                   .arg(bar.label)
                   .arg(d.before, 0, 'f', 2)

@@ -105,9 +105,14 @@ void test_pairings_across_the_filter() {
   CHECK(pairings->item(0, 3)->text() == "outside this filter (playable)");
   CHECK(pairings->item(1, 1)->text() == "ghost");
   CHECK(pairings->item(1, 3)->text() == "no card with this id");
+  // Both cards do list a partner, so neither is called unpaired.
   const QString note = shell.cast->relations()->graph_note();
-  CHECK(!note.contains("Fixture Cedar"));
-  CHECK(note.contains("Fixture Dune") && note.contains("on their own card"));
+  CHECK(!note.contains("Fixture Cedar") && !note.contains("Fixture Dune"));
+
+  shell.server.instead.clear();  // nobody lists anyone: the note names them, with its limit
+  shell.cast->reload();
+  const QString unpaired = shell.cast->relations()->graph_note();
+  CHECK(unpaired.contains("Fixture Cedar") && unpaired.contains("on their own card"));
 }
 
 void test_form_is_not_called_decided() {
@@ -155,6 +160,18 @@ void test_late_whatif_after_clearing() {
   shell.server.release();
   CHECK(designer->whatif_summary() == "Pick a trait to see its effect.");
   CHECK(designer->neighbours()->rowCount() == 0);
+}
+
+void test_a_change_too_small_to_show() {
+  Shell shell;
+  shell.server.instead.insert("/cast/whatif", edited("whatif", [](QJsonObject& data) {
+                                data["total_gain"] = -0.001;
+                              }));
+  shell.cast->reload();
+  shell.show(Tab::Designer);
+  shell.cast->designer()->set_trait("stats.hair_colour", "silver");
+  shell.cast->designer()->flush_whatif();
+  CHECK(shell.cast->designer()->whatif_summary().startsWith("Diversity +0.00."));
 }
 
 void test_palette_words_get_swatches() {
@@ -292,6 +309,9 @@ void test_matrix_scale() {
   };
   CHECK(fill("alder", "birch") == colors.accent);   // the highest score here
   CHECK(fill("alder", "dune") != colors.surface);   // 0.00 is still not an empty cell
+  for (const Mark& mark : matrix->marks()) {
+    if (mark.column >= 0) CHECK(mark.hit.width() >= 22);  // room for the number
+  }
   MatrixKey* key = shell.cast->lookalikes()->key();
   CHECK(key->isVisible() && key->text().contains("0.89"));
 }
@@ -355,6 +375,7 @@ int main(int argc, char** argv) {
   test_form_is_not_called_decided();
   test_stub_says_and_copies_its_source();
   test_late_whatif_after_clearing();
+  test_a_change_too_small_to_show();
   test_palette_words_get_swatches();
   test_profile_starts_at_the_top();
   test_theme_switch_recolours_items();

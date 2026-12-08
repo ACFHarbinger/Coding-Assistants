@@ -87,11 +87,11 @@ void RelationsView::set_data(const Meta& meta, const View& view) {
   // card the filter left out. meta lists every card.
   QMap<QString, CharacterRef> cards;
   for (const CharacterRef& card : meta.characters) cards.insert(card.id, card);
-  QSet<QString> paired_outside;
+  QSet<QString> listing_someone;  // their card does name a partner, drawn or not
   for (const Listing& missing : view.missing_targets) {
     const auto card = cards.constFind(missing.to);
     const bool outside = card != cards.constEnd();
-    if (outside) paired_outside.insert(missing.from);
+    listing_someone.insert(missing.from);
     const int row = pairings_->rowCount();
     pairings_->insertRow(row);
     pairings_->setItem(row, 0, cell(labels.value(missing.from, missing.from), missing.from));
@@ -112,11 +112,11 @@ void RelationsView::set_data(const Meta& meta, const View& view) {
 
   QStringList unpaired;
   for (const QString& id : view.unpaired) {
-    if (!paired_outside.contains(id)) unpaired << labels.value(id, id);
+    if (!listing_someone.contains(id)) unpaired << labels.value(id, id);
   }
   // Under a filter, a card that was left out may still name one of these.
   const bool filtered = view.nodes.size() < meta.characters.size();
-  QString note = QStringLiteral("Everyone in view has a pairing.");
+  QString note = QStringLiteral("Everyone in view is in a pairing in the table.");
   if (!unpaired.isEmpty()) {
     note = (filtered ? QStringLiteral("No pairing on their own card: %1 (cards outside this "
                                       "filter are not read here)")

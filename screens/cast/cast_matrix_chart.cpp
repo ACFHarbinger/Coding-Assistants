@@ -7,9 +7,8 @@
 namespace rp::dashboard::cast {
 namespace {
 
-constexpr double kMinCell = 16;
+constexpr double kMinCell = 22;  // the smallest cell whose score can be read
 constexpr double kMaxCell = 34;
-constexpr double kNumberCell = 22;  // below this a score cannot be read
 constexpr int kMaxLabel = 220;
 constexpr double kRampFloor = 0.2;
 constexpr int kRampWidth = 90;
@@ -218,14 +217,12 @@ void MatrixChart::paint_chart(QPainter& painter, const Colors& colors) {
       }
       const QColor fill = matrix_color(colors, *score, top_);
       painter.fillRect(r, fill);
-      if (cell >= kNumberCell) {
-        QFont small = font();
-        small.setBold(false);
-        small.setPixelSize(std::clamp(static_cast<int>(cell * 0.38), 8, 12));
-        painter.setFont(small);
-        painter.setPen(ink_on(fill));
-        painter.drawText(r, Qt::AlignCenter, QString::number(*score, 'f', 2));
-      }
+      QFont small = font();
+      small.setBold(false);
+      small.setPixelSize(std::clamp(static_cast<int>(cell * 0.38), 8, 12));
+      painter.setFont(small);
+      painter.setPen(ink_on(fill));
+      painter.drawText(r, Qt::AlignCenter, QString::number(*score, 'f', 2));
     }
   }
   painter.setBrush(Qt::NoBrush);
