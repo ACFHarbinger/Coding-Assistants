@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "cast_fake_server.hpp"
+#include "dashboard/screens/common/layout_store.hpp"
 #include "dashboard/screens/cast/cast_characters_view.hpp"
 #include "dashboard/screens/cast/cast_charts.hpp"
 #include "dashboard/screens/cast/cast_designer_view.hpp"
@@ -127,6 +128,13 @@ void test_profile(CastWidget& cast, FakeServer& server) {
   CHECK(profile->art_count() == 2 && profile->art_loaded(0) && !profile->art_loaded(1));
   CHECK(server.count("/cast/art?id=alder&index=0") == 1);
   CHECK(server.count("/cast/art?id=alder&index=1") == 0);  // listed as missing
+
+  // With the Atlas in Safe Share, the same art is asked for masked.
+  rp::dashboard::common::LayoutStore::save_filter_bool("atlas", "safe_share", true);
+  cast.reload();
+  CHECK(server.count("/cast/art?id=alder&index=0&safe=1") == 1);
+  rp::dashboard::common::LayoutStore::save_filter_bool("atlas", "safe_share", false);
+  cast.reload();
   CHECK(profile->neighbours()->rowCount() == 3);
   CHECK(profile->neighbours()->item(0, 0)->text() == "Fixture Birch");
   CHECK(profile->pairs()->rowCount() == 1 && profile->issues()->rowCount() == 1);

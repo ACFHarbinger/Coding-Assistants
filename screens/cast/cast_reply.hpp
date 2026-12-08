@@ -42,7 +42,7 @@ QString view_path(const QString& category, bool forms);
 QString profile_path(const QString& id);
 QString health_path();
 QString composition_path();
-QString art_path(const QString& id, int index);
+QString art_path(const QString& id, int index, bool safe = false);
 
 QJsonObject whatif_body(const QJsonObject& traits, const QString& category, bool forms);
 QJsonObject suggest_body(const QJsonObject& fixed, int count, int seed, const QString& category,

@@ -1,5 +1,6 @@
 // Every request of the Cast screen. Replies to a superseded request are dropped.
 
+#include "dashboard/screens/common/layout_store.hpp"
 #include "dashboard/screens/cast/cast_screen.hpp"
 
 #include <QClipboard>
@@ -55,6 +56,8 @@ void CastWidget::reload() {
   const quint64 generation = ++load_generation_;
   art_cache_.clear();
   profile_requested_.clear();
+  // Drop the shown art at once: Safe Share may have changed since it was fetched.
+  characters_->profile()->show_message(QStringLiteral("Loading the profile..."));
   strip_->set_loading(QStringLiteral("Reading the character cards..."));
   request("GET", meta_path(), nullptr, [this, generation](const Reply& reply) {
     if (generation != load_generation_) return;
@@ -141,7 +144,9 @@ void CastWidget::fetch_profile() {
 }
 
 void CastWidget::fetch_art(const QString& id, int index) {
-  const QString key = art_path(id, index);
+  // The Atlas's Safe Share setting covers the art shown here as well.
+  const bool safe = common::LayoutStore::load_filter_bool("atlas", "safe_share", false);
+  const QString key = art_path(id, index, safe);
   const QString shown = characters_->profile()->profile_id();
   if (art_cache_.contains(key)) {
     characters_->profile()->set_art(index, art_cache_.value(key));

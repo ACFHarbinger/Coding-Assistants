@@ -146,6 +146,7 @@ void test_requests_and_text() {
   CHECK(view_path("staff", true) == "/cast/view?category=staff&forms=1");
   CHECK(profile_path("alder/storm") == "/cast/profile?id=alder%2Fstorm");
   CHECK(art_path("alder", 1) == "/cast/art?id=alder&index=1");
+  CHECK(art_path("alder", 1, true) == "/cast/art?id=alder&index=1&safe=1");
   const QJsonObject traits{{"stats.build", "slim"}};
   CHECK(whatif_body(traits, "all", true).value("forms").toBool());
   CHECK(suggest_body(traits, 3, 4, "staff", false).value("fixed").toObject() == traits);

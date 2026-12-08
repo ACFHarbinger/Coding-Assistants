@@ -94,8 +94,9 @@ QString health_path() { return QStringLiteral("/cast/health"); }
 
 QString composition_path() { return QStringLiteral("/cast/composition"); }
 
-QString art_path(const QString& id, int index) {
-  return QStringLiteral("/cast/art?id=%1&index=%2").arg(encoded(id)).arg(index);
+QString art_path(const QString& id, int index, bool safe) {
+  return QStringLiteral("/cast/art?id=%1&index=%2").arg(encoded(id)).arg(index) +
+         (safe ? QStringLiteral("&safe=1") : QString());
 }
 
 QJsonObject whatif_body(const QJsonObject& traits, const QString& category, bool forms) {
