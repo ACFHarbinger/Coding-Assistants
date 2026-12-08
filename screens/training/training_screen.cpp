@@ -244,11 +244,10 @@ void TrainingWidget::rebuild_plan_card() {
       plan_host_));
   auto* badges = new QLabel(
       QStringLiteral("checkpoint: %1 · trainer: %2 · dataset: %3 · sd-scripts %4")
-          .arg(plan_.checkpoint_present ? QStringLiteral("on disk")
-                                        : QStringLiteral("missing"))
-          .arg(plan_.trainer_present ? QStringLiteral("present") : QStringLiteral("missing"))
-          .arg(plan_.dataset_present ? QStringLiteral("present") : QStringLiteral("missing"))
-          .arg(QString::fromStdString(plan_.sd_scripts_commit.substr(0, 12))),
+          .arg(plan_.checkpoint_present ? QStringLiteral("on disk") : QStringLiteral("missing"),
+               plan_.trainer_present ? QStringLiteral("present") : QStringLiteral("missing"),
+               plan_.dataset_present ? QStringLiteral("present") : QStringLiteral("missing"),
+               QString::fromStdString(plan_.sd_scripts_commit.substr(0, 12))),
       plan_host_);
   layout->addWidget(badges);
   auto* command = new QPlainTextEdit(QString::fromStdString(plan_.command), plan_host_);

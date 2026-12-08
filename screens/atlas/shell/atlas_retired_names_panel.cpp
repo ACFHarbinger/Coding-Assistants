@@ -174,9 +174,8 @@ void AtlasRetiredNamesPanel::rebuild_cards() {
     header_label_->setText(
         QStringLiteral("Retired Names (%1 row%2 · %3 name%4)")
             .arg(visible_occurrence_count_)
-            .arg(visible_occurrence_count_ == 1 ? "" : "s")
-            .arg(visible_group_count_)
-            .arg(visible_group_count_ == 1 ? "" : "s"));
+            .arg(QString(visible_occurrence_count_ == 1 ? "" : "s"), QString::number(visible_group_count_),
+                 QString(visible_group_count_ == 1 ? "" : "s")));
   }
 
   if (filtered.groups.empty()) {

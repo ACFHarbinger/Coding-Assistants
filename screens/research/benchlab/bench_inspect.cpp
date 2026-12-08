@@ -426,8 +426,8 @@ void InspectView::inspect_pixel(int x, int y) {
     }
   }
   readout_->setText(tr("x %1  y %2%3\nARGB  %4\nRGBA  %5 %6 %7 %8\nHSV   %9° %10% %11%\nluma  %12")
-                        .arg(x).arg(y).arg(pinned_ ? tr("  (pinned)") : QString())
-                        .arg(q(current_.argb_hex()),
+                        .arg(x).arg(y)
+                        .arg(pinned_ ? tr("  (pinned)") : QString(), q(current_.argb_hex()),
                              QString::number(current_.r), QString::number(current_.g),
                              QString::number(current_.b), QString::number(current_.a),
                              QString::number(current_.h, 'f', 0), QString::number(current_.s * 100, 'f', 0),

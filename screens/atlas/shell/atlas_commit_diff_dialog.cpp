@@ -397,10 +397,9 @@ bool AtlasCommitDiffDialog::load_diff_json(const std::string& json_text, std::st
   stats_label_->setText(
       QStringLiteral("%1 lore file%2 · +%3 / -%4 (%5 diff lines)")
           .arg(payload_.files.size())
-          .arg(payload_.files.size() == 1 ? QString() : QStringLiteral("s"))
-          .arg(payload_.total_added())
-          .arg(payload_.total_removed())
-          .arg(payload_.total_diff_lines()));
+          .arg(payload_.files.size() == 1 ? QString() : QStringLiteral("s"),
+               QString::number(payload_.total_added()), QString::number(payload_.total_removed()),
+               QString::number(payload_.total_diff_lines())));
   rebuild_file_cards();
   return true;
 }

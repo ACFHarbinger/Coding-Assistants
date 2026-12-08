@@ -969,8 +969,8 @@ void TasksWidget::rebuild_cards() {
         const size_t qcount = task.doc->questions.size();
         const QString qbadge = QString("%1 question%2%3")
                                    .arg(qcount)
-                                   .arg(qcount == 1 ? "" : "s")
-                                   .arg(answered ? " · answered" : "");
+                                   .arg(QString(qcount == 1 ? "" : "s"),
+                                        QString(answered ? " · answered" : ""));
         note_bar->addWidget(toggle_btn);
         note_bar->addWidget(new QLabel(qbadge, card));
         note_bar->addStretch(1);

@@ -1265,13 +1265,13 @@ void StitchWorkspaceWidget::refresh_hitl_canvas() {
     hitl_pose_label_->setText(
         QString("Target #%1 (%2): effective=(%3, %4, scale %5) · delta=(dtx=%6, dty=%7, dscale=%8)")
             .arg(tf->index)
-            .arg(effective_enabled(*tf, ted) ? "enabled" : "DISABLED")
-            .arg(ttx, 0, 'f', 1)
-            .arg(tty, 0, 'f', 1)
-            .arg(tsc, 0, 'f', 3)
-            .arg(effective_dtx(*tf, ted), 0, 'f', 2)
-            .arg(effective_dty(*tf, ted), 0, 'f', 2)
-            .arg(effective_dscale(*tf, ted), 0, 'f', 4));
+            .arg(QString(effective_enabled(*tf, ted) ? "enabled" : "DISABLED"),
+                 QString::number(ttx, 'f', 1),
+                 QString::number(tty, 'f', 1),
+                 QString::number(tsc, 'f', 3),
+                 QString::number(effective_dtx(*tf, ted), 'f', 2),
+                 QString::number(effective_dty(*tf, ted), 'f', 2),
+                 QString::number(effective_dscale(*tf, ted), 'f', 4)));
     hitl_note_edit_->setText(QString::fromStdString(effective_note(*tf, ted)));
 }
 

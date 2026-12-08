@@ -605,8 +605,8 @@ void JobQueueWidget::refresh_selected_panel() {
   if (job->comfy.has_value()) {
     comfy_output_->setText(
         QString("%1%2")
-            .arg(job->comfy->reachable ? "ComfyUI answered. " : "ComfyUI did not answer. ")
-            .arg(QString::fromStdString(job->comfy->batch_command)));
+            .arg(QString(job->comfy->reachable ? "ComfyUI answered. " : "ComfyUI did not answer. "),
+                 QString::fromStdString(job->comfy->batch_command)));
   } else {
     comfy_output_->setText("Probe records the batch command. It does not start generation.");
   }

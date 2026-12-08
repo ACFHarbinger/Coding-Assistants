@@ -948,12 +948,9 @@ void AtlasCastExportDialog::update_preview_labels() {
   preview_label_->setText(
       QStringLiteral("%1 character%2 matched → %1 sheet PNG%2 + 1 contact sheet (%3×%4 px, %5×%6 grid)%7")
           .arg(matched_count_)
-          .arg(matched_count_ == 1 ? "" : "s")
-          .arg(layout.out_w)
-          .arg(layout.out_h)
-          .arg(layout.columns)
-          .arg(layout.rows)
-          .arg(safe_note));
+          .arg(QString(matched_count_ == 1 ? "" : "s"), QString::number(layout.out_w),
+               QString::number(layout.out_h), QString::number(layout.columns),
+               QString::number(layout.rows), safe_note));
   if (!is_exporting()) {
     export_btn_->setEnabled(true);
   }
