@@ -73,6 +73,10 @@ class RemoteServerBudgetTests(unittest.TestCase):
         (self.main_runs / "_claude_lab").mkdir(parents=True, exist_ok=True)
         (self.main_runs / "_claude_lab" / name).write_text(text, encoding="utf-8")
 
+    def assert_untouched_now(self, device: str) -> None:
+        """Not held at this moment (an earlier hold may have left the lock file behind)."""
+        self.assertFalse(gpu_lock.is_held(device), f"device {device} is still locked")
+
     def assert_untouched(self, device: str) -> None:
         self.assertFalse(gpu_lock.is_held(device))
         self.assertFalse(gpu_lock.lock_path(device).exists(), "the lock was taken before the refusal")
@@ -105,6 +109,38 @@ class RemoteServerBudgetTests(unittest.TestCase):
             with self.subTest(budget=raw), patch.dict(os.environ, {"ROGUE_PLAY_BUDGET_USD": raw}), \
                     gs.server_hold("http://localhost:8188", **QUIET) as slot:
                 self.assertEqual((slot["device"], slot["remote"]), ("0", False))
+
+    def test_only_a_remote_slot_reads_the_budget(self) -> None:
+        """A typo in ``ROGUE_PLAY_BUDGET_USD`` stops a remote job and never a local one:
+        ``gpu_slot()`` and ``require_budget()`` follow the rule ``server_hold()`` has."""
+        local = "http://127.0.0.1:8188"
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": f"{local}=0\ncolab={UNLISTED}"}), self.budget("plenty"):
+            for index in (None, 0):  # wave0 and wave1 take a local slot by index before they send
+                with self.subTest(index=index), gs.gpu_slot(index, **QUIET) as slot:
+                    self.assertEqual((slot["device"], slot["remote"]), ("0", False))
+            with gs.gpu_slot("colab", card="1", **QUIET) as slot:  # computed on a card here: nothing is sent
+                self.assertEqual((slot["name"], gpu_lock.is_held("1")), ("colab", True))
+            gs.require_budget(lab_paths.server_slot(local))  # the HPO evaluator's check of --comfy-url
+            refused = {
+                "by name": lambda: gs.gpu_slot("colab", **QUIET),
+                "by index": lambda: gs.gpu_slot(1, **QUIET),
+                "any slot, remote ones included": lambda: gs.gpu_slot(include_remote=True, **QUIET),
+            }
+            for how, hold in refused.items():
+                with self.subTest(remote=how):
+                    with self.assertRaisesRegex(gpu_lock.RemoteBudgetError, "ROGUE_PLAY_BUDGET_USD"), hold():
+                        self.fail("the body ran")
+                    for device in ("0", "remote-colab"):
+                        self.assert_untouched_now(device)
+            with self.assertRaisesRegex(gpu_lock.RemoteBudgetError, "ROGUE_PLAY_BUDGET_USD"):
+                gs.require_budget(lab_paths.server_slot(UNLISTED))
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": f"colab={UNLISTED}"}), self.budget("plenty"), \
+                self.assertRaisesRegex(gpu_lock.RemoteBudgetError, "ROGUE_PLAY_BUDGET_USD"), gs.gpu_slot(**QUIET):
+            self.fail("the body ran")
+        # An explicit budget still pays for a remote slot, and its holder record still states it.
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": f"colab={UNLISTED}"}), self.budget("plenty"), \
+                gs.gpu_slot("colab", budget_usd=2.5, **QUIET) as slot:
+            self.assertEqual(gs.read_holder(slot)["budget_usd"], 2.5)
 
     def test_a_nan_budget_is_refused_by_gpu_slot(self) -> None:
         with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": f"colab={UNLISTED}"}):
