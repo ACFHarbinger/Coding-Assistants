@@ -80,7 +80,7 @@ Raw CMake (no just) works too — see `dashboard/README.md` for the preset comma
 ## CI
 
 `.github/workflows/dashboard.yml` runs on `dashboard/**`, the root `justfile`,
-`tools/build/justfile`, `tools/test/justfile` and itself:
+`tools/just/build.just`, `tools/just/test.just` and itself:
 
 - job `full` — installs `just` + the prerequisites via apt, then
   `just dashboard-build`, `just dashboard-test` (offscreen smoke included) and
