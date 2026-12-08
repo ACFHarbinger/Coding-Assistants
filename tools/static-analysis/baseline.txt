@@ -114,7 +114,7 @@ clazy	dashboard/src/screens/extract/player/extract_player_widget.cpp	-Wclazy-qst
 clazy	dashboard/src/screens/research/benchlab/bench_annotate.hpp	-Wclazy-fully-qualified-moc-types	9cfc2a5c92bc	signal arguments need to be fully-qualified
 clazy	dashboard/src/screens/research/benchlab/bench_inspect.cpp	-Wclazy-qstring-arg	1cb5494485be	Use multi-arg instead
 clazy	dashboard/src/screens/research/benchlab/bench_inspect.cpp	-Wclazy-qstring-arg	f9791f1fac69	Use multi-arg instead
-clazy	dashboard/src/screens/research/benchlab/bench_inspect.hpp	-Wclazy-overloaded-signal	844053af8d43	signal clicked is overloaded (with dashboard/screens/research/benchlab/bench_widgets.hpp:41:1)
+clazy	dashboard/src/screens/research/benchlab/bench_inspect.hpp	-Wclazy-overloaded-signal	844053af8d43	signal clicked is overloaded (with dashboard/src/screens/research/benchlab/bench_widgets.hpp:41:1)
 clazy	dashboard/src/screens/research/benchlab/bench_widgets.cpp	-Wclazy-qstring-arg	7088c8b896da	Use multi-arg instead
 clazy	dashboard/src/screens/research/research_runs_panel.cpp	-Wclazy-use-static-qregularexpression	cd2a09227fcb	Don't create temporary QRegularExpression objects. Use a static QRegularExpression object instead
 clazy	dashboard/src/screens/review/meta_panel_widget.cpp	-Wclazy-qstring-arg	d452b652ca89	Use multi-arg instead
