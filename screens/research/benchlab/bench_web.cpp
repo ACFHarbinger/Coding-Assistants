@@ -81,7 +81,7 @@ class BenchWebPage : public QWebEnginePage {
   void javaScriptConsoleMessage(JavaScriptConsoleMessageLevel level, const QString& message, int line,
                                 const QString& source) override {
     if (level == ErrorMessageLevel) {
-      errors_.push_back(QStringLiteral("%1:%2: %3").arg(source).arg(line).arg(message));
+      errors_.push_back(QStringLiteral("%1:%2: %3").arg(source, QString::number(line), message));
     }
   }
 
