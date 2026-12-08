@@ -970,8 +970,7 @@ void AtlasCharacterSheetExportDialog::update_preview_labels() {
   preview_label_->setText(QStringLiteral("Output: %1×%2 PNG · %3 · %4 §7 links · INTERNAL ONLY bar")
                               .arg(w)
                               .arg(h)
-                              .arg(portrait_note)
-                              .arg(snap_.data.relationships.size()));
+                              .arg(portrait_note, QString::number(snap_.data.relationships.size())));
 }
 
 void AtlasCharacterSheetExportDialog::set_controls_enabled(bool enabled) {

@@ -1235,9 +1235,8 @@ void AtlasGraph3DWindow::refresh_bottom_bar() {
   QString summary = QStringLiteral("%1  ·  %2  ·  %3  ·  %4 §7 edge%5")
                         .arg(QString::fromStdString(n.display),
                              QString::fromStdString(n.kind.empty() ? "?" : n.kind),
-                             conf_str)
-                        .arg(hops)
-                        .arg(hops == 1 ? QString() : QStringLiteral("s"));
+                             conf_str, QString::number(hops),
+                             hops == 1 ? QString() : QStringLiteral("s"));
   if (safe_share_) summary += QStringLiteral("  ·  Safe Share (T0)");
   selection_summary_->setText(summary);
   jump_map_btn_->setEnabled(true);

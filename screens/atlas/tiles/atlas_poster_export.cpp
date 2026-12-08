@@ -639,9 +639,8 @@ void AtlasPosterExportDialog::update_preview_labels() {
     const PosterCaption cap = format_poster_caption(spec, geom);
     caption_preview_label_->setText(
         QStringLiteral("[%1]  %2  |  %3")
-            .arg(QString::fromStdString(cap.badge_text))
-            .arg(QString::fromStdString(cap.left_text))
-            .arg(QString::fromStdString(cap.right_text)));
+            .arg(QString::fromStdString(cap.badge_text), QString::fromStdString(cap.left_text),
+                 QString::fromStdString(cap.right_text)));
   } else {
     size_summary_label_->setText(QString::fromStdString(geom.error));
     caption_preview_label_->setText(QStringLiteral("[INTERNAL ONLY]"));

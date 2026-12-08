@@ -481,8 +481,7 @@ void AtlasCommitDiffDialog::rebuild_file_cards() {
     open_file_btn->setCursor(Qt::PointingHandCursor);
     open_file_btn->setToolTip(
         QStringLiteral("Open read-only source preview for %1 at line %2")
-            .arg(file_path)
-            .arg(first_line));
+            .arg(file_path, QString::number(first_line)));
     open_file_btn->setStyleSheet(
         "QPushButton { background: #1b2830; color: #9cd9f0; border: 1px solid #3c6578; "
         "border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: bold; }"

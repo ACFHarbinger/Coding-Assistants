@@ -684,7 +684,7 @@ void AtlasDecisionsPanel::rebuild_cards() {
     auto* open_btn = new QPushButton(QStringLiteral("Open Source"), card);
     open_btn->setCursor(Qt::PointingHandCursor);
     open_btn->setToolTip(
-        QStringLiteral("Open read-only source preview at %1:%2").arg(file_q).arg(line_no));
+        QStringLiteral("Open read-only source preview at %1:%2").arg(file_q, QString::number(line_no)));
     open_btn->setStyleSheet(
         "QPushButton { background: #1b2830; color: #9cd9f0; border: 1px solid #3c6578; "
         "border-radius: 6px; padding: 1px 7px; font-size: 10px; font-weight: bold; }"
@@ -773,8 +773,8 @@ void AtlasDecisionsPanel::rebuild_cards() {
         const QString sf_q = QString::fromStdString(sf);
         auto* jump = new QPushButton(
             QStringLiteral("Superseded by %1%2")
-                .arg(QString::fromStdString(format_decision_source_short(sf, sl)))
-                .arg(d.superseded_by.size() > 1
+                .arg(QString::fromStdString(format_decision_source_short(sf, sl)),
+                     d.superseded_by.size() > 1
                          ? QStringLiteral(" (+%1)").arg(d.superseded_by.size() - 1)
                          : QString()),
             card);
@@ -795,8 +795,8 @@ void AtlasDecisionsPanel::rebuild_cards() {
         const QString sf_q = QString::fromStdString(sf);
         auto* jump = new QPushButton(
             QStringLiteral("Supersedes %1%2")
-                .arg(QString::fromStdString(format_decision_source_short(sf, sl)))
-                .arg(d.supersedes.size() > 1
+                .arg(QString::fromStdString(format_decision_source_short(sf, sl)),
+                     d.supersedes.size() > 1
                          ? QStringLiteral(" (+%1)").arg(d.supersedes.size() - 1)
                          : QString()),
             card);
@@ -814,8 +814,8 @@ void AtlasDecisionsPanel::rebuild_cards() {
 
     const QString src_line =
         d.anchor.empty()
-            ? QStringLiteral("%1:%2").arg(file_q).arg(line_no)
-            : QStringLiteral("%1:%2 · %3").arg(file_q).arg(line_no).arg(anchor_q);
+            ? QStringLiteral("%1:%2").arg(file_q, QString::number(line_no))
+            : QStringLiteral("%1:%2 · %3").arg(file_q, QString::number(line_no), anchor_q);
     auto* src_lbl = new QLabel(src_line, card);
     src_lbl->setWordWrap(true);
     src_lbl->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Minimum);

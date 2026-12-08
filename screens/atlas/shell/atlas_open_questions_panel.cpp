@@ -291,9 +291,7 @@ void AtlasOpenQuestionsPanel::rebuild_cards() {
     const QString caret = expanded ? QStringLiteral("▾") : QStringLiteral("▸");
     const QString gtitle =
         QStringLiteral("%1 %2 — %3 open (oldest %4)")
-            .arg(caret, QString::fromStdString(group.label))
-            .arg(matched.size())
-            .arg(oldest_age);
+            .arg(caret, QString::fromStdString(group.label), QString::number(matched.size()), oldest_age);
 
     auto* toggle_btn = new QPushButton(gtitle, group_card);
     toggle_btn->setCursor(Qt::PointingHandCursor);
@@ -363,7 +361,7 @@ void AtlasOpenQuestionsPanel::rebuild_cards() {
           open_btn->setCursor(Qt::PointingHandCursor);
           open_btn->setToolTip(
               q.line > 0
-                  ? QStringLiteral("Open %1:%2 (read-only)").arg(QString::fromStdString(q.file)).arg(q.line)
+                  ? QStringLiteral("Open %1:%2 (read-only)").arg(QString::fromStdString(q.file), QString::number(q.line))
                   : QStringLiteral("Open %1 (read-only)").arg(QString::fromStdString(q.file)));
           open_btn->setStyleSheet(
               "QPushButton { background: #2c2019; color: #8ee2f7; border: 1px solid #426673; "
@@ -395,9 +393,8 @@ void AtlasOpenQuestionsPanel::rebuild_cards() {
           const QString loc =
               q.line > 0
                   ? QStringLiteral("%1:%2%3")
-                        .arg(QString::fromStdString(q.file))
-                        .arg(q.line)
-                        .arg(q.anchor.empty() ? QString()
+                        .arg(QString::fromStdString(q.file), QString::number(q.line),
+                             q.anchor.empty() ? QString()
                                               : QStringLiteral(" · ") + QString::fromStdString(q.anchor))
                   : QString::fromStdString(q.file);
           auto* loc_lbl = new QLabel(loc, row);
@@ -464,8 +461,8 @@ void AtlasOpenQuestionsPanel::rebuild_cards() {
     if (has_focus) {
       header_label_->setText(
           QStringLiteral("Open Questions: %1 (%2)")
-              .arg(focused_label.isEmpty() ? focused_group_id_ : focused_label)
-              .arg(matched_questions));
+              .arg(focused_label.isEmpty() ? focused_group_id_ : focused_label,
+                   QString::number(matched_questions)));
     } else {
       header_label_->setText(
           QStringLiteral("Open Questions (%1 · %2 group%3)")

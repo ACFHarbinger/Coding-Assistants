@@ -322,8 +322,8 @@ void AtlasDocsHealthPanel::rebuild_cards() {
     hdr_row->setSpacing(6);
     auto* toggle_btn = new QPushButton(
         QStringLiteral("%1 %2  (%3)")
-            .arg(collapsed ? QStringLiteral("▸") : QStringLiteral("▾"), file_q)
-            .arg(grp.findings.size()),
+            .arg(collapsed ? QStringLiteral("▸") : QStringLiteral("▾"), file_q,
+                 QString::number(grp.findings.size())),
         card);
     toggle_btn->setFlat(true);
     toggle_btn->setCursor(Qt::PointingHandCursor);
