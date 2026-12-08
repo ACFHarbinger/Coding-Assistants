@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from src.artlab.accounts import audit, require_grant
-from src.artlab.jobs import JobError
+from src.shared.errors import JobError
 
 _IMAGE = re.compile(r"^/catalog/images/([^/]{1,256})$")
 _READS = {"/catalog/images": "images", "/catalog/search": "search",

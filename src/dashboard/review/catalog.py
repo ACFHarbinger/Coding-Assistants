@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from src.artlab.jobs import repo_root
+from common.paths import repo_root
 
 _FORMAT = "rp-comfy-segments@1"
 

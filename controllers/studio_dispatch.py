@@ -64,7 +64,7 @@ def dispatch_workflows(args: argparse.Namespace) -> int:
 
 
 def dispatch_lore_index(args: argparse.Namespace) -> int:
-    from src.artlab.jobs import repo_root
+    from common.paths import repo_root
     from src.dashboard.lore import index as lore_index
 
     print(lore_index.dumps(
@@ -73,14 +73,14 @@ def dispatch_lore_index(args: argparse.Namespace) -> int:
 
 
 def dispatch_lore_concordance(args: argparse.Namespace) -> int:
-    from src.artlab.jobs import repo_root
+    from common.paths import repo_root
     from src.dashboard.lore import concordance as lore_concordance
 
     return _print_json(lore_concordance.concordance(repo_root(), args.term), ensure_ascii=False)
 
 
 def dispatch_lore_open_questions(args: argparse.Namespace) -> int:
-    from src.artlab.jobs import repo_root
+    from common.paths import repo_root
     from src.dashboard.lore import open_questions as lore_open_questions
 
     argv = ["--repo", str(repo_root())]
@@ -92,14 +92,14 @@ def dispatch_lore_open_questions(args: argparse.Namespace) -> int:
 
 
 def dispatch_lore_decisions(args: argparse.Namespace) -> int:
-    from src.artlab.jobs import repo_root
+    from common.paths import repo_root
     from src.dashboard.lore import decisions as lore_decisions
 
     return _print_json(lore_decisions.decisions(repo_root()), ensure_ascii=False, sort_keys=True)
 
 
 def dispatch_docs_links(args: argparse.Namespace) -> int:
-    from src.artlab.jobs import repo_root
+    from common.paths import repo_root
     from src.dashboard.files import docs_links
 
     return docs_links.run(repo_root(), as_json=args.json, strict=args.strict)

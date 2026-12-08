@@ -14,11 +14,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.artlab.accounts import bootstrap_overseer
-from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.dashboard.bench import analytics as ban
 from src.dashboard.bench import static as bench_static
 from src.dashboard.bench import training as bt
+from src.shared.errors import JobError
 
 from test_bench_runs import BenchBase
 

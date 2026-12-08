@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 
-from src.artlab.jobs import repo_root
+from common.paths import repo_root
+
 from src.dashboard.scope import load_lock, models_root
 
 

@@ -21,11 +21,12 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
-from src.artlab.jobs import JobError, data_root
 from src.dashboard.bench import analytics as bench_analytics
 from src.dashboard.bench import runs as bench_runs
 from src.dashboard.bridge import workbench as workbench_bridge
 from src.dashboard.research import runs as rr
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 SCHEMA = "rp-run-index@1"
 

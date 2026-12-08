@@ -12,8 +12,8 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
+from src import REPO_ROOT
 from src.artlab.accounts import bootstrap_overseer
-from src.artlab.jobs import repo_root
 from src.artlab.server import serve
 from src.dashboard.lore import index as lore_index
 from src.dashboard.lore.index import (
@@ -55,7 +55,7 @@ def _strip_lines(value):
 class LoreIndexShapeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.repo = repo_root()
+        cls.repo = REPO_ROOT
         cls.index = build_index(cls.repo)
 
     def test_version_and_plate(self) -> None:
@@ -204,15 +204,15 @@ class LoreIndexShapeTests(unittest.TestCase):
 
 class CommittedFixtureTests(unittest.TestCase):
     def test_committed_fixture_matches_build(self) -> None:
-        path = repo_root() / FIXTURE_REL
+        path = REPO_ROOT / FIXTURE_REL
         self.assertTrue(path.is_file(), f"fixture missing: {FIXTURE_REL}")
         committed = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(committed, build_index(repo_root(), include_lines=False))
+        self.assertEqual(committed, build_index(REPO_ROOT, include_lines=False))
 
     def test_committed_fixture_is_cleanly_formatted(self) -> None:
-        path = repo_root() / FIXTURE_REL
+        path = REPO_ROOT / FIXTURE_REL
         self.assertEqual(path.read_text(encoding="utf-8"),
-                         dumps(build_index(repo_root(), include_lines=False)))
+                         dumps(build_index(REPO_ROOT, include_lines=False)))
 
 
 class LoudFailureTests(unittest.TestCase):
@@ -222,7 +222,7 @@ class LoudFailureTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.repo = Path(self._tmp.name)
-        src = repo_root()
+        src = REPO_ROOT
         for rel in (WORLD_MAP_REL, LORE_BIBLE_REL, SQUAD2_DOC_REL):
             dst = self.repo / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
@@ -242,11 +242,11 @@ class LoudFailureTests(unittest.TestCase):
         with mock.patch.object(lore_index.parse, "_CHARACTERS", lore_index._CHARACTERS + (dup,)), \
                 mock.patch.object(lore_portraits, "PORTRAITS", portraits):
             with self.assertRaisesRegex(LoreIndexError, "duplicate display name"):
-                lore_index.build_index(repo_root())
+                lore_index.build_index(REPO_ROOT)
 
     def test_bailiff_is_one_entity_with_alias(self) -> None:
         from src.dashboard.lore import index as lore_index
-        index = lore_index.build_index(repo_root())
+        index = lore_index.build_index(REPO_ROOT)
         rows = [c for c in index["characters"] if c["name"] == "Cord-Bound Bailiff"]
         self.assertEqual([c["id"] for c in rows], ["cord_bound_bailiff"])
         self.assertIn("Bailiff", rows[0]["aliases"])
@@ -361,7 +361,7 @@ class EndpointTests(unittest.TestCase):
     def test_fixture_shape_still_matches(self) -> None:
         status, body = self._get("/lore/index")
         self.assertEqual(status, 200)
-        fixture = json.loads((repo_root() / FIXTURE_REL).read_text(encoding="utf-8"))
+        fixture = json.loads((REPO_ROOT / FIXTURE_REL).read_text(encoding="utf-8"))
         self.assertEqual(_strip_lines(body), fixture)
 
 

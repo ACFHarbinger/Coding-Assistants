@@ -11,7 +11,7 @@ import getpass
 import os
 from pathlib import Path
 
-from src.artlab.jobs import JobError
+from src.shared.errors import JobError
 
 MAX_ENTRIES = 2000
 _REFUSED = ("/proc", "/sys", "/dev")

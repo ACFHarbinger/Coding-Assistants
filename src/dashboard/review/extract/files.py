@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from src.artlab.jobs import JobError
+from src.shared.errors import JobError
 
 # -- parity routes (frame bytes, scrub stills, export jobs, delete, outputs) -----------------------------------
 

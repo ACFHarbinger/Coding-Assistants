@@ -29,8 +29,9 @@ import time
 from pathlib import Path
 from typing import Any
 
-from src.artlab.jobs import JobError, data_root
 from src.dashboard.review import media
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 FIELDS = ("characters", "series", "concepts", "tags", "labels", "tier", "note")
 LIST_FIELDS = {"characters", "concepts", "tags", "labels"}

@@ -8,7 +8,9 @@ import hashlib
 import re
 from pathlib import Path
 
-from src.artlab.jobs import JobError, repo_root
+from common.paths import repo_root
+
+from src.shared.errors import JobError
 
 
 def _id_from_path(path: str) -> str:

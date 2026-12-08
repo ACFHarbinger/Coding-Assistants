@@ -32,10 +32,12 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from common.paths import repo_root
+
 from src.dashboard.lore import index as lore_index
 from src.dashboard.lore import lint as lore_lint
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = repo_root()
 
 WORLD_MAP_REL = lore_index.WORLD_MAP_REL
 BIBLES_REL = "docs/design/bibles"

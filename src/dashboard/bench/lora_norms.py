@@ -16,9 +16,11 @@ import json
 import os
 import subprocess
 
-from src.artlab.jobs import JobError, repo_root
+from common.paths import repo_root
+
 from src.dashboard.bench.training import _run_dir
 from src.pipeline.broker import pipeline_command
+from src.shared.errors import JobError
 
 MODULE = "pipeline.src.train.lora.norms"
 TIMEOUT = 300

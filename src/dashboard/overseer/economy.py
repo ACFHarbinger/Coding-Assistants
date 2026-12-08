@@ -8,7 +8,8 @@ import threading
 import uuid
 from datetime import datetime, timezone
 
-from src.artlab.jobs import JobError, data_root
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 _LOCK = threading.Lock()
 _SKUS = {"base", "ao_dlc", "steam_direct", "other"}

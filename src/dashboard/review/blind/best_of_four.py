@@ -13,8 +13,9 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src.artlab.jobs import JobError, data_root
 from src.dashboard.research import runs as research_runs
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 _LOCK = threading.Lock()
 _SET_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")

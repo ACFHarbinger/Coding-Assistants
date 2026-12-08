@@ -16,7 +16,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from src.artlab.jobs import JobError, repo_root
+from common.paths import repo_root
+
 from src.core.fsm import (
     WORKBENCH_RUN_MACHINE,
     IllegalTransition,
@@ -25,6 +26,7 @@ from src.core.fsm import (
     read_records,
     verify,
 )
+from src.shared.errors import JobError
 
 from .requests import (
     _ROUTE_RUN,

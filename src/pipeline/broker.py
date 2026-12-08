@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from src.artlab.jobs import repo_root
+from common.paths import repo_root
 
 
 class BrokerError(RuntimeError):

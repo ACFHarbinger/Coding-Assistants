@@ -12,7 +12,8 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-from src.artlab.jobs import JobError, data_root
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 # #202: "extract" and "stitch" are the Round 10 dashboard job kinds; "frames" stays
 # as a legacy alias for "extract" (normalized in Supervisor.enqueue).

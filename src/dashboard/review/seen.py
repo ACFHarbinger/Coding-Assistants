@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator
 
-from src.artlab.jobs import data_root
+from src.shared.paths import data_root
 
 _ROOTS = {"concepts", "clips", "models", "ui", "art_models", "outfits"}
 

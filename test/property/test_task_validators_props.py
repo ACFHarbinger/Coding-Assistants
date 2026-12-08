@@ -16,7 +16,7 @@ pytest.importorskip("hypothesis")
 from hypothesis import given, strategies as st  # noqa: E402
 from urllib.parse import parse_qs  # noqa: E402
 
-from src.artlab.jobs import JobError  # noqa: E402
+from src.shared.errors import JobError  # noqa: E402
 from src.dashboard.overseer import tasks
 
 _ALNUM = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"

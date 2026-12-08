@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from src.artlab.jobs import repo_root
+from common.paths import repo_root
 
 
 def provenance(limit: int = 40) -> dict:

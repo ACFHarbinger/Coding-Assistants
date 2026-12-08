@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from src.artlab.jobs import JobError
 from src.dashboard import api
 from src.dashboard.playtests import routes as playtests
+from src.shared.errors import JobError
 
 S = "a" * 32
 M = "b" * 12

@@ -21,9 +21,10 @@ import re
 from pathlib import Path
 from typing import Any
 
-from src.artlab.jobs import JobError, data_root
 from src.dashboard.review import extract as _extract
 from src.pipeline.broker import pipeline_command
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 _CLI_TIMEOUT = 600
 _SIDECAR = re.compile(r"^(?P<stem>.+?)_(?:poses|match_graph|adjustments(?:_v\d+)?)\.json$")

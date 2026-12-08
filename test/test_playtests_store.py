@@ -8,8 +8,8 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from src.artlab.jobs import JobError
 from src.dashboard.playtests import store
+from src.shared.errors import JobError
 
 from _playtests_util import HAVE_FFMPEG, SAMPLE_JSONL, jsonl_lines, make_png, make_video
 
@@ -121,11 +121,11 @@ def test_root_is_private_and_outside_repo(data_dir: Path) -> None:
 
 
 def test_root_refuses_repo_inside(monkeypatch: pytest.MonkeyPatch) -> None:
-    from src.artlab.jobs import repo_root
+    from src import REPO_ROOT
 
-    monkeypatch.setenv("ROGUE_PLAY_PLAYTESTS_DIR", str(repo_root() / "temp" / "pt_should_not_exist"))
+    monkeypatch.setenv("ROGUE_PLAY_PLAYTESTS_DIR", str(REPO_ROOT / "temp" / "pt_should_not_exist"))
     _expect(500, store.root)
-    assert not (repo_root() / "temp" / "pt_should_not_exist").exists()
+    assert not (REPO_ROOT / "temp" / "pt_should_not_exist").exists()
 
 
 def test_session_field_validation() -> None:
@@ -446,11 +446,11 @@ def test_session_json_is_truth_for_get(data_dir: Path) -> None:
 
 
 def test_nothing_written_into_repo(data_dir: Path) -> None:
-    from src.artlab.jobs import repo_root
+    from src import REPO_ROOT
 
     sid = _sess()["id"]
     assert data_dir.resolve() in (data_dir / sid).resolve().parents
-    assert repo_root().resolve() not in data_dir.resolve().parents
+    assert REPO_ROOT.resolve() not in data_dir.resolve().parents
     assert os.environ["ROGUE_PLAY_PLAYTESTS_DIR"] == str(data_dir)
 
 

@@ -12,10 +12,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.artlab.accounts import bootstrap_overseer, save_account
-from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.dashboard.api import claims
 from src.dashboard.review.blind import best_of_four, best_of_four_queue
+from src.shared.errors import JobError
 
 
 class QueueTests(unittest.TestCase):

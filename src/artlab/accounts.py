@@ -12,7 +12,8 @@ import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
-from src.artlab.jobs import JobError, data_root
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 _LOCK = threading.RLock()
 _ROLES = {"overseer", "partner"}

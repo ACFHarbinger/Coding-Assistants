@@ -8,14 +8,12 @@ import struct
 import zlib
 from pathlib import Path
 
+from common.paths import repo_root
+
 _SANDBOX_DIRNAME = "sandbox"
 _SEED_MANIFEST = ".sandbox_seeded.json"
 _SPARE_PORT_START = 18877
 _SPARE_PORT_END = 18940
-
-
-def repo_root() -> Path:
-    return Path(__file__).resolve().parents[4]
 
 
 def real_data_root() -> Path:

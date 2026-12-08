@@ -44,13 +44,15 @@ import sys
 import time
 from pathlib import Path
 
+from common.paths import repo_root
+
 from src.dashboard.lore.index import (
     LORE_BIBLE_REL,
     WORLD_MAP_REL,
     build_index,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = repo_root()
 
 # How much history to scan for per-entity last-touch (newest first).
 LOG_LIMIT = 2000

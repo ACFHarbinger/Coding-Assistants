@@ -17,12 +17,13 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+from src import REPO_ROOT
 from src.artlab.accounts import bootstrap_overseer, save_account
-from src.artlab.jobs import JobError, repo_root
 from src.artlab.server import serve
 from src.pipeline.broker import BrokerError, GpuBroker, pipeline_command
 from src.pipeline.store import JobStore
 from src.pipeline.supervisor import Supervisor, _group_alive, _process_info
+from src.shared.errors import JobError
 
 
 class FakeBroker:
@@ -418,7 +419,7 @@ class SupervisorTests(unittest.TestCase):
         # One exception (overseer's call, 2026-12-01): the stdlib-only shared contracts.
         # pipeline/test/core/test_contracts.py keeps that package free of third-party imports.
         allowed = "pipeline.src.core.contracts"
-        for path in (repo_root() / "control/src").rglob("*.py"):
+        for path in (REPO_ROOT / "control/src").rglob("*.py"):
             tree = ast.parse(path.read_text())
             for node in ast.walk(tree):
                 if isinstance(node, ast.Import):

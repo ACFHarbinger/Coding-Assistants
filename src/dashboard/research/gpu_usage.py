@@ -17,12 +17,13 @@ import importlib.util
 import sys
 import time
 from datetime import UTC, datetime
-from pathlib import Path
 
-from src.artlab.jobs import JobError
+from common.paths import repo_root
+
+from src.shared.errors import JobError
 
 JSON = "application/json; charset=utf-8"
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = repo_root()
 _HELPER = REPO_ROOT / "harness" / "src" / "style_lab" / "gpu_slot.py"
 _MODULE = "rp_dashboard_gpu_slot"
 _CACHE_SECONDS = 2.0

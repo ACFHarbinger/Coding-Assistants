@@ -11,12 +11,14 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from src.artlab.jobs import JobError, repo_root
+from common.paths import repo_root
+
 from src.dashboard import bus as agent_bus
 from src.dashboard.bench import runs as bench_runs
 from src.dashboard.overseer import tasks
 from src.dashboard.research import hpo_studies
 from src.dashboard.research import runs as rr
+from src.shared.errors import JobError
 
 NAMES = ("summary", "flows", "network", "machines", "activity", "scores", "diverging", "radar", "bubbles")
 RANGES = {"1w": 7, "1m": 30, "3m": 91, "1y": 365, "all": None}
@@ -137,7 +139,7 @@ def _envelope(name: str, window: Window, source: str, empty: bool, note: str, **
 # ------------------------------------------------------------------ roots (no mkdir, no locks)
 
 def data_dir() -> Path:
-    """Same rule as ``jobs.data_root`` without its one-time legacy-folder migration."""
+    """Same rule as ``src.shared.paths.data_root`` without its one-time legacy-folder migration."""
     raw = os.environ.get("ROGUE_PLAY_DATA", "").strip()
     return (Path(raw).expanduser() if raw else Path.home() / "RoguePlay-Data").resolve()
 

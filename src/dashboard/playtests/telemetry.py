@@ -13,6 +13,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from common.paths import repo_root
+
 ENV_DIR = "ROGUE_PLAY_TELEMETRY_DIR"
 DEFAULT_APP_NAME = "Rogue Play"
 
@@ -161,8 +163,7 @@ def summarise(events: list[dict], malformed: int = 0) -> dict:
 
 
 def _project_godot() -> Path:
-    # control/src/dashboard/ -> repo root is parents[3]
-    return Path(__file__).resolve().parents[4] / "game" / "project.godot"
+    return repo_root() / "game" / "project.godot"
 
 
 def _read_project_settings() -> tuple[str, bool, str]:

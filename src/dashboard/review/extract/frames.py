@@ -10,9 +10,11 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from src.artlab.jobs import JobError, repo_root
+from common.paths import repo_root
+
 from src.pipeline.broker import pipeline_command, worker_environment
 from src.pipeline.store import JobStore, database_path
+from src.shared.errors import JobError
 
 _CLI_TIMEOUT = 300  # snapshot/export are small ranges; extraction goes through jobs
 _FORBIDDEN_OUT = ("Rogue-Play-Datasets",)

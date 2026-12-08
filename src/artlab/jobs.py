@@ -14,11 +14,15 @@ import re
 import threading
 import urllib.parse
 import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 
-from src.artlab.paths import resolve_data_root
+from common.paths import repo_root
+
 from src.artlab.png_edit import crop, decode_png, encode_png, rotate
+from src.shared.clock import utc_now
+from src.shared.errors import JobError
+from src.shared.paths import data_root
+from src.shared.request import require_integer
 
 JOB_ID = re.compile(r"^[a-f0-9]{32}$")
 ASSET_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")
@@ -26,34 +30,6 @@ _LOCK = threading.Lock()
 _SEED_MAX = 2_147_483_647
 _NOTE_MAX = 2000
 _PROMPT_MAX = 4000
-
-
-class JobError(Exception):
-    """A request the dashboard can refuse without a traceback."""
-
-    def __init__(self, message: str, status: int = 400) -> None:
-        super().__init__(message)
-        self.status = status
-
-
-def repo_root() -> Path:
-    return Path(__file__).resolve().parents[3]
-
-
-def data_root() -> Path:
-    root = resolve_data_root()
-    _migrate_legacy_desk_dir(root)
-    return root
-
-
-def _migrate_legacy_desk_dir(root: Path) -> None:
-    """One-time move of ``<data>/desk/`` (pre-rename) to ``<data>/dashboard/``."""
-    legacy, current = root / "desk", root / "dashboard"
-    if legacy.is_dir() and not current.exists():
-        try:
-            legacy.rename(current)
-        except OSError:
-            pass
 
 
 def jobs_dir() -> Path:
@@ -71,10 +47,6 @@ def workflow_names() -> list[str]:
         if path.is_file() and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,64}", path.stem):
             names.append(path.stem)
     return names
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _folder(job_id: str) -> Path:
@@ -129,12 +101,6 @@ def _require_open(record: dict) -> None:
         raise JobError("job is already decided", 409)
 
 
-def _integer(value: object, label: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise JobError(f"{label} must be an integer")
-    return value
-
-
 def list_jobs() -> list[dict]:
     with _LOCK:
         found = []
@@ -160,7 +126,7 @@ def create_job(*, workflow: str, prompt: str, seed: object, asset_id: str | None
         raise JobError("prompt is empty")
     if len(prompt) > _PROMPT_MAX:
         raise JobError("prompt is too long")
-    seed_value = _integer(seed, "seed")
+    seed_value = require_integer(seed, "seed")
     if seed_value < 0 or seed_value > _SEED_MAX:
         raise JobError("seed must be an integer from 0 to 2147483647")
     if asset_id is not None:
@@ -173,7 +139,7 @@ def create_job(*, workflow: str, prompt: str, seed: object, asset_id: str | None
         "seed": seed_value,
         "asset_id": asset_id or "",
         "status": "pending",
-        "created": _now(),
+        "created": utc_now(),
         "note": "",
         "edits": [],
         "image_sha256": None,
@@ -240,11 +206,11 @@ def edit_job(
             width, height, bpp, rows = decode_png(current.read_bytes())
             edit: dict[str, int] = {}
             if wants_crop:
-                xi, yi, wi, hi = (_integer(value, label) for value, label in zip(crop_values, ("x", "y", "w", "h")))
+                xi, yi, wi, hi = (require_integer(value, label) for value, label in zip(crop_values, ("x", "y", "w", "h")))
                 width, height, rows = crop(width, height, bpp, rows, xi, yi, wi, hi)
                 edit.update({"x": xi, "y": yi, "w": wi, "h": hi})
             if rotate_degrees is not None:
-                degrees = _integer(rotate_degrees, "rotate")
+                degrees = require_integer(rotate_degrees, "rotate")
                 width, height, rows = rotate(width, height, bpp, rows, degrees)
                 edit["rotate"] = degrees
             encoded = encode_png(width, height, bpp, rows)
@@ -299,7 +265,7 @@ def decide_job(job_id: str, *, decision: str, note: str = "") -> dict:
             record["image_sha256"] = digest
         record["status"] = "kept" if decision == "keep" else "rejected"
         record["note"] = note
-        record["decision_at"] = _now()
+        record["decision_at"] = utc_now()
         _write(record)
         return _public(record)
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from src.artlab.jobs import repo_root
+from common.paths import repo_root
 
 _FILE = re.compile(r"^/benchlab/((?:[A-Za-z0-9_-]+/)*[A-Za-z0-9][A-Za-z0-9_.-]*\.(html|js|css|json|txt|svg))$")
 TYPES = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8",

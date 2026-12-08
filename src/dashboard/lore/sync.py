@@ -24,6 +24,7 @@ import json
 import sys
 from pathlib import Path
 
+from common.paths import repo_root
 from src.dashboard.lore.index import (
     CHARACTERS_DIR_REL,
     LORE_BIBLE_REL,
@@ -32,7 +33,7 @@ from src.dashboard.lore.index import (
     build_index,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = repo_root()
 
 ANNEX_WINGS_REL = "game/data/hub/annex_wings.json"
 HOME_BASE_SPEC_REL = "docs/planning/home-base-and-romance-spec-v0.md"

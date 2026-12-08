@@ -9,10 +9,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.jobs import JobError
 from src.dashboard import api
 from src.dashboard.overseer import tasks
 from src.dashboard.review import media, meta
+from src.shared.errors import JobError
 
 SYNC_SCRIPT = '''import json, pathlib, sys
 here = pathlib.Path(sys.argv[0]).resolve().parent

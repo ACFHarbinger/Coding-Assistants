@@ -15,7 +15,9 @@ import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
-from src.artlab.jobs import JobError, repo_root
+from common.paths import repo_root
+
+from src.shared.errors import JobError
 
 SESSION_RE = re.compile(r"^[0-9a-f]{32}$")
 ITEM_RE = re.compile(r"^[0-9a-f]{12}$")

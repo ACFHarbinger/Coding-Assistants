@@ -7,7 +7,9 @@ import threading
 import uuid
 from datetime import datetime, timezone
 
-from src.artlab.jobs import JobError, create_job, data_root, workflow_names
+from src.artlab.jobs import create_job, workflow_names
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 _LOCK = threading.Lock()
 _NAME = __import__("re").compile(r"^[a-f0-9]{32}$")

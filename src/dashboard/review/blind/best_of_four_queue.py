@@ -21,9 +21,9 @@ import sys
 import threading
 from pathlib import Path
 
-from src.artlab.jobs import JobError
 from src.dashboard.research import runs as research_runs
 from src.dashboard.review.blind import best_of_four
+from src.shared.errors import JobError
 
 DEFAULT_LIMIT = 200
 MAX_LIMIT = 2000

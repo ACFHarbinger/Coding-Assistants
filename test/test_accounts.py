@@ -17,8 +17,8 @@ from src.artlab.accounts import (
     list_accounts,
     save_account,
 )
-from src.artlab.jobs import JobError
 from src.artlab.server import serve
+from src.shared.errors import JobError
 
 
 class UninitializedStoreTests(unittest.TestCase):

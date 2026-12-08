@@ -14,10 +14,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.jobs import JobError
 from src.core.fsm import WORKBENCH_RUN_MACHINE, read_records, replay, verify
 from src.dashboard import api
 from src.dashboard.bridge import jobs as wb
+from src.shared.errors import JobError
 
 FAKE_WORKER = textwrap.dedent("""\
     import json, os, signal, sys, time

@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from src.artlab.paths import resolve_data_root
+from common.paths import data_root
 
 # Default cloud settings
 DEFAULT_CLOUD_SETTINGS = {
@@ -28,7 +28,7 @@ DEFAULT_CLOUD_SETTINGS = {
 
 def _settings_dir() -> Path:
     """Get the settings directory path."""
-    return resolve_data_root() / "settings"
+    return data_root() / "settings"
 
 
 def _cloud_settings_path() -> Path:

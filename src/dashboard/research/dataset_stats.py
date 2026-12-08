@@ -16,7 +16,7 @@ import os
 from datetime import UTC, datetime
 from pathlib import Path
 
-from src.artlab.jobs import JobError
+from src.shared.errors import JobError
 
 JSON = "application/json; charset=utf-8"
 DATA_ENV = "ROGUE_PLAY_DATA"

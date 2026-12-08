@@ -21,8 +21,10 @@ import uuid
 from collections.abc import Callable
 from pathlib import Path
 
-from src.artlab.jobs import JobError, repo_root
+from common.paths import repo_root
+
 from src.core.fsm import IllegalTransition, Machine, TransitionLog, TransitionRecord
+from src.shared.errors import JobError
 
 from .lab import comfy_up, default_command
 

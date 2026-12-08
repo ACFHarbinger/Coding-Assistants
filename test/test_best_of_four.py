@@ -8,10 +8,10 @@ import urllib.request
 from unittest.mock import patch
 
 from src.artlab.accounts import bootstrap_overseer
-from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.dashboard.api import claims
 from src.dashboard.review.blind import best_of_four
+from src.shared.errors import JobError
 
 
 class BestOfFourTests(unittest.TestCase):

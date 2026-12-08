@@ -13,8 +13,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.jobs import JobError
 from src.dashboard.research import runs as rr
+from src.shared.errors import JobError
 
 from _research_util import FAKE_PYTHON, REPO, SLOT_EXP, RunsBase, _write, lab_slot
 

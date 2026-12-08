@@ -5,13 +5,13 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-from src.artlab.jobs import repo_root
+from src import REPO_ROOT
 from src.artlab.presets import parse_presets, presets_path
 
 
 class GenerationTests(unittest.TestCase):
     def test_presets_and_loopback_binds(self) -> None:
-        root = repo_root()
+        root = REPO_ROOT
         names = [section["name"] for section in parse_presets(presets_path().read_text(encoding="utf-8"))]
         self.assertEqual(
             names,

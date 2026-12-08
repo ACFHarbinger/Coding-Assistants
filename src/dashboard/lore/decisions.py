@@ -48,6 +48,7 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
+from common.paths import repo_root
 from src.dashboard.lore.index import (
     LORE_BIBLE_REL,
     WORLD_MAP_REL,
@@ -56,7 +57,7 @@ from src.dashboard.lore.index import (
 )
 from src.dashboard.lore import portraits as lore_portraits
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = repo_root()
 
 # Decisions are read from the design docs only (docs/archive is out of scope).
 DECISIONS_SCOPE = "docs/design"

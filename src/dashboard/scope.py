@@ -6,7 +6,10 @@ import csv
 import os
 from pathlib import Path
 
-from src.artlab.jobs import JobError, data_root, repo_root
+from common.paths import repo_root
+
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 _LEDGER = repo_root() / "pipeline" / "data" / "generation" / "models-ledger.csv"
 

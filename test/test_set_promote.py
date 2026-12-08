@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from src.artlab.jobs import JobError
 from src.artlab.png_edit import encode_png
 from src.dashboard.review import sets
+from src.shared.errors import JobError
 
 
 def _kept_set() -> str:

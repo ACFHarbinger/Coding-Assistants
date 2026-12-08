@@ -12,12 +12,13 @@ from __future__ import annotations
 import importlib.util
 import sys
 from datetime import datetime
-from pathlib import Path
 
-from src.artlab.jobs import JobError
+from common.paths import repo_root
+
+from src.shared.errors import JobError
 
 JSON = "application/json; charset=utf-8"
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = repo_root()
 _PARSER_PATH = REPO_ROOT / "ci" / "agent" / "bus_parse.py"
 _MODULE = "rp_bus_parse"
 

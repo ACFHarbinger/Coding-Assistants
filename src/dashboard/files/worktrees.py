@@ -14,7 +14,10 @@ import subprocess
 import threading
 from pathlib import Path
 
-from src.artlab.jobs import JobError, data_root, repo_root
+from common.paths import repo_root
+
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 _LOCK = threading.Lock()
 _GIT_TIMEOUT = 8

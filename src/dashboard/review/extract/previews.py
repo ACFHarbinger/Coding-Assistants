@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from src.artlab.jobs import JobError
+from src.shared.errors import JobError
 
 # -- #207/#214: Faststart H.264/AAC MP4 proxy window for the dashboard player ----------------------------------------------
 # Any local video (mkv/AV1/10-bit HEVC/...) is transcoded once per 3-min window

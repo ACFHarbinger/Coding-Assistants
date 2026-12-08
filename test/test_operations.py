@@ -8,11 +8,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.artlab.jobs import JobError
 from src.dashboard.overseer.economy import add_entry, summary
 from src.dashboard.overseer.stats import analyze, ingest_text, recorded_benchmarks
 from src.dashboard.research.networks import network_plans
 from src.dashboard.review.studio import accept_variant, create_board
+from src.shared.errors import JobError
 
 _SAMPLE = "\n".join(
     [

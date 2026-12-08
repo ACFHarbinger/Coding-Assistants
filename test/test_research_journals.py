@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import unittest
 
-from src.artlab.jobs import JobError
 from src.dashboard.research import journals as rj
+from src.shared.errors import JobError
 
 from _research_util import JOURNAL, MINUS, REPO, JournalBase
 

@@ -11,9 +11,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.jobs import JobError
 from src.dashboard.overseer import notes, tasks
 from src.main import main
+from src.shared.errors import JobError
 
 NOTE = """# Plan
 

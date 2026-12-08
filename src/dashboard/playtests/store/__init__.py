@@ -22,7 +22,9 @@ from datetime import UTC, datetime  # noqa: F401
 from pathlib import Path  # noqa: F401
 from urllib.parse import unquote  # noqa: F401
 
-from src.artlab.jobs import JobError, repo_root  # noqa: F401
+from common.paths import repo_root  # noqa: F401
+
+from src.shared.errors import JobError  # noqa: F401
 
 from .media import (  # noqa: F401
     _EXT_ALIAS,

@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import re
 
-from src.artlab.jobs import JobError
 from src.dashboard import bus as agent_bus
 from src.dashboard.bench import api as bench_api
 from src.dashboard.bench import review as bench_review
@@ -18,6 +17,7 @@ from src.dashboard.research import dataset_stats, gpu_usage, hpo_studies
 from src.dashboard.research import journals as research_journals
 from src.dashboard.research import runs as research_runs
 from src.dashboard.research.runs import t1_batch
+from src.shared.errors import JobError
 
 _SET = re.compile(r"^/sets/([a-z0-9][a-z0-9-]{0,48})(?:/(image|move|caption|tags|rating|edit|undo|warnings|diversity|promote))?$")
 _BLIND = re.compile(r"^/blind/([a-z0-9][a-z0-9-]{0,48})/(pair|review|reveal)$")

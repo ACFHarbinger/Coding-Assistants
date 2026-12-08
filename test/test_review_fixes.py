@@ -15,12 +15,13 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
+from src import REPO_ROOT
 from src.artlab.accounts import bootstrap_overseer, save_account
-from src.artlab.jobs import JobError, repo_root
 from src.artlab.server import serve
 from src.dashboard.review import extract as extract_dashboard
 from src.pipeline.store import OVERSEER_KINDS, JobStore
 from src.pipeline.supervisor import Supervisor, _Drain
+from src.shared.errors import JobError
 
 
 class _NullBroker:
@@ -96,14 +97,14 @@ class OverseerGateTests(ServerCase):
 
 class OutDirTests(ServerCase):
     def test_repo_game_tree_rejected(self):
-        game = repo_root() / "game"
+        game = REPO_ROOT / "game"
         for out in (game, game / "assets" / "x", game / "sub" / "deeper"):
             with self.assertRaises(JobError):
                 extract_dashboard._check_out_arg(str(out))
         extract_dashboard._check_out_arg(str(self.root / "ok"))
 
     def test_run_frames_revalidates_out_dir_and_skips_bad_lines(self):
-        bad = self.supervisor.enqueue("extract", {"out_dir": str(repo_root() / "game" / "run")})
+        bad = self.supervisor.enqueue("extract", {"out_dir": str(REPO_ROOT / "game" / "run")})
         with self.assertRaises(JobError):
             extract_dashboard.run_frames(bad["id"])
         run = self.root / "run"
@@ -281,8 +282,8 @@ class DrainTests(unittest.TestCase):
 
 class WorkerPipeTests(unittest.TestCase):
     def test_emit_and_result_tolerate_broken_stdout(self):
-        sys.path.insert(0, str(repo_root()))
-        self.addCleanup(sys.path.remove, str(repo_root()))
+        sys.path.insert(0, str(REPO_ROOT))
+        self.addCleanup(sys.path.remove, str(REPO_ROOT))
         try:
             from pipeline.src import job_worker
         except ImportError as exc:

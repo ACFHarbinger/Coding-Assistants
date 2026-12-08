@@ -20,8 +20,8 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
+from src import REPO_ROOT
 from src.artlab.accounts import bootstrap_overseer
-from src.artlab.jobs import repo_root
 from src.artlab.server import serve
 from src.dashboard.lore import portraits as lore_portraits
 from src.dashboard.lore.index import LoreIndexError
@@ -162,7 +162,7 @@ class ServerSideEnforcementTests(unittest.TestCase):
         # currently unknown; the mask must be an explicit opt-in
         status, body, ctype = self._get(f"/lore/portrait/{CID}")
         self.assertEqual(status, 200)
-        self.assertEqual(body, (repo_root() / REL).read_bytes())
+        self.assertEqual(body, (REPO_ROOT / REL).read_bytes())
 
     def test_safe1_masks_server_side(self):
         # today all tiers are null → safe=1 masks; the client cannot get the
@@ -171,7 +171,7 @@ class ServerSideEnforcementTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(ctype, "image/png")
         self.assertEqual(body, lore_portraits.mask_png())
-        self.assertNotEqual(body, (repo_root() / REL).read_bytes())
+        self.assertNotEqual(body, (REPO_ROOT / REL).read_bytes())
 
 
 if __name__ == "__main__":

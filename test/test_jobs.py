@@ -11,7 +11,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from src.artlab.png_edit import decode_png, encode_png
+from src import REPO_ROOT
 from src.artlab import jobs
+from src.shared.errors import JobError
 
 
 def _png() -> bytes:
@@ -73,9 +75,9 @@ class JobTests(unittest.TestCase):
         self.assertEqual(len(kept["image_sha256"]), 64)
         stored = Path(self._tmp.name) / "artlab" / "approved" / f"{job['id']}.png"
         self.assertTrue(stored.is_file())
-        game_png = jobs.repo_root() / "game" / f"{job['id']}.png"
+        game_png = REPO_ROOT / "game" / f"{job['id']}.png"
         self.assertFalse(game_png.exists())
-        with self.assertRaises(jobs.JobError) as frozen:
+        with self.assertRaises(JobError) as frozen:
             jobs.edit_job(job["id"], rotate_degrees=90)
         self.assertEqual(frozen.exception.status, 409)
 
@@ -98,7 +100,7 @@ class JobTests(unittest.TestCase):
             recorded["comfy"]["batch_command"],
             "python3 pipeline/src/assets/images/run_batch.py --only background.fight_arena.art",
         )
-        with self.assertRaises(jobs.JobError):
+        with self.assertRaises(JobError):
             jobs.record_comfy(job["id"], url="http://example.com")
 
     def test_comfy_url_must_be_loopback_without_credentials(self) -> None:
@@ -110,14 +112,14 @@ class JobTests(unittest.TestCase):
             "http://user:pass@127.0.0.1:8188",
             "ftp://127.0.0.1:8188",
         ):
-            with self.assertRaises(jobs.JobError, msg=bad):
+            with self.assertRaises(JobError, msg=bad):
                 jobs.record_comfy(job["id"], url=bad)
         accepted = jobs.record_comfy(job["id"], url="http://localhost:9")
         self.assertFalse(accepted["comfy"]["reachable"])
 
     def test_keep_requires_an_image(self) -> None:
         job = jobs.create_job(workflow="enemy_sprite", prompt="standing wooden dummy", seed=0)
-        with self.assertRaises(jobs.JobError):
+        with self.assertRaises(JobError):
             jobs.decide_job(job["id"], decision="keep")
         rejected = jobs.decide_job(job["id"], decision="reject", note="no pixels yet")
         self.assertEqual(rejected["status"], "rejected")

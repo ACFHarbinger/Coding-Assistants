@@ -6,7 +6,9 @@ from __future__ import annotations
 import re  # noqa: F401
 from urllib.parse import parse_qs  # noqa: F401
 
-from src.artlab.jobs import JobError, rate_job, repo_root  # noqa: F401
+from common.paths import repo_root  # noqa: F401
+
+from src.artlab.jobs import rate_job  # noqa: F401
 from src.dashboard import bus as agent_bus  # noqa: F401
 from src.dashboard.bench import api as bench_api  # noqa: F401
 from src.dashboard.bench import review as bench_review  # noqa: F401
@@ -84,6 +86,7 @@ from src.dashboard.review.studio import (  # noqa: F401
     list_boards,
 )
 from src.metrics.report import weekly_report  # noqa: F401
+from src.shared.errors import JobError  # noqa: F401
 from src.workflows.check import check_workflows  # noqa: F401
 
 from .dispatch import (  # noqa: F401

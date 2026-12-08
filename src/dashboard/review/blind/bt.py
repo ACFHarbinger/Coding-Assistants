@@ -16,12 +16,13 @@ import math
 import random
 from pathlib import Path
 
-from src.artlab.jobs import JobError, data_root
 from src.core.records import MetricSpec
 from src.core.records import error as record_error
 from src.core.records import ok as record_ok
 from src.core.records import unavailable as record_unavailable
 from src.dashboard.review.blind import pairs as blind
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 _RHO_SPEC = MetricSpec(
     name="spearman_rho",

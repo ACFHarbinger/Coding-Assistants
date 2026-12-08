@@ -19,9 +19,10 @@ from pathlib import Path
 from typing import Any, Iterator
 from urllib.parse import parse_qs
 
-from src.artlab.jobs import JobError, data_root
 from src.core.fsm import IllegalTransition, Machine
 from src.dashboard.overseer import notes
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 STATUSES = ("pending", "in_progress", "done", "rejected")
 OPEN_STATUSES = ("pending", "in_progress")

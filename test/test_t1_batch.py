@@ -10,10 +10,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.artlab.accounts import bootstrap_overseer, save_account
-from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.dashboard.api import claims
 from src.dashboard.research.runs import t1_batch
+from src.shared.errors import JobError
 
 
 class T1BatchTests(unittest.TestCase):

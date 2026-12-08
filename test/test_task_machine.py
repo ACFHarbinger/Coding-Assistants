@@ -10,9 +10,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.jobs import JobError
 from src.core.fsm import Machine
 from src.dashboard.overseer import tasks
+from src.shared.errors import JobError
 
 STATUSES = ("pending", "in_progress", "done", "rejected")
 # Frozen copy of the table that update() checked inline before the conversion.

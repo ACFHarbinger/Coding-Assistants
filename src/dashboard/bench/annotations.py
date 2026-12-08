@@ -29,9 +29,9 @@ from pathlib import Path
 
 from pipeline.src.core import contracts
 
-from src.artlab.jobs import JobError
 from src.dashboard.bench import runs as bench_runs
 from src.dashboard.research import runs as rr
+from src.shared.errors import JobError
 
 SCHEMA = "rp-bench-annotations@1"
 FILE = "annotations.json"

@@ -12,7 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from src.artlab.jobs import JobError
+from src.shared.errors import JobError
 
 # --------------------------------------------------------------------- writing
 

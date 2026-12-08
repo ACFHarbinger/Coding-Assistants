@@ -10,7 +10,11 @@ import warnings
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab import jobs, paths, settings
+import src  # noqa: F401  (puts the repo root on sys.path, for common)
+from common import paths
+from src import REPO_ROOT
+from src.artlab import settings
+from src.shared.paths import data_root
 
 
 class DataRootGuardTests(unittest.TestCase):
@@ -22,22 +26,22 @@ class DataRootGuardTests(unittest.TestCase):
                 warnings.catch_warnings(record=True) as caught,
             ):
                     warnings.simplefilter("always", paths.DataRootInsideRepoWarning)
-                    got_jobs = jobs.data_root()
+                    got_control = data_root()
                     got_settings = settings._settings_dir()
-            self.assertEqual(got_jobs, outside.resolve())
+            self.assertEqual(got_control, outside.resolve())
             self.assertEqual(got_settings, outside.resolve() / "settings")
             self.assertEqual(caught, [])
 
     def test_inside_repo_subdir_warns_without_raising(self) -> None:
-        inside = jobs.repo_root() / "temp" / "unit-test-data-root"
+        inside = REPO_ROOT / "temp" / "unit-test-data-root"
         with (
             patch.dict(os.environ, {"ROGUE_PLAY_DATA": str(inside)}),
             warnings.catch_warnings(record=True) as caught,
         ):
                 warnings.simplefilter("always", paths.DataRootInsideRepoWarning)
-                got_jobs = jobs.data_root()
+                got_control = data_root()
                 got_settings = settings._settings_dir()
-        self.assertEqual(got_jobs, inside.resolve())
+        self.assertEqual(got_control, inside.resolve())
         self.assertEqual(got_settings, inside.resolve() / "settings")
         self.assertEqual(len(caught), 2)
         for rec in caught:
@@ -45,10 +49,10 @@ class DataRootGuardTests(unittest.TestCase):
             self.assertIn("ROGUE_PLAY_DATA resolves inside the git repository", str(rec.message))
 
     def test_repo_root_itself_warns(self) -> None:
-        repo = jobs.repo_root()
+        repo = REPO_ROOT
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always", paths.DataRootInsideRepoWarning)
-            got = paths.resolve_data_root(repo)
+            got = paths.data_root(repo)
         self.assertEqual(got, repo.resolve())
         self.assertEqual(len(caught), 1)
         self.assertIs(caught[0].category, paths.DataRootInsideRepoWarning)
@@ -56,14 +60,14 @@ class DataRootGuardTests(unittest.TestCase):
     def test_symlink_into_repo_warns(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             link = Path(tmp) / "link-into-repo"
-            link.symlink_to(jobs.repo_root() / "temp")
+            link.symlink_to(REPO_ROOT / "temp")
             with (
                 patch.dict(os.environ, {"ROGUE_PLAY_DATA": str(link)}),
                 warnings.catch_warnings(record=True) as caught,
             ):
                     warnings.simplefilter("always", paths.DataRootInsideRepoWarning)
-                    got = jobs.data_root()
-            self.assertEqual(got, (jobs.repo_root() / "temp").resolve())
+                    got = data_root()
+            self.assertEqual(got, (REPO_ROOT / "temp").resolve())
             self.assertEqual(len(caught), 1)
             self.assertIs(caught[0].category, paths.DataRootInsideRepoWarning)
 

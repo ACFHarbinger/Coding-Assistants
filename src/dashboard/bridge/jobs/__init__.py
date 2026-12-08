@@ -36,7 +36,8 @@ from collections.abc import Callable  # noqa: F401
 from pathlib import Path  # noqa: F401
 from typing import Any  # noqa: F401
 
-from src.artlab.jobs import JobError, repo_root  # noqa: F401
+from common.paths import repo_root  # noqa: F401
+
 from src.core.fsm import (  # noqa: F401
     WORKBENCH_RUN_MACHINE,
     IllegalTransition,
@@ -45,6 +46,7 @@ from src.core.fsm import (  # noqa: F401
     read_records,
     verify,
 )
+from src.shared.errors import JobError  # noqa: F401
 
 from .manager import (  # noqa: F401
     _DEFAULT_MANAGER,

@@ -15,7 +15,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.artlab.jobs import JobError, repo_root
+from common.paths import repo_root
+
 from src.pipeline.broker import BrokerError, GpuBroker, pipeline_command, worker_environment
 from src.pipeline.store import (
     DRY_RUN_KINDS,
@@ -27,6 +28,7 @@ from src.pipeline.store import (
     timestamp,
     token_matches,
 )
+from src.shared.errors import JobError
 
 _LOG = logging.getLogger(__name__)
 

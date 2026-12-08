@@ -10,8 +10,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from src.artlab.jobs import JobError
 from src.dashboard.playtests import store
+from src.shared.errors import JobError
 
 JSON = "application/json; charset=utf-8"
 _ID = r"([0-9a-f]{32})"

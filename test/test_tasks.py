@@ -12,11 +12,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.artlab.accounts import bootstrap_overseer
-from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.dashboard.overseer import tasks
 from src.dashboard.review import media
 from src.main import main
+from src.shared.errors import JobError
 
 
 class TaskStoreTests(unittest.TestCase):

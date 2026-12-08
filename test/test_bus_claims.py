@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 from src.artlab.accounts import bootstrap_overseer, save_account
-from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.dashboard import api
 from src.dashboard import bus as agent_bus
+from src.shared.errors import JobError
 
 BUS = """# AGENT_BUS
 

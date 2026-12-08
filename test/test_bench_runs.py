@@ -18,11 +18,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.artlab.accounts import bootstrap_overseer
-from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.dashboard.bench import launch as bench_launch
 from src.dashboard.bench import runs as bench_runs
 from src.dashboard.research import runs as rr
+from src.shared.errors import JobError
 
 REPO = Path(__file__).resolve().parents[2]
 def real_png(shade: int, size: int = 8) -> bytes:

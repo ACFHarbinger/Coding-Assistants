@@ -13,8 +13,8 @@ import json
 import sys
 from pathlib import Path
 
-from src.artlab.jobs import JobError
 from src.dashboard.review import set_quality, sets
+from src.shared.errors import JobError
 
 _BUCKETS = ("inbox", "kept", "rejected")
 

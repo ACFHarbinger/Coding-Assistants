@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 from urllib.parse import unquote
 
-from src.artlab.jobs import JobError
+from src.shared.errors import JobError
 
 # ---------------------------------------------------------------- media
 

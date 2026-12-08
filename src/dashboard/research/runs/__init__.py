@@ -45,8 +45,11 @@ import uuid  # noqa: F401
 from collections.abc import Callable  # noqa: F401
 from pathlib import Path  # noqa: F401
 
-from src.artlab.jobs import JobError, data_root, repo_root  # noqa: F401
+from common.paths import repo_root  # noqa: F401
+
 from src.core.fsm import IllegalTransition, Machine, TransitionLog, TransitionRecord  # noqa: F401
+from src.shared.errors import JobError  # noqa: F401
+from src.shared.paths import data_root  # noqa: F401
 
 from .lab import (  # noqa: F401
     _LAB_PATHS,

@@ -21,7 +21,7 @@ import json
 import re
 from typing import Any
 
-from src.artlab.jobs import JobError
+from src.shared.errors import JobError
 
 MARKDOWN_MAX = 120_000
 TYPES = ("single", "multi", "text", "short", "scale", "yesno")

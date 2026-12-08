@@ -9,8 +9,8 @@ import sys
 import time
 import unittest
 
-from src.artlab.jobs import JobError
 from src.dashboard.research import runs as rr
+from src.shared.errors import JobError
 
 from _research_util import FAKE_EXP, PNG, RunsBase, _write
 

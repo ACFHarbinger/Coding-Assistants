@@ -18,8 +18,8 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
+from src import REPO_ROOT
 from src.artlab.accounts import bootstrap_overseer, save_account
-from src.artlab.jobs import repo_root
 from src.artlab.server import serve
 from src.dashboard import api as dashboard_api
 from src.dashboard.review import extract as extract_dashboard
@@ -56,7 +56,7 @@ def _python_with_numpy() -> str | None:
     candidates = [
         Path(os.environ.get("ROGUE_PLAY_DATA", "~/RoguePlay-Data")).expanduser() / "venvs/pyiqa-0.1.15/bin/python",
         Path("~/RoguePlay-Data/venvs/pyiqa-0.1.15/bin/python").expanduser(),
-        repo_root() / "pipeline/.venv/bin/python",
+        REPO_ROOT / "pipeline/.venv/bin/python",
         Path(sys.executable),
     ]
     for cand in candidates:
@@ -118,9 +118,9 @@ class StitchWorkspaceTests(unittest.TestCase):
 
     def make_output(self, out_dir: Path | None = None) -> Path:
         out_dir = out_dir or self.root / "stitch"
-        env = {**os.environ, "PYTHONPATH": str(repo_root())}
+        env = {**os.environ, "PYTHONPATH": str(REPO_ROOT)}
         proc = subprocess.run([self.py, "-c", _MAKE, str(self.root / "frames"), str(out_dir)],
-                              capture_output=True, text=True, cwd=repo_root(), env=env)
+                              capture_output=True, text=True, cwd=REPO_ROOT, env=env)
         self.assertEqual(proc.returncode, 0, proc.stderr[-800:])
         return Path(json.loads(proc.stdout.strip().splitlines()[-1])["output_path"])
 

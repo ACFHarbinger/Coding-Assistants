@@ -12,10 +12,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.jobs import JobError
 from src.core.records import valid_record
 from src.dashboard.review.blind import bt as blind_bt
 from src.dashboard.review.blind import pairs as blind
+from src.shared.errors import JobError
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 

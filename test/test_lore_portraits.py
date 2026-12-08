@@ -12,8 +12,8 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
+from src import REPO_ROOT
 from src.artlab.accounts import bootstrap_overseer
-from src.artlab.jobs import repo_root
 from src.artlab.server import serve
 from src.dashboard.lore import index as lore_index
 from src.dashboard.lore import portraits as lore_portraits
@@ -34,7 +34,7 @@ def _manifest_rows_by_path(repo: Path) -> dict:
 class PortraitMapTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.repo = repo_root()
+        cls.repo = REPO_ROOT
         cls.index = build_index(cls.repo)
         cls.by_id = {c["id"]: c for c in cls.index["characters"]}
 
@@ -310,7 +310,7 @@ class PortraitEndpointTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(ctype, "image/jpeg")
         rel = lore_portraits.PORTRAITS["charlotte"]["path"]
-        self.assertEqual(body, (repo_root() / rel).read_bytes())
+        self.assertEqual(body, (REPO_ROOT / rel).read_bytes())
 
     def test_safe_masks(self) -> None:
         status, body, ctype = self._get("/lore/portrait/charlotte?safe=1")

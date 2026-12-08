@@ -11,8 +11,8 @@ import math
 import re
 from pathlib import Path
 
-from src.artlab.jobs import JobError
 from src.dashboard.research import runs as rr
+from src.shared.errors import JobError
 
 METRICS = rr.METRICS
 _SHEET = re.compile(r"^sheet[A-Za-z0-9_.-]{0,96}\.(?:jpg|jpeg|png|webp)$")

@@ -13,10 +13,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src.artlab.accounts import bootstrap_overseer
-from src.artlab.jobs import JobError
 from src.artlab.png_edit import encode_png
 from src.artlab.server import serve
 from src.dashboard.review.blind import pairs as blind
+from src.shared.errors import JobError
 
 
 def _png() -> bytes:

@@ -10,9 +10,9 @@ import random
 import subprocess
 
 import pytest
-from src.artlab.jobs import JobError
 from src.artlab.png_edit import decode_png, encode_png
 from src.dashboard.review import set_quality, sets
+from src.shared.errors import JobError
 
 
 def _png(width: int, height: int, pixel) -> bytes:

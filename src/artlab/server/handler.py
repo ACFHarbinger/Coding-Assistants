@@ -19,7 +19,6 @@ from src.artlab.accounts import (
     save_account,
 )
 from src.artlab.jobs import (
-    JobError,
     attach_image,
     create_job,
     decide_job,
@@ -39,6 +38,7 @@ from src.dashboard.api import query_map
 from src.pipeline.catalog_routes import handle as catalog_handle
 from src.pipeline.store import CONFIRM_KINDS, KIND_ALIASES, OVERSEER_KINDS
 from src.pipeline.training_routes import handle as training_handle
+from src.shared.errors import JobError
 
 from .security import _JSON_LIMIT
 

@@ -7,7 +7,9 @@ from __future__ import annotations
 import re
 from urllib.parse import parse_qs
 
-from src.artlab.jobs import JobError, rate_job, repo_root
+from common.paths import repo_root
+
+from src.artlab.jobs import rate_job
 from src.dashboard import bus as agent_bus
 from src.dashboard.api.routes import media_worktree_path
 from src.dashboard.bench import review as bench_review
@@ -69,6 +71,7 @@ from src.dashboard.review.studio import (
     list_boards,
 )
 from src.metrics.report import weekly_report
+from src.shared.errors import JobError
 from src.workflows.check import check_workflows
 
 

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.artlab.jobs import JobError
 from src.dashboard.scope import allowed_path
+from src.shared.errors import JobError
 
 _IMAGES = {".png", ".jpg", ".jpeg", ".webp"}
 

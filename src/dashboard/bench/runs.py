@@ -21,9 +21,11 @@ import math
 import re
 from pathlib import Path
 
-from src.artlab.jobs import JobError, repo_root
+from common.paths import repo_root
+
 from src.core.records import NotServable, read_bundle_file
 from src.dashboard.research import runs as rr
+from src.shared.errors import JobError
 
 SCHEMA = "rp-benchmark-run@1"
 SCALARS = ("composite_score", "dino_style_cos", "dino_cos", "siglip_cos", "dino_style_mmd2",

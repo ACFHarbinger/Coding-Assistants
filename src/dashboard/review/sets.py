@@ -19,9 +19,12 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
-from src.artlab.jobs import JobError, data_root, repo_root
+from common.paths import repo_root
+
 from src.artlab.png_edit import decode_png, edit_png
 from src.dashboard.review import set_quality
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 _LOCK = threading.Lock()
 _SET = re.compile(r"^[a-z0-9][a-z0-9-]{0,48}$")

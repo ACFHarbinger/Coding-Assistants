@@ -47,6 +47,7 @@ import struct
 import sys
 from pathlib import Path
 
+from common.paths import repo_root
 from src.dashboard.lore import portraits as lore_portraits
 from src.dashboard.lore.index import (
     CHARACTERS_DIR_REL,
@@ -57,7 +58,7 @@ from src.dashboard.lore.index import (
     build_index,
 )
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = repo_root()
 
 # Character kinds that must have a brief file. Figures and anonymous
 # entities (Izumi, Tsuki, the Bailiff, the client, the childhood friend)

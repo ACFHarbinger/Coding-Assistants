@@ -20,9 +20,11 @@ import re
 import tempfile
 from pathlib import Path
 
-from src.artlab.jobs import JobError, repo_root
+from common.paths import repo_root
+
 from src.dashboard.bench import runs as bench_runs
 from src.dashboard.research import runs as rr
+from src.shared.errors import JobError
 
 _CONFIG_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
 _SUITE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")

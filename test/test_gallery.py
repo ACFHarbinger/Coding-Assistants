@@ -7,8 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.artlab.jobs import JobError
 from src.dashboard.review import gallery
+from src.shared.errors import JobError
 
 
 class GalleryTests(unittest.TestCase):

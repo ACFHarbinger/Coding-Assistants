@@ -9,9 +9,11 @@ import subprocess
 import threading
 import time
 
-from src.artlab.jobs import JobError, repo_root
+from common.paths import repo_root
+
 from src.pipeline.broker import pipeline_command, worker_environment
 from src.pipeline.store import database_path
+from src.shared.errors import JobError
 
 
 class CatalogBridge:

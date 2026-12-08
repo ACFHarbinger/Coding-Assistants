@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.artlab.jobs import repo_root
+from common.paths import repo_root
 
 # Roles are dashboard copy. They describe how the overseer may run a preset.
 # The dashboard does not call these models to approve an image.

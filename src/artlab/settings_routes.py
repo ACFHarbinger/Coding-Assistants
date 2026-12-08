@@ -12,8 +12,8 @@ The handler checks:
 from __future__ import annotations
 
 from src.artlab.accounts import audit, require_role
-from src.artlab.jobs import JobError
 from src.artlab.settings import get_cloud_settings_handler, put_cloud_settings_handler
+from src.shared.errors import JobError
 
 
 def handle(handler, method, path):

@@ -10,13 +10,13 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from src.artlab.jobs import JobError
 from src.core import fsm
 from src.dashboard.bench import analytics as bench_analytics
 from src.dashboard.bench import runs as bench_runs
 from src.dashboard.bridge import jobs as workbench_runs
 from src.dashboard.overseer import tasks
 from src.dashboard.research import runs as rr
+from src.shared.errors import JobError
 
 # ------------------------------------------------------------------ 4 machines
 

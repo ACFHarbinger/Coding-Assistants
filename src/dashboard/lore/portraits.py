@@ -166,7 +166,7 @@ def portrait_map(repo: Path, character_ids: list[str]) -> dict[str, dict]:
 
 def derivative_path(character_id: str, source_rel: str) -> Path:
     """Pre-cropped derivative for a crop entry: $ROGUE_PLAY_DATA/atlas/portraits/."""
-    from src.artlab.jobs import data_root
+    from src.shared.paths import data_root
     ext = ".png" if source_rel.endswith(".png") else ".jpg"
     return data_root() / "atlas" / "portraits" / f"{character_id}{ext}"
 

@@ -16,11 +16,11 @@ from pathlib import Path
 
 import pytest
 from src.artlab.accounts import bootstrap_overseer, save_account
-from src.artlab.jobs import JobError
 from src.artlab.server import serve
 from src.core import fsm
 from src.dashboard import api
 from src.dashboard.bridge import viz as viz_data
+from src.shared.errors import JobError
 
 NOW = datetime(2026, 12, 2, 12, 0)  # naive local, like the bus
 RECENT = NOW - timedelta(days=2)

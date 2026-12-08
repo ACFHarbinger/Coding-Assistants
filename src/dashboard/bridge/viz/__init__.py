@@ -31,7 +31,8 @@ from collections import Counter, defaultdict  # noqa: F401
 from datetime import datetime, timedelta  # noqa: F401
 from pathlib import Path  # noqa: F401
 
-from src.artlab.jobs import JobError, repo_root  # noqa: F401
+from common.paths import repo_root  # noqa: F401
+
 from src.core import fsm  # noqa: F401
 from src.dashboard import bus as agent_bus  # noqa: F401
 from src.dashboard.bench import analytics as bench_analytics  # noqa: F401
@@ -40,6 +41,7 @@ from src.dashboard.bridge import jobs as workbench_runs  # noqa: F401
 from src.dashboard.overseer import tasks  # noqa: F401
 from src.dashboard.research import hpo_studies  # noqa: F401
 from src.dashboard.research import runs as rr  # noqa: F401
+from src.shared.errors import JobError  # noqa: F401
 
 from .charts import (  # noqa: F401
     _MACHINE_MODULES,

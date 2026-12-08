@@ -11,7 +11,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.artlab.jobs import JobError
 from src.dashboard import api
 from src.dashboard.bench import analytics as bench_analytics
 from src.dashboard.bench import api as bench_api
@@ -20,6 +19,7 @@ from src.dashboard.bench import training as bench_training
 from src.dashboard.bridge import jobs as wb
 from src.dashboard.bridge import workbench as workbench_bridge
 from src.dashboard.research import hpo_studies
+from src.shared.errors import JobError
 
 REAL_ID = "a" * 16
 DRY_ID = "b" * 16

@@ -10,7 +10,7 @@ import threading
 import unicodedata
 from pathlib import Path
 
-from src.artlab.jobs import repo_root
+from common.paths import repo_root
 
 JOURNALS_REL = Path("docs/design/journals")
 PAPERS_REL = Path("docs/moon/research")

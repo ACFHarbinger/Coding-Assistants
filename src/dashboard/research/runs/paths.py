@@ -9,7 +9,10 @@ import os
 import re
 from pathlib import Path
 
-from src.artlab.jobs import JobError, data_root, repo_root
+from common.paths import repo_root
+
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 DEV_SHOTS = ("dev1_cap", "dev2_bucket", "dev3_gym", "dev4_behind", "dev5_cheer_stand",
              "dev6_cheer_shock", "dev7_bikini_up", "dev8_closeup")

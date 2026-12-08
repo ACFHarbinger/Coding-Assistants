@@ -16,9 +16,10 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src.artlab.jobs import JobError, data_root
 from src.dashboard.research.runs import paths as run_paths
 from src.dashboard.research.runs.runs import save_t1
+from src.shared.errors import JobError
+from src.shared.paths import data_root
 
 _SHOT = run_paths._SHOT
 _SEED = re.compile(r"^[0-9]+$")
