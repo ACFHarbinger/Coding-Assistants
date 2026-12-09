@@ -284,7 +284,12 @@ def analyze(posts: list[Post], now: datetime, stale_after: timedelta = STALE_AFT
 def analyze_file(path: str | os.PathLike, now: datetime | None = None,
                  stale_after: timedelta = STALE_AFTER) -> dict:
     """Read ``path`` (read-only) and analyse it. Raises FileNotFoundError when missing."""
-    text = Path(path).read_text(encoding="utf-8", errors="replace")
+    p = Path(path)
+    if p.suffix == ".jsonl":
+        import bus_log
+
+        return bus_log.analyze_log_file(p, now=now, stale_after=stale_after)
+    text = p.read_text(encoding="utf-8", errors="replace")
     result = analyze(parse_posts(text), now or datetime.now(), stale_after)
-    result["bus_path_name"] = Path(path).name
+    result["bus_path_name"] = p.name
     return result
