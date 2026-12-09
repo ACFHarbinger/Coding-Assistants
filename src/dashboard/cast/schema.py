@@ -90,5 +90,24 @@ def load_schema(schema_path: str | Path, ignore_fields: tuple | list = ()) -> Sc
     _walk(root, root, "", found)
     info = SchemaInfo(title=root.get("title", ""), fields=[f for f in found if f.path not in set(ignore_fields)])
     age = _resolve(root.get("properties", {}).get("age", {}), root)
-    info.age_min, info.age_max = age.get("minimum"), age.get("maximum")
+    info.age_min = _age_bound(age, root, "minimum", min)
+    info.age_max = _age_bound(age, root, "maximum", max)
     return info
+
+
+def _age_bound(age: dict, root: dict, key: str, widest) -> int | None:
+    """The bound every card shares, else the widest one a conditional rule sets.
+
+    The schema may bound age only for some cards (a root `allOf` rule whose `then` or `else`
+    sets it, say per species). The age bands then span the widest stated range; a card the
+    schema leaves unbounded can lie outside it.
+    """
+    if age.get(key) is not None:
+        return age[key]
+    stated = []
+    for rule in root.get("allOf", []):
+        for branch in ("then", "else"):
+            node = rule.get(branch, {}).get("properties", {}).get("age")
+            if isinstance(node, dict) and _resolve(node, root).get(key) is not None:
+                stated.append(_resolve(node, root)[key])
+    return widest(stated) if stated else None

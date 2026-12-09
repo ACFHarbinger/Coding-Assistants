@@ -45,6 +45,27 @@ class SchemaTests(unittest.TestCase):
         self.assertIsNotNone(info.get("category"))
         self.assertEqual((info.age_min, info.age_max), (18, 60))
 
+    def test_an_age_bound_set_only_for_some_cards_is_still_read(self):
+        root = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        root["properties"]["age"] = {"type": ["integer", "null"]}
+        root["allOf"] = [{"if": {}, "then": {"properties": {"age": {"minimum": 21, "maximum": 40}}}},
+                         {"if": {}, "then": {"properties": {"age": {"maximum": 72}}},
+                          "else": {"properties": {"age": {"minimum": 19}}}},
+                         {"if": {}, "then": {"required": ["squad"]}}]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "schema.json"
+            path.write_text(json.dumps(root), encoding="utf-8")
+            info = load_schema(path)
+            self.assertEqual((info.age_min, info.age_max), (19, 72))
+            root["properties"]["age"].update(minimum=0, maximum=50)
+            path.write_text(json.dumps(root), encoding="utf-8")
+            info = load_schema(path)
+            self.assertEqual((info.age_min, info.age_max), (0, 50))
+            root["properties"]["age"], root["allOf"] = {"type": ["integer", "null"]}, []
+            path.write_text(json.dumps(root), encoding="utf-8")
+            info = load_schema(path)
+            self.assertEqual((info.age_min, info.age_max), (None, None))
+
     def test_ignored_fields_are_dropped(self):
         self.assertIsNone(load_schema(SCHEMA, ["open"]).get("open"))
 
