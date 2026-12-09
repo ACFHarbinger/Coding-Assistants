@@ -145,7 +145,8 @@ def scan_sources(repo: Path) -> list[dict]:
         files.extend(f"{BIBLES_REL}/{p.name}" for p in sorted(bibles.glob("*.md")))
     chars = repo / CHARACTERS_DIR_REL
     if chars.is_dir():
-        files.extend(f"{CHARACTERS_DIR_REL}/{p.name}" for p in sorted(chars.glob("*.md")))
+        files.extend(f"{CHARACTERS_DIR_REL}/{p.relative_to(chars).as_posix()}"
+                     for p in sorted(chars.rglob("*.md")))
     if (repo / WORLD_MAP_REL).is_file():
         files.append(WORLD_MAP_REL)
 

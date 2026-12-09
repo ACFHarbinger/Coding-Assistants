@@ -4,7 +4,7 @@ Compares what the engine data says with what the lore docs say, so the
 Atlas sync panel can show drift without ever writing to either side:
 
 - Annex wings: ``game/data/hub/annex_wings.json`` (engine truth) vs wing
-  names mentioned in the lore docs (bible, character briefs, roster doc,
+  names mentioned in the lore docs (bible, character cards, roster doc,
   home-base spec).
 - Annex residents: ``residents_added`` character ids in the wings file vs
   the lore index character ids.
@@ -47,7 +47,7 @@ def _doc_texts(repo: Path) -> dict[str, str]:
     scan = list(SYNC_SCAN_FILES)
     chars_dir = repo / CHARACTERS_DIR_REL
     if chars_dir.is_dir():
-        scan.extend(str(p.relative_to(repo)) for p in sorted(chars_dir.glob("*.md")))
+        scan.extend(str(p.relative_to(repo)) for p in sorted(chars_dir.rglob("*.md")))
     for rel in scan:
         path = repo / rel
         if path.is_file():

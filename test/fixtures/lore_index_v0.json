@@ -6,10 +6,10 @@
         "Lieutenant Commander Charlotte"
       ],
       "brief": {
-        "anchor": "#character-1-design-brief--lieutenant-commander-charlotte--visual-canon",
-        "file": "docs/design/characters/character_1_brief.md",
+        "anchor": "#charlotte",
+        "file": "docs/design/characters/playable/charlotte.md",
         "line": null,
-        "quote": "Character 1 Design Brief — Lieutenant Commander Charlotte — VISUAL CANON"
+        "quote": "Charlotte"
       },
       "confidence": "doc",
       "id": "charlotte",
@@ -42,10 +42,10 @@
         "Scarlett"
       ],
       "brief": {
-        "anchor": "#character-2-design-brief--scarlett--draft",
-        "file": "docs/design/characters/character_2_brief.md",
+        "anchor": "#scarlett",
+        "file": "docs/design/characters/playable/scarlett.md",
         "line": null,
-        "quote": "Character 2 Design Brief — Scarlett — DRAFT"
+        "quote": "Scarlett"
       },
       "confidence": "doc",
       "id": "scarlett",
@@ -78,10 +78,10 @@
         "Sabine"
       ],
       "brief": {
-        "anchor": "#character-3-design-brief--sabine--draft",
-        "file": "docs/design/characters/character_3_brief.md",
+        "anchor": "#sabine",
+        "file": "docs/design/characters/playable/sabine.md",
         "line": null,
-        "quote": "Character 3 Design Brief — Sabine — DRAFT"
+        "quote": "Sabine"
       },
       "confidence": "doc",
       "id": "sabine",
@@ -121,10 +121,10 @@
         "Seraphine"
       ],
       "brief": {
-        "anchor": "#character-4-design-brief--seraphine--draft",
-        "file": "docs/design/characters/character_4_brief.md",
+        "anchor": "#seraphine",
+        "file": "docs/design/characters/playable/seraphine.md",
         "line": null,
-        "quote": "Character 4 Design Brief — Seraphine — DRAFT"
+        "quote": "Seraphine"
       },
       "confidence": "doc",
       "id": "seraphine",
@@ -159,10 +159,10 @@
         "Rory"
       ],
       "brief": {
-        "anchor": "#character-5-design-brief--aurora-snowden-rory--draft",
-        "file": "docs/design/characters/character_5_brief.md",
+        "anchor": "#aurora-snowden",
+        "file": "docs/design/characters/playable/aurora-snowden.md",
         "line": null,
-        "quote": "Character 5 Design Brief — Aurora Snowden (Rory) — DRAFT"
+        "quote": "Aurora Snowden"
       },
       "confidence": "doc",
       "id": "aurora",
@@ -184,8 +184,8 @@
       },
       "squad": 2,
       "squad_source": {
-        "anchor": "#character-8-design-brief--yuzuki-the-hydra-proposed",
-        "file": "docs/design/characters/character_8_brief.md",
+        "anchor": "#",
+        "file": "docs/design/characters/playable/yuzuki.md",
         "line": null,
         "quote": "**Squad 2**, with Aurora, Tsubaki and Melisande"
       }
@@ -196,10 +196,10 @@
         "Tsubaki Kurogane"
       ],
       "brief": {
-        "anchor": "#character-6-design-brief--tsubaki-kurogane",
-        "file": "docs/design/characters/character_6_brief.md",
+        "anchor": "#tsubaki-kurogane",
+        "file": "docs/design/characters/playable/tsubaki-kurogane.md",
         "line": null,
-        "quote": "Character 6 Design Brief — Tsubaki Kurogane"
+        "quote": "Tsubaki Kurogane"
       },
       "confidence": "doc",
       "id": "tsubaki",
@@ -209,7 +209,7 @@
           "confidence": "overseer",
           "region_id": "eastern_empire",
           "role": "origin",
-          "source": "docs/design/characters/character_6_brief.md §9.1 hook (overseer)"
+          "source": "docs/design/characters/playable/tsubaki-kurogane.md §9.1 hook (overseer)"
         }
       ],
       "lore": null,
@@ -228,8 +228,8 @@
       },
       "squad": 2,
       "squad_source": {
-        "anchor": "#character-8-design-brief--yuzuki-the-hydra-proposed",
-        "file": "docs/design/characters/character_8_brief.md",
+        "anchor": "#",
+        "file": "docs/design/characters/playable/yuzuki.md",
         "line": null,
         "quote": "**Squad 2**, with Aurora, Tsubaki and Melisande"
       }
@@ -239,10 +239,10 @@
         "Melisande"
       ],
       "brief": {
-        "anchor": "#character-7-design-brief--melisande",
-        "file": "docs/design/characters/character_7_brief.md",
+        "anchor": "#melisande",
+        "file": "docs/design/characters/playable/melisande.md",
         "line": null,
-        "quote": "Character 7 Design Brief — Melisande"
+        "quote": "Melisande"
       },
       "confidence": "doc",
       "id": "melisande",
@@ -264,8 +264,8 @@
       },
       "squad": 2,
       "squad_source": {
-        "anchor": "#character-8-design-brief--yuzuki-the-hydra-proposed",
-        "file": "docs/design/characters/character_8_brief.md",
+        "anchor": "#",
+        "file": "docs/design/characters/playable/yuzuki.md",
         "line": null,
         "quote": "**Squad 2**, with Aurora, Tsubaki and Melisande"
       }
@@ -276,10 +276,10 @@
         "Yuzuki, the Hydra"
       ],
       "brief": {
-        "anchor": "#character-8-design-brief--yuzuki-the-hydra-proposed",
-        "file": "docs/design/characters/character_8_brief.md",
+        "anchor": "#yuzuki",
+        "file": "docs/design/characters/playable/yuzuki.md",
         "line": null,
-        "quote": "Character 8 Design Brief — Yuzuki, the Hydra (proposed)"
+        "quote": "Yuzuki"
       },
       "confidence": "doc",
       "id": "yuzuki",
@@ -289,7 +289,7 @@
           "confidence": "overseer",
           "region_id": "eastern_island_offshoot",
           "role": "origin",
-          "source": "docs/design/characters/character_8_brief.md (overseer)"
+          "source": "docs/design/characters/playable/yuzuki.md (overseer)"
         }
       ],
       "lore": null,
@@ -308,8 +308,8 @@
       },
       "squad": 2,
       "squad_source": {
-        "anchor": "#character-8-design-brief--yuzuki-the-hydra-proposed",
-        "file": "docs/design/characters/character_8_brief.md",
+        "anchor": "#",
+        "file": "docs/design/characters/playable/yuzuki.md",
         "line": null,
         "quote": "**Squad 2**, with Aurora, Tsubaki and Melisande"
       }
@@ -322,7 +322,7 @@
       ],
       "brief": {
         "anchor": "#boss-1-design-brief--grand-arbiter-thalassa--draft",
-        "file": "docs/design/characters/boss_1_brief.md",
+        "file": "docs/design/characters/bosses/thalassa.md",
         "line": null,
         "quote": "Boss 1 Design Brief — Grand Arbiter Thalassa — DRAFT"
       },
@@ -334,7 +334,7 @@
           "confidence": "doc",
           "region_id": "iron_conservatory",
           "role": "encounter",
-          "source": "docs/design/characters/boss_1_brief.md (stage-1 boss of The Iron Conservatory)"
+          "source": "docs/design/characters/bosses/thalassa.md (stage-1 boss of The Iron Conservatory)"
         }
       ],
       "lore": {
@@ -367,7 +367,7 @@
       ],
       "brief": {
         "anchor": "#boss-2-design-brief--aster-kensington-phd--draft",
-        "file": "docs/design/characters/boss_2_brief.md",
+        "file": "docs/design/characters/bosses/aster-kensington.md",
         "line": null,
         "quote": "Boss 2 Design Brief — Aster Kensington, PhD — DRAFT"
       },
@@ -379,7 +379,7 @@
           "confidence": "doc",
           "region_id": "quicksilver_gallery",
           "role": "encounter",
-          "source": "docs/design/characters/boss_2_brief.md (Boss 2, stage 2, The Quicksilver Gallery)"
+          "source": "docs/design/characters/bosses/aster-kensington.md (Boss 2, stage 2, The Quicksilver Gallery)"
         },
         {
           "confidence": "overseer",
@@ -419,7 +419,7 @@
       ],
       "brief": {
         "anchor": "#boss-4-design-brief--the-circlet-guard-rogue-knight-commander-louise-chevallier-and-her-lieutenants--draft",
-        "file": "docs/design/characters/boss_4_brief.md",
+        "file": "docs/design/characters/bosses/louise-chevallier.md",
         "line": null,
         "quote": "Boss 4 Design Brief — The Circlet Guard (Rogue Knight-Commander Louise Chevallier and her lieutenants) — DRAFT"
       },
@@ -470,7 +470,7 @@
       ],
       "brief": {
         "anchor": "#boss-4-design-brief--the-circlet-guard-rogue-knight-commander-louise-chevallier-and-her-lieutenants--draft",
-        "file": "docs/design/characters/boss_4_brief.md",
+        "file": "docs/design/characters/bosses/louise-chevallier.md",
         "line": null,
         "quote": "Boss 4 Design Brief — The Circlet Guard (Rogue Knight-Commander Louise Chevallier and her lieutenants) — DRAFT"
       },
@@ -505,7 +505,7 @@
       ],
       "brief": {
         "anchor": "#boss-4-design-brief--the-circlet-guard-rogue-knight-commander-louise-chevallier-and-her-lieutenants--draft",
-        "file": "docs/design/characters/boss_4_brief.md",
+        "file": "docs/design/characters/bosses/louise-chevallier.md",
         "line": null,
         "quote": "Boss 4 Design Brief — The Circlet Guard (Rogue Knight-Commander Louise Chevallier and her lieutenants) — DRAFT"
       },
@@ -540,7 +540,7 @@
       ],
       "brief": {
         "anchor": "#boss-4-design-brief--the-circlet-guard-rogue-knight-commander-louise-chevallier-and-her-lieutenants--draft",
-        "file": "docs/design/characters/boss_4_brief.md",
+        "file": "docs/design/characters/bosses/louise-chevallier.md",
         "line": null,
         "quote": "Boss 4 Design Brief — The Circlet Guard (Rogue Knight-Commander Louise Chevallier and her lieutenants) — DRAFT"
       },
@@ -576,7 +576,7 @@
       ],
       "brief": {
         "anchor": "#boss-4-design-brief--the-circlet-guard-rogue-knight-commander-louise-chevallier-and-her-lieutenants--draft",
-        "file": "docs/design/characters/boss_4_brief.md",
+        "file": "docs/design/characters/bosses/louise-chevallier.md",
         "line": null,
         "quote": "Boss 4 Design Brief — The Circlet Guard (Rogue Knight-Commander Louise Chevallier and her lieutenants) — DRAFT"
       },
@@ -610,7 +610,7 @@
       ],
       "brief": {
         "anchor": "#boss-3-design-brief--the-twin-sovereigns-vaelen-and-nyxara--draft",
-        "file": "docs/design/characters/boss_3_brief.md",
+        "file": "docs/design/characters/bosses/vaelen.md",
         "line": null,
         "quote": "Boss 3 Design Brief — The Twin Sovereigns, Vaelen and Nyxara — DRAFT"
       },
@@ -622,7 +622,7 @@
           "confidence": "doc",
           "region_id": "sovereign_sanctum",
           "role": "encounter",
-          "source": "docs/design/characters/boss_3_brief.md (Boss 3, stage 3, The Sovereign Sanctum)"
+          "source": "docs/design/characters/bosses/vaelen.md (Boss 3, stage 3, The Sovereign Sanctum)"
         },
         {
           "confidence": "overseer",
@@ -660,10 +660,10 @@
         "Nyxara, the Obsidian Thorn"
       ],
       "brief": {
-        "anchor": "#boss-3-design-brief--the-twin-sovereigns-vaelen-and-nyxara--draft",
-        "file": "docs/design/characters/boss_3_brief.md",
+        "anchor": "#nyxara",
+        "file": "docs/design/characters/bosses/nyxara.md",
         "line": null,
-        "quote": "Boss 3 Design Brief — The Twin Sovereigns, Vaelen and Nyxara — DRAFT"
+        "quote": "Nyxara"
       },
       "confidence": "doc",
       "id": "nyxara",
@@ -673,7 +673,7 @@
           "confidence": "doc",
           "region_id": "sovereign_sanctum",
           "role": "encounter",
-          "source": "docs/design/characters/boss_3_brief.md (Boss 3, stage 3, The Sovereign Sanctum)"
+          "source": "docs/design/characters/bosses/vaelen.md (Boss 3, stage 3, The Sovereign Sanctum)"
         },
         {
           "confidence": "overseer",
@@ -712,7 +712,7 @@
       ],
       "brief": {
         "anchor": "#elite-1-design-brief--rose-halo-the-rose-halo-prelate--draft",
-        "file": "docs/design/characters/elite_1_brief.md",
+        "file": "docs/design/characters/elites/rose-halo-prelate.md",
         "line": null,
         "quote": "Elite 1 Design Brief — Rose Halo, the Rose-Halo Prelate — DRAFT"
       },
@@ -757,7 +757,7 @@
       ],
       "brief": {
         "anchor": "#elite-2-design-brief--dr-verity-nightshade--draft",
-        "file": "docs/design/characters/elite_2_brief.md",
+        "file": "docs/design/characters/elites/verity-nightshade.md",
         "line": null,
         "quote": "Elite 2 Design Brief — Dr. Verity Nightshade — DRAFT"
       },
@@ -802,7 +802,7 @@
       ],
       "brief": {
         "anchor": "#elite-3-design-brief--empress-michiko-kawashima-the-necromancer--draft",
-        "file": "docs/design/characters/elite_3_brief.md",
+        "file": "docs/design/characters/elites/michiko-kawashima.md",
         "line": null,
         "quote": "Elite 3 Design Brief — Empress Michiko Kawashima, the Necromancer — DRAFT"
       },
@@ -941,7 +941,7 @@
           "confidence": "doc",
           "region_id": "iron_conservatory",
           "role": "encounter",
-          "source": "docs/design/characters/character_6_brief.md (stage-1 mob); docs/design/bibles/lore_bible.md §4.2 (salon enforcer)"
+          "source": "docs/design/characters/playable/tsubaki-kurogane.md (stage-1 mob); docs/design/bibles/lore_bible.md §4.2 (salon enforcer)"
         },
         {
           "confidence": "overseer",
@@ -1818,7 +1818,7 @@
           "id": "dead_capital",
           "kind": "ruins",
           "placement_confidence": "overseer",
-          "source": "overseer (2026-11-28; lore_bible.md §6.4; elite_3_brief.md §9.1 — capital raised as the dead city), exact spot drafted",
+          "source": "overseer (2026-11-28; lore_bible.md §6.4; elites/michiko-kawashima.md §9.1 — capital raised as the dead city), exact spot drafted",
           "title": "Dead Capital",
           "world_uv": [
             0.864,
@@ -1830,7 +1830,7 @@
           "id": "gothic_spires",
           "kind": "spires",
           "placement_confidence": "overseer",
-          "source": "docs/design/characters/elite_3_brief.md §4 & §9.1 (destroyed western gothic spires in Michiko's ruined eastern empire); region placed by overseer, exact spot drafted",
+          "source": "docs/design/characters/elites/michiko-kawashima.md §4 & §9.1 (destroyed western gothic spires in Michiko's ruined eastern empire); region placed by overseer, exact spot drafted",
           "title": "Gothic Spires",
           "world_uv": [
             0.834,
@@ -1842,7 +1842,7 @@
           "id": "weathered_torii",
           "kind": "shrine_gate",
           "placement_confidence": "overseer",
-          "source": "docs/design/characters/elite_3_brief.md §4 & §9.1 (dark weathered timber torii in Michiko's ruined eastern empire); region placed by overseer, exact spot drafted",
+          "source": "docs/design/characters/elites/michiko-kawashima.md §4 & §9.1 (dark weathered timber torii in Michiko's ruined eastern empire); region placed by overseer, exact spot drafted",
           "title": "Weathered Torii",
           "world_uv": [
             0.878,
@@ -1873,14 +1873,14 @@
           "confidence": "overseer",
           "id": "tsubaki",
           "role": "origin",
-          "source": "docs/design/characters/character_6_brief.md §9.1 hook (overseer)"
+          "source": "docs/design/characters/playable/tsubaki-kurogane.md §9.1 hook (overseer)"
         }
       ],
       "coord_confidence": "overseer_reviewed",
       "description": "Former empire beyond the Sanctum. Its capital is the dead city Michiko raised (court, nobles, privileged) and the source of the zombie menace; the provinces live on as a free country with no emperor; the Sanctum absorbed only the border (overseer 2026-11-28). Tsubaki's homeland.",
       "id": "eastern_empire",
       "placement_confidence": "overseer",
-      "source": "overseer (lore_bible.md 6.4; elite_3_brief.md)",
+      "source": "overseer (lore_bible.md 6.4; elites/michiko-kawashima.md)",
       "title": "Michiko's former eastern empire",
       "world_uv": [
         0.85,
@@ -1897,7 +1897,7 @@
           "id": "island_harbour_town",
           "kind": "harbour_town",
           "placement_confidence": "overseer",
-          "source": "overseer decision t654u (2026-11-28: eastern island gets both a harbour town and the hydrangea temple above it); docs/design/characters/character_8_brief.md §9.1, exact spot drafted",
+          "source": "overseer decision t654u (2026-11-28: eastern island gets both a harbour town and the hydrangea temple above it); docs/design/characters/playable/yuzuki.md §9.1, exact spot drafted",
           "title": "Island Harbour Town",
           "world_uv": [
             0.885,
@@ -1909,7 +1909,7 @@
           "id": "hydrangea_temple",
           "kind": "temple",
           "placement_confidence": "overseer",
-          "source": "overseer decision t654u (2026-11-28: hydrangea temple above the harbour town); docs/design/characters/character_8_brief.md §9.1, exact spot drafted",
+          "source": "overseer decision t654u (2026-11-28: hydrangea temple above the harbour town); docs/design/characters/playable/yuzuki.md §9.1, exact spot drafted",
           "title": "Hydrangea Temple",
           "world_uv": [
             0.879,
@@ -1922,14 +1922,14 @@
           "confidence": "overseer",
           "id": "yuzuki",
           "role": "origin",
-          "source": "docs/design/characters/character_8_brief.md (overseer)"
+          "source": "docs/design/characters/playable/yuzuki.md (overseer)"
         }
       ],
       "coord_confidence": "overseer_reviewed",
       "description": "Never-destroyed island offshoot of the eastern empire; Yuzuki's origin.",
       "id": "eastern_island_offshoot",
       "placement_confidence": "overseer",
-      "source": "overseer (character_8_brief.md)",
+      "source": "overseer (yuzuki.md)",
       "title": "Island offshoot of the eastern empire",
       "world_uv": [
         0.887,
@@ -1961,13 +1961,13 @@
           "confidence": "doc",
           "id": "vaelen",
           "role": "encounter",
-          "source": "docs/design/characters/boss_3_brief.md (Boss 3, stage 3, The Sovereign Sanctum)"
+          "source": "docs/design/characters/bosses/vaelen.md (Boss 3, stage 3, The Sovereign Sanctum)"
         },
         {
           "confidence": "doc",
           "id": "nyxara",
           "role": "encounter",
-          "source": "docs/design/characters/boss_3_brief.md (Boss 3, stage 3, The Sovereign Sanctum)"
+          "source": "docs/design/characters/bosses/vaelen.md (Boss 3, stage 3, The Sovereign Sanctum)"
         },
         {
           "confidence": "doc",
@@ -2096,7 +2096,7 @@
           "confidence": "doc",
           "id": "thalassa",
           "role": "encounter",
-          "source": "docs/design/characters/boss_1_brief.md (stage-1 boss of The Iron Conservatory)"
+          "source": "docs/design/characters/bosses/thalassa.md (stage-1 boss of The Iron Conservatory)"
         },
         {
           "confidence": "inferred",
@@ -2108,7 +2108,7 @@
           "confidence": "doc",
           "id": "cord_bound_bailiff",
           "role": "encounter",
-          "source": "docs/design/characters/character_6_brief.md (stage-1 mob); docs/design/bibles/lore_bible.md §4.2 (salon enforcer)"
+          "source": "docs/design/characters/playable/tsubaki-kurogane.md (stage-1 mob); docs/design/bibles/lore_bible.md §4.2 (salon enforcer)"
         }
       ],
       "coord_confidence": "drafted",
@@ -2133,7 +2133,7 @@
           "id": "gallery_hall",
           "kind": "gallery",
           "placement_confidence": "overseer",
-          "source": "docs/design/bibles/lore_bible.md §3.2 & docs/design/characters/boss_2_brief.md (stage-2 stance-exam testing floor); region on Causeway island (overseer, chat 2026-11-28), exact spot drafted",
+          "source": "docs/design/bibles/lore_bible.md §3.2 & docs/design/characters/bosses/aster-kensington.md (stage-2 stance-exam testing floor); region on Causeway island (overseer, chat 2026-11-28), exact spot drafted",
           "title": "Gallery Hall",
           "world_uv": [
             0.589,
@@ -2146,7 +2146,7 @@
           "confidence": "doc",
           "id": "aster",
           "role": "encounter",
-          "source": "docs/design/characters/boss_2_brief.md (Boss 2, stage 2, The Quicksilver Gallery)"
+          "source": "docs/design/characters/bosses/aster-kensington.md (Boss 2, stage 2, The Quicksilver Gallery)"
         },
         {
           "confidence": "doc",

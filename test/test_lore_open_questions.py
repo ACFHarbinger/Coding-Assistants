@@ -154,7 +154,7 @@ class AgingTests(unittest.TestCase):
                     "A new first paragraph.\n"
                     "Another new line.\n\n"
                     "TODO(overseer): alpha\n"),
-                "docs/design/characters/character_9_brief.md": (
+                "docs/design/characters/playable/new-card.md": (
                     "# Character 9\n\nStill open: the whole design.\n"),
             }),
             ("v3 edit and map", {
@@ -163,7 +163,7 @@ class AgingTests(unittest.TestCase):
                     "A new first paragraph.\n"
                     "Another new line.\n\n"
                     "TODO(overseer): alpha, reworded\n"),
-                "docs/design/characters/character_9_brief.md": (
+                "docs/design/characters/playable/new-card.md": (
                     "# Character 9\n\nStill open: the whole design.\n"),
                 "game/data/world_map/world_map.json": (
                     '{"continent": {"regions": [\n'
@@ -209,7 +209,7 @@ class AgingTests(unittest.TestCase):
         self.assertIsNotNone(report["lint_error"])
         stems = {g["id"] for g in report["groups"]}
         self.assertIn("lore_bible", stems)
-        self.assertIn("character_9_brief", stems)
+        self.assertIn("new-card", stems)
         self.assertIn("world_map", stems)
 
     def test_group_sort_oldest_first(self):
@@ -242,7 +242,7 @@ class SummaryAndCliTests(unittest.TestCase):
         self.repo = make_repo([
             ("v1", {"docs/design/bibles/lore_bible.md":
                     "# B\n\nTODO(overseer): old thing\n"}),
-            ("v2", {"docs/design/characters/character_9_brief.md":
+            ("v2", {"docs/design/characters/playable/new-card.md":
                     "# C\n\nTODO(overseer): newer thing\n"}),
         ])
         self.addCleanup(shutil.rmtree, self.repo, True)

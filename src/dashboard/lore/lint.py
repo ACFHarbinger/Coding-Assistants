@@ -356,7 +356,7 @@ def _check_box_paths(repo: Path) -> list[dict]:
     scan = list(LORE_SCAN_FILES)
     chars_dir = repo / CHARACTERS_DIR_REL
     if chars_dir.is_dir():
-        scan.extend(str(p.relative_to(repo)) for p in sorted(chars_dir.glob("*.md")))
+        scan.extend(str(p.relative_to(repo)) for p in sorted(chars_dir.rglob("*.md")))
     for rel in scan:
         path = repo / rel
         if not path.is_file():

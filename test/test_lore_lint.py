@@ -148,10 +148,9 @@ class MutationTests(unittest.TestCase):
         self._assert_index_build_fails()
 
     def test_removed_brief_h1_fails_loudly(self):
-        brief = self.tmp / "docs/design/characters" / "character_1_brief.md"
+        brief = self.tmp / "docs/design/characters/playable" / "charlotte.md"
         text = brief.read_text(encoding="utf-8")
-        first = text.splitlines()[0]
-        self.assertTrue(first.startswith("# "))
+        first = next(l for l in text.splitlines() if l.startswith("# "))
         brief.write_text(text.replace(first, "no title line anymore", 1), encoding="utf-8")
         self._assert_index_build_fails()
 
@@ -250,20 +249,22 @@ class RetiredNameLeakTests(unittest.TestCase):
         self.assertEqual(findings[0]["name"], "Quicksilver Mirror")
 
     def test_other_design_doc_hit(self):
-        (self.root / "docs/design/characters/boss_2_brief.md").write_text(
+        (self.root / "docs/design/characters/bosses").mkdir(parents=True, exist_ok=True)
+        (self.root / "docs/design/characters/bosses/aster-kensington.md").write_text(
             "# Boss 2\n\nShe was the Quicksilver Mirror (draft).\n", encoding="utf-8")
         findings = self.check()
         self.assertEqual({(f["file"], f["line"]) for f in findings},
                          {("docs/design/bibles/lore_bible.md", 9),
-                          ("docs/design/characters/boss_2_brief.md", 3)})
+                          ("docs/design/characters/bosses/aster-kensington.md", 3)})
 
     def test_allowlist_with_quote_substring(self):
         (self.root / "control/config/retired-name-allowlist.txt").write_text(
             "# comment\n"
             "docs/design/bibles/lore_bible.md\tQuicksilver Mirror\tnot allowlisted\n"
-            "docs/design/characters/boss_2_brief.md\tQuicksilver Mirror\twas the\n",
+            "docs/design/characters/bosses/aster-kensington.md\tQuicksilver Mirror\twas the\n",
             encoding="utf-8")
-        (self.root / "docs/design/characters/boss_2_brief.md").write_text(
+        (self.root / "docs/design/characters/bosses").mkdir(parents=True, exist_ok=True)
+        (self.root / "docs/design/characters/bosses/aster-kensington.md").write_text(
             "# Boss 2\n\nShe was the Quicksilver Mirror (draft).\n", encoding="utf-8")
         findings = self.check()
         # §1-exempt line stays exempt; both outside-§1 hits allowlisted by

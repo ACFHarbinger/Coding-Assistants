@@ -10,8 +10,8 @@ Sources read:
 - ``game/data/world_map/world_map.json`` — spatial data only (rule 2)
 - ``docs/design/bibles/lore_bible.md`` — §2.1 geography, §4 factions, §5/§6
   character lore, §7 relationship mermaid
-- ``docs/design/characters/*_brief.md`` — brief headers
-- ``docs/design/characters/character_8_brief.md`` — squad 2 membership (slot line)
+- ``docs/design/characters/*/*.md`` — card titles (the character index's ``brief`` field)
+- ``docs/design/characters/playable/yuzuki.md`` — squad 2 membership (slot line)
 - ``game/data/assets/manifest.json`` — portrait tiers (via lore_portraits)
 
 Source references are ``{file, anchor, quote, line}``: ``anchor`` is the

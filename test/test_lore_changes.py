@@ -44,7 +44,7 @@ class ChangeFeedTests(unittest.TestCase):
         self.assertGreater(len(feed["entities"]), 30)
         by_id = {e["id"]: e for e in feed["entities"]}
         self.assertEqual(by_id["charlotte"]["kind"], "character")
-        self.assertIn("character_1_brief.md", by_id["charlotte"]["source_file"])
+        self.assertIn("playable/charlotte.md", by_id["charlotte"]["source_file"])
         self.assertEqual(by_id["annex"]["kind"], "region")
         self.assertEqual(by_id["annex"]["source_file"], "game/data/world_map/world_map.json")
         self.assertIn("annex_compound", by_id)  # buildings are entities too

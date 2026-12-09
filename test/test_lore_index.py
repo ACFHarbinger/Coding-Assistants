@@ -283,7 +283,7 @@ class LoudFailureTests(unittest.TestCase):
             build_index(self.repo)
 
     def test_missing_brief_fails(self) -> None:
-        (self.repo / "docs/design/characters/character_1_brief.md").unlink()
+        (self.repo / "docs/design/characters/playable/charlotte.md").unlink()
         with self.assertRaises(LoreIndexError):
             build_index(self.repo)
 

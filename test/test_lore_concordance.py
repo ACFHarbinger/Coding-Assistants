@@ -15,7 +15,7 @@ class LoreConcordanceTests(unittest.TestCase):
         worktree = tempfile.TemporaryDirectory()
         self.addCleanup(worktree.cleanup)
         self.repo = Path(worktree.name)
-        self.brief = "docs/design/characters/boss_1_brief.md"
+        self.brief = "docs/design/characters/bosses/thalassa.md"
         self.index = {
             "characters": [
                 {"id": "thalassa", "name": "Thalassa",
@@ -54,8 +54,8 @@ class LoreConcordanceTests(unittest.TestCase):
 
     def test_near_miss_and_cross_link_mismatch_are_advisories(self):
         text = ("# References\nThalasa and Thalsasa.\n"
-                "[Commander Charlotte](characters/boss_1_brief.md#title)\n"
-                "[Grand Arbiter Thalassa](characters/boss_1_brief.md)\n"
+                "[Commander Charlotte](characters/bosses/thalassa.md#title)\n"
+                "[Grand Arbiter Thalassa](characters/bosses/thalassa.md)\n"
                 "[File](characters/thalassa.md)\n")
         path = self.write("docs/design/run_structure.md", text)
         report = lore_concordance.scan(self.repo, [path], self.index)
