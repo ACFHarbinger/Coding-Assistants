@@ -196,7 +196,8 @@ def _call(base: str, path: str, token: str = "", body: bytes | None = None):
 
 
 def _server(case: unittest.TestCase) -> str:
-    _patch(case, patch.dict(os.environ, {"ROGUE_PLAY_DATA": str(_temp(case))}))
+    folders = {"ROGUE_PLAY_DATA": str(_temp(case)), "ROGUE_PLAY_HOT": str(_temp(case))}
+    _patch(case, patch.dict(os.environ, folders))
     server = serve(port=0)
     case.addCleanup(server.server_close)
     case.addCleanup(server.shutdown)
