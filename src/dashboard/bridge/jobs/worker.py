@@ -4,13 +4,15 @@ Mixed into :class:`WorkbenchRunManager` (split out of ``manager.py``)."""
 
 from __future__ import annotations
 
-import fcntl
 import os
 import subprocess
 import threading
 import time
-from pathlib import Path
 from typing import Any
+
+from common import gpu_lock
+
+from src.shared.errors import JobError
 
 from .requests import (
     CHECKPOINT_SUFFIXES,
@@ -22,6 +24,19 @@ from .requests import (
     parse_checkpoint_line,
     parse_metric_line,
 )
+
+
+def slot_device(slot: int) -> str:
+    """The card behind the render pool's slot ``slot``; a number past the pool is the card
+    itself (a machine with no pool file still has every card)."""
+    from src.dashboard.research.runs import pool_slots
+
+    pool = pool_slots()
+    if slot >= len(pool):
+        return str(slot)
+    if pool[slot].get("remote"):
+        raise JobError(f"GPU slot {slot} is a remote ComfyUI; a workbench run is local", 400)
+    return pool[slot]["device"]
 
 
 class _RunWorkerMixin:
@@ -73,55 +88,36 @@ class _RunWorkerMixin:
 
     def _acquire_gpu_slot(
         self, run_id: str, slot: int, agent: str, kind: str, name: str, stop_ev: threading.Event
-    ) -> tuple[Any, Path, Path] | None:
-        lpath = self._lock_path_fn(slot)
-        lpath.parent.mkdir(parents=True, exist_ok=True)
-        holder = Path(str(lpath) + ".holder.json")
-        fh = open(lpath, "a+", encoding="utf-8")  # noqa: SIM115 (held until _release_gpu_slot)
-        while True:
-            if stop_ev.is_set():
-                fh.close()
-                return None
-            try:
-                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                time.sleep(self._lock_poll)
-        _atomic_write_json(
-            holder,
-            {
-                "slot": slot,
-                "holder": agent,
-                "pid": os.getpid(),
-                "run_id": run_id,
-                "kind": kind,
-                "purpose": f"workbench {kind} {name}",
-                "started": _utc_now(),
-            },
-        )
+    ) -> gpu_lock.Hold | None:
+        """Lock the card of ``slot`` (``common.gpu_lock``); None when stopped while waiting."""
+        try:
+            hold = gpu_lock.acquire(
+                slot_device(slot),
+                purpose=f"workbench {kind} {name}",
+                holder=agent,
+                info={"slot": slot, "run_id": run_id, "kind": kind},
+                cancelled=stop_ev.is_set,
+                poll=self._lock_poll,
+                announce=lambda message: self._record_log(run_id, "stdout", f"[workbench] {message}"),
+            )
+        except gpu_lock.LockCancelled:
+            return None
         self._append_bus(
             f"\n### {_utc_now()} · {agent} · CLAIM: GPU slot {slot}, workbench run {run_id} ({kind} {name})\n"
         )
-        return fh, lpath, holder
+        return hold
 
     def _release_gpu_slot(
         self,
-        handle: tuple[Any, Path, Path] | None,
+        hold: gpu_lock.Hold | None,
         run_id: str,
         slot: int | None,
         agent: str,
         final_status: str,
     ) -> None:
-        if handle is None:
+        if hold is None:
             return
-        fh, _lpath, holder = handle
-        try:
-            holder.unlink(missing_ok=True)
-        finally:
-            try:
-                fcntl.flock(fh, fcntl.LOCK_UN)
-            finally:
-                fh.close()
+        hold.release()
         self._append_bus(
             f"\n### {_utc_now()} · {agent} · RELEASE: GPU slot {slot}, workbench run {run_id} (status={final_status})\n"
         )
@@ -131,16 +127,16 @@ class _RunWorkerMixin:
             run = dict(self._runs[run_id])
             stop_ev = self._stop_events[run_id]
         rdir = self._run_dir(run_id)
-        gpu_handle: tuple[Any, Path, Path] | None = None
+        gpu_hold: gpu_lock.Hold | None = None
         final_status = "failed"
         try:
             if run["gpu"]:
                 if not self._transition(run_id, "waiting_gpu", gpu_slot=run["gpu_slot"]):
                     return
-                gpu_handle = self._acquire_gpu_slot(
+                gpu_hold = self._acquire_gpu_slot(
                     run_id, run["gpu_slot"], run["agent"], run["kind"], run["name"], stop_ev
                 )
-                if gpu_handle is None:
+                if gpu_hold is None:
                     self._transition(run_id, "cancelled", error="cancelled while waiting for GPU slot")
                     final_status = "cancelled"
                     return
@@ -155,13 +151,13 @@ class _RunWorkerMixin:
                 self._runs[run_id]["command"] = list(cmd)
                 _atomic_write_json(rdir / "run.json", self._runs[run_id])
 
-            env = dict(os.environ)
+            # A GPU run gets the claim and CUDA_VISIBLE_DEVICES for the card just locked.
+            env = dict(os.environ) if gpu_hold is None else gpu_hold.child_env()
             env["ROGUE_PLAY_WORKBENCH_RUN_ID"] = run_id
             env["ROGUE_PLAY_WORKBENCH_RUN_DIR"] = str(rdir)
             env["ROGUE_PLAY_AGENT"] = run["agent"]
             if run["gpu"] and run["gpu_slot"] is not None:
                 env["ROGUE_PLAY_GPU_SLOT"] = str(run["gpu_slot"])
-                env["ROGUE_PLAY_GPU_LOCK_HELD"] = "1"
 
             proc = subprocess.Popen(
                 cmd,
@@ -171,6 +167,8 @@ class _RunWorkerMixin:
                 stderr=subprocess.STDOUT,
                 text=True,
                 bufsize=1,
+                # The run keeps the card locked if this server dies before it does.
+                pass_fds=() if gpu_hold is None else gpu_hold.filenos(),
             )
             with self._mu:
                 self._procs[run_id] = proc
@@ -206,4 +204,4 @@ class _RunWorkerMixin:
         finally:
             with self._mu:
                 self._procs.pop(run_id, None)
-            self._release_gpu_slot(gpu_handle, run_id, run.get("gpu_slot"), run["agent"], final_status)
+            self._release_gpu_slot(gpu_hold, run_id, run.get("gpu_slot"), run["agent"], final_status)

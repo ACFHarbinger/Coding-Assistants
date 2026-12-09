@@ -7,12 +7,14 @@ import json
 import os
 import sys
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from src.dashboard.research import runs as rr
 from src.shared.errors import JobError
 
 from _research_util import (
+    one_slot,
     FAKE_EXP,
     JOURNAL,
     PNG,
@@ -160,8 +162,8 @@ class QueueWatcherTests(RunsBase):
         self.assertEqual(ctx.exception.status, 503)
 
     def test_gpu_lock_held_and_free(self):
-        lock = rr.gpu_lock_path()
-        free = {"lock": "free", "slots": [{"index": 0, "url": rr.comfy_url(), "cuda": None, "lock": "free"}]}
+        lock = Path(rr.pool_slots()[0]["lock"])
+        free = {"lock": "free", "slots": [{"index": 0, "url": rr.comfy_url(), "cuda": "0", "lock": "free"}]}
         self.assertEqual(rr.gpu_lock_state(), free)
         self.assertFalse(lock.exists(), "probing never creates the lock file")
         lock.parent.mkdir(parents=True, exist_ok=True)
@@ -180,14 +182,13 @@ class SweepTests(RunsBase):
         self.script = self.tmp / "fake_exp.py"
         self.script.write_text(FAKE_EXP)
         self.trace = self.tmp / "trace.txt"
-        self.lock = self.tmp / "lab" / "gpu.lock"
         self.health = True
 
         def command(job):
             req = job["request"]
             return [sys.executable, str(self.script), req["name"], req["shots"], req["edit"], str(self.trace), "0.05"]
 
-        self.launcher = rr.RunLauncher(command=command, health=lambda: self.health, lock_path=lambda: self.lock,
+        self.launcher = rr.RunLauncher(command=command, health=lambda: self.health, slots=one_slot,
                                        lock_poll=0.05)
         self.payload = {"name": "sw", "agent": "claude", "base": "base_v2", "shots": "dev3_gym",
                         "template": "w['cfg']={v}", "values": ["3.0", 3.5, "4.0"]}
@@ -317,7 +318,7 @@ class SlotAndSignificanceViewTests(RunsBase):
 
     def test_launch_flags_are_optional_booleans_that_reach_exp(self):
         launcher = rr.RunLauncher(command=lambda job: ["true"], health=lambda: True,
-                                  lock_path=lambda: self.tmp / "lab" / "gpu.lock")
+                                  slots=one_slot)
         plain = launcher._validate({"name": "p1", "base": "base_v2", "edit": "pass"})
         self.assertEqual((plain["rebase"], plain["extra"]), (False, False))
         both = launcher._validate({"name": "p2", "base": "base_v2", "edit": "pass", "rebase": True, "extra": True})

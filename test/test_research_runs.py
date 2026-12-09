@@ -12,7 +12,8 @@ import unittest
 from src.dashboard.research import runs as rr
 from src.shared.errors import JobError
 
-from _research_util import FAKE_EXP, PNG, RunsBase, _write
+from _research_util import FAKE_EXP, PNG, RunsBase, _write, one_slot
+from common import gpu_lock
 
 
 class RunsReadTests(RunsBase):
@@ -123,14 +124,14 @@ class LauncherTests(RunsBase):
         self.script.write_text(FAKE_EXP)
         self.trace = self.tmp / "trace.txt"
         self.sleep = {"default": "0.3"}
-        self.lock = self.tmp / "lab" / "gpu.lock"
+        self.lock = gpu_lock.lock_path(0)  # under the test's own hot folder
 
         def command(job):
             req = job["request"]
             return [sys.executable, str(self.script), req["name"], req["shots"], req["edit"], str(self.trace),
                     self.sleep.get(req["name"], self.sleep["default"])]
 
-        self.launcher = rr.RunLauncher(command=command, health=lambda: True, lock_path=lambda: self.lock,
+        self.launcher = rr.RunLauncher(command=command, health=lambda: True, slots=one_slot,
                                        lock_poll=0.05)
 
     def test_serializes_jobs_and_reports_results(self):
@@ -203,7 +204,7 @@ class LauncherTests(RunsBase):
         self.assertEqual(done["slot"], {"index": 0, "url": rr.comfy_url(), "cuda": None})
 
     def test_refusals(self):
-        down = rr.RunLauncher(command=lambda job: ["false"], health=lambda: False, lock_path=lambda: self.lock)
+        down = rr.RunLauncher(command=lambda job: ["false"], health=lambda: False, slots=one_slot)
         with self.assertRaises(JobError) as ctx:
             down.submit({"name": "x", "base": "base_v2", "edit": "pass"})
         self.assertEqual(ctx.exception.status, 503)

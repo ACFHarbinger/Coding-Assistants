@@ -150,6 +150,15 @@ class ParityGateAndScriptsTests(unittest.TestCase):
         self.assertEqual(parity_gate.evaluate_parity(base_s, close_s, base_s, close_s)["verdict"], "PASS")
         self.assertEqual(parity_gate.evaluate_parity(base_s, far_s, base_s, close_s)["verdict"], "FAIL")
 
+    def test_parity_gate_requires_a_positive_budget_also_for_a_loopback_tunnel(self) -> None:
+        # Its documented server is a loopback tunnel, which no host test can call remote: the
+        # budget is required whatever the URL, and "not a number" is not a budget.
+        for raw in ("0", "-1", "nan", "NaN"):
+            for target in (["--remote-url", "http://127.0.0.1:9188"], ["--remote-slot", "0"]):
+                with self.subTest(budget=raw, target=target[0]), \
+                        self.assertRaisesRegex(SystemExit, "--budget-usd must be > 0"):
+                    parity_gate.main(["--budget-usd", raw, *target, "--dry-run"])
+
     def test_shell_scripts_syntax_dry_runs_and_bootstrap_hash_mismatch(self) -> None:
         scripts = [
             REPO / "infra/cloud/bootstrap_comfy.sh",

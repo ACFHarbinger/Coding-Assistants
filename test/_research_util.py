@@ -135,6 +135,13 @@ class RunsBase(unittest.TestCase):
                                       "ROGUE_PLAY_HOT": str(self.tmp / "hot")})
         env.start()
         self.addCleanup(env.stop)
+        # The default pool, whatever this shell points at: no URL or pool of the developer's,
+        # and not the main checkout's pool file.
+        for name in ("COMFYUI_URL", "ROGUE_PLAY_GPU_POOL", "ROGUE_PLAY_GPU_SLOT"):
+            os.environ.pop(name, None)
+        main_pool = patch.object(rr.lab_paths(), "_main_runs", lambda: self.tmp / "main")
+        main_pool.start()
+        self.addCleanup(main_pool.stop)
         # Reference frames: names sort in shot order.
         for i, _shot in enumerate(rr.DEV_SHOTS):
             _write(self.ref / "dev" / "t1" / f"Show - 0{i} [x]_{i}ms.png", PNG + bytes([i]))
@@ -171,6 +178,11 @@ class RunsBase(unittest.TestCase):
 
 # --------------------------------------------------------------------- launcher
 
+def one_slot() -> list[dict]:
+    """A pool of one slot on device 0, for a launcher given its slots explicitly."""
+    return [{"index": 0, "url": rr.comfy_url(), "cuda": None, "device": "0"}]
+
+
 FAKE_EXP = textwrap.dedent("""\
     import json, os, sys, time
     from pathlib import Path
@@ -204,7 +216,7 @@ FAKE_PYTHON = textwrap.dedent("""\
         return args[args.index(name) + 1] if name in args else default
     def slot_held():
         import fcntl, os
-        for lock in (Path(os.environ["ROGUE_PLAY_RESEARCH_RUNS"]) / "_claude_lab").glob("gpu*.lock"):
+        for lock in (Path(os.environ["ROGUE_PLAY_HOT"]) / "gpu").glob("gpu-*.lock"):
             with open(lock, "a+") as fh:
                 try:
                     fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)

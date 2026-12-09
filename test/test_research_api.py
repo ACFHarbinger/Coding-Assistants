@@ -16,7 +16,7 @@ from src.dashboard.research import runs as rr
 from src.server import serve
 from src.server.accounts import bootstrap_overseer
 
-from _research_util import JOURNAL, PNG, RunsBase, _dead_port, _FakeComfy, _patch_journal_repo
+from _research_util import JOURNAL, PNG, RunsBase, _dead_port, _FakeComfy, _patch_journal_repo, one_slot
 
 # --------------------------------------------------------------------- HTTP routes
 
@@ -33,7 +33,7 @@ class ResearchApiTests(RunsBase):
         self.token = bootstrap_overseer("test-overseer")
         launcher = rr.RunLauncher(
             command=lambda job: [sys.executable, "-c", "print('[style_lab] phase=render')"],
-            health=lambda: True, lock_path=lambda: self.tmp / "lab" / "gpu.lock")
+            health=lambda: True, slots=one_slot)
         rr.set_launcher(launcher)
         self.addCleanup(rr.set_launcher, None)
         self.server = serve("127.0.0.1", 0)

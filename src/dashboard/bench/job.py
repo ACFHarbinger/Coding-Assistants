@@ -4,8 +4,9 @@
 Run by ``research_runs.RunLauncher`` (see ``bench_launch.command``) with the repo root as
 the working directory and the GPU slot env already set (``COMFYUI_URL``,
 ``ROGUE_PLAY_GPU_*``). Prints ``[style_lab] phase=<name>`` lines the launcher reads, and
-``[style_lab] slot released`` once it unlocks ``ROGUE_PLAY_GPU_LOCK_FD`` (after the
-renders, or after scoring when scoring runs on CUDA).
+``[style_lab] slot released`` once it gives back the lock the launcher lent it
+(``common.gpu_lock``: after the renders, or after scoring when scoring runs on the slot's
+card). CUDA scoring beside another slot (a remote one) locks the local card it runs on.
 
 Standard library only; the steps run under this same interpreter.
 """
@@ -13,11 +14,14 @@ Standard library only; the steps run under this same interpreter.
 from __future__ import annotations
 
 import argparse
-import fcntl
+import contextlib
 import os
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[4]))  # repo root: run by path
+from common import gpu_lock  # noqa: E402
 
 
 def phase(name: str) -> None:
@@ -25,12 +29,8 @@ def phase(name: str) -> None:
 
 
 def release_slot() -> None:
-    raw = os.environ.get("ROGUE_PLAY_GPU_LOCK_FD", "").strip()
-    if raw.isdigit():
-        try:
-            fcntl.flock(int(raw), fcntl.LOCK_UN)
-        except OSError:
-            pass
+    for device in gpu_lock.inherited_devices():
+        gpu_lock.release_inherited(device)
     print("[style_lab] slot released", flush=True)
 
 
@@ -65,7 +65,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.dry_run:
         run.append("--dry-run")
     rc = step(run)
-    holds_for_scoring = a.score_device == "cuda"
+    card = gpu_lock.torch_card("cuda") if a.score_device == "cuda" else None  # where scoring runs
+    holds_for_scoring = card is not None and card in gpu_lock.inherited_devices()
     if not holds_for_scoring:
         release_slot()
     if rc != 0:
@@ -80,7 +81,8 @@ def main(argv: list[str] | None = None) -> int:
             base_score = Path(a.base_config).parent / f"score_{a.split}_{a.tier}.json"
             if base_score.is_file():
                 score_cmd += ["--baseline-score", str(base_score)]
-        rc = step(score_cmd)
+        with contextlib.nullcontext() if card is None else gpu_lock.acquire(card, purpose="benchmark scoring"):
+            rc = step(score_cmd)
         if holds_for_scoring:
             release_slot()
         if rc != 0:

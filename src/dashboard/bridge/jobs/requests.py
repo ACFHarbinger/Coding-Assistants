@@ -46,19 +46,8 @@ def _data_root() -> Path:
     return (Path.home() / "RoguePlay-Data").resolve()
 
 
-def _hot_root() -> Path:
-    raw = os.environ.get("ROGUE_PLAY_HOT", "").strip()
-    if raw:
-        return Path(raw).expanduser().resolve()
-    return _data_root() / "hot"
-
-
 def default_workbench_root() -> Path:
     return _data_root() / "workbench"
-
-
-def default_gpu_lock_path(slot: int) -> Path:
-    return _hot_root() / "style_lab" / f"gpu_slot_{slot}.lock"
 
 
 def default_bus_path() -> Path:

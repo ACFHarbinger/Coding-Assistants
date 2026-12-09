@@ -1,11 +1,12 @@
 """Tests for Workbench L2 launch & monitor (control/src/dashboard/bridge/jobs/).
 
-Uses a fake child script, tmp workbench root, tmp GPU lock file and tmp bus file:
+Uses a fake child script, tmp workbench root, tmp hot folder (GPU locks) and tmp bus file:
 never touches real GPUs, ComfyUI, or the real agent bus.
 """
 
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import textwrap
@@ -18,6 +19,8 @@ from src.core.fsm import WORKBENCH_RUN_MACHINE, read_records, replay, verify
 from src.dashboard.bridge import jobs as wb
 from src.server import routes
 from src.shared.errors import JobError
+
+from common import gpu_lock
 
 FAKE_WORKER = textwrap.dedent("""\
     import json, os, signal, sys, time
@@ -33,7 +36,7 @@ FAKE_WORKER = textwrap.dedent("""\
 
     signal.signal(signal.SIGTERM, _sigterm)
 
-    print(f"starting mode={mode} gpu_slot={os.environ.get('ROGUE_PLAY_GPU_SLOT', '')} held={os.environ.get('ROGUE_PLAY_GPU_LOCK_HELD', '')}", flush=True)
+    print(f"starting mode={mode} gpu_slot={os.environ.get('ROGUE_PLAY_GPU_SLOT', '')} held={os.environ.get('ROGUE_PLAY_GPU_LOCK_HELD', '')} cuda={os.environ.get('CUDA_VISIBLE_DEVICES', '')}", flush=True)
     print(json.dumps({"step": 1, "loss": 0.91, "lr": 1e-4}), flush=True)
     print("[workbench] metric step=2 loss=0.54 val_loss=0.60", flush=True)
     ckpt_dir = rdir / "checkpoints"
@@ -59,7 +62,10 @@ class WorkbenchRunsTests(unittest.TestCase):
         self.script = self.tmp / "fake_worker.py"
         self.script.write_text(FAKE_WORKER, encoding="utf-8")
         self.bus = self.tmp / "AGENT_BUS.md"
-        self.locks = self.tmp / "locks"
+        env = patch.dict(os.environ, {"ROGUE_PLAY_HOT": str(self.tmp / "hot"),
+                                      "ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:9=0,http://127.0.0.1:10=1"})
+        env.start()
+        self.addCleanup(env.stop)
         self.sleep_map: dict[str, str] = {"default": "0.02"}
         self.mgr = self._make_manager()
 
@@ -72,7 +78,6 @@ class WorkbenchRunsTests(unittest.TestCase):
         return wb.WorkbenchRunManager(
             root=self.tmp / "workbench",
             command=cmd,
-            lock_path=lambda slot: self.locks / f"gpu_slot_{slot}.lock",
             bus_path=self.bus,
             bus_audit=True,
             lock_poll=0.02,
@@ -128,18 +133,42 @@ class WorkbenchRunsTests(unittest.TestCase):
         self.assertEqual(done["status"], "done")
         self.assertEqual(self._path_of(run["id"]), [None, "queued", "waiting_gpu", "running", "done"])
 
-        # Child saw ROGUE_PLAY_GPU_SLOT=1 and ROGUE_PLAY_GPU_LOCK_HELD=1
+        # Child saw the slot, the held claim and only that card
         joined = "\n".join(row["line"] for row in done["logs"])
-        self.assertIn("gpu_slot=1 held=1", joined)
+        self.assertIn("gpu_slot=1 held=1 cuda=1", joined)
 
         # Sidecar cleaned up after release
-        holder = Path(str(self.locks / "gpu_slot_1.lock") + ".holder.json")
-        self.assertFalse(holder.exists())
+        self.assertTrue(gpu_lock.lock_path(1).exists())
+        self.assertFalse(gpu_lock.holder_path(1).exists())
+        self.assertFalse(gpu_lock.is_held(1))
 
         # Bus audit contains matching CLAIM and RELEASE lines
         bus_text = self.bus.read_text(encoding="utf-8")
         self.assertIn(f"CLAIM: GPU slot 1, workbench run {run['id']} (train lora_r1)", bus_text)
         self.assertIn(f"RELEASE: GPU slot 1, workbench run {run['id']} (status=done)", bus_text)
+
+    def test_a_slot_locks_the_card_the_pool_gives_it(self) -> None:
+        # A pool listing only the second card: its slot 0 is CUDA device 1, not device 0.
+        self.sleep_map["card"] = "0.5"
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:10=1"}):
+            run = self.mgr.submit({"kind": "train", "name": "card", "agent": "gemini", "gpu": True, "gpu_slot": 0})
+            deadline = time.time() + 10
+            while self.mgr.get(run["id"])["status"] != "running" and time.time() < deadline:
+                time.sleep(0.01)
+            held = (gpu_lock.is_held(0), gpu_lock.is_held(1))
+            record = gpu_lock.read_holder(1)
+            done = self.mgr.wait(run["id"])
+        self.assertEqual(held, (False, True))
+        self.assertEqual((record["cuda"], record["slot"], record["run_id"], record["holder"]),
+                         ("1", 0, run["id"], "gemini"))
+        self.assertIn("cuda=1", "\n".join(row["line"] for row in done["logs"]))
+
+    def test_a_remote_slot_fails_the_run_instead_of_running_unlocked(self) -> None:
+        with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:9=remote:spot"}):
+            run = self.mgr.submit({"kind": "train", "name": "far", "agent": "gemini", "gpu": True, "gpu_slot": 0})
+            done = self.mgr.wait(run["id"])
+        self.assertEqual(done["status"], "failed")
+        self.assertIsNone(done["returncode"])
 
     def test_failure_path_releases_gpu_slot(self) -> None:
         run = self.mgr.submit({"kind": "finetune", "name": "fail_run", "agent": "gemini", "gpu": True, "gpu_slot": 0})
@@ -147,8 +176,7 @@ class WorkbenchRunsTests(unittest.TestCase):
         self.assertEqual(done["status"], "failed")
         self.assertEqual(done["returncode"], 3)
         self.assertEqual(self._path_of(run["id"]), [None, "queued", "waiting_gpu", "running", "failed"])
-        holder = Path(str(self.locks / "gpu_slot_0.lock") + ".holder.json")
-        self.assertFalse(holder.exists())
+        self.assertFalse(gpu_lock.holder_path(0).exists())
         bus_text = self.bus.read_text(encoding="utf-8")
         self.assertIn(f"RELEASE: GPU slot 0, workbench run {run['id']} (status=failed)", bus_text)
 

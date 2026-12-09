@@ -4,13 +4,11 @@ Part of :mod:`src.dashboard.research.runs` (split from one module; the package r
 
 from __future__ import annotations
 
-import fcntl
 import json
-import os
 import urllib.error
 import urllib.request
-from pathlib import Path
 
+from common import gpu_lock
 from common.paths import repo_root
 
 from src.shared.errors import JobError
@@ -171,36 +169,25 @@ def comfy_queue(timeout: float = 2.0) -> dict:
     return {"running": len(running), "pending": len(pending), "items": (running + pending)[:25]}
 
 
-def _lock_state(path: Path) -> str:
-    """``held`` when someone holds an exclusive flock on ``path``, else ``free``."""
+def _lock_state(device: str) -> str:
+    """``held`` when someone holds the device's lock (``common.gpu_lock``), else ``free``."""
     try:
-        fd = os.open(path, os.O_RDONLY | getattr(os, "O_CLOEXEC", 0))
-    except FileNotFoundError:
-        return "free"
+        return "held" if gpu_lock.is_held(device) else "free"
     except OSError as exc:
         raise JobError(f"cannot read the GPU lock: {exc.strerror}", 500) from exc
-    try:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return "held"
-        fcntl.flock(fd, fcntl.LOCK_UN)
-        return "free"
-    finally:
-        os.close(fd)
 
 
 def gpu_lock_state() -> dict:
     """Lock state of every GPU slot: ``{"lock", "slots": [{"index", "url", "cuda", "lock"}]}``.
 
-    ``lock`` is the first slot's state (``gpu.lock``; what older clients read); each entry of
-    ``slots`` is ``held`` or ``free`` for that slot's own lock file."""
+    ``lock`` is the first slot's state (what older clients read); each entry of ``slots`` is
+    ``held`` or ``free`` for that slot's device."""
     try:
         pool = pool_slots()
     except ValueError as exc:
         raise JobError(f"bad GPU pool: {exc}", 500) from exc
-    slots = [dict(_slot_view(slot), lock=_lock_state(slot["lock"])) for slot in pool]
-    return {"lock": _lock_state(gpu_lock_path()), "slots": slots}
+    slots = [dict(_slot_view(slot), lock=_lock_state(slot["device"])) for slot in pool]
+    return {"lock": slots[0]["lock"] if slots else "free", "slots": slots}
 
 
 # --------------------------------------------------------------------- launcher
@@ -210,7 +197,7 @@ _LAB_PATHS = None
 
 def lab_paths():
     """The style lab's ``lab_paths`` module (stdlib only), loaded from the harness by path:
-    the GPU slot pool, its lock files and ``acquire_slot`` are defined there once."""
+    the GPU slot pool, each slot's lock device and ``acquire_slot`` are defined there once."""
     global _LAB_PATHS
     if _LAB_PATHS is None:
         import importlib.util
@@ -226,7 +213,7 @@ def lab_paths():
 
 
 def pool_slots() -> list[dict]:
-    """The GPU slot pool (``lab_paths.gpu_slots``): one ComfyUI and lock file per slot."""
+    """The GPU slot pool (``lab_paths.gpu_slots``): one ComfyUI and lock device per slot."""
     return lab_paths().gpu_slots()
 
 
@@ -267,7 +254,6 @@ from .paths import (
     STANDARD_SEEDS,
     _config,
     comfy_url,
-    gpu_lock_path,
     run_dir,
     style_python,
 )

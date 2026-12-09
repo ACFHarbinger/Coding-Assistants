@@ -37,7 +37,6 @@ from .requests import (
     _utc_now,
     default_bus_path,
     default_command,
-    default_gpu_lock_path,
     default_workbench_root,
     normalize_run_request,
 )
@@ -52,7 +51,6 @@ class WorkbenchRunManager(_RunWorkerMixin):
         *,
         root: Path | None = None,
         command: Callable[[dict[str, Any], Path], list[str]] | None = None,
-        lock_path: Callable[[int], Path] | None = None,
         bus_path: Path | None = None,
         bus_audit: bool | None = None,
         lock_poll: float = 0.05,
@@ -60,7 +58,6 @@ class WorkbenchRunManager(_RunWorkerMixin):
     ) -> None:
         self._root = root
         self._command_fn = command or default_command
-        self._lock_path_fn = lock_path or default_gpu_lock_path
         self._bus_path = bus_path
         self._bus_audit = (
             bus_audit

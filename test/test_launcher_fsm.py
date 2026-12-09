@@ -18,6 +18,8 @@ from unittest.mock import patch
 from src.core.fsm import read_records, replay, verify
 from src.dashboard.research import runs as rr
 
+from _research_util import one_slot
+
 FAKE_EXP = textwrap.dedent("""\
     import json, os, sys, time
     from pathlib import Path
@@ -63,7 +65,7 @@ class LauncherFsmTests(unittest.TestCase):
             name = job["request"]["name"]
             return [sys.executable, str(self.script), name, self.sleep.get(name, self.sleep["default"])]
 
-        return rr.RunLauncher(command=command, health=lambda: True, lock_path=lambda: self.tmp / "lab" / "gpu.lock",
+        return rr.RunLauncher(command=command, health=lambda: True, slots=one_slot,
                               lock_poll=0.05, transition_log=log)
 
     def _submit(self, name: str, launcher: rr.RunLauncher | None = None) -> dict:

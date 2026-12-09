@@ -9,11 +9,9 @@ Roots come from the environment (never hard-coded home paths):
 - ``COMFYUI_URL``: ComfyUI, default ``http://127.0.0.1:8188``. Launching refuses with 503
   when ``GET /system_stats`` does not answer.
 
-The launcher is an in-process queue with one worker thread: one job at a time. The
-worker holds ``<runs root>/_claude_lab/gpu.lock`` (``fcntl.flock`` LOCK_EX) for the render,
-and tells ``exp.py`` it already holds it (``ROGUE_PLAY_GPU_LOCK_HELD=1``). ``exp.py``
-releases that hold when its renders are done (``ROGUE_PLAY_GPU_LOCK_FD``), so scoring does
-not block the slot.
+The launcher is an in-process queue with one worker thread per GPU slot. A worker holds the
+slot's device lock (``common.gpu_lock``) for the render and lends it to ``exp.py``, which
+releases it when its renders are done, so scoring does not block the slot.
 
 Read-only views for the Runs tab: ``lineage()`` (runs as a forest by base, joined with
 the journal rows that cite them; the leaderboard reads the same nodes), ``comfy_queue()``
@@ -26,7 +24,6 @@ from __future__ import annotations
 # Module imports kept as package attributes (callers and tests patch some of them).
 import argparse  # noqa: F401
 import collections  # noqa: F401
-import fcntl  # noqa: F401
 import json  # noqa: F401
 import logging  # noqa: F401
 import math  # noqa: F401
@@ -106,7 +103,6 @@ from .paths import (  # noqa: F401
     _split_score_dict,
     _t1_map,
     comfy_url,
-    gpu_lock_path,
     ref_root,
     run_dir,
     runs_root,
