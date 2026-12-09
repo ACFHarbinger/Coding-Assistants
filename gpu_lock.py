@@ -392,11 +392,28 @@ def _active_bus_log_path() -> Path | None:
     raw = os.environ.get(BUS_LOG_ENV, "").strip()
     if raw:
         return Path(raw).expanduser()
+    candidate = _default_bus_log()
+    return candidate if candidate is not None and candidate.is_file() else None
+
+
+def _default_bus_log() -> Path | None:
+    """The bus log of the main checkout, found without running anything.
+
+    A lock must not start a process: tests stand in for ``subprocess.run`` and would see the
+    call. In a linked worktree ``.git`` is a file naming ``<main>/.git/worktrees/<name>``.
+    """
     try:
-        candidate = paths.main_checkout() / ".agent" / "bus" / "events.jsonl"
+        root = paths.repo_root()
+        marker = root / ".git"
+        if marker.is_file():
+            line = marker.read_text(encoding="utf-8").strip()
+            if line.startswith("gitdir:"):
+                gitdir = Path(line.removeprefix("gitdir:").strip())
+                if gitdir.parent.name == "worktrees":
+                    root = gitdir.parent.parent.parent
+        return root / ".agent" / "bus" / "events.jsonl"
     except (OSError, ValueError):
         return None
-    return candidate if candidate.is_file() else None
 
 
 def _load_bus_log() -> Any | None:

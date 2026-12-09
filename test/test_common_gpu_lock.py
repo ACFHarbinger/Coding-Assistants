@@ -105,6 +105,20 @@ class NameTests(LockCase):
 
 
 class HoldTests(LockCase):
+    def test_taking_a_lock_runs_no_process(self):
+        """The agent-bus bridge looks for the main checkout without git: a test that stands in
+        for subprocess.run must not see a call from it."""
+        with mock.patch("subprocess.run", side_effect=AssertionError("a process was started")), \
+                gpu_lock.acquire(0, purpose="no git"):
+            pass
+
+    def test_the_bus_log_of_a_linked_worktree_is_the_main_checkouts(self):
+        root = self.tmp / "wt"
+        root.mkdir()
+        (root / ".git").write_text(f"gitdir: {self.tmp}/main/.git/worktrees/wt\n")
+        with mock.patch.object(gpu_lock.paths, "repo_root", return_value=root):
+            self.assertEqual(gpu_lock._default_bus_log(), self.tmp / "main/.agent/bus/events.jsonl")
+
     def test_holder_record_while_held_and_lock_file_never_removed(self):
         self.assertFalse(gpu_lock.is_held(0))
         self.assertFalse(gpu_lock.lock_dir().exists(), "a probe creates nothing")
