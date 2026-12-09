@@ -41,6 +41,7 @@ EXPECTED_REGION_IDS = [
     "eastern_island_offshoot", "sovereign_sanctum",
     "species_meeting_ground", "twins_homeland",
     "iron_conservatory", "quicksilver_gallery", "annex",
+    "serpent_highland_clans", "serpent_river_clans", "fungal_hive",
 ]
 
 

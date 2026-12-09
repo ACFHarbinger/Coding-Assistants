@@ -2232,6 +2232,51 @@
         0.627,
         0.26
       ]
+    },
+    {
+      "aliases": [],
+      "buildings": [],
+      "characters": [],
+      "coord_confidence": "drafted",
+      "description": "South America-like continent, western mountain spine. Serpent folk who follow the sky-serpent tradition: a highland aristocracy that sees itself as half-divine.",
+      "id": "serpent_highland_clans",
+      "placement_confidence": "overseer",
+      "source": "overseer (chat t2293u/t2294u, 2026-12-09)",
+      "title": "Serpent folk highland clans",
+      "world_uv": [
+        0.215,
+        0.545
+      ]
+    },
+    {
+      "aliases": [],
+      "buildings": [],
+      "characters": [],
+      "coord_confidence": "drafted",
+      "description": "South America-like continent, eastern river lowlands. Serpent folk who follow the water-serpent tradition: shamanic clans tied to rivers and healing.",
+      "id": "serpent_river_clans",
+      "placement_confidence": "overseer",
+      "source": "overseer (chat t2293u/t2294u, 2026-12-09)",
+      "title": "Serpent folk river clans",
+      "world_uv": [
+        0.255,
+        0.59
+      ]
+    },
+    {
+      "aliases": [],
+      "buildings": [],
+      "characters": [],
+      "coord_confidence": "drafted",
+      "description": "Western North America-like continent, in the old-growth forests. A single mycelial network under the land that buds off individuals who stay linked; they share the continent with Sabine's felines.",
+      "id": "fungal_hive",
+      "placement_confidence": "overseer",
+      "source": "overseer (chat t2295u, 2026-12-09)",
+      "title": "Fungal hive people",
+      "world_uv": [
+        0.11,
+        0.24
+      ]
     }
   ],
   "retired_names": [
