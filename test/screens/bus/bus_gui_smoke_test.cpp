@@ -1,11 +1,12 @@
-// Offscreen GUI smoke for the native Agent Bus screen.
+// Offscreen GUI smoke for the native 4-tab Agent Bus screen.
 
 #include <QApplication>
 #include <iostream>
+#include <string>
 
-#include "support/isolated_settings.hpp"
 #include "screens/bus/bus_screen.hpp"
 #include "screens/bus/register.hpp"
+#include "support/isolated_settings.hpp"
 
 int main(int argc, char* argv[]) {
   rp::dashboard::test::IsolatedSettings isolated_settings;
@@ -27,11 +28,18 @@ int main(int argc, char* argv[]) {
   auto* widget = dynamic_cast<rp::dashboard::bus::BusWidget*>(screen->widget());
   check(widget != nullptr, "widget type");
   if (widget) {
-    check(widget->refresh_button() && widget->refresh_button()->text() == "Refresh", "refresh button");
+    check(widget->refresh_button() && widget->refresh_button()->text() == "Refresh",
+          "refresh button");
+    check(widget->tabs() && widget->tabs()->count() == 4, "4 tabs");
+    check(widget->tabs()->tabText(0) == "Board", "tab 0 Board");
+    check(widget->tabs()->tabText(1) == "Waiting on Cross", "tab 1 Waiting on Cross");
+    check(widget->tabs()->tabText(2) == "Claims & GPU", "tab 2 Claims & GPU");
+    check(widget->tabs()->tabText(3) == "Raw Feed", "tab 3 Raw Feed");
     check(widget->claims_table()->rowCount() == 0, "empty before load");
 
+    // Tab 2: Claims & GPU
     rp::dashboard::bus::Report report;
-    report.bus_path_name = "AGENT_BUS.md";
+    report.bus_path_name = "events.jsonl";
     report.posts = 12;
     rp::dashboard::bus::Claim fresh;
     fresh.agent = "claude";
@@ -66,6 +74,72 @@ int main(int argc, char* argv[]) {
               widget->claims_table()->item(0, 4)->background().color(),
           "stale row highlighted");
     check(widget->summary_label()->text().contains("2 open claims, 1 stale"), "summary text");
+
+    // Tab 0: Board + status filter
+    rp::dashboard::bus::BoardReport board;
+    board.bus_path_name = "events.jsonl";
+    board.posts = 12;
+    board.items = {
+        {"T-0412", "Bus Phase 3", "in_progress", "gemini-3", "gemini-1", "2026-12-09T17:30:00Z",
+         "agent/gemini-3-bus-ui", "ev-009"},
+        {"T-0413", "Provenance credits", "review", "claude", "claude", "2026-12-09T17:24:00Z",
+         "agent/claude-provenance", "ev-008"},
+    };
+    widget->set_board_report(board);
+    check(widget->board_table()->rowCount() == 2, "board shows 2 rows");
+    widget->board_status_filter()->setCurrentText("review");
+    check(widget->board_table()->rowCount() == 1, "board filter reduces to 1 row");
+    check(widget->board_table()->item(0, 0)->text() == "T-0413", "filtered board task");
+    widget->board_status_filter()->setCurrentText("All");
+    check(widget->board_table()->rowCount() == 2, "board filter reset to All");
+
+    // Tab 1: Waiting on Cross + option button answer in place
+    rp::dashboard::bus::QuestionsReport qr;
+    qr.bus_path_name = "events.jsonl";
+    qr.posts = 12;
+    qr.all_count = 1;
+    qr.waiting_count = 1;
+    rp::dashboard::bus::Question q;
+    q.id = "ev-q1";
+    q.from = "gemini-1";
+    q.task = "T-0412";
+    q.title = "ROADMAP section 13?";
+    q.body = "Generate from log or drop?";
+    q.options = {{"a", "Generate"}, {"b", "Drop"}};
+    qr.questions = {q};
+
+    std::string answered_id;
+    std::string answered_opt;
+    std::string answered_body;
+    widget->set_answer_handler(
+        [&](const std::string& id, const std::string& opt, const std::string& body) {
+          answered_id = id;
+          answered_opt = opt;
+          answered_body = body;
+        });
+    widget->set_questions_report(qr);
+    check(widget->tabs()->tabText(1) == "Waiting on Cross (1)", "waiting count badge on tab");
+    check(widget->questions_table()->rowCount() == 1, "1 question row");
+    check(widget->option_buttons().size() == 2, "2 option buttons created");
+    check(widget->question_body()->toPlainText().contains("Generate from log"), "question body");
+
+    widget->reply_edit()->setText("Go with dashboard Board");
+    widget->option_buttons().at(1)->click();
+    check(answered_id == "ev-q1", "answer reply_to");
+    check(answered_opt == "b", "answer option key");
+    check(answered_body == "Go with dashboard Board", "answer note body");
+
+    // Tab 3: Raw Feed + body preview
+    rp::dashboard::bus::FeedReport feed;
+    feed.bus_path_name = "events.jsonl";
+    feed.posts = 12;
+    feed.events = {
+        {"ev-001", 1, "2026-12-09T17:21", "gemini-1", "RESULT", "T-0412", "review", "Phase 1 + 2",
+         "Locked JSONL bus and control API ready.", true},
+    };
+    widget->set_feed_report(feed);
+    check(widget->feed_table()->rowCount() == 1, "1 feed row");
+    check(widget->feed_body()->toPlainText().contains("Locked JSONL bus"), "feed body preview");
   }
   if (failures == 0) std::cout << "bus_gui_smoke_test OK\n";
   return failures == 0 ? 0 : 1;
