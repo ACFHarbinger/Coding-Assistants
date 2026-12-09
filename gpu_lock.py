@@ -64,6 +64,8 @@ from . import fsio, paths
 HELD_ENV = "ROGUE_PLAY_GPU_LOCK_HELD"
 DEVICES_ENV = "ROGUE_PLAY_GPU_LOCK_DEVICES"
 FD_ENV = "ROGUE_PLAY_GPU_LOCK_FD"
+BUS_LOG_ENV = "ROGUE_PLAY_BUS_LOG"
+BUS_CLAIMS_ENV = "ROGUE_PLAY_BUS_GPU_CLAIMS"
 _CUDA_ENV = "CUDA_VISIBLE_DEVICES"
 _REMOTE = re.compile(r"remote-[A-Za-z0-9_-]+")
 
@@ -98,6 +100,7 @@ class _Entry:
     count: int = 0
     vouched: bool = False  # a child_env has named it
     lent: bool = False  # a child may unlock it at any moment: nothing new rests on it
+    bus_claim_id: str | None = None  # event id emitted to .agent/bus/events.jsonl
 
 
 # Re-entrancy: lock file path -> entry, per thread.
@@ -382,6 +385,102 @@ class Hold:
         self.release()
 
 
+def _active_bus_log_path() -> Path | None:
+    """Return the active JSONL bus log path for GPU claim bridging, or ``None``."""
+    if os.environ.get(BUS_CLAIMS_ENV, "").strip() == "0":
+        return None
+    raw = os.environ.get(BUS_LOG_ENV, "").strip()
+    if raw:
+        return Path(raw).expanduser()
+    try:
+        candidate = paths.main_checkout() / ".agent" / "bus" / "events.jsonl"
+    except (OSError, ValueError):
+        return None
+    return candidate if candidate.is_file() else None
+
+
+def _load_bus_log() -> Any | None:
+    try:
+        from ci.agent import bus_log
+    except ImportError:
+        return None
+    return bus_log
+
+
+def _bus_claim_gpu(key: str, record: dict[str, Any]) -> str | None:
+    """Emit a GPU claim event to ``events.jsonl`` if the app-backed bus is active.
+
+    If the same agent already holds an open bus claim on this slot, adopt it
+    (return ``None`` so ``_unlock`` does not release the caller's wider claim).
+    If a different agent holds an open bus claim on this slot, raise
+    :class:`LockHeld`.
+    """
+    if not key.isdigit():
+        return None
+    log_path = _active_bus_log_path()
+    if log_path is None:
+        return None
+    bus_log = _load_bus_log()
+    if bus_log is None:
+        return None
+    slot = int(key)
+    holder = str(record.get("holder") or "unknown")
+    holder_key = bus_log.canonical_agent(holder)
+    if log_path.is_file():
+        try:
+            state = bus_log.analyze_log_file(log_path)
+        except (OSError, ValueError, bus_log.BusLogError):
+            state = None
+        if isinstance(state, dict):
+            for claim in state.get("open_claims", []):
+                if slot not in (claim.get("gpu_slot_ids") or []):
+                    continue
+                if bus_log.canonical_agent(str(claim.get("agent") or "")) == holder_key:
+                    return None
+                other = claim.get("agent_label") or claim.get("agent") or "another agent"
+                raise LockHeld(
+                    f"GPU {key} is claimed on the agent bus by {other} ({claim.get('id', '?')})"
+                )
+    purpose = str(record.get("purpose") or "").strip()
+    ev = bus_log.make_event(
+        sender=holder,
+        ev_type="claim",
+        title=purpose or f"GPU {key} lock",
+        refs={"gpu_slot": [slot]},
+        body=f"Acquired GPU {key} lock (pid {record.get('pid')}, cmd {record.get('command')}).",
+    )
+    try:
+        saved = bus_log.append_event(log_path, ev)
+    except bus_log.ClaimConflictError as exc:
+        raise LockHeld(f"GPU {key} is claimed on the agent bus: {exc}") from exc
+    except (OSError, ValueError, bus_log.BusLogError):
+        return None
+    return str(saved["id"])
+
+
+def _bus_release_gpu(key: str, record: dict[str, Any], claim_id: str | None) -> None:
+    """Emit a matching GPU release event for a bus claim created by :func:`_bus_claim_gpu`."""
+    if not claim_id or not key.isdigit():
+        return
+    log_path = _active_bus_log_path()
+    if log_path is None:
+        return
+    bus_log = _load_bus_log()
+    if bus_log is None:
+        return
+    holder = str(record.get("holder") or "unknown")
+    with contextlib.suppress(OSError, ValueError, bus_log.BusLogError):
+        ev = bus_log.make_event(
+            sender=holder,
+            ev_type="release",
+            title=f"Release GPU {key} lock",
+            reply_to=claim_id,
+            refs={"gpu_slot": [int(key)]},
+            body=f"Released GPU {key} lock (pid {record.get('pid')}).",
+        )
+        bus_log.append_event(log_path, ev)
+
+
 def _unlock(held: dict[str, _Entry], path: str) -> None:
     entry = held.pop(path)
     side = Path(f"{path}.holder.json")
@@ -393,6 +492,7 @@ def _unlock(held: dict[str, _Entry], path: str) -> None:
         fcntl.flock(entry.handle, fcntl.LOCK_UN)
     finally:
         entry.handle.close()
+        _bus_release_gpu(entry.device, entry.record, entry.bus_claim_id)
 
 
 def _describe(key: str) -> str:
@@ -498,10 +598,11 @@ def acquire(devices: Device | Iterable[Device], *, purpose: str = "", holder: st
             handle = _lock(key, wait=wait, cancelled=cancelled, poll=poll, announce=announce)
             try:
                 record = _record(key, purpose, holder, info)
+                bus_claim_id = _bus_claim_gpu(key, record)
             except BaseException:
                 handle.close()
                 raise
-            held[files[key]] = _Entry(key, handle, record)
+            held[files[key]] = _Entry(key, handle, record, bus_claim_id=bus_claim_id)
             taken.append(files[key])
             with contextlib.suppress(OSError):  # the record is advice; the flock is the lock
                 fsio.atomic_write_text(f"{files[key]}.holder.json", json.dumps(record) + "\n")
