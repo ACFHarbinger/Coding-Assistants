@@ -350,6 +350,10 @@ _STUDIES = (
      lambda r: bench_review.sheet_bytes(r.q("run"), r.q("file")), 200, FROM_CALL),
     ("GET", "/bus/claims", OVERSEER, lambda r: agent_bus.claims_report()),
     ("GET", "/bus/feed", ANY, lambda r: agent_bus.feed()),
+    ("GET", "/bus/board", OVERSEER, lambda r: agent_bus.board_report()),
+    ("GET", "/bus/questions", OVERSEER, lambda r: agent_bus.questions_report(
+        include_answered=r.q("all") in ("1", "true", "yes"))),
+    ("POST", "/bus/answer", OVERSEER, lambda r: agent_bus.post_answer(r.body), 201),
 )
 
 _RJ = "/research/journals/{journal}"
@@ -448,7 +452,7 @@ _READ_METHODS = frozenset({"GET", "HEAD"})
 _ALL_PATHS = frozenset({
     "/stitch/workspace", "/stitch/adjustments", "/stitch/rerun",  # pipeline output sidecars
     "/playtests",
-    "/bus/claims",  # agent bus claims name agents and files
+    "/bus/claims", "/bus/board", "/bus/questions", "/bus/answer",  # agent bus claims/board/questions/answers
     "/research/runs/t1-batch", "/research/runs/t1-batch/undo",  # a shot+seed T1 batch
     "/accounts",
 })
