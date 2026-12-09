@@ -52,7 +52,7 @@ MALFORMED = {
 
 @needs_jsonschema
 class FixtureRepo(unittest.TestCase):
-    """A repo with the fixture cards, their briefs, one locked image and two wings."""
+    """A repo with the fixture cards, one locked image and two wings."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -61,8 +61,6 @@ class FixtureRepo(unittest.TestCase):
         self.cards = self.repo / "docs/design/characters"
         shutil.copytree(FIXTURES / "valid", self.cards)
         shutil.copy(SCHEMA, self.cards / "_card.schema.json")
-        for name in ("fixture_a_brief.md", "fixture_b_brief.md"):
-            (self.cards / name).write_text("brief\n")
         image = self.repo / ART
         image.parent.mkdir(parents=True)
         image.write_bytes(b"pixels")
@@ -120,11 +118,9 @@ class HealthTests(FixtureRepo):
         alder.write_text(alder.read_text().replace(ART, "game/art/concepts/../../../secret.png"))
         self.assertIn(("alder", "lock_outside"), self.codes())
 
-    def test_moved_brief_and_disagreeing_wing_are_warnings(self):
-        (self.cards / "fixture_a_brief.md").unlink()
+    def test_a_disagreeing_wing_is_a_warning(self):
         self.set_wings({"command": [], "armoury": ["alder"]})
         codes = self.codes()
-        self.assertIn(("alder", "brief_missing"), codes)
         self.assertIn(("alder", "wing_disagrees"), codes)
 
 

@@ -179,7 +179,7 @@ def stub(traits: dict, schema: SchemaInfo, category: str = "playable") -> str:
             "age": None, "apparent_age": nested.get("apparent_age") or "late-20s", "species": nested.get("species"),
             "role": "undecided", "status": "candidate"}
     if category == "playable":
-        card.update({"squad": None, "brief": None})
+        card.update({"squad": None})
     card.update({"open": ["name", "age", "role", "personality.traits"], "physical": {}, "stats": stats,
                  "abilities": nested.get("abilities", {}),
                  "personality": {"traits": ["undecided-first", "undecided-second"],

@@ -7,7 +7,6 @@ category: playable
 age: 24
 role: "fixture role"
 squad: 1
-brief: fixture_a_brief.md
 species: human
 location: "North Hall"
 wing: command

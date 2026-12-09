@@ -1,6 +1,6 @@
 """Card health: what the schema cannot check because it is about other files.
 
-Locked art that is gone or no longer matches its recorded hash, briefs and concept folders
+Locked art that is gone or no longer matches its recorded hash, concept folders
 that moved, and wings that disagree with the game's hub data. Read-only.
 """
 from __future__ import annotations
@@ -50,7 +50,6 @@ def check(records: list[Record], repo: Path, cards_dir: Path, expressions: tuple
     """Issues (errors first) and an art row per base character."""
     wings = {w["id"]: w for w in load_wings(repo)}
     home = {resident: w["id"] for w in wings.values() for resident in w["residents"]}
-    briefs = {p.name for p in cards_dir.rglob("*_brief.md")}
     issues: list[dict] = []
     art_rows: list[dict] = []
     for r in records:
@@ -72,9 +71,6 @@ def check(records: list[Record], repo: Path, cards_dir: Path, expressions: tuple
         concept = art.get("concept_dir")
         if concept and not (repo / concept).is_dir():
             issue("warning", "concept_dir_missing", f"concept folder does not exist: {concept}")
-        brief = r.value("brief")
-        if brief and brief not in briefs:
-            issue("warning", "brief_missing", f"design brief is not in the card folder: {brief}")
         wing, level = r.value("wing"), r.value("wing_level")
         if wings and wing and wing not in wings:
             issue("error", "wing_unknown", f"wing {wing!r} is not in {WINGS_REL}")

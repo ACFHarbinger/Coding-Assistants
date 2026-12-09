@@ -75,7 +75,7 @@ echo '{"op": "health"}' | PYTHONPATH=control uv run --frozen --package rogue-pla
 | `meta` | | categories, fields and allowed values, swatches, character list |
 | `view` | `category`, `forms` | every number for one filter, and the records behind it |
 | `profile` | `id` | one character: card, nearest look-alikes, undecided fields, art locks, issues |
-| `health` | | locked art that is missing or changed, moved briefs, wing disagreements, expression coverage |
+| `health` | | locked art that is missing or changed, wing disagreements, expression coverage |
 | `composition` | | combat role, element and weapon cover per squad; who staffs each wing |
 | `whatif` | `traits`, `category`, `forms` | a sketch scored against the cast |
 | `suggest` | `fixed`, `count`, `seed` | trait sheets that fill gaps and look unlike everyone; the same seed gives the same sheets |
