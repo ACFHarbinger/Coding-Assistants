@@ -1,0 +1,883 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "msg",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Durable inbox/outbox messages between agents\n\nUsage: ca msg <COMMAND>\n\nCommands:\n  send      \n  tag       Send a Goal and/or wake. Goal keeps the task contract: the recipient must already be a team or session member (rejected otherwise, no spawn) and the stored body starts with `/goal`. `--goal` is an alias of `--task`. Wake may enroll a new identity, subject to wake policy\n  poll      \n  list      \n  channel   List one Messager-style channel (`channel:<name>` messages only)\n  memories  Resolve durable memory references embedded in a message body\n  read      Mark that `agent` has read `scope` (a channel id, work session id, or `dm-<agent>` pairing) as of now, or an explicit `--at` RFC 3339 timestamp. Never regresses an existing, more recent marker\n  readers   List every team member's read marker for `scope`\n  status    Mark a message done/acked/cancelled\n  edit      Edit a message (and every sibling copy of the same team/channel broadcast). Only Harbinger's own posts may be edited (CA-106/CA-109)\n  delete    Delete (cancel) a message and every sibling copy of the same team/channel broadcast. Only Harbinger's own posts may be deleted\n  help      Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca msg send [OPTIONS] --from <FROM> --to <TO> <BODY>\n\nArguments:\n  <BODY>  \n\nOptions:\n      --from <FROM>            \n      --to <TO>                \n      --kind <KIND>            [default: message]\n      --subject <SUBJECT>      \n      --workspace <WORKSPACE>  \n      --task <TASK>            \n  -h, --help                   Print help\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "tag",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Send a Goal and/or wake. Goal keeps the task contract: the recipient must already be a team or session member (rejected otherwise, no spawn) and the stored body starts with `/goal`. `--goal` is an alias of `--task`. Wake may enroll a new identity, subject to wake policy\n\nUsage: ca msg tag [OPTIONS] --from <FROM> <BODY>\n\nArguments:\n  <BODY>  \n\nOptions:\n      --from <FROM>            \n      --to <TO>                Comma-separated recipient agent ids\n      --task                   Goal send. `--goal` is the same flag [alias: --goal]\n      --wake                   \n      --subject <SUBJECT>      \n      --workspace <WORKSPACE>  \n      --task-id <TASK_ID>      \n      --session <SESSION>      \n      --dispatch               Inject each accepted target through its harness after the durable tagged-send policy accepts delivery. Requires an absolute --workspace; rejected targets are never dispatched\n      --kimi-mode <KIMI_MODE>  Kimi-only (#363): prefix a plain-language task body with `/swarm ` or `/goal ` for this dispatch. Wins over the workspace's `kimi_mode` settings.toml override; a body that already starts with `/` (e.g. `/goal status`) passes through unchanged [possible values: swarm, goal]\n  -h, --help                   Print help\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "poll",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca msg poll [OPTIONS] --to <TO>\n\nOptions:\n      --to <TO>  \n      --no-ack   \n  -h, --help     Print help\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "list",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca msg list [OPTIONS]\n\nOptions:\n      --to <TO>          \n      --status <STATUS>  \n  -h, --help             Print help\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "channel",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List one Messager-style channel (`channel:<name>` messages only)\n\nUsage: ca msg channel [OPTIONS] <CHANNEL>\n\nArguments:\n  <CHANNEL>  \n\nOptions:\n      --limit <LIMIT>  [default: 100]\n  -h, --help           Print help\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "memories",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Resolve durable memory references embedded in a message body\n\nUsage: ca msg memories <MESSAGE_ID>\n\nArguments:\n  <MESSAGE_ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "read",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Mark that `agent` has read `scope` (a channel id, work session id, or `dm-<agent>` pairing) as of now, or an explicit `--at` RFC 3339 timestamp. Never regresses an existing, more recent marker\n\nUsage: ca msg read [OPTIONS] --agent <AGENT> --scope <SCOPE>\n\nOptions:\n      --agent <AGENT>  \n      --scope <SCOPE>  \n      --at <AT>        \n  -h, --help           Print help\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "readers",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List every team member's read marker for `scope`\n\nUsage: ca msg readers <SCOPE>\n\nArguments:\n  <SCOPE>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "status",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Mark a message done/acked/cancelled\n\nUsage: ca msg status --status <STATUS> <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n      --status <STATUS>  \n  -h, --help             Print help\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "edit",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Edit a message (and every sibling copy of the same team/channel broadcast). Only Harbinger's own posts may be edited (CA-106/CA-109)\n\nUsage: ca msg edit --id <ID> --from <FROM> <BODY>\n\nArguments:\n  <BODY>  \n\nOptions:\n      --id <ID>      \n      --from <FROM>  \n  -h, --help         Print help\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "delete",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Delete (cancel) a message and every sibling copy of the same team/channel broadcast. Only Harbinger's own posts may be deleted\n\nUsage: ca msg delete --id <ID> --from <FROM>\n\nOptions:\n      --id <ID>      \n      --from <FROM>  \n  -h, --help         Print help\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "claude",
+        "body"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --to <TO>\n\nUsage: ca msg send --from <FROM> --to <TO> <BODY>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "claude",
+        "--to",
+        "codex",
+        "--kind",
+        "bogus",
+        "x"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: unknown message kind: bogus\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "claude",
+        "--to",
+        "codex",
+        "--kind",
+        "wake",
+        "x"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: kind wake must use `ca msg tag --wake` so enrollment and wake policy are recorded\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "list",
+        "--status",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: unknown status: bogus\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "poll",
+        "--to",
+        "codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "status",
+        "<uuid:1>",
+        "--status",
+        "done"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "memories",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "claude",
+        "--to",
+        "codex",
+        "--subject",
+        "Lantern room",
+        "--workspace",
+        "<home>/ws-msg",
+        "--task",
+        "task-1",
+        "Please review the lantern room layout."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"from_agent\": \"claude\",\n  \"to_agent\": \"codex\",\n  \"workspace_path\": \"<home>/ws-msg\",\n  \"task_id\": \"task-1\",\n  \"kind\": \"message\",\n  \"status\": \"pending\",\n  \"subject\": \"Lantern room\",\n  \"body\": \"Please review the lantern room layout.\",\n  \"created_at\": \"<ts:1>\",\n  \"acked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "codex",
+        "--to",
+        "claude",
+        "--kind",
+        "handoff",
+        "Handing the chest puzzle back to you."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:3>\",\n  \"from_agent\": \"codex\",\n  \"to_agent\": \"claude\",\n  \"workspace_path\": null,\n  \"task_id\": null,\n  \"kind\": \"handoff\",\n  \"status\": \"pending\",\n  \"subject\": null,\n  \"body\": \"Handing the chest puzzle back to you.\",\n  \"created_at\": \"<ts:2>\",\n  \"acked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "human",
+        "--to",
+        "codex",
+        "--kind",
+        "system",
+        "System note."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:4>\",\n  \"from_agent\": \"human\",\n  \"to_agent\": \"codex\",\n  \"workspace_path\": null,\n  \"task_id\": null,\n  \"kind\": \"system\",\n  \"status\": \"pending\",\n  \"subject\": null,\n  \"body\": \"System note.\",\n  \"created_at\": \"<ts:3>\",\n  \"acked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "human",
+        "--to",
+        "team",
+        "Team-wide announcement."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:5>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"team:<uuid:6>\",\n    \"body\": \"Team-wide announcement.\",\n    \"created_at\": \"<ts:4>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:7>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"team:<uuid:6>\",\n    \"body\": \"Team-wide announcement.\",\n    \"created_at\": \"<ts:5>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"team:<uuid:6>\",\n    \"body\": \"Team-wide announcement.\",\n    \"created_at\": \"<ts:5>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"team:<uuid:6>\",\n    \"body\": \"Team-wide announcement.\",\n    \"created_at\": \"<ts:4>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"system\",\n    \"status\": \"pending\",\n    \"subject\": null,\n    \"body\": \"System note.\",\n    \"created_at\": \"<ts:3>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"from_agent\": \"codex\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"handoff\",\n    \"status\": \"pending\",\n    \"subject\": null,\n    \"body\": \"Handing the chest puzzle back to you.\",\n    \"created_at\": \"<ts:2>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": \"<home>/ws-msg\",\n    \"task_id\": \"task-1\",\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"Lantern room\",\n    \"body\": \"Please review the lantern room layout.\",\n    \"created_at\": \"<ts:1>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "list",
+        "--to",
+        "codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"team:<uuid:6>\",\n    \"body\": \"Team-wide announcement.\",\n    \"created_at\": \"<ts:5>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"system\",\n    \"status\": \"pending\",\n    \"subject\": null,\n    \"body\": \"System note.\",\n    \"created_at\": \"<ts:3>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": \"<home>/ws-msg\",\n    \"task_id\": \"task-1\",\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"Lantern room\",\n    \"body\": \"Please review the lantern room layout.\",\n    \"created_at\": \"<ts:1>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "list",
+        "--status",
+        "pending"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"team:<uuid:6>\",\n    \"body\": \"Team-wide announcement.\",\n    \"created_at\": \"<ts:5>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"team:<uuid:6>\",\n    \"body\": \"Team-wide announcement.\",\n    \"created_at\": \"<ts:4>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"system\",\n    \"status\": \"pending\",\n    \"subject\": null,\n    \"body\": \"System note.\",\n    \"created_at\": \"<ts:3>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"from_agent\": \"codex\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"handoff\",\n    \"status\": \"pending\",\n    \"subject\": null,\n    \"body\": \"Handing the chest puzzle back to you.\",\n    \"created_at\": \"<ts:2>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": \"<home>/ws-msg\",\n    \"task_id\": \"task-1\",\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"Lantern room\",\n    \"body\": \"Please review the lantern room layout.\",\n    \"created_at\": \"<ts:1>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "poll",
+        "--to",
+        "codex",
+        "--no-ack"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"team:<uuid:6>\",\n    \"body\": \"Team-wide announcement.\",\n    \"created_at\": \"<ts:5>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"system\",\n    \"status\": \"pending\",\n    \"subject\": null,\n    \"body\": \"System note.\",\n    \"created_at\": \"<ts:3>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": \"<home>/ws-msg\",\n    \"task_id\": \"task-1\",\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"Lantern room\",\n    \"body\": \"Please review the lantern room layout.\",\n    \"created_at\": \"<ts:1>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "poll",
+        "--to",
+        "codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"acked\",\n    \"subject\": \"team:<uuid:6>\",\n    \"body\": \"Team-wide announcement.\",\n    \"created_at\": \"<ts:5>\",\n    \"acked_at\": \"<ts:6>\"\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"system\",\n    \"status\": \"acked\",\n    \"subject\": null,\n    \"body\": \"System note.\",\n    \"created_at\": \"<ts:3>\",\n    \"acked_at\": \"<ts:6>\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": \"<home>/ws-msg\",\n    \"task_id\": \"task-1\",\n    \"kind\": \"message\",\n    \"status\": \"acked\",\n    \"subject\": \"Lantern room\",\n    \"body\": \"Please review the lantern room layout.\",\n    \"created_at\": \"<ts:1>\",\n    \"acked_at\": \"<ts:6>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "poll",
+        "--to",
+        "codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "list",
+        "--to",
+        "codex",
+        "--status",
+        "acked"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"acked\",\n    \"subject\": \"team:<uuid:6>\",\n    \"body\": \"Team-wide announcement.\",\n    \"created_at\": \"<ts:5>\",\n    \"acked_at\": \"<ts:6>\"\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"system\",\n    \"status\": \"acked\",\n    \"subject\": null,\n    \"body\": \"System note.\",\n    \"created_at\": \"<ts:3>\",\n    \"acked_at\": \"<ts:6>\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": \"<home>/ws-msg\",\n    \"task_id\": \"task-1\",\n    \"kind\": \"message\",\n    \"status\": \"acked\",\n    \"subject\": \"Lantern room\",\n    \"body\": \"Please review the lantern room layout.\",\n    \"created_at\": \"<ts:1>\",\n    \"acked_at\": \"<ts:6>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "status",
+        "<uuid:2>",
+        "--status",
+        "done"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"from_agent\": \"claude\",\n  \"to_agent\": \"codex\",\n  \"workspace_path\": \"<home>/ws-msg\",\n  \"task_id\": \"task-1\",\n  \"kind\": \"message\",\n  \"status\": \"done\",\n  \"subject\": \"Lantern room\",\n  \"body\": \"Please review the lantern room layout.\",\n  \"created_at\": \"<ts:1>\",\n  \"acked_at\": \"<ts:7>\"\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "status",
+        "<uuid:2>",
+        "--status",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: unknown status: bogus\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "list",
+        "--status",
+        "done"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:2>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": \"<home>/ws-msg\",\n    \"task_id\": \"task-1\",\n    \"kind\": \"message\",\n    \"status\": \"done\",\n    \"subject\": \"Lantern room\",\n    \"body\": \"Please review the lantern room layout.\",\n    \"created_at\": \"<ts:1>\",\n    \"acked_at\": \"<ts:7>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "human",
+        "--to",
+        "channel:general",
+        "Hello channel."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:8>\",\n  \"from_agent\": \"human\",\n  \"to_agent\": \"channel:general\",\n  \"workspace_path\": null,\n  \"task_id\": null,\n  \"kind\": \"message\",\n  \"status\": \"pending\",\n  \"subject\": null,\n  \"body\": \"Hello channel.\",\n  \"created_at\": \"<ts:8>\",\n  \"acked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "claude",
+        "--to",
+        "channel:general",
+        "Reply in channel."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:9>\",\n  \"from_agent\": \"claude\",\n  \"to_agent\": \"channel:general\",\n  \"workspace_path\": null,\n  \"task_id\": null,\n  \"kind\": \"message\",\n  \"status\": \"pending\",\n  \"subject\": null,\n  \"body\": \"Reply in channel.\",\n  \"created_at\": \"<ts:9>\",\n  \"acked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "human",
+        "--to",
+        "team",
+        "--subject",
+        "channel:general",
+        "Team post in #general."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:10>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:general\",\n    \"body\": \"Team post in #general.\",\n    \"created_at\": \"<ts:10>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:11>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:general\",\n    \"body\": \"Team post in #general.\",\n    \"created_at\": \"<ts:11>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "claude",
+        "--to",
+        "codex",
+        "--subject",
+        "channel:general:thread-1",
+        "Threaded reply in #general."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:12>\",\n  \"from_agent\": \"claude\",\n  \"to_agent\": \"codex\",\n  \"workspace_path\": null,\n  \"task_id\": null,\n  \"kind\": \"message\",\n  \"status\": \"pending\",\n  \"subject\": \"channel:general:thread-1\",\n  \"body\": \"Threaded reply in #general.\",\n  \"created_at\": \"<ts:12>\",\n  \"acked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "channel",
+        "general"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:12>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:general:thread-1\",\n    \"body\": \"Threaded reply in #general.\",\n    \"created_at\": \"<ts:12>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:11>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:general\",\n    \"body\": \"Team post in #general.\",\n    \"created_at\": \"<ts:11>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:10>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:general\",\n    \"body\": \"Team post in #general.\",\n    \"created_at\": \"<ts:10>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "channel",
+        "channel:general"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:12>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:general:thread-1\",\n    \"body\": \"Threaded reply in #general.\",\n    \"created_at\": \"<ts:12>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:11>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:general\",\n    \"body\": \"Team post in #general.\",\n    \"created_at\": \"<ts:11>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:10>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:general\",\n    \"body\": \"Team post in #general.\",\n    \"created_at\": \"<ts:10>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "channel",
+        "  "
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: channel must not be empty\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "channel",
+        "general",
+        "--limit",
+        "1"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:12>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:general:thread-1\",\n    \"body\": \"Threaded reply in #general.\",\n    \"created_at\": \"<ts:12>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "channel",
+        "empty"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "read",
+        "--agent",
+        "claude",
+        "--scope",
+        "general",
+        "--at",
+        "<ts:13>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"agent_id\": \"claude\",\n  \"scope\": \"general\",\n  \"last_read_at\": \"<ts:13>\"\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "read",
+        "--agent",
+        "claude",
+        "--scope",
+        "general",
+        "--at",
+        "<ts:14>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"agent_id\": \"claude\",\n  \"scope\": \"general\",\n  \"last_read_at\": \"<ts:13>\"\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "read",
+        "--agent",
+        "codex",
+        "--scope",
+        "general",
+        "--at",
+        "not-a-time"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"agent_id\": \"codex\",\n  \"scope\": \"general\",\n  \"last_read_at\": \"not-a-time\"\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "read",
+        "--agent",
+        "codex",
+        "--scope",
+        "dm-claude",
+        "--at",
+        "<ts:15>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"agent_id\": \"codex\",\n  \"scope\": \"dm-claude\",\n  \"last_read_at\": \"<ts:15>\"\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "readers",
+        "general"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"agent_id\": \"claude\",\n    \"scope\": \"general\",\n    \"last_read_at\": \"<ts:13>\"\n  },\n  {\n    \"agent_id\": \"codex\",\n    \"scope\": \"general\",\n    \"last_read_at\": \"not-a-time\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "readers",
+        "nobody-read-this"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "claude",
+        "--to",
+        "codex",
+        "See [Memory #<uuid:13>] and [Memory #<uuid:13>[..8]] and [Memory #deadbeef] and [Memory #not-hex]."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:14>\",\n  \"from_agent\": \"claude\",\n  \"to_agent\": \"codex\",\n  \"workspace_path\": null,\n  \"task_id\": null,\n  \"kind\": \"message\",\n  \"status\": \"pending\",\n  \"subject\": null,\n  \"body\": \"See [Memory #<uuid:13>] and [Memory #<uuid:13>[..8]] and [Memory #deadbeef] and [Memory #not-hex].\",\n  \"created_at\": \"<ts:16>\",\n  \"acked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "memories",
+        "<uuid:14>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:13>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": \"Ref target\",\n    \"body\": \"Referenced memory.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:17>\",\n    \"updated_at\": \"<ts:17>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:13>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": \"Ref target\",\n    \"body\": \"Referenced memory.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:17>\",\n    \"updated_at\": \"<ts:17>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "edit",
+        "--id",
+        "<uuid:8>",
+        "--from",
+        "claude",
+        "edited"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: only Harbinger (--from human) may edit or delete a chat message\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "edit",
+        "--id",
+        "<uuid:14>",
+        "--from",
+        "human",
+        "edited"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: only Harbinger may edit or delete a chat message\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "edit",
+        "--id",
+        "<uuid:1>",
+        "--from",
+        "human",
+        "edited"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: message not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "edit",
+        "--id",
+        "<uuid:8>",
+        "--from",
+        "human",
+        "Hello channel (edited)."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:8>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"channel:general\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": null,\n    \"body\": \"Hello channel (edited).\",\n    \"created_at\": \"<ts:8>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "channel",
+        "general"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:12>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:general:thread-1\",\n    \"body\": \"Threaded reply in #general.\",\n    \"created_at\": \"<ts:12>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:11>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:general\",\n    \"body\": \"Team post in #general.\",\n    \"created_at\": \"<ts:11>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:10>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:general\",\n    \"body\": \"Team post in #general.\",\n    \"created_at\": \"<ts:10>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "human",
+        "--to",
+        "team",
+        "Broadcast to delete."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:15>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"team:<uuid:16>\",\n    \"body\": \"Broadcast to delete.\",\n    \"created_at\": \"<ts:18>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:17>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"team:<uuid:16>\",\n    \"body\": \"Broadcast to delete.\",\n    \"created_at\": \"<ts:19>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "edit",
+        "--id",
+        "<uuid:15>",
+        "--from",
+        "human",
+        "Broadcast edited."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:15>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"team:<uuid:16>\",\n    \"body\": \"Broadcast edited.\",\n    \"created_at\": \"<ts:18>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:17>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"team:<uuid:16>\",\n    \"body\": \"Broadcast edited.\",\n    \"created_at\": \"<ts:19>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "delete",
+        "--id",
+        "<uuid:15>",
+        "--from",
+        "codex"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: only Harbinger (--from human) may edit or delete a chat message\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "delete",
+        "--id",
+        "<uuid:15>",
+        "--from",
+        "human"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\"deleted\": 2}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "delete",
+        "--id",
+        "<uuid:1>",
+        "--from",
+        "human"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: message not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "list",
+        "--status",
+        "cancelled"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:17>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"cancelled\",\n    \"subject\": \"team:<uuid:16>\",\n    \"body\": \"Broadcast edited.\",\n    \"created_at\": \"<ts:19>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:15>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"cancelled\",\n    \"subject\": \"team:<uuid:16>\",\n    \"body\": \"Broadcast edited.\",\n    \"created_at\": \"<ts:18>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "tag",
+        "--from",
+        "human",
+        "--to",
+        "claude",
+        "--wake",
+        "Wake up and check the board."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:18>\",\n    \"subject\": \"tagged:<uuid:19>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"is_task\": false,\n    \"is_wake\": true,\n    \"accepted\": true,\n    \"enrolled\": false,\n    \"wake_requested\": true,\n    \"reason\": null,\n    \"policy_decision\": \"accepted\",\n    \"message_id\": \"<uuid:20>\",\n    \"created_at\": \"<ts:20>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "tag",
+        "--from",
+        "human",
+        "--to",
+        "claude,codex",
+        "--task",
+        "Fix the chest puzzle."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:21>\",\n    \"subject\": \"tagged:<uuid:22>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"is_task\": true,\n    \"is_wake\": false,\n    \"accepted\": true,\n    \"enrolled\": false,\n    \"wake_requested\": false,\n    \"reason\": null,\n    \"policy_decision\": \"accepted\",\n    \"message_id\": \"<uuid:23>\",\n    \"created_at\": \"<ts:21>\"\n  },\n  {\n    \"id\": \"<uuid:24>\",\n    \"subject\": \"tagged:<uuid:22>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"is_task\": true,\n    \"is_wake\": false,\n    \"accepted\": true,\n    \"enrolled\": false,\n    \"wake_requested\": false,\n    \"reason\": null,\n    \"policy_decision\": \"accepted\",\n    \"message_id\": \"<uuid:25>\",\n    \"created_at\": \"<ts:22>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "tag",
+        "--from",
+        "human",
+        "--to",
+        "gemini",
+        "--goal",
+        "Not a member yet."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:26>\",\n    \"subject\": \"tagged:<uuid:27>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"gemini\",\n    \"is_task\": true,\n    \"is_wake\": false,\n    \"accepted\": false,\n    \"enrolled\": false,\n    \"wake_requested\": false,\n    \"reason\": \"task target is not a current team/session member\",\n    \"policy_decision\": \"task_refused_not_present\",\n    \"message_id\": null,\n    \"created_at\": \"<ts:23>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "tag",
+        "--from",
+        "human",
+        "--to",
+        "gemini",
+        "--wake",
+        "--subject",
+        "Wake",
+        "--workspace",
+        "<home>/ws-msg",
+        "--task-id",
+        "task-2",
+        "--session",
+        "session-1",
+        "Wake a non-member."
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: work session session-1 does not exist\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "tag",
+        "--from",
+        "human",
+        "--to",
+        "claude",
+        "Plain tag without flags."
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: send_tagged_message requires at least one of task/wake\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "tag",
+        "--from",
+        "human",
+        "--to",
+        "claude",
+        "--dispatch",
+        "needs workspace"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --workspace <WORKSPACE>\n\nUsage: ca msg tag --from <FROM> --workspace <WORKSPACE> --to <TO> --dispatch <BODY>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "tag",
+        "--from",
+        "human",
+        "--to",
+        "claude",
+        "--kimi-mode",
+        "bogus",
+        "x"
+      ],
+      "exit_code": 2,
+      "stderr": "error: invalid value 'bogus' for '--kimi-mode <KIMI_MODE>'\n  [possible values: swarm, goal]\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "list",
+        "--to",
+        "claude"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:23>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"tagged:<uuid:22>\",\n    \"body\": \"/goal [GOAL] Fix the chest puzzle.\",\n    \"created_at\": \"<ts:24>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:20>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"wake\",\n    \"status\": \"pending\",\n    \"subject\": \"tagged:<uuid:19>\",\n    \"body\": \"Wake up and check the board.\",\n    \"created_at\": \"<ts:25>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:15>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"cancelled\",\n    \"subject\": \"team:<uuid:16>\",\n    \"body\": \"Broadcast edited.\",\n    \"created_at\": \"<ts:18>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:10>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:general\",\n    \"body\": \"Team post in #general.\",\n    \"created_at\": \"<ts:10>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"team:<uuid:6>\",\n    \"body\": \"Team-wide announcement.\",\n    \"created_at\": \"<ts:4>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"from_agent\": \"codex\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"handoff\",\n    \"status\": \"pending\",\n    \"subject\": null,\n    \"body\": \"Handing the chest puzzle back to you.\",\n    \"created_at\": \"<ts:2>\",\n    \"acked_at\": null\n  }\n]\n"
+    }
+  ]
+}

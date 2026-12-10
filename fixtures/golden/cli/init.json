@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "init",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Create the hub data directory and database if they don't exist yet\n\nUsage: ca init\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "init"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "initialized hub at <ca_home>\n"
+    },
+    {
+      "argv": [
+        "init"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "initialized hub at <ca_home>\n"
+    },
+    {
+      "argv": [
+        "--home",
+        "<home>/explicit-home",
+        "init"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "initialized hub at <home>/explicit-home\n"
+    },
+    {
+      "argv": [
+        "init",
+        "extra-arg"
+      ],
+      "exit_code": 2,
+      "stderr": "error: unexpected argument 'extra-arg' found\n\nUsage: ca init\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    }
+  ]
+}

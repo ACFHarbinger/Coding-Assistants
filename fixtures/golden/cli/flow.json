@@ -1,0 +1,392 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "init"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "initialized hub at <ca_home>\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "register",
+        "claude",
+        "--name",
+        "Claude Cross",
+        "--team",
+        "cross"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"cross/claude\",\n  \"display_name\": \"Claude Cross\",\n  \"created_at\": \"<ts:1>\",\n  \"card_json\": null,\n  \"team_member\": false,\n  \"avatar_attachment_id\": null,\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": true,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "register",
+        "codex",
+        "--name",
+        "Codex Cross",
+        "--team",
+        "cross"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"cross/codex\",\n  \"display_name\": \"Codex Cross\",\n  \"created_at\": \"<ts:2>\",\n  \"card_json\": null,\n  \"team_member\": false,\n  \"avatar_attachment_id\": null,\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": true,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "register",
+        "artist",
+        "--name",
+        "Rogue Artist"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"artist\",\n  \"display_name\": \"Rogue Artist\",\n  \"created_at\": \"<ts:3>\",\n  \"card_json\": null,\n  \"team_member\": false,\n  \"avatar_attachment_id\": null,\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": true,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "enroll",
+        "--id",
+        "cross/claude"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"cross/claude\",\n  \"display_name\": \"Claude Cross\",\n  \"created_at\": \"<ts:1>\",\n  \"card_json\": null,\n  \"team_member\": true,\n  \"avatar_attachment_id\": null,\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": true,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "enroll",
+        "--id",
+        "cross/codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"cross/codex\",\n  \"display_name\": \"Codex Cross\",\n  \"created_at\": \"<ts:2>\",\n  \"card_json\": null,\n  \"team_member\": true,\n  \"avatar_attachment_id\": null,\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": true,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "team"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"cross/claude\",\n    \"display_name\": \"Claude Cross\",\n    \"created_at\": \"<ts:1>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": true,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"cross/codex\",\n    \"display_name\": \"Codex Cross\",\n    \"created_at\": \"<ts:2>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": true,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"human\",\n    \"display_name\": \"Human\",\n    \"created_at\": \"<ts:4>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--tier",
+        "episodic",
+        "--scope",
+        "workspace",
+        "--workspace",
+        "<home>/rogue-play",
+        "--agent",
+        "cross/claude",
+        "--title",
+        "Card balance pass",
+        "--tags",
+        "cards,balance",
+        "Fireball cost lowered from 3 to 2 after playtest."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:1>\",\n  \"scope\": \"workspace\",\n  \"workspace_path\": \"<home>/rogue-play\",\n  \"tier\": \"episodic\",\n  \"agent_id\": \"cross/claude\",\n  \"title\": \"Card balance pass\",\n  \"body\": \"Fireball cost lowered from 3 to 2 after playtest.\",\n  \"tags_json\": \"[\\\"cards\\\",\\\"balance\\\"]\",\n  \"created_at\": \"<ts:5>\",\n  \"updated_at\": \"<ts:5>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--tier",
+        "semantic",
+        "--agent",
+        "cross/codex",
+        "--title",
+        "Cost rule",
+        "--tags",
+        "cards,rules",
+        "No card may cost less than 1."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"semantic\",\n  \"agent_id\": \"cross/codex\",\n  \"title\": \"Cost rule\",\n  \"body\": \"No card may cost less than 1.\",\n  \"tags_json\": \"[\\\"cards\\\",\\\"rules\\\"]\",\n  \"created_at\": \"<ts:6>\",\n  \"updated_at\": \"<ts:6>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "link",
+        "<uuid:1>",
+        "<uuid:2>",
+        "--relation",
+        "constrained_by",
+        "--created-by",
+        "cross/codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:3>\",\n  \"from_memory_id\": \"<uuid:1>\",\n  \"to_memory_id\": \"<uuid:2>\",\n  \"relation\": \"constrained_by\",\n  \"created_by\": \"cross/codex\",\n  \"created_at\": \"<ts:7>\"\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "search",
+        "card"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:2>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"semantic\",\n    \"agent_id\": \"cross/codex\",\n    \"title\": \"Cost rule\",\n    \"body\": \"No card may cost less than 1.\",\n    \"tags_json\": \"[\\\"cards\\\",\\\"rules\\\"]\",\n    \"created_at\": \"<ts:6>\",\n    \"updated_at\": \"<ts:6>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:1>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/rogue-play\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"cross/claude\",\n    \"title\": \"Card balance pass\",\n    \"body\": \"Fireball cost lowered from 3 to 2 after playtest.\",\n    \"tags_json\": \"[\\\"cards\\\",\\\"balance\\\"]\",\n    \"created_at\": \"<ts:5>\",\n    \"updated_at\": \"<ts:5>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--workspace",
+        "<home>/rogue-play"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:1>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/rogue-play\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"cross/claude\",\n    \"title\": \"Card balance pass\",\n    \"body\": \"Fireball cost lowered from 3 to 2 after playtest.\",\n    \"tags_json\": \"[\\\"cards\\\",\\\"balance\\\"]\",\n    \"created_at\": \"<ts:5>\",\n    \"updated_at\": \"<ts:5>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "related",
+        "<uuid:2>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:1>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/rogue-play\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"cross/claude\",\n    \"title\": \"Card balance pass\",\n    \"body\": \"Fireball cost lowered from 3 to 2 after playtest.\",\n    \"tags_json\": \"[\\\"cards\\\",\\\"balance\\\"]\",\n    \"created_at\": \"<ts:5>\",\n    \"updated_at\": \"<ts:5>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "cross/claude",
+        "--to",
+        "cross/codex",
+        "--subject",
+        "Balance",
+        "--workspace",
+        "<home>/rogue-play",
+        "Please check [Memory #<uuid:1>] against [Memory #<uuid:2>[..8]]."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:4>\",\n  \"from_agent\": \"cross/claude\",\n  \"to_agent\": \"cross/codex\",\n  \"workspace_path\": \"<home>/rogue-play\",\n  \"task_id\": null,\n  \"kind\": \"message\",\n  \"status\": \"pending\",\n  \"subject\": \"Balance\",\n  \"body\": \"Please check [Memory #<uuid:1>] against [Memory #<uuid:2>[..8]].\",\n  \"created_at\": \"<ts:8>\",\n  \"acked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "memories",
+        "<uuid:4>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:1>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/rogue-play\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"cross/claude\",\n    \"title\": \"Card balance pass\",\n    \"body\": \"Fireball cost lowered from 3 to 2 after playtest.\",\n    \"tags_json\": \"[\\\"cards\\\",\\\"balance\\\"]\",\n    \"created_at\": \"<ts:5>\",\n    \"updated_at\": \"<ts:5>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"semantic\",\n    \"agent_id\": \"cross/codex\",\n    \"title\": \"Cost rule\",\n    \"body\": \"No card may cost less than 1.\",\n    \"tags_json\": \"[\\\"cards\\\",\\\"rules\\\"]\",\n    \"created_at\": \"<ts:6>\",\n    \"updated_at\": \"<ts:6>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "poll",
+        "--to",
+        "cross/codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:4>\",\n    \"from_agent\": \"cross/claude\",\n    \"to_agent\": \"cross/codex\",\n    \"workspace_path\": \"<home>/rogue-play\",\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"acked\",\n    \"subject\": \"Balance\",\n    \"body\": \"Please check [Memory #<uuid:1>] against [Memory #<uuid:2>[..8]].\",\n    \"created_at\": \"<ts:8>\",\n    \"acked_at\": \"<ts:9>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "update",
+        "<uuid:1>",
+        "--body",
+        "Fireball cost lowered from 3 to 2; within the cost rule.",
+        "--tags",
+        "cards,balance,checked"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:1>\",\n  \"scope\": \"workspace\",\n  \"workspace_path\": \"<home>/rogue-play\",\n  \"tier\": \"episodic\",\n  \"agent_id\": \"cross/claude\",\n  \"title\": \"Card balance pass\",\n  \"body\": \"Fireball cost lowered from 3 to 2; within the cost rule.\",\n  \"tags_json\": \"[\\\"cards\\\",\\\"balance\\\",\\\"checked\\\"]\",\n  \"created_at\": \"<ts:5>\",\n  \"updated_at\": \"<ts:10>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "cross/codex",
+        "--to",
+        "cross/claude",
+        "Checked; fine."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:5>\",\n  \"from_agent\": \"cross/codex\",\n  \"to_agent\": \"cross/claude\",\n  \"workspace_path\": null,\n  \"task_id\": null,\n  \"kind\": \"message\",\n  \"status\": \"pending\",\n  \"subject\": null,\n  \"body\": \"Checked; fine.\",\n  \"created_at\": \"<ts:11>\",\n  \"acked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:5>\",\n    \"from_agent\": \"cross/codex\",\n    \"to_agent\": \"cross/claude\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": null,\n    \"body\": \"Checked; fine.\",\n    \"created_at\": \"<ts:11>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"from_agent\": \"cross/claude\",\n    \"to_agent\": \"cross/codex\",\n    \"workspace_path\": \"<home>/rogue-play\",\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"acked\",\n    \"subject\": \"Balance\",\n    \"body\": \"Please check [Memory #<uuid:1>] against [Memory #<uuid:2>[..8]].\",\n    \"created_at\": \"<ts:8>\",\n    \"acked_at\": \"<ts:9>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Balance recheck",
+        "--instruction",
+        "Recheck card costs.",
+        "--target",
+        "cross/codex",
+        "--workspace",
+        "<home>/rogue-play",
+        "--fire-at",
+        "<ts:12>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:6>\",\n  \"name\": \"Balance recheck\",\n  \"instruction\": \"Recheck card costs.\",\n  \"target\": {\n    \"kind\": \"agent\",\n    \"agent_id\": \"cross/codex\"\n  },\n  \"workspace\": \"<home>/rogue-play\",\n  \"fire_at\": \"<ts:13>\",\n  \"repeat_interval_secs\": null,\n  \"response_timeout_secs\": 3600,\n  \"gate_criteria\": [],\n  \"gate_combinator\": \"all\",\n  \"budget\": {\n    \"credit_allowance\": null,\n    \"credit_spent\": 0.0,\n    \"stop_on_quota_exhausted\": false\n  },\n  \"max_attempts\": 1,\n  \"deadline\": null,\n  \"status\": \"scheduled\",\n  \"created_by\": \"human\",\n  \"created_at\": \"<now>\",\n  \"updated_at\": \"<now>\",\n  \"last_fired_at\": null,\n  \"next_fire_at\": \"<ts:13>\",\n  \"attempts\": 0,\n  \"token_baseline\": {}\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "tick",
+        "--now",
+        "<ts:14>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"outcomes\": [\n    {\n      \"id\": \"<uuid:6>\",\n      \"action\": \"completed\",\n      \"detail\": \"one-shot dispatched\"\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "poll",
+        "--to",
+        "cross/codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"from_agent\": \"system\",\n    \"to_agent\": \"cross/codex\",\n    \"workspace_path\": \"<home>/rogue-play\",\n    \"task_id\": \"<uuid:6>\",\n    \"kind\": \"handoff\",\n    \"status\": \"acked\",\n    \"subject\": \"[schedule] Balance recheck#1\",\n    \"body\": \"Recheck card costs.\",\n    \"created_at\": \"<ts:15>\",\n    \"acked_at\": \"<ts:16>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "list",
+        "--target",
+        "cross/codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:8>\",\n    \"target_agent\": \"cross/codex\",\n    \"message_id\": \"<uuid:7>\",\n    \"reason\": \"schedule <uuid:6>\",\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:17>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "cross/codex",
+        "--to",
+        "human",
+        "--task",
+        "<uuid:6>",
+        "Recheck done."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:9>\",\n  \"from_agent\": \"cross/codex\",\n  \"to_agent\": \"human\",\n  \"workspace_path\": null,\n  \"task_id\": \"<uuid:6>\",\n  \"kind\": \"message\",\n  \"status\": \"pending\",\n  \"subject\": null,\n  \"body\": \"Recheck done.\",\n  \"created_at\": \"<ts:18>\",\n  \"acked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "tick",
+        "--now",
+        "<ts:19>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"outcomes\": []\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "get",
+        "<uuid:6>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:6>\",\n  \"name\": \"Balance recheck\",\n  \"instruction\": \"Recheck card costs.\",\n  \"target\": {\n    \"kind\": \"agent\",\n    \"agent_id\": \"cross/codex\"\n  },\n  \"workspace\": \"<home>/rogue-play\",\n  \"fire_at\": \"<ts:13>\",\n  \"repeat_interval_secs\": null,\n  \"response_timeout_secs\": 3600,\n  \"gate_criteria\": [],\n  \"gate_combinator\": \"all\",\n  \"budget\": {\n    \"credit_allowance\": null,\n    \"credit_spent\": 0.0,\n    \"stop_on_quota_exhausted\": false\n  },\n  \"max_attempts\": 1,\n  \"deadline\": null,\n  \"status\": \"completed\",\n  \"created_by\": \"human\",\n  \"created_at\": \"<now>\",\n  \"updated_at\": \"<now>\",\n  \"last_fired_at\": \"<ts:15>\",\n  \"next_fire_at\": null,\n  \"attempts\": 1,\n  \"token_baseline\": {}\n}\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "append",
+        "--agent",
+        "cross/claude",
+        "--shared",
+        "--topic",
+        "balance",
+        "Pass complete."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:10>\",\n  \"agent\": \"cross/claude\",\n  \"topic\": \"balance\",\n  \"body\": \"Pass complete.\",\n  \"created_at\": \"<ts:20>\",\n  \"issue_ref\": null,\n  \"task_id\": null\n}\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "list",
+        "--topic",
+        "balance"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:10>\",\n    \"agent\": \"cross/claude\",\n    \"topic\": \"balance\",\n    \"body\": \"Pass complete.\",\n    \"created_at\": \"<ts:20>\",\n    \"issue_ref\": null,\n    \"task_id\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "promote",
+        "<uuid:1>",
+        "--to",
+        "semantic"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:11>\",\n  \"scope\": \"workspace\",\n  \"workspace_path\": \"<home>/rogue-play\",\n  \"tier\": \"semantic\",\n  \"agent_id\": \"cross/claude\",\n  \"title\": \"Card balance pass\",\n  \"body\": \"Fireball cost lowered from 3 to 2; within the cost rule.\\n\\n---\\n_Promoted from `episodic` (`<uuid:1>`) at <ts:21>_\\n\",\n  \"tags_json\": \"[\\\"cards\\\",\\\"balance\\\",\\\"checked\\\"]\",\n  \"created_at\": \"<ts:21>\",\n  \"updated_at\": \"<ts:21>\",\n  \"stale\": false,\n  \"source_event_id\": \"<uuid:1>\",\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--tier",
+        "semantic"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:11>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/rogue-play\",\n    \"tier\": \"semantic\",\n    \"agent_id\": \"cross/claude\",\n    \"title\": \"Card balance pass\",\n    \"body\": \"Fireball cost lowered from 3 to 2; within the cost rule.\\n\\n---\\n_Promoted from `episodic` (`<uuid:1>`) at <ts:21>_\\n\",\n    \"tags_json\": \"[\\\"cards\\\",\\\"balance\\\",\\\"checked\\\"]\",\n    \"created_at\": \"<ts:21>\",\n    \"updated_at\": \"<ts:21>\",\n    \"stale\": false,\n    \"source_event_id\": \"<uuid:1>\",\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"semantic\",\n    \"agent_id\": \"cross/codex\",\n    \"title\": \"Cost rule\",\n    \"body\": \"No card may cost less than 1.\",\n    \"tags_json\": \"[\\\"cards\\\",\\\"rules\\\"]\",\n    \"created_at\": \"<ts:6>\",\n    \"updated_at\": \"<ts:6>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "verify"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "verified 6 audit events\n"
+    }
+  ]
+}

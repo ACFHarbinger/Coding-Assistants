@@ -1,0 +1,214 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "tool",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "OS-level tool execution with sandbox and audit (P5)\n\nUsage: ca tool <COMMAND>\n\nCommands:\n  run      Run a PATH program with explicit argv (never a shell)\n  approve  Execute a pending `os_tool.proposed` audit after human approval\n  pending  List pending OS-tool proposals\n  help     Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "tool",
+        "run",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Run a PATH program with explicit argv (never a shell)\n\nUsage: ca tool run [OPTIONS] <PROGRAM> [ARGS]...\n\nArguments:\n  <PROGRAM>  Program name on PATH (Standard/Strict) or absolute path (Permissive)\n  [ARGS]...  Arguments passed as data, one argv slot each\n\nOptions:\n      --cwd <CWD>              Working directory. Defaults to the current directory\n      --workspace <WORKSPACE>  Workspace root used by the sandbox. Defaults to --cwd\n  -h, --help                   Print help\n"
+    },
+    {
+      "argv": [
+        "tool",
+        "approve",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Execute a pending `os_tool.proposed` audit after human approval\n\nUsage: ca tool approve <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "tool",
+        "pending",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List pending OS-tool proposals\n\nUsage: ca tool pending\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "tool",
+        "pending"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "tool",
+        "run"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  <PROGRAM>\n\nUsage: ca tool run <PROGRAM> [ARGS]...\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "tool",
+        "run",
+        "--cwd",
+        "<home>/ws-tool",
+        "echo",
+        "hello",
+        "-n",
+        "--flag"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"status\": \"ran\",\n  \"audit_id\": \"<uuid:1>\",\n  \"decision\": \"allow\",\n  \"exit_code\": 0,\n  \"stdout\": \"hello -n --flag\\n\",\n  \"stderr\": \"\",\n  \"timed_out\": false\n}\n"
+    },
+    {
+      "argv": [
+        "tool",
+        "run",
+        "--cwd",
+        "<home>/ws-tool",
+        "true"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"status\": \"ran\",\n  \"audit_id\": \"<uuid:2>\",\n  \"decision\": \"allow\",\n  \"exit_code\": 0,\n  \"stdout\": \"\",\n  \"stderr\": \"\",\n  \"timed_out\": false\n}\n"
+    },
+    {
+      "argv": [
+        "tool",
+        "run",
+        "--cwd",
+        "<home>/ws-tool",
+        "false"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"status\": \"ran\",\n  \"audit_id\": \"<uuid:3>\",\n  \"decision\": \"allow\",\n  \"exit_code\": 1,\n  \"stdout\": \"\",\n  \"stderr\": \"\",\n  \"timed_out\": false\n}\n"
+    },
+    {
+      "argv": [
+        "tool",
+        "run",
+        "--cwd",
+        "<home>/ws-tool",
+        "no-such-program-xyz"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"status\": \"needs_approval\",\n  \"audit_id\": \"<uuid:4>\",\n  \"decision\": \"needs_approval\",\n  \"reason\": \"`no-such-program-xyz` is not on the standard auto-allow list\",\n  \"stdout\": \"\",\n  \"stderr\": \"\",\n  \"timed_out\": false\n}\n"
+    },
+    {
+      "argv": [
+        "tool",
+        "run",
+        "--cwd",
+        "<home>/ws-tool",
+        "/bin/echo",
+        "absolute"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: os tool denied\n",
+      "stdout": "{\n  \"status\": \"denied\",\n  \"audit_id\": \"<uuid:5>\",\n  \"decision\": \"deny\",\n  \"reason\": \"sandbox requires a PATH program name (no path separators)\",\n  \"stdout\": \"\",\n  \"stderr\": \"\",\n  \"timed_out\": false\n}\n"
+    },
+    {
+      "argv": [
+        "tool",
+        "run",
+        "--cwd",
+        "<home>/ws-tool",
+        "sh",
+        "-c",
+        "echo hi"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: os tool denied\n",
+      "stdout": "{\n  \"status\": \"denied\",\n  \"audit_id\": \"<uuid:6>\",\n  \"decision\": \"deny\",\n  \"reason\": \"`sh` is blocked (shell or destructive system tool)\",\n  \"stdout\": \"\",\n  \"stderr\": \"\",\n  \"timed_out\": false\n}\n"
+    },
+    {
+      "argv": [
+        "tool",
+        "run",
+        "--cwd",
+        "/nonexistent/dir",
+        "echo",
+        "x"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: directory not found: /nonexistent/dir\n\nCaused by:\n    No such file or directory (os error 2)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "tool",
+        "run",
+        "--cwd",
+        "<home>/ws-tool",
+        "--workspace",
+        "<home>/ws-tool",
+        "pwd"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"status\": \"ran\",\n  \"audit_id\": \"<uuid:7>\",\n  \"decision\": \"allow\",\n  \"exit_code\": 0,\n  \"stdout\": \"<home>/ws-tool\\n\",\n  \"stderr\": \"\",\n  \"timed_out\": false\n}\n"
+    },
+    {
+      "argv": [
+        "tool",
+        "pending"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:4>\",\n    \"root_path\": \"<home>/ws-tool\",\n    \"path\": \"<home>/ws-tool\",\n    \"operation\": \"os_tool.proposed\",\n    \"observed_at\": \"<ts:1>\",\n    \"process_json\": \"{\\\"attribution\\\":\\\"unknown\\\",\\\"cmdline\\\":[\\\"no-such-program-xyz\\\"],\\\"cwd\\\":\\\"<home>/ws-tool\\\",\\\"decision\\\":\\\"needs_approval\\\",\\\"duration_ms\\\":null,\\\"exe\\\":\\\"no-such-program-xyz\\\",\\\"exit_code\\\":null,\\\"kind\\\":\\\"os_tool\\\",\\\"proposed_id\\\":null,\\\"stderr_preview\\\":\\\"\\\",\\\"stdout_preview\\\":\\\"\\\",\\\"timed_out\\\":false}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:1>\",\n    \"event_hash\": \"<hex64:2>\",\n    \"status\": \"pending\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "tool",
+        "approve",
+        "<uuid:8>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: audit event <uuid:8>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "tool",
+        "approve",
+        "<uuid:4>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: failed to spawn `no-such-program-xyz`: No such file or directory (os error 2)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "tool",
+        "approve",
+        "<uuid:4>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: failed to spawn `no-such-program-xyz`: No such file or directory (os error 2)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "audit",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:1>\",\n    \"root_path\": \"<home>/ws-tool\",\n    \"path\": \"<home>/ws-tool\",\n    \"operation\": \"os_tool.ran\",\n    \"observed_at\": \"<ts:2>\",\n    \"process_json\": \"{\\\"attribution\\\":\\\"unknown\\\",\\\"cmdline\\\":[\\\"echo\\\",\\\"hello\\\",\\\"-n\\\",\\\"--flag\\\"],\\\"cwd\\\":\\\"<home>/ws-tool\\\",\\\"decision\\\":\\\"allow\\\",\\\"duration_ms\\\":0,\\\"exe\\\":\\\"echo\\\",\\\"exit_code\\\":0,\\\"kind\\\":\\\"os_tool\\\",\\\"proposed_id\\\":null,\\\"stderr_preview\\\":\\\"\\\",\\\"stdout_preview\\\":\\\"hello -n --flag\\\\n\\\",\\\"timed_out\\\":false}\",\n    \"content_hash\": null,\n    \"previous_hash\": null,\n    \"event_hash\": \"<hex64:3>\",\n    \"status\": \"approved\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"root_path\": \"<home>/ws-tool\",\n    \"path\": \"<home>/ws-tool\",\n    \"operation\": \"os_tool.ran\",\n    \"observed_at\": \"<ts:3>\",\n    \"process_json\": \"{\\\"attribution\\\":\\\"unknown\\\",\\\"cmdline\\\":[\\\"true\\\"],\\\"cwd\\\":\\\"<home>/ws-tool\\\",\\\"decision\\\":\\\"allow\\\",\\\"duration_ms\\\":0,\\\"exe\\\":\\\"true\\\",\\\"exit_code\\\":0,\\\"kind\\\":\\\"os_tool\\\",\\\"proposed_id\\\":null,\\\"stderr_preview\\\":\\\"\\\",\\\"stdout_preview\\\":\\\"\\\",\\\"timed_out\\\":false}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:3>\",\n    \"event_hash\": \"<hex64:4>\",\n    \"status\": \"approved\"\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"root_path\": \"<home>/ws-tool\",\n    \"path\": \"<home>/ws-tool\",\n    \"operation\": \"os_tool.ran\",\n    \"observed_at\": \"<ts:4>\",\n    \"process_json\": \"{\\\"attribution\\\":\\\"unknown\\\",\\\"cmdline\\\":[\\\"false\\\"],\\\"cwd\\\":\\\"<home>/ws-tool\\\",\\\"decision\\\":\\\"allow\\\",\\\"duration_ms\\\":0,\\\"exe\\\":\\\"false\\\",\\\"exit_code\\\":1,\\\"kind\\\":\\\"os_tool\\\",\\\"proposed_id\\\":null,\\\"stderr_preview\\\":\\\"\\\",\\\"stdout_preview\\\":\\\"\\\",\\\"timed_out\\\":false}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:4>\",\n    \"event_hash\": \"<hex64:1>\",\n    \"status\": \"approved\"\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"root_path\": \"<home>/ws-tool\",\n    \"path\": \"<home>/ws-tool\",\n    \"operation\": \"os_tool.proposed\",\n    \"observed_at\": \"<ts:1>\",\n    \"process_json\": \"{\\\"attribution\\\":\\\"unknown\\\",\\\"cmdline\\\":[\\\"no-such-program-xyz\\\"],\\\"cwd\\\":\\\"<home>/ws-tool\\\",\\\"decision\\\":\\\"needs_approval\\\",\\\"duration_ms\\\":null,\\\"exe\\\":\\\"no-such-program-xyz\\\",\\\"exit_code\\\":null,\\\"kind\\\":\\\"os_tool\\\",\\\"proposed_id\\\":null,\\\"stderr_preview\\\":\\\"\\\",\\\"stdout_preview\\\":\\\"\\\",\\\"timed_out\\\":false}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:1>\",\n    \"event_hash\": \"<hex64:2>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"root_path\": \"<home>/ws-tool\",\n    \"path\": \"<home>/ws-tool\",\n    \"operation\": \"os_tool.denied\",\n    \"observed_at\": \"<ts:5>\",\n    \"process_json\": \"{\\\"attribution\\\":\\\"unknown\\\",\\\"cmdline\\\":[\\\"/bin/echo\\\",\\\"absolute\\\"],\\\"cwd\\\":\\\"<home>/ws-tool\\\",\\\"decision\\\":\\\"deny\\\",\\\"duration_ms\\\":null,\\\"exe\\\":\\\"echo\\\",\\\"exit_code\\\":null,\\\"kind\\\":\\\"os_tool\\\",\\\"proposed_id\\\":null,\\\"stderr_preview\\\":\\\"\\\",\\\"stdout_preview\\\":\\\"\\\",\\\"timed_out\\\":false}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:2>\",\n    \"event_hash\": \"<hex64:5>\",\n    \"status\": \"quarantined\"\n  },\n  {\n    \"id\": \"<uuid:6>\",\n    \"root_path\": \"<home>/ws-tool\",\n    \"path\": \"<home>/ws-tool\",\n    \"operation\": \"os_tool.denied\",\n    \"observed_at\": \"<ts:6>\",\n    \"process_json\": \"{\\\"attribution\\\":\\\"unknown\\\",\\\"cmdline\\\":[\\\"sh\\\",\\\"-c\\\",\\\"echo hi\\\"],\\\"cwd\\\":\\\"<home>/ws-tool\\\",\\\"decision\\\":\\\"deny\\\",\\\"duration_ms\\\":null,\\\"exe\\\":\\\"sh\\\",\\\"exit_code\\\":null,\\\"kind\\\":\\\"os_tool\\\",\\\"proposed_id\\\":null,\\\"stderr_preview\\\":\\\"\\\",\\\"stdout_preview\\\":\\\"\\\",\\\"timed_out\\\":false}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:5>\",\n    \"event_hash\": \"<hex64:6>\",\n    \"status\": \"quarantined\"\n  },\n  {\n    \"id\": \"<uuid:7>\",\n    \"root_path\": \"<home>/ws-tool\",\n    \"path\": \"<home>/ws-tool\",\n    \"operation\": \"os_tool.ran\",\n    \"observed_at\": \"<ts:7>\",\n    \"process_json\": \"{\\\"attribution\\\":\\\"unknown\\\",\\\"cmdline\\\":[\\\"pwd\\\"],\\\"cwd\\\":\\\"<home>/ws-tool\\\",\\\"decision\\\":\\\"allow\\\",\\\"duration_ms\\\":0,\\\"exe\\\":\\\"pwd\\\",\\\"exit_code\\\":0,\\\"kind\\\":\\\"os_tool\\\",\\\"proposed_id\\\":null,\\\"stderr_preview\\\":\\\"\\\",\\\"stdout_preview\\\":\\\"<home>/ws-tool\\\\n\\\",\\\"timed_out\\\":false}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:6>\",\n    \"event_hash\": \"<hex64:7>\",\n    \"status\": \"approved\"\n  }\n]\n"
+    }
+  ]
+}

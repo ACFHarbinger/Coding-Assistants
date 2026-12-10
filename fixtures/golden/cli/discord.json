@@ -1,0 +1,131 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "discord",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Discord remote-control bot (U25). Opt-in; outbound channel poll only\n\nUsage: ca discord <COMMAND>\n\nCommands:\n  pair    Print a one-time pairing code <code> 10 minutes) for a guild channel\n  status  Show bound Discord user ids and whether a bot token is set\n  unbind  Remove one bound user, or every bound user if `--user-id` is omitted\n  run     Poll bound Discord channels and map commands onto the Hub (opt-in, outbound REST only; needs the Message Content intent)\n  help    Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "discord",
+        "pair",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Print a one-time pairing code <code> 10 minutes) for a guild channel\n\nUsage: ca discord pair --channel <CHANNEL>\n\nOptions:\n      --channel <CHANNEL>  Snowflake id of the channel the bot watches for `/start <code>\n  -h, --help               Print help\n"
+    },
+    {
+      "argv": [
+        "discord",
+        "status",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Show bound Discord user ids and whether a bot token is set\n\nUsage: ca discord status\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "discord",
+        "unbind",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Remove one bound user, or every bound user if `--user-id` is omitted\n\nUsage: ca discord unbind [OPTIONS]\n\nOptions:\n      --user-id <USER_ID>  \n  -h, --help               Print help\n"
+    },
+    {
+      "argv": [
+        "discord",
+        "run",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Poll bound Discord channels and map commands onto the Hub (opt-in, outbound REST only; needs the Message Content intent)\n\nUsage: ca discord run [OPTIONS]\n\nOptions:\n      --interval-secs <INTERVAL_SECS>  Seconds between poll cycles (clamped to >= 5; Discord rate limits) [default: 5]\n  -h, --help                           Print help\n"
+    },
+    {
+      "argv": [
+        "discord",
+        "status"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "token: missing\nbound: none\n"
+    },
+    {
+      "argv": [
+        "discord",
+        "pair"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --channel <CHANNEL>\n\nUsage: ca discord pair --channel <CHANNEL>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "discord",
+        "pair",
+        "--channel",
+        "123456789012345678"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "pairing code <code> (10 minutes). In channel 123456789012345678, post: /start <code>\n"
+    },
+    {
+      "argv": [
+        "discord",
+        "status"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "token: missing\nbound: none\n"
+    },
+    {
+      "argv": [
+        "discord",
+        "unbind"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "unbound 0\n"
+    },
+    {
+      "argv": [
+        "discord",
+        "unbind",
+        "--user-id",
+        "42"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "unbound 0\n"
+    },
+    {
+      "argv": [
+        "discord",
+        "run"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: DISCORD_BOT_TOKEN is not set\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "discord",
+        "run",
+        "--interval-secs",
+        "1"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: DISCORD_BOT_TOKEN is not set\n",
+      "stdout": ""
+    }
+  ]
+}

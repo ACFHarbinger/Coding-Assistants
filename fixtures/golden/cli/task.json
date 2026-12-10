@@ -1,0 +1,553 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "task",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Sequential multi-agent workflow tasks (C5)\n\nUsage: ca task <COMMAND>\n\nCommands:\n  create    Create a workflow. --steps is JSON array of {agent, instruction, role?, max_retries?, parallel_group?, peer?, branch?} objects. Consecutive steps sharing parallel_group form a bounded parallel stage. branch = {criteria: [GateCriterion], combinator?: all|any, on_pass: {kind: next|stage|done|fail, index?}, on_fail?: same} picks the next stage with Schedule's gate evaluator (needs --workspace)\n  list      \n  get       \n  advance   Advance one **stage** (or complete after the last stage). Fails while a parallel stage still has open agents\n  complete  Mark one agent finished in the current parallel stage (wakes queued agents)\n  retry     Wake queued parallel members, or re-dispatch the stage (honours max_retries)\n  cancel    \n  help      Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "task",
+        "create",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Create a workflow. --steps is JSON array of {agent, instruction, role?, max_retries?, parallel_group?, peer?, branch?} objects. Consecutive steps sharing parallel_group form a bounded parallel stage. branch = {criteria: [GateCriterion], combinator?: all|any, on_pass: {kind: next|stage|done|fail, index?}, on_fail?: same} picks the next stage with Schedule's gate evaluator (needs --workspace)\n\nUsage: ca task create [OPTIONS] --title <TITLE> --steps <STEPS>\n\nOptions:\n      --title <TITLE>                \n      --workspace <WORKSPACE>        \n      --steps <STEPS>                \n      --max-parallel <MAX_PARALLEL>  Max concurrent wakes inside a parallel stage (default 4) [default: 4]\n      --require-approval             \n  -h, --help                         Print help\n"
+    },
+    {
+      "argv": [
+        "task",
+        "list",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca task list [OPTIONS]\n\nOptions:\n      --status <STATUS>  \n  -h, --help             Print help\n"
+    },
+    {
+      "argv": [
+        "task",
+        "get",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca task get <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "task",
+        "advance",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Advance one **stage** (or complete after the last stage). Fails while a parallel stage still has open agents\n\nUsage: ca task advance [OPTIONS] <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n      --from <FROM>  \n      --note <NOTE>  \n  -h, --help         Print help\n"
+    },
+    {
+      "argv": [
+        "task",
+        "complete",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Mark one agent finished in the current parallel stage (wakes queued agents)\n\nUsage: ca task complete [OPTIONS] --agent <AGENT> <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n      --agent <AGENT>  \n      --note <NOTE>    \n  -h, --help           Print help\n"
+    },
+    {
+      "argv": [
+        "task",
+        "retry",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Wake queued parallel members, or re-dispatch the stage (honours max_retries)\n\nUsage: ca task retry [OPTIONS] <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n      --from <FROM>  \n      --note <NOTE>  \n  -h, --help         Print help\n"
+    },
+    {
+      "argv": [
+        "task",
+        "cancel",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca task cancel <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "task",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "task",
+        "list",
+        "--status",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: unknown task status: bogus\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "get",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: task not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "create",
+        "--title",
+        "x",
+        "--steps",
+        "not json"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --steps JSON: expected ident at line 1 column 2\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "create",
+        "--title",
+        "x",
+        "--steps",
+        "[]"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: task needs at least one workflow step\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "create",
+        "--title",
+        "x"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --steps <STEPS>\n\nUsage: ca task create --title <TITLE> --steps <STEPS>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "create",
+        "--title",
+        "Linear review",
+        "--workspace",
+        "<home>/ws-task",
+        "--steps",
+        "[{\"agent\":\"claude\",\"instruction\":\"Draft the room.\"},{\"agent\":\"codex\",\"instruction\":\"Review the room.\",\"role\":\"reviewer\",\"max_retries\":1}]",
+        "--require-approval"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"title\": \"Linear review\",\n  \"workspace_path\": \"<home>/ws-task\",\n  \"status\": \"pending\",\n  \"step_index\": 0,\n  \"steps\": [\n    {\n      \"agent\": \"claude\",\n      \"role\": null,\n      \"instruction\": \"Draft the room.\",\n      \"max_retries\": 0,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"codex\",\n      \"role\": \"reviewer\",\n      \"instruction\": \"Review the room.\",\n      \"max_retries\": 1,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    }\n  ],\n  \"created_at\": \"<ts:1>\",\n  \"updated_at\": \"<ts:1>\",\n  \"last_message_id\": null,\n  \"output_watermark_id\": null,\n  \"attempts\": {},\n  \"open_agents\": [],\n  \"pending_agents\": [],\n  \"max_parallel\": 4,\n  \"require_human_approval\": true\n}\n"
+    },
+    {
+      "argv": [
+        "task",
+        "create",
+        "--title",
+        "x",
+        "--steps",
+        "[{\"agent\":\"claude\",\"instruction\":\"x\"}]",
+        "--require-approval",
+        "false"
+      ],
+      "exit_code": 2,
+      "stderr": "error: unexpected argument 'false' found\n\nUsage: ca task create [OPTIONS] --title <TITLE> --steps <STEPS>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "create",
+        "--title",
+        "Parallel stage",
+        "--max-parallel",
+        "1",
+        "--steps",
+        "[{\"agent\":\"claude\",\"instruction\":\"A\",\"parallel_group\":\"g1\"},{\"agent\":\"codex\",\"instruction\":\"B\",\"parallel_group\":\"g1\"},{\"agent\":\"gemini\",\"instruction\":\"C\"}]"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:3>\",\n  \"title\": \"Parallel stage\",\n  \"workspace_path\": null,\n  \"status\": \"pending\",\n  \"step_index\": 0,\n  \"steps\": [\n    {\n      \"agent\": \"claude\",\n      \"role\": null,\n      \"instruction\": \"A\",\n      \"max_retries\": 0,\n      \"parallel_group\": \"g1\",\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"codex\",\n      \"role\": null,\n      \"instruction\": \"B\",\n      \"max_retries\": 0,\n      \"parallel_group\": \"g1\",\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"gemini\",\n      \"role\": null,\n      \"instruction\": \"C\",\n      \"max_retries\": 0,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    }\n  ],\n  \"created_at\": \"<ts:2>\",\n  \"updated_at\": \"<ts:2>\",\n  \"last_message_id\": null,\n  \"output_watermark_id\": null,\n  \"attempts\": {},\n  \"open_agents\": [],\n  \"pending_agents\": [],\n  \"max_parallel\": 1,\n  \"require_human_approval\": true\n}\n"
+    },
+    {
+      "argv": [
+        "task",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:3>\",\n    \"title\": \"Parallel stage\",\n    \"workspace_path\": null,\n    \"status\": \"pending\",\n    \"step_index\": 0,\n    \"steps\": [\n      {\n        \"agent\": \"claude\",\n        \"role\": null,\n        \"instruction\": \"A\",\n        \"max_retries\": 0,\n        \"parallel_group\": \"g1\",\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      },\n      {\n        \"agent\": \"codex\",\n        \"role\": null,\n        \"instruction\": \"B\",\n        \"max_retries\": 0,\n        \"parallel_group\": \"g1\",\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      },\n      {\n        \"agent\": \"gemini\",\n        \"role\": null,\n        \"instruction\": \"C\",\n        \"max_retries\": 0,\n        \"parallel_group\": null,\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      }\n    ],\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"last_message_id\": null,\n    \"output_watermark_id\": null,\n    \"attempts\": {},\n    \"open_agents\": [],\n    \"pending_agents\": [],\n    \"max_parallel\": 1,\n    \"require_human_approval\": true\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"title\": \"Linear review\",\n    \"workspace_path\": \"<home>/ws-task\",\n    \"status\": \"pending\",\n    \"step_index\": 0,\n    \"steps\": [\n      {\n        \"agent\": \"claude\",\n        \"role\": null,\n        \"instruction\": \"Draft the room.\",\n        \"max_retries\": 0,\n        \"parallel_group\": null,\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      },\n      {\n        \"agent\": \"codex\",\n        \"role\": \"reviewer\",\n        \"instruction\": \"Review the room.\",\n        \"max_retries\": 1,\n        \"parallel_group\": null,\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      }\n    ],\n    \"created_at\": \"<ts:1>\",\n    \"updated_at\": \"<ts:1>\",\n    \"last_message_id\": null,\n    \"output_watermark_id\": null,\n    \"attempts\": {},\n    \"open_agents\": [],\n    \"pending_agents\": [],\n    \"max_parallel\": 4,\n    \"require_human_approval\": true\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "task",
+        "list",
+        "--status",
+        "active"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: unknown task status: active\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "create",
+        "--title",
+        "Retry budget",
+        "--steps",
+        "[{\"agent\":\"codex\",\"instruction\":\"Flaky step.\",\"max_retries\":1}]"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:4>\",\n  \"title\": \"Retry budget\",\n  \"workspace_path\": null,\n  \"status\": \"pending\",\n  \"step_index\": 0,\n  \"steps\": [\n    {\n      \"agent\": \"codex\",\n      \"role\": null,\n      \"instruction\": \"Flaky step.\",\n      \"max_retries\": 1,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    }\n  ],\n  \"created_at\": \"<ts:3>\",\n  \"updated_at\": \"<ts:3>\",\n  \"last_message_id\": null,\n  \"output_watermark_id\": null,\n  \"attempts\": {},\n  \"open_agents\": [],\n  \"pending_agents\": [],\n  \"max_parallel\": 4,\n  \"require_human_approval\": true\n}\n"
+    },
+    {
+      "argv": [
+        "task",
+        "get",
+        "<uuid:2>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"title\": \"Linear review\",\n  \"workspace_path\": \"<home>/ws-task\",\n  \"status\": \"pending\",\n  \"step_index\": 0,\n  \"steps\": [\n    {\n      \"agent\": \"claude\",\n      \"role\": null,\n      \"instruction\": \"Draft the room.\",\n      \"max_retries\": 0,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"codex\",\n      \"role\": \"reviewer\",\n      \"instruction\": \"Review the room.\",\n      \"max_retries\": 1,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    }\n  ],\n  \"created_at\": \"<ts:1>\",\n  \"updated_at\": \"<ts:1>\",\n  \"last_message_id\": null,\n  \"output_watermark_id\": null,\n  \"attempts\": {},\n  \"open_agents\": [],\n  \"pending_agents\": [],\n  \"max_parallel\": 4,\n  \"require_human_approval\": true\n}\n"
+    },
+    {
+      "argv": [
+        "task",
+        "advance",
+        "<uuid:2>",
+        "--from",
+        "claude",
+        "--note",
+        "Draft done."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"title\": \"Linear review\",\n  \"workspace_path\": \"<home>/ws-task\",\n  \"status\": \"input_required\",\n  \"step_index\": 0,\n  \"steps\": [\n    {\n      \"agent\": \"claude\",\n      \"role\": null,\n      \"instruction\": \"Draft the room.\",\n      \"max_retries\": 0,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"codex\",\n      \"role\": \"reviewer\",\n      \"instruction\": \"Review the room.\",\n      \"max_retries\": 1,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    }\n  ],\n  \"created_at\": \"<ts:1>\",\n  \"updated_at\": \"<ts:4>\",\n  \"last_message_id\": \"<uuid:5>\",\n  \"output_watermark_id\": \"<uuid:5>\",\n  \"attempts\": {\n    \"0\": 1\n  },\n  \"open_agents\": [],\n  \"pending_agents\": [],\n  \"max_parallel\": 4,\n  \"require_human_approval\": true\n}\n"
+    },
+    {
+      "argv": [
+        "task",
+        "get",
+        "<uuid:2>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"title\": \"Linear review\",\n  \"workspace_path\": \"<home>/ws-task\",\n  \"status\": \"input_required\",\n  \"step_index\": 0,\n  \"steps\": [\n    {\n      \"agent\": \"claude\",\n      \"role\": null,\n      \"instruction\": \"Draft the room.\",\n      \"max_retries\": 0,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"codex\",\n      \"role\": \"reviewer\",\n      \"instruction\": \"Review the room.\",\n      \"max_retries\": 1,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    }\n  ],\n  \"created_at\": \"<ts:1>\",\n  \"updated_at\": \"<ts:4>\",\n  \"last_message_id\": \"<uuid:5>\",\n  \"output_watermark_id\": \"<uuid:5>\",\n  \"attempts\": {\n    \"0\": 1\n  },\n  \"open_agents\": [],\n  \"pending_agents\": [],\n  \"max_parallel\": 4,\n  \"require_human_approval\": true\n}\n"
+    },
+    {
+      "argv": [
+        "task",
+        "advance",
+        "<uuid:2>",
+        "--from",
+        "codex",
+        "--note",
+        "Review done."
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: approval gates are still unresolved\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "advance",
+        "<uuid:2>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: approval gates are still unresolved\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "cancel",
+        "<uuid:2>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"title\": \"Linear review\",\n  \"workspace_path\": \"<home>/ws-task\",\n  \"status\": \"cancelled\",\n  \"step_index\": 0,\n  \"steps\": [\n    {\n      \"agent\": \"claude\",\n      \"role\": null,\n      \"instruction\": \"Draft the room.\",\n      \"max_retries\": 0,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"codex\",\n      \"role\": \"reviewer\",\n      \"instruction\": \"Review the room.\",\n      \"max_retries\": 1,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    }\n  ],\n  \"created_at\": \"<ts:1>\",\n  \"updated_at\": \"<ts:5>\",\n  \"last_message_id\": \"<uuid:5>\",\n  \"output_watermark_id\": \"<uuid:5>\",\n  \"attempts\": {\n    \"0\": 1\n  },\n  \"open_agents\": [],\n  \"pending_agents\": [],\n  \"max_parallel\": 4,\n  \"require_human_approval\": true\n}\n"
+    },
+    {
+      "argv": [
+        "task",
+        "retry",
+        "<uuid:4>",
+        "--from",
+        "codex",
+        "--note",
+        "Try again."
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: can only retry a running task\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "retry",
+        "<uuid:4>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: can only retry a running task\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "retry",
+        "<uuid:4>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: can only retry a running task\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "advance",
+        "<uuid:4>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:4>\",\n  \"title\": \"Retry budget\",\n  \"workspace_path\": null,\n  \"status\": \"input_required\",\n  \"step_index\": 0,\n  \"steps\": [\n    {\n      \"agent\": \"codex\",\n      \"role\": null,\n      \"instruction\": \"Flaky step.\",\n      \"max_retries\": 1,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    }\n  ],\n  \"created_at\": \"<ts:3>\",\n  \"updated_at\": \"<ts:6>\",\n  \"last_message_id\": \"<uuid:6>\",\n  \"output_watermark_id\": \"<uuid:6>\",\n  \"attempts\": {\n    \"0\": 1\n  },\n  \"open_agents\": [],\n  \"pending_agents\": [],\n  \"max_parallel\": 4,\n  \"require_human_approval\": true\n}\n"
+    },
+    {
+      "argv": [
+        "task",
+        "get",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:3>\",\n  \"title\": \"Parallel stage\",\n  \"workspace_path\": null,\n  \"status\": \"pending\",\n  \"step_index\": 0,\n  \"steps\": [\n    {\n      \"agent\": \"claude\",\n      \"role\": null,\n      \"instruction\": \"A\",\n      \"max_retries\": 0,\n      \"parallel_group\": \"g1\",\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"codex\",\n      \"role\": null,\n      \"instruction\": \"B\",\n      \"max_retries\": 0,\n      \"parallel_group\": \"g1\",\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"gemini\",\n      \"role\": null,\n      \"instruction\": \"C\",\n      \"max_retries\": 0,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    }\n  ],\n  \"created_at\": \"<ts:2>\",\n  \"updated_at\": \"<ts:2>\",\n  \"last_message_id\": null,\n  \"output_watermark_id\": null,\n  \"attempts\": {},\n  \"open_agents\": [],\n  \"pending_agents\": [],\n  \"max_parallel\": 1,\n  \"require_human_approval\": true\n}\n"
+    },
+    {
+      "argv": [
+        "task",
+        "complete",
+        "<uuid:3>",
+        "--agent",
+        "claude",
+        "--note",
+        "A done."
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: task is not running\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "complete",
+        "<uuid:3>",
+        "--agent",
+        "gemini"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: task is not running\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "advance",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:3>\",\n  \"title\": \"Parallel stage\",\n  \"workspace_path\": null,\n  \"status\": \"input_required\",\n  \"step_index\": 0,\n  \"steps\": [\n    {\n      \"agent\": \"claude\",\n      \"role\": null,\n      \"instruction\": \"A\",\n      \"max_retries\": 0,\n      \"parallel_group\": \"g1\",\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"codex\",\n      \"role\": null,\n      \"instruction\": \"B\",\n      \"max_retries\": 0,\n      \"parallel_group\": \"g1\",\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"gemini\",\n      \"role\": null,\n      \"instruction\": \"C\",\n      \"max_retries\": 0,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    }\n  ],\n  \"created_at\": \"<ts:2>\",\n  \"updated_at\": \"<ts:7>\",\n  \"last_message_id\": \"<uuid:7>\",\n  \"output_watermark_id\": \"<uuid:8>\",\n  \"attempts\": {\n    \"0\": 1\n  },\n  \"open_agents\": [\n    \"claude\"\n  ],\n  \"pending_agents\": [\n    \"codex\"\n  ],\n  \"max_parallel\": 1,\n  \"require_human_approval\": true\n}\n"
+    },
+    {
+      "argv": [
+        "task",
+        "get",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:3>\",\n  \"title\": \"Parallel stage\",\n  \"workspace_path\": null,\n  \"status\": \"input_required\",\n  \"step_index\": 0,\n  \"steps\": [\n    {\n      \"agent\": \"claude\",\n      \"role\": null,\n      \"instruction\": \"A\",\n      \"max_retries\": 0,\n      \"parallel_group\": \"g1\",\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"codex\",\n      \"role\": null,\n      \"instruction\": \"B\",\n      \"max_retries\": 0,\n      \"parallel_group\": \"g1\",\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"gemini\",\n      \"role\": null,\n      \"instruction\": \"C\",\n      \"max_retries\": 0,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    }\n  ],\n  \"created_at\": \"<ts:2>\",\n  \"updated_at\": \"<ts:7>\",\n  \"last_message_id\": \"<uuid:7>\",\n  \"output_watermark_id\": \"<uuid:8>\",\n  \"attempts\": {\n    \"0\": 1\n  },\n  \"open_agents\": [\n    \"claude\"\n  ],\n  \"pending_agents\": [\n    \"codex\"\n  ],\n  \"max_parallel\": 1,\n  \"require_human_approval\": true\n}\n"
+    },
+    {
+      "argv": [
+        "task",
+        "cancel",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:3>\",\n  \"title\": \"Parallel stage\",\n  \"workspace_path\": null,\n  \"status\": \"cancelled\",\n  \"step_index\": 0,\n  \"steps\": [\n    {\n      \"agent\": \"claude\",\n      \"role\": null,\n      \"instruction\": \"A\",\n      \"max_retries\": 0,\n      \"parallel_group\": \"g1\",\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"codex\",\n      \"role\": null,\n      \"instruction\": \"B\",\n      \"max_retries\": 0,\n      \"parallel_group\": \"g1\",\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"gemini\",\n      \"role\": null,\n      \"instruction\": \"C\",\n      \"max_retries\": 0,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    }\n  ],\n  \"created_at\": \"<ts:2>\",\n  \"updated_at\": \"<ts:8>\",\n  \"last_message_id\": \"<uuid:7>\",\n  \"output_watermark_id\": \"<uuid:8>\",\n  \"attempts\": {\n    \"0\": 1\n  },\n  \"open_agents\": [],\n  \"pending_agents\": [],\n  \"max_parallel\": 1,\n  \"require_human_approval\": true\n}\n"
+    },
+    {
+      "argv": [
+        "task",
+        "cancel",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:3>\",\n  \"title\": \"Parallel stage\",\n  \"workspace_path\": null,\n  \"status\": \"cancelled\",\n  \"step_index\": 0,\n  \"steps\": [\n    {\n      \"agent\": \"claude\",\n      \"role\": null,\n      \"instruction\": \"A\",\n      \"max_retries\": 0,\n      \"parallel_group\": \"g1\",\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"codex\",\n      \"role\": null,\n      \"instruction\": \"B\",\n      \"max_retries\": 0,\n      \"parallel_group\": \"g1\",\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    },\n    {\n      \"agent\": \"gemini\",\n      \"role\": null,\n      \"instruction\": \"C\",\n      \"max_retries\": 0,\n      \"parallel_group\": null,\n      \"peer\": null,\n      \"sub_task_id\": null,\n      \"handoff_metadata\": null,\n      \"context_filter\": null\n    }\n  ],\n  \"created_at\": \"<ts:2>\",\n  \"updated_at\": \"<ts:9>\",\n  \"last_message_id\": \"<uuid:7>\",\n  \"output_watermark_id\": \"<uuid:8>\",\n  \"attempts\": {\n    \"0\": 1\n  },\n  \"open_agents\": [],\n  \"pending_agents\": [],\n  \"max_parallel\": 1,\n  \"require_human_approval\": true\n}\n"
+    },
+    {
+      "argv": [
+        "task",
+        "complete",
+        "<uuid:3>",
+        "--agent",
+        "codex"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: task is not running\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "cancel",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "advance",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "list",
+        "--status",
+        "cancelled"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:3>\",\n    \"title\": \"Parallel stage\",\n    \"workspace_path\": null,\n    \"status\": \"cancelled\",\n    \"step_index\": 0,\n    \"steps\": [\n      {\n        \"agent\": \"claude\",\n        \"role\": null,\n        \"instruction\": \"A\",\n        \"max_retries\": 0,\n        \"parallel_group\": \"g1\",\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      },\n      {\n        \"agent\": \"codex\",\n        \"role\": null,\n        \"instruction\": \"B\",\n        \"max_retries\": 0,\n        \"parallel_group\": \"g1\",\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      },\n      {\n        \"agent\": \"gemini\",\n        \"role\": null,\n        \"instruction\": \"C\",\n        \"max_retries\": 0,\n        \"parallel_group\": null,\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      }\n    ],\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:9>\",\n    \"last_message_id\": \"<uuid:7>\",\n    \"output_watermark_id\": \"<uuid:8>\",\n    \"attempts\": {\n      \"0\": 1\n    },\n    \"open_agents\": [],\n    \"pending_agents\": [],\n    \"max_parallel\": 1,\n    \"require_human_approval\": true\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"title\": \"Linear review\",\n    \"workspace_path\": \"<home>/ws-task\",\n    \"status\": \"cancelled\",\n    \"step_index\": 0,\n    \"steps\": [\n      {\n        \"agent\": \"claude\",\n        \"role\": null,\n        \"instruction\": \"Draft the room.\",\n        \"max_retries\": 0,\n        \"parallel_group\": null,\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      },\n      {\n        \"agent\": \"codex\",\n        \"role\": \"reviewer\",\n        \"instruction\": \"Review the room.\",\n        \"max_retries\": 1,\n        \"parallel_group\": null,\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      }\n    ],\n    \"created_at\": \"<ts:1>\",\n    \"updated_at\": \"<ts:5>\",\n    \"last_message_id\": \"<uuid:5>\",\n    \"output_watermark_id\": \"<uuid:5>\",\n    \"attempts\": {\n      \"0\": 1\n    },\n    \"open_agents\": [],\n    \"pending_agents\": [],\n    \"max_parallel\": 4,\n    \"require_human_approval\": true\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "task",
+        "list",
+        "--status",
+        "completed"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: unknown task status: completed\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "task",
+        "list",
+        "--status",
+        "failed"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "task",
+        "list",
+        "--status",
+        "input_required"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:4>\",\n    \"title\": \"Retry budget\",\n    \"workspace_path\": null,\n    \"status\": \"input_required\",\n    \"step_index\": 0,\n    \"steps\": [\n      {\n        \"agent\": \"codex\",\n        \"role\": null,\n        \"instruction\": \"Flaky step.\",\n        \"max_retries\": 1,\n        \"parallel_group\": null,\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      }\n    ],\n    \"created_at\": \"<ts:3>\",\n    \"updated_at\": \"<ts:6>\",\n    \"last_message_id\": \"<uuid:6>\",\n    \"output_watermark_id\": \"<uuid:6>\",\n    \"attempts\": {\n      \"0\": 1\n    },\n    \"open_agents\": [],\n    \"pending_agents\": [],\n    \"max_parallel\": 4,\n    \"require_human_approval\": true\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "task",
+        "list",
+        "--status",
+        "input-required"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:4>\",\n    \"title\": \"Retry budget\",\n    \"workspace_path\": null,\n    \"status\": \"input_required\",\n    \"step_index\": 0,\n    \"steps\": [\n      {\n        \"agent\": \"codex\",\n        \"role\": null,\n        \"instruction\": \"Flaky step.\",\n        \"max_retries\": 1,\n        \"parallel_group\": null,\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      }\n    ],\n    \"created_at\": \"<ts:3>\",\n    \"updated_at\": \"<ts:6>\",\n    \"last_message_id\": \"<uuid:6>\",\n    \"output_watermark_id\": \"<uuid:6>\",\n    \"attempts\": {\n      \"0\": 1\n    },\n    \"open_agents\": [],\n    \"pending_agents\": [],\n    \"max_parallel\": 4,\n    \"require_human_approval\": true\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "task",
+        "list",
+        "--status",
+        "pending"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "task",
+        "list",
+        "--status",
+        "done"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "task",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:3>\",\n    \"title\": \"Parallel stage\",\n    \"workspace_path\": null,\n    \"status\": \"cancelled\",\n    \"step_index\": 0,\n    \"steps\": [\n      {\n        \"agent\": \"claude\",\n        \"role\": null,\n        \"instruction\": \"A\",\n        \"max_retries\": 0,\n        \"parallel_group\": \"g1\",\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      },\n      {\n        \"agent\": \"codex\",\n        \"role\": null,\n        \"instruction\": \"B\",\n        \"max_retries\": 0,\n        \"parallel_group\": \"g1\",\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      },\n      {\n        \"agent\": \"gemini\",\n        \"role\": null,\n        \"instruction\": \"C\",\n        \"max_retries\": 0,\n        \"parallel_group\": null,\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      }\n    ],\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:9>\",\n    \"last_message_id\": \"<uuid:7>\",\n    \"output_watermark_id\": \"<uuid:8>\",\n    \"attempts\": {\n      \"0\": 1\n    },\n    \"open_agents\": [],\n    \"pending_agents\": [],\n    \"max_parallel\": 1,\n    \"require_human_approval\": true\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"title\": \"Retry budget\",\n    \"workspace_path\": null,\n    \"status\": \"input_required\",\n    \"step_index\": 0,\n    \"steps\": [\n      {\n        \"agent\": \"codex\",\n        \"role\": null,\n        \"instruction\": \"Flaky step.\",\n        \"max_retries\": 1,\n        \"parallel_group\": null,\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      }\n    ],\n    \"created_at\": \"<ts:3>\",\n    \"updated_at\": \"<ts:6>\",\n    \"last_message_id\": \"<uuid:6>\",\n    \"output_watermark_id\": \"<uuid:6>\",\n    \"attempts\": {\n      \"0\": 1\n    },\n    \"open_agents\": [],\n    \"pending_agents\": [],\n    \"max_parallel\": 4,\n    \"require_human_approval\": true\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"title\": \"Linear review\",\n    \"workspace_path\": \"<home>/ws-task\",\n    \"status\": \"cancelled\",\n    \"step_index\": 0,\n    \"steps\": [\n      {\n        \"agent\": \"claude\",\n        \"role\": null,\n        \"instruction\": \"Draft the room.\",\n        \"max_retries\": 0,\n        \"parallel_group\": null,\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      },\n      {\n        \"agent\": \"codex\",\n        \"role\": \"reviewer\",\n        \"instruction\": \"Review the room.\",\n        \"max_retries\": 1,\n        \"parallel_group\": null,\n        \"peer\": null,\n        \"sub_task_id\": null,\n        \"handoff_metadata\": null,\n        \"context_filter\": null\n      }\n    ],\n    \"created_at\": \"<ts:1>\",\n    \"updated_at\": \"<ts:5>\",\n    \"last_message_id\": \"<uuid:5>\",\n    \"output_watermark_id\": \"<uuid:5>\",\n    \"attempts\": {\n      \"0\": 1\n    },\n    \"open_agents\": [],\n    \"pending_agents\": [],\n    \"max_parallel\": 4,\n    \"require_human_approval\": true\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": null,\n    \"task_id\": \"<uuid:3>\",\n    \"kind\": \"handoff\",\n    \"status\": \"pending\",\n    \"subject\": \"[1/2/a1/claude] Parallel stage\",\n    \"body\": \"A\",\n    \"created_at\": \"<ts:10>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:8>\",\n    \"from_agent\": \"system\",\n    \"to_agent\": \"system\",\n    \"workspace_path\": null,\n    \"task_id\": \"<uuid:3>\",\n    \"kind\": \"system\",\n    \"status\": \"pending\",\n    \"subject\": \"[1/2]\",\n    \"body\": \"stage 1/2 output watermark\",\n    \"created_at\": \"<ts:11>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:6>\",\n    \"from_agent\": \"human\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": \"<uuid:4>\",\n    \"kind\": \"handoff\",\n    \"status\": \"pending\",\n    \"subject\": \"[1/1/a1/codex] Retry budget\",\n    \"body\": \"Flaky step.\",\n    \"created_at\": \"<ts:12>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": \"<home>/ws-task\",\n    \"task_id\": \"<uuid:2>\",\n    \"kind\": \"handoff\",\n    \"status\": \"pending\",\n    \"subject\": \"[1/2/a1/claude] Linear review\",\n    \"body\": \"Draft the room.\\n\\n---\\nPrior note: Draft done.\",\n    \"created_at\": \"<ts:13>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:9>\",\n    \"target_agent\": \"claude\",\n    \"message_id\": \"<uuid:7>\",\n    \"reason\": \"task <uuid:3> 1/2/a1/claude\",\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:14>\"\n  },\n  {\n    \"id\": \"<uuid:10>\",\n    \"target_agent\": \"codex\",\n    \"message_id\": \"<uuid:6>\",\n    \"reason\": \"task <uuid:4> 1/1/a1/codex\",\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:15>\"\n  },\n  {\n    \"id\": \"<uuid:11>\",\n    \"target_agent\": \"claude\",\n    \"message_id\": \"<uuid:5>\",\n    \"reason\": \"task <uuid:2> 1/2/a1/claude\",\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:16>\"\n  }\n]\n"
+    }
+  ]
+}

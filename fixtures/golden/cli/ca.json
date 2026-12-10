@@ -1,0 +1,69 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Coding-Assistants shared hub CLI\n\nUsage: ca [OPTIONS] <COMMAND>\n\nCommands:\n  init             Create the hub data directory and database if they don't exist yet\n  memory           Shared memory operations\n  msg              Durable inbox/outbox messages between agents\n  wake             Ephemeral wake requests (separate from durable memory/messages)\n  journal          Append to a private, per-agent journal (never shared)\n  agent            Manage known agent identities and A2A Agent Cards\n  agents           Backward-compatible alias for `agent list`\n  export-markdown  Export episodic/semantic memory as git-friendly Markdown\n  task             Sequential multi-agent workflow tasks (C5)\n  budget           Per-agent spend budgets and exhaustion handoffs (C6)\n  audit            Observe filesystem changes and retain them for owner review\n  review           Classified review findings and owner corrections (Team Scorecard T7)\n  inbox            Run a long-lived adapter-facing inbox consumer\n  harness          Poll a harness's on-disk session transcript into the shared hub (C12)\n  shutdown         Persist a cancellation/shutdown handoff so interrupted work is not lost (C6)\n  tui              Launch the keyboard-driven Ratatui terminal client (U7)\n  telegram         Telegram remote-control bot (U25). Opt-in; outbound long-poll only\n  discord          Discord remote-control bot (U25). Opt-in; outbound channel poll only\n  sync             Cloud Drive sync (S4). Owner-started only; preview never transfers\n  tool             OS-level tool execution with sandbox and audit (P5)\n  schedule         Scheduled Goals: list/create/get/cancel plus the headless tick OS triggers invoke (S4 / #354). Thin wrapper over the shared Hub API — dispatch, gates, budget, and wake policy all live in `hub`\n  guardrail        Guardrails (P16 / #360): content tripwires screened before a task step or scheduled prompt is dispatched, and before a reply is accepted. Not an approval gate — sits before P5 and Schedule gates\n  preflight        Read-only C13 owner-run inspector. Never writes Hub, settings, or `.agent/**`\n  help             Print this message or the help of the given subcommand(s)\n\nOptions:\n      --home <HOME>  Hub data directory (contains hub.db, journals/, markdown/, wake/). Defaults to $CA_HOME or ~/.coding-assistants [env: CA_HOME=<ca_home>]\n  -h, --help         Print help\n"
+    },
+    {
+      "argv": [
+        "-h"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Coding-Assistants shared hub CLI\n\nUsage: ca [OPTIONS] <COMMAND>\n\nCommands:\n  init             Create the hub data directory and database if they don't exist yet\n  memory           Shared memory operations\n  msg              Durable inbox/outbox messages between agents\n  wake             Ephemeral wake requests (separate from durable memory/messages)\n  journal          Append to a private, per-agent journal (never shared)\n  agent            Manage known agent identities and A2A Agent Cards\n  agents           Backward-compatible alias for `agent list`\n  export-markdown  Export episodic/semantic memory as git-friendly Markdown\n  task             Sequential multi-agent workflow tasks (C5)\n  budget           Per-agent spend budgets and exhaustion handoffs (C6)\n  audit            Observe filesystem changes and retain them for owner review\n  review           Classified review findings and owner corrections (Team Scorecard T7)\n  inbox            Run a long-lived adapter-facing inbox consumer\n  harness          Poll a harness's on-disk session transcript into the shared hub (C12)\n  shutdown         Persist a cancellation/shutdown handoff so interrupted work is not lost (C6)\n  tui              Launch the keyboard-driven Ratatui terminal client (U7)\n  telegram         Telegram remote-control bot (U25). Opt-in; outbound long-poll only\n  discord          Discord remote-control bot (U25). Opt-in; outbound channel poll only\n  sync             Cloud Drive sync (S4). Owner-started only; preview never transfers\n  tool             OS-level tool execution with sandbox and audit (P5)\n  schedule         Scheduled Goals: list/create/get/cancel plus the headless tick OS triggers invoke (S4 / #354). Thin wrapper over the shared Hub API — dispatch, gates, budget, and wake policy all live in `hub`\n  guardrail        Guardrails (P16 / #360): content tripwires screened before a task step or scheduled prompt is dispatched, and before a reply is accepted. Not an approval gate — sits before P5 and Schedule gates\n  preflight        Read-only C13 owner-run inspector. Never writes Hub, settings, or `.agent/**`\n  help             Print this message or the help of the given subcommand(s)\n\nOptions:\n      --home <HOME>  Hub data directory (contains hub.db, journals/, markdown/, wake/). Defaults to $CA_HOME or ~/.coding-assistants [env: CA_HOME=<ca_home>]\n  -h, --help         Print help\n"
+    },
+    {
+      "argv": [
+        "help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Coding-Assistants shared hub CLI\n\nUsage: ca [OPTIONS] <COMMAND>\n\nCommands:\n  init             Create the hub data directory and database if they don't exist yet\n  memory           Shared memory operations\n  msg              Durable inbox/outbox messages between agents\n  wake             Ephemeral wake requests (separate from durable memory/messages)\n  journal          Append to a private, per-agent journal (never shared)\n  agent            Manage known agent identities and A2A Agent Cards\n  agents           Backward-compatible alias for `agent list`\n  export-markdown  Export episodic/semantic memory as git-friendly Markdown\n  task             Sequential multi-agent workflow tasks (C5)\n  budget           Per-agent spend budgets and exhaustion handoffs (C6)\n  audit            Observe filesystem changes and retain them for owner review\n  review           Classified review findings and owner corrections (Team Scorecard T7)\n  inbox            Run a long-lived adapter-facing inbox consumer\n  harness          Poll a harness's on-disk session transcript into the shared hub (C12)\n  shutdown         Persist a cancellation/shutdown handoff so interrupted work is not lost (C6)\n  tui              Launch the keyboard-driven Ratatui terminal client (U7)\n  telegram         Telegram remote-control bot (U25). Opt-in; outbound long-poll only\n  discord          Discord remote-control bot (U25). Opt-in; outbound channel poll only\n  sync             Cloud Drive sync (S4). Owner-started only; preview never transfers\n  tool             OS-level tool execution with sandbox and audit (P5)\n  schedule         Scheduled Goals: list/create/get/cancel plus the headless tick OS triggers invoke (S4 / #354). Thin wrapper over the shared Hub API — dispatch, gates, budget, and wake policy all live in `hub`\n  guardrail        Guardrails (P16 / #360): content tripwires screened before a task step or scheduled prompt is dispatched, and before a reply is accepted. Not an approval gate — sits before P5 and Schedule gates\n  preflight        Read-only C13 owner-run inspector. Never writes Hub, settings, or `.agent/**`\n  help             Print this message or the help of the given subcommand(s)\n\nOptions:\n      --home <HOME>  Hub data directory (contains hub.db, journals/, markdown/, wake/). Defaults to $CA_HOME or ~/.coding-assistants [env: CA_HOME=<ca_home>]\n  -h, --help         Print help\n"
+    },
+    {
+      "argv": [],
+      "exit_code": 2,
+      "stderr": "error: 'ca' requires a subcommand but one was not provided\n  [subcommands: init, memory, msg, wake, journal, agent, agents, export-markdown, task, budget, audit, review, inbox, harness, shutdown, tui, telegram, discord, sync, tool, schedule, guardrail, preflight, help]\n\nUsage: ca [OPTIONS] <COMMAND>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "--version"
+      ],
+      "exit_code": 2,
+      "stderr": "error: unexpected argument '--version' found\n\nUsage: ca [OPTIONS] <COMMAND>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "no-such-command"
+      ],
+      "exit_code": 2,
+      "stderr": "error: unrecognized subcommand 'no-such-command'\n\nUsage: ca [OPTIONS] <COMMAND>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "help",
+        "memory"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Shared memory operations\n\nUsage: ca memory <COMMAND>\n\nCommands:\n  write              \n  list               \n  search             \n  update             Edit a memory in place (keeps id, tier, scope and agent). Omitted fields are left unchanged; an empty --title clears the title and an empty --tags clears the tags. Tier changes go through `promote`\n  stale              \n  promote            Promote a memory to a higher tier (short_term→episodic→semantic)\n  delete             Delete a memory row permanently\n  compact            Compact short-term: keep newest N, promote the rest to episodic\n  purge-stale        Permanently delete memories marked stale\n  age-out            Soft-stale short-term rows older than N hours\n  link               Draw a directed edge from one memory to another\n  unlink             Remove a memory link by id\n  links              List directed links incident on a memory\n  related            Walk related memories out to a given hop depth (0 is a no-op)\n  topic              Group memories whose title, body, or tags match a topic query\n  suggest-links      Score existing memories for likely links without creating any edges\n  apply-suggestions  Apply the configured link-suggestion policy to a memory\n  semantic-search    Semantic vector search across memories using cosine distance\n  hybrid-search      Hybrid search blending lexical and semantic retrieval (RRF)\n  reindex            Backfill embedding vectors for all memories lacking one\n  help               Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "help",
+        "memory",
+        "write"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca memory write [OPTIONS] <BODY>\n\nArguments:\n  <BODY>  \n\nOptions:\n      --tier <TIER>            short_term | episodic | semantic [default: short_term]\n      --scope <SCOPE>          global | workspace [default: global]\n      --agent <AGENT>          \n      --workspace <WORKSPACE>  \n      --title <TITLE>          \n      --tags <TAGS>            \n  -h, --help                   Print help\n"
+    }
+  ]
+}
