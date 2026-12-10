@@ -27,3 +27,8 @@ golden = []
 
 [dev-dependencies]
 tempfile = "3"
+
+# Real (non-test) embedder path; run with `cargo test -p hub --features golden --test golden_vectors`.
+[[test]]
+name = "golden_vectors"
+required-features = ["golden"]
