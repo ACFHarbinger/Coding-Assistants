@@ -10,12 +10,12 @@ Base: CA `main` `6009fb9d`, RP `main` `664a31a0`. Branch `agent/claude-ca-dashbo
 | --- | --- | --- |
 | D1 | Language boundary | Keep all CA logic in Rust in a new headless daemon, `crates/hubd`. Control on 8877 proxies `/ca/*` to it. See §2. |
 | D2 | Event transport (control has no streaming today) | A cursor long-poll, `GET /ca/events?after=<seq>`. The PTY lane measures keystroke echo, and if p95 exceeds 50 ms it asks for a direct socket exception. |
-| D3 | ADR 0003 chose GraphQL (RA1) for the daemon API | Replace it with plain loopback JSON in RP's route-table style, through a new ADR 0004. GraphQL would add a second API style to the merged app. |
+| D3 | ADR 0003 deferred the daemon split until an API shape (RA1, GraphQL) existed; RA1 no longer appears in any roadmap | Record plain loopback JSON in RP's route-table style as that shape, in a new ADR 0004. |
 | D4 | Terminal grid needs a terminal-emulator widget, which is a new dependency | Choose between a vendored widget (licence check needed), an external terminal (`hub_relaunch_harness_in_terminal` already does this) or a read-only tail. Recommendation: the external terminal plus a tail first; decide on an embedded widget later. |
 | D5 | Port 5555 binds `0.0.0.0`, but RP is loopback-only | Keep it in hubd, off by default, with its own pairing token. It is never proxied through 8877. See §6. |
 | D6 | Whose data root wins | `$ROGUE_PLAY_DATA/ca/` (default `~/RoguePlay-Data/ca/`), with `CA_HOME` kept as an override. See §5.3. |
 | D7 | Licence for code moving into RP | This needs Cross's answer, not mine. See §7. |
-| D8 | The "RP agent memory design" named in the brief | I found no committed RP doc for it. Which file or branch is it? Until I know, §5.2 uses the RP JSONL bus and CA's Track W wiki (memory.md M10 to M14). |
+| D8 | The "RP agent memory design" named in the brief | I found none in RP (all branches), in RP's data root, or in CA's `docs/moon/` designs, proposals or research. Which file or branch is it? Until I know, §5.2 uses the RP JSONL bus and CA's Track W wiki (memory.md M10 to M14). |
 
 ## 2. Target shape and the language boundary
 
@@ -32,6 +32,8 @@ Qt dashboard (RP shell, C++17)
 
 **What stays Rust:** all of it. This means `crates/hub` (70k lines), the 35k lines of `src-tauri/src` minus the Tauri shim, the harness adapters, spend, quota and health, the orchestrator, PTY, and the 5555 and A2A listeners. The code moves from `src-tauri` into `crates/hubd` (new). `src-tauri` keeps only `lib.rs`, `invoke.rs`, `bus.rs`, `browser_pane.rs` and `tray.rs` until it is deleted in the last lane.
 
+**Who starts hubd:** control starts it on the first `/ca/*` call, if it is not already running, the same way the dashboard's Server screen attaches to or starts control. While hubd is down, `/ca/*` answers `503 {"error": "hubd not running"}`, and the CA screens show that state in the status strip.
+
 **Why the boundary sits here:**
 
 - **Rust stays the owner of the data.** A Python port would re-implement 105k lines of tested Rust: the SQLite schema, sync merge, the audit chain and vector search. PyO3 would put a cargo-built extension inside a stdlib-only server and tie control's releases to cargo builds. A daemon is also what the CLI, the TUI and Android need anyway (platform.md P7, "extract only after a second client requires it"; the Qt dashboard is that second client).
@@ -45,7 +47,7 @@ There are 267 registered commands (`src-tauri/src/invoke.rs`, counted by parsing
 
 **Naming rule:** `/ca/<family>/<noun>`. Reads use `GET`, creates `POST`, partial updates `PATCH`, deletes `DELETE`, and actions `POST …/<verb>`. Request and response bodies stay exactly the serde types used today, so no schema changes in the first pass.
 
-**Roles:** commands that change settings or credentials, or are listed under Danger, sync trust, oversight, roles, `os_tool` approve or audit approve, are `OVERSEER`. Everything else is `ANY`.
+**Roles:** commands that change settings or credentials, or are listed under Danger, sync trust, oversight, roles, `os_tool` approve or audit approve, are `OVERSEER`. So is every route that runs a process or touches a path: `pty_*`, `hub_run_os_tool`, `read_file_absolute`, `hub_save_attachment_to_path`, `launch_llamacpp_server`, `hub_mcp_client_call`, and harness start, inject and relaunch. Over Tauri only the local user could call these; over HTTP any account could. Everything else is `ANY`.
 
 | Family (module) | n | Route prefix | Commands |
 | --- | --- | --- | --- |
@@ -80,7 +82,7 @@ There are 267 registered commands (`src-tauri/src/invoke.rs`, counted by parsing
 | attachments | 3 | `/ca/attachments` | hub_save_attachment(_to_path), hub_get_attachment (bytes via `get_bytes`) |
 | terminal grid layouts | 6 | `/ca/terminal-layouts` | save/load/list/delete/export/import |
 
-The rows sum to 267. A string grep finds 59 commands that no `src/` file names, among them `run_agent_task`. That grep is only a hint, so it does not drop any route; lane L1 checks it against `just verify`'s IPC audit before any route is cut.
+The rows sum to 267. A string grep finds 59 commands that no `src/` file names, among them `run_agent_task`. That grep is only a hint, so it does not drop any route; lane L0 checks it against `just verify`'s IPC audit before any route is cut.
 
 ### Events
 
@@ -91,7 +93,7 @@ The rows sum to 267. A string grep finds 59 commands that no `src/` file names, 
 | `android-task-request`, `android-cancel-request`, `android-input` | `tcp_server.rs` | in-process in hubd (TCP → orchestrator); no UI event |
 | `remote-status` | App.tsx listens for it, but grep finds no emitter | the listener status comes from `GET /ca/listeners` |
 
-The only React `listen` calls are for `remote-status`, `hub:agents-changed` and `pty-*`. I found no TS listener for `agent-event` or `task-lifecycle`. That finding is grep-level and lane L1 confirms it.
+The only React `listen` calls are for `remote-status`, `hub:agents-changed` and `pty-*`. I found no TS listener for `agent-event` or `task-lifecycle`. That finding is grep-level and lane L0 confirms it.
 
 ## 4. React views → Qt screens
 
@@ -124,11 +126,14 @@ The **Agents** group joins RP's four groups. The eight CA screens that have no R
 - **`ca-overview` and RP `overview`.** The CA tiles become a section of RP Overview.
 - **The CA bus and RP `bus`.** These merge, as described in §5.2.
 
+`ca-board` and `ca-topology` join the Agents group. `ca-settings` becomes RP's settings home for agents: hub's `settings.toml` sections (harnesses, credentials, orchestration, sync) show there, and RP's per-screen settings stay where they are.
+
 ### 5.2 Memory and bus convergence
 
 - **Bus.** RP's JSONL bus (`ci/agent/bus_event.schema.json`: `id, ts, from, to, type, title, task, refs, status, options, reply_to, body`) is the shared event format. CA's `bus_entries` table (`agent, topic, body, created_at, issue_ref, task_id`) maps onto it: `from`=`agent`, `type`=`topic`, `task`=`task_id`, and `refs` includes `issue_ref`. hubd gets an importer and an exporter, so the JSONL log stays the file of record and hub stays the query index.
 - **One rule for both:** the file is the truth and SQLite is a rebuildable cache. This is the same rule as Track W (M10: "Markdown is the source of truth").
 - **Memory.** Hub memory (tiers, vectors, links) and the Track W wiki (M10 to M14) become the shared store. The M14 MCP server (`wiki_*`, `memory_*`, `msg_*`) is how RP agents reach it, because agents in both repos already work through MCP.
+- **Already landed.** The `agent/rogue-play-memory-cli` merge (`da1468c4`) added hub agent registration and a `ca` memory command, so RP agents can already write hub memory through the CLI.
 - **Open point.** This part is provisional until D8 names the RP memory design.
 
 ### 5.3 Data root
@@ -156,7 +161,7 @@ These are facts, not a legal conclusion:
 
 - CA's `LICENSE` is AGPL-3.0, and `crates/hub` is declared `AGPL-3.0-only`.
 - RP is dual-licensed: AGPL-3.0, or a paid commercial licence that RP's `LICENSE` grants as the copyright holder.
-- CA history has six author names: the owner's three accounts, plus `Claude`, `Muse` (agents) and `dependabot`.
+- CA history has six author names: three human-looking accounts, `Claude` and `Muse` (agents), and `dependabot`. Are all three human accounts Cross's? Everything below assumes yes.
 - `vendor/deepseek-harness` is a submodule of the owner's own repo.
 - `plugins/*` contain no licence files.
 
