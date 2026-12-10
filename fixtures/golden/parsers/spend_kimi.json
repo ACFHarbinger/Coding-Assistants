@@ -1,0 +1,161 @@
+{
+  "cases": [
+    {
+      "input": {
+        "capture_session_id": "capture-sess",
+        "content": "{\"type\":\"usage.record\",\"usage\":{\"output\":1},\"usageScope\":\"turn\",\"time\":10}\n",
+        "path": "session_from_dir/agents/main/wire.jsonl",
+        "tail_lines": 2000
+      },
+      "name": "usage_key_joins_session_time_and_raw_line_hash",
+      "output": [
+        {
+          "actor_agent": "kimi",
+          "cache_tokens": null,
+          "completion_tokens": 1,
+          "model": null,
+          "prompt_tokens": null,
+          "provider": "kimi",
+          "text": "",
+          "usage_key": "session_from_dir:10:line:3016ad6b7a0db560"
+        }
+      ]
+    },
+    {
+      "input": {
+        "capture_session_id": null,
+        "content": "{\"type\":\"usage.record\",\"usage\":{\"output\":2},\"usageScope\":\"turn\"}\n",
+        "path": "session_from_dir/agents/main/wire.jsonl",
+        "tail_lines": 2000
+      },
+      "name": "no_time_key_is_session_plus_line_hash",
+      "output": [
+        {
+          "actor_agent": "kimi",
+          "cache_tokens": null,
+          "completion_tokens": 2,
+          "model": null,
+          "prompt_tokens": null,
+          "provider": "kimi",
+          "text": "",
+          "usage_key": "session_from_dir:line:5e88100e45f9c89b"
+        }
+      ]
+    },
+    {
+      "input": {
+        "capture_session_id": "  ",
+        "content": "{\"type\":\"usage.record\",\"usage\":{\"output\":2},\"usageScope\":\"turn\"}\n",
+        "path": "session_from_dir/agents/main/wire.jsonl",
+        "tail_lines": 2000
+      },
+      "name": "blank_capture_id_still_uses_the_directory",
+      "output": [
+        {
+          "actor_agent": "kimi",
+          "cache_tokens": null,
+          "completion_tokens": 2,
+          "model": null,
+          "prompt_tokens": null,
+          "provider": "kimi",
+          "text": "",
+          "usage_key": "session_from_dir:line:5e88100e45f9c89b"
+        }
+      ]
+    },
+    {
+      "input": {
+        "capture_session_id": "s",
+        "content": "{\"type\":\"usage.record\",\"usage\":{\"output\":9},\"usageScope\":\"turn\",\"time\":1}\n{\"type\":\"usage.record\",\"usage\":{\"output\":2},\"usageScope\":\"turn\"}\n",
+        "path": "session_from_dir/agents/main/wire.jsonl",
+        "tail_lines": 1
+      },
+      "name": "tail_window_keeps_only_the_last_line",
+      "output": [
+        {
+          "actor_agent": "kimi",
+          "cache_tokens": null,
+          "completion_tokens": 2,
+          "model": null,
+          "prompt_tokens": null,
+          "provider": "kimi",
+          "text": "",
+          "usage_key": "session_from_dir:line:5e88100e45f9c89b"
+        }
+      ]
+    },
+    {
+      "input": {
+        "capture_session_id": null,
+        "content": "{\"type\":\"usage.record\",\"usage\":{\"output\":3},\"time\":12.5}\n{\"type\":\"usage.record\",\"usage\":{\"output\":4},\"time\":-7}\n",
+        "path": "session_from_dir/agents/main/wire.jsonl",
+        "tail_lines": 2000
+      },
+      "name": "float_and_negative_times",
+      "output": [
+        {
+          "actor_agent": "kimi",
+          "cache_tokens": null,
+          "completion_tokens": 3,
+          "model": null,
+          "prompt_tokens": null,
+          "provider": "kimi",
+          "text": "",
+          "usage_key": "session_from_dir:12.5:line:7285cc6b464fa221"
+        },
+        {
+          "actor_agent": "kimi",
+          "cache_tokens": null,
+          "completion_tokens": 4,
+          "model": null,
+          "prompt_tokens": null,
+          "provider": "kimi",
+          "text": "",
+          "usage_key": "session_from_dir:-7:line:05f43934ef5c8752"
+        }
+      ]
+    },
+    {
+      "input": {
+        "capture_session_id": null,
+        "content": "{\"type\":\"usage.record\",\"usage\":{\"output\":1},\"usageScope\":\"turn\",\"time\":10}\n",
+        "path": "session_legacy/wire.jsonl",
+        "tail_lines": 2000
+      },
+      "name": "legacy_wire_in_the_session_directory",
+      "output": [
+        {
+          "actor_agent": "kimi",
+          "cache_tokens": null,
+          "completion_tokens": 1,
+          "model": null,
+          "prompt_tokens": null,
+          "provider": "kimi",
+          "text": "",
+          "usage_key": "session_legacy:10:line:3016ad6b7a0db560"
+        }
+      ]
+    },
+    {
+      "input": {
+        "capture_session_id": "session_live",
+        "content": "{\"type\":\"context.append_loop_event\",\"agentId\":\"main\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"text\",\"text\":\"Captured text from Kimi\"}},\"time\":200}\n{\"type\":\"usage.record\",\"agentId\":\"main\",\"model\":\"kimi-code/kimi-for-coding\",\"usage\":{\"inputOther\":1849,\"output\":21,\"inputCacheRead\":18944,\"inputCacheCreation\":0},\"usageScope\":\"turn\",\"time\":1789127115599}\n",
+        "path": "wd_x/session_live/agents/main/wire.jsonl",
+        "tail_lines": 2000
+      },
+      "name": "live_record",
+      "output": [
+        {
+          "actor_agent": "kimi",
+          "cache_tokens": 18944,
+          "completion_tokens": 21,
+          "model": "kimi-code/kimi-for-coding",
+          "prompt_tokens": 1849,
+          "provider": "kimi",
+          "text": "",
+          "usage_key": "session_live:1789127115599:line:24f12b17870401af"
+        }
+      ]
+    }
+  ]
+}

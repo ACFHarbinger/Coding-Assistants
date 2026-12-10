@@ -1,0 +1,231 @@
+{
+  "cases": [
+    {
+      "input": {
+        "content": "{\"version\":1,\"sessionId\":\"S\",\"timestamp\":1788978939883,\"startTime\":1788978936079,\"project\":\"/tmp/qwen\",\"models\":{\"qwen3.5-plus\":{\"requests\":1,\"inputTokens\":12,\"outputTokens\":4,\"cachedTokens\":2,\"thoughtsTokens\":3,\"totalTokens\":19,\"totalLatencyMs\":3257}},\"tools\":{\"totalCalls\":0,\"totalSuccess\":0,\"totalFail\":0,\"byName\":{}}}\n",
+        "session_id": "S"
+      },
+      "name": "sample_line_records_tokens",
+      "output": [
+        {
+          "actor_agent": "qwen",
+          "cache_tokens": 2,
+          "completion_tokens": 7,
+          "model": "qwen3.5-plus",
+          "prompt_tokens": 12,
+          "provider": "qwen",
+          "text": "",
+          "usage_key": "S:6cff24993b8fa898"
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"version\":1,\"sessionId\":\"S\",\"timestamp\":1788978939883,\"startTime\":1788978936079,\"project\":\"/tmp/qwen\",\"models\":{\"qwen3.5-plus\":{\"requests\":1,\"inputTokens\":12,\"outputTokens\":4,\"cachedTokens\":2,\"thoughtsTokens\":3,\"totalTokens\":19,\"totalLatencyMs\":3257}},\"tools\":{\"totalCalls\":0,\"totalSuccess\":0,\"totalFail\":0,\"byName\":{}}}\n{\"version\":1,\"sessionId\":\"S\",\"timestamp\":1788978940000,\"models\":{\"qwen3.5-plus\":{\"inputTokens\":20,\"outputTokens\":6,\"cachedTokens\":2,\"thoughtsTokens\":5,\"totalTokens\":99}}}\n",
+        "session_id": "S"
+      },
+      "name": "later_line_records_only_the_increase",
+      "output": [
+        {
+          "actor_agent": "qwen",
+          "cache_tokens": 2,
+          "completion_tokens": 7,
+          "model": "qwen3.5-plus",
+          "prompt_tokens": 12,
+          "provider": "qwen",
+          "text": "",
+          "usage_key": "S:6cff24993b8fa898"
+        },
+        {
+          "actor_agent": "qwen",
+          "cache_tokens": null,
+          "completion_tokens": 4,
+          "model": "qwen3.5-plus",
+          "prompt_tokens": 8,
+          "provider": "qwen",
+          "text": "",
+          "usage_key": "S:21990d51c7421d77"
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"version\":1,\"sessionId\":\"S\",\"timestamp\":1788978939883,\"startTime\":1788978936079,\"project\":\"/tmp/qwen\",\"models\":{\"qwen3.5-plus\":{\"requests\":1,\"inputTokens\":12,\"outputTokens\":4,\"cachedTokens\":2,\"thoughtsTokens\":3,\"totalTokens\":19,\"totalLatencyMs\":3257}},\"tools\":{\"totalCalls\":0,\"totalSuccess\":0,\"totalFail\":0,\"byName\":{}}}\n{\"version\":1,\"sessionId\":\"S\",\"timestamp\":1788978940001,\"models\":{\"qwen3.5-plus\":{\"inputTokens\":12,\"outputTokens\":4,\"cachedTokens\":2,\"thoughtsTokens\":3}}}\n",
+        "session_id": "S"
+      },
+      "name": "equal_totals_add_nothing",
+      "output": [
+        {
+          "actor_agent": "qwen",
+          "cache_tokens": 2,
+          "completion_tokens": 7,
+          "model": "qwen3.5-plus",
+          "prompt_tokens": 12,
+          "provider": "qwen",
+          "text": "",
+          "usage_key": "S:6cff24993b8fa898"
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"sessionId\":\"S\",\"models\":{\"m\":{\"inputTokens\":12,\"outputTokens\":9,\"cachedTokens\":4}}}\n{\"sessionId\":\"S\",\"timestamp\":2,\"models\":{\"m\":{\"inputTokens\":3,\"outputTokens\":1,\"cachedTokens\":1}}}\n",
+        "session_id": "S"
+      },
+      "name": "counter_reset_records_the_new_value",
+      "output": [
+        {
+          "actor_agent": "qwen",
+          "cache_tokens": 4,
+          "completion_tokens": 9,
+          "model": "m",
+          "prompt_tokens": 12,
+          "provider": "qwen",
+          "text": "",
+          "usage_key": "S:0e7b7a2b58fa0c7d"
+        },
+        {
+          "actor_agent": "qwen",
+          "cache_tokens": 1,
+          "completion_tokens": 1,
+          "model": "m",
+          "prompt_tokens": 3,
+          "provider": "qwen",
+          "text": "",
+          "usage_key": "S:eec0331e8513a654"
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"sessionId\":\"OTHER\",\"models\":{\"m\":{\"inputTokens\":1000,\"outputTokens\":1000}}}\n{\"version\":1,\"sessionId\":\"S\",\"timestamp\":1788978939883,\"startTime\":1788978936079,\"project\":\"/tmp/qwen\",\"models\":{\"qwen3.5-plus\":{\"requests\":1,\"inputTokens\":12,\"outputTokens\":4,\"cachedTokens\":2,\"thoughtsTokens\":3,\"totalTokens\":19,\"totalLatencyMs\":3257}},\"tools\":{\"totalCalls\":0,\"totalSuccess\":0,\"totalFail\":0,\"byName\":{}}}\n",
+        "session_id": "S"
+      },
+      "name": "other_session_ids_are_not_attributed_to_this_capture",
+      "output": [
+        {
+          "actor_agent": "qwen",
+          "cache_tokens": 2,
+          "completion_tokens": 7,
+          "model": "qwen3.5-plus",
+          "prompt_tokens": 12,
+          "provider": "qwen",
+          "text": "",
+          "usage_key": "S:6cff24993b8fa898"
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"sessionId\":\"S\",\"timestamp\":1}\n",
+        "session_id": "S"
+      },
+      "name": "no_models_writes_nothing",
+      "output": []
+    },
+    {
+      "input": {
+        "content": "{\"sessionId\":\"S\",\"models\":{\"qwen3.5-plus\":{\"outputTokens\":4,\"thoughtsTokens\":3}}}\n",
+        "session_id": "S"
+      },
+      "name": "missing_input_leaves_prompt_absent",
+      "output": [
+        {
+          "actor_agent": "qwen",
+          "cache_tokens": null,
+          "completion_tokens": 7,
+          "model": "qwen3.5-plus",
+          "prompt_tokens": null,
+          "provider": "qwen",
+          "text": "",
+          "usage_key": "S:1c113015cbd8dff1"
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"sessionId\":\"S\",\"models\":{\"qwen3.5-plus\":{\"inputTokens\":10,\"outputTokens\":1},\"qwen-max\":{\"inputTokens\":2,\"outputTokens\":3,\"cachedTokens\":4}}}\n",
+        "session_id": "S"
+      },
+      "name": "two_model_keys_sum_and_the_label_is_sorted",
+      "output": [
+        {
+          "actor_agent": "qwen",
+          "cache_tokens": 4,
+          "completion_tokens": 4,
+          "model": "qwen-max+qwen3.5-plus",
+          "prompt_tokens": 12,
+          "provider": "qwen",
+          "text": "",
+          "usage_key": "S:aa952bc8e25d90c0"
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"sessionId\":\"S\",\"timestamp\":1,\"models\":{\"m\":{\"inputTokens\":12,\"outputTokens\":4}}}\n{\"sessionId\":\"S\",\"timestamp\":2,\"models\":{\"m\":{\"outputTokens\":5}}}\n{\"sessionId\":\"S\",\"timestamp\":3,\"models\":{\"m\":{\"inputTokens\":12,\"outputTokens\":6}}}\n",
+        "session_id": "S"
+      },
+      "name": "missing_bucket_does_not_erase_its_previous_total",
+      "output": [
+        {
+          "actor_agent": "qwen",
+          "cache_tokens": null,
+          "completion_tokens": 4,
+          "model": "m",
+          "prompt_tokens": 12,
+          "provider": "qwen",
+          "text": "",
+          "usage_key": "S:8a31ede6338b727b"
+        },
+        {
+          "actor_agent": "qwen",
+          "cache_tokens": null,
+          "completion_tokens": 1,
+          "model": "m",
+          "prompt_tokens": null,
+          "provider": "qwen",
+          "text": "",
+          "usage_key": "S:2f8f727de601c7ca"
+        },
+        {
+          "actor_agent": "qwen",
+          "cache_tokens": null,
+          "completion_tokens": 1,
+          "model": "m",
+          "prompt_tokens": null,
+          "provider": "qwen",
+          "text": "",
+          "usage_key": "S:ed51cb59fc81b1e3"
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"sessionId\":\" S \",\"models\":{\"a\":{\"inputTokens\":-1,\"outputTokens\":1.5,\"cachedTokens\":4294967296},\"b\":{\"inputTokens\":4294967295,\"outputTokens\":7},\" \":{\"inputTokens\":1}}}\nnot json\n",
+        "session_id": "S"
+      },
+      "name": "invalid_counters_are_left_out_of_the_sum_and_blank_session_matches_nothing",
+      "output": [
+        {
+          "actor_agent": "qwen",
+          "cache_tokens": null,
+          "completion_tokens": 7,
+          "model": "a+b",
+          "prompt_tokens": 4294967295,
+          "provider": "qwen",
+          "text": "",
+          "usage_key": "S:9348e7b27cb43181"
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"version\":1,\"sessionId\":\"S\",\"timestamp\":1788978939883,\"startTime\":1788978936079,\"project\":\"/tmp/qwen\",\"models\":{\"qwen3.5-plus\":{\"requests\":1,\"inputTokens\":12,\"outputTokens\":4,\"cachedTokens\":2,\"thoughtsTokens\":3,\"totalTokens\":19,\"totalLatencyMs\":3257}},\"tools\":{\"totalCalls\":0,\"totalSuccess\":0,\"totalFail\":0,\"byName\":{}}}\n",
+        "session_id": "  "
+      },
+      "name": "blank_session_id_reads_nothing",
+      "output": []
+    }
+  ]
+}

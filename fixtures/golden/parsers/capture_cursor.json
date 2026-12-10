@@ -1,0 +1,305 @@
+{
+  "cases": [
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"role\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"hi\"}]}}\n{\"type\":\"thinking\",\"subtype\":\"delta\",\"text\":\"thinking\"}\n{\"role\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"working on C14.12\"}]}}\n",
+            "path": "tmp-c14-cursor-capture/agent-transcripts/chat-1/chat-1.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "chat-1",
+            "hub_session_id": "hub-1"
+          },
+          {
+            "disk_session_id": "chat-1",
+            "hub_session_id": "hub-1"
+          }
+        ],
+        "register": [
+          {
+            "disk_session_id": "chat-1",
+            "harness": "cursor",
+            "managed": false,
+            "workspace": "/tmp/c14-cursor-capture"
+          }
+        ],
+        "workspace": "/tmp/c14-cursor-capture"
+      },
+      "name": "captures_assistant_text_and_skips_thinking",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "working on C14.12",
+                  "created_at": "<created_at>",
+                  "from_agent": "cursor",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-1:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-1",
+                  "workspace_path": "/tmp/c14-cursor-capture"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "chat-1",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"chat-2\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"  first part  \"},{\"type\":\"tool_call\",\"name\":\"read\"},{\"type\":\"text\",\"text\":\"second part\"}]},\"session_id\":\"chat-2\"}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"   \"}]}}\n{\"role\":\"assistant\",\"message\":{\"content\":\"not an array\"}}\nnot json\n",
+            "path": "tmp-c14-cursor-capture/agent-transcripts/chat-2/chat-2.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "chat-2",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c14-cursor-capture"
+      },
+      "name": "stream_json_assistant_lines_trim_and_join_text_parts",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "first part\nsecond part",
+                  "created_at": "<created_at>",
+                  "from_agent": "cursor",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/c14-cursor-capture"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "chat-2",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [],
+        "polls": [
+          {
+            "disk_session_id": "chat-1",
+            "hub_session_id": null
+          }
+        ],
+        "register": [
+          {
+            "disk_session_id": "chat-1",
+            "harness": "cursor",
+            "managed": false,
+            "workspace": "/tmp/does-not-exist-c14"
+          }
+        ],
+        "workspace": "/tmp/does-not-exist-c14"
+      },
+      "name": "missing_transcript_is_a_noop",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "chat-1",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"role\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"private unrelated reply\"}]}}",
+            "path": "tmp-c14-cursor-identity-gate/agent-transcripts/unrelated-chat/unrelated-chat.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "managed-id-with-no-transcript",
+            "hub_session_id": "hub-1"
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c14-cursor-identity-gate"
+      },
+      "name": "missing_explicit_transcript_never_falls_back_to_the_newest_chat",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"role\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"old chat\"}]}}",
+            "mtime": 1700000000,
+            "path": "tmp-c14-cursor-capture/agent-transcripts/chat-old/chat-old.jsonl"
+          },
+          {
+            "content": "{\"role\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"new chat\"}]}}",
+            "mtime": 1700000100,
+            "path": "tmp-c14-cursor-capture/agent-transcripts/chat-new/chat-new.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": null,
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c14-cursor-capture"
+      },
+      "name": "no_session_id_picks_the_newest_chat_and_self_registers",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "new chat",
+                  "created_at": "<created_at>",
+                  "from_agent": "cursor",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/c14-cursor-capture"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "chat-new",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"role\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"done\"}]}}",
+            "path": "tmp-c14-cursor-managed-capture/agent-transcripts/chat-owned-1/chat-owned-1.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "chat-owned-1",
+            "hub_session_id": null
+          }
+        ],
+        "register": [
+          {
+            "disk_session_id": "chat-owned-1",
+            "harness": "cursor",
+            "managed": true,
+            "workspace": "/tmp/c14-cursor-managed-capture"
+          }
+        ],
+        "workspace": "/tmp/c14-cursor-managed-capture"
+      },
+      "name": "capture_preserves_an_existing_managed_registration",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "done",
+                  "created_at": "<created_at>",
+                  "from_agent": "cursor",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/c14-cursor-managed-capture"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "chat-owned-1",
+          "mode": "managed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    }
+  ]
+}

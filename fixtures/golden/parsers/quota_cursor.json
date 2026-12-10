@@ -1,0 +1,580 @@
+{
+  "cases": [
+    {
+      "input": null,
+      "name": "period_usage",
+      "output": [
+        {
+          "input": {
+            "billingCycleEnd": "1791200599000",
+            "billingCycleStart": "1788608599000",
+            "enabled": true,
+            "planUsage": {
+              "apiPercentUsed": 33.2,
+              "autoPercentUsed": 12.506666666666666,
+              "bonusSpend": 5122,
+              "includedSpend": 2000,
+              "limit": 2000,
+              "totalPercentUsed": 14.387878787878789,
+              "totalSpend": 7122
+            },
+            "spendLimitUsage": {
+              "limitType": "user"
+            }
+          },
+          "name": "live_dashboard_period_usage",
+          "output": {
+            "balance_info_from_period_usage": {
+              "currency": "USD",
+              "gift": 51.22,
+              "kind": "spend",
+              "spent": 20.0,
+              "total": 20.0
+            },
+            "check_usage_schema": null,
+            "cursor_quota_from_period": {
+              "agent_id": "cursor",
+              "balance": "$20.00 included this cycle",
+              "balance_info": {
+                "currency": "USD",
+                "gift": 51.22,
+                "kind": "spend",
+                "spent": 20.0,
+                "total": 20.0
+              },
+              "detail": null,
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Cursor Agent",
+              "provider": "cursor",
+              "status": "ok",
+              "windows": [
+                {
+                  "family": "Cursor Agent",
+                  "label": "Included allowance",
+                  "remaining_percent": 86,
+                  "resets_at": 1791200599,
+                  "used_percent": 14,
+                  "window_minutes": null
+                },
+                {
+                  "family": "Cursor Agent",
+                  "label": "Auto / Composer",
+                  "remaining_percent": 87,
+                  "resets_at": 1791200599,
+                  "used_percent": 13,
+                  "window_minutes": null
+                },
+                {
+                  "family": "Cursor Agent",
+                  "label": "API",
+                  "remaining_percent": 67,
+                  "resets_at": 1791200599,
+                  "used_percent": 33,
+                  "window_minutes": null
+                }
+              ]
+            },
+            "windows_from_period_usage": [
+              {
+                "family": "Cursor Agent",
+                "label": "Included allowance",
+                "remaining_percent": 86,
+                "resets_at": 1791200599,
+                "used_percent": 14,
+                "window_minutes": null
+              },
+              {
+                "family": "Cursor Agent",
+                "label": "Auto / Composer",
+                "remaining_percent": 87,
+                "resets_at": 1791200599,
+                "used_percent": 13,
+                "window_minutes": null
+              },
+              {
+                "family": "Cursor Agent",
+                "label": "API",
+                "remaining_percent": 67,
+                "resets_at": 1791200599,
+                "used_percent": 33,
+                "window_minutes": null
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "billing_cycle_end": 1791200599,
+            "plan_usage": {
+              "included_spend": 500,
+              "limit": 2000
+            }
+          },
+          "name": "snake_case_payload_and_included_fallback",
+          "output": {
+            "balance_info_from_period_usage": {
+              "currency": "USD",
+              "gift": 0.0,
+              "kind": "spend",
+              "spent": 5.0,
+              "total": 20.0
+            },
+            "check_usage_schema": null,
+            "cursor_quota_from_period": {
+              "agent_id": "cursor",
+              "balance": "$20.00 included this cycle",
+              "balance_info": {
+                "currency": "USD",
+                "gift": 0.0,
+                "kind": "spend",
+                "spent": 5.0,
+                "total": 20.0
+              },
+              "detail": null,
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Cursor Agent",
+              "provider": "cursor",
+              "status": "ok",
+              "windows": [
+                {
+                  "family": "Cursor Agent",
+                  "label": "Included allowance",
+                  "remaining_percent": 75,
+                  "resets_at": 1791200599,
+                  "used_percent": 25,
+                  "window_minutes": null
+                }
+              ]
+            },
+            "windows_from_period_usage": [
+              {
+                "family": "Cursor Agent",
+                "label": "Included allowance",
+                "remaining_percent": 75,
+                "resets_at": 1791200599,
+                "used_percent": 25,
+                "window_minutes": null
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "planUsage": {
+              "bonusSpend": 1500,
+              "includedSpend": 2000,
+              "limit": 2000,
+              "onDemandSpend": 410
+            }
+          },
+          "name": "balance_info_handles_spend_and_overage",
+          "output": {
+            "balance_info_from_period_usage": {
+              "currency": "USD",
+              "gift": 15.0,
+              "kind": "spend",
+              "spent": 24.1,
+              "total": 20.0
+            },
+            "check_usage_schema": null,
+            "cursor_quota_from_period": {
+              "agent_id": "cursor",
+              "balance": "$20.00 included this cycle · $4.10 on-demand",
+              "balance_info": {
+                "currency": "USD",
+                "gift": 15.0,
+                "kind": "spend",
+                "spent": 24.1,
+                "total": 20.0
+              },
+              "detail": null,
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Cursor Agent",
+              "provider": "cursor",
+              "status": "ok",
+              "windows": [
+                {
+                  "family": "Cursor Agent",
+                  "label": "Included allowance",
+                  "remaining_percent": 0,
+                  "resets_at": null,
+                  "used_percent": 100,
+                  "window_minutes": null
+                }
+              ]
+            },
+            "windows_from_period_usage": [
+              {
+                "family": "Cursor Agent",
+                "label": "Included allowance",
+                "remaining_percent": 0,
+                "resets_at": null,
+                "used_percent": 100,
+                "window_minutes": null
+              }
+            ]
+          }
+        },
+        {
+          "input": [
+            1,
+            2,
+            3
+          ],
+          "name": "drift_not_an_object",
+          "output": {
+            "balance_info_from_period_usage": null,
+            "check_usage_schema": "NotAnObject",
+            "cursor_quota_from_period": {
+              "agent_id": "cursor",
+              "detail": "Cursor usage response schema drift detected (NotAnObject); degrading safely to unavailable",
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Cursor Agent",
+              "provider": "cursor",
+              "status": "unavailable",
+              "windows": []
+            },
+            "windows_from_period_usage": []
+          }
+        },
+        {
+          "input": {
+            "code": 404,
+            "error": "unknown_rpc"
+          },
+          "name": "drift_missing_plan_usage",
+          "output": {
+            "balance_info_from_period_usage": null,
+            "check_usage_schema": "MissingPlanUsage",
+            "cursor_quota_from_period": {
+              "agent_id": "cursor",
+              "detail": "Cursor usage response schema drift detected (MissingPlanUsage); degrading safely to unavailable",
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Cursor Agent",
+              "provider": "cursor",
+              "status": "unavailable",
+              "windows": []
+            },
+            "windows_from_period_usage": []
+          }
+        },
+        {
+          "input": {
+            "planUsage": "unexpected_string_format"
+          },
+          "name": "drift_plan_usage_not_an_object",
+          "output": {
+            "balance_info_from_period_usage": null,
+            "check_usage_schema": "PlanUsageNotAnObject",
+            "cursor_quota_from_period": {
+              "agent_id": "cursor",
+              "detail": "Cursor usage response schema drift detected (PlanUsageNotAnObject); degrading safely to unavailable",
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Cursor Agent",
+              "provider": "cursor",
+              "status": "unavailable",
+              "windows": []
+            },
+            "windows_from_period_usage": []
+          }
+        },
+        {
+          "input": {
+            "planUsage": {
+              "tier": "enterprise",
+              "unrelatedMetadata": "xyz"
+            }
+          },
+          "name": "drift_missing_expected_fields",
+          "output": {
+            "balance_info_from_period_usage": null,
+            "check_usage_schema": "MissingExpectedFields",
+            "cursor_quota_from_period": {
+              "agent_id": "cursor",
+              "detail": "Cursor usage response schema drift detected (MissingExpectedFields); degrading safely to unavailable",
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Cursor Agent",
+              "provider": "cursor",
+              "status": "unavailable",
+              "windows": []
+            },
+            "windows_from_period_usage": []
+          }
+        },
+        {
+          "input": {
+            "planUsage": {
+              "autoPercentUsed": {
+                "unexpected": true
+              }
+            }
+          },
+          "name": "drift_invalid_metric_type",
+          "output": {
+            "balance_info_from_period_usage": null,
+            "check_usage_schema": "InvalidMetricType",
+            "cursor_quota_from_period": {
+              "agent_id": "cursor",
+              "detail": "Cursor usage response schema drift detected (InvalidMetricType); degrading safely to unavailable",
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Cursor Agent",
+              "provider": "cursor",
+              "status": "unavailable",
+              "windows": []
+            },
+            "windows_from_period_usage": []
+          }
+        },
+        {
+          "input": {
+            "error": "internal_error",
+            "message": "service migrated"
+          },
+          "name": "drift_causes_safe_unavailable_degrade",
+          "output": {
+            "balance_info_from_period_usage": null,
+            "check_usage_schema": "MissingPlanUsage",
+            "cursor_quota_from_period": {
+              "agent_id": "cursor",
+              "detail": "Cursor usage response schema drift detected (MissingPlanUsage); degrading safely to unavailable",
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Cursor Agent",
+              "provider": "cursor",
+              "status": "unavailable",
+              "windows": []
+            },
+            "windows_from_period_usage": []
+          }
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "token_from_auth_file",
+      "output": [
+        {
+          "input": "{}",
+          "output": null
+        },
+        {
+          "input": "{\"accessToken\":\"  \"}",
+          "output": null
+        },
+        {
+          "input": "{\"accessToken\":\"tok_live\"}",
+          "output": "tok_live"
+        },
+        {
+          "input": "not-json",
+          "output": null
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "parse_jwt_expiry",
+      "output": [
+        {
+          "input": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c2VyMTIzIiwiZXhwIjoxNzU3MzYxMjM0fQ.sig",
+          "name": "exp_claim",
+          "output": 1757361234
+        },
+        {
+          "input": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c2VyMTIzIn0.sig",
+          "name": "no_exp_claim",
+          "output": null
+        },
+        {
+          "input": "not-a-jwt",
+          "name": "not_a_jwt",
+          "output": null
+        },
+        {
+          "input": "part1.part2",
+          "name": "two_parts",
+          "output": null
+        },
+        {
+          "input": "part1.invalid#base64.part3",
+          "name": "invalid_base64",
+          "output": null
+        },
+        {
+          "input": "part1.bm90LWpzb24.part3",
+          "name": "payload_not_json",
+          "output": null
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "parse_expiry_value",
+      "output": [
+        {
+          "input": {
+            "exp": 1757361234
+          },
+          "output": 1757361234
+        },
+        {
+          "input": {
+            "expiresAt": 1757361234000
+          },
+          "output": 1757361234
+        },
+        {
+          "input": {
+            "expires_at": "1757361234"
+          },
+          "output": 1757361234
+        },
+        {
+          "input": {
+            "expiry": "2026-01-01T00:00:00Z"
+          },
+          "output": 1767225600
+        },
+        {
+          "input": {
+            "other": 123
+          },
+          "output": null
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "cursor_auth_details_from",
+      "output": [
+        {
+          "input": {
+            "file_content": "{\"accessToken\":\"tok_other\"}",
+            "now_epoch": 1757361234,
+            "vault_token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c2VyMTIzIiwiZXhwIjoxNzU3MzY0ODM0fQ.sig"
+          },
+          "name": "vault_token_takes_precedence_over_file",
+          "output": {
+            "auth_expires_at": "2025-09-08T20:53:54+00:00",
+            "detail_installed": "Cursor Agent is logged in",
+            "detail_not_installed": "The Cursor `agent` CLI was not found on PATH (credentials are present)",
+            "file_present": false,
+            "is_expired": false,
+            "token_present": true
+          }
+        },
+        {
+          "input": {
+            "file_content": null,
+            "now_epoch": 1757361234,
+            "vault_token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c2VyMTIzIiwiZXhwIjoxNzU3MzU3NjM0fQ.sig"
+          },
+          "name": "expired_vault_token",
+          "output": {
+            "auth_expires_at": "2025-09-08T18:53:54+00:00",
+            "detail_installed": "Cursor Agent access token expired; run `agent login` to refresh login",
+            "detail_not_installed": "The Cursor `agent` CLI was not found on PATH (credentials are expired)",
+            "file_present": false,
+            "is_expired": true,
+            "token_present": true
+          }
+        },
+        {
+          "input": {
+            "file_content": "{\"accessToken\":\"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c2VyMTIzIiwiZXhwIjoxNzU3MzY0ODM0fQ.sig\"}",
+            "now_epoch": 1757361234,
+            "vault_token": null
+          },
+          "name": "file_token_unexpired",
+          "output": {
+            "auth_expires_at": "2025-09-08T20:53:54+00:00",
+            "detail_installed": "Cursor Agent is logged in",
+            "detail_not_installed": "The Cursor `agent` CLI was not found on PATH (credentials are present)",
+            "file_present": true,
+            "is_expired": false,
+            "token_present": true
+          }
+        },
+        {
+          "input": {
+            "file_content": "{\"accessToken\":\"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c2VyMTIzIiwiZXhwIjoxNzU3MzU3NjM0fQ.sig\"}",
+            "now_epoch": 1757361234,
+            "vault_token": null
+          },
+          "name": "file_token_expired",
+          "output": {
+            "auth_expires_at": "2025-09-08T18:53:54+00:00",
+            "detail_installed": "Cursor Agent access token expired; run `agent login` to refresh login",
+            "detail_not_installed": "The Cursor `agent` CLI was not found on PATH (credentials are expired)",
+            "file_present": true,
+            "is_expired": true,
+            "token_present": true
+          }
+        },
+        {
+          "input": {
+            "file_content": "{\"accessToken\":\"opaque_token\",\"expiresAt\":1757361834000}",
+            "now_epoch": 1757361234,
+            "vault_token": null
+          },
+          "name": "file_has_top_level_expires_at",
+          "output": {
+            "auth_expires_at": "2025-09-08T20:03:54+00:00",
+            "detail_installed": "Cursor Agent is logged in",
+            "detail_not_installed": "The Cursor `agent` CLI was not found on PATH (credentials are present)",
+            "file_present": true,
+            "is_expired": false,
+            "token_present": true
+          }
+        },
+        {
+          "input": {
+            "file_content": "{\"other\":true}",
+            "now_epoch": 1757361234,
+            "vault_token": null
+          },
+          "name": "file_without_token",
+          "output": {
+            "auth_expires_at": null,
+            "detail_installed": "Cursor Agent is installed but CLI auth file has no access token; run `agent login`",
+            "detail_not_installed": "The Cursor `agent` CLI was not found on PATH",
+            "file_present": true,
+            "is_expired": false,
+            "token_present": false
+          }
+        },
+        {
+          "input": {
+            "file_content": null,
+            "now_epoch": 1757361234,
+            "vault_token": null
+          },
+          "name": "neither_vault_nor_file",
+          "output": {
+            "auth_expires_at": null,
+            "detail_installed": "Cursor Agent is installed but not logged in; run `agent login`",
+            "detail_not_installed": "The Cursor `agent` CLI was not found on PATH",
+            "file_present": false,
+            "is_expired": false,
+            "token_present": false
+          }
+        },
+        {
+          "input": {
+            "file_content": "{\"accessToken\":\"tok_live\"}",
+            "now_epoch": 1757361234,
+            "vault_token": "   "
+          },
+          "name": "blank_vault_token_falls_through_to_the_file",
+          "output": {
+            "auth_expires_at": null,
+            "detail_installed": "Cursor Agent is logged in",
+            "detail_not_installed": "The Cursor `agent` CLI was not found on PATH (credentials are present)",
+            "file_present": true,
+            "is_expired": false,
+            "token_present": true
+          }
+        }
+      ]
+    }
+  ]
+}

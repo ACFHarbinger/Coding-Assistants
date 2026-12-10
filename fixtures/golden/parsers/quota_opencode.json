@@ -1,0 +1,207 @@
+{
+  "cases": [
+    {
+      "input": null,
+      "name": "parse_usage_line",
+      "output": [
+        {
+          "input": "OpenCode Go Usage:",
+          "output": null
+        },
+        {
+          "input": "- Rolling: 0.7% (resets in 4h 56m)",
+          "output": {
+            "family": "OpenCode Go",
+            "label": "Rolling (OpenCode Go)",
+            "remaining_percent": 99,
+            "resets_in_secs": 17760,
+            "used_percent": 1,
+            "window_minutes": null
+          }
+        },
+        {
+          "input": "- Weekly: 52.8% (resets in 4h 18m)",
+          "output": {
+            "family": "OpenCode Go",
+            "label": "Weekly (OpenCode Go)",
+            "remaining_percent": 47,
+            "resets_in_secs": 15480,
+            "used_percent": 53,
+            "window_minutes": null
+          }
+        },
+        {
+          "input": "- Monthly: 76.4% (resets in 19d)",
+          "output": {
+            "family": "OpenCode Go",
+            "label": "Monthly (OpenCode Go)",
+            "remaining_percent": 24,
+            "resets_in_secs": 1641600,
+            "used_percent": 76,
+            "window_minutes": null
+          }
+        },
+        {
+          "input": "  Rolling:  0.7% (resets in 4h 56m)",
+          "output": {
+            "family": "OpenCode Go",
+            "label": "Rolling (OpenCode Go)",
+            "remaining_percent": 99,
+            "resets_in_secs": 17760,
+            "used_percent": 1,
+            "window_minutes": null
+          }
+        },
+        {
+          "input": "Weekly: 120% (resets in 2d 18h)",
+          "output": {
+            "family": "OpenCode Go",
+            "label": "Weekly (OpenCode Go)",
+            "remaining_percent": 0,
+            "resets_in_secs": 237600,
+            "used_percent": 100,
+            "window_minutes": null
+          }
+        },
+        {
+          "input": "Monthly: 3%",
+          "output": {
+            "family": "OpenCode Go",
+            "label": "Monthly (OpenCode Go)",
+            "remaining_percent": 97,
+            "resets_in_secs": null,
+            "used_percent": 3,
+            "window_minutes": null
+          }
+        },
+        {
+          "input": "Monthly: n/a",
+          "output": null
+        },
+        {
+          "input": "Hourly: 5%",
+          "output": null
+        },
+        {
+          "input": "",
+          "output": null
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "windows_from_report",
+      "output": [
+        {
+          "input": "OpenCode Go Usage:\n- Rolling: 1% (resets in 5h)\n- Weekly: 2% (resets in 4d 15h)\n- Monthly: 3% (resets in 9d)",
+          "name": "clean_list",
+          "output": [
+            {
+              "family": "OpenCode Go",
+              "label": "Rolling (OpenCode Go)",
+              "remaining_percent": 99,
+              "resets_in_secs": 18000,
+              "used_percent": 1,
+              "window_minutes": null
+            },
+            {
+              "family": "OpenCode Go",
+              "label": "Weekly (OpenCode Go)",
+              "remaining_percent": 98,
+              "resets_in_secs": 399600,
+              "used_percent": 2,
+              "window_minutes": null
+            },
+            {
+              "family": "OpenCode Go",
+              "label": "Monthly (OpenCode Go)",
+              "remaining_percent": 97,
+              "resets_in_secs": 777600,
+              "used_percent": 3,
+              "window_minutes": null
+            }
+          ]
+        },
+        {
+          "input": "Monthly quota exceeded (100.2%). Rolling and weekly usage are at 0%.",
+          "name": "prose_reformatted_by_the_model",
+          "output": [
+            {
+              "family": "OpenCode Go",
+              "label": "Rolling (OpenCode Go)",
+              "remaining_percent": 100,
+              "resets_in_secs": null,
+              "used_percent": 0,
+              "window_minutes": null
+            },
+            {
+              "family": "OpenCode Go",
+              "label": "Weekly (OpenCode Go)",
+              "remaining_percent": 100,
+              "resets_in_secs": null,
+              "used_percent": 0,
+              "window_minutes": null
+            },
+            {
+              "family": "OpenCode Go",
+              "label": "Monthly (OpenCode Go)",
+              "remaining_percent": 0,
+              "resets_in_secs": null,
+              "used_percent": 100,
+              "window_minutes": null
+            }
+          ]
+        },
+        {
+          "input": "OpenCode Go usage: Rolling 0%, Weekly 0%, Monthly 100.2% (resets in 9d 11h)",
+          "name": "one_liner",
+          "output": [
+            {
+              "family": "OpenCode Go",
+              "label": "Rolling (OpenCode Go)",
+              "remaining_percent": 100,
+              "resets_in_secs": 817200,
+              "used_percent": 0,
+              "window_minutes": null
+            },
+            {
+              "family": "OpenCode Go",
+              "label": "Weekly (OpenCode Go)",
+              "remaining_percent": 100,
+              "resets_in_secs": 817200,
+              "used_percent": 0,
+              "window_minutes": null
+            },
+            {
+              "family": "OpenCode Go",
+              "label": "Monthly (OpenCode Go)",
+              "remaining_percent": 0,
+              "resets_in_secs": 817200,
+              "used_percent": 100,
+              "window_minutes": null
+            }
+          ]
+        },
+        {
+          "input": "OpenCode Go usage is unavailable right now.",
+          "name": "no_percentages",
+          "output": []
+        },
+        {
+          "input": "- Weekly: 52.8% (resets in 4h 18m)",
+          "name": "single_strict_row_falls_back",
+          "output": [
+            {
+              "family": "OpenCode Go",
+              "label": "Weekly (OpenCode Go)",
+              "remaining_percent": 47,
+              "resets_in_secs": 15480,
+              "used_percent": 53,
+              "window_minutes": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

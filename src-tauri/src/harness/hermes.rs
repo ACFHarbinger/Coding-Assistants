@@ -162,7 +162,7 @@ pub fn capture_hermes_session_from(
     )
 }
 
-fn capture_with_export(
+pub(crate) fn capture_with_export(
     store: &HubStore,
     workspace: &Path,
     session_id: &str,

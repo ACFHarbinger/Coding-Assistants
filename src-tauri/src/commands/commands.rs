@@ -50,23 +50,23 @@ pub(crate) mod quota_cursor;
 #[path = "quota/deepseek.rs"]
 mod quota_deepseek;
 #[path = "quota/gemini.rs"]
-mod quota_gemini;
+pub(crate) mod quota_gemini;
 #[path = "quota/grok.rs"]
-mod quota_grok;
+pub(crate) mod quota_grok;
 #[path = "quota/hermes.rs"]
-mod quota_hermes;
+pub(crate) mod quota_hermes;
 #[path = "quota/kimi.rs"]
 pub(crate) mod quota_kimi;
 #[path = "quota/kimi_usage.rs"]
 pub(crate) mod quota_kimi_usage;
 #[path = "quota/mistral.rs"]
-mod quota_mistral;
+pub(crate) mod quota_mistral;
 #[path = "quota/muse.rs"]
-mod quota_muse;
+pub(crate) mod quota_muse;
 #[path = "quota/opencode.rs"]
-mod quota_opencode;
+pub(crate) mod quota_opencode;
 #[path = "quota/qwen.rs"]
-mod quota_qwen;
+pub(crate) mod quota_qwen;
 #[path = "quota/vibe_usage.rs"]
 pub(crate) mod quota_vibe_usage;
 #[path = "quota/quotas.rs"]

@@ -1,0 +1,118 @@
+{
+  "cases": [
+    {
+      "input": null,
+      "name": "grok_token_from_auth",
+      "output": [
+        {
+          "input": {
+            "access_token": "should-not-win-over-sign-in-key",
+            "https://accounts.x.ai/sign-in": {
+              "key": "session-token-from-grok-login-xyz"
+            }
+          },
+          "output": "session-token-from-grok-login-xyz"
+        },
+        {
+          "input": {
+            "https://auth.x.ai/callback": {
+              "access_token": "oidc-access-token-value-xx"
+            }
+          },
+          "output": "oidc-access-token-value-xx"
+        },
+        {
+          "input": {
+            "https://accounts.x.ai/sign-in": {
+              "key": "tiny"
+            }
+          },
+          "output": null
+        },
+        {
+          "input": {
+            "note": "no https scope here"
+          },
+          "output": null
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "grok_windows_from_value",
+      "output": [
+        {
+          "input": {
+            "billingPeriodEnd": "2026-08-17T00:00:00Z",
+            "billingPeriodStart": "2026-08-10T00:00:00Z",
+            "creditUsagePercent": 37.4,
+            "currentPeriod": "WEEKLY",
+            "history": [
+              {
+                "creditUsagePercent": 99,
+                "currentPeriod": "WEEKLY"
+              }
+            ],
+            "isUnifiedBillingUser": true,
+            "onDemandCap": 10.0,
+            "onDemandUsed": 2.5
+          },
+          "name": "weekly_credit_snapshot",
+          "output": [
+            {
+              "family": "Grok Model Family",
+              "label": "Weekly",
+              "remaining_percent": 63,
+              "resets_at": 1786924800,
+              "used_percent": 37,
+              "window_minutes": 10080
+            },
+            {
+              "family": "Grok Model Family",
+              "label": "Extra usage credits",
+              "remaining_percent": 75,
+              "resets_at": null,
+              "used_percent": 25,
+              "window_minutes": null
+            }
+          ]
+        },
+        {
+          "input": {
+            "onDemandCap": 0,
+            "onDemandUsed": 1,
+            "usage": [
+              {
+                "billingCycle": "monthly",
+                "currentPeriodStart": "2026-08-01T00:00:00Z",
+                "usedPercent": 80
+              },
+              {
+                "billingCycle": "MONTHLY",
+                "used_percent": 10
+              }
+            ]
+          },
+          "name": "monthly_from_period_start_and_nested_duplicates",
+          "output": [
+            {
+              "family": "Grok Model Family",
+              "label": "Monthly",
+              "remaining_percent": 20,
+              "resets_at": 1788134400,
+              "used_percent": 80,
+              "window_minutes": 43200
+            }
+          ]
+        },
+        {
+          "input": {
+            "credits": 5
+          },
+          "name": "nothing_recognizable",
+          "output": []
+        }
+      ]
+    }
+  ]
+}
