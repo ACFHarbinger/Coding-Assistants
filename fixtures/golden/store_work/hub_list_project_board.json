@@ -1,0 +1,225 @@
+{
+  "cases": [
+    {
+      "family": "board",
+      "input": {
+        "github_error": "gh unavailable in the fixture",
+        "workspace": null
+      },
+      "output": {
+        "columns": [
+          {
+            "cards": [],
+            "name": "Backlog"
+          },
+          {
+            "cards": [],
+            "name": "On hold"
+          },
+          {
+            "cards": [],
+            "name": "Ready"
+          },
+          {
+            "cards": [],
+            "name": "Rejected"
+          },
+          {
+            "cards": [],
+            "name": "In progress"
+          },
+          {
+            "cards": [],
+            "name": "In review"
+          },
+          {
+            "cards": [],
+            "name": "Done"
+          }
+        ],
+        "notice": "GitHub project unavailable (gh unavailable in the fixture). Showing Hub-only cards.",
+        "owner": "ACFHarbinger",
+        "project_number": 21
+      },
+      "step": 0
+    },
+    {
+      "family": "board",
+      "input": {
+        "github_error": "gh unavailable in the fixture",
+        "workspace": null
+      },
+      "output": {
+        "columns": [
+          {
+            "cards": [],
+            "name": "Backlog"
+          },
+          {
+            "cards": [],
+            "name": "On hold"
+          },
+          {
+            "cards": [],
+            "name": "Ready"
+          },
+          {
+            "cards": [],
+            "name": "Rejected"
+          },
+          {
+            "cards": [
+              {
+                "deadline": "2030-03-01",
+                "github_assignees": [],
+                "id": "<uuid:2>",
+                "issue_number": null,
+                "kind": "internal",
+                "labels": [],
+                "linked_branches": [],
+                "roster_assignees": [
+                  "gemini",
+                  "grok"
+                ],
+                "size": null,
+                "status": "In progress",
+                "title": "Port the store",
+                "url": null
+              }
+            ],
+            "name": "In progress"
+          },
+          {
+            "cards": [],
+            "name": "In review"
+          },
+          {
+            "cards": [
+              {
+                "deadline": "2030-02-01",
+                "github_assignees": [],
+                "id": "<uuid:1>",
+                "issue_number": null,
+                "kind": "internal",
+                "labels": [],
+                "linked_branches": [],
+                "roster_assignees": [
+                  "claude"
+                ],
+                "size": null,
+                "status": "Done",
+                "title": "Write fixtures",
+                "url": null
+              }
+            ],
+            "name": "Done"
+          }
+        ],
+        "notice": "GitHub project unavailable (gh unavailable in the fixture). Showing Hub-only cards.",
+        "owner": "ACFHarbinger",
+        "project_number": 21
+      },
+      "step": 13
+    },
+    {
+      "family": "board",
+      "input": {
+        "github_error": "gh unavailable in the fixture",
+        "workspace": null
+      },
+      "output": {
+        "columns": [
+          {
+            "cards": [
+              {
+                "deadline": null,
+                "github_assignees": [
+                  "octo"
+                ],
+                "id": "PVTI_42",
+                "issue_number": 42,
+                "kind": "github",
+                "labels": [
+                  "port"
+                ],
+                "linked_branches": [],
+                "roster_assignees": [
+                  "claude"
+                ],
+                "size": "S",
+                "status": "Backlog",
+                "title": "Issue forty-two",
+                "url": "https://example.invalid/issues/42"
+              }
+            ],
+            "name": "Backlog"
+          },
+          {
+            "cards": [
+              {
+                "deadline": "2030-02-01",
+                "github_assignees": [],
+                "id": "<uuid:1>",
+                "issue_number": null,
+                "kind": "internal",
+                "labels": [],
+                "linked_branches": [],
+                "roster_assignees": [
+                  "claude"
+                ],
+                "size": null,
+                "status": "Done",
+                "title": "Write fixtures",
+                "url": null
+              },
+              {
+                "deadline": "2030-04-01",
+                "github_assignees": [],
+                "id": "PVTI_43",
+                "issue_number": 43,
+                "kind": "github",
+                "labels": [],
+                "linked_branches": [
+                  "agent/claude-43"
+                ],
+                "roster_assignees": [],
+                "size": null,
+                "status": "Done",
+                "title": "Issue forty-three",
+                "url": "https://example.invalid/issues/43"
+              }
+            ],
+            "name": "Done"
+          },
+          {
+            "cards": [
+              {
+                "deadline": "2030-03-01",
+                "github_assignees": [],
+                "id": "<uuid:2>",
+                "issue_number": null,
+                "kind": "internal",
+                "labels": [],
+                "linked_branches": [],
+                "roster_assignees": [
+                  "gemini",
+                  "grok"
+                ],
+                "size": null,
+                "status": "In progress",
+                "title": "Port the store",
+                "url": null
+              }
+            ],
+            "name": "In progress"
+          }
+        ],
+        "notice": "GitHub project unavailable (gh unavailable in the fixture). Showing cached board from <ts:1>.",
+        "owner": "example-org",
+        "project_number": 7
+      },
+      "step": 15
+    }
+  ],
+  "command": "hub_list_project_board"
+}

@@ -1,0 +1,233 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "from": null,
+        "id": "<uuid:1>",
+        "note": "start"
+      },
+      "output": {
+        "attempts": {
+          "0": 1
+        },
+        "created_at": "<ts:1>",
+        "id": "<uuid:1>",
+        "last_message_id": "<uuid:3>",
+        "max_parallel": 4,
+        "open_agents": [],
+        "output_watermark_id": "<uuid:3>",
+        "pending_agents": [],
+        "require_human_approval": false,
+        "status": "running",
+        "step_index": 0,
+        "steps": [
+          {
+            "agent": "claude",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Draft the plan",
+            "max_retries": 1,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "gemini",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Review the plan",
+            "max_retries": 1,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          }
+        ],
+        "title": "Golden linear task",
+        "updated_at": "<ts:3>",
+        "workspace_path": "<tmp>/ws"
+      },
+      "step": 10
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "from": "claude",
+        "id": "<uuid:1>",
+        "note": "plan drafted"
+      },
+      "output": {
+        "attempts": {
+          "0": 1,
+          "1": 1
+        },
+        "created_at": "<ts:1>",
+        "id": "<uuid:1>",
+        "last_message_id": "<uuid:4>",
+        "max_parallel": 4,
+        "open_agents": [],
+        "output_watermark_id": "<uuid:4>",
+        "pending_agents": [],
+        "require_human_approval": false,
+        "status": "running",
+        "step_index": 1,
+        "steps": [
+          {
+            "agent": "claude",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Draft the plan",
+            "max_retries": 1,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "gemini",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Review the plan",
+            "max_retries": 1,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          }
+        ],
+        "title": "Golden linear task",
+        "updated_at": "<ts:4>",
+        "workspace_path": "<tmp>/ws"
+      },
+      "step": 11
+    },
+    {
+      "error": "invalid argument: task is already failed",
+      "family": "workflow",
+      "input": {
+        "from": "grok",
+        "id": "<uuid:1>",
+        "note": "after failure"
+      },
+      "step": 15
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "from": "human",
+        "id": "<uuid:2>",
+        "note": "approved, start"
+      },
+      "output": {
+        "attempts": {
+          "0": 1
+        },
+        "created_at": "<ts:2>",
+        "id": "<uuid:2>",
+        "last_message_id": "<uuid:6>",
+        "max_parallel": 2,
+        "open_agents": [
+          "claude",
+          "grok"
+        ],
+        "output_watermark_id": "<uuid:7>",
+        "pending_agents": [],
+        "require_human_approval": false,
+        "status": "running",
+        "step_index": 0,
+        "steps": [
+          {
+            "agent": "claude",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Part A",
+            "max_retries": 0,
+            "parallel_group": "g1",
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "grok",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Part B",
+            "max_retries": 0,
+            "parallel_group": "g1",
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "gemini",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Merge A and B",
+            "max_retries": 0,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          }
+        ],
+        "title": "Golden parallel task",
+        "updated_at": "<ts:6>",
+        "workspace_path": null
+      },
+      "step": 17
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "from": null,
+        "id": "<uuid:8>",
+        "note": "start"
+      },
+      "output": {
+        "attempts": {
+          "0": 1
+        },
+        "created_at": "<ts:10>",
+        "id": "<uuid:8>",
+        "last_message_id": "<uuid:9>",
+        "max_parallel": 4,
+        "open_agents": [],
+        "output_watermark_id": "<uuid:9>",
+        "pending_agents": [],
+        "require_human_approval": true,
+        "status": "input_required",
+        "step_index": 0,
+        "steps": [
+          {
+            "agent": "claude",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Needs a human",
+            "max_retries": 0,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          }
+        ],
+        "title": "Gated task",
+        "updated_at": "<ts:11>",
+        "workspace_path": null
+      },
+      "step": 25
+    },
+    {
+      "error": "invalid argument: approval gates are still unresolved",
+      "family": "workflow",
+      "input": {
+        "from": "claude",
+        "id": "<uuid:8>",
+        "note": "done?"
+      },
+      "step": 26
+    }
+  ],
+  "command": "hub_advance_task"
+}

@@ -1,0 +1,89 @@
+{
+  "cases": [
+    {
+      "family": "oversight",
+      "input": {
+        "agent_id": "gemini",
+        "role": "lead"
+      },
+      "output": {
+        "animated_avatar": false,
+        "avatar_attachment_id": null,
+        "card_json": null,
+        "created_at": "<ts:2>",
+        "custom_display_name": false,
+        "display_name": "Gemini",
+        "effective_oversight_role": "lead",
+        "id": "gemini",
+        "oversight_role": "lead",
+        "role": null,
+        "team_member": false,
+        "vtuber_character": null
+      },
+      "step": 4
+    },
+    {
+      "family": "oversight",
+      "input": {
+        "agent_id": "grok",
+        "role": "trial"
+      },
+      "output": {
+        "animated_avatar": false,
+        "avatar_attachment_id": null,
+        "card_json": null,
+        "created_at": "<ts:3>",
+        "custom_display_name": false,
+        "display_name": "Grok",
+        "effective_oversight_role": "trial",
+        "id": "grok",
+        "oversight_role": "trial",
+        "role": null,
+        "team_member": false,
+        "vtuber_character": null
+      },
+      "step": 5
+    },
+    {
+      "family": "oversight",
+      "input": {
+        "agent_id": "claude",
+        "role": "implementer"
+      },
+      "output": {
+        "animated_avatar": false,
+        "avatar_attachment_id": null,
+        "card_json": null,
+        "created_at": "<ts:4>",
+        "custom_display_name": false,
+        "display_name": "Claude",
+        "effective_oversight_role": "implementer",
+        "id": "claude",
+        "oversight_role": "implementer",
+        "role": null,
+        "team_member": false,
+        "vtuber_character": null
+      },
+      "step": 6
+    },
+    {
+      "error": "invalid argument: oversight role must be implementer, reviewer, lead, observer, or trial (got wizard)",
+      "family": "oversight",
+      "input": {
+        "agent_id": "claude",
+        "role": "wizard"
+      },
+      "step": 7
+    },
+    {
+      "error": "invalid argument: a trial agent leaves trial only through oversight.trial_graduated",
+      "family": "oversight",
+      "input": {
+        "agent_id": "grok",
+        "role": "reviewer"
+      },
+      "step": 8
+    }
+  ],
+  "command": "hub_set_oversight_role"
+}

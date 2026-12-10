@@ -1,0 +1,45 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "args": {
+          "agent": "claude",
+          "completed": "recorder",
+          "delegate_to": "gemini",
+          "missing": "docs",
+          "objective": "Ship the fixtures",
+          "task": "<uuid:1>"
+        }
+      },
+      "output": {
+        "handoff_message_id": "<uuid:11>",
+        "status": {
+          "agent_id": "claude",
+          "limit_units": 10.0,
+          "paused": true,
+          "spent_units": 7.0,
+          "updated_at": "<ts:21>"
+        },
+        "summary_path": "<hub>/markdown/handoffs/<ts:21>-claude.md"
+      },
+      "step": 45
+    },
+    {
+      "error": "not found: no budget set for nobody",
+      "family": "workflow",
+      "input": {
+        "args": {
+          "agent": "nobody",
+          "completed": "y",
+          "delegate_to": null,
+          "missing": "z",
+          "objective": "x",
+          "task": null
+        }
+      },
+      "step": 46
+    }
+  ],
+  "command": "hub_pause_for_budget"
+}

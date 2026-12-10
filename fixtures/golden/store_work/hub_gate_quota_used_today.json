@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "family": "roles",
+      "input": {
+        "agent_id": "grok"
+      },
+      "output": 0,
+      "step": 25
+    },
+    {
+      "family": "roles",
+      "input": {
+        "agent_id": "grok"
+      },
+      "output": 0,
+      "step": 32
+    }
+  ],
+  "command": "hub_gate_quota_used_today"
+}

@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "policy": {
+          "allow_auto_wake": true,
+          "default_requires_human_gate": false
+        }
+      },
+      "output": {
+        "allow_auto_wake": true,
+        "default_requires_human_gate": false
+      },
+      "step": 0
+    },
+    {
+      "family": "policy",
+      "input": {
+        "policy": {
+          "allow_auto_wake": true,
+          "default_requires_human_gate": false
+        }
+      },
+      "output": {
+        "allow_auto_wake": true,
+        "default_requires_human_gate": false
+      },
+      "step": 1
+    }
+  ],
+  "command": "hub_set_wake_policy"
+}

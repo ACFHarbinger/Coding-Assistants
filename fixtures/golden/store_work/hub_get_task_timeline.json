@@ -1,0 +1,316 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "task_id": "<uuid:1>"
+      },
+      "output": {
+        "duration_seconds": 0,
+        "events": [
+          {
+            "actor": "claude",
+            "detail": "<tmp>/ws",
+            "event_type": "task_created",
+            "id": "evt-create-<uuid:1>",
+            "metadata": {
+              "max_parallel": 4,
+              "require_human_approval": false
+            },
+            "status": "completed",
+            "step_index": 0,
+            "summary": "Task created: Golden linear task",
+            "target": null,
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:1>"
+          },
+          {
+            "actor": "claude",
+            "detail": "Instruction: Draft the plan",
+            "event_type": "workflow_step",
+            "id": "evt-step-<uuid:1>-0",
+            "metadata": {
+              "branch": null,
+              "handoff_metadata": null,
+              "max_retries": 1,
+              "role": null
+            },
+            "status": "completed",
+            "step_index": 0,
+            "summary": "Step 1: claude",
+            "target": null,
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:1>"
+          },
+          {
+            "actor": "human",
+            "detail": "Draft the plan\n\n---\nPrior note: start",
+            "event_type": "handoff",
+            "id": "evt-msg-<uuid:3>",
+            "metadata": {
+              "kind": "handoff",
+              "status": "pending",
+              "subject": "[1/2/a1/claude] Golden linear task"
+            },
+            "status": "completed",
+            "step_index": null,
+            "summary": "Handoff: human -> claude",
+            "target": "claude",
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:28>"
+          },
+          {
+            "actor": "hub",
+            "detail": "Reason: task <uuid:1> 1/2/a1/claude",
+            "event_type": "wake",
+            "id": "evt-wake-<uuid:13>",
+            "metadata": {
+              "reason": "task <uuid:1> 1/2/a1/claude",
+              "requires_human_gate": false,
+              "status": "pending"
+            },
+            "status": "paused",
+            "step_index": null,
+            "summary": "Wake requested for claude",
+            "target": "claude",
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:29>"
+          },
+          {
+            "actor": "claude",
+            "detail": "Review the plan\n\n---\nPrior note: plan drafted",
+            "event_type": "handoff",
+            "id": "evt-msg-<uuid:4>",
+            "metadata": {
+              "kind": "handoff",
+              "status": "pending",
+              "subject": "[2/2/a1/gemini] Golden linear task"
+            },
+            "status": "completed",
+            "step_index": null,
+            "summary": "Handoff: claude -> gemini",
+            "target": "gemini",
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:30>"
+          },
+          {
+            "actor": "hub",
+            "detail": "Reason: task <uuid:1> 2/2/a1/gemini",
+            "event_type": "wake",
+            "id": "evt-wake-<uuid:14>",
+            "metadata": {
+              "reason": "task <uuid:1> 2/2/a1/gemini",
+              "requires_human_gate": false,
+              "status": "pending"
+            },
+            "status": "paused",
+            "step_index": null,
+            "summary": "Wake requested for gemini",
+            "target": "gemini",
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:31>"
+          },
+          {
+            "actor": "gemini",
+            "detail": "Review the plan\n\n---\nPrior note: review again",
+            "event_type": "handoff",
+            "id": "evt-msg-<uuid:5>",
+            "metadata": {
+              "kind": "handoff",
+              "status": "pending",
+              "subject": "[2/2/a2/gemini] Golden linear task"
+            },
+            "status": "completed",
+            "step_index": null,
+            "summary": "Handoff: gemini -> gemini",
+            "target": "gemini",
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:32>"
+          },
+          {
+            "actor": "hub",
+            "detail": "Reason: task <uuid:1> 2/2/a2/gemini",
+            "event_type": "wake",
+            "id": "evt-wake-<uuid:15>",
+            "metadata": {
+              "reason": "task <uuid:1> 2/2/a2/gemini",
+              "requires_human_gate": false,
+              "status": "pending"
+            },
+            "status": "paused",
+            "step_index": null,
+            "summary": "Wake requested for gemini",
+            "target": "gemini",
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:33>"
+          },
+          {
+            "actor": "gemini",
+            "detail": "Instruction: Review the plan",
+            "event_type": "workflow_step",
+            "id": "evt-step-<uuid:1>-1",
+            "metadata": {
+              "branch": null,
+              "handoff_metadata": null,
+              "max_retries": 1,
+              "role": null
+            },
+            "status": "failed",
+            "step_index": 1,
+            "summary": "Step 2: gemini",
+            "target": null,
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:27>"
+          },
+          {
+            "actor": "grok",
+            "detail": "Operation: budget.reserved | Path: <hub>",
+            "event_type": "transition",
+            "id": "evt-audit-<uuid:16>",
+            "metadata": {
+              "event_hash": "<sha256>",
+              "operation": "budget.reserved",
+              "status": "pending"
+            },
+            "status": "completed",
+            "step_index": null,
+            "summary": "Transition: budget.reserved",
+            "target": null,
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:25>"
+          },
+          {
+            "actor": "grok",
+            "detail": "# Budget-exhaustion handoff: grok\n\nGenerated: <ts:19>\n\n- agent: `grok`\n- task: `<uuid:1>`\n- spent: 1 / 2 units\n\n## Objective\n\nAnswer the review\n\n## Completed\n\nfirst half\n\n## Missing / next steps\n\nsecond half\n\n## Delegated to\n\n`gemini`\n",
+            "event_type": "handoff",
+            "id": "evt-msg-<uuid:10>",
+            "metadata": {
+              "kind": "handoff",
+              "status": "pending",
+              "subject": "budget exhausted: handoff"
+            },
+            "status": "completed",
+            "step_index": null,
+            "summary": "Handoff: grok -> gemini",
+            "target": "gemini",
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:34>"
+          },
+          {
+            "actor": "grok",
+            "detail": "Operation: budget.stopped | Path: <hub>",
+            "event_type": "transition",
+            "id": "evt-audit-<uuid:17>",
+            "metadata": {
+              "event_hash": "<sha256>",
+              "operation": "budget.stopped",
+              "status": "pending"
+            },
+            "status": "completed",
+            "step_index": null,
+            "summary": "Transition: budget.stopped",
+            "target": null,
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:26>"
+          },
+          {
+            "actor": "claude",
+            "detail": "# Budget-exhaustion handoff: claude\n\nGenerated: <ts:21>\n\n- agent: `claude`\n- task: `<uuid:1>`\n- spent: 7 / 10 units\n\n## Objective\n\nShip the fixtures\n\n## Completed\n\nrecorder\n\n## Missing / next steps\n\ndocs\n\n## Delegated to\n\n`gemini`\n",
+            "event_type": "handoff",
+            "id": "evt-msg-<uuid:11>",
+            "metadata": {
+              "kind": "handoff",
+              "status": "pending",
+              "subject": "budget exhausted: handoff"
+            },
+            "status": "completed",
+            "step_index": null,
+            "summary": "Handoff: claude -> gemini",
+            "target": "gemini",
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:35>"
+          },
+          {
+            "actor": "claude",
+            "detail": "# Shutdown handoff: claude\n\nGenerated: <ts:22>\n\n- task: `<uuid:1>`\n- delegated to: `human`\n- reason: owner cancelled the provider call\n\n## Objective\n\nShip the fixtures\n",
+            "event_type": "handoff",
+            "id": "evt-msg-<uuid:12>",
+            "metadata": {
+              "kind": "handoff",
+              "status": "pending",
+              "subject": "shutdown: handoff required"
+            },
+            "status": "completed",
+            "step_index": null,
+            "summary": "Handoff: claude -> human",
+            "target": "human",
+            "task_id": "<uuid:1>",
+            "timestamp": "<ts:36>"
+          }
+        ],
+        "failure_reason": "Task terminated in failed status",
+        "involved_agents": [
+          "claude",
+          "gemini",
+          "grok",
+          "human"
+        ],
+        "is_paused": false,
+        "status": "failed",
+        "task": {
+          "attempts": {
+            "0": 1,
+            "1": 2
+          },
+          "created_at": "<ts:1>",
+          "id": "<uuid:1>",
+          "last_message_id": "<uuid:5>",
+          "max_parallel": 4,
+          "open_agents": [],
+          "output_watermark_id": "<uuid:5>",
+          "pending_agents": [],
+          "require_human_approval": false,
+          "status": "failed",
+          "step_index": 1,
+          "steps": [
+            {
+              "agent": "claude",
+              "context_filter": null,
+              "handoff_metadata": null,
+              "instruction": "Draft the plan",
+              "max_retries": 1,
+              "parallel_group": null,
+              "peer": null,
+              "role": null,
+              "sub_task_id": null
+            },
+            {
+              "agent": "gemini",
+              "context_filter": null,
+              "handoff_metadata": null,
+              "instruction": "Review the plan",
+              "max_retries": 1,
+              "parallel_group": null,
+              "peer": null,
+              "role": null,
+              "sub_task_id": null
+            }
+          ],
+          "title": "Golden linear task",
+          "updated_at": "<ts:27>",
+          "workspace_path": "<tmp>/ws"
+        }
+      },
+      "step": 56
+    },
+    {
+      "error": "not found: task not found: missing-task",
+      "family": "workflow",
+      "input": {
+        "task_id": "missing-task"
+      },
+      "step": 57
+    }
+  ],
+  "command": "hub_get_task_timeline"
+}

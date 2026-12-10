@@ -1,0 +1,181 @@
+{
+  "cases": [
+    {
+      "family": "schedule",
+      "input": {
+        "args": {
+          "deadline": "2030-01-02T00:00:00Z",
+          "fire_at": "2030-01-01T00:00:00Z",
+          "instruction": "Review open pull requests",
+          "max_attempts": 2,
+          "name": "Nightly review",
+          "target": {
+            "agent_id": "claude",
+            "kind": "agent"
+          },
+          "workspace": "<tmp>/ws"
+        },
+        "caller_agent_id": null
+      },
+      "output": {
+        "attempts": 0,
+        "budget": {
+          "credit_allowance": null,
+          "credit_spent": 0.0,
+          "stop_on_quota_exhausted": false
+        },
+        "created_at": "<ts:1>",
+        "created_by": "human",
+        "deadline": "<ts:2>",
+        "fire_at": "<ts:3>",
+        "gate_combinator": "all",
+        "gate_criteria": [],
+        "id": "<uuid:1>",
+        "instruction": "Review open pull requests",
+        "last_fired_at": null,
+        "max_attempts": 2,
+        "name": "Nightly review",
+        "next_fire_at": "<ts:3>",
+        "repeat_interval_secs": null,
+        "response_timeout_secs": 3600,
+        "status": "scheduled",
+        "target": {
+          "agent_id": "claude",
+          "kind": "agent"
+        },
+        "token_baseline": {},
+        "updated_at": "<ts:1>",
+        "workspace": "<tmp>/ws"
+      },
+      "step": 4
+    },
+    {
+      "family": "schedule",
+      "input": {
+        "args": {
+          "budget": {
+            "credit_allowance": 5.0
+          },
+          "context_filter": "cap:10",
+          "fire_at": "2031-06-01T09:00:00+02:00",
+          "gate_combinator": "any",
+          "gate_criteria": [
+            {
+              "kind": "min_tokens_written",
+              "min_tokens": 100
+            }
+          ],
+          "handoff_metadata": {
+            "priority": "low",
+            "reason": "weekly"
+          },
+          "instruction": "Post the weekly digest",
+          "max_attempts": 3,
+          "name": "Team digest",
+          "repeat_interval_secs": 604800,
+          "response_timeout_secs": 600,
+          "target": {
+            "kind": "team"
+          },
+          "workspace": "<tmp>/ws"
+        },
+        "caller_agent_id": "gemini"
+      },
+      "output": {
+        "attempts": 0,
+        "budget": {
+          "credit_allowance": 5.0,
+          "credit_spent": 0.0,
+          "stop_on_quota_exhausted": false
+        },
+        "context_filter": "cap:10",
+        "created_at": "<ts:4>",
+        "created_by": "gemini",
+        "deadline": null,
+        "fire_at": "<ts:5>",
+        "gate_combinator": "any",
+        "gate_criteria": [
+          {
+            "kind": "min_tokens_written",
+            "min_tokens": 100
+          }
+        ],
+        "handoff_metadata": {
+          "priority": "low",
+          "reason": "weekly"
+        },
+        "id": "<uuid:2>",
+        "instruction": "Post the weekly digest",
+        "last_fired_at": null,
+        "max_attempts": 3,
+        "name": "Team digest",
+        "next_fire_at": "<ts:5>",
+        "repeat_interval_secs": 604800,
+        "response_timeout_secs": 600,
+        "status": "scheduled",
+        "target": {
+          "kind": "team"
+        },
+        "token_baseline": {},
+        "updated_at": "<ts:4>",
+        "workspace": "<tmp>/ws"
+      },
+      "step": 5
+    },
+    {
+      "error": "invalid argument: schedule name must not be empty",
+      "family": "schedule",
+      "input": {
+        "args": {
+          "fire_at": "2030-01-01T00:00:00Z",
+          "instruction": "x",
+          "max_attempts": 1,
+          "name": "",
+          "target": {
+            "kind": "team"
+          },
+          "workspace": "<tmp>/ws"
+        },
+        "caller_agent_id": null
+      },
+      "step": 6
+    },
+    {
+      "error": "invalid argument: fire_at must be an RFC3339 timestamp",
+      "family": "schedule",
+      "input": {
+        "args": {
+          "fire_at": "tomorrow",
+          "instruction": "x",
+          "max_attempts": 1,
+          "name": "Bad time",
+          "target": {
+            "kind": "team"
+          },
+          "workspace": "<tmp>/ws"
+        },
+        "caller_agent_id": null
+      },
+      "step": 7
+    },
+    {
+      "error": "invalid argument: max_attempts must be at least 1 — it is a mandatory stop condition, not an optional one (see roadmaps/schedule.md)",
+      "family": "schedule",
+      "input": {
+        "args": {
+          "fire_at": "2030-01-01T00:00:00Z",
+          "instruction": "x",
+          "max_attempts": 0,
+          "name": "No attempts",
+          "target": {
+            "kind": "team"
+          },
+          "workspace": "<tmp>/ws"
+        },
+        "caller_agent_id": null
+      },
+      "step": 8
+    }
+  ],
+  "command": "hub_schedule_create"
+}

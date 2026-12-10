@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "family": "board",
+      "input": {
+        "assignees": [
+          "claude"
+        ],
+        "deadline": "2030-02-01",
+        "status": null,
+        "title": "Write fixtures"
+      },
+      "output": {
+        "deadline": "2030-02-01",
+        "github_assignees": [],
+        "id": "<uuid:1>",
+        "issue_number": null,
+        "kind": "internal",
+        "labels": [],
+        "linked_branches": [],
+        "roster_assignees": [
+          "claude"
+        ],
+        "size": null,
+        "status": "Backlog",
+        "title": "Write fixtures",
+        "url": null
+      },
+      "step": 1
+    },
+    {
+      "family": "board",
+      "input": {
+        "assignees": null,
+        "deadline": null,
+        "status": "In progress",
+        "title": "Port the store"
+      },
+      "output": {
+        "deadline": null,
+        "github_assignees": [],
+        "id": "<uuid:2>",
+        "issue_number": null,
+        "kind": "internal",
+        "labels": [],
+        "linked_branches": [],
+        "roster_assignees": [],
+        "size": null,
+        "status": "In progress",
+        "title": "Port the store",
+        "url": null
+      },
+      "step": 2
+    },
+    {
+      "error": "invalid argument: title is required",
+      "family": "board",
+      "input": {
+        "assignees": null,
+        "deadline": null,
+        "status": null,
+        "title": "  "
+      },
+      "step": 3
+    }
+  ],
+  "command": "hub_create_internal_board_card"
+}

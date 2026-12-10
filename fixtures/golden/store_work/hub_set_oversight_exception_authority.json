@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "family": "oversight",
+      "input": {
+        "delegated_lead": true
+      },
+      "output": null,
+      "step": 10
+    },
+    {
+      "family": "oversight",
+      "input": {
+        "delegated_lead": false
+      },
+      "output": null,
+      "step": 24
+    },
+    {
+      "family": "oversight",
+      "input": {
+        "delegated_lead": false
+      },
+      "output": null,
+      "step": 25
+    }
+  ],
+  "command": "hub_set_oversight_exception_authority"
+}

@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "agent": "claude"
+      },
+      "output": {
+        "agent_id": "claude",
+        "limit_units": 10.0,
+        "paused": false,
+        "spent_units": 7.0,
+        "updated_at": "<ts:16>"
+      },
+      "step": 35
+    },
+    {
+      "error": "not found: nobody",
+      "family": "workflow",
+      "input": {
+        "agent": "nobody"
+      },
+      "step": 36
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "agent": "grok"
+      },
+      "output": {
+        "agent_id": "grok",
+        "limit_units": 2.0,
+        "paused": false,
+        "spent_units": 1.0,
+        "updated_at": "<ts:20>"
+      },
+      "step": 44
+    }
+  ],
+  "command": "hub_resume_agent"
+}

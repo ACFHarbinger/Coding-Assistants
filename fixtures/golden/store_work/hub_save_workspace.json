@@ -1,0 +1,99 @@
+{
+  "cases": [
+    {
+      "family": "agents",
+      "input": {
+        "id": null,
+        "link_session_id": null,
+        "name": "Alpha",
+        "path": "<tmp>/ws-alpha/"
+      },
+      "output": {
+        "created_at": "<ts:17>",
+        "id": "<uuid:2>",
+        "linked_session_id": null,
+        "linked_session_name": null,
+        "name": "Alpha",
+        "path": "<tmp>/ws-alpha"
+      },
+      "step": 18
+    },
+    {
+      "family": "agents",
+      "input": {
+        "id": null,
+        "link_session_id": null,
+        "name": "beta",
+        "path": "<tmp>/ws-beta"
+      },
+      "output": {
+        "created_at": "<ts:18>",
+        "id": "<uuid:3>",
+        "linked_session_id": null,
+        "linked_session_name": null,
+        "name": "beta",
+        "path": "<tmp>/ws-beta"
+      },
+      "step": 19
+    },
+    {
+      "family": "agents",
+      "input": {
+        "id": null,
+        "link_session_id": null,
+        "name": "Alpha Renamed",
+        "path": "<tmp>/ws-alpha"
+      },
+      "output": {
+        "created_at": "<ts:17>",
+        "id": "<uuid:2>",
+        "linked_session_id": null,
+        "linked_session_name": null,
+        "name": "Alpha Renamed",
+        "path": "<tmp>/ws-alpha"
+      },
+      "step": 20
+    },
+    {
+      "family": "agents",
+      "input": {
+        "id": "<uuid:3>",
+        "link_session_id": null,
+        "name": "Beta",
+        "path": "<tmp>/ws-beta-moved"
+      },
+      "output": {
+        "created_at": "<ts:18>",
+        "id": "<uuid:3>",
+        "linked_session_id": null,
+        "linked_session_name": null,
+        "name": "Beta",
+        "path": "<tmp>/ws-beta-moved"
+      },
+      "step": 21
+    },
+    {
+      "error": "invalid argument: workspace path must be an absolute path",
+      "family": "agents",
+      "input": {
+        "id": null,
+        "link_session_id": null,
+        "name": "Relative",
+        "path": "relative/path"
+      },
+      "step": 22
+    },
+    {
+      "error": "invalid argument: workspace name must be between 1 and 120 characters",
+      "family": "agents",
+      "input": {
+        "id": null,
+        "link_session_id": null,
+        "name": "",
+        "path": "<tmp>/ws-empty"
+      },
+      "step": 23
+    }
+  ],
+  "command": "hub_save_workspace"
+}

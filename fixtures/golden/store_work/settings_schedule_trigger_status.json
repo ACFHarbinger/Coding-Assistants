@@ -1,0 +1,77 @@
+{
+  "cases": [
+    {
+      "family": "schedule",
+      "input": {
+        "systemd_available": false,
+        "unit_dir": "<tmp>/systemd-user"
+      },
+      "output": {
+        "active": false,
+        "available": false,
+        "detail": "systemd user manager is unavailable (systemctl --user failed: Failed to connect to bus: No such file or directory). Start a user session or enable lingering for this account (`loginctl enable-linger`).",
+        "enabled": false,
+        "exec_start": null,
+        "installed": false,
+        "service_path": "<tmp>/systemd-user/ca-schedule.service",
+        "timer_path": "<tmp>/systemd-user/ca-schedule.timer"
+      },
+      "step": 19
+    },
+    {
+      "family": "schedule",
+      "input": {
+        "systemd_available": true,
+        "unit_dir": "<tmp>/systemd-user"
+      },
+      "output": {
+        "active": false,
+        "available": true,
+        "detail": null,
+        "enabled": false,
+        "exec_start": null,
+        "installed": false,
+        "service_path": "<tmp>/systemd-user/ca-schedule.service",
+        "timer_path": "<tmp>/systemd-user/ca-schedule.timer"
+      },
+      "step": 20
+    },
+    {
+      "family": "schedule",
+      "input": {
+        "systemd_available": true,
+        "unit_dir": "<tmp>/systemd-user"
+      },
+      "output": {
+        "active": true,
+        "available": true,
+        "detail": null,
+        "enabled": true,
+        "exec_start": "/opt/ca/bin/ca schedule tick",
+        "installed": true,
+        "service_path": "<tmp>/systemd-user/ca-schedule.service",
+        "timer_path": "<tmp>/systemd-user/ca-schedule.timer"
+      },
+      "step": 23
+    },
+    {
+      "family": "schedule",
+      "input": {
+        "systemd_available": false,
+        "unit_dir": "<tmp>/systemd-user"
+      },
+      "output": {
+        "active": false,
+        "available": false,
+        "detail": "systemd user manager is unavailable (systemctl --user failed: Failed to connect to bus: No such file or directory). Start a user session or enable lingering for this account (`loginctl enable-linger`).",
+        "enabled": false,
+        "exec_start": "/opt/ca/bin/ca schedule tick",
+        "installed": true,
+        "service_path": "<tmp>/systemd-user/ca-schedule.service",
+        "timer_path": "<tmp>/systemd-user/ca-schedule.timer"
+      },
+      "step": 24
+    }
+  ],
+  "command": "settings_schedule_trigger_status"
+}

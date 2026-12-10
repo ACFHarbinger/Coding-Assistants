@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "error": "not found: audit event missing-audit",
+      "family": "policy",
+      "input": {
+        "audit_id": "missing-audit"
+      },
+      "step": 22
+    },
+    {
+      "error": "audit event is not a pending os_tool proposal",
+      "family": "policy",
+      "input": {
+        "audit_id": "<uuid:1>"
+      },
+      "step": 23
+    },
+    {
+      "error": "os_tool proposal is already quarantined",
+      "family": "policy",
+      "input": {
+        "audit_id": "<uuid:2>"
+      },
+      "step": 25
+    }
+  ],
+  "command": "hub_approve_os_tool"
+}

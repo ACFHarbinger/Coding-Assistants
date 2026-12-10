@@ -1,0 +1,72 @@
+{
+  "cases": [
+    {
+      "family": "board",
+      "input": {
+        "branch": "agent/claude-42",
+        "issue_number": 42,
+        "workspace": "<tmp>/repo"
+      },
+      "output": {
+        "agent/claude-42": 42
+      },
+      "step": 16
+    },
+    {
+      "family": "board",
+      "input": {
+        "branch": " feature/login ",
+        "issue_number": 7,
+        "workspace": "<tmp>/repo"
+      },
+      "output": {
+        "agent/claude-42": 42,
+        "feature/login": 7
+      },
+      "step": 17
+    },
+    {
+      "family": "board",
+      "input": {
+        "branch": "agent/claude-42",
+        "issue_number": null,
+        "workspace": "<tmp>/repo"
+      },
+      "output": {
+        "feature/login": 7
+      },
+      "step": 18
+    },
+    {
+      "error": "invalid argument: issue number must be positive",
+      "family": "board",
+      "input": {
+        "branch": "x",
+        "issue_number": 0,
+        "workspace": "<tmp>/repo"
+      },
+      "step": 19
+    },
+    {
+      "error": "invalid argument: branch name is required",
+      "family": "board",
+      "input": {
+        "branch": " ",
+        "issue_number": 3,
+        "workspace": "<tmp>/repo"
+      },
+      "step": 20
+    },
+    {
+      "error": "workspace must be an absolute path",
+      "family": "board",
+      "input": {
+        "branch": "x",
+        "issue_number": 3,
+        "workspace": "repo"
+      },
+      "step": 21
+    }
+  ],
+  "command": "hub_set_branch_issue"
+}
