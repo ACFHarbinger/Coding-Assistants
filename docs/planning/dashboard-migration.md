@@ -25,7 +25,7 @@ Base: CA `main` `6009fb9d`, RP `main` `664a31a0`. Branch `agent/claude-ca-dashbo
 | --- | --- | --- | --- |
 | Q1 | Where the new code lands | "I agree" | CA gets its own `control/` (`control/src/agents/`) and `dashboard/` (`dashboard/src/screens/agents/`), using RP's names. The shell is copied from RP at a pinned commit, with a drift check. CA control listens on port 8878 until the merge. |
 | Q2 | VTuber, Telegram/Discord remote, GitHub board, browser pane, Orion 3D | "Lets port them" | All are ported: lanes P15 and S5. |
-| Q3 | New dependencies | "Install all" | The Python packages are installed (§4). The two apt packages need `sudo`, so Cross runs that command. |
+| Q3 | New dependencies | "Install all" | All are installed (§4): the Python packages and `sqlite-vec` by `uv sync`, and the two apt packages by Cross. |
 | Q4 | `crates/tui` | "We can keep it" | It stays in Rust but stops linking `hub`; it becomes an HTTP client of CA control (lane T1). |
 | Q5 | CA-only MCP servers | "Port them to Rogue Play's layout" | ableton, aseprite, clipstudio, unity and unreal become `mcp/<name>/src/server.py` (lane X1). |
 | Q6 | Scope of D5 | "the loopback rule is over-rule" | See D5. |
@@ -64,7 +64,9 @@ The Python packages are in the worktree's uv environment (`pyproject.toml`, grou
 | Terminal emulation (D4) | `libvterm-dev`, `libvterm0`; `libqtermwidget6-2-dev`, `libqtermwidget6-2` (apt) | 0.3.3-3build1; 2.3.0-0ubuntu1 (`dpkg-query -W`) | libvterm: MIT (`src/unicode.c` under a permissive notice). qtermwidget: GPL-2+ for `Files: *`, with LGPL-2+ and LGPL-2.1+ files in `lib/` (`qtermwidget.cpp`, `kpty*`, `kprocess*`, `TerminalCharacterDecoder*`), BSD-3-Clause CMake files and public-domain `konsole_wcwidth`. Read from `/usr/share/doc/<pkg>/copyright`; the `-dev` and runtime files are identical |
 | Full-text search for T1 | SQLite FTS5 | stdlib `sqlite3`, SQLite 3.46.1 | public domain |
 
-**Smoke test:** the cached MiniLM ONNX model (`~/.coding-assistants/models/fastembed/`) loads with onnxruntime on CPU and returns a 384-dimension unit vector. Whether it matches the vectors Rust stored is not checked yet (P1, P5).
+**Smoke test:** the cached MiniLM ONNX model (`~/.coding-assistants/models/fastembed/`) loads with onnxruntime on CPU. Lane P1 found it reproduces the stored Rust vectors (§10).
+
+`cryptography` 51.0.1 (Apache-2.0 or BSD-3-Clause) is already in the environment as a dependency of `keyring`. The sync port (P12) needs it for ChaCha20-Poly1305 and should list it directly.
 
 ## 5. Mapping
 
@@ -232,6 +234,29 @@ Each lane is one branch. The Python, C++ and Rust test suites all stay green thr
 - That `memory_links.relation` is free text.
 
 **Not checked:**
-- The apt packages' licences (not installed yet).
-- Whether `onnxruntime` reproduces the Rust vectors.
-- Anything built or run for the port.
+- Anything built or run for the port itself (lanes P2 onward).
+
+## 10. Lane P1 results (2026-12-10)
+
+Golden fixtures for every §7 invariant are in `fixtures/golden/<area>/`, about 4.9 MB in total. Eleven units each recorded one area; an independent agent then verified each unit. All eleven passed; `cli` passed after one fix round. These findings change later lanes:
+
+- **Vectors (P5).** Python reproduces the Rust vectors: the minimum cosine is 0.99999993 over 24 texts. To get that, Python must:
+  - truncate at 256 tokens (`tokenizer.json`'s own setting); 128 or 512 drops the cosine to about 0.92–0.95;
+  - mean-pool with the attention mask, with all `token_type_ids` zero and no query or passage prefix;
+  - embed one text per call.
+  A re-embed lane is not needed. Tie order in hybrid search is unspecified; the port must pick a fixed tie-break.
+- **`hub.db` (P4).** All 36 tables exist; `memory_vectors` is the only virtual table (vec0). Stdlib `sqlite3` reads every table except `memory_vectors`. With `sqlite-vec` 0.1.9 loaded, Python reads, queries (KNN), writes and deletes the 0.1.8-alpha.1 table, and `integrity_check` stays ok. vec0 preallocates a 1.5 MiB chunk, so the seeded DB is stored in three parts with a manifest. Not covered yet: Rust opening a Python-written DB, and Python reading a WAL-mode DB.
+- **Audit chain (P6).** One chain, `audit_events`. Each `event_hash` is the SHA-256 of compact JSON with sorted keys over 8 fields; the genesis `previous_hash` is null. Python must use `json.dumps(..., sort_keys=True, separators=(",", ":"), ensure_ascii=False)`; the default `ensure_ascii=True` breaks on non-ASCII paths. `fixtures/golden/audit/algorithm.md` has the details.
+- **Sync (P12).** Blobs are ChaCha20-Poly1305: the nonce is bytes 6–18, and the AAD is bytes 0–6. A Python decrypt of a Rust blob worked. `fixtures/golden/sync/format.md` has the details. Not recorded: cloud backend request shapes.
+- **Settings (P10).** `toml_edit` keeps comments only at top level and in `[storage]` and `[orchestration]`. `[harness.*]`, `[[profile]]` and `[[workspace]]` are rebuilt on every save. So Python compares parsed values, not bytes.
+- **Wire (P14).** The real TCP handlers need a Wry `AppHandle`, so the session was recorded through a line-for-line copy of the dispatch code. TCP `CancelTask` and `SubmitInput` only emit events that nothing listens to; that is a bug today.
+- **Uncalled commands (P0, `dashboard-migration-uncalled-commands.md`).** Of the 59:
+  - 1 has a production caller: `run_agent_task`, from TCP `StartTask`;
+  - 11 are called only from tests;
+  - 47 have no caller.
+- **Terminal widget (S4).** qtermwidget is mainly GPL-2+, and libvterm is MIT. Under GPL-2+, a shipped dashboard linking qtermwidget could not go on RP's commercial track. Recommendation: libvterm.
+- **Gaps left open:**
+  - **Terminal grid layouts** (6 commands): their logic lives only in src-tauri, so they need a src-tauri recorder.
+  - **Private bridge stream parsers** (cursor, gemini, grok, hermes, kimi): hub does not export the `bridge` module.
+  - **Audit payloads:** some writers' payload shapes were not recorded.
+  - **Interactive and networked `ca` commands:** `tui`, `telegram run` and `discord run`.
