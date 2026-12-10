@@ -2,7 +2,7 @@
 
 This is a plan only; no code has been written. It moves Coding-Assistants (CA) off Tauri 2, React 19 and Rust, and onto the architecture of Project Rogue Play's (RP) control dashboard: a native C++17 / Qt 6 Widgets shell over a Python loopback service. The goal is that the two apps can later become one, sharing agent memory, the agent bus, settings and the harnesses.
 
-Version 2 follows Cross's answers of 2026-12-10 (§1). The Rust logic is ported to Python and C++, checked against golden fixtures recorded from the Rust code while it still runs, and the Rust is deleted last. The work is split into lanes of one branch each; §2 lists what is still open.
+Version 3 follows Cross's answers of 2026-12-10 to D1–D8 and Q1–Q6 (§1, §2). The Rust logic is ported to Python and C++, checked against golden fixtures recorded from the Rust code while it still runs, and the Rust is deleted last. The work is split into lanes of one branch each. No questions are open; the first code lanes wait for Cross's go.
 
 Base: CA `main` `6009fb9d`, RP `main` `664a31a0`. Branch `agent/claude-ca-dashboard-migration`. CA keeps its planning docs in `docs/moon/planning/`; this file can move there.
 
@@ -13,22 +13,22 @@ Base: CA `main` `6009fb9d`, RP `main` `664a31a0`. Branch `agent/claude-ca-dashbo
 | D1 | Language boundary | "Move the logic to C++ and Python" | All Rust is ported (§3). The Rust-daemon design of v1 is dropped. |
 | D2 | Event transport | "Ok" | A cursor long-poll, `GET /ca/events?after=<seq>`, until the D3 spike reports. |
 | D3 | API style | "We can explore GraphQL" | A spike lane (G1). Plain JSON routes stay the default until it reports. |
-| D4 | Terminal widget | "We can add a new dependency" | A terminal widget for the C++ terminal screen; the candidates are in Q3. |
-| D5 | Loopback-only rule | "Lets break the loopback-only rule" | Read narrowly: port 5555 (Android) may bind `0.0.0.0`. Control stays loopback. Lane R1 records the rule change in RP's docs (Q6 confirms the scope). |
+| D4 | Terminal widget | "We can add a new dependency" | A terminal widget for the C++ terminal screen: libvterm or qtermwidget, both in apt (§4). Lane S4 picks one. |
+| D5 | Loopback-only rule | "Lets break the loopback-only rule"; Q6: "the loopback rule is over-rule" | The rule is gone for every listener. Port 5555 binds `0.0.0.0` as today. Control and A2A get a host setting that defaults to loopback, so nothing opens to the LAN without being asked. A non-loopback control sends bearer tokens over plain HTTP; TLS is a later option. Lane R1 removes the rule from RP's docs and lifts the dashboard Server screen's loopback-only host check. |
 | D6 | Data root | "Ok" | `$ROGUE_PLAY_DATA/ca/`; `CA_HOME` stays an override; existing data is copied, never moved. |
 | D7 | Licence | "The code is literally all mine" | Both repos stay AGPL-3.0, and moved code can join RP's commercial track. The third-party report (lane P0) still runs. |
 | D8 | RP memory design | `~/RoguePlay-Data/agent-scratch/research-memory/design.md` | A v0 scratch sketch. It names CA's memory module as its T2 tier, so memory is ported early (P5). §6 has the details. |
 
-## 2. Still open
+## 2. Decided in round two
 
-| # | Question | Recommendation |
-| --- | --- | --- |
-| Q1 | Where the new code lands: CA's own `control/` + `dashboard/` (merge later), or straight into RP | CA's own repo first. Use RP's directory names (`control/src/agents/`, `dashboard/src/screens/agents/`) so the merge is a directory move. The shell (Screen interface, ApiClient, nav, accounts) is copied from RP at a pinned commit, with a drift check. CA's control uses `127.0.0.1:8878` until the merge. |
-| Q2 | Port, defer or drop: VTuber bridge, Telegram/Discord remote (`hub/src/remote`, 1,916 lines), GitHub board (826), browser pane, Orion 3D views | Port the board. Defer the rest until after parity. |
-| Q3 | New dependencies (one batch) | See §4. |
-| Q4 | `crates/tui` (9,083 lines, links `hub` directly) | Retire it once the dashboard is at parity. Porting it to an HTTP client is the alternative. |
-| Q5 | `crates/mcp/*` servers that RP lacks: ableton, aseprite, clipstudio, unity, unreal | Port them to Python in RP's `mcp/<name>/src/server.py` layout. The blender, krita, opentoonz and godot servers already exist in RP. |
-| Q6 | Does D5 cover only port 5555? | Yes: 5555 only. A2A keeps its loopback default. |
+| # | Question | Cross's answer | What it means here |
+| --- | --- | --- | --- |
+| Q1 | Where the new code lands | "I agree" | CA gets its own `control/` (`control/src/agents/`) and `dashboard/` (`dashboard/src/screens/agents/`), using RP's names. The shell is copied from RP at a pinned commit, with a drift check. CA control listens on port 8878 until the merge. |
+| Q2 | VTuber, Telegram/Discord remote, GitHub board, browser pane, Orion 3D | "Lets port them" | All are ported: lanes P15 and S5. |
+| Q3 | New dependencies | "Install all" | The Python packages are installed (§4). The two apt packages need `sudo`, so Cross runs that command. |
+| Q4 | `crates/tui` | "We can keep it" | It stays in Rust but stops linking `hub`; it becomes an HTTP client of CA control (lane T1). |
+| Q5 | CA-only MCP servers | "Port them to Rogue Play's layout" | ableton, aseprite, clipstudio, unity and unreal become `mcp/<name>/src/server.py` (lane X1). |
+| Q6 | Scope of D5 | "the loopback rule is over-rule" | See D5. |
 
 ## 3. Language split
 
@@ -45,23 +45,25 @@ Base: CA `main` `6009fb9d`, RP `main` `664a31a0`. Branch `agent/claude-ca-dashbo
 | Memory: `hub/src/store/models` memories, vectors, links | Python package `memory/` with its own dependencies, run as a worker the way RP runs Cast, so control stays stdlib-only |
 | `crates/cli` 4,059 (`ca`) | Python console script `ca`, with the same subcommands and output (RP agents already call `ca` for memory) |
 | `crates/claude` 725 (Claude Channel) | Python |
-| `crates/tui` 9,083 | Q4 |
-| `crates/mcp/*` 4,543 | Q5 |
+| `crates/tui` 9,083 | Stays Rust, as an HTTP client of control (Q4) |
+| `crates/mcp/*` 4,543 | Python, in RP's `mcp/<name>/src/server.py` layout (Q5) |
 | React `src/` 50,500 (TS/TSX) | C++ Qt screens (§5) |
 | `android/` (Kotlin) | Stays Kotlin, with the same wire protocol |
 
-## 4. Dependencies (Q3)
+## 4. Dependencies (Q3, installed 2026-12-10)
 
-Checked on this machine, 2026-12-10:
+The Python packages are in the worktree's uv environment (`pyproject.toml`, group `migration`; `uv sync`). The licences below come from the installed metadata.
 
-| Need | Candidate | State here |
-| --- | --- | --- |
-| Terminal emulation (D4) | `libvterm-dev` 0.3.3, or `libqtermwidget6-2-dev` 2.3.0 | Both are in apt; neither is installed. Licences to be read from the package copyright files at install. |
-| Keyring entries | Python `keyring` | 25.7.0 is in RP's venv (MIT per its metadata). `secret-tool` is not installed. |
-| Writing `settings.toml` | `tomli_w`, or a small hand-written writer | `tomllib` reads (stdlib); `tomli_w` is missing. |
-| The same MiniLM vectors as Rust `fastembed` | `onnxruntime` + `tokenizers` | Both missing. The ONNX model is already cached at `~/.coding-assistants/models/fastembed/`. Without them, the fallback is a full reindex with a different embedder. |
-| GraphQL spike (D3) | strawberry, ariadne or graphene | None installed. |
-| Full-text search for T1 | SQLite FTS5 | Works in stdlib `sqlite3` (SQLite 3.46.1). |
+| Need | Package | Version | Licence |
+| --- | --- | --- | --- |
+| Keyring entries | keyring | 25.7.0 | MIT |
+| Writing `settings.toml` | tomli-w | 1.2.0 | MIT |
+| MiniLM vectors | onnxruntime, tokenizers | 1.32.0, 0.23.3 | MIT, Apache-2.0 |
+| GraphQL spike (G1) | strawberry-graphql, ariadne, graphene | 0.327.7, 1.1.1, 3.4.3 | MIT, BSD-3-Clause, MIT |
+| Terminal emulation (D4) | `libvterm-dev` 0.3.3, `libqtermwidget6-2-dev` 2.3.0 (apt) | not installed (needs `sudo`) | to be read from the package copyright files |
+| Full-text search for T1 | SQLite FTS5 | stdlib `sqlite3`, SQLite 3.46.1 | public domain |
+
+**Smoke test:** the cached MiniLM ONNX model (`~/.coding-assistants/models/fastembed/`) loads with onnxruntime on CPU and returns a 384-dimension unit vector. Whether it matches the vectors Rust stored is not checked yet (P1, P5).
 
 ## 5. Mapping
 
@@ -125,7 +127,7 @@ All of these go in a new **Agents** nav group, each as an `rp::dashboard::Screen
 | --- | --- |
 | Chat & Memory → Chat / Memory / Journal | `ca-chat`, `ca-memory`, `ca-journal` |
 | Work → Dashboard (overview, timeline, activity) | `ca-overview` |
-| Work → Dashboard → Orion topology, 3D | `ca-topology` (QOpenGLWidget or Quick; Q2) |
+| Work → Dashboard → Orion topology, 3D | `ca-topology` (QOpenGLWidget or Quick) |
 | Work → Tasks / Board + Branches | `ca-tasks`, `ca-board` |
 | Operations → System, Usage, Tools, Wakes, Scorecard | `ca-ops` (five tabs) |
 | Orchestrate → Setup & Config + Remote, Schedule, Channels | `ca-orchestrate`, `ca-schedule`, `ca-channels` |
@@ -180,7 +182,7 @@ Each lane is one branch. The Python, C++ and Rust test suites all stay green thr
 
 | Lane | Scope | Tests |
 | --- | --- | --- |
-| P0 | ADR 0004 (C++/Python boundary; supersedes ADR 0003); dependency and licence report (Q3); confirm the 59 uncalled commands | doc-link check; licence list from package metadata |
+| P0 | ADR 0004 (C++/Python boundary; supersedes ADR 0003); confirm the 59 uncalled commands | doc-link check |
 | P1 | Golden fixture recorder (test-only Rust) for every §7 invariant | fixtures regenerate byte-identically twice |
 | P2 | `control/` skeleton per Q1: route table, accounts and audit, `/health`, `/ca/events` ring buffer | route table, cursor order, 410 on overrun, held poll doesn't block `/health` |
 | P3 | `dashboard/` shell per Q1: copied from RP at a pinned commit, drift check, Agents group, Server screen | Qt-free core ctest; offscreen smoke |
@@ -195,22 +197,25 @@ Each lane is one branch. The Python, C++ and Rust test suites all stay green thr
 | P12 | Sync | snapshot and merge fixtures; scripted cloud transports |
 | P13 | `ca` CLI in Python | golden stdout per subcommand |
 | P14 | Port 5555 (`0.0.0.0` per D5) and A2A | wire transcripts; Android smoke |
+| P15 | Telegram/Discord remote clients, VTuber bridge (Q2) | scripted transports; binding store fixtures |
+| T1 | TUI over HTTP: `crates/tui` drops `hub`, calls CA control (Q4) | existing TUI tests against a fake control |
+| X1 | MCP servers ableton, aseprite, clipstudio, unity, unreal in `mcp/<name>/src/server.py` (Q5) | tool-list and call fixtures per server |
 | S1 | `ca-chat`, `ca-memory`, `ca-journal` | offscreen smoke; screenshots under `~/RoguePlay-Data/screenshots/ca-*` |
 | S2 | `ca-overview`, `ca-ops`, `ca-tasks`, `ca-board`, `ca-schedule`, `ca-channels` | same |
 | S3 | `ca-orchestrate`, `ca-settings` | same |
 | S4 | `ca-terminals`: C++ PTY + the terminal widget (D4), browser pane | PTY round trip; resize; exit code |
-| S5 | `ca-topology` (Q2) | offscreen render smoke |
+| S5 | `ca-topology` | offscreen render smoke |
 | G1 | GraphQL spike (D3): SDL for three families, a Qt client sketch, subscriptions vs the long-poll | written report; no route changes |
 | M1 | T1 episodic store and ingesters (D8 phase 1), if Cross wants it here | ingest-replay determinism |
-| R1 | RP docs: the port 5555 exception to the loopback rule (D5) | path-lint, docs |
+| R1 | RP: remove the loopback rule from the docs; the Server screen accepts any host, warning on non-loopback (D5, Q6) | RP control and dashboard tests; path-lint |
 | R2 | Delete Tauri, React and Rust (needs every fixture test green and Cross's go) | full Python, C++ and Android suites |
 
 **Order:**
 1. P0 and P1 first.
 2. P2 to P4 can then run side by side.
-3. P5 to P14 follow in the listed order, each after its store dependencies.
-4. Each S lane starts once its routes exist.
-5. G1 and M1 may run at any time.
+3. P5 to P15 follow in the listed order, each after its store dependencies.
+4. Each S lane starts once its routes exist; T1 once the routes it calls exist.
+5. G1, M1, X1 and R1 may run at any time.
 
 ## 9. What I checked and what I did not
 
@@ -219,12 +224,13 @@ Each lane is one branch. The Python, C++ and Rust test suites all stay green thr
 - Events, by grep.
 - Line counts, with `wc -l` per module.
 - That only the terminal grid and the llama.cpp form use a PTY, by grep.
-- Installed packages: `python3` imports, RP's venv metadata, `apt-cache show`.
+- Installed packages and their licences, from metadata after `uv sync`.
+- A MiniLM embedding on CPU, using the cached model.
 - That FTS5 works in stdlib `sqlite3`.
 - That the MiniLM model is cached.
 - That `memory_links.relation` is free text.
 
 **Not checked:**
-- Package licences, except `keyring`.
+- The apt packages' licences (not installed yet).
 - Whether `onnxruntime` reproduces the Rust vectors.
 - Anything built or run for the port.

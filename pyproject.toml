@@ -1,0 +1,23 @@
+# Python environment for the dashboard migration (docs/planning/dashboard-migration.md).
+# No package yet: control/ (stdlib) and memory/ join as workspace members in lanes P2 and P5.
+[project]
+name = "coding-assistants"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+# Q3 batch, approved by Cross on 2026-12-10.
+migration = [
+  "keyring>=25",          # credential entries (P10)
+  "tomli-w>=1.0",         # writing settings.toml (P10)
+  "onnxruntime>=1.20",    # MiniLM vectors matching Rust fastembed (P5)
+  "tokenizers>=0.20",     # MiniLM tokenizer (P5)
+  "strawberry-graphql",   # GraphQL spike candidates (G1)
+  "ariadne",
+  "graphene",
+]
+
+[tool.uv]
+package = false
+default-groups = ["migration"]

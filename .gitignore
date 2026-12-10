@@ -53,3 +53,6 @@ release/
 
 # Per-agent git worktrees (ephemeral, never committed)
 .ca-worktrees/
+
+# Python virtual environment (uv)
+.venv/
