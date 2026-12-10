@@ -33,7 +33,7 @@ pub(crate) fn record_qwen_session_usage(
     }
 }
 
-fn session_turns(path: &Path, session_id: &str) -> Vec<HarnessTurnUsage> {
+pub(crate) fn session_turns(path: &Path, session_id: &str) -> Vec<HarnessTurnUsage> {
     let session_id = session_id.trim();
     if session_id.is_empty() {
         return Vec::new();

@@ -1,0 +1,376 @@
+{
+  "cases": [
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"role\":\"user\",\"content\":\"do the thing\"}\n{\"role\":\"assistant\",\"content\":\"working on S7 capture\"}\n{\"role\":\"assistant\",\"reasoning_content\":\"thinking...\"}\n{\"role\":\"assistant\",\"injected\":true,\"content\":\"/goal [GOAL] do the thing\"}\n{\"role\":\"tool\",\"content\":\"tool output\"}\n{\"role\":\"assistant\",\"injected\":false,\"content\":\"  explicit injected false is kept  \"}\n",
+            "path": "session_20260909_120000_abc/messages.jsonl"
+          },
+          {
+            "content": "{\"environment\":{\"working_directory\":\"/tmp/c14-vibe-capture\"},\"session_id\":\"123e4567-e89b-42d3-a456-426614174000\",\"stats\":{}}",
+            "path": "session_20260909_120000_abc/meta.json"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "123e4567-e89b-42d3-a456-426614174000",
+            "hub_session_id": "hub-1"
+          },
+          {
+            "disk_session_id": "123e4567-e89b-42d3-a456-426614174000",
+            "hub_session_id": "hub-1"
+          }
+        ],
+        "register": [
+          {
+            "disk_session_id": "123e4567-e89b-42d3-a456-426614174000",
+            "harness": "vibe",
+            "managed": false,
+            "workspace": "/tmp/c14-vibe-capture"
+          }
+        ],
+        "workspace": "/tmp/c14-vibe-capture"
+      },
+      "name": "captures_assistant_text_and_skips_injected_reasoning_and_non_assistant",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "working on S7 capture",
+                  "created_at": "<created_at>",
+                  "from_agent": "mistral",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-1:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-1",
+                  "workspace_path": "/tmp/c14-vibe-capture"
+                },
+                {
+                  "acked_at": null,
+                  "body": "  explicit injected false is kept  ",
+                  "created_at": "<created_at>",
+                  "from_agent": "mistral",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-1:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-1",
+                  "workspace_path": "/tmp/c14-vibe-capture"
+                }
+              ],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "123e4567-e89b-42d3-a456-426614174000",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"role\":\"user\",\"content\":\"do the thing\"}\n{\"role\":\"assistant\",\"content\":\"working on S7 capture\"}\n{\"role\":\"assistant\",\"reasoning_content\":\"thinking...\"}\n{\"role\":\"assistant\",\"injected\":true,\"content\":\"/goal [GOAL] do the thing\"}\n{\"role\":\"tool\",\"content\":\"tool output\"}\n{\"role\":\"assistant\",\"injected\":false,\"content\":\"  explicit injected false is kept  \"}\n",
+            "path": "session_20260909_120000_abc/messages.jsonl"
+          },
+          {
+            "content": "{\"environment\":{\"working_directory\":\"/tmp/c14-vibe-capture\"},\"session_id\":\"123e4567-e89b-42d3-a456-426614174000\",\"stats\":{}}",
+            "path": "session_20260909_120000_abc/meta.json"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "managed-123e4567-e89b-42d3-a456-426614174000",
+            "hub_session_id": null
+          }
+        ],
+        "register": [
+          {
+            "disk_session_id": "managed-123e4567-e89b-42d3-a456-426614174000",
+            "harness": "vibe",
+            "managed": true,
+            "workspace": "/tmp/c14-vibe-capture"
+          }
+        ],
+        "workspace": "/tmp/c14-vibe-capture"
+      },
+      "name": "managed_hub_id_resolves_to_the_stripped_uuid_log",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "working on S7 capture",
+                  "created_at": "<created_at>",
+                  "from_agent": "mistral",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/c14-vibe-capture"
+                },
+                {
+                  "acked_at": null,
+                  "body": "  explicit injected false is kept  ",
+                  "created_at": "<created_at>",
+                  "from_agent": "mistral",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/c14-vibe-capture"
+                }
+              ],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "managed-123e4567-e89b-42d3-a456-426614174000",
+          "mode": "managed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"role\":\"user\",\"content\":\"do the thing\"}\n{\"role\":\"assistant\",\"content\":\"working on S7 capture\"}\n{\"role\":\"assistant\",\"reasoning_content\":\"thinking...\"}\n{\"role\":\"assistant\",\"injected\":true,\"content\":\"/goal [GOAL] do the thing\"}\n{\"role\":\"tool\",\"content\":\"tool output\"}\n{\"role\":\"assistant\",\"injected\":false,\"content\":\"  explicit injected false is kept  \"}\n",
+            "path": "session_20260909_120000_abc/messages.jsonl"
+          },
+          {
+            "content": "{\"environment\":{\"working_directory\":\"/tmp/c14-vibe-capture\"},\"session_id\":\"123e4567-e89b-42d3-a456-426614174000\",\"stats\":{}}",
+            "path": "session_20260909_120000_abc/meta.json"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "session_20260909_120000_abc",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c14-vibe-capture"
+      },
+      "name": "directory_name_resolves_and_self_registers_the_meta_session_id",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "working on S7 capture",
+                  "created_at": "<created_at>",
+                  "from_agent": "mistral",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/c14-vibe-capture"
+                },
+                {
+                  "acked_at": null,
+                  "body": "  explicit injected false is kept  ",
+                  "created_at": "<created_at>",
+                  "from_agent": "mistral",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/c14-vibe-capture"
+                }
+              ],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "123e4567-e89b-42d3-a456-426614174000",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [],
+        "polls": [
+          {
+            "disk_session_id": "123e4567-e89b-42d3-a456-426614174000",
+            "hub_session_id": null
+          },
+          {
+            "disk_session_id": null,
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/does-not-exist-c14"
+      },
+      "name": "missing_transcript_is_a_noop",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"role\":\"assistant\",\"content\":\"hello from vibe\"}\n",
+            "path": "session_20260909_120000_abc/messages.jsonl"
+          },
+          {
+            "content": "{\"session_id\":\"sess-hook\",\"stats\":{\"context_tokens\":5007,\"last_turn_completion_tokens\":40,\"last_turn_prompt_tokens\":4967,\"session_cached_tokens\":2048,\"session_completion_tokens\":40,\"session_prompt_tokens\":4967,\"steps\":2,\"tool_calls_agreed\":0,\"tool_calls_failed\":0,\"tool_calls_hook_denied\":0,\"tool_calls_rejected\":0,\"tool_calls_succeeded\":0}}",
+            "path": "session_20260909_120000_abc/meta.json"
+          },
+          {
+            "content": "{\"role\":\"assistant\",\"content\":\"no meta yet\"}\n",
+            "path": "session_20260909_130000_bare/messages.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "sess-hook",
+            "hub_session_id": "hub-hook"
+          },
+          {
+            "disk_session_id": "sess-hook",
+            "hub_session_id": "hub-hook"
+          },
+          {
+            "disk_session_id": "session_20260909_130000_bare",
+            "hub_session_id": "hub-bare"
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c6-vibe-spend-hook"
+      },
+      "name": "capture_records_meta_spend_and_missing_meta_writes_none",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "hello from vibe",
+                  "created_at": "<created_at>",
+                  "from_agent": "mistral",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-hook:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-hook",
+                  "workspace_path": "/tmp/c6-vibe-spend-hook"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "no meta yet",
+                  "created_at": "<created_at>",
+                  "from_agent": "mistral",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-bare:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-bare",
+                  "workspace_path": "/tmp/c6-vibe-spend-hook"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "sess-hook",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": [
+          {
+            "actor_agent": "mistral",
+            "agent": "mistral",
+            "attribution": "registered",
+            "cache_tokens": 2048,
+            "completion_tokens": 40,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 4967,
+            "provider": "mistral",
+            "session_id": "hub-hook",
+            "work_session_id": "hub-hook"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,218 @@
+{
+  "cases": [
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"step_index\":0,\"source\":\"USER_EXPLICIT\",\"type\":\"USER_INPUT\",\"content\":\"hello\"}\n{\"step_index\":1,\"source\":\"MODEL\",\"type\":\"PLANNER_RESPONSE\",\"content\":\"Hello! How can I assist you?\"}\n",
+            "path": "conv-1/.system_generated/logs/transcript.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "conv-1",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/fake/workspace"
+      },
+      "name": "extracts_model_assistant_texts_from_gemini_transcript",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "Hello! How can I assist you?",
+                  "created_at": "<created_at>",
+                  "from_agent": "gemini",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/fake/workspace"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"source\":\"MODEL\",\"content\":\"old\"}\n",
+            "mtime": 1700000000,
+            "path": "conv-older/.system_generated/logs/transcript.jsonl"
+          },
+          {
+            "content": "{\"source\":\"MODEL\",\"content\":\"new\"}\n",
+            "mtime": 1700000100,
+            "path": "conv-newer/.system_generated/logs/transcript.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": null,
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/fake/workspace"
+      },
+      "name": "picks_most_recent_gemini_session_transcript",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "new",
+                  "created_at": "<created_at>",
+                  "from_agent": "gemini",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/fake/workspace"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"source\":\"MODEL\",\"type\":\"PLANNER_RESPONSE\",\"content\":\"Antigravity task completed\"}\n",
+            "path": "gemini-conv/.system_generated/logs/transcript.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": null,
+            "hub_session_id": null
+          },
+          {
+            "disk_session_id": null,
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/fake/workspace"
+      },
+      "name": "capture_dedups_repeated_polls_of_the_same_gemini_transcript",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "Antigravity task completed",
+                  "created_at": "<created_at>",
+                  "from_agent": "gemini",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/fake/workspace"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"source\":\"MODEL\",\"type\":\"VIEW_FILE\",\"content\":\"file body\"}\n{\"source\":\"MODEL\",\"type\":\"RUN_COMMAND\",\"content\":\"ls\"}\n{\"source\":\"MODEL\",\"type\":\"PLANNER_RESPONSE\",\"content\":\"calling a tool\",\"tool_calls\":[{\"name\":\"x\"}]}\n{\"source\":\"MODEL\",\"type\":\"PLANNER_RESPONSE\",\"content\":\"empty tool calls still count\",\"tool_calls\":[]}\n{\"source\":\"MODEL\",\"content\":\"Created At: 2026-01-01\"}\n{\"source\":\"MODEL\",\"content\":\"Completed At: 2026-01-01\"}\n{\"source\":\"MODEL\",\"content\":\"File Path: /x\"}\n{\"source\":\"MODEL\",\"content\":\"<USER_REQUEST>do it</USER_REQUEST>\"}\n{\"source\":\"MODEL\",\"content\":\"{{ CHECKPOINT 1 }}\"}\n{\"source\":\"MODEL\",\"content\":\"```json\\n{}\\n```\"}\n{\"source\":\"MODEL\",\"content\":\"The following code has been modified: x\"}\n{\"source\":\"SYSTEM\",\"type\":\"PLANNER_RESPONSE\",\"content\":\"  planner response from any source  \"}\n{\"source\":\"SYSTEM\",\"type\":\"NOTE\",\"content\":\"not model\"}\n{\"source\":\"MODEL\",\"content\":\"   \"}\n{\"source\":\"MODEL\",\"content\":42}\nnot json\n",
+            "path": "conv-filters/.system_generated/logs/transcript.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "conv-filters",
+            "hub_session_id": "hub-g"
+          }
+        ],
+        "register": [],
+        "workspace": "/fake/workspace"
+      },
+      "name": "skips_tool_steps_tool_calls_and_tool_output_prefixes",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "empty tool calls still count",
+                  "created_at": "<created_at>",
+                  "from_agent": "gemini",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-g:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-g",
+                  "workspace_path": "/fake/workspace"
+                },
+                {
+                  "acked_at": null,
+                  "body": "planner response from any source",
+                  "created_at": "<created_at>",
+                  "from_agent": "gemini",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-g:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-g",
+                  "workspace_path": "/fake/workspace"
+                }
+              ],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    }
+  ]
+}

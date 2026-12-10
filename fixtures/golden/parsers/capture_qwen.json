@@ -1,0 +1,268 @@
+{
+  "cases": [
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"uuid\":\"a\",\"sessionId\":\"7acdda1c-9a68-4d08-8ca0-6f2bce8327b7\",\"type\":\"system\",\"provenance\":\"system\",\"cwd\":\"/tmp/c14-qwen-capture\",\"message\":{\"role\":\"system\",\"parts\":[{\"text\":\"boot\"}]}}\n{\"uuid\":\"b\",\"sessionId\":\"7acdda1c-9a68-4d08-8ca0-6f2bce8327b7\",\"type\":\"user\",\"provenance\":\"real_user\",\"cwd\":\"/tmp/c14-qwen-capture\",\"message\":{\"role\":\"user\",\"parts\":[{\"text\":\"say hi\"}]}}\n{\"uuid\":\"c\",\"sessionId\":\"7acdda1c-9a68-4d08-8ca0-6f2bce8327b7\",\"type\":\"assistant\",\"provenance\":\"system\",\"cwd\":\"/tmp/c14-qwen-capture\",\"message\":{\"role\":\"assistant\",\"parts\":[{\"text\":\"Hello from Qwen\"}]}}\n{\"uuid\":\"d\",\"sessionId\":\"7acdda1c-9a68-4d08-8ca0-6f2bce8327b7\",\"type\":\"assistant\",\"provenance\":\"system\",\"cwd\":\"/tmp/c14-qwen-capture\",\"message\":{\"role\":\"assistant\",\"parts\":[{\"text\":\"\"}]}}\n{\"uuid\":\"e\",\"sessionId\":\"7acdda1c-9a68-4d08-8ca0-6f2bce8327b7\",\"type\":\"assistant\",\"cwd\":\"/tmp/c14-qwen-capture\",\"message\":{\"role\":\"assistant\",\"parts\":[{\"text\":\"part one\"},{\"thought\":true},{\"text\":\"  \"},{\"text\":\"part two\"}]}}\n",
+            "path": "projects/-tmp-c14-qwen-capture/chats/7acdda1c-9a68-4d08-8ca0-6f2bce8327b7.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "7acdda1c-9a68-4d08-8ca0-6f2bce8327b7",
+            "hub_session_id": "hub-1"
+          },
+          {
+            "disk_session_id": "7acdda1c-9a68-4d08-8ca0-6f2bce8327b7",
+            "hub_session_id": "hub-1"
+          }
+        ],
+        "register": [
+          {
+            "disk_session_id": "7acdda1c-9a68-4d08-8ca0-6f2bce8327b7",
+            "harness": "qwen",
+            "managed": false,
+            "workspace": "/tmp/c14-qwen-capture"
+          }
+        ],
+        "workspace": "/tmp/c14-qwen-capture"
+      },
+      "name": "captures_assistant_text_and_skips_system_and_user",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "Hello from Qwen",
+                  "created_at": "<created_at>",
+                  "from_agent": "qwen",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-1:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-1",
+                  "workspace_path": "/tmp/c14-qwen-capture"
+                },
+                {
+                  "acked_at": null,
+                  "body": "part one\n\npart two",
+                  "created_at": "<created_at>",
+                  "from_agent": "qwen",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-1:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-1",
+                  "workspace_path": "/tmp/c14-qwen-capture"
+                }
+              ],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "7acdda1c-9a68-4d08-8ca0-6f2bce8327b7",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"uuid\":\"a\",\"sessionId\":\"7acdda1c-9a68-4d08-8ca0-6f2bce8327b7\",\"type\":\"system\",\"provenance\":\"system\",\"cwd\":\"/tmp/c14-qwen-capture\",\"message\":{\"role\":\"system\",\"parts\":[{\"text\":\"boot\"}]}}\n{\"uuid\":\"b\",\"sessionId\":\"7acdda1c-9a68-4d08-8ca0-6f2bce8327b7\",\"type\":\"user\",\"provenance\":\"real_user\",\"cwd\":\"/tmp/c14-qwen-capture\",\"message\":{\"role\":\"user\",\"parts\":[{\"text\":\"say hi\"}]}}\n{\"uuid\":\"c\",\"sessionId\":\"7acdda1c-9a68-4d08-8ca0-6f2bce8327b7\",\"type\":\"assistant\",\"provenance\":\"system\",\"cwd\":\"/tmp/c14-qwen-capture\",\"message\":{\"role\":\"assistant\",\"parts\":[{\"text\":\"Hello from Qwen\"}]}}\n{\"uuid\":\"d\",\"sessionId\":\"7acdda1c-9a68-4d08-8ca0-6f2bce8327b7\",\"type\":\"assistant\",\"provenance\":\"system\",\"cwd\":\"/tmp/c14-qwen-capture\",\"message\":{\"role\":\"assistant\",\"parts\":[{\"text\":\"\"}]}}\n{\"uuid\":\"e\",\"sessionId\":\"7acdda1c-9a68-4d08-8ca0-6f2bce8327b7\",\"type\":\"assistant\",\"cwd\":\"/tmp/c14-qwen-capture\",\"message\":{\"role\":\"assistant\",\"parts\":[{\"text\":\"part one\"},{\"thought\":true},{\"text\":\"  \"},{\"text\":\"part two\"}]}}\n",
+            "path": "projects/-tmp-c14-qwen-capture/chats/7acdda1c-9a68-4d08-8ca0-6f2bce8327b7.jsonl"
+          },
+          {
+            "content": "{\"sessionId\":\"7acdda1c-9a68-4d08-8ca0-6f2bce8327b7\",\"models\":{\"m\":{\"inputTokens\":12,\"outputTokens\":3}}}\n",
+            "path": "usage_record.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "managed-7acdda1c-9a68-4d08-8ca0-6f2bce8327b7",
+            "hub_session_id": "hub-m"
+          }
+        ],
+        "register": [
+          {
+            "disk_session_id": "managed-7acdda1c-9a68-4d08-8ca0-6f2bce8327b7",
+            "harness": "qwen",
+            "managed": true,
+            "workspace": "/tmp/c14-qwen-capture"
+          }
+        ],
+        "workspace": "/tmp/c14-qwen-capture"
+      },
+      "name": "managed_hub_id_resolves_to_the_stripped_uuid_log",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "Hello from Qwen",
+                  "created_at": "<created_at>",
+                  "from_agent": "qwen",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-m:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-m",
+                  "workspace_path": "/tmp/c14-qwen-capture"
+                },
+                {
+                  "acked_at": null,
+                  "body": "part one\n\npart two",
+                  "created_at": "<created_at>",
+                  "from_agent": "qwen",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-m:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-m",
+                  "workspace_path": "/tmp/c14-qwen-capture"
+                }
+              ],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "managed-7acdda1c-9a68-4d08-8ca0-6f2bce8327b7",
+          "mode": "managed",
+          "state": "ready"
+        },
+        "usage_rows": [
+          {
+            "actor_agent": "qwen",
+            "agent": "qwen",
+            "attribution": "registered",
+            "completion_tokens": 3,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "model": "m",
+            "prompt_tokens": 12,
+            "provider": "qwen",
+            "session_id": "hub-m",
+            "work_session_id": "hub-m"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [],
+        "polls": [
+          {
+            "disk_session_id": "7acdda1c-9a68-4d08-8ca0-6f2bce8327b7",
+            "hub_session_id": null
+          },
+          {
+            "disk_session_id": null,
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/does-not-exist-c14-qwen"
+      },
+      "name": "missing_transcript_is_a_noop",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"sessionId\":\"7acdda1c-9a68-4d08-8ca0-6f2bce8327b7\",\"models\":{\"m\":{\"inputTokens\":12,\"outputTokens\":3}}}\n",
+            "path": "usage_record.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "7acdda1c-9a68-4d08-8ca0-6f2bce8327b7",
+            "hub_session_id": "hub-s"
+          },
+          {
+            "disk_session_id": "7acdda1c-9a68-4d08-8ca0-6f2bce8327b7",
+            "hub_session_id": "hub-s"
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c14-qwen-capture"
+      },
+      "name": "measured_usage_is_recorded_even_when_the_chat_log_is_unavailable",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": [
+          {
+            "actor_agent": "qwen",
+            "agent": "qwen",
+            "attribution": "registered",
+            "completion_tokens": 3,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "model": "m",
+            "prompt_tokens": 12,
+            "provider": "qwen",
+            "session_id": "hub-s",
+            "work_session_id": "hub-s"
+          }
+        ]
+      }
+    }
+  ]
+}

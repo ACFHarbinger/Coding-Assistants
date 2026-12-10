@@ -1,0 +1,124 @@
+{
+  "cases": [
+    {
+      "input": {
+        "content": "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"model\":\"claude-sonnet-4\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"pondering\"},{\"type\":\"text\",\"text\":\"Here is the review.\"}],\"usage\":{\"input_tokens\":12,\"output_tokens\":34,\"cache_read_input_tokens\":500,\"cache_creation_input_tokens\":60}}}\n",
+        "file_name": "session-1.jsonl",
+        "tail_lines": 500
+      },
+      "name": "extracts_text_and_measured_usage_from_an_assistant_line",
+      "output": [
+        {
+          "actor_agent": "claude",
+          "cache_tokens": 560,
+          "completion_tokens": 34,
+          "model": "claude-sonnet-4",
+          "prompt_tokens": 12,
+          "provider": "claude",
+          "text": "Here is the review.",
+          "usage_key": "session-1:line:5b94a7e22cb46350"
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"type\":\"assistant\",\"uuid\":\"tool-1\",\"sessionId\":\"tool-session\",\"message\":{\"id\":\"msg_tool\",\"role\":\"assistant\",\"model\":\"claude-sonnet-4\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"look\"},{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{}}],\"usage\":{\"input_tokens\":8,\"output_tokens\":9}}}\n",
+        "file_name": "tool-session.jsonl",
+        "tail_lines": 500
+      },
+      "name": "tool_only_response_keeps_measured_usage_and_empty_reply_text",
+      "output": [
+        {
+          "actor_agent": "claude",
+          "cache_tokens": null,
+          "completion_tokens": 9,
+          "model": "claude-sonnet-4",
+          "prompt_tokens": 8,
+          "provider": "claude",
+          "text": "",
+          "usage_key": "tool-session:msg_tool"
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"type\":\"assistant\",\"uuid\":\"msg_a\",\"sessionId\":\"disk-sess\",\"message\":{\"id\":\"msg_a\",\"role\":\"assistant\",\"model\":\"claude-sonnet-4\",\"content\":[{\"type\":\"text\",\"text\":\"same reply\"}],\"usage\":{\"input_tokens\":11,\"output_tokens\":1}}}\n{\"type\":\"assistant\",\"uuid\":\"msg_b\",\"sessionId\":\"disk-sess\",\"message\":{\"id\":\"msg_b\",\"role\":\"assistant\",\"model\":\"claude-sonnet-4\",\"content\":[{\"type\":\"text\",\"text\":\"same reply\"}],\"usage\":{\"input_tokens\":22,\"output_tokens\":1}}}\n",
+        "file_name": "same-text.jsonl",
+        "tail_lines": 500
+      },
+      "name": "identical_reply_text_records_each_provider_message",
+      "output": [
+        {
+          "actor_agent": "claude",
+          "cache_tokens": null,
+          "completion_tokens": 1,
+          "model": "claude-sonnet-4",
+          "prompt_tokens": 11,
+          "provider": "claude",
+          "text": "same reply",
+          "usage_key": "disk-sess:msg_a"
+        },
+        {
+          "actor_agent": "claude",
+          "cache_tokens": null,
+          "completion_tokens": 1,
+          "model": "claude-sonnet-4",
+          "prompt_tokens": 22,
+          "provider": "claude",
+          "text": "same reply",
+          "usage_key": "disk-sess:msg_b"
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"type\":\"assistant\",\"uuid\":\"entry-only\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"uuid identity\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"line hash identity\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"no usage, no text\"}]}}\n",
+        "file_name": "fallback.jsonl",
+        "tail_lines": 500
+      },
+      "name": "identity_falls_back_to_entry_uuid_then_line_hash",
+      "output": [
+        {
+          "actor_agent": "claude",
+          "cache_tokens": null,
+          "completion_tokens": null,
+          "model": null,
+          "prompt_tokens": null,
+          "provider": "claude",
+          "text": "uuid identity",
+          "usage_key": "fallback:entry-only"
+        },
+        {
+          "actor_agent": "claude",
+          "cache_tokens": null,
+          "completion_tokens": null,
+          "model": null,
+          "prompt_tokens": null,
+          "provider": "claude",
+          "text": "line hash identity",
+          "usage_key": "fallback:line:51d3c9b530bcbd39"
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"type\":\"assistant\",\"message\":{\"id\":\"m1\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"outside tail\"}]}}\n{\"type\":\"assistant\",\"message\":{\"id\":\"m2\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"inside tail\"}]}}\n",
+        "file_name": "tail.jsonl",
+        "tail_lines": 1
+      },
+      "name": "tail_window_reads_only_the_last_lines",
+      "output": [
+        {
+          "actor_agent": "claude",
+          "cache_tokens": null,
+          "completion_tokens": null,
+          "model": null,
+          "prompt_tokens": null,
+          "provider": "claude",
+          "text": "inside tail",
+          "usage_key": "tail:m2"
+        }
+      ]
+    }
+  ]
+}
