@@ -76,6 +76,17 @@
         "src/server.py"
       ],
       "env": {}
+    },
+    "comfyui": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/comfyui",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
     }
   }
 }
