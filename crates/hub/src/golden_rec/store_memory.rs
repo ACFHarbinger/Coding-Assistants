@@ -1231,7 +1231,20 @@ fn rec_hub_apply_link_suggestions(r: &mut Rec) {
     }
     r.case(json!({ "memoryId": "$m.alpha", "mode": "auto", "limit": null }));
     r.effects(r.links_of("m.alpha"));
-    r.note("auto links every candidate scoring >= 0.35 with created_by system:auto-link");
+    r.note("auto links only candidates scoring >= 0.35; beta scores 0.3, so nothing is linked");
+    r.setup(cmd_bind(
+        "hub_write_memory",
+        json!({ "args": {
+            "tier": "short_term", "scope": "global", "agent": "gemini", "workspace": null,
+            "title": "Checkout retry policy",
+            "body": "Retry the checkout payment call three times with exponential backoff.",
+            "tags": ["checkout", "retry-policy"],
+        }}),
+        "m.twin",
+    ));
+    r.case(json!({ "memoryId": "$m.alpha", "mode": "auto", "limit": null }));
+    r.effects(r.links_of("m.alpha"));
+    r.note("candidates at or above 0.35 get a link with created_by system:auto-link; all candidates are returned. Fixtures keep at most one shared tag per pair: the shared-tag list comes from a HashSet and its order is not stable");
     r.case(json!({ "memoryId": "$m.alpha", "mode": "always", "limit": null }));
     r.case(json!({ "memoryId": "missing", "mode": "suggest", "limit": null }));
     r.case(json!({ "memoryId": "missing", "mode": "off", "limit": null }));
