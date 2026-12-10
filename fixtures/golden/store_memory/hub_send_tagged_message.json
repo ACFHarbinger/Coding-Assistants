@@ -368,5 +368,52 @@
         "op": "settings.set_orchestration"
       }
     ]
+  },
+  {
+    "input": {
+      "args": {
+        "body": "wake denied",
+        "from": "human",
+        "isTask": false,
+        "isWake": true,
+        "sessionId": null,
+        "subject": null,
+        "task": null,
+        "to": [
+          "claude"
+        ],
+        "workspace": null
+      }
+    },
+    "note": "the message is still sent; the denied wake is recorded as wake_denied_policy",
+    "output": [
+      {
+        "accepted": true,
+        "created_at": "<ts:27>",
+        "enrolled": false,
+        "from_agent": "human",
+        "id": "<uuid:34>",
+        "is_task": false,
+        "is_wake": true,
+        "message_id": "<uuid:35>",
+        "policy_decision": "wake_denied_policy",
+        "reason": "wake request denied: invalid argument: wake policy forbids auto-wake without human gate",
+        "subject": "tagged:<uuid:36>",
+        "to_agent": "claude",
+        "wake_requested": false
+      }
+    ],
+    "setup": [
+      {
+        "command": "hub_set_wake_policy",
+        "input": {
+          "policy": {
+            "allow_auto_wake": false,
+            "default_requires_human_gate": false
+          }
+        },
+        "op": "command"
+      }
+    ]
   }
 ]

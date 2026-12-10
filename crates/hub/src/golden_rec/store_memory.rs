@@ -1410,6 +1410,12 @@ fn rec_hub_send_tagged_message(r: &mut Rec) {
         "key": "auto_enrollment_allowed", "value": false,
     }}));
     r.case(tagged("human", &["qwen"], false, true, "please join"));
+    r.setup(cmd(
+        "hub_set_wake_policy",
+        json!({ "policy": { "default_requires_human_gate": false, "allow_auto_wake": false }}),
+    ));
+    r.case(tagged("human", &["claude"], false, true, "wake denied"));
+    r.note("the message is still sent; the denied wake is recorded as wake_denied_policy");
 }
 
 fn rec_hub_send_session_message(r: &mut Rec) {
