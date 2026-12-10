@@ -42,6 +42,8 @@ EXPECTED_REGION_IDS = [
     "species_meeting_ground", "twins_homeland",
     "iron_conservatory", "quicksilver_gallery", "annex",
     "serpent_highland_clans", "serpent_river_clans", "fungal_hive",
+    "feathered_saurians", "reef_tide_folk", "volcanic_scar", "southern_land",
+    "the_wall", "elf_remnant", "bog_folk", "asia_remnant_ruins",
 ]
 
 

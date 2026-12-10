@@ -2277,6 +2277,126 @@
         0.11,
         0.24
       ]
+    },
+    {
+      "aliases": [],
+      "buildings": [],
+      "characters": [],
+      "coord_confidence": "drafted",
+      "description": "Oceania-like continent, dry inland plains west of the central mountains. Feathered saurian people, moved here from the South America-like continent; they share Oceania with the reef-and-tide folk.",
+      "id": "feathered_saurians",
+      "placement_confidence": "overseer",
+      "source": "overseer (widget, 2026-12-10)",
+      "title": "Feathered saurians",
+      "world_uv": [
+        0.736,
+        0.734
+      ]
+    },
+    {
+      "aliases": [],
+      "buildings": [],
+      "characters": [],
+      "coord_confidence": "drafted",
+      "description": "Oceania-like continent, northern reef islands off the coast. Reef-and-tide folk tied to Thalassa's sea people; they share Oceania with the feathered saurians.",
+      "id": "reef_tide_folk",
+      "placement_confidence": "overseer",
+      "source": "overseer (widget, 2026-12-10)",
+      "title": "Reef-and-tide folk",
+      "world_uv": [
+        0.757,
+        0.596
+      ]
+    },
+    {
+      "aliases": [],
+      "buildings": [],
+      "characters": [],
+      "coord_confidence": "drafted",
+      "description": "Middle of the Africa-like continent, in the acid and volcanic wasteland below the Twin Sovereigns' homeland.",
+      "id": "volcanic_scar",
+      "placement_confidence": "overseer",
+      "source": "overseer (widget, 2026-12-10)",
+      "title": "Volcanic scar",
+      "world_uv": [
+        0.475,
+        0.46
+      ]
+    },
+    {
+      "aliases": [],
+      "buildings": [],
+      "characters": [],
+      "coord_confidence": "drafted",
+      "description": "Desert south of the Africa-like continent; home of the stage-4 final bosses, the threat that justified the wall.",
+      "id": "southern_land",
+      "placement_confidence": "overseer",
+      "source": "overseer (widget, 2026-12-10)",
+      "title": "Southern land",
+      "world_uv": [
+        0.45,
+        0.575
+      ]
+    },
+    {
+      "aliases": [],
+      "buildings": [],
+      "characters": [],
+      "coord_confidence": "drafted",
+      "description": "Northern ice continent, facing the southern land. Wall of machines (constructs) built by the diminished elf-like civilization as a defence against the southern land.",
+      "id": "the_wall",
+      "placement_confidence": "overseer",
+      "source": "overseer (widget, 2026-12-10)",
+      "title": "The wall",
+      "world_uv": [
+        0.43,
+        0.71
+      ]
+    },
+    {
+      "aliases": [],
+      "buildings": [],
+      "characters": [],
+      "coord_confidence": "drafted",
+      "description": "Ice continent, south of the wall. Remnant of the diminished elf-like civilization that built the wall; they once lived side by side with the Hermeti.",
+      "id": "elf_remnant",
+      "placement_confidence": "overseer",
+      "source": "overseer (widget, 2026-12-10)",
+      "title": "Elf remnant",
+      "world_uv": [
+        0.47,
+        0.82
+      ]
+    },
+    {
+      "aliases": [],
+      "buildings": [],
+      "characters": [],
+      "coord_confidence": "drafted",
+      "description": "Europe-like continent, northern marshes. Bog folk who preserve their dead in the peat and commune with them; will-o'-wisp lights drift over their bogs.",
+      "id": "bog_folk",
+      "placement_confidence": "overseer",
+      "source": "overseer (widget, 2026-12-10)",
+      "title": "Bog folk",
+      "world_uv": [
+        0.392,
+        0.123
+      ]
+    },
+    {
+      "aliases": [],
+      "buildings": [],
+      "characters": [],
+      "coord_confidence": "drafted",
+      "description": "Western Asia-like continent, at a ring-shaped ruin site. Ruins and shrines of the continent's native species, exterminated by humans, with few if any hidden survivors.",
+      "id": "asia_remnant_ruins",
+      "placement_confidence": "overseer",
+      "source": "overseer (widget, 2026-12-10)",
+      "title": "Asia remnant ruins",
+      "world_uv": [
+        0.735,
+        0.283
+      ]
     }
   ],
   "retired_names": [
