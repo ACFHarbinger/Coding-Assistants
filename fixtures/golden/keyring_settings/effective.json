@@ -1,0 +1,293 @@
+{
+  "global": {
+    "backup_retention": 6,
+    "backup_retention_status": "inherited",
+    "default_session": "session-global",
+    "default_session_status": "inherited",
+    "default_workspace": "/work/alpha",
+    "default_workspace_status": "inherited",
+    "harnesses": [
+      {
+        "capture_polling": true,
+        "default_profile": null,
+        "default_profile_badge": null,
+        "default_profile_status": "inherited",
+        "executable": "claude",
+        "harness": "claude",
+        "inject_permission": true,
+        "selected_effort": "medium",
+        "selected_effort_status": "inherited",
+        "selected_kimi_mode": null,
+        "selected_kimi_mode_status": "inherited",
+        "selected_model": "claude-global-model",
+        "selected_model_status": "inherited",
+        "workdir": null
+      }
+    ],
+    "orchestration": {
+      "a2a_enabled": false,
+      "allow_metered_quota_probes": true,
+      "auto_enrollment_allowed": true,
+      "auto_enrollment_allowed_status": "inherited",
+      "confirm_broadcast": false,
+      "confirm_broadcast_status": "inherited",
+      "confirm_new_enrollment": true,
+      "confirm_new_enrollment_status": "inherited",
+      "export_enabled": true,
+      "export_enabled_status": "inherited",
+      "link_suggestion_mode": "off",
+      "link_suggestion_mode_status": "inherited",
+      "memory_recall_enabled": true,
+      "memory_recall_enabled_status": "inherited",
+      "memory_recall_limit": 5,
+      "memory_recall_limit_status": "inherited",
+      "quota_auto_refresh_enabled": false,
+      "quota_auto_refresh_interval_secs": 300,
+      "retention_days": 90,
+      "retention_days_status": "inherited",
+      "sandbox_strictness": "standard",
+      "sandbox_strictness_status": "inherited",
+      "scorecard_visibility": "owner_only"
+    },
+    "profiles": [
+      {
+        "base_url": "https://api.example.invalid/v1",
+        "model": "grok-synthetic-model",
+        "name": "grok-env",
+        "provider": "grok",
+        "secret_badge": "Env Var $XAI_API_KEY",
+        "secret_source": "env_var"
+      },
+      {
+        "base_url": "https://api.example.invalid/v1",
+        "model": "claude-synthetic-model",
+        "name": "work",
+        "provider": "claude",
+        "secret_badge": "Stored in System Keychain",
+        "secret_source": "keychain"
+      }
+    ],
+    "schema_version": 1,
+    "tui": {
+      "bell_notification": true,
+      "high_contrast": true,
+      "prefix_chord": "ctrl+b",
+      "unicode_fallback": false
+    },
+    "workspace": null
+  },
+  "missingFile": {
+    "backup_retention": 3,
+    "backup_retention_status": "inherited",
+    "default_session": null,
+    "default_session_status": "inherited",
+    "default_workspace": null,
+    "default_workspace_status": "inherited",
+    "harnesses": [],
+    "orchestration": {
+      "a2a_enabled": false,
+      "allow_metered_quota_probes": true,
+      "auto_enrollment_allowed": true,
+      "auto_enrollment_allowed_status": "inherited",
+      "confirm_broadcast": true,
+      "confirm_broadcast_status": "inherited",
+      "confirm_new_enrollment": true,
+      "confirm_new_enrollment_status": "inherited",
+      "export_enabled": true,
+      "export_enabled_status": "inherited",
+      "link_suggestion_mode": "off",
+      "link_suggestion_mode_status": "inherited",
+      "memory_recall_enabled": true,
+      "memory_recall_enabled_status": "inherited",
+      "memory_recall_limit": 5,
+      "memory_recall_limit_status": "inherited",
+      "quota_auto_refresh_enabled": false,
+      "quota_auto_refresh_interval_secs": 300,
+      "retention_days": null,
+      "retention_days_status": "inherited",
+      "sandbox_strictness": "standard",
+      "sandbox_strictness_status": "inherited",
+      "scorecard_visibility": "owner_only"
+    },
+    "profiles": [],
+    "schema_version": 1,
+    "tui": {
+      "bell_notification": true,
+      "high_contrast": true,
+      "prefix_chord": "ctrl+b",
+      "unicode_fallback": false
+    },
+    "workspace": null
+  },
+  "source": "settings-effective-source.toml",
+  "unknownWorkspace": {
+    "backup_retention": 6,
+    "backup_retention_status": "inherited",
+    "default_session": "session-global",
+    "default_session_status": "inherited",
+    "default_workspace": "/work/alpha",
+    "default_workspace_status": "inherited",
+    "harnesses": [
+      {
+        "capture_polling": true,
+        "default_profile": null,
+        "default_profile_badge": null,
+        "default_profile_status": "inherited",
+        "executable": "claude",
+        "harness": "claude",
+        "inject_permission": true,
+        "selected_effort": "medium",
+        "selected_effort_status": "inherited",
+        "selected_kimi_mode": null,
+        "selected_kimi_mode_status": "inherited",
+        "selected_model": "claude-global-model",
+        "selected_model_status": "inherited",
+        "workdir": null
+      }
+    ],
+    "orchestration": {
+      "a2a_enabled": false,
+      "allow_metered_quota_probes": true,
+      "auto_enrollment_allowed": true,
+      "auto_enrollment_allowed_status": "inherited",
+      "confirm_broadcast": false,
+      "confirm_broadcast_status": "inherited",
+      "confirm_new_enrollment": true,
+      "confirm_new_enrollment_status": "inherited",
+      "export_enabled": true,
+      "export_enabled_status": "inherited",
+      "link_suggestion_mode": "off",
+      "link_suggestion_mode_status": "inherited",
+      "memory_recall_enabled": true,
+      "memory_recall_enabled_status": "inherited",
+      "memory_recall_limit": 5,
+      "memory_recall_limit_status": "inherited",
+      "quota_auto_refresh_enabled": false,
+      "quota_auto_refresh_interval_secs": 300,
+      "retention_days": 90,
+      "retention_days_status": "inherited",
+      "sandbox_strictness": "standard",
+      "sandbox_strictness_status": "inherited",
+      "scorecard_visibility": "owner_only"
+    },
+    "profiles": [
+      {
+        "base_url": "https://api.example.invalid/v1",
+        "model": "grok-synthetic-model",
+        "name": "grok-env",
+        "provider": "grok",
+        "secret_badge": "Env Var $XAI_API_KEY",
+        "secret_source": "env_var"
+      },
+      {
+        "base_url": "https://api.example.invalid/v1",
+        "model": "claude-synthetic-model",
+        "name": "work",
+        "provider": "claude",
+        "secret_badge": "Stored in System Keychain",
+        "secret_source": "keychain"
+      }
+    ],
+    "schema_version": 1,
+    "tui": {
+      "bell_notification": true,
+      "high_contrast": true,
+      "prefix_chord": "ctrl+b",
+      "unicode_fallback": false
+    },
+    "workspace": "/work/unknown"
+  },
+  "workspace": {
+    "backup_retention": 2,
+    "backup_retention_status": "override",
+    "default_session": "session-alpha",
+    "default_session_status": "override",
+    "default_workspace": "/work/alpha",
+    "default_workspace_status": "inherited",
+    "harnesses": [
+      {
+        "capture_polling": true,
+        "default_profile": "work",
+        "default_profile_badge": "Stored in System Keychain",
+        "default_profile_status": "override",
+        "executable": "claude",
+        "harness": "claude",
+        "inject_permission": true,
+        "selected_effort": "high",
+        "selected_effort_status": "override",
+        "selected_kimi_mode": null,
+        "selected_kimi_mode_status": "inherited",
+        "selected_model": "claude-global-model",
+        "selected_model_status": "inherited",
+        "workdir": null
+      },
+      {
+        "capture_polling": true,
+        "default_profile": null,
+        "default_profile_badge": null,
+        "default_profile_status": "inherited",
+        "executable": "grok",
+        "harness": "grok",
+        "inject_permission": true,
+        "selected_effort": "medium",
+        "selected_effort_status": "inherited",
+        "selected_kimi_mode": null,
+        "selected_kimi_mode_status": "inherited",
+        "selected_model": "grok-ws-model",
+        "selected_model_status": "override",
+        "workdir": null
+      }
+    ],
+    "orchestration": {
+      "a2a_enabled": false,
+      "allow_metered_quota_probes": true,
+      "auto_enrollment_allowed": true,
+      "auto_enrollment_allowed_status": "inherited",
+      "confirm_broadcast": true,
+      "confirm_broadcast_status": "override",
+      "confirm_new_enrollment": true,
+      "confirm_new_enrollment_status": "inherited",
+      "export_enabled": true,
+      "export_enabled_status": "inherited",
+      "link_suggestion_mode": "off",
+      "link_suggestion_mode_status": "inherited",
+      "memory_recall_enabled": true,
+      "memory_recall_enabled_status": "inherited",
+      "memory_recall_limit": 5,
+      "memory_recall_limit_status": "inherited",
+      "quota_auto_refresh_enabled": false,
+      "quota_auto_refresh_interval_secs": 300,
+      "retention_days": 14,
+      "retention_days_status": "override",
+      "sandbox_strictness": "strict",
+      "sandbox_strictness_status": "override",
+      "scorecard_visibility": "owner_only"
+    },
+    "profiles": [
+      {
+        "base_url": "https://api.example.invalid/v1",
+        "model": "grok-synthetic-model",
+        "name": "grok-env",
+        "provider": "grok",
+        "secret_badge": "Env Var $XAI_API_KEY",
+        "secret_source": "env_var"
+      },
+      {
+        "base_url": "https://api.example.invalid/v1",
+        "model": "claude-synthetic-model",
+        "name": "work",
+        "provider": "claude",
+        "secret_badge": "Stored in System Keychain",
+        "secret_source": "keychain"
+      }
+    ],
+    "schema_version": 1,
+    "tui": {
+      "bell_notification": true,
+      "high_contrast": true,
+      "prefix_chord": "ctrl+b",
+      "unicode_fallback": false
+    },
+    "workspace": "/work/alpha"
+  }
+}

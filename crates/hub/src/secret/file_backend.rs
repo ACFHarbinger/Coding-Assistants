@@ -25,7 +25,7 @@ static VAULT_IO_LOCK: Mutex<()> = Mutex::new(());
 /// the PBKDF2 context stable rather than deriving it from mutable `USER` /
 /// `USERNAME` environment variables, which would otherwise make an existing
 /// vault unreadable after a launcher or service changes those variables.
-const FILE_VAULT_DOMAIN: &str = "coding-assistants:file-vault:v1";
+pub(crate) const FILE_VAULT_DOMAIN: &str = "coding-assistants:file-vault:v1";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct FileVaultEntry {

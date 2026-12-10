@@ -32,7 +32,7 @@ impl Default for KeyringBackend {
 
 /// JSON stored as the keychain password.
 #[derive(serde::Serialize, serde::Deserialize)]
-struct Envelope {
+pub(crate) struct Envelope {
     secret: String,
     #[serde(default)]
     updated_at: Option<i64>,
@@ -41,7 +41,7 @@ struct Envelope {
 impl Envelope {
     /// Parse a stored password. Anything that is not our JSON envelope is
     /// treated as a bare secret set outside the app (no timestamp).
-    fn parse(raw: &str) -> (String, Option<i64>) {
+    pub(crate) fn parse(raw: &str) -> (String, Option<i64>) {
         match serde_json::from_str::<Envelope>(raw) {
             Ok(envelope) => (envelope.secret, envelope.updated_at),
             Err(_) => (raw.to_string(), None),
