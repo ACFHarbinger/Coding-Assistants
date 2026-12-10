@@ -221,3 +221,17 @@ They read the real data dir but never write to it.
   `offscreen` platform. Run it under a private Xvfb with
   `QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=1`, which renders on the CPU with
   llvmpipe.
+
+## Refresh a landmark thumbnail
+
+Point Blender at the installed full-detail GLB to render the same geometry the
+viewer loads. For example, from the repository root:
+
+```bash
+model="${ROGUE_PLAY_DATA:-$HOME/RoguePlay-Data}/atlas/models/sovereign_sanctum/sanctum_citadel.glb"
+blender -b --python-exit-code 1 -P pipeline/src/assets/atlas/blender/render_thumbnail.py -- \
+  "$model" "$HOME/RoguePlay-Data/atlas/candidates/icons" --azimuth 32
+```
+
+The output directory receives a transparent 256 px icon and a 512 px
+`@2x.png` companion. Review both before copying them beside the GLB.
