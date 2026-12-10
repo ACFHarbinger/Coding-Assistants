@@ -4,7 +4,9 @@ toml_edit prints a framed message (``TOML parse error at line L, column C`` plus
 line and a caret). ``tomllib`` has its own wording and, for a duplicate key, points at
 the end of the line instead of the key. Two error classes are mapped to toml_edit's
 text: an unclosed table header and a duplicate key. Any other syntax error gets the
-same frame around ``tomllib``'s own message.
+same frame around ``tomllib``'s own message. The texts follow toml_edit's
+``parser/state.rs`` and winnow's ``ContextError`` display; only the two cases in
+``load-errors.json`` were checked against Rust output.
 """
 
 from __future__ import annotations
@@ -61,24 +63,30 @@ def _render(text: str, raw: str) -> str:
 
 
 def _duplicate_key(lines: list[str], line: int, message: str) -> tuple[str, int] | None:
-    """toml_edit's ``duplicate key`` text and the key's column, for a bare key redefined."""
+    """toml_edit's ``duplicate key`` text and the column of the key or header, for bare keys.
+
+    For a key the table is the current header (a dotted prefix is not added); for a
+    repeated header it is the header's parent, and toml_edit adds its header label.
+    """
     if not (message == "Cannot overwrite a value" or message.startswith("Cannot declare")):
         return None
     if not 0 < line <= len(lines):
         return None
     content = lines[line - 1]
-    found = _BARE_KEY.match(content) or _HEADER.match(content)
+    header = _HEADER.match(content)
+    found = header or _BARE_KEY.match(content)
     if found is None:
         return None
     parts = [part.strip() for part in found.group(1).split(".")]
-    table: list[str] = []
-    if found.re is _BARE_KEY:
+    if header:
+        table, prefix = parts[:-1], "invalid table header\n"
+    else:
+        table, prefix = [], ""
         for previous in reversed(lines[: line - 1]):
-            header = _HEADER.match(previous)
-            if header:
-                table = [part.strip() for part in header.group(1).split(".")]
+            above = _HEADER.match(previous)
+            if above:
+                table = [part.strip() for part in above.group(1).split(".")]
                 break
-    path = table + parts[:-1]
-    where = f"in table `{'.'.join(path)}`" if path else "in document root"
+    where = f"in table `{'.'.join(table)}`" if table else "in document root"
     column = len(content) - len(content.lstrip(" \t"))
-    return f"duplicate key `{parts[-1]}` {where}", column
+    return f"{prefix}duplicate key `{parts[-1]}` {where}", column

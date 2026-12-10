@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import unittest
@@ -96,6 +97,19 @@ class BrokenFileTest(TempHome):
             "invalid settings: TOML parse error at line 8, column 3\n"
             "  |\n8 |   high_contrast = false\n  |   ^\n"
             "duplicate key `high_contrast` in table `tui`\n",
+        )
+
+    def test_duplicate_dotted_key_and_header(self) -> None:
+        # toml_edit names the header's table, not the dotted prefix.
+        reason = self.reason(HEAD + "[tui]\na.b = 1\na.b = 2\n")
+        self.assertTrue(reason.endswith("^\nduplicate key `b` in table `tui`\n"), reason)
+        # A repeated header carries the "table header" label.
+        reason = self.reason(HEAD + "[general]\n[x.general]\n[general]\n")
+        self.assertEqual(
+            reason,
+            "invalid settings: TOML parse error at line 8, column 1\n"
+            "  |\n8 | [general]\n  | ^\n"
+            "invalid table header\nduplicate key `general` in document root\n",
         )
 
     def test_other_syntax_errors_keep_the_frame(self) -> None:
@@ -234,6 +248,88 @@ class TypeRulesTest(TempHome):
         )
         with self.assertRaises(SettingsError):
             SettingsStore.open().effective_harness(None, "nope")
+
+
+class RustUnitCasesTest(TempHome):
+    """Read-side cases from crates/hub/src/settings/tests.rs and tests/*.rs."""
+
+    def test_invalid_inputs(self) -> None:
+        planted = "sk-live-PLANTED-9f3c2a"
+        cases = {
+            "this is not toml [[[": None,
+            "schema_version = 99\n[storage]\nbackup_retention = 3\n": None,
+            "schema_version = 1\n[storage]\nbackup_retention = 99\n": None,
+            HEAD + '[memory]\nembedding_provider = "remote"\n': None,
+            'schema_version = 1\n\n[[workspace]]\npath = "/repo/ws"\nkimi_mode = "flock"\n': None,
+            "# pre-version, not a dialect we upgrade\n[storage]\nbackup_retention = 4\n": None,
+            HEAD + '[[profile]]\nname = "work"\nprovider = "grok"\n'
+            f'secret_source = "keychain"\nsecret_ref = "{planted}"\n': planted,
+        }
+        for text, secret in cases.items():
+            with self.subTest(text):
+                store = self.write(text)
+                self.assertEqual(store.load.status, "invalid")
+                self.assertEqual(store.snapshot.backup_retention, 3)
+                self.assertEqual((self.home / "settings.toml").read_text(), text)
+                if secret:
+                    self.assertNotIn(secret, store.load.reason or "")
+                    self.assertNotIn(secret, json.dumps(store.effective().to_json()))
+
+    def test_leftover_tmp_is_ignored(self) -> None:
+        (self.home / "settings.toml.tmp").write_text("garbage")
+        self.assertEqual(SettingsStore.open().load.status, "missing")
+
+    def test_hand_authored_files_load(self) -> None:
+        store = self.write(
+            "# keep-this-header\nschema_version = 1\n\n[storage]\n# keep-retention-note\n"
+            'backup_retention = 3\n\n[owner]\n# keep-owner\nname = "harbinger"\n'
+        )
+        self.assertEqual(store.load.status, "loaded")
+        self.assertEqual(store.document["owner"], {"name": "harbinger"})
+
+        store = self.write(
+            "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[[workspace]]\n"
+            '# per-checkout note\npath = "/home/user/project"\nbackup_retention = 5\n'
+        )
+        effective = store.effective("/home/user/project")
+        self.assertEqual(
+            (effective.backup_retention, effective.backup_retention_status), (5, "override")
+        )
+        self.assertEqual(store.effective("/home/user/other").backup_retention, 3)
+
+        store = self.write(
+            "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n"
+            "[orchestration]\n# standing policy\nconfirm_new_enrollment = true\n"
+            "confirm_broadcast = true\nauto_enrollment_allowed = true\n"
+            'sandbox_strictness = "standard"\n'
+            'export_enabled = true\n\n[[workspace]]\npath = "/home/user/project"\n'
+            "orchestration = { confirm_broadcast = false, retention_days = 7 }\n"
+        )
+        orchestration = store.effective("/home/user/project").orchestration
+        self.assertFalse(orchestration.confirm_broadcast)
+        self.assertEqual(orchestration.retention_days, 7)
+        self.assertTrue(orchestration.auto_enrollment_allowed)
+
+        store = self.write(
+            "# first-release header\nschema_version = 1\n\n[storage]\n"
+            "# keep-retention-note\nbackup_retention = 4\n"
+        )
+        self.assertEqual(store.load.status, "loaded")
+        self.assertEqual(
+            (store.snapshot.backup_retention, store.snapshot.embedding_provider), (4, "local")
+        )
+        self.assertTrue(store.snapshot.orchestration.confirm_broadcast)
+
+    @unittest.skipIf(os.geteuid() == 0, "root ignores mode bits")
+    def test_unreadable_mode_bits(self) -> None:
+        path = self.home / "settings.toml"
+        path.write_text(HEAD)
+        path.chmod(0)
+        self.addCleanup(path.chmod, 0o644)
+        load = SettingsStore.open().load
+        self.assertEqual(
+            (load.status, load.reason), ("unreadable", "Permission denied (os error 13)")
+        )
 
 
 class RustStringRulesTest(unittest.TestCase):
