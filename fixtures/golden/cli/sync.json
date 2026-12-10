@@ -469,6 +469,142 @@
       "exit_code": 0,
       "stderr": "",
       "stdout": "{\"cancelled\":true}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "up"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"plan\": {\n    \"action\": \"up\",\n    \"account_connected\": false,\n    \"provider\": \"none\",\n    \"local_schema\": \"3\",\n    \"replica_schema\": \"3\",\n    \"schema_warning\": null,\n    \"last_verified_base\": \"<hex64:2>\",\n    \"category_counts\": {\n      \"cloud_sync_key\": 1,\n      \"hub_database\": 3,\n      \"private_journal\": 1,\n      \"sync_local\": 16\n    },\n    \"lock_held\": true,\n    \"errors\": []\n  },\n  \"result\": {\n    \"uploaded\": 3,\n    \"downloaded\": 0,\n    \"pruned\": 0,\n    \"conflicts\": 0,\n    \"warnings\": [\n      \"live hub.db was not replaced\"\n    ]\n  }\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "down"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"plan\": {\n    \"action\": \"down\",\n    \"account_connected\": false,\n    \"provider\": \"none\",\n    \"local_schema\": \"3\",\n    \"replica_schema\": \"3\",\n    \"schema_warning\": null,\n    \"last_verified_base\": \"<hex64:3>\",\n    \"category_counts\": {\n      \"cloud_sync_key\": 1,\n      \"hub_database\": 3,\n      \"sync_local\": 18\n    },\n    \"lock_held\": true,\n    \"errors\": []\n  },\n  \"result\": {\n    \"uploaded\": 0,\n    \"downloaded\": 0,\n    \"pruned\": 0,\n    \"conflicts\": 1,\n    \"warnings\": [\n      \"live hub.db was not replaced\"\n    ]\n  }\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "conflicts"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"slug\": \"journals__claude__journal.md\",\n    \"path\": \"journals/claude/journal.md\",\n    \"reason\": \"delete-confirm\",\n    \"decision\": null,\n    \"local_hash\": null,\n    \"remote_hash\": \"<hex64:4>\",\n    \"base_hash\": \"<hex64:4>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "../escape",
+        "local"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid conflict slug\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "journals__claude__journal.md",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: unknown conflict choice\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "journals__claude__journal.md",
+        "manual"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"choice\": \"manual\",\n  \"decided_at\": \"<ts:7>\",\n  \"local_hash\": null,\n  \"remote_hash\": \"<hex64:4>\",\n  \"base_hash\": \"<hex64:4>\"\n}\n"
+    },
+    {
+      "content": null,
+      "exists": false,
+      "file": "<ca_home>/journals/claude/journal.md"
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "journals__claude__journal.md",
+        "local"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"choice\": \"local\",\n  \"decided_at\": \"<ts:8>\",\n  \"local_hash\": null,\n  \"remote_hash\": \"<hex64:4>\",\n  \"base_hash\": \"<hex64:4>\"\n}\n"
+    },
+    {
+      "content": null,
+      "exists": false,
+      "file": "<ca_home>/journals/claude/journal.md"
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "journals__claude__journal.md",
+        "keep-both"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"choice\": \"keep-both\",\n  \"decided_at\": \"<ts:9>\",\n  \"local_hash\": null,\n  \"remote_hash\": \"<hex64:4>\",\n  \"base_hash\": \"<hex64:4>\"\n}\n"
+    },
+    {
+      "content": null,
+      "exists": false,
+      "file": "<ca_home>/journals/claude/journal.md"
+    },
+    {
+      "content": "\n## <ts:10>\n\nSynced note.\n",
+      "exists": true,
+      "file": "<ca_home>/journals/claude/journal.remote.md"
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "journals__claude__journal.md",
+        "remote"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"choice\": \"remote\",\n  \"decided_at\": \"<ts:11>\",\n  \"local_hash\": null,\n  \"remote_hash\": \"<hex64:4>\",\n  \"base_hash\": \"<hex64:4>\"\n}\n"
+    },
+    {
+      "content": "\n## <ts:10>\n\nSynced note.\n",
+      "exists": true,
+      "file": "<ca_home>/journals/claude/journal.md"
+    },
+    {
+      "argv": [
+        "sync",
+        "conflicts"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"slug\": \"journals__claude__journal.md\",\n    \"path\": \"journals/claude/journal.md\",\n    \"reason\": \"delete-confirm\",\n    \"decision\": {\n      \"choice\": \"remote\",\n      \"decided_at\": \"<ts:11>\",\n      \"local_hash\": null,\n      \"remote_hash\": \"<hex64:4>\",\n      \"base_hash\": \"<hex64:4>\"\n    },\n    \"local_hash\": null,\n    \"remote_hash\": \"<hex64:4>\",\n    \"base_hash\": \"<hex64:4>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:3>\",\n    \"root_path\": \"sync\",\n    \"path\": \"journals/claude/journal.md\",\n    \"operation\": \"sync-conflict-decision\",\n    \"observed_at\": \"<ts:12>\",\n    \"process_json\": \"{\\\"base_hash\\\":\\\"<hex64:4>\\\",\\\"choice\\\":\\\"manual\\\",\\\"kind\\\":\\\"sync-conflict-decision\\\",\\\"local_hash\\\":null,\\\"remote_hash\\\":\\\"<hex64:4>\\\",\\\"slug\\\":\\\"journals__claude__journal.md\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": null,\n    \"event_hash\": \"<hex64:5>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"root_path\": \"sync\",\n    \"path\": \"journals/claude/journal.md\",\n    \"operation\": \"sync-conflict-decision\",\n    \"observed_at\": \"<ts:13>\",\n    \"process_json\": \"{\\\"base_hash\\\":\\\"<hex64:4>\\\",\\\"choice\\\":\\\"local\\\",\\\"kind\\\":\\\"sync-conflict-decision\\\",\\\"local_hash\\\":null,\\\"remote_hash\\\":\\\"<hex64:4>\\\",\\\"slug\\\":\\\"journals__claude__journal.md\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:5>\",\n    \"event_hash\": \"<hex64:6>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"root_path\": \"sync\",\n    \"path\": \"journals/claude/journal.md\",\n    \"operation\": \"sync-conflict-decision\",\n    \"observed_at\": \"<ts:14>\",\n    \"process_json\": \"{\\\"base_hash\\\":\\\"<hex64:4>\\\",\\\"choice\\\":\\\"keep-both\\\",\\\"kind\\\":\\\"sync-conflict-decision\\\",\\\"local_hash\\\":null,\\\"remote_hash\\\":\\\"<hex64:4>\\\",\\\"slug\\\":\\\"journals__claude__journal.md\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:6>\",\n    \"event_hash\": \"<hex64:7>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:6>\",\n    \"root_path\": \"sync\",\n    \"path\": \"journals/claude/journal.md\",\n    \"operation\": \"sync-conflict-decision\",\n    \"observed_at\": \"<ts:15>\",\n    \"process_json\": \"{\\\"base_hash\\\":\\\"<hex64:4>\\\",\\\"choice\\\":\\\"remote\\\",\\\"kind\\\":\\\"sync-conflict-decision\\\",\\\"local_hash\\\":null,\\\"remote_hash\\\":\\\"<hex64:4>\\\",\\\"slug\\\":\\\"journals__claude__journal.md\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:7>\",\n    \"event_hash\": \"<hex64:8>\",\n    \"status\": \"pending\"\n  }\n]\n"
     }
   ]
 }

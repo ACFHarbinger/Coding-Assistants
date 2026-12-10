@@ -231,6 +231,17 @@ impl<'a> Rec<'a> {
         prefix
     }
 
+    /// Record whether a file exists (and its normalized text) as a snapshot entry.
+    fn note_exists(&mut self, path: &Path) {
+        let label = self.text(&path.to_string_lossy());
+        let content = std::fs::read_to_string(path).ok().map(|t| self.text(&t));
+        self.cases.push(json!({
+            "file": label,
+            "exists": content.is_some(),
+            "content": content,
+        }));
+    }
+
     fn finish(self, name: &str) {
         let value = json!({ "cases": self.cases });
         check_or_record(AREA, &format!("{name}.json"), &value);
@@ -436,21 +447,39 @@ fn zero_json_number(s: &str, needle: &str) -> String {
     out
 }
 
-/// Replace the word following `marker` (up to whitespace) with `label`.
-fn mask_word_after(s: &str, marker: &str, label: &str) -> String {
+/// Replace the word following `marker` (up to whitespace) with `label`, but
+/// only when that word passes `is_volatile`. Other text after the marker (for
+/// example clap help such as "pairing code (valid 10 minutes)") is kept.
+fn mask_word_after(
+    s: &str,
+    marker: &str,
+    label: &str,
+    is_volatile: impl Fn(&str) -> bool,
+) -> String {
     let mut out = String::with_capacity(s.len());
     let mut rest = s;
     while let Some(pos) = rest.find(marker) {
         let (head, tail) = rest.split_at(pos + marker.len());
         out.push_str(head);
         let end = tail
-            .find(|c: char| c.is_whitespace() || c == '"' || c == ',')
+            .find(|c: char| c.is_whitespace() || c == '"' || c == ',' || c == '\\')
             .unwrap_or(tail.len());
-        out.push_str(label);
-        rest = &tail[end..];
+        if is_volatile(&tail[..end]) {
+            out.push_str(label);
+            rest = &tail[end..];
+        } else {
+            rest = tail;
+        }
     }
     out.push_str(rest);
     out
+}
+
+fn is_pairing_code(word: &str) -> bool {
+    word.len() == 6
+        && word
+            .chars()
+            .all(|c| c.is_ascii_digit() || ('A'..='F').contains(&c))
 }
 
 /// Values that differ on every run and carry no meaning for the port.
@@ -469,8 +498,9 @@ fn mask_volatile(s: &str) -> String {
         }
     }
     // Random one-time pairing codes (telegram/discord).
-    s = mask_word_after(&s, "pairing code ", "<code>");
-    s = mask_word_after(&s, "/start ", "<code>");
+    // A code is six upper-case hex digits (hub::remote::binding::issue_pairing).
+    s = mask_word_after(&s, "pairing code ", "<code>", is_pairing_code);
+    s = mask_word_after(&s, "/start ", "<code>", is_pairing_code);
     s
 }
 
@@ -2158,6 +2188,32 @@ fn sync() {
     r.run(&["sync", "conflicts"]);
     r.run(&["sync", "history"]);
     r.run(&["sync", "cancel"]);
+    // A real conflict through the CLI: upload a journal, delete it locally, then
+    // download. Base and remote still hold it, so the merge stages a
+    // `delete-confirm` conflict under <ca_home>/sync/conflicts/.
+    r.quiet(&["journal", "append", "--agent", "claude", "Synced note."]);
+    r.run(&["sync", "up"]);
+    let journal = sb.ca_home().join("journals/claude/journal.md");
+    std::fs::remove_file(&journal).unwrap();
+    r.run(&["sync", "down"]);
+    r.run(&["sync", "conflicts"]);
+    let slug = "journals__claude__journal.md";
+    r.run(&["sync", "resolve", "../escape", "local"]);
+    r.run(&["sync", "resolve", slug, "bogus"]);
+    r.run(&["sync", "resolve", slug, "manual"]);
+    r.note_exists(&journal);
+    // `local` restores only from a local copy, and there is none (it was deleted).
+    r.run(&["sync", "resolve", slug, "local"]);
+    r.note_exists(&journal);
+    // `keep-both` writes the remote side next to the live path as journal.remote.md.
+    r.run(&["sync", "resolve", slug, "keep-both"]);
+    r.note_exists(&journal);
+    r.note_exists(&sb.ca_home().join("journals/claude/journal.remote.md"));
+    // `remote` copies the remote side back to the live path.
+    r.run(&["sync", "resolve", slug, "remote"]);
+    r.note_exists(&journal);
+    r.run(&["sync", "conflicts"]);
+    r.run(&["audit", "list"]);
     r.finish("sync");
 }
 
@@ -2192,6 +2248,14 @@ fn tool() {
         r.run(&["tool", "approve", &id]);
         r.run(&["tool", "approve", &id]);
     }
+    // Success path: `seq` is a real PATH program off the standard auto-allow
+    // list, so it is proposed, then approved and run in the sandbox workspace.
+    let proposed = r.run(&["tool", "run", "--cwd", ws_s, "seq", "3"]).json();
+    let seq_id = proposed["audit_id"].as_str().unwrap().to_string();
+    r.run(&["tool", "pending"]);
+    r.run(&["tool", "approve", &seq_id]);
+    r.run(&["tool", "approve", &seq_id]);
+    r.run(&["tool", "pending"]);
     r.run(&["audit", "list"]);
     r.finish("tool");
 }

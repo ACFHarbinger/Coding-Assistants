@@ -7,7 +7,7 @@
       ],
       "exit_code": 0,
       "stderr": "",
-      "stdout": "Discord remote-control bot (U25). Opt-in; outbound channel poll only\n\nUsage: ca discord <COMMAND>\n\nCommands:\n  pair    Print a one-time pairing code <code> 10 minutes) for a guild channel\n  status  Show bound Discord user ids and whether a bot token is set\n  unbind  Remove one bound user, or every bound user if `--user-id` is omitted\n  run     Poll bound Discord channels and map commands onto the Hub (opt-in, outbound REST only; needs the Message Content intent)\n  help    Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+      "stdout": "Discord remote-control bot (U25). Opt-in; outbound channel poll only\n\nUsage: ca discord <COMMAND>\n\nCommands:\n  pair    Print a one-time pairing code (valid 10 minutes) for a guild channel\n  status  Show bound Discord user ids and whether a bot token is set\n  unbind  Remove one bound user, or every bound user if `--user-id` is omitted\n  run     Poll bound Discord channels and map commands onto the Hub (opt-in, outbound REST only; needs the Message Content intent)\n  help    Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
     },
     {
       "argv": [
@@ -17,7 +17,7 @@
       ],
       "exit_code": 0,
       "stderr": "",
-      "stdout": "Print a one-time pairing code <code> 10 minutes) for a guild channel\n\nUsage: ca discord pair --channel <CHANNEL>\n\nOptions:\n      --channel <CHANNEL>  Snowflake id of the channel the bot watches for `/start <code>\n  -h, --help               Print help\n"
+      "stdout": "Print a one-time pairing code (valid 10 minutes) for a guild channel\n\nUsage: ca discord pair --channel <CHANNEL>\n\nOptions:\n      --channel <CHANNEL>  Snowflake id of the channel the bot watches for `/start <code>`\n  -h, --help               Print help\n"
     },
     {
       "argv": [

@@ -7,7 +7,7 @@
       ],
       "exit_code": 0,
       "stderr": "",
-      "stdout": "Telegram remote-control bot (U25). Opt-in; outbound long-poll only\n\nUsage: ca telegram <COMMAND>\n\nCommands:\n  pair    Print a one-time pairing code <code> 10 minutes)\n  status  Show bound Telegram user ids and whether a bot token is set\n  unbind  Remove one bound user, or every bound user if `--user-id` is omitted\n  run     Long-poll Telegram and map commands onto the Hub (opt-in, outbound only)\n  help    Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+      "stdout": "Telegram remote-control bot (U25). Opt-in; outbound long-poll only\n\nUsage: ca telegram <COMMAND>\n\nCommands:\n  pair    Print a one-time pairing code (valid 10 minutes)\n  status  Show bound Telegram user ids and whether a bot token is set\n  unbind  Remove one bound user, or every bound user if `--user-id` is omitted\n  run     Long-poll Telegram and map commands onto the Hub (opt-in, outbound only)\n  help    Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
     },
     {
       "argv": [
@@ -17,7 +17,7 @@
       ],
       "exit_code": 0,
       "stderr": "",
-      "stdout": "Print a one-time pairing code <code> 10 minutes)\n\nUsage: ca telegram pair\n\nOptions:\n  -h, --help  Print help\n"
+      "stdout": "Print a one-time pairing code (valid 10 minutes)\n\nUsage: ca telegram pair\n\nOptions:\n  -h, --help  Print help\n"
     },
     {
       "argv": [
