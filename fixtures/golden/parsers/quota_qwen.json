@@ -1,0 +1,287 @@
+{
+  "cases": [
+    {
+      "input": null,
+      "name": "accumulate",
+      "output": [
+        {
+          "input": {
+            "records": [
+              {
+                "api_key": "canary-qwen-key-do-not-leak",
+                "durationMs": 3804,
+                "files": {
+                  "linesAdded": 4,
+                  "linesRemoved": 1
+                },
+                "models": {
+                  "qwen3.5-plus": {
+                    "cachedTokens": 2,
+                    "inputTokens": 12,
+                    "outputTokens": 4,
+                    "requests": 1,
+                    "thoughtsTokens": 3,
+                    "totalLatencyMs": 3257,
+                    "totalTokens": 19
+                  }
+                },
+                "project": "/tmp/scratch",
+                "sessionId": "a2602eab-4e09-487c-954d-3de3b269a2c0",
+                "skills": {
+                  "byName": {},
+                  "totalCalls": 0,
+                  "totalFail": 0,
+                  "totalSuccess": 0
+                },
+                "startTime": 1788978936079,
+                "timestamp": 1788978939883,
+                "tools": {
+                  "byName": {},
+                  "totalCalls": 3,
+                  "totalFail": 1,
+                  "totalSuccess": 2
+                },
+                "totalLatencyMs": 3257,
+                "version": 1
+              },
+              {
+                "api_key": "canary-qwen-key-do-not-leak",
+                "durationMs": 3804,
+                "files": {
+                  "linesAdded": 4,
+                  "linesRemoved": 1
+                },
+                "models": {
+                  "qwen3.5-plus": {
+                    "cachedTokens": 1,
+                    "inputTokens": 8,
+                    "outputTokens": 1,
+                    "requests": 1,
+                    "thoughtsTokens": 0,
+                    "totalLatencyMs": 3257,
+                    "totalTokens": 9
+                  }
+                },
+                "project": "/tmp/scratch",
+                "sessionId": "a2602eab-4e09-487c-954d-3de3b269a2c0",
+                "skills": {
+                  "byName": {},
+                  "totalCalls": 0,
+                  "totalFail": 0,
+                  "totalSuccess": 0
+                },
+                "startTime": 1788970000000,
+                "timestamp": 1788970003804,
+                "tools": {
+                  "byName": {},
+                  "totalCalls": 3,
+                  "totalFail": 1,
+                  "totalSuccess": 2
+                },
+                "totalLatencyMs": 3257,
+                "version": 1
+              }
+            ]
+          },
+          "name": "sums_model_and_tool_counters_across_sessions",
+          "output": {
+            "cached_tokens": 3,
+            "completion_tokens": 8,
+            "prompt_tokens": 20,
+            "sessions": 2,
+            "since": 1788970000,
+            "tool_calls_failed": 2,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 4
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "sessionId": "x",
+                "startTime": 1788970000
+              }
+            ]
+          },
+          "name": "a_session_without_models_counts_but_adds_no_tokens",
+          "output": {
+            "cached_tokens": 0,
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "sessions": 1,
+            "since": 1788970000,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "models": {
+                  "m": {
+                    "cachedTokens": 2.5,
+                    "inputTokens": -5,
+                    "outputTokens": "many"
+                  }
+                },
+                "tools": {
+                  "totalSuccess": -1
+                }
+              }
+            ]
+          },
+          "name": "negative_and_non_numeric_counters_are_ignored",
+          "output": {
+            "cached_tokens": 0,
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "sessions": 1,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "models": {
+                  "a": {
+                    "inputTokens": 9223372036854775807
+                  },
+                  "b": {
+                    "inputTokens": 9223372036854775807
+                  }
+                }
+              }
+            ]
+          },
+          "name": "near_max_counters_saturate",
+          "output": {
+            "cached_tokens": 0,
+            "completion_tokens": 0,
+            "prompt_tokens": 18446744073709551614,
+            "sessions": 1,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "timestamp": 1788970000123
+              },
+              {
+                "startTime": 0,
+                "timestamp": -5
+              }
+            ]
+          },
+          "name": "since_falls_back_to_timestamp_and_rejects_non_positive",
+          "output": {
+            "cached_tokens": 0,
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "sessions": 2,
+            "since": 1788970000,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "local_usage_from",
+      "output": [
+        {
+          "input": {
+            "files": [
+              {
+                "content": "{\"api_key\":\"canary-qwen-key-do-not-leak\",\"durationMs\":3804,\"files\":{\"linesAdded\":4,\"linesRemoved\":1},\"models\":{\"qwen3.5-plus\":{\"cachedTokens\":2,\"inputTokens\":12,\"outputTokens\":4,\"requests\":1,\"thoughtsTokens\":3,\"totalLatencyMs\":3257,\"totalTokens\":19}},\"project\":\"/tmp/scratch\",\"sessionId\":\"a2602eab-4e09-487c-954d-3de3b269a2c0\",\"skills\":{\"byName\":{},\"totalCalls\":0,\"totalFail\":0,\"totalSuccess\":0},\"startTime\":1788978936079,\"timestamp\":1788978939883,\"tools\":{\"byName\":{},\"totalCalls\":3,\"totalFail\":1,\"totalSuccess\":2},\"totalLatencyMs\":3257,\"version\":1}\n{\"models\": {\"qwen\n\n",
+                "path": "usage_record.jsonl"
+              }
+            ],
+            "path": "usage_record.jsonl"
+          },
+          "name": "reads_jsonl_and_skips_malformed_lines",
+          "output": {
+            "cached_tokens": 2,
+            "completion_tokens": 7,
+            "prompt_tokens": 12,
+            "sessions": 1,
+            "since": 1788978936,
+            "tool_calls_failed": 1,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 2
+          }
+        },
+        {
+          "input": {
+            "files": [],
+            "path": "never-ran.jsonl"
+          },
+          "name": "a_missing_file_reads_as_no_usage",
+          "output": null
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "qwen_quota_from_local",
+      "output": [
+        {
+          "input": {
+            "cached_tokens": 2,
+            "completion_tokens": 7,
+            "prompt_tokens": 12,
+            "sessions": 1,
+            "since": 1788978936,
+            "tool_calls_failed": 1,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 2
+          },
+          "name": "with_local_usage",
+          "output": {
+            "agent_id": "qwen",
+            "detail": "Locally recorded Qwen Code session usage. Remaining Token Plan credits are not exposed to the Coding Plan API key; check the Qwen Cloud / Model Studio Coding Plan console.",
+            "fetched_at": "<fetched_at>",
+            "harness_title": "Qwen Code",
+            "local_usage": {
+              "cached_tokens": 2,
+              "completion_tokens": 7,
+              "prompt_tokens": 12,
+              "sessions": 1,
+              "since": 1788978936,
+              "tool_calls_failed": 1,
+              "tool_calls_rejected": 0,
+              "tool_calls_succeeded": 2
+            },
+            "provider": "qwen",
+            "status": "ok",
+            "windows": []
+          }
+        },
+        {
+          "input": null,
+          "name": "without_local_usage",
+          "output": {
+            "agent_id": "qwen",
+            "detail": "No Qwen Code sessions recorded yet (~/.qwen/usage_record.jsonl); run `qwen` once",
+            "fetched_at": "<fetched_at>",
+            "harness_title": "Qwen Code",
+            "provider": "qwen",
+            "status": "unavailable",
+            "windows": []
+          }
+        }
+      ]
+    }
+  ]
+}

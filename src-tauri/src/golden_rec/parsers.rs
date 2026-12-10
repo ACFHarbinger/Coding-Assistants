@@ -10,15 +10,17 @@
 //!   registrations made first, and one or more capture polls. The output is each
 //!   poll's outcome plus the `provider.usage` audit rows the polls recorded. Message
 //!   ids, clock readings and the random uuid ending a capture `subject` are blanked
-//!   (`<id>`, `<created_at>`, `...:capture:<uuid>`); the scratch root
-//!   is `<tmp>`.
+//!   (`<id>`, `<created_at>`, `...:capture:<uuid>`); the scratch root is `<root>`.
 //! * Spend fixtures (`spend_<harness>.json`) record the per-turn usage extraction,
 //!   including the durable `usage_key` the dedup table stores.
 //! * Quota fixtures (`quota_<provider>.json`) record pure parsing of recorded or
 //!   contract-shaped response bodies and local accounting files. `fetched_at` is the
 //!   wall clock and is replaced by `<fetched_at>`.
+//!   OpenCode windows reset at `now + <duration>`; they are recorded as
+//!   `resets_in_secs` (the duration) instead of `resets_at`.
 //! * Health fixtures (`health.json`) record the pure `*_with` / `*_from` probes.
-//!   `checkedAt` is replaced by `<checked_at>`.
+//!   `checkedAt` is replaced by `<checkedAt>`. `claude_health_from` compares against
+//!   the wall clock, so its inputs use 2020 and 2099 expiries.
 //!
 //! No network, no real home files: every adapter is driven through its injectable
 //! `*_from` / `*_with` entry point.
@@ -2235,4 +2237,1307 @@ fn spend_vibe() {
         }));
     }
     record("spend_vibe.json", out);
+}
+
+// ---------------------------------------------------------------------------
+// Quota adapters (pure parsing of recorded bodies and local accounting files)
+// ---------------------------------------------------------------------------
+
+use crate::commands::commands::{
+    health as hp, quota_cursor, quota_gemini, quota_grok, quota_hermes, quota_kimi,
+    quota_kimi_usage, quota_mistral, quota_muse, quota_opencode, quota_qwen, quota_vibe_usage,
+    quotas,
+};
+
+/// A `ProviderQuota` as JSON with the wall-clock `fetched_at` blanked.
+fn quota_json(quota: impl serde::Serialize) -> Value {
+    let mut value = serde_json::to_value(quota).unwrap();
+    blank(&mut value, &["fetched_at"]);
+    value
+}
+
+fn to_json(value: impl serde::Serialize) -> Value {
+    serde_json::to_value(value).unwrap()
+}
+
+/// Fold records into a fresh local-usage total with one adapter's `accumulate`.
+fn fold<L: Default + serde::Serialize>(accumulate: fn(&mut L, &Value), records: &[Value]) -> Value {
+    let mut total = L::default();
+    for record in records {
+        accumulate(&mut total, record);
+    }
+    to_json(total)
+}
+
+fn fold_cases<L: Default + serde::Serialize>(
+    accumulate: fn(&mut L, &Value),
+    cases: Vec<(&str, Vec<Value>)>,
+) -> Vec<Value> {
+    cases
+        .into_iter()
+        .map(|(name, records)| {
+            json!({
+                "name": name,
+                "input": {"records": records},
+                "output": fold(accumulate, &records),
+            })
+        })
+        .collect()
+}
+
+/// `local_usage_from(<scratch root>[/<rel>])` over a synthetic file layout.
+fn layout_case<T: serde::Serialize>(
+    name: &str,
+    files: Vec<InFile>,
+    rel: &str,
+    read: impl Fn(&Path) -> T,
+) -> Value {
+    let tmp = tempfile::tempdir().unwrap();
+    write_files(tmp.path(), &files);
+    let target = if rel.is_empty() {
+        tmp.path().to_path_buf()
+    } else {
+        tmp.path().join(rel)
+    };
+    json!({
+        "name": name,
+        "input": {"files": files_json(&files), "path": if rel.is_empty() { "." } else { rel }},
+        "output": to_json(read(&target)),
+    })
+}
+
+/// Windows whose `resets_at` is `now + duration`: report `resets_in_secs`
+/// instead, read inside one wall-clock second so it is exact.
+fn relative_windows(produce: impl Fn() -> Vec<Value>) -> Vec<Value> {
+    let now = || {
+        std::time::SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64
+    };
+    loop {
+        let before = now();
+        let windows = produce();
+        if now() != before {
+            continue;
+        }
+        return windows
+            .into_iter()
+            .map(|mut w| {
+                let resets_in = w["resets_at"].as_i64().map(|at| at - before);
+                w.as_object_mut().unwrap().remove("resets_at");
+                w["resets_in_secs"] = json!(resets_in);
+                w
+            })
+            .collect();
+    }
+}
+
+const CURSOR_LIVE_SAMPLE: &str = r#"{
+    "billingCycleStart": "1788608599000",
+    "billingCycleEnd": "1791200599000",
+    "planUsage": {
+        "totalSpend": 7122,
+        "includedSpend": 2000,
+        "bonusSpend": 5122,
+        "limit": 2000,
+        "autoPercentUsed": 12.506666666666666,
+        "apiPercentUsed": 33.2,
+        "totalPercentUsed": 14.387878787878789
+    },
+    "spendLimitUsage": { "limitType": "user" },
+    "enabled": true
+}"#;
+
+fn test_jwt(exp: Option<i64>) -> String {
+    use base64::Engine;
+    let b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    let header = b64.encode(b"{\"alg\":\"none\",\"typ\":\"JWT\"}");
+    let payload = match exp {
+        Some(e) => format!("{{\"sub\":\"user123\",\"exp\":{e}}}"),
+        None => "{\"sub\":\"user123\"}".to_string(),
+    };
+    format!("{header}.{}.sig", b64.encode(payload.as_bytes()))
+}
+
+fn cursor_auth_json(details: &quota_cursor::CursorAuthDetails) -> Value {
+    json!({
+        "token_present": details.token_present,
+        "auth_expires_at": details.auth_expires_at,
+        "is_expired": details.is_expired,
+        "file_present": details.file_present,
+        "detail_installed": details.detail(true),
+        "detail_not_installed": details.detail(false),
+    })
+}
+
+#[test]
+fn quota_cursor() {
+    let bodies: Vec<(&str, Value)> = vec![
+        ("live_dashboard_period_usage", serde_json::from_str(CURSOR_LIVE_SAMPLE).unwrap()),
+        (
+            "snake_case_payload_and_included_fallback",
+            serde_json::from_str(r#"{ "billing_cycle_end": 1791200599, "plan_usage": { "included_spend": 500, "limit": 2000 } }"#).unwrap(),
+        ),
+        (
+            "balance_info_handles_spend_and_overage",
+            json!({"planUsage": {"limit": 2000, "includedSpend": 2000, "onDemandSpend": 410, "bonusSpend": 1500}}),
+        ),
+        ("drift_not_an_object", json!([1, 2, 3])),
+        ("drift_missing_plan_usage", json!({"error": "unknown_rpc", "code": 404})),
+        ("drift_plan_usage_not_an_object", json!({"planUsage": "unexpected_string_format"})),
+        ("drift_missing_expected_fields", json!({"planUsage": {"unrelatedMetadata": "xyz", "tier": "enterprise"}})),
+        ("drift_invalid_metric_type", json!({"planUsage": {"autoPercentUsed": {"unexpected": true}}})),
+        ("drift_causes_safe_unavailable_degrade", json!({"error": "internal_error", "message": "service migrated"})),
+    ];
+    let period: Vec<Value> = bodies
+        .iter()
+        .map(|(name, body)| {
+            json!({
+                "name": name,
+                "input": body,
+                "output": {
+                    "check_usage_schema": quota_cursor::check_usage_schema(body).err().map(|e| format!("{e:?}")),
+                    "windows_from_period_usage": to_json(quota_cursor::windows_from_period_usage(body)),
+                    "balance_info_from_period_usage": to_json(quota_cursor::balance_info_from_period_usage(body)),
+                    "cursor_quota_from_period": quota_json(quota_cursor::cursor_quota_from_period(body)),
+                },
+            })
+        })
+        .collect();
+
+    let auth_files = [
+        "{}",
+        r#"{"accessToken":"  "}"#,
+        r#"{"accessToken":"tok_live"}"#,
+        "not-json",
+    ];
+    let token_from_auth_file: Vec<Value> = auth_files
+        .iter()
+        .map(|raw| json!({"input": raw, "output": quota_cursor::token_from_auth_file(raw)}))
+        .collect();
+
+    let now = 1_757_361_234_i64;
+    let jwts = vec![
+        ("exp_claim", test_jwt(Some(now))),
+        ("no_exp_claim", test_jwt(None)),
+        ("not_a_jwt", "not-a-jwt".to_string()),
+        ("two_parts", "part1.part2".to_string()),
+        ("invalid_base64", "part1.invalid#base64.part3".to_string()),
+        ("payload_not_json", "part1.bm90LWpzb24.part3".to_string()),
+    ];
+    let parse_jwt_expiry: Vec<Value> = jwts
+        .iter()
+        .map(|(name, jwt)| json!({"name": name, "input": jwt, "output": quota_cursor::parse_jwt_expiry(jwt)}))
+        .collect();
+
+    let expiry_values = vec![
+        json!({ "exp": 1_757_361_234 }),
+        json!({ "expiresAt": 1_757_361_234_000i64 }),
+        json!({ "expires_at": "1757361234" }),
+        json!({ "expiry": "2026-01-01T00:00:00Z" }),
+        json!({ "other": 123 }),
+    ];
+    let parse_expiry_value: Vec<Value> = expiry_values
+        .iter()
+        .map(|v| json!({"input": v, "output": quota_cursor::parse_expiry_value(v)}))
+        .collect();
+
+    let unexpired = test_jwt(Some(now + 3600));
+    let expired = test_jwt(Some(now - 3600));
+    let file_unexpired = format!(r#"{{"accessToken":"{unexpired}"}}"#);
+    let file_expired = format!(r#"{{"accessToken":"{expired}"}}"#);
+    let file_top_exp = format!(
+        r#"{{"accessToken":"opaque_token","expiresAt":{}}}"#,
+        (now + 600) * 1000
+    );
+    let auth_cases: Vec<(&str, Option<String>, Option<String>)> = vec![
+        (
+            "vault_token_takes_precedence_over_file",
+            Some(unexpired.clone()),
+            Some(r#"{"accessToken":"tok_other"}"#.into()),
+        ),
+        ("expired_vault_token", Some(expired.clone()), None),
+        ("file_token_unexpired", None, Some(file_unexpired)),
+        ("file_token_expired", None, Some(file_expired)),
+        ("file_has_top_level_expires_at", None, Some(file_top_exp)),
+        ("file_without_token", None, Some(r#"{"other":true}"#.into())),
+        ("neither_vault_nor_file", None, None),
+        (
+            "blank_vault_token_falls_through_to_the_file",
+            Some("   ".into()),
+            Some(r#"{"accessToken":"tok_live"}"#.into()),
+        ),
+    ];
+    let cursor_auth_details_from: Vec<Value> = auth_cases
+        .iter()
+        .map(|(name, vault, file)| {
+            let details =
+                quota_cursor::cursor_auth_details_from(vault.as_deref(), file.as_deref(), now);
+            json!({
+                "name": name,
+                "input": {"vault_token": vault, "file_content": file, "now_epoch": now},
+                "output": cursor_auth_json(&details),
+            })
+        })
+        .collect();
+
+    record(
+        "quota_cursor.json",
+        vec![
+            json!({"name": "period_usage", "input": null, "output": period}),
+            json!({"name": "token_from_auth_file", "input": null, "output": token_from_auth_file}),
+            json!({"name": "parse_jwt_expiry", "input": null, "output": parse_jwt_expiry}),
+            json!({"name": "parse_expiry_value", "input": null, "output": parse_expiry_value}),
+            json!({"name": "cursor_auth_details_from", "input": null, "output": cursor_auth_details_from}),
+        ],
+    );
+}
+
+fn kimi_budget_json(budget: &quota_kimi::KimiManagedBudget) -> Value {
+    json!({
+        "windows": to_json(&budget.windows),
+        "balance": budget.balance,
+        "balance_info": to_json(&budget.balance_info),
+        "detail": budget.detail,
+    })
+}
+
+fn kimi_live_usages() -> Value {
+    json!({
+        "limits": [{
+            "window": {"duration": 300, "timeUnit": "TIME_UNIT_MINUTE"},
+            "detail": {"limit": "100", "used": "100", "resetTime": "2026-10-23T17:53:26.748457Z"}
+        }],
+        "usages": {
+            "limit_5h": {"used_ratio": 1, "reset_time": "2026-10-23T17:53:26Z"},
+            "limit_month_total": {"used_ratio": 0.9109, "reset_time": "2026-11-21T00:00:00Z"},
+            "limit_month_code": {"used_ratio": 0.196, "reset_time": "2026-11-21T00:00:00Z"}
+        }
+    })
+}
+
+#[test]
+fn quota_kimi() {
+    let payloads: Vec<(&str, Value)> = vec![
+        (
+            "live_usages_with_5h_and_monthly_breakdown",
+            kimi_live_usages(),
+        ),
+        (
+            "weekly_window_and_booster_wallet_with_monthly_limit",
+            json!({
+                "usages": {
+                    "limit_5h": {"used_ratio": 0.25, "reset_time": "2026-10-23T20:00:00Z"},
+                    "limit_7d": {"used_ratio": 0.60, "reset_time": "2026-10-28T00:00:00Z"},
+                    "limit_month_total": {"used_ratio": 0.40, "reset_time": "2026-11-01T00:00:00Z"}
+                },
+                "boosterWallet": {
+                    "balance": {"type": "BOOSTER", "amount": 5_000_000_000_i64, "amountLeft": 3_500_000_000_i64},
+                    "monthlyChargeLimitEnabled": true,
+                    "monthlyChargeLimit": {"priceInCents": 2000, "currency": "USD"},
+                    "monthlyUsed": {"priceInCents": 1500, "currency": "USD"}
+                }
+            }),
+        ),
+        (
+            "falls_back_to_limits_array_when_usages_map_is_absent",
+            json!({"limits": [{
+                "window": {"duration": 300, "timeUnit": "TIME_UNIT_MINUTE"},
+                "detail": {"limit": "100", "used": "42", "resetTime": "2026-10-23T17:53:26Z"}
+            }]}),
+        ),
+        ("rejects_empty_object", json!({})),
+        ("rejects_non_object", json!("not-an-object")),
+    ];
+    let managed: Vec<Value> = payloads
+        .iter()
+        .map(|(name, payload)| {
+            let output = match quota_kimi::parse_managed_usage_payload(payload) {
+                Ok(budget) => json!({"ok": kimi_budget_json(&budget)}),
+                Err(error) => json!({"err": error}),
+            };
+            json!({"name": name, "input": payload, "output": output})
+        })
+        .collect();
+
+    let wallets = vec![
+        json!({"balance": {"type": "BOOSTER", "amount": 5_000_000_000_i64, "amountLeft": 3_500_000_000_i64}}),
+        json!({"balance": {"type": "OTHER", "amount": 1}}),
+        json!({"balance": {"type": "BOOSTER", "amount": "2500000", "amountLeft": 0}, "monthlyChargeLimitEnabled": false}),
+        json!("not an object"),
+    ];
+    let booster: Vec<Value> = wallets
+        .iter()
+        .map(|w| {
+            let out = quota_kimi::parse_booster_wallet(Some(w))
+                .map(|(line, info)| json!({"balance": line, "balance_info": to_json(info)}));
+            json!({"input": w, "output": out})
+        })
+        .collect();
+
+    let toml_sample = r#"
+default_model = "kimi-code/kimi-for-coding"
+
+[thinking]
+enabled = true
+
+[providers."managed:kimi-code"]
+type = "kimi"
+api_key = ""
+base_url = "https://api.kimi.ai/coding/v1"
+
+[providers."managed:kimi-code".oauth]
+storage = "file"
+key = "oauth/kimi-code-env-0e4f99c69cc27850"
+oauth_host = "https://auth.kimi.ai"
+"#;
+    let cfg = quota_kimi::parse_kimi_config_toml(toml_sample);
+    let config = json!({
+        "input": toml_sample,
+        "output": {"base_url": cfg.base_url, "oauth_key": cfg.oauth_key, "oauth_host": cfg.oauth_host, "api_key": cfg.api_key},
+    });
+    let storage: Vec<Value> = [
+        Some("oauth/kimi-code-env-0e4f99c69cc27850"),
+        Some("oauth/kimi-code"),
+        None,
+        Some("oauth/../escape"),
+    ]
+    .iter()
+    .map(|key| json!({"input": key, "output": quota_kimi::resolve_token_storage_name(*key)}))
+    .collect();
+
+    // compose_kimi_quota: managed half (Ok budget or Err reason) beside local usage.
+    let local = json!({
+        "sessions": 2, "prompt_tokens": 4967, "completion_tokens": 40, "cached_tokens": 2048,
+        "tool_calls_succeeded": 3, "tool_calls_failed": 1, "tool_calls_rejected": 0, "since": 1_786_000_000
+    });
+    let compose: Vec<Value> = vec![
+        (
+            "managed_ok_with_local_usage",
+            Some(kimi_live_usages()),
+            None,
+            Some(local.clone()),
+        ),
+        (
+            "managed_ok_without_local_usage",
+            Some(kimi_live_usages()),
+            None,
+            None,
+        ),
+        (
+            "managed_err_with_local_usage",
+            None,
+            Some("Not logged in to Kimi Code"),
+            Some(local.clone()),
+        ),
+        (
+            "neither_half",
+            None,
+            Some("Not logged in to Kimi Code"),
+            None,
+        ),
+    ]
+    .into_iter()
+    .map(|(name, payload, err, local_usage)| {
+        let managed = match (&payload, err) {
+            (Some(p), _) => quota_kimi::parse_managed_usage_payload(p),
+            (None, Some(e)) => Err(e.to_string()),
+            (None, None) => unreachable!(),
+        };
+        let quota = quotas::compose_kimi_quota(
+            managed,
+            local_usage
+                .clone()
+                .map(|v| serde_json::from_value(v).unwrap()),
+        );
+        json!({
+            "name": name,
+            "input": {"managed_payload": payload, "managed_err": err, "local_usage": local_usage},
+            "output": quota_json(quota),
+        })
+    })
+    .collect();
+
+    record(
+        "quota_kimi.json",
+        vec![
+            json!({"name": "parse_managed_usage_payload", "input": null, "output": managed}),
+            json!({"name": "parse_booster_wallet", "input": null, "output": booster}),
+            json!({"name": "parse_kimi_config_toml", "input": null, "output": [config]}),
+            json!({"name": "resolve_token_storage_name", "input": null, "output": storage}),
+            json!({"name": "compose_kimi_quota", "input": null, "output": compose}),
+        ],
+    );
+}
+
+fn kimi_usage_record(input_other: i64, output: i64, cache_read: i64, cache_creation: i64) -> Value {
+    json!({
+        "type": "usage.record",
+        "agentId": "main",
+        "model": "kimi-code/kimi-for-coding",
+        "usage": {
+            "inputOther": input_other,
+            "output": output,
+            "inputCacheRead": cache_read,
+            "inputCacheCreation": cache_creation
+        },
+        "usageScope": "turn",
+        "time": 1789127115599_i64
+    })
+}
+
+#[test]
+fn quota_kimi_usage() {
+    let mut other_scope = kimi_usage_record(1000, 1000, 1000, 1000);
+    other_scope["usageScope"] = json!("session");
+    let accumulate = fold_cases(
+        quota_kimi_usage::accumulate_line,
+        vec![
+            (
+                "sums_turn_records_into_prompt_completion_and_cached",
+                vec![
+                    kimi_usage_record(1849, 21, 18944, 0),
+                    kimi_usage_record(100, 5, 0, 512),
+                ],
+            ),
+            (
+                "non_record_lines_and_foreign_scopes_contribute_nothing",
+                vec![
+                    json!({"type": "context.append_loop_event", "event": {"type": "content.part", "part": {"type": "text", "text": "Hello"}}}),
+                    other_scope,
+                    json!({"type": "usage.record"}),
+                ],
+            ),
+            (
+                "negative_and_non_numeric_counters_are_ignored",
+                vec![
+                    json!({"type": "usage.record", "usage": {"inputOther": -5, "output": "many", "inputCacheRead": 10.7, "inputCacheCreation": null}}),
+                ],
+            ),
+            (
+                "near_max_counters_saturate",
+                vec![
+                    kimi_usage_record(i64::MAX, i64::MAX, i64::MAX, i64::MAX),
+                    kimi_usage_record(i64::MAX, 1, 1, 1),
+                ],
+            ),
+        ],
+    );
+
+    let state = |session: &str, created_ms: i64| {
+        json!({"id": session, "createdAt": created_ms}).to_string()
+    };
+    let record_line = kimi_usage_record(1849, 21, 18944, 0).to_string();
+    let wire = format!("{{\"type\":\"permission.set_mode\",\"mode\":\"auto\"}}\n{record_line}\n{{\"type\":\"turn.ended\"}}\n");
+    let s1 = "session_11111111-1111-1111-1111-111111111111";
+    let s2 = "session_22222222-2222-2222-2222-222222222222";
+    let s3 = "session_33333333-3333-3333-3333-333333333333";
+    let layouts = vec![
+        layout_case(
+            "reads_real_session_layout_and_floors_since_on_oldest_created",
+            vec![
+                file(
+                    format!("wd_proj_abc123/{s1}/state.json"),
+                    state(s1, 1_789_127_258_325),
+                ),
+                file(format!("wd_proj_abc123/{s1}/agents/main/wire.jsonl"), wire),
+                file(
+                    format!("wd_proj_abc123/{s2}/state.json"),
+                    state(s2, 1_789_040_000_000),
+                ),
+                file(
+                    format!("wd_proj_abc123/{s2}/agents/main/wire.jsonl"),
+                    format!("{}\n", kimi_usage_record(100, 5, 0, 512)),
+                ),
+                file(
+                    format!("wd_proj_abc123/{s3}/agents/main/wire.jsonl"),
+                    "{\"type\": \"usage.rec",
+                ),
+                file("wd_empty/.keep", ""),
+            ],
+            "",
+            quota_kimi_usage::local_usage_from,
+        ),
+        layout_case(
+            "a_missing_root_reads_as_no_usage",
+            vec![],
+            "never-ran",
+            quota_kimi_usage::local_usage_from,
+        ),
+    ];
+    record(
+        "quota_kimi_usage.json",
+        vec![
+            json!({"name": "accumulate_line", "input": null, "output": accumulate}),
+            json!({"name": "local_usage_from", "input": null, "output": layouts}),
+        ],
+    );
+}
+
+fn vibe_live_meta(prompt: i64, completion: i64, cached: i64, start: &str) -> Value {
+    json!({
+        "session_id": "6d2776e5-fd91-a416-68df-ea585bacb872",
+        "start_time": start,
+        "end_time": "2026-09-09T17:04:48.577003+00:00",
+        "environment": { "working_directory": "/tmp/scratch" },
+        "total_messages": 2,
+        "stats": {
+            "steps": 2,
+            "session_prompt_tokens": prompt,
+            "session_completion_tokens": completion,
+            "session_cached_tokens": cached,
+            "context_tokens": 5007,
+            "tool_calls_agreed": 0,
+            "tool_calls_rejected": 1,
+            "tool_calls_hook_denied": 0,
+            "tool_calls_failed": 2,
+            "tool_calls_succeeded": 3,
+            "last_turn_prompt_tokens": prompt,
+            "last_turn_completion_tokens": completion
+        }
+    })
+}
+
+fn whoami_json(facts: &quota_vibe_usage::VibeWhoamiFacts) -> Value {
+    json!({
+        "authenticated": facts.authenticated,
+        "cache_present": facts.cache_present,
+        "plan_name": facts.plan_name,
+        "plan_type": facts.plan_type,
+        "detail_installed": facts.detail(true),
+        "detail_not_installed": facts.detail(false),
+    })
+}
+
+#[test]
+fn quota_vibe_usage() {
+    let accumulate = fold_cases(
+        quota_vibe_usage::accumulate,
+        vec![
+            (
+                "sums_session_counters_across_sessions",
+                vec![
+                    vibe_live_meta(4967, 40, 2048, "2026-09-09T17:04:46.154077+00:00"),
+                    vibe_live_meta(1000, 10, 512, "2026-09-08T09:00:00.000000+00:00"),
+                ],
+            ),
+            (
+                "since_tracks_the_oldest_session_regardless_of_scan_order",
+                vec![
+                    vibe_live_meta(1, 1, 0, "2026-09-09T17:04:46.154077+00:00"),
+                    vibe_live_meta(1, 1, 0, "2026-09-08T09:00:00.000000+00:00"),
+                ],
+            ),
+            (
+                "point_in_time_gauges_are_never_summed",
+                vec![
+                    vibe_live_meta(100, 5, 0, "2026-09-09T17:04:46.154077+00:00"),
+                    vibe_live_meta(100, 5, 0, "2026-09-09T18:04:46.154077+00:00"),
+                ],
+            ),
+            (
+                "a_crashed_session_counts_but_contributes_no_tokens",
+                vec![json!({ "session_id": "x" })],
+            ),
+            (
+                "negative_and_non_numeric_counters_are_ignored",
+                vec![
+                    json!({ "stats": { "session_prompt_tokens": -5, "session_completion_tokens": "many" } }),
+                ],
+            ),
+        ],
+    );
+    let good = vibe_live_meta(4967, 40, 2048, "2026-09-09T17:04:46.154077+00:00").to_string();
+    let layouts = vec![
+        layout_case(
+            "reads_real_session_directories_and_skips_malformed_ones",
+            vec![
+                file("session_20260909_170446_6d2776e5/meta.json", good),
+                file(
+                    "session_20260909_180000_deadbeef/meta.json",
+                    "{\"stats\": {\"session_pro",
+                ),
+                file("active/.keep", ""),
+            ],
+            "",
+            quota_vibe_usage::local_usage_from,
+        ),
+        layout_case(
+            "a_missing_root_reads_as_no_usage",
+            vec![],
+            "never-ran",
+            quota_vibe_usage::local_usage_from,
+        ),
+    ];
+
+    let whoami_inputs: Vec<(&str, Option<String>)> = vec![
+        (
+            "reports_the_plan_and_drops_the_customer_id",
+            Some(json!({
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+                    "stored_at_timestamp": 1788973117,
+                    "payload": {
+                        "plan_type": "chat", "plan_name": "EDU", "prompt_switching_to_pro_plan": false,
+                        "organization_kind": "S", "customer_id": "canary-customer-id-do-not-leak",
+                        "api_base": "https://api.mistral.ai", "vibe_base": "https://chat.mistral.ai"
+                    }
+                }
+            }).to_string()),
+        ),
+        (
+            "falls_back_to_plan_type_when_name_is_blank",
+            Some(json!({"deadbeef": {"payload": {"plan_type": "pro", "plan_name": "  "}}}).to_string()),
+        ),
+        (
+            "takes_the_first_object_value_in_sorted_key_order",
+            Some(json!({
+                "11111111111111111111111111111111": {"payload": {"plan_name": "Team", "plan_type": "chat"}},
+                "22222222222222222222222222222222": {"payload": {"plan_name": "Other", "plan_type": "chat"}}
+            }).to_string()),
+        ),
+        ("absent_file", None),
+        ("unparseable_bytes", Some("{not json".into())),
+        ("empty_object", Some("{}".into())),
+        ("array", Some("[1, 2, 3]".into())),
+        ("entry_without_payload", Some(json!({"k": {"stored_at_timestamp": 1}}).to_string())),
+    ];
+    let whoami: Vec<Value> = whoami_inputs
+        .iter()
+        .map(|(name, bytes)| {
+            let facts =
+                quota_vibe_usage::vibe_whoami_facts_from_bytes(bytes.as_deref().map(str::as_bytes));
+            json!({"name": name, "input": bytes, "output": whoami_json(&facts)})
+        })
+        .collect();
+
+    record(
+        "quota_vibe_usage.json",
+        vec![
+            json!({"name": "accumulate", "input": null, "output": accumulate}),
+            json!({"name": "local_usage_from", "input": null, "output": layouts}),
+            json!({"name": "vibe_whoami_facts_from_bytes", "input": null, "output": whoami}),
+        ],
+    );
+}
+
+fn hermes_live_report() -> Value {
+    json!({
+        "estimated_cost_usd": 0.0, "cost_status": "estimated", "cost_source": "provider_models_api",
+        "input_tokens": 12356, "output_tokens": 17, "cache_read_tokens": 0, "cache_write_tokens": 0,
+        "reasoning_tokens": 13, "total_tokens": 12373, "api_calls": 1,
+        "model": "upstage/solar-pro4:free", "provider": "nous",
+        "session_id": "20260912_232548_916eae", "completed": true, "failed": false, "service_tier": null
+    })
+}
+
+#[test]
+fn quota_hermes() {
+    let mut failed = hermes_live_report();
+    failed["completed"] = json!(false);
+    failed["failed"] = json!(true);
+    let accumulate = fold_cases(
+        quota_hermes::accumulate,
+        vec![
+            ("accumulates_live_report_shape", vec![hermes_live_report()]),
+            ("failed_runs_still_count_spent_tokens", vec![failed]),
+            (
+                "negative_and_missing_counters_read_as_zero",
+                vec![json!({"input_tokens": -5, "output_tokens": "many"})],
+            ),
+            (
+                "cache_read_and_write_sum",
+                vec![json!({"cache_read_tokens": 3, "cache_write_tokens": 4})],
+            ),
+        ],
+    );
+    let layouts = vec![
+        layout_case(
+            "reads_a_usage_dir_with_since_floor_on_the_oldest_mtime",
+            vec![
+                file_at("a.json", hermes_live_report().to_string(), 1_700_000_100),
+                file_at("b.json", "{not json", 1_700_000_050),
+                file_at(
+                    "c.json",
+                    json!({"input_tokens": 100, "output_tokens": 5}).to_string(),
+                    1_700_000_000,
+                ),
+                file_at("notes.txt", "not a report", 1_600_000_000),
+            ],
+            "",
+            quota_hermes::local_usage_from,
+        ),
+        layout_case(
+            "missing_dir_reads_as_no_usage",
+            vec![],
+            "absent",
+            quota_hermes::local_usage_from,
+        ),
+        layout_case(
+            "dir_without_json_reports_reads_as_no_usage",
+            vec![file("empty/.keep", "")],
+            "empty",
+            quota_hermes::local_usage_from,
+        ),
+    ];
+    let local = fold(quota_hermes::accumulate, &[hermes_live_report()]);
+    let wrapped = vec![
+        json!({"name": "with_local_usage", "input": local, "output": quota_json(quota_hermes::hermes_quota_from_local(Some(serde_json::from_value(local.clone()).unwrap())))}),
+        json!({"name": "without_local_usage", "input": null, "output": quota_json(quota_hermes::hermes_quota_from_local(None))}),
+    ];
+    record(
+        "quota_hermes.json",
+        vec![
+            json!({"name": "accumulate", "input": null, "output": accumulate}),
+            json!({"name": "local_usage_from", "input": null, "output": layouts}),
+            json!({"name": "hermes_quota_from_local", "input": null, "output": wrapped}),
+        ],
+    );
+}
+
+fn qwen_live_record(
+    prompt: i64,
+    completion: i64,
+    cached: i64,
+    thoughts: i64,
+    start_ms: i64,
+) -> Value {
+    json!({
+        "version": 1,
+        "sessionId": "a2602eab-4e09-487c-954d-3de3b269a2c0",
+        "timestamp": start_ms + 3804,
+        "startTime": start_ms,
+        "project": "/tmp/scratch",
+        "durationMs": 3804,
+        "totalLatencyMs": 3257,
+        "api_key": "canary-qwen-key-do-not-leak",
+        "models": {
+            "qwen3.5-plus": {
+                "requests": 1, "inputTokens": prompt, "outputTokens": completion,
+                "cachedTokens": cached, "thoughtsTokens": thoughts,
+                "totalTokens": prompt + completion + thoughts, "totalLatencyMs": 3257
+            }
+        },
+        "tools": {"totalCalls": 3, "totalSuccess": 2, "totalFail": 1, "byName": {}},
+        "files": {"linesAdded": 4, "linesRemoved": 1},
+        "skills": {"totalCalls": 0, "totalSuccess": 0, "totalFail": 0, "byName": {}}
+    })
+}
+
+#[test]
+fn quota_qwen() {
+    let accumulate = fold_cases(
+        quota_qwen::accumulate,
+        vec![
+            (
+                "sums_model_and_tool_counters_across_sessions",
+                vec![
+                    qwen_live_record(12, 4, 2, 3, 1_788_978_936_079),
+                    qwen_live_record(8, 1, 1, 0, 1_788_970_000_000),
+                ],
+            ),
+            (
+                "a_session_without_models_counts_but_adds_no_tokens",
+                vec![json!({"sessionId": "x", "startTime": 1_788_970_000})],
+            ),
+            (
+                "negative_and_non_numeric_counters_are_ignored",
+                vec![
+                    json!({"models": {"m": {"inputTokens": -5, "outputTokens": "many", "cachedTokens": 2.5}}, "tools": {"totalSuccess": -1}}),
+                ],
+            ),
+            (
+                "near_max_counters_saturate",
+                vec![
+                    json!({"models": {"a": {"inputTokens": i64::MAX}, "b": {"inputTokens": i64::MAX}}}),
+                ],
+            ),
+            (
+                "since_falls_back_to_timestamp_and_rejects_non_positive",
+                vec![
+                    json!({"timestamp": 1_788_970_000_123_i64}),
+                    json!({"startTime": 0, "timestamp": -5}),
+                ],
+            ),
+        ],
+    );
+    let good = qwen_live_record(12, 4, 2, 3, 1_788_978_936_079).to_string();
+    let layouts = vec![
+        layout_case(
+            "reads_jsonl_and_skips_malformed_lines",
+            vec![file(
+                "usage_record.jsonl",
+                format!("{good}\n{{\"models\": {{\"qwen\n\n"),
+            )],
+            "usage_record.jsonl",
+            quota_qwen::local_usage_from,
+        ),
+        layout_case(
+            "a_missing_file_reads_as_no_usage",
+            vec![],
+            "never-ran.jsonl",
+            quota_qwen::local_usage_from,
+        ),
+    ];
+    let local = fold(
+        quota_qwen::accumulate,
+        &[qwen_live_record(12, 4, 2, 3, 1_788_978_936_079)],
+    );
+    let wrapped = vec![
+        json!({"name": "with_local_usage", "input": local, "output": quota_json(quota_qwen::qwen_quota_from_local(Some(serde_json::from_value(local.clone()).unwrap())))}),
+        json!({"name": "without_local_usage", "input": null, "output": quota_json(quota_qwen::qwen_quota_from_local(None))}),
+    ];
+    record(
+        "quota_qwen.json",
+        vec![
+            json!({"name": "accumulate", "input": null, "output": accumulate}),
+            json!({"name": "local_usage_from", "input": null, "output": layouts}),
+            json!({"name": "qwen_quota_from_local", "input": null, "output": wrapped}),
+        ],
+    );
+}
+
+#[test]
+fn quota_mistral() {
+    let bodies: Vec<(&str, Value)> = vec![
+        (
+            "map_form_usage",
+            json!({"currency": "USD", "start_date": "2026-09-01", "end_date": "2026-09-30",
+                   "usage": {"vibe_usage": 12.5, "api_usage": 3.0, "agents_usage": 0.75}}),
+        ),
+        (
+            "list_form_usage_skips_bad_entries",
+            json!({"currency": "EUR", "usage": [
+                {"category": "vibe_usage", "spend": 7.25},
+                {"category": "api_usage", "spend": "2.75"},
+                {"category": "broken", "spend": "not-a-number"},
+                {"category": "negative", "spend": -1.0}
+            ]}),
+        ),
+        ("no_usage_key", json!({})),
+        ("currency_only", json!({"currency": "USD"})),
+        ("empty_usage_map", json!({"usage": {}})),
+        ("non_numeric_only", json!({"usage": {"vibe_usage": "n/a"}})),
+    ];
+    let limits = vec![
+        ("capped_20", quota_mistral::SpendLimitResult::Capped(20.0)),
+        (
+            "capped_10_overspent",
+            quota_mistral::SpendLimitResult::Capped(10.0),
+        ),
+        ("uncapped", quota_mistral::SpendLimitResult::Uncapped),
+        (
+            "failed",
+            quota_mistral::SpendLimitResult::Failed(
+                "Mistral Admin API /spend-limit returned 500".into(),
+            ),
+        ),
+    ];
+    let mut out = Vec::new();
+    for (name, body) in &bodies {
+        let budgets: Vec<Value> = match quota_mistral::summarize_usage(body) {
+            None => Vec::new(),
+            Some(summary) => limits
+                .iter()
+                .map(|(limit_name, limit)| {
+                    let budget = quota_mistral::budget_from_summary(&summary, limit.clone());
+                    let quota = quotas::compose_mistral_quota(Ok(budget), None);
+                    json!({"limit": limit_name, "quota": quota_json(quota)})
+                })
+                .collect(),
+        };
+        out.push(json!({
+            "name": name,
+            "input": {"usage_body": body, "limits": limits.iter().map(|(n, l)| json!({"name": n, "value": format!("{l:?}")})).collect::<Vec<_>>()},
+            "output": {"summary_present": !budgets.is_empty(), "budgets": budgets},
+        }));
+    }
+    let local = json!({
+        "sessions": 2, "prompt_tokens": 4967, "completion_tokens": 40, "cached_tokens": 2048,
+        "tool_calls_succeeded": 3, "tool_calls_failed": 1, "tool_calls_rejected": 0, "since": 1_786_000_000
+    });
+    for (name, local_usage) in [
+        ("admin_err_with_local_usage", Some(local.clone())),
+        ("neither_half", None),
+    ] {
+        let quota = quotas::compose_mistral_quota(
+            Err("MISTRAL_ADMIN_API_KEY is not set".into()),
+            local_usage
+                .clone()
+                .map(|v| serde_json::from_value(v).unwrap()),
+        );
+        out.push(json!({
+            "name": name,
+            "input": {"admin_err": "MISTRAL_ADMIN_API_KEY is not set", "local_usage": local_usage},
+            "output": quota_json(quota),
+        }));
+    }
+    record("quota_mistral.json", out);
+}
+
+const MUSE_LIVE_STREAM: &str = "event: response.created\n\
+data: {\"response\":{\"id\":\"resp_x\",\"status\":\"in_progress\"},\"sequence_number\":0,\"type\":\"response.created\"}\n\
+\n\
+event: response.incomplete\n\
+data: {\"response\":{\"id\":\"resp_x\",\"status\":\"incomplete\",\"usage\":{\"input_tokens\":8,\"output_tokens\":16,\"total_tokens\":24}},\"sequence_number\":3,\"type\":\"response.incomplete\"}\n\
+\n\
+event: response.subscription_usage\n\
+data: {\"subscription\":{\"tier\":\"27681527378179523\",\"weekly\":{\"resets_at\":1789344000,\"used_percent\":35},\"window\":{\"resets_at\":1788962220,\"used_percent\":5,\"window_duration_mins\":300}},\"type\":\"response.subscription_usage\"}\n";
+
+#[test]
+fn quota_muse() {
+    let creds = [
+        r#"{ "schema_version": 1, "providers": { "meta": { "api_key": "  LLM|123|abc  ", "api_base_url": "https://api.meta.ai/v1/", "access_token": "dca:opaque" } } }"#,
+        r#"{ "providers": { "meta": { "api_key": "LLM|k" } } }"#,
+        r#"{ "providers": { "meta": { "api_key": "LLM|k", "api_base_url": "http://evil" } } }"#,
+        "{}",
+        r#"{ "providers": {} }"#,
+        r#"{ "providers": { "meta": {} } }"#,
+        r#"{ "providers": { "meta": { "api_key": "   " } } }"#,
+        r#"{ "providers": { "meta": { "api_key": 42 } } }"#,
+        "not json",
+    ];
+    let api_creds: Vec<Value> = creds
+        .iter()
+        .map(|raw| json!({"input": raw, "output": quota_muse::muse_api_creds_from(raw)}))
+        .collect();
+
+    let streams = [
+        ("live_stream", MUSE_LIVE_STREAM),
+        (
+            "only_lifecycle",
+            "event: response.created\ndata: {\"type\":\"response.created\"}\n",
+        ),
+        ("not_sse", "{\"error\":\"unauthorized\"}"),
+    ];
+    let subscriptions: Vec<Value> = streams
+        .iter()
+        .map(|(name, body)| json!({"name": name, "input": body, "output": quota_muse::subscription_from_stream(body)}))
+        .collect();
+
+    let subs = vec![
+        (
+            "live_subscription",
+            quota_muse::subscription_from_stream(MUSE_LIVE_STREAM).unwrap(),
+        ),
+        ("no_windows", json!({ "tier": "x" })),
+        (
+            "weekly_only_fractional",
+            json!({ "weekly": { "used_percent": 12.6 } }),
+        ),
+        (
+            "odd_rolling_duration",
+            json!({ "window": { "used_percent": 150, "window_duration_mins": 45, "resets_at": 0 } }),
+        ),
+        (
+            "missing_rolling_duration",
+            json!({ "window": { "used_percent": -3 } }),
+        ),
+    ];
+    let quotas_out: Vec<Value> = subs
+        .iter()
+        .map(|(name, sub)| json!({"name": name, "input": sub, "output": quota_json(quota_muse::muse_quota_from_subscription(sub))}))
+        .collect();
+
+    record(
+        "quota_muse.json",
+        vec![
+            json!({"name": "muse_api_creds_from", "input": null, "output": api_creds}),
+            json!({"name": "subscription_from_stream", "input": null, "output": subscriptions}),
+            json!({"name": "muse_quota_from_subscription", "input": null, "output": quotas_out}),
+        ],
+    );
+}
+
+#[test]
+fn quota_gemini() {
+    let lines = [
+        "Gemini Models\tWeekly Limit Remaining\t0%\t2026-08-17T13:45:22Z",
+        "Claude and GPT models\tWeekly Limit Remaining\t76%\t2026-08-21T04:37:35Z",
+        "Gemini Models\tFive Hour Limit Remaining\tdisabled\t",
+        "Claude and GPT models\tFive Hour Limit Remaining\t29%\t2026-08-14T10:55:36Z",
+        "Gemini Models\tWeekly Limit Remaining\t120%\tnot-a-date",
+        "",
+        "only one field",
+        "Family\tLabel\tnot-a-percent\t",
+        "\tLabel\t5%\t",
+    ];
+    let out = lines
+        .iter()
+        .map(|line| json!({"name": line, "input": line, "output": to_json(quota_gemini::parse_usage_line(line))}))
+        .collect();
+    record("quota_gemini.json", out);
+}
+
+#[test]
+fn quota_opencode() {
+    let lines = [
+        "OpenCode Go Usage:",
+        "- Rolling: 0.7% (resets in 4h 56m)",
+        "- Weekly: 52.8% (resets in 4h 18m)",
+        "- Monthly: 76.4% (resets in 19d)",
+        "  Rolling:  0.7% (resets in 4h 56m)",
+        "Weekly: 120% (resets in 2d 18h)",
+        "Monthly: 3%",
+        "Monthly: n/a",
+        "Hourly: 5%",
+        "",
+    ];
+    let line_cases: Vec<Value> = lines
+        .iter()
+        .map(|line| {
+            let windows = relative_windows(|| {
+                quota_opencode::parse_usage_line(line)
+                    .into_iter()
+                    .map(to_json)
+                    .collect()
+            });
+            json!({"input": line, "output": windows.into_iter().next()})
+        })
+        .collect();
+    let reports = [
+        ("clean_list", "OpenCode Go Usage:\n- Rolling: 1% (resets in 5h)\n- Weekly: 2% (resets in 4d 15h)\n- Monthly: 3% (resets in 9d)"),
+        ("prose_reformatted_by_the_model", "Monthly quota exceeded (100.2%). Rolling and weekly usage are at 0%."),
+        ("one_liner", "OpenCode Go usage: Rolling 0%, Weekly 0%, Monthly 100.2% (resets in 9d 11h)"),
+        ("no_percentages", "OpenCode Go usage is unavailable right now."),
+        ("single_strict_row_falls_back", "- Weekly: 52.8% (resets in 4h 18m)"),
+    ];
+    let report_cases: Vec<Value> = reports
+        .iter()
+        .map(|(name, text)| {
+            let windows = relative_windows(|| {
+                quota_opencode::windows_from_report(text)
+                    .into_iter()
+                    .map(to_json)
+                    .collect()
+            });
+            json!({"name": name, "input": text, "output": windows})
+        })
+        .collect();
+    record(
+        "quota_opencode.json",
+        vec![
+            json!({"name": "parse_usage_line", "input": null, "output": line_cases}),
+            json!({"name": "windows_from_report", "input": null, "output": report_cases}),
+        ],
+    );
+}
+
+#[test]
+fn quota_grok() {
+    let auths = vec![
+        json!({"https://accounts.x.ai/sign-in": {"key": "session-token-from-grok-login-xyz"}, "access_token": "should-not-win-over-sign-in-key"}),
+        json!({"https://auth.x.ai/callback": {"access_token": "oidc-access-token-value-xx"}}),
+        json!({"https://accounts.x.ai/sign-in": {"key": "tiny"}}),
+        json!({"note": "no https scope here"}),
+    ];
+    let tokens: Vec<Value> = auths
+        .iter()
+        .map(|a| json!({"input": a, "output": quota_grok::grok_token_from_auth(a)}))
+        .collect();
+    let payloads = vec![
+        (
+            "weekly_credit_snapshot",
+            json!({"isUnifiedBillingUser": true, "creditUsagePercent": 37.4, "currentPeriod": "WEEKLY",
+                   "billingPeriodStart": "2026-08-10T00:00:00Z", "billingPeriodEnd": "2026-08-17T00:00:00Z",
+                   "onDemandUsed": 2.5, "onDemandCap": 10.0,
+                   "history": [{"creditUsagePercent": 99, "currentPeriod": "WEEKLY"}]}),
+        ),
+        (
+            "monthly_from_period_start_and_nested_duplicates",
+            json!({"usage": [
+                {"usedPercent": 80, "billingCycle": "monthly", "currentPeriodStart": "2026-08-01T00:00:00Z"},
+                {"used_percent": 10, "billingCycle": "MONTHLY"}
+            ], "onDemandUsed": 1, "onDemandCap": 0}),
+        ),
+        ("nothing_recognizable", json!({"credits": 5})),
+    ];
+    let windows: Vec<Value> = payloads
+        .iter()
+        .map(|(name, p)| json!({"name": name, "input": p, "output": to_json(quota_grok::grok_windows_from_value(p))}))
+        .collect();
+    record(
+        "quota_grok.json",
+        vec![
+            json!({"name": "grok_token_from_auth", "input": null, "output": tokens}),
+            json!({"name": "grok_windows_from_value", "input": null, "output": windows}),
+        ],
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Health probes (pure `*_with` / `*_from` forms)
+// ---------------------------------------------------------------------------
+
+fn health_json(health: &hp::ProviderHealth) -> Value {
+    let mut value = to_json(health);
+    blank(&mut value, &["checkedAt"]);
+    value
+}
+
+#[test]
+fn health_probes() {
+    let mut cases = Vec::new();
+    let mut push = |probe: &str, input: Value, health: hp::ProviderHealth| {
+        cases.push(json!({"name": probe, "input": input, "output": health_json(&health)}));
+    };
+
+    // Far past / far future instead of `now ± x`, so the fixture stays valid.
+    let past_ms = 1_600_000_000_000_i64;
+    let future_ms = 4_100_000_000_000_i64;
+    let claude_inputs = vec![
+        json!({"claudeAiOauth": {"accessToken": "a".repeat(40), "refreshToken": "r".repeat(40), "expiresAt": past_ms, "refreshTokenExpiresAt": future_ms}}),
+        json!({"claudeAiOauth": {"refreshToken": "r".repeat(40), "expiresAt": past_ms, "refreshTokenExpiresAt": past_ms}}),
+        json!({"claudeAiOauth": {"refreshToken": "r".repeat(40)}}),
+        json!({"claudeAiOauth": {"expiresAt": past_ms}}),
+        json!({"claudeAiOauth": {"expiresAt": future_ms}}),
+        json!({"claudeAiOauth": {"refreshToken": "   ", "expiresAt": future_ms}}),
+        json!({}),
+    ];
+    for installed in [true, false] {
+        for input in &claude_inputs {
+            push(
+                "claude_health_from",
+                json!({"installed": installed, "credentials": input}),
+                hp::claude_health_from(installed, input),
+            );
+        }
+    }
+
+    let cursor_details = vec![
+        (true, Some("2026-09-08T22:00:00Z"), false, true),
+        (true, Some("2026-09-08T18:00:00Z"), true, true),
+        (false, None, false, true),
+        (false, None, false, false),
+        (true, Some("2026-09-08T22:00:00Z"), false, false),
+        (true, Some("2026-09-08T18:00:00Z"), true, false),
+    ];
+    for installed in [true, false] {
+        for (token_present, expires, is_expired, file_present) in &cursor_details {
+            let details = quota_cursor::CursorAuthDetails {
+                token_present: *token_present,
+                auth_expires_at: expires.map(str::to_string),
+                is_expired: *is_expired,
+                file_present: *file_present,
+            };
+            push(
+                "cursor_health_with",
+                json!({"installed": installed, "auth": {"token_present": token_present, "auth_expires_at": expires, "is_expired": is_expired, "file_present": file_present}}),
+                hp::cursor_health_with(installed, details),
+            );
+        }
+    }
+
+    for installed in [true, false] {
+        for other in [true, false] {
+            push(
+                "muse_health_with",
+                json!({"installed": installed, "logged_in": other}),
+                hp::muse_health_with(installed, other),
+            );
+            push(
+                "kimi_health_with",
+                json!({"installed": installed, "authenticated": other}),
+                hp::kimi_health_with(installed, other),
+            );
+        }
+        for (name, auth) in [
+            ("LoggedIn", hp::QwenAuth::LoggedIn),
+            ("LoggedOut", hp::QwenAuth::LoggedOut),
+            ("Unknown", hp::QwenAuth::Unknown),
+        ] {
+            push(
+                "qwen_health_with",
+                json!({"installed": installed, "auth": name}),
+                hp::qwen_health_with(installed, auth),
+            );
+        }
+        push(
+            "openai_health_with",
+            json!({"has_key": installed}),
+            hp::openai_health_with(installed),
+        );
+        push(
+            "openrouter_health_with",
+            json!({"has_key": installed}),
+            hp::openrouter_health_with(installed),
+        );
+        push(
+            "grok_bot_health_with",
+            json!({"has_key": installed}),
+            hp::grok_bot_health_with(installed),
+        );
+    }
+
+    let hermes_auths = vec![
+        json!({"active_provider": "nous", "providers": {"nous": {"access_token": "live-token", "obtained_at": "2026-09-12T22:17:19Z"}, "openai": {}}}),
+        json!({"providers": {"nous": {"access_token": "  "}}}),
+        json!({"active_provider": "openrouter", "providers": {"openrouter": {"access_token": "x"}, "anthropic": {"access_token": "y"}}}),
+        json!({}),
+    ];
+    for installed in [true, false] {
+        for auth in &hermes_auths {
+            push(
+                "hermes_health_from",
+                json!({"installed": installed, "auth": auth}),
+                hp::hermes_health_from(installed, auth),
+            );
+        }
+    }
+
+    let whoami = vec![
+        (true, true, Some("EDU"), Some("chat")),
+        (false, false, None, None),
+        (false, true, None, None),
+        (true, true, Some("EDU"), None),
+        (true, true, None, Some("pro")),
+    ];
+    for installed in [true, false] {
+        for (authenticated, cache_present, plan_name, plan_type) in &whoami {
+            let facts = quota_vibe_usage::VibeWhoamiFacts {
+                authenticated: *authenticated,
+                cache_present: *cache_present,
+                plan_name: plan_name.map(str::to_string),
+                plan_type: plan_type.map(str::to_string),
+            };
+            push(
+                "mistral_health_with",
+                json!({"installed": installed, "whoami": {"authenticated": authenticated, "cache_present": cache_present, "plan_name": plan_name, "plan_type": plan_type}}),
+                hp::mistral_health_with(installed, facts),
+            );
+        }
+    }
+    push(
+        "health",
+        json!({"ids": "CLAUDE", "installed": true, "authenticated": true, "auth_expires_at": null, "detail": "ok"}),
+        hp::health(&hp::CLAUDE, true, Some(true), None, "ok"),
+    );
+
+    let grok_auths = vec![
+        json!({"https://accounts.x.ai/sign-in": {"key": "abcdefghijklmnopqrstuvwxyz0123456789"}}),
+        json!({"https://accounts.x.ai/sign-in": {"key": "tiny"}}),
+        json!({"note": "no https scope here"}),
+    ];
+    let grok_token_present: Vec<Value> = grok_auths
+        .iter()
+        .map(|a| json!({"input": a, "output": hp::grok_token_present(a)}))
+        .collect();
+    let logged_in_providers: Vec<Value> = hermes_auths
+        .iter()
+        .map(|a| json!({"input": a, "output": hp::logged_in_providers(a)}))
+        .collect();
+    let epochs: Vec<Value> = [1_767_225_600_i64, 0, -1, 4_102_444_800]
+        .iter()
+        .map(|s| json!({"input": s, "output": hp::epoch_secs_to_iso(*s)}))
+        .collect();
+
+    record(
+        "health.json",
+        vec![
+            json!({"name": "probes", "input": null, "output": cases}),
+            json!({"name": "grok_token_present", "input": null, "output": grok_token_present}),
+            json!({"name": "logged_in_providers", "input": null, "output": logged_in_providers}),
+            json!({"name": "epoch_secs_to_iso", "input": null, "output": epochs}),
+        ],
+    );
 }

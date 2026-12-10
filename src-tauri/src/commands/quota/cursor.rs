@@ -437,7 +437,7 @@ fn fetch_period_usage(token: &str) -> Result<Value, String> {
         .map_err(|error| format!("Unexpected response shape from Cursor usage: {error}"))
 }
 
-fn cursor_quota_from_period(period: &Value) -> ProviderQuota {
+pub(crate) fn cursor_quota_from_period(period: &Value) -> ProviderQuota {
     if let Err(drift) = check_usage_schema(period) {
         if SCHEMA_DRIFT_REPORTED.set(()).is_ok() {
             eprintln!(

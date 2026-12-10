@@ -1,0 +1,1387 @@
+{
+  "cases": [
+    {
+      "input": null,
+      "name": "probes",
+      "output": [
+        {
+          "input": {
+            "credentials": {
+              "claudeAiOauth": {
+                "accessToken": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "expiresAt": 1600000000000,
+                "refreshToken": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+                "refreshTokenExpiresAt": 4100000000000
+              }
+            },
+            "installed": true
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authExpiresAt": "2099-12-03T16:53:20+00:00",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code is logged in (the access token refreshes automatically)",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": true,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "credentials": {
+              "claudeAiOauth": {
+                "expiresAt": 1600000000000,
+                "refreshToken": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+                "refreshTokenExpiresAt": 1600000000000
+              }
+            },
+            "installed": true
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authExpiresAt": "2020-09-13T12:26:40+00:00",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code login has fully expired; run `claude` to sign in again",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": true,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "credentials": {
+              "claudeAiOauth": {
+                "refreshToken": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+              }
+            },
+            "installed": true
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code is logged in (the access token refreshes automatically)",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": true,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "credentials": {
+              "claudeAiOauth": {
+                "expiresAt": 1600000000000
+              }
+            },
+            "installed": true
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authExpiresAt": "2020-09-13T12:26:40+00:00",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code access token expired and no refresh token is stored; run `claude` to sign in again",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": true,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "credentials": {
+              "claudeAiOauth": {
+                "expiresAt": 4100000000000
+              }
+            },
+            "installed": true
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authExpiresAt": "2099-12-03T16:53:20+00:00",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code is logged in",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": true,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "credentials": {
+              "claudeAiOauth": {
+                "expiresAt": 4100000000000,
+                "refreshToken": "   "
+              }
+            },
+            "installed": true
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authExpiresAt": "2099-12-03T16:53:20+00:00",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code is logged in",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": true,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "credentials": {},
+            "installed": true
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code credential present (no expiry field to check)",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": true,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "credentials": {
+              "claudeAiOauth": {
+                "accessToken": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "expiresAt": 1600000000000,
+                "refreshToken": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+                "refreshTokenExpiresAt": 4100000000000
+              }
+            },
+            "installed": false
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authExpiresAt": "2099-12-03T16:53:20+00:00",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code is logged in (the access token refreshes automatically)",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": false,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "credentials": {
+              "claudeAiOauth": {
+                "expiresAt": 1600000000000,
+                "refreshToken": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+                "refreshTokenExpiresAt": 1600000000000
+              }
+            },
+            "installed": false
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authExpiresAt": "2020-09-13T12:26:40+00:00",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code login has fully expired; run `claude` to sign in again",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": false,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "credentials": {
+              "claudeAiOauth": {
+                "refreshToken": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+              }
+            },
+            "installed": false
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code is logged in (the access token refreshes automatically)",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": false,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "credentials": {
+              "claudeAiOauth": {
+                "expiresAt": 1600000000000
+              }
+            },
+            "installed": false
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authExpiresAt": "2020-09-13T12:26:40+00:00",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code access token expired and no refresh token is stored; run `claude` to sign in again",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": false,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "credentials": {
+              "claudeAiOauth": {
+                "expiresAt": 4100000000000
+              }
+            },
+            "installed": false
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authExpiresAt": "2099-12-03T16:53:20+00:00",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code is logged in",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": false,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "credentials": {
+              "claudeAiOauth": {
+                "expiresAt": 4100000000000,
+                "refreshToken": "   "
+              }
+            },
+            "installed": false
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authExpiresAt": "2099-12-03T16:53:20+00:00",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code is logged in",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": false,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "credentials": {},
+            "installed": false
+          },
+          "name": "claude_health_from",
+          "output": {
+            "agentId": "claude",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Claude Code credential present (no expiry field to check)",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": false,
+            "provider": "anthropic"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "auth_expires_at": "2026-09-08T22:00:00Z",
+              "file_present": true,
+              "is_expired": false,
+              "token_present": true
+            },
+            "installed": true
+          },
+          "name": "cursor_health_with",
+          "output": {
+            "agentId": "cursor",
+            "authExpiresAt": "2026-09-08T22:00:00Z",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Cursor Agent is logged in",
+            "harnessTitle": "Cursor Agent",
+            "installed": true,
+            "provider": "cursor"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "auth_expires_at": "2026-09-08T18:00:00Z",
+              "file_present": true,
+              "is_expired": true,
+              "token_present": true
+            },
+            "installed": true
+          },
+          "name": "cursor_health_with",
+          "output": {
+            "agentId": "cursor",
+            "authExpiresAt": "2026-09-08T18:00:00Z",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "Cursor Agent access token expired; run `agent login` to refresh login",
+            "harnessTitle": "Cursor Agent",
+            "installed": true,
+            "provider": "cursor"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "auth_expires_at": null,
+              "file_present": true,
+              "is_expired": false,
+              "token_present": false
+            },
+            "installed": true
+          },
+          "name": "cursor_health_with",
+          "output": {
+            "agentId": "cursor",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "Cursor Agent is installed but CLI auth file has no access token; run `agent login`",
+            "harnessTitle": "Cursor Agent",
+            "installed": true,
+            "provider": "cursor"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "auth_expires_at": null,
+              "file_present": false,
+              "is_expired": false,
+              "token_present": false
+            },
+            "installed": true
+          },
+          "name": "cursor_health_with",
+          "output": {
+            "agentId": "cursor",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "Cursor Agent is installed but not logged in; run `agent login`",
+            "harnessTitle": "Cursor Agent",
+            "installed": true,
+            "provider": "cursor"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "auth_expires_at": "2026-09-08T22:00:00Z",
+              "file_present": false,
+              "is_expired": false,
+              "token_present": true
+            },
+            "installed": true
+          },
+          "name": "cursor_health_with",
+          "output": {
+            "agentId": "cursor",
+            "authExpiresAt": "2026-09-08T22:00:00Z",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Cursor Agent is logged in",
+            "harnessTitle": "Cursor Agent",
+            "installed": true,
+            "provider": "cursor"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "auth_expires_at": "2026-09-08T18:00:00Z",
+              "file_present": false,
+              "is_expired": true,
+              "token_present": true
+            },
+            "installed": true
+          },
+          "name": "cursor_health_with",
+          "output": {
+            "agentId": "cursor",
+            "authExpiresAt": "2026-09-08T18:00:00Z",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "Cursor Agent access token expired; run `agent login` to refresh login",
+            "harnessTitle": "Cursor Agent",
+            "installed": true,
+            "provider": "cursor"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "auth_expires_at": "2026-09-08T22:00:00Z",
+              "file_present": true,
+              "is_expired": false,
+              "token_present": true
+            },
+            "installed": false
+          },
+          "name": "cursor_health_with",
+          "output": {
+            "agentId": "cursor",
+            "authExpiresAt": "2026-09-08T22:00:00Z",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "The Cursor `agent` CLI was not found on PATH (credentials are present)",
+            "harnessTitle": "Cursor Agent",
+            "installed": false,
+            "provider": "cursor"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "auth_expires_at": "2026-09-08T18:00:00Z",
+              "file_present": true,
+              "is_expired": true,
+              "token_present": true
+            },
+            "installed": false
+          },
+          "name": "cursor_health_with",
+          "output": {
+            "agentId": "cursor",
+            "authExpiresAt": "2026-09-08T18:00:00Z",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "The Cursor `agent` CLI was not found on PATH (credentials are expired)",
+            "harnessTitle": "Cursor Agent",
+            "installed": false,
+            "provider": "cursor"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "auth_expires_at": null,
+              "file_present": true,
+              "is_expired": false,
+              "token_present": false
+            },
+            "installed": false
+          },
+          "name": "cursor_health_with",
+          "output": {
+            "agentId": "cursor",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "The Cursor `agent` CLI was not found on PATH",
+            "harnessTitle": "Cursor Agent",
+            "installed": false,
+            "provider": "cursor"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "auth_expires_at": null,
+              "file_present": false,
+              "is_expired": false,
+              "token_present": false
+            },
+            "installed": false
+          },
+          "name": "cursor_health_with",
+          "output": {
+            "agentId": "cursor",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "The Cursor `agent` CLI was not found on PATH",
+            "harnessTitle": "Cursor Agent",
+            "installed": false,
+            "provider": "cursor"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "auth_expires_at": "2026-09-08T22:00:00Z",
+              "file_present": false,
+              "is_expired": false,
+              "token_present": true
+            },
+            "installed": false
+          },
+          "name": "cursor_health_with",
+          "output": {
+            "agentId": "cursor",
+            "authExpiresAt": "2026-09-08T22:00:00Z",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "The Cursor `agent` CLI was not found on PATH (credentials are present)",
+            "harnessTitle": "Cursor Agent",
+            "installed": false,
+            "provider": "cursor"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "auth_expires_at": "2026-09-08T18:00:00Z",
+              "file_present": false,
+              "is_expired": true,
+              "token_present": true
+            },
+            "installed": false
+          },
+          "name": "cursor_health_with",
+          "output": {
+            "agentId": "cursor",
+            "authExpiresAt": "2026-09-08T18:00:00Z",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "The Cursor `agent` CLI was not found on PATH (credentials are expired)",
+            "harnessTitle": "Cursor Agent",
+            "installed": false,
+            "provider": "cursor"
+          }
+        },
+        {
+          "input": {
+            "installed": true,
+            "logged_in": true
+          },
+          "name": "muse_health_with",
+          "output": {
+            "agentId": "muse",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Muse Code is installed and logged in",
+            "harnessTitle": "Meta Muse",
+            "installed": true,
+            "provider": "meta"
+          }
+        },
+        {
+          "input": {
+            "authenticated": true,
+            "installed": true
+          },
+          "name": "kimi_health_with",
+          "output": {
+            "agentId": "kimi",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Kimi Code is installed and authenticated",
+            "harnessTitle": "Moonshot Kimi",
+            "installed": true,
+            "provider": "moonshot"
+          }
+        },
+        {
+          "input": {
+            "installed": true,
+            "logged_in": false
+          },
+          "name": "muse_health_with",
+          "output": {
+            "agentId": "muse",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "muse is installed but not logged in; run `muse` and sign in",
+            "harnessTitle": "Meta Muse",
+            "installed": true,
+            "provider": "meta"
+          }
+        },
+        {
+          "input": {
+            "authenticated": false,
+            "installed": true
+          },
+          "name": "kimi_health_with",
+          "output": {
+            "agentId": "kimi",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "Kimi Code is installed but not authenticated; run `kimi login`",
+            "harnessTitle": "Moonshot Kimi",
+            "installed": true,
+            "provider": "moonshot"
+          }
+        },
+        {
+          "input": {
+            "auth": "LoggedIn",
+            "installed": true
+          },
+          "name": "qwen_health_with",
+          "output": {
+            "agentId": "qwen",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Qwen Code is installed and a login marker is present",
+            "harnessTitle": "Qwen Code",
+            "installed": true,
+            "provider": "alibaba"
+          }
+        },
+        {
+          "input": {
+            "auth": "LoggedOut",
+            "installed": true
+          },
+          "name": "qwen_health_with",
+          "output": {
+            "agentId": "qwen",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "qwen is installed but not logged in; set the provider env key or re-login",
+            "harnessTitle": "Qwen Code",
+            "installed": true,
+            "provider": "alibaba"
+          }
+        },
+        {
+          "input": {
+            "auth": "Unknown",
+            "installed": true
+          },
+          "name": "qwen_health_with",
+          "output": {
+            "agentId": "qwen",
+            "authenticated": null,
+            "checkedAt": "<checkedAt>",
+            "detail": "`qwen` is installed; run it once to confirm login",
+            "harnessTitle": "Qwen Code",
+            "installed": true,
+            "provider": "alibaba"
+          }
+        },
+        {
+          "input": {
+            "has_key": true
+          },
+          "name": "openai_health_with",
+          "output": {
+            "agentId": "openai",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "OPENAI_API_KEY is configured",
+            "harnessTitle": "OpenAI",
+            "installed": true,
+            "provider": "openai"
+          }
+        },
+        {
+          "input": {
+            "has_key": true
+          },
+          "name": "openrouter_health_with",
+          "output": {
+            "agentId": "openrouter",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "OPENROUTER_API_KEY is configured",
+            "harnessTitle": "OpenRouter",
+            "installed": true,
+            "provider": "openrouter"
+          }
+        },
+        {
+          "input": {
+            "has_key": true
+          },
+          "name": "grok_bot_health_with",
+          "output": {
+            "agentId": "grok-bot",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "GROK_BOT_API_KEY or XAI_API_KEY is configured",
+            "harnessTitle": "Grok Bot",
+            "installed": true,
+            "provider": "grok-bot"
+          }
+        },
+        {
+          "input": {
+            "installed": false,
+            "logged_in": true
+          },
+          "name": "muse_health_with",
+          "output": {
+            "agentId": "muse",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "a Muse login exists but the `muse` CLI is not on PATH",
+            "harnessTitle": "Meta Muse",
+            "installed": false,
+            "provider": "meta"
+          }
+        },
+        {
+          "input": {
+            "authenticated": true,
+            "installed": false
+          },
+          "name": "kimi_health_with",
+          "output": {
+            "agentId": "kimi",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Kimi credentials exist but `kimi` binary was not found",
+            "harnessTitle": "Moonshot Kimi",
+            "installed": false,
+            "provider": "moonshot"
+          }
+        },
+        {
+          "input": {
+            "installed": false,
+            "logged_in": false
+          },
+          "name": "muse_health_with",
+          "output": {
+            "agentId": "muse",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "`muse` is not on PATH and no Muse login was found",
+            "harnessTitle": "Meta Muse",
+            "installed": false,
+            "provider": "meta"
+          }
+        },
+        {
+          "input": {
+            "authenticated": false,
+            "installed": false
+          },
+          "name": "kimi_health_with",
+          "output": {
+            "agentId": "kimi",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "`kimi` is not installed and no Kimi credentials were found",
+            "harnessTitle": "Moonshot Kimi",
+            "installed": false,
+            "provider": "moonshot"
+          }
+        },
+        {
+          "input": {
+            "auth": "LoggedIn",
+            "installed": false
+          },
+          "name": "qwen_health_with",
+          "output": {
+            "agentId": "qwen",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "a Qwen login marker exists but the `qwen` CLI is not on PATH",
+            "harnessTitle": "Qwen Code",
+            "installed": false,
+            "provider": "alibaba"
+          }
+        },
+        {
+          "input": {
+            "auth": "LoggedOut",
+            "installed": false
+          },
+          "name": "qwen_health_with",
+          "output": {
+            "agentId": "qwen",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "`qwen` is not on PATH and no Qwen login was found",
+            "harnessTitle": "Qwen Code",
+            "installed": false,
+            "provider": "alibaba"
+          }
+        },
+        {
+          "input": {
+            "auth": "Unknown",
+            "installed": false
+          },
+          "name": "qwen_health_with",
+          "output": {
+            "agentId": "qwen",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "`qwen` was not found on PATH",
+            "harnessTitle": "Qwen Code",
+            "installed": false,
+            "provider": "alibaba"
+          }
+        },
+        {
+          "input": {
+            "has_key": false
+          },
+          "name": "openai_health_with",
+          "output": {
+            "agentId": "openai",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "OPENAI_API_KEY is not set; add it in Settings → Credentials or export it",
+            "harnessTitle": "OpenAI",
+            "installed": true,
+            "provider": "openai"
+          }
+        },
+        {
+          "input": {
+            "has_key": false
+          },
+          "name": "openrouter_health_with",
+          "output": {
+            "agentId": "openrouter",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "OPENROUTER_API_KEY is not set; add it in Settings → Credentials or export it",
+            "harnessTitle": "OpenRouter",
+            "installed": true,
+            "provider": "openrouter"
+          }
+        },
+        {
+          "input": {
+            "has_key": false
+          },
+          "name": "grok_bot_health_with",
+          "output": {
+            "agentId": "grok-bot",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "GROK_BOT_API_KEY is not set (XAI_API_KEY also accepted); add it in Settings → Credentials",
+            "harnessTitle": "Grok Bot",
+            "installed": true,
+            "provider": "grok-bot"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "active_provider": "nous",
+              "providers": {
+                "nous": {
+                  "access_token": "live-token",
+                  "obtained_at": "2026-09-12T22:17:19Z"
+                },
+                "openai": {}
+              }
+            },
+            "installed": true
+          },
+          "name": "hermes_health_from",
+          "output": {
+            "agentId": "hermes",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Hermes Agent is installed and logged in",
+            "harnessTitle": "Hermes Agent",
+            "installed": true,
+            "provider": "nous"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "providers": {
+                "nous": {
+                  "access_token": "  "
+                }
+              }
+            },
+            "installed": true
+          },
+          "name": "hermes_health_from",
+          "output": {
+            "agentId": "hermes",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "hermes is installed but no provider holds an access token; log in via the Nous Portal",
+            "harnessTitle": "Hermes Agent",
+            "installed": true,
+            "provider": "nous"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "active_provider": "openrouter",
+              "providers": {
+                "anthropic": {
+                  "access_token": "y"
+                },
+                "openrouter": {
+                  "access_token": "x"
+                }
+              }
+            },
+            "installed": true
+          },
+          "name": "hermes_health_from",
+          "output": {
+            "agentId": "hermes",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Hermes Agent is installed and logged in",
+            "harnessTitle": "Hermes Agent",
+            "installed": true,
+            "provider": "nous"
+          }
+        },
+        {
+          "input": {
+            "auth": {},
+            "installed": true
+          },
+          "name": "hermes_health_from",
+          "output": {
+            "agentId": "hermes",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "hermes is installed but no provider holds an access token; log in via the Nous Portal",
+            "harnessTitle": "Hermes Agent",
+            "installed": true,
+            "provider": "nous"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "active_provider": "nous",
+              "providers": {
+                "nous": {
+                  "access_token": "live-token",
+                  "obtained_at": "2026-09-12T22:17:19Z"
+                },
+                "openai": {}
+              }
+            },
+            "installed": false
+          },
+          "name": "hermes_health_from",
+          "output": {
+            "agentId": "hermes",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "a Hermes login exists but the `hermes` CLI is not on PATH",
+            "harnessTitle": "Hermes Agent",
+            "installed": false,
+            "provider": "nous"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "providers": {
+                "nous": {
+                  "access_token": "  "
+                }
+              }
+            },
+            "installed": false
+          },
+          "name": "hermes_health_from",
+          "output": {
+            "agentId": "hermes",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "`hermes` is not on PATH and no Hermes login was found",
+            "harnessTitle": "Hermes Agent",
+            "installed": false,
+            "provider": "nous"
+          }
+        },
+        {
+          "input": {
+            "auth": {
+              "active_provider": "openrouter",
+              "providers": {
+                "anthropic": {
+                  "access_token": "y"
+                },
+                "openrouter": {
+                  "access_token": "x"
+                }
+              }
+            },
+            "installed": false
+          },
+          "name": "hermes_health_from",
+          "output": {
+            "agentId": "hermes",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "a Hermes login exists but the `hermes` CLI is not on PATH",
+            "harnessTitle": "Hermes Agent",
+            "installed": false,
+            "provider": "nous"
+          }
+        },
+        {
+          "input": {
+            "auth": {},
+            "installed": false
+          },
+          "name": "hermes_health_from",
+          "output": {
+            "agentId": "hermes",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "`hermes` is not on PATH and no Hermes login was found",
+            "harnessTitle": "Hermes Agent",
+            "installed": false,
+            "provider": "nous"
+          }
+        },
+        {
+          "input": {
+            "installed": true,
+            "whoami": {
+              "authenticated": true,
+              "cache_present": true,
+              "plan_name": "EDU",
+              "plan_type": "chat"
+            }
+          },
+          "name": "mistral_health_with",
+          "output": {
+            "agentId": "mistral",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Mistral Vibe is logged in (EDU plan)",
+            "harnessTitle": "Mistral Vibe",
+            "installed": true,
+            "provider": "mistral"
+          }
+        },
+        {
+          "input": {
+            "installed": true,
+            "whoami": {
+              "authenticated": false,
+              "cache_present": false,
+              "plan_name": null,
+              "plan_type": null
+            }
+          },
+          "name": "mistral_health_with",
+          "output": {
+            "agentId": "mistral",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "vibe is installed but not logged in (no ~/.vibe/whoami_cache.json); run `vibe --setup`",
+            "harnessTitle": "Mistral Vibe",
+            "installed": true,
+            "provider": "mistral"
+          }
+        },
+        {
+          "input": {
+            "installed": true,
+            "whoami": {
+              "authenticated": false,
+              "cache_present": true,
+              "plan_name": null,
+              "plan_type": null
+            }
+          },
+          "name": "mistral_health_with",
+          "output": {
+            "agentId": "mistral",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "vibe is installed but ~/.vibe/whoami_cache.json is unparseable; run `vibe --setup`",
+            "harnessTitle": "Mistral Vibe",
+            "installed": true,
+            "provider": "mistral"
+          }
+        },
+        {
+          "input": {
+            "installed": true,
+            "whoami": {
+              "authenticated": true,
+              "cache_present": true,
+              "plan_name": "EDU",
+              "plan_type": null
+            }
+          },
+          "name": "mistral_health_with",
+          "output": {
+            "agentId": "mistral",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Mistral Vibe is logged in (EDU plan)",
+            "harnessTitle": "Mistral Vibe",
+            "installed": true,
+            "provider": "mistral"
+          }
+        },
+        {
+          "input": {
+            "installed": true,
+            "whoami": {
+              "authenticated": true,
+              "cache_present": true,
+              "plan_name": null,
+              "plan_type": "pro"
+            }
+          },
+          "name": "mistral_health_with",
+          "output": {
+            "agentId": "mistral",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "Mistral Vibe is logged in (pro plan)",
+            "harnessTitle": "Mistral Vibe",
+            "installed": true,
+            "provider": "mistral"
+          }
+        },
+        {
+          "input": {
+            "installed": false,
+            "whoami": {
+              "authenticated": true,
+              "cache_present": true,
+              "plan_name": "EDU",
+              "plan_type": "chat"
+            }
+          },
+          "name": "mistral_health_with",
+          "output": {
+            "agentId": "mistral",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "a Mistral Vibe login exists (EDU plan) but the `vibe` CLI is not on PATH",
+            "harnessTitle": "Mistral Vibe",
+            "installed": false,
+            "provider": "mistral"
+          }
+        },
+        {
+          "input": {
+            "installed": false,
+            "whoami": {
+              "authenticated": false,
+              "cache_present": false,
+              "plan_name": null,
+              "plan_type": null
+            }
+          },
+          "name": "mistral_health_with",
+          "output": {
+            "agentId": "mistral",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "`vibe` was not found on PATH",
+            "harnessTitle": "Mistral Vibe",
+            "installed": false,
+            "provider": "mistral"
+          }
+        },
+        {
+          "input": {
+            "installed": false,
+            "whoami": {
+              "authenticated": false,
+              "cache_present": true,
+              "plan_name": null,
+              "plan_type": null
+            }
+          },
+          "name": "mistral_health_with",
+          "output": {
+            "agentId": "mistral",
+            "authenticated": false,
+            "checkedAt": "<checkedAt>",
+            "detail": "`vibe` was not found on PATH",
+            "harnessTitle": "Mistral Vibe",
+            "installed": false,
+            "provider": "mistral"
+          }
+        },
+        {
+          "input": {
+            "installed": false,
+            "whoami": {
+              "authenticated": true,
+              "cache_present": true,
+              "plan_name": "EDU",
+              "plan_type": null
+            }
+          },
+          "name": "mistral_health_with",
+          "output": {
+            "agentId": "mistral",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "a Mistral Vibe login exists (EDU plan) but the `vibe` CLI is not on PATH",
+            "harnessTitle": "Mistral Vibe",
+            "installed": false,
+            "provider": "mistral"
+          }
+        },
+        {
+          "input": {
+            "installed": false,
+            "whoami": {
+              "authenticated": true,
+              "cache_present": true,
+              "plan_name": null,
+              "plan_type": "pro"
+            }
+          },
+          "name": "mistral_health_with",
+          "output": {
+            "agentId": "mistral",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "a Mistral Vibe login exists (pro plan) but the `vibe` CLI is not on PATH",
+            "harnessTitle": "Mistral Vibe",
+            "installed": false,
+            "provider": "mistral"
+          }
+        },
+        {
+          "input": {
+            "auth_expires_at": null,
+            "authenticated": true,
+            "detail": "ok",
+            "ids": "CLAUDE",
+            "installed": true
+          },
+          "name": "health",
+          "output": {
+            "agentId": "claude",
+            "authenticated": true,
+            "checkedAt": "<checkedAt>",
+            "detail": "ok",
+            "harnessTitle": "Anthropic Claude Code",
+            "installed": true,
+            "provider": "anthropic"
+          }
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "grok_token_present",
+      "output": [
+        {
+          "input": {
+            "https://accounts.x.ai/sign-in": {
+              "key": "abcdefghijklmnopqrstuvwxyz0123456789"
+            }
+          },
+          "output": true
+        },
+        {
+          "input": {
+            "https://accounts.x.ai/sign-in": {
+              "key": "tiny"
+            }
+          },
+          "output": false
+        },
+        {
+          "input": {
+            "note": "no https scope here"
+          },
+          "output": false
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "logged_in_providers",
+      "output": [
+        {
+          "input": {
+            "active_provider": "nous",
+            "providers": {
+              "nous": {
+                "access_token": "live-token",
+                "obtained_at": "2026-09-12T22:17:19Z"
+              },
+              "openai": {}
+            }
+          },
+          "output": [
+            "nous"
+          ]
+        },
+        {
+          "input": {
+            "providers": {
+              "nous": {
+                "access_token": "  "
+              }
+            }
+          },
+          "output": []
+        },
+        {
+          "input": {
+            "active_provider": "openrouter",
+            "providers": {
+              "anthropic": {
+                "access_token": "y"
+              },
+              "openrouter": {
+                "access_token": "x"
+              }
+            }
+          },
+          "output": [
+            "anthropic",
+            "openrouter"
+          ]
+        },
+        {
+          "input": {},
+          "output": []
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "epoch_secs_to_iso",
+      "output": [
+        {
+          "input": 1767225600,
+          "output": "2026-01-01T00:00:00+00:00"
+        },
+        {
+          "input": 0,
+          "output": "1970-01-01T00:00:00+00:00"
+        },
+        {
+          "input": -1,
+          "output": "1969-12-31T23:59:59+00:00"
+        },
+        {
+          "input": 4102444800,
+          "output": "2100-01-01T00:00:00+00:00"
+        }
+      ]
+    }
+  ]
+}

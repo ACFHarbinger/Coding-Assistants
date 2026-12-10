@@ -107,7 +107,7 @@ fn percent_positions(text: &str) -> Vec<(usize, i32)> {
 /// The strict per-line parser is tried first (keeps the clean path exact);
 /// on fewer than two rows, fall back to pairing each label with the nearest
 /// percentage that follows it (then the nearest overall).
-fn windows_from_report(text: &str) -> Vec<ProviderQuotaWindow> {
+pub(crate) fn windows_from_report(text: &str) -> Vec<ProviderQuotaWindow> {
     let strict: Vec<ProviderQuotaWindow> = text.lines().filter_map(parse_usage_line).collect();
     if strict.len() >= 2 {
         return strict;
@@ -147,7 +147,7 @@ fn windows_from_report(text: &str) -> Vec<ProviderQuotaWindow> {
 /// used percentage (`Rolling: 52.8%` = 52.8% of the budget consumed), so it
 /// maps directly onto `used_percent` with `remaining_percent` as its
 /// complement. Returns `None` for anything that isn't a recognized row.
-fn parse_usage_line(line: &str) -> Option<ProviderQuotaWindow> {
+pub(crate) fn parse_usage_line(line: &str) -> Option<ProviderQuotaWindow> {
     let line = line.trim();
     // The plugin prints `  Rolling:  0.7% (resets in 4h 56m)` but the model
     // driving `/ogc-usage` may reformat rows as `- Rolling: 0.7% …`. Strip a
