@@ -1,0 +1,1302 @@
+{
+  "cases": [
+    {
+      "hybrid": {
+        "boundary_tie": null,
+        "call": "search_memories_hybrid",
+        "fused": [
+          {
+            "id": "m01",
+            "lexical_rank": 3,
+            "score": 0.032266,
+            "semantic_rank": 1
+          },
+          {
+            "id": "m17",
+            "lexical_rank": 1,
+            "score": 0.032266,
+            "semantic_rank": 3
+          },
+          {
+            "id": "m11",
+            "lexical_rank": 2,
+            "score": 0.032258,
+            "semantic_rank": 2
+          },
+          {
+            "id": "m29",
+            "lexical_rank": null,
+            "score": 0.015625,
+            "semantic_rank": 4
+          },
+          {
+            "id": "m20",
+            "lexical_rank": null,
+            "score": 0.015385,
+            "semantic_rank": 5
+          },
+          {
+            "id": "m19",
+            "lexical_rank": null,
+            "score": 0.015152,
+            "semantic_rank": 6
+          },
+          {
+            "id": "m02",
+            "lexical_rank": null,
+            "score": 0.014925,
+            "semantic_rank": 7
+          },
+          {
+            "id": "m23",
+            "lexical_rank": null,
+            "score": 0.014706,
+            "semantic_rank": 8
+          },
+          {
+            "id": "m24",
+            "lexical_rank": null,
+            "score": 0.014493,
+            "semantic_rank": 9
+          },
+          {
+            "id": "m13",
+            "lexical_rank": null,
+            "score": 0.014286,
+            "semantic_rank": 10
+          }
+        ],
+        "legs": {
+          "lexical_top_2x_limit": [
+            "m17",
+            "m11",
+            "m01"
+          ],
+          "semantic_top_2x_limit": [
+            "m01",
+            "m11",
+            "m17",
+            "m29",
+            "m20",
+            "m19",
+            "m02",
+            "m23",
+            "m24",
+            "m13"
+          ]
+        },
+        "limit": 5,
+        "query": "sqlite",
+        "results": [
+          {
+            "id": "m01",
+            "score": 0.032266
+          },
+          {
+            "id": "m17",
+            "score": 0.032266
+          },
+          {
+            "id": "m11",
+            "score": 0.032258
+          },
+          {
+            "id": "m29",
+            "score": 0.015625
+          },
+          {
+            "id": "m20",
+            "score": 0.015385
+          }
+        ],
+        "scope": null,
+        "workspace_path": null
+      },
+      "plain": {
+        "call": "search_memories",
+        "order": "created_at DESC (seed order reversed), LIMIT 100",
+        "results": [
+          "m17",
+          "m11",
+          "m01"
+        ]
+      },
+      "query": "sqlite",
+      "semantic": {
+        "call": "search_memories_semantic",
+        "limit": 10,
+        "query": "sqlite",
+        "results": [
+          {
+            "id": "m01",
+            "similarity": 0.531583
+          },
+          {
+            "id": "m11",
+            "similarity": 0.467428
+          },
+          {
+            "id": "m17",
+            "similarity": 0.454658
+          },
+          {
+            "id": "m29",
+            "similarity": 0.198406
+          },
+          {
+            "id": "m20",
+            "similarity": 0.150858
+          },
+          {
+            "id": "m19",
+            "similarity": 0.143501
+          },
+          {
+            "id": "m02",
+            "similarity": 0.140427
+          },
+          {
+            "id": "m23",
+            "similarity": 0.139556
+          },
+          {
+            "id": "m24",
+            "similarity": 0.138034
+          },
+          {
+            "id": "m13",
+            "similarity": 0.125052
+          }
+        ],
+        "tier": null
+      }
+    },
+    {
+      "hybrid": {
+        "boundary_tie": null,
+        "call": "search_memories_hybrid",
+        "fused": [
+          {
+            "id": "m15",
+            "lexical_rank": 1,
+            "score": 0.032787,
+            "semantic_rank": 1
+          },
+          {
+            "id": "m01",
+            "lexical_rank": null,
+            "score": 0.016129,
+            "semantic_rank": 2
+          },
+          {
+            "id": "m21",
+            "lexical_rank": null,
+            "score": 0.015873,
+            "semantic_rank": 3
+          },
+          {
+            "id": "m02",
+            "lexical_rank": null,
+            "score": 0.015625,
+            "semantic_rank": 4
+          },
+          {
+            "id": "m08",
+            "lexical_rank": null,
+            "score": 0.015385,
+            "semantic_rank": 5
+          },
+          {
+            "id": "m27",
+            "lexical_rank": null,
+            "score": 0.015152,
+            "semantic_rank": 6
+          },
+          {
+            "id": "m20",
+            "lexical_rank": null,
+            "score": 0.014925,
+            "semantic_rank": 7
+          },
+          {
+            "id": "m29",
+            "lexical_rank": null,
+            "score": 0.014706,
+            "semantic_rank": 8
+          },
+          {
+            "id": "m14",
+            "lexical_rank": null,
+            "score": 0.014493,
+            "semantic_rank": 9
+          },
+          {
+            "id": "m10",
+            "lexical_rank": null,
+            "score": 0.014286,
+            "semantic_rank": 10
+          }
+        ],
+        "legs": {
+          "lexical_top_2x_limit": [
+            "m15"
+          ],
+          "semantic_top_2x_limit": [
+            "m15",
+            "m01",
+            "m21",
+            "m02",
+            "m08",
+            "m27",
+            "m20",
+            "m29",
+            "m14",
+            "m10"
+          ]
+        },
+        "limit": 5,
+        "query": "vector search",
+        "results": [
+          {
+            "id": "m15",
+            "score": 0.032787
+          },
+          {
+            "id": "m01",
+            "score": 0.016129
+          },
+          {
+            "id": "m21",
+            "score": 0.015873
+          },
+          {
+            "id": "m02",
+            "score": 0.015625
+          },
+          {
+            "id": "m08",
+            "score": 0.015385
+          }
+        ],
+        "scope": null,
+        "workspace_path": null
+      },
+      "plain": {
+        "call": "search_memories",
+        "order": "created_at DESC (seed order reversed), LIMIT 100",
+        "results": [
+          "m15"
+        ]
+      },
+      "query": "vector search",
+      "semantic": {
+        "call": "search_memories_semantic",
+        "limit": 10,
+        "query": "vector search",
+        "results": [
+          {
+            "id": "m15",
+            "similarity": 0.431459
+          },
+          {
+            "id": "m01",
+            "similarity": 0.43064
+          },
+          {
+            "id": "m21",
+            "similarity": 0.309706
+          },
+          {
+            "id": "m02",
+            "similarity": 0.294931
+          },
+          {
+            "id": "m08",
+            "similarity": 0.2186
+          },
+          {
+            "id": "m27",
+            "similarity": 0.202526
+          },
+          {
+            "id": "m20",
+            "similarity": 0.175941
+          },
+          {
+            "id": "m29",
+            "similarity": 0.143491
+          },
+          {
+            "id": "m14",
+            "similarity": 0.076691
+          },
+          {
+            "id": "m10",
+            "similarity": 0.063551
+          }
+        ],
+        "tier": null
+      }
+    },
+    {
+      "hybrid": {
+        "boundary_tie": null,
+        "call": "search_memories_hybrid",
+        "fused": [
+          {
+            "id": "m22",
+            "lexical_rank": 1,
+            "score": 0.032522,
+            "semantic_rank": 2
+          },
+          {
+            "id": "m04",
+            "lexical_rank": 3,
+            "score": 0.032266,
+            "semantic_rank": 1
+          },
+          {
+            "id": "m05",
+            "lexical_rank": 2,
+            "score": 0.032002,
+            "semantic_rank": 3
+          },
+          {
+            "id": "m28",
+            "lexical_rank": null,
+            "score": 0.015625,
+            "semantic_rank": 4
+          },
+          {
+            "id": "m24",
+            "lexical_rank": null,
+            "score": 0.015385,
+            "semantic_rank": 5
+          },
+          {
+            "id": "m23",
+            "lexical_rank": null,
+            "score": 0.015152,
+            "semantic_rank": 6
+          },
+          {
+            "id": "m16",
+            "lexical_rank": null,
+            "score": 0.014925,
+            "semantic_rank": 7
+          },
+          {
+            "id": "m25",
+            "lexical_rank": null,
+            "score": 0.014706,
+            "semantic_rank": 8
+          },
+          {
+            "id": "m03",
+            "lexical_rank": null,
+            "score": 0.014493,
+            "semantic_rank": 9
+          },
+          {
+            "id": "m14",
+            "lexical_rank": null,
+            "score": 0.014286,
+            "semantic_rank": 10
+          }
+        ],
+        "legs": {
+          "lexical_top_2x_limit": [
+            "m22",
+            "m05",
+            "m04"
+          ],
+          "semantic_top_2x_limit": [
+            "m04",
+            "m22",
+            "m05",
+            "m28",
+            "m24",
+            "m23",
+            "m16",
+            "m25",
+            "m03",
+            "m14"
+          ]
+        },
+        "limit": 5,
+        "query": "deploy",
+        "results": [
+          {
+            "id": "m22",
+            "score": 0.032522
+          },
+          {
+            "id": "m04",
+            "score": 0.032266
+          },
+          {
+            "id": "m05",
+            "score": 0.032002
+          },
+          {
+            "id": "m28",
+            "score": 0.015625
+          },
+          {
+            "id": "m24",
+            "score": 0.015385
+          }
+        ],
+        "scope": null,
+        "workspace_path": null
+      },
+      "plain": {
+        "call": "search_memories",
+        "order": "created_at DESC (seed order reversed), LIMIT 100",
+        "results": [
+          "m22",
+          "m05",
+          "m04"
+        ]
+      },
+      "query": "deploy",
+      "semantic": {
+        "call": "search_memories_semantic",
+        "limit": 10,
+        "query": "deploy",
+        "results": [
+          {
+            "id": "m04",
+            "similarity": 0.447079
+          },
+          {
+            "id": "m22",
+            "similarity": 0.424601
+          },
+          {
+            "id": "m05",
+            "similarity": 0.325339
+          },
+          {
+            "id": "m28",
+            "similarity": 0.235409
+          },
+          {
+            "id": "m24",
+            "similarity": 0.152374
+          },
+          {
+            "id": "m23",
+            "similarity": 0.122884
+          },
+          {
+            "id": "m16",
+            "similarity": 0.117197
+          },
+          {
+            "id": "m25",
+            "similarity": 0.114225
+          },
+          {
+            "id": "m03",
+            "similarity": 0.114196
+          },
+          {
+            "id": "m14",
+            "similarity": 0.109553
+          }
+        ],
+        "tier": null
+      }
+    },
+    {
+      "hybrid": {
+        "boundary_tie": null,
+        "call": "search_memories_hybrid",
+        "fused": [
+          {
+            "id": "m10",
+            "lexical_rank": 2,
+            "score": 0.032522,
+            "semantic_rank": 1
+          },
+          {
+            "id": "m25",
+            "lexical_rank": 1,
+            "score": 0.032522,
+            "semantic_rank": 2
+          },
+          {
+            "id": "m09",
+            "lexical_rank": null,
+            "score": 0.015873,
+            "semantic_rank": 3
+          },
+          {
+            "id": "m23",
+            "lexical_rank": null,
+            "score": 0.015625,
+            "semantic_rank": 4
+          },
+          {
+            "id": "m12",
+            "lexical_rank": null,
+            "score": 0.015385,
+            "semantic_rank": 5
+          },
+          {
+            "id": "m11",
+            "lexical_rank": null,
+            "score": 0.015152,
+            "semantic_rank": 6
+          },
+          {
+            "id": "m16",
+            "lexical_rank": null,
+            "score": 0.014925,
+            "semantic_rank": 7
+          },
+          {
+            "id": "m03",
+            "lexical_rank": null,
+            "score": 0.014706,
+            "semantic_rank": 8
+          },
+          {
+            "id": "m26",
+            "lexical_rank": null,
+            "score": 0.014493,
+            "semantic_rank": 9
+          },
+          {
+            "id": "m14",
+            "lexical_rank": null,
+            "score": 0.014286,
+            "semantic_rank": 10
+          }
+        ],
+        "legs": {
+          "lexical_top_2x_limit": [
+            "m25",
+            "m10"
+          ],
+          "semantic_top_2x_limit": [
+            "m10",
+            "m25",
+            "m09",
+            "m23",
+            "m12",
+            "m11",
+            "m16",
+            "m03",
+            "m26",
+            "m14"
+          ]
+        },
+        "limit": 5,
+        "query": "café",
+        "results": [
+          {
+            "id": "m10",
+            "score": 0.032522
+          },
+          {
+            "id": "m25",
+            "score": 0.032522
+          },
+          {
+            "id": "m09",
+            "score": 0.015873
+          },
+          {
+            "id": "m23",
+            "score": 0.015625
+          },
+          {
+            "id": "m12",
+            "score": 0.015385
+          }
+        ],
+        "scope": null,
+        "workspace_path": null
+      },
+      "plain": {
+        "call": "search_memories",
+        "order": "created_at DESC (seed order reversed), LIMIT 100",
+        "results": [
+          "m25",
+          "m10"
+        ]
+      },
+      "query": "café",
+      "semantic": {
+        "call": "search_memories_semantic",
+        "limit": 10,
+        "query": "café",
+        "results": [
+          {
+            "id": "m10",
+            "similarity": 0.602729
+          },
+          {
+            "id": "m25",
+            "similarity": 0.4044
+          },
+          {
+            "id": "m09",
+            "similarity": 0.302091
+          },
+          {
+            "id": "m23",
+            "similarity": 0.179159
+          },
+          {
+            "id": "m12",
+            "similarity": 0.150794
+          },
+          {
+            "id": "m11",
+            "similarity": 0.144083
+          },
+          {
+            "id": "m16",
+            "similarity": 0.119147
+          },
+          {
+            "id": "m03",
+            "similarity": 0.116106
+          },
+          {
+            "id": "m26",
+            "similarity": 0.092939
+          },
+          {
+            "id": "m14",
+            "similarity": 0.09001
+          }
+        ],
+        "tier": null
+      }
+    },
+    {
+      "hybrid": {
+        "boundary_tie": null,
+        "call": "search_memories_hybrid",
+        "fused": [
+          {
+            "id": "m18",
+            "lexical_rank": null,
+            "score": 0.016393,
+            "semantic_rank": 1
+          },
+          {
+            "id": "m03",
+            "lexical_rank": null,
+            "score": 0.016129,
+            "semantic_rank": 2
+          },
+          {
+            "id": "m26",
+            "lexical_rank": null,
+            "score": 0.015873,
+            "semantic_rank": 3
+          },
+          {
+            "id": "m05",
+            "lexical_rank": null,
+            "score": 0.015625,
+            "semantic_rank": 4
+          },
+          {
+            "id": "m09",
+            "lexical_rank": null,
+            "score": 0.015385,
+            "semantic_rank": 5
+          },
+          {
+            "id": "m15",
+            "lexical_rank": null,
+            "score": 0.015152,
+            "semantic_rank": 6
+          },
+          {
+            "id": "m25",
+            "lexical_rank": null,
+            "score": 0.014925,
+            "semantic_rank": 7
+          },
+          {
+            "id": "m28",
+            "lexical_rank": null,
+            "score": 0.014706,
+            "semantic_rank": 8
+          },
+          {
+            "id": "m06",
+            "lexical_rank": null,
+            "score": 0.014493,
+            "semantic_rank": 9
+          },
+          {
+            "id": "m01",
+            "lexical_rank": null,
+            "score": 0.014286,
+            "semantic_rank": 10
+          }
+        ],
+        "legs": {
+          "lexical_top_2x_limit": [],
+          "semantic_top_2x_limit": [
+            "m18",
+            "m03",
+            "m26",
+            "m05",
+            "m09",
+            "m15",
+            "m25",
+            "m28",
+            "m06",
+            "m01"
+          ]
+        },
+        "limit": 5,
+        "query": "how do I fix a flaky test?",
+        "results": [
+          {
+            "id": "m18",
+            "score": 0.016393
+          },
+          {
+            "id": "m03",
+            "score": 0.016129
+          },
+          {
+            "id": "m26",
+            "score": 0.015873
+          },
+          {
+            "id": "m05",
+            "score": 0.015625
+          },
+          {
+            "id": "m09",
+            "score": 0.015385
+          }
+        ],
+        "scope": null,
+        "workspace_path": null
+      },
+      "plain": {
+        "call": "search_memories",
+        "order": "created_at DESC (seed order reversed), LIMIT 100",
+        "results": []
+      },
+      "query": "how do I fix a flaky test?",
+      "semantic": {
+        "call": "search_memories_semantic",
+        "limit": 10,
+        "query": "how do I fix a flaky test?",
+        "results": [
+          {
+            "id": "m18",
+            "similarity": 0.597053
+          },
+          {
+            "id": "m03",
+            "similarity": 0.383956
+          },
+          {
+            "id": "m26",
+            "similarity": 0.291276
+          },
+          {
+            "id": "m05",
+            "similarity": 0.196329
+          },
+          {
+            "id": "m09",
+            "similarity": 0.189135
+          },
+          {
+            "id": "m15",
+            "similarity": 0.147937
+          },
+          {
+            "id": "m25",
+            "similarity": 0.144688
+          },
+          {
+            "id": "m28",
+            "similarity": 0.125153
+          },
+          {
+            "id": "m06",
+            "similarity": 0.110911
+          },
+          {
+            "id": "m01",
+            "similarity": 0.099923
+          }
+        ],
+        "tier": null
+      }
+    }
+  ],
+  "filtered_cases": [
+    {
+      "boundary_tie": null,
+      "call": "search_memories_hybrid",
+      "fused": [
+        {
+          "id": "m15",
+          "lexical_rank": 1,
+          "score": 0.032787,
+          "semantic_rank": 1
+        },
+        {
+          "id": "m02",
+          "lexical_rank": null,
+          "score": 0.016129,
+          "semantic_rank": 2
+        },
+        {
+          "id": "m27",
+          "lexical_rank": null,
+          "score": 0.015873,
+          "semantic_rank": 3
+        }
+      ],
+      "legs": {
+        "lexical_top_2x_limit": [
+          "m15"
+        ],
+        "semantic_top_2x_limit": [
+          "m15",
+          "m02",
+          "m27"
+        ]
+      },
+      "limit": 5,
+      "query": "vector search",
+      "results": [
+        {
+          "id": "m15",
+          "score": 0.032787
+        },
+        {
+          "id": "m02",
+          "score": 0.016129
+        },
+        {
+          "id": "m27",
+          "score": 0.015873
+        }
+      ],
+      "scope": "workspace",
+      "workspace_path": "/work/alpha"
+    },
+    {
+      "call": "search_memories_semantic",
+      "limit": 10,
+      "query": "deploy",
+      "results": [
+        {
+          "id": "m24",
+          "similarity": 0.152374
+        },
+        {
+          "id": "m16",
+          "similarity": 0.117197
+        },
+        {
+          "id": "m11",
+          "similarity": 0.100025
+        }
+      ],
+      "tier": "semantic"
+    }
+  ],
+  "rules": {
+    "hybrid": "lexical = plain results filtered, first 2*limit; semantic = semantic(limit*2); score = sum over legs of 1/(60 + rank0 + 1) in f32; sort desc; truncate to max(limit,1). Equal scores keep HashMap order in Rust (unspecified); here ties are listed by id.",
+    "ids": "memory UUIDs replaced by seed keys m01..m30",
+    "plain": "stale = 0 AND (body LIKE %q% OR IFNULL(title,'') LIKE %q% OR tags_json LIKE %q%), q = query.trim(); ORDER BY created_at DESC LIMIT 100 (LIKE is ASCII case-insensitive)",
+    "rounding": "scores and similarities rounded to 6 decimals",
+    "semantic": "query.trim() embedded; vec0 exact KNN over all rows; filters applied after KNN; similarity = clamp(1 - cosine distance); keep similarity > 0.05; LIMIT max(limit,1)"
+  },
+  "seeds": {
+    "embedded_text": "title + ' ' + body + ' ' + tags.join(' ')",
+    "insert_order": "m01..m30 in this order, one write_memory call each (created_at increases)",
+    "memories": [
+      {
+        "agent_id": "claude",
+        "body": "Memory vectors live in a sqlite-vec vec0 table with cosine distance.",
+        "id": "m01",
+        "scope": "global",
+        "tags": [
+          "sqlite",
+          "vectors"
+        ],
+        "tier": "semantic",
+        "title": "SQLite vector index",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "codex",
+        "body": "Hybrid search fuses the lexical and semantic rankings with reciprocal rank fusion.",
+        "id": "m02",
+        "scope": "workspace",
+        "tags": [
+          "search"
+        ],
+        "tier": "semantic",
+        "title": "Hybrid search",
+        "workspace_path": "/work/alpha"
+      },
+      {
+        "agent_id": "grok",
+        "body": "The server test timed out waiting for the port to bind; a longer timeout fixed it.",
+        "id": "m03",
+        "scope": "workspace",
+        "tags": [
+          "tests",
+          "ci"
+        ],
+        "tier": "episodic",
+        "title": "Flaky integration test",
+        "workspace_path": "/work/alpha"
+      },
+      {
+        "agent_id": "gemini",
+        "body": "Before a deploy, run the migrations, back up hub.db and tag the release.",
+        "id": "m04",
+        "scope": "global",
+        "tags": [
+          "deploy",
+          "release"
+        ],
+        "tier": "episodic",
+        "title": "Deploy checklist",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "claude",
+        "body": "Rolled back the deploy after the health check failed on the canary host.",
+        "id": "m05",
+        "scope": "workspace",
+        "tags": [
+          "deploy"
+        ],
+        "tier": "short_term",
+        "title": null,
+        "workspace_path": "/work/beta"
+      },
+      {
+        "agent_id": null,
+        "body": "Library code returns thiserror enums; binaries wrap them with context.",
+        "id": "m06",
+        "scope": "global",
+        "tags": [
+          "rust"
+        ],
+        "tier": "semantic",
+        "title": "Rust error handling",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "kimi",
+        "body": "Redesigned the navigation tabs with translucent glassmorphism backgrounds.",
+        "id": "m07",
+        "scope": "workspace",
+        "tags": [
+          "ui",
+          "css"
+        ],
+        "tier": "episodic",
+        "title": "Glass theme",
+        "workspace_path": "/work/alpha"
+      },
+      {
+        "agent_id": "codex",
+        "body": "Local embeddings use MiniLM-L6-v2 through fastembed: 384 dimensions, mean pooling, L2 normalized.",
+        "id": "m08",
+        "scope": "global",
+        "tags": [
+          "embeddings",
+          "vectors"
+        ],
+        "tier": "semantic",
+        "title": "Embedding model",
+        "workspace_path": null
+      },
+      {
+        "agent_id": null,
+        "body": "Remember to buy coffee beans and oat milk for the office.",
+        "id": "m09",
+        "scope": "workspace",
+        "tags": [],
+        "tier": "short_term",
+        "title": null,
+        "workspace_path": "/work/beta"
+      },
+      {
+        "agent_id": "qwen",
+        "body": "The café near the office serves a great flat white and croissants.",
+        "id": "m10",
+        "scope": "global",
+        "tags": [
+          "food"
+        ],
+        "tier": "episodic",
+        "title": "Café menu",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "claude",
+        "body": "The hub opens hub.db in WAL journal mode with a five second busy timeout.",
+        "id": "m11",
+        "scope": "workspace",
+        "tags": [
+          "sqlite"
+        ],
+        "tier": "semantic",
+        "title": "SQLite WAL mode",
+        "workspace_path": "/work/alpha"
+      },
+      {
+        "agent_id": "grok",
+        "body": "The TCP listener on port 5555 speaks JSON lines to the Android client.",
+        "id": "m12",
+        "scope": "workspace",
+        "tags": [
+          "network",
+          "android"
+        ],
+        "tier": "episodic",
+        "title": "Port 5555 listener",
+        "workspace_path": "/work/beta"
+      },
+      {
+        "agent_id": "gemini",
+        "body": "Each audit event stores the previous hash so deleting a row breaks the chain.",
+        "id": "m13",
+        "scope": "global",
+        "tags": [
+          "audit",
+          "security"
+        ],
+        "tier": "semantic",
+        "title": "Audit hash chain",
+        "workspace_path": null
+      },
+      {
+        "agent_id": null,
+        "body": "Hiking in the mountains on Saturday if the weather holds.",
+        "id": "m14",
+        "scope": "global",
+        "tags": [
+          "personal"
+        ],
+        "tier": "short_term",
+        "title": "Weekend plan",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "codex",
+        "body": "Semantic search returned nothing until the vec0 table was rebuilt after a model change.",
+        "id": "m15",
+        "scope": "workspace",
+        "tags": [
+          "vectors",
+          "search",
+          "bug"
+        ],
+        "tier": "episodic",
+        "title": "Vector search regression",
+        "workspace_path": "/work/alpha"
+      },
+      {
+        "agent_id": "kimi",
+        "body": "The dashboard migration ports the hub store to Python and the UI to C++ Qt.",
+        "id": "m16",
+        "scope": "global",
+        "tags": [
+          "migration"
+        ],
+        "tier": "semantic",
+        "title": "Python port plan",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "claude",
+        "body": "Titles like 日本語 and Привет must survive the round trip through SQLite unchanged.",
+        "id": "m17",
+        "scope": "global",
+        "tags": [
+          "unicode"
+        ],
+        "tier": "episodic",
+        "title": "Unicode titles",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "grok",
+        "body": "TODO: fix the flaky test in the scheduler before the next release.",
+        "id": "m18",
+        "scope": "workspace",
+        "tags": [
+          "tests"
+        ],
+        "tier": "short_term",
+        "title": null,
+        "workspace_path": "/work/alpha"
+      },
+      {
+        "agent_id": "qwen",
+        "body": "Credentials are stored in the OS keyring under the coding-assistants service.",
+        "id": "m19",
+        "scope": "workspace",
+        "tags": [
+          "secrets"
+        ],
+        "tier": "semantic",
+        "title": "Keyring entries",
+        "workspace_path": "/work/beta"
+      },
+      {
+        "agent_id": "gemini",
+        "body": "Version 0.9 shipped hybrid memory search and workspace-scoped recall.",
+        "id": "m20",
+        "scope": "global",
+        "tags": [
+          "release",
+          "search"
+        ],
+        "tier": "episodic",
+        "title": "Release notes",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "codex",
+        "body": "RRF scores each list position as 1/(60 + rank) and sums the scores across lists.",
+        "id": "m21",
+        "scope": "global",
+        "tags": [
+          "search",
+          "ranking"
+        ],
+        "tier": "semantic",
+        "title": "Reciprocal rank fusion",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "kimi",
+        "body": "The deploy script copies the bundle, restarts the service and tails the logs.",
+        "id": "m22",
+        "scope": "workspace",
+        "tags": [
+          "deploy",
+          "ops"
+        ],
+        "tier": "episodic",
+        "title": "Deploy script",
+        "workspace_path": "/work/alpha"
+      },
+      {
+        "agent_id": null,
+        "body": "Garden: water the tomatoes and basil every morning during the heat wave.",
+        "id": "m23",
+        "scope": "global",
+        "tags": [],
+        "tier": "short_term",
+        "title": null,
+        "workspace_path": null
+      },
+      {
+        "agent_id": "claude",
+        "body": "settings.toml keeps every key on save; comments may be lost by other writers.",
+        "id": "m24",
+        "scope": "workspace",
+        "tags": [
+          "settings"
+        ],
+        "tier": "semantic",
+        "title": "Settings file",
+        "workspace_path": "/work/beta"
+      },
+      {
+        "agent_id": "grok",
+        "body": "Worked from the café; the wifi dropped every ten minutes so pushes failed.",
+        "id": "m25",
+        "scope": "global",
+        "tags": [
+          "network"
+        ],
+        "tier": "episodic",
+        "title": "Café wifi",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "qwen",
+        "body": "Tests that change CA_HOME take a shared lock so parallel runs do not race.",
+        "id": "m26",
+        "scope": "global",
+        "tags": [
+          "tests",
+          "rust"
+        ],
+        "tier": "semantic",
+        "title": "Test isolation",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "gemini",
+        "body": "OpenAI embeddings are requested at 384 dimensions to match the local model.",
+        "id": "m27",
+        "scope": "workspace",
+        "tags": [
+          "vectors",
+          "embeddings"
+        ],
+        "tier": "episodic",
+        "title": "Vector dimensions",
+        "workspace_path": "/work/alpha"
+      },
+      {
+        "agent_id": "codex",
+        "body": "Slow disk on the build machine makes the release build take twenty minutes.",
+        "id": "m28",
+        "scope": "workspace",
+        "tags": [
+          "ci"
+        ],
+        "tier": "short_term",
+        "title": null,
+        "workspace_path": "/work/beta"
+      },
+      {
+        "agent_id": "kimi",
+        "body": "Short-term notes compact into episodic memories; useful ones are promoted to semantic.",
+        "id": "m29",
+        "scope": "global",
+        "tags": [
+          "memory"
+        ],
+        "tier": "semantic",
+        "title": "Memory tiers",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "claude",
+        "body": "Status updates like 🚀 shipped and ✅ green are stored as plain UTF-8 text.",
+        "id": "m30",
+        "scope": "global",
+        "tags": [
+          "unicode"
+        ],
+        "tier": "episodic",
+        "title": "Emoji in bodies",
+        "workspace_path": null
+      }
+    ]
+  }
+}
