@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "agent": "claude",
+        "amount": 4.0
+      },
+      "output": {
+        "agent_id": "claude",
+        "limit_units": 10.0,
+        "paused": false,
+        "spent_units": 4.0,
+        "updated_at": "<ts:13>"
+      },
+      "step": 30
+    },
+    {
+      "error": "not found: no budget set for nobody",
+      "family": "workflow",
+      "input": {
+        "agent": "nobody",
+        "amount": 1.0
+      },
+      "step": 37
+    }
+  ],
+  "command": "hub_record_budget_usage"
+}

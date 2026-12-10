@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "family": "oversight",
+      "input": {
+        "actor": "human",
+        "grant_id": "<uuid:5>",
+        "reason": "Issue closed"
+      },
+      "output": {
+        "content_hash": null,
+        "event_hash": "<sha256>",
+        "id": "<uuid:6>",
+        "observed_at": "<ts:22>",
+        "operation": "oversight.exception",
+        "path": "agent.claude",
+        "previous_hash": "<sha256>",
+        "process_json": "{\"action\":\"revoke\",\"actor\":\"human\",\"agent\":\"claude\",\"authorizes_self_review\":false,\"expires_at\":null,\"from\":\"reviewer\",\"grant_id\":\"<uuid:5>\",\"granted_by\":\"human\",\"grants_network\":false,\"grants_p5\":false,\"grants_vault\":false,\"reason\":\"Issue closed\",\"scope\":{\"branch\":\"agent/claude-42\",\"issue\":\"#42\",\"task_id\":null},\"started_at\":\"<ts:9>\",\"to\":\"lead\"}",
+        "root_path": "oversight",
+        "status": "approved"
+      },
+      "step": 18
+    },
+    {
+      "error": "not found: oversight exception <uuid:5>",
+      "family": "oversight",
+      "input": {
+        "actor": "human",
+        "grant_id": "<uuid:5>",
+        "reason": "again"
+      },
+      "step": 19
+    },
+    {
+      "error": "invalid argument: delegated exception authority requires a standing lead",
+      "family": "oversight",
+      "input": {
+        "actor": "grok",
+        "grant_id": "<uuid:3>",
+        "reason": "not a lead"
+      },
+      "step": 20
+    },
+    {
+      "error": "invalid argument: oversight reason is required",
+      "family": "oversight",
+      "input": {
+        "actor": "gemini",
+        "grant_id": "<uuid:3>",
+        "reason": ""
+      },
+      "step": 21
+    }
+  ],
+  "command": "hub_revoke_oversight_exception"
+}

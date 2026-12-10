@@ -1,0 +1,120 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "id": "<uuid:1>"
+      },
+      "output": {
+        "attempts": {},
+        "created_at": "<ts:1>",
+        "id": "<uuid:1>",
+        "last_message_id": null,
+        "max_parallel": 4,
+        "open_agents": [],
+        "output_watermark_id": null,
+        "pending_agents": [],
+        "require_human_approval": false,
+        "status": "pending",
+        "step_index": 0,
+        "steps": [
+          {
+            "agent": "claude",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Draft the plan",
+            "max_retries": 1,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "gemini",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Review the plan",
+            "max_retries": 1,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          }
+        ],
+        "title": "Golden linear task",
+        "updated_at": "<ts:1>",
+        "workspace_path": "<tmp>/ws"
+      },
+      "step": 8
+    },
+    {
+      "error": "task not found: missing-task",
+      "family": "workflow",
+      "input": {
+        "id": "missing-task"
+      },
+      "step": 9
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "id": "<uuid:2>"
+      },
+      "output": {
+        "attempts": {
+          "0": 1
+        },
+        "created_at": "<ts:2>",
+        "id": "<uuid:2>",
+        "last_message_id": "<uuid:6>",
+        "max_parallel": 2,
+        "open_agents": [],
+        "output_watermark_id": "<uuid:7>",
+        "pending_agents": [],
+        "require_human_approval": false,
+        "status": "cancelled",
+        "step_index": 0,
+        "steps": [
+          {
+            "agent": "claude",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Part A",
+            "max_retries": 0,
+            "parallel_group": "g1",
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "grok",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Part B",
+            "max_retries": 0,
+            "parallel_group": "g1",
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "gemini",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Merge A and B",
+            "max_retries": 0,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          }
+        ],
+        "title": "Golden parallel task",
+        "updated_at": "<ts:9>",
+        "workspace_path": null
+      },
+      "step": 23
+    }
+  ],
+  "command": "hub_get_task"
+}

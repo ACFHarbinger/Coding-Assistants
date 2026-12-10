@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "family": "agents",
+      "input": {
+        "id": "<uuid:1>"
+      },
+      "output": {
+        "data_base64": "bm90LXJlYWxseS1hLXBuZw==",
+        "record": {
+          "absolute_path": "<hub>/attachments/<uuid:1>__avatar.png",
+          "byte_size": 16,
+          "created_at": "<ts:16>",
+          "filename": "avatar.png",
+          "id": "<uuid:1>",
+          "mime": "image/png"
+        }
+      },
+      "step": 13
+    },
+    {
+      "family": "agents",
+      "input": {
+        "id": "<uuid:4>"
+      },
+      "output": {
+        "data_base64": "aGVsbG8gZ29sZGVuIGZpeHR1cmUKc2Vjb25kIGxpbmUK",
+        "record": {
+          "absolute_path": "<hub>/attachments/<uuid:4>__notes.txt",
+          "byte_size": 33,
+          "created_at": "<ts:19>",
+          "filename": "notes.txt",
+          "id": "<uuid:4>",
+          "mime": "text/plain"
+        }
+      },
+      "step": 32
+    },
+    {
+      "family": "agents",
+      "input": {
+        "id": "missing-attachment"
+      },
+      "output": null,
+      "step": 33
+    }
+  ],
+  "command": "hub_get_attachment"
+}

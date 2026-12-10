@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "family": "schedule",
+      "input": {
+        "id": "<uuid:2>"
+      },
+      "output": {
+        "attempts": 0,
+        "budget": {
+          "credit_allowance": 5.0,
+          "credit_spent": 0.0,
+          "stop_on_quota_exhausted": false
+        },
+        "context_filter": "cap:10",
+        "created_at": "<ts:4>",
+        "created_by": "gemini",
+        "deadline": null,
+        "fire_at": "<ts:5>",
+        "gate_combinator": "any",
+        "gate_criteria": [
+          {
+            "kind": "min_tokens_written",
+            "min_tokens": 100
+          }
+        ],
+        "handoff_metadata": {
+          "priority": "low",
+          "reason": "weekly"
+        },
+        "id": "<uuid:2>",
+        "instruction": "Post the weekly digest",
+        "last_fired_at": null,
+        "max_attempts": 3,
+        "name": "Team digest",
+        "next_fire_at": null,
+        "repeat_interval_secs": 604800,
+        "response_timeout_secs": 600,
+        "status": "cancelled",
+        "target": {
+          "kind": "team"
+        },
+        "token_baseline": {},
+        "updated_at": "<ts:8>",
+        "workspace": "<tmp>/ws"
+      },
+      "step": 16
+    },
+    {
+      "error": "not found: missing-schedule",
+      "family": "schedule",
+      "input": {
+        "id": "missing-schedule"
+      },
+      "step": 17
+    }
+  ],
+  "command": "hub_schedule_cancel"
+}

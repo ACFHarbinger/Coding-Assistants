@@ -1,0 +1,127 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "args": {
+          "agent": "grok",
+          "amount": null,
+          "completed": "",
+          "delegate_to": null,
+          "missing": "everything",
+          "objective": "Answer",
+          "task": null
+        }
+      },
+      "output": {
+        "decision": "unmetered"
+      },
+      "step": 38
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "args": {
+          "agent": "grok",
+          "amount": 1.0,
+          "attribution": "observed",
+          "completed": "",
+          "delegate_to": null,
+          "missing": "everything",
+          "objective": "Answer",
+          "task": "<uuid:1>",
+          "work_session_id": "ws-1"
+        }
+      },
+      "output": {
+        "decision": "reserved",
+        "status": {
+          "agent_id": "grok",
+          "limit_units": 2.0,
+          "paused": false,
+          "spent_units": 1.0,
+          "updated_at": "<ts:18>"
+        }
+      },
+      "step": 40
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "args": {
+          "agent": "grok",
+          "amount": 5.0,
+          "completed": "first half",
+          "delegate_to": "gemini",
+          "missing": "second half",
+          "objective": "Answer the review",
+          "task": "<uuid:1>"
+        }
+      },
+      "output": {
+        "decision": "stopped",
+        "handoff": {
+          "handoff_message_id": "<uuid:10>",
+          "status": {
+            "agent_id": "grok",
+            "limit_units": 2.0,
+            "paused": true,
+            "spent_units": 1.0,
+            "updated_at": "<ts:19>"
+          },
+          "summary_path": "<hub>/markdown/handoffs/<ts:19>-grok.md"
+        },
+        "status": {
+          "agent_id": "grok",
+          "limit_units": 2.0,
+          "paused": true,
+          "spent_units": 1.0,
+          "updated_at": "<ts:19>"
+        }
+      },
+      "step": 41
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "args": {
+          "agent": "grok",
+          "amount": 1.0,
+          "completed": "",
+          "delegate_to": null,
+          "missing": "",
+          "objective": "Again",
+          "task": null
+        }
+      },
+      "output": {
+        "decision": "stopped",
+        "status": {
+          "agent_id": "grok",
+          "limit_units": 2.0,
+          "paused": true,
+          "spent_units": 1.0,
+          "updated_at": "<ts:19>"
+        }
+      },
+      "step": 42
+    },
+    {
+      "error": "invalid argument: budget amount must be finite and > 0",
+      "family": "workflow",
+      "input": {
+        "args": {
+          "agent": "grok",
+          "amount": 0.0,
+          "completed": "",
+          "delegate_to": null,
+          "missing": "",
+          "objective": "Zero",
+          "task": null
+        }
+      },
+      "step": 43
+    }
+  ],
+  "command": "hub_gate_provider_call"
+}

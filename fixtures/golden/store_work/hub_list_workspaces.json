@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "family": "agents",
+      "input": {},
+      "output": [],
+      "step": 17
+    },
+    {
+      "family": "agents",
+      "input": {},
+      "output": [
+        {
+          "created_at": "<ts:17>",
+          "id": "<uuid:2>",
+          "linked_session_id": null,
+          "linked_session_name": null,
+          "name": "Alpha Renamed",
+          "path": "<tmp>/ws-alpha"
+        },
+        {
+          "created_at": "<ts:18>",
+          "id": "<uuid:3>",
+          "linked_session_id": null,
+          "linked_session_name": null,
+          "name": "Beta",
+          "path": "<tmp>/ws-beta-moved"
+        }
+      ],
+      "step": 24
+    },
+    {
+      "family": "agents",
+      "input": {},
+      "output": [
+        {
+          "created_at": "<ts:18>",
+          "id": "<uuid:3>",
+          "linked_session_id": null,
+          "linked_session_name": null,
+          "name": "Beta",
+          "path": "<tmp>/ws-beta-moved"
+        }
+      ],
+      "step": 28
+    }
+  ],
+  "command": "hub_list_workspaces"
+}

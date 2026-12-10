@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "family": "board",
+      "input": {
+        "id": "<uuid:1>",
+        "kind": "internal",
+        "status": "Done",
+        "url": null
+      },
+      "output": null,
+      "step": 4
+    },
+    {
+      "error": "status is required",
+      "family": "board",
+      "input": {
+        "id": "<uuid:1>",
+        "kind": "internal",
+        "status": " ",
+        "url": null
+      },
+      "step": 5
+    },
+    {
+      "error": "not found: internal card missing-card",
+      "family": "board",
+      "input": {
+        "id": "missing-card",
+        "kind": "internal",
+        "status": "Done",
+        "url": null
+      },
+      "step": 6
+    },
+    {
+      "error": "github cards need an issue url",
+      "family": "board",
+      "input": {
+        "id": "PVTI_1",
+        "kind": "github",
+        "status": "Done",
+        "url": null
+      },
+      "step": 7
+    }
+  ],
+  "command": "hub_move_board_card"
+}

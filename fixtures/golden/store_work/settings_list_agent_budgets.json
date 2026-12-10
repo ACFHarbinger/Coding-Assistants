@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "family": "policy",
+      "input": {},
+      "output": [],
+      "step": 7
+    },
+    {
+      "family": "policy",
+      "input": {},
+      "output": [
+        {
+          "agent_id": "claude",
+          "limit_units": 25.0,
+          "paused": false,
+          "spent_units": 0.0,
+          "updated_at": "<ts:1>"
+        },
+        {
+          "agent_id": "grok",
+          "limit_units": 2.5,
+          "paused": false,
+          "spent_units": 0.0,
+          "updated_at": "<ts:2>"
+        }
+      ],
+      "step": 11
+    }
+  ],
+  "command": "settings_list_agent_budgets"
+}

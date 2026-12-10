@@ -1,0 +1,75 @@
+{
+  "cases": [
+    {
+      "family": "roles",
+      "input": {
+        "approve": true,
+        "id": "<uuid:3>"
+      },
+      "output": {
+        "body": "needs approval",
+        "created_at": "<ts:10>",
+        "from_agent": "grok",
+        "id": "<uuid:3>",
+        "is_task": false,
+        "is_wake": true,
+        "reason": "grok's daily ungated task/wake quota (0) is exhausted for today",
+        "resolved_at": "<ts:11>",
+        "session_id": null,
+        "status": "approved",
+        "subject": "tagged:<uuid:4>",
+        "task_id": null,
+        "to_agents": [
+          "claude"
+        ],
+        "workspace_path": null
+      },
+      "step": 26
+    },
+    {
+      "error": "invalid argument: gate approval <uuid:3> was already approved",
+      "family": "roles",
+      "input": {
+        "approve": false,
+        "id": "<uuid:3>"
+      },
+      "step": 27
+    },
+    {
+      "family": "roles",
+      "input": {
+        "approve": false,
+        "id": "<uuid:1>"
+      },
+      "output": {
+        "body": "second request",
+        "created_at": "<ts:9>",
+        "from_agent": "grok",
+        "id": "<uuid:1>",
+        "is_task": true,
+        "is_wake": false,
+        "reason": "grok's daily ungated task/wake quota (0) is exhausted for today",
+        "resolved_at": "<ts:12>",
+        "session_id": null,
+        "status": "rejected",
+        "subject": "tagged:<uuid:2>",
+        "task_id": null,
+        "to_agents": [
+          "claude"
+        ],
+        "workspace_path": null
+      },
+      "step": 28
+    },
+    {
+      "error": "not found: missing-approval",
+      "family": "roles",
+      "input": {
+        "approve": true,
+        "id": "missing-approval"
+      },
+      "step": 29
+    }
+  ],
+  "command": "hub_resolve_gate_approval"
+}

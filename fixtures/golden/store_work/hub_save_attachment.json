@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "family": "agents",
+      "input": {
+        "args": {
+          "dataBase64": "aGVsbG8gZ29sZGVuIGZpeHR1cmUKc2Vjb25kIGxpbmUK",
+          "filename": "notes.txt",
+          "mime": "text/plain"
+        }
+      },
+      "output": {
+        "absolute_path": "<hub>/attachments/<uuid:4>__notes.txt",
+        "byte_size": 33,
+        "created_at": "<ts:19>",
+        "filename": "notes.txt",
+        "id": "<uuid:4>",
+        "mime": "text/plain"
+      },
+      "step": 29
+    },
+    {
+      "family": "agents",
+      "input": {
+        "args": {
+          "dataBase64": "eA==",
+          "filename": "../weird/../name.bin",
+          "mime": " "
+        }
+      },
+      "output": {
+        "absolute_path": "<hub>/attachments/<uuid:5>__name.bin",
+        "byte_size": 1,
+        "created_at": "<ts:20>",
+        "filename": "name.bin",
+        "id": "<uuid:5>",
+        "mime": "application/octet-stream"
+      },
+      "step": 30
+    },
+    {
+      "error": "invalid argument: attachment data must not be empty",
+      "family": "agents",
+      "input": {
+        "args": {
+          "dataBase64": "",
+          "filename": "empty.txt",
+          "mime": "text/plain"
+        }
+      },
+      "step": 31
+    }
+  ],
+  "command": "hub_save_attachment"
+}

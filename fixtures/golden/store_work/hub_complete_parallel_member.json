@@ -1,0 +1,151 @@
+{
+  "cases": [
+    {
+      "error": "invalid argument: task is not running",
+      "family": "workflow",
+      "input": {
+        "agent": "claude",
+        "id": "<uuid:2>",
+        "note": "too early"
+      },
+      "step": 16
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "agent": "claude",
+        "id": "<uuid:2>",
+        "note": "A done"
+      },
+      "output": {
+        "attempts": {
+          "0": 1
+        },
+        "created_at": "<ts:2>",
+        "id": "<uuid:2>",
+        "last_message_id": "<uuid:6>",
+        "max_parallel": 2,
+        "open_agents": [
+          "grok"
+        ],
+        "output_watermark_id": "<uuid:7>",
+        "pending_agents": [],
+        "require_human_approval": false,
+        "status": "running",
+        "step_index": 0,
+        "steps": [
+          {
+            "agent": "claude",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Part A",
+            "max_retries": 0,
+            "parallel_group": "g1",
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "grok",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Part B",
+            "max_retries": 0,
+            "parallel_group": "g1",
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "gemini",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Merge A and B",
+            "max_retries": 0,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          }
+        ],
+        "title": "Golden parallel task",
+        "updated_at": "<ts:7>",
+        "workspace_path": null
+      },
+      "step": 18
+    },
+    {
+      "error": "invalid argument: agent 'gemini' is not in the open parallel set",
+      "family": "workflow",
+      "input": {
+        "agent": "gemini",
+        "id": "<uuid:2>",
+        "note": "not in this stage"
+      },
+      "step": 19
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "agent": "grok",
+        "id": "<uuid:2>",
+        "note": null
+      },
+      "output": {
+        "attempts": {
+          "0": 1
+        },
+        "created_at": "<ts:2>",
+        "id": "<uuid:2>",
+        "last_message_id": "<uuid:6>",
+        "max_parallel": 2,
+        "open_agents": [],
+        "output_watermark_id": "<uuid:7>",
+        "pending_agents": [],
+        "require_human_approval": false,
+        "status": "running",
+        "step_index": 0,
+        "steps": [
+          {
+            "agent": "claude",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Part A",
+            "max_retries": 0,
+            "parallel_group": "g1",
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "grok",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Part B",
+            "max_retries": 0,
+            "parallel_group": "g1",
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "gemini",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Merge A and B",
+            "max_retries": 0,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          }
+        ],
+        "title": "Golden parallel task",
+        "updated_at": "<ts:8>",
+        "workspace_path": null
+      },
+      "step": 20
+    }
+  ],
+  "command": "hub_complete_parallel_member"
+}

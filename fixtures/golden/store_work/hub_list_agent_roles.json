@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "family": "roles",
+      "input": {
+        "agent_id": "gemini"
+      },
+      "output": [
+        {
+          "can_allocate_tasks": true,
+          "can_archive_messages": true,
+          "can_update_agent_roles": false,
+          "created_at": "<ts:6>",
+          "daily_ungated_quota": null,
+          "display_name": "Senior Reviewer",
+          "id": "reviewer",
+          "is_builtin": false,
+          "max_broadcast_recipients": 5,
+          "responsibilities": [
+            "reviewer",
+            "mentor"
+          ],
+          "updated_at": "<ts:7>"
+        }
+      ],
+      "step": 11
+    },
+    {
+      "family": "roles",
+      "input": {
+        "agent_id": "gemini"
+      },
+      "output": [],
+      "step": 35
+    }
+  ],
+  "command": "hub_list_agent_roles"
+}

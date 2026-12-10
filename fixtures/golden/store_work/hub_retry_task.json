@@ -1,0 +1,77 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "from": "gemini",
+        "id": "<uuid:1>",
+        "note": "review again"
+      },
+      "output": {
+        "attempts": {
+          "0": 1,
+          "1": 2
+        },
+        "created_at": "<ts:1>",
+        "id": "<uuid:1>",
+        "last_message_id": "<uuid:5>",
+        "max_parallel": 4,
+        "open_agents": [],
+        "output_watermark_id": "<uuid:5>",
+        "pending_agents": [],
+        "require_human_approval": false,
+        "status": "running",
+        "step_index": 1,
+        "steps": [
+          {
+            "agent": "claude",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Draft the plan",
+            "max_retries": 1,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "gemini",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Review the plan",
+            "max_retries": 1,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          }
+        ],
+        "title": "Golden linear task",
+        "updated_at": "<ts:5>",
+        "workspace_path": "<tmp>/ws"
+      },
+      "step": 12
+    },
+    {
+      "error": "invalid argument: max_retries (1) exhausted for stage 1 (attempts=2); task marked failed",
+      "family": "workflow",
+      "input": {
+        "from": "gemini",
+        "id": "<uuid:1>",
+        "note": "and again"
+      },
+      "step": 13
+    },
+    {
+      "error": "not found: missing-task",
+      "family": "workflow",
+      "input": {
+        "from": null,
+        "id": "missing-task",
+        "note": null
+      },
+      "step": 14
+    }
+  ],
+  "command": "hub_retry_task"
+}

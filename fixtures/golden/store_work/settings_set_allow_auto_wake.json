@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "family": "policy",
+      "input": {
+        "value": false
+      },
+      "output": {
+        "allow_auto_wake": false,
+        "confirm_wakes": true,
+        "orchestration": {
+          "a2a_enabled": false,
+          "allow_metered_quota_probes": true,
+          "auto_enrollment_allowed": true,
+          "auto_enrollment_allowed_status": "inherited",
+          "confirm_broadcast": true,
+          "confirm_broadcast_status": "inherited",
+          "confirm_new_enrollment": true,
+          "confirm_new_enrollment_status": "inherited",
+          "export_enabled": true,
+          "export_enabled_status": "inherited",
+          "link_suggestion_mode": "off",
+          "link_suggestion_mode_status": "inherited",
+          "memory_recall_enabled": true,
+          "memory_recall_enabled_status": "inherited",
+          "memory_recall_limit": 5,
+          "memory_recall_limit_status": "inherited",
+          "quota_auto_refresh_enabled": false,
+          "quota_auto_refresh_interval_secs": 300,
+          "retention_days": null,
+          "retention_days_status": "inherited",
+          "sandbox_strictness": "standard",
+          "sandbox_strictness_status": "inherited",
+          "scorecard_visibility": "owner_only"
+        }
+      },
+      "step": 5
+    }
+  ],
+  "command": "settings_set_allow_auto_wake"
+}
