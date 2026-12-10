@@ -61,7 +61,7 @@ The Python packages are in the worktree's uv environment (`pyproject.toml`, grou
 | MiniLM vectors | onnxruntime, tokenizers | 1.32.0, 0.23.3 | MIT, Apache-2.0 |
 | vec0 tables in `hub.db` | sqlite-vec | 0.1.9 (Rust pins 0.1.8-alpha.1) | MIT or Apache-2.0 |
 | GraphQL spike (G1) | strawberry-graphql, ariadne, graphene | 0.327.7, 1.1.1, 3.4.3 | MIT, BSD-3-Clause, MIT |
-| Terminal emulation (D4) | `libvterm-dev` 0.3.3, `libqtermwidget6-2-dev` 2.3.0 (apt) | not installed (needs `sudo`) | to be read from the package copyright files |
+| Terminal emulation (D4) | `libvterm-dev`, `libvterm0`; `libqtermwidget6-2-dev`, `libqtermwidget6-2` (apt) | 0.3.3-3build1; 2.3.0-0ubuntu1 (`dpkg-query -W`) | libvterm: MIT (`src/unicode.c` under a permissive notice). qtermwidget: GPL-2+ for `Files: *`, with LGPL-2+ and LGPL-2.1+ files in `lib/` (`qtermwidget.cpp`, `kpty*`, `kprocess*`, `TerminalCharacterDecoder*`), BSD-3-Clause CMake files and public-domain `konsole_wcwidth`. Read from `/usr/share/doc/<pkg>/copyright`; the `-dev` and runtime files are identical |
 | Full-text search for T1 | SQLite FTS5 | stdlib `sqlite3`, SQLite 3.46.1 | public domain |
 
 **Smoke test:** the cached MiniLM ONNX model (`~/.coding-assistants/models/fastembed/`) loads with onnxruntime on CPU and returns a 384-dimension unit vector. Whether it matches the vectors Rust stored is not checked yet (P1, P5).
