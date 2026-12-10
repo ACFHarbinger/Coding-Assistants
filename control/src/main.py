@@ -25,7 +25,8 @@ def build_parser(prog: str = "python3 -m src.main") -> argparse.ArgumentParser:
     actions.add_parser("list", help="Names, roles and enabled flags (never tokens)")
     add = actions.add_parser("add", help="Create an account, or rotate its token; prints the token once")
     add.add_argument("name")
-    add.add_argument("--role", choices=("overseer", "partner"), default="partner")
+    add.add_argument("--role", choices=("overseer", "partner"), default=None,
+                     help="new accounts default to partner; an existing account keeps its role")
     actions.add_parser("enable", help="Enable an account (rotates its token)").add_argument("name")
     actions.add_parser("disable", help="Disable an account").add_argument("name")
     return parser
@@ -39,7 +40,8 @@ def dispatch_accounts(args: argparse.Namespace) -> int:
     elif args.action == "list":
         print(json.dumps({"accounts": accounts.list_accounts()}, indent=2))
     elif args.action == "add":
-        print(accounts.save_account(args.name, args.role)["token"])
+        role = args.role or accounts.role_of(args.name) or "partner"
+        print(accounts.save_account(args.name, role)["token"])
     elif args.action == "enable":
         print(accounts.set_enabled(args.name, True)["token"])
     else:

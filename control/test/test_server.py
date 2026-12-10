@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import http.client
 import io
 import json
 import os
@@ -53,10 +54,18 @@ class HealthTest(ServerCase):
         self.assertEqual(response.getheader("Cache-Control"), "no-store")
 
     def test_health_bytes_match_the_dashboard_probe(self) -> None:
-        # RP's probe looks for "ok": true with the default separators.
+        # RP's probe matches substrings of the raw reply: "ok": true and the service name.
         self.start()
-        status, _, body = self.call("GET", "/health")
-        self.assertIn('"ok": true', json.dumps(body))
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            connection.request("GET", "/health", headers={"Host": f"127.0.0.1:{self.port}"})
+            response = connection.getresponse()
+            raw = response.read()
+        finally:
+            connection.close()
+        self.assertEqual(response.status, 200)
+        self.assertIn(b'"ok": true', raw)
+        self.assertIn(b'"service": "ca-control"', raw)
 
     def test_health_is_open_once_accounts_exist(self) -> None:
         token = accounts.bootstrap_overseer("cross")

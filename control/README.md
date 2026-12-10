@@ -67,7 +67,9 @@ PYTHONPATH=. python3 -m src.main accounts disable pat
 PYTHONPATH=. python3 -m src.main accounts enable pat        # prints a new token
 ```
 
-Roles are `overseer` and `partner`. Every save rotates the account's token,
+Roles are `overseer` and `partner`. `accounts add` on an existing name keeps
+its role unless `--role` is given; a new account defaults to `partner`.
+Every save rotates the account's token,
 and the last enabled overseer cannot be disabled or demoted. Until the first
 account exists, every request acts as the local overseer (`local`), and a
 request that sends a token gets 401. After that, every route except `/health`

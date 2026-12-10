@@ -109,6 +109,13 @@ def set_enabled(name: str, enabled: bool) -> dict:
         return save_account(name, row["role"], enabled)
 
 
+def role_of(name: str) -> str | None:
+    """The account's role, or None when there is no such account."""
+    with _LOCK:
+        row = _read().get(name)
+        return row["role"] if row else None
+
+
 def list_accounts() -> list[dict]:
     with _LOCK:
         return [{"name": name, "role": row["role"], "enabled": row["enabled"]}

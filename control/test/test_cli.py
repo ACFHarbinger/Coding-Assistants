@@ -50,6 +50,17 @@ class CliTest(TempHome):
         self.assertEqual(accounts.authenticate(f"Bearer {token.strip()}")["name"], "pat")
         self.assertEqual(run("accounts", "disable", "cross")[0], 1)
 
+    def test_add_existing_keeps_its_role(self) -> None:
+        old = accounts.bootstrap_overseer("cross")
+        code, token, _ = run("accounts", "add", "cross")
+        self.assertEqual(code, 0)
+        self.assertNotEqual(token.strip(), old)
+        self.assertEqual(accounts.authenticate(f"Bearer {token.strip()}")["role"], "overseer")
+        run("accounts", "add", "pat")
+        run("accounts", "add", "pat", "--role", "overseer")
+        self.assertEqual(accounts.role_of("pat"), "overseer")
+        self.assertIsNone(accounts.role_of("nobody"))
+
 
 class StartTest(TempHome):
     def test_non_loopback_refused_without_accounts(self) -> None:
@@ -66,6 +77,13 @@ class StartTest(TempHome):
         accounts.bootstrap_overseer("cross")
         serving.check_start("192.168.1.5")  # no SystemExit; nothing is bound here
         serving.check_start("127.0.0.1")
+
+    def test_server_module_entry_point(self) -> None:
+        env = {**os.environ, "PYTHONPATH": str(CONTROL), "CA_HOME": str(self.home)}
+        done = subprocess.run([sys.executable, "-m", "src.server", "--help"], cwd=CONTROL, env=env,
+                              capture_output=True, text=True, timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("--allow-host", done.stdout)
 
     def test_serve_command_as_the_dashboard_launches_it(self) -> None:
         env = {**os.environ, "PYTHONPATH": str(CONTROL), "CA_HOME": str(self.home)}
