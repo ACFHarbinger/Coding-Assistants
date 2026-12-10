@@ -151,7 +151,8 @@ fn columns_fixture(conn: &Connection) -> Value {
         tables.insert(
             table.clone(),
             json!({
-                "table_info": query_objects(conn, &format!("PRAGMA table_xinfo({q})")),
+                "table_info": query_objects(conn, &format!("PRAGMA table_info({q})")),
+                "table_xinfo": query_objects(conn, &format!("PRAGMA table_xinfo({q})")),
                 "index_list": sorted_indexes,
                 "index_xinfo": index_info,
                 "foreign_key_list": query_objects(conn, &format!("PRAGMA foreign_key_list({q})")),
