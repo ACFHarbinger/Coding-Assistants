@@ -1,0 +1,439 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "guardrail",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Guardrails (P16 / #360): content tripwires screened before a task step or scheduled prompt is dispatched, and before a reply is accepted. Not an approval gate — sits before P5 and Schedule gates\n\nUsage: ca guardrail <COMMAND>\n\nCommands:\n  list    List rules (hub-wide plus --workspace's when given), oldest first\n  add     Add a rule. --spec is one JSON object: {\"kind\":\"deny_phrases\",\"phrases\":[...],\"case_insensitive\":true} | {\"kind\":\"require_phrases\",\"phrases\":[...]} | {\"kind\":\"max_chars\",\"max\":N} | {\"kind\":\"no_secrets\"}\n  enable  Enable or disable a rule without deleting it\n  remove  Delete a rule\n  check   Dry-run: screen text (or stdin with -) against the effective rules for a stage/workspace. Writes no audit row\n  help    Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "list",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List rules (hub-wide plus --workspace's when given), oldest first\n\nUsage: ca guardrail list [OPTIONS]\n\nOptions:\n      --workspace <WORKSPACE>  Absolute workspace path; omit for every rule\n  -h, --help                   Print help\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "add",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Add a rule. --spec is one JSON object: {\"kind\":\"deny_phrases\",\"phrases\":[...],\"case_insensitive\":true} | {\"kind\":\"require_phrases\",\"phrases\":[...]} | {\"kind\":\"max_chars\",\"max\":N} | {\"kind\":\"no_secrets\"}\n\nUsage: ca guardrail add [OPTIONS] --name <NAME> --stage <STAGE> --spec <SPEC>\n\nOptions:\n      --name <NAME>            \n      --stage <STAGE>          input (screens a prompt before dispatch) | output (screens a reply before a stage advances / a gate is evaluated)\n      --mode <MODE>            blocking (default) | parallel — see `hub::guardrails` [default: blocking]\n      --workspace <WORKSPACE>  Absolute workspace this rule is limited to; omit for hub-wide\n      --spec <SPEC>            \n  -h, --help                   Print help\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "enable",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Enable or disable a rule without deleting it\n\nUsage: ca guardrail enable [OPTIONS] <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n      --on <ON>  `true` (default) enables; `--on false` disables [default: true] [possible values: true, false]\n  -h, --help     Print help\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "remove",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Delete a rule\n\nUsage: ca guardrail remove <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "check",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Dry-run: screen text (or stdin with -) against the effective rules for a stage/workspace. Writes no audit row\n\nUsage: ca guardrail check [OPTIONS] --stage <STAGE> <TEXT>\n\nArguments:\n  <TEXT>  Text to screen; \"-\" reads stdin\n\nOptions:\n      --stage <STAGE>          \n      --workspace <WORKSPACE>  \n  -h, --help                   Print help\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "add",
+        "--name",
+        "x",
+        "--stage",
+        "input"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --spec <SPEC>\n\nUsage: ca guardrail add --name <NAME> --stage <STAGE> --spec <SPEC>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "guardrail",
+        "add",
+        "--name",
+        "x",
+        "--stage",
+        "middle",
+        "--spec",
+        "{\"kind\":\"no_secrets\"}"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --stage must be input or output, got \"middle\"\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "guardrail",
+        "add",
+        "--name",
+        "x",
+        "--stage",
+        "input",
+        "--mode",
+        "eventually",
+        "--spec",
+        "{\"kind\":\"no_secrets\"}"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --mode must be blocking or parallel\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "guardrail",
+        "add",
+        "--name",
+        "x",
+        "--stage",
+        "input",
+        "--spec",
+        "not json"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --spec is not a guardrail spec\n\nCaused by:\n    expected ident at line 1 column 2\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "guardrail",
+        "add",
+        "--name",
+        "x",
+        "--stage",
+        "input",
+        "--spec",
+        "{\"kind\":\"bogus\"}"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --spec is not a guardrail spec\n\nCaused by:\n    unknown variant `bogus`, expected one of `deny_phrases`, `require_phrases`, `max_chars`, `no_secrets` at line 1 column 15\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "guardrail",
+        "add",
+        "--name",
+        "No force push",
+        "--stage",
+        "input",
+        "--spec",
+        "{\"kind\":\"deny_phrases\",\"phrases\":[\"force push\",\"rm -rf\"],\"case_insensitive\":true}"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:1>\",\n  \"name\": \"No force push\",\n  \"stage\": \"input\",\n  \"mode\": \"blocking\",\n  \"spec\": {\n    \"kind\": \"deny_phrases\",\n    \"phrases\": [\n      \"force push\",\n      \"rm -rf\"\n    ],\n    \"case_insensitive\": true\n  },\n  \"enabled\": true,\n  \"created_at\": \"<ts:1>\"\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "add",
+        "--name",
+        "Short replies",
+        "--stage",
+        "output",
+        "--mode",
+        "parallel",
+        "--workspace",
+        "<home>/ws-guardrail",
+        "--spec",
+        "{\"kind\":\"max_chars\",\"max\":20}"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"name\": \"Short replies\",\n  \"workspace\": \"<home>/ws-guardrail\",\n  \"stage\": \"output\",\n  \"mode\": \"parallel\",\n  \"spec\": {\n    \"kind\": \"max_chars\",\n    \"max\": 20\n  },\n  \"enabled\": true,\n  \"created_at\": \"<ts:2>\"\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "add",
+        "--name",
+        "Must cite",
+        "--stage",
+        "output",
+        "--spec",
+        "{\"kind\":\"require_phrases\",\"phrases\":[\"[Memory #\"]}"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:3>\",\n  \"name\": \"Must cite\",\n  \"stage\": \"output\",\n  \"mode\": \"blocking\",\n  \"spec\": {\n    \"kind\": \"require_phrases\",\n    \"phrases\": [\n      \"[Memory #\"\n    ],\n    \"case_insensitive\": false\n  },\n  \"enabled\": true,\n  \"created_at\": \"<ts:3>\"\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "add",
+        "--name",
+        "Secrets",
+        "--stage",
+        "input",
+        "--spec",
+        "{\"kind\":\"no_secrets\"}"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:4>\",\n  \"name\": \"Secrets\",\n  \"stage\": \"input\",\n  \"mode\": \"blocking\",\n  \"spec\": {\n    \"kind\": \"no_secrets\"\n  },\n  \"enabled\": true,\n  \"created_at\": \"<ts:4>\"\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:1>\",\n    \"name\": \"No force push\",\n    \"stage\": \"input\",\n    \"mode\": \"blocking\",\n    \"spec\": {\n      \"kind\": \"deny_phrases\",\n      \"phrases\": [\n        \"force push\",\n        \"rm -rf\"\n      ],\n      \"case_insensitive\": true\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:1>\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"name\": \"Short replies\",\n    \"workspace\": \"<home>/ws-guardrail\",\n    \"stage\": \"output\",\n    \"mode\": \"parallel\",\n    \"spec\": {\n      \"kind\": \"max_chars\",\n      \"max\": 20\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:2>\"\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"name\": \"Must cite\",\n    \"stage\": \"output\",\n    \"mode\": \"blocking\",\n    \"spec\": {\n      \"kind\": \"require_phrases\",\n      \"phrases\": [\n        \"[Memory #\"\n      ],\n      \"case_insensitive\": false\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:3>\"\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"name\": \"Secrets\",\n    \"stage\": \"input\",\n    \"mode\": \"blocking\",\n    \"spec\": {\n      \"kind\": \"no_secrets\"\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:4>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "list",
+        "--workspace",
+        "<home>/ws-guardrail"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:1>\",\n    \"name\": \"No force push\",\n    \"stage\": \"input\",\n    \"mode\": \"blocking\",\n    \"spec\": {\n      \"kind\": \"deny_phrases\",\n      \"phrases\": [\n        \"force push\",\n        \"rm -rf\"\n      ],\n      \"case_insensitive\": true\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:1>\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"name\": \"Short replies\",\n    \"workspace\": \"<home>/ws-guardrail\",\n    \"stage\": \"output\",\n    \"mode\": \"parallel\",\n    \"spec\": {\n      \"kind\": \"max_chars\",\n      \"max\": 20\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:2>\"\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"name\": \"Must cite\",\n    \"stage\": \"output\",\n    \"mode\": \"blocking\",\n    \"spec\": {\n      \"kind\": \"require_phrases\",\n      \"phrases\": [\n        \"[Memory #\"\n      ],\n      \"case_insensitive\": false\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:3>\"\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"name\": \"Secrets\",\n    \"stage\": \"input\",\n    \"mode\": \"blocking\",\n    \"spec\": {\n      \"kind\": \"no_secrets\"\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:4>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "list",
+        "--workspace",
+        "/other/ws"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:1>\",\n    \"name\": \"No force push\",\n    \"stage\": \"input\",\n    \"mode\": \"blocking\",\n    \"spec\": {\n      \"kind\": \"deny_phrases\",\n      \"phrases\": [\n        \"force push\",\n        \"rm -rf\"\n      ],\n      \"case_insensitive\": true\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:1>\"\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"name\": \"Must cite\",\n    \"stage\": \"output\",\n    \"mode\": \"blocking\",\n    \"spec\": {\n      \"kind\": \"require_phrases\",\n      \"phrases\": [\n        \"[Memory #\"\n      ],\n      \"case_insensitive\": false\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:3>\"\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"name\": \"Secrets\",\n    \"stage\": \"input\",\n    \"mode\": \"blocking\",\n    \"spec\": {\n      \"kind\": \"no_secrets\"\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:4>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "check",
+        "--stage",
+        "input",
+        "Please review the room."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"checked\": 2,\n  \"trips\": []\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "check",
+        "--stage",
+        "input",
+        "Then FORCE PUSH to main."
+      ],
+      "exit_code": 1,
+      "stderr": "Error: tripwire: denied phrase present: \"force push\"\n",
+      "stdout": "{\n  \"checked\": 1,\n  \"trips\": [\n    {\n      \"rule_id\": \"<uuid:1>\",\n      \"name\": \"No force push\",\n      \"mode\": \"blocking\",\n      \"detail\": \"denied phrase present: \\\"force push\\\"\"\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "check",
+        "--stage",
+        "input",
+        "key sk-ant-api03-SYNTHETICSYNTHETICSYNTHETIC"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: tripwire: credential-shaped token with prefix \"sk-\" (40 chars)\n",
+      "stdout": "{\n  \"checked\": 2,\n  \"trips\": [\n    {\n      \"rule_id\": \"<uuid:4>\",\n      \"name\": \"Secrets\",\n      \"mode\": \"blocking\",\n      \"detail\": \"credential-shaped token with prefix \\\"sk-\\\" (40 chars)\"\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "check",
+        "--stage",
+        "output",
+        "Short."
+      ],
+      "exit_code": 1,
+      "stderr": "Error: tripwire: required phrase missing: \"[Memory #\"\n",
+      "stdout": "{\n  \"checked\": 1,\n  \"trips\": [\n    {\n      \"rule_id\": \"<uuid:3>\",\n      \"name\": \"Must cite\",\n      \"mode\": \"blocking\",\n      \"detail\": \"required phrase missing: \\\"[Memory #\\\"\"\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "check",
+        "--stage",
+        "output",
+        "--workspace",
+        "<home>/ws-guardrail",
+        "This reply is far too long to pass."
+      ],
+      "exit_code": 1,
+      "stderr": "Error: tripwire: required phrase missing: \"[Memory #\"\n",
+      "stdout": "{\n  \"checked\": 1,\n  \"trips\": [\n    {\n      \"rule_id\": \"<uuid:3>\",\n      \"name\": \"Must cite\",\n      \"mode\": \"blocking\",\n      \"detail\": \"required phrase missing: \\\"[Memory #\\\"\"\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "check",
+        "--stage",
+        "output",
+        "Cites [Memory #abc]."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"checked\": 1,\n  \"trips\": []\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "check",
+        "--stage",
+        "sideways",
+        "x"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --stage must be input or output, got \"sideways\"\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "guardrail",
+        "check",
+        "--stage",
+        "input",
+        "-"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: tripwire: denied phrase present: \"rm -rf\"\n",
+      "stdin": "stdin text with rm -rf inside\n",
+      "stdout": "{\n  \"checked\": 1,\n  \"trips\": [\n    {\n      \"rule_id\": \"<uuid:1>\",\n      \"name\": \"No force push\",\n      \"mode\": \"blocking\",\n      \"detail\": \"denied phrase present: \\\"rm -rf\\\"\"\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "check",
+        "--stage",
+        "input",
+        "-"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdin": "clean stdin text\n",
+      "stdout": "{\n  \"checked\": 2,\n  \"trips\": []\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "enable",
+        "<uuid:1>",
+        "--on",
+        "false"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:1>\",\n  \"name\": \"No force push\",\n  \"stage\": \"input\",\n  \"mode\": \"blocking\",\n  \"spec\": {\n    \"kind\": \"deny_phrases\",\n    \"phrases\": [\n      \"force push\",\n      \"rm -rf\"\n    ],\n    \"case_insensitive\": true\n  },\n  \"enabled\": false,\n  \"created_at\": \"<ts:1>\"\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "check",
+        "--stage",
+        "input",
+        "Then FORCE PUSH to main."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"checked\": 1,\n  \"trips\": []\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "enable",
+        "<uuid:1>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:1>\",\n  \"name\": \"No force push\",\n  \"stage\": \"input\",\n  \"mode\": \"blocking\",\n  \"spec\": {\n    \"kind\": \"deny_phrases\",\n    \"phrases\": [\n      \"force push\",\n      \"rm -rf\"\n    ],\n    \"case_insensitive\": true\n  },\n  \"enabled\": true,\n  \"created_at\": \"<ts:1>\"\n}\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "enable",
+        "<uuid:1>",
+        "--on",
+        "maybe"
+      ],
+      "exit_code": 2,
+      "stderr": "error: invalid value 'maybe' for '--on <ON>'\n  [possible values: true, false]\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "guardrail",
+        "enable",
+        "<uuid:5>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:5>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "guardrail",
+        "remove",
+        "<uuid:1>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "removed <uuid:1>\n"
+    },
+    {
+      "argv": [
+        "guardrail",
+        "remove",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "guardrail",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:2>\",\n    \"name\": \"Short replies\",\n    \"workspace\": \"<home>/ws-guardrail\",\n    \"stage\": \"output\",\n    \"mode\": \"parallel\",\n    \"spec\": {\n      \"kind\": \"max_chars\",\n      \"max\": 20\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:2>\"\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"name\": \"Must cite\",\n    \"stage\": \"output\",\n    \"mode\": \"blocking\",\n    \"spec\": {\n      \"kind\": \"require_phrases\",\n      \"phrases\": [\n        \"[Memory #\"\n      ],\n      \"case_insensitive\": false\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:3>\"\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"name\": \"Secrets\",\n    \"stage\": \"input\",\n    \"mode\": \"blocking\",\n    \"spec\": {\n      \"kind\": \"no_secrets\"\n    },\n    \"enabled\": true,\n    \"created_at\": \"<ts:4>\"\n  }\n]\n"
+    }
+  ]
+}

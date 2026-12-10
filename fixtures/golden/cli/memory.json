@@ -1,0 +1,1408 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "memory",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Shared memory operations\n\nUsage: ca memory <COMMAND>\n\nCommands:\n  write              \n  list               \n  search             \n  update             Edit a memory in place (keeps id, tier, scope and agent). Omitted fields are left unchanged; an empty --title clears the title and an empty --tags clears the tags. Tier changes go through `promote`\n  stale              \n  promote            Promote a memory to a higher tier (short_term→episodic→semantic)\n  delete             Delete a memory row permanently\n  compact            Compact short-term: keep newest N, promote the rest to episodic\n  purge-stale        Permanently delete memories marked stale\n  age-out            Soft-stale short-term rows older than N hours\n  link               Draw a directed edge from one memory to another\n  unlink             Remove a memory link by id\n  links              List directed links incident on a memory\n  related            Walk related memories out to a given hop depth (0 is a no-op)\n  topic              Group memories whose title, body, or tags match a topic query\n  suggest-links      Score existing memories for likely links without creating any edges\n  apply-suggestions  Apply the configured link-suggestion policy to a memory\n  semantic-search    Semantic vector search across memories using cosine distance\n  hybrid-search      Hybrid search blending lexical and semantic retrieval (RRF)\n  reindex            Backfill embedding vectors for all memories lacking one\n  help               Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca memory write [OPTIONS] <BODY>\n\nArguments:\n  <BODY>  \n\nOptions:\n      --tier <TIER>            short_term | episodic | semantic [default: short_term]\n      --scope <SCOPE>          global | workspace [default: global]\n      --agent <AGENT>          \n      --workspace <WORKSPACE>  \n      --title <TITLE>          \n      --tags <TAGS>            \n  -h, --help                   Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca memory list [OPTIONS]\n\nOptions:\n      --scope <SCOPE>          global | workspace\n      --tier <TIER>            short_term | episodic | semantic\n      --workspace <WORKSPACE>  \n      --include-stale          \n  -h, --help                   Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "search",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca memory search <QUERY>\n\nArguments:\n  <QUERY>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "update",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Edit a memory in place (keeps id, tier, scope and agent). Omitted fields are left unchanged; an empty --title clears the title and an empty --tags clears the tags. Tier changes go through `promote`\n\nUsage: ca memory update [OPTIONS] <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n      --title <TITLE>  \n      --body <BODY>    \n      --tags <TAGS>    \n  -h, --help           Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "stale",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca memory stale [OPTIONS] <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n      --unstale  \n  -h, --help     Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "promote",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Promote a memory to a higher tier (short_term→episodic→semantic)\n\nUsage: ca memory promote [OPTIONS] <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n      --to <TO>  episodic | semantic [default: episodic]\n  -h, --help     Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "delete",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Delete a memory row permanently\n\nUsage: ca memory delete <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "compact",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Compact short-term: keep newest N, promote the rest to episodic\n\nUsage: ca memory compact [OPTIONS]\n\nOptions:\n      --keep <KEEP>  [default: 50]\n  -h, --help         Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "purge-stale",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Permanently delete memories marked stale\n\nUsage: ca memory purge-stale\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "age-out",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Soft-stale short-term rows older than N hours\n\nUsage: ca memory age-out [OPTIONS]\n\nOptions:\n      --hours <HOURS>  [default: 72]\n  -h, --help           Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "link",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Draw a directed edge from one memory to another\n\nUsage: ca memory link [OPTIONS] --created-by <CREATED_BY> <FROM> <TO>\n\nArguments:\n  <FROM>  \n  <TO>    \n\nOptions:\n      --relation <RELATION>      \n      --created-by <CREATED_BY>  \n  -h, --help                     Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "unlink",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Remove a memory link by id\n\nUsage: ca memory unlink <LINK_ID>\n\nArguments:\n  <LINK_ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "links",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List directed links incident on a memory\n\nUsage: ca memory links <MEMORY_ID>\n\nArguments:\n  <MEMORY_ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "related",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Walk related memories out to a given hop depth (0 is a no-op)\n\nUsage: ca memory related [OPTIONS] <MEMORY_ID>\n\nArguments:\n  <MEMORY_ID>  \n\nOptions:\n      --depth <DEPTH>  [default: 1]\n  -h, --help           Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "topic",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Group memories whose title, body, or tags match a topic query\n\nUsage: ca memory topic <QUERY>\n\nArguments:\n  <QUERY>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "suggest-links",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Score existing memories for likely links without creating any edges\n\nUsage: ca memory suggest-links [OPTIONS] <MEMORY_ID>\n\nArguments:\n  <MEMORY_ID>  \n\nOptions:\n      --limit <LIMIT>  [default: 10]\n  -h, --help           Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "apply-suggestions",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Apply the configured link-suggestion policy to a memory\n\nUsage: ca memory apply-suggestions [OPTIONS] <MEMORY_ID>\n\nArguments:\n  <MEMORY_ID>  \n\nOptions:\n      --mode <MODE>    [default: suggest]\n      --limit <LIMIT>  [default: 10]\n  -h, --help           Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "semantic-search",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Semantic vector search across memories using cosine distance\n\nUsage: ca memory semantic-search [OPTIONS] <QUERY>\n\nArguments:\n  <QUERY>  \n\nOptions:\n      --limit <LIMIT>          [default: 20]\n      --scope <SCOPE>          \n      --tier <TIER>            \n      --workspace <WORKSPACE>  \n  -h, --help                   Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "hybrid-search",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Hybrid search blending lexical and semantic retrieval (RRF)\n\nUsage: ca memory hybrid-search [OPTIONS] <QUERY>\n\nArguments:\n  <QUERY>  \n\nOptions:\n      --limit <LIMIT>          [default: 20]\n      --scope <SCOPE>          \n      --tier <TIER>            \n      --workspace <WORKSPACE>  \n  -h, --help                   Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "reindex",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Backfill embedding vectors for all memories lacking one\n\nUsage: ca memory reindex\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "write"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  <BODY>\n\nUsage: ca memory write <BODY>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--tier",
+        "bogus",
+        "body"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: unknown memory tier: bogus (expected one of: short_term, episodic, semantic)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--scope",
+        "bogus",
+        "body"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: unknown scope: bogus (expected one of: global, workspace)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "search"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  <QUERY>\n\nUsage: ca memory search <QUERY>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--tier",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: unknown memory tier: bogus (expected one of: short_term, episodic, semantic)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--scope",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: unknown scope: bogus (expected one of: global, workspace)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "search",
+        "anything"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "topic",
+        "anything"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "update",
+        "<uuid:1>",
+        "--title",
+        "x"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "update",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: nothing to update: pass --title, --body and/or --tags\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "stale",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "promote",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "delete",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "links",
+        "<uuid:1>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "related",
+        "<uuid:1>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "suggest-links",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "unlink",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "link",
+        "<uuid:1>",
+        "<uuid:1>"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --created-by <CREATED_BY>\n\nUsage: ca memory link --created-by <CREATED_BY> <FROM> <TO>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "link",
+        "<uuid:1>",
+        "<uuid:1>",
+        "--created-by",
+        "claude"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: a memory cannot be linked to itself\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "semantic-search",
+        ""
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: semantic search query must not be empty\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "semantic-search",
+        "   "
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: semantic search query must not be empty\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "compact",
+        "--keep",
+        "-1"
+      ],
+      "exit_code": 2,
+      "stderr": "error: unexpected argument '-1' found\n\nUsage: ca memory compact [OPTIONS]\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "age-out",
+        "--hours",
+        "abc"
+      ],
+      "exit_code": 2,
+      "stderr": "error: invalid value 'abc' for '--hours <HOURS>': invalid digit found in string\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--agent",
+        "claude",
+        "--title",
+        "Lantern room layout",
+        "--tags",
+        "level,lantern",
+        "The lantern room has three exits and a locked chest."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": \"claude\",\n  \"title\": \"Lantern room layout\",\n  \"body\": \"The lantern room has three exits and a locked chest.\",\n  \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\"]\",\n  \"created_at\": \"<ts:1>\",\n  \"updated_at\": \"<ts:1>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--tier",
+        "episodic",
+        "--scope",
+        "workspace",
+        "--workspace",
+        "<home>/ws-memory",
+        "--agent",
+        "codex",
+        "--title",
+        "Chest key location",
+        "--tags",
+        "lantern,key",
+        "The key for the lantern chest is under the loose floor tile."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:3>\",\n  \"scope\": \"workspace\",\n  \"workspace_path\": \"<home>/ws-memory\",\n  \"tier\": \"episodic\",\n  \"agent_id\": \"codex\",\n  \"title\": \"Chest key location\",\n  \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n  \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n  \"created_at\": \"<ts:2>\",\n  \"updated_at\": \"<ts:2>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--tier",
+        "semantic",
+        "--agent",
+        "gemini",
+        "--title",
+        "Combat rule",
+        "--tags",
+        "rules",
+        "Critical hits deal double damage after armour."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:4>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"semantic\",\n  \"agent_id\": \"gemini\",\n  \"title\": \"Combat rule\",\n  \"body\": \"Critical hits deal double damage after armour.\",\n  \"tags_json\": \"[\\\"rules\\\"]\",\n  \"created_at\": \"<ts:3>\",\n  \"updated_at\": \"<ts:3>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--agent",
+        "claude",
+        "--tags",
+        " spaced , tags ,,",
+        "Untitled note about the lantern."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:5>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": \"claude\",\n  \"title\": null,\n  \"body\": \"Untitled note about the lantern.\",\n  \"tags_json\": \"[\\\" spaced \\\",\\\" tags \\\",\\\"\\\",\\\"\\\"]\",\n  \"created_at\": \"<ts:4>\",\n  \"updated_at\": \"<ts:4>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "Bare note with defaults only."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:6>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": null,\n  \"title\": null,\n  \"body\": \"Bare note with defaults only.\",\n  \"tags_json\": \"[]\",\n  \"created_at\": \"<ts:5>\",\n  \"updated_at\": \"<ts:5>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--scope",
+        "workspace",
+        "Workspace scope without --workspace."
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: workspace scope requires --workspace\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--tier",
+        "short_term",
+        "--title",
+        "",
+        "--tags",
+        "",
+        "Empty title and tags."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:7>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": null,\n  \"title\": \"\",\n  \"body\": \"Empty title and tags.\",\n  \"tags_json\": \"[\\\"\\\"]\",\n  \"created_at\": \"<ts:6>\",\n  \"updated_at\": \"<ts:6>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": \"\",\n    \"body\": \"Empty title and tags.\",\n    \"tags_json\": \"[\\\"\\\"]\",\n    \"created_at\": \"<ts:6>\",\n    \"updated_at\": \"<ts:6>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:6>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": null,\n    \"body\": \"Bare note with defaults only.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:5>\",\n    \"updated_at\": \"<ts:5>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": null,\n    \"body\": \"Untitled note about the lantern.\",\n    \"tags_json\": \"[\\\" spaced \\\",\\\" tags \\\",\\\"\\\",\\\"\\\"]\",\n    \"created_at\": \"<ts:4>\",\n    \"updated_at\": \"<ts:4>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"semantic\",\n    \"agent_id\": \"gemini\",\n    \"title\": \"Combat rule\",\n    \"body\": \"Critical hits deal double damage after armour.\",\n    \"tags_json\": \"[\\\"rules\\\"]\",\n    \"created_at\": \"<ts:3>\",\n    \"updated_at\": \"<ts:3>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Lantern room layout\",\n    \"body\": \"The lantern room has three exits and a locked chest.\",\n    \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\"]\",\n    \"created_at\": \"<ts:1>\",\n    \"updated_at\": \"<ts:1>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--scope",
+        "workspace"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--scope",
+        "global"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": \"\",\n    \"body\": \"Empty title and tags.\",\n    \"tags_json\": \"[\\\"\\\"]\",\n    \"created_at\": \"<ts:6>\",\n    \"updated_at\": \"<ts:6>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:6>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": null,\n    \"body\": \"Bare note with defaults only.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:5>\",\n    \"updated_at\": \"<ts:5>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": null,\n    \"body\": \"Untitled note about the lantern.\",\n    \"tags_json\": \"[\\\" spaced \\\",\\\" tags \\\",\\\"\\\",\\\"\\\"]\",\n    \"created_at\": \"<ts:4>\",\n    \"updated_at\": \"<ts:4>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"semantic\",\n    \"agent_id\": \"gemini\",\n    \"title\": \"Combat rule\",\n    \"body\": \"Critical hits deal double damage after armour.\",\n    \"tags_json\": \"[\\\"rules\\\"]\",\n    \"created_at\": \"<ts:3>\",\n    \"updated_at\": \"<ts:3>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Lantern room layout\",\n    \"body\": \"The lantern room has three exits and a locked chest.\",\n    \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\"]\",\n    \"created_at\": \"<ts:1>\",\n    \"updated_at\": \"<ts:1>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--tier",
+        "episodic"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--tier",
+        "semantic"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:4>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"semantic\",\n    \"agent_id\": \"gemini\",\n    \"title\": \"Combat rule\",\n    \"body\": \"Critical hits deal double damage after armour.\",\n    \"tags_json\": \"[\\\"rules\\\"]\",\n    \"created_at\": \"<ts:3>\",\n    \"updated_at\": \"<ts:3>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--workspace",
+        "<home>/ws-memory"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--tier",
+        "short_term",
+        "--scope",
+        "global"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": \"\",\n    \"body\": \"Empty title and tags.\",\n    \"tags_json\": \"[\\\"\\\"]\",\n    \"created_at\": \"<ts:6>\",\n    \"updated_at\": \"<ts:6>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:6>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": null,\n    \"body\": \"Bare note with defaults only.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:5>\",\n    \"updated_at\": \"<ts:5>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": null,\n    \"body\": \"Untitled note about the lantern.\",\n    \"tags_json\": \"[\\\" spaced \\\",\\\" tags \\\",\\\"\\\",\\\"\\\"]\",\n    \"created_at\": \"<ts:4>\",\n    \"updated_at\": \"<ts:4>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Lantern room layout\",\n    \"body\": \"The lantern room has three exits and a locked chest.\",\n    \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\"]\",\n    \"created_at\": \"<ts:1>\",\n    \"updated_at\": \"<ts:1>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "search",
+        "lantern"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:5>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": null,\n    \"body\": \"Untitled note about the lantern.\",\n    \"tags_json\": \"[\\\" spaced \\\",\\\" tags \\\",\\\"\\\",\\\"\\\"]\",\n    \"created_at\": \"<ts:4>\",\n    \"updated_at\": \"<ts:4>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Lantern room layout\",\n    \"body\": \"The lantern room has three exits and a locked chest.\",\n    \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\"]\",\n    \"created_at\": \"<ts:1>\",\n    \"updated_at\": \"<ts:1>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "search",
+        "LANTERN chest"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "search",
+        "key"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "search",
+        "no-hit-at-all"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "search",
+        "%"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": \"\",\n    \"body\": \"Empty title and tags.\",\n    \"tags_json\": \"[\\\"\\\"]\",\n    \"created_at\": \"<ts:6>\",\n    \"updated_at\": \"<ts:6>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:6>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": null,\n    \"body\": \"Bare note with defaults only.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:5>\",\n    \"updated_at\": \"<ts:5>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": null,\n    \"body\": \"Untitled note about the lantern.\",\n    \"tags_json\": \"[\\\" spaced \\\",\\\" tags \\\",\\\"\\\",\\\"\\\"]\",\n    \"created_at\": \"<ts:4>\",\n    \"updated_at\": \"<ts:4>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"semantic\",\n    \"agent_id\": \"gemini\",\n    \"title\": \"Combat rule\",\n    \"body\": \"Critical hits deal double damage after armour.\",\n    \"tags_json\": \"[\\\"rules\\\"]\",\n    \"created_at\": \"<ts:3>\",\n    \"updated_at\": \"<ts:3>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Lantern room layout\",\n    \"body\": \"The lantern room has three exits and a locked chest.\",\n    \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\"]\",\n    \"created_at\": \"<ts:1>\",\n    \"updated_at\": \"<ts:1>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "topic",
+        "lantern"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"claude\": [\n    {\n      \"id\": \"<uuid:5>\",\n      \"scope\": \"global\",\n      \"workspace_path\": null,\n      \"tier\": \"short_term\",\n      \"agent_id\": \"claude\",\n      \"title\": null,\n      \"body\": \"Untitled note about the lantern.\",\n      \"tags_json\": \"[\\\" spaced \\\",\\\" tags \\\",\\\"\\\",\\\"\\\"]\",\n      \"created_at\": \"<ts:4>\",\n      \"updated_at\": \"<ts:4>\",\n      \"stale\": false,\n      \"source_event_id\": null,\n      \"tool\": null\n    },\n    {\n      \"id\": \"<uuid:2>\",\n      \"scope\": \"global\",\n      \"workspace_path\": null,\n      \"tier\": \"short_term\",\n      \"agent_id\": \"claude\",\n      \"title\": \"Lantern room layout\",\n      \"body\": \"The lantern room has three exits and a locked chest.\",\n      \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\"]\",\n      \"created_at\": \"<ts:1>\",\n      \"updated_at\": \"<ts:1>\",\n      \"stale\": false,\n      \"source_event_id\": null,\n      \"tool\": null\n    }\n  ],\n  \"codex\": [\n    {\n      \"id\": \"<uuid:3>\",\n      \"scope\": \"workspace\",\n      \"workspace_path\": \"<home>/ws-memory\",\n      \"tier\": \"episodic\",\n      \"agent_id\": \"codex\",\n      \"title\": \"Chest key location\",\n      \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n      \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n      \"created_at\": \"<ts:2>\",\n      \"updated_at\": \"<ts:2>\",\n      \"stale\": false,\n      \"source_event_id\": null,\n      \"tool\": null\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "topic",
+        "rules"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"gemini\": [\n    {\n      \"id\": \"<uuid:4>\",\n      \"scope\": \"global\",\n      \"workspace_path\": null,\n      \"tier\": \"semantic\",\n      \"agent_id\": \"gemini\",\n      \"title\": \"Combat rule\",\n      \"body\": \"Critical hits deal double damage after armour.\",\n      \"tags_json\": \"[\\\"rules\\\"]\",\n      \"created_at\": \"<ts:3>\",\n      \"updated_at\": \"<ts:3>\",\n      \"stale\": false,\n      \"source_event_id\": null,\n      \"tool\": null\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "update",
+        "<uuid:2>",
+        "--title",
+        "Lantern room (revised)"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": \"claude\",\n  \"title\": \"Lantern room (revised)\",\n  \"body\": \"The lantern room has three exits and a locked chest.\",\n  \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\"]\",\n  \"created_at\": \"<ts:1>\",\n  \"updated_at\": \"<ts:7>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "update",
+        "<uuid:2>",
+        "--body",
+        "The lantern room has four exits."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": \"claude\",\n  \"title\": \"Lantern room (revised)\",\n  \"body\": \"The lantern room has four exits.\",\n  \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\"]\",\n  \"created_at\": \"<ts:1>\",\n  \"updated_at\": \"<ts:8>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "update",
+        "<uuid:2>",
+        "--tags",
+        "level, lantern ,revised"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": \"claude\",\n  \"title\": \"Lantern room (revised)\",\n  \"body\": \"The lantern room has four exits.\",\n  \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\",\\\"revised\\\"]\",\n  \"created_at\": \"<ts:1>\",\n  \"updated_at\": \"<ts:9>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "update",
+        "<uuid:5>",
+        "--tags",
+        ""
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:5>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": \"claude\",\n  \"title\": null,\n  \"body\": \"Untitled note about the lantern.\",\n  \"tags_json\": \"[]\",\n  \"created_at\": \"<ts:4>\",\n  \"updated_at\": \"<ts:10>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "update",
+        "<uuid:5>",
+        "--title",
+        ""
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:5>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": \"claude\",\n  \"title\": null,\n  \"body\": \"Untitled note about the lantern.\",\n  \"tags_json\": \"[]\",\n  \"created_at\": \"<ts:4>\",\n  \"updated_at\": \"<ts:11>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "update",
+        "<uuid:5>",
+        "--title",
+        "Now titled",
+        "--body",
+        "New body."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:5>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": \"claude\",\n  \"title\": \"Now titled\",\n  \"body\": \"New body.\",\n  \"tags_json\": \"[]\",\n  \"created_at\": \"<ts:4>\",\n  \"updated_at\": \"<ts:12>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "update",
+        "<uuid:2>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: nothing to update: pass --title, --body and/or --tags\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "stale",
+        "<uuid:6>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": \"\",\n    \"body\": \"Empty title and tags.\",\n    \"tags_json\": \"[\\\"\\\"]\",\n    \"created_at\": \"<ts:6>\",\n    \"updated_at\": \"<ts:6>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Now titled\",\n    \"body\": \"New body.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:4>\",\n    \"updated_at\": \"<ts:12>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"semantic\",\n    \"agent_id\": \"gemini\",\n    \"title\": \"Combat rule\",\n    \"body\": \"Critical hits deal double damage after armour.\",\n    \"tags_json\": \"[\\\"rules\\\"]\",\n    \"created_at\": \"<ts:3>\",\n    \"updated_at\": \"<ts:3>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Lantern room (revised)\",\n    \"body\": \"The lantern room has four exits.\",\n    \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\",\\\"revised\\\"]\",\n    \"created_at\": \"<ts:1>\",\n    \"updated_at\": \"<ts:9>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--include-stale"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": \"\",\n    \"body\": \"Empty title and tags.\",\n    \"tags_json\": \"[\\\"\\\"]\",\n    \"created_at\": \"<ts:6>\",\n    \"updated_at\": \"<ts:6>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:6>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": null,\n    \"body\": \"Bare note with defaults only.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:5>\",\n    \"updated_at\": \"<ts:13>\",\n    \"stale\": true,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Now titled\",\n    \"body\": \"New body.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:4>\",\n    \"updated_at\": \"<ts:12>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"semantic\",\n    \"agent_id\": \"gemini\",\n    \"title\": \"Combat rule\",\n    \"body\": \"Critical hits deal double damage after armour.\",\n    \"tags_json\": \"[\\\"rules\\\"]\",\n    \"created_at\": \"<ts:3>\",\n    \"updated_at\": \"<ts:3>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Lantern room (revised)\",\n    \"body\": \"The lantern room has four exits.\",\n    \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\",\\\"revised\\\"]\",\n    \"created_at\": \"<ts:1>\",\n    \"updated_at\": \"<ts:9>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "stale",
+        "<uuid:6>",
+        "--unstale"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--tier",
+        "short_term"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:7>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": \"\",\n    \"body\": \"Empty title and tags.\",\n    \"tags_json\": \"[\\\"\\\"]\",\n    \"created_at\": \"<ts:6>\",\n    \"updated_at\": \"<ts:6>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:6>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": null,\n    \"body\": \"Bare note with defaults only.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:5>\",\n    \"updated_at\": \"<ts:14>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Now titled\",\n    \"body\": \"New body.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:4>\",\n    \"updated_at\": \"<ts:12>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Lantern room (revised)\",\n    \"body\": \"The lantern room has four exits.\",\n    \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\",\\\"revised\\\"]\",\n    \"created_at\": \"<ts:1>\",\n    \"updated_at\": \"<ts:9>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "promote",
+        "<uuid:2>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:8>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"episodic\",\n  \"agent_id\": \"claude\",\n  \"title\": \"Lantern room (revised)\",\n  \"body\": \"The lantern room has four exits.\\n\\n---\\n_Promoted from `short_term` (`<uuid:2>`) at <ts:15>_\\n\",\n  \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\",\\\"revised\\\"]\",\n  \"created_at\": \"<ts:15>\",\n  \"updated_at\": \"<ts:15>\",\n  \"stale\": false,\n  \"source_event_id\": \"<uuid:2>\",\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "promote",
+        "<uuid:2>",
+        "--to",
+        "semantic"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: cannot promote a stale memory\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "promote",
+        "<uuid:4>",
+        "--to",
+        "episodic"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: cannot promote semantic → episodic\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "promote",
+        "<uuid:5>",
+        "--to",
+        "short_term"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:5>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": \"claude\",\n  \"title\": \"Now titled\",\n  \"body\": \"New body.\",\n  \"tags_json\": \"[]\",\n  \"created_at\": \"<ts:4>\",\n  \"updated_at\": \"<ts:12>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "promote",
+        "<uuid:5>",
+        "--to",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: unknown memory tier: bogus (expected one of: short_term, episodic, semantic)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "link",
+        "<uuid:2>",
+        "<uuid:3>",
+        "--relation",
+        "explains",
+        "--created-by",
+        "claude"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:9>\",\n  \"from_memory_id\": \"<uuid:2>\",\n  \"to_memory_id\": \"<uuid:3>\",\n  \"relation\": \"explains\",\n  \"created_by\": \"claude\",\n  \"created_at\": \"<ts:16>\"\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "link",
+        "<uuid:3>",
+        "<uuid:4>",
+        "--created-by",
+        "codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:10>\",\n  \"from_memory_id\": \"<uuid:3>\",\n  \"to_memory_id\": \"<uuid:4>\",\n  \"relation\": null,\n  \"created_by\": \"codex\",\n  \"created_at\": \"<ts:17>\"\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "link",
+        "<uuid:2>",
+        "<uuid:2>",
+        "--created-by",
+        "claude"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: a memory cannot be linked to itself\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "link",
+        "<uuid:2>",
+        "<uuid:1>",
+        "--created-by",
+        "claude"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "links",
+        "<uuid:2>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:9>\",\n    \"from_memory_id\": \"<uuid:2>\",\n    \"to_memory_id\": \"<uuid:3>\",\n    \"relation\": \"explains\",\n    \"created_by\": \"claude\",\n    \"created_at\": \"<ts:16>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "links",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:10>\",\n    \"from_memory_id\": \"<uuid:3>\",\n    \"to_memory_id\": \"<uuid:4>\",\n    \"relation\": null,\n    \"created_by\": \"codex\",\n    \"created_at\": \"<ts:17>\"\n  },\n  {\n    \"id\": \"<uuid:9>\",\n    \"from_memory_id\": \"<uuid:2>\",\n    \"to_memory_id\": \"<uuid:3>\",\n    \"relation\": \"explains\",\n    \"created_by\": \"claude\",\n    \"created_at\": \"<ts:16>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "related",
+        "<uuid:2>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "related",
+        "<uuid:2>",
+        "--depth",
+        "2"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:4>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"semantic\",\n    \"agent_id\": \"gemini\",\n    \"title\": \"Combat rule\",\n    \"body\": \"Critical hits deal double damage after armour.\",\n    \"tags_json\": \"[\\\"rules\\\"]\",\n    \"created_at\": \"<ts:3>\",\n    \"updated_at\": \"<ts:3>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "related",
+        "<uuid:2>",
+        "--depth",
+        "0"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "suggest-links",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"candidate\": {\n      \"id\": \"<uuid:8>\",\n      \"scope\": \"global\",\n      \"workspace_path\": null,\n      \"tier\": \"episodic\",\n      \"agent_id\": \"claude\",\n      \"title\": \"Lantern room (revised)\",\n      \"body\": \"The lantern room has four exits.\\n\\n---\\n_Promoted from `short_term` (`<uuid:2>`) at <ts:15>_\\n\",\n      \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\",\\\"revised\\\"]\",\n      \"created_at\": \"<ts:15>\",\n      \"updated_at\": \"<ts:15>\",\n      \"stale\": false,\n      \"source_event_id\": \"<uuid:2>\",\n      \"tool\": null\n    },\n    \"score\": 0.16818181818181818,\n    \"reason\": \"shared tags: lantern; shared terms: lantern\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "suggest-links",
+        "<uuid:3>",
+        "--limit",
+        "1"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"candidate\": {\n      \"id\": \"<uuid:8>\",\n      \"scope\": \"global\",\n      \"workspace_path\": null,\n      \"tier\": \"episodic\",\n      \"agent_id\": \"claude\",\n      \"title\": \"Lantern room (revised)\",\n      \"body\": \"The lantern room has four exits.\\n\\n---\\n_Promoted from `short_term` (`<uuid:2>`) at <ts:15>_\\n\",\n      \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\",\\\"revised\\\"]\",\n      \"created_at\": \"<ts:15>\",\n      \"updated_at\": \"<ts:15>\",\n      \"stale\": false,\n      \"source_event_id\": \"<uuid:2>\",\n      \"tool\": null\n    },\n    \"score\": 0.16818181818181818,\n    \"reason\": \"shared tags: lantern; shared terms: lantern\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "apply-suggestions",
+        "<uuid:3>",
+        "--mode",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: unknown link-suggestion mode \"bogus\" (expected off|suggest|auto)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "apply-suggestions",
+        "<uuid:3>",
+        "--mode",
+        "off"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "apply-suggestions",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"candidate\": {\n      \"id\": \"<uuid:8>\",\n      \"scope\": \"global\",\n      \"workspace_path\": null,\n      \"tier\": \"episodic\",\n      \"agent_id\": \"claude\",\n      \"title\": \"Lantern room (revised)\",\n      \"body\": \"The lantern room has four exits.\\n\\n---\\n_Promoted from `short_term` (`<uuid:2>`) at <ts:15>_\\n\",\n      \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\",\\\"revised\\\"]\",\n      \"created_at\": \"<ts:15>\",\n      \"updated_at\": \"<ts:15>\",\n      \"stale\": false,\n      \"source_event_id\": \"<uuid:2>\",\n      \"tool\": null\n    },\n    \"score\": 0.16818181818181818,\n    \"reason\": \"shared tags: lantern; shared terms: lantern\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "apply-suggestions",
+        "<uuid:5>",
+        "--mode",
+        "auto"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "links",
+        "<uuid:5>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "unlink",
+        "<uuid:9>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "unlink",
+        "<uuid:9>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:9>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "links",
+        "<uuid:2>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "semantic-search",
+        "lantern"
+      ],
+      "exit_code": 0,
+      "stderr": "Semantic search embedding unavailable, returning no vector matches: invalid argument: local MiniLM embedding unavailable: Failed to retrieve model file 'model.onnx'\n",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "semantic-search",
+        "lantern",
+        "--limit",
+        "1",
+        "--scope",
+        "workspace",
+        "--tier",
+        "episodic",
+        "--workspace",
+        "<home>/ws-memory"
+      ],
+      "exit_code": 0,
+      "stderr": "Semantic search embedding unavailable, returning no vector matches: invalid argument: local MiniLM embedding unavailable: Failed to retrieve model file 'model.onnx'\n",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "hybrid-search",
+        "lantern"
+      ],
+      "exit_code": 0,
+      "stderr": "Semantic search embedding unavailable, returning no vector matches: invalid argument: local MiniLM embedding unavailable: Failed to retrieve model file 'model.onnx'\n",
+      "stdout": "[\n  [\n    {\n      \"id\": \"<uuid:8>\",\n      \"scope\": \"global\",\n      \"workspace_path\": null,\n      \"tier\": \"episodic\",\n      \"agent_id\": \"claude\",\n      \"title\": \"Lantern room (revised)\",\n      \"body\": \"The lantern room has four exits.\\n\\n---\\n_Promoted from `short_term` (`<uuid:2>`) at <ts:15>_\\n\",\n      \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\",\\\"revised\\\"]\",\n      \"created_at\": \"<ts:15>\",\n      \"updated_at\": \"<ts:15>\",\n      \"stale\": false,\n      \"source_event_id\": \"<uuid:2>\",\n      \"tool\": null\n    },\n    0.016393442\n  ],\n  [\n    {\n      \"id\": \"<uuid:3>\",\n      \"scope\": \"workspace\",\n      \"workspace_path\": \"<home>/ws-memory\",\n      \"tier\": \"episodic\",\n      \"agent_id\": \"codex\",\n      \"title\": \"Chest key location\",\n      \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n      \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n      \"created_at\": \"<ts:2>\",\n      \"updated_at\": \"<ts:2>\",\n      \"stale\": false,\n      \"source_event_id\": null,\n      \"tool\": null\n    },\n    0.016129032\n  ]\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "hybrid-search",
+        "lantern",
+        "--limit",
+        "1"
+      ],
+      "exit_code": 0,
+      "stderr": "Semantic search embedding unavailable, returning no vector matches: invalid argument: local MiniLM embedding unavailable: Failed to retrieve model file 'model.onnx'\n",
+      "stdout": "[\n  [\n    {\n      \"id\": \"<uuid:8>\",\n      \"scope\": \"global\",\n      \"workspace_path\": null,\n      \"tier\": \"episodic\",\n      \"agent_id\": \"claude\",\n      \"title\": \"Lantern room (revised)\",\n      \"body\": \"The lantern room has four exits.\\n\\n---\\n_Promoted from `short_term` (`<uuid:2>`) at <ts:15>_\\n\",\n      \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\",\\\"revised\\\"]\",\n      \"created_at\": \"<ts:15>\",\n      \"updated_at\": \"<ts:15>\",\n      \"stale\": false,\n      \"source_event_id\": \"<uuid:2>\",\n      \"tool\": null\n    },\n    0.016393442\n  ]\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "hybrid-search",
+        "lantern",
+        "--scope",
+        "workspace"
+      ],
+      "exit_code": 0,
+      "stderr": "Semantic search embedding unavailable, returning no vector matches: invalid argument: local MiniLM embedding unavailable: Failed to retrieve model file 'model.onnx'\n",
+      "stdout": "[\n  [\n    {\n      \"id\": \"<uuid:3>\",\n      \"scope\": \"workspace\",\n      \"workspace_path\": \"<home>/ws-memory\",\n      \"tier\": \"episodic\",\n      \"agent_id\": \"codex\",\n      \"title\": \"Chest key location\",\n      \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n      \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n      \"created_at\": \"<ts:2>\",\n      \"updated_at\": \"<ts:2>\",\n      \"stale\": false,\n      \"source_event_id\": null,\n      \"tool\": null\n    },\n    0.016393442\n  ]\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "hybrid-search",
+        "lantern",
+        "--tier",
+        "semantic"
+      ],
+      "exit_code": 0,
+      "stderr": "Semantic search embedding unavailable, returning no vector matches: invalid argument: local MiniLM embedding unavailable: Failed to retrieve model file 'model.onnx'\n",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "hybrid-search",
+        "lantern",
+        "--workspace",
+        "<home>/ws-memory"
+      ],
+      "exit_code": 0,
+      "stderr": "Semantic search embedding unavailable, returning no vector matches: invalid argument: local MiniLM embedding unavailable: Failed to retrieve model file 'model.onnx'\n",
+      "stdout": "[\n  [\n    {\n      \"id\": \"<uuid:3>\",\n      \"scope\": \"workspace\",\n      \"workspace_path\": \"<home>/ws-memory\",\n      \"tier\": \"episodic\",\n      \"agent_id\": \"codex\",\n      \"title\": \"Chest key location\",\n      \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n      \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n      \"created_at\": \"<ts:2>\",\n      \"updated_at\": \"<ts:2>\",\n      \"stale\": false,\n      \"source_event_id\": null,\n      \"tool\": null\n    },\n    0.016393442\n  ]\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "hybrid-search",
+        "lantern",
+        "--tier",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: unknown memory tier: bogus (expected one of: short_term, episodic, semantic)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "reindex"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: local MiniLM embedding unavailable: Failed to retrieve model file 'model.onnx'\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--agent",
+        "kimi",
+        "Short-term scratch note 0."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:11>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": \"kimi\",\n  \"title\": null,\n  \"body\": \"Short-term scratch note 0.\",\n  \"tags_json\": \"[]\",\n  \"created_at\": \"<ts:18>\",\n  \"updated_at\": \"<ts:18>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--agent",
+        "kimi",
+        "Short-term scratch note 1."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:12>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": \"kimi\",\n  \"title\": null,\n  \"body\": \"Short-term scratch note 1.\",\n  \"tags_json\": \"[]\",\n  \"created_at\": \"<ts:19>\",\n  \"updated_at\": \"<ts:19>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--agent",
+        "kimi",
+        "Short-term scratch note 2."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:13>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": \"kimi\",\n  \"title\": null,\n  \"body\": \"Short-term scratch note 2.\",\n  \"tags_json\": \"[]\",\n  \"created_at\": \"<ts:20>\",\n  \"updated_at\": \"<ts:20>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "write",
+        "--agent",
+        "kimi",
+        "Short-term scratch note 3."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:14>\",\n  \"scope\": \"global\",\n  \"workspace_path\": null,\n  \"tier\": \"short_term\",\n  \"agent_id\": \"kimi\",\n  \"title\": null,\n  \"body\": \"Short-term scratch note 3.\",\n  \"tags_json\": \"[]\",\n  \"created_at\": \"<ts:21>\",\n  \"updated_at\": \"<ts:21>\",\n  \"stale\": false,\n  \"source_event_id\": null,\n  \"tool\": null\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "compact",
+        "--keep",
+        "2"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"examined\": 7,\n  \"promoted\": 5,\n  \"kept\": 2,\n  \"skipped\": 0\n}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--tier",
+        "short_term"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:14>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"kimi\",\n    \"title\": null,\n    \"body\": \"Short-term scratch note 3.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:21>\",\n    \"updated_at\": \"<ts:21>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:13>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"kimi\",\n    \"title\": null,\n    \"body\": \"Short-term scratch note 2.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:20>\",\n    \"updated_at\": \"<ts:20>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--tier",
+        "episodic"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:15>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"episodic\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Now titled\",\n    \"body\": \"New body.\\n\\n---\\n_Promoted from `short_term` (`<uuid:5>`) at <ts:22>_\\n\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:22>\",\n    \"updated_at\": \"<ts:22>\",\n    \"stale\": false,\n    \"source_event_id\": \"<uuid:5>\",\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:16>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"episodic\",\n    \"agent_id\": null,\n    \"title\": \"promoted from short_term\",\n    \"body\": \"Bare note with defaults only.\\n\\n---\\n_Promoted from `short_term` (`<uuid:6>`) at <ts:23>_\\n\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:23>\",\n    \"updated_at\": \"<ts:23>\",\n    \"stale\": false,\n    \"source_event_id\": \"<uuid:6>\",\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:17>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"episodic\",\n    \"agent_id\": null,\n    \"title\": \"\",\n    \"body\": \"Empty title and tags.\\n\\n---\\n_Promoted from `short_term` (`<uuid:7>`) at <ts:24>_\\n\",\n    \"tags_json\": \"[\\\"\\\"]\",\n    \"created_at\": \"<ts:24>\",\n    \"updated_at\": \"<ts:24>\",\n    \"stale\": false,\n    \"source_event_id\": \"<uuid:7>\",\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:18>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"episodic\",\n    \"agent_id\": \"kimi\",\n    \"title\": \"promoted from short_term\",\n    \"body\": \"Short-term scratch note 0.\\n\\n---\\n_Promoted from `short_term` (`<uuid:11>`) at <ts:25>_\\n\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:25>\",\n    \"updated_at\": \"<ts:25>\",\n    \"stale\": false,\n    \"source_event_id\": \"<uuid:11>\",\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:19>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"episodic\",\n    \"agent_id\": \"kimi\",\n    \"title\": \"promoted from short_term\",\n    \"body\": \"Short-term scratch note 1.\\n\\n---\\n_Promoted from `short_term` (`<uuid:12>`) at <ts:26>_\\n\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:26>\",\n    \"updated_at\": \"<ts:26>\",\n    \"stale\": false,\n    \"source_event_id\": \"<uuid:12>\",\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:8>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"episodic\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Lantern room (revised)\",\n    \"body\": \"The lantern room has four exits.\\n\\n---\\n_Promoted from `short_term` (`<uuid:2>`) at <ts:15>_\\n\",\n    \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\",\\\"revised\\\"]\",\n    \"created_at\": \"<ts:15>\",\n    \"updated_at\": \"<ts:15>\",\n    \"stale\": false,\n    \"source_event_id\": \"<uuid:2>\",\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "age-out",
+        "--hours",
+        "72"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\"aged_out\":0}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "age-out",
+        "--hours",
+        "0"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\"aged_out\":2}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--include-stale",
+        "--tier",
+        "short_term"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:14>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"kimi\",\n    \"title\": null,\n    \"body\": \"Short-term scratch note 3.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:21>\",\n    \"updated_at\": \"<ts:27>\",\n    \"stale\": true,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:13>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"kimi\",\n    \"title\": null,\n    \"body\": \"Short-term scratch note 2.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:20>\",\n    \"updated_at\": \"<ts:27>\",\n    \"stale\": true,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:12>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"kimi\",\n    \"title\": null,\n    \"body\": \"Short-term scratch note 1.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:19>\",\n    \"updated_at\": \"<ts:28>\",\n    \"stale\": true,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:11>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"kimi\",\n    \"title\": null,\n    \"body\": \"Short-term scratch note 0.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:18>\",\n    \"updated_at\": \"<ts:29>\",\n    \"stale\": true,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:7>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": \"\",\n    \"body\": \"Empty title and tags.\",\n    \"tags_json\": \"[\\\"\\\"]\",\n    \"created_at\": \"<ts:6>\",\n    \"updated_at\": \"<ts:30>\",\n    \"stale\": true,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:6>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": null,\n    \"title\": null,\n    \"body\": \"Bare note with defaults only.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:5>\",\n    \"updated_at\": \"<ts:31>\",\n    \"stale\": true,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Now titled\",\n    \"body\": \"New body.\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:4>\",\n    \"updated_at\": \"<ts:32>\",\n    \"stale\": true,\n    \"source_event_id\": null,\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"short_term\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Lantern room (revised)\",\n    \"body\": \"The lantern room has four exits.\",\n    \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\",\\\"revised\\\"]\",\n    \"created_at\": \"<ts:1>\",\n    \"updated_at\": \"<ts:33>\",\n    \"stale\": true,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "purge-stale"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\"purged\":8}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "purge-stale"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\"purged\":0}\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "delete",
+        "<uuid:4>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "delete",
+        "<uuid:4>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:4>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "memory",
+        "links",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "memory",
+        "list",
+        "--include-stale"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:15>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"episodic\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Now titled\",\n    \"body\": \"New body.\\n\\n---\\n_Promoted from `short_term` (`<uuid:5>`) at <ts:22>_\\n\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:22>\",\n    \"updated_at\": \"<ts:22>\",\n    \"stale\": false,\n    \"source_event_id\": \"<uuid:5>\",\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:16>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"episodic\",\n    \"agent_id\": null,\n    \"title\": \"promoted from short_term\",\n    \"body\": \"Bare note with defaults only.\\n\\n---\\n_Promoted from `short_term` (`<uuid:6>`) at <ts:23>_\\n\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:23>\",\n    \"updated_at\": \"<ts:23>\",\n    \"stale\": false,\n    \"source_event_id\": \"<uuid:6>\",\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:17>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"episodic\",\n    \"agent_id\": null,\n    \"title\": \"\",\n    \"body\": \"Empty title and tags.\\n\\n---\\n_Promoted from `short_term` (`<uuid:7>`) at <ts:24>_\\n\",\n    \"tags_json\": \"[\\\"\\\"]\",\n    \"created_at\": \"<ts:24>\",\n    \"updated_at\": \"<ts:24>\",\n    \"stale\": false,\n    \"source_event_id\": \"<uuid:7>\",\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:18>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"episodic\",\n    \"agent_id\": \"kimi\",\n    \"title\": \"promoted from short_term\",\n    \"body\": \"Short-term scratch note 0.\\n\\n---\\n_Promoted from `short_term` (`<uuid:11>`) at <ts:25>_\\n\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:25>\",\n    \"updated_at\": \"<ts:25>\",\n    \"stale\": false,\n    \"source_event_id\": \"<uuid:11>\",\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:19>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"episodic\",\n    \"agent_id\": \"kimi\",\n    \"title\": \"promoted from short_term\",\n    \"body\": \"Short-term scratch note 1.\\n\\n---\\n_Promoted from `short_term` (`<uuid:12>`) at <ts:26>_\\n\",\n    \"tags_json\": \"[]\",\n    \"created_at\": \"<ts:26>\",\n    \"updated_at\": \"<ts:26>\",\n    \"stale\": false,\n    \"source_event_id\": \"<uuid:12>\",\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:8>\",\n    \"scope\": \"global\",\n    \"workspace_path\": null,\n    \"tier\": \"episodic\",\n    \"agent_id\": \"claude\",\n    \"title\": \"Lantern room (revised)\",\n    \"body\": \"The lantern room has four exits.\\n\\n---\\n_Promoted from `short_term` (`<uuid:2>`) at <ts:15>_\\n\",\n    \"tags_json\": \"[\\\"level\\\",\\\"lantern\\\",\\\"revised\\\"]\",\n    \"created_at\": \"<ts:15>\",\n    \"updated_at\": \"<ts:15>\",\n    \"stale\": false,\n    \"source_event_id\": \"<uuid:2>\",\n    \"tool\": null\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"scope\": \"workspace\",\n    \"workspace_path\": \"<home>/ws-memory\",\n    \"tier\": \"episodic\",\n    \"agent_id\": \"codex\",\n    \"title\": \"Chest key location\",\n    \"body\": \"The key for the lantern chest is under the loose floor tile.\",\n    \"tags_json\": \"[\\\"lantern\\\",\\\"key\\\"]\",\n    \"created_at\": \"<ts:2>\",\n    \"updated_at\": \"<ts:2>\",\n    \"stale\": false,\n    \"source_event_id\": null,\n    \"tool\": null\n  }\n]\n"
+    }
+  ]
+}

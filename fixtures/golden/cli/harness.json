@@ -1,0 +1,179 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "harness",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Poll a harness's on-disk session transcript into the shared hub (C12)\n\nUsage: ca harness <COMMAND>\n\nCommands:\n  capture  Read a harness's on-disk session transcript and record any new assistant-authored text into the shared hub (C12), the same way the desktop's periodic refresh does — but usable headless, so a C13 live acceptance run does not require the Tauri app to be open\n  help     Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "harness",
+        "capture",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Read a harness's on-disk session transcript and record any new assistant-authored text into the shared hub (C12), the same way the desktop's periodic refresh does — but usable headless, so a C13 live acceptance run does not require the Tauri app to be open\n\nUsage: ca harness capture [OPTIONS] --harness <HARNESS> --workspace <WORKSPACE>\n\nOptions:\n      --harness <HARNESS>            grok | claude | chat (Codex) | gemini\n      --workspace <WORKSPACE>        Absolute path to the workspace the harness session ran in\n      --disk-session <DISK_SESSION>  The harness's own on-disk session/conversation id. Locates one specific transcript; omit to use the most recently modified one\n      --hub-session <HUB_SESSION>    The Chat & Memory work-session uuid to scope this capture into (`channel:session:<id>:capture`). Omit to post to the team feed\n  -h, --help                         Print help\n"
+    },
+    {
+      "argv": [
+        "harness",
+        "capture",
+        "--harness",
+        "claude"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --workspace <WORKSPACE>\n\nUsage: ca harness capture --harness <HARNESS> --workspace <WORKSPACE>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "harness",
+        "capture",
+        "--harness",
+        "bogus",
+        "--workspace",
+        "<home>/ws-harness"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: unknown harness: bogus (expected grok, claude, chat, or gemini)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "harness",
+        "capture",
+        "--harness",
+        "claude",
+        "--workspace",
+        "<home>/ws-harness"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"harness\": \"claude\",\n  \"transcript_found\": false,\n  \"scanned\": 0,\n  \"captured\": []\n}\n"
+    },
+    {
+      "argv": [
+        "harness",
+        "capture",
+        "--harness",
+        "claude",
+        "--workspace",
+        "relative/ws"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"harness\": \"claude\",\n  \"transcript_found\": false,\n  \"scanned\": 0,\n  \"captured\": []\n}\n"
+    },
+    {
+      "argv": [
+        "harness",
+        "capture",
+        "--harness",
+        "claude",
+        "--workspace",
+        "<home>/ws-harness"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"harness\": \"claude\",\n  \"transcript_found\": true,\n  \"scanned\": 2,\n  \"captured\": [\n    {\n      \"id\": \"<uuid:1>\",\n      \"from_agent\": \"claude\",\n      \"to_agent\": \"team\",\n      \"workspace_path\": \"<home>/ws-harness\",\n      \"task_id\": null,\n      \"kind\": \"message\",\n      \"status\": \"pending\",\n      \"subject\": null,\n      \"body\": \"Synthetic answer one.\\n\\nSecond paragraph.\",\n      \"created_at\": \"<ts:1>\",\n      \"acked_at\": null\n    },\n    {\n      \"id\": \"<uuid:2>\",\n      \"from_agent\": \"claude\",\n      \"to_agent\": \"team\",\n      \"workspace_path\": \"<home>/ws-harness\",\n      \"task_id\": null,\n      \"kind\": \"message\",\n      \"status\": \"pending\",\n      \"subject\": null,\n      \"body\": \"Synthetic answer two.\",\n      \"created_at\": \"<ts:2>\",\n      \"acked_at\": null\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "harness",
+        "capture",
+        "--harness",
+        "claude",
+        "--workspace",
+        "<home>/ws-harness"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"harness\": \"claude\",\n  \"transcript_found\": true,\n  \"scanned\": 2,\n  \"captured\": []\n}\n"
+    },
+    {
+      "argv": [
+        "harness",
+        "capture",
+        "--harness",
+        "claude",
+        "--workspace",
+        "<home>/ws-harness",
+        "--disk-session",
+        "s1",
+        "--hub-session",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"harness\": \"claude\",\n  \"transcript_found\": true,\n  \"scanned\": 2,\n  \"captured\": [\n    {\n      \"id\": \"<uuid:4>\",\n      \"from_agent\": \"claude\",\n      \"to_agent\": \"session:<uuid:3>\",\n      \"workspace_path\": \"<home>/ws-harness\",\n      \"task_id\": null,\n      \"kind\": \"message\",\n      \"status\": \"pending\",\n      \"subject\": \"channel:session:<uuid:3>:capture:<uuid:5>\",\n      \"body\": \"Synthetic answer one.\\n\\nSecond paragraph.\",\n      \"created_at\": \"<ts:3>\",\n      \"acked_at\": null\n    },\n    {\n      \"id\": \"<uuid:6>\",\n      \"from_agent\": \"claude\",\n      \"to_agent\": \"session:<uuid:3>\",\n      \"workspace_path\": \"<home>/ws-harness\",\n      \"task_id\": null,\n      \"kind\": \"message\",\n      \"status\": \"pending\",\n      \"subject\": \"channel:session:<uuid:3>:capture:<uuid:7>\",\n      \"body\": \"Synthetic answer two.\",\n      \"created_at\": \"<ts:4>\",\n      \"acked_at\": null\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "harness",
+        "capture",
+        "--harness",
+        "claude",
+        "--workspace",
+        "<home>/ws-harness",
+        "--disk-session",
+        "missing"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"harness\": \"claude\",\n  \"transcript_found\": true,\n  \"scanned\": 2,\n  \"captured\": []\n}\n"
+    },
+    {
+      "argv": [
+        "harness",
+        "capture",
+        "--harness",
+        "grok",
+        "--workspace",
+        "<home>/ws-harness"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"harness\": \"grok\",\n  \"transcript_found\": true,\n  \"scanned\": 1,\n  \"captured\": [\n    {\n      \"id\": \"<uuid:8>\",\n      \"from_agent\": \"grok\",\n      \"to_agent\": \"team\",\n      \"workspace_path\": \"<home>/ws-harness\",\n      \"task_id\": null,\n      \"kind\": \"message\",\n      \"status\": \"pending\",\n      \"subject\": null,\n      \"body\": \"Synthetic grok answer.\",\n      \"created_at\": \"<ts:5>\",\n      \"acked_at\": null\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "harness",
+        "capture",
+        "--harness",
+        "chat",
+        "--workspace",
+        "<home>/ws-harness"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"harness\": \"chat\",\n  \"transcript_found\": false,\n  \"scanned\": 0,\n  \"captured\": []\n}\n"
+    },
+    {
+      "argv": [
+        "harness",
+        "capture",
+        "--harness",
+        "gemini",
+        "--workspace",
+        "<home>/ws-harness"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"harness\": \"gemini\",\n  \"transcript_found\": false,\n  \"scanned\": 0,\n  \"captured\": []\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:8>\",\n    \"from_agent\": \"grok\",\n    \"to_agent\": \"team\",\n    \"workspace_path\": \"<home>/ws-harness\",\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": null,\n    \"body\": \"Synthetic grok answer.\",\n    \"created_at\": \"<ts:5>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:6>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"session:<uuid:3>\",\n    \"workspace_path\": \"<home>/ws-harness\",\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:session:<uuid:3>:capture:<uuid:7>\",\n    \"body\": \"Synthetic answer two.\",\n    \"created_at\": \"<ts:4>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"session:<uuid:3>\",\n    \"workspace_path\": \"<home>/ws-harness\",\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": \"channel:session:<uuid:3>:capture:<uuid:5>\",\n    \"body\": \"Synthetic answer one.\\n\\nSecond paragraph.\",\n    \"created_at\": \"<ts:3>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"team\",\n    \"workspace_path\": \"<home>/ws-harness\",\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": null,\n    \"body\": \"Synthetic answer two.\",\n    \"created_at\": \"<ts:2>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:1>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"team\",\n    \"workspace_path\": \"<home>/ws-harness\",\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"pending\",\n    \"subject\": null,\n    \"body\": \"Synthetic answer one.\\n\\nSecond paragraph.\",\n    \"created_at\": \"<ts:1>\",\n    \"acked_at\": null\n  }\n]\n"
+    }
+  ]
+}

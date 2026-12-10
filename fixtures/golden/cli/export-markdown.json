@@ -1,0 +1,78 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "export-markdown",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Export episodic/semantic memory as git-friendly Markdown\n\nUsage: ca export-markdown [OPTIONS]\n\nOptions:\n      --out <OUT>          \n      --commit             `git add` + `git commit` the export if `out` (or the default `markdown/` dir) is inside a Git work tree (M3). No-op, not an error, outside a repo or when nothing changed\n      --message <MESSAGE>  \n  -h, --help               Print help\n"
+    },
+    {
+      "argv": [
+        "export-markdown"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "exported to <ca_home>/markdown/shared_memory.md\n"
+    },
+    {
+      "argv": [
+        "export-markdown",
+        "--out",
+        "<home>/export"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "exported to <home>/export/shared_memory.md\n"
+    },
+    {
+      "exported_files": {
+        "shared_memory.md": "# Coding-Assistants Shared Memory Export\n\nGenerated: <ts:1>\n\n## Episodic\n\n### Episode (<ts:2>)\n\n- id: `<uuid:1>`\n- scope: global\n- agent: claude\n\nEpisodic body.\n\n## Semantic\n\n### Fact (<ts:3>)\n\n- id: `<uuid:2>`\n- scope: global\n- agent: codex\n\nSemantic body.\n\n## Handoffs\n\n_No handoff messages._\n\n"
+      }
+    },
+    {
+      "argv": [
+        "export-markdown"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "exported to <ca_home>/markdown/shared_memory.md\n"
+    },
+    {
+      "argv": [
+        "export-markdown",
+        "--out",
+        "<home>/export",
+        "--commit"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "exported to <home>/export/shared_memory.md (not inside a Git work tree; commit skipped)\n"
+    },
+    {
+      "argv": [
+        "export-markdown",
+        "--out",
+        "<home>/export",
+        "--commit",
+        "--message",
+        "msg"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "exported to <home>/export/shared_memory.md (not inside a Git work tree; commit skipped)\n"
+    },
+    {
+      "argv": [
+        "export-markdown",
+        "--message",
+        "needs commit"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --commit\n\nUsage: ca export-markdown --commit --message <MESSAGE>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    }
+  ]
+}

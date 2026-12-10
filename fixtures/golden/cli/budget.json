@@ -1,0 +1,334 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "budget",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Per-agent spend budgets and exhaustion handoffs (C6)\n\nUsage: ca budget <COMMAND>\n\nCommands:\n  set      Set (or reset) an agent's budget\n  status   Show an agent's current spend/limit/pause status\n  spend    Record spend against an agent's budget\n  consume  Reserve units before an external provider call; rejects over-limit calls\n  pause    Pause an agent, write a Markdown handoff summary, and hand the task off to another agent (or \"human\" by default)\n  resume   Clear a budget pause so the agent can receive wakes again\n  help     Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "set",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Set (or reset) an agent's budget\n\nUsage: ca budget set --agent <AGENT> --limit <LIMIT>\n\nOptions:\n      --agent <AGENT>  \n      --limit <LIMIT>  \n  -h, --help           Print help\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "status",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Show an agent's current spend/limit/pause status\n\nUsage: ca budget status <AGENT>\n\nArguments:\n  <AGENT>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "spend",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Record spend against an agent's budget\n\nUsage: ca budget spend --agent <AGENT> --amount <AMOUNT>\n\nOptions:\n      --agent <AGENT>    \n      --amount <AMOUNT>  \n  -h, --help             Print help\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "consume",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Reserve units before an external provider call; rejects over-limit calls\n\nUsage: ca budget consume --agent <AGENT> --amount <AMOUNT>\n\nOptions:\n      --agent <AGENT>    \n      --amount <AMOUNT>  \n  -h, --help             Print help\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "pause",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Pause an agent, write a Markdown handoff summary, and hand the task off to another agent (or \"human\" by default)\n\nUsage: ca budget pause [OPTIONS] --agent <AGENT> --objective <OBJECTIVE> --completed <COMPLETED> --missing <MISSING>\n\nOptions:\n      --agent <AGENT>              \n      --task <TASK>                \n      --objective <OBJECTIVE>      \n      --completed <COMPLETED>      \n      --missing <MISSING>          \n      --delegate-to <DELEGATE_TO>  \n  -h, --help                       Print help\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "resume",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Clear a budget pause so the agent can receive wakes again\n\nUsage: ca budget resume <AGENT>\n\nArguments:\n  <AGENT>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "status",
+        "claude"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: no budget set for claude\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "budget",
+        "set",
+        "--agent",
+        "claude"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --limit <LIMIT>\n\nUsage: ca budget set --agent <AGENT> --limit <LIMIT>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "budget",
+        "set",
+        "--agent",
+        "claude",
+        "--limit",
+        "abc"
+      ],
+      "exit_code": 2,
+      "stderr": "error: invalid value 'abc' for '--limit <LIMIT>': invalid float literal\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "budget",
+        "set",
+        "--agent",
+        "claude",
+        "--limit",
+        "10"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"agent_id\": \"claude\",\n  \"limit_units\": 10.0,\n  \"spent_units\": 0.0,\n  \"paused\": false,\n  \"updated_at\": \"<ts:1>\"\n}\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "set",
+        "--agent",
+        "claude",
+        "--limit",
+        "-1"
+      ],
+      "exit_code": 2,
+      "stderr": "error: unexpected argument '-1' found\n\nUsage: ca budget set --agent <AGENT> --limit <LIMIT>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "budget",
+        "status",
+        "claude"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"agent_id\": \"claude\",\n  \"limit_units\": 10.0,\n  \"spent_units\": 0.0,\n  \"paused\": false,\n  \"updated_at\": \"<ts:1>\"\n}\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "spend",
+        "--agent",
+        "claude",
+        "--amount",
+        "2.5"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"agent_id\": \"claude\",\n  \"limit_units\": 10.0,\n  \"spent_units\": 2.5,\n  \"paused\": false,\n  \"updated_at\": \"<ts:2>\"\n}\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "consume",
+        "--agent",
+        "claude",
+        "--amount",
+        "5"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"agent_id\": \"claude\",\n  \"limit_units\": 10.0,\n  \"spent_units\": 7.5,\n  \"paused\": false,\n  \"updated_at\": \"<ts:3>\"\n}\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "consume",
+        "--agent",
+        "claude",
+        "--amount",
+        "5"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: budget exceeded for claude: 12.5/10 units\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "budget",
+        "spend",
+        "--agent",
+        "claude",
+        "--amount",
+        "5"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"agent_id\": \"claude\",\n  \"limit_units\": 10.0,\n  \"spent_units\": 12.5,\n  \"paused\": true,\n  \"updated_at\": \"<ts:4>\"\n}\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "status",
+        "claude"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"agent_id\": \"claude\",\n  \"limit_units\": 10.0,\n  \"spent_units\": 12.5,\n  \"paused\": true,\n  \"updated_at\": \"<ts:4>\"\n}\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "consume",
+        "--agent",
+        "nobody",
+        "--amount",
+        "1"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: no budget set for nobody\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "budget",
+        "spend",
+        "--agent",
+        "nobody",
+        "--amount",
+        "1"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: no budget set for nobody\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "budget",
+        "pause",
+        "--agent",
+        "claude",
+        "--task",
+        "task-1",
+        "--objective",
+        "Finish the room.",
+        "--completed",
+        "Layout drafted.",
+        "--missing",
+        "Chest puzzle.",
+        "--delegate-to",
+        "codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"status\": {\n    \"agent_id\": \"claude\",\n    \"limit_units\": 10.0,\n    \"spent_units\": 12.5,\n    \"paused\": true,\n    \"updated_at\": \"<ts:5>\"\n  },\n  \"summary_path\": \"<ca_home>/markdown/handoffs/<ts:5>-claude.md\",\n  \"handoff_message_id\": \"<uuid:1>\"\n}\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "pause",
+        "--agent",
+        "codex",
+        "--objective",
+        "o",
+        "--completed",
+        "c",
+        "--missing",
+        "m"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: no budget set for codex\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "budget",
+        "pause",
+        "--agent",
+        "codex",
+        "--objective",
+        "o"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --completed <COMPLETED>\n  --missing <MISSING>\n\nUsage: ca budget pause --agent <AGENT> --objective <OBJECTIVE> --completed <COMPLETED> --missing <MISSING>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "budget",
+        "status",
+        "claude"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"agent_id\": \"claude\",\n  \"limit_units\": 10.0,\n  \"spent_units\": 12.5,\n  \"paused\": true,\n  \"updated_at\": \"<ts:5>\"\n}\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "resume",
+        "claude"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"agent_id\": \"claude\",\n  \"limit_units\": 10.0,\n  \"spent_units\": 12.5,\n  \"paused\": false,\n  \"updated_at\": \"<ts:6>\"\n}\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "resume",
+        "nobody"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: nobody\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "msg",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:1>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": \"task-1\",\n    \"kind\": \"handoff\",\n    \"status\": \"pending\",\n    \"subject\": \"budget exhausted: handoff\",\n    \"body\": \"# Budget-exhaustion handoff: claude\\n\\nGenerated: <ts:5>\\n\\n- agent: `claude`\\n- task: `task-1`\\n- spent: 12.5 / 10 units\\n\\n## Objective\\n\\nFinish the room.\\n\\n## Completed\\n\\nLayout drafted.\\n\\n## Missing / next steps\\n\\nChest puzzle.\\n\\n## Delegated to\\n\\n`codex`\\n\",\n    \"created_at\": \"<ts:7>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "budget",
+        "set",
+        "--agent",
+        "claude",
+        "--limit",
+        "20"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"agent_id\": \"claude\",\n  \"limit_units\": 20.0,\n  \"spent_units\": 0.0,\n  \"paused\": false,\n  \"updated_at\": \"<ts:8>\"\n}\n"
+    }
+  ]
+}
