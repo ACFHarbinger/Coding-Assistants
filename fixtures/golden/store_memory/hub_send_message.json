@@ -1,0 +1,173 @@
+[
+  {
+    "input": {
+      "args": {
+        "body": "Lunch at noon.",
+        "from": "human",
+        "kind": null,
+        "subject": "channel:general",
+        "task": null,
+        "to": "claude",
+        "workspace": null
+      }
+    },
+    "output": {
+      "acked_at": null,
+      "body": "Lunch at noon.",
+      "created_at": "<ts:19>",
+      "from_agent": "human",
+      "id": "<uuid:17>",
+      "kind": "message",
+      "status": "pending",
+      "subject": "channel:general",
+      "task_id": null,
+      "to_agent": "claude",
+      "workspace_path": null
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": "Over to you.",
+        "from": "claude",
+        "kind": "handoff",
+        "subject": null,
+        "task": null,
+        "to": "kimi",
+        "workspace": null
+      }
+    },
+    "note": "unknown agents are upserted on send",
+    "output": {
+      "acked_at": null,
+      "body": "Over to you.",
+      "created_at": "<ts:20>",
+      "from_agent": "claude",
+      "id": "<uuid:18>",
+      "kind": "handoff",
+      "status": "pending",
+      "subject": null,
+      "task_id": null,
+      "to_agent": "kimi",
+      "workspace_path": null
+    }
+  },
+  {
+    "effects": {
+      "fan_out": [
+        {
+          "acked_at": null,
+          "body": "Team-wide note.",
+          "created_at": "<ts:22>",
+          "from_agent": "human",
+          "id": "<uuid:21>",
+          "kind": "message",
+          "status": "pending",
+          "subject": "team:<uuid:20>",
+          "task_id": null,
+          "to_agent": "grok",
+          "workspace_path": null
+        },
+        {
+          "acked_at": null,
+          "body": "Team-wide note.",
+          "created_at": "<ts:23>",
+          "from_agent": "human",
+          "id": "<uuid:22>",
+          "kind": "message",
+          "status": "pending",
+          "subject": "team:<uuid:20>",
+          "task_id": null,
+          "to_agent": "gemini",
+          "workspace_path": null
+        },
+        {
+          "acked_at": null,
+          "body": "Team-wide note.",
+          "created_at": "<ts:21>",
+          "from_agent": "human",
+          "id": "<uuid:19>",
+          "kind": "message",
+          "status": "pending",
+          "subject": "team:<uuid:20>",
+          "task_id": null,
+          "to_agent": "claude",
+          "workspace_path": null
+        }
+      ]
+    },
+    "input": {
+      "args": {
+        "body": "Team-wide note.",
+        "from": "human",
+        "kind": null,
+        "subject": null,
+        "task": null,
+        "to": "team",
+        "workspace": null
+      }
+    },
+    "note": "to=team fans out to every enrolled member except the sender and returns the first row",
+    "output": {
+      "acked_at": null,
+      "body": "Team-wide note.",
+      "created_at": "<ts:21>",
+      "from_agent": "human",
+      "id": "<uuid:19>",
+      "kind": "message",
+      "status": "pending",
+      "subject": "team:<uuid:20>",
+      "task_id": null,
+      "to_agent": "claude",
+      "workspace_path": null
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": "wake up",
+        "from": "human",
+        "kind": "wake",
+        "subject": null,
+        "task": null,
+        "to": "claude",
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "wake messages must use hub_send_tagged_message so enrollment and policy are recorded"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": "x",
+        "from": "human",
+        "kind": "shout",
+        "subject": null,
+        "task": null,
+        "to": "claude",
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "invalid argument: unknown message kind: shout"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": "  ",
+        "from": "human",
+        "kind": null,
+        "subject": null,
+        "task": null,
+        "to": "claude",
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "invalid argument: message body must not be empty"
+    }
+  }
+]

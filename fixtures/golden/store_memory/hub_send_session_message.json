@@ -1,0 +1,167 @@
+[
+  {
+    "input": {
+      "args": {
+        "body": "Notes are ready.",
+        "from": "claude",
+        "sessionId": "<uuid:15>",
+        "subject": null,
+        "task": null,
+        "to": [
+          "grok",
+          "claude",
+          "system"
+        ],
+        "workspace": null
+      }
+    },
+    "output": [
+      {
+        "acked_at": null,
+        "body": "Notes are ready.",
+        "created_at": "<ts:19>",
+        "from_agent": "claude",
+        "id": "<uuid:17>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:session:<uuid:15>:<uuid:18>",
+        "task_id": null,
+        "to_agent": "grok",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "args": {
+        "body": "Second post.",
+        "from": "claude",
+        "sessionId": "<uuid:15>",
+        "subject": "channel:session:release",
+        "task": null,
+        "to": [
+          "grok"
+        ],
+        "workspace": null
+      }
+    },
+    "output": [
+      {
+        "acked_at": null,
+        "body": "Second post.",
+        "created_at": "<ts:20>",
+        "from_agent": "claude",
+        "id": "<uuid:19>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:session:release",
+        "task_id": null,
+        "to_agent": "grok",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "args": {
+        "body": "Third post.",
+        "from": "claude",
+        "sessionId": "<uuid:15>",
+        "subject": "channel:session:release",
+        "task": null,
+        "to": [
+          "grok"
+        ],
+        "workspace": null
+      }
+    },
+    "note": "a reused subject gets a fresh `:<uuid>` suffix",
+    "output": [
+      {
+        "acked_at": null,
+        "body": "Third post.",
+        "created_at": "<ts:21>",
+        "from_agent": "claude",
+        "id": "<uuid:20>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:session:release:<uuid:21>",
+        "task_id": null,
+        "to_agent": "grok",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "args": {
+        "body": "x",
+        "from": "claude",
+        "sessionId": "<uuid:15>",
+        "subject": null,
+        "task": null,
+        "to": [
+          "gemini"
+        ],
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "invalid argument: recipient gemini is not a member of work session <uuid:15>"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": "x",
+        "from": "claude",
+        "sessionId": "<uuid:15>",
+        "subject": null,
+        "task": null,
+        "to": [
+          "claude"
+        ],
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "invalid argument: session message requires at least one recipient"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": "x",
+        "from": "claude",
+        "sessionId": "missing-session",
+        "subject": null,
+        "task": null,
+        "to": [
+          "grok"
+        ],
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "not found: work session missing-session does not exist"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": " ",
+        "from": "claude",
+        "sessionId": "<uuid:15>",
+        "subject": null,
+        "task": null,
+        "to": [
+          "grok"
+        ],
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "invalid argument: message body must not be empty"
+    }
+  }
+]

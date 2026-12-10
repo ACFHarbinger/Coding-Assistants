@@ -1,0 +1,43 @@
+[
+  {
+    "input": {},
+    "output": {
+      "allow_auto_wake": true,
+      "default_requires_human_gate": true
+    }
+  },
+  {
+    "input": {},
+    "output": {
+      "allow_auto_wake": true,
+      "default_requires_human_gate": false
+    },
+    "setup": [
+      {
+        "command": "hub_set_wake_policy",
+        "input": {
+          "policy": {
+            "allow_auto_wake": true,
+            "default_requires_human_gate": false
+          }
+        },
+        "op": "command"
+      }
+    ]
+  },
+  {
+    "input": {},
+    "output": {
+      "error": "invalid argument: wake_policy JSON corrupt: key must be a string at line 1 column 2"
+    },
+    "setup": [
+      {
+        "args": {
+          "key": "wake_policy",
+          "value": "{not json"
+        },
+        "op": "sql.set_meta"
+      }
+    ]
+  }
+]

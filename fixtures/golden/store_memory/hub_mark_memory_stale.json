@@ -1,0 +1,55 @@
+[
+  {
+    "effects": {
+      "agent_id": "claude",
+      "body": "Retry the checkout payment call three times with exponential backoff before failing.",
+      "created_at": "<ts:4>",
+      "id": "<uuid:6>",
+      "scope": "global",
+      "source_event_id": null,
+      "stale": true,
+      "tags_json": "[\"checkout\",\"payments\"]",
+      "tier": "short_term",
+      "title": "Checkout retry policy",
+      "tool": null,
+      "updated_at": "<ts:19>",
+      "workspace_path": null
+    },
+    "input": {
+      "id": "<uuid:6>",
+      "stale": true
+    },
+    "output": null
+  },
+  {
+    "effects": {
+      "agent_id": "claude",
+      "body": "Retry the checkout payment call three times with exponential backoff before failing.",
+      "created_at": "<ts:4>",
+      "id": "<uuid:6>",
+      "scope": "global",
+      "source_event_id": null,
+      "stale": false,
+      "tags_json": "[\"checkout\",\"payments\"]",
+      "tier": "short_term",
+      "title": "Checkout retry policy",
+      "tool": null,
+      "updated_at": "<ts:20>",
+      "workspace_path": null
+    },
+    "input": {
+      "id": "<uuid:6>",
+      "stale": false
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "id": "missing",
+      "stale": true
+    },
+    "output": {
+      "error": "not found: missing"
+    }
+  }
+]

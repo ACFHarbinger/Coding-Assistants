@@ -1,0 +1,99 @@
+[
+  {
+    "effects": [],
+    "input": {
+      "limit": null,
+      "memoryId": "<uuid:6>",
+      "mode": "off"
+    },
+    "output": []
+  },
+  {
+    "effects": [],
+    "input": {
+      "limit": null,
+      "memoryId": "<uuid:6>",
+      "mode": "suggest"
+    },
+    "output": [
+      {
+        "candidate": {
+          "agent_id": "grok",
+          "body": "Checkout payment retries need backoff and an idempotency key.",
+          "created_at": "<ts:5>",
+          "id": "<uuid:7>",
+          "scope": "global",
+          "source_event_id": null,
+          "stale": false,
+          "tags_json": "[\"checkout\",\"retries\"]",
+          "tier": "short_term",
+          "title": "Checkout retry follow-up",
+          "tool": null,
+          "updated_at": "<ts:5>",
+          "workspace_path": null
+        },
+        "reason": "shared tags: checkout; shared terms: backoff, checkout, payment, retry",
+        "score": 0.3
+      }
+    ]
+  },
+  {
+    "effects": [],
+    "input": {
+      "limit": null,
+      "memoryId": "<uuid:6>",
+      "mode": "auto"
+    },
+    "note": "auto links every candidate scoring >= 0.35 with created_by system:auto-link",
+    "output": [
+      {
+        "candidate": {
+          "agent_id": "grok",
+          "body": "Checkout payment retries need backoff and an idempotency key.",
+          "created_at": "<ts:5>",
+          "id": "<uuid:7>",
+          "scope": "global",
+          "source_event_id": null,
+          "stale": false,
+          "tags_json": "[\"checkout\",\"retries\"]",
+          "tier": "short_term",
+          "title": "Checkout retry follow-up",
+          "tool": null,
+          "updated_at": "<ts:5>",
+          "workspace_path": null
+        },
+        "reason": "shared tags: checkout; shared terms: backoff, checkout, payment, retry",
+        "score": 0.3
+      }
+    ]
+  },
+  {
+    "input": {
+      "limit": null,
+      "memoryId": "<uuid:6>",
+      "mode": "always"
+    },
+    "output": {
+      "error": "unknown link_suggestion_mode: always"
+    }
+  },
+  {
+    "input": {
+      "limit": null,
+      "memoryId": "missing",
+      "mode": "suggest"
+    },
+    "output": {
+      "error": "not found: missing"
+    }
+  },
+  {
+    "input": {
+      "limit": null,
+      "memoryId": "missing",
+      "mode": "off"
+    },
+    "note": "off returns before the memory is looked up",
+    "output": []
+  }
+]

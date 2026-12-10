@@ -1,0 +1,27 @@
+[
+  {
+    "input": {},
+    "output": 0
+  },
+  {
+    "embedder": "test-hash",
+    "input": {},
+    "output": 1,
+    "setup": [
+      {
+        "args": {
+          "body": "Written before memory vectors existed.",
+          "created_at": "<ts:19>",
+          "id": "<uuid:17>",
+          "tier": "semantic",
+          "title": "Legacy row"
+        },
+        "op": "sql.insert_memory_without_vector"
+      }
+    ]
+  },
+  {
+    "input": {},
+    "output": 0
+  }
+]
