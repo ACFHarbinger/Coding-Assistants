@@ -42,4 +42,5 @@ portable-pty = "0.9"
 sysinfo = { version = "0.40.1", default-features = false, features = ["system", "disk"] }
 
 [dev-dependencies]
+hub = { path = "../crates/hub", features = ["golden"] }
 tempfile = "3"
