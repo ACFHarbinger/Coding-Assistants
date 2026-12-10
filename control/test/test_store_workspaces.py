@@ -101,7 +101,7 @@ class WorkspaceRouteTest(g.TempCaHome, unittest.TestCase):
         with self.assertRaises(JobError) as ctx:
             self.call(ws_routes.hub_delete_workspace, args=(a["id"],))
         self.assertEqual(ctx.exception.status, 404)
-        for body in ({"name": "A"}, {"name": "A", "path": "/a", "id": 3}):
+        for body in ({"name": "A"}, {"name": "A", "path": "/a", "id": 3}, ["A", "/a"]):
             with self.assertRaises(JobError) as ctx:
                 self.call(ws_routes.hub_save_workspace, body)
             self.assertEqual(ctx.exception.status, 400)

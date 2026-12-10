@@ -276,10 +276,25 @@ class RouteTest(g.TempCaHome, unittest.TestCase):
             (agent_routes.hub_set_agent_role, {"agent_id": 3, "role": None}),
             (agent_routes.hub_set_agent_role, {"agent_id": "claude", "role": 3}),
             (agent_routes.hub_upsert_agent_card, {"agent": "kimi", "card": {"name": "K"}}),
+            (agent_routes.hub_set_agent_role, ["claude"]),
+            (agent_routes.hub_upsert_agent_card, "kimi"),
         ):
             with self.assertRaises(JobError) as ctx:
                 self.call(fn, body)
             self.assertEqual(ctx.exception.status, 400, body)
+
+    def test_unopenable_hub_db_is_a_store_error(self) -> None:
+        self.ca_home.mkdir(parents=True)
+        (self.ca_home / "hub.db").write_bytes(b"not a database, just some bytes" * 64)
+        with self.assertRaises(JobError) as ctx:
+            self.call(agent_routes.hub_list_agents)
+        self.assertEqual((str(ctx.exception), ctx.exception.status), ("sqlite: file is not a database", 500))
+        blocked = self.tmp / "blocked"
+        blocked.write_text("a file where the data dir should be")
+        with mock.patch.dict(os.environ, {"CA_HOME": str(blocked)}), self.assertRaises(JobError) as ctx:
+            self.call(agent_routes.hub_get_data_dir)
+        self.assertTrue(str(ctx.exception).startswith("io: "), str(ctx.exception))
+        self.assertEqual(ctx.exception.status, 500)
 
     def test_newer_hub_db_is_refused_with_500(self) -> None:
         self.call(agent_routes.hub_init)

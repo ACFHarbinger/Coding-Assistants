@@ -48,6 +48,8 @@ def hub_list_workspaces(_request: Request) -> list[dict]:
 
 def hub_save_workspace(request: Request) -> dict:
     body = request.body
+    if not isinstance(body, dict):
+        raise JobError("request body must be a JSON object")
     for key in ("name", "path"):
         if not isinstance(body.get(key), str):
             raise JobError(f"{key} must be a string")

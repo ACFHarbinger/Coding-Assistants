@@ -25,6 +25,13 @@ from src.shared.request import Request
 AGENTS_CHANGED = "hub:agents-changed"
 
 
+def _body(request: Request) -> dict:
+    body = request.body
+    if not isinstance(body, dict):
+        raise JobError("request body must be a JSON object")
+    return body
+
+
 def _text(body: dict, key: str, *, optional: bool = False) -> str | None:
     value = body.get(key)
     if value is None and optional:
@@ -60,8 +67,8 @@ def hub_list_agents(_request: Request) -> list[dict]:
 
 
 def hub_set_agent_display_name(request: Request) -> dict:
-    agent_id = _text(request.body, "agent_id")
-    display_name = _text(request.body, "display_name")
+    agent_id = _text(_body(request), "agent_id")
+    display_name = _text(_body(request), "display_name")
     try:
         with open_hub() as hub:
             updated = agents.set_agent_display_name(hub, agent_id, display_name)
@@ -72,8 +79,8 @@ def hub_set_agent_display_name(request: Request) -> dict:
 
 
 def hub_set_agent_role(request: Request) -> dict:
-    agent_id = _text(request.body, "agent_id")
-    role = _text(request.body, "role", optional=True)
+    agent_id = _text(_body(request), "agent_id")
+    role = _text(_body(request), "role", optional=True)
     try:
         with open_hub() as hub:
             updated = agents.set_agent_role(hub, agent_id, role)
@@ -84,9 +91,10 @@ def hub_set_agent_role(request: Request) -> dict:
 
 
 def hub_upsert_agent_card(request: Request) -> None:
-    agent_id = _text(request.body, "agent")
+    body = _body(request)
+    agent_id = _text(body, "agent")
     try:
-        card = agents.agent_card(request.body.get("card"))
+        card = agents.agent_card(body.get("card"))
         with open_hub() as hub:
             agents.upsert_agent_card(hub, agent_id, card)
     except StoreError as err:
