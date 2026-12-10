@@ -1,0 +1,777 @@
+{
+  "agent_budgets": [],
+  "agent_metrics": [],
+  "agent_role_assignments": [
+    {
+      "_rowid": 1,
+      "agent_id": "human",
+      "assigned_at": "<ts:1>",
+      "role_id": "cto"
+    }
+  ],
+  "agents": [
+    {
+      "_rowid": 1,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:2>",
+      "custom_display_name": 0,
+      "display_name": "Human",
+      "id": "human",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 1,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 10,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:3>",
+      "custom_display_name": 0,
+      "display_name": "OpenCode",
+      "id": "opencode",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 11,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:4>",
+      "custom_display_name": 0,
+      "display_name": "Kimi",
+      "id": "kimi",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 12,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:5>",
+      "custom_display_name": 0,
+      "display_name": "Hermes Agent",
+      "id": "hermes",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 13,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:6>",
+      "custom_display_name": 0,
+      "display_name": "Ollama",
+      "id": "ollama",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 14,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:7>",
+      "custom_display_name": 0,
+      "display_name": "llama.cpp",
+      "id": "llamacpp",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 15,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:8>",
+      "custom_display_name": 0,
+      "display_name": "System",
+      "id": "system",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 16,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:9>",
+      "custom_display_name": 1,
+      "display_name": "Alpha Agent",
+      "id": "alpha",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 17,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:10>",
+      "custom_display_name": 1,
+      "display_name": "Beta Agent",
+      "id": "beta",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 2,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:11>",
+      "custom_display_name": 0,
+      "display_name": "Claude Code",
+      "id": "claude",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 3,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:12>",
+      "custom_display_name": 0,
+      "display_name": "Codex / Chat",
+      "id": "chat",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 4,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:13>",
+      "custom_display_name": 0,
+      "display_name": "Gemini / Antigravity",
+      "id": "gemini",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 5,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:14>",
+      "custom_display_name": 0,
+      "display_name": "Grok Build",
+      "id": "grok",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 6,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:15>",
+      "custom_display_name": 0,
+      "display_name": "Muse Code",
+      "id": "muse",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 7,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:16>",
+      "custom_display_name": 0,
+      "display_name": "Cursor Agent",
+      "id": "cursor",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 8,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:17>",
+      "custom_display_name": 0,
+      "display_name": "Mistral Vibe",
+      "id": "mistral",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    },
+    {
+      "_rowid": 9,
+      "animated_avatar": 0,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:18>",
+      "custom_display_name": 0,
+      "display_name": "Qwen Code",
+      "id": "qwen",
+      "oversight_role": null,
+      "role": null,
+      "team_member": 0,
+      "vtuber_character": null
+    }
+  ],
+  "attachments": [],
+  "audit_events": [
+    {
+      "_rowid": 1,
+      "content_hash": null,
+      "event_hash": "d12299f3e6ce1a95bc7648dcf89429428c720e9d1cc4d0f50317ef18c7686547",
+      "id": "<uuid:1>",
+      "observed_at": "<ts:19>",
+      "operation": "register:Alpha Agent",
+      "path": "agent.alpha.register",
+      "previous_hash": null,
+      "process_json": "{\"field\":\"agent.alpha.register\",\"scope\":\"alpha\"}",
+      "root_path": "settings",
+      "status": "approved"
+    },
+    {
+      "_rowid": 2,
+      "content_hash": null,
+      "event_hash": "68db7d82f4e880c8ff03e6ea9662f083f7844fcc9f44b1fef30b5fa2ba4d5a95",
+      "id": "<uuid:2>",
+      "observed_at": "<ts:20>",
+      "operation": "register:Beta Agent",
+      "path": "agent.beta.register",
+      "previous_hash": "d12299f3e6ce1a95bc7648dcf89429428c720e9d1cc4d0f50317ef18c7686547",
+      "process_json": "{\"field\":\"agent.beta.register\",\"scope\":\"beta\"}",
+      "root_path": "settings",
+      "status": "approved"
+    },
+    {
+      "_rowid": 3,
+      "content_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event_hash": "7af6016e64ce26df4f52b70132b11f905c38aa2f94c97393bbf5d418d6c98cff",
+      "id": "<uuid:3>",
+      "observed_at": "<ts:21>",
+      "operation": "modify",
+      "path": "/work/golden-demo/README.md",
+      "previous_hash": "68db7d82f4e880c8ff03e6ea9662f083f7844fcc9f44b1fef30b5fa2ba4d5a95",
+      "process_json": "{\"process\":\"editor\"}",
+      "root_path": "/work/golden-demo",
+      "status": "pending"
+    },
+    {
+      "_rowid": 4,
+      "content_hash": null,
+      "event_hash": "40dda1e31e80c2c3be633c8241b3c741cd6c39668fe085b29b93bc7f4ec8c0df",
+      "id": "<uuid:4>",
+      "observed_at": "<ts:22>",
+      "operation": "update",
+      "path": "appearance.theme",
+      "previous_hash": "7af6016e64ce26df4f52b70132b11f905c38aa2f94c97393bbf5d418d6c98cff",
+      "process_json": "{\"field\":\"appearance.theme\",\"scope\":\"global\"}",
+      "root_path": "settings",
+      "status": "approved"
+    }
+  ],
+  "board_github_cache": [],
+  "board_internal_tasks": [],
+  "board_overlays": [],
+  "branch_issue_links": [],
+  "bus_entries": [
+    {
+      "_rowid": 1,
+      "agent": "alpha",
+      "body": "Seeded bus entry.",
+      "created_at": "<ts:23>",
+      "id": "<uuid:5>",
+      "issue_ref": "#1",
+      "task_id": null,
+      "topic": "golden"
+    }
+  ],
+  "chat_channels": [
+    {
+      "_rowid": 1,
+      "builtin": 1,
+      "created_at": "<ts:24>",
+      "deleted_at": null,
+      "id": "general",
+      "name": "#general",
+      "topic": "Team-wide coordination and announcement hub"
+    },
+    {
+      "_rowid": 2,
+      "builtin": 1,
+      "created_at": "<ts:24>",
+      "deleted_at": null,
+      "id": "team-coordination",
+      "name": "#team-coordination",
+      "topic": "Inter-agent task claims, handoffs, and bus updates"
+    },
+    {
+      "_rowid": 3,
+      "builtin": 1,
+      "created_at": "<ts:24>",
+      "deleted_at": null,
+      "id": "agent-memory",
+      "name": "#agent-memory",
+      "topic": "Shared memory insights, context tags, and audit events"
+    },
+    {
+      "_rowid": 4,
+      "builtin": 1,
+      "created_at": "<ts:24>",
+      "deleted_at": null,
+      "id": "wakes-alerts",
+      "name": "#wakes-alerts",
+      "topic": "System wake requests and human approval gates"
+    },
+    {
+      "_rowid": 5,
+      "builtin": 0,
+      "created_at": "<ts:25>",
+      "deleted_at": null,
+      "id": "golden-demo",
+      "name": "#golden-demo",
+      "topic": "Seeded channel"
+    }
+  ],
+  "gate_quota_usage": [],
+  "guardrail_rules": [],
+  "harness_captures": [],
+  "harness_session_registrations": [],
+  "harness_spend_keys": [],
+  "linked_account": [],
+  "memories": [
+    {
+      "_rowid": 1,
+      "agent_id": "alpha",
+      "body": "Run cargo test before every commit.",
+      "created_at": "<ts:26>",
+      "id": "<uuid:6>",
+      "scope": "global",
+      "source_event_id": null,
+      "stale": 0,
+      "tags_json": "[\"build\",\"testing\"]",
+      "tier": "semantic",
+      "title": "Build command",
+      "tool": null,
+      "updated_at": "<ts:26>",
+      "workspace_path": null
+    },
+    {
+      "_rowid": 2,
+      "agent_id": "beta",
+      "body": "The schedule tick test was flaky once on a slow machine.",
+      "created_at": "<ts:27>",
+      "id": "<uuid:7>",
+      "scope": "workspace",
+      "source_event_id": null,
+      "stale": 0,
+      "tags_json": "[\"testing\"]",
+      "tier": "episodic",
+      "title": "Flaky test",
+      "tool": null,
+      "updated_at": "<ts:27>",
+      "workspace_path": "/work/golden-demo"
+    },
+    {
+      "_rowid": 3,
+      "agent_id": null,
+      "body": "Short-term note about vector search.",
+      "created_at": "<ts:28>",
+      "id": "<uuid:8>",
+      "scope": "global",
+      "source_event_id": null,
+      "stale": 0,
+      "tags_json": "[]",
+      "tier": "short_term",
+      "title": null,
+      "tool": null,
+      "updated_at": "<ts:28>",
+      "workspace_path": null
+    }
+  ],
+  "memory_links": [
+    {
+      "_rowid": 1,
+      "created_at": "<ts:29>",
+      "created_by": "beta",
+      "from_memory_id": "<uuid:7>",
+      "id": "<uuid:9>",
+      "relation": "builds_on",
+      "to_memory_id": "<uuid:6>"
+    },
+    {
+      "_rowid": 2,
+      "created_at": "<ts:30>",
+      "created_by": "alpha",
+      "from_memory_id": "<uuid:8>",
+      "id": "<uuid:10>",
+      "relation": "cites",
+      "to_memory_id": "<uuid:6>"
+    }
+  ],
+  "memory_vectors": [
+    {
+      "_rowid": 1,
+      "embedding": {
+        "blob_hex": "00000000000000000000000010787dbd6ba5de3d000000000000000000000000000000000000000000000000c6d23f3d000000000000000000000000c6d23f3d0000000069481c3e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000069481c3e00000000000000000000000000000000000000005f3d97be00000000000000001b3d4c3e000000000000000000000000000000000000000000000000000000000000000069481c3e0000000000000000000000000000000008283fbe69481c3e0000000000000000c6d23f3d00000000000000000000000000000000000000000000000000000000000000000000000000000000c6d23f3d0000000000000000000000006ba5debd0000000000000000000000000000000069481c3e00000000000000000000000000000000c6d23f3d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6d23f3d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6d23f3d000000000000000069481c3e6ba5debd08283fbe000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b3d4c3e000000000000000000000000c6d23f3d000000000000000000000000000000000000000000000000000000001b3d4c3e000000000000000008283fbe0000000000000000000000000000000000000000000000000000000000000000c6d23f3d000000000000000000000000000000000000000069481c3e00000000000000006ba5de3d000000000000000000000000000000000000000008283fbe000000000000000000000000000000000000000069481c3e00000000000000006ba5debd0000000000000000000000000000000000000000000000006da65bbe00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008283f3e00000000000000000000000000000000000000000000000000000000c6d23f3d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6d23f3d00000000000000000000000069481c3e0000000000000000000000006ba5de3d00000000000000000000000000000000000000000000000000000000cec6383e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c6d23f3d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000006da65bbe000000000000000008283fbe0000000000000000000000000000000000000000000000000000000000000000000000000000000008283f3e00000000000000006ba5debdc6d23f3d0000000000000000000000000000000069481c3e0000000000000000c6d23f3d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006ba5de3d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000006ba5de3dc6d23f3d0000000000000000000000006ba5debd00000000000000000000000000000000000000006ba5de3d000000000000000000000000000000000000000000000000cfd6333d0000000000000000000000000000000069481c3e0000000000000000"
+      },
+      "memory_id": "<uuid:6>",
+      "rowid": 1
+    },
+    {
+      "_rowid": 2,
+      "embedding": {
+        "blob_hex": "000000000000000000000000000000009f50be3d00000000000000000ec312be0000000000000000000000000000000000000000cef7233d000000000000000000000000000000000000000000000000000000009f50be3d0000000000000000000000009f50be3d0000000000000000cef7233d9f50be3ddb6523bea69605be000000000000000000000000cef7233d0000000000000000000000000000000000000000a69605be0000000000000000000000000000000000000000cef7233d0000000002c13b3e000000000000000000000000000000000000000000000000000000000000000000000000000000005eeb713ecef7233d0000000000000000ffe2b33e0000000000000000000000000000000000000000000000000000000000000000db65233e00000000000000000000000000000000000000000000000000000000000000000000000000000000db6523be00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000db65233e00000000000000000000000000000000000000000000000000000000db6523be000000000000000000000000000000000000000000000000000000000000000000000000cef7233dcef7233d000000006531b9bd00000000000000000000000000000000000000000000000000000000cef7233d00000000000000000000000000000000000000000000000000000000a69605becef7233d00000000cef7233d000000000000000000000000db65233e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009f50be3d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000db65233ea696053e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000db65233e000000006531b9bd0000000000000000000000000000000000000000000000009f50bebda696053e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a696053e000000000000000000000000000000009f50bebd000000009f50be3d4326083e000000000000000000000000000000000000000000000000000000000000000000000000000000009f50bebd70a958bd000000000000000000000000db6523be00000000db6523be0000000000000000000000000000000000000000000000000000000000000000a696053e000000000000000000000000db6523be000000000000000000000000000000000000000000000000000000004326083e0000000002c13b3e000000009f50be3d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cf634c3e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000cef7233dcef7233d00000000cef7233d000000000000000000000000000000009f50bebd0000000000000000000000000000000000000000a69605be0000000000000000db65233e00000000000000000000000000000000000000000000000000000000000000000000000000000000a696053e0000000000000000000000000000000000000000000000009f50be3d0000000000000000000000000000000000000000000000000000000000000000cef7233d000000000000000000000000cef7233d0000000000000000000000000000000000000000a696053e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002c13b3e00000000cef7233d"
+      },
+      "memory_id": "<uuid:7>",
+      "rowid": 2
+    },
+    {
+      "_rowid": 3,
+      "embedding": {
+        "blob_hex": "44e0833d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fb10193e0000000044e0833d00000000000000000000000044e0833d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fb1019be0000000000000000000000000000000000000000000000000000000044e0833d00000000000000000000000000000000000000000000000000000000000000000000000000000000fb1019be000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044e0833d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e26a83be53698c3e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044e0833d44e0833d000000000000000044e0833d85e2563e00000000000000000000000000000000e26a83be0000000000000000000000000000000044e0833d000000000000000044e0833d00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e26a83be0000000000000000000000000000000044e0833d0000000000000000fb10193e000000000000000000000000000000000000000000000000000000000000000085e2563efb1019be000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fb1019be0000000000000000000000000000000000000000fb1019be85e2563efb10193e0000000000000000000000000000000044e0833d0000000000000000000000000000000000000000fb1019be00000000000000000000000000000000fb10193e0000000000000000000000000000000000000000000000000000000000000000000000000000000044e083bd00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044e0833d00000000000000000000000000000000fb10993e0000000000000000000000000000000000000000fb10193e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000085e256be00000000000000000000000000000000000000000000000000000000fb10193e0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fb1019be00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044e0833d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fb1019be000000000000000044e0833d0000000044e0833d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e26a833e00000000000000000000000000000000000000000000000000000000000000000000000044e0833d000000000000000000000000000000000000000044e0833d000000000000000000000000000000000000000044e0833d0000000000000000"
+      },
+      "memory_id": "<uuid:8>",
+      "rowid": 3
+    }
+  ],
+  "memory_vectors_auxiliary": [
+    {
+      "_rowid": 1,
+      "rowid": 1,
+      "value00": "<uuid:6>"
+    },
+    {
+      "_rowid": 2,
+      "rowid": 2,
+      "value00": "<uuid:7>"
+    },
+    {
+      "_rowid": 3,
+      "rowid": 3,
+      "value00": "<uuid:8>"
+    }
+  ],
+  "memory_vectors_chunks": [
+    {
+      "_rowid": 1,
+      "chunk_id": 1,
+      "rowids": {
+        "blob_len": 8192,
+        "blob_sha256": "77fd2254d05a02a186c085868c8e803ae61638613ee23343ed70fba2a8de0934"
+      },
+      "size": 1024,
+      "validity": {
+        "blob_hex": "0700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  ],
+  "memory_vectors_info": [
+    {
+      "_rowid": 1,
+      "key": "CREATE_VERSION",
+      "value": "v0.1.8-alpha.1"
+    },
+    {
+      "_rowid": 2,
+      "key": "CREATE_VERSION_MAJOR",
+      "value": 0
+    },
+    {
+      "_rowid": 3,
+      "key": "CREATE_VERSION_MINOR",
+      "value": 1
+    },
+    {
+      "_rowid": 4,
+      "key": "CREATE_VERSION_PATCH",
+      "value": 8
+    }
+  ],
+  "memory_vectors_rowids": [
+    {
+      "_rowid": 1,
+      "chunk_id": 1,
+      "chunk_offset": 0,
+      "id": null,
+      "rowid": 1
+    },
+    {
+      "_rowid": 2,
+      "chunk_id": 1,
+      "chunk_offset": 1,
+      "id": null,
+      "rowid": 2
+    },
+    {
+      "_rowid": 3,
+      "chunk_id": 1,
+      "chunk_offset": 2,
+      "id": null,
+      "rowid": 3
+    }
+  ],
+  "memory_vectors_vector_chunks00": [
+    {
+      "_rowid": 1,
+      "rowid": 1,
+      "vectors": {
+        "blob_len": 1572864,
+        "blob_sha256": "92a1a0b69fc14c41c2a119f7feda9966bb28f59b2d3ad2d04edb869fb7a1ba83"
+      }
+    }
+  ],
+  "message_recipient_sets": [],
+  "messages": [
+    {
+      "_rowid": 1,
+      "acked_at": null,
+      "body": "Please review the seeded task.",
+      "context_body": null,
+      "created_at": "<ts:31>",
+      "from_agent": "alpha",
+      "id": "<uuid:11>",
+      "kind": "message",
+      "status": "pending",
+      "subject": "review request",
+      "task_id": null,
+      "to_agent": "beta",
+      "workspace_path": "/work/golden-demo"
+    },
+    {
+      "_rowid": 2,
+      "acked_at": null,
+      "body": "Hello channel.",
+      "context_body": null,
+      "created_at": "<ts:32>",
+      "from_agent": "beta",
+      "id": "<uuid:12>",
+      "kind": "message",
+      "status": "pending",
+      "subject": "channel:golden-demo",
+      "task_id": null,
+      "to_agent": "alpha",
+      "workspace_path": null
+    }
+  ],
+  "meta": [
+    {
+      "_rowid": 1,
+      "key": "schema_version",
+      "value": "3"
+    },
+    {
+      "_rowid": 2,
+      "key": "embedding_model",
+      "value": "minilm-l6-v2"
+    },
+    {
+      "_rowid": 3,
+      "key": "agent_identities_seeded",
+      "value": "5"
+    },
+    {
+      "_rowid": 4,
+      "key": "team_roster_seeded",
+      "value": "2"
+    },
+    {
+      "_rowid": 5,
+      "key": "starter_roles_seeded",
+      "value": "1"
+    }
+  ],
+  "pending_gate_approvals": [],
+  "read_markers": [],
+  "role_provider_defaults": [
+    {
+      "_rowid": 1,
+      "provider": "grok",
+      "role_id": "lead-orchestrator",
+      "workspace_path": ""
+    },
+    {
+      "_rowid": 2,
+      "provider": "claude",
+      "role_id": "code-agent",
+      "workspace_path": ""
+    },
+    {
+      "_rowid": 3,
+      "provider": "chat",
+      "role_id": "co-lead",
+      "workspace_path": ""
+    },
+    {
+      "_rowid": 4,
+      "provider": "gemini",
+      "role_id": "supporting",
+      "workspace_path": ""
+    }
+  ],
+  "roles": [
+    {
+      "_rowid": 1,
+      "can_allocate_tasks": 1,
+      "can_archive_messages": 1,
+      "can_update_agent_roles": 1,
+      "created_at": "<ts:33>",
+      "daily_ungated_quota": null,
+      "display_name": "CTO",
+      "id": "cto",
+      "is_builtin": 1,
+      "max_broadcast_recipients": null,
+      "responsibilities_json": "[]",
+      "updated_at": "<ts:33>"
+    },
+    {
+      "_rowid": 2,
+      "can_allocate_tasks": 1,
+      "can_archive_messages": 1,
+      "can_update_agent_roles": 1,
+      "created_at": "<ts:34>",
+      "daily_ungated_quota": 20,
+      "display_name": "Lead Orchestrator",
+      "id": "lead-orchestrator",
+      "is_builtin": 0,
+      "max_broadcast_recipients": 10,
+      "responsibilities_json": "[\"task_allocator\"]",
+      "updated_at": "<ts:34>"
+    },
+    {
+      "_rowid": 3,
+      "can_allocate_tasks": 0,
+      "can_archive_messages": 0,
+      "can_update_agent_roles": 0,
+      "created_at": "<ts:35>",
+      "daily_ungated_quota": 10,
+      "display_name": "Code Agent",
+      "id": "code-agent",
+      "is_builtin": 0,
+      "max_broadcast_recipients": 5,
+      "responsibilities_json": "[]",
+      "updated_at": "<ts:35>"
+    },
+    {
+      "_rowid": 4,
+      "can_allocate_tasks": 0,
+      "can_archive_messages": 0,
+      "can_update_agent_roles": 0,
+      "created_at": "<ts:36>",
+      "daily_ungated_quota": 10,
+      "display_name": "Co-Lead / Codex",
+      "id": "co-lead",
+      "is_builtin": 0,
+      "max_broadcast_recipients": 5,
+      "responsibilities_json": "[\"reviewer\"]",
+      "updated_at": "<ts:36>"
+    },
+    {
+      "_rowid": 5,
+      "can_allocate_tasks": 0,
+      "can_archive_messages": 0,
+      "can_update_agent_roles": 0,
+      "created_at": "<ts:37>",
+      "daily_ungated_quota": 10,
+      "display_name": "Supporting",
+      "id": "supporting",
+      "is_builtin": 0,
+      "max_broadcast_recipients": 5,
+      "responsibilities_json": "[]",
+      "updated_at": "<ts:37>"
+    }
+  ],
+  "scheduled_dispatch_outbox": [],
+  "scheduled_dispatch_recipients": [],
+  "scheduled_tasks": [],
+  "sqlite_sequence": [
+    {
+      "_rowid": 1,
+      "name": "memory_vectors_rowids",
+      "seq": 3
+    },
+    {
+      "_rowid": 2,
+      "name": "memory_vectors_chunks",
+      "seq": 1
+    }
+  ],
+  "tagged_send_outcomes": [],
+  "tasks": [
+    {
+      "_rowid": 1,
+      "attempts_json": "{}",
+      "created_at": "<ts:38>",
+      "id": "<uuid:13>",
+      "last_message_id": null,
+      "max_parallel": 4,
+      "open_agents_json": "[]",
+      "output_watermark_id": null,
+      "pending_agents_json": "[]",
+      "require_human_approval": 1,
+      "status": "pending",
+      "step_index": 0,
+      "steps_json": "[{\"agent\":\"alpha\",\"role\":null,\"instruction\":\"Write the plan\",\"max_retries\":0,\"parallel_group\":null,\"peer\":null,\"sub_task_id\":null,\"handoff_metadata\":null,\"context_filter\":null},{\"agent\":\"beta\",\"role\":null,\"instruction\":\"Review it\",\"max_retries\":0,\"parallel_group\":null,\"peer\":null,\"sub_task_id\":null,\"handoff_metadata\":null,\"context_filter\":null}]",
+      "title": "Seeded task",
+      "updated_at": "<ts:38>",
+      "workspace_path": "/work/golden-demo"
+    }
+  ],
+  "wake_requests": [
+    {
+      "_rowid": 1,
+      "created_at": "<ts:39>",
+      "id": "<uuid:14>",
+      "message_id": "<uuid:11>",
+      "reason": "review",
+      "requires_human_gate": 1,
+      "status": "pending",
+      "target_agent": "beta"
+    }
+  ],
+  "work_session_members": [],
+  "work_sessions": [],
+  "workspaces": [
+    {
+      "_rowid": 1,
+      "created_at": "<ts:40>",
+      "id": "<uuid:15>",
+      "name": "golden-demo",
+      "path": "/work/golden-demo"
+    }
+  ]
+}
