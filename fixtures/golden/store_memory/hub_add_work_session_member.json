@@ -1,0 +1,54 @@
+[
+  {
+    "input": {
+      "agentId": "gemini",
+      "sessionId": "<uuid:15>"
+    },
+    "output": {
+      "created_at": "<ts:17>",
+      "id": "<uuid:15>",
+      "member_ids": [
+        "claude",
+        "gemini",
+        "grok"
+      ],
+      "name": "Release sync",
+      "workspace_id": null
+    }
+  },
+  {
+    "input": {
+      "agentId": "gemini",
+      "sessionId": "<uuid:15>"
+    },
+    "output": {
+      "created_at": "<ts:17>",
+      "id": "<uuid:15>",
+      "member_ids": [
+        "claude",
+        "gemini",
+        "grok"
+      ],
+      "name": "Release sync",
+      "workspace_id": null
+    }
+  },
+  {
+    "input": {
+      "agentId": "gemini",
+      "sessionId": "missing"
+    },
+    "output": {
+      "error": "not found: missing"
+    }
+  },
+  {
+    "input": {
+      "agentId": "nobody",
+      "sessionId": "<uuid:15>"
+    },
+    "output": {
+      "error": "not found: nobody"
+    }
+  }
+]

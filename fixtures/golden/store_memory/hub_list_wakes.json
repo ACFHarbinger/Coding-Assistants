@@ -1,0 +1,99 @@
+[
+  {
+    "input": {
+      "pendingOnly": null,
+      "target": null
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "pendingOnly": null,
+      "target": null
+    },
+    "output": [
+      {
+        "created_at": "<ts:19>",
+        "id": "<uuid:18>",
+        "message_id": null,
+        "reason": "two",
+        "requires_human_gate": true,
+        "status": "pending",
+        "target_agent": "grok"
+      },
+      {
+        "created_at": "<ts:20>",
+        "id": "<uuid:17>",
+        "message_id": null,
+        "reason": "one",
+        "requires_human_gate": true,
+        "status": "delivered",
+        "target_agent": "claude"
+      }
+    ],
+    "setup": [
+      {
+        "command": "hub_request_wake",
+        "input": {
+          "humanGate": null,
+          "messageId": null,
+          "reason": "one",
+          "target": "claude"
+        },
+        "op": "command"
+      },
+      {
+        "command": "hub_request_wake",
+        "input": {
+          "humanGate": null,
+          "messageId": null,
+          "reason": "two",
+          "target": "grok"
+        },
+        "op": "command"
+      },
+      {
+        "command": "hub_resolve_wake",
+        "input": {
+          "id": "<uuid:17>",
+          "status": "delivered"
+        },
+        "op": "command"
+      }
+    ]
+  },
+  {
+    "input": {
+      "pendingOnly": false,
+      "target": "claude"
+    },
+    "output": [
+      {
+        "created_at": "<ts:20>",
+        "id": "<uuid:17>",
+        "message_id": null,
+        "reason": "one",
+        "requires_human_gate": true,
+        "status": "delivered",
+        "target_agent": "claude"
+      }
+    ]
+  },
+  {
+    "input": {
+      "pendingOnly": true,
+      "target": null
+    },
+    "output": [
+      {
+        "created_at": "<ts:19>",
+        "id": "<uuid:18>",
+        "message_id": null,
+        "reason": "two",
+        "requires_human_gate": true,
+        "status": "pending",
+        "target_agent": "grok"
+      }
+    ]
+  }
+]

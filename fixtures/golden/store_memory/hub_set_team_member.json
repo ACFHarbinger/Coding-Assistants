@@ -1,0 +1,51 @@
+[
+  {
+    "input": {
+      "enrolled": true,
+      "id": "kimi"
+    },
+    "output": {
+      "animated_avatar": false,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:19>",
+      "custom_display_name": false,
+      "display_name": "Kimi",
+      "effective_oversight_role": null,
+      "id": "kimi",
+      "oversight_role": null,
+      "role": null,
+      "team_member": true,
+      "vtuber_character": null
+    }
+  },
+  {
+    "input": {
+      "enrolled": false,
+      "id": "claude"
+    },
+    "output": {
+      "animated_avatar": false,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:20>",
+      "custom_display_name": false,
+      "display_name": "Claude Code",
+      "effective_oversight_role": null,
+      "id": "claude",
+      "oversight_role": null,
+      "role": null,
+      "team_member": false,
+      "vtuber_character": null
+    }
+  },
+  {
+    "input": {
+      "enrolled": true,
+      "id": "nobody"
+    },
+    "output": {
+      "error": "not found: nobody"
+    }
+  }
+]

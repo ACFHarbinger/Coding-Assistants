@@ -1,0 +1,236 @@
+{
+  "description": "Store state each store_memory fixture starts from. Built by golden_rec::store_memory::Rec::seed on a fresh hub; every fixture normalizes this manifest first, so <uuid:N> and <ts:N> labels below mean the same records in every file.",
+  "embedder": "test-hash (cfg(test)); semantic/hybrid scores are not MiniLM scores",
+  "manifest": {
+    "channel": {
+      "builtin": false,
+      "created_at": "<ts:1>",
+      "id": "design-review",
+      "name": "#design-review",
+      "topic": "UI reviews"
+    },
+    "links": [
+      {
+        "created_at": "<ts:2>",
+        "created_by": "gemini",
+        "from_memory_id": "<uuid:1>",
+        "id": "<uuid:2>",
+        "relation": "supports",
+        "to_memory_id": "<uuid:3>"
+      },
+      {
+        "created_at": "<ts:3>",
+        "created_by": "human",
+        "from_memory_id": "<uuid:3>",
+        "id": "<uuid:4>",
+        "relation": null,
+        "to_memory_id": "<uuid:5>"
+      }
+    ],
+    "memories": [
+      {
+        "agent_id": "claude",
+        "body": "Retry the checkout payment call three times with exponential backoff before failing.",
+        "created_at": "<ts:4>",
+        "id": "<uuid:6>",
+        "scope": "global",
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"checkout\",\"payments\"]",
+        "tier": "short_term",
+        "title": "Checkout retry policy",
+        "tool": null,
+        "updated_at": "<ts:4>",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "grok",
+        "body": "Checkout payment retries need backoff and an idempotency key.",
+        "created_at": "<ts:5>",
+        "id": "<uuid:7>",
+        "scope": "global",
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"checkout\",\"retries\"]",
+        "tier": "short_term",
+        "title": "Checkout retry follow-up",
+        "tool": null,
+        "updated_at": "<ts:5>",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "gemini",
+        "body": "Release notes are drafted from merged pull requests every Friday.",
+        "created_at": "<ts:6>",
+        "id": "<uuid:1>",
+        "scope": "workspace",
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"release\"]",
+        "tier": "episodic",
+        "title": "Release notes cadence",
+        "tool": null,
+        "updated_at": "<ts:6>",
+        "workspace_path": "/work/alpha"
+      },
+      {
+        "agent_id": null,
+        "body": "The hub database lives in the data directory as hub.db.",
+        "created_at": "<ts:7>",
+        "id": "<uuid:3>",
+        "scope": "global",
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"hub\"]",
+        "tier": "semantic",
+        "title": null,
+        "tool": null,
+        "updated_at": "<ts:7>",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "claude",
+        "body": "The sync merge test is flaky under parallel load.",
+        "created_at": "<ts:8>",
+        "id": "<uuid:5>",
+        "scope": "workspace",
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"tests\"]",
+        "tier": "short_term",
+        "title": "Flaky sync test",
+        "tool": null,
+        "updated_at": "<ts:8>",
+        "workspace_path": "/work/beta"
+      },
+      {
+        "agent_id": "grok",
+        "body": "Scratch note superseded by the release plan.",
+        "created_at": "<ts:9>",
+        "id": "<uuid:8>",
+        "scope": "global",
+        "source_event_id": null,
+        "stale": true,
+        "tags_json": "[\"scratch\"]",
+        "tier": "short_term",
+        "title": "Old scratch note",
+        "tool": null,
+        "updated_at": "<ts:10>",
+        "workspace_path": null
+      }
+    ],
+    "memory_symbols": [
+      "alpha",
+      "beta",
+      "gamma",
+      "delta",
+      "eps",
+      "zeta (marked stale)"
+    ],
+    "messages": {
+      "dm": {
+        "acked_at": null,
+        "body": "Please review [Memory #<uuid:6>] before standup.",
+        "created_at": "<ts:11>",
+        "from_agent": "human",
+        "id": "<uuid:9>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:general",
+        "task_id": null,
+        "to_agent": "claude",
+        "workspace_path": null
+      },
+      "handoff": {
+        "acked_at": null,
+        "body": "Handing off the checkout retry work.",
+        "created_at": "<ts:12>",
+        "from_agent": "grok",
+        "id": "<uuid:10>",
+        "kind": "handoff",
+        "status": "pending",
+        "subject": null,
+        "task_id": "task-7",
+        "to_agent": "claude",
+        "workspace_path": "/work/alpha"
+      },
+      "post": {
+        "acked_at": null,
+        "body": "Build is green on main.",
+        "created_at": "<ts:13>",
+        "from_agent": "grok",
+        "id": "<uuid:11>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:general",
+        "task_id": null,
+        "to_agent": "human",
+        "workspace_path": null
+      },
+      "team": [
+        {
+          "acked_at": null,
+          "body": "Standup moved to 10:00.",
+          "created_at": "<ts:14>",
+          "from_agent": "human",
+          "id": "<uuid:12>",
+          "kind": "message",
+          "status": "pending",
+          "subject": "channel:general:standup",
+          "task_id": null,
+          "to_agent": "claude",
+          "workspace_path": null
+        },
+        {
+          "acked_at": null,
+          "body": "Standup moved to 10:00.",
+          "created_at": "<ts:15>",
+          "from_agent": "human",
+          "id": "<uuid:13>",
+          "kind": "message",
+          "status": "pending",
+          "subject": "channel:general:standup",
+          "task_id": null,
+          "to_agent": "gemini",
+          "workspace_path": null
+        },
+        {
+          "acked_at": null,
+          "body": "Standup moved to 10:00.",
+          "created_at": "<ts:16>",
+          "from_agent": "human",
+          "id": "<uuid:14>",
+          "kind": "message",
+          "status": "pending",
+          "subject": "channel:general:standup",
+          "task_id": null,
+          "to_agent": "grok",
+          "workspace_path": null
+        }
+      ]
+    },
+    "team_members": [
+      "claude",
+      "grok",
+      "gemini"
+    ],
+    "work_session": {
+      "created_at": "<ts:17>",
+      "id": "<uuid:15>",
+      "member_ids": [
+        "claude",
+        "grok"
+      ],
+      "name": "Release sync",
+      "workspace_id": null
+    },
+    "workspace": {
+      "created_at": "<ts:18>",
+      "id": "<uuid:16>",
+      "linked_session_id": null,
+      "linked_session_name": null,
+      "name": "Alpha",
+      "path": "<hub>/ws-alpha"
+    }
+  }
+}

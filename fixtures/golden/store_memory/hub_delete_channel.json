@@ -1,0 +1,32 @@
+[
+  {
+    "input": {
+      "id": "#Design Review"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "id": "design-review"
+    },
+    "output": {
+      "error": "not found: design-review"
+    }
+  },
+  {
+    "input": {
+      "id": "general"
+    },
+    "output": {
+      "error": "invalid argument: built-in channels cannot be deleted"
+    }
+  },
+  {
+    "input": {
+      "id": ""
+    },
+    "output": {
+      "error": "invalid argument: channel name must be 1–40 letters, numbers, or hyphens"
+    }
+  }
+]

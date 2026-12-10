@@ -1,0 +1,26 @@
+[
+  {
+    "effects": [
+      {
+        "created_at": "<ts:3>",
+        "created_by": "human",
+        "from_memory_id": "<uuid:3>",
+        "id": "<uuid:4>",
+        "relation": null,
+        "to_memory_id": "<uuid:5>"
+      }
+    ],
+    "input": {
+      "linkId": "<uuid:2>"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "linkId": "<uuid:2>"
+    },
+    "output": {
+      "error": "not found: <uuid:2>"
+    }
+  }
+]

@@ -1,0 +1,419 @@
+[
+  {
+    "input": {
+      "args": {
+        "body": "ship the release",
+        "from": "human",
+        "isTask": true,
+        "isWake": false,
+        "sessionId": null,
+        "subject": null,
+        "task": null,
+        "to": [
+          "claude"
+        ],
+        "workspace": null
+      }
+    },
+    "note": "a goal (isTask) body is rewritten to start with `/goal [GOAL]`",
+    "output": [
+      {
+        "accepted": true,
+        "created_at": "<ts:19>",
+        "enrolled": false,
+        "from_agent": "human",
+        "id": "<uuid:17>",
+        "is_task": true,
+        "is_wake": false,
+        "message_id": "<uuid:18>",
+        "policy_decision": "accepted",
+        "reason": null,
+        "subject": "tagged:<uuid:19>",
+        "to_agent": "claude",
+        "wake_requested": false
+      }
+    ]
+  },
+  {
+    "input": {
+      "args": {
+        "body": "not on the team",
+        "from": "human",
+        "isTask": true,
+        "isWake": false,
+        "sessionId": null,
+        "subject": null,
+        "task": null,
+        "to": [
+          "kimi"
+        ],
+        "workspace": null
+      }
+    },
+    "output": [
+      {
+        "accepted": false,
+        "created_at": "<ts:20>",
+        "enrolled": false,
+        "from_agent": "human",
+        "id": "<uuid:20>",
+        "is_task": true,
+        "is_wake": false,
+        "message_id": null,
+        "policy_decision": "task_refused_not_present",
+        "reason": "task target is not a current team/session member",
+        "subject": "tagged:<uuid:21>",
+        "to_agent": "kimi",
+        "wake_requested": false
+      }
+    ]
+  },
+  {
+    "effects": {
+      "kimi_wakes": [
+        {
+          "created_at": "<ts:22>",
+          "id": "<uuid:25>",
+          "message_id": "<uuid:23>",
+          "reason": "tagged send: tagged:<uuid:24>",
+          "requires_human_gate": true,
+          "status": "pending",
+          "target_agent": "kimi"
+        }
+      ],
+      "team": [
+        "claude",
+        "gemini",
+        "grok",
+        "human",
+        "kimi"
+      ]
+    },
+    "input": {
+      "args": {
+        "body": "[WAKE] join us",
+        "from": "human",
+        "isTask": false,
+        "isWake": true,
+        "sessionId": null,
+        "subject": null,
+        "task": null,
+        "to": [
+          "kimi"
+        ],
+        "workspace": null
+      }
+    },
+    "output": [
+      {
+        "accepted": true,
+        "created_at": "<ts:21>",
+        "enrolled": true,
+        "from_agent": "human",
+        "id": "<uuid:22>",
+        "is_task": false,
+        "is_wake": true,
+        "message_id": "<uuid:23>",
+        "policy_decision": "wake_enrolled",
+        "reason": null,
+        "subject": "tagged:<uuid:24>",
+        "to_agent": "kimi",
+        "wake_requested": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "args": {
+        "body": "review the notes",
+        "from": "human",
+        "isTask": true,
+        "isWake": true,
+        "sessionId": "<uuid:15>",
+        "subject": "tagged:release-1",
+        "task": "task-9",
+        "to": [
+          "gemini",
+          "claude",
+          "claude",
+          "system",
+          "human"
+        ],
+        "workspace": "/work/alpha"
+      }
+    },
+    "note": "duplicates, system and the sender are dropped before the per-recipient checks",
+    "output": [
+      {
+        "accepted": false,
+        "created_at": "<ts:23>",
+        "enrolled": false,
+        "from_agent": "human",
+        "id": "<uuid:26>",
+        "is_task": true,
+        "is_wake": true,
+        "message_id": null,
+        "policy_decision": "task_refused_not_present",
+        "reason": "task target is not a current team/session member",
+        "subject": "tagged:release-1",
+        "to_agent": "gemini",
+        "wake_requested": false
+      },
+      {
+        "accepted": true,
+        "created_at": "<ts:24>",
+        "enrolled": false,
+        "from_agent": "human",
+        "id": "<uuid:27>",
+        "is_task": true,
+        "is_wake": true,
+        "message_id": "<uuid:28>",
+        "policy_decision": "accepted",
+        "reason": null,
+        "subject": "tagged:release-1",
+        "to_agent": "claude",
+        "wake_requested": true
+      }
+    ]
+  },
+  {
+    "input": {
+      "args": {
+        "body": "neither",
+        "from": "human",
+        "isTask": false,
+        "isWake": false,
+        "sessionId": null,
+        "subject": null,
+        "task": null,
+        "to": [
+          "claude"
+        ],
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "invalid argument: send_tagged_message requires at least one of task/wake"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": "   ",
+        "from": "human",
+        "isTask": true,
+        "isWake": false,
+        "sessionId": null,
+        "subject": null,
+        "task": null,
+        "to": [
+          "claude"
+        ],
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "invalid argument: message body must not be empty"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": "nobody",
+        "from": "human",
+        "isTask": false,
+        "isWake": true,
+        "sessionId": null,
+        "subject": null,
+        "task": null,
+        "to": [
+          "system",
+          "human"
+        ],
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "invalid argument: send_tagged_message requires at least one recipient"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": "x",
+        "from": "human",
+        "isTask": true,
+        "isWake": false,
+        "sessionId": "missing-session",
+        "subject": null,
+        "task": null,
+        "to": [
+          "claude"
+        ],
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "not found: work session missing-session does not exist"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": "over quota",
+        "from": "grok",
+        "isTask": false,
+        "isWake": true,
+        "sessionId": null,
+        "subject": null,
+        "task": null,
+        "to": [
+          "claude",
+          "gemini"
+        ],
+        "workspace": null
+      }
+    },
+    "note": "role gate: the send is queued for approval and nothing is delivered",
+    "output": [
+      {
+        "accepted": false,
+        "created_at": "<ts:25>",
+        "enrolled": false,
+        "from_agent": "grok",
+        "id": "<uuid:29>",
+        "is_task": false,
+        "is_wake": true,
+        "message_id": null,
+        "policy_decision": "gate_pending_role_limit",
+        "reason": "grok's daily ungated task/wake quota (0) is exhausted for today",
+        "subject": "tagged:<uuid:30>",
+        "to_agent": "claude",
+        "wake_requested": false
+      },
+      {
+        "accepted": false,
+        "created_at": "<ts:25>",
+        "enrolled": false,
+        "from_agent": "grok",
+        "id": "<uuid:31>",
+        "is_task": false,
+        "is_wake": true,
+        "message_id": null,
+        "policy_decision": "gate_pending_role_limit",
+        "reason": "grok's daily ungated task/wake quota (0) is exhausted for today",
+        "subject": "tagged:<uuid:30>",
+        "to_agent": "gemini",
+        "wake_requested": false
+      }
+    ],
+    "setup": [
+      {
+        "args": {
+          "daily_ungated_quota": 0,
+          "display_name": "Capped",
+          "id": "capped",
+          "max_broadcast_recipients": null
+        },
+        "op": "store.upsert_role"
+      },
+      {
+        "args": {
+          "agent_id": "grok",
+          "role_id": "capped"
+        },
+        "op": "store.assign_agent_role"
+      }
+    ]
+  },
+  {
+    "input": {
+      "args": {
+        "body": "please join",
+        "from": "human",
+        "isTask": false,
+        "isWake": true,
+        "sessionId": null,
+        "subject": null,
+        "task": null,
+        "to": [
+          "qwen"
+        ],
+        "workspace": null
+      }
+    },
+    "output": [
+      {
+        "accepted": false,
+        "created_at": "<ts:26>",
+        "enrolled": false,
+        "from_agent": "human",
+        "id": "<uuid:32>",
+        "is_task": false,
+        "is_wake": true,
+        "message_id": null,
+        "policy_decision": "wake_refused_auto_enrollment_disabled",
+        "reason": "auto-enrollment is disabled by orchestration policy",
+        "subject": "tagged:<uuid:33>",
+        "to_agent": "qwen",
+        "wake_requested": false
+      }
+    ],
+    "setup": [
+      {
+        "args": {
+          "key": "auto_enrollment_allowed",
+          "value": false
+        },
+        "op": "settings.set_orchestration"
+      }
+    ]
+  },
+  {
+    "input": {
+      "args": {
+        "body": "wake denied",
+        "from": "human",
+        "isTask": false,
+        "isWake": true,
+        "sessionId": null,
+        "subject": null,
+        "task": null,
+        "to": [
+          "claude"
+        ],
+        "workspace": null
+      }
+    },
+    "note": "the message is still sent; the denied wake is recorded as wake_denied_policy",
+    "output": [
+      {
+        "accepted": true,
+        "created_at": "<ts:27>",
+        "enrolled": false,
+        "from_agent": "human",
+        "id": "<uuid:34>",
+        "is_task": false,
+        "is_wake": true,
+        "message_id": "<uuid:35>",
+        "policy_decision": "wake_denied_policy",
+        "reason": "wake request denied: invalid argument: wake policy forbids auto-wake without human gate",
+        "subject": "tagged:<uuid:36>",
+        "to_agent": "claude",
+        "wake_requested": false
+      }
+    ],
+    "setup": [
+      {
+        "command": "hub_set_wake_policy",
+        "input": {
+          "policy": {
+            "allow_auto_wake": false,
+            "default_requires_human_gate": false
+          }
+        },
+        "op": "command"
+      }
+    ]
+  }
+]

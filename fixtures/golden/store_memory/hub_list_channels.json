@@ -1,0 +1,84 @@
+[
+  {
+    "input": {},
+    "output": [
+      {
+        "builtin": true,
+        "created_at": "<ts:19>",
+        "id": "agent-memory",
+        "name": "#agent-memory",
+        "topic": "Shared memory insights, context tags, and audit events"
+      },
+      {
+        "builtin": true,
+        "created_at": "<ts:19>",
+        "id": "general",
+        "name": "#general",
+        "topic": "Team-wide coordination and announcement hub"
+      },
+      {
+        "builtin": true,
+        "created_at": "<ts:19>",
+        "id": "team-coordination",
+        "name": "#team-coordination",
+        "topic": "Inter-agent task claims, handoffs, and bus updates"
+      },
+      {
+        "builtin": true,
+        "created_at": "<ts:19>",
+        "id": "wakes-alerts",
+        "name": "#wakes-alerts",
+        "topic": "System wake requests and human approval gates"
+      },
+      {
+        "builtin": false,
+        "created_at": "<ts:1>",
+        "id": "design-review",
+        "name": "#design-review",
+        "topic": "UI reviews"
+      }
+    ]
+  },
+  {
+    "input": {},
+    "output": [
+      {
+        "builtin": true,
+        "created_at": "<ts:19>",
+        "id": "agent-memory",
+        "name": "#agent-memory",
+        "topic": "Shared memory insights, context tags, and audit events"
+      },
+      {
+        "builtin": true,
+        "created_at": "<ts:19>",
+        "id": "general",
+        "name": "#general",
+        "topic": "Team-wide coordination and announcement hub"
+      },
+      {
+        "builtin": true,
+        "created_at": "<ts:19>",
+        "id": "team-coordination",
+        "name": "#team-coordination",
+        "topic": "Inter-agent task claims, handoffs, and bus updates"
+      },
+      {
+        "builtin": true,
+        "created_at": "<ts:19>",
+        "id": "wakes-alerts",
+        "name": "#wakes-alerts",
+        "topic": "System wake requests and human approval gates"
+      }
+    ],
+    "setup": [
+      {
+        "command": "hub_delete_channel",
+        "input": {
+          "id": "design-review"
+        },
+        "op": "command"
+      }
+    ]
+  }
+]
