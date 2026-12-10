@@ -1,217 +1,230 @@
 # Dashboard migration: Coding-Assistants onto the Rogue Play architecture
 
-This is a plan only; no code has been written. It moves Coding-Assistants (CA) off Tauri 2 + React 19 and onto the architecture of Project Rogue Play's (RP) control dashboard: a native C++17 / Qt 6 Widgets shell that talks to a loopback service on `127.0.0.1:8877`. The aim is that the two apps can later become one, sharing agent memory, the agent bus, settings and the harnesses. Business logic stays in Rust behind a loopback API. The React front end is replaced screen by screen with Qt screens. The work is split into lanes of one branch each. Section 1 lists the decisions that need Cross's answer before any lane starts.
+This is a plan only; no code has been written. It moves Coding-Assistants (CA) off Tauri 2, React 19 and Rust, and onto the architecture of Project Rogue Play's (RP) control dashboard: a native C++17 / Qt 6 Widgets shell over a Python loopback service. The goal is that the two apps can later become one, sharing agent memory, the agent bus, settings and the harnesses.
 
-Base: CA `main` `6009fb9d`, RP `main` `664a31a0`. Branch `agent/claude-ca-dashboard-migration`. The brief named `docs/planning/`, but CA keeps its planning docs in `docs/moon/planning/`. This file can move there if Cross prefers.
+Version 2 follows Cross's answers of 2026-12-10 (§1). The Rust logic is ported to Python and C++, checked against golden fixtures recorded from the Rust code while it still runs, and the Rust is deleted last. The work is split into lanes of one branch each; §2 lists what is still open.
 
-## 1. Decisions for Cross
+Base: CA `main` `6009fb9d`, RP `main` `664a31a0`. Branch `agent/claude-ca-dashboard-migration`. CA keeps its planning docs in `docs/moon/planning/`; this file can move there.
+
+## 1. Decided
+
+| # | Question | Cross's answer | What it means here |
+| --- | --- | --- | --- |
+| D1 | Language boundary | "Move the logic to C++ and Python" | All Rust is ported (§3). The Rust-daemon design of v1 is dropped. |
+| D2 | Event transport | "Ok" | A cursor long-poll, `GET /ca/events?after=<seq>`, until the D3 spike reports. |
+| D3 | API style | "We can explore GraphQL" | A spike lane (G1). Plain JSON routes stay the default until it reports. |
+| D4 | Terminal widget | "We can add a new dependency" | A terminal widget for the C++ terminal screen; the candidates are in Q3. |
+| D5 | Loopback-only rule | "Lets break the loopback-only rule" | Read narrowly: port 5555 (Android) may bind `0.0.0.0`. Control stays loopback. Lane R1 records the rule change in RP's docs (Q6 confirms the scope). |
+| D6 | Data root | "Ok" | `$ROGUE_PLAY_DATA/ca/`; `CA_HOME` stays an override; existing data is copied, never moved. |
+| D7 | Licence | "The code is literally all mine" | Both repos stay AGPL-3.0, and moved code can join RP's commercial track. The third-party report (lane P0) still runs. |
+| D8 | RP memory design | `~/RoguePlay-Data/agent-scratch/research-memory/design.md` | A v0 scratch sketch. It names CA's memory module as its T2 tier, so memory is ported early (P5). §6 has the details. |
+
+## 2. Still open
 
 | # | Question | Recommendation |
 | --- | --- | --- |
-| D1 | Language boundary | Keep all CA logic in Rust in a new headless daemon, `crates/hubd`. Control on 8877 proxies `/ca/*` to it. See §2. |
-| D2 | Event transport (control has no streaming today) | A cursor long-poll, `GET /ca/events?after=<seq>`. The PTY lane measures keystroke echo, and if p95 exceeds 50 ms it asks for a direct socket exception. |
-| D3 | ADR 0003 deferred the daemon split until an API shape (RA1, GraphQL) existed; RA1 no longer appears in any roadmap | Record plain loopback JSON in RP's route-table style as that shape, in a new ADR 0004. |
-| D4 | Terminal grid needs a terminal-emulator widget, which is a new dependency | Choose between a vendored widget (licence check needed), an external terminal (`hub_relaunch_harness_in_terminal` already does this) or a read-only tail. Recommendation: the external terminal plus a tail first; decide on an embedded widget later. |
-| D5 | Port 5555 binds `0.0.0.0`, but RP is loopback-only | Keep it in hubd, off by default, with its own pairing token. It is never proxied through 8877. See §6. |
-| D6 | Whose data root wins | `$ROGUE_PLAY_DATA/ca/` (default `~/RoguePlay-Data/ca/`), with `CA_HOME` kept as an override. See §5.3. |
-| D7 | Licence for code moving into RP | This needs Cross's answer, not mine. See §7. |
-| D8 | The "RP agent memory design" named in the brief | I found none in RP (all branches), in RP's data root, or in CA's `docs/moon/` designs, proposals or research. Which file or branch is it? Until I know, §5.2 uses the RP JSONL bus and CA's Track W wiki (memory.md M10 to M14). |
+| Q1 | Where the new code lands: CA's own `control/` + `dashboard/` (merge later), or straight into RP | CA's own repo first. Use RP's directory names (`control/src/agents/`, `dashboard/src/screens/agents/`) so the merge is a directory move. The shell (Screen interface, ApiClient, nav, accounts) is copied from RP at a pinned commit, with a drift check. CA's control uses `127.0.0.1:8878` until the merge. |
+| Q2 | Port, defer or drop: VTuber bridge, Telegram/Discord remote (`hub/src/remote`, 1,916 lines), GitHub board (826), browser pane, Orion 3D views | Port the board. Defer the rest until after parity. |
+| Q3 | New dependencies (one batch) | See §4. |
+| Q4 | `crates/tui` (9,083 lines, links `hub` directly) | Retire it once the dashboard is at parity. Porting it to an HTTP client is the alternative. |
+| Q5 | `crates/mcp/*` servers that RP lacks: ableton, aseprite, clipstudio, unity, unreal | Port them to Python in RP's `mcp/<name>/src/server.py` layout. The blender, krita, opentoonz and godot servers already exist in RP. |
+| Q6 | Does D5 cover only port 5555? | Yes: 5555 only. A2A keeps its loopback default. |
 
-## 2. Target shape and the language boundary
+## 3. Language split
 
-```
-Qt dashboard (RP shell, C++17)
-   └── src/net ApiClient ──HTTP──► control :8877 (Python stdlib)
-                                     ├── RP routes (unchanged)
-                                     └── /ca/* ──UDS──► hubd (Rust, tokio)
-                                                         ├── hub crate (SQLite, memory, messages, sync, audit chain)
-                                                         ├── orchestrator, harness adapters, spend/quota/health
-                                                         ├── PTY sessions, llama.cpp launcher
-                                                         └── opt-in listeners: TCP 5555 (Android), A2A 8766
-```
+**The rule:** Python owns state and anything that must outlive the window: the SQLite store, files, processes, provider and network calls, and the listeners. C++ owns the UI, Qt-free view models, and the interactive terminal.
 
-**What stays Rust:** all of it. This means `crates/hub` (70k lines), the 35k lines of `src-tauri/src` minus the Tauri shim, the harness adapters, spend, quota and health, the orchestrator, PTY, and the 5555 and A2A listeners. The code moves from `src-tauri` into `crates/hubd` (new). `src-tauri` keeps only `lib.rs`, `invoke.rs`, `bus.rs`, `browser_pane.rs` and `tray.rs` until it is deleted in the last lane.
+**Why the terminal goes to C++:** in today's code, only the terminal grid uses a PTY (`pty.rs`, called from embedded relaunch and the llama.cpp form). Headless harness launches use plain pipes (`hub/src/bridge/*`, `hub/src/harness/*_spawn.rs`, the schedule trigger runner), and so do Android `StartTask` and wakes. So the PTY moves into the dashboard process: keystroke echo never crosses HTTP, and D2 stops mattering for terminals. The dashboard registers each PTY session with control, so presence still works.
 
-**Who starts hubd:** control starts it on the first `/ca/*` call, if it is not already running, the same way the dashboard's Server screen attaches to or starts control. While hubd is down, `/ca/*` answers `503 {"error": "hubd not running"}`, and the CA screens show that state in the status strip.
+**One behaviour change:** llama.cpp launches become a Python-supervised job rather than a PTY, so a server keeps running after the window closes.
 
-**Why the boundary sits here:**
+| Today (measured lines, tests included) | Goes to |
+| --- | --- |
+| `crates/hub` 70,217: store 32,064, bridge 11,004, sync 7,995, settings 4,137, harness 2,584, secret 2,056, mcp 2,034, remote 1,916, a2a 1,545, schedule_trigger 974, github 826, os_tool 754, guardrails 638 | Python, `control/src/agents/` (stdlib), except memory (below) |
+| `src-tauri/src` 34,750: commands 17,014, harness 7,775, client 3,648, agent 2,270, server 1,224, core 1,021 | Python (orchestrator, harness adapters, spend/quota/health, LLM clients, TCP 5555, A2A); C++ (PTY, browser pane) |
+| Memory: `hub/src/store/models` memories, vectors, links | Python package `memory/` with its own dependencies, run as a worker the way RP runs Cast, so control stays stdlib-only |
+| `crates/cli` 4,059 (`ca`) | Python console script `ca`, with the same subcommands and output (RP agents already call `ca` for memory) |
+| `crates/claude` 725 (Claude Channel) | Python |
+| `crates/tui` 9,083 | Q4 |
+| `crates/mcp/*` 4,543 | Q5 |
+| React `src/` 50,500 (TS/TSX) | C++ Qt screens (§5) |
+| `android/` (Kotlin) | Stays Kotlin, with the same wire protocol |
 
-- **Rust stays the owner of the data.** A Python port would re-implement 105k lines of tested Rust: the SQLite schema, sync merge, the audit chain and vector search. PyO3 would put a cargo-built extension inside a stdlib-only server and tie control's releases to cargo builds. A daemon is also what the CLI, the TUI and Android need anyway (platform.md P7, "extract only after a second client requires it"; the Qt dashboard is that second client).
-- **The dashboard still talks only to 8877.** RP's rule holds: the dashboard keeps one origin, one bearer-auth gate (`accounts.py`) and one audit log. Control authenticates the call, records the audit row, then forwards it over a Unix socket with `X-CA-Account` and `X-CA-Role` headers. hubd binds only that socket (mode 0600), so it can trust those headers.
-- **The cost is one proxy hop and ~200 lines of stdlib Python** (`http.client` over `AF_UNIX`). Control already runs on `ThreadingHTTPServer`, so a held long-poll does not block other routes.
-- **The seam already exists.** `hub::bus::InProcessBus` (P1, landed) already feeds two subscribers, the Tauri forwarder and the TCP fan-out. hubd adds a third: a ring buffer with sequence numbers that backs `/ca/events`.
+## 4. Dependencies (Q3)
 
-## 3. Tauri command → loopback route
+Checked on this machine, 2026-12-10:
 
-There are 267 registered commands (`src-tauri/src/invoke.rs`, counted by parsing the `generate_handler!` list).
+| Need | Candidate | State here |
+| --- | --- | --- |
+| Terminal emulation (D4) | `libvterm-dev` 0.3.3, or `libqtermwidget6-2-dev` 2.3.0 | Both are in apt; neither is installed. Licences to be read from the package copyright files at install. |
+| Keyring entries | Python `keyring` | 25.7.0 is in RP's venv (MIT per its metadata). `secret-tool` is not installed. |
+| Writing `settings.toml` | `tomli_w`, or a small hand-written writer | `tomllib` reads (stdlib); `tomli_w` is missing. |
+| The same MiniLM vectors as Rust `fastembed` | `onnxruntime` + `tokenizers` | Both missing. The ONNX model is already cached at `~/.coding-assistants/models/fastembed/`. Without them, the fallback is a full reindex with a different embedder. |
+| GraphQL spike (D3) | strawberry, ariadne or graphene | None installed. |
+| Full-text search for T1 | SQLite FTS5 | Works in stdlib `sqlite3` (SQLite 3.46.1). |
 
-**Naming rule:** `/ca/<family>/<noun>`. Reads use `GET`, creates `POST`, partial updates `PATCH`, deletes `DELETE`, and actions `POST …/<verb>`. Request and response bodies stay exactly the serde types used today, so no schema changes in the first pass.
+## 5. Mapping
 
-**Roles:** commands that change settings or credentials, or are listed under Danger, sync trust, oversight, roles, `os_tool` approve or audit approve, are `OVERSEER`. So is every route that runs a process or touches a path: `pty_*`, `hub_run_os_tool`, `read_file_absolute`, `hub_save_attachment_to_path`, `launch_llamacpp_server`, `hub_mcp_client_call`, and harness start, inject and relaunch. Over Tauri only the local user could call these; over HTTP any account could. Everything else is `ANY`.
+### Commands → routes
 
-| Family (module) | n | Route prefix | Commands |
-| --- | --- | --- | --- |
-| task (lib) | 3 | `/ca/run` | run_agent_task, cancel_task, submit_user_input |
-| resources/workspace (lib) | 7 | `/ca/workspace` | get_agent_resources, get_resource_content, read_file_absolute, list_agent_config_files, bootstrap_workspace, validate_workspace_path, detect_agent_processes |
-| models (lib) | 1 | `/ca/models` | get_available_models |
-| listeners (lib) | 5 | `/ca/listeners` | start/stop_tcp_server, start/stop_a2a_server, get_server_ip |
-| pty | 5 | `/ca/pty/<id>` | pty_spawn, pty_write, pty_resize, pty_kill, pty_session_status |
-| llamacpp | 1 | `/ca/llamacpp` | launch_llamacpp_server |
-| endpoint link/auth/health | 6 | `/ca/endpoint` | endpoint_link_connect/disconnect/health, endpoint_credential_status/set/clear |
-| browser_pane | 4 | n/a, done in Qt | browser_pane_open/place/navigate/close (QWebEngineView, already an RP dependency) |
-| store | 6 | `/ca/agents` | hub_init, hub_get_data_dir, hub_list_agents, hub_set_agent_display_name, hub_set_agent_role, hub_upsert_agent_card |
-| oversight | 5 | `/ca/oversight` | hub_set_oversight_role, …_exception_authority, hub_grant/revoke_oversight_exception, hub_graduate_trial |
-| avatar, vtuber | 6 | `/ca/agents/<id>/avatar` | hub_set/clear_agent_avatar, hub_read_avatar_preview, hub_set_agent_animated_avatar, hub_test_vtuber_bridge, hub_forward_vtuber_speech |
-| memory | 19 | `/ca/memory` | hub_write/update/list/delete/promote/mark_stale memory; search plain/semantic/hybrid; reindex vectors; compact, consolidate; link/unlink/list links, related, for_topic, suggest/apply links |
-| messaging | 36 | `/ca/messages`, `/ca/channels`, `/ca/wakes`, `/ca/sessions`, `/ca/audit`, `/ca/export` | every `messaging::hub_*` command (send/poll/list/mark read, channels, wakes and wake policy, team and work sessions, journal, export, purge/age-out, audit approve/quarantine) |
-| goal_counts | 1 | `/ca/messages/counts` | hub_tagged_send_counts |
-| sync | 17 | `/ca/sync` | every `hub_sync_*` command |
-| workspaces | 3 | `/ca/workspaces` | hub_list/save/delete_workspace |
-| harness sessions (commands, relaunch, stop, presence) | 19 | `/ca/harness` | hub_start/inject/register… harness, the managed start/relaunch(terminal, embedded)/stop calls, list sessions, record capture, presence, claude_channel_* (5), hub_grok_* (3) |
-| capture | 10 | `/ca/harness/<id>/capture` | hub_capture_{claude,codex,cursor,gemini,grok,muse,qwen,vibe,kimi,hermes}_session |
-| os_tool | 2 | `/ca/os-tool` | hub_run_os_tool, hub_approve_os_tool |
-| workflow | 17 | `/ca/tasks`, `/ca/budget`, `/ca/metrics` | hub_create/list/get/advance/cancel/retry_task, complete_parallel_member, budgets, metrics, gate_provider_call, resume/pause, record_shutdown |
-| activity, scorecard | 3 | `/ca/activity`, `/ca/scorecard` | hub_get_activity_view, hub_get_task_timeline, hub_get_scorecard |
-| schedule, schedule_trigger | 8 | `/ca/schedule` | hub_schedule_create/list/get/cancel/tick, settings_schedule_trigger_status/install/remove |
-| quotas, health, system | 5 | `/ca/providers`, `/ca/system` | hub_get/refresh_provider_quota(s), hub_get/refresh_provider_health, system_snapshot |
-| settings, standing_policy, danger | 25 | `/ca/settings` | settings_* (17), standing policy (5), purge transcript/memories/data (3) |
-| credentials, harness_models | 15 | `/ca/settings/credentials`, `/ca/settings/harness-models` | credential fields/set/clear/status, linked accounts (3), harness model and effort, global and per workspace (8) |
-| creative_tools, external_mcp, mcp_invoke | 10 | `/ca/mcp` | creative_tools_* (4), external_mcp_* (3), hub_mcp_client_servers/tools/call |
-| github board/branches | 6 | `/ca/board`, `/ca/branches` | hub_list_project_board, move/create card, set overlay, list branches, set branch issue |
-| roles | 13 | `/ca/roles` | every `roles::hub_*` command |
-| attachments | 3 | `/ca/attachments` | hub_save_attachment(_to_path), hub_get_attachment (bytes via `get_bytes`) |
-| terminal grid layouts | 6 | `/ca/terminal-layouts` | save/load/list/delete/export/import |
+The 267 Tauri commands (counted by parsing `src-tauri/src/invoke.rs`) become routes in CA control's route table, each pointing at a Python function.
 
-The rows sum to 267. A string grep finds 59 commands that no `src/` file names, among them `run_agent_task`. That grep is only a hint, so it does not drop any route; lane L0 checks it against `just verify`'s IPC audit before any route is cut.
+**Naming rule:** `/ca/<family>/<noun>`. Reads use `GET`, creates `POST`, partial updates `PATCH`, deletes `DELETE`, and actions `POST …/<verb>`. Bodies keep today's serde JSON shapes.
+
+**Roles:** `OVERSEER` covers settings, credentials, Danger, sync trust, oversight, roles, the audit and OS-tool approvals, and every route that runs a process or touches a path: harness start, inject and relaunch, `hub_run_os_tool`, `read_file_absolute`, `hub_save_attachment_to_path`, the llama.cpp launch and `hub_mcp_client_call`. Over Tauri only the local user could call these; over HTTP any account could. Everything else is `ANY`.
+
+| Family | n | Route prefix |
+| --- | --- | --- |
+| task run / cancel / input | 3 | `/ca/run` |
+| workspace resources, file read, process detect | 7 | `/ca/workspace` |
+| models | 1 | `/ca/models` |
+| listeners (TCP, A2A, IP) | 5 | `/ca/listeners` |
+| pty | 5 | none: C++ in the dashboard; session register via `/ca/harness/sessions` |
+| llama.cpp | 1 | `/ca/llamacpp` (job) |
+| endpoint link, credential, health | 6 | `/ca/endpoint` |
+| browser pane | 4 | none: QWebEngineView in the dashboard |
+| agents (store) | 6 | `/ca/agents` |
+| oversight | 5 | `/ca/oversight` |
+| avatar, vtuber | 6 | `/ca/agents/<id>/avatar` |
+| memory | 19 | `/ca/memory` |
+| messaging | 36 | `/ca/messages`, `/ca/channels`, `/ca/wakes`, `/ca/sessions`, `/ca/audit`, `/ca/export` |
+| goal counts | 1 | `/ca/messages/counts` |
+| sync | 17 | `/ca/sync` |
+| workspaces | 3 | `/ca/workspaces` |
+| harness sessions, relaunch, stop, presence, claude channel, grok | 19 | `/ca/harness` |
+| transcript capture (10 harnesses) | 10 | `/ca/harness/<id>/capture` |
+| os tool | 2 | `/ca/os-tool` |
+| workflow tasks, budgets, metrics | 17 | `/ca/tasks`, `/ca/budget`, `/ca/metrics` |
+| activity, scorecard | 3 | `/ca/activity`, `/ca/scorecard` |
+| schedule, schedule trigger | 8 | `/ca/schedule` |
+| quotas, health, system | 5 | `/ca/providers`, `/ca/system` |
+| settings, standing policy, danger | 25 | `/ca/settings` |
+| credentials, harness models | 15 | `/ca/settings/credentials`, `/ca/settings/harness-models` |
+| creative tools, external MCP, MCP client | 10 | `/ca/mcp` |
+| GitHub board and branches | 6 | `/ca/board`, `/ca/branches` |
+| roles | 13 | `/ca/roles` |
+| attachments | 3 | `/ca/attachments` |
+| terminal grid layouts | 6 | `/ca/terminal-layouts` |
+
+The rows sum to 267. The per-command lists are in v1 of this file (commit `7aaae593`). A grep finds 59 commands that no `src/` file names. That is a hint only, so P0 confirms it with `just verify`'s IPC audit before anything is cut.
 
 ### Events
 
-| Tauri event | Emitter | New transport |
-| --- | --- | --- |
-| `agent-event`, `agent-memory-recall`, `task-lifecycle`, `hub:agents-changed` | the hub `InProcessBus` | `/ca/events?after=&topics=` ring buffer (D2) |
-| `pty-output:<id>`, `pty-exit:<id>` | `pty.rs`, direct `app.emit` (not on the bus) | the PTY moves onto the bus; then `/ca/pty/<id>/output?after=` |
-| `android-task-request`, `android-cancel-request`, `android-input` | `tcp_server.rs` | in-process in hubd (TCP → orchestrator); no UI event |
-| `remote-status` | App.tsx listens for it, but grep finds no emitter | the listener status comes from `GET /ca/listeners` |
+| Tauri event | New transport |
+| --- | --- |
+| `agent-event`, `agent-memory-recall`, `task-lifecycle`, `hub:agents-changed` | `/ca/events` ring buffer in control |
+| `pty-output:<id>`, `pty-exit:<id>` | in-process Qt signals in the dashboard |
+| `android-task-request`, `android-cancel-request`, `android-input` | in-process Python calls (TCP listener → orchestrator) |
+| `remote-status` (listened for, never emitted) | `GET /ca/listeners` |
 
-The only React `listen` calls are for `remote-status`, `hub:agents-changed` and `pty-*`. I found no TS listener for `agent-event` or `task-lifecycle`. That finding is grep-level and lane L0 confirms it.
+### React views → Qt screens
 
-## 4. React views → Qt screens
+All of these go in a new **Agents** nav group, each as an `rp::dashboard::Screen` registered with `add_screen`.
 
-The mapping is by view and tab, not by the ~130 components. Every screen is an `rp::dashboard::Screen` registered with `add_screen`, in a new nav group, **Agents**.
+| React (view → tab) | Qt screen |
+| --- | --- |
+| Chat & Memory → Chat / Memory / Journal | `ca-chat`, `ca-memory`, `ca-journal` |
+| Work → Dashboard (overview, timeline, activity) | `ca-overview` |
+| Work → Dashboard → Orion topology, 3D | `ca-topology` (QOpenGLWidget or Quick; Q2) |
+| Work → Tasks / Board + Branches | `ca-tasks`, `ca-board` |
+| Operations → System, Usage, Tools, Wakes, Scorecard | `ca-ops` (five tabs) |
+| Orchestrate → Setup & Config + Remote, Schedule, Channels | `ca-orchestrate`, `ca-schedule`, `ca-channels` |
+| Orchestrate → Terminal Grid (+ llama.cpp form, browser pane) | `ca-terminals` |
+| TaskTab, ApprovalPanel, OsToolApprovalModal | dialogs in `ca-orchestrate` |
+| Settings window (11 tabs) | `ca-settings`, which becomes the agents' settings home after the merge |
 
-| React (view → tab) | Qt screen id | Notes |
-| --- | --- | --- |
-| Chat & Memory → Chat | `ca-chat` | MessagerPanel, MessageStream, Composer, attachments, avatars |
-| Chat & Memory → Memory | `ca-memory` | memory search, links, topics |
-| Chat & Memory → Journal | `ca-journal` | audit approve or quarantine; badge count |
-| Work → Dashboard (overview, timeline, activity) | `ca-overview` | lane charts in QPainter, following RP's telemetry and stats screens |
-| Work → Dashboard → Orion topology, 3D collaboration | `ca-topology` | QOpenGLWidget or Quick, both already RP dependencies. Last lane; it can stay in a QWebEngineView with the existing JS until then |
-| Work → Tasks | `ca-tasks` | workflow tasks. Distinct from RP's overseer `tasks` screen; the merge is in §5.1 |
-| Work → Board, Branches | `ca-board` | two tabs |
-| Operations → System, Usage, Tools, Wakes, Scorecard | `ca-ops` | five tabs; Usage covers spend, quota and health |
-| Orchestrate → Setup & Config (+ Remote panel) | `ca-orchestrate` | team, workspace root, models, listeners |
-| Orchestrate → Terminal Grid (+ llama.cpp form, browser pane) | `ca-terminals` | D4 |
-| Orchestrate → Schedule | `ca-schedule` | |
-| Orchestrate → Channels | `ca-channels` | |
-| TaskTab, ApprovalPanel, OsToolApprovalModal | dialogs in `ca-orchestrate` | |
-| Settings window (General, Workspace, Memory, Orchestration, Agents, Creative Tools, External MCP, Credentials, Sync, Diagnostics, Danger) | `ca-settings` | one screen with a tab per section; global or workspace scope toggle |
+**Screens that overlap with RP after the merge:**
+- **`ca-tasks` and RP `tasks`.** They stay apart: RP tasks are overseer review items, and CA tasks are agent workflows.
+- **`ca-overview`.** It becomes a section of RP Overview.
+- **The bus.** The two bus views merge (§6).
 
-## 5. Merge path
+## 6. Memory, bus and the D8 design
 
-### 5.1 Nav entries after the merge
+The design (v0 sketch) has four tiers:
 
-The **Agents** group joins RP's four groups. The eight CA screens that have no RP counterpart become RP nav entries as they are: chat, memory, journal, ops, orchestrate, terminals, schedule and channels. Three screens overlap with RP:
+- **T0, working:** the agent's own context.
+- **T1, episodic:** an append-only SQLite store with FTS5 and vectors, holding every log, transcript, bus message, commit and run.
+- **T2, semantic:** CA's memory module, extended with research-graph edges.
+- **T3, salience:** a small per-agent neural net.
 
-- **`ca-tasks` and RP `tasks`.** They stay two screens until one task model exists. RP tasks are overseer review items; CA tasks are multi-stage agent workflows.
-- **`ca-overview` and RP `overview`.** The CA tiles become a section of RP Overview.
-- **The CA bus and RP `bus`.** These merge, as described in §5.2.
+How the migration supplies each tier:
 
-`ca-board` and `ca-topology` join the Agents group. `ca-settings` becomes RP's settings home for agents: hub's `settings.toml` sections (harnesses, credentials, orchestration, sync) show there, and RP's per-screen settings stay where they are.
+- **T2.** The port of hub memory (memories, tiers, vectors, `memory_links`) is T2. `memory_links.relation` is free text, so the design's edge types (`cites`, `builds_on`, `contradicts` and the rest) need no schema change. The node kinds become a `kind` value on memories.
+- **T1 sources.** CA already captures transcripts from 10 harnesses, has `bus_entries`, and stores messages. RP has the JSONL bus (`ci/agent/bus_event.schema.json`) and git history. Lane M1 builds the T1 store and the ingesters, as design phase 1, but only if Cross wants it inside this migration.
+- **Bus.** RP's JSONL bus is the shared format:
+  - `bus_entries` maps onto it: `from`=`agent`, `type`=`topic`, `task`=`task_id`, and `refs` includes `issue_ref`.
+  - The JSONL file is the record; SQLite is a rebuildable index.
+- **Read path.** The design's prefetch and on-demand queries go through the Track W M14 MCP server (`memory_*`, `wiki_*`, `msg_*`), written in Python.
+- **Out of scope.** T3, consolidation, the approval queue and the benchmark are research work. They get a seam (the memory worker's interface), not a lane.
+- **Already landed.** The `agent/rogue-play-memory-cli` merge (`da1468c4`) lets RP agents write hub memory through `ca`. P13 keeps that working.
 
-### 5.2 Memory and bus convergence
+## 7. What a rewrite must still read
 
-- **Bus.** RP's JSONL bus (`ci/agent/bus_event.schema.json`: `id, ts, from, to, type, title, task, refs, status, options, reply_to, body`) is the shared event format. CA's `bus_entries` table (`agent, topic, body, created_at, issue_ref, task_id`) maps onto it: `from`=`agent`, `type`=`topic`, `task`=`task_id`, and `refs` includes `issue_ref`. hubd gets an importer and an exporter, so the JSONL log stays the file of record and hub stays the query index.
-- **One rule for both:** the file is the truth and SQLite is a rebuildable cache. This is the same rule as Track W (M10: "Markdown is the source of truth").
-- **Memory.** Hub memory (tiers, vectors, links) and the Track W wiki (M10 to M14) become the shared store. The M14 MCP server (`wiki_*`, `memory_*`, `msg_*`) is how RP agents reach it, because agents in both repos already work through MCP.
-- **Already landed.** The `agent/rogue-play-memory-cli` merge (`da1468c4`) added hub agent registration and a `ca` memory command, so RP agents can already write hub memory through the CLI.
-- **Open point.** This part is provisional until D8 names the RP memory design.
+Each invariant gets a golden fixture, recorded in lane P1 from the Rust code while it still runs, and a test in the lane that ports it.
 
-### 5.3 Data root
-
-`$ROGUE_PLAY_DATA` wins, because it is already shared across RP worktrees. hub's home moves to `$ROGUE_PLAY_DATA/ca/` (today it is `~/.coding-assistants`, or `CA_HOME` when that is set):
-
-- `paths::default_hub_home()` gains this lookup.
-- `CA_HOME` still overrides it.
-- A one-time copy (never a move) brings existing data across, and the old directory is left in place.
-
-**Settings:** `settings.toml` stays hub's, under the new root. The Qt shell's `native_settings.json` keeps only UI state.
-
-## 6. Android, port 5555 and A2A
-
-- **Port 5555.** The TCP server moves into hubd unchanged: the same JSON-lines protocol (`ClientRequest`/`ServerResponse`) and the same P6 pairing token. The Android app needs no protocol change.
-- **It stays off by default.** It starts only from `POST /ca/listeners/tcp` (OVERSEER).
-- **It binds `0.0.0.0` today.** That LAN listener is the one exception to RP's loopback rule, so it needs Cross's explicit yes (D5). If the answer is no, the fallback is loopback plus an SSH forward from the phone.
-- **Auth.** The pairing token and the 8877 bearer tokens stay separate systems. A phone never gets a control account.
-- **A2A on 8766.** It moves into hubd the same way, still default-off with loopback bind.
-- **The Android app itself** stays in CA, out of the merge.
-
-## 7. Licence
-
-These are facts, not a legal conclusion:
-
-- CA's `LICENSE` is AGPL-3.0, and `crates/hub` is declared `AGPL-3.0-only`.
-- RP is dual-licensed: AGPL-3.0, or a paid commercial licence that RP's `LICENSE` grants as the copyright holder.
-- CA history has six author names: three human-looking accounts, `Claude` and `Muse` (agents), and `dependabot`. Are all three human accounts Cross's? Everything below assumes yes.
-- `vendor/deepseek-harness` is a submodule of the owner's own repo.
-- `plugins/*` contain no licence files.
-
-What follows from those facts:
-
-- **CA → RP.** Code from CA can go into RP's AGPL track as it is.
-- **RP's commercial track** can only include it if the owner holds the copyright to all of the moved code. That holds if the agent commits are the owner's work product, and the dependabot changes are lockfile bumps.
-- **RP → CA.** Code from RP goes into CA under AGPL-only. That is fine, but the commercial option does not travel with it.
-- **"only" vs "or later".** Choose one wording for both repos before the merge.
-- **Third-party crates and npm packages.** Their licences need a `cargo deny` / licence report in lane L0. After L9, the npm list mostly drops out.
+| Invariant | Test |
+| --- | --- |
+| `hub.db` schema, 36 `CREATE TABLE`s plus indexes and the M9 version gate | The `sqlite_master` dump matches; Python opens a Rust-written DB and Rust opens a Python-written one |
+| Audit hash chain | Byte-identical chain on the same events; `ca audit verify` passes on both sides |
+| Sync snapshot and merge format | Rust snapshots import in Python and round-trip; three-way merge cases match |
+| Stored vectors | Same embedder: cosine ≥ 0.9999 against stored rows. Otherwise a reindex lane that re-embeds everything |
+| Keyring entries | Same service and account names; a stored Rust credential reads in Python |
+| `settings.toml` | Load and save keep every key; Rust-written files load in Python. Comments may be lost with `tomli_w` (Q3) |
+| Port 5555 JSON lines, A2A JSON-RPC | Recorded transcripts replay with identical responses; the Android unit tests are unchanged |
+| `ca` CLI | Golden stdout and exit codes per subcommand |
+| Command outputs | A golden JSON per command family on a fixture hub; route output must match |
 
 ## 8. Lanes
 
-Each lane is one branch and lands green before the next lane that depends on it.
+Each lane is one branch. The Python, C++ and Rust test suites all stay green throughout, because the Tauri app keeps working until R2.
 
-| Lane | Branch scope | Depends on | Tests |
-| --- | --- | --- | --- |
-| L0 | ADR 0004 (supersedes the RA1 choice in ADR 0003); licence report; confirm the 59 uncalled commands and the 3 unheard events via `just verify` | D1 to D3 | doc-link check; `cargo deny check licenses` (if installed, else say so) |
-| L1 | `crates/hubd` skeleton: UDS HTTP server, route table, `/health`, `/ca/events` ring buffer as a third `InProcessBus` subscriber | L0 | Rust unit tests for the route table, sequence-number order, a buffer overrun that answers 410, and a fake subscriber |
-| L2 | Move the orchestrator, harness, spend, quota and health out of `src-tauri` into a lib used by both hubd and the Tauri shim (no behaviour change; a pure move) | L1 | the existing `cargo test` suites pass unchanged; `just verify` |
-| L3 | Read-only routes: agents, memory list/search, messages list, activity, scorecard, providers, system, settings get | L2 | golden JSON per route (Tauri command output == route output, same fixture hub) |
-| L4 | Write routes plus roles: the remaining families, OVERSEER gating in hubd as defence in depth | L3 | per-route tests, including 403 for `ANY` on overseer routes and audit rows written |
-| L5 | RP control: `/ca/*` proxy, bearer and audit, UDS client, long-poll passthrough | L1 (in RP) | RP `control/test`: proxy with a fake UDS server; `route_golden.json` updated; held poll does not block `/health` |
-| L6 | RP dashboard `src/net` `CaClient` + event poller; `Agents` nav group; `ca-chat`, `ca-memory`, `ca-journal` | L3, L5 | Qt-free core tests for the poller cursor; offscreen GUI smoke per screen |
-| L7 | `ca-overview`, `ca-ops`, `ca-tasks`, `ca-board`, `ca-schedule`, `ca-channels` | L6 | same pattern; screenshots under `~/RoguePlay-Data/screenshots/ca-*` |
-| L8 | `ca-orchestrate`, `ca-settings`, PTY on the bus + `ca-terminals` per D4; latency probe (D2) | L6, D4 | PTY round-trip test against hubd; p95 echo measurement reported, not asserted |
-| L9 | TCP 5555 + A2A into hubd; Android smoke against hubd | L2 | existing `a2a_tests`, tcp auth tests; Android unit tests unchanged |
-| L10 | Data root move (`$ROGUE_PLAY_DATA/ca/`, copy not move) | D6 | hub path tests for `CA_HOME` precedence and the copy being idempotent |
-| L11 | Bus import/export between `bus_entries` and RP JSONL | L4, D8 | round trip with RP's `bus_event.schema.json` validation |
-| L12 | `ca-topology` native port | L7 | offscreen render smoke |
-| L13 | Retire Tauri + React (`src/`, `src-tauri` shim, npm deps) | all screens at parity, Cross's go | full `cargo test`, `just verify`, dashboard ctest |
+| Lane | Scope | Tests |
+| --- | --- | --- |
+| P0 | ADR 0004 (C++/Python boundary; supersedes ADR 0003); dependency and licence report (Q3); confirm the 59 uncalled commands | doc-link check; licence list from package metadata |
+| P1 | Golden fixture recorder (test-only Rust) for every §7 invariant | fixtures regenerate byte-identically twice |
+| P2 | `control/` skeleton per Q1: route table, accounts and audit, `/health`, `/ca/events` ring buffer | route table, cursor order, 410 on overrun, held poll doesn't block `/health` |
+| P3 | `dashboard/` shell per Q1: copied from RP at a pinned commit, drift check, Agents group, Server screen | Qt-free core ctest; offscreen smoke |
+| P4 | Python store core: open `hub.db`, schema gate, agents, workspaces, settings read | schema and settings fixtures |
+| P5 | Memory: memories, links, vectors, search; `memory/` worker; `/ca/memory` | vector and command fixtures; FTS and hybrid ranking cases |
+| P6 | Messaging, channels, wakes, journal, audit chain | audit chain bytes; messaging fixtures |
+| P7 | Workflow tasks, budgets, roles, oversight, schedule, trigger | fixtures; 403 on `ANY` for overseer routes |
+| P8 | Harness adapters: spawn, stop, relaunch, the 10 capture parsers, presence, Claude Channel | parsers against recorded transcripts; spawns against fake CLIs |
+| P9 | Spend, quota, health, system snapshot | recorded HTTP responses; no live provider calls |
+| P10 | Credentials and keyring, settings write, creative tools and external MCP config writers, MCP client | keyring and `settings.toml` fixtures |
+| P11 | Orchestrator and LLM clients (`run_agent_task`, markers, write bridge) | marker and write-bridge cases ported from the Rust tests |
+| P12 | Sync | snapshot and merge fixtures; scripted cloud transports |
+| P13 | `ca` CLI in Python | golden stdout per subcommand |
+| P14 | Port 5555 (`0.0.0.0` per D5) and A2A | wire transcripts; Android smoke |
+| S1 | `ca-chat`, `ca-memory`, `ca-journal` | offscreen smoke; screenshots under `~/RoguePlay-Data/screenshots/ca-*` |
+| S2 | `ca-overview`, `ca-ops`, `ca-tasks`, `ca-board`, `ca-schedule`, `ca-channels` | same |
+| S3 | `ca-orchestrate`, `ca-settings` | same |
+| S4 | `ca-terminals`: C++ PTY + the terminal widget (D4), browser pane | PTY round trip; resize; exit code |
+| S5 | `ca-topology` (Q2) | offscreen render smoke |
+| G1 | GraphQL spike (D3): SDL for three families, a Qt client sketch, subscriptions vs the long-poll | written report; no route changes |
+| M1 | T1 episodic store and ingesters (D8 phase 1), if Cross wants it here | ingest-replay determinism |
+| R1 | RP docs: the port 5555 exception to the loopback rule (D5) | path-lint, docs |
+| R2 | Delete Tauri, React and Rust (needs every fixture test green and Cross's go) | full Python, C++ and Android suites |
 
-`crates/cli` (`ca`) and `crates/tui` keep linking `hub` directly and need no change. They can switch to hubd later.
-
-`crates/claude` (the Claude Channel binary) stays as it is.
-
-`crates/mcp/*` overlaps with RP's own Blender, Krita, Inkscape, Godot and OpenToonz MCP servers. Which side keeps each server is decided after L13 and is outside this plan.
+**Order:**
+1. P0 and P1 first.
+2. P2 to P4 can then run side by side.
+3. P5 to P14 follow in the listed order, each after its store dependencies.
+4. Each S lane starts once its routes exist.
+5. G1 and M1 may run at any time.
 
 ## 9. What I checked and what I did not
 
 **Checked:**
-- The command count, from parsing `invoke.rs`.
-- Event emitters and listeners, by grep.
-- The panel tree, from the files and `App.tsx`.
-- `0.0.0.0` in `tcp_server.rs`.
-- RP's Qt modules: `WebEngineWidgets`, `OpenGLWidgets` and `Quick` are already linked.
-- That control has no streaming route.
-- ADR 0003, and the memory.md and platform.md roadmaps.
+- The command count, by parsing `invoke.rs`.
+- Events, by grep.
+- Line counts, with `wc -l` per module.
+- That only the terminal grid and the llama.cpp form use a PTY, by grep.
+- Installed packages: `python3` imports, RP's venv metadata, `apt-cache show`.
+- That FTS5 works in stdlib `sqlite3`.
+- That the MiniLM model is cached.
+- That `memory_links.relation` is free text.
 
 **Not checked:**
-- Whether a terminal widget package or `cargo deny` is installed.
-- Proxy latency.
-- Any build. Nothing was built or run.
+- Package licences, except `keyring`.
+- Whether `onnxruntime` reproduces the Rust vectors.
+- Anything built or run for the port.
