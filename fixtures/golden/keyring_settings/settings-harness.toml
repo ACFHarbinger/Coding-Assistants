@@ -1,0 +1,45 @@
+schema_version = 1
+
+[storage]
+backup_retention = 3
+
+[harness]
+
+[harness.claude]
+executable = "/opt/synthetic/bin/claude"
+workdir = "/work/alpha"
+capture_polling = false
+inject_permission = true
+default_model = "claude-synthetic-model"
+default_effort = "high"
+
+[harness.gemini]
+executable = "agy"
+capture_polling = true
+inject_permission = false
+default_model = "gemini-3.7-flash-medium"
+default_effort = "medium"
+
+[memory]
+embedding_provider = "local"
+
+[orchestration]
+confirm_new_enrollment = true
+confirm_broadcast = true
+auto_enrollment_allowed = true
+sandbox_strictness = "standard"
+export_enabled = true
+link_suggestion_mode = "off"
+memory_recall_enabled = true
+memory_recall_limit = 5
+allow_metered_quota_probes = true
+a2a_enabled = false
+quota_auto_refresh_enabled = false
+quota_auto_refresh_interval_secs = 300
+scorecard_visibility = "owner_only"
+
+[tui]
+prefix_chord = "ctrl+b"
+unicode_fallback = false
+bell_notification = true
+high_contrast = true

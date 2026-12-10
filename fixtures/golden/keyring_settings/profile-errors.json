@@ -1,0 +1,31 @@
+{
+  "baseUrlNotHttp": "invalid settings: base_url must be an http(s) URL",
+  "envVarValueNotName": "invalid settings: environment variable name must look like FOO_BAR, not a value",
+  "keychainTokenEquals": "invalid settings: keychain id contains secret-like content or newline; keep secrets in keychain or env vars",
+  "nameWithSpace": "invalid settings: profile name may contain only letters, digits, '.', '_' and '-'",
+  "profiles": [
+    {
+      "base_url": null,
+      "model": null,
+      "name": "login",
+      "provider": "gemini",
+      "secret_badge": "Existing provider login",
+      "secret_source": "provider_login"
+    },
+    {
+      "base_url": "https://api.example.invalid/v1",
+      "model": "claude-synthetic-model-2",
+      "name": "work-renamed",
+      "provider": "claude",
+      "secret_badge": "Stored in System Keychain",
+      "secret_source": "keychain"
+    }
+  ],
+  "removeUnknown": "invalid settings: unknown profile nope",
+  "renameToExisting": "profile login already exists",
+  "renameUnknown": "invalid settings: unknown profile nope",
+  "secretLookingName": "invalid settings: profile name contains secret-like content or newline; keep secrets in keychain or env vars",
+  "unknownProvider": "invalid settings: invalid argument: unknown harness: notaharness (expected grok, chat, claude, gemini, opencode, deepseek, vibe, muse, cursor, qwen, kimi, or hermes)",
+  "workspaceProfileUnknown": "invalid settings: unknown profile nope",
+  "workspaceProfileWrongProvider": "invalid settings: profile login is for provider gemini, not grok"
+}

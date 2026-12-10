@@ -1,0 +1,51 @@
+# Top-of-file comment kept by toml_edit.
+schema_version = 1
+future_top_level = "kept" # trailing comment
+
+# Storage comment.
+[storage]
+backup_retention = 4
+future_storage_key = "kept"
+
+[orchestration]
+# Orchestration comment.
+confirm_broadcast = true
+future_flag = true
+confirm_new_enrollment = true
+auto_enrollment_allowed = true
+sandbox_strictness = "standard"
+export_enabled = true
+link_suggestion_mode = "off"
+memory_recall_enabled = true
+memory_recall_limit = 5
+allow_metered_quota_probes = true
+a2a_enabled = false
+quota_auto_refresh_enabled = false
+quota_auto_refresh_interval_secs = 300
+scorecard_visibility = "owner_only"
+
+[future_table]
+answer = 42
+
+[harness.claude]
+executable = "claude"
+capture_polling = true
+inject_permission = true
+
+[[profile]]
+name = "work"
+provider = "claude"
+secret_source = "provider_login"
+
+[[workspace]]
+path = "/work/alpha"
+backup_retention = 2
+
+[memory]
+embedding_provider = "local"
+
+[tui]
+prefix_chord = "ctrl+b"
+unicode_fallback = false
+bell_notification = true
+high_contrast = true

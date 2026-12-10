@@ -1,0 +1,25 @@
+{
+  "afterSave": "settings-comments-after-save.toml",
+  "backupCount": 1,
+  "backupMatchesPreviousFile": true,
+  "backupNamePattern": "settings-backups/settings-<YYYYMMDDTHHMMSS><mmm>Z.toml",
+  "change": "set_backup_retention(4) then save()",
+  "input": "settings-comments-input.toml",
+  "survives": {
+    "harnessComment": false,
+    "inlineCommentOnRewrittenValue": false,
+    "orchestrationComment": true,
+    "profileComment": false,
+    "storageTableComment": true,
+    "topOfFileComment": true,
+    "trailingCommentOnUnknownKey": true,
+    "unknownHarnessKey": false,
+    "unknownOrchestrationKey": true,
+    "unknownProfileKey": false,
+    "unknownStorageKey": true,
+    "unknownTable": true,
+    "unknownTopLevelKey": true,
+    "unknownWorkspaceKey": false,
+    "workspaceComment": false
+  }
+}
