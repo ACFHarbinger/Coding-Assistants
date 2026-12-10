@@ -1,0 +1,618 @@
+{
+  "call": "reconcile(local, base, remote); conflicts are staged under local/sync/conflicts/<slug>/",
+  "cases": [
+    {
+      "base": {
+        "markdown/a.md": "same"
+      },
+      "conflicts": {},
+      "local": {
+        "markdown/a.md": "same"
+      },
+      "local_after": {
+        "markdown/a.md": "same"
+      },
+      "name": "unchanged_everywhere",
+      "note": "local == remote keeps local",
+      "remote": {
+        "markdown/a.md": "same"
+      },
+      "result": {
+        "conflicts": 0,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "notes/a.txt": "v1"
+      },
+      "conflicts": {},
+      "local": {
+        "notes/a.txt": "v1"
+      },
+      "local_after": {
+        "notes/a.txt": "v2"
+      },
+      "name": "remote_only_edit_applies",
+      "note": "local == base, remote changed: copy remote",
+      "remote": {
+        "notes/a.txt": "v2"
+      },
+      "result": {
+        "conflicts": 0,
+        "downloaded": 1,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "notes/a.txt": "v1"
+      },
+      "conflicts": {},
+      "local": {
+        "notes/a.txt": "v2-local"
+      },
+      "local_after": {
+        "notes/a.txt": "v2-local"
+      },
+      "name": "local_only_edit_kept",
+      "note": "remote == base, local changed: keep local",
+      "remote": {
+        "notes/a.txt": "v1"
+      },
+      "result": {
+        "conflicts": 0,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "attachments/x.txt": "base"
+      },
+      "conflicts": {
+        "attachments__x.txt": {
+          "base": "base",
+          "created_at.txt": "<rfc3339 now>",
+          "local": "edit-a",
+          "path.txt": "attachments/x.txt",
+          "reason.txt": "same-path-edit",
+          "remote": "edit-b"
+        }
+      },
+      "local": {
+        "attachments/x.txt": "edit-a"
+      },
+      "local_after": {
+        "attachments/x.txt": "edit-a"
+      },
+      "name": "same_path_edit_conflict",
+      "note": "both changed a non-journal, non-markdown path",
+      "remote": {
+        "attachments/x.txt": "edit-b"
+      },
+      "result": {
+        "conflicts": 1,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABx\n"
+      },
+      "conflicts": {},
+      "local": {
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABx\nA\n"
+      },
+      "local_after": {
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABx\nA\nB\n"
+      },
+      "name": "journal_append_merge",
+      "note": "both appended to the shared ancestor: local tail then remote tail",
+      "remote": {
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABx\nB\n"
+      },
+      "result": {
+        "conflicts": 0,
+        "downloaded": 1,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABx\n"
+      },
+      "conflicts": {},
+      "local": {
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABx\nsame\n"
+      },
+      "local_after": {
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABx\nsame\n"
+      },
+      "name": "journal_same_append_both_sides",
+      "note": "identical tails: local == remote, keep",
+      "remote": {
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABx\nsame\n"
+      },
+      "result": {
+        "conflicts": 0,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABold\n"
+      },
+      "conflicts": {
+        "journals__claude.md": {
+          "base": "# base\n<!--ENC-->gAAAAABold\n",
+          "created_at.txt": "<rfc3339 now>",
+          "local": "# base\n<!--ENC-->gAAAAABnew\nA\n",
+          "path.txt": "journals/claude.md",
+          "reason.txt": "journal-rewrite",
+          "remote": "# base\n<!--ENC-->gAAAAABold\nB\n"
+        }
+      },
+      "local": {
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABnew\nA\n"
+      },
+      "local_after": {
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABnew\nA\n"
+      },
+      "name": "journal_rewrite_conflict",
+      "note": "existing merge test: local rewrote the ENC block",
+      "remote": {
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABold\nB\n"
+      },
+      "result": {
+        "conflicts": 1,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "markdown/note.md": "base"
+      },
+      "conflicts": {
+        "markdown__note.md": {
+          "base": "base",
+          "created_at.txt": "<rfc3339 now>",
+          "local": "edit-a",
+          "path.txt": "markdown/note.md",
+          "reason.txt": "journal-rewrite",
+          "remote": "edit-b"
+        }
+      },
+      "local": {
+        "markdown/note.md": "edit-a"
+      },
+      "local_after": {
+        "markdown/note.md": "edit-a"
+      },
+      "name": "markdown_rewrite_is_journal_rewrite",
+      "note": "existing merge test: markdown is append-merged, so a rewrite is journal-rewrite",
+      "remote": {
+        "markdown/note.md": "edit-b"
+      },
+      "result": {
+        "conflicts": 1,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "markdown/log.md": "line 1\n"
+      },
+      "conflicts": {},
+      "local": {
+        "markdown/log.md": "line 1\nlocal 2\n"
+      },
+      "local_after": {
+        "markdown/log.md": "line 1\nlocal 2\nremote 2\n"
+      },
+      "name": "markdown_append_merge",
+      "note": "markdown exports append-merge like journals",
+      "remote": {
+        "markdown/log.md": "line 1\nremote 2\n"
+      },
+      "result": {
+        "conflicts": 0,
+        "downloaded": 1,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {},
+      "conflicts": {},
+      "local": {},
+      "local_after": {
+        "markdown/only-b.md": "from-b"
+      },
+      "name": "remote_new_file_applies",
+      "note": "absent in base and local: copy remote",
+      "remote": {
+        "markdown/only-b.md": "from-b"
+      },
+      "result": {
+        "conflicts": 0,
+        "downloaded": 1,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {},
+      "conflicts": {},
+      "local": {
+        "markdown/only-a.md": "from-a"
+      },
+      "local_after": {
+        "markdown/only-a.md": "from-a"
+      },
+      "name": "local_new_file_kept",
+      "note": "absent in base and remote: keep local",
+      "remote": {},
+      "result": {
+        "conflicts": 0,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {},
+      "conflicts": {},
+      "local": {
+        "notes/new.txt": "local"
+      },
+      "local_after": {
+        "notes/new.txt": "local"
+      },
+      "name": "both_new_different_keeps_local",
+      "note": "no base and both sides differ: silently keeps local, no conflict",
+      "remote": {
+        "notes/new.txt": "remote"
+      },
+      "result": {
+        "conflicts": 0,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "markdown/gone.md": "G"
+      },
+      "conflicts": {
+        "markdown__gone.md": {
+          "base": "G",
+          "created_at.txt": "<rfc3339 now>",
+          "local": "G",
+          "path.txt": "markdown/gone.md",
+          "reason.txt": "delete-confirm"
+        }
+      },
+      "local": {
+        "markdown/gone.md": "G"
+      },
+      "local_after": {
+        "markdown/gone.md": "G"
+      },
+      "name": "remote_deleted_unchanged_local",
+      "note": "base present, remote missing: delete-confirm even if local == base",
+      "remote": {},
+      "result": {
+        "conflicts": 1,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "markdown/gone.md": "G"
+      },
+      "conflicts": {
+        "markdown__gone.md": {
+          "base": "G",
+          "created_at.txt": "<rfc3339 now>",
+          "path.txt": "markdown/gone.md",
+          "reason.txt": "delete-confirm",
+          "remote": "G"
+        }
+      },
+      "local": {},
+      "local_after": {},
+      "name": "local_deleted_remote_present",
+      "note": "base present, local missing: delete-confirm, nothing written",
+      "remote": {
+        "markdown/gone.md": "G"
+      },
+      "result": {
+        "conflicts": 1,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "notes/e.txt": "v1"
+      },
+      "conflicts": {
+        "notes__e.txt": {
+          "base": "v1",
+          "created_at.txt": "<rfc3339 now>",
+          "local": "v2",
+          "path.txt": "notes/e.txt",
+          "reason.txt": "delete-confirm"
+        }
+      },
+      "local": {
+        "notes/e.txt": "v2"
+      },
+      "local_after": {
+        "notes/e.txt": "v2"
+      },
+      "name": "remote_deleted_local_edited",
+      "note": "delete vs edit: delete-confirm",
+      "remote": {},
+      "result": {
+        "conflicts": 1,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "notes/d.txt": "v1"
+      },
+      "conflicts": {},
+      "local": {},
+      "local_after": {},
+      "name": "both_deleted",
+      "note": "local == remote (both missing): keep",
+      "remote": {},
+      "result": {
+        "conflicts": 0,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "hub.db": "db0"
+      },
+      "conflicts": {
+        "hub.db": {
+          "base": "db0",
+          "created_at.txt": "<rfc3339 now>",
+          "local": "db-a",
+          "path.txt": "hub.db",
+          "reason.txt": "hub-db-divergence",
+          "remote": "db-b"
+        }
+      },
+      "local": {
+        "hub.db": "db-a"
+      },
+      "local_after": {
+        "hub.db": "db-a"
+      },
+      "name": "hub_db_divergence",
+      "note": "live hub.db is never replaced; divergence is staged",
+      "remote": {
+        "hub.db": "db-b"
+      },
+      "result": {
+        "conflicts": 1,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "hub.db": "db0"
+      },
+      "conflicts": {},
+      "local": {
+        "hub.db": "db-a"
+      },
+      "local_after": {
+        "hub.db": "db-a"
+      },
+      "name": "hub_db_remote_missing",
+      "note": "remote has no hub.db: keep",
+      "remote": {},
+      "result": {
+        "conflicts": 0,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {},
+      "conflicts": {
+        "hub.db": {
+          "created_at.txt": "<rfc3339 now>",
+          "path.txt": "hub.db",
+          "reason.txt": "hub-db-divergence",
+          "remote": "db-b"
+        }
+      },
+      "local": {},
+      "local_after": {},
+      "name": "hub_db_local_missing",
+      "note": "local has no hub.db but remote does: conflict, nothing written",
+      "remote": {
+        "hub.db": "db-b"
+      },
+      "result": {
+        "conflicts": 1,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {},
+      "conflicts": {},
+      "local": {
+        "keys/cloud-sync.key": "secret-key"
+      },
+      "local_after": {
+        "keys/cloud-sync.key": "secret-key"
+      },
+      "name": "local_only_categories_ignored",
+      "note": "keys/, sync/, settings.toml, cache/ and hub.db-wal never merge",
+      "remote": {
+        "cache/c.bin": "c",
+        "hub.db-wal": "wal",
+        "keys/cloud-sync.key": "other-key",
+        "keys/journals/claude.key": "jk",
+        "settings.toml": "x=1",
+        "sync/trust.json": "{}"
+      },
+      "result": {
+        "conflicts": 0,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    },
+    {
+      "base": {
+        "hub.db": "db0",
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABx\n",
+        "markdown/shared.md": "same"
+      },
+      "conflicts": {
+        "hub.db": {
+          "base": "db0",
+          "created_at.txt": "<rfc3339 now>",
+          "local": "db-a",
+          "path.txt": "hub.db",
+          "reason.txt": "hub-db-divergence",
+          "remote": "db-b"
+        }
+      },
+      "local": {
+        "hub.db": "db-a",
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABx\nA\n",
+        "keys/cloud-sync.key": "secret-key",
+        "markdown/only-a.md": "from-a",
+        "markdown/shared.md": "same"
+      },
+      "local_after": {
+        "hub.db": "db-a",
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABx\nA\nB\n",
+        "keys/cloud-sync.key": "secret-key",
+        "markdown/only-a.md": "from-a",
+        "markdown/only-b.md": "from-b",
+        "markdown/shared.md": "same"
+      },
+      "name": "existing_two_devices_ahead",
+      "note": "inputs of merge.rs two_devices_ahead_merge_independent_paths_and_journal_appends",
+      "remote": {
+        "hub.db": "db-b",
+        "journals/claude.md": "# base\n<!--ENC-->gAAAAABx\nB\n",
+        "markdown/only-b.md": "from-b",
+        "markdown/shared.md": "same"
+      },
+      "result": {
+        "conflicts": 1,
+        "downloaded": 2,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      }
+    }
+  ],
+  "conflict_reasons": [
+    "delete-confirm",
+    "hub-db-divergence",
+    "journal-rewrite",
+    "same-path-edit"
+  ]
+}

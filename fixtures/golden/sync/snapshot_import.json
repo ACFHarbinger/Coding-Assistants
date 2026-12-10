@@ -1,0 +1,61 @@
+{
+  "download_result": {
+    "conflicts": 1,
+    "downloaded": 4,
+    "pruned": 0,
+    "uploaded": 0,
+    "warnings": [
+      "live hub.db was not replaced"
+    ]
+  },
+  "home_after": {
+    "attachments/readme.txt": "synthetic attachment\n",
+    "journals/claude.md": "# claude\n<!--ENC-->gAAAAABsyntheticfernetblock==\nplain line\n",
+    "keys/cloud-sync.key": "<key>",
+    "markdown/export.md": "# export\n- item one\n",
+    "notes/today.txt": "shared durable note\n",
+    "sync/conflicts/hub.db/created_at.txt": "<ts:1>",
+    "sync/conflicts/hub.db/path.txt": "hub.db",
+    "sync/conflicts/hub.db/reason.txt": "hub-db-divergence",
+    "sync/conflicts/hub.db/remote": "<sqlite hub.db>",
+    "sync/last-verified.json": {
+      "compact": true,
+      "field_order": [
+        "schema_version",
+        "base"
+      ],
+      "json": {
+        "base": "<blob:manifest>",
+        "schema_version": "3"
+      }
+    },
+    "sync/staging/base/attachments/readme.txt": "synthetic attachment\n",
+    "sync/staging/base/journals/claude.md": "# claude\n<!--ENC-->gAAAAABsyntheticfernetblock==\nplain line\n",
+    "sync/staging/base/markdown/export.md": "# export\n- item one\n",
+    "sync/staging/base/notes/today.txt": "shared durable note\n",
+    "sync/staging/restore/attachments/readme.txt": "synthetic attachment\n",
+    "sync/staging/restore/hub.db": "<sqlite hub.db>",
+    "sync/staging/restore/journals/claude.md": "# claude\n<!--ENC-->gAAAAABsyntheticfernetblock==\nplain line\n",
+    "sync/staging/restore/markdown/export.md": "# export\n- item one\n",
+    "sync/staging/restore/notes/today.txt": "shared durable note\n",
+    "sync/trust.json": {
+      "compact": true,
+      "field_order": [
+        "schema",
+        "devices"
+      ],
+      "json": {
+        "devices": [
+          {
+            "folder": "d2325442fa2a2b27bdc87cb9d82e1e6e",
+            "id": "<uuid:1>",
+            "registered_at": "<ts:2>",
+            "revoked_at": null,
+            "status": "trusted"
+          }
+        ],
+        "schema": 1
+      }
+    }
+  }
+}
