@@ -167,7 +167,7 @@ PortProbeResult probe_control_port(const std::string& host, int port, int timeou
 
   std::string resp;
   char buf[1024];
-  while (resp.size() < 8192) {
+  while (resp.size() < 65536) {  // whole reply: the JSON body is parsed below
     pollfd pfd {};
     pfd.fd = fd;
     pfd.events = POLLIN;
