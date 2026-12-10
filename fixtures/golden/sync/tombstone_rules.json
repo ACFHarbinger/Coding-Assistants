@@ -1,0 +1,640 @@
+{
+  "confirm_delete": {
+    "audit_after_all": [
+      {
+        "content_hash": null,
+        "operation": "sync-tombstone",
+        "path": "markdown/gone.md",
+        "process_json": {
+          "content_hash": "333e0a1e27815d0ceee55c473fe3dc93d56c63e3bee2b3b4aee8eed6d70191a3",
+          "kind": "sync-tombstone",
+          "local_hash": "333e0a1e27815d0ceee55c473fe3dc93d56c63e3bee2b3b4aee8eed6d70191a3",
+          "policy": "confirm-only",
+          "remote_hash": null,
+          "slug": "markdown__gone.md"
+        },
+        "root_path": "sync",
+        "status": "pending"
+      },
+      {
+        "content_hash": null,
+        "operation": "sync-tombstone",
+        "path": "notes/f.txt",
+        "process_json": {
+          "content_hash": "f67ab10ad4e4c53121b6a5fe4da9c10ddee905b978d3788d2723d7bfacbe28a9",
+          "kind": "sync-tombstone",
+          "local_hash": "f67ab10ad4e4c53121b6a5fe4da9c10ddee905b978d3788d2723d7bfacbe28a9",
+          "policy": "confirm-only",
+          "remote_hash": null,
+          "slug": "notes__f.txt"
+        },
+        "root_path": "sync",
+        "status": "pending"
+      },
+      {
+        "content_hash": null,
+        "operation": "sync-tombstone",
+        "path": "notes/empty.txt",
+        "process_json": {
+          "content_hash": "",
+          "kind": "sync-tombstone",
+          "local_hash": null,
+          "policy": "confirm-only",
+          "remote_hash": null,
+          "slug": "notes__empty.txt"
+        },
+        "root_path": "sync",
+        "status": "pending"
+      }
+    ],
+    "fallback_remote_missing_local_present": {
+      "content_hash_is_sha256_of_conflict_local": true,
+      "note": "no path.txt: path is slug with __ -> /",
+      "path": "notes/f.txt"
+    },
+    "no_local_no_live": {
+      "content_hash": "",
+      "reason_is_trimmed": true
+    },
+    "reconcile_then_confirm": {
+      "audit": [
+        {
+          "content_hash": null,
+          "operation": "sync-tombstone",
+          "path": "markdown/gone.md",
+          "process_json": {
+            "content_hash": "333e0a1e27815d0ceee55c473fe3dc93d56c63e3bee2b3b4aee8eed6d70191a3",
+            "kind": "sync-tombstone",
+            "local_hash": "333e0a1e27815d0ceee55c473fe3dc93d56c63e3bee2b3b4aee8eed6d70191a3",
+            "policy": "confirm-only",
+            "remote_hash": null,
+            "slug": "markdown__gone.md"
+          },
+          "root_path": "sync",
+          "status": "pending"
+        }
+      ],
+      "conflict_dir_kept": true,
+      "content_hash_is_sha256_of_live": true,
+      "created_at_offset_is_utc_plus_00_00": true,
+      "expires_minus_created_seconds": 2592000,
+      "first_reconcile": {
+        "conflicts": 1,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      },
+      "list_tombstones_slugs": [
+        "markdown__gone.md"
+      ],
+      "live_exists_after": false,
+      "lock_released": true,
+      "second_reconcile_after_confirm": {
+        "conflicts": 0,
+        "downloaded": 0,
+        "pruned": 0,
+        "uploaded": 0,
+        "warnings": [
+          "live hub.db was not replaced"
+        ]
+      },
+      "tombstone": {
+        "content_hash": "333e0a1e27815d0ceee55c473fe3dc93d56c63e3bee2b3b4aee8eed6d70191a3",
+        "created_at": "<rfc3339 now>",
+        "expires_at": "<created_at + 30 days>",
+        "path": "markdown/gone.md",
+        "policy": "confirm-only",
+        "slug": "markdown__gone.md"
+      },
+      "tombstone_file": "sync/tombstones/markdown__gone.md.json",
+      "tombstone_json_field_order": [
+        "slug",
+        "path",
+        "created_at",
+        "expires_at",
+        "content_hash",
+        "policy"
+      ],
+      "tombstone_json_is_compact": true
+    },
+    "refusals": {
+      "hub_db": "confirm-only delete must not remove live hub.db",
+      "missing_conflict": "conflict not found",
+      "not_delete_confirm": "conflict is not a confirm-only delete",
+      "slug_dotdot": "invalid conflict slug",
+      "slug_empty": "invalid conflict slug",
+      "slug_with_slash": "invalid conflict slug"
+    }
+  },
+  "expiry": {
+    "candidates_at_now": [
+      {
+        "aged_at": "2025-01-01T11:00:00+00:00",
+        "kind": "conflict",
+        "slug": "c__decision"
+      },
+      {
+        "aged_at": "2026-01-01T00:00:00+00:00",
+        "kind": "conflict",
+        "slug": "c__exact"
+      },
+      {
+        "aged_at": "2025-06-01T00:00:00+00:00",
+        "kind": "conflict",
+        "slug": "c__trimmed"
+      },
+      {
+        "aged_at": "2026-01-31T00:00:00+00:00",
+        "kind": "tombstone",
+        "slug": "t__exact"
+      },
+      {
+        "aged_at": "2020-01-31T00:00:00+00:00",
+        "kind": "tombstone",
+        "slug": "t__inside"
+      },
+      {
+        "aged_at": "2025-01-01T00:00:00+00:00",
+        "kind": "conflict",
+        "slug": "t__minus1s"
+      },
+      {
+        "aged_at": "2026-01-30T23:59:59+00:00",
+        "kind": "tombstone",
+        "slug": "t__minus1s"
+      },
+      {
+        "aged_at": "2026-01-31T02:00:00+02:00",
+        "kind": "tombstone",
+        "slug": "t__offset"
+      }
+    ],
+    "candidates_at_now_minus_1s": [
+      {
+        "aged_at": "2025-01-01T11:00:00+00:00",
+        "kind": "conflict",
+        "slug": "c__decision"
+      },
+      {
+        "aged_at": "2025-06-01T00:00:00+00:00",
+        "kind": "conflict",
+        "slug": "c__trimmed"
+      },
+      {
+        "aged_at": "2020-01-31T00:00:00+00:00",
+        "kind": "tombstone",
+        "slug": "t__inside"
+      },
+      {
+        "aged_at": "2025-01-01T00:00:00+00:00",
+        "kind": "conflict",
+        "slug": "t__minus1s"
+      },
+      {
+        "aged_at": "2026-01-30T23:59:59+00:00",
+        "kind": "tombstone",
+        "slug": "t__minus1s"
+      }
+    ],
+    "candidates_at_now_plus_1s": [
+      {
+        "aged_at": "2025-01-01T11:00:00+00:00",
+        "kind": "conflict",
+        "slug": "c__decision"
+      },
+      {
+        "aged_at": "2026-01-01T00:00:00+00:00",
+        "kind": "conflict",
+        "slug": "c__exact"
+      },
+      {
+        "aged_at": "2026-01-01T00:00:01+00:00",
+        "kind": "conflict",
+        "slug": "c__plus1s"
+      },
+      {
+        "aged_at": "2025-06-01T00:00:00+00:00",
+        "kind": "conflict",
+        "slug": "c__trimmed"
+      },
+      {
+        "aged_at": "2026-01-31T00:00:00+00:00",
+        "kind": "tombstone",
+        "slug": "t__exact"
+      },
+      {
+        "aged_at": "2020-01-31T00:00:00+00:00",
+        "kind": "tombstone",
+        "slug": "t__inside"
+      },
+      {
+        "aged_at": "2025-01-01T00:00:00+00:00",
+        "kind": "conflict",
+        "slug": "t__minus1s"
+      },
+      {
+        "aged_at": "2026-01-30T23:59:59+00:00",
+        "kind": "tombstone",
+        "slug": "t__minus1s"
+      },
+      {
+        "aged_at": "2026-01-31T02:00:00+02:00",
+        "kind": "tombstone",
+        "slug": "t__offset"
+      },
+      {
+        "aged_at": "2026-01-31T00:00:01+00:00",
+        "kind": "tombstone",
+        "slug": "t__plus1s"
+      }
+    ],
+    "conflict_files": {
+      "c__decision/created_at.txt": "not-a-date",
+      "c__decision/decision.json": "{\"decided_at\":\"2025-01-01T12:00:00+01:00\"}",
+      "c__exact/created_at.txt": "2026-01-01T00:00:00+00:00",
+      "c__file": "not a dir",
+      "c__mtime/local": "x",
+      "c__plus1s/created_at.txt": "2026-01-01T00:00:01Z",
+      "c__trimmed/created_at.txt": "  2025-06-01T00:00:00Z\n",
+      "t__minus1s/created_at.txt": "2025-01-01T00:00:00Z"
+    },
+    "list_tombstones": [
+      {
+        "content_hash": "",
+        "created_at": "x",
+        "expires_at": "not-a-date",
+        "path": "t/baddate",
+        "policy": "confirm-only",
+        "slug": "t__baddate"
+      },
+      {
+        "content_hash": "aa",
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "expires_at": "2026-01-31T00:00:00+00:00",
+        "path": "t/exact",
+        "policy": "confirm-only",
+        "slug": "t__exact"
+      },
+      {
+        "content_hash": "aa",
+        "created_at": "2020-01-01T00:00:00+00:00",
+        "expires_at": "2020-01-31T00:00:00+00:00",
+        "path": "t/inside",
+        "policy": "confirm-only",
+        "slug": "t__inside"
+      },
+      {
+        "content_hash": "aa",
+        "created_at": "2025-12-31T23:59:59+00:00",
+        "expires_at": "2026-01-30T23:59:59+00:00",
+        "path": "t/minus1s",
+        "policy": "confirm-only",
+        "slug": "t__minus1s"
+      },
+      {
+        "content_hash": "aa",
+        "created_at": "2026-01-01T02:00:00+02:00",
+        "expires_at": "2026-01-31T02:00:00+02:00",
+        "path": "t/offset",
+        "policy": "confirm-only",
+        "slug": "t__offset"
+      },
+      {
+        "content_hash": "aa",
+        "created_at": "2026-01-01T00:00:01+00:00",
+        "expires_at": "2026-01-31T00:00:01+00:00",
+        "path": "t/plus1s",
+        "policy": "confirm-only",
+        "slug": "t__plus1s"
+      }
+    ],
+    "listing_deletes_nothing": true,
+    "now": "2026-01-31T00:00:00+00:00",
+    "retention_days": 30,
+    "rule": "tombstone expired when expires_at <= now; conflict expired when aged_at + 30 days <= now; aged_at = created_at.txt, else decision.json decided_at, else directory mtime",
+    "tombstone_files": {
+      "..json": "{\"slug\":\".\",\"path\":\".\",\"created_at\":\"2020-01-01T00:00:00+00:00\",\"expires_at\":\"2020-01-31T00:00:00+00:00\",\"content_hash\":\"aa\",\"policy\":\"confirm-only\"}",
+      "readme.txt": "ignored",
+      "t__baddate.json": "{\"slug\":\"t__baddate\",\"path\":\"t/baddate\",\"created_at\":\"x\",\"expires_at\":\"not-a-date\",\"content_hash\":\"\",\"policy\":\"confirm-only\"}",
+      "t__exact.json": "{\"slug\":\"t__exact\",\"path\":\"t/exact\",\"created_at\":\"2026-01-01T00:00:00+00:00\",\"expires_at\":\"2026-01-31T00:00:00+00:00\",\"content_hash\":\"aa\",\"policy\":\"confirm-only\"}",
+      "t__garbage.json": "{not json",
+      "t__minus1s.json": "{\"slug\":\"t__minus1s\",\"path\":\"t/minus1s\",\"created_at\":\"2025-12-31T23:59:59+00:00\",\"expires_at\":\"2026-01-30T23:59:59+00:00\",\"content_hash\":\"aa\",\"policy\":\"confirm-only\"}",
+      "t__offset.json": "{\"slug\":\"t__offset\",\"path\":\"t/offset\",\"created_at\":\"2026-01-01T02:00:00+02:00\",\"expires_at\":\"2026-01-31T02:00:00+02:00\",\"content_hash\":\"aa\",\"policy\":\"confirm-only\"}",
+      "t__plus1s.json": "{\"slug\":\"t__plus1s\",\"path\":\"t/plus1s\",\"created_at\":\"2026-01-01T00:00:01+00:00\",\"expires_at\":\"2026-01-31T00:00:01+00:00\",\"content_hash\":\"aa\",\"policy\":\"confirm-only\"}",
+      "t__renamed.json": "{\"slug\":\"t__inside\",\"path\":\"t/inside\",\"created_at\":\"2020-01-01T00:00:00+00:00\",\"expires_at\":\"2020-01-31T00:00:00+00:00\",\"content_hash\":\"aa\",\"policy\":\"confirm-only\"}"
+    }
+  },
+  "purge": {
+    "note": "purge_expired uses the real clock; stones are dated 2020 (expired) or 2200 (fresh)",
+    "steps": [
+      {
+        "call": "initial",
+        "state": {
+          "audit": [],
+          "files": [
+            "conflicts/markdown__old.md/created_at.txt",
+            "conflicts/notes__freshc.txt/created_at.txt",
+            "conflicts/notes__oldc.txt/created_at.txt",
+            "tombstones/markdown__fresh.md.json",
+            "tombstones/markdown__old.md.json",
+            "tombstones/markdown__old2.md.json",
+            "tombstones/markdown__old3.md.json"
+          ]
+        }
+      },
+      {
+        "call": "no slugs, confirm_all=false",
+        "confirm_all_expired": false,
+        "result": {
+          "err": "purge requires explicit slugs or confirm_all_expired"
+        },
+        "slugs": [],
+        "state": {
+          "audit": [],
+          "files": [
+            "conflicts/markdown__old.md/created_at.txt",
+            "conflicts/notes__freshc.txt/created_at.txt",
+            "conflicts/notes__oldc.txt/created_at.txt",
+            "tombstones/markdown__fresh.md.json",
+            "tombstones/markdown__old.md.json",
+            "tombstones/markdown__old2.md.json",
+            "tombstones/markdown__old3.md.json"
+          ]
+        }
+      },
+      {
+        "call": "non-expired slug",
+        "confirm_all_expired": false,
+        "result": {
+          "err": "refusing to purge non-expired or unknown slug markdown__fresh.md"
+        },
+        "slugs": [
+          "markdown__fresh.md"
+        ],
+        "state": {
+          "audit": [],
+          "files": [
+            "conflicts/markdown__old.md/created_at.txt",
+            "conflicts/notes__freshc.txt/created_at.txt",
+            "conflicts/notes__oldc.txt/created_at.txt",
+            "tombstones/markdown__fresh.md.json",
+            "tombstones/markdown__old.md.json",
+            "tombstones/markdown__old2.md.json",
+            "tombstones/markdown__old3.md.json"
+          ]
+        }
+      },
+      {
+        "call": "unknown slug",
+        "confirm_all_expired": false,
+        "result": {
+          "err": "refusing to purge non-expired or unknown slug markdown__nope.md"
+        },
+        "slugs": [
+          "markdown__nope.md"
+        ],
+        "state": {
+          "audit": [],
+          "files": [
+            "conflicts/markdown__old.md/created_at.txt",
+            "conflicts/notes__freshc.txt/created_at.txt",
+            "conflicts/notes__oldc.txt/created_at.txt",
+            "tombstones/markdown__fresh.md.json",
+            "tombstones/markdown__old.md.json",
+            "tombstones/markdown__old2.md.json",
+            "tombstones/markdown__old3.md.json"
+          ]
+        }
+      },
+      {
+        "call": "invalid slug",
+        "confirm_all_expired": false,
+        "result": {
+          "err": "invalid conflict slug"
+        },
+        "slugs": [
+          ".."
+        ],
+        "state": {
+          "audit": [],
+          "files": [
+            "conflicts/markdown__old.md/created_at.txt",
+            "conflicts/notes__freshc.txt/created_at.txt",
+            "conflicts/notes__oldc.txt/created_at.txt",
+            "tombstones/markdown__fresh.md.json",
+            "tombstones/markdown__old.md.json",
+            "tombstones/markdown__old2.md.json",
+            "tombstones/markdown__old3.md.json"
+          ]
+        }
+      },
+      {
+        "call": "expired slug with tombstone and conflict",
+        "confirm_all_expired": false,
+        "result": {
+          "ok": [
+            "conflict:markdown__old.md",
+            "tombstone:markdown__old.md"
+          ]
+        },
+        "slugs": [
+          "markdown__old.md"
+        ],
+        "state": {
+          "audit": [
+            {
+              "content_hash": null,
+              "operation": "sync-purge-expired",
+              "path": "tombstones",
+              "process_json": {
+                "kind": "sync-purge-expired",
+                "slugs": [
+                  "conflict:markdown__old.md",
+                  "tombstone:markdown__old.md"
+                ]
+              },
+              "root_path": "sync",
+              "status": "pending"
+            }
+          ],
+          "files": [
+            "conflicts/notes__freshc.txt/created_at.txt",
+            "conflicts/notes__oldc.txt/created_at.txt",
+            "tombstones/markdown__fresh.md.json",
+            "tombstones/markdown__old2.md.json",
+            "tombstones/markdown__old3.md.json"
+          ]
+        }
+      },
+      {
+        "call": "explicit slug plus confirm_all=true purges only the slug",
+        "confirm_all_expired": true,
+        "result": {
+          "ok": [
+            "tombstone:markdown__old2.md"
+          ]
+        },
+        "slugs": [
+          "markdown__old2.md"
+        ],
+        "state": {
+          "audit": [
+            {
+              "content_hash": null,
+              "operation": "sync-purge-expired",
+              "path": "tombstones",
+              "process_json": {
+                "kind": "sync-purge-expired",
+                "slugs": [
+                  "conflict:markdown__old.md",
+                  "tombstone:markdown__old.md"
+                ]
+              },
+              "root_path": "sync",
+              "status": "pending"
+            },
+            {
+              "content_hash": null,
+              "operation": "sync-purge-expired",
+              "path": "tombstones",
+              "process_json": {
+                "kind": "sync-purge-expired",
+                "slugs": [
+                  "tombstone:markdown__old2.md"
+                ]
+              },
+              "root_path": "sync",
+              "status": "pending"
+            }
+          ],
+          "files": [
+            "conflicts/notes__freshc.txt/created_at.txt",
+            "conflicts/notes__oldc.txt/created_at.txt",
+            "tombstones/markdown__fresh.md.json",
+            "tombstones/markdown__old3.md.json"
+          ]
+        }
+      },
+      {
+        "call": "confirm_all=true, no slugs",
+        "confirm_all_expired": true,
+        "result": {
+          "ok": [
+            "tombstone:markdown__old3.md",
+            "conflict:notes__oldc.txt"
+          ]
+        },
+        "slugs": [],
+        "state": {
+          "audit": [
+            {
+              "content_hash": null,
+              "operation": "sync-purge-expired",
+              "path": "tombstones",
+              "process_json": {
+                "kind": "sync-purge-expired",
+                "slugs": [
+                  "conflict:markdown__old.md",
+                  "tombstone:markdown__old.md"
+                ]
+              },
+              "root_path": "sync",
+              "status": "pending"
+            },
+            {
+              "content_hash": null,
+              "operation": "sync-purge-expired",
+              "path": "tombstones",
+              "process_json": {
+                "kind": "sync-purge-expired",
+                "slugs": [
+                  "tombstone:markdown__old2.md"
+                ]
+              },
+              "root_path": "sync",
+              "status": "pending"
+            },
+            {
+              "content_hash": null,
+              "operation": "sync-purge-expired",
+              "path": "tombstones",
+              "process_json": {
+                "kind": "sync-purge-expired",
+                "slugs": [
+                  "tombstone:markdown__old3.md",
+                  "conflict:notes__oldc.txt"
+                ]
+              },
+              "root_path": "sync",
+              "status": "pending"
+            }
+          ],
+          "files": [
+            "conflicts/notes__freshc.txt/created_at.txt",
+            "tombstones/markdown__fresh.md.json"
+          ]
+        }
+      },
+      {
+        "call": "confirm_all=true again: nothing expired",
+        "confirm_all_expired": true,
+        "result": {
+          "ok": []
+        },
+        "slugs": [],
+        "state": {
+          "audit": [
+            {
+              "content_hash": null,
+              "operation": "sync-purge-expired",
+              "path": "tombstones",
+              "process_json": {
+                "kind": "sync-purge-expired",
+                "slugs": [
+                  "conflict:markdown__old.md",
+                  "tombstone:markdown__old.md"
+                ]
+              },
+              "root_path": "sync",
+              "status": "pending"
+            },
+            {
+              "content_hash": null,
+              "operation": "sync-purge-expired",
+              "path": "tombstones",
+              "process_json": {
+                "kind": "sync-purge-expired",
+                "slugs": [
+                  "tombstone:markdown__old2.md"
+                ]
+              },
+              "root_path": "sync",
+              "status": "pending"
+            },
+            {
+              "content_hash": null,
+              "operation": "sync-purge-expired",
+              "path": "tombstones",
+              "process_json": {
+                "kind": "sync-purge-expired",
+                "slugs": [
+                  "tombstone:markdown__old3.md",
+                  "conflict:notes__oldc.txt"
+                ]
+              },
+              "root_path": "sync",
+              "status": "pending"
+            }
+          ],
+          "files": [
+            "conflicts/notes__freshc.txt/created_at.txt",
+            "tombstones/markdown__fresh.md.json"
+          ]
+        }
+      }
+    ]
+  }
+}
