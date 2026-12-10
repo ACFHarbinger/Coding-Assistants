@@ -127,6 +127,41 @@
       "slug_dotdot": "invalid conflict slug",
       "slug_empty": "invalid conflict slug",
       "slug_with_slash": "invalid conflict slug"
+    },
+    "remote_readd_after_tombstone": {
+      "tombstone_still_listed": true,
+      "with_base": {
+        "conflict": {
+          "base": "G",
+          "created_at.txt": "<rfc3339 now>",
+          "local": "G",
+          "path.txt": "markdown/gone.md",
+          "reason.txt": "delete-confirm",
+          "remote": "G2"
+        },
+        "live_gone_md": null,
+        "result": {
+          "conflicts": 1,
+          "downloaded": 0,
+          "pruned": 0,
+          "uploaded": 0,
+          "warnings": [
+            "live hub.db was not replaced"
+          ]
+        }
+      },
+      "without_base": {
+        "live_gone_md": "G2",
+        "result": {
+          "conflicts": 0,
+          "downloaded": 1,
+          "pruned": 0,
+          "uploaded": 0,
+          "warnings": [
+            "live hub.db was not replaced"
+          ]
+        }
+      }
     }
   },
   "expiry": {

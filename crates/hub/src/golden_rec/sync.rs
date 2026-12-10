@@ -341,6 +341,12 @@ fn validate_bundle() -> Result<(), String> {
             None if !plain.starts_with(b"SQLite format 3\0") => {
                 return Err("hub.db is not SQLite".into())
             }
+            None if [b"/home/".as_slice(), b"/Users/", b"/tmp/"]
+                .iter()
+                .any(|needle| plain.windows(needle.len()).any(|w| w == *needle)) =>
+            {
+                return Err("hub.db fixture holds a machine path".into())
+            }
             _ => {}
         }
         paths.insert(entry.relative_path.clone());
@@ -1004,6 +1010,31 @@ fn confirm_cases() -> Value {
             "second_reconcile_after_confirm": serde_json::to_value(&second).unwrap(),
             "list_tombstones_slugs": list_tombstones(&home).unwrap().into_iter().map(|t| t.slug).collect::<Vec<_>>(),
             "audit": audit_rows(&store),
+        }),
+    );
+
+    // a2. reconcile never reads tombstones: a remote re-add after confirm is either a
+    // fresh delete-confirm (base still has the path) or applied (base without it).
+    write(&remote, "markdown/gone.md", b"G2");
+    let readd_with_base = reconcile(&home, &base, &remote).unwrap();
+    let (live_with_base, conflicts_with_base) = local_after(&home);
+    let empty_base = root.path().join("empty-base");
+    fs::create_dir_all(&empty_base).unwrap();
+    let readd_without_base = reconcile(&home, &empty_base, &remote).unwrap();
+    let (live_without_base, _) = local_after(&home);
+    out.insert(
+        "remote_readd_after_tombstone".into(),
+        json!({
+            "with_base": {
+                "result": serde_json::to_value(&readd_with_base).unwrap(),
+                "live_gone_md": live_with_base.get("markdown/gone.md"),
+                "conflict": conflicts_with_base.get("markdown__gone.md"),
+            },
+            "without_base": {
+                "result": serde_json::to_value(&readd_without_base).unwrap(),
+                "live_gone_md": live_without_base.get("markdown/gone.md"),
+            },
+            "tombstone_still_listed": list_tombstones(&home).unwrap().iter().any(|t| t.slug == "markdown__gone.md"),
         }),
     );
 

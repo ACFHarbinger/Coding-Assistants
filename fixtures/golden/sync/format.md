@@ -46,7 +46,9 @@ offset  len  field
 
 ## Replica and manifest
 
-- `upload_home` seals every uploadable file (sorted by relative path), then a
+- `upload_home` seals every uploadable file (in Rust `PathBuf` order, which
+  compares component by component, so `notes/x` sorts before `notes.old/x`;
+  manifest `entries` keep that order), then a
   manifest object, all under `replica/`, then deletes every other object in
   `replica/` (prune). Excluded: `keys/`, `sync/`, `settings.toml`,
   `secrets.vault` (local-only), `cache/`, `caches/`, `tmp/`, `wake/` (exclude),
