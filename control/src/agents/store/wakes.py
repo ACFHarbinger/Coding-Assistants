@@ -292,7 +292,9 @@ def _apply_wake_resolution_to_task(hub: Hub, message_id: str | None, status: str
         return
     try:
         tasks = importlib.import_module("src.agents.store.tasks")
-    except ModuleNotFoundError:
+    except ModuleNotFoundError as err:
+        if err.name != "src.agents.store.tasks":
+            raise  # the tasks module exists but is broken: say so
         return
     apply = getattr(tasks, "apply_wake_resolution_to_task", None)
     if apply is not None:

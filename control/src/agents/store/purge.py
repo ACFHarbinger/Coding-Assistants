@@ -13,7 +13,6 @@ Rust runs the purges in a deferred transaction; here they take ``BEGIN IMMEDIATE
 from __future__ import annotations
 
 import os
-from datetime import UTC, datetime, timedelta
 
 from src.agents.store.audit import SETTINGS_AUDIT_ROOT, insert_audit_event
 from src.agents.store.clock import now_ns, rfc3339
@@ -33,22 +32,6 @@ def purge_stale_memories(hub: Hub) -> int:
     return hub.conn.execute("DELETE FROM memories WHERE stale = 1").rowcount
 
 
-def _utc_text(ns: int) -> str:
-    """``to_rfc3339`` for any year from 1 on, with the year zero-padded as chrono pads it."""
-    seconds, nanos = divmod(ns, 1_000_000_000)
-    dt = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(seconds=seconds)
-    base = f"{dt.year:04d}-{dt.month:02d}-{dt.day:02d}T{dt.hour:02d}:{dt.minute:02d}:{dt.second:02d}"
-    if nanos == 0:
-        frac = ""
-    elif nanos % 1_000_000 == 0:
-        frac = f".{nanos // 1_000_000:03d}"
-    elif nanos % 1_000 == 0:
-        frac = f".{nanos // 1_000:06d}"
-    else:
-        frac = f".{nanos:09d}"
-    return f"{base}{frac}+00:00"
-
-
 def mark_short_term_stale_older_than(hub: Hub, max_age_hours: int) -> int:
     """Mark short-term memories created before now minus ``max_age_hours`` as stale."""
     if max_age_hours < 0:
@@ -58,7 +41,7 @@ def mark_short_term_stale_older_than(hub: Hub, max_age_hours: int) -> int:
     cutoff_ns = now_ns() - max_age_hours * 3_600_000_000_000
     # Before year 1 the cutoff is older than any stored time; chrono writes a signed year,
     # which compares below every digit just as this does.
-    cutoff = _utc_text(cutoff_ns) if cutoff_ns >= _YEAR_ONE_NS else "-0001-01-01T00:00:00+00:00"
+    cutoff = rfc3339(cutoff_ns) if cutoff_ns >= _YEAR_ONE_NS else "-0001-01-01T00:00:00+00:00"
     return hub.conn.execute(
         "UPDATE memories SET stale = 1, updated_at = ?"
         " WHERE tier = 'short_term' AND stale = 0 AND created_at < ?",
@@ -70,7 +53,7 @@ def workspace_purge_paths(workspace: str) -> list[str]:
     """The path as given, plus its canonical form when that differs (symlinked checkouts)."""
     try:
         resolved = os.path.realpath(workspace, strict=True)
-    except OSError:
+    except (OSError, ValueError):  # ValueError: an embedded NUL, which canonicalize refuses too
         return [workspace]
     return [workspace, resolved] if resolved != workspace else [workspace]
 

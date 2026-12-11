@@ -62,6 +62,9 @@ def hub_save_attachment_to_path(request: Request) -> None:
             handle.write(found[1])
     except OSError as exc:
         raise JobError(f"Failed to write attachment to {target}: {io_error(exc).message}") from exc
+    except ValueError as exc:  # an embedded NUL; Rust's io::Error text for it
+        raise JobError(f"Failed to write attachment to {target}: "
+                       "file name contained an unexpected NUL byte") from exc
     return None
 
 

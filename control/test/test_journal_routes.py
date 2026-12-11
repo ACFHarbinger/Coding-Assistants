@@ -89,6 +89,10 @@ class BodyLimitTest(ServerCase):
                                    {"target_path": str(self.home / "no" / "dir" / "x")})
         self.assertEqual(status, 400)
         self.assertRegex(out["error"], r"^Failed to write attachment to .*: No such file or directory \(os error 2\)$")
+        status, _, out = self.call("POST", f"/ca/attachments/{record['id']}/save-to-path",
+                                   {"target_path": "/tmp/a\u0000b"})
+        self.assertEqual((status, out["error"]), (400, "Failed to write attachment to /tmp/a\0b: "
+                                                       "file name contained an unexpected NUL byte"))
 
 
 class ArgumentTest(ServerCase):
@@ -138,10 +142,14 @@ class ArgumentTest(ServerCase):
         self.assertEqual(self.call("POST", f"/ca/audit/{events[0]['id']}/quarantine")[0], 200)
         self.assertEqual(self.call("GET", "/ca/audit?pending_only=true")[2], [])
         self.assertEqual(self.call("GET", "/ca/settings/audit-events")[2], [])
+        self.assertEqual(self.call("POST", "/ca/settings/danger/purge-memories", {"workspace": "/w\u0000s"})[:3:2],
+                         (200, 0))
         status, _, out = self.call("POST", "/ca/settings/danger/purge-workspace", {"workspace": " /ws "})
         self.assertEqual((status, out), (200, {"messages": 0, "memories": 0}))
         settings_rows = self.call("GET", "/ca/settings/audit-events")[2]
-        self.assertEqual(json.loads(settings_rows[0]["process_json"]), {"field": "workspace-data", "scope": "/ws"})
+        processes = [json.loads(row["process_json"]) for row in settings_rows]
+        self.assertIn({"field": "workspace-data", "scope": "/ws"}, processes)
+        self.assertIn({"field": "memory", "scope": "/w\u0000s"}, processes)
 
     def test_export_refused_when_disabled(self) -> None:
         (self.home / "settings.toml").write_text(

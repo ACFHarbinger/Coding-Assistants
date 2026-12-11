@@ -119,6 +119,15 @@ class WakeTest(g.TempCaHome, unittest.TestCase):
                 wakes.set_wake_status(hub, wake["id"], wakes.CANCELLED)
         self.assertEqual(calls, [("m1", "cancelled")])  # m2 has no task
 
+    def test_a_broken_tasks_module_is_not_hidden(self) -> None:
+        broken = ModuleNotFoundError("No module named 'missing_dependency'", name="missing_dependency")
+        with open_hub() as hub, mock.patch.object(wakes.importlib, "import_module", side_effect=broken):
+            hub.conn.execute("INSERT INTO messages(id, from_agent, to_agent, kind, status, body, created_at, task_id)"
+                             " VALUES ('m1', 'human', 'grok', 'handoff', 'pending', 'b', ?, 't1')", (now_rfc3339(),))
+            wake = wakes.request_wake(hub, "grok", None, "m1", True)
+            with self.assertRaises(ModuleNotFoundError):
+                wakes.set_wake_status(hub, wake["id"], wakes.CANCELLED)
+
 
 class JournalTest(g.TempCaHome, unittest.TestCase):
     def test_nested_ids_and_traversal(self) -> None:
