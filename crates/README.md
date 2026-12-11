@@ -4,17 +4,9 @@
 | --- | --- | --- |
 | [`tui`](tui/) | `ca-tui` | Ratatui terminal client, an HTTP client of CA control (plan Q4, lane T1) |
 
-The other crates (`hub`, `cli`, `claude`, and the MCP servers that have a
-Python port) and the Tauri app were replaced by the Python control
-(`control/`), the Python `ca` CLI, the Python MCP servers (`mcp/`) and the Qt
-dashboard (`dashboard/`), and deleted in lane R2. They are at commit
-`fd1d01ee`.
-
-[`mcp/`](mcp/) holds the Rust MCP servers that have no Python port yet
-(`blender`, `krita`, `godot`, `opentoonz`, with `core` and `bundle`). They are
-kept as source for a later decision, are outside the Cargo workspace and do
-not build here: `core` links the deleted `hub` crate and `bundle` the deleted
-ported servers.
+The other crates (`hub`, `cli`, `claude` and the MCP servers) and the Tauri app were replaced by the
+Python control (`control/`), the Python `ca` CLI, the Python MCP servers (`mcp/`) and the Qt dashboard
+(`dashboard/`), and deleted in lanes R2 and X2. They are at commit `fd1d01ee`.
 
 ## Build, run and test
 

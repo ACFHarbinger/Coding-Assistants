@@ -8,9 +8,8 @@ registry but is not written anywhere. Codex gets a copy-paste snippet instead, b
 config is user-global. The ``--allow-*`` flag of a bridge is reported, never set.
 
 The binary is looked up on ``PATH`` first, as Rust does. The Rust bundle was deleted in lane
-R2, so a tool with a Python port in ``mcp/`` falls back to the checkout's launcher
-``mcp/bin/coding-assistants-mcp``, which takes the same arguments. The tools with no Python
-port (``crates/mcp`` holds their source) resolve only from ``PATH``.
+R2 and its last four servers in lane X2, so every tool falls back to the checkout's launcher
+``mcp/bin/coding-assistants-mcp``, which takes the same arguments.
 """
 
 from __future__ import annotations
@@ -28,7 +27,8 @@ from src.shared.errors import JobError
 SUFFIX = "creative"
 BINARY = "coding-assistants-mcp"
 LAUNCHER = Path(__file__).resolve().parents[4] / "mcp" / "bin" / BINARY
-PYTHON_PORTS = frozenset({"ableton", "aseprite", "clipstudio", "unity", "unreal"})
+PYTHON_PORTS = frozenset({"ableton", "aseprite", "blender", "clipstudio", "godot", "krita", "opentoonz", "unity",
+                          "unreal"})
 
 
 class CreativeTool(NamedTuple):

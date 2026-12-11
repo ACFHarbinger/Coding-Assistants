@@ -4,9 +4,8 @@
 Takes the Rust bundle's command line, `coding-assistants-mcp <tool> [args...]`, so the
 entries Settings > Creative Tools writes keep their shape. A ported tool runs
 `uv run --project mcp/<tool> python mcp/<tool>/src/server.py [args...]` in the caller's
-working directory, as the Rust binary did, so relative paths keep their meaning. The Rust
-servers with no Python port (blender, godot, krita, opentoonz) are held in crates/mcp and
-are not built here; asking for one exits 1. Standard library only.
+working directory, as the Rust binary did, so relative paths keep their meaning. Every server has a Python port; the godot port lives in mcp/godot_editor because Rogue Play
+has its own, different mcp/godot. Standard library only.
 """
 
 from __future__ import annotations
@@ -22,13 +21,17 @@ Usage: coding-assistants-mcp <tool> [args...]
 Available tools:
   ableton     - Ableton Live LOM Remote Script bridge
   aseprite    - Aseprite batch-mode Lua bridge
+  blender     - Blender add-on TCP socket bridge
   clipstudio  - CLIP STUDIO PAINT 5.1.2 profile bridge
+  godot       - Godot editor plugin TCP socket bridge
+  krita       - Krita plugin TCP socket bridge
+  opentoonz   - OpenToonz scene parser and render bridge
   unity       - Unity editor TCP socket bridge
   unreal      - Unreal Engine 5 editor TCP socket bridge
 """
 
-PORTED = ("ableton", "aseprite", "clipstudio", "unity", "unreal")
-NOT_PORTED = ("blender", "godot", "krita", "opentoonz")
+PORTED = ("ableton", "aseprite", "blender", "clipstudio", "godot", "krita", "opentoonz", "unity", "unreal")
+DIRS = {"godot": "godot_editor"}  # Rogue Play has a different mcp/godot
 MCP_DIR = Path(__file__).resolve().parents[1]
 
 
@@ -37,10 +40,6 @@ def main(argv: list[str]) -> int:
         sys.stderr.write(USAGE)
         return 1 if not argv else 0
     tool, rest = argv[0], argv[1:]
-    if tool in NOT_PORTED:
-        sys.stderr.write(f"MCP tool {tool} has no Python port; its Rust source is held in crates/mcp "
-                         "(build coding-assistants-mcp from commit fd1d01ee)\n")
-        return 1
     if tool not in PORTED:
         sys.stderr.write(f"unknown MCP tool: {tool}\n\n{USAGE}")
         return 1
@@ -48,7 +47,7 @@ def main(argv: list[str]) -> int:
     if uv is None:
         sys.stderr.write("coding-assistants-mcp: uv not found on PATH\n")
         return 1
-    project = MCP_DIR / tool
+    project = MCP_DIR / DIRS.get(tool, tool)
     os.execv(uv, [uv, "run", "--project", str(project), "python", str(project / "src" / "server.py"), *rest])
     return 1  # not reached
 

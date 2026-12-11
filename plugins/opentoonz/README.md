@@ -1,8 +1,8 @@
 # OpenToonz — viability spike (Tier 4)
 
-> The Rust MCP half, `crates/mcp/opentoonz`, has no Python port yet. Lane R2 kept its
-> source but it no longer builds in this tree (see `crates/mcp/README.md`); a
-> `coding-assistants-mcp` binary built from `fd1d01ee` or earlier, on `PATH`, still works.
+> Since lane X2 the MCP half is the Python server [`mcp/opentoonz`](../../mcp/opentoonz/),
+> started as `mcp/bin/coding-assistants-mcp opentoonz [flags]` (the Rust binary's command
+> line). The Rust `crates/mcp/opentoonz` was deleted in X2 (last at `fd1d01ee`).
 
 **Finding: OpenToonz does not fit the "one MCP server per running app"
 model.** There is no plugin to install here — hence no `plugins/opentoonz/`
@@ -20,7 +20,7 @@ code, only this note.
 Every other bridge in this program works by a native plugin opening a
 localhost socket. OpenToonz gives us nothing to attach that plugin to.
 
-## What we ship instead — `crates/mcp/opentoonz`
+## What we ship instead — `mcp/opentoonz`
 
 A deliberately tiny MCP server that does **not** talk to a running
 instance:
@@ -37,5 +37,5 @@ coding-assistants-mcp opentoonz [--opentoonz <path>] [--allow-render]
 ## Revisit if…
 
 A future OpenToonz or Tahoma2D adds a scripting console or a remote-control
-API. Then replace `crates/mcp/opentoonz` with a socket bridge shaped like
-`crates/mcp/blender` and add a real `plugins/opentoonz/`.
+API. Then replace `mcp/opentoonz` with a socket bridge shaped like
+`mcp/blender` and add a real `plugins/opentoonz/`.

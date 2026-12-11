@@ -16,7 +16,7 @@ from unittest import mock
 
 from src.agents import mcp_client, secret
 from src.agents.mcp_client import invoke
-from src.agents.mcp_config import McpServerEntry, registry
+from src.agents.mcp_config import McpServerEntry, creative, registry
 from src.agents.routes import mcp as family
 from src.agents.store import open_hub
 from src.agents.store.audit import list_audit_events
@@ -220,7 +220,8 @@ class InvokeTest(McpEnv):
     def test_servers_list_external_then_found_creative(self) -> None:
         self.enable("creative", "coding-assistants-mcp-krita")
         self.enable("external", "steam")
-        rows = invoke.servers(self.ws)
+        with mock.patch.object(creative, "LAUNCHER", self.root / "gone" / "coding-assistants-mcp"):
+            rows = invoke.servers(self.ws)  # no bridge on PATH and no launcher: only the external server
         self.assertEqual([r["key"] for r in rows], ["steam"])
         bridge = self.placeholder("coding-assistants-mcp")
         rows = invoke.servers(self.ws)

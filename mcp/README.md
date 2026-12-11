@@ -10,7 +10,11 @@ its own uv environment.
 | --- | --- | --- | --- |
 | [ableton](ableton/) | `crates/mcp/ableton` | `plugins/ableton/` Remote Script, TCP 9770 | `run_lom` (`--allow-run-lom`) |
 | [aseprite](aseprite/) | `crates/mcp/aseprite` | `aseprite -b --script plugins/aseprite/dispatch.lua` | `apply_script` (`--allow-apply-script`) |
+| [blender](blender/) | `crates/mcp/blender` | `plugins/blender/` add-on, TCP 9765 | `run_python` (`--allow-run-python`) |
 | [clipstudio](clipstudio/) | `crates/mcp/clipstudio` | files under three configured roots only | none; input tools need a preflight token and then refuse |
+| [godot](godot_editor/) | `crates/mcp/godot` | `plugins/godot/` editor plugin, TCP 9767 | `run_script` (`--allow-run-script`) |
+| [krita](krita/) | `crates/mcp/krita` | `plugins/krita/` plugin, TCP 9766 | `run_python` (`--allow-run-python`) |
+| [opentoonz](opentoonz/) | `crates/mcp/opentoonz` | `.tnz` scene files; `--opentoonz <bin>` for renders | `render` (`--allow-render`) |
 | [unity](unity/) | `crates/mcp/unity` | `plugins/unity/` editor package, TCP 9769 | `execute_menu_item` (`--allow-menu-exec`) |
 | [unreal](unreal/) | `crates/mcp/unreal` | `plugins/unreal/` startup script, TCP 9768 | `run_python` (`--allow-run-python`) |
 
@@ -34,8 +38,8 @@ Settings > Creative Tools writes that launcher into workspace configs when no
 {"command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp", "args": ["aseprite", "--workspace", "/path/to/ws"]}
 ```
 
-`blender`, `godot`, `krita` and `opentoonz` have no Python port; their Rust
-source is held in `crates/mcp` and the launcher refuses them.
+The `godot` server lives in `mcp/godot_editor/`: Rogue Play has a different `mcp/godot`, so the
+launcher maps the tool name `godot` to that directory.
 
 ## Layout
 

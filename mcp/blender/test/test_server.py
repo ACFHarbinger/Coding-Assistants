@@ -157,8 +157,7 @@ def test_run_python_reaches_the_link_when_allowed() -> None:
     assert link.requests == [("run_python", {"code": "print(1)"})]
 
 
-# Rust test: memory_tools_remember_and_recall_only_blender_memories. The hub
-# store is lane M2's; here the seam answers as an unopenable store does.
+# Rust test: memory_tools_remember_and_recall_only_blender_memories, over a temp hub.
 def test_memory_tools_are_listed_and_scoped_to_blender() -> None:
     server = build(["--workspace", "/project"])
     names = [tool["name"] for tool in server.provider.tools()]
@@ -166,5 +165,4 @@ def test_memory_tools_are_listed_and_scoped_to_blender() -> None:
     assert server.provider.memory.tool == "blender"
     assert server.provider.memory.workspace == "/project"
     text, is_error = server.provider.call("remember", {"body": "Use collections for scene groups"})
-    assert is_error
-    assert text.startswith("could not remember: memory store unavailable")
+    assert not is_error and text.endswith("(workspace)")

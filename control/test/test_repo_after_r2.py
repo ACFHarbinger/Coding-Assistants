@@ -1,8 +1,7 @@
 """Checked-in files that must not point at what lane R2 deleted.
 
-R2 removed the Tauri app, the React UI, ``crates/hub``, ``crates/cli``, ``crates/claude`` and the
-Rust MCP servers that have a Python port. The Rust servers with no Python port are held as source
-in ``crates/mcp`` (outside the Cargo workspace). These checks read files only.
+R2 removed the Tauri app, the React UI, ``crates/hub``, ``crates/cli`` and ``crates/claude``;
+lane X2 ported the last Rust MCP servers and removed ``crates/mcp``. These checks read files only.
 """
 
 from __future__ import annotations
@@ -13,20 +12,15 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-PORTED = ("ableton", "aseprite", "clipstudio", "unity", "unreal")
-HELD = ("blender", "godot", "krita", "opentoonz", "core", "bundle")
+PORTED = ("ableton", "aseprite", "blender", "clipstudio", "godot", "krita", "opentoonz", "unity", "unreal")
 
 
 class CargoWorkspaceTest(unittest.TestCase):
-    def test_members_exist_and_held_crates_are_excluded(self) -> None:
+    def test_only_the_tui_crate_is_left(self) -> None:
         workspace = tomllib.loads((REPO / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]
         self.assertEqual(workspace["members"], ["crates/tui"])
-        self.assertEqual(workspace["exclude"], ["crates/mcp"])
-        for name in HELD:
-            self.assertTrue((REPO / "crates" / "mcp" / name / "Cargo.toml").is_file(), name)
-        for name in PORTED:
-            self.assertFalse((REPO / "crates" / "mcp" / name).exists(), name)
-        for gone in ("src-tauri", "src", "crates/hub", "crates/cli", "crates/claude", "package.json"):
+        self.assertNotIn("exclude", workspace)
+        for gone in ("src-tauri", "src", "crates/hub", "crates/cli", "crates/claude", "crates/mcp", "package.json"):
             self.assertFalse((REPO / gone).exists(), gone)
 
 

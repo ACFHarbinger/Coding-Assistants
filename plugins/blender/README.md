@@ -1,14 +1,14 @@
 # Coding-Assistants Blender bridge
 
-> The Rust MCP half, `crates/mcp/blender`, has no Python port yet. Lane R2 kept its
-> source but it no longer builds in this tree (see `crates/mcp/README.md`); a
-> `coding-assistants-mcp` binary built from `fd1d01ee` or earlier, on `PATH`, still works.
+> Since lane X2 the MCP half is the Python server [`mcp/blender`](../../mcp/blender/),
+> started as `mcp/bin/coding-assistants-mcp blender [flags]` (the Rust binary's command
+> line). The Rust `crates/mcp/blender` was deleted in X2 (last at `fd1d01ee`).
 
 Two halves:
 
 - **`coding_assistants_bridge.py`** — a Blender add-on. Opens a localhost
   line-JSON TCP server (default port **9765**).
-- **`crates/mcp/blender`** (`coding-assistants-mcp blender`) — the MCP
+- **`mcp/blender`** (`coding-assistants-mcp blender`) — the MCP
   server an agent's config points at. Connects to the add-on per tool call.
 
 ```
@@ -30,11 +30,11 @@ launch. Console shows `Blender bridge listening on 127.0.0.1:9765`.
 `coding-assistants-mcp blender [--port N] [--allow-run-python]`
 
 Settings → Creative Tools writes this into the workspace's client configs (see
-`crates/mcp/core/CONTRACT.md`). A Claude `.mcp.json` entry:
+`mcp/README.md`). A Claude `.mcp.json` entry:
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-blender": {
-    "command": "/path/to/coding-assistants-mcp",
+    "command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["blender", "--port", "9765"]
 } } }
 ```

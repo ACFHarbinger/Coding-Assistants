@@ -1,15 +1,15 @@
 # Coding-Assistants Godot bridge
 
-> The Rust MCP half, `crates/mcp/godot`, has no Python port yet. Lane R2 kept its
-> source but it no longer builds in this tree (see `crates/mcp/README.md`); a
-> `coding-assistants-mcp` binary built from `fd1d01ee` or earlier, on `PATH`, still works.
+> Since lane X2 the MCP half is the Python server [`mcp/godot_editor`](../../mcp/godot_editor/),
+> started as `mcp/bin/coding-assistants-mcp godot [flags]` (the Rust binary's command
+> line). The Rust `crates/mcp/godot` was deleted in X2 (last at `fd1d01ee`).
 
 Two halves (mirrors `plugins/blender/`, `plugins/krita/`):
 
 - **`addons/coding_assistants_bridge/`** — a Godot 4 editor plugin
   (`EditorPlugin`, GDScript). Opens a localhost line-JSON TCP server
   (port **9767**).
-- **`crates/mcp/godot`** (`coding-assistants-mcp godot`) — the MCP server
+- **`mcp/godot_editor`** (`coding-assistants-mcp godot`) — the MCP server
   an agent's config points at. Connects to the plugin per tool call.
 
 ```
@@ -39,7 +39,7 @@ Settings → Creative Tools writes this into the workspace's client configs. Cla
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-godot": {
-    "command": "/path/to/coding-assistants-mcp",
+    "command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["godot", "--port", "9767"]
 } } }
 ```

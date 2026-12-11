@@ -1,14 +1,14 @@
 # Coding-Assistants Krita bridge
 
-> The Rust MCP half, `crates/mcp/krita`, has no Python port yet. Lane R2 kept its
-> source but it no longer builds in this tree (see `crates/mcp/README.md`); a
-> `coding-assistants-mcp` binary built from `fd1d01ee` or earlier, on `PATH`, still works.
+> Since lane X2 the MCP half is the Python server [`mcp/krita`](../../mcp/krita/),
+> started as `mcp/bin/coding-assistants-mcp krita [flags]` (the Rust binary's command
+> line). The Rust `crates/mcp/krita` was deleted in X2 (last at `fd1d01ee`).
 
 Two halves (mirrors `plugins/blender/`):
 
 - **`coding_assistants_bridge.py`** + **`.desktop`** — a PyKrita plugin.
   Opens a localhost line-JSON TCP server (default port **9766**).
-- **`crates/mcp/krita`** (`coding-assistants-mcp krita`) — the MCP server
+- **`mcp/krita`** (`coding-assistants-mcp krita`) — the MCP server
   an agent's config points at. Connects to the plugin per tool call.
 
 ```
@@ -42,7 +42,7 @@ Settings → Creative Tools writes this into the workspace's client configs. A C
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-krita": {
-    "command": "/path/to/coding-assistants-mcp",
+    "command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["krita", "--port", "9766"]
 } } }
 ```

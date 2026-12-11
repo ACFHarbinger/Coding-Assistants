@@ -151,12 +151,13 @@ class CreativeCommandTest(McpEnv):
                           "appRunning", "enabled"])
 
     def test_set_enabled_writes_only_found_binaries_and_reapply_catches_up(self) -> None:
-        on = _post("/ca/mcp/creative/set-enabled",
-                   {"workspace": self.ws, "key": "coding-assistants-mcp-blender", "enabled": True})
-        blender = next(t for t in on["tools"] if t["key"] == "coding-assistants-mcp-blender")
-        self.assertEqual((blender["enabled"], blender["binaryFound"], on["writtenConfigs"]), (True, False, []))
-        self.assertFalse((self.workspace / ".mcp.json").exists())
-        self.assertEqual(_get("/ca/mcp/creative/codex-snippet", workspace=self.ws), "")
+        with mock.patch.object(creative, "LAUNCHER", self.root / "gone" / "coding-assistants-mcp"):
+            on = _post("/ca/mcp/creative/set-enabled",
+                       {"workspace": self.ws, "key": "coding-assistants-mcp-blender", "enabled": True})
+            blender = next(t for t in on["tools"] if t["key"] == "coding-assistants-mcp-blender")
+            self.assertEqual((blender["enabled"], blender["binaryFound"], on["writtenConfigs"]), (True, False, []))
+            self.assertFalse((self.workspace / ".mcp.json").exists())
+            self.assertEqual(_get("/ca/mcp/creative/codex-snippet", workspace=self.ws), "")
         binary = self.placeholder("coding-assistants-mcp")
         again = _post("/ca/mcp/creative/reapply", {"workspace": self.ws})
         self.assertEqual(len(again["writtenConfigs"]), 3)
