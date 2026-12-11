@@ -5,16 +5,8 @@ from __future__ import annotations
 import json
 import math
 import struct
-import unicodedata
 
-# char::is_alphanumeric: Unicode Alphabetic or Numeric. unicodedata has no Other_Alphabetic,
-# so combining marks that Rust counts as letters (Indic vowel signs) split words here.
-_ALPHANUMERIC = frozenset({"Lu", "Ll", "Lt", "Lm", "Lo", "Nl", "Nd", "No"})
-
-
-def is_alphanumeric(c: str) -> bool:
-    """``char::is_alphanumeric`` (see ``_ALPHANUMERIC`` for the one gap)."""
-    return unicodedata.category(c) in _ALPHANUMERIC
+from src.agents.memory.alphanumeric import is_alphanumeric
 
 
 def split_words(text: str) -> list[str]:
