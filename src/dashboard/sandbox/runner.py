@@ -11,9 +11,10 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 
 def find_dashboard_binary() -> Path:
@@ -51,6 +52,25 @@ def _validate_port(port: int | None) -> None:
         raise ValueError("Sandbox port must be in 1..65535.")
 
 
+def _wait_for_bind(
+    server: subprocess.Popen, log: BinaryIO, base_url: str, timeout_s: float = 12.0
+) -> None:
+    """Wait for this child to report a successful bind before sending any HTTP request."""
+    banner = f"art dashboard {base_url}/".encode()
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        status = server.poll()
+        # Read without moving the file position used by the child's stdout.
+        output = os.pread(log.fileno(), 65536, 0)
+        if status is not None:
+            detail = output.decode(errors="replace").strip()
+            raise RuntimeError(f"sandbox control server exited before binding (code {status}): {detail}")
+        if banner in output.splitlines():
+            return
+        time.sleep(0.05)
+    raise RuntimeError(f"sandbox control server did not confirm binding to {base_url}")
+
+
 def run_sandbox(
     *,
     sandbox_root: Path | None = None,
@@ -81,54 +101,55 @@ def run_sandbox(
     env["ROGUE_PLAY_PIPELINE_PYTHON"] = detect_pipeline_python()
     env["ROGUE_PLAY_CONTROL_URL"] = base_url
 
-    server = subprocess.Popen(
-        [sys.executable, "-m", "src.main", "serve", "--host", "127.0.0.1", "--port", str(chosen_port)],
-        cwd=str(repo_root()),
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-    )
-    try:
-        wait_for_health(base_url)
-        manifest_path = root / _SEED_MANIFEST
-        if manifest_path.is_file() and not reseed:
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        else:
-            manifest = seed_sandbox_via_api(base_url, root)
-
-        summary = {
-            "sandbox_root": str(root),
-            "control_url": base_url,
-            "packs_dir": str(packs_dir),
-            "manifest": manifest,
-        }
-        print(f"Sandbox data root : {root}")
-        print(f"Sandbox API URL   : {base_url}")
-        print(
-            "Seeded            : "
-            f"1 blind pack ({len(manifest['blind_pack']['pairs'])} pairs), "
-            f"{len(manifest['jobs'])} review jobs, "
-            f"1 curation set ({len(manifest['curation_set']['images'])} images), "
-            f"{len(manifest['drafts'])} drafts, "
-            f"{len(manifest['economy_entries'])} ledger entries, "
-            f"1 stitch run ({Path(manifest['stitch_run']['output_path']).name}), "
-            f"{len(manifest['tasks'])} tasks"
+    with tempfile.TemporaryFile() as log:
+        server = subprocess.Popen(
+            [sys.executable, "-m", "src.main", "serve", "--host", "127.0.0.1", "--port", str(chosen_port)],
+            cwd=str(repo_root()),
+            env=env,
+            stdout=log,
+            stderr=subprocess.STDOUT,
         )
-        if not seed_only:
-            binary = find_dashboard_binary()
-            cmd = [str(binary), "--no-autostart", *(extra_dashboard_args or [])]
-            print(f"Launching         : {' '.join(cmd)}")
-            subprocess.run(cmd, cwd=str(repo_root()), env=env, check=False)
-        return summary
-    finally:
-        if server.poll() is None:
-            server.terminate()
-            try:
-                server.wait(timeout=3.0)
-            except subprocess.TimeoutExpired:
-                server.kill()
-                server.wait(timeout=2.0)
+        try:
+            _wait_for_bind(server, log, base_url)
+            wait_for_health(base_url)
+            manifest_path = root / _SEED_MANIFEST
+            if manifest_path.is_file() and not reseed:
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            else:
+                manifest = seed_sandbox_via_api(base_url, root)
+
+            summary = {
+                "sandbox_root": str(root),
+                "control_url": base_url,
+                "packs_dir": str(packs_dir),
+                "manifest": manifest,
+            }
+            print(f"Sandbox data root : {root}")
+            print(f"Sandbox API URL   : {base_url}")
+            print(
+                "Seeded            : "
+                f"1 blind pack ({len(manifest['blind_pack']['pairs'])} pairs), "
+                f"{len(manifest['jobs'])} review jobs, "
+                f"1 curation set ({len(manifest['curation_set']['images'])} images), "
+                f"{len(manifest['drafts'])} drafts, "
+                f"{len(manifest['economy_entries'])} ledger entries, "
+                f"1 stitch run ({Path(manifest['stitch_run']['output_path']).name}), "
+                f"{len(manifest['tasks'])} tasks"
+            )
+            if not seed_only:
+                binary = find_dashboard_binary()
+                cmd = [str(binary), "--no-autostart", *(extra_dashboard_args or [])]
+                print(f"Launching         : {' '.join(cmd)}")
+                subprocess.run(cmd, cwd=str(repo_root()), env=env, check=False)
+            return summary
+        finally:
+            if server.poll() is None:
+                server.terminate()
+                try:
+                    server.wait(timeout=3.0)
+                except subprocess.TimeoutExpired:
+                    server.kill()
+                    server.wait(timeout=2.0)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import socket
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from src.artlab.png_edit import decode_png
 from src.dashboard import sandbox
@@ -52,6 +54,18 @@ class SandboxTests(unittest.TestCase):
                 with self.subTest(port=port), self.assertRaisesRegex(ValueError, "port"):
                     sandbox.run_sandbox(sandbox_root=root, port=port, reseed=True)
                 self.assertEqual(existing.read_text(), "keep")
+
+    def test_occupied_port_fails_before_health_probe_or_seed(self) -> None:
+        with TemporaryDirectory() as tmp, socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            root = Path(tmp) / "sandbox"
+            port = listener.getsockname()[1]
+            with patch("src.dashboard.sandbox.runner.wait_for_health") as health:
+                with self.assertRaisesRegex(RuntimeError, "exited before binding"):
+                    sandbox.run_sandbox(sandbox_root=root, port=port, seed_only=True)
+                health.assert_not_called()
+            self.assertFalse((root / ".sandbox_seeded.json").exists())
 
     def test_seed_only_end_to_end_and_clean(self) -> None:
         with TemporaryDirectory(prefix="rp_244_test_") as tmp:
