@@ -280,6 +280,8 @@ endif()
 if(Python3_Interpreter_FOUND)
   add_test(NAME ca_settings_seed_guard_test
            COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/test/screens/ca_settings/test_seed_ca_settings.py)
+endif()
+
 # ---- ca_orchestrate (CA, lane S3) --------------------------------------------
 # Orchestrate ("ca-orchestrate"): the agent team and task runs (/ca/run, /ca/events), harness
 # interfaces, llama.cpp jobs, the Remote tab (/ca/listeners, /ca/endpoint, /ca/remote) and the
