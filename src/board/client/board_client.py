@@ -240,24 +240,33 @@ class BoardClient(_ClaimsMixin):
         agent: str | None = None,
         lane: str | None = None,
         day: str | None = None,
-        limit: int = 200,
+        limit: int | None = None,
     ) -> list[dict[str, Any]]:
-        raw = self._run_gh_json(
-            [
-                "project",
-                "item-list",
-                str(self.config.project_number),
-                "--owner",
-                self.config.owner,
-                "--limit",
-                str(limit),
-                "--format",
-                "json",
-            ]
-        )
-        rows = raw.get("items") if isinstance(raw, dict) else raw
-        if not isinstance(rows, list):
-            raise BoardError("gh project item-list returned unexpected structure")
+        fetch_limit = 200 if limit is None else limit
+        while True:
+            raw = self._run_gh_json(
+                [
+                    "project",
+                    "item-list",
+                    str(self.config.project_number),
+                    "--owner",
+                    self.config.owner,
+                    "--limit",
+                    str(fetch_limit),
+                    "--format",
+                    "json",
+                ]
+            )
+            rows = raw.get("items") if isinstance(raw, dict) else raw
+            if not isinstance(rows, list):
+                raise BoardError("gh project item-list returned unexpected structure")
+            if limit is not None or len(rows) < fetch_limit:
+                break
+            total = raw.get("totalCount") if isinstance(raw, dict) else None
+            if total == len(rows):
+                break
+            # Older runners omit the total. Grow the window until the listing fits.
+            fetch_limit = total if isinstance(total, int) and total > fetch_limit else fetch_limit * 2
         items = [_normalize_item(row) for row in rows if isinstance(row, dict)]
         norm_agent = normalize_agent(agent) if agent else None
         filtered: list[dict[str, Any]] = []

@@ -171,7 +171,8 @@ class FakeGh:
             return GhResult(0, json.dumps(self.fields_payload))
 
         if args[:2] == ["project", "item-list"]:
-            return GhResult(0, json.dumps({"items": self.items}))
+            limit = int(args[args.index("--limit") + 1])
+            return GhResult(0, json.dumps({"items": self.items[:limit], "totalCount": len(self.items)}))
 
         if args[:2] == ["project", "item-add"]:
             url = args[args.index("--url") + 1]
@@ -286,6 +287,28 @@ class BoardClientTests(unittest.TestCase):
         run.assert_called_once()
         self.assertEqual(run.call_args.kwargs["timeout"], 30)
         self.assertEqual(self.sleeps, [])
+    def test_large_board_lists_all_items_before_filtering(self) -> None:
+        for number in range(1, 306):
+            self.gh.add_item(number, agent="Codex" if number == 305 else "")
+        rows = self.client.list_items()
+        self.assertEqual([row["issue_number"] for row in rows], list(range(1, 306)))
+        self.assertEqual(self.client.list_items(agent="codex")[0]["issue_number"], 305)
+        self.assertEqual(self.client.ensure_issue_on_board(305)["item_id"], "PVTI_305")
+        self.assertFalse(any(args[:2] == ["project", "item-add"] for args, _ in self.gh.calls))
+        self.gh.calls.clear()
+        self.assertEqual(len(self.client.list_items(limit=200)), 200)
+        self.assertEqual(len(self.gh.calls), 1)
+
+    def test_large_board_without_total_count(self) -> None:
+        for number in range(401):
+            self.gh.add_item(number)
+
+        def legacy_runner(args, input_text):
+            response = self.gh(args, input_text)
+            return GhResult(0, json.dumps(json.loads(response.stdout)["items"]))
+
+        rows = BoardClient(self.cfg, runner=legacy_runner).list_items()
+        self.assertEqual([row["issue_number"] for row in rows], list(range(401)))
 
     def test_normalize_agent_aliases(self) -> None:
         self.assertEqual(normalize_agent("gemini-1"), "Gemini 1")
