@@ -1,4 +1,4 @@
-"""``python3 -m src.server`` serves the loopback art dashboard."""
+"""``python3 -m src.server`` serves the art dashboard (loopback by default)."""
 
 from src.server import main
 

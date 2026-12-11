@@ -1,4 +1,4 @@
-"""Loopback HTTP dashboard for queue, edit, and human keep or reject."""
+"""HTTP dashboard (loopback by default) for queue, edit, and human keep or reject."""
 
 from __future__ import annotations
 
@@ -49,7 +49,6 @@ from .handler import (  # noqa: F401
 )
 from .security import (  # noqa: F401
     _ANNOTATIONS_LIMIT,
-    _HOST_HEADER,
     _IMAGE_LIMIT,
     _JOB_PATH,
     _JSON_LIMIT,
@@ -59,12 +58,20 @@ from .security import (  # noqa: F401
     _SAFE_METHODS,
     _STUDIO,
     _host_allowed,
+    _host_parts,
     _same_origin_write,
     _sanitize_json,
     _static,
 )
 from .serving import (  # noqa: F401
+    SESSION_KINDS,
     DashboardHTTPServer,
+    bind_host,
+    bind_warnings,
+    client_url_host,
+    is_loopback,
     main,
     serve,
+    session_kind_for,
+    worker_control_url,
 )

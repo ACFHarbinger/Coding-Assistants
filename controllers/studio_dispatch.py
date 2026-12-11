@@ -20,8 +20,10 @@ def _print_json(payload: object, **kwargs: object) -> int:
 def dispatch_serve(args: argparse.Namespace) -> int:
     from src import server
 
-    server.main(["--host", args.host, "--port", str(args.port),
-                 "--cpu-job-cap", str(args.cpu_job_cap), "--session-kind", args.session_kind])
+    argv = ["--host", args.host, "--port", str(args.port), "--cpu-job-cap", str(args.cpu_job_cap)]
+    if args.session_kind is not None:
+        argv += ["--session-kind", args.session_kind]
+    server.main(argv)
     return 0
 
 
