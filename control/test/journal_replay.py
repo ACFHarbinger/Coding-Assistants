@@ -1,7 +1,7 @@
 """Replays lane P6's ``fixtures/golden/store_memory/<command>.json`` files.
 
 A port of the parts of ``crates/hub/src/golden_rec/store_memory.rs`` that lane P6's commands
-use: ``Rec`` (seed, symbols, ``clean``), the dispatcher for the wake, journal, audit,
+use: ``Rec`` (``golden_rec.StoreMemoryRec`` plus this seed), the dispatcher for the wake, journal, audit,
 export and retention commands, and the effect readers. ``golden_support`` (lane P4) covers
 ``store_work``; this file is the ``store_memory`` counterpart. It is not a test module.
 
@@ -17,18 +17,14 @@ the recipient and the ``tagged.send`` audit row.
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 import uuid
-from pathlib import Path
-from unittest import mock
 
-import golden_support as g
+from golden_rec import StoreMemoryRec
 from src.agents import routes
 from src.agents.settings.model import CURRENT_SETTINGS_SCHEMA
 from src.agents.store import agents as store_agents
 from src.agents.store import audit, open_hub, wakes, workspaces
-from src.agents.store.clock import is_rfc3339, now_rfc3339
+from src.agents.store.clock import now_rfc3339
 from src.agents.store.jsontext import to_compact
 from src.shared.errors import JobError
 from src.shared.request import Request
@@ -123,57 +119,15 @@ def dispatch(command: str, i: dict) -> object:
     raise LookupError(f"no dispatcher entry for {command}")
 
 
-# ---------------------------------------------------------------------------- normalisation
+# ---------------------------------------------------------------------------- the recorder
 
 
-def _ts_end(b: bytes, i: int) -> int | None:
-    """``ts_end`` in store_memory.rs: end of an RFC 3339-looking run at ``i``."""
-    pattern = b"dddd-dd-ddTdd:dd:dd"
-    if i + len(pattern) > len(b):
-        return None
-    for k, p in enumerate(pattern):
-        c = b[i + k]
-        if not (0x30 <= c <= 0x39 if p == ord("d") else c == p):
-            return None
-    j = i + len(pattern)
-    if j < len(b) and b[j] == ord("."):
-        j += 1
-        while j < len(b) and 0x30 <= b[j] <= 0x39:
-            j += 1
-    if j < len(b) and b[j] == ord("Z"):
-        return j + 1
-    if (
-        j + 6 <= len(b) and b[j] in b"+-" and 0x30 <= b[j + 1] <= 0x39 and 0x30 <= b[j + 2] <= 0x39
-        and b[j + 3] == ord(":") and 0x30 <= b[j + 4] <= 0x39 and 0x30 <= b[j + 5] <= 0x39
-    ):
-        return j + 6
-    return None
-
-
-class Rec:
-    """``Rec`` in store_memory.rs: one fresh, seeded hub per fixture file."""
+class Rec(StoreMemoryRec):
+    """``Rec`` in store_memory.rs: the shared recorder plus this area's seed and setup ops."""
 
     def __init__(self, command: str) -> None:
-        self.command = command
-        # The system temp dir: outside any Git work tree, which hub_export_markdown_git needs.
-        self._tmp = tempfile.TemporaryDirectory(prefix="ca-p6-golden-")
-        self.root = Path(self._tmp.name)
-        self._env = mock.patch.dict(os.environ, {"CA_HOME": str(self.root)})
-        self._env.start()
-        self.syms: dict[str, str] = {}
-        self.norm = g.Normalizer.new()
-        self.norm.add_path(str(self.root), "<hub>")
-        canonical = os.path.realpath(self.root)
-        if canonical != str(self.root):
-            self.norm.add_path(canonical, "<hub>")
-        self.hashes: dict[str, str] = {}
-        self.pending_setup: list[dict] = []
-        self.cases: list[dict] = []
+        super().__init__(command, prefix="ca-p6-golden-")
         self.seed = self.clean(self._seed())
-
-    def close(self) -> None:
-        self._env.stop()
-        self._tmp.cleanup()
 
     # -- seed
 
@@ -274,66 +228,6 @@ class Rec:
     def _memory(hub, memory_id: str) -> dict:
         return next(m for m in all_memories(hub) if m["id"] == memory_id)
 
-    # -- symbols and normalisation
-
-    def sym(self, name: str) -> str:
-        return self.syms[name]
-
-    def bind(self, name: str, result: object) -> None:
-        if isinstance(result, str):
-            self.syms[name] = result
-        elif isinstance(result, list):
-            for n, item in enumerate(result):
-                self.bind(f"{name}.{n}", item)
-        elif isinstance(result, dict):
-            self.syms[name] = result["id"]
-        else:
-            raise ValueError(f"cannot bind {result!r}")
-
-    def resolve(self, value: object) -> object:
-        if isinstance(value, str):
-            if value.startswith("$") and not value.startswith("${"):
-                return self.sym(value[1:])
-            return value
-        if isinstance(value, list):
-            return [self.resolve(v) for v in value]
-        if isinstance(value, dict):
-            return {k: self.resolve(v) for k, v in value.items()}
-        return value
-
-    def clean(self, value: object) -> object:
-        return self.norm.normalize(self._prep(value))
-
-    def _prep(self, value: object) -> object:
-        if isinstance(value, str):
-            return self._mask(value)
-        if isinstance(value, list):
-            return [self._prep(v) for v in value]
-        if isinstance(value, dict):
-            out = {}
-            for key in sorted(value):  # serde_json::Map is a BTreeMap
-                item = value[key]
-                if isinstance(item, str) and key.endswith("_hash"):
-                    out[key] = self.hashes.setdefault(item, f"<hash:{len(self.hashes) + 1}>")
-                else:
-                    out[key] = self._prep(item)
-            return out
-        return value
-
-    def _mask(self, s: str) -> str:
-        b = s.encode("utf-8")
-        out = bytearray()
-        i = last = 0
-        while i < len(b):
-            end = _ts_end(b, i)
-            if end is not None and is_rfc3339(b[i:end].decode("ascii")):
-                out += b[last:i] + self.norm.normalize_str(b[i:end].decode("ascii")).encode("utf-8")
-                i = last = end
-                continue
-            i += 1
-        out += b[last:]
-        return out.decode("utf-8")
-
     # -- cases
 
     def setup(self, op: dict) -> None:
@@ -362,31 +256,11 @@ class Rec:
             result = None
         else:
             raise ValueError(f"unknown setup op {kind}")
-        if "bind" in op:
-            self.bind(op["bind"], result)
-        recorded = {k: v for k, v in resolved.items() if k != "bind"}
-        self.pending_setup.append(recorded)
+        self.add_setup(op, resolved, result)
 
     def case(self, raw_input: dict) -> None:
         resolved = self.resolve(raw_input)
-        output = dispatch(self.command, resolved)
-        case: dict[str, object] = {}
-        if self.pending_setup:
-            case["setup"] = self.clean(self.pending_setup)
-            self.pending_setup = []
-        case["input"] = self.clean(resolved)
-        case["output"] = self.clean(output)
-        self.cases.append(case)
-
-    def effects(self, value: object) -> None:
-        self.cases[-1]["effects"] = self.clean(value)
-
-    def note(self, text: str) -> None:
-        self.cases[-1]["note"] = text
-
-    def text(self) -> str:
-        assert not self.pending_setup, "setup without a case"
-        return g.to_fixture_text(self.cases)
+        self.add_case(resolved, dispatch(self.command, resolved))
 
     # -- effect readers
 
