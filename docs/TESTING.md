@@ -9,7 +9,7 @@ code before it was deleted (`fixtures/golden/`).
 | --- | --- | --- |
 | Control (Python) | `cd control && PYTHONPATH=. python3 -m unittest discover -s test -v` | Must pass on Python 3.12 and 3.14. Worker tests run under `CA_WORKER_PYTHON`, else the repo `.venv` (`uv sync`); without one they skip |
 | Claude Channel bridge | `cd mcp/claude && python3 -m unittest discover -s test -v` | Acts as the MCP client over stdio |
-| MCP servers | `uv run --offline --directory mcp/<name> pytest` | `bridge`, `ableton`, `aseprite`, `blender`, `clipstudio`, `godot`, `krita`, `opentoonz`, `unity`, `unreal`; replays the Rust transcripts in `test/fixtures/rust/` |
+| MCP servers | `uv run --offline --directory mcp/<name> pytest` | `bridge`, `ableton`, `aseprite`, `blender`, `clipstudio`, `godot`, `krita`, `opentoonz`, `unity`, `unreal`; replays the Rust transcripts in `test/fixtures/rust/`; each test run keeps `CA_HOME` in a temp dir |
 | Dashboard (C++) | `cd dashboard && cmake --preset debug && cmake --build --preset debug && QT_QPA_PLATFORM=offscreen ctest --preset debug` | Includes `upstream_drift` (`tools/check_upstream_drift.py`) |
 | TUI (Rust) | `cargo test -p tui` | Against a fake control; `live_control_test` is ignored unless `CA_TUI_LIVE_URL` is set |
 | Android | `cd android && ./gradlew ktlintCheck test` | |
