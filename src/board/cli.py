@@ -48,7 +48,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_list.add_argument("--agent", default=None, help="Filter by Agent")
     p_list.add_argument("--lane", default=None, help="Filter by Lane substring")
     p_list.add_argument("--day", default=None, help="Filter by Day (e.g. D1)")
-    p_list.add_argument("--limit", type=int, default=200, help="Max items to fetch")
+    p_list.add_argument("--limit", type=int, help="Max items to fetch (default: all)")
 
     p_claim = sub.add_parser("claim", help="Claim an issue (local flock + GitHub comment tie-break)")
     p_claim.add_argument("issue", type=int, help="GitHub issue number")
