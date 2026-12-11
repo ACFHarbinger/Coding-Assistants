@@ -21,7 +21,8 @@ from unittest import mock
 import golden_support as g
 from src.agents import workers
 from src.agents.memory.text import memory_text, tags_from_json
-from src.agents.store import memories, memory_vectors, open_hub
+from src.agents.store import memories, memory_links, memory_vectors, open_hub
+from src.agents.store.jsontext import to_compact
 from src.shared.errors import JobError
 from test_memory_support import FASTEMBED_REPO_DIR, MemoryHome, model_dir, needs_model, needs_worker
 
@@ -232,6 +233,71 @@ class FlatModelDirTest(MemoryHome):
         longest = max(fixture["texts"], key=lambda text: len(text["text"]))
         self.assertGreater(len(longest["text"]), 2000)  # well past 512 tokens
         self.assertGreaterEqual(cosine(self.embed(longest["text"]), longest["vector"]), MIN_COSINE)
+
+
+class RustSeededRowsTest(MemoryHome):
+    """List, links, related and topic on ``schema/seeded-hub.db`` give the rows Rust seeded.
+
+    The outputs are normalised with the normaliser that reproduces ``seeded-rows.json``, so
+    ``<uuid:n>`` and ``<ts:n>`` mean the same rows on both sides. No worker is needed.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.home.mkdir(parents=True)
+        g.reassemble_seeded_db(self.home)
+        conn = g.read_connection(self.home / "hub.db")
+        try:
+            raw: dict[str, object] = {}
+            for table in g.table_names(conn):  # as g.seeded_rows builds it, keeping the normaliser
+                if table == "memory_vectors":
+                    continue
+                try:
+                    rows = g.query_objects(conn, f'SELECT rowid AS _rowid, * FROM "{table}"')
+                except sqlite3.OperationalError:
+                    rows = g.query_objects(conn, f'SELECT * FROM "{table}"')
+                rows.sort(key=to_compact)
+                raw[table] = rows
+        finally:
+            conn.close()
+        self.norm = g.Normalizer.new()
+        self.seeded = g.load_fixture("schema", "seeded-rows.json")
+        # The recorder's numbering. stdlib sqlite3 cannot read the vec0 table; its shadow tables are here.
+        expected = {table: rows for table, rows in self.seeded.items() if table != "memory_vectors"}
+        self.assertEqual(self.norm.normalize(raw), expected)
+        self.rows = {row["id"]: row for row in self.seeded["memories"]}
+        self.links = {row["id"]: row for row in self.seeded["memory_links"]}
+
+    def record(self, memory_id: str) -> dict:
+        """A seeded ``memories`` row as the ``MemoryRecord`` Rust returns (``stale`` a bool)."""
+        row = self.rows[memory_id]
+        return {key: (value != 0 if key == "stale" else value) for key, value in row.items() if key != "_rowid"}
+
+    def link(self, link_id: str) -> dict:
+        return {key: value for key, value in self.links[link_id].items() if key != "_rowid"}
+
+    def test_reads_match_the_seeded_rows(self) -> None:
+        self.assertEqual(sorted(self.rows), ["<uuid:6>", "<uuid:7>", "<uuid:8>"])
+        newest_first = sorted(self.rows, key=lambda memory_id: self.rows[memory_id]["created_at"], reverse=True)
+        self.assertEqual(newest_first, ["<uuid:8>", "<uuid:7>", "<uuid:6>"])  # <ts:28>, <ts:27>, <ts:26>
+        with open_hub() as hub:
+            listed = memories.list_memories(hub, include_stale=True)
+            raw_ids = {self.norm.normalize(m["id"]): m["id"] for m in listed}
+            first = raw_ids["<uuid:6>"]
+            links = memory_links.list_memory_links(hub, first)
+            related = memory_links.related_memories(hub, first, 1)
+            far = memory_links.related_memories(hub, raw_ids["<uuid:7>"], 2)
+            topic = memory_links.memories_for_topic(hub, "testing")
+        # ORDER BY created_at DESC, as memories.rs and memory_links.rs
+        self.assertEqual(self.norm.normalize(listed), [self.record(i) for i in newest_first])
+        self.assertEqual(self.norm.normalize(links), [self.link("<uuid:10>"), self.link("<uuid:9>")])
+        self.assertEqual([m["relation"] for m in links], ["cites", "builds_on"])
+        self.assertEqual(self.norm.normalize(related), [self.record("<uuid:8>"), self.record("<uuid:7>")])
+        self.assertEqual(self.norm.normalize(far), [self.record("<uuid:8>"), self.record("<uuid:6>")])
+        # both tagged "testing"; grouped by author in BTreeMap order
+        self.assertEqual(self.norm.normalize(topic), {"alpha": [self.record("<uuid:6>")],
+                                                      "beta": [self.record("<uuid:7>")]})
+        self.assertEqual(list(topic), ["alpha", "beta"])
 
 
 @needs_worker
