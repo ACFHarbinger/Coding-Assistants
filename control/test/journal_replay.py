@@ -66,7 +66,7 @@ def tagged_wake_send(sender: str, to: list[str], body_text: str) -> None:
                 " subject, body, created_at, acked_at) VALUES (?, ?, ?, NULL, NULL, 'wake', 'pending', ?, ?, ?, NULL)",
                 (message_id, sender, target, subject, body_text, now_rfc3339()),
             )
-            wakes.request_wake(hub, target, None, message_id, False)
+            wakes.request_wake(hub, target, f"tagged send: {subject}", message_id, False)
         root = str(hub.data_dir)
         process = to_compact({
             "agent": sender, "attribution": "registered", "from_agent": sender,

@@ -48,6 +48,14 @@ class RoleTest(ServerCase):
                 self.assertEqual(status, 403)
         self.assertEqual(self.call("GET", "/ca/wakes", token=partner)[0], 200)
         self.assertEqual(self.call("GET", "/ca/export/data-dir", token=partner)[0], 200)
+        # Every ANY row lets a partner through the role gate (argument errors are fine).
+        any_rows = [(r.method, r.path) for r in _lane_rows() if r.role == ANY]
+        self.assertEqual(len(any_rows), 22 - len(OVERSEER_ROWS))
+        for method, path in any_rows:
+            concrete = path.replace("{id}", "x")
+            with self.subTest(path=path):
+                status, _, out = self.call(method, concrete, {} if method != "GET" else None, token=partner)
+                self.assertNotIn(status, (401, 403), out)
 
 
 class BodyLimitTest(ServerCase):
@@ -74,6 +82,21 @@ class BodyLimitTest(ServerCase):
         self.assertEqual(self.call("GET", "/ca/attachments/unknown-id")[2], None)
         # The same size on an ordinary row is too large.
         self.assertEqual(self.call("POST", "/ca/journal", {"agent": "a", "entry": "x" * 70_000})[0], 413)
+
+    def test_upload_at_the_20_mib_cap(self) -> None:
+        self.start()
+        cap = 20 * 1024 * 1024
+        for size, status, expected in ((cap, 200, None),
+                                       (cap + 1, 400, "attachment exceeds the 20 MiB limit")):
+            encoded = base64.b64encode(b"\x5a" * size).decode()
+            body = {"filename": "big.bin", "mime": "", "data_base64": encoded}
+            with self.subTest(size=size):
+                got_status, _, out = self.call("POST", "/ca/attachments", body, timeout=60.0)
+                self.assertEqual(got_status, status, out)
+                if expected is None:
+                    self.assertEqual(out["byte_size"], size)
+                else:
+                    self.assertTrue(out["error"].endswith(expected), out)
 
     def test_save_to_path(self) -> None:
         self.start()
@@ -157,4 +180,4 @@ class ArgumentTest(ServerCase):
             encoding="utf-8")
         for path in ("/ca/export/markdown", "/ca/export/markdown-git"):
             self.assertEqual(self.call("POST", path, {})[:3:2],
-                             (403, {"error": "export is disabled by orchestration policy"}))
+                             (400, {"error": "export is disabled by orchestration policy"}))

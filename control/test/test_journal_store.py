@@ -59,6 +59,16 @@ class WakeTest(g.TempCaHome, unittest.TestCase):
             process = json.loads(audit.list_audit_events(hub.conn)[0]["process_json"])
             self.assertEqual(process["via"], "discord")
 
+    def test_unwritable_wake_file_gives_rust_io_text(self) -> None:
+        with open_hub() as hub:
+            shutil.rmtree(hub.data_dir / "wake", ignore_errors=True)
+            with self.assertRaises(StoreError) as caught:
+                wakes.request_wake(hub, "claude", "r", None, True)
+            data_dir = str(hub.data_dir)
+        # HubError::Io from fs::write: the io::Error text, and no path for an ANY caller.
+        self.assertEqual(str(caught.exception), "io: No such file or directory (os error 2)")
+        self.assertNotIn(data_dir, str(caught.exception))
+
     def test_budget_paused_agent_is_refused(self) -> None:
         with open_hub() as hub:
             hub.conn.execute("INSERT INTO agent_budgets(agent_id, limit_units, spent_units, paused, updated_at)"
@@ -89,14 +99,21 @@ class WakeTest(g.TempCaHome, unittest.TestCase):
             "{not json": "key must be a string at line 1 column 2",
             "": "EOF while parsing a value at line 1 column 0",
             "null": "invalid type: null, expected struct WakePolicy at line 1 column 4",
-            '{"allow_auto_wake":true}': "missing field `default_requires_human_gate` at line 1 column 23",
+            # Derive errors are placed after end_map/end_seq consumed the bracket (serde_json
+            # tests/test.rs: '{}' -> "missing field `inner` at line 1 column 2").
+            '{"allow_auto_wake":true}': "missing field `default_requires_human_gate` at line 1 column 24",
+            "{}": "missing field `default_requires_human_gate` at line 1 column 2",
+            '{ "allow_auto_wake":true }': "missing field `default_requires_human_gate` at line 1 column 26",
+            # end_map skips the whitespace after a duplicate key, then fails on the colon.
+            '{"allow_auto_wake":true,"allow_auto_wake" :false}': "duplicate field `allow_auto_wake` at line 1 column 42",
             '{"allow_auto_wake":1}': "invalid type: integer `1`, expected a boolean at line 1 column 20",
             '{"x":1,}': "trailing comma at line 1 column 8",
-            "[true]": "invalid length 1, expected struct WakePolicy with 2 elements at line 1 column 5",
+            "[true]": "invalid length 1, expected struct WakePolicy with 2 elements at line 1 column 6",
+            "[]": "invalid length 0, expected struct WakePolicy with 2 elements at line 1 column 2",
             '{"default_requires_human_gate":true,"allow_auto_wake":false} x': "trailing characters at line 1 column 62",
         }
         for text, message in cases.items():
-            with self.subTest(text=text), self.assertRaises(wakes._SerdeError) as caught:
+            with self.subTest(text=text), self.assertRaises(wakes.SerdeError) as caught:
                 wakes.parse_wake_policy(text)
             self.assertEqual(str(caught.exception), message)
         self.assertEqual(wakes.parse_wake_policy(' [false, true] '),
@@ -155,8 +172,11 @@ class RetentionTest(g.TempCaHome, unittest.TestCase):
             self._memory(hub, "old-semantic", "semantic", "2020-01-01T00:00:00+00:00")
             self.assertEqual(purge.mark_short_term_stale_older_than(hub, 72), 1)
             self.assertEqual(purge.mark_short_term_stale_older_than(hub, 2_000_000_000), 0)
-            with self.assertRaisesRegex(StoreError, "max_age_hours is out of range"):
-                purge.mark_short_term_stale_older_than(hub, 2**62)
+            # Rust panics once now - hours falls before chrono's MIN_UTC (-262143-01-01).
+            self.assertEqual(purge.mark_short_term_stale_older_than(hub, 2_200_000_000), 0)
+            for hours in (2_400_000_000, 2**62):
+                with self.assertRaisesRegex(StoreError, "max_age_hours is out of range"):
+                    purge.mark_short_term_stale_older_than(hub, hours)
             self.assertEqual(purge.purge_stale_memories(hub), 1)
             ids = [r[0] for r in hub.conn.execute("SELECT id FROM memories ORDER BY id")]
         self.assertEqual(ids, ["new", "old-semantic"])

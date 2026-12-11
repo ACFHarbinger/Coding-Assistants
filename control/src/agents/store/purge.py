@@ -22,8 +22,10 @@ from src.agents.store.jsontext import to_compact
 from src.agents.store.text import trim
 
 _PURGE_TABLES = ("messages", "memories")
-# chrono's Duration::hours panics past i64::MAX milliseconds; Rust's command then fails.
-_MAX_HOURS = 2_562_047_788_015  # i64::MAX // 3_600_000
+# ``Utc::now() - Duration::hours(h)`` panics when the cutoff falls before chrono 0.4.45's
+# DateTime::MIN_UTC (-262143-01-01T00:00:00Z, about 2.3e9 hours ago); Rust's command then
+# fails. That bound is far inside Duration::hours' own one (i64::MAX milliseconds).
+_CHRONO_MIN_UTC_NS = -8_334_601_315_200 * 1_000_000_000
 _YEAR_ONE_NS = -62_135_596_800 * 1_000_000_000  # 0001-01-01T00:00:00Z
 
 
@@ -36,9 +38,9 @@ def mark_short_term_stale_older_than(hub: Hub, max_age_hours: int) -> int:
     """Mark short-term memories created before now minus ``max_age_hours`` as stale."""
     if max_age_hours < 0:
         raise invalid("max_age_hours must be >= 0")
-    if max_age_hours > _MAX_HOURS:
-        raise invalid("max_age_hours is out of range")  # chrono's Duration::hours panics here
     cutoff_ns = now_ns() - max_age_hours * 3_600_000_000_000
+    if cutoff_ns < _CHRONO_MIN_UTC_NS:
+        raise invalid("max_age_hours is out of range")  # where chrono panics
     # Before year 1 the cutoff is older than any stored time; chrono writes a signed year,
     # which compares below every digit just as this does.
     cutoff = rfc3339(cutoff_ns) if cutoff_ns >= _YEAR_ONE_NS else "-0001-01-01T00:00:00+00:00"
