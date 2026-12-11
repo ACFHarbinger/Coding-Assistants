@@ -2,16 +2,21 @@
 
 Tables:
 
-* ``events``: one row per event, insert-only (triggers refuse ``UPDATE`` and ``DELETE``). ``id`` is
-  the first 63 bits of the SHA-256 of ``key``, so it does not depend on insertion order.
+* ``events``: one row per event, insert-only. Triggers refuse ``UPDATE``, ``DELETE`` and an
+  ``INSERT`` whose ``id`` or ``key`` is already stored (so ``INSERT OR REPLACE`` cannot swap a row
+  either). ``id`` is the first 63 bits of the SHA-256 of ``key``, so it does not depend on
+  insertion order. The guard is on ``events`` and ``vectors``; a writer that edits the
+  ``events_fts`` shadow tables directly is not stopped.
 * ``events_fts``: an external-content FTS5 index over ``title`` and ``body``, filled by a trigger.
-* ``vectors``: one embedding per event and embedder, insert-only, 384 little-endian f32 (``vectors``).
+* ``vectors``: one embedding per event and embedder, insert-only the same way, 384 little-endian
+  f32 (``vectors``).
 * ``sources``: one row per named source: its kind, where it reads from, its cursor and how many
   events it added. The only table that is updated.
 
 Nothing stores a wall-clock time, a random id or a temp path of its own, so the same inputs give
 the same rows. ``ts`` is the event's own time in UTC as ``YYYY-MM-DDTHH:MM:SS.fffffffffZ`` when the
-source wrote an RFC 3339 time, else the source's text unchanged.
+source wrote an RFC 3339 time, else the source's text unchanged. Such an event has no time to
+compare, so a search bounded by ``since`` or ``until`` never returns it.
 """
 
 from __future__ import annotations
@@ -63,6 +68,10 @@ CREATE VIRTUAL TABLE IF NOT EXISTS events_fts USING fts5(
 CREATE TRIGGER IF NOT EXISTS events_fts_insert AFTER INSERT ON events BEGIN
     INSERT INTO events_fts(rowid, title, body) VALUES (new.id, new.title, new.body);
 END;
+CREATE TRIGGER IF NOT EXISTS events_no_replace BEFORE INSERT ON events
+WHEN EXISTS (SELECT 1 FROM events WHERE id = new.id OR key = new.key) BEGIN
+    SELECT RAISE(ABORT, 'episodic events are append-only');
+END;
 CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON events BEGIN
     SELECT RAISE(ABORT, 'episodic events are append-only');
 END;
@@ -76,6 +85,10 @@ CREATE TABLE IF NOT EXISTS vectors (
     vector BLOB NOT NULL,
     PRIMARY KEY (event_id, model)
 );
+CREATE TRIGGER IF NOT EXISTS vectors_no_replace BEFORE INSERT ON vectors
+WHEN EXISTS (SELECT 1 FROM vectors WHERE event_id = new.event_id AND model = new.model) BEGIN
+    SELECT RAISE(ABORT, 'episodic vectors are append-only');
+END;
 CREATE TRIGGER IF NOT EXISTS vectors_no_update BEFORE UPDATE ON vectors BEGIN
     SELECT RAISE(ABORT, 'episodic vectors are append-only');
 END;
@@ -173,29 +186,40 @@ def event_id(key: str) -> int:
 _TS = re.compile(r"(\d{4}-\d{2}-\d{2})[Tt ](\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?(Z|z|[+-]\d{2}:\d{2})")
 
 
-def normalize_ts(raw: str) -> str:
-    """An RFC 3339 time in UTC with nine fraction digits and ``Z``; anything else unchanged."""
+# The shape ``utc_time`` gives, as a GLOB: what a time-bounded search can compare.
+UTC_SHAPE = ("[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]."
+             "[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]Z")
+
+
+def utc_time(raw: str) -> str | None:
+    """An RFC 3339 time in UTC with nine fraction digits and ``Z``; None when ``raw`` is not one."""
     match = _TS.fullmatch(raw.strip())
     if match is None:
-        return raw
+        return None
     date, clock, fraction, offset = match.groups()
     try:
         moment = datetime.strptime(f"{date}T{clock}", "%Y-%m-%dT%H:%M:%S")
     except ValueError:
-        return raw
+        return None
     if offset not in ("Z", "z"):
         sign = 1 if offset[0] == "+" else -1
         hours, minutes = int(offset[1:3]), int(offset[4:6])
         if hours > 23 or minutes > 59:
-            return raw
+            return None
         try:
             moment -= sign * timedelta(hours=hours, minutes=minutes)
         except OverflowError:
-            return raw
+            return None
     if not 1 <= moment.year <= 9999:
-        return raw
+        return None
     moment = moment.replace(tzinfo=timezone.utc)
     return f"{moment.strftime('%Y-%m-%dT%H:%M:%S').rjust(19, '0')}.{(fraction or '').ljust(9, '0')}Z"
+
+
+def normalize_ts(raw: str) -> str:
+    """``utc_time(raw)``, or ``raw`` unchanged when it is not an RFC 3339 time."""
+    found = utc_time(raw)
+    return raw if found is None else found
 
 
 # ---------------------------------------------------------------------------- events
@@ -281,27 +305,43 @@ def match_query(query: str) -> str:
     """A user's words as an FTS5 query: each word a quoted string, all of them required.
 
     Quoting keeps ``-``, ``:``, ``*``, ``"`` and the words AND/OR/NOT/NEAR from being read as
-    query syntax, so any text searches and none is a syntax error.
+    query syntax. SQLite ends an FTS5 query at a NUL, so a NUL is refused (400) rather than
+    quoted; with that, no other text is a syntax error.
     """
+    return " ".join('"' + word.replace('"', '""') + '"' for word in query_words(query))
+
+
+def query_words(query: str) -> list[str]:
+    """The words of a search query; a NUL or no words is a 400 (every search mode checks this)."""
+    if "\0" in query:
+        raise JobError("query must not contain a NUL character")
     words = query.split()
     if not words:
         raise JobError("query must not be empty")
-    return " ".join('"' + word.replace('"', '""') + '"' for word in words)
+    return words
 
 
 def filter_sql(filters: dict) -> tuple[str, list]:
-    """``AND ...`` clauses over ``e`` for ``kind``, ``source``, ``actor``, ``since``, ``until``."""
+    """``AND ...`` clauses over ``e`` for ``kind``, ``source``, ``actor``, ``since``, ``until``.
+
+    ``since`` and ``until`` must be RFC 3339 times (else 400). A bounded search only returns
+    events whose ``ts`` is a normalized UTC time; one kept as the source wrote it never matches.
+    """
     clauses, args = [], []
     for column in ("kind", "source", "actor"):
         if filters.get(column) is not None:
             clauses.append(f"e.{column} = ?")
             args.append(filters[column])
-    if filters.get("since") is not None:
-        clauses.append("e.ts >= ?")
-        args.append(normalize_ts(filters["since"]))
-    if filters.get("until") is not None:
-        clauses.append("e.ts <= ?")
-        args.append(normalize_ts(filters["until"]))
+    bounds = [(name, op) for name, op in (("since", ">="), ("until", "<=")) if filters.get(name) is not None]
+    for name, op in bounds:
+        moment = utc_time(filters[name])
+        if moment is None:
+            raise JobError(f"{name} must be an RFC 3339 time, like 2026-12-11T09:00:00Z")
+        clauses.append(f"e.ts {op} ?")
+        args.append(moment)
+    if bounds:
+        clauses.append("e.ts GLOB ?")
+        args.append(UTC_SHAPE)
     return "".join(f" AND {clause}" for clause in clauses), args
 
 

@@ -124,6 +124,30 @@ class RoutesTest(EpisodicServerCase):
             with self.subTest(query=query):
                 self.assertEqual(self.search(query=query)[0], 200)
 
+    def test_a_nul_is_a_400_not_a_500(self) -> None:
+        # Verifier repro (fix round 1): GET /ca/episodic/search?query=%00x was a 500.
+        self.ingest({"kind": "rp_bus", "path": str(self.bus)})
+        for raw in ("%00x", "a%00", "%00"):
+            for mode in ("fts", "vector", "hybrid"):
+                with self.subTest(query=raw, mode=mode):
+                    status, _h, error = self.call("GET", f"/ca/episodic/search?mode={mode}&query={raw}")
+                    self.assertEqual((status, error), (400, {"error": "query must not contain a NUL character"}))
+        status, _h, error = self.call("GET", "/ca/episodic/search?query=replay&since=2026%00")
+        self.assertEqual((status, error["error"]), (400, "since must be an RFC 3339 time, like 2026-12-11T09:00:00Z"))
+        self.assertEqual(self.call("GET", "/ca/episodic/search?query=replay&actor=a%00b")[:3:2], (200, []))
+        self.assertEqual(self.call("GET", "/ca/episodic/event?key=rp_bus%3Aev%00")[0], 404)
+
+    def test_a_bad_time_bound_is_a_400(self) -> None:
+        self.ingest({"kind": "rp_bus", "path": str(self.bus)})
+        for mode in ("fts", "vector", "hybrid"):
+            for name, value in (("since", "garbage"), ("until", "2027-01-01")):
+                with self.subTest(mode=mode, name=name):
+                    status, error = self.search(query="replay", mode=mode, **{name: value})
+                    self.assertEqual(status, 400)
+                    self.assertIn(f"{name} must be an RFC 3339 time", error["error"])
+        status, hits = self.search(query="replay", since="2026-12-09T17:20:30.5Z", until="2026-12-09T17:20:30.5Z")
+        self.assertEqual((status, [hit["key"] for hit in hits]), (200, ["rp_bus:ev-claude-0003"]))
+
     def test_partner_may_search_but_not_ingest(self) -> None:
         overseer = accounts.bootstrap_overseer("cross")
         partner = accounts.save_account("pat", "partner")["token"]

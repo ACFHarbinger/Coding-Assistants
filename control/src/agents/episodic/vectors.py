@@ -83,8 +83,9 @@ def fill(conn: sqlite3.Connection, max_events: int | None = None) -> dict:
             more = True
             break
         vector = embed(text, params)
-        conn.execute("INSERT OR IGNORE INTO vectors(event_id, model, vector) VALUES (?, ?, ?)",
-                     (event_id, model, pack(vector)))
+        conn.execute("""INSERT INTO vectors(event_id, model, vector) SELECT ?, ?, ?
+                        WHERE NOT EXISTS (SELECT 1 FROM vectors WHERE event_id = ? AND model = ?)""",
+                     (event_id, model, pack(vector), event_id, model))
         added += 1
     return {"model": model, "added": added, "blank": blank, "more": more}
 
@@ -97,8 +98,8 @@ def _cosine(a: tuple[float, ...] | list[float], b: tuple[float, ...] | list[floa
 
 def search_vector(conn: sqlite3.Connection, query: str, limit: int, filters: dict) -> list[tuple[dict, float]]:
     """``(event, cosine similarity)`` pairs, best first, similarity above 0.05; ties by id."""
-    if not query.strip():
-        raise JobError("query must not be empty")
+    store.query_words(query)
+    store.filter_sql(filters)
     params = embedder_params()
     try:
         wanted = embed(query.strip(), params)
@@ -122,6 +123,8 @@ def search_vector(conn: sqlite3.Connection, query: str, limit: int, filters: dic
 def search(conn: sqlite3.Connection, query: str, mode: str, limit: int, filters: dict) -> list[tuple[dict, float]]:
     if mode not in MODES:
         raise JobError(f"mode must be one of {', '.join(MODES)}")
+    store.query_words(query)  # refuse a bad query or time bound before any embedding
+    store.filter_sql(filters)
     if mode == "fts":
         return store.search_fts(conn, query, limit, filters)
     if mode == "vector":

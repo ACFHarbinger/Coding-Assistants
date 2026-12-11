@@ -12,9 +12,11 @@ file, ``<data root>/episodic.db``, never in ``hub.db``. There is no Rust counter
 
 Each event has a stable key, ``<kind>:<id in the source>``, and an integer id derived from that
 key, so a row does not depend on when or in which order it was ingested. Ingesting the same input
-again adds nothing; a source's cursor lets the next run start where the last one stopped. The
-key does not name the source: when two sources hold the same event (two clones of one repo share
-commits), the first source to ingest it keeps it, and the other counts it as a duplicate.
+again adds nothing; a source's cursor lets the next run start where the last one stopped. A
+message can be edited, so its key also carries a hash of the text T1 copies: each version is its
+own event, and one key always means one text. The key does not name the source: when two
+sources hold the same event (two clones of one repo share commits), the first source to ingest
+it keeps it, and the other counts it as a duplicate.
 
 Kinds and keys:
 
@@ -22,9 +24,11 @@ Kinds and keys:
 | --- | --- | --- |
 | ``ca_captures`` | ``harness_captures`` in hub.db (lane P8's transcript captures) | ``ca_captures:<row id>`` |
 | ``ca_bus`` | ``bus_entries`` in hub.db | ``ca_bus:<row id>`` |
-| ``ca_messages`` | ``messages`` in hub.db | ``ca_messages:<row id>`` |
+| ``ca_messages`` | ``messages`` in hub.db | ``ca_messages:<row id>:<version>`` |
 | ``rp_bus`` | a Rogue Play JSONL bus file (``ci/agent/bus_event.schema.json``) | ``rp_bus:<ev-id>`` |
 | ``git`` | ``git log`` of a repository | ``git:<commit sha>`` |
+
+``<version>`` is ``ingest.message_version``: 16 hex digits of the SHA-256 of the copied fields.
 
 Out of scope (design phases 2 to 5): T3 salience, consolidation into T2, the approval queue
 and the benchmark. ``seams`` is where they attach.

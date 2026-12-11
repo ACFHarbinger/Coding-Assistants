@@ -25,13 +25,18 @@ Cursors:
   read again (keys dedupe).
 
 Hub tables are read with plain ``SELECT``s through ``open_hub()``; nothing is written to hub.db.
-Messages keep only fields that never change (not ``status`` or ``acked_at``). A capture also
+Captures and bus entries are never rewritten once stored. A message's ``body`` can be edited
+(``PATCH /ca/messages/{id}``), so a message's key ends in a hash of what T1 copies from it: an
+edit is a new event (the old text stays, as T1 keeps what happened) and the same text always has
+the same key, whichever data root ingests it. An edit leaves ``created_at`` alone, so only a
+``rescan`` finds it. ``status`` and ``acked_at`` are not copied: their changes add nothing. A capture also
 posts a message, so a captured turn appears twice: once as ``ca_captures`` (with
 ``refs.message_id``) and once as ``ca_messages``.
 """
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import sqlite3
@@ -133,6 +138,11 @@ def _hub_fields(kind: str, row: sqlite3.Row) -> dict:
             "refs": _drop_none({"to": row["to_agent"], "workspace": row["workspace_path"]})}
 
 
+def message_version(fields: dict) -> str:
+    """The first 16 hex digits of the SHA-256 of a message's copied fields (canonical JSON)."""
+    return hashlib.sha256(store.canonical_json(fields).encode("utf-8")).hexdigest()[:16]
+
+
 def _ingest_hub(conn: sqlite3.Connection, kind: str, name: str, _location: str, cursor: dict,
                 cap: int | None) -> Batch:
     batch = Batch(cursor=dict(cursor))
@@ -152,7 +162,9 @@ def _ingest_hub(conn: sqlite3.Connection, kind: str, name: str, _location: str, 
                     if inserter.full():
                         batch.more = True
                         break
-                    inserter.add(row["id"], **_hub_fields(kind, row))
+                    fields = _hub_fields(kind, row)
+                    native = f"{row['id']}:{message_version(fields)}" if kind == "ca_messages" else row["id"]
+                    inserter.add(native, **fields)
                     after = (row["created_at"], row["id"])
                     batch.cursor = {"created_at": after[0], "id": after[1]}
                 if batch.more or len(rows) < HUB_PAGE:

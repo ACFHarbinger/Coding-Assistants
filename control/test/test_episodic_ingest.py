@@ -10,6 +10,7 @@ from unittest import mock
 
 from src.agents.episodic import ingest, seams, store
 from src.agents.store import open_hub
+from src.agents.store.messages import update_message_body
 from src.shared.errors import JobError
 from test_episodic_support import (
     HUB_ROWS, INSERTS, RP_BUS_LINES, EpisodicHome, add_commit, dump, git, make_repo, seed_hub, write_rp_bus,
@@ -21,6 +22,11 @@ def _event(key: str) -> dict:
         found = store.get_event(conn, key)
     assert found is not None, key
     return found
+
+
+def _keys_of(message_id: str) -> list[str]:
+    """The keys of every stored version of one hub message."""
+    return [key for key in _keys("ca_messages") if key.startswith(f"ca_messages:{message_id}:")]
 
 
 def _keys(kind: str | None = None) -> list[str]:
@@ -150,9 +156,9 @@ class HubTest(EpisodicHome):
         self.assertEqual(_event("ca_bus:b-0001")["refs"], {})
         self.assertEqual(entry["ts"], "2026-12-11T09:05:00.250000000Z")
 
-    def test_messages_keep_only_fields_that_never_change(self) -> None:
+    def test_message_status_and_ack_changes_add_nothing(self) -> None:
         ingest.ingest("ca_messages")
-        kickoff = _event("ca_messages:m-0001")
+        kickoff = _event(_keys_of("m-0001")[0])
         self.assertEqual((kickoff["actor"], kickoff["type"], kickoff["title"], kickoff["task"], kickoff["refs"]),
                          ("cross", "message", "Kickoff", "m1", {"to": "claude", "workspace": "/work/ca"}))
         before = dump(self.db)
@@ -160,6 +166,42 @@ class HubTest(EpisodicHome):
             hub.conn.execute("UPDATE messages SET status = 'acked', acked_at = '2026-12-11T10:00:00+00:00'")
         ingest.ingest("ca_messages", rescan=True)
         self.assertEqual(dump(self.db)["events"], before["events"])
+
+    def test_an_edited_message_is_a_new_event(self) -> None:
+        # Verifier repro (fix round 1): an edit used to be a duplicate of the first text's key.
+        first = ingest.ingest("ca_messages")
+        self.assertEqual(first["added"], 2)
+        [original] = _keys_of("m-0001")
+        self.assertRegex(original, r"^ca_messages:m-0001:[0-9a-f]{16}$")
+        before = dump(self.db)["events"]
+        with open_hub() as hub:
+            update_message_body(hub, "m-0001", "Please build the T1 store, with vectors")
+        resumed = ingest.ingest("ca_messages")
+        self.assertEqual((resumed["scanned"], resumed["added"]), (0, 0))  # created_at did not move
+        rescanned = ingest.ingest("ca_messages", rescan=True)
+        self.assertEqual((rescanned["added"], rescanned["duplicates"]), (1, 1))  # m-0002 is unchanged
+        versions = _keys_of("m-0001")
+        self.assertEqual(len(versions), 2)
+        self.assertIn(original, versions)
+        self.assertEqual(_event(original)["body"], "Please build the T1 store")  # what happened stays
+        [edited] = [key for key in versions if key != original]
+        self.assertEqual(_event(edited)["body"], "Please build the T1 store, with vectors")
+        after = dump(self.db)["events"]
+        self.assertTrue(set(before) <= set(after))  # the old rows did not change
+        # A fresh data root reading the edited hub stores the edited version under the same key,
+        # byte for byte, and never the old one.
+        edited_row = [row for row in after if row[1] == edited]
+        source_hub = sqlite3.connect(self.home / "hub.db")
+        other = self.use_home("other")
+        copy = sqlite3.connect(other / "hub.db")
+        try:
+            source_hub.backup(copy)
+        finally:
+            copy.close()
+            source_hub.close()
+        ingest.ingest("ca_messages")
+        self.assertEqual(_keys_of("m-0001"), [edited])
+        self.assertEqual([row for row in dump(self.db)["events"] if row[1] == edited], edited_row)
 
     def test_captures_link_their_message(self) -> None:
         ingest.ingest("ca_captures")

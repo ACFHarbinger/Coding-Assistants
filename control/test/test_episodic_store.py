@@ -72,6 +72,21 @@ class ValuesTest(unittest.TestCase):
             store.match_query("  \t ")
         self.assertEqual(caught.exception.status, 400)
 
+    def test_a_nul_in_the_query_is_refused(self) -> None:
+        # Verifier repro (fix round 1): SQLite ends an FTS5 query at a NUL, so quoting cannot help.
+        for query in ("\0x", "a\0", "\0", "a \0 b"):
+            with self.subTest(query=query), self.assertRaises(JobError) as caught:
+                store.match_query(query)
+            self.assertEqual((caught.exception.status, str(caught.exception)),
+                             (400, "query must not contain a NUL character"))
+
+    def test_utc_time_is_strict(self) -> None:
+        self.assertEqual(store.utc_time("2026-12-09T18:15:00+01:00"), "2026-12-09T17:15:00.000000000Z")
+        for raw in ("2026-12-09", "Dec 9 2026", "", "2026-13-01T00:00:00Z", "2026-12-09T17:15:00",
+                    "0001-01-01T00:30:00+01:00", "2026-12-09T17:15:00Z\0"):
+            with self.subTest(raw=raw):
+                self.assertIsNone(store.utc_time(raw))
+
 
 def _add(conn, key: str, body: str, **fields) -> dict | None:
     defaults = {"kind": "rp_bus", "source": "rp-bus", "ts": "2026-12-09T17:15:00Z"}
@@ -102,6 +117,61 @@ class StoreTest(EpisodicHome):
                 with self.subTest(sql=sql), self.assertRaisesRegex(sqlite3.DatabaseError, "append-only"):
                     conn.execute(sql)
             self.assertEqual(store.get_event(conn, "rp_bus:ev-one-00001")["body"], "first")
+
+    def test_insert_or_replace_cannot_swap_a_row(self) -> None:
+        # Verifier repro (fix round 1): REPLACE deletes without firing a DELETE trigger.
+        with store.opened() as conn:
+            added = _add(conn, "rp_bus:ev-one-00001", "first words")
+            conn.execute("INSERT INTO vectors(event_id, model, vector) VALUES (?, 'test-hash', x'00')", (added["id"],))
+            columns = "id, key, kind, source, ts, body"
+            attempts = [
+                (f"INSERT OR REPLACE INTO events({columns}) VALUES (?, ?, 'rp_bus', 'rp-bus', 't', 'REPLACED')",
+                 (added["id"], added["key"])),
+                (f"INSERT OR REPLACE INTO events({columns}) VALUES (?, ?, 'rp_bus', 'rp-bus', 't', 'REPLACED')",
+                 (added["id"] + 1, added["key"])),  # the same key under another id
+                (f"INSERT OR REPLACE INTO events({columns}) VALUES (?, ?, 'rp_bus', 'rp-bus', 't', 'REPLACED')",
+                 (added["id"], "rp_bus:ev-other-0001")),  # the same id under another key
+                ("REPLACE INTO vectors(event_id, model, vector) VALUES (?, 'test-hash', x'01')", (added["id"],)),
+            ]
+            for sql, args in attempts:
+                with self.subTest(sql=sql, args=args), self.assertRaisesRegex(sqlite3.DatabaseError, "append-only"):
+                    conn.execute(sql, args)
+            self.assertEqual(conn.execute("SELECT id, key, body FROM events").fetchall(),
+                             [(added["id"], "rp_bus:ev-one-00001", "first words")])
+            self.assertEqual(conn.execute("SELECT vector FROM vectors").fetchall(), [(b"\x00",)])
+            self.assertEqual([e["key"] for e, _s in store.search_fts(conn, "first words", 5, {})],
+                             ["rp_bus:ev-one-00001"])
+            self.assertEqual(store.search_fts(conn, "REPLACED", 5, {}), [])
+
+    def test_time_bounds_are_rfc_3339_and_skip_raw_times(self) -> None:
+        # Verifier repro (fix round 1): a garbage bound was compared as text.
+        with store.opened() as conn:
+            _add(conn, "rp_bus:ev-raw-00001", "a raw time", ts="Dec 9 2026")
+            _add(conn, "rp_bus:ev-utc-00001", "a real time", ts="2026-12-09T17:15:00Z")
+            keys = lambda filters: [e["key"] for e, _s in store.search_fts(conn, "time", 10, filters)]  # noqa: E731
+            self.assertEqual(sorted(keys({})), ["rp_bus:ev-raw-00001", "rp_bus:ev-utc-00001"])
+            self.assertEqual(keys({"since": "2026-01-01T00:00:00Z"}), ["rp_bus:ev-utc-00001"])
+            self.assertEqual(keys({"until": "2027-01-01T00:00:00Z"}), ["rp_bus:ev-utc-00001"])
+            self.assertEqual(keys({"since": "2026-12-09T17:15:00Z", "until": "2026-12-09T17:15:00Z"}),
+                             ["rp_bus:ev-utc-00001"])
+            for name in ("since", "until"):
+                for bad in ("garbage", "2026-01-01", "Dec 9 2026", "2026-12-09T17:15:00"):
+                    with self.subTest(name=name, bad=bad), self.assertRaises(JobError) as caught:
+                        keys({name: bad})
+                    self.assertEqual(caught.exception.status, 400)
+                    self.assertIn(f"{name} must be an RFC 3339 time", str(caught.exception))
+
+    def test_no_printable_or_control_text_is_an_fts_error(self) -> None:
+        with store.opened() as conn:
+            _add(conn, "rp_bus:ev-one-00001", "plain words")
+            singles = [chr(code) for code in range(1, 0x300)] + ["\u2028", "\ufeff", "\U0001f600", "\uffff"]
+            for char in singles:
+                for query in (char, f"a{char}b", f"{char} words"):
+                    with self.subTest(code=hex(ord(char)), query=query):
+                        try:
+                            store.search_fts(conn, query, 5, {})
+                        except JobError as exc:
+                            self.assertEqual(str(exc), "query must not be empty")  # whitespace only
 
     def test_a_repeated_key_is_not_inserted(self) -> None:
         with store.opened() as conn:

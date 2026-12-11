@@ -10,7 +10,9 @@
 **Search** answers a list of events, each with ``score``, best first. ``mode`` is ``fts`` (the
 default; score is ``-bm25``), ``vector`` (cosine similarity) or ``hybrid`` (Reciprocal Rank
 Fusion). ``limit`` is 1 to 200, default 20. ``since`` and ``until`` bound the event time and
-take RFC 3339 times. Every word of ``query`` must match; query syntax is not interpreted.
+take RFC 3339 times (anything else is 400); an event whose source time was not RFC 3339 never
+matches a bound. Every word of ``query`` must match; query syntax is not interpreted; a NUL in
+``query`` is 400.
 
 **Sources** answers ``{sources, events, vectors}``: each named source with its kind, location,
 cursor and event count, and the store's totals.
