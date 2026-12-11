@@ -44,6 +44,13 @@ def clean_sandbox(sandbox_root: Path | None = None) -> Path:
     return target
 
 
+def _validate_port(port: int | None) -> None:
+    if port == 8877:
+        raise ValueError("Refusing to run sandbox on the live control port 8877; omit --port or pick a spare port.")
+    if port is not None and not 1 <= port <= 65535:
+        raise ValueError("Sandbox port must be in 1..65535.")
+
+
 def run_sandbox(
     *,
     sandbox_root: Path | None = None,
@@ -52,6 +59,7 @@ def run_sandbox(
     seed_only: bool = False,
     extra_dashboard_args: list[str] | None = None,
 ) -> dict[str, Any]:
+    _validate_port(port)
     root = validate_sandbox_root(sandbox_root or default_sandbox_root())
     if reseed and root.exists():
         clean_sandbox(root)
@@ -146,8 +154,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Cleaned sandbox directory: {removed}")
         return 0
 
-    if args.port == 8877:
-        print("Refusing to run sandbox on the live control port 8877; omit --port or pick a spare port.", file=sys.stderr)
+    try:
+        _validate_port(args.port)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
         return 2
 
     dashboard_args = list(args.dashboard_args)

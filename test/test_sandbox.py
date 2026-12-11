@@ -42,6 +42,17 @@ class SandboxTests(unittest.TestCase):
         self.assertNotEqual(port, 8877)
         self.assertGreaterEqual(port, 18877)
 
+    def test_rejects_reserved_or_invalid_port_before_reseed(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "sandbox"
+            root.mkdir()
+            existing = root / "existing"
+            existing.write_text("keep")
+            for port in (8877, 0, -1, 65536):
+                with self.subTest(port=port), self.assertRaisesRegex(ValueError, "port"):
+                    sandbox.run_sandbox(sandbox_root=root, port=port, reseed=True)
+                self.assertEqual(existing.read_text(), "keep")
+
     def test_seed_only_end_to_end_and_clean(self) -> None:
         with TemporaryDirectory(prefix="rp_244_test_") as tmp:
             sb_root = Path(tmp) / "sandbox"
