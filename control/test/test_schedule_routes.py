@@ -6,6 +6,7 @@ and an overseer's call never reach a real process outside git.
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import tempfile
@@ -13,6 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 from src.agents import github, schedule_trigger
+from src.agents.store import open_hub
 from src.server import accounts
 from support import ServerCase
 from test_board_github import FakeGh, items_json
@@ -20,6 +22,7 @@ from test_schedule_trigger import FakeRunner
 
 CREATE_ARGS = {"name": "nightly", "instruction": "Keep files small", "target": {"kind": "team"},
                "workspace": "/tmp/ws", "fire_at": "2026-10-20T00:00:00Z", "max_attempts": 3}
+NO_BUDGET = {"credit_allowance": None, "credit_spent": 0.0, "stop_on_quota_exhausted": False}
 
 OVERSEER_ONLY = [
     ("POST", "/ca/schedule/tick", {}),
@@ -88,6 +91,23 @@ class ScheduleRoutesTest(ServerCase):
         self.assertEqual((status, error), (400, {"error": "invalid argument: schedule name must not be empty"}))
         status, _, error = self.call("POST", "/ca/schedule/tasks", {}, token=self.partner)
         self.assertEqual(status, 400)
+
+    def test_schedule_create_refuses_non_finite_budgets_before_any_row(self) -> None:
+        base = json.dumps({"args": dict(CREATE_ARGS, budget=dict(NO_BUDGET, credit_allowance=0.0))})
+        for literal in ("NaN", "Infinity", "-Infinity", "1e999", "1" + "0" * 400):
+            for key in ("credit_allowance", "credit_spent"):
+                with self.subTest(key=key, literal=literal[:12]):
+                    old = '"credit_allowance": 0.0' if key == "credit_allowance" else '"credit_spent": 0.0'
+                    body = base.replace(old, f'"{key}": {literal}')
+                    self.assertNotEqual(body, base)
+                    status, _, error = self.call("POST", "/ca/schedule/tasks", body.encode(), token=self.partner)
+                    self.assertEqual((status, error),
+                                     (400, {"error": f"invalid argument: args.budget.{key} must be a finite number"
+                                                     + (" or null" if key == "credit_allowance" else "")}))
+        status, _, listed = self.call("GET", "/ca/schedule/tasks", token=self.partner)
+        self.assertEqual(listed, [])
+        with open_hub() as hub:
+            self.assertEqual(hub.conn.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0], 0)
 
     def test_overseer_tick_runs_the_shared_tick(self) -> None:
         status, _, summary = self.call("POST", "/ca/schedule/tick", {}, token=self.overseer)

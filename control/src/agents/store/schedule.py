@@ -15,6 +15,7 @@ when unset. JSON columns are written in serde's struct field order so Rust reads
 from __future__ import annotations
 
 import json
+import math
 import uuid
 
 from src.agents.store import audit, sync_lock
@@ -115,8 +116,19 @@ def _is_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def _is_number(value: object) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+def _finite_f64(value: object) -> float | None:
+    """The ``f64`` serde reads for a JSON number, or ``None`` where serde refuses it.
+
+    serde_json has no NaN or Infinity and refuses a literal past the f64 range
+    ("number out of range"); Python's ``json.loads`` accepts all three.
+    """
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+    return number if math.isfinite(number) else None
 
 
 def _uint(value: object, label: str, top: int = U64_MAX) -> int:
@@ -192,17 +204,18 @@ def budget_from_json(value: object, label: str = "budget") -> dict:
     if not isinstance(value, dict):
         raise invalid(f"{label} must be an object")
     allowance = value.get("credit_allowance")
-    if allowance is not None and not _is_number(allowance):
-        raise invalid(f"{label}.credit_allowance must be a number or null")
-    spent = value.get("credit_spent", 0.0)
-    if not _is_number(spent):
-        raise invalid(f"{label}.credit_spent must be a number")
+    allowance_f64 = None if allowance is None else _finite_f64(allowance)
+    if allowance is not None and allowance_f64 is None:
+        raise invalid(f"{label}.credit_allowance must be a finite number or null")
+    spent = _finite_f64(value.get("credit_spent", 0.0))
+    if spent is None:
+        raise invalid(f"{label}.credit_spent must be a finite number")
     stop = value.get("stop_on_quota_exhausted", False)
     if not isinstance(stop, bool):
         raise invalid(f"{label}.stop_on_quota_exhausted must be a boolean")
     return {
-        "credit_allowance": None if allowance is None else float(allowance),
-        "credit_spent": float(spent),
+        "credit_allowance": allowance_f64,
+        "credit_spent": spent,
         "stop_on_quota_exhausted": stop,
     }
 

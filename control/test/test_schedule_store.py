@@ -127,6 +127,16 @@ class ScheduleCrudTest(StoreCase):
         self.assertEqual(task["fire_at"], "2026-10-20T08:00:00.000Z")
         self.assertIn(task["id"], [t["id"] for t in store.due_scheduled_tasks(self.hub, "2026-10-20T08:00:00Z")])
 
+    def test_non_finite_or_out_of_range_budget_numbers_are_refused(self) -> None:
+        # serde_json has no NaN/Infinity and refuses a literal past f64 ("number out of range").
+        for key in ("credit_allowance", "credit_spent"):
+            for value in (float("nan"), float("inf"), float("-inf"), json.loads("1e999"), 10**400):
+                with self.subTest(key=key, value=repr(value)[:12]):
+                    with self.assertRaisesRegex(StoreError, f"budget.{key} must be a finite number"):
+                        store.budget_from_json(dict(NO_BUDGET, **{key: value}))
+        self.assertEqual(store.budget_from_json(dict(NO_BUDGET, credit_allowance=10**300))["credit_allowance"],
+                         1e300)
+
     def test_corrupt_gates_and_budget_json_are_not_decoded_as_defaults(self) -> None:
         task = make(self.hub, target=AGENT, criteria=[{"kind": "min_tokens_written", "min_tokens": 9}])
         self.hub.conn.execute("UPDATE scheduled_tasks SET gate_criteria_json = '{' WHERE id = ?", (task["id"],))

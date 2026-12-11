@@ -59,6 +59,18 @@ def _drain(pipe, sink: list[bytes]) -> None:
     sink.append(bytes(captured))
 
 
+def _close_pipes(child: subprocess.Popen, readers: list[threading.Thread]) -> None:
+    """Join the readers for the grace period, then close each pipe whose reader finished.
+
+    A reader still blocked (a grandchild kept the pipe open) keeps its pipe; closing it
+    under the read would race. The daemon thread ends when the grandchild lets go.
+    """
+    for reader, pipe in zip(readers, (child.stdout, child.stderr)):
+        reader.join(CAPTURE_GRACE)
+        if not reader.is_alive():
+            pipe.close()
+
+
 class RealRunner:
     """Explicit argv, bounded capture, a 15 s timeout."""
 
@@ -79,9 +91,9 @@ class RealRunner:
         except subprocess.TimeoutExpired:
             child.kill()
             child.wait()
+            _close_pipes(child, readers)
             raise TriggerError(f"`{program}` did not finish within {int(SYSTEMCTL_TIMEOUT)}s") from None
-        for reader in readers:
-            reader.join(CAPTURE_GRACE)
+        _close_pipes(child, readers)
         decode = lambda sink: sink[0].decode("utf-8", errors="replace") if sink else ""  # noqa: E731
         return CommandOutput(code == 0, decode(out), decode(err))
 

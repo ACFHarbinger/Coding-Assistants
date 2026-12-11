@@ -7,10 +7,12 @@ patched to fail the test, so the real ``systemctl`` and ``~/.config`` are never 
 
 from __future__ import annotations
 
+import gc
 import os
 import tempfile
 import time
 import unittest
+import warnings
 from pathlib import Path
 from unittest import mock
 
@@ -121,6 +123,14 @@ class RealRunnerTest(unittest.TestCase):
         output = trigger.RealRunner().run("ls", ["/definitely-missing-ca-test-path"])
         self.assertFalse(output.success)
         self.assertTrue(output.stderr)
+
+    def test_pipes_are_closed_after_each_run(self) -> None:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", ResourceWarning)
+            trigger.RealRunner().run("ls", ["/definitely-missing-ca-test-path"])
+            trigger.RealRunner().run("cat", ["/dev/null"])
+            gc.collect()
+        self.assertEqual([str(w.message) for w in caught if issubclass(w.category, ResourceWarning)], [])
 
     def test_a_missing_program_is_a_spawn_error(self) -> None:
         with self.assertRaisesRegex(trigger.TriggerError, "^failed to spawn `/definitely-missing-ca-program`: "):
