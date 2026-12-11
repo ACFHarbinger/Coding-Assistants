@@ -16,6 +16,7 @@ import pytest
 
 from mcp_bridge import app_link, serde_de, serde_text
 from mcp_bridge.app_link import LinkError, TcpAppLink, parse_response, result_to_text
+from mcp_bridge.hub_memory import HubMemoryBackend
 from mcp_bridge.memory import Memory, MemoryTools, clean_workspace
 from mcp_bridge.server import parse_port
 from mcp_bridge.transport import Lockstep
@@ -261,9 +262,14 @@ def test_memory_tools_format_like_rust() -> None:
     assert tools.call("other", {}) is None
 
 
-def test_default_memory_store_reports_unavailable() -> None:
-    text, is_error = MemoryTools("unity", None).call("remember", {"body": "x"})
-    assert is_error and text.startswith("could not remember: memory store unavailable: ")
+def test_default_memory_store_is_the_hub(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CA_HOME", str(tmp_path / "ca"))
+    tools = MemoryTools("unity", None)
+    assert isinstance(tools.backend, HubMemoryBackend)
+    text, is_error = tools.call("remember", {"body": "x"})
+    assert not is_error and text.endswith("(global)")
 
 
 def test_workspace_must_be_absolute(capsys: pytest.CaptureFixture[str]) -> None:

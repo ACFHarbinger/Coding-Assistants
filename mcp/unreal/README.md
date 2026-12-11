@@ -25,8 +25,8 @@ uv run --offline --directory mcp/unreal python src/server.py [--port 9768] [--al
 | `list_assets` | Asset paths directly under a content directory (e.g. "/Game/Maps"). |
 | `save_level` | Save the current level. |
 | `run_python` (gated) | Execute a Python snippet in the editor (full `unreal` module). Returns stdout plus repr of a `result` variable if set. |
-| `remember` | Save a short-term memory scoped to this tool and workspace. Store not wired in yet (lane P5). |
-| `recall` | Search this tool's memories. Store not wired in yet (lane P5). |
+| `remember` | Save a short-term memory scoped to this tool and workspace. Stored in hub.db (`CA_HOME`). |
+| `recall` | Search this tool's memories. Stored in hub.db (`CA_HOME`). |
 
 ## Tests
 

@@ -1,0 +1,183 @@
+{
+  "args": [
+    "--workspace",
+    "$ROOT/ws"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1"
+  },
+  "plugin_received": [],
+  "scenario": "memory_roundtrip",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-unity",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "body": "Use Eevee for previews",
+            "tags": [
+              "render",
+              "preview"
+            ]
+          },
+          "name": "remember"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "Remembered d4756603-f8cc-4bff-9db3-aa62217620b9 (workspace)",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "Eevee"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "d4756603-f8cc-4bff-9db3-aa62217620b9 | (untitled) | 0.016\nUse Eevee for previews",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "preview"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "d4756603-f8cc-4bff-9db3-aa62217620b9 | (untitled) | 0.016\nUse Eevee for previews",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "render"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "d4756603-f8cc-4bff-9db3-aa62217620b9 | (untitled) | 0.016\nUse Eevee for previews",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "EEVEE"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "d4756603-f8cc-4bff-9db3-aa62217620b9 | (untitled) | 0.016\nUse Eevee for previews",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "cycles"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "No matching memories.",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

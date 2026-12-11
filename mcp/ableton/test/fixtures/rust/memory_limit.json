@@ -1,0 +1,253 @@
+{
+  "args": [
+    "--workspace",
+    "$ROOT/ws"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1"
+  },
+  "plugin_received": [],
+  "scenario": "memory_limit",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-ableton",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "body": "kick one"
+          },
+          "name": "remember"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "Remembered 0fd38ee3-08ac-4c89-87e4-7c2ca1f22a39 (workspace)",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "body": "kick two"
+          },
+          "name": "remember"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "Remembered 8e28ccf6-cf24-4b32-8132-96a2fd051b82 (workspace)",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "body": "kick three"
+          },
+          "name": "remember"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "Remembered 6ef40565-17b1-4f53-8317-c0b66306f826 (workspace)",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "limit": 2,
+            "query": "kick"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "6ef40565-17b1-4f53-8317-c0b66306f826 | (untitled) | 0.016\nkick three\n\n8e28ccf6-cf24-4b32-8132-96a2fd051b82 | (untitled) | 0.016\nkick two",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "limit": 1,
+            "query": "kick"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "6ef40565-17b1-4f53-8317-c0b66306f826 | (untitled) | 0.016\nkick three",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "limit": 20,
+            "query": "kick"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "6ef40565-17b1-4f53-8317-c0b66306f826 | (untitled) | 0.016\nkick three\n\n8e28ccf6-cf24-4b32-8132-96a2fd051b82 | (untitled) | 0.016\nkick two\n\n0fd38ee3-08ac-4c89-87e4-7c2ca1f22a39 | (untitled) | 0.016\nkick one",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "kick"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "6ef40565-17b1-4f53-8317-c0b66306f826 | (untitled) | 0.016\nkick three\n\n8e28ccf6-cf24-4b32-8132-96a2fd051b82 | (untitled) | 0.016\nkick two\n\n0fd38ee3-08ac-4c89-87e4-7c2ca1f22a39 | (untitled) | 0.016\nkick one",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "limit": 3,
+            "query": "kick"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "6ef40565-17b1-4f53-8317-c0b66306f826 | (untitled) | 0.016\nkick three\n\n8e28ccf6-cf24-4b32-8132-96a2fd051b82 | (untitled) | 0.016\nkick two\n\n0fd38ee3-08ac-4c89-87e4-7c2ca1f22a39 | (untitled) | 0.016\nkick one",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "limit": 2.0,
+            "query": "kick"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "6ef40565-17b1-4f53-8317-c0b66306f826 | (untitled) | 0.016\nkick three\n\n8e28ccf6-cf24-4b32-8132-96a2fd051b82 | (untitled) | 0.016\nkick two\n\n0fd38ee3-08ac-4c89-87e4-7c2ca1f22a39 | (untitled) | 0.016\nkick one",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

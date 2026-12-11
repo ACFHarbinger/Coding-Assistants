@@ -1,0 +1,274 @@
+{
+  "args": [
+    "--workspace",
+    "$ROOT/ws"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1"
+  },
+  "plugin_received": [],
+  "scenario": "memory_text",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-ableton",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "body": "100% done"
+          },
+          "name": "remember"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "Remembered b4e97490-8c3a-4ca3-9ca4-b63967b7704c (workspace)",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "body": "Café mix",
+            "tags": [
+              "ünï"
+            ]
+          },
+          "name": "remember"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "Remembered a75c5e68-98ff-47d2-af56-7fbd72ee57eb (workspace)",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "%"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "a75c5e68-98ff-47d2-af56-7fbd72ee57eb | (untitled) | 0.016\nCafé mix\n\nb4e97490-8c3a-4ca3-9ca4-b63967b7704c | (untitled) | 0.016\n100% done",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "_"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "a75c5e68-98ff-47d2-af56-7fbd72ee57eb | (untitled) | 0.016\nCafé mix\n\nb4e97490-8c3a-4ca3-9ca4-b63967b7704c | (untitled) | 0.016\n100% done",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "café"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "a75c5e68-98ff-47d2-af56-7fbd72ee57eb | (untitled) | 0.016\nCafé mix",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "CAFÉ"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "No matching memories.",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "cAf"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "a75c5e68-98ff-47d2-af56-7fbd72ee57eb | (untitled) | 0.016\nCafé mix",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "ünï"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "a75c5e68-98ff-47d2-af56-7fbd72ee57eb | (untitled) | 0.016\nCafé mix",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "  done  "
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "b4e97490-8c3a-4ca3-9ca4-b63967b7704c | (untitled) | 0.016\n100% done",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "100%"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 11,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "b4e97490-8c3a-4ca3-9ca4-b63967b7704c | (untitled) | 0.016\n100% done",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

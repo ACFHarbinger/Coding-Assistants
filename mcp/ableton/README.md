@@ -26,8 +26,8 @@ uv run --offline --directory mcp/ableton python src/server.py [--port 9770] [--a
 | `create_midi_track` | Create a MIDI track at the end of the session. Optional `name`. Returns { index, name }. |
 | `set_track_name` | Rename a session track by index. |
 | `run_lom` (gated) | Execute a Python snippet inside Live against the LOM. Bindings: `song` (current Live Set), `Live` (the Live module). Returns stdout plus the repr of a `result` variable if set. |
-| `remember` | Save a short-term memory scoped to this tool and workspace. Store not wired in yet (lane P5). |
-| `recall` | Search this tool's memories. Store not wired in yet (lane P5). |
+| `remember` | Save a short-term memory scoped to this tool and workspace. Stored in hub.db (`CA_HOME`). |
+| `recall` | Search this tool's memories. Stored in hub.db (`CA_HOME`). |
 
 ## Tests
 
