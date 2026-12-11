@@ -119,6 +119,8 @@ int main(int argc, char* argv[]) {
   check(window.nav_item_text("ca-home") == "Agents Home", "nav lists Agents Home");
   check(window.nav_item_text("server") == "Server", "nav lists Server");
   check(window.visible_nav_item_count() == 5, "the shell has five screens (ca-home, S1's three, server)");
+  check(window.nav_item_text("ca-topology") == "Orion Topology", "nav lists Orion Topology");
+  check(window.visible_nav_item_count() == 3, "the shell has three screens (ca-home, ca-topology, server)");
   check(window.screen_by_id("overview") == nullptr && window.screen_by_id("extract") == nullptr &&
             window.screen_by_id("tasks") == nullptr,
         "no Rogue Play screen is registered");
@@ -247,6 +249,7 @@ int main(int argc, char* argv[]) {
       check(e.id != "global.tray.collapse", "no Rogue Play task tray action");
     }
     check(jump_count == 5, "Ctrl+K palette jumps to the five shell screens");
+    check(jump_count == 3, "Ctrl+K palette jumps to the three shell screens");
     check(has_home_refresh, "Ctrl+K palette surfaces ca-home's refresh action");
 
     auto* pal = window.open_command_palette();

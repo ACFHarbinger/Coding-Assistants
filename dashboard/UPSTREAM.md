@@ -89,6 +89,14 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `src/screens/ca_memory/memory_graph_view.hpp` | ca-only | |
 | `src/screens/ca_memory/register.cpp` | ca-only | |
 | `src/screens/ca_memory/register.hpp` | ca-only | |
+| `src/screens/ca_topology/ca_topology_screen.cpp` | ca-only | The `ca-topology` screen (lane S5): the React Orion 3D collaboration view. |
+| `src/screens/ca_topology/ca_topology_screen.hpp` | ca-only | |
+| `src/screens/ca_topology/register.cpp` | ca-only | |
+| `src/screens/ca_topology/register.hpp` | ca-only | |
+| `src/screens/ca_topology/topology_canvas.cpp` | ca-only | One QPainter routine; a QOpenGLWidget host when the platform renders it, else a QWidget host. |
+| `src/screens/ca_topology/topology_canvas.hpp` | ca-only | |
+| `src/screens/ca_topology/topology_core.cpp` | ca-only | Qt-free graph, ring layout, camera and picking. |
+| `src/screens/ca_topology/topology_core.hpp` | ca-only | |
 | `src/screens/server/register.cpp` | verbatim | |
 | `src/screens/server/register.hpp` | verbatim | |
 | `src/screens/server/server_core.cpp` | adapted | Form persists host, port and auto-start only (CA control has no `--cpu-job-cap`/`--session-kind`). |
@@ -113,6 +121,8 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `test/screens/ca_journal/ca_journal_gui_smoke_test.cpp` | ca-only | |
 | `test/screens/ca_memory/ca_memory_core_test.cpp` | ca-only | |
 | `test/screens/ca_memory/ca_memory_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_topology/ca_topology_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_topology/topology_core_test.cpp` | ca-only | |
 | `test/screens/server/server_core_test.cpp` | adapted | Drops cpu-cap and session-kind cases; port 8878; 8877 refused. |
 | `test/screens/server/server_gui_smoke_test.cpp` | adapted | Same, for the widget. |
 | `test/support/isolated_settings.hpp` | verbatim | |
