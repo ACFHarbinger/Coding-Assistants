@@ -16,7 +16,7 @@ from src.agents import events, workers
 from src.agents.episodic import vectors
 from src.agents.routes import ANY, OVERSEER
 from src.agents.routes import episodic as family
-from src.agents.store import open_hub
+from src.agents.store import open_hub, sync_lock
 from src.agents.store.audit import list_audit_events
 from src.server import accounts
 from support import ServerCase
@@ -229,6 +229,23 @@ class AuditAndEventTest(EpisodicServerCase):
                 status, _h, _error = self.ingest({"kind": "rp_bus", "path": str(self.bus)})
         self.assertEqual(status, 500)
         self.assertEqual(self.changed(), [{"added": 4, "sources": 1}])
+
+    def test_a_sync_lock_refuses_before_anything_is_written(self) -> None:
+        # The audit write is refused under the sync lock, so the call must fail before ingesting.
+        with mock.patch.object(sync_lock, "is_held", return_value=True):
+            for body in ({"kind": "rp_bus", "path": str(self.bus)}, {"kind": "vectors"}):
+                with self.subTest(body=body):
+                    status, _h, error = self.ingest(body)
+                    self.assertEqual(status, 400)
+                    self.assertIn("locked for cloud sync", json.dumps(error))
+        self.assertEqual(self.audit_rows(), [])
+        self.assertEqual(self.changed(), [])
+        status, _h, sources = self.call("GET", "/ca/episodic/sources")
+        self.assertEqual((status, sources["events"]), (200, 0))
+        # Once the lock clears the same call adds everything and is audited with the real count.
+        status, _h, result = self.ingest({"kind": "rp_bus", "path": str(self.bus)})
+        self.assertEqual((status, result["added"]), (200, 4))
+        self.assertEqual([row["process"]["added"] for row in self.audit_rows()], [4])
 
     def test_the_other_routes_write_no_audit_row(self) -> None:
         self.ingest({"kind": "rp_bus", "path": str(self.bus)})

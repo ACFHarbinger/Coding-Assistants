@@ -37,7 +37,9 @@ skipped}``: ``sources`` is how many sources the call read (1; 0 for vectors), ``
 ``skipped`` are event counts (for vectors both are 0, and ``vectors`` and ``blank`` count the
 embeddings). Message text is never logged. When the call added events, it also publishes one
 ``episodic-changed`` event on ``/ca/events`` with ``{added, sources}``. A call that fails
-before writing records neither, and a call that adds nothing publishes nothing. Nothing else
+before writing records neither, and a call that adds nothing publishes nothing. While a cloud sync
+holds the hub lock the call is refused (400, "hub is locked for cloud sync") before it writes
+anything. Nothing else
 is written to hub.db.
 """
 
@@ -47,6 +49,7 @@ from src.agents import events
 from src.agents.episodic import ingest, store, vectors
 from src.agents.routes import ANY, OVERSEER, Route
 from src.agents.routes import _body as b
+from src.agents.store import sync_lock
 from src.agents.store.audit import record_audit_event
 from src.agents.store.jsontext import to_compact
 from src.shared.errors import JobError
@@ -116,6 +119,11 @@ def _record(kind: str, source: str | None, counts: dict) -> None:
             events.publish(EPISODIC_CHANGED, {"added": added, "sources": 1})
 
 
+def _ensure_mutable() -> None:
+    """Refuse before anything is written while a cloud sync holds the hub lock (the audit row would be refused)."""
+    b.with_hub(lambda hub: sync_lock.ensure_mutable(hub.data_dir))
+
+
 def episodic_ingest(request: Request) -> dict:
     data = b.body(request)
     kind = b.text(data, "kind")
@@ -128,10 +136,12 @@ def episodic_ingest(request: Request) -> dict:
     if kind == "vectors":
         if path is not None or source is not None or rescan:
             raise JobError("vectors takes only max_events")
+        _ensure_mutable()
         with store.opened() as conn:
             result = vectors.fill(conn, max_events)
         _record(kind, None, result)
         return result
+    _ensure_mutable()
     result = ingest.ingest(kind, path=path, source=source, max_events=max_events, rescan=rescan)
     _record(kind, result["source"], result)
     return result
