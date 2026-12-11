@@ -22,6 +22,7 @@
 
 #ifdef CA_TOPOLOGY_HAS_OPENGL
 #include <QOpenGLWidget>
+#include <QSurfaceFormat>
 #endif
 
 namespace rp::dashboard::ca_topology {
@@ -95,7 +96,12 @@ class PainterCanvasHost final : public CanvasHostBase<QWidget> {
 // Paints the same frame with QPainter on the widget's OpenGL framebuffer.
 class GlCanvasHost final : public CanvasHostBase<QOpenGLWidget> {
  public:
-  using CanvasHostBase::CanvasHostBase;
+  GlCanvasHost(CanvasDelegate* delegate, QWidget* parent) : CanvasHostBase(delegate, parent) {
+    // QPainter antialiasing on a GL framebuffer needs a multisampled surface.
+    QSurfaceFormat surface = format();
+    surface.setSamples(4);
+    setFormat(surface);
+  }
 
  protected:
   void paintGL() override { paint_frame(); }
@@ -119,9 +125,11 @@ void draw_sphere(QPainter& p, const QPointF& c, double r, const QColor& base, bo
 bool opengl_canvas_available() {
 #ifdef CA_TOPOLOGY_HAS_OPENGL
   if (qEnvironmentVariable("CA_TOPOLOGY_CANVAS") == QStringLiteral("painter")) return false;
+  // Desktop platforms only: elsewhere (offscreen, minimal, vnc, eglfs...) a
+  // QOpenGLWidget can come up empty with no error to fall back on.
   const QString platform = QGuiApplication::platformName();
-  return !platform.isEmpty() && platform != QStringLiteral("offscreen") &&
-         platform != QStringLiteral("minimal") && platform != QStringLiteral("vnc");
+  return platform == QStringLiteral("xcb") || platform.startsWith(QStringLiteral("wayland")) ||
+         platform == QStringLiteral("windows") || platform == QStringLiteral("cocoa");
 #else
   return false;
 #endif

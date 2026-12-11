@@ -75,6 +75,15 @@ CaTopologyWidget::CaTopologyWidget(QWidget* parent, CanvasBackend backend) : QWi
   build_ui(backend);
 }
 
+CaTopologyWidget::~CaTopologyWidget() {
+  // The canvas calls back into this object (hide, leave); delete it while this half of
+  // the object still exists, not later among QWidget's children.
+  orbit_timer_.stop();
+  QWidget* canvas = canvas_;
+  canvas_ = nullptr;
+  delete canvas;
+}
+
 void CaTopologyWidget::build_ui(CanvasBackend backend) {
   auto* layout = new QVBoxLayout(this);
   status_strip_ = new rp::dashboard::common::ScreenStatusStrip(this);
@@ -522,14 +531,14 @@ void CaTopologyWidget::canvas_key(QKeyEvent* event) {
 }
 
 void CaTopologyWidget::canvas_leave() {
-  if (!hover_) return;
+  if (!hover_ || !canvas_) return;
   hover_.reset();
   readout_label_->setText(QStringLiteral("Hover a node or link."));
   canvas_->update();
 }
 
 void CaTopologyWidget::canvas_visibility(bool visible) {
-  canvas_visible_ = visible;
+  canvas_visible_ = visible && canvas_ != nullptr;
   sync_orbit();
 }
 

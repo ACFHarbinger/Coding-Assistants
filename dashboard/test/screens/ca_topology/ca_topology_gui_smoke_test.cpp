@@ -211,6 +211,26 @@ int main(int argc, char* argv[]) {
   check(w->view().empty_roster && w->marks_list()->topLevelItemCount() == 0, "empty roster: no marks");
   check(distinct_colours(w->render_image(size)) > 1, "empty roster still paints its message");
 
+  // 6. Deleting a visible widget mid-orbit, with a hover, tears down cleanly.
+  {
+    auto* doomed = new CaTopologyWidget(nullptr, CanvasBackend::kPainter);
+    doomed->resize(700, 500);
+    doomed->set_data(seeded(now), now);
+    doomed->show();
+    doomed->set_orbit(true);
+    app.processEvents();
+    const Projected hub_at = centre(doomed->view(), doomed->camera_for(doomed->canvas()->size()),
+                                    doomed->canvas()->size(), "hub");
+    QMouseEvent hover(QEvent::MouseMove, QPointF(hub_at.x, hub_at.y),
+                      doomed->canvas()->mapToGlobal(QPointF(hub_at.x, hub_at.y)), Qt::NoButton, Qt::NoButton,
+                      Qt::NoModifier);
+    QApplication::sendEvent(doomed->canvas(), &hover);
+    check(doomed->readout_label()->text().startsWith("Agents"), "hovering the Hub shows its readout");
+    delete doomed;
+    app.processEvents();
+    check(true, "a visible, orbiting widget deletes cleanly");
+  }
+
   const auto cmds = screen.commands();
   check(cmds.size() == 4 && cmds[0].id == "ca-topology.refresh", "four palette commands, refresh first");
   check(!screen.shortcuts().empty(), "canvas shortcuts are listed");

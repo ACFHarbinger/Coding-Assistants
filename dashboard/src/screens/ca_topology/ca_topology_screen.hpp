@@ -34,6 +34,7 @@ class CaTopologyWidget : public QWidget, public CanvasDelegate {
 
  public:
   explicit CaTopologyWidget(QWidget* parent = nullptr, CanvasBackend backend = CanvasBackend::kAuto);
+  ~CaTopologyWidget() override;
 
   void set_api(rp::dashboard::ApiClient* api);
   // Reads /ca/agents, then /ca/metrics, /ca/messages, /ca/wakes and one
