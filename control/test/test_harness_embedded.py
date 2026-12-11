@@ -245,4 +245,7 @@ class EmbeddedRouteTest(HarnessServer):
                 self.assertEqual((status, out), (400, {"error": message}))
         status, _, out = self.call("DELETE", "/ca/harness/sessions/embedded", token=self.partner)
         self.assertEqual((status, out), (400, {"error": "id is required"}))
+        # The server reads no body on a DELETE: an id sent only in the body is not seen.
+        status, _, out = self.call("DELETE", "/ca/harness/sessions/embedded", {"id": "embedded-x"}, token=self.partner)
+        self.assertEqual((status, out), (400, {"error": "id is required"}))
         self.assertEqual(self.call("POST", "/ca/harness/sessions/embedded", good)[0], 401)  # still needs an account
