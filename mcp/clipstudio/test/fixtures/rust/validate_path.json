@@ -1,0 +1,708 @@
+{
+  "args": [
+    "--config",
+    "$ROOT/config.json"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "validate_path",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-clipstudio",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "$ROOT/roots/input/page.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"exists\":true,\"ok\":true,\"path\":\"$ROOT/roots/input/page.png\",\"root\":\"input\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "  $ROOT/roots/input/page.png  "
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"exists\":true,\"ok\":true,\"path\":\"$ROOT/roots/input/page.png\",\"root\":\"input\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "$ROOT/roots/input/missing.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "read intent requires an existing file",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "write",
+            "path": "$ROOT/roots/working/new.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"exists\":false,\"ok\":true,\"path\":\"$ROOT/roots/working/new.png\",\"root\":\"working\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "write",
+            "path": "$ROOT/roots/working/draft.clip"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "write intent refuses an existing file; use overwrite",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "overwrite",
+            "path": "$ROOT/roots/working/draft.clip"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"exists\":true,\"ok\":true,\"path\":\"$ROOT/roots/working/draft.clip\",\"root\":\"working\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "overwrite",
+            "path": "$ROOT/roots/exports"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "overwrite intent requires a file path",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "write",
+            "path": "$ROOT/roots/input/new.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "the input root is read-only",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "$ROOT/roots/input/nested"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "read intent requires an existing file",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "$ROOT/outside/secret.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 11,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "path is outside the configured asset roots",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "roots/input/page.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 12,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "path must be absolute",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "$ROOT/roots/input/../working/draft.clip"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 13,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "parent segments are rejected",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "//server/share/x.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 14,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "UNC paths are rejected",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "\\\\server\\share"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 15,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "UNC paths are rejected",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "$ROOT/roots/input/*.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 16,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "wildcards are rejected",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "$ROOT/roots/input/page.png?"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 17,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "wildcards are rejected",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "$ROOT/roots/input/page.png:stream"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 18,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "alternate data streams are rejected",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "   "
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 19,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "path is required",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/roots/input/page.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 20,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "intent is required",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "delete",
+            "path": "$ROOT/roots/input/page.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 21,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "intent must be read, write, or overwrite",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "$ROOT/roots/input/link.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 22,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "reparse points are rejected",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "$ROOT/roots/input/linkdir/deep.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 23,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "reparse points are rejected",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "$ROOT/roots/working/hard.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 24,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "hard links are rejected",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "write",
+            "path": "$ROOT/roots/working/nope/x.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 25,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "path: No such file or directory (os error 2)",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "/"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 26,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "path is outside the configured asset roots",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "$ROOT/roots/input/./page.png"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 27,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"exists\":true,\"ok\":true,\"path\":\"$ROOT/roots/input/page.png\",\"root\":\"input\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": 7
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 28,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "path is required",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    }
+  ]
+}

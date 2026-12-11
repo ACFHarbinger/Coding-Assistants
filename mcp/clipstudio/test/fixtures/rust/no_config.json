@@ -1,0 +1,362 @@
+{
+  "args": [],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "no_config",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-clipstudio",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_health"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"csp_version\":\"5.1.2.0\",\"dpi\":120,\"input\":\"closed\",\"locale\":\"zh-CN\",\"profile\":\"Windows + CLIP STUDIO PAINT 5.1.2.0 production + zh-CN + DPI 120\",\"roots_configured\":false,\"session_attested\":false}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_capabilities"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"profile\":\"Windows + CLIP STUDIO PAINT 5.1.2.0 production + zh-CN + DPI 120\",\"tools\":[{\"available\":true,\"name\":\"csp_health\",\"reason\":\"ready\"},{\"available\":true,\"name\":\"csp_capabilities\",\"reason\":\"ready\"},{\"available\":false,\"name\":\"csp_get_activity\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_list_windows\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_get_state\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_capture\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_compare_captures\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_sample_pixel\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_inspect_ui\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_list_commands\",\"reason\":\"set CSP_MCP_CONFIG or pass --config\"},{\"available\":false,\"name\":\"csp_list_auto_actions\",\"reason\":\"set CSP_MCP_CONFIG or pass --config\"},{\"available\":false,\"name\":\"csp_launch\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_focus\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_window_action\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_wait_visual_change\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_cancel\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_move_pointer\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_click\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_drag\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_scroll\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_type_text\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_navigation_key\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_run_command\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_run_auto_action\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_run_command_sequence\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":true,\"name\":\"csp_preflight\",\"reason\":\"ready\"},{\"available\":false,\"name\":\"csp_validate_path\",\"reason\":\"set CSP_MCP_CONFIG or pass --config\"},{\"available\":false,\"name\":\"csp_list_assets\",\"reason\":\"set CSP_MCP_CONFIG or pass --config\"},{\"available\":false,\"name\":\"csp_file_info\",\"reason\":\"set CSP_MCP_CONFIG or pass --config\"},{\"available\":false,\"name\":\"csp_scan_exports\",\"reason\":\"set CSP_MCP_CONFIG or pass --config\"},{\"available\":false,\"name\":\"csp_wait_for_file\",\"reason\":\"set CSP_MCP_CONFIG or pass --config\"},{\"available\":false,\"name\":\"csp_open_document\",\"reason\":\"set CSP_MCP_CONFIG or pass --config\"},{\"available\":false,\"name\":\"csp_native_file_dialog\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"}]}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_list_commands"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "set CSP_MCP_CONFIG or pass --config",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "intent": "read",
+            "path": "/x"
+          },
+          "name": "csp_validate_path"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "set CSP_MCP_CONFIG or pass --config",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "root": "input"
+          },
+          "name": "csp_list_assets"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "set CSP_MCP_CONFIG or pass --config",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "/x"
+          },
+          "name": "csp_file_info"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "set CSP_MCP_CONFIG or pass --config",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_scan_exports"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "set CSP_MCP_CONFIG or pass --config",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "/x"
+          },
+          "name": "csp_wait_for_file"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "set CSP_MCP_CONFIG or pass --config",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "/x"
+          },
+          "name": "csp_open_document"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "set CSP_MCP_CONFIG or pass --config",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_capture"
+        }
+      },
+      "response": {
+        "id": 11,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "remember"
+        }
+      },
+      "response": {
+        "id": 12,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "remember requires a string body",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "limit": 0,
+            "query": "x"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 13,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "recall limit must be an integer between 1 and 20",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "no_such_tool"
+        }
+      },
+      "response": {
+        "error": {
+          "code": -32601,
+          "message": "unknown tool no_such_tool"
+        },
+        "id": 14,
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": ""
+        }
+      },
+      "response": {
+        "error": {
+          "code": -32602,
+          "message": "tools/call requires a params.name"
+        },
+        "id": 15,
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {}
+        }
+      },
+      "response": {
+        "error": {
+          "code": -32602,
+          "message": "tools/call requires a params.name"
+        },
+        "id": 16,
+        "jsonrpc": "2.0"
+      }
+    }
+  ]
+}

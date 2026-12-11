@@ -1,0 +1,271 @@
+{
+  "args": [
+    "--aseprite",
+    "$ROOT/bin/aseprite",
+    "--script",
+    "$ROOT/dispatch.lua",
+    "--allow-apply-script"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "tools_list_gated",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-aseprite",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/list"
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "description": "Read a sprite file's dimensions, color mode, frame count, layer count, and palette size.",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "description": "Absolute path to a .aseprite/.ase/.png sprite file.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "name": "sprite_info"
+            },
+            {
+              "description": "Layer names of a sprite file, bottom to top, with visibility.",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "description": "Absolute path to a .aseprite/.ase/.png sprite file.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "name": "list_layers"
+            },
+            {
+              "description": "Save a sprite to another path/format. Extension of `out` picks the format (.png, .gif, .jpg, .aseprite, ...). For animated GIF/APNG the whole timeline is written.",
+              "inputSchema": {
+                "properties": {
+                  "out": {
+                    "description": "Absolute output path.",
+                    "type": "string"
+                  },
+                  "path": {
+                    "description": "Absolute path to a .aseprite/.ase/.png sprite file.",
+                    "type": "string"
+                  },
+                  "scale": {
+                    "description": "Integer upscale factor. Default 1.",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "path",
+                  "out"
+                ],
+                "type": "object"
+              },
+              "name": "export"
+            },
+            {
+              "description": "Resize a sprite to width x height (px) and save to `out` (or overwrite `path` if omitted).",
+              "inputSchema": {
+                "properties": {
+                  "height": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "out": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "description": "Absolute path to a .aseprite/.ase/.png sprite file.",
+                    "type": "string"
+                  },
+                  "width": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "path",
+                  "width",
+                  "height"
+                ],
+                "type": "object"
+              },
+              "name": "resize"
+            },
+            {
+              "description": "Pack every frame of a sprite into a single sheet image at `out`, plus a JSON metadata file alongside it.",
+              "inputSchema": {
+                "properties": {
+                  "columns": {
+                    "description": "Sheet columns. Default: a square-ish packing.",
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "out": {
+                    "description": "Absolute sheet image path (.png).",
+                    "type": "string"
+                  },
+                  "path": {
+                    "description": "Absolute path to a .aseprite/.ase/.png sprite file.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "out"
+                ],
+                "type": "object"
+              },
+              "name": "export_spritesheet"
+            },
+            {
+              "description": "The sprite's palette as an array of #RRGGBBAA strings.",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "description": "Absolute path to a .aseprite/.ase/.png sprite file.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "name": "get_palette"
+            },
+            {
+              "description": "Run an arbitrary Aseprite Lua snippet with the sprite open as `spr` (a Sprite). Set `result` to return a string. Saves the sprite afterwards unless the snippet sets `no_save = true`.",
+              "inputSchema": {
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "description": "Absolute path to a .aseprite/.ase/.png sprite file.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "code"
+                ],
+                "type": "object"
+              },
+              "name": "apply_script"
+            },
+            {
+              "description": "Save a short-term memory scoped to this creative tool and workspace.",
+              "inputSchema": {
+                "properties": {
+                  "body": {
+                    "description": "Memory text to retain.",
+                    "type": "string"
+                  },
+                  "tags": {
+                    "description": "Optional searchable tags.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "body"
+                ],
+                "type": "object"
+              },
+              "name": "remember"
+            },
+            {
+              "description": "Search memories previously saved by this creative-tool server.",
+              "inputSchema": {
+                "properties": {
+                  "limit": {
+                    "default": 5,
+                    "maximum": 20,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              },
+              "name": "recall"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "code": "result = spr.width",
+            "path": "$ROOT/art/hero.aseprite"
+          },
+          "name": "apply_script"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=apply_script\",\n    \"--script-param\",\n    \"code=result = spr.width\",\n    \"--script-param\",\n    \"path=$ROOT/art/hero.aseprite\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

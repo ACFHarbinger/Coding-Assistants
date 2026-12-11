@@ -1,0 +1,386 @@
+{
+  "args": [
+    "--config",
+    "$ROOT/config.json"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "status_tools",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-clipstudio",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_health"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"csp_version\":\"5.1.2.0\",\"dpi\":120,\"input\":\"closed\",\"locale\":\"zh-CN\",\"profile\":\"Windows + CLIP STUDIO PAINT 5.1.2.0 production + zh-CN + DPI 120\",\"roots_configured\":true,\"session_attested\":false}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_capabilities"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"profile\":\"Windows + CLIP STUDIO PAINT 5.1.2.0 production + zh-CN + DPI 120\",\"tools\":[{\"available\":true,\"name\":\"csp_health\",\"reason\":\"ready\"},{\"available\":true,\"name\":\"csp_capabilities\",\"reason\":\"ready\"},{\"available\":false,\"name\":\"csp_get_activity\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_list_windows\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_get_state\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_capture\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_compare_captures\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_sample_pixel\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_inspect_ui\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":true,\"name\":\"csp_list_commands\",\"reason\":\"ready\"},{\"available\":true,\"name\":\"csp_list_auto_actions\",\"reason\":\"ready\"},{\"available\":false,\"name\":\"csp_launch\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_focus\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_window_action\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_wait_visual_change\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_cancel\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_move_pointer\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_click\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_drag\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_scroll\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_type_text\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_navigation_key\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_run_command\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_run_auto_action\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":false,\"name\":\"csp_run_command_sequence\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"},{\"available\":true,\"name\":\"csp_preflight\",\"reason\":\"ready\"},{\"available\":true,\"name\":\"csp_validate_path\",\"reason\":\"ready\"},{\"available\":true,\"name\":\"csp_list_assets\",\"reason\":\"ready\"},{\"available\":true,\"name\":\"csp_file_info\",\"reason\":\"ready\"},{\"available\":true,\"name\":\"csp_scan_exports\",\"reason\":\"ready\"},{\"available\":true,\"name\":\"csp_wait_for_file\",\"reason\":\"ready\"},{\"available\":true,\"name\":\"csp_open_document\",\"reason\":\"ready\"},{\"available\":false,\"name\":\"csp_native_file_dialog\",\"reason\":\"no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input\"}]}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_list_commands"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"ids\":[\"document.save_as_dialog\"]}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "name": "csp_list_auto_actions"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"ids\":[\"tone.flatten\"]}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_get_activity"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_list_windows"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_get_state"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_capture"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_compare_captures"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_sample_pixel"
+        }
+      },
+      "response": {
+        "id": 11,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_inspect_ui"
+        }
+      },
+      "response": {
+        "id": 12,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_launch"
+        }
+      },
+      "response": {
+        "id": 13,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_focus"
+        }
+      },
+      "response": {
+        "id": 14,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_window_action"
+        }
+      },
+      "response": {
+        "id": 15,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_wait_visual_change"
+        }
+      },
+      "response": {
+        "id": 16,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_cancel"
+        }
+      },
+      "response": {
+        "id": 17,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{},\"op\":\"get_song_summary\"}\n",
+    "{\"args\":{},\"op\":\"list_tracks\"}\n",
+    "{\"args\":{},\"op\":\"list_scenes\"}\n",
+    "{\"args\":{\"scene_index\":2,\"track_index\":1},\"op\":\"fire_clip\"}\n",
+    "{\"args\":{\"scene_index\":0},\"op\":\"fire_scene\"}\n",
+    "{\"args\":{\"bpm\":128.5},\"op\":\"set_tempo\"}\n",
+    "{\"args\":{\"name\":\"Drums\"},\"op\":\"create_midi_track\"}\n",
+    "{\"args\":{\"name\":\"Bass\",\"track_index\":0},\"op\":\"set_track_name\"}\n"
+  ],
+  "scenario": "calls_ok",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-ableton",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_song_summary"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {},\n  \"op\": \"get_song_summary\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "list_tracks"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {},\n  \"op\": \"list_tracks\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "list_scenes"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {},\n  \"op\": \"list_scenes\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "scene_index": 2,
+            "track_index": 1
+          },
+          "name": "fire_clip"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {\n    \"scene_index\": 2,\n    \"track_index\": 1\n  },\n  \"op\": \"fire_clip\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "scene_index": 0
+          },
+          "name": "fire_scene"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {\n    \"scene_index\": 0\n  },\n  \"op\": \"fire_scene\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "bpm": 128.5
+          },
+          "name": "set_tempo"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {\n    \"bpm\": 128.5\n  },\n  \"op\": \"set_tempo\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "name": "Drums"
+          },
+          "name": "create_midi_track"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {\n    \"name\": \"Drums\"\n  },\n  \"op\": \"create_midi_track\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "name": "Bass",
+            "track_index": 0
+          },
+          "name": "set_track_name"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {\n    \"name\": \"Bass\",\n    \"track_index\": 0\n  },\n  \"op\": \"set_track_name\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
