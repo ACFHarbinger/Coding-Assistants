@@ -94,7 +94,7 @@ QStringList nav_groups(const rp::dashboard::MainWindow& window) {
 
 // Screens main_window.cpp registers: ca-home, the CA screens (S1 3, S2 6, S5 1) and server.
 // A lane that registers a screen bumps this one number.
-constexpr int kShellScreens = 12;
+constexpr int kShellScreens = 13;
 
 int main(int argc, char* argv[]) {
   rp::dashboard::test::IsolatedSettings isolated_settings;
