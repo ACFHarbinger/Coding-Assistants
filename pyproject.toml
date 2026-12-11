@@ -6,6 +6,9 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.scripts]
+ca = "src.agents.cli.main:main"
+
 [dependency-groups]
 # Q3 batch, approved by Cross on 2026-12-10.
 migration = [
