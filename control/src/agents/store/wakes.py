@@ -13,8 +13,10 @@ module exists; until then a resolution never changes a task.
 from __future__ import annotations
 
 import importlib
+import json
 import math
 import uuid
+from decimal import Decimal
 from pathlib import Path
 
 from src.agents.store import sync_lock
@@ -110,8 +112,6 @@ def f64_display(value: float) -> str:
         return "inf" if value > 0 else "-inf"
     text = repr(value)
     if "e" in text or "E" in text:
-        from decimal import Decimal
-
         text = format(Decimal(text), "f")
     if text.endswith(".0"):
         text = text[:-2]
@@ -265,8 +265,6 @@ def set_wake_status(hub: Hub, wake_id: str, status: str, via: str = "desktop") -
 
 def _reconcile_file(path: Path, status: str) -> None:
     """Best effort, as Rust: rewrite the file's status, then remove it unless pending."""
-    import json
-
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(value, dict):
