@@ -1,0 +1,117 @@
+"""Connect a Claude Code session to the Channel bridge (``bridge/channels/claude/terminal.rs``).
+
+``is_channel_session_live``: a ``coding-assistants-claude-channel --workspace <ws>`` process
+exists and ``claude agents --json`` lists an interactive session in that workspace.
+``launch_claude_channel_session``: make sure the workspace is set up, then open a terminal
+running ``claude`` with the Channel loaded. The bridge binary itself stays Rust
+(``crates/claude``); its ``--setup`` step is done here in-process (``setup_channel_workspace``).
+"""
+
+from __future__ import annotations
+
+import os
+
+from src.agents.claude_channel.context import Channel
+from src.agents.claude_channel.sessions import find_active_claude_session, list_active_claude_sessions
+from src.agents.claude_channel.workspaces import (
+    CHANNEL_SERVER_KEY, _io, _write, merge_workspace_mcp_config, setup_claude_channel,
+)
+from src.agents.harness.capture import files
+from src.agents.providers import values as v
+from src.agents.store.hub import Hub
+from src.shared.errors import JobError
+
+CHANNEL_BRIDGE_EXECUTABLE = "coding-assistants-claude-channel"
+TERMINAL_CANDIDATES = ("x-terminal-emulator", "konsole", "gnome-terminal", "xterm")
+CLAUDE_ARGS = ("--dangerously-skip-permissions", "--dangerously-load-development-channels",
+               f"server:{CHANNEL_SERVER_KEY}")
+# Keeps the window open after `claude` exits so a fast startup failure can be read.
+HOLD_OPEN_SCRIPT = '''
+"$0" "$@"
+status=$?
+echo
+echo "[$0 exited $status] Press Enter to close this terminal."
+read -r _ignored
+exit "$status"
+'''
+
+
+def workspace_mcp_json_has_channel_server(workspace: str) -> bool:
+    try:
+        with open(os.path.join(workspace, ".mcp.json"), "rb") as handle:
+            value = v.loads(handle.read().decode("utf-8"))
+    except (OSError, ValueError):
+        return False
+    servers = v.get(value, "mcpServers")
+    return isinstance(servers, dict) and CHANNEL_SERVER_KEY in servers
+
+
+def bridge_binary(ch: Channel) -> str:
+    """The Rust bridge executable on ``PATH`` (Rust looks beside the desktop binary)."""
+    found = ch.deps.which(CHANNEL_BRIDGE_EXECUTABLE)
+    if found is None:
+        raise JobError(f"Claude Channel bridge binary {CHANNEL_BRIDGE_EXECUTABLE} not found on PATH — "
+                       "build it with `cargo build -p claude`", 400)
+    return str(found)
+
+
+def setup_channel_workspace(hub: Hub, ch: Channel, workspace: str, bridge: str) -> str:
+    """``coding-assistants-claude-channel --setup --workspace <ws>``: write the canonical config
+    and merge the Channel server into ``<ws>/.mcp.json``. Returns the ``.mcp.json`` path."""
+    workspace = files.canonicalize(workspace)
+    config = setup_claude_channel(hub, ch, workspace, bridge)
+    mcp_path = os.path.join(workspace, ".mcp.json")
+    merged = merge_workspace_mcp_config(mcp_path, config)
+    with _io():
+        _write(mcp_path, merged)
+    return mcp_path
+
+
+def ensure_claude_channel_setup(hub: Hub, ch: Channel, workspace: str) -> None:
+    if workspace_mcp_json_has_channel_server(workspace):
+        return
+    setup_channel_workspace(hub, ch, workspace, bridge_binary(ch))
+
+
+def command_is_channel_bridge_for(command: str, workspace: str) -> bool:
+    """The process is the bridge (by executable name) with ``--workspace <ws>`` exactly."""
+    parts = command.split()
+    if not parts:
+        return False
+    name = files.file_name(parts[0])
+    if name is None or files.lossy(name).removesuffix(".exe") != CHANNEL_BRIDGE_EXECUTABLE:
+        return False
+    wanted = files.lossy(workspace)
+    args = parts[1:]
+    return any(flag == "--workspace" and value == wanted for flag, value in zip(args, args[1:]))
+
+
+def channel_bridge_pids(ch: Channel, workspace: str) -> list[int]:
+    return [pid for pid, command in ch.seams.list_process_lines() if command_is_channel_bridge_for(command, workspace)]
+
+
+def is_channel_session_live(ch: Channel, workspace: str) -> bool:
+    if not channel_bridge_pids(ch, workspace):
+        return False
+    return find_active_claude_session(list_active_claude_sessions(ch.deps), workspace) is not None
+
+
+def terminal_exec_prefix(terminal: str) -> tuple[str, ...]:
+    return ("--",) if terminal == "gnome-terminal" else ("-e",)
+
+
+def launch_in_terminal(ch: Channel, workspace: str, command: list[str]) -> int:
+    """The first terminal emulator that starts runs ``command`` in ``workspace``; its pid."""
+    errors = []
+    for terminal in TERMINAL_CANDIDATES:
+        try:
+            return ch.spawn([terminal, *terminal_exec_prefix(terminal), *command], workspace, ch.deps.env)
+        except OSError as err:
+            errors.append(f"{terminal}: {v.io_error_text(err)}")
+    raise JobError(f"could not find a terminal emulator to launch (tried {', '.join(TERMINAL_CANDIDATES)}): "
+                   f"{'; '.join(errors)}", 502)
+
+
+def launch_claude_channel_session(hub: Hub, ch: Channel, workspace: str) -> int:
+    ensure_claude_channel_setup(hub, ch, workspace)
+    return launch_in_terminal(ch, workspace, ["sh", "-c", HOLD_OPEN_SCRIPT, "claude", *CLAUDE_ARGS])
