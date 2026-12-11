@@ -143,6 +143,8 @@ find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
   add_test(NAME ca_s2_seed_guard_test
            COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/test/screens/ca_ops/test_seed_s2_screens.py)
+endif()
+
 # ---- ca_tasks (CA, lane S2) --------------------------------------------------
 # Tasks ("ca-tasks"): workflow tasks, stages, timeline and actions. ca_reply and
 # ca_widgets.hpp are shared by the other S2 screens (ca_board, ca_schedule, ca_channels).
