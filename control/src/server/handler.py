@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 import time
 import traceback
 from http.server import BaseHTTPRequestHandler
@@ -28,6 +29,30 @@ from src.shared.request import Request, query_map
 from .security import _JSON_LIMIT
 
 SERVICE = "ca-control"
+# Methods whose JSON body is read. DELETE is one: ``DELETE /ca/harness/sessions/embedded`` takes
+# ``{id}`` in its body (Cross's brief, 2026-12-11). An empty body reads as ``{}``.
+_BODY_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+# A successful OVERSEER GET is logged at most once per this many seconds per (account, route
+# pattern) (Cross, 2026-12-11). Its attempt line, and every other request, is logged every time.
+GET_LOG_INTERVAL = 60.0
+_THROTTLE_LOCK = threading.Lock()
+
+
+def _log_outcome(server: object, key: tuple[str, str] | None, status: int) -> bool:
+    """Whether to write this outcome line. ``key`` is set only for an OVERSEER GET; a 2xx for it
+    is written once per ``GET_LOG_INTERVAL`` on the server's ``access_clock`` (monotonic by
+    default; tests set their own). The state lives on the server, so servers do not share it."""
+    if key is None or not 200 <= status <= 299:
+        return True
+    clock = getattr(server, "access_clock", time.monotonic)
+    with _THROTTLE_LOCK:
+        last_logged = server.__dict__.setdefault("_access_get_logged", {})
+        now = clock()
+        previous = last_logged.get(key)
+        if previous is not None and now - previous < GET_LOG_INTERVAL:
+            return False
+        last_logged[key] = now
+        return True
 
 
 def _json_reason(exc: BaseException) -> str:
@@ -81,6 +106,7 @@ class ControlHandler(BaseHTTPRequestHandler):
     def _dispatch(self, method: str) -> None:
         self.account = None
         self.privileged_action = None
+        self._throttle_key = None
         self._allow = None
         try:
             parsed = urlparse(self.path)
@@ -114,6 +140,8 @@ class ControlHandler(BaseHTTPRequestHandler):
             if row.role == OVERSEER:
                 self.privileged_action = f"{method} {path}"
                 require_role(self.account)
+                if method == "GET":
+                    self._throttle_key = (self.account["name"], row.path)
                 # Record the attempt before any privileged side effect.
                 access_log(self.account["name"], self.privileged_action, "attempt")
             if isinstance(row.call, str):
@@ -121,7 +149,7 @@ class ControlHandler(BaseHTTPRequestHandler):
                 return
             if row.call is None:
                 raise JobError("not found", 404)
-            body = self._read_json(self.server.table.body_limit(row)) if method in {"POST", "PUT", "PATCH"} else None
+            body = self._read_json(self.server.table.body_limit(row)) if method in _BODY_METHODS else None
             request = Request(args, query_map(parsed.query), body)
             status, payload, ctype = routes.call(row, request)
             self._send(status, payload, ctype)
@@ -191,7 +219,8 @@ class ControlHandler(BaseHTTPRequestHandler):
         if getattr(self, "privileged_action", None) and self.account:
             action = self.privileged_action
             self.privileged_action = None
-            access_log(self.account["name"], action, str(status))
+            if _log_outcome(self.server, getattr(self, "_throttle_key", None), status):
+                access_log(self.account["name"], action, str(status))
         data = body if isinstance(body, bytes) else json.dumps(_sanitize_json(body), allow_nan=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", content_type)

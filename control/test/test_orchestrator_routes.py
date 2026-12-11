@@ -124,6 +124,23 @@ class RunRoutesTest(RunRoutesCase):
         self.assertEqual(out["reply"][2], {"error": "Task cancelled"})
         self.assertEqual([e["status"] for e in published("task-lifecycle")], ["started", "cancelled", "failed"])
 
+    def test_cancel_wakes_a_run_held_on_ask_user(self) -> None:
+        # Not in Rust (B2-FIX-CONTROL 2): the held POST /ca/run returns at once as cancelled.
+        self.start()
+        self.client.replies.extend(["[[ASK_USER]] which?", "never", "s"])
+        out: dict = {}
+        thread = threading.Thread(target=lambda: out.update(
+            reply=self.call("POST", "/ca/run", self.body("Dev", task_id="wake"), timeout=20)))
+        thread.start()
+        self.assertTrue(wait_for(lambda: any(e.get("event_type") == "question" for e in published("agent-event"))))
+        self.assertEqual(self.call("POST", "/ca/run/cancel", {"task_id": "wake"})[0], 200)
+        thread.join(3)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual((out["reply"][0], out["reply"][2]), (400, {"error": "Task cancelled"}))
+        self.assertEqual([e["status"] for e in published("task-lifecycle")], ["started", "cancelled", "failed"])
+        status, _, payload = self.call("POST", "/ca/run/input", {"task_id": "wake", "input": "late"})
+        self.assertEqual(status, 404)
+
     def test_bad_bodies(self) -> None:
         self.start()
         cases = (

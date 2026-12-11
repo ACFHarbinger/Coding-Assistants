@@ -12,7 +12,9 @@ gave the Rust code:
   a poll and closes the socket (Rust drops the request future, which closes it).
 * **reqwest's error text.** ``WireError`` displays as reqwest's ``Error`` does:
   ``error sending request for url (<url>)`` before a reply arrives, ``error decoding response
-  body`` while reading one.
+  body for url (<url>)`` while ``read`` takes the whole body (reqwest 0.13 ``do_bytes`` adds the
+  URL), and ``error decoding response body`` with no URL while ``chunks`` streams it
+  (``bytes_stream`` adds none).
 
 A token is anything with ``is_set()`` (``threading.Event``) or a callable that returns a bool;
 ``None`` is never cancelled. ``SseReader`` splits a ``text/event-stream`` body into events as
@@ -70,22 +72,25 @@ def sleep_unless_cancelled(seconds: float, token: object) -> bool:
 class WireError(Exception):
     """A request that got no usable reply. ``kind``: ``builder``, ``request`` (no status yet) or
     ``body`` (reading the reply). ``connect`` and ``timeout`` are reqwest's ``is_connect`` and
-    ``is_timeout``; ``cancelled`` means the token stopped it."""
+    ``is_timeout``; ``cancelled`` means the token stopped it. ``with_url`` is False for a body
+    error met while streaming, which reqwest displays without the URL."""
 
     def __init__(self, kind: str, url: str, *, connect: bool = False, timeout: bool = False,
-                 cancelled: bool = False) -> None:
+                 cancelled: bool = False, with_url: bool = True) -> None:
         # No cause text is kept: an http.client error can quote a header value (the key).
         self.kind = kind
         self.url = url
         self.connect = connect
         self.timeout = timeout
         self.cancelled = cancelled
+        self.with_url = with_url
         super().__init__(self.display())
 
     def display(self) -> str:
         """reqwest's ``Display`` for this error."""
         if self.kind == "body":
-            return "error decoding response body"
+            text = "error decoding response body"
+            return f"{text} for url ({self.url})" if self.with_url else text
         if self.kind == "builder":
             return f"builder error for url ({self.url})" if self.url else "builder error"
         return f"error sending request for url ({self.url})"
@@ -301,11 +306,12 @@ class Exchange:
         if err:
             raise OSError(err, os.strerror(err))
 
-    def _fail(self, kind: str, exc: BaseException | None, *, connect: bool = False) -> WireError:
+    def _fail(self, kind: str, exc: BaseException | None, *, connect: bool = False,
+              with_url: bool = True) -> WireError:
         if self._reason == "cancelled" or (self._reason is None and is_cancelled(self._token)):
-            return WireError(kind, self.url, cancelled=True)
+            return WireError(kind, self.url, cancelled=True, with_url=with_url)
         timed_out = self._reason == "timeout" or isinstance(exc, (TimeoutError, socket.timeout))
-        return WireError(kind, self.url, connect=connect, timeout=timed_out)
+        return WireError(kind, self.url, connect=connect, timeout=timed_out, with_url=with_url)
 
     # ------------------------------------------------------------------ request
 
@@ -358,7 +364,7 @@ class Exchange:
         return self._response.getheader(name)
 
     def read(self) -> bytes:
-        """The whole body."""
+        """The whole body (``Response::bytes``/``text``: a failure names the URL)."""
         assert self._response is not None
         try:
             data = self._response.read()
@@ -369,15 +375,15 @@ class Exchange:
         return data
 
     def chunks(self) -> Iterator[bytes]:
-        """The body as it arrives."""
+        """The body as it arrives (``Response::bytes_stream``: a failure has no URL)."""
         assert self._response is not None
         while True:
             try:
                 data = self._response.read1(READ_CHUNK)
             except (OSError, http.client.HTTPException, ValueError) as exc:
-                raise self._fail("body", exc) from None
+                raise self._fail("body", exc, with_url=False) from None
             if self._reason is not None:
-                raise self._fail("body", None)
+                raise self._fail("body", None, with_url=False)
             if not data:
                 return
             yield data

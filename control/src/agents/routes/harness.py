@@ -13,9 +13,18 @@
 | ``hub_list_harness_sessions`` | ``GET /ca/harness/sessions`` | ANY |
 | ``hub_register_managed_harness_session`` | ``POST /ca/harness/sessions/managed`` ``{harness, workspace, disk_session_id, managed_pid}`` | OVERSEER |
 | ``hub_workspace_agent_presence`` | ``GET /ca/harness/presence?workspace=`` | ANY |
+| (not in Rust) | ``POST /ca/harness/sessions/embedded`` ``{pane_id, pid, harness, workspace, agent_id?}`` -> ``{id}`` | ANY |
+| (not in Rust) | ``DELETE /ca/harness/sessions/embedded`` ``{id}`` (or ``?id=``) -> ``{}`` | ANY |
+
+The two embedded rows let the dashboard register the harness CLIs it runs in its own PTY panes,
+so presence counts them while their pid lives (``agents.harness.presence``; kept in memory, never
+touched by managed start or stop). The DELETE reads ``id`` from its body, or from the query
+(which wins when both are sent; the dashboard's terminal grid sends both). An unknown or
+expired id is already gone (``{}``).
 
 Processes are started on plain pipes and stopped when the server exits
-(``agents.harness.processes``). The embedded relaunch starts nothing: it answers the program,
+(``agents.harness.processes``), except a terminal window (the terminal relaunch, the Claude
+Channel terminal), which stays open. The embedded relaunch starts nothing: it answers the program,
 args, cwd and size for the dashboard's own PTY. Vibe, Qwen and Hermes bypass approval and are
 refused under a workspace's strict sandbox policy. None of these commands emitted a Tauri event.
 A provider bridge another lane owns answers 501 until that lane is merged (adapters) or wires it
@@ -181,6 +190,23 @@ def hub_relaunch_harness_embedded(request: Request) -> dict:
     return _no_hub(lambda: relaunch.relaunch_harness_embedded(harness, workspace, existing_pid, instance_key, cwd))
 
 
+def hub_register_embedded_harness_session(request: Request) -> dict:
+    data = b.body(request)
+    pane_id, pid = b.text(data, "pane_id"), b.int_arg(data, "pid", 1, presence.PID_MAX)
+    harness, workspace = b.text(data, "harness"), b.text(data, "workspace")
+    agent_id = b.opt_text(data, "agent_id")
+    return _no_hub(lambda: presence.EMBEDDED.register(pane_id, pid, harness, workspace, agent_id))
+
+
+def hub_unregister_embedded_harness_session(request: Request) -> dict:
+    registration_id = b.query_text(request, "id")
+    if registration_id is None:
+        registration_id = b.opt_text(b.body(request), "id")
+    if registration_id is None:
+        raise JobError("id is required")
+    return presence.EMBEDDED.unregister(registration_id)
+
+
 def hub_workspace_agent_presence(request: Request) -> dict:
     workspace = b.query_text(request, "workspace")
     if workspace is None:
@@ -199,4 +225,6 @@ ROUTES = (
     Route("GET", "/ca/harness/sessions", ANY, hub_list_harness_sessions),
     Route("POST", "/ca/harness/sessions/managed", OVERSEER, hub_register_managed_harness_session),
     Route("GET", "/ca/harness/presence", ANY, hub_workspace_agent_presence),
+    Route("POST", "/ca/harness/sessions/embedded", ANY, hub_register_embedded_harness_session),
+    Route("DELETE", "/ca/harness/sessions/embedded", ANY, hub_unregister_embedded_harness_session),
 )

@@ -11,6 +11,10 @@ at interpreter exit, as the workers' does, and on SIGTERM: importing this module
 thread, when SIGTERM still has its default action, makes SIGTERM raise ``SystemExit(143)`` so the
 exit handlers run instead of the process dying with its children left behind.
 
+A user-facing terminal window (the terminal relaunch, the Claude Channel terminal) is tracked
+with ``keep=True``: it is reaped like any child but left open when control stops (Cross,
+2026-12-11). Background harness processes are still stopped.
+
 ``kill_pid`` and ``is_pid_running`` are ``bridge/relaunch/process.rs``: they act on any pid, such
 as one stored in a registration by an earlier server.
 """
@@ -40,9 +44,10 @@ I32_MAX = 2**31 - 1
 class Child:
     """One started process and its reaper. ``when_done`` runs once, after the process is reaped."""
 
-    def __init__(self, popen: subprocess.Popen, label: str) -> None:
+    def __init__(self, popen: subprocess.Popen, label: str, keep: bool = False) -> None:
         self.popen = popen
         self.label = label
+        self.keep = keep  # a user-facing window: left running when control stops
         self.pid = popen.pid
         self.returncode: int | None = None
         self.stderr = b""
@@ -110,9 +115,10 @@ def _forget(child: Child) -> None:
             del _CHILDREN[child.pid]
 
 
-def track(popen: subprocess.Popen, label: str) -> Child:
-    """Register a started process and start its reaper."""
-    child = Child(popen, label)
+def track(popen: subprocess.Popen, label: str, keep: bool = False) -> Child:
+    """Register a started process and start its reaper. ``keep``: a user-facing window that
+    ``stop_all`` leaves running."""
+    child = Child(popen, label, keep)
     with _LOCK:
         _CHILDREN[child.pid] = child
     child._reaper.start()
@@ -146,10 +152,11 @@ def children() -> list[Child]:
         return list(_CHILDREN.values())
 
 
-def stop_all(grace: float | None = None) -> None:
-    """Stop every child control started that is still running: SIGTERM, then SIGKILL."""
+def stop_all(grace: float | None = None, *, kept: bool = False) -> None:
+    """Stop every child control started that is still running: SIGTERM, then SIGKILL. A child
+    tracked with ``keep`` is left alone unless ``kept`` (tests clean up their fake windows)."""
     grace = STOP_GRACE if grace is None else grace
-    running = [c for c in children() if c.popen.poll() is None]
+    running = [c for c in children() if c.popen.poll() is None and (kept or not c.keep)]
     for child in running:
         try:
             child.popen.terminate()
@@ -204,6 +211,19 @@ def is_pid_running(pid: int) -> bool:
             state = line[len("State:"):].strip()
             return not state.startswith(("Z", "X"))
     return True
+
+
+def process_start_ticks(pid: int) -> str | None:
+    """The process's start time in clock ticks since boot (``/proc/<pid>/stat`` field 22), which
+    tells a live process from a later one that reused its pid; None when it cannot be read."""
+    if pid <= 0 or pid > I32_MAX:
+        return None
+    try:
+        stat = (PROC_ROOT / str(pid) / "stat").read_bytes().decode("utf-8", errors="replace")
+    except OSError:
+        return None
+    fields = stat.rpartition(")")[2].split()  # the command name may hold spaces and ")"
+    return fields[19] if len(fields) > 19 else None
 
 
 def _signal(pid: int, sig: int) -> None:

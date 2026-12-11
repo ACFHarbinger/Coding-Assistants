@@ -6,12 +6,13 @@ fake on the temp PATH."""
 from __future__ import annotations
 
 import json
+import os
 import signal
 import threading
 import unittest
 from unittest import mock
 
-from src.agents.harness import bridges, relaunch
+from src.agents.harness import bridges, processes, relaunch
 from src.shared.errors import JobError
 from test_harness_processes import HarnessHome
 
@@ -109,6 +110,24 @@ class ResolveTest(HarnessHome):
         call = self.wait_calls(1)[0]
         self.assertEqual(call["argv"][1:], ["-e", "sh", "-c", relaunch.HOLD_OPEN_SCRIPT, "codex", "resume", "th-1"])
         self.assertEqual(call["cwd"], str(self.ws))
+
+    def test_the_terminal_window_is_kept_open_when_control_stops(self) -> None:
+        # Cross, 2026-12-11: a relaunch window is the user's; stop_all leaves it, and it has its
+        # own session so a Ctrl-C to control's process group does not reach it either.
+        self.fake("konsole")
+        with mock.patch.dict("os.environ", {"FAKE_SLEEP": "30"}), \
+                mock.patch.object(bridges, "latest_codex_thread_id", lambda ws: None):
+            relaunch.relaunch_harness_in_terminal("codex", str(self.ws), None)
+        self.wait_calls(1)
+        child = next(c for c in processes.children() if c.label == "terminal")
+        self.assertTrue(child.keep)
+        self.assertEqual(os.getsid(child.pid), child.pid)
+        for fd in (0, 1, 2):  # no pipe of control's, which closes when control stops
+            self.assertEqual(os.readlink(f"/proc/{child.pid}/fd/{fd}"), os.devnull, fd)
+        processes.stop_all(1.0)
+        self.assertTrue(processes.is_pid_running(child.pid))
+        processes.stop_all(1.0, kept=True)
+        self.assertIsNotNone(child.wait_exit(5))
 
     def test_gnome_terminal_takes_a_double_dash_and_a_timeout_is_said(self) -> None:
         self.fake("gnome-terminal")

@@ -25,12 +25,16 @@ class ChannelClosed(Exception):
 
 
 class InputChannel:
-    """``mpsc::channel(1)``: ``send`` waits for room, and fails once the receiver closed it."""
+    """``mpsc::channel(1)``: ``send`` waits for room, and fails once the receiver closed it.
+
+    ``cancel`` is not in Rust: it wakes a ``recv`` that waits, and every later one, so a
+    cancelled task stops waiting for input (see ``agent.orchestrator``)."""
 
     def __init__(self, capacity: int = 1) -> None:
         self._capacity = capacity
         self._items: list[str] = []
         self._closed = False
+        self._cancelled = False
         self._cond = threading.Condition()
 
     def send(self, value: str) -> None:
@@ -43,9 +47,9 @@ class InputChannel:
             self._cond.notify_all()
 
     def recv(self) -> str | None:
-        """The next input; None once the channel is closed and empty."""
+        """The next input; None once the channel is closed or cancelled and empty."""
         with self._cond:
-            while not self._items and not self._closed:
+            while not self._items and not self._closed and not self._cancelled:
                 self._cond.wait()
             if not self._items:
                 return None
@@ -60,6 +64,13 @@ class InputChannel:
             value = self._items.pop(0)
             self._cond.notify_all()
             return value
+
+    def cancel(self) -> None:
+        """Wake the receiver for good: ``recv`` no longer waits. Sticky, so a cancel that lands
+        before the task reaches its wait is not lost."""
+        with self._cond:
+            self._cancelled = True
+            self._cond.notify_all()
 
     def close(self) -> None:
         """The receiver is gone (the task ended): later and waiting sends fail."""

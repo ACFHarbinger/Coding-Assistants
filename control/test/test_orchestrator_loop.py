@@ -270,6 +270,65 @@ class CancelTest(LoopCase):
         self.assertIsInstance(client.calls[0]["token"], threading.Event)
 
 
+class CancelWakesInputWaitTest(LoopCase):
+    """Not in Rust (B2-FIX-CONTROL 2): a cancel wakes a task parked on ASK_USER or on the
+    ASK_AGENT authorization, so the run ends at once as cancelled."""
+
+    def assert_cancelled_promptly(self, thread, out, task_id: str) -> None:
+        commands.cancel_task(task_id)
+        thread.join(3)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(out["error"], "Task cancelled")
+        self.assertEqual(self.lifecycle(), [(task_id, "started", None), (task_id, "cancelled", None),
+                                            (task_id, "failed", "Task cancelled")])
+        handoffs = list((self.home / "markdown" / "handoffs").glob("*-shutdown.md"))
+        self.assertEqual(len(handoffs), 1)
+        self.assertIn("- reason: Task cancelled", handoffs[0].read_text())
+        self.assertIsNone(commands.TASKS.get(task_id))
+
+    def test_cancel_wakes_ask_user(self) -> None:
+        client = ScriptedClient(["[[ASK_USER]] which?", "never", "s"])
+        thread, out = self.start_thread(client, "Dev", task_id="w-1")
+        self.assertTrue(wait_for(lambda: ("Dev", "question", "which?") in self.agent_events()))
+        self.assert_cancelled_promptly(thread, out, "w-1")
+        self.assertEqual(len(client.calls), 1)
+        self.assertNotIn("User", [source for source, _kind, _text in self.agent_events()])
+
+    def test_cancel_wakes_the_ask_agent_authorization(self) -> None:
+        client = ScriptedClient(["[[ASK_AGENT:Dev]] help?", "never", "s"])
+        thread, out = self.start_thread(client, "Planner", "Dev", task_id="w-2")
+        auth = ("System", "authorization", '{"question":"help?","role":"Dev"}')
+        self.assertTrue(wait_for(lambda: auth in self.agent_events()))
+        self.assert_cancelled_promptly(thread, out, "w-2")
+        self.assertEqual(client.sources(), ["Planner"])
+
+    def test_cancel_before_the_wait_is_not_lost(self) -> None:
+        # The cancel lands while the call that asks the question is still running.
+        def ask(call):
+            commands.cancel_task("w-3")
+            return "[[ASK_USER]] late?"
+
+        self.assertEqual(self.failure(ScriptedClient([ask]), "Dev", task_id="w-3"), "Task cancelled")
+        self.assertEqual(self.lifecycle()[-1], ("w-3", "failed", "Task cancelled"))
+
+    def test_input_and_cancel_together_cancel_wins(self) -> None:
+        release = threading.Event()
+
+        def ask(call):
+            release.wait(5)
+            return "[[ASK_USER]] q?"
+
+        client = ScriptedClient([ask, "never", "s"])
+        thread, out = self.start_thread(client, "Dev", task_id="w-4")
+        self.assertTrue(wait_for(lambda: len(client.calls) == 1))
+        commands.submit_user_input("w-4", "queued answer")
+        commands.cancel_task("w-4")
+        release.set()
+        thread.join(3)
+        self.assertEqual(out["error"], "Task cancelled")
+        self.assertEqual(len(client.calls), 1)
+
+
 class FailureTest(LoopCase):
     def test_provider_error_fails_the_task(self) -> None:
         self.assertEqual(self.failure(ScriptedClient([RuntimeError("Failed to spawn ollama: nope")]), "Dev",

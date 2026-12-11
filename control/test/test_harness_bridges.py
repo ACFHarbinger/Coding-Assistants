@@ -19,7 +19,7 @@ import unittest
 from dataclasses import dataclass, field
 from unittest import mock
 
-from src.agents.harness import bridges, discovery, managed, presence, stop
+from src.agents.harness import bridges, discovery, managed, presence, relaunch, stop
 from src.agents.store import harness_sessions as hs
 from src.agents.store import open_hub
 from src.shared.errors import JobError
@@ -304,14 +304,41 @@ class AdapterContractTest(HarnessHome):
         self.assertEqual((started["status"], registration["managed_pid"]), ("queued", 777))
 
     def test_tracked_spawn_is_stopped_with_the_server(self) -> None:
-        self.fake("x-terminal-emulator")
-        pid = bridges._tracked_spawn([str(self.bin / "x-terminal-emulator")], str(self.ws),
+        # A daemon (the Grok leader's argv) is a background process: stopped with the server.
+        self.fake("grok")
+        pid = bridges._tracked_spawn([str(self.bin / "grok"), "--leader-daemon"], None,
                                      {**os.environ, "FAKE_SLEEP": "30"})
         from src.agents.harness import processes
 
         self.assertIn(pid, [c.pid for c in processes.children()])
         processes.stop_all(1.0)
         self.assertNotIn(pid, [c.pid for c in processes.children()])
+
+    def test_tracked_terminal_window_is_left_open_at_shutdown(self) -> None:
+        # Cross, 2026-12-11: the Claude Channel terminal is a user-facing window.
+        self.fake("x-terminal-emulator")
+        pid = bridges._tracked_spawn([str(self.bin / "x-terminal-emulator"), "-e", "claude"], str(self.ws),
+                                     {**os.environ, "FAKE_SLEEP": "30"})
+        from src.agents.harness import processes
+
+        child = next(c for c in processes.children() if c.pid == pid)
+        self.assertEqual((child.label, child.keep), ("terminal", True))
+        processes.stop_all(1.0)
+        self.assertTrue(processes.is_pid_running(pid))
+        self.assertIsNone(child.wait_exit(0.1))
+        processes.stop_all(1.0, kept=True)
+        self.assertIsNotNone(child.wait_exit(5))
+
+    def test_terminal_names_match_the_channel_terminal_list(self) -> None:
+        if not HAVE_CHANNEL:
+            self.skipTest("P8 part 2 (src.agents.claude_channel) is not merged into this tree")
+        from src.agents.claude_channel import terminal
+
+        self.assertEqual(relaunch.TERMINAL_CANDIDATES, terminal.TERMINAL_CANDIDATES)
+        for name in terminal.TERMINAL_CANDIDATES:
+            self.assertTrue(bridges.is_terminal_window([f"/usr/bin/{name}", "-e", "claude"]), name)
+        for argv in (["grok", "--leader-daemon"], [], ["/usr/bin/sh", "-c", "x-terminal-emulator"]):
+            self.assertFalse(bridges.is_terminal_window(argv), argv)
 
 
 @unittest.skipUnless(HAVE_CHANNEL, "P8 part 2 (src.agents.claude_channel) is not merged into this tree")

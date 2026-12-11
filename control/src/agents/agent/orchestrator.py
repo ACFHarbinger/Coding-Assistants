@@ -6,6 +6,11 @@ markers (``write_bridge``), then the turn markers in their fixed order (``turn_m
 ASK_USER waits for input, SUBORCH calls a specialist, ASK_AGENT asks another role after the
 user authorises it. After the last role a summary call writes ``.agent/project_memory.md``.
 
+Not like Rust: a cancel wakes a task that waits for input (ASK_USER, or the ASK_AGENT
+authorization), which then fails at once with ``Task cancelled``. Rust only looked at the token
+around LLM calls, so a cancelled task stayed parked, and ``POST /ca/run`` held, until the next
+input arrived.
+
 Events go to ``src.agents.events`` with the Tauri topics: ``agent-event`` and
 ``agent-memory-recall``. A failure is ``TaskFailed`` with Rust's error string.
 """
@@ -216,6 +221,8 @@ class AgentSystem:
             if isinstance(turn, turn_markers.AskUser):
                 emit_agent(source, "question", turn.question or "Agent requesting input...")
                 user_input = inputs.recv()
+                if token.is_set():
+                    raise TaskFailed(CANCELLED)
                 if user_input is None:
                     raise TaskFailed(INPUT_CLOSED)
                 emit_agent("User", "input", user_input)
@@ -244,6 +251,8 @@ class AgentSystem:
 
         emit_agent("System", "authorization", to_compact({"role": target_name, "question": question}))
         answer_in = inputs.recv()
+        if token.is_set():
+            raise TaskFailed(CANCELLED)
         if answer_in is None:
             raise TaskFailed(INPUT_CLOSED)
         if answer_in != "APPROVED":

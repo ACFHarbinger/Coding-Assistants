@@ -19,7 +19,8 @@ from src.server import accounts
 from support import ServerCase
 from test_harness_processes import HarnessHome
 
-ANY_ROWS = {("GET", "/ca/harness/sessions"), ("GET", "/ca/harness/presence")}
+ANY_ROWS = {("GET", "/ca/harness/sessions"), ("GET", "/ca/harness/presence"),
+            ("POST", "/ca/harness/sessions/embedded"), ("DELETE", "/ca/harness/sessions/embedded")}
 HEAD = "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n"
 STRICT = HEAD + """[orchestration]
 sandbox_strictness = "strict"
@@ -48,7 +49,7 @@ class HarnessServer(HarnessHome, ServerCase):
 class RoleTest(HarnessServer):
     def test_roles_follow_the_plan(self) -> None:
         rows = harness_routes.ROUTES  # this lane's family only; P8 part 2 adds more /ca/harness/ rows
-        self.assertEqual(len(rows), 10)  # one row per Tauri command of the lane
+        self.assertEqual(len(rows), 12)  # one row per Tauri command of the lane, plus the two embedded rows
         served = {(r.method, r.path) for r in all_routes()}
         for row in rows:
             self.assertIn((row.method, row.path), served)
