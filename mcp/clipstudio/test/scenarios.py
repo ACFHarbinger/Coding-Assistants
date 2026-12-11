@@ -12,12 +12,12 @@ import os
 import sys
 from pathlib import Path
 
-_BRIDGE_SRC = Path(__file__).resolve().parents[2] / "_bridge" / "src"
+_BRIDGE_SRC = Path(__file__).resolve().parents[2] / "bridge" / "src"
 if str(_BRIDGE_SRC) not in sys.path:
     sys.path.insert(0, str(_BRIDGE_SRC))
 
-from mcp_bridge.link_scenarios import TOOLS_LIST, call
-from mcp_bridge.testing import Scenario
+from link_scenarios import TOOLS_LIST, call
+from testing import Scenario
 
 TOOL = "clipstudio"
 MTIME_NS = 1_700_000_000_250_000_000

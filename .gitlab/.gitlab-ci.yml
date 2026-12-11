@@ -32,8 +32,8 @@ test-mcp:
   image: python:3.12
   script:
     - pip install uv
-    - (cd mcp/claude-channel && python -m unittest discover -s test -v)
-    - for name in _bridge ableton aseprite clipstudio unity unreal; do uv run --directory "mcp/${name}" pytest; done
+    - (cd mcp/claude && python -m unittest discover -s test -v)
+    - for name in bridge ableton aseprite blender clipstudio godot krita opentoonz unity unreal; do uv run --directory "mcp/${name}" pytest; done
 
 test-dashboard:
   stage: test

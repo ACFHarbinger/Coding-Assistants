@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Any, Protocol
 
-from . import serde_text
+import serde_text
 
 REMEMBER_SCHEMA: dict[str, Any] = {
     "name": "remember",
@@ -94,7 +94,7 @@ class MemoryTools:
         self.tool = tool
         self.workspace = clean_workspace(workspace)
         if backend is None:
-            from .hub_memory import HubMemoryBackend
+            from hub_memory import HubMemoryBackend
 
             backend = HubMemoryBackend()
         self.backend: MemoryBackend = backend

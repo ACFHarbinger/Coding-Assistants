@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .testing import INITIALIZE, Scenario
+from testing import INITIALIZE, Scenario
 
 
 def call(name: str | None, arguments: Any = ..., **params: Any) -> dict[str, Any]:

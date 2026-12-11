@@ -17,14 +17,14 @@ from pathlib import Path
 from typing import Any
 
 _SRC_DIR = Path(__file__).resolve().parent
-_BRIDGE_SRC = _SRC_DIR.parents[1] / "_bridge" / "src"
+_BRIDGE_SRC = _SRC_DIR.parents[1] / "bridge" / "src"
 for _p in (_SRC_DIR, _BRIDGE_SRC):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from mcp_bridge import serde_text
-from mcp_bridge.memory import MemoryTools
-from mcp_bridge.server import BridgeServer, WithMemory, ignore_argument
+import serde_text
+from memory import MemoryTools
+from bridge_server import BridgeServer, WithMemory, ignore_argument
 
 import files
 from constants import (

@@ -9,7 +9,7 @@ its ``remember`` answered with.
 
 Recording (the oracle runs inside ``unshare -rn``, so it has no network)::
 
-    python -m mcp_bridge.memory_scenarios /path/to/coding-assistants-mcp.rust-oracle
+    python -m memory_scenarios /path/to/coding-assistants-mcp.rust-oracle
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .link_scenarios import call
-from .testing import (
+from link_scenarios import call
+from testing import (
     Scenario,
     comparable,
     load_fixture,
@@ -163,4 +163,4 @@ def record(oracle: str, mcp_dir: Path) -> None:
 
 
 if __name__ == "__main__":
-    record(sys.argv[1], Path(__file__).resolve().parents[3])
+    record(sys.argv[1], Path(__file__).resolve().parents[2])

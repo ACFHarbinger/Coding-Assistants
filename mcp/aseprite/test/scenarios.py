@@ -10,12 +10,12 @@ import shutil
 import sys
 from pathlib import Path
 
-_BRIDGE_SRC = Path(__file__).resolve().parents[2] / "_bridge" / "src"
+_BRIDGE_SRC = Path(__file__).resolve().parents[2] / "bridge" / "src"
 if str(_BRIDGE_SRC) not in sys.path:
     sys.path.insert(0, str(_BRIDGE_SRC))
 
-from mcp_bridge.link_scenarios import TOOLS_LIST, call, raw_call
-from mcp_bridge.testing import Scenario
+from link_scenarios import TOOLS_LIST, call, raw_call
+from testing import Scenario
 
 TOOL = "aseprite"
 FAKE = Path(__file__).resolve().parent / "fixtures" / "fake_aseprite.py"

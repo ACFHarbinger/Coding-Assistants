@@ -14,12 +14,12 @@ from pathlib import Path
 import anyio
 import pytest
 
-from mcp_bridge import app_link, serde_de, serde_text
-from mcp_bridge.app_link import LinkError, TcpAppLink, parse_response, result_to_text
-from mcp_bridge.hub_memory import HubMemoryBackend
-from mcp_bridge.memory import Memory, MemoryTools, clean_workspace
-from mcp_bridge.server import parse_port
-from mcp_bridge.transport import Lockstep
+import app_link, serde_de, serde_text
+from app_link import LinkError, TcpAppLink, parse_response, result_to_text
+from hub_memory import HubMemoryBackend
+from memory import Memory, MemoryTools, clean_workspace
+from bridge_server import parse_port
+from transport import Lockstep
 
 
 @pytest.mark.parametrize(
@@ -314,7 +314,7 @@ def test_lockstep_hides_an_initialize_before_the_first_request() -> None:
 _RAISING_SERVER = """
 import sys
 sys.path.insert(0, sys.argv[1])
-from mcp_bridge.server import BridgeServer
+from bridge_server import BridgeServer
 
 class Provider:
     server_name = "probe"

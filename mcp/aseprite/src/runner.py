@@ -11,8 +11,8 @@ from __future__ import annotations
 import subprocess
 from typing import Any
 
-from mcp_bridge import serde_text
-from mcp_bridge.app_link import LinkError, parse_response
+import serde_text
+from app_link import LinkError, parse_response
 
 from constants import RUN_TIMEOUT_SECS
 

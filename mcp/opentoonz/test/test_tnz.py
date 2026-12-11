@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from link import OpenToonzLink
-from mcp_bridge.app_link import LinkError, result_to_text
+from app_link import LinkError, result_to_text
 from tnz import parse_tnz
 
 # SAMPLE_TNZ in crates/mcp/opentoonz/src/lib.rs

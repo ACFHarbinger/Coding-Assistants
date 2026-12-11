@@ -47,7 +47,7 @@ class LiveDocsTest(unittest.TestCase):
     def test_codex_config_launches_no_rust_build_output(self) -> None:
         text = (REPO / ".codex" / "config.toml").read_text(encoding="utf-8")
         self.assertIsNone(re.search(r"target/(debug|release)|crates/", text))
-        self.assertIn("mcp/claude-channel/bin/coding-assistants-claude-channel", text)
+        self.assertIn("mcp/claude/bin/coding-assistants-claude-channel", text)
 
 
 class DevcontainerTest(unittest.TestCase):

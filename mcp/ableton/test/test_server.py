@@ -15,7 +15,7 @@ import pytest
 
 import scenarios
 from constants import GATED_TOOL, MEMORY_TOOLS, TOOL_NAMES
-from mcp_bridge.testing import (
+from testing import (
     INITIALIZE,
     INITIALIZED,
     Scenario,

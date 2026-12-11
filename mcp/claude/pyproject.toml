@@ -1,5 +1,5 @@
 [project]
-name = "claude-channel"
+name = "claude"
 version = "0.1.0"
 description = "Claude Code Channel MCP bridge: pushes hub wakes into a Claude session and relays its replies."
 requires-python = ">=3.12"

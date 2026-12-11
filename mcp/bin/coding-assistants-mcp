@@ -4,8 +4,7 @@
 Takes the Rust bundle's command line, `coding-assistants-mcp <tool> [args...]`, so the
 entries Settings > Creative Tools writes keep their shape. A ported tool runs
 `uv run --project mcp/<tool> python mcp/<tool>/src/server.py [args...]` in the caller's
-working directory, as the Rust binary did, so relative paths keep their meaning. Every server has a Python port; the godot port lives in mcp/godot_editor because Rogue Play
-has its own, different mcp/godot. Standard library only.
+working directory, as the Rust binary did, so relative paths keep their meaning. Every server has a Python port; Standard library only.
 """
 
 from __future__ import annotations
@@ -31,7 +30,7 @@ Available tools:
 """
 
 PORTED = ("ableton", "aseprite", "blender", "clipstudio", "godot", "krita", "opentoonz", "unity", "unreal")
-DIRS = {"godot": "godot_editor"}  # Rogue Play has a different mcp/godot
+DIRS: dict[str, str] = {}  # tool name -> directory under mcp/, for a tool whose directory differs
 MCP_DIR = Path(__file__).resolve().parents[1]
 
 

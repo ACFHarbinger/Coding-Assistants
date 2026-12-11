@@ -16,8 +16,8 @@ control:
 mcp:
     #!/usr/bin/env bash
     set -euo pipefail
-    (cd mcp/claude-channel && python3 -m unittest discover -s test -v)
-    for name in _bridge ableton aseprite clipstudio unity unreal; do
+    (cd mcp/claude && python3 -m unittest discover -s test -v)
+    for name in bridge ableton aseprite blender clipstudio godot krita opentoonz unity unreal; do
         uv run --offline --directory "mcp/${name}" pytest
     done
 

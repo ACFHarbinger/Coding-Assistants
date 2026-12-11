@@ -5,12 +5,12 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-_BRIDGE_SRC = Path(__file__).resolve().parents[2] / "_bridge" / "src"
+_BRIDGE_SRC = Path(__file__).resolve().parents[2] / "bridge" / "src"
 if str(_BRIDGE_SRC) not in sys.path:
     sys.path.insert(0, str(_BRIDGE_SRC))
 
-from mcp_bridge.link_scenarios import PORT_ARGS, TOOLS_LIST, call, link_scenarios
-from mcp_bridge.testing import Scenario
+from link_scenarios import PORT_ARGS, TOOLS_LIST, call, link_scenarios
+from testing import Scenario
 
 TOOL = "blender"
 TOOL_CALLS = [

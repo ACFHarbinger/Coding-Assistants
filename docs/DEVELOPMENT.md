@@ -56,7 +56,7 @@ for hosts, accounts and the request rules, and
 | The `ca` CLI | `control/src/agents/cli/` |
 | Code that needs non-stdlib packages | a worker in `control/src/agents/workers/<name>/` |
 | A dashboard screen | `dashboard/src/screens/ca_<name>/` (Qt-free `*_core` plus the widget) |
-| MCP servers | `mcp/<name>/src/server.py`; the Claude Channel bridge is `mcp/claude-channel` |
+| MCP servers | `mcp/<name>/src/server.py`; the Claude Channel bridge is `mcp/claude` |
 | The terminal client | `crates/tui` |
 
 ## Tests

@@ -15,9 +15,9 @@ import pytest
 
 import scenarios
 from constants import GATED_TOOL, MEMORY_TOOLS, SERVER_NAME, SERVER_VERSION, TOOL_NAMES
-from mcp_bridge.app_link import LinkError
-from mcp_bridge.link_provider import LinkProvider
-from mcp_bridge.testing import (
+from app_link import LinkError
+from link_provider import LinkProvider
+from testing import (
     INITIALIZE,
     INITIALIZED,
     Scenario,

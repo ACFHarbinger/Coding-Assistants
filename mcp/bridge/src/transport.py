@@ -23,7 +23,7 @@ from typing import Any, AsyncIterator
 
 import anyio
 
-from . import serde_text
+import serde_text
 
 # The revision Rust answers with whatever the client asks for.
 PROTOCOL_VERSION = "2024-11-05"

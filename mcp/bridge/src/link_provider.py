@@ -11,9 +11,9 @@ import os
 from dataclasses import dataclass
 from typing import Any
 
-from .app_link import AppLink, LinkError, TcpAppLink, result_to_text
-from .memory import MemoryTools
-from .server import BridgeServer, WithMemory, ignore_argument, parse_port
+from app_link import AppLink, LinkError, TcpAppLink, result_to_text
+from memory import MemoryTools
+from bridge_server import BridgeServer, WithMemory, ignore_argument, parse_port
 
 
 @dataclass(frozen=True)

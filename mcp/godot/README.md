@@ -1,14 +1,14 @@
-# godot (godot_editor/)
+# godot (godot/)
 
-MCP server for the Godot 4 editor. Port of `crates/mcp/godot_editor`. Talks to the editor plugin in `plugins/godot/addons/coding_assistants_bridge/`, an `EditorPlugin` that opens a localhost line-JSON TCP server inside the editor. This is the only way the Rust crate reached Godot: there is no headless `godot` CLI path, and the server never starts Godot itself. Not run against a live Godot editor.
+MCP server for the Godot 4 editor. Port of `crates/mcp/godot`. Talks to the editor plugin in `plugins/godot/addons/coding_assistants_bridge/`, an `EditorPlugin` that opens a localhost line-JSON TCP server inside the editor. This is the only way the Rust crate reached Godot: there is no headless `godot` CLI path, and the server never starts Godot itself. Not run against a live Godot editor.
 
-Not to be confused with Rogue Play's `mcp/godot_editor`, which is a different server (spritesheets, GIMP conversion, headless project checks). See [../UPSTREAM.md](../UPSTREAM.md).
+Not to be confused with Rogue Play's `mcp/godot`, which is a different server (spritesheets, GIMP conversion, headless project checks). See [../UPSTREAM.md](../UPSTREAM.md).
 
 ## Run
 
 ```bash
-uv sync --offline --directory mcp/godot_editor
-uv run --offline --directory mcp/godot_editor python src/server.py [--port 9767] [--allow-run-script] [--workspace DIR]
+uv sync --offline --directory mcp/godot
+uv run --offline --directory mcp/godot python src/server.py [--port 9767] [--allow-run-script] [--workspace DIR]
 ```
 
 - `--port N`: the editor plugin's port (default 9767).
@@ -36,7 +36,7 @@ Each `tools/call` opens one connection to `127.0.0.1:<port>`, sends `{"op": <too
 ## Tests
 
 ```bash
-uv run --offline --directory mcp/godot_editor pytest
+uv run --offline --directory mcp/godot pytest
 ```
 
 `test/test_server.py` replays `test/scenarios.py` against `src/server.py` and
@@ -44,7 +44,7 @@ compares with the Rust transcripts in `test/fixtures/rust/` (recorded from the
 Rust bundle binary before lane R2 deleted the crate, against a fake plugin on
 127.0.0.1 port 0 with scratch HOME and CA_HOME, inside a loopback-only
 network namespace). The scenarios are the shared set from
-`mcp_bridge.link_scenarios` plus godot ones: an error reply for every tool,
+`link_scenarios` plus godot ones: an error reply for every tool,
 `set_node_property` with every JSON value shape, arguments the bridge does not
 check, structured results, the gated tool with and without its flag, and
 argument-line cases (`--port` out of range or missing, flag look-alikes,

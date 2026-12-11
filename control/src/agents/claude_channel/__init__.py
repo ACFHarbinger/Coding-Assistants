@@ -9,5 +9,5 @@
 | ``context`` | ``Channel``: deps, seams, process spawn, clock and sleep, all injectable |
 
 The MCP stdio bridge itself (``coding-assistants-claude-channel``) is the Python port in
-``mcp/claude-channel``; the Rust ``crates/claude`` was deleted in lane R2.
+``mcp/claude``; the Rust ``crates/claude`` was deleted in lane R2.
 """

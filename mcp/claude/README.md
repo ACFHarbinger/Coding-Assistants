@@ -1,4 +1,4 @@
-# Claude Channel bridge (`mcp/claude-channel`)
+# Claude Channel bridge (`mcp/claude`)
 
 Python port of `crates/claude` (`coding-assistants-claude-channel`), the opt-in
 MCP stdio server that connects a Claude Code session started with
@@ -13,7 +13,7 @@ MCP stdio server that connects a Claude Code session started with
 | `bin/coding-assistants-claude-channel` | the binary name; launches `src/server.py` |
 
 It uses only the standard library (Python 3.12 or newer). It does not use the
-MCP SDK or `mcp/_bridge`, because it pushes notifications from a background
+MCP SDK or `mcp/bridge`, because it pushes notifications from a background
 thread and handles Claude-specific notifications.
 
 ## What it does
@@ -42,11 +42,11 @@ imports `control/` from the same tree. It does not call the control HTTP service
 ## Running
 
 ```bash
-mcp/claude-channel/bin/coding-assistants-claude-channel [--workspace DIR]
-mcp/claude-channel/bin/coding-assistants-claude-channel --setup --workspace /abs/repo
-mcp/claude-channel/bin/coding-assistants-claude-channel --list
-mcp/claude-channel/bin/coding-assistants-claude-channel --rename --workspace /abs/repo --name NAME
-mcp/claude-channel/bin/coding-assistants-claude-channel --delete --workspace /abs/repo
+mcp/claude/bin/coding-assistants-claude-channel [--workspace DIR]
+mcp/claude/bin/coding-assistants-claude-channel --setup --workspace /abs/repo
+mcp/claude/bin/coding-assistants-claude-channel --list
+mcp/claude/bin/coding-assistants-claude-channel --rename --workspace /abs/repo --name NAME
+mcp/claude/bin/coding-assistants-claude-channel --delete --workspace /abs/repo
 ```
 
 CA control's Channel connect (`control/src/agents/claude_channel/terminal.py`)
@@ -67,7 +67,7 @@ connected again through control keeps the old path.
 ## Tests
 
 ```bash
-cd mcp/claude-channel && python3 -m unittest discover -s test -v
+cd mcp/claude && python3 -m unittest discover -s test -v
 ```
 
 The tests act as the MCP client. They run the launcher on a temp `CA_HOME` and
