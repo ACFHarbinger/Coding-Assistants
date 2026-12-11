@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import os
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -177,6 +179,42 @@ class JobTest(JobCase):
         self.assertEqual(jobs[0]["baseUrl"], "http://127.0.0.1:8081")
         self.assertTrue(wait_for(lambda: not Path(f"/proc/{first}").exists()
                                  or "zombie" in Path(f"/proc/{first}/status").read_text().lower()))
+
+    def test_ids_that_clean_to_one_name_keep_separate_logs(self) -> None:
+        names = {sid: llamacpp._log_name(sid) for sid in ("a_b", "a/b", "a b", "", ".", "..", "x" * 130)}
+        self.assertEqual(names["a_b"], "a_b.log")
+        self.assertEqual(len(set(names.values())), len(names))
+        self.assertTrue(all("/" not in name and name not in (".log", "..log") for name in names.values()))
+        self.launch("a_b")
+        self.launch("a/b", port=8082, args=["--host", "127.0.0.1", "--port", "8082", "-m", self.model])
+        logs = {job["sessionId"]: job["log"] for job in llamacpp.list_jobs()}
+        self.assertNotEqual(logs["a_b"], logs["a/b"])
+        self.assertEqual(Path(logs["a/b"]).parent, self.home / "control" / "llamacpp")
+
+    def test_concurrent_launches_of_one_id_leave_one_tracked_child(self) -> None:
+        """Two launches of one id at once: the second waits, then stops the first's child."""
+        real_track = llamacpp.processes.track
+        popens = []
+        gate = threading.Event()
+
+        def slow_track(popen, label):
+            popens.append(popen)
+            if len(popens) == 1:
+                gate.set()
+                time.sleep(0.3)  # the other launch runs now, unless launches are serialised
+            return real_track(popen, label)
+
+        with mock.patch.object(llamacpp.processes, "track", side_effect=slow_track):
+            first = threading.Thread(target=self.launch)
+            first.start()
+            self.assertTrue(gate.wait(5))
+            self.launch(port=8081, args=["--host", "127.0.0.1", "--port", "8081", "-m", self.model])
+            first.join(5)
+        jobs = llamacpp.list_jobs()
+        self.assertEqual(len(popens), 2)
+        self.assertEqual([(j["sessionId"], j["pid"], j["baseUrl"]) for j in jobs],
+                         [("pane-1", popens[1].pid, "http://127.0.0.1:8081")])
+        self.assertTrue(wait_for(lambda: popens[0].poll() is not None))
 
     def test_refusals(self) -> None:
         cases = (

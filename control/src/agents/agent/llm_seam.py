@@ -7,10 +7,11 @@ Until then each call raises ``JobError(..., 501)``.
 What this module assumes of part 1 (each assumption lives only here):
 
 * ``src.agents.llm.llm.LLMClient().chat_completion(...)`` takes the Rust arguments by name:
-  ``config``, ``prompt``, ``work_dir``, ``source``, ``mcp_config_path`` and ``token`` (a
-  ``threading.Event`` set on cancel). Rust's ``bus`` has no Python counterpart: the client
-  publishes ``agent-event`` itself. A parameter this module does not know, without a default,
-  is a 501. It returns the reply text and raises on a provider error.
+  ``config``, ``prompt``, ``work_dir``, ``bus``, ``source``, ``mcp_config_path`` and ``token``
+  (a ``threading.Event`` set on cancel). ``bus`` is ``None``: part 1 then publishes
+  ``agent-event`` on the control event stream, where Rust's ``&InProcessBus`` sent it. A
+  parameter this module does not know, without a default, is a 501. It returns the reply text
+  and raises on a provider error.
 * ``config`` is the ``ModelConfig`` serde dict, or ``ModelConfig.from_json(dict)`` when
   part 1 defines that.
 * ``src.agents.llm.http.is_direct_http_provider(provider, endpoint)`` is ``client/http/mod.rs``.
@@ -62,8 +63,8 @@ class PortedClient:
         from_json = getattr(model_type, "from_json", None)
         model = from_json(config) if callable(from_json) else config
         call = client_type().chat_completion
-        known = {"config": model, "prompt": prompt, "work_dir": work_dir, "source": source,
-                 "mcp_config_path": mcp_config_path, "token": token}
+        known = {"config": model, "prompt": prompt, "work_dir": work_dir, "bus": None,
+                 "source": source, "mcp_config_path": mcp_config_path, "token": token}
         kwargs = {}
         for name, param in inspect.signature(call).parameters.items():
             if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):

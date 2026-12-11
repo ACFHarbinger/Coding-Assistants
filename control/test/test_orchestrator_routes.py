@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
+import shutil
 import threading
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from src.agents import background
@@ -157,6 +159,16 @@ class RunRoutesTest(RunRoutesCase):
         release.set()
         thread.join(10)
 
+    def test_unported_llm_client_is_501(self) -> None:
+        """Before lane P11 part 1 merges the run fails as 501, not as a 400 task error."""
+        llm_seam.set_client(None)
+        self.start()
+        with mock.patch.object(llm_seam.importlib.util, "find_spec", return_value=None):
+            status, _, payload = self.call("POST", "/ca/run", self.body("Dev", task_id="np"))
+        self.assertEqual((status, payload), (501, {"error": "not ported yet: chat_completion"}))
+        self.assertEqual([(e["task_id"], e["status"]) for e in published("task-lifecycle")],
+                         [("np", "started"), ("np", "failed")])
+
     def test_partner_gets_403_and_nothing_runs(self) -> None:
         accounts.save_account("boss", "overseer")
         partner = accounts.save_account("pat", "partner")["token"]
@@ -214,13 +226,37 @@ class SeamTest(TempHome):
 
     def test_unknown_required_argument_is_501(self) -> None:
         class LLMClient:
-            def chat_completion(self, config, prompt, bus):
+            def chat_completion(self, config, prompt, sink):
                 return "never"
 
         with mock.patch.object(llm_seam, "_module", return_value=mock.Mock(LLMClient=LLMClient, ModelConfig=None)):
             with self.assertRaises(llm_seam.JobError) as caught:
                 llm_seam.PortedClient().chat_completion({}, "p", None, "s", None, None)
-        self.assertEqual(str(caught.exception), "not ported yet: chat_completion argument bus")
+        self.assertEqual(str(caught.exception), "not ported yet: chat_completion argument sink")
+
+    def test_part_one_signature_with_a_required_bus(self) -> None:
+        """Part 1 keeps Rust's ``bus`` (``client/llm.rs`` ``chat_completion``), required and
+        positional; the seam passes ``None``, which part 1 reads as the control event stream."""
+        seen = {}
+
+        class LLMClient:
+            def chat_completion(self, config, prompt, work_dir, bus, source, mcp_config_path, token):
+                seen.update(config=config, prompt=prompt, work_dir=work_dir, bus=bus, source=source,
+                            mcp=mcp_config_path, token=token)
+                return "ok"
+
+        class ModelConfig:
+            @classmethod
+            def from_json(cls, value):
+                return ("model", value["provider"])
+
+        token = threading.Event()
+        with mock.patch.object(llm_seam, "_module",
+                               return_value=mock.Mock(LLMClient=LLMClient, ModelConfig=ModelConfig)):
+            self.assertEqual(llm_seam.PortedClient().chat_completion({"provider": "ollama"}, "hi", "/w", "Dev",
+                                                                     None, token), "ok")
+        self.assertEqual(seen, {"config": ("model", "ollama"), "prompt": "hi", "work_dir": "/w", "bus": None,
+                                "source": "Dev", "mcp": None, "token": token})
 
     @unittest.skipUnless(importlib.util.find_spec("src.agents.llm") is not None,
                          "src.agents.llm (lane P11 part 1) is not merged yet")
@@ -236,26 +272,37 @@ class SeamTest(TempHome):
         self.assertFalse(llm_http.is_direct_http_provider("opencode", None))
         self.assertTrue(llm_http.is_direct_http_provider("opencode", "http://127.0.0.1:1"))
         params = inspect.signature(llm_module.LLMClient().chat_completion).parameters
-        known = {"config", "prompt", "work_dir", "source", "mcp_config_path", "token"}
+        known = {"config", "prompt", "work_dir", "bus", "source", "mcp_config_path", "token"}
         unknown_required = [name for name, p in params.items()
                             if name not in known and p.default is p.empty
                             and p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)]
         self.assertEqual(unknown_required, [])
         self.assertTrue({"config", "prompt"} <= set(params))
 
-
     @unittest.skipUnless(importlib.util.find_spec("src.agents.llm") is not None,
                          "src.agents.llm (lane P11 part 1) is not merged yet")
     def test_real_part_one_call_through_the_seam(self) -> None:
-        """A disconnected endpoint is refused before any spawn or request (``client/llm.rs``), so
-        this call is offline: it must fail as a provider error, not as an interface mismatch."""
-        config = {"provider": "openai", "model": "m", "endpoint": "http://127.0.0.1:9",
-                  "endpoint_state": "disconnected", "prompt_file": None, "rule_file": None,
-                  "workflow_file": None, "skill_file": None}
-        with self.assertRaises(Exception) as caught:
-            llm_seam.PortedClient().chat_completion(config, "hi", None, "Dev", None, threading.Event())
-        self.assertNotIsInstance(caught.exception, (TypeError, AttributeError))
-        self.assertNotEqual(getattr(caught.exception, "status", None), 501)
+        """A real call through part 1, offline: ``ollama`` with no endpoint runs ``ollama run
+        <model> <prompt>`` (``client/llm.rs``), here a fake on a temp PATH. The role config is the
+        one ``parse_agent_config`` gives the orchestrator."""
+        import os
+        import stat
+        import tempfile
+
+        from src.agents.agent.types import parse_agent_config
+
+        bin_dir = Path(tempfile.mkdtemp(prefix="ca-fake-ollama-"))
+        self.addCleanup(shutil.rmtree, bin_dir, True)
+        fake = bin_dir / "ollama"
+        fake.write_text('#!/bin/sh\nprintf "reply from %s\\n" "$2"\n')
+        fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+        role = parse_agent_config(config_json(str(self.home), "Dev", provider="ollama")).roles[0]
+        with mock.patch.dict(os.environ, {"PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"}):
+            reply = llm_seam.PortedClient().chat_completion(role.config, "hi", str(self.home), "Dev", None,
+                                                            threading.Event())
+        self.assertEqual(reply, "reply from gpt-4o-mini\n")
+        streamed = [e for e in published("agent-event") if e.get("event_type") == "stream"]
+        self.assertEqual([(e["source"], e["content"]) for e in streamed], [("Dev", "reply from gpt-4o-mini\n")])
 
 
 class BodyLimitTest(unittest.TestCase):

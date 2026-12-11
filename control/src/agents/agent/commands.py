@@ -22,6 +22,7 @@ from src.agents.agent.task_state import (
 from src.agents.agent.types import AgentConfig
 from src.agents.store import sync_lock
 from src.agents.store.text import trim
+from src.shared.errors import JobError
 
 TOPIC_TASK_LIFECYCLE = "task-lifecycle"
 BAD_TASK_ID = "task_id must match [A-Za-z0-9_-]+"
@@ -30,7 +31,23 @@ TASKS = TaskRegistry()
 
 
 class RunError(Exception):
-    """``run_agent_task``'s ``Err(String)``."""
+    """``run_agent_task``'s ``Err(String)``. ``status`` is 501 when the task failed because a
+    seam this port has not wired yet refused (``JobError`` 501, ``not ported yet: ...``)."""
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def _not_ported(err: BaseException | None) -> bool:
+    """True when ``err`` or an exception it was raised ``from`` is a 501 ``JobError``."""
+    seen: set[int] = set()
+    while err is not None and id(err) not in seen:
+        seen.add(id(err))
+        if isinstance(err, JobError) and err.status == 501:
+            return True
+        err = err.__cause__
+    return False
 
 
 def _lifecycle(task_id: str, status: str, detail: str | None = None) -> None:
@@ -62,9 +79,10 @@ def run_agent_task(config: AgentConfig, task: str, task_id: str | None = None,
             result = system.run_task(task_id, task, handles.cancellation, handles.inputs)
         except Exception as err:  # noqa: BLE001 — every failure is the task's Err(String)
             error: str | None = llm_seam.error_text(err)
+            status = 501 if _not_ported(err) else None
             result = ""
         else:
-            error = None
+            error, status = None, None
     finally:
         handles.inputs.close()
         TASKS.remove(task_id)
@@ -72,7 +90,7 @@ def run_agent_task(config: AgentConfig, task: str, task_id: str | None = None,
 
     if error is not None:
         _lifecycle(task_id, "failed", error)
-        raise RunError(error)
+        raise RunError(error, status)
     _lifecycle(task_id, "finished")
     return {"task_id": task_id, "result": result}
 

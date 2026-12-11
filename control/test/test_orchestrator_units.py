@@ -7,6 +7,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -100,6 +101,14 @@ class SuborchRustTest(TempHome):
         self.assertEqual(statuses, ["unknown_role", "unavailable", "capped", "unavailable", "error"])
         provider = [json.loads(row[2])["provider"] for row in _audit_rows(self.home)]
         self.assertEqual(provider, ["", "opencode", "", "openai", "openai"])
+
+    def test_an_audit_failure_never_fails_the_call(self) -> None:
+        # suborch.rs audit(): the store open and record_audit_event results are both ignored.
+        for error in (sqlite3.OperationalError("database is locked"), OSError("disk full")):
+            with mock.patch.object(suborch, "record_audit_event", side_effect=error):
+                note, _ = self.invoke([_role("Router", "openai")], suborch.SuborchInvocation("Router", "x"),
+                                      ScriptedClient(["bug"]))
+            self.assertEqual(note, "\n\nAgent: do work\n\nSub-orchestrator Router: bug")
 
     def test_provider_error_note(self) -> None:
         note, fanout = self.invoke([_role("Router", "openai")], suborch.SuborchInvocation("Router", "x"),
@@ -297,6 +306,11 @@ class MemoryFormatRustTest(unittest.TestCase):
                             (0.9995, "0.999")):
             line = format_prompt([RecallHit("m", "t", "b", "global", "semantic", f32(value))])
             self.assertIn(f"score {text}]", line)
+
+    def test_a_wide_float_score_is_rounded_to_f32_first(self) -> None:
+        # 0.0025 as f64 prints 0.003, but `0.0025_f32` is 0.0024999999 and `{:.3}` gives 0.002.
+        line = format_prompt([RecallHit("m", "t", "b", "global", "semantic", 0.0025)])
+        self.assertIn("score 0.002]", line)
 
     def test_titles_count_in_the_overhead_and_the_budget_shrinks(self) -> None:
         fitted = fit_to_budget([self.hit("abc", "x" * 10), self.hit(None, "y" * 100)], 200)

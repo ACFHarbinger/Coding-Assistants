@@ -13,7 +13,7 @@ from src.agents import events
 from src.agents.agent import llm_seam
 from src.agents.agent.budget import BudgetContext, BudgetStop
 from src.agents.agent.types import RoleConfig, agent_event
-from src.agents.store import StoreError, open_hub
+from src.agents.store import open_hub
 from src.agents.store.audit import record_audit_event
 from src.agents.store.jsontext import to_compact
 from src.agents.store.text import eq_ignore_ascii_case, trim
@@ -63,7 +63,7 @@ def _audit(work_dir: str, parent: str, role: str, config: dict | None, status: s
     try:
         with open_hub() as hub:
             record_audit_event(hub, work_dir, work_dir, "suborch.call", process, None)
-    except StoreError:
+    except Exception:  # noqa: BLE001 — Rust: `let Ok(store) = ... else { return }` and `let _ =`
         pass
 
 

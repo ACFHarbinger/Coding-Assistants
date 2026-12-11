@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
+from src.agents.memory.text import f32
+
 
 @dataclass(frozen=True)
 class RecallHit:
@@ -37,8 +39,10 @@ def fit_to_budget(hits: list[RecallHit], budget: int) -> list[RecallHit]:
 
 
 def format_prompt(memories: list[RecallHit]) -> str:
+    """Rust formats ``score: f32`` with ``{:.3}``: the score is rounded to f32 first, so a
+    recall that hands over a wider float still prints as Rust would."""
     return "\n\n".join(
-        f"{index}. [{memory.scope} / {memory.tier}, score {memory.score:.3f}] "
+        f"{index}. [{memory.scope} / {memory.tier}, score {f32(memory.score):.3f}] "
         f"{memory.title if memory.title is not None else 'Untitled memory'}\n{memory.body}"
         for index, memory in enumerate(memories, start=1)
     )

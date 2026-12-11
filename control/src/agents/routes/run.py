@@ -13,7 +13,8 @@ is on ``/ca/events``: ``task-lifecycle`` (``started``, ``finished``, ``failed``,
 ``agent-event`` and ``agent-memory-recall``.
 
 A refused start (bad id, sync lock) is 400 or 409; a task that fails is 400 with the task's
-error, after its ``failed`` event. As in Rust, a cancel does not wake a task that waits for
+error, after its ``failed`` event, or 501 when it failed on a part of the port that is not
+wired yet (``not ported yet: ...``, e.g. the LLM clients before lane P11 part 1). As in Rust, a cancel does not wake a task that waits for
 input (ASK_USER, or the ASK_AGENT authorization): it ends at the next input, so the request
 and its task id stay held until then.
 
@@ -42,6 +43,8 @@ def _start_loops() -> None:
 
 def _refusal(err: commands.RunError) -> JobError:
     message = str(err)
+    if err.status is not None:
+        return JobError(message, err.status)
     conflict = message == LOCKED_MESSAGE or message.endswith("is already active")
     return JobError(message, 409 if conflict else 400)
 

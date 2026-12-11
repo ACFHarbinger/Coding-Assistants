@@ -7,6 +7,7 @@ Files are read and written as bytes (UTF-8), with no newline translation.
 
 from __future__ import annotations
 
+import errno
 import itertools
 import os
 import stat
@@ -64,7 +65,8 @@ def _components(relative: str) -> list[str]:
 
 
 def resolve_workspace_path(work_dir: Path | str, relative: str) -> Path:
-    """Resolve ``relative`` inside ``work_dir``.
+    """Resolve ``relative`` inside ``work_dir``. An empty ``work_dir`` is not accessible (it is
+    never the process's working directory).
 
     The returned path is lexical for components that do not exist yet; every existing
     component must be a real directory (or a regular file at the end). Symlinks are refused.
@@ -77,6 +79,9 @@ def resolve_workspace_path(work_dir: Path | str, relative: str) -> Path:
     if relative.startswith("/"):
         raise FileToolError("absolute paths are not allowed")
     try:
+        if not os.fspath(work_dir):
+            # ``Path("")`` would be the process cwd; Rust's ``"".canonicalize()`` is NotFound.
+            raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT))
         root = Path(os.path.realpath(work_dir, strict=True))
     except OSError as err:
         raise FileToolError(f"workspace is not accessible: {io_error_text(err)}") from err
@@ -176,7 +181,8 @@ class FileTools:
     """``FileTools``: file IO rooted at ``work_dir``."""
 
     def __init__(self, work_dir: str) -> None:
-        self.work_dir = Path(work_dir)
+        # The text as given: ``Path("")`` is ``.``, and an empty workspace must stay refused.
+        self.work_dir = work_dir
 
     def read_file(self, relative_path: str) -> str:
         return _read_text(resolve_workspace_path(self.work_dir, relative_path))

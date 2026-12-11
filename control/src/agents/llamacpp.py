@@ -3,7 +3,8 @@
 Rust ran it in a terminal-grid PTY. Here (plan §3) it is a child of control, so it keeps
 running after the dashboard window closes; control stops it on shutdown, or when a launch
 reuses its ``session_id``. Its stdout and stderr go to
-``<data root>/control/llamacpp/<session_id>.log``.
+``<data root>/control/llamacpp/<session_id>.log`` (an id that is not a safe file name gets a
+cleaned name plus a hash, so ids never share a log).
 
 The model file is only the ``-m`` argument: it is not executed and not read. The argv is
 explicit; there is no shell.
@@ -11,6 +12,7 @@ explicit; there is no shell.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import stat
@@ -149,6 +151,9 @@ class Job:
 
 _JOBS: dict[str, Job] = {}
 _LOCK = threading.Lock()
+# Serialises launches, so two launches of one session id cannot both spawn and leave one
+# child outside ``_JOBS``.
+_LAUNCH = threading.Lock()
 
 
 def _stop(job: Job, grace: float = processes.STOP_GRACE) -> None:
@@ -165,9 +170,18 @@ def _stop(job: Job, grace: float = processes.STOP_GRACE) -> None:
             job.child.wait_exit(grace)
 
 
+def _log_name(session_id: str) -> str:
+    """``<id>.log`` when the id is already a safe file name; otherwise the cleaned id plus
+    ``+`` and a hash of the id, so two ids never share a log (``+`` is never in a plain name)."""
+    safe = re.sub(r"[^A-Za-z0-9_.-]", "_", session_id)[:120]
+    if safe == session_id and safe not in ("", ".", ".."):
+        return f"{safe}.log"
+    digest = hashlib.sha256(session_id.encode("utf-8", "surrogatepass")).hexdigest()[:16]
+    return f"{safe}+{digest}.log"
+
+
 def _log_path(session_id: str) -> Path:
-    safe = re.sub(r"[^A-Za-z0-9_.-]", "_", session_id)[:120] or "session"
-    return paths.data_root() / "control" / "llamacpp" / f"{safe}.log"
+    return paths.data_root() / "control" / "llamacpp" / _log_name(session_id)
 
 
 def launch_llamacpp_server(session_id: str, model_path: str, port: int, workspace: str, program: str,
@@ -184,21 +198,22 @@ def launch_llamacpp_server(session_id: str, model_path: str, port: int, workspac
     resolved = resolve_llama_server()
     if resolved.name != LLAMA_SERVER_BIN:
         raise LlamaError(LLAMA_SERVER_MISSING)
-    with _LOCK:
-        previous = _JOBS.pop(session_id, None)
-    if previous is not None:  # pty_spawn kills the session it replaces
-        _stop(previous)
-    log = _log_path(session_id)
-    try:
-        log.parent.mkdir(parents=True, exist_ok=True)
-        with open(log, "ab") as out:
-            popen = subprocess.Popen([str(resolved), *plan.args], cwd=plan.cwd, stdin=subprocess.DEVNULL,
-                                     stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
-    except OSError as err:
-        raise LlamaError(f"failed to spawn {resolved}: {io_error_text(err)}") from err
-    child = processes.track(popen, "llamacpp")
-    with _LOCK:
-        _JOBS[session_id] = Job(session_id, child, plan.base_url, log)
+    with _LAUNCH:
+        with _LOCK:
+            previous = _JOBS.pop(session_id, None)
+        if previous is not None:  # pty_spawn kills the session it replaces
+            _stop(previous)
+        log = _log_path(session_id)
+        try:
+            log.parent.mkdir(parents=True, exist_ok=True)
+            with open(log, "ab") as out:
+                popen = subprocess.Popen([str(resolved), *plan.args], cwd=plan.cwd, stdin=subprocess.DEVNULL,
+                                         stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+        except OSError as err:
+            raise LlamaError(f"failed to spawn {resolved}: {io_error_text(err)}") from err
+        child = processes.track(popen, "llamacpp")
+        with _LOCK:
+            _JOBS[session_id] = Job(session_id, child, plan.base_url, log)
     return {"sessionId": session_id, "baseUrl": plan.base_url}
 
 

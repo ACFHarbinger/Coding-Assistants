@@ -102,6 +102,20 @@ class ResolverRulesTest(FileToolsCase):
         self.assertEqual(self.error(resolve_workspace_path, self.dir / "nope", "a"),
                          "workspace is not accessible: No such file or directory (os error 2)")
 
+    def test_empty_workspace_is_not_the_process_cwd(self) -> None:
+        # Rust: PathBuf::from("").canonicalize() is Err(NotFound), so every op is refused.
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(self.dir)
+        tools = FileTools("")
+        text = "workspace is not accessible: No such file or directory (os error 2)"
+        self.assertEqual(self.error(tools.write_file, "coder.md", "x"), text)
+        self.assertEqual(self.error(tools.append_file, ".agent/project_memory.md", "x"), text)
+        self.assertEqual(self.error(tools.read_file, "coder.md"), text)
+        self.assertEqual(self.error(tools.edit_lines, "coder.md", 1, 1, "x"), text)
+        self.assertEqual(self.error(resolve_workspace_path, "", "a"), text)
+        self.assertEqual(list(self.dir.iterdir()), [])
+
     def test_paths_are_trimmed_and_normalised(self) -> None:
         root = Path(os.path.realpath(self.dir))
         self.assertEqual(resolve_workspace_path(self.dir, "  a//./b/  "), root / "a" / "b")

@@ -281,8 +281,31 @@ class FailureTest(LoopCase):
         from src.agents.agent import llm_seam
 
         with mock.patch.object(llm_seam.importlib.util, "find_spec", return_value=None):
-            error = self.failure(llm_seam.PortedClient(), "Dev")
-        self.assertEqual(error, "not ported yet: chat_completion")
+            with self.assertRaises(commands.RunError) as caught:
+                self.run_task(llm_seam.PortedClient(), "Dev")
+        self.assertEqual((str(caught.exception), caught.exception.status), ("not ported yet: chat_completion", 501))
+
+    def test_a_provider_error_has_no_status(self) -> None:
+        from src.shared.errors import JobError
+
+        with self.assertRaises(commands.RunError) as caught:
+            self.run_task(ScriptedClient([JobError("Ollama failed with status: exit status: 1.", 502)]), "Dev")
+        self.assertIsNone(caught.exception.status)
+
+    def test_empty_work_dir_writes_nothing_into_the_process_cwd(self) -> None:
+        """``FileTools::new("")`` refuses every op (``"".canonicalize()`` is NotFound), so the
+        role file, the project memory and a model WRITE never land in control's cwd."""
+        cwd_dir = self.home / "cwd"
+        cwd_dir.mkdir()
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(cwd_dir)
+        config = parse_agent_config(config_json("", "Dev"))
+        client = ScriptedClient(["[[WRITE:x.md]]\nhello\n[[/WRITE]]", "done", "summary"])
+        outcome = commands.run_agent_task(config, "Build it", "e-1", client=client)
+        self.assertEqual(outcome["task_id"], "e-1")
+        self.assertEqual(list(cwd_dir.iterdir()), [])
+        self.assertIn("workspace is not accessible", client.calls[1]["prompt"])
 
     def test_refused_starts(self) -> None:
         self.assertEqual(self.failure(ScriptedClient(), "Dev", task_id="../x"), "task_id must match [A-Za-z0-9_-]+")
