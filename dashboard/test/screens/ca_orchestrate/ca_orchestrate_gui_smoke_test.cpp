@@ -2,11 +2,15 @@
 // the form refuses a blank task, the event cursor starts before POST /ca/run, the roles are
 // saved to the hub, the run's question opens Approvals and the answer goes to /ca/run/input,
 // an ASK_AGENT authorization is approved with "APPROVED" and another denied with "DENIED", a
-// cancel keeps the run live until the held POST answers. Harness start/stop and llama.cpp
+// cancel keeps the run live until the held POST answers. While an answer is out, approve,
+// deny, submit and Send stay disabled and a second click sends nothing (control's input
+// channel would hand it to the next question). A "now" events read that lands after the run's
+// own one is dropped, so the run's first events are kept. Harness start/stop and llama.cpp
 // forms check their input and send Rust's parameter names. The Remote tab says "not
 // available from control yet" and disables its buttons while the P14/P15 routes answer 404,
 // and drives every button once they answer with those lanes' shapes. Gates resolve their
-// wake; OS tool proposals open their dialog, an unreadable one cannot be approved, approve
+// wake, gated sends resolve through /ca/roles/gate-approvals/resolve one at a time; OS tool
+// proposals open their dialog, an unreadable one cannot be approved, approve
 // (on the long transport) and reject send their routes. The form is kept in LayoutStore's
 // file, never the user's config. Overseer refusals show in place, and every theme draws the
 // tabs and dialogs.
@@ -70,9 +74,22 @@ class HoldRun : public CaTransport {
       held_ = std::move(done);
       return;
     }
+    if (hold_input && verb == "POST" && path == "/ca/run/input") {
+      inner_.sent.push_back({verb, path, body});
+      held_inputs_.push_back(std::move(done));
+      return;
+    }
     inner_.send(verb, path, body, std::move(done));
   }
   bool holding() const { return static_cast<bool>(held_); }
+  // Holds POST /ca/run/input until release_input, as a slow control would.
+  bool hold_input = false;
+  size_t held_inputs() const { return held_inputs_.size(); }
+  void release_input(const CaReply& reply) {
+    auto list = std::move(held_inputs_);
+    held_inputs_.clear();
+    for (auto& done : list) done(reply);
+  }
   void release(const CaReply& reply) {
     auto done = std::move(held_);
     held_ = nullptr;
@@ -82,6 +99,24 @@ class HoldRun : public CaTransport {
  private:
   FakeTransport& inner_;
   CaReplyFn held_;
+  std::vector<CaReplyFn> held_inputs_;
+};
+
+// Holds the "start from now" GET /ca/events reads (no cursor) so a test picks their order.
+class HoldNow : public CaTransport {
+ public:
+  explicit HoldNow(CaTransport& inner) : inner_(inner) {}
+  void send(const std::string& verb, const std::string& path, const std::string& body, CaReplyFn done) override {
+    if (verb == "GET" && path == "/ca/events") {
+      held.push_back(std::move(done));
+      return;
+    }
+    inner_.send(verb, path, body, std::move(done));
+  }
+  std::vector<CaReplyFn> held;
+
+ private:
+  CaTransport& inner_;
 };
 
 // Records what goes over the long (no-timeout) transport, then forwards it.
@@ -171,6 +206,13 @@ int main(int argc, char* argv[]) {
              R"([{"id":"claude","display_name":"Claude","oversight_role":"trial","effective_oversight_role":"reviewer"},
                  {"id":"grok","display_name":"Grok","oversight_role":null,"effective_oversight_role":null}])");
   fake.reply("POST", "/ca/wakes/w1/resolve", 200, "null");
+  fake.reply("GET", "/ca/roles/gate-approvals?status=pending", 200,
+             R"([{"id":"g1","subject":"Deploy","from_agent":"grok","to_agents":["claude","codex"],"is_task":true,
+                  "is_wake":false,"body":"ship it","workspace_path":null,"task_id":null,"session_id":null,
+                  "reason":"trial role needs a gate","status":"pending","created_at":"2026-12-11T09:00:00+00:00",
+                  "resolved_at":null}])");
+  fake.reply("POST", "/ca/roles/gate-approvals/resolve", 200,
+             R"({"id":"g1","status":"approved","to_agents":["claude","codex"]})");
   fake.reply("POST", "/ca/harness/managed/start", 200,
              R"({"start":{"harness":"claude","pid":5,"status":"started","detail":"claude started"},"registration":{}})");
   fake.reply("POST", "/ca/llamacpp/launch", 200,
@@ -217,6 +259,11 @@ int main(int argc, char* argv[]) {
             field(fake.last("POST", "/ca/os-tool/approve")->body, "audit_id") == "prop-git",
         "approve sends {audit_id}");
   check(w->proposals().size() == 1, "an approved proposal leaves the list");
+  w->os_tool_dialog()->on_decide("bad", true);
+  check(fake.count("POST", "/ca/os-tool/approve") == 1 && !w->os_tool_dialog()->error_label()->isHidden(),
+        "an unreadable proposal is not approved even when asked for directly");
+  w->os_tool_dialog()->on_decide("no-such-id", true);
+  check(fake.count("POST", "/ca/os-tool/approve") == 1, "an unknown proposal is not approved");
   check(long_transport.saw("POST /ca/os-tool/approve"),
         "approve goes on the long transport (control answers after the command ran)");
   check(!long_transport.saw("POST /ca/audit/bad/quarantine") && !long_transport.saw("GET /ca/audit"),
@@ -284,8 +331,28 @@ int main(int argc, char* argv[]) {
         "the waiting task shows its gated wake");
   check(approvals->oversight_table()->rowCount() == 1 && approvals->oversight_table()->item(0, 2)->text() == "reviewer",
         "oversight roles list agents with a role");
+  check(approvals->gated_sends_table()->rowCount() == 1 &&
+            approvals->gated_sends_table()->item(0, 1)->text() == "claude, codex" &&
+            approvals->gated_sends_table()->item(0, 2)->text() == "task" &&
+            approvals->gated_sends_table()->item(0, 3)->text() == "Deploy",
+        "a gated send is listed (GET /ca/roles/gate-approvals?status=pending)");
+  check(!approvals->send_approve_button()->isEnabled(), "no gated send is picked yet");
   approvals->answer_edit()->setPlainText("Postgres");
+  transport.hold_input = true;
   approvals->submit_button()->click();
+  approvals->submit_button()->click();
+  check(transport.held_inputs() == 1 && fake.count("POST", "/ca/run/input") == 1,
+        "a second submit while the first is out sends nothing");
+  check(!approvals->submit_button()->isEnabled(), "submit is disabled while the answer is out");
+  w->open_task_dialog();
+  check(!w->task_dialog()->send_button()->isEnabled(), "the task dialog's Send is disabled while the answer is out");
+  w->poll_events_now();
+  pump(30);
+  check(!approvals->submit_button()->isEnabled() && !w->task_dialog()->send_button()->isEnabled(),
+        "a later event does not re-enable the buttons while the answer is out");
+  transport.hold_input = false;
+  transport.release_input(CaReply{200, "null", {}});
+  w->task_dialog()->hide();
   const auto* input = fake.last("POST", "/ca/run/input");
   check(input && field(input->body, "task_id") == "dash-1000-1" && field(input->body, "input") == "Postgres",
         "the answer is {task_id, input}");
@@ -303,6 +370,30 @@ int main(int argc, char* argv[]) {
             field(fake.last("POST", "/ca/wakes/w1/resolve")->body, "status") == "cancelled",
         "rejecting a gate cancels its wake");
 
+  approvals->gated_sends_table()->selectRow(0);
+  check(approvals->send_approve_button()->isEnabled() && approvals->send_reject_button()->isEnabled(),
+        "a picked gated send can be approved or rejected");
+  fake.deferred = true;
+  approvals->send_approve_button()->click();
+  approvals->send_approve_button()->click();
+  check(fake.count("POST", "/ca/roles/gate-approvals/resolve") == 1 && !approvals->send_approve_button()->isEnabled() &&
+            !approvals->gate_approve_button()->isEnabled(),
+        "one decision at a time: the buttons are off while it is out");
+  fake.flush();
+  fake.deferred = false;
+  {
+    const auto* resolved = fake.last("POST", "/ca/roles/gate-approvals/resolve");
+    check(resolved && field(resolved->body, "id") == "g1" && field(resolved->body, "approve") == "true",
+          "approving a gated send sends {id, approve:true}");
+  }
+  fake.reply("POST", "/ca/roles/gate-approvals/resolve", 403, R"({"error": "overseer role required"})");
+  approvals->gated_sends_table()->selectRow(0);
+  approvals->send_reject_button()->click();
+  check(field(fake.last("POST", "/ca/roles/gate-approvals/resolve")->body, "approve") == "false" &&
+            approvals->note_label()->text().contains("overseer role"),
+        "rejecting sends approve:false; a 403 says the overseer role is needed");
+  check(approvals->send_reject_button()->isEnabled(), "after a refusal the decision can be made again");
+
   fake.reply("GET", "/ca/events?after=7&wait=20&boot=b1", 200, R"({"boot":"b1","next":8,"events":[
       {"seq":8,"topic":"agent-event","payload":{"source":"System","event_type":"authorization",
        "content":"{\"question\":\"Is the schema right?\",\"role\":\"Reviewer\"}"},"at":"c"}]})");
@@ -314,6 +405,22 @@ int main(int argc, char* argv[]) {
             approvals->approve_button()->isVisible() && !approvals->submit_button()->isVisible(),
         "an ASK_AGENT authorization offers approve and deny");
   check(approvals->deny_button()->isVisible(), "deny is offered with approve");
+  {
+    const size_t before = fake.count("POST", "/ca/run/input");
+    transport.hold_input = true;
+    approvals->approve_button()->click();
+    approvals->approve_button()->click();
+    approvals->deny_button()->click();
+    check(fake.count("POST", "/ca/run/input") == before + 1 && transport.held_inputs() == 1,
+          "approve twice (or approve then deny) while the answer is out sends one answer");
+    check(!approvals->approve_button()->isEnabled() && !approvals->deny_button()->isEnabled(),
+          "approve and deny are disabled while the answer is out");
+    transport.release_input(CaReply{500, R"({"error":"input channel closed"})", {}});
+    check(approvals->approve_button()->isEnabled() && approvals->deny_button()->isEnabled() &&
+              approvals->note_label()->text().contains("input channel closed"),
+          "a failed answer gives the buttons back and says why");
+    transport.hold_input = false;
+  }
   approvals->approve_button()->click();
   check(field(fake.last("POST", "/ca/run/input")->body, "input") == "APPROVED", "approve answers APPROVED");
 
@@ -446,7 +553,9 @@ int main(int argc, char* argv[]) {
                  "running":false,"started_at":null,"stopped_at":null,"error":null})");
   fake.reply("GET", "/ca/remote/discord/status", 200,
              R"({"token":"set","bound":[{"user_id":"9007199254740993","channel_id":"1180000000000000001",
-                 "username":"cross","bound_at":"2026-12-11T09:00:00+00:00"}],
+                 "username":"cross","bound_at":"2026-12-11T09:00:00+00:00"},
+                {"user_id":"18446744073709551615","channel_id":"18446744073709551615","username":"max",
+                 "bound_at":"2026-12-11T09:00:00+00:00"}],
                  "running":true,"started_at":"2026-12-11T09:00:00+00:00","stopped_at":null,"error":null})");
   fake.reply("POST", "/ca/remote/telegram/pair", 200, R"({"code":"ABC123"})");
   fake.reply("POST", "/ca/remote/discord/pair", 200, R"({"code":"DEF456","channel":"1180000000000000001"})");
@@ -469,6 +578,10 @@ int main(int argc, char* argv[]) {
   check(w->remote_table("discord")->item(0, 0)->text() == "9007199254740993" &&
             w->remote_table("discord")->item(0, 1)->text() == "1180000000000000001",
         "discord ids keep every digit");
+  check(w->remote_table("discord")->rowCount() == 2 &&
+            w->remote_table("discord")->item(1, 0)->text() == "18446744073709551615" &&
+            w->remote_table("discord")->item(1, 1)->text() == "18446744073709551615",
+        "a 20-digit discord id (u64 max) keeps every digit");
   check(w->remote_toggle("telegram")->text() == "Start bot" && w->remote_toggle("discord")->text() == "Stop bot" &&
             w->remote_runner("discord")->text().startsWith("Bot running since"),
         "the runner state is shown");
@@ -544,6 +657,14 @@ int main(int argc, char* argv[]) {
   check(fake.last("POST", "/ca/remote/discord/unbind") &&
             fake.last("POST", "/ca/remote/discord/unbind")->body == R"({"user_id":"9007199254740993"})",
         "discord unbinds the selected user by string id");
+  w->remote_table("discord")->selectRow(1);
+  w->remote_unbind("discord")->click();
+  check(fake.last("POST", "/ca/remote/discord/unbind")->body == R"({"user_id":"18446744073709551615"})",
+        "a 20-digit discord id is unbound with every digit");
+  w->discord_channel_edit()->setText("18446744073709551615");
+  w->remote_pair("discord")->click();
+  check(fake.last("POST", "/ca/remote/discord/pair")->body == R"({"channel":"18446744073709551615"})",
+        "a 20-digit channel id pairs");
   w->remote_table("telegram")->selectRow(0);
   w->remote_unbind("telegram")->click();
   check(fake.last("POST", "/ca/remote/telegram/unbind") &&
@@ -553,6 +674,24 @@ int main(int argc, char* argv[]) {
   check(fake.count("POST", "/ca/remote/telegram/start") == 1, "Start bot starts the control-owned runner");
   w->remote_toggle("discord")->click();
   check(fake.count("POST", "/ca/remote/discord/stop") == 1, "Stop bot stops it");
+
+  // A status read that fails after a good one leaves the remote unknown: no Pair either.
+  check(w->remote_pair("telegram")->isEnabled(), "pair is on after a good status read");
+  fake.reply("GET", "/ca/remote/telegram/status", 500, R"({"error":"boom"})");
+  w->refresh_remote();
+  check(!w->remote_pair("telegram")->isEnabled() && !w->remote_unbind("telegram")->isEnabled() &&
+            !w->remote_toggle("telegram")->isEnabled() && w->remote_note("telegram")->text().contains("boom"),
+        "a 500 status read disables Pair, Unbind and the toggle");
+  fake.reply("GET", "/ca/remote/telegram/status", 200, "[]");
+  w->refresh_remote();
+  check(!w->remote_pair("telegram")->isEnabled() && w->remote_table("telegram")->rowCount() == 0 &&
+            w->remote_note("telegram")->text() == "The Telegram remote: the reply is not a JSON object",
+        "a status reply that is not an object disables Pair and clears the list");
+  fake.reply("GET", "/ca/remote/telegram/status", 200,
+             R"({"token":"set","bound":[],"running":false,"started_at":null,"stopped_at":null,"error":null})");
+  w->refresh_remote();
+  check(w->remote_pair("telegram")->isEnabled() && w->remote_toggle("telegram")->isEnabled(),
+        "a good read gives the buttons back");
 
   // ---- leaving the screen stops polling when no run is live
   screen.on_deactivated();
@@ -571,6 +710,43 @@ int main(int argc, char* argv[]) {
     w->open_approval_dialog();
     check(!w->approval_dialog()->grab().isNull(), std::string("draws Approvals in ") + theme);
     w->approval_dialog()->hide();
+  }
+
+  // ---- a "now" events read that lands after the run's own one is dropped
+  {
+    FakeTransport fake2;
+    HoldRun run2(fake2);
+    HoldNow now2(run2);
+    fake2.reply("GET", "/ca/events?after=5&wait=20&boot=b2", 200, R"({"boot":"b2","next":8,"events":[
+        {"seq":6,"topic":"task-lifecycle","payload":{"task_id":"dash-2000-1","status":"started","detail":null},"at":"a"},
+        {"seq":7,"topic":"agent-event","payload":{"source":"Planner","event_type":"plan","content":"step one"},"at":"b"},
+        {"seq":8,"topic":"agent-event","payload":{"source":"Coder","event_type":"code","content":"done"},"at":"c"}]})");
+    fake2.reply("GET", "/ca/events?after=8&wait=20&boot=b2", 200, R"({"boot":"b2","events":[],"next":8})");
+    CaOrchestrateScreen screen2(nullptr, &now2, &now2);
+    CaOrchestrateWidget* w2 = screen2.orchestrate_widget();
+    w2->set_clock([] { return int64_t{2000}; });
+    screen2.on_activated({"ca-orchestrate", {}});
+    pump(20);
+    check(now2.held.size() == 1, "activation asks where now is");
+    w2->work_dir_edit()->setText("/w");
+    w2->task_edit()->setPlainText("Race");
+    w2->run_button()->click();
+    check(now2.held.size() == 2 && fake2.count("POST", "/ca/run") == 0, "the run asks where now is before it posts");
+    auto run_now = std::move(now2.held[1]);
+    auto activation_now = std::move(now2.held[0]);
+    now2.held.clear();
+    run_now(CaReply{200, R"({"boot":"b2","events":[],"next":5})", {}});
+    check(run2.holding() && w2->cursor().next == 5, "the run posts once its cursor is set");
+    // Control answered the activation read after the run had published seqs 6..8.
+    activation_now(CaReply{200, R"({"boot":"b2","events":[],"next":8})", {}});
+    check(w2->cursor().next == 5, "the late activation read does not move the cursor past the run's events");
+    pump(60);
+    check(fake2.count("GET", "/ca/events?after=5") >= 1, "the next read starts from the run's cursor");
+    bool saw_first = false;
+    for (const auto& line : w2->run().log()) saw_first = saw_first || line.seq == 7;
+    check(saw_first && w2->cursor().next == 8, "the run's first events are kept");
+    run2.release(CaReply{200, R"("done")", {}});
+    screen2.on_deactivated();
   }
 
   check(files_under(config_dir) == 0, "nothing is written under the user's config dir");

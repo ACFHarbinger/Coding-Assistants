@@ -154,10 +154,11 @@ void TaskDialog::show_run(const RunSession& run) {
     question_->setText(live_ ? QStringLiteral("No question is waiting. Input sent now goes to the task's next question.")
                              : QString());
   }
-  set_busy(false);
+  set_busy(busy_);
 }
 
 void TaskDialog::set_busy(bool busy) {
+  busy_ = busy;  // kept: show_run on a later event must not re-enable a button whose request is out
   send_->setEnabled(!busy && live_);
   input_->setEnabled(live_);
   cancel_->setEnabled(!busy && live_);
@@ -231,6 +232,26 @@ ApprovalDialog::ApprovalDialog(QWidget* parent) : QDialog(parent) {
   gate_layout->addLayout(gate_buttons);
   layout->addWidget(gate_card, 2);
 
+  QVBoxLayout* send_layout = nullptr;
+  auto* send_card = ov::make_card(this, QStringLiteral("Gated sends"), &send_layout);
+  send_layout->addWidget(ov::muted_label(
+      send_card, QStringLiteral("Messages a role's gate held back. Approving delivers the send; rejecting tells "
+                                "the sender why and sends nothing.")));
+  sends_ = ov::make_table(send_card,
+                          {QStringLiteral("From"), QStringLiteral("To"), QStringLiteral("Kind"),
+                           QStringLiteral("Subject"), QStringLiteral("Reason"), QStringLiteral("Queued")},
+                          "caApprovalGatedSends");
+  sends_->setMinimumHeight(110);
+  send_layout->addWidget(sends_, 2);
+  auto* send_buttons = new QHBoxLayout();
+  send_buttons->addStretch(1);
+  send_reject_ = button(send_card, QStringLiteral("Reject send"), "caApprovalSendReject");
+  send_approve_ = button(send_card, QStringLiteral("Approve send"), "caApprovalSendApprove");
+  send_buttons->addWidget(send_reject_);
+  send_buttons->addWidget(send_approve_);
+  send_layout->addLayout(send_buttons);
+  layout->addWidget(send_card, 2);
+
   QVBoxLayout* ov_layout = nullptr;
   auto* ov_card = ov::make_card(this, QStringLiteral("Oversight roles"), &ov_layout);
   ov_layout->addWidget(ov::muted_label(
@@ -261,22 +282,29 @@ ApprovalDialog::ApprovalDialog(QWidget* parent) : QDialog(parent) {
   connect(submit_, &QPushButton::clicked, this, [this] {
     const std::string target = selected_target();
     const std::string text = answer_->toPlainText().toStdString();
-    if (target.empty() || text.empty() || !on_answer) return;
+    if (busy_ || target.empty() || text.empty() || !on_answer) return;
     on_answer(target, text);
   });
   connect(approve_, &QPushButton::clicked, this, [this] {
-    if (!selected_target().empty() && on_answer) on_answer(selected_target(), kApproved);
+    if (!busy_ && !selected_target().empty() && on_answer) on_answer(selected_target(), kApproved);
   });
   connect(deny_, &QPushButton::clicked, this, [this] {
-    if (!selected_target().empty() && on_answer) on_answer(selected_target(), kDenied);
+    if (!busy_ && !selected_target().empty() && on_answer) on_answer(selected_target(), kDenied);
   });
   connect(gate_approve_, &QPushButton::clicked, this, [this] {
-    if (!selected_wake().empty() && on_resolve) on_resolve(selected_wake(), true);
+    if (!resolving_ && !selected_wake().empty() && on_resolve) on_resolve(selected_wake(), true);
   });
   connect(gate_reject_, &QPushButton::clicked, this, [this] {
-    if (!selected_wake().empty() && on_resolve) on_resolve(selected_wake(), false);
+    if (!resolving_ && !selected_wake().empty() && on_resolve) on_resolve(selected_wake(), false);
+  });
+  connect(send_approve_, &QPushButton::clicked, this, [this] {
+    if (!resolving_ && !selected_send().empty() && on_resolve_send) on_resolve_send(selected_send(), true);
+  });
+  connect(send_reject_, &QPushButton::clicked, this, [this] {
+    if (!resolving_ && !selected_send().empty() && on_resolve_send) on_resolve_send(selected_send(), false);
   });
   connect(gates_, &QTableWidget::itemSelectionChanged, this, [this] { update_gate_buttons(); });
+  connect(sends_, &QTableWidget::itemSelectionChanged, this, [this] { update_gate_buttons(); });
   show_prompt(Prompt(), {}, {});
   update_gate_buttons();
 }
@@ -318,11 +346,26 @@ void ApprovalDialog::show_prompt(const Prompt& prompt, const std::string& task_i
   deny_->setVisible(auth);
   answer_->setVisible(!auth);
   submit_->setVisible(!auth);
-  approve_->setEnabled(any_target);
-  deny_->setEnabled(any_target);
-  submit_->setEnabled(any_target);
   answer_->setEnabled(any_target);
+  update_prompt_buttons();
   if (changed) answer_->clear();
+}
+
+void ApprovalDialog::set_busy(bool busy) {
+  busy_ = busy;
+  update_prompt_buttons();
+}
+
+void ApprovalDialog::set_resolving(bool resolving) {
+  resolving_ = resolving;
+  update_gate_buttons();
+}
+
+void ApprovalDialog::update_prompt_buttons() {
+  const bool on = !busy_ && target_->count() > 0;
+  approve_->setEnabled(on);
+  deny_->setEnabled(on);
+  submit_->setEnabled(on);
 }
 
 void ApprovalDialog::show_gates(const Gates& gates) {
@@ -348,6 +391,29 @@ void ApprovalDialog::show_gates(const Gates& gates) {
   }
   for (const Wake& wake : gates.other_wakes) add("(no workflow task)", "", &wake);
   ov::fit_columns(gates_, 260);
+  update_gate_buttons();
+}
+
+void ApprovalDialog::show_gated_sends(const std::vector<GateApproval>& rows) {
+  const std::string keep = selected_send();
+  sends_->setRowCount(static_cast<int>(rows.size()));
+  for (int i = 0; i < static_cast<int>(rows.size()); ++i) {
+    const auto& r = rows[static_cast<size_t>(i)];
+    auto* from = ov::cell(r.from_agent);
+    from->setData(Qt::UserRole, qs(r.id));
+    sends_->setItem(i, 0, from);
+    std::string to;
+    for (const std::string& agent : r.to_agents) to += (to.empty() ? "" : ", ") + agent;
+    sends_->setItem(i, 1, ov::cell(to));
+    sends_->setItem(i, 2, ov::cell(r.is_wake ? "wake" : r.is_task ? "task" : "message"));
+    auto* subject = ov::cell(r.subject);
+    subject->setToolTip(qs(r.body));
+    sends_->setItem(i, 3, subject);
+    sends_->setItem(i, 4, ov::cell(r.reason));
+    sends_->setItem(i, 5, ov::cell(ca_work::short_time(r.created_at)));
+    if (r.id == keep) sends_->selectRow(i);
+  }
+  ov::fit_columns(sends_, 220);
   update_gate_buttons();
 }
 
@@ -380,10 +446,20 @@ std::string ApprovalDialog::selected_wake() const {
   return item ? item->data(Qt::UserRole).toString().toStdString() : std::string();
 }
 
+std::string ApprovalDialog::selected_send() const {
+  const auto rows = sends_->selectionModel()->selectedRows();
+  if (rows.isEmpty()) return {};
+  const auto* item = sends_->item(rows.front().row(), 0);
+  return item ? item->data(Qt::UserRole).toString().toStdString() : std::string();
+}
+
 void ApprovalDialog::update_gate_buttons() {
-  const bool wake = !selected_wake().empty();
+  const bool wake = !resolving_ && !selected_wake().empty();
   gate_approve_->setEnabled(wake);
   gate_reject_->setEnabled(wake);
+  const bool send = !resolving_ && !selected_send().empty();
+  send_approve_->setEnabled(send);
+  send_reject_->setEnabled(send);
 }
 
 // ---- OsToolDialog ----------------------------------------------------------------------

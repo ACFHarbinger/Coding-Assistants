@@ -11,7 +11,11 @@
 // human decision is POST /ca/wakes/{id}/resolve {status: delivered|cancelled}; the waiting
 // tasks come from GET /ca/tasks and the wakes from GET /ca/wakes?pending_only=true. The
 // standing and effective oversight roles come from GET /ca/agents (control has no oversight
-// read route; its /ca/oversight rows are writes).
+// read route; its /ca/oversight rows are standing-role writes, made in Settings).
+//
+// Gated sends: a send held by a role's gate (store/roles.py pending_gate_approvals) waits in
+// GET /ca/roles/gate-approvals?status=pending; POST /ca/roles/gate-approvals/resolve
+// {id, approve} delivers it or tells the sender it was rejected (hub_resolve_gate_approval).
 
 #include <cstdint>
 #include <string>
@@ -88,6 +92,28 @@ struct Gates {
 };
 
 Gates build_gates(const std::vector<ca_tasks::TaskRecord>& tasks, const std::vector<Wake>& wakes);
+
+// ---- Gated sends ------------------------------------------------------------------------
+
+struct GateApproval {
+  std::string id;
+  std::string subject;
+  std::string from_agent;
+  std::vector<std::string> to_agents;
+  bool is_task = false;
+  bool is_wake = false;
+  std::string body;
+  std::string reason;
+  std::string status;
+  std::string created_at;
+};
+
+bool parse_gate_approvals(const std::string& body, std::vector<GateApproval>& out,
+                          std::string* error = nullptr);
+
+inline constexpr const char* kPendingGateApprovalsPath = "/ca/roles/gate-approvals?status=pending";
+inline constexpr const char* kGateApprovalResolvePath = "/ca/roles/gate-approvals/resolve";
+std::string gate_approval_resolve_body(const std::string& id, bool approve);
 
 // ---- Oversight roles -------------------------------------------------------------------
 

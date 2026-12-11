@@ -419,6 +419,30 @@ void test_approvals() {
       {"id":"grok","display_name":"Grok","oversight_role":null,"effective_oversight_role":null}])", rows) &&
             rows.size() == 1 && rows[0].standing_role == "trial" && rows[0].effective_role == "reviewer",
         "oversight rows: only agents with a role");
+
+  // store/roles.py _pending (the PendingGateApproval of crates/hub roles.rs).
+  std::vector<GateApproval> sends;
+  check(parse_gate_approvals(R"([{"id":"g1","subject":"Deploy","from_agent":"grok","to_agents":["claude","codex"],
+      "is_task":true,"is_wake":false,"body":"ship it","workspace_path":null,"task_id":null,"session_id":null,
+      "reason":"role trial needs a gate","status":"pending","created_at":"2026-12-11T09:00:00+00:00","resolved_at":null},
+      {"subject":"no id"}, 3])", sends) &&
+            sends.size() == 1 && sends[0].id == "g1" && sends[0].to_agents.size() == 2 &&
+            sends[0].to_agents[1] == "codex" && sends[0].is_task && !sends[0].is_wake &&
+            sends[0].reason == "role trial needs a gate",
+        "gated sends: every field, rows without an id skipped");
+  std::string send_error;
+  check(!parse_gate_approvals(R"({"id":"g1"})", sends, &send_error) &&
+            send_error == "gated sends: the reply is not a JSON array",
+        "gated sends: an object is refused");
+  check(std::string(kPendingGateApprovalsPath) == "/ca/roles/gate-approvals?status=pending" &&
+            std::string(kGateApprovalResolvePath) == "/ca/roles/gate-approvals/resolve",
+        "gated send paths (routes/roles.py)");
+  check(gate_approval_resolve_body("g1", true) == R"({"approve":true,"id":"g1"})" ||
+            gate_approval_resolve_body("g1", true) == R"({"id":"g1","approve":true})",
+        "approve body {id, approve}: " + gate_approval_resolve_body("g1", true));
+  check(parsed(gate_approval_resolve_body("g1", false)).find("approve")->is_bool() &&
+            !parsed(gate_approval_resolve_body("g1", false)).find("approve")->as_bool(),
+        "reject sends approve=false as a JSON bool");
 }
 
 }  // namespace

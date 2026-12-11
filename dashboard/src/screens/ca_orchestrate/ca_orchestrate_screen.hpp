@@ -138,6 +138,7 @@ class CaOrchestrateWidget : public QWidget {
   const LiveTasks& live_tasks() const { return live_tasks_; }
   const EventCursor& cursor() const { return cursor_; }
   const std::vector<OsToolProposal>& proposals() const { return proposals_; }
+  const std::vector<GateApproval>& gated_sends() const { return gated_sends_; }
 
  private:
   struct RemoteBox {
@@ -205,6 +206,9 @@ class CaOrchestrateWidget : public QWidget {
 
   void load_gates();
   void resolve_wake(const std::string& wake_id, bool approve);
+  void resolve_gated_send(const std::string& approval_id, bool approve);
+  void set_resolving(bool resolving);
+  void sync_task_busy();
   void decide_os_tool(const std::string& audit_id, bool approve);
 
   std::unique_ptr<ca_overview_ops::ApiTransport> own_transport_;
@@ -223,6 +227,9 @@ class CaOrchestrateWidget : public QWidget {
   bool os_tool_loading_ = false;
   bool os_tool_auto_opened_ = false;  // only a dialog that opened by itself closes by itself
   std::string os_tool_busy_;  // the proposal an approve/reject is out for
+  bool input_busy_ = false;    // a POST /ca/run/input is out; one answer at a time
+  bool cancel_busy_ = false;   // a POST /ca/run/cancel is out
+  bool resolving_ = false;     // a gate or gated-send decision is out
 
   EventCursor cursor_;
   RunSession run_;
@@ -240,6 +247,7 @@ class CaOrchestrateWidget : public QWidget {
   std::vector<OsToolProposal> proposals_;
   std::set<std::string> seen_proposals_;
   Gates gates_;
+  std::vector<GateApproval> gated_sends_;
   std::vector<OversightRow> oversight_;
   std::map<std::string, RemoteStatus> remotes_;
 

@@ -111,6 +111,39 @@ std::string wake_resolve_body(bool approve) {
       JsonValue(JsonObject{{"status", JsonValue(approve ? "delivered" : "cancelled")}}));
 }
 
+// ---- Gated sends ------------------------------------------------------------------------
+
+bool parse_gate_approvals(const std::string& body, std::vector<GateApproval>& out, std::string* error) {
+  JsonValue value;
+  if (!ov::parse_json(body, value) || !value.is_array()) {
+    if (error) *error = "gated sends: the reply is not a JSON array";
+    return false;
+  }
+  out.clear();
+  for (const JsonValue& item : *value.as_array()) {
+    if (!item.is_object()) continue;
+    GateApproval row;
+    row.id = ov::str_at(item, "id");
+    row.subject = ov::str_at(item, "subject");
+    row.from_agent = ov::str_at(item, "from_agent");
+    for (const JsonValue& to : ov::array_at(item, "to_agents")) {
+      if (to.is_string()) row.to_agents.push_back(to.as_string());
+    }
+    row.is_task = ov::bool_at(item, "is_task");
+    row.is_wake = ov::bool_at(item, "is_wake");
+    row.body = ov::str_at(item, "body");
+    row.reason = ov::str_at(item, "reason");
+    row.status = ov::str_at(item, "status");
+    row.created_at = ov::str_at(item, "created_at");
+    if (!row.id.empty()) out.push_back(std::move(row));
+  }
+  return true;
+}
+
+std::string gate_approval_resolve_body(const std::string& id, bool approve) {
+  return json_util::json_stringify(JsonValue(JsonObject{{"id", JsonValue(id)}, {"approve", JsonValue(approve)}}));
+}
+
 std::string task_of_wake(const Wake& wake) {
   const std::string prefix = "task ";
   if (wake.reason.rfind(prefix, 0) != 0) return {};

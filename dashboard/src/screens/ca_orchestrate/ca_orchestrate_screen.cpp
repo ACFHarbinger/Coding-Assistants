@@ -242,6 +242,9 @@ void CaOrchestrateWidget::build_ui() {
   approval_dialog_ = new ApprovalDialog(this);
   approval_dialog_->on_answer = [this](const std::string& id, const std::string& text) { send_input(id, text); };
   approval_dialog_->on_resolve = [this](const std::string& id, bool approve) { resolve_wake(id, approve); };
+  approval_dialog_->on_resolve_send = [this](const std::string& id, bool approve) {
+    resolve_gated_send(id, approve);
+  };
   approval_dialog_->on_refresh = [this] { load_gates(); };
   os_tool_dialog_ = new OsToolDialog(this);
   os_tool_dialog_->on_decide = [this](const std::string& id, bool approve) { decide_os_tool(id, approve); };
@@ -812,23 +815,37 @@ void CaOrchestrateWidget::run_task() {
 
 void CaOrchestrateWidget::cancel_run() {
   if (!run_.live()) return;
+  if (cancel_busy_) return;
   const std::string task_id = run_.task_id();
-  task_dialog_->set_busy(true);
+  cancel_busy_ = true;
+  sync_task_busy();
   send("POST", "/ca/run/cancel", cancel_body(task_id), [this, task_id](const CaReply& reply) {
+    cancel_busy_ = false;
+    sync_task_busy();
     if (run_.task_id() != task_id) return;
     if (reply.ok()) {
       run_.on_cancel_sent();
     } else {
       set_note(run_note_, failure(reply, "Cancel"), failure_tone(reply));
     }
-    task_dialog_->set_busy(false);
     update_run_view();
   });
 }
 
+void CaOrchestrateWidget::sync_task_busy() {
+  task_dialog_->set_busy(input_busy_ || cancel_busy_);
+  approval_dialog_->set_busy(input_busy_);
+}
+
 void CaOrchestrateWidget::send_input(const std::string& task_id, const std::string& text) {
-  task_dialog_->set_busy(true);
+  // control's input channel holds one answer (task_state.py InputChannel); a second one sent
+  // now would be read as the answer to the task's next question.
+  if (input_busy_) return;
+  input_busy_ = true;
+  sync_task_busy();
   send("POST", "/ca/run/input", input_body(task_id, text), [this, task_id](const CaReply& reply) {
+    input_busy_ = false;
+    sync_task_busy();
     if (reply.ok()) {
       if (task_id == run_.task_id()) run_.on_input_sent();
       approval_dialog_->set_note(QString(), false);
@@ -840,7 +857,6 @@ void CaOrchestrateWidget::send_input(const std::string& task_id, const std::stri
       approval_dialog_->set_note(qs(text), true);
       set_note(run_note_, text, failure_tone(reply));
     }
-    task_dialog_->set_busy(false);
     update_run_view();
   });
 }
@@ -854,10 +870,17 @@ void CaOrchestrateWidget::poll_events_now() {
   if (polling_) return;
   polling_ = true;
   const int generation = event_generation_;
+  const EventCursor asked = cursor_;
   const int wait = cursor_.next < 0 ? 0 : event_wait_;
-  send_long("GET", events_path(cursor_, wait), "", [this, generation](const CaReply& reply) {
+  send_long("GET", events_path(cursor_, wait), "", [this, generation, asked](const CaReply& reply) {
     if (generation != event_generation_) return;
     polling_ = false;
+    if (asked.next != cursor_.next || asked.boot != cursor_.boot) {
+      // run_task's own "now" read moved the cursor while this one was out. This reply was
+      // asked from the old cursor; applying it could skip the run's first events.
+      if (active_ || run_.live()) schedule_poll(0);
+      return;
+    }
     const PollResult result = apply_events_reply(cursor_, reply);
     on_events(result);
     if (!active_ && !run_.live()) return;
@@ -1340,11 +1363,10 @@ void CaOrchestrateWidget::load_remote(const std::string& platform) {
   const std::string name = platform == kDiscord ? "Discord" : "Telegram";
   send("GET", remote_status_path(platform), "", [this, platform, name](const CaReply& reply) {
     RemoteBox& box = remote_boxes_[platform];
-    if (!reply.ok()) {
-      // Pair and unbind need the route; without the state the bot toggle cannot tell start
-      // from stop.
-      const bool missing = ov::is_not_available(reply);
-      box.pair->setEnabled(!missing && reply.status > 0);
+    // Until a status read succeeds the state is unknown: Pair, Unbind and the bot toggle stay
+    // off (the toggle cannot tell start from stop, unbind has no list to pick from).
+    auto unknown = [this, &box, platform](const std::string& why, Tone tone) {
+      box.pair->setEnabled(false);
       box.unbind->setEnabled(false);
       box.toggle->setEnabled(false);
       remotes_.erase(platform);
@@ -1352,12 +1374,15 @@ void CaOrchestrateWidget::load_remote(const std::string& platform) {
       box.token->setText(QStringLiteral("Bot token: unknown"));
       ov::set_label_tone(box.token, Tone::kMuted);
       box.runner->clear();
-      set_note(box.note, failure(reply, "The " + name + " remote"), failure_tone(reply));
+      set_note(box.note, why, tone);
+    };
+    if (!reply.ok()) {
+      unknown(failure(reply, "The " + name + " remote"), failure_tone(reply));
       return;
     }
     RemoteStatus status;
     if (!parse_remote_status(platform, reply.body, status)) {
-      set_note(box.note, "The " + name + " remote: the reply is not a JSON object", Tone::kError);
+      unknown("The " + name + " remote: the reply is not a JSON object", Tone::kError);
       return;
     }
     remotes_[platform] = status;
@@ -1461,9 +1486,10 @@ void CaOrchestrateWidget::unbind_remote(const std::string& platform) {
 
 void CaOrchestrateWidget::load_gates() {
   struct Batch {
-    int left = 3;
+    int left = 4;
     std::vector<ca_tasks::TaskRecord> tasks;
     std::vector<Wake> wakes;
+    std::vector<GateApproval> sends;
     std::vector<std::string> problems;
   };
   auto batch = std::make_shared<Batch>();
@@ -1471,6 +1497,8 @@ void CaOrchestrateWidget::load_gates() {
     if (--batch->left > 0) return;
     gates_ = build_gates(batch->tasks, batch->wakes);
     approval_dialog_->show_gates(gates_);
+    gated_sends_ = batch->sends;
+    approval_dialog_->show_gated_sends(gated_sends_);
     approval_dialog_->show_oversight(oversight_);
     std::string text;
     for (const auto& p : batch->problems) text += (text.empty() ? "" : "\n") + p;
@@ -1494,6 +1522,15 @@ void CaOrchestrateWidget::load_gates() {
     }
     finish();
   });
+  send("GET", kPendingGateApprovalsPath, "", [batch, finish](const CaReply& reply) {
+    std::string error;
+    if (!reply.ok()) {
+      batch->problems.push_back(failure(reply, "Gated sends"));
+    } else if (!parse_gate_approvals(reply.body, batch->sends, &error)) {
+      batch->problems.push_back(error);
+    }
+    finish();
+  });
   send("GET", "/ca/agents", "", [this, batch, finish](const CaReply& reply) {
     std::string error;
     if (!reply.ok()) {
@@ -1505,14 +1542,36 @@ void CaOrchestrateWidget::load_gates() {
   });
 }
 
+void CaOrchestrateWidget::set_resolving(bool resolving) {
+  resolving_ = resolving;
+  approval_dialog_->set_resolving(resolving);
+}
+
 void CaOrchestrateWidget::resolve_wake(const std::string& wake_id, bool approve) {
+  if (resolving_) return;
+  set_resolving(true);
   send("POST", wake_resolve_path(wake_id), wake_resolve_body(approve), [this](const CaReply& reply) {
+    set_resolving(false);
     if (!reply.ok()) {
       approval_dialog_->set_note(qs(failure(reply, "Resolving the gate")), true);
       return;
     }
     load_gates();
   });
+}
+
+void CaOrchestrateWidget::resolve_gated_send(const std::string& approval_id, bool approve) {
+  if (resolving_) return;
+  set_resolving(true);
+  send("POST", kGateApprovalResolvePath, gate_approval_resolve_body(approval_id, approve),
+       [this](const CaReply& reply) {
+         set_resolving(false);
+         if (!reply.ok()) {
+           approval_dialog_->set_note(qs(failure(reply, "Resolving the gated send")), true);
+           return;
+         }
+         load_gates();
+       });
 }
 
 void CaOrchestrateWidget::poll_os_tools() {
@@ -1549,6 +1608,16 @@ void CaOrchestrateWidget::poll_os_tools() {
 
 void CaOrchestrateWidget::decide_os_tool(const std::string& audit_id, bool approve) {
   if (!os_tool_busy_.empty()) return;
+  if (approve) {
+    // An unreadable or unknown proposal is never approved, whatever button sent it.
+    const auto it = std::find_if(proposals_.begin(), proposals_.end(),
+                                 [&](const OsToolProposal& p) { return p.id == audit_id; });
+    if (it == proposals_.end() || !it->unreadable.empty()) {
+      os_tool_dialog_->set_error(QStringLiteral("This tool call cannot be approved: its stored command is not "
+                                                "readable. Reject it instead."));
+      return;
+    }
+  }
   os_tool_busy_ = audit_id;
   os_tool_dialog_->set_error(QString());
   os_tool_dialog_->show_proposals(proposals_, os_tool_busy_);
