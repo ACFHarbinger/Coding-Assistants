@@ -1,0 +1,92 @@
+{
+  "mcpServers": {
+    "krita": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/krita",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    },
+    "opentoonz": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/opentoonz",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    },
+    "blender": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/blender",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    },
+    "inkscape": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/inkscape",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    },
+    "media": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/media",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    },
+    "godot": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/godot",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    },
+    "colab": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/colab",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    },
+    "comfyui": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Project-Rogue-Play/mcp/comfyui",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    }
+  }
+}
