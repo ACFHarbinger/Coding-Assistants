@@ -241,22 +241,35 @@ int main(int argc, char* argv[]) {
     check(in.open(QIODevice::ReadOnly) && in.size() == MockServer::kVideoBytes &&
               in.readAll() == mock.video_payload(), "streamed file content matches");
   }
+  // Exercise the playback handoff without sending synthetic bytes to a host media backend.
+  QObject receiver;
+  QStringList ready_files;
+  check(QObject::disconnect(media, &MediaPanel::video_ready, media, nullptr),
+        "replace local playback with the test receiver");
+  QObject::connect(media, &MediaPanel::video_ready, &receiver, [&](const QString& path) {
+    QFile downloaded(path);
+    check(downloaded.open(QIODevice::ReadOnly) && downloaded.readAll() == mock.video_payload(),
+          "playback receives the complete video");
+    ready_files << path;
+  });
   mock.with_video = true;
   pt->open_session("0123456789abcdef0123456789abcdef");
   check(wait_for([&] { return media->item_count() == 2; }), "gallery lists the video");
   media->select_index(1);
-  check(wait_for([&] { return !media->current_video_file().isEmpty() && QFileInfo(media->current_video_file()).size() == MockServer::kVideoBytes; }),
+  check(wait_for([&] { return ready_files.size() == 1; }),
         "video file streamed into temp dir");
   const QString vfile = media->current_video_file();
+  check(ready_files.value(0) == vfile, "first playback receives selected file");
   check(vfile.startsWith(media->temp_dir_path()), "video file lives in the panel temp dir");
   check(QFileInfo::exists(vfile), "video temp file exists while selected");
   check(find_seen(mock, "GET", "/media/bbbbbbbbbbbb") != nullptr, "video GET sent");
   media->select_index(0);
   check(!QFileInfo::exists(vfile) && media->current_video_file().isEmpty(), "temp video removed on reselect");
   media->select_index(1);
-  check(wait_for([&] { return !media->current_video_file().isEmpty() && QFileInfo(media->current_video_file()).size() == MockServer::kVideoBytes; }),
+  check(wait_for([&] { return ready_files.size() == 2; }),
         "video re-streamed");
   const QString vfile2 = media->current_video_file();
+  check(ready_files.value(1) == vfile2 && vfile2 != vfile, "reselection receives new file");
   media->clear();
   check(!QFileInfo::exists(vfile2), "temp video removed when session closes");
   mock.with_video = false;

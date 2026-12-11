@@ -60,6 +60,7 @@ class MediaPanel : public QWidget {
 
  signals:
   void session_changed();
+  void video_ready(const QString& path);
 
  protected:
   void dragEnterEvent(QDragEnterEvent* e) override;
@@ -73,6 +74,7 @@ class MediaPanel : public QWidget {
   void stop_video();
   void discard_video();  // abort any download, release and delete the temp video
   void load_video(const MediaItem& item);
+  void play_local_video(const QString& path);
   void ensure_player();  // QMediaPlayer/QAudioOutput: creating them probes PipeWire
   const MediaItem* current_item() const;
 

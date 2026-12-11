@@ -73,6 +73,7 @@ bool MediaPanel::has_video_player() {
 }
 
 MediaPanel::MediaPanel(QWidget* parent) : QWidget(parent) {
+  connect(this, &MediaPanel::video_ready, this, &MediaPanel::play_local_video);
   setAcceptDrops(true);
   auto* layout = new QVBoxLayout(this);
   auto* bar = new QHBoxLayout();
@@ -396,19 +397,23 @@ void MediaPanel::load_video(const MediaItem& item) {
           return;
         }
         self->open_btn_->setVisible(true);
-#ifdef RP_PLAYTESTS_HAS_MULTIMEDIA
-        self->ensure_player();
-        self->player_->setSource(QUrl::fromLocalFile(path));
-        self->stack_->setCurrentWidget(self->video_);
-        self->play_btn_->setEnabled(true);
-        self->player_->play();
-#else
-        self->message_->setText(
-            tr("Video playback needs QtMultimedia, which this build does not "
-               "include. Use \"Open with system viewer\" to watch it."));
-        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
-#endif
+        emit self->video_ready(path);
       });
+}
+
+void MediaPanel::play_local_video(const QString& path) {
+#ifdef RP_PLAYTESTS_HAS_MULTIMEDIA
+  ensure_player();
+  player_->setSource(QUrl::fromLocalFile(path));
+  stack_->setCurrentWidget(video_);
+  play_btn_->setEnabled(true);
+  player_->play();
+#else
+  message_->setText(
+      tr("Video playback needs QtMultimedia, which this build does not "
+         "include. Use \"Open with system viewer\" to watch it."));
+  QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+#endif
 }
 
 void MediaPanel::dragEnterEvent(QDragEnterEvent* e) {
