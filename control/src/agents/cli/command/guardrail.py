@@ -34,9 +34,8 @@ def run(hub, _home, action, io) -> None:
         stage = parse_stage(m.get("stage"))
         mode = parse_mode(m.get("mode"))
         try:
-            check_guardrail_spec(m.get("spec"))
-            spec = guardrails.parse_spec(m.get("spec"))
-        except (SerdeError, guardrails.SpecError) as err:
+            spec = check_guardrail_spec(m.get("spec"))
+        except SerdeError as err:
             raise CliError("--spec is not a guardrail spec", str(err)) from None
         rule = guardrails.add_guardrail(hub, m.get("name"), m.get("workspace"), stage, mode, spec)
         print_pretty(out, guardrails.rule_json(rule))
