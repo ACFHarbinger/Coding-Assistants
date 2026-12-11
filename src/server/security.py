@@ -71,12 +71,15 @@ def _host_parts(value: str) -> tuple[str, int | None] | None:
 
 
 def _own_address(bound_host: str) -> str | None:
-    """The one LAN address a server is bound to, as a Host name; None for loopback and wildcard binds."""
+    """The one address a server is bound to, as a Host name; None for a wildcard bind.
+
+    A hostname bind lands on an IP (127.0.1.1 for some machine names), and that literal is
+    what job workers are handed."""
     try:
         address = ipaddress.ip_address(bound_host.split("%", 1)[0])
     except ValueError:
         return None
-    if address.is_unspecified or address.is_loopback:
+    if address.is_unspecified:
         return None
     return f"[{address.compressed}]" if address.version == 6 else address.compressed
 
@@ -91,7 +94,7 @@ def _host_allowed(server, host: str) -> bool:
       session is reached through a local port the server cannot know, so any port is accepted;
     - an ``allowed_hosts`` entry: ``name:port`` must match exactly, a bare name or IP matches on
       the listening port. Empty by default, so a 0.0.0.0 bind answers only loopback names;
-    - the address of a bind to one specific LAN IP, on the listening port. A rebinding page
+    - the IP of a bind to one specific address, on the listening port. A rebinding page
       sends its own name, never this literal, and job workers are handed this address.
     """
     bound_host, bound_port = server.server_address[:2]

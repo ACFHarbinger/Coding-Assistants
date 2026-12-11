@@ -403,6 +403,17 @@ class HostCheckOnEveryBindTests(unittest.TestCase):
         server = _bound("fe80::1")
         self.assertTrue(_host_allowed(server, "[fe80::1]:8877"))
         self.assertFalse(_host_allowed(server, "[fe80::2]:8877"))
+        # A machine name that resolves to another loopback IP still serves its own workers.
+        self.assertTrue(_host_allowed(_bound("127.0.1.1"), "127.0.1.1:8877"))
+        self.assertFalse(_host_allowed(_bound("127.0.1.1"), "127.0.1.1:8878"))
+
+    def test_ssh_forwarded_keeps_any_port_for_loopback_names_on_a_network_bind(self):
+        server = _bound("0.0.0.0")
+        server.ssh_forwarded = True
+        self.assertTrue(_host_allowed(server, "localhost:9000"))
+        self.assertFalse(_host_allowed(server, "evil.example:9000"))
+        self.assertFalse(_host_allowed(server, "evil.example:8877"))
+        self.assertFalse(_host_allowed(_bound("0.0.0.0"), "localhost:9000"))
 
     def test_loopback_bind_still_checks_names_and_port(self):
         server = _bound("127.0.0.1", kind="loopback")
