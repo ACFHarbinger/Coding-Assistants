@@ -22,6 +22,7 @@ from collections.abc import Callable
 from typing import NamedTuple
 
 from src.dashboard import bus as agent_bus
+from src.dashboard import project_board
 from src.dashboard.api import lore, media, overseer, research, review
 from src.dashboard.bench import annotations as bench_annotations
 from src.dashboard.bench import api as bench_api
@@ -354,6 +355,8 @@ _STUDIES = (
     ("GET", "/bus/questions", OVERSEER, lambda r: agent_bus.questions_report(
         include_answered=r.q("all") in ("1", "true", "yes"))),
     ("POST", "/bus/answer", OVERSEER, lambda r: agent_bus.post_answer(r.body), 201),
+    ("GET", "/board/project", OVERSEER, lambda r: project_board.report()),
+    ("POST", "/board/project/move", OVERSEER, lambda r: project_board.move(r.body)),
 )
 
 _RJ = "/research/journals/{journal}"
@@ -453,6 +456,7 @@ _ALL_PATHS = frozenset({
     "/stitch/workspace", "/stitch/adjustments", "/stitch/rerun",  # pipeline output sidecars
     "/playtests",
     "/bus/claims", "/bus/board", "/bus/questions", "/bus/answer",  # agent bus claims/board/questions/answers
+    "/board/project", "/board/project/move",  # GitHub Project kanban mirror and card moves
     "/research/runs/t1-batch", "/research/runs/t1-batch/undo",  # a shot+seed T1 batch
     "/accounts",
 })
