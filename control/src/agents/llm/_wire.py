@@ -8,7 +8,7 @@ gave the Rust code:
   a watcher thread shuts the socket down when the deadline passes, so a hung or blackholed host
   cannot hold the caller past it.
 * **A cancel flag.** A token that is set before the call opens no socket; one set while the
-  call is in flight (looking up the name, connecting, or waiting for the reply) stops it within
+  call is in flight (name lookup, connect, TLS handshake, or waiting for the reply) stops it within
   a poll and closes the socket (Rust drops the request future, which closes it).
 * **reqwest's error text.** ``WireError`` displays as reqwest's ``Error`` does:
   ``error sending request for url (<url>)`` before a reply arrives, ``error decoding response
@@ -22,7 +22,6 @@ A token is anything with ``is_set()`` (``threading.Event``) or a callable that r
 
 from __future__ import annotations
 
-import codecs
 import errno
 import http.client
 import ipaddress
@@ -115,6 +114,28 @@ def parse_target(url: str) -> Target:
     return Target(parts.scheme, parts.hostname, port, path)
 
 
+class _Handshake:
+    """The ``ssl.SSLContext`` given to ``HTTPSConnection``: it wraps the socket without the
+    handshake, makes the TLS socket the one the watcher shuts down, then shakes hands, so the
+    token and the deadline also stop a server that never answers the ClientHello."""
+
+    def __init__(self, exchange: Exchange, context: ssl.SSLContext) -> None:
+        self._exchange = exchange
+        self._context = context
+
+    def wrap_socket(self, sock: socket.socket, server_hostname: str | None = None) -> ssl.SSLSocket:
+        tls = self._context.wrap_socket(sock, server_hostname=server_hostname,
+                                        do_handshake_on_connect=False)
+        self._exchange._sock = tls
+        try:
+            self._exchange._check_stop()
+            tls.do_handshake()
+        except BaseException:
+            tls.close()
+            raise
+        return tls
+
+
 class Exchange:
     """One request and its reply. Use as a context manager; ``close`` is idempotent."""
 
@@ -178,7 +199,9 @@ class Exchange:
             sock = self._conn.sock
         if sock is not None:
             try:
-                sock.shutdown(socket.SHUT_RDWR)
+                # socket.socket's own shutdown: SSLSocket.shutdown would also drop its SSL object
+                # under a handshake or read running on the caller's thread.
+                socket.socket.shutdown(sock, socket.SHUT_RDWR)
             except OSError:
                 pass
 
@@ -272,7 +295,7 @@ class Exchange:
         if target.scheme == "https":
             conn: http.client.HTTPConnection = http.client.HTTPSConnection(
                 target.host, target.port, timeout=self._remaining(),
-                context=ssl.create_default_context())
+                context=_Handshake(self, ssl.create_default_context()))  # type: ignore[arg-type]
         else:
             conn = http.client.HTTPConnection(target.host, target.port, timeout=self._remaining())
         conn._create_connection = self._open_socket  # type: ignore[attr-defined]
@@ -348,6 +371,20 @@ _WINDOWS_1252_LABELS = {"ansi_x3.4-1968", "ascii", "cp1252", "cp819", "csisolati
 # WHATWG windows-1252: cp1252, with the five bytes Python leaves undefined mapped to U+0081...
 _WINDOWS_1252 = {i: bytes([i]).decode("cp1252", errors="replace") for i in range(0x80, 0xA0)}
 _WINDOWS_1252.update({i: chr(i) for i in (0x81, 0x8D, 0x8F, 0x90, 0x9D)})
+# Other WHATWG encodings by their canonical name only, to the nearest Python codec.
+_OTHER_ENCODINGS = {
+    "ibm866": "cp866", "iso-8859-2": "iso8859_2", "iso-8859-3": "iso8859_3",
+    "iso-8859-4": "iso8859_4", "iso-8859-5": "iso8859_5", "iso-8859-6": "iso8859_6",
+    "iso-8859-7": "iso8859_7", "iso-8859-8": "iso8859_8", "iso-8859-8-i": "iso8859_8",
+    "iso-8859-10": "iso8859_10", "iso-8859-13": "iso8859_13", "iso-8859-14": "iso8859_14",
+    "iso-8859-15": "iso8859_15", "iso-8859-16": "iso8859_16", "koi8-r": "koi8_r",
+    "koi8-u": "koi8_u", "macintosh": "mac_roman", "windows-874": "cp874",
+    "windows-1250": "cp1250", "windows-1251": "cp1251", "windows-1253": "cp1253",
+    "windows-1254": "cp1254", "windows-1255": "cp1255", "windows-1256": "cp1256",
+    "windows-1257": "cp1257", "windows-1258": "cp1258", "x-mac-cyrillic": "mac_cyrillic",
+    "gbk": "gbk", "gb18030": "gb18030", "big5": "big5hkscs", "euc-jp": "euc_jp",
+    "iso-2022-jp": "iso2022_jp", "shift_jis": "cp932", "euc-kr": "cp949",
+}
 
 
 def _charset(content_type: str | None) -> str | None:
@@ -370,8 +407,9 @@ def _charset(content_type: str | None) -> str | None:
 def response_text(raw: bytes, content_type: str | None) -> str:
     """reqwest ``Response::text`` (the ``charset`` feature, on by default): a BOM picks the
     encoding and is dropped; else the ``Content-Type`` charset, else UTF-8; bad bytes become
-    U+FFFD. Labels are WHATWG's for UTF-8, UTF-16 and windows-1252; any other label goes to the
-    Python codec of that name, and an unknown one falls back to UTF-8 as ``encoding_rs`` does."""
+    U+FFFD. All WHATWG labels of UTF-8, UTF-16 and windows-1252 are known; the other WHATWG
+    encodings only by their canonical name. Any other label is UTF-8, as ``encoding_rs`` does
+    for a label it does not know (so ``hex`` or ``utf-7`` from a server never picks a codec)."""
     if raw.startswith(b"\xef\xbb\xbf"):
         return raw[3:].decode("utf-8", errors="replace")
     if raw.startswith(b"\xff\xfe"):
@@ -387,11 +425,13 @@ def response_text(raw: bytes, content_type: str | None) -> str:
         return raw.decode("utf-16-be", errors="replace")
     if label in _WINDOWS_1252_LABELS:
         return raw.decode("latin-1").translate(_WINDOWS_1252)
-    try:
-        codec = codecs.lookup(label)
-    except LookupError:
-        return raw.decode("utf-8", errors="replace")
-    return raw.decode(codec.name, errors="replace")
+    codec = _OTHER_ENCODINGS.get(label)
+    if codec is not None:
+        try:
+            return raw.decode(codec, errors="replace")
+        except (LookupError, ValueError):
+            pass
+    return raw.decode("utf-8", errors="replace")
 
 
 # ---------------------------------------------------------------------------- SSE

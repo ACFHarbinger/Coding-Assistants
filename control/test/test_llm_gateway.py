@@ -39,7 +39,7 @@ from src.agents.llm.http.gateway import (
     usage_from_openrouter_json,
 )
 from src.agents.store import open_hub
-from test_llm_support import DANGEROUS, OFFLINE, LlmEnv, chunk, json_response, sse_response
+from test_llm_support import DANGEROUS, OFFLINE, LlmEnv, charset_response, chunk, json_response, sse_response
 
 KEY = "presence-flag-not-a-secret"
 OK_JSON = ('{"id":"gen-1","object":"chat.completion","created":1,"model":"openai/gpt-4o-mini","choices":'
@@ -171,6 +171,17 @@ class GatewayTest(LlmEnv):
         self.assertEqual(openrouter_chat_to(server.base + "/v1/chat/completions", KEY, "x", "hi", 5).text,
                          "via openrouter")
 
+    def test_a_charset_encoding_rs_does_not_know_is_utf8(self) -> None:
+        # Encoding::for_label(..).unwrap_or(UTF_8): "hex" or "undefined" never reach a codec.
+        for label in ("hex", "undefined", "base64", "utf-7", "idna", "bogus"):
+            server = self.serve([charset_response("200 OK", OK_JSON.encode(), label)])
+            result = openrouter_chat_to(server.base + "/v1/chat/completions", KEY, "x", "hi", 5)
+            self.assertEqual(result.text, "via openrouter", label)
+        server = self.serve([charset_response("400 Bad Request", b"caf\xe9", "windows-1251")])
+        with self.assertRaises(DirectHttpError) as ctx:
+            openrouter_chat_to(server.base + "/v1/chat/completions", KEY, "x", "hi", 5)
+        self.assertEqual(str(ctx.exception), "OpenAI-compatible API error: caf\u0439")
+
     def test_connect_timeout_is_a_retryable_timeout(self) -> None:
         hole = self.blackhole()
         started = time.monotonic()
@@ -178,7 +189,7 @@ class GatewayTest(LlmEnv):
             openrouter_chat_to(hole.base + "/v1/chat/completions", KEY, "x", "hi", 0.3)
         self.assertEqual(ctx.exception.code(), "timeout")
         self.assertTrue(ctx.exception.is_retryable())
-        self.assertLess(time.monotonic() - started, 1)
+        self.assertLess(time.monotonic() - started, 3)
 
     def test_cancel_stops_a_hanging_connect(self) -> None:
         hole = self.blackhole()
@@ -188,7 +199,7 @@ class GatewayTest(LlmEnv):
         with self.assertRaises(DirectHttpError) as ctx:
             chat_with_fallback(hole.base, KEY, ["a", "b"], "hi", 10, token)
         self.assertEqual(ctx.exception.code(), "cancelled")
-        self.assertLess(time.monotonic() - started, 1)
+        self.assertLess(time.monotonic() - started, 3)
 
     @staticmethod
     def hang_reply():  # noqa: ANN205

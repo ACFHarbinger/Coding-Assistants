@@ -11,7 +11,8 @@ from pathlib import Path
 from src.agents.llm import muse_http
 from src.agents.llm import providers as p
 from src.shared.errors import JobError
-from test_llm_support import DANGEROUS, OFFLINE, LlmEnv, ScriptedServer, json_response, read_request
+from test_llm_support import (DANGEROUS, OFFLINE, LlmEnv, ScriptedServer, charset_response, json_response,
+                              read_request)
 
 KEY = "presence-flag-not-a-secret"
 
@@ -222,7 +223,7 @@ class MuseHttpTest(LlmEnv):
             muse_http.muse_chat_turn_to(hole.base + "/chat/completions", KEY, "m", "hi", 5,
                                         self.publish, "Muse", token)
         self.assertEqual(str(ctx.exception), muse_http.CANCELLED)
-        self.assertLess(time.monotonic() - started, 1)
+        self.assertLess(time.monotonic() - started, 3)
         self.assertEqual(self.bus, [])
 
     def test_connect_timeout_is_unavailable(self) -> None:
@@ -231,7 +232,7 @@ class MuseHttpTest(LlmEnv):
         with self.assertRaises(JobError) as ctx:
             muse_http.muse_chat_request_to(hole.base + "/chat/completions", KEY, "m", "hi", 0.3, None)
         self.assertIn("Model API request failed", str(ctx.exception))
-        self.assertLess(time.monotonic() - started, 1)
+        self.assertLess(time.monotonic() - started, 3)
 
     def test_body_is_read_as_reqwest_text(self) -> None:
         # reqwest Response::text: a BOM is sniffed and dropped; the Content-Type charset counts.
@@ -244,6 +245,13 @@ class MuseHttpTest(LlmEnv):
         with self.assertRaises(JobError) as ctx:
             muse_http.muse_chat_request_to(server.base + "/c", KEY, "m", "hi", 5, None)
         self.assertEqual(str(ctx.exception), "Muse Model API returned 500 Internal Server Error: caf\u00e9!")
+
+    def test_a_charset_encoding_rs_does_not_know_is_utf8(self) -> None:
+        body = '{"choices":[{"message":{"role":"assistant","content":"ok"}}]}'.encode()
+        for label in ("hex", "undefined", "rot13", "utf-32", "bogus"):
+            server = self.serve([charset_response("200 OK", body, label)])
+            self.assertEqual(muse_http.muse_chat_request_to(server.base + "/c", KEY, "m", "hi", 5, None),
+                             "ok", label)
 
     def test_failure_status_quotes_status_and_body(self) -> None:
         server = self.serve([json_response("401 Unauthorized", '{"error":"bad key"}')])

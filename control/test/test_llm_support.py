@@ -66,6 +66,12 @@ def json_response(status: str, payload: object, headers: dict[str, str] | None =
             f"Content-Length: {len(body.encode())}\r\nConnection: close\r\n\r\n{body}").encode()
 
 
+def charset_response(status: str, body: bytes, charset: str) -> bytes:
+    """A reply whose ``Content-Type`` names ``charset`` (any label a server might send)."""
+    return (f"HTTP/1.1 {status}\r\nContent-Type: application/json; charset={charset}\r\n"
+            f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n").encode() + body
+
+
 def sse_response(events_: list[str], *, raw: str | None = None) -> bytes:
     body = raw if raw is not None else "".join(f"data: {event}\n\n" for event in events_)
     return ("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\n"

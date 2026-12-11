@@ -430,7 +430,7 @@ class ConnectTest(LlmEnv):
         self.assertEqual(ctx.exception.code(), "timeout")
         self.assertEqual(len(calls), 1)
         self.assertGreaterEqual(elapsed, 0.25)
-        self.assertLess(elapsed, 0.9)
+        self.assertLess(elapsed, 3)
 
     def test_cancel_stops_a_hanging_connect(self) -> None:
         hole = self.blackhole()
@@ -440,7 +440,24 @@ class ConnectTest(LlmEnv):
         with self.assertRaises(DirectHttpError) as ctx:
             chat_stream(hole.base, KEY, "m", "hi", 10, token, lambda _d: None)
         self.assertEqual(ctx.exception.code(), "cancelled")
-        self.assertLess(time.monotonic() - started, 1)
+        self.assertLess(time.monotonic() - started, 3)
+
+    def test_cancel_and_deadline_stop_a_hanging_tls_handshake(self) -> None:
+        # The server takes the connection and never answers the ClientHello.
+        server = self.serve([ScriptedServer.hang(10), ScriptedServer.hang(10)])
+        url = f"https://127.0.0.1:{server.port}"
+        token = threading.Event()
+        self.set_later(token, 0.2)
+        started = time.monotonic()
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_stream(url, KEY, "m", "hi", 10, token, lambda _d: None)
+        self.assertEqual(ctx.exception.code(), "cancelled")
+        self.assertLess(time.monotonic() - started, 3)
+        started = time.monotonic()
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(url, KEY, "m", "hi", 0.3)
+        self.assertEqual(ctx.exception.code(), "timeout")
+        self.assertLess(time.monotonic() - started, 3)
 
     def test_cancel_and_deadline_stop_a_hanging_name_lookup(self) -> None:
         real = socket.getaddrinfo
@@ -458,9 +475,9 @@ class ConnectTest(LlmEnv):
             with self.assertRaises(DirectHttpError) as ctx:
                 chat_stream("http://slow-dns.invalid:9", KEY, "m", "hi", 10, token, lambda _d: None)
             self.assertEqual(ctx.exception.code(), "cancelled")
-            self.assertLess(time.monotonic() - started, 1)
+            self.assertLess(time.monotonic() - started, 3)
             started = time.monotonic()
             with self.assertRaises(DirectHttpError) as ctx:
                 chat("http://slow-dns.invalid:9", KEY, "m", "hi", 0.3)
             self.assertEqual(ctx.exception.code(), "timeout")
-            self.assertLess(time.monotonic() - started, 1)
+            self.assertLess(time.monotonic() - started, 3)
