@@ -1,7 +1,10 @@
-"""The audit hash chain, as much as the agents store writes (``policies/audit_events.rs``).
+"""The audit hash chain (``policies/audit_events.rs``, ``policies/settings_audit.rs``).
 
 One chain, ``audit_events``, in rowid order. ``fixtures/golden/audit/algorithm.md`` has the
-hash rules. Lane P6 owns the rest of the audit family (watch, approve, quarantine, routes).
+hash rules. Every writer appends through ``insert_audit_event`` inside its own transaction
+(wake resolutions, Danger purges, settings and role changes); reviewers then approve or
+quarantine rows with ``set_audit_status``, which is outside the hash. Routes:
+``routes/audit.py``.
 """
 
 from __future__ import annotations
@@ -110,9 +113,23 @@ def set_audit_status(conn: sqlite3.Connection, event_id: str, status: str) -> No
 
 
 def list_audit_events(conn: sqlite3.Connection, pending_only: bool = False) -> list[dict]:
+    """The chain in rowid order (``AuditEvent`` field order); only pending rows if asked."""
     where = " WHERE status = 'pending'" if pending_only else ""
     rows = conn.execute(f"SELECT {_COLUMNS} FROM audit_events{where} ORDER BY rowid").fetchall()
     return [dict(zip(_FIELDS, row)) for row in rows]
+
+
+def get_audit_event(conn: sqlite3.Connection, event_id: str) -> dict:
+    """``get_audit_event``: one row, or ``not found: audit event <id>``."""
+    row = conn.execute(f"SELECT {_COLUMNS} FROM audit_events WHERE id = ?", (event_id,)).fetchone()
+    if row is None:
+        raise not_found(f"audit event {event_id}")
+    return dict(zip(_FIELDS, row))
+
+
+def list_settings_audit_events(conn: sqlite3.Connection) -> list[dict]:
+    """``list_settings_audit_events``: the rows whose ``root_path`` is ``settings``."""
+    return [event for event in list_audit_events(conn) if event["root_path"] == SETTINGS_AUDIT_ROOT]
 
 
 def verify_audit_chain(conn: sqlite3.Connection) -> int:
