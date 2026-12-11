@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+import os
 import stat
 from pathlib import Path
 from unittest import mock
 
 import pytest
-import runner, server
+import project_server as server
+import runner
 
-HAS_BLENDER = server.find_blender_binary() is not None
+# The live tests start a real headless Blender. They run only when asked for with
+# CA_BLENDER_LIVE=1 (Rogue Play ran them whenever a Blender binary was found).
+HAS_BLENDER = (
+    os.environ.get("CA_BLENDER_LIVE") == "1" and server.find_blender_binary() is not None
+)
 requires_blender = pytest.mark.skipif(
-    not HAS_BLENDER, reason="Blender binary not available"
+    not HAS_BLENDER, reason="live Blender tests need CA_BLENDER_LIVE=1 and a Blender binary"
 )
 
 

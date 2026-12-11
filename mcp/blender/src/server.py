@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""MCP bridge to a running Blender instance.
+"""MCP server for Blender: the live-link tools plus Rogue Play's headless tools.
 
-Blender is reached through the add-on in ``plugins/blender/``. The add-on
+The live-link tools reach Blender through the add-on in ``plugins/blender/``. The add-on
 opens a localhost line-JSON TCP server (default port 9765); this server is
-its client, as in the Rust bridge. It never starts Blender. Not run against
-a live Blender instance.
+its client, as in the Rust bridge, and never starts Blender for them. Not run against
+a live Blender instance. Rogue Play's tools (inspection, GLB export, previews, scripts and
+starter scenes) run a headless Blender inside this process and never use the add-on.
 
     uv run --directory mcp/blender python src/server.py [--port N] [--allow-run-python] [--workspace DIR]
 """
@@ -31,6 +32,7 @@ from constants import (
     SERVER_NAME,
     SERVER_VERSION,
 )
+from local_tools import project_tools
 from tools import RUN_PYTHON, RUN_PYTHON_DISABLED, TOOLS
 
 GATE = Gate(schema=RUN_PYTHON, flag=GATE_FLAG, disabled=RUN_PYTHON_DISABLED)
@@ -47,6 +49,7 @@ def build(argv: list[str]) -> BridgeServer:
         gate=GATE,
         default_port=DEFAULT_PORT,
         app_label=APP_LABEL,
+        local_tools=project_tools(),
     )
 
 

@@ -29,23 +29,58 @@ from testing import (
 from server import GATE, build
 from tools import TOOLS
 
+LOCAL_TOOLS = [
+    "health",
+    "blender_info",
+    "inspect_blend",
+    "export_glb",
+    "render_preview",
+    "run_blender_script",
+    "create_primitive_scene",
+]
+
 SERVER_DIR = Path(__file__).resolve().parents[1]
 SERVER_PY = SERVER_DIR / "src" / "server.py"
+
+
+def without_local_tools(transcript: dict) -> dict:
+    """Drop the in-process tools from every tools/list reply.
+
+    The Rust lists no longer equal ours by design (Rogue Play's tools were merged in), so
+    what is left must equal the recording: the Rust tools, unchanged and in order.
+    """
+    for step in transcript["steps"]:
+        result = (step["response"] or {}).get("result")
+        if isinstance(result, dict) and isinstance(result.get("tools"), list):
+            result["tools"] = [t for t in result["tools"] if t["name"] not in LOCAL_TOOLS]
+    return transcript
 
 
 @pytest.mark.parametrize("scenario", scenarios.SCENARIOS, ids=lambda s: s.name)
 def test_transcript_matches_rust(scenario: Scenario) -> None:
     expected = comparable(load_fixture(SERVER_DIR, scenario))
-    actual = comparable(run_scenario(python_command(SERVER_PY), scenario))
+    actual = comparable(without_local_tools(run_scenario(python_command(SERVER_PY), scenario)))
     assert actual == expected
 
 
-def test_tool_names_match_the_rust_list() -> None:
+def test_tool_names_match_the_rust_list_then_the_local_tools() -> None:
+    """Rust tools first, unchanged and in order; Rogue Play's tools next; then the memory tools."""
     listed = load_fixture(SERVER_DIR, scenarios.SCENARIOS[0])["steps"][1]["response"]
-    names = [tool["name"] for tool in listed["result"]["tools"]]
-    assert names == [*TOOL_NAMES, *MEMORY_TOOLS]
+    rust = listed["result"]["tools"]
+    assert [tool["name"] for tool in rust] == [*TOOL_NAMES, *MEMORY_TOOLS]
     gated = load_fixture(SERVER_DIR, scenarios.SCENARIOS[1])["steps"][1]["response"]
-    assert gated["result"]["tools"][len(TOOL_NAMES)]["name"] == GATED_TOOL
+    rust_gated = gated["result"]["tools"]
+    assert rust_gated[len(TOOL_NAMES)]["name"] == GATED_TOOL
+
+    ours = build(["--port", "1"]).provider.tools()
+    assert ours[: len(TOOL_NAMES)] == rust[: len(TOOL_NAMES)]
+    assert [t["name"] for t in ours] == [*TOOL_NAMES, *LOCAL_TOOLS, *MEMORY_TOOLS]
+    assert ours[-len(MEMORY_TOOLS) :] == rust[-len(MEMORY_TOOLS) :]
+
+    ours_gated = build(["--port", "1", "--allow-run-python"]).provider.tools()
+    assert ours_gated[: len(TOOL_NAMES) + 1] == rust_gated[: len(TOOL_NAMES) + 1]
+    assert [t["name"] for t in ours_gated] == [*TOOL_NAMES, GATED_TOOL, *LOCAL_TOOLS, *MEMORY_TOOLS]
+    assert ours_gated[-len(MEMORY_TOOLS) :] == rust_gated[-len(MEMORY_TOOLS) :]
 
 
 def test_gated_tool_is_refused_before_the_link() -> None:
@@ -161,7 +196,7 @@ def test_run_python_reaches_the_link_when_allowed() -> None:
 def test_memory_tools_are_listed_and_scoped_to_blender() -> None:
     server = build(["--workspace", "/project"])
     names = [tool["name"] for tool in server.provider.tools()]
-    assert names == [*TOOL_NAMES, *MEMORY_TOOLS]
+    assert names == [*TOOL_NAMES, *LOCAL_TOOLS, *MEMORY_TOOLS]
     assert server.provider.memory.tool == "blender"
     assert server.provider.memory.workspace == "/project"
     text, is_error = server.provider.call("remember", {"body": "Use collections for scene groups"})

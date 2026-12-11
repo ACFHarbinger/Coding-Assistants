@@ -1,7 +1,7 @@
 [project]
 name = "blender"
 version = "0.1.0"
-description = "MCP bridge to a running Blender instance through the Coding-Assistants add-on."
+description = "MCP server for Blender: live-link bridge to the add-on plus headless inspect, export, preview and script tools."
 requires-python = ">=3.11"
 dependencies = ["mcp>=1.2,<2"]
 
