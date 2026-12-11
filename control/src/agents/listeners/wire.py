@@ -7,7 +7,7 @@ One JSON object per line, tagged by ``"type"`` (a serde internally tagged enum).
 (``Invalid request: <serde error>``). Syntax and tag errors carry serde_json's
 `` at line L column C``; errors inside a variant's fields do not (serde reads them from a
 buffered ``Content`` after the parser is done). serde_json's parser positions come from
-``store.wakes_serde``'s reader; ``_WireReader`` reads strings as serde_json's ``StrRead`` does,
+``store.serde_reader.Reader``; ``_WireReader`` reads strings as serde_json's ``StrRead`` does,
 so a lone surrogate fails where the parser meets it, with its position.
 
 ``response_line`` writes a ``ServerResponse`` with the tag first and every struct's fields
@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from src.agents.serde_json import serde_number
 from src.agents.store.jsontext import string_text, to_compact
-from src.agents.store.wakes_serde import SerdeError, _Reader
+from src.agents.store.serde_reader import Reader, SerdeError
 
 TAG = "type"
 VARIANTS = (
@@ -97,7 +97,7 @@ def _unexpected(content: tuple) -> str:
     return "sequence" if kind == "seq" else "map"
 
 
-def _number(r: _Reader) -> tuple:
+def _number(r: Reader) -> tuple:
     start = r.i
     r.number()  # grammar and positions
     try:
@@ -109,7 +109,7 @@ def _number(r: _Reader) -> tuple:
     return ("u64", value) if value >= 0 else ("i64", value)
 
 
-def _any(r: _Reader, depth: int) -> tuple:
+def _any(r: Reader, depth: int) -> tuple:
     """``deserialize_any`` into Content."""
     c = r.whitespace()
     if c is None:
@@ -149,7 +149,7 @@ def _any(r: _Reader, depth: int) -> tuple:
     raise r.peek_error("expected value")
 
 
-def _peek_unexpected(r: _Reader) -> str:
+def _peek_unexpected(r: Reader) -> str:
     """``peek_invalid_type``: read a scalar (not an opening bracket) and name it."""
     c = r.peek()
     if c in (0x5B, 0x7B):
@@ -159,7 +159,7 @@ def _peek_unexpected(r: _Reader) -> str:
     return _unexpected(_any(r, 0))
 
 
-def _variant(r: _Reader) -> str:
+def _variant(r: Reader) -> str:
     """The tag value: ``deserialize_identifier`` (``deserialize_str``) of the variant."""
     c = r.whitespace()
     if c is None:
@@ -184,13 +184,13 @@ def _one_of(names: tuple[str, ...]) -> str:
     return ", ".join(quoted)
 
 
-def _end_map(r: _Reader) -> None:
+def _end_map(r: Reader) -> None:
     """``end_map`` as far as it moves the reader: whitespace, then a ``}`` if it is next."""
     if r.whitespace() == 0x7D:
         r.i += 1
 
 
-def _end_seq(r: _Reader) -> None:
+def _end_seq(r: Reader) -> None:
     c = r.whitespace()
     if c in (0x5D, 0x2C):
         r.i += 1
@@ -235,8 +235,10 @@ def _endpoint_state(content: tuple) -> str:
         key, inner = value[0]
         if key not in ENDPOINT_STATES:
             raise SerdeError(f"unknown variant `{key}`, expected {_one_of(ENDPOINT_STATES)}")
-        if inner[0] != "unit":
-            raise SerdeError(f"invalid type: {_unexpected(inner)}, expected unit variant")
+        # VariantDeserializer::unit_variant reads the value as ``()``: ContentDeserializer's
+        # deserialize_unit takes null or an empty map (serde 1.0.229 private/de.rs).
+        if inner[0] != "unit" and inner != ("map", []):
+            raise SerdeError(f"invalid type: {_unexpected(inner)}, expected unit")
         return key
     if ck != "str":
         raise SerdeError(f"invalid type: {_unexpected(content)}, expected string or map")
@@ -300,8 +302,8 @@ _SIMPLE_ESCAPES = {0x22: b'"', 0x5C: b"\\", 0x2F: b"/", 0x62: b"\b", 0x66: b"\f"
 _HEX = b"0123456789abcdefABCDEF"
 
 
-class _WireReader(_Reader):
-    """``_Reader`` whose strings follow serde_json 1.0.151 ``read.rs`` with ``validate`` on
+class _WireReader(Reader):
+    """``Reader`` whose strings follow serde_json 1.0.151 ``read.rs`` with ``validate`` on
     (``from_str``): ``parse_escape``, ``parse_unicode_escape`` and ``SliceRead::decode_hex_escape``."""
 
     def string(self) -> str:
@@ -384,12 +386,23 @@ def decode_request(text: str) -> dict:
     request: dict = {TAG: variant}
     if fields is not None:
         request.update(_struct(content, f"struct variant ClientRequest::{variant}", fields))
+    else:
+        _unit_variant(content)
     if r.whitespace() is not None:
         raise r.peek_error("trailing characters")
     return request
 
 
-def _tagged_map(r: _Reader) -> tuple[str, tuple]:
+def _unit_variant(content: tuple) -> None:
+    """``InternallyTaggedUnitVisitor`` over ``ContentDeserializer::deserialize_any``: a map's other
+    entries are drained, but ``visit_seq`` reads nothing, so ``SeqDeserializer::end`` refuses
+    any element after the tag (``ExpectedInSeq(0)``)."""
+    kind, value = content
+    if kind == "seq" and value:
+        raise SerdeError(f"invalid length {len(value)}, expected 0 elements in sequence")
+
+
+def _tagged_map(r: Reader) -> tuple[str, tuple]:
     """``TaggedContentVisitor::visit_map``: the tag and the other entries as Content."""
     tag: str | None = None
     entries: list = []
@@ -414,7 +427,7 @@ def _tagged_map(r: _Reader) -> tuple[str, tuple]:
     return tag, ("map", entries)
 
 
-def _tagged_seq(r: _Reader) -> tuple[str, tuple]:
+def _tagged_seq(r: Reader) -> tuple[str, tuple]:
     """``TaggedContentVisitor::visit_seq``: the first element is the tag."""
     if not r.next_element(True):
         _end_seq(r)

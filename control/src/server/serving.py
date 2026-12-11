@@ -11,6 +11,7 @@ import time
 from collections.abc import Iterable
 from http.server import ThreadingHTTPServer
 
+from src.agents import lifecycle
 from src.agents import routes as contract
 from src.agents.routes import Route
 from src.server import routes
@@ -39,7 +40,32 @@ class ControlHTTPServer(ThreadingHTTPServer):
         self.allowed_hosts = frozenset(name.strip().lower() for name in allowed_hosts)
         self.allowed_origins = frozenset(origin.strip().lower() for origin in allowed_origins)
         self.started = time.monotonic()
+        self._hooks_lock = threading.Lock()
+        self._hooks_started = False
         super().__init__(address, ControlHandler)
+
+    def start_hooks(self) -> None:
+        """Run the families' start hooks (``src.agents.lifecycle``) once; the matching stop
+        hooks then run when this server shuts down or closes."""
+        with self._hooks_lock:
+            if self._hooks_started:
+                return
+            self._hooks_started = True
+        lifecycle.run_starts()
+
+    def _stop_hooks(self) -> None:
+        with self._hooks_lock:
+            started, self._hooks_started = self._hooks_started, False
+        if started:
+            lifecycle.run_stops()
+
+    def shutdown(self) -> None:
+        super().shutdown()
+        self._stop_hooks()
+
+    def server_close(self) -> None:
+        super().server_close()
+        self._stop_hooks()
 
 
 def check_start(host: str) -> None:
@@ -54,22 +80,33 @@ def serve(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, **options) -> Cont
     """Start a server in a daemon thread and return it (tests use port 0)."""
     check_start(host)
     server = ControlHTTPServer((host, port), **options)
+    server.start_hooks()
     thread = threading.Thread(target=server.serve_forever, name="ca-control", daemon=True)
     thread.start()
     return server
 
 
+def configured_host() -> str:
+    """``network.control_host`` from ``settings.toml`` (plan D5); ``DEFAULT_HOST`` when unset."""
+    from src.agents.settings import SettingsStore
+
+    return SettingsStore.open().snapshot.host("control_host")
+
+
 def add_serve_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--host", default=DEFAULT_HOST,
-                        help="address to bind (default 127.0.0.1; any other needs an account first)")
+    parser.add_argument("--host", default=None,
+                        help="address to bind (default: network.control_host in settings.toml, "
+                             "else 127.0.0.1; a non-loopback one needs an account first)")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--allow-host", action="append", default=[], metavar="NAME",
                         help="another Host name to answer to (repeatable)")
 
 
 def run(args: argparse.Namespace) -> int:
-    check_start(args.host)
-    server = ControlHTTPServer((args.host, args.port), allowed_hosts=args.allow_host)
+    host = args.host if args.host is not None else configured_host()
+    check_start(host)
+    server = ControlHTTPServer((host, args.port), allowed_hosts=args.allow_host)
+    server.start_hooks()
     bound_host, bound_port = server.server_address[:2]
     shown = f"[{bound_host}]" if ":" in bound_host else bound_host
     print(f"ca control http://{shown}:{bound_port}/", flush=True)

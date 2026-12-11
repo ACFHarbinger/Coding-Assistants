@@ -5,6 +5,7 @@ Each raises ``SettingsError`` with Rust's message, or returns the trimmed value 
 
 from __future__ import annotations
 
+import ipaddress
 from pathlib import PurePosixPath
 
 from src.agents.settings import harness_ids
@@ -24,6 +25,20 @@ from src.agents.settings.text import (
 )
 
 _SHELL_CHARS = set(";|&$`<>\n\r\0")
+
+
+def validate_host(raw: object, key: str) -> str:
+    """``network.<key>``: a plain IPv4 or IPv6 address (no brackets, zone or name), as the
+    listeners' ``bind`` is checked. CA control's own key; Rust has no such field."""
+    if not isinstance(raw, str):
+        raise SettingsError(f"network.{key} must be a string")
+    try:
+        if "%" in raw:
+            raise ValueError
+        ipaddress.ip_address(raw)
+    except ValueError:
+        raise SettingsError(f"network.{key} must be an IP address") from None
+    return raw
 
 
 def normalize_workspace(workspace: str) -> str:

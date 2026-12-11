@@ -1,12 +1,14 @@
-"""The access log's throttle on successful OVERSEER GETs (Cross, 2026-12-11; B2-FIX-CONTROL 3).
+"""The access log's throttle on successful OVERSEER GETs (Cross, 2026-12-11; B2-FIX-CONTROL 3,
+then P14-SERVER-FINISH 6).
 
-A 2xx OVERSEER GET writes its outcome line at most once per minute per (account, route pattern);
-its attempt line, failures, and every non-GET are logged every time. The clock is the server's
-``access_clock``, set here by hand."""
+A 2xx OVERSEER GET writes its attempt and outcome lines together, at most once per minute per
+(account, route pattern), so the lines stay paired. Failures and every non-GET are logged every
+time. The clock is the server's ``access_clock``, set here by hand."""
 
 from __future__ import annotations
 
 import json
+from unittest import mock
 
 from src.agents.routes import ANY, OVERSEER, Route
 from src.server import accounts, handler
@@ -56,10 +58,10 @@ class GetThrottleTest(ServerCase):
         self.assertEqual(self.get("/ca/test/secret/a"), 200)
         self.assertEqual(self._new(), [("cross", "GET /ca/test/secret/a", "attempt"),
                                        ("cross", "GET /ca/test/secret/a", "200")])
-        # Same pattern, another id, 59 s later: the attempt only.
+        # Same pattern, another id, 59 s later: nothing (attempt and outcome are held together).
         self.now += 59.0
         self.assertEqual(self.get("/ca/test/secret/b"), 200)
-        self.assertEqual(self._new(), [("cross", "GET /ca/test/secret/b", "attempt")])
+        self.assertEqual(self._new(), [])
         # Another pattern is its own key.
         self.assertEqual(self.get("/ca/test/other"), 200)
         self.assertEqual(self._new(), [("cross", "GET /ca/test/other", "attempt"),
@@ -77,8 +79,7 @@ class GetThrottleTest(ServerCase):
         self.assertEqual(self._new(), [("cross", "GET /ca/test/other", "attempt"),
                                        ("cross", "GET /ca/test/other", "200"),
                                        ("ada", "GET /ca/test/other", "attempt"),
-                                       ("ada", "GET /ca/test/other", "200"),
-                                       ("ada", "GET /ca/test/other", "attempt")])
+                                       ("ada", "GET /ca/test/other", "200")])
 
     def test_failures_and_writes_are_logged_every_time(self) -> None:
         for _ in range(2):
@@ -115,4 +116,32 @@ class GetThrottleTest(ServerCase):
 
     def test_default_clock_and_interval(self) -> None:
         self.assertEqual(handler.GET_LOG_INTERVAL, 60.0)
-        self.assertTrue(handler._log_outcome(object.__new__(type("S", (), {})), ("a", "/p"), 200))
+        bare = object.__new__(type("S", (), {}))
+        self.assertTrue(handler._log_attempt_now(bare, ("a", "/p")))
+        handler._logged_success(bare, ("a", "/p"))  # the default clock is monotonic
+        self.assertFalse(handler._log_attempt_now(bare, ("a", "/p")))
+
+    def test_a_failure_in_the_quiet_minute_writes_its_held_attempt_with_it(self) -> None:
+        self.get("/ca/test/secret/a")
+        self._new()
+        self.now += 10.0
+        # The same pattern answers 404 for this id only.
+        with mock.patch.object(handler.routes, "call", side_effect=JobError("gone", 404)):
+            self.assertEqual(self.get("/ca/test/secret/z"), 404)
+        self.assertEqual(self._new(), [("cross", "GET /ca/test/secret/z", "attempt"),
+                                       ("cross", "GET /ca/test/secret/z", "404")])
+        # A failure does not start or end the minute: the next success is still quiet.
+        self.assertEqual(self.get("/ca/test/secret/b"), 200)
+        self.assertEqual(self._new(), [])
+
+    def test_every_attempt_line_has_its_outcome(self) -> None:
+        for step in range(5):
+            self.get("/ca/test/secret/a")
+            self.get("/ca/test/missing")
+            self.call("POST", "/ca/test/secret", {}, token=self.overseer)
+            self.now += 25.0 * step
+        lines = self._new()
+        self.assertEqual(len(lines) % 2, 0)
+        for attempt, outcome in zip(lines[::2], lines[1::2]):
+            self.assertEqual((attempt[0], attempt[1], attempt[2]), (outcome[0], outcome[1], "attempt"))
+            self.assertNotEqual(outcome[2], "attempt")

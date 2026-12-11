@@ -7,7 +7,9 @@ process, so ``owns_process`` is always false. The link state lives in the role's
 (``endpoint`` and ``endpoint_state``), not here.
 
 ``attached_endpoint`` is the LLM client's seam (``llm.set_attached_endpoint``); ``install``
-puts it there. The endpoint routes and the port 5555 listener call ``install``.
+puts it there. It is a ``src.agents.lifecycle`` start hook, so a role with a saved connected
+endpoint works as soon as control serves; the endpoint routes and the port 5555 listener
+call it too.
 
 The health probe is ``GET {base}/models`` with a 3 s limit and at most two redirects. A key
 saved for the address goes as ``Authorization: Bearer``. As in reqwest 0.13, a redirect to
@@ -16,16 +18,23 @@ and every later one. Its message never holds the address, a reply body or a cred
 A redirect is handled in tower-http 0.6's order: a ``Location`` that does not resolve hands
 back the 3xx status, a third redirect is ``REDIRECT_HEALTH``, and a scheme other than http(s)
 is reqwest's builder error (unreachable).
+
+``Location`` resolves as tower-http's ``resolve_uri`` does (``src.agents.url_join``): its
+bytes must be UTF-8, then ``Url::join`` (url 2.5.9) and ``http::Uri::try_from`` (http 1.5.0),
+which refuses a URL over 65534 bytes counting the fragment it then drops. A non-ASCII host
+goes through Python's IDNA 2003 nameprep rather than UTS 46, so exotic names can differ.
+Nothing in a reply or an address can make the probe raise: an address that is not UTF-8 text
+is "not probed", and one the client cannot use is "could not reach".
 """
 
 from __future__ import annotations
 
 import http.client
-import re
 import socket
 import time
-from urllib.parse import quote, urljoin, urlsplit
+from urllib.parse import urljoin, urlsplit
 
+from src.agents import lifecycle, url_join
 from src.agents.secret.endpoint import http_api_key
 from src.agents.secret.endpoint_url import ENDPOINT_URL_ERROR, validate_openai_compatible_endpoint
 from src.agents.store.text import trim
@@ -38,10 +47,6 @@ DISCONNECTED_ENDPOINT = "OpenAI-compatible endpoint is disconnected. Connect it 
 HEALTH_TIMEOUT = 3.0
 MAX_REDIRECTS = 2
 _REDIRECTS = (301, 302, 303, 307, 308)
-# WHATWG special schemes but ``file``: ``Url::join`` refuses one of these with an empty host.
-_HOST_REQUIRED = ("http", "https", "ws", "wss", "ftp")
-_AUTHORITY = re.compile(r"(?:[A-Za-z][A-Za-z0-9+.-]*:)?//")
-_PATH_SAFE = "/%:@!$&'()*+,;=-._~"
 
 REACHABLE = "reachable"
 AUTHENTICATION_REQUIRED = "authentication_required"
@@ -90,6 +95,9 @@ def install() -> object:
     return llm.set_attached_endpoint(attached_endpoint)
 
 
+lifecycle.on_start(install)
+
+
 # ---------------------------------------------------------------------------- health
 
 
@@ -131,21 +139,13 @@ REDIRECT_HEALTH = health(UNEXPECTED, None, "Reachable, but the server returned a
 
 
 def models_url(base: str) -> str | None:
-    """``{base}/models`` without query, fragment or user info; None when ``base`` is no URL."""
-    try:
-        parts = urlsplit(trim(base))
-        host = parts.hostname
-        port = parts.port
-    except ValueError:
+    """``{base}/models`` without query, fragment or user info; None when ``base`` is not an
+    http(s) (or other special) URL."""
+    url = url_join.parse(trim(base))
+    if url is None:
         return None
-    if not parts.scheme or host is None:
-        return None
-    scheme = parts.scheme.lower()
-    shown = f"[{host}]" if ":" in host else host
-    if port is not None and not (scheme == "http" and port == 80 or scheme == "https" and port == 443):
-        shown += f":{port}"
-    path = quote(parts.path, safe=_PATH_SAFE).rstrip("/")
-    return f"{scheme}://{shown}{path}/models"
+    path = url.path.rstrip("/") + "/models"
+    return url_join.Url(url.scheme, "", url.host, url.port, path, None, None).text()
 
 
 class _Timeout(Exception):
@@ -161,23 +161,30 @@ def _hop_key(parts) -> tuple[str, str | None, int | None]:
     return scheme, parts.hostname, port
 
 
-def _resolve(base: str, location: str) -> str | None:
-    """tower-http ``resolve_uri``: ``location`` against ``base``, or None when ``Url::join``
-    would fail (a bad port, an http(s)/ws/ftp URL without a host)."""
+def _location_text(raw: str) -> str | None:
+    """``str::from_utf8`` of the header bytes (http.client decoded them as Latin-1)."""
     try:
-        written = urlsplit(location)
-        following = urljoin(base, location)
-        parts = urlsplit(following)
-        parts.port  # a bad port raises here
-    except ValueError:
+        return raw.encode("latin-1").decode("utf-8")
+    except UnicodeError:
         return None
-    # urljoin reads "http://" or "//" as "keep the base host"; Url::join refuses the empty host.
-    authority = _AUTHORITY.match(location.strip()) is not None
-    if authority and not written.hostname and (written.scheme or urlsplit(base).scheme).lower() in _HOST_REQUIRED:
+
+
+def _resolve(base: str, location: str) -> str | None:
+    """tower-http ``resolve_uri``: None when the header is not UTF-8, ``Url::join`` fails or
+    ``http::Uri`` refuses the answer (too long, a host character it does not allow). A special
+    URL comes back as ``Url`` writes it, without the fragment; another scheme is left as
+    ``urljoin`` resolves it, for the scheme check."""
+    text = _location_text(location)
+    if text is None:
         return None
-    if parts.scheme.lower() in _HOST_REQUIRED and not parts.hostname:
-        return None
-    return following
+    if url_join.other_scheme(text):
+        try:
+            return urljoin(base, text)
+        except ValueError:
+            return None
+    parsed = url_join.parse(base)
+    joined = url_join.join(parsed, text) if parsed is not None else None
+    return url_join.to_uri(joined) if joined is not None else None
 
 
 def _get_status(url: str, bearer: str | None, deadline: float) -> int:
@@ -237,8 +244,9 @@ def check_endpoint_health(endpoint: str, state: str, timeout: float = HEALTH_TIM
     if state == DISCONNECTED:
         return not_probed("Disconnected. Reachability was not checked.")
     try:
+        endpoint.encode("utf-8")  # a lone surrogate: not text a Rust &str could hold
         endpoint = validate_openai_compatible_endpoint(endpoint)
-    except JobError:
+    except (JobError, UnicodeError):
         return not_probed(ENDPOINT_URL_ERROR)
     url = models_url(endpoint)
     if url is None:
@@ -261,3 +269,6 @@ def check_endpoint_health(endpoint: str, state: str, timeout: float = HEALTH_TIM
         return classify_transport_detail(False, "connection refused")
     except (OSError, http.client.HTTPException) as err:
         return classify_transport_detail(False, str(err))
+    except (UnicodeError, ValueError):
+        # An address the client cannot put on the wire (InvalidURL is an HTTPException above).
+        return classify_transport_detail(False, "")

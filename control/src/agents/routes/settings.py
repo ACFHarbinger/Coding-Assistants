@@ -6,7 +6,7 @@
 | ``settings_get_load_status`` | ``GET /ca/settings/load-status`` |
 | ``settings_list_profiles`` | ``GET /ca/settings/profiles`` |
 | ``settings_list_harnesses(workspace?)`` | ``GET /ca/settings/harnesses?workspace=`` |
-| ``settings_update`` | ``PATCH /ca/settings`` ``{workspace?, patch: {backup_retention?}}`` |
+| ``settings_update`` | ``PATCH /ca/settings`` ``{workspace?, patch: {backup_retention?, control_host?, a2a_host?}}`` |
 | ``settings_reset_field`` | ``POST /ca/settings/reset-field`` ``{workspace, field}`` |
 | ``settings_set_default_workspace`` | ``PUT /ca/settings/default-workspace`` ``{workspace?}`` |
 | ``settings_set_default_session`` | ``PUT /ca/settings/default-session`` ``{workspace?, session?}`` |
@@ -31,6 +31,7 @@
 | ``settings_reset_workspace_harness_model`` | ``DELETE /ca/settings/harness-models/workspace-model?workspace=&harness=`` |
 | ``settings_set_workspace_harness_effort`` | ``PUT /ca/settings/harness-models/workspace-effort`` ``{workspace, harness, effort}`` |
 | ``settings_reset_workspace_harness_effort`` | ``DELETE /ca/settings/harness-models/workspace-effort?workspace=&harness=`` |
+| (none: CA control's ``[network]`` hosts) | ``GET /ca/settings/network`` |
 
 Every call opens the file again, as the Tauri commands did. A missing or broken file
 still answers reads with the defaults; only load-status says why, and never with the path.
