@@ -4,7 +4,7 @@ Cross asked "We can explore GraphQL" (D3). This lane wrote a GraphQL schema for 
 
 **Recommendation:** keep the JSON routes and don't add GraphQL now. In this setup it buys little and costs a lot (§6).
 
-The spike code is in `spikes/graphql/` and is throwaway. Nothing under `control/` changed.
+Cross chose plain JSON routes on 2026-12-11, and the spike code was deleted. It is in git history at `faa195b0` (`git show faa195b0:spikes/graphql/<file>`). Nothing under `control/` changed. The paths and commands below refer to that commit.
 
 ## 1. What was built
 

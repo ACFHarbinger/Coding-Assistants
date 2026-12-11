@@ -14,9 +14,6 @@ migration = [
   "onnxruntime>=1.20",    # MiniLM vectors matching Rust fastembed (P5)
   "tokenizers>=0.20",     # MiniLM tokenizer (P5)
   "sqlite-vec",           # vec0 tables in hub.db (P4, P5)
-  "strawberry-graphql",   # GraphQL spike candidates (G1)
-  "ariadne",
-  "graphene",
 ]
 
 [tool.uv]
