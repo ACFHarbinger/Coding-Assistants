@@ -7,7 +7,7 @@
   "plugin_received": [],
   "scenario": "config_serde_scalar_string",
   "stderr": [
-    "clipstudio config: config json: control character (\\u0000-\\u001F) found while parsing a string at line 1 column 3"
+    "clipstudio config: config json: invalid type: string \"x\\ty \\\"q\\\" é \\n\", expected struct RawConfig at line 1 column 22"
   ],
   "steps": [
     {

@@ -7,7 +7,7 @@
   "plugin_received": [],
   "scenario": "config_serde_commands_string_item",
   "stderr": [
-    "clipstudio config: config json: control character (\\u0000-\\u001F) found while parsing a string at line 1 column 17"
+    "clipstudio config: config json: invalid type: string \"tab\\there \\\"q\\\" é \\u{200b} \\r\", expected a sequence at line 1 column 46"
   ],
   "steps": [
     {
