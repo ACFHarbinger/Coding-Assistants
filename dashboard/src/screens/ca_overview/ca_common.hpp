@@ -1,0 +1,83 @@
+#pragma once
+
+// Qt-free pieces shared by the CA screens of lane S2 (ca-overview, ca-ops): the seam to
+// CA control, how a failed reply is described, tones, and small JSON and number helpers.
+// The Qt side of the seam is ca_api_transport.hpp, which sends through the dashboard's
+// ApiClient. Tests hand a screen a fake CaTransport instead.
+
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "core/json/json_util.hpp"
+
+namespace rp::dashboard::ca_screens {
+
+// One reply from CA control. `status` is 0 when no HTTP reply arrived; `transport_error`
+// then says why.
+struct CaReply {
+  int status = 0;
+  std::string body;
+  std::string transport_error;
+
+  bool ok() const { return status >= 200 && status < 300; }
+};
+
+using CaReplyFn = std::function<void(const CaReply&)>;
+
+// How a screen talks to CA control. `json_body` is empty for a GET. `done` runs once,
+// on the screen's thread; a fake may run it before send() returns.
+class CaTransport {
+ public:
+  virtual ~CaTransport() = default;
+  virtual void send(const std::string& verb, const std::string& path, const std::string& json_body,
+                    CaReplyFn done) = 0;
+};
+
+// Colour roles. The Qt side maps them to the active theme's palette (ok, warn, error,
+// text_muted), so no screen hard-codes a colour.
+enum class Tone { kNormal, kOk, kWarn, kError, kMuted };
+
+// What a failed reply means for the user, in one line:
+//   no reply            "CA control is not reachable (<reason>)"
+//   403                 "<what> needs the overseer role (<server text>)"
+//   404                 "<what> is not available from control yet"
+//   other               "<what> failed: HTTP <n>: <server error text>"
+std::string describe_failure(const CaReply& reply, const std::string& what);
+
+// The "error" text of a `{"error": ...}` body, else the body itself (trimmed, at most
+// 200 bytes), else "".
+std::string error_text(const std::string& body);
+
+// Parses `body`; false when it is not JSON.
+bool parse_json(const std::string& body, json_util::JsonValue& out);
+
+// Field readers that never throw: a missing key, null or a wrong type gives the fallback.
+std::string str_at(const json_util::JsonValue& obj, const std::string& key,
+                   const std::string& fallback = "");
+double num_at(const json_util::JsonValue& obj, const std::string& key, double fallback = 0.0);
+int64_t int_at(const json_util::JsonValue& obj, const std::string& key, int64_t fallback = 0);
+bool bool_at(const json_util::JsonValue& obj, const std::string& key, bool fallback = false);
+// std::nullopt for a missing key or null.
+std::optional<double> opt_num_at(const json_util::JsonValue& obj, const std::string& key);
+std::optional<bool> opt_bool_at(const json_util::JsonValue& obj, const std::string& key);
+std::optional<std::string> opt_str_at(const json_util::JsonValue& obj, const std::string& key);
+// The strings of an array field (non-strings skipped).
+std::vector<std::string> strings_at(const json_util::JsonValue& obj, const std::string& key);
+// The array at `key`, or an empty one.
+const json_util::JsonArray& array_at(const json_util::JsonValue& obj, const char* key);
+
+// "1,234,567" (group separators every three digits; negative numbers keep their sign).
+std::string group_digits(int64_t value);
+// A number with at most `decimals` decimals and no trailing zeros: 2 -> "2", 2.5 -> "2.5".
+std::string format_number(double value, int decimals = 2);
+// "512 B", "1.5 KiB", "3.2 GiB" (binary units, one decimal from KiB up).
+std::string format_bytes(double bytes);
+// "42%" (rounded).
+std::string format_percent(double percent);
+// A query-string value, percent-encoded.
+std::string query_value(const std::string& raw);
+
+}  // namespace rp::dashboard::ca_screens

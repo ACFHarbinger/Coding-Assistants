@@ -69,6 +69,29 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `src/screens/agents/ca_home_screen.hpp` | ca-only | |
 | `src/screens/agents/register.cpp` | ca-only | |
 | `src/screens/agents/register.hpp` | ca-only | |
+| `src/screens/ca_ops/ca_ops_core.cpp` | ca-only | Lane S2: `ca-ops` parsers, tones, bodies and paths (System, Usage, Tools, Wakes, Scorecard). |
+| `src/screens/ca_ops/ca_ops_core.hpp` | ca-only | |
+| `src/screens/ca_ops/ca_ops_scorecard.cpp` | ca-only | Scorecard tab. |
+| `src/screens/ca_ops/ca_ops_screen.cpp` | ca-only | The `ca-ops` screen and its tab switching. |
+| `src/screens/ca_ops/ca_ops_screen.hpp` | ca-only | |
+| `src/screens/ca_ops/ca_ops_system.cpp` | ca-only | Tab base and System tab. |
+| `src/screens/ca_ops/ca_ops_tabs.hpp` | ca-only | |
+| `src/screens/ca_ops/ca_ops_tools.cpp` | ca-only | Tools tab (creative tools, external MCP, MCP client). |
+| `src/screens/ca_ops/ca_ops_usage.cpp` | ca-only | Usage tab (budgets, quotas, health). |
+| `src/screens/ca_ops/ca_ops_wakes.cpp` | ca-only | Wakes tab. |
+| `src/screens/ca_ops/register.cpp` | ca-only | |
+| `src/screens/ca_ops/register.hpp` | ca-only | |
+| `src/screens/ca_overview/ca_api_transport.hpp` | ca-only | Lane S2: the CA screens' transport over `ApiClient`. |
+| `src/screens/ca_overview/ca_common.cpp` | ca-only | Lane S2: shared reply, JSON and number helpers. |
+| `src/screens/ca_overview/ca_common.hpp` | ca-only | |
+| `src/screens/ca_overview/ca_overview_core.cpp` | ca-only | Lane S2: `ca-overview` parsers and view model. |
+| `src/screens/ca_overview/ca_overview_core.hpp` | ca-only | |
+| `src/screens/ca_overview/ca_overview_screen.cpp` | ca-only | The `ca-overview` screen (overview, timeline, activity). |
+| `src/screens/ca_overview/ca_overview_screen.hpp` | ca-only | |
+| `src/screens/ca_overview/ca_tone.hpp` | ca-only | Tone to theme colour. |
+| `src/screens/ca_overview/ca_widgets.hpp` | ca-only | Shared card and table builders. |
+| `src/screens/ca_overview/register.cpp` | ca-only | |
+| `src/screens/ca_overview/register.hpp` | ca-only | |
 | `src/screens/server/register.cpp` | verbatim | |
 | `src/screens/server/register.hpp` | verbatim | |
 | `src/screens/server/server_core.cpp` | adapted | Form persists host, port and auto-start only (CA control has no `--cpu-job-cap`/`--session-kind`). |
@@ -87,6 +110,13 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `test/core/status_bar_model_test.cpp` | verbatim | |
 | `test/screens/agents/ca_home_core_test.cpp` | ca-only | |
 | `test/screens/agents/ca_home_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_ops/ca_ops_core_test.cpp` | ca-only | |
+| `test/screens/ca_ops/ca_ops_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_ops/ca_s2_screenshots.cpp` | ca-only | Screenshot program for both S2 screens (not a ctest). |
+| `test/screens/ca_ops/seed_s2_screens.py` | ca-only | Seeds a scratch CA control through its routes for the screenshots. |
+| `test/screens/ca_overview/ca_overview_core_test.cpp` | ca-only | |
+| `test/screens/ca_overview/ca_overview_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_overview/ca_test_support.hpp` | ca-only | Fake transport and golden-fixture reader for the S2 tests. |
 | `test/screens/server/server_core_test.cpp` | adapted | Drops cpu-cap and session-kind cases; port 8878; 8877 refused. |
 | `test/screens/server/server_gui_smoke_test.cpp` | adapted | Same, for the widget. |
 | `test/support/isolated_settings.hpp` | verbatim | |
