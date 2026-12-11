@@ -254,6 +254,20 @@ class ReaderTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     serde_json.loads(text)
 
+    def test_depth_limit_matches_serde_and_loads(self) -> None:
+        # Recorded from the Rust ca (--handoff-metadata, --steps); serde_json's remaining_depth is 128.
+        for text in ("[" * 127 + "]" * 127, '{"a":' * 127 + "1" + "}" * 127):
+            self.assertEqual(from_str(text), serde_json.loads(text))
+        self.assertEqual(str(self._error("[" * 128 + "]" * 128)), "recursion limit exceeded at line 1 column 128")
+        self.assertEqual(str(self._error('{"a":' * 128 + "1" + "}" * 128)),
+                         "recursion limit exceeded at line 1 column 636")
+        with self.assertRaises(ValueError):
+            serde_json.loads("[" * 128 + "]" * 128)
+        steps = '[{"agent":"a","instruction":"i","handoff_metadata":' + "[" * 126 + "]" * 126 + "}]"
+        with self.assertRaises(SerdeError) as caught:
+            serde_errors.check_steps(steps)
+        self.assertEqual(str(caught.exception), "recursion limit exceeded at line 1 column 177")
+
     def test_display_and_positions(self) -> None:
         err = self._error('{"a":\n  tru}')
         self.assertEqual((err.message, err.line, err.column), ("expected ident", 2, 6))
