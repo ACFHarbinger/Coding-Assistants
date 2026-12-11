@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import os
+import socket
 import tempfile
 import unittest
 import urllib.error
@@ -13,7 +15,7 @@ from contextlib import redirect_stderr
 from unittest.mock import patch
 
 from src.artlab.png_edit import encode_png
-from src.server import bind_warnings, client_url_host, is_loopback, main, serve
+from src.server import bind_host, bind_warnings, client_url_host, is_loopback, main, serve
 from src.server.accounts import bootstrap_overseer
 
 
@@ -117,6 +119,16 @@ class BindHostTests(unittest.TestCase):
         self.assertEqual(client_url_host("10.0.0.5"), "10.0.0.5")
         self.assertEqual(client_url_host("127.0.0.1"), "127.0.0.1")
 
+    def test_bracketed_and_long_form_hosts(self) -> None:
+        # URL brackets are dropped before bind; every spelling of the IPv6 wildcard dials ::1.
+        self.assertEqual(bind_host(" [::1] "), "::1")
+        self.assertEqual(bind_host("studio-box.lan"), "studio-box.lan")
+        self.assertEqual(client_url_host("[::1]"), "[::1]")
+        self.assertEqual(client_url_host("[::]"), "[::1]")
+        self.assertEqual(client_url_host("0:0:0:0:0:0:0:0"), "[::1]")
+        self.assertEqual(client_url_host("studio-box.lan"), "studio-box.lan")
+        self.assertTrue(is_loopback("[::1]"))
+
     def test_main_accepts_open_host_and_warns(self) -> None:
         err = io.StringIO()
         with patch("src.server.serving.DashboardHTTPServer", side_effect=_NoBind) as fake, \
@@ -144,6 +156,59 @@ class BindHostTests(unittest.TestCase):
             with self.assertRaises(_NoBind):
                 main(["--host", "127.0.0.1", "--port", "0"])
         self.assertEqual(err.getvalue(), "")
+
+
+def _ipv6_loopback_available() -> bool:
+    if not socket.has_ipv6:
+        return False
+    try:
+        with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as probe:
+            probe.bind(("::1", 0))
+        return True
+    except OSError:
+        return False
+
+
+class LoopbackBindTests(unittest.TestCase):
+    """Real binds, loopback only (port 0): the control URL handed to job workers."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        env = patch.dict(os.environ, {"ROGUE_PLAY_HOT": self._tmp.name + "/hot",
+                                      "ROGUE_PLAY_DATA": self._tmp.name})
+        env.start()
+        self.addCleanup(env.stop)
+
+    @contextlib.contextmanager
+    def _serve(self, host: str):
+        # One at a time: the pipeline supervisor holds a lock on the shared data root.
+        server = serve(host, 0)
+        try:
+            yield server
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def _health(self, url: str) -> int:
+        with urllib.request.urlopen(url + "/health", timeout=5) as response:
+            return response.status
+
+    def test_ipv4_loopback_control_url(self) -> None:
+        with self._serve("127.0.0.1") as server:
+            port = server.server_address[1]
+            self.assertEqual(server.supervisor.control_url, f"http://127.0.0.1:{port}")
+            self.assertEqual(self._health(server.supervisor.control_url), 200)
+
+    def test_ipv6_loopback_plain_and_bracketed(self) -> None:
+        if not _ipv6_loopback_available():
+            self.skipTest("IPv6 loopback not available")
+        for host in ("::1", "[::1]"):
+            with self.subTest(host=host), self._serve(host) as server:
+                self.assertEqual(server.address_family, socket.AF_INET6)
+                port = server.server_address[1]
+                self.assertEqual(server.supervisor.control_url, f"http://[::1]:{port}")
+                self.assertEqual(self._health(server.supervisor.control_url), 200)
 
 
 if __name__ == "__main__":

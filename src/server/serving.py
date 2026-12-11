@@ -5,6 +5,7 @@ Part of :mod:`src.server` (split from one module; the package re-exports every n
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import socket
 import sys
 import threading
@@ -15,16 +16,30 @@ from src.supervise.catalog_bridge import CatalogBridge
 from src.supervise.supervisor import Supervisor
 
 
+def bind_host(host: str) -> str:
+    """``host`` as the socket layer takes it: spaces and URL brackets dropped (``[::1]`` -> ``::1``)."""
+    host = host.strip()
+    if host.startswith("[") and host.endswith("]"):
+        host = host[1:-1]
+    return host
+
+
 def is_loopback(host: str) -> bool:
     """127.0.0.1, localhost or ::1 (brackets and case ignored)."""
-    return host.strip().strip("[]").lower() in _LOOPBACK
+    return bind_host(host).lower() in _LOOPBACK
 
 
 def client_url_host(host: str) -> str:
     """The host a client on this machine dials for a server bound to ``host``, URL-ready.
 
-    The wildcard binds 0.0.0.0 and :: are dialled on loopback; IPv6 gets brackets."""
-    host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
+    The wildcard binds (0.0.0.0, :: in any spelling) are dialled on loopback; IPv6 gets brackets."""
+    host = bind_host(host)
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        address = None
+    if address is not None and address.is_unspecified:
+        host = "127.0.0.1" if address.version == 4 else "::1"
     return f"[{host}]" if ":" in host else host
 
 
@@ -45,6 +60,7 @@ def bind_warnings(host: str, *, accounts_ready: bool) -> list[str]:
 
 class DashboardHTTPServer(ThreadingHTTPServer):
     def __init__(self, address, *, supervisor=None, cpu_job_cap=2, catalog_bridge=None):
+        address = (bind_host(address[0]), *address[1:])
         if ":" in address[0]:
             self.address_family = socket.AF_INET6
         super().__init__(address, ArtLabHandler)

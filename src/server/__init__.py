@@ -65,6 +65,7 @@ from .security import (  # noqa: F401
 )
 from .serving import (  # noqa: F401
     DashboardHTTPServer,
+    bind_host,
     bind_warnings,
     client_url_host,
     is_loopback,

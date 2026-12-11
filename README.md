@@ -29,7 +29,7 @@ PYTHONPATH=. python3 -m unittest discover -s benchmark -v
 | `config/` | Host (default loopback), port, ComfyUI URL, llama port. |
 | `validation/` | Layout check for this package. |
 
-The native Qt dashboard lives in `dashboard/` and talks only to `http://127.0.0.1:8877` (the
+The native Qt dashboard lives in `dashboard/` and talks to `http://127.0.0.1:8877` by default (the
 Tauri/React web dashboard under `dashboard/` was retired in #236).
 `just dashboard` builds and starts the dashboard app. The app's **Server** screen
 starts, stops and restarts the API as a child process, attaches to an API already
