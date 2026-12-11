@@ -335,6 +335,29 @@ class CreateHomeTest(unittest.TestCase):
                                      "    Not a directory (os error 20)\n"))
 
 
+class JournalIdDivergenceTest(unittest.TestCase):
+    """A documented divergence, not parity: store/journal.py (not this lane's file) refuses an
+    agent id that is not a plain relative name. The Rust ``ca`` appends for every one of these
+    (``''`` -> h/journals/journal.md, ``..`` -> h/journal.md, ``a//b`` -> h/journals/a/b/...).
+    This pins the Python refusal so a fix in the store shows up here and in test_cli_golden."""
+
+    def test_refused_ids(self) -> None:
+        for agent in ("", ".", "..", "./a", "a//b", "../escape", "/abs"):
+            with self.subTest(agent=agent), tempfile.TemporaryDirectory(prefix="ca-home-") as tmp:
+                out, err = io.StringIO(), io.StringIO()
+                code = main(["--home", f"{tmp}/h", "journal", "append", "--agent", agent, "x"], stdout=out,
+                            stderr=err, env={"HOME": tmp, "PATH": "/usr/bin:/bin"}, cwd=Path(tmp))
+                self.assertEqual((code, out.getvalue(), err.getvalue()),
+                                 (1, "", f"Error: invalid argument: journal agent id is not a plain relative name: "
+                                         f"{agent}\n"))
+                self.assertEqual(list(Path(tmp).rglob("*.md")), [])
+        with tempfile.TemporaryDirectory(prefix="ca-home-") as tmp:  # a nested relative id is fine in both
+            code = main(["--home", f"{tmp}/h", "journal", "append", "--agent", "a/b", "x"], stdout=io.StringIO(),
+                        stderr=io.StringIO(), env={"HOME": tmp, "PATH": "/usr/bin:/bin"}, cwd=Path(tmp))
+            self.assertEqual(code, 0)
+            self.assertTrue(Path(tmp, "h", "journals", "a", "b", "journal.md").is_file())
+
+
 class HomePathTest(unittest.TestCase):
     def test_prints_as_given_and_compares_normalised(self) -> None:
         home = HomePath.literal("./h/")
