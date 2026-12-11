@@ -359,6 +359,13 @@ void test_server_launch_options(const std::filesystem::path& tmp_root) {
         "0.0.0.0 warning points at allowed_hosts (Host check kept, Cross 2026-12-11)");
   check(rp::dashboard::non_loopback_warning("10.0.0.5").find("allowed_hosts") != std::string::npos,
         "LAN host warning points at allowed_hosts");
+  check(rp::dashboard::non_loopback_warning("10.0.0.5").find("Only loopback names, 10.0.0.5 and") !=
+            std::string::npos,
+        "an IP host is named as served");
+  const std::string named = rp::dashboard::non_loopback_warning("studio-box.lan");
+  check(named.find("list studio-box.lan there too") != std::string::npos &&
+            named.find("Only loopback names, studio-box.lan and") == std::string::npos,
+        "a hostname host is not named as served: it must be listed in allowed_hosts");
 
   // The server reports a non-loopback bind as "network" and refuses a declared loopback kind
   // there, so the launcher turns the form's default into "network" off loopback.

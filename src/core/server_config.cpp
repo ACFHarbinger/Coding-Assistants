@@ -398,6 +398,29 @@ std::string url_host(const std::string& host) {
   return host;
 }
 
+namespace {
+
+// Which Host names the server answers on a non-loopback bind (control/src/server/security.py):
+// loopback names, the bound IP literal and the allowed_hosts entries. A hostname is not served
+// by name unless it is listed.
+std::string served_hosts_note(const std::string& host, bool wildcard) {
+  const std::string list = "allowed_hosts (control/config/default.yaml)";
+  if (wildcard) {
+    return "Only loopback names and the names and IPs listed in " + list +
+           " are served; list there the LAN names other machines use.";
+  }
+  in_addr a4 {};
+  if (::inet_pton(AF_INET, host.c_str(), &a4) == 1 || is_ipv6_literal(host)) {
+    return "Only loopback names, " + host + " and the names and IPs listed in " + list +
+           " are served; list there the LAN names other machines use.";
+  }
+  return "Only loopback names, the address " + host + " resolves to and the names and IPs "
+         "listed in " + list + " are served; list " + host + " there too, with the LAN names "
+         "other machines use.";
+}
+
+}  // namespace
+
 std::string non_loopback_warning(const std::string& host) {
   // A malformed host gets the validation error instead, not this warning.
   if (host.empty() || is_loopback_host(host) || !is_valid_bind_host(host)) return {};
@@ -406,10 +429,7 @@ std::string non_loopback_warning(const std::string& host) {
          (wildcard ? "the server listens on every network interface"
                    : "the server listens on " + host) +
          ", so other machines can reach it. Bearer tokens travel over plain HTTP "
-         "(no TLS yet); use this only on a network you trust. Only loopback names" +
-         (wildcard ? std::string() : ", " + host) +
-         " and the names and IPs listed in allowed_hosts (control/config/default.yaml) are "
-         "served; list there the LAN names other machines use.";
+         "(no TLS yet); use this only on a network you trust. " + served_hosts_note(host, wildcard);
 }
 
 std::string server_session_kind_arg(const ServerLaunchOptions& options) {
