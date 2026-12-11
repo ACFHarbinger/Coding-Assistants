@@ -1,8 +1,7 @@
-"""``ca guardrail`` (``command/guardrail.rs``). Rule writes are a seam until the store has them."""
+"""``ca guardrail`` (``command/guardrail.rs``): a thin wrapper over ``store.guardrails``."""
 
 from __future__ import annotations
 
-from src.agents.cli import seams
 from src.agents.cli.errors import CliError
 from src.agents.cli.output import print_pretty, println
 from src.agents.cli.serde_errors import SerdeError, check_guardrail_spec
@@ -30,20 +29,20 @@ def run(hub, _home, action, io) -> None:
     name, m = action
     out = io.stdout
     if name == "list":
-        print_pretty(out, guardrails.list_guardrails(hub, m.get("workspace")))
+        print_pretty(out, [guardrails.rule_json(r) for r in guardrails.list_guardrails(hub, m.get("workspace"))])
     elif name == "add":
         stage = parse_stage(m.get("stage"))
         mode = parse_mode(m.get("mode"))
         try:
-            check_guardrail_spec(m.get("spec"))
-            spec = guardrails.parse_spec(m.get("spec"))
-        except (SerdeError, guardrails.SpecError) as err:
+            spec = check_guardrail_spec(m.get("spec"))
+        except SerdeError as err:
             raise CliError("--spec is not a guardrail spec", str(err)) from None
-        print_pretty(out, seams.add_guardrail(hub, m.get("name"), m.get("workspace"), stage, mode, spec))
+        rule = guardrails.add_guardrail(hub, m.get("name"), m.get("workspace"), stage, mode, spec)
+        print_pretty(out, guardrails.rule_json(rule))
     elif name == "enable":
-        print_pretty(out, seams.set_guardrail_enabled(hub, m.get("id"), m.get("on")))
+        print_pretty(out, guardrails.rule_json(guardrails.set_guardrail_enabled(hub, m.get("id"), m.get("on"))))
     elif name == "remove":
-        seams.remove_guardrail(hub, m.get("id"))
+        guardrails.remove_guardrail(hub, m.get("id"))
         println(out, f"removed {m.get('id')}")
     elif name == "check":
         stage = parse_stage(m.get("stage"))

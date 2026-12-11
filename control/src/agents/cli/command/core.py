@@ -7,13 +7,12 @@ import sys
 import time
 from pathlib import Path
 
-from src.agents.cli import seams
 from src.agents.cli.errors import CliError
-from src.agents.cli.helpers import audit_file_hash, audit_process_context
+from src.agents.cli.helpers import audit_file_hash, audit_process_context, path_join
 from src.agents.cli.output import print_pretty, println
 from src.agents.cli.serde_errors import SerdeError, check_steps
 from src.agents.store import audit as audit_store
-from src.agents.store import budgets, exports, journal as journal_store, sync_lock, tasks, wakes
+from src.agents.store import budgets, bus_entries, exports, journal as journal_store, sync_lock, tasks, wakes
 from src.agents.store.tasks_steps import parse_steps_arg
 from src.shared.errors import JobError
 
@@ -21,12 +20,15 @@ from src.shared.errors import JobError
 def export_markdown(hub, m, io) -> None:
     out = m.get("out")
     out_dir = None if out is None else Path(out)
+    # The PathBuf as Rust builds it (out, else data_dir/markdown, then shared_memory.md).
+    shown = path_join(out if out is not None else path_join(hub.data_dir, "markdown"), "shared_memory.md")
     if m.get("commit"):
         outcome = exports.export_markdown_git(hub, out_dir, m.get("message"))
-        println(io.stdout, f"exported to {outcome['path']} "
+        println(io.stdout, f"exported to {shown} "
                            f"({'committed' if outcome['committed'] else outcome['detail']})")
     else:
-        println(io.stdout, f"exported to {exports.export_markdown(hub, out_dir)}")
+        exports.export_markdown(hub, out_dir)
+        println(io.stdout, f"exported to {shown}")
 
 
 def wake(hub, _home, action, io) -> None:
@@ -58,16 +60,17 @@ def journal(hub, _home, action, io) -> None:
     name, m = action
     if name == "append":
         if m.get("shared"):
-            record = seams.append_bus_entry(hub, m.get("agent"), m.get("topic"), m.get("entry"), m.get("issue"),
-                                            m.get("task"))
+            record = bus_entries.append_bus_entry(hub, m.get("agent"), m.get("topic"), m.get("entry"), m.get("issue"),
+                                                  m.get("task"))
             print_pretty(io.stdout, record)
         else:
-            path = journal_store.append_private_journal(hub, m.get("agent"), m.get("entry"))
-            println(io.stdout, f"appended to {path}")
+            journal_store.append_private_journal(hub, m.get("agent"), m.get("entry"))
+            # data_dir.join("journals").join(agent).join("journal.md"), as given
+            println(io.stdout, f"appended to {path_join(hub.data_dir, 'journals', m.get('agent'), 'journal.md')}")
     elif name == "list":
         flt = {"agent": m.get("agent"), "topic": m.get("topic"), "since": m.get("since"),
                "issue_ref": m.get("issue"), "task_id": m.get("task"), "limit": m.get("limit")}
-        print_pretty(io.stdout, seams.list_bus_entries(hub, flt))
+        print_pretty(io.stdout, bus_entries.list_bus_entries(hub, flt))
 
 
 def task(hub, _home, action, io) -> None:

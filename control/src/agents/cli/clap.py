@@ -25,6 +25,8 @@ import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
+from src.agents.cli.output import lossy
+
 TERM_W = 100
 TAB = "  "
 TAB_WIDTH = 2
@@ -54,6 +56,15 @@ def path(raw: str) -> str:
 
 class _EmptyValue(Exception):
     pass
+
+
+def _utf8(raw: str) -> bool:
+    """False for argv bytes that were not UTF-8 (Python keeps them as ``surrogateescape``)."""
+    try:
+        raw.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def _rust_int(raw: str, low: int, high: int) -> int:
@@ -266,6 +277,7 @@ class ClapError(Exception):
     """A clap error: ``render()`` is what clap prints; ``exit_code`` is 2, or 0 for help."""
 
     def __init__(self, text: str, *, to_stdout: bool = False) -> None:
+        text = lossy(text)  # argv shows through ``OsStr::display`` / ``to_string_lossy``
         super().__init__(text)
         self.text = text
         self.to_stdout = to_stdout
@@ -559,8 +571,14 @@ class _Parser:
             for raw in raws:
                 split.extend(raw.split(arg.delimiter) if arg.delimiter in raw else [raw])
             raws = split
+        if explicit and arg.id not in self.m.explicit:
+            self.m.explicit.append(arg.id)  # ``start_custom_arg`` runs before the values parse
         parsed: list[object] = []
         for raw in raws:
+            if arg.parser is not path and arg.parser is not BOOL and not _utf8(raw):
+                # Every value parser but ``PathBuf``'s and ``bool``'s takes ``&str`` first
+                # (``Error::invalid_utf8``); ``bool`` compares the ``OsStr`` (``invalid_value``).
+                raise _finish("invalid UTF-8 was detected in one or more arguments", usage=_usage(self.cmd))
             try:
                 parsed.append(arg.parser(raw))
             except _EmptyValue:
@@ -574,8 +592,6 @@ class _Parser:
             self.m.values[arg.id] = (current if isinstance(current, list) else []) + parsed
         else:
             self.m.values[arg.id] = parsed[-1] if parsed else None
-        if explicit and arg.id not in self.m.explicit:
-            self.m.explicit.append(arg.id)
 
     def _react(self, arg: Arg, raws: list[str]) -> None:
         self._resolve_pending()
@@ -690,8 +706,12 @@ class _Parser:
                                 pass
                             raise self._did_you_mean_error(name, raws[i:], trailing)
                 elif raw.startswith("-") and len(raw) > 1:
+                    # A hyphen-accepting positional takes the token only when some character is
+                    # not a known short flag (`parse_short_arg`); `echo -h` still asks for help.
                     pos_arg = self._positional_at(pos_counter)
-                    if not hyphen_state and not (pos_arg is not None and pos_arg.allow_hyphen):
+                    hyphen_pos = pos_arg is not None and pos_arg.allow_hyphen and any(
+                        all(a.short != c for a in cmd.args) for c in raw[1:])
+                    if not hyphen_state and not hyphen_pos:
                         flags = raw[1:]
                         handled = False
                         for n, c in enumerate(flags):

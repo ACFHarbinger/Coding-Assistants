@@ -13,7 +13,8 @@ from pathlib import Path
 from src.agents.cli.errors import CliError
 from src.agents.cli.output import print_pretty
 from src.agents.harness.capture.record import record_harness_capture
-from src.agents.serde_json import loads
+from src.agents.serde_json import SerdeError, from_str
+from src.agents.store.text import trim
 
 
 def home_dir(env) -> Path:
@@ -30,8 +31,8 @@ def recent_json_lines(path: Path, tail_lines: int) -> list[object]:
     out = []
     for line in lines[max(0, len(lines) - tail_lines):]:
         try:
-            out.append(loads(line.strip()))
-        except (ValueError, TypeError):
+            out.append(from_str(trim(line)))
+        except SerdeError:
             continue
     return out
 
@@ -156,8 +157,8 @@ def codex_transcript_metadata(path: Path) -> tuple[str, str] | None:
         return None
     for line in _rust_lines(raw)[:16]:
         try:
-            value = loads(line)
-        except (ValueError, TypeError):
+            value = from_str(line)
+        except SerdeError:
             continue
         if _get(value, "type") != "session_meta":
             continue

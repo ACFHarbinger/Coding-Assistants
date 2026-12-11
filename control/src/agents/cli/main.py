@@ -11,12 +11,13 @@ import contextlib
 import os
 import sys
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Mapping, Sequence, TextIO
 
 from src.agents import paths
 from src.agents.cli import clap, spec
 from src.agents.cli.errors import CliError, os_error_text, report
+from src.agents.cli.output import lossy
 from src.agents.store.errors import StoreError
 from src.agents.sync.errors import SyncError
 from src.shared.errors import JobError
@@ -43,11 +44,59 @@ def tree() -> clap.Command:
     return _TREE
 
 
+class HomePath(type(Path())):  # type: ignore[misc]
+    """The ``--home`` ``PathBuf``: used as given, so it prints as typed (``./h/``, `` ``) where
+    ``Path`` would normalise it. Paths joined onto it are ordinary.
+
+    ``str()`` is ``to_string_lossy`` (what Rust prints and stores); ``os.fspath()`` keeps the
+    argv bytes for the filesystem. It compares and hashes as the normalised ``Path``
+    (``HomePath.literal('./h/') == Path('h')``).
+    """
+
+    _raw: str | None = None
+
+    @classmethod
+    def literal(cls, raw: str) -> HomePath:
+        home = cls(raw)
+        home._raw = raw
+        return home
+
+    def __str__(self) -> str:
+        return lossy(self._raw) if self._raw is not None else super().__str__()
+
+    def __fspath__(self) -> str:
+        return self._raw if self._raw is not None else super().__str__()
+
+    def plain(self) -> Path:
+        """The same path as an ordinary, normalised ``Path``."""
+        return Path(super().__str__())
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, HomePath):
+            other = other.plain()
+        return self.plain() == other if isinstance(other, PurePath) else NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(self.plain())
+
+    def __lt__(self, other: object) -> bool:
+        return self.plain() < (other.plain() if isinstance(other, HomePath) else other)
+
+    def __le__(self, other: object) -> bool:
+        return self.plain() <= (other.plain() if isinstance(other, HomePath) else other)
+
+    def __gt__(self, other: object) -> bool:
+        return self.plain() > (other.plain() if isinstance(other, HomePath) else other)
+
+    def __ge__(self, other: object) -> bool:
+        return self.plain() >= (other.plain() if isinstance(other, HomePath) else other)
+
+
 def resolve_home(matches: clap.Matches) -> Path:
-    """``cli.home.unwrap_or_else(default_home)``; a blank ``CA_HOME`` falls through."""
+    """``cli.home.unwrap_or_else(default_home)``: ``--home`` / ``CA_HOME`` literally."""
     home = matches.get("home")
-    if home is not None and str(home).strip():
-        return Path(home)
+    if home is not None:
+        return HomePath.literal(str(home))
     return paths.data_root()
 
 
@@ -72,12 +121,12 @@ def main(argv: Sequence[str] | None = None, *, stdin: TextIO | None = None, stdo
             command.run(matches, resolve_home(matches), io)
     except (CliError, StoreError, SyncError, JobError) as err:
         io.stdout.flush()
-        io.stderr.write(report(err))
+        io.stderr.write(lossy(report(err)))
         io.stderr.flush()
         return 1
     except OSError as err:
         io.stdout.flush()
-        io.stderr.write(report(CliError(os_error_text(err))))
+        io.stderr.write(lossy(report(CliError(os_error_text(err)))))
         io.stderr.flush()
         return 1
     except KeyboardInterrupt:

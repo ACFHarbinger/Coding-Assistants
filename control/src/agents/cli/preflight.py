@@ -13,7 +13,7 @@ from pathlib import Path
 
 from src.agents.cli.errors import CliError
 from src.agents.cli.helpers import audit_file_hash
-from src.agents.cli.output import print_pretty
+from src.agents.cli.output import lossy, print_pretty
 from src.agents.store.errors import StoreError
 from src.agents.store.hub import Hub
 
@@ -166,7 +166,7 @@ def run(home: Path, workspace: str | None, session: str | None, as_json: bool, i
     if as_json:
         print_pretty(io.stdout, report)
     else:
-        io.stdout.write(render_markdown(report))
+        io.stdout.write(lossy(render_markdown(report)))
         io.stdout.flush()
     if not report["hub_present"] and session is not None:
         raise CliError("--session requires an existing Hub database")
