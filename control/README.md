@@ -16,6 +16,7 @@ PYTHONPATH=. python3 -m unittest discover -s test -v
 | `src/agents/routes/` | One module per command family; `__init__.py` is the route contract. |
 | `src/agents/paths.py` | Data root: `CA_HOME`, else `$ROGUE_PLAY_DATA/ca`. |
 | `src/agents/events.py` | The event stream other modules publish to. |
+| `src/agents/workers/` | Long-lived worker processes for code that needs non-stdlib packages (`__init__.py` is the protocol). |
 | `src/shared/` | Request plumbing copied from Rogue Play (`UPSTREAM.md`). |
 
 ## Serving

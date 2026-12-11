@@ -42,7 +42,7 @@ Base: CA `main` `6009fb9d`, RP `main` `664a31a0`. Branch `agent/claude-ca-dashbo
 | --- | --- |
 | `crates/hub` 70,217: store 32,064, bridge 11,004, sync 7,995, settings 4,137, harness 2,584, secret 2,056, mcp 2,034, remote 1,916, a2a 1,545, schedule_trigger 974, github 826, os_tool 754, guardrails 638 | Python, `control/src/agents/` (stdlib), except memory (below) |
 | `src-tauri/src` 34,750: commands 17,014, harness 7,775, client 3,648, agent 2,270, server 1,224, core 1,021 | Python (orchestrator, harness adapters, spend/quota/health, LLM clients, TCP 5555, A2A); C++ (PTY, browser pane) |
-| Memory: `hub/src/store/models` memories, vectors, links | Python package `memory/` with its own dependencies, run as a worker the way RP runs Cast, so control stays stdlib-only |
+| Memory: `hub/src/store/models` memories, vectors, links | Python, with the vector work in a long-lived worker process (`control/src/agents/workers/memory/`, under the repo `.venv`) the way RP runs Cast, so the server stays stdlib-only. Sync encryption uses the same mechanism (`workers/sync/`) |
 | `crates/cli` 4,059 (`ca`) | Python console script `ca`, with the same subcommands and output (RP agents already call `ca` for memory) |
 | `crates/claude` 725 (Claude Channel) | Python |
 | `crates/tui` 9,083 | Stays Rust, as an HTTP client of control (Q4) |
