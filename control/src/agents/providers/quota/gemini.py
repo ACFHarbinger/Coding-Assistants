@@ -41,6 +41,7 @@ def parse_usage_line(line: str) -> dict | None:
 def gemini_quota(deps: Deps, allow_metered: bool) -> dict:
     if not allow_metered:
         return _unavailable(METERED_PROBE_DISABLED_DETAIL, deps.now())
+    # No outer timeout, as in Rust: `agy` bounds itself with `--print-timeout 25s`.
     try:
         ran = deps.run(ARGV, cwd=str(deps.home()), max_lines=200)
     except OSError as err:

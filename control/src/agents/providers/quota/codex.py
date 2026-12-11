@@ -68,6 +68,8 @@ def codex_quota(deps: Deps) -> dict:
     try:
         ran = deps.run(ARGV, stdin_lines=REQUESTS, timeout=TIMEOUT, max_lines=200,
                        stop=lambda line: _reply(line) is not None)
+    except BrokenPipeError:
+        return _unavailable("codex app-server request failed", deps.now())
     except OSError as err:
         return _unavailable(f"codex unavailable: {v.io_error_text(err)}", deps.now())
     if ran.timed_out:

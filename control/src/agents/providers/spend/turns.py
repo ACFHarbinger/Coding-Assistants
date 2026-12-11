@@ -73,42 +73,16 @@ def nonblank_str(value: object) -> str | None:
     return trim(text) or None
 
 
+
 # ---------------------------------------------------------------------------- disk session ids
-# Ported from crates/hub/src/harness/*_spawn.rs (lane P8's spawn code); kept private here so
-# the spend parsers do not wait on that port.
-
-_HEX = set("0123456789abcdefABCDEF")
-
-
-def uuid_parses(text: str) -> bool:
-    """``uuid::Uuid::from_str``: simple, hyphenated, braced or ``urn:uuid:`` forms."""
-    if text.startswith("urn:uuid:"):
-        text = text[len("urn:uuid:"):]
-    elif text.startswith("{") and text.endswith("}"):
-        text = text[1:-1]
-    if len(text) == 32:
-        return all(c in _HEX for c in text)
-    if len(text) != 36:
-        return False
-    groups = text.split("-")
-    return [len(g) for g in groups] == [8, 4, 4, 4, 12] and all(c in _HEX for g in groups for c in g)
 
 
 def managed_or_raw_id(session_id: str) -> str | None:
-    """``kimi_disk_session_id`` / ``hermes_disk_session_id``: ``managed-`` stripped."""
+    """``kimi_disk_session_id`` / ``hermes_disk_session_id`` (``crates/hub/src/harness/*_spawn.rs``,
+    lane P8's spawn code, ported here so the spend parsers do not wait on it): ``managed-``
+    stripped, blank and ``pending`` are ``None``."""
     trimmed = trim(session_id)
     if not trimmed or trimmed == "pending":
         return None
     ident = trimmed.removeprefix("managed-")
     return ident or None
-
-
-def uuid_disk_id(session_id: str) -> str | None:
-    """``qwen_disk_session_id`` / ``vibe_disk_session_id``: a UUID, ``managed-`` allowed."""
-    trimmed = trim(session_id)
-    if uuid_parses(trimmed):
-        return trimmed
-    trailing = trimmed.removeprefix("managed-")
-    if trailing != trimmed and uuid_parses(trailing):
-        return trailing
-    return None

@@ -90,6 +90,8 @@ def http_transport(request: HttpRequest) -> HttpResponse:
             body = err.read()
         except OSError:
             body = b""
+        finally:
+            err.close()
         return HttpResponse(err.code, body)
     except (urllib.error.URLError, OSError, ValueError) as err:
         reason = getattr(err, "reason", err)
@@ -102,7 +104,8 @@ def process_runner(argv: Sequence[str], *, cwd: str | Path | None = None,
                    capture_stderr: bool = False) -> Ran:
     """The real runner. Reads stdout lines until EOF, ``max_lines``, ``stop(line)`` or the
     timeout, then kills the child. ``stdin_lines`` are written and stdin is left open (the
-    Codex app-server answers only while it is); without them stdin is ``/dev/null``."""
+    Codex app-server answers only while it is); without them stdin is ``/dev/null``. A child
+    that closes stdin before the lines are written raises ``BrokenPipeError``."""
     proc = subprocess.Popen(
         list(argv), cwd=cwd, text=True, encoding="utf-8", errors="replace",
         stdin=subprocess.PIPE if stdin_lines is not None else subprocess.DEVNULL,
@@ -145,8 +148,6 @@ def process_runner(argv: Sequence[str], *, cwd: str | Path | None = None,
         if err_reader is not None and not timed_out:
             err_reader.join(1.0)
         return Ran(list(lines), returncode, "".join(errors), timed_out)
-    except BrokenPipeError:
-        return Ran(list(lines), None, "", False)
     finally:
         if proc.poll() is None:
             proc.kill()
