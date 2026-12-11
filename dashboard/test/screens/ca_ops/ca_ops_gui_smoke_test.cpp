@@ -285,6 +285,42 @@ int main(int argc, char* argv[]) {
   check(w->tools_tab()->server_box()->count() == 1 && w->tools_tab()->server_box()->itemData(0).toString() == "blender",
         "client servers keep the newer workspace");
 
+  // A tools/list in flight when load() starts again is dropped, even when the new workspace
+  // has no server (so no newer tools/list follows it).
+  fake.reply("POST", "/ca/mcp/client/tools", 200, R"([{"name":"stale","description":"old","inputSchema":{}}])");
+  fake.reply("GET", "/ca/mcp/client/servers?workspace=%2Fempty", 200, "[]");
+  fake.deferred = true;
+  w->tools_tab()->load_tools();
+  w->tools_tab()->workspace_edit()->setText(QStringLiteral("/empty"));
+  w->tools_tab()->load();
+  fake.flush_newest_first();
+  fake.deferred = false;
+  app.processEvents();
+  check(w->tools_tab()->server_box()->count() == 0 && w->tools_tab()->tool_box()->count() == 0 &&
+            !w->tools_tab()->run_button()->isEnabled(),
+        "a tools/list from before load() never fills the tool list");
+
+  // A tools/call in flight when load() starts again does not write its result.
+  fake.reply("POST", "/ca/mcp/client/tools", 200,
+             R"([{"name":"render","description":"Render a frame","inputSchema":{"type":"object","properties":{}}}])");
+  w->tools_tab()->workspace_edit()->setText(QStringLiteral("/home/me/ws"));
+  w->tools_tab()->load();
+  app.processEvents();
+  check(w->tools_tab()->run_button()->isEnabled(), "render is ready to run again");
+  fake.reply("POST", "/ca/mcp/client/call", 200, R"({"is_error":false,"text":"late result"})");
+  w->tools_tab()->result_view()->clear();
+  fake.deferred = true;
+  w->tools_tab()->run_tool();
+  w->tools_tab()->workspace_edit()->setText(QStringLiteral("/empty"));  // no server: nothing reloads
+  w->tools_tab()->load();
+  fake.flush();
+  fake.deferred = false;
+  app.processEvents();
+  check(!w->tools_tab()->result_view()->toPlainText().contains("late result") &&
+            !w->tools_tab()->run_button()->isEnabled() &&
+            w->tools_tab()->client_notice()->text().contains("No MCP server is enabled"),
+        "a tools/call from before load() is dropped: " + w->tools_tab()->client_notice()->text().toStdString());
+
   // Wakes.
   w->select_tab("wakes");
   app.processEvents();
