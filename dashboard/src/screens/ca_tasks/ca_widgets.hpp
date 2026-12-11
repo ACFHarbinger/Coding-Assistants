@@ -22,6 +22,7 @@ namespace rp::dashboard::ca_screens {
 // message can be copied.
 class ProblemBanner {
  public:
+  ProblemBanner() = default;  // build later with ProblemBanner(parent)
   explicit ProblemBanner(QWidget* parent) {
     frame_ = new QFrame(parent);
     frame_->setObjectName(QStringLiteral("offlineBanner"));
@@ -37,7 +38,7 @@ class ProblemBanner {
 
   QFrame* frame() const { return frame_; }
   QLabel* label() const { return label_; }
-  QString text() const { return frame_->isHidden() ? QString() : label_->text(); }
+  QString text() const { return !frame_ || frame_->isHidden() ? QString() : label_->text(); }
 
   void show_text(const QString& text) {
     label_->setText(text);
@@ -72,6 +73,7 @@ inline void set_pill(QPushButton* pill, const QString& text, const QString& tone
 
 inline QLabel* bold_label(QWidget* parent, const QString& text) {
   auto* label = new QLabel(text, parent);
+  label->setStyleSheet(QStringLiteral("background: transparent;"));  // sits on themed frames
   QFont f = label->font();
   f.setBold(true);
   label->setFont(f);

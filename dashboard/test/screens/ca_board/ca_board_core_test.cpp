@@ -1,0 +1,128 @@
+// ca-board core: the Rust-recorded ProjectBoard (fixtures/golden/store_work/
+// hub_list_project_board.json), a BranchList in the shape control/src/agents/github/
+// branches.py returns, counts, filters, issue input and request bodies.
+
+#include <iostream>
+#include <string>
+
+#include "screens/ca_board/ca_board_core.hpp"
+#include "screens/ca_tasks/golden_output.hpp"
+
+namespace {
+
+int g_checks = 0;
+int g_failures = 0;
+
+void check(bool cond, const std::string& label) {
+  ++g_checks;
+  if (!cond) {
+    std::cerr << "FAIL: " << label << "\n";
+    ++g_failures;
+  }
+}
+
+const char* kBranches = R"({"branches":[
+ {"name":"agent/claude-42-port","kind":"local","tip":"abc1234","committed_at":1000,"subject":"Port it",
+  "ahead":2,"behind":0,"inferred_issue":42,"issue_number":42,"issue_title":"Port the board",
+  "issue_state":"OPEN","issue_url":"https://example.invalid/42","override_issue":false},
+ {"name":"main","kind":"local","tip":"def5678","committed_at":0,"subject":"Initial",
+  "ahead":0,"behind":0,"inferred_issue":null,"issue_number":null,"issue_title":null,
+  "issue_state":null,"issue_url":null,"override_issue":false},
+ {"name":"origin/feature/x","kind":"remote","tip":"0123abc","committed_at":500,"subject":"X",
+  "ahead":0,"behind":3,"inferred_issue":null,"issue_number":7,"issue_title":null,
+  "issue_state":null,"issue_url":null,"override_issue":true}],
+ "notice":"gh is not available, so issue titles are missing."})";
+
+}  // namespace
+
+int main() {
+  using namespace rp::dashboard::ca_board;
+  using rp::dashboard::test::golden_output;
+
+  // --- Golden boards ----------------------------------------------------------------
+  ProjectBoard empty;
+  std::string error;
+  check(parse_board(golden_output("store_work", "hub_list_project_board", 0), empty, &error),
+        "empty board parses: " + error);
+  check(empty.columns.size() == 7 && empty.columns[0].name == "Backlog", "seven columns");
+  check(empty.owner == "ACFHarbinger" && empty.project_number == 21, "owner and number");
+  check(empty.notice.find("Showing Hub-only cards") != std::string::npos, "notice read");
+
+  ProjectBoard board;
+  check(parse_board(golden_output("store_work", "hub_list_project_board", 2), board, &error),
+        "cached board parses: " + error);
+  check(board.columns.size() == 3, "three columns");
+  if (board.columns.size() == 3) {
+    const BoardCard& gh = board.columns[0].cards.at(0);
+    check(gh.kind == "github" && gh.issue_number && *gh.issue_number == 42, "github card");
+    check(card_heading(gh) == "#42 Issue forty-two", "heading with issue");
+    check(card_assignees(gh) == "claude, octo", "roster then GitHub assignees");
+    check(gh.url == "https://example.invalid/issues/42" && gh.size == "S", "url and size");
+    const BoardCard& internal = board.columns[1].cards.at(0);
+    check(internal.kind == "internal" && !internal.issue_number, "internal card");
+    check(card_heading(internal) == "Write fixtures", "heading without issue");
+    check(board.columns[1].cards.at(1).linked_branches.at(0) == "agent/claude-43", "linked branch");
+    check(card_matches(gh, "#42") && card_matches(gh, "OCTO") && card_matches(gh, "port"),
+          "filter on issue, assignee and label");
+    check(!card_matches(internal, "octo") && card_matches(internal, " "), "filter misses; blank");
+    const BoardCounts c = count_board(board, "2030-03-15");
+    check(c.cards == 4 && c.internal == 2 && c.github == 2, "card counts");
+    check(c.overdue == 1, "only the in-progress card is overdue (Done cards never are)");
+  }
+  check(!parse_board("[]", board, &error), "a list is not a board");
+  check(!parse_board("{\"owner\":\"x\"}", board, &error), "a board needs columns");
+
+  // --- Branches ---------------------------------------------------------------------
+  BranchList list;
+  check(parse_branch_list(kBranches, list, &error), "branches parse: " + error);
+  check(list.branches.size() == 3, "three branches");
+  const BranchCounts bc = count_branches(list);
+  check(bc.total == 3 && bc.in_sync == 1 && bc.diverged == 2 && bc.linked == 2, "branch counts");
+  check(ahead_behind(list.branches[0]) == "+2 / -0", "ahead/behind");
+  check(branch_issue_text(list.branches[0]) == "#42 Port the board [OPEN]", "issue text");
+  check(branch_issue_text(list.branches[1]) == "No linked issue", "no issue");
+  check(branch_issue_text(list.branches[2]) == "#7 (set by hand)", "override issue");
+  check(branch_matches(list.branches[2], "#7") && !branch_matches(list.branches[1], "#7"),
+        "filter on #issue");
+  check(commit_age(0, 5000) == "unknown age" && commit_age(4990, 5000) == "just now" &&
+            commit_age(1000, 1000 + 7200) == "2h ago" && commit_age(1, 1 + 3 * 86400) == "3d ago",
+        "commit ages");
+
+  // --- Input and bodies -------------------------------------------------------------
+  check(!parse_issue_input("", &error) && error.empty(), "empty clears");
+  check(parse_issue_input(" #12 ", &error).value_or(0) == 12 && error.empty(), "#12 reads");
+  parse_issue_input("0", &error);
+  check(error == "Linked issue must be a positive number, or empty to clear.", "0 refused");
+  parse_issue_input("4x", &error);
+  check(!error.empty(), "4x refused");
+  check(split_names(" claude, ,gemini ,") == std::vector<std::string>({"claude", "gemini"}),
+        "names split");
+  check(board_path("") == "/ca/board", "board path");
+  check(board_path(" /home/me/repo ") == "/ca/board?workspace=%2Fhome%2Fme%2Frepo", "workspace query");
+  check(branches_path("/r") == "/ca/branches?workspace=%2Fr", "branches path");
+  check(is_absolute_workspace("/r") && !is_absolute_workspace("repo") && !is_absolute_workspace(""),
+        "absolute workspace");
+  BoardCard card;
+  card.kind = "internal";
+  card.id = "c1";
+  check(move_body(card, "Done") == R"({"id":"c1","kind":"internal","status":"Done","url":null})",
+        "move body");
+  check(overlay_body(card, {"claude"}, "") ==
+            R"({"assignees":["claude"],"deadline":null,"id":"c1","issue_number":null,"kind":"internal"})",
+        "overlay body");
+  check(create_card_body("T", "Ready", {}, "2030-01-01") ==
+            R"({"assignees":[],"deadline":"2030-01-01","status":"Ready","title":"T"})",
+        "create body");
+  check(branch_issue_body("/r", "b", std::nullopt) ==
+            R"({"branch":"b","issue_number":null,"workspace":"/r"})",
+        "unlink body");
+  check(branch_issue_body("/r", "b", 9) == R"({"branch":"b","issue_number":9,"workspace":"/r"})",
+        "link body");
+
+  if (g_failures == 0) {
+    std::cout << "ca_board_core_tests: " << g_checks << " checks passed\n";
+    return 0;
+  }
+  std::cerr << "ca_board_core_tests: " << g_failures << " of " << g_checks << " failed\n";
+  return 1;
+}

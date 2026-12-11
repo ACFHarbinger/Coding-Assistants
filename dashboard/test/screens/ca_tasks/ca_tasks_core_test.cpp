@@ -2,12 +2,10 @@
 // store_work), stage grouping, the actions the store allows, request bodies, and how a
 // failed reply is described (shared ca_reply).
 
-#include <fstream>
 #include <iostream>
-#include <sstream>
 #include <string>
 
-#include "core/json/json_util.hpp"
+#include "screens/ca_tasks/golden_output.hpp"
 #include "screens/ca_tasks/ca_reply.hpp"
 #include "screens/ca_tasks/ca_tasks_core.hpp"
 
@@ -24,19 +22,8 @@ void check(bool cond, const std::string& label) {
   }
 }
 
-using rp::dashboard::json_util::JsonValue;
-
-// The "output" of case `index` of a golden command file, as JSON text.
 std::string golden_output(const std::string& command, size_t index) {
-  std::ifstream in(std::string(CA_GOLDEN_DIR) + "/store_work/" + command + ".json");
-  std::stringstream text;
-  text << in.rdbuf();
-  JsonValue root;
-  if (!rp::dashboard::json_util::json_parse(text.str(), root)) return {};
-  const auto* cases = root.find("cases");
-  if (!cases || !cases->is_array() || cases->as_array()->size() <= index) return {};
-  const auto* output = (*cases->as_array())[index].find("output");
-  return output ? rp::dashboard::json_util::json_stringify(*output) : std::string();
+  return rp::dashboard::test::golden_output("store_work", command, index);
 }
 
 }  // namespace

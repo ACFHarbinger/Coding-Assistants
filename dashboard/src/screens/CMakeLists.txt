@@ -47,10 +47,24 @@ add_screen(ca_tasks
   CORE_LINK dashboard_core
   QT register.cpp register.hpp ca_tasks_screen.cpp ca_tasks_screen.hpp ca_widgets.hpp)
 add_screen_test(NAME ca_tasks_core_tests DIR ca_tasks SOURCES ca_tasks_core_test.cpp
-  LINK ca_tasks_core DEFINES CA_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/../fixtures/golden")
+  golden_output.hpp LINK ca_tasks_core DEFINES CA_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/../fixtures/golden")
 add_screen_test(NAME ca_tasks_gui_smoke_test DIR ca_tasks SOURCES ca_tasks_gui_smoke_test.cpp
   fake_control.hpp LINK ca_tasks_qt GUI)
 # The shell links agents_qt (top-level CMakeLists.txt); this brings ca_tasks_qt with it.
 if(TARGET agents_qt AND TARGET ca_tasks_qt)
   target_link_libraries(agents_qt PUBLIC ca_tasks_qt)
+endif()
+
+# ---- ca_board (CA, lane S2) --------------------------------------------------
+# Board ("ca-board"): the Kanban board and the workspace's branches.
+add_screen(ca_board
+  CORE ca_board_core.cpp ca_board_core.hpp
+  CORE_LINK dashboard_core ca_tasks_core
+  QT register.cpp register.hpp ca_board_screen.cpp ca_board_screen.hpp)
+add_screen_test(NAME ca_board_core_tests DIR ca_board SOURCES ca_board_core_test.cpp
+  LINK ca_board_core DEFINES CA_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/../fixtures/golden")
+add_screen_test(NAME ca_board_gui_smoke_test DIR ca_board SOURCES ca_board_gui_smoke_test.cpp
+  LINK ca_board_qt GUI)
+if(TARGET agents_qt AND TARGET ca_board_qt)
+  target_link_libraries(agents_qt PUBLIC ca_board_qt)
 endif()
