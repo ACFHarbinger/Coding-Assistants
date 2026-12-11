@@ -39,8 +39,10 @@ class SettingsRoutesTest(unittest.TestCase):
         return SettingsStore.open(self.home / "settings.toml")
 
     def test_rows(self) -> None:
+        # The four read rows come first; lane P10's write rows follow (tested in
+        # test_settings_write_routes.py). Every settings row is OVERSEER.
         self.assertEqual(
-            [(r.method, r.path, r.role) for r in family.ROUTES],
+            [(r.method, r.path, r.role) for r in family.ROUTES[:4]],
             [
                 ("GET", "/ca/settings/effective", routes.OVERSEER),
                 ("GET", "/ca/settings/load-status", routes.OVERSEER),
@@ -48,6 +50,7 @@ class SettingsRoutesTest(unittest.TestCase):
                 ("GET", "/ca/settings/harnesses", routes.OVERSEER),
             ],
         )
+        self.assertEqual({r.role for r in family.ROUTES}, {routes.OVERSEER})
         self.assertTrue(set(family.ROUTES) <= set(routes.all_routes()))
 
     def test_effective_global_and_workspace(self) -> None:

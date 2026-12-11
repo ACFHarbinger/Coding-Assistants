@@ -1,4 +1,4 @@
-"""Settings family, read side: the Tauri settings commands that only read ``settings.toml``.
+"""Settings family: ``settings.toml`` reads and writes, standing policy, harness models.
 
 | Tauri command | Route |
 | --- | --- |
@@ -6,15 +6,46 @@
 | ``settings_get_load_status`` | ``GET /ca/settings/load-status`` |
 | ``settings_list_profiles`` | ``GET /ca/settings/profiles`` |
 | ``settings_list_harnesses(workspace?)`` | ``GET /ca/settings/harnesses?workspace=`` |
+| ``settings_update`` | ``PATCH /ca/settings`` ``{workspace?, patch: {backup_retention?}}`` |
+| ``settings_reset_field`` | ``POST /ca/settings/reset-field`` ``{workspace, field}`` |
+| ``settings_set_default_workspace`` | ``PUT /ca/settings/default-workspace`` ``{workspace?}`` |
+| ``settings_set_default_session`` | ``PUT /ca/settings/default-session`` ``{workspace?, session?}`` |
+| ``settings_upsert_profile`` | ``POST /ca/settings/profiles`` ``{profile}`` |
+| ``settings_rename_profile`` | ``POST /ca/settings/profiles/rename`` ``{from, to}`` |
+| ``settings_remove_profile`` | ``DELETE /ca/settings/profiles?name=`` |
+| ``settings_set_workspace_default_profile`` | ``PUT /ca/settings/workspace-default-profile`` ``{workspace, harness, profile}`` |
+| ``settings_reset_workspace_default_profile`` | ``DELETE /ca/settings/workspace-default-profile?workspace=&harness=`` |
+| ``settings_update_harness`` | ``PUT /ca/settings/harnesses`` ``{settings}`` |
+| ``settings_update_orchestration`` | ``PATCH /ca/settings/orchestration`` ``{workspace?, patch}`` |
+| ``settings_set_retention_days`` | ``PUT /ca/settings/retention-days`` ``{workspace?, days?}`` |
+| ``settings_get_standing_policy`` | ``GET /ca/settings/standing-policy?workspace=`` |
+| ``settings_set_confirm_wakes`` | ``PUT /ca/settings/standing-policy/confirm-wakes`` ``{value}`` |
+| ``settings_set_allow_auto_wake`` | ``PUT /ca/settings/standing-policy/allow-auto-wake`` ``{value}`` |
+| ``settings_list_agent_budgets`` | ``GET /ca/settings/agent-budgets`` |
+| ``settings_set_agent_budget`` | ``PUT /ca/settings/agent-budgets`` ``{agent_id, limit_units}`` |
+| ``settings_get_harness_model_options`` | ``GET /ca/settings/harness-models/options?harness=&refresh=`` |
+| ``settings_get_all_harness_options`` | ``GET /ca/settings/harness-models?refresh=`` |
+| ``settings_set_harness_model`` | ``PUT /ca/settings/harness-models/model`` ``{harness, model?}`` |
+| ``settings_set_harness_effort`` | ``PUT /ca/settings/harness-models/effort`` ``{harness, effort?}`` |
+| ``settings_set_workspace_harness_model`` | ``PUT /ca/settings/harness-models/workspace-model`` ``{workspace, harness, model}`` |
+| ``settings_reset_workspace_harness_model`` | ``DELETE /ca/settings/harness-models/workspace-model?workspace=&harness=`` |
+| ``settings_set_workspace_harness_effort`` | ``PUT /ca/settings/harness-models/workspace-effort`` ``{workspace, harness, effort}`` |
+| ``settings_reset_workspace_harness_effort`` | ``DELETE /ca/settings/harness-models/workspace-effort?workspace=&harness=`` |
 
-Every read opens the file again, as the Tauri commands did. A missing or broken file
-still answers with the defaults; only load-status says why, and never with the path.
+Every call opens the file again, as the Tauri commands did. A missing or broken file
+still answers reads with the defaults; only load-status says why, and never with the path.
+The write and policy commands are in ``src/agents/settings/commands.py``. A write changes
+the store, saves (atomically, keeping a backup), adds one settings audit
+row per changed field (field, scope and action as Rust names them) and answers as the
+command did. A file that did not load is never overwritten: the save refusal is Rust's
+text, which names the path. All rows are OVERSEER (settings, and the model probes run
+processes). None of these commands emitted a Tauri event.
 """
 
 from __future__ import annotations
 
 from src.agents.routes import OVERSEER, Route
-from src.agents.settings import SettingsStore
+from src.agents.settings import SettingsStore, commands
 from src.shared.request import Request
 
 
@@ -45,4 +76,4 @@ ROUTES: tuple[Route, ...] = (
     Route("GET", "/ca/settings/load-status", OVERSEER, load_status),
     Route("GET", "/ca/settings/profiles", OVERSEER, profiles),
     Route("GET", "/ca/settings/harnesses", OVERSEER, harnesses),
-)
+) + commands.ROUTES
