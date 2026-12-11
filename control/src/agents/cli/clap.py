@@ -575,8 +575,9 @@ class _Parser:
             self.m.explicit.append(arg.id)  # ``start_custom_arg`` runs before the values parse
         parsed: list[object] = []
         for raw in raws:
-            if arg.parser is not path and not _utf8(raw):
-                # Every value parser but ``PathBuf``'s takes ``&str`` first (``Error::invalid_utf8``).
+            if arg.parser is not path and arg.parser is not BOOL and not _utf8(raw):
+                # Every value parser but ``PathBuf``'s and ``bool``'s takes ``&str`` first
+                # (``Error::invalid_utf8``); ``bool`` compares the ``OsStr`` (``invalid_value``).
                 raise _finish("invalid UTF-8 was detected in one or more arguments", usage=_usage(self.cmd))
             try:
                 parsed.append(arg.parser(raw))

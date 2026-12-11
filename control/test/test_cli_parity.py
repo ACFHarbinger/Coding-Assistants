@@ -122,6 +122,38 @@ class NonUtf8ArgvTest(unittest.TestCase):
             self.assertEqual((code, out.getvalue(), err.getvalue()), (0, f"initialized hub at {tmp}/h\ufffd\n", ""))
             self.assertTrue(os.path.isfile(os.path.join(os.fsencode(tmp), b"h\xff", b"hub.db")))
 
+    def test_bool_values_compare_bytes(self) -> None:
+        """``BoolValueParser`` matches the ``OsStr``: an invalid value, shown lossily."""
+        self.assertEqual(self.ca("wake", "policy", "--set-default-gate", "\udcff"), (
+            2, "", "error: invalid value '\ufffd' for '--set-default-gate <SET_DEFAULT_GATE>'\n"
+                   "  [possible values: true, false]\n\nFor more information, try '--help'.\n"))
+
+    def test_a_non_utf8_home_is_stored_lossily(self) -> None:
+        """record_audit_event stores ``to_string_lossy()``; the files stay under the real bytes."""
+        with tempfile.TemporaryDirectory(prefix="ca-home-") as tmp:
+            env = {"HOME": tmp, "PATH": "/usr/bin:/bin"}
+            home = f"{tmp}/h\udcff"
+            self.assertEqual(main(["--home", home, "agent", "register", "rev", "--name", "Rev"], stdout=io.StringIO(),
+                                  stderr=io.StringIO(), env=env, cwd=Path(tmp)), 0)
+            out, err = io.StringIO(), io.StringIO()
+            code = main(["--home", home, "review", "finding", "--reviewer", "rev", "--severity", "note",
+                         "--origin", "clarification"], stdout=out, stderr=err, env=env, cwd=Path(tmp))
+            self.assertEqual((code, err.getvalue()), (0, ""))
+            row = json.loads(out.getvalue())
+            self.assertEqual((row["root_path"], row["path"]), (f"{tmp}/h\ufffd", f"{tmp}/h\ufffd"))
+            self.assertTrue(os.path.isfile(os.path.join(os.fsencode(tmp), b"h\xff", b"hub.db")))
+
+    def test_tool_request_paths_are_lossy(self) -> None:
+        """``cwd.to_string_lossy()``: the request names a directory that does not exist, so the
+        spawn fails as in Rust (not a traceback)."""
+        with tempfile.TemporaryDirectory(prefix="ca-home-") as tmp:
+            os.mkdir(os.path.join(os.fsencode(tmp), b"d\xff"))
+            out, err = io.StringIO(), io.StringIO()
+            code = main(["--home", f"{tmp}/h", "tool", "run", "--cwd", f"{tmp}/d\udcff", "echo", "hi"], stdout=out,
+                        stderr=err, env={"HOME": tmp, "PATH": "/usr/bin:/bin"}, cwd=Path(tmp))
+            self.assertEqual((code, out.getvalue(), err.getvalue()),
+                             (1, "", "Error: failed to spawn `echo`: No such file or directory (os error 2)\n"))
+
     def test_lossy(self) -> None:
         self.assertEqual(lossy("plain"), "plain")
         self.assertEqual(lossy("a\udcff\udcfeb"), "a\ufffd\ufffdb")
@@ -203,6 +235,8 @@ class HomePathTest(unittest.TestCase):
         self.assertEqual({home: 1}.get(Path("h")), 1)
         self.assertLess(home, Path("i"))
         self.assertEqual(str(home / "journals"), "h/journals")
+        raw = HomePath.literal("h\udcff/")
+        self.assertEqual((str(raw), os.fspath(raw), os.fspath(Path(raw))), ("h\ufffd/", "h\udcff/", "h\udcff"))
 
     def test_path_join(self) -> None:
         """``Path::push``: a separator only when the text does not end in one; absolute replaces."""

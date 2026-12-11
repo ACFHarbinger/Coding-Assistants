@@ -48,7 +48,9 @@ class HomePath(type(Path())):  # type: ignore[misc]
     """The ``--home`` ``PathBuf``: used as given, so it prints as typed (``./h/``, `` ``) where
     ``Path`` would normalise it. Paths joined onto it are ordinary.
 
-    It compares and hashes as the normalised ``Path`` (``HomePath.literal('./h/') == Path('h')``).
+    ``str()`` is ``to_string_lossy`` (what Rust prints and stores); ``os.fspath()`` keeps the
+    argv bytes for the filesystem. It compares and hashes as the normalised ``Path``
+    (``HomePath.literal('./h/') == Path('h')``).
     """
 
     _raw: str | None = None
@@ -60,10 +62,10 @@ class HomePath(type(Path())):  # type: ignore[misc]
         return home
 
     def __str__(self) -> str:
-        return self._raw if self._raw is not None else super().__str__()
+        return lossy(self._raw) if self._raw is not None else super().__str__()
 
     def __fspath__(self) -> str:
-        return str(self)
+        return self._raw if self._raw is not None else super().__str__()
 
     def plain(self) -> Path:
         """The same path as an ordinary, normalised ``Path``."""

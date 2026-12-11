@@ -70,7 +70,7 @@ def run(matches: clap.Matches, home: Path, io: Io) -> None:
             pass
         # Always the resolved home: with neither --home nor CA_HOME the Python fallback
         # ($ROGUE_PLAY_DATA/ca) differs from the TUI's own default, so name it.
-        tui_command.run(str(home), sub, io)
+        tui_command.run(os.fspath(home), sub, io)
         return
     # Workers, settings and the sync drive read the data root from CA_HOME, as Rust's do from
     # the store's own directory; point them at this hub.
@@ -78,7 +78,7 @@ def run(matches: clap.Matches, home: Path, io: Io) -> None:
     previous = os.environ.get("CA_HOME")
     _default_hub_home = paths.data_root()
     _caller_ca_home = previous
-    os.environ["CA_HOME"] = str(home)
+    os.environ["CA_HOME"] = os.fspath(home)
     try:
         with open_hub(home) as hub:
             # HubStore keeps the PathBuf it was opened with; open_hub normalises (./h/ -> h),
