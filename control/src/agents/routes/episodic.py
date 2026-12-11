@@ -32,7 +32,7 @@ the memory worker and answers ``{model, added, blank, more}``. Ingest reads path
 names and runs git or the memory worker, so it needs the overseer.
 
 Every ingest call that gets past its checks and reads its source writes one ``audit_events``
-row, operation ``episodic.ingest``, with ``process_json`` ``{kind, source, sources, added,
+row (status ``approved``, so it adds nothing to the review queue), operation ``episodic.ingest``, with ``process_json`` ``{kind, source, sources, added,
 skipped}``: ``sources`` is how many sources the call read (1; 0 for vectors), ``added`` and
 ``skipped`` are event counts (for vectors both are 0, and ``vectors`` and ``blank`` count the
 embeddings). Message text is never logged. When the call added events, it also publishes one
@@ -50,7 +50,7 @@ from src.agents.episodic import ingest, store, vectors
 from src.agents.routes import ANY, OVERSEER, Route
 from src.agents.routes import _body as b
 from src.agents.store import sync_lock
-from src.agents.store.audit import record_audit_event
+from src.agents.store.audit import record_audit_event, set_audit_status
 from src.agents.store.jsontext import to_compact
 from src.shared.errors import JobError
 from src.shared.request import Request
@@ -104,6 +104,12 @@ def episodic_event(request: Request) -> dict:
     return _public(found)
 
 
+def _approved_row(hub, process: dict) -> None:
+    """Write the ingest's audit row already ``approved``: it only counts what the overseer asked for."""
+    event = record_audit_event(hub, str(hub.data_dir), AUDIT_PATH, AUDIT_OPERATION, to_compact(process))
+    set_audit_status(hub.conn, event["id"], "approved")
+
+
 def _record(kind: str, source: str | None, counts: dict) -> None:
     """The ingest's audit row (counts only, never text), then its event if events were added."""
     added = counts.get("added", 0) if kind != "vectors" else 0
@@ -112,8 +118,7 @@ def _record(kind: str, source: str | None, counts: dict) -> None:
     if kind == "vectors":
         process.update(vectors=counts["added"], blank=counts["blank"])
     try:
-        b.with_hub(lambda hub: record_audit_event(hub, str(hub.data_dir), AUDIT_PATH, AUDIT_OPERATION,
-                                                  to_compact(process)))
+        b.with_hub(lambda hub: _approved_row(hub, process))
     finally:  # the events are stored either way, so a failed audit write must not hide them
         if added:
             events.publish(EPISODIC_CHANGED, {"added": added, "sources": 1})

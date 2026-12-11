@@ -178,6 +178,9 @@ class AuditAndEventTest(EpisodicServerCase):
         status, _h, result = self.ingest({"kind": "rp_bus", "path": str(self.bus)})
         self.assertEqual((status, result["added"], result["skipped"]), (200, 4, 2))
         (row,) = self.audit_rows()
+        self.assertEqual(row["status"], "approved")  # it never lands in the review queue
+        with open_hub() as hub:
+            self.assertEqual([r for r in list_audit_events(hub.conn, True) if r["operation"] == "episodic.ingest"], [])
         self.assertEqual(row["process"], {"kind": "rp_bus", "source": "rp-bus", "sources": 1, "added": 4,
                                           "skipped": 2})
         self.assertEqual((row["path"], row["root_path"]), ("episodic.db", str(self.home)))
