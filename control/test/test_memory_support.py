@@ -39,7 +39,8 @@ def worker_ready() -> str | None:
 def model_dir() -> Path | None:
     explicit = os.environ.get("CA_MEMORY_MODEL_DIR", "").strip()
     found = Path(explicit) if explicit else Path.home() / ".coding-assistants" / "models" / "fastembed"
-    if (found / FASTEMBED_REPO_DIR).is_dir() or (found / "model.onnx").is_file():
+    flat = all((found / name).is_file() for name in ("model.onnx", "tokenizer.json", "tokenizer_config.json"))
+    if (found / FASTEMBED_REPO_DIR).is_dir() or flat:
         return found
     return None
 
