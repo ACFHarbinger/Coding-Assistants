@@ -1,0 +1,298 @@
+{
+  "args": [
+    "--config",
+    "$ROOT/config.json"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "preflight_serde_errors",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-clipstudio",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": ""
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "parameters_json is required",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": "   "
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "parameters_json is required",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": "{\n\"a\":1,\n}"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "parameters_json: trailing comma at line 3 column 1",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": "{\"é\":\n\n  x}"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "parameters_json: expected value at line 3 column 3",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": "\"é\nü"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "parameters_json: control character (\\u0000-\\u001F) found while parsing a string at line 2 column 0",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": "[1,\n2\n3]"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "parameters_json: expected `,` or `]` at line 3 column 1",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": "\n\n  {\"a\":1} x"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "parameters_json: trailing characters at line 1 column 9",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": "{\"ü\":\"\\uD800\"}"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "parameters_json: unexpected end of hex escape at line 1 column 14",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": "{\"a\":[1,2,{\"b\":nul}]}"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "parameters_json: expected ident at line 1 column 19",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": "{\"a\":1}\n\n\n"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 11,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"confirmToken\":\"$TOKEN\",\"expires_in_secs\":45,\"focused\":false,\"identifier\":\"csp_scroll\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,592 @@
+{
+  "args": [
+    "--config",
+    "$ROOT/config.json"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "preflight_tokens",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-clipstudio",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_click",
+            "operation": "input",
+            "parameters_json": "{\"x\":0.5,\"y\":0.25,\"button\":\"left\"}"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"confirmToken\":\"$TOKEN\",\"expires_in_secs\":45,\"focused\":false,\"identifier\":\"csp_click\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "button": "left",
+            "captureId": "cap-1",
+            "confirmToken": "$TOKEN",
+            "x": 0.5,
+            "y": 0.25
+          },
+          "name": "csp_click"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "button": "left",
+            "captureId": "cap-1",
+            "confirmToken": "$TOKEN",
+            "x": 0.5,
+            "y": 0.25
+          },
+          "name": "csp_click"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "confirmToken was not issued",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": " {\"steps\":1} "
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"confirmToken\":\"$TOKEN\",\"expires_in_secs\":45,\"focused\":false,\"identifier\":\"csp_scroll\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "captureId": "c",
+            "confirmToken": "$TOKEN",
+            "steps": 2
+          },
+          "name": "csp_scroll"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "confirmToken does not match this call",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "captureId": "c",
+            "confirmToken": "$TOKEN",
+            "steps": 1
+          },
+          "name": "csp_scroll"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "confirmToken was not issued",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": "{\"steps\":1}"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"confirmToken\":\"$TOKEN\",\"expires_in_secs\":45,\"focused\":false,\"identifier\":\"csp_scroll\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "confirmToken": "  $TOKEN ",
+            "steps": 1.0
+          },
+          "name": "csp_scroll"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "confirmToken does not match this call",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_type_text",
+            "operation": "input",
+            "parameters_json": "{\"text\":\"你好\"}"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"confirmToken\":\"$TOKEN\",\"expires_in_secs\":45,\"focused\":false,\"identifier\":\"csp_type_text\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "confirmToken": "$TOKEN",
+            "text": "你好"
+          },
+          "name": "csp_drag"
+        }
+      },
+      "response": {
+        "id": 11,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "confirmToken does not match this call",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_type_text",
+            "operation": "input",
+            "parameters_json": "{\"text\":\"你好\"}"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 12,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"confirmToken\":\"$TOKEN\",\"expires_in_secs\":45,\"focused\":false,\"identifier\":\"csp_type_text\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "captureId": 5,
+            "confirmToken": "$TOKEN",
+            "text": "你好"
+          },
+          "name": "csp_type_text"
+        }
+      },
+      "response": {
+        "id": 13,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "key": "Up"
+          },
+          "name": "csp_navigation_key"
+        }
+      },
+      "response": {
+        "id": 14,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "confirmToken is required",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "confirmToken": "   ",
+            "key": "Up"
+          },
+          "name": "csp_navigation_key"
+        }
+      },
+      "response": {
+        "id": 15,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "confirmToken is required",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "confirmToken": "nope"
+          },
+          "name": "csp_native_file_dialog"
+        }
+      },
+      "response": {
+        "id": 16,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "confirmToken was not issued",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_click",
+            "operation": "output",
+            "parameters_json": "{}"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 17,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "operation must be input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_capture",
+            "operation": "input",
+            "parameters_json": "{}"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 18,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "identifier is not an atomic input tool",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_click",
+            "operation": "input",
+            "parameters_json": "{not json"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 19,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "parameters_json: key must be a string at line 1 column 2",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_click",
+            "operation": "input",
+            "parameters_json": "[1, 2]  "
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 20,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"confirmToken\":\"$TOKEN\",\"expires_in_secs\":45,\"focused\":false,\"identifier\":\"csp_click\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_click",
+            "operation": "input"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 21,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "parameters_json is required",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 22,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "operation is required",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "name": "csp_run_command"
+        }
+      },
+      "response": {
+        "id": 23,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "confirmToken is required",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    }
+  ]
+}

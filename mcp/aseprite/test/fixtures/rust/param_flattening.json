@@ -1,0 +1,126 @@
+{
+  "args": [
+    "--aseprite",
+    "$ROOT/bin/aseprite",
+    "--script",
+    "$ROOT/dispatch.lua"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "param_flattening",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-aseprite",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "big": 1e+21,
+            "empty": "",
+            "eq": "a=b c",
+            "flag": true,
+            "list": [
+              1,
+              "a",
+              null
+            ],
+            "none": null,
+            "obj": {
+              "a": "x",
+              "b": 1
+            },
+            "off": false,
+            "out": "$ROOT/o.png",
+            "path": "$ROOT/art/hero.aseprite",
+            "ratio": 0.5,
+            "scale": 2,
+            "tiny": 1e-07,
+            "unicode": "été",
+            "whole": 3.0
+          },
+          "name": "export"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=export\",\n    \"--script-param\",\n    \"big=1e+21\",\n    \"--script-param\",\n    \"empty=\",\n    \"--script-param\",\n    \"eq=a=b c\",\n    \"--script-param\",\n    \"flag=true\",\n    \"--script-param\",\n    \"list=[1,\\\"a\\\",null]\",\n    \"--script-param\",\n    \"none=\",\n    \"--script-param\",\n    \"obj={\\\"a\\\":\\\"x\\\",\\\"b\\\":1}\",\n    \"--script-param\",\n    \"off=false\",\n    \"--script-param\",\n    \"out=$ROOT/o.png\",\n    \"--script-param\",\n    \"path=$ROOT/art/hero.aseprite\",\n    \"--script-param\",\n    \"ratio=0.5\",\n    \"--script-param\",\n    \"scale=2\",\n    \"--script-param\",\n    \"tiny=1e-7\",\n    \"--script-param\",\n    \"unicode=été\",\n    \"--script-param\",\n    \"whole=3.0\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "name": "sprite_info"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=sprite_info\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": null,
+          "name": "sprite_info"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=sprite_info\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

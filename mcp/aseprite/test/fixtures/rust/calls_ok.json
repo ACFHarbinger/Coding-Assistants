@@ -1,0 +1,186 @@
+{
+  "args": [
+    "--aseprite",
+    "$ROOT/bin/aseprite",
+    "--script",
+    "$ROOT/dispatch.lua"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "calls_ok",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-aseprite",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/art/hero.aseprite"
+          },
+          "name": "sprite_info"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=sprite_info\",\n    \"--script-param\",\n    \"path=$ROOT/art/hero.aseprite\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/art/hero.aseprite"
+          },
+          "name": "list_layers"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=list_layers\",\n    \"--script-param\",\n    \"path=$ROOT/art/hero.aseprite\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "out": "$ROOT/out/hero.gif",
+            "path": "$ROOT/art/hero.aseprite",
+            "scale": 2
+          },
+          "name": "export"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=export\",\n    \"--script-param\",\n    \"out=$ROOT/out/hero.gif\",\n    \"--script-param\",\n    \"path=$ROOT/art/hero.aseprite\",\n    \"--script-param\",\n    \"scale=2\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "height": 32,
+            "out": "$ROOT/out/s.png",
+            "path": "$ROOT/art/hero.aseprite",
+            "width": 64
+          },
+          "name": "resize"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=resize\",\n    \"--script-param\",\n    \"height=32\",\n    \"--script-param\",\n    \"out=$ROOT/out/s.png\",\n    \"--script-param\",\n    \"path=$ROOT/art/hero.aseprite\",\n    \"--script-param\",\n    \"width=64\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "columns": 4,
+            "out": "$ROOT/out/sheet.png",
+            "path": "$ROOT/art/hero.aseprite"
+          },
+          "name": "export_spritesheet"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=export_spritesheet\",\n    \"--script-param\",\n    \"columns=4\",\n    \"--script-param\",\n    \"out=$ROOT/out/sheet.png\",\n    \"--script-param\",\n    \"path=$ROOT/art/hero.aseprite\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/art/hero.aseprite"
+          },
+          "name": "get_palette"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=get_palette\",\n    \"--script-param\",\n    \"path=$ROOT/art/hero.aseprite\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
