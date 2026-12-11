@@ -114,7 +114,8 @@ class EmbeddedRegistry:
 
     def register(self, pane_id: str, pid: int, harness: str, workspace: str, agent_id: str | None) -> dict:
         """``{id}``. A pane registered again replaces its earlier registration. A pid that is not
-        running is accepted and expires at the next read."""
+        running gets an id but is not kept, so a later process that reuses the pid is not taken
+        for the pane."""
         if not trim(pane_id):
             raise JobError("pane_id must not be empty")
         for key, value, limit in (("pane_id", pane_id, TEXT_LIMIT), ("agent_id", agent_id or "", TEXT_LIMIT),
@@ -136,6 +137,8 @@ class EmbeddedRegistry:
             for key, old in list(self._rows.items()):
                 if old.pane_id == pane_id:
                     del self._rows[key]
+            if row.started is None and not self._alive(pid, None):
+                return {"id": row.id}  # already ended: nothing to keep
             if len(self._rows) >= EMBEDDED_LIMIT:
                 raise JobError(f"too many embedded sessions (at most {EMBEDDED_LIMIT})", 409)
             self._rows[row.id] = row

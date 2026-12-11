@@ -158,6 +158,22 @@ class FakeReaderTest(EmbeddedHome):
         (self.proc_root / "4242" / "status").unlink()
         self.assertFalse(self.present("/abs/repo")["grok"])
 
+    def test_a_pid_not_running_at_registration_is_not_taken_by_a_later_process(self) -> None:
+        registration = self.register(4242, "grok")  # nothing at /proc/4242 yet
+        self.assertTrue(registration.startswith("embedded-"))
+        self.fake_pid(4242, started="300")  # a later process gets the pid before the next read
+        self.assertFalse(self.present("/abs/repo")["grok"])
+        self.assertEqual(presence.EMBEDDED.live(), [])
+
+    def test_an_unreadable_start_time_of_a_live_pid_is_still_kept(self) -> None:
+        live = {7: False, 8: True}
+        registry = presence.EmbeddedRegistry(alive=lambda pid, started: live.get(pid, False),
+                                             start_of=lambda pid: None)
+        self.register(7, "qwen", registry=registry, pane_id="dead")
+        self.register(8, "kimi", registry=registry, pane_id="hidden")  # e.g. /proc mounted hidepid
+        live[7] = True  # pid 7 reused after a registration that found it not running
+        self.assertEqual([(r.pid, r.harness) for r in registry.live()], [(8, "kimi")])
+
     def test_an_injected_reader(self) -> None:
         live = {7: True}
         registry = presence.EmbeddedRegistry(alive=lambda pid, started: live.get(pid, False),

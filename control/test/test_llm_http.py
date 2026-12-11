@@ -562,6 +562,31 @@ class ExchangeClosedTest(LlmEnv):
                                              f"for url ({server.base}/v1/chat/completions))")
         self.assertEqual(_new_watchers(before), [])
 
+    def test_server_error_and_success_bodies_reset_mid_body_leak_no_watcher(self) -> None:
+        for status in ("500 Internal Server Error", "503 Service Unavailable", "200 OK"):
+            with self.subTest(status=status):
+                # A 5xx is retried three times (complete.py), so every attempt gets the same cut body.
+                server = self.serve([_cut_body(status, 300, b'{"choices":[{"mess', reset=True)] * 4)
+                before = set(threading.enumerate())
+                with self.assertRaises(DirectHttpError) as ctx:
+                    chat(server.base, KEY, "gpt-4o", "hi", 5)
+                self.assertEqual(ctx.exception.code(), "transport")
+                self.assertEqual(str(ctx.exception), "OpenAI-compatible request failed (error decoding response "
+                                                     f"body for url ({server.base}/v1/chat/completions))")
+                self.assertEqual(_new_watchers(before), [])
+
+    def test_stream_bodies_reset_mid_body_leak_no_watcher(self) -> None:
+        sse = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 4000\r\n\r\n"
+        sse_reply = _cut_body("200 OK", 4000, f"data: {chunk('one')}\n\n".encode(), reset=True)
+        cut_500 = _cut_body("500 Internal Server Error", 300, b'{"error"', reset=True)
+        for name, replies in (("500", [cut_500] * 4), ("sse", [lambda conn, srv: sse_reply(_Typed(conn, sse), srv)])):
+            with self.subTest(name=name):
+                server = self.serve(replies)
+                before = set(threading.enumerate())
+                with self.assertRaises(DirectHttpError):
+                    chat_stream(server.base, KEY, "gpt-4o", "hi", 5, threading.Event(), lambda _d: None)
+                self.assertEqual(_new_watchers(before), [])
+
     def test_rate_limit_body_cut_on_the_stream_path_leaks_no_watcher(self) -> None:
         server = self.serve([_cut_body("429 Too Many Requests", 200, b'{"error"', reset=False)])
         before = set(threading.enumerate())
@@ -586,7 +611,8 @@ class BodyErrorUrlTest(LlmEnv):
         server = self.serve([_cut_body("400 Bad Request", 500, b'{"error"', reset=False)])
         with self.assertRaises(DirectHttpError) as ctx:
             chat_stream(server.base, KEY, "gpt-4o", "hi", 5, None, lambda _d: None)
-        self.assertIn(f"for url ({server.base}/v1/chat/completions)", str(ctx.exception))
+        self.assertEqual(str(ctx.exception), "OpenAI-compatible request failed (error decoding response body "
+                                             f"for url ({server.base}/v1/chat/completions))")
 
     def test_sse_body_error_has_no_url(self) -> None:
         head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 4000\r\n\r\n"

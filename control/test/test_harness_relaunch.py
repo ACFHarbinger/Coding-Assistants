@@ -122,6 +122,8 @@ class ResolveTest(HarnessHome):
         child = next(c for c in processes.children() if c.label == "terminal")
         self.assertTrue(child.keep)
         self.assertEqual(os.getsid(child.pid), child.pid)
+        for fd in (0, 1, 2):  # no pipe of control's, which closes when control stops
+            self.assertEqual(os.readlink(f"/proc/{child.pid}/fd/{fd}"), os.devnull, fd)
         processes.stop_all(1.0)
         self.assertTrue(processes.is_pid_running(child.pid))
         processes.stop_all(1.0, kept=True)

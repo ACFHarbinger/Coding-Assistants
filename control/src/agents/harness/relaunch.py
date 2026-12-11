@@ -150,10 +150,13 @@ def relaunch_harness_in_terminal(harness_id: str, workspace: str, existing_pid: 
     errors = []
     for terminal in TERMINAL_CANDIDATES:
         try:
-            # Its own session, so a Ctrl-C or hangup sent to control's process group
-            # does not close the window either.
+            # Its own session, so a Ctrl-C or hangup sent to control's process group does not
+            # close the window either, and no pipe of control's: the dashboard reads control's
+            # output through a pipe that closes when control stops, and a window still writing
+            # to it would then die of SIGPIPE.
             popen = subprocess.Popen([terminal, *terminal_exec_prefix(terminal), wrapped, *wrapped_args],
-                                     cwd=workspace, stdin=subprocess.DEVNULL, start_new_session=True)
+                                     cwd=workspace, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.DEVNULL, start_new_session=True)
         except OSError as err:
             errors.append(f"{terminal}: {io_error_text(err)}")
             continue
