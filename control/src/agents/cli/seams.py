@@ -1,26 +1,59 @@
 """Store functions the CLI calls that no lane has ported to Python yet.
 
-Each is a module attribute a later lane (or a test) replaces. Until then the command fails with
-``not ported yet: <name>``, status 501, and nothing is written.
+Each is a module attribute a test may replace. By default it looks for the function, by its Rust
+name, in the store module that mirrors the Rust file (below), so a later store port is picked up
+without touching the CLI. Until one exists the command fails with ``not ported yet: <name>``,
+status 501, and nothing is written. No lane owns these ports yet (see the lane's upstream notes).
 
-| Seam | Rust |
-| --- | --- |
-| ``append_bus_entry``, ``list_bus_entries`` | ``hub/src/store/bus_entries.rs`` |
-| ``record_review_finding``, ``record_review_finding_corrected`` | ``store/scorecard/review.rs`` |
-| ``add_guardrail``, ``set_guardrail_enabled``, ``remove_guardrail`` | ``store/guardrails.rs`` |
+| Seam | Rust | Looked up in |
+| --- | --- | --- |
+| ``append_bus_entry``, ``list_bus_entries`` | ``hub/src/store/bus_entries.rs`` | ``store.bus_entries`` |
+| ``record_review_finding``, ``record_review_finding_corrected`` | ``store/scorecard/review.rs`` | ``store.scorecard`` |
+| ``add_guardrail``, ``set_guardrail_enabled``, ``remove_guardrail`` | ``store/guardrails.rs`` | ``store.guardrails`` |
 """
 
 from __future__ import annotations
 
+import importlib
 from typing import Callable
 
 from src.shared.errors import JobError
 
+_HOMES = {
+    "append_bus_entry": "src.agents.store.bus_entries",
+    "list_bus_entries": "src.agents.store.bus_entries",
+    "record_review_finding": "src.agents.store.scorecard",
+    "record_review_finding_corrected": "src.agents.store.scorecard",
+    "add_guardrail": "src.agents.store.guardrails",
+    "set_guardrail_enabled": "src.agents.store.guardrails",
+    "remove_guardrail": "src.agents.store.guardrails",
+}
+
+
+def ported(name: str) -> Callable[..., object] | None:
+    """The store's own function for seam ``name``, or None while it is not ported."""
+    try:
+        module = importlib.import_module(_HOMES[name])
+    except ModuleNotFoundError:
+        return None
+    found = getattr(module, name, None)
+    return found if callable(found) else None
+
+
+def pending(name: str) -> bool:
+    """True while seam ``name`` still ends in ``not ported yet`` (not replaced, no store port)."""
+    current = globals()[name]
+    return getattr(current, "_seam_default", False) and ported(name) is None
+
 
 def _not_ported(name: str) -> Callable[..., object]:
-    def missing(*_args: object, **_kwargs: object) -> object:
-        raise JobError(f"not ported yet: {name}", 501)
+    def missing(*args: object, **kwargs: object) -> object:
+        found = ported(name)
+        if found is None:
+            raise JobError(f"not ported yet: {name}", 501)
+        return found(*args, **kwargs)
     missing.__name__ = name
+    missing._seam_default = True  # type: ignore[attr-defined]
     return missing
 
 

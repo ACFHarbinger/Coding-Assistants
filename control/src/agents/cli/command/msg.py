@@ -62,10 +62,12 @@ def _tag(hub, m, io) -> None:
 
 def _dispatch(hub, outcomes, workspace, m, is_task, is_wake, body, io) -> None:
     """Inject each accepted target through its harness; one JSON line per target on stderr."""
+    from src.agents.cli.command import default_hub_home
     from src.agents.harness import inject
     from src.agents.settings.store import SettingsStore
 
-    settings = SettingsStore.open()
+    # SettingsStore::open(hub::default_hub_home()): CA_HOME or the default root, not --home.
+    settings = SettingsStore.open(default_hub_home() / "settings.toml")
     for outcome in (o for o in outcomes if o["accepted"]):
         try:
             eff = settings.effective_harness(workspace, outcome["to_agent"])

@@ -11,6 +11,7 @@ import io
 import json
 import os
 import stat
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -104,6 +105,54 @@ class ParserTests(unittest.TestCase):
         """app/commands.rs: ``--tags`` is ``value_delimiter = ','`` (RP agents rely on it)."""
         _, m = leaf(parse("memory", "write", "--tags", "a,b", "--tags", "c", "body"))
         self.assertEqual(m.get("tags"), ["a", "b", "c"])
+
+
+class BareParentTests(unittest.TestCase):
+    """clap derive: a required subcommand sets ``arg_required_else_help``. Checked against the Rust ``ca``
+    (clap 4.6.6) by hand; no golden fixture records these."""
+
+    def run_ca(self, *argv: str, env: dict) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        code = main(list(argv), stdout=out, stderr=err, env=env)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_every_parent_without_a_subcommand_prints_its_help_to_stderr(self) -> None:
+        env = {"CA_HOME": "/nonexistent-ca-home"}
+        parents = [c.name for c in spec.build().subcommands if c.subcommands]
+        self.assertEqual(len(parents), 17)
+        for name in parents:
+            with self.subTest(parent=name):
+                code, out, err = self.run_ca(name, env=env)
+                help_code, help_out, _ = self.run_ca(name, "-h", env=env)
+                self.assertEqual((code, out), (2, ""))
+                self.assertEqual(help_code, 0)
+                self.assertEqual(err, help_out)
+                self.assertIn(f"Usage: ca {name} <COMMAND>", err)
+
+    def test_bare_ca_prints_help_unless_ca_home_gives_it_an_argument(self) -> None:
+        code, out, err = self.run_ca(env={})
+        self.assertEqual((code, out), (2, ""))
+        self.assertEqual(err, self.run_ca("-h", env={})[1])
+        # An env value counts as given (ValueSource::EnvVariable), so clap reports the missing subcommand.
+        code, out, err = self.run_ca(env={"CA_HOME": "/x"})
+        self.assertEqual((code, out), (2, ""))
+        self.assertTrue(err.startswith("error: 'ca' requires a subcommand but one was not provided\n"), err)
+
+    def test_subcommand_name_after_double_dash(self) -> None:
+        """``Error::unnecessary_double_dash``; other words after ``--`` keep their usual errors."""
+        env = {"CA_HOME": "/x"}
+        self.assertEqual(self.run_ca("memory", "--", "write", "x", env=env), (2, "", (
+            "error: unexpected argument 'write' found\n\n"
+            "  tip: subcommand 'write' exists; to use it, remove the '--' before it\n\n"
+            "Usage: ca memory <COMMAND>\n\nFor more information, try '--help'.\n")))
+        self.assertEqual(self.run_ca("memory", "--", "help", env=env)[2].splitlines()[2],
+                         "  tip: subcommand 'help' exists; to use it, remove the '--' before it")
+        self.assertEqual(self.run_ca("memory", "--", "writ", env=env), (2, "", (
+            "error: unrecognized subcommand 'writ'\n\n  tip: a similar subcommand exists: 'write'\n\n"
+            "Usage: ca memory <COMMAND>\n\nFor more information, try '--help'.\n")))
+        self.assertEqual(self.run_ca("memory", "--", "nosuch", env=env)[2],
+                         "error: unrecognized subcommand 'nosuch'\n\nUsage: ca memory <COMMAND>\n\n"
+                         "For more information, try '--help'.\n")
 
 
 class HelperTests(unittest.TestCase):
@@ -397,6 +446,25 @@ class MainTests(CliSandbox):
         code, _, err = self.ca("journal", "list")
         self.assertEqual((code, err), (1, "Error: not ported yet: list_bus_entries\n"))
 
+    def test_seams_pick_up_a_later_store_port(self) -> None:
+        """A store module that gains the Rust-named function is used without touching the CLI."""
+        import sys
+        import types
+        self.assertTrue(seams.pending("list_bus_entries"))
+        calls = []
+
+        def list_bus_entries(hub, flt):
+            calls.append(flt)
+            return [{"id": "b-1"}]
+        fake = types.ModuleType("src.agents.store.bus_entries")
+        fake.list_bus_entries = list_bus_entries
+        with mock.patch.dict(sys.modules, {"src.agents.store.bus_entries": fake}):
+            self.assertFalse(seams.pending("list_bus_entries"))
+            self.assertTrue(seams.pending("append_bus_entry"))
+            self.assertEqual(json.loads(self.ok("journal", "list")), [{"id": "b-1"}])
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(seams.pending("list_bus_entries"))
+
     def test_seams_take_a_fake_store_function(self) -> None:
         calls = []
 
@@ -429,10 +497,16 @@ class MainTests(CliSandbox):
         def stop_after_one(_seconds: float) -> None:
             rounds.append(1)
             raise KeyboardInterrupt
-        with mock.patch("src.agents.cli.inbox.time.sleep", stop_after_one):
+        children = self._capture_children()
+        with mock.patch("src.agents.cli.inbox._sleep", stop_after_one):
             code, out, err = self.ca("inbox", "watch", "--agent", "codex", "--interval-ms", "10", "--forward",
                                      str(script))
         self.assertEqual(code, 130, err)
+        # The forwarder got every line on stdin, saw EOF and was reaped before the command returned.
+        self.assertEqual(len(children), 1)
+        self.assertIsNotNone(children[0].returncode)
+        self.assertTrue(children[0].stdin.closed)
+        self.assertEqual(sink.read_text(), out)
         lines = [json.loads(line) for line in out.splitlines()]
         self.assertEqual(lines[0], {"accept_gated": False, "agent": "codex", "interval_ms": 10, "type": "ready"})
         self.assertEqual((lines[1]["type"], lines[1]["message"]["status"]), ("message", "acked"))
@@ -441,6 +515,83 @@ class MainTests(CliSandbox):
         self.assertEqual((code, err), (1, "Error: --forward-arg requires --forward\n"))
         self.assertEqual(self.ca("inbox", "watch", "--agent", "codex", "--interval-ms", "0")[2],
                          "Error: --interval-ms must be greater than zero\n")
+
+    def test_msg_tag_dispatch_reads_settings_from_ca_home_not_home_flag(self) -> None:
+        """command/msg.rs ``Tag --dispatch``: ``SettingsStore::open(hub::default_hub_home())`` (CA_HOME, not
+        ``--home``), then ``inject_harness_with_store`` per accepted target, one JSON line each on stderr."""
+        from src.agents.harness import inject
+        from src.agents.settings.store import SettingsStore
+
+        other = self.root / "other-hub"
+        workspace = self.root / "ws"
+        workspace.mkdir()
+        opened, requests = [], []
+        real_open = SettingsStore.open.__func__
+
+        def spy_open(cls, path=None):
+            opened.append(path)
+            return real_open(cls, path)
+
+        def fake_inject(hub, request):
+            requests.append((hub.data_dir, request))
+            return {"injected": True}
+        with mock.patch.object(SettingsStore, "open", classmethod(spy_open)), \
+                mock.patch.object(inject, "inject_harness_with_store", fake_inject):
+            code, out, err = self.ca("--home", str(other), "msg", "tag", "--from", "claude", "--to", "codex",
+                                     "--wake", "--dispatch", "--workspace", str(workspace), "Wake up.")
+        self.assertEqual(code, 0, err)
+        # The send's own policy reads follow the hub (--home); the dispatch's selection read does not.
+        self.assertEqual(opened[-1], self.hub_home / "settings.toml")
+        self.assertNotIn(self.hub_home / "settings.toml", opened[:-1])
+        self.assertEqual(os.environ["CA_HOME"], str(self.hub_home))  # restored after the command
+        outcome = json.loads(out)[0]
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(Path(requests[0][0]), other)
+        self.assertEqual(requests[0][1]["harness"], "codex")
+        self.assertEqual(requests[0][1]["message_id"], outcome["message_id"])
+        self.assertEqual(json.loads(err), {"error": None, "message_id": outcome["message_id"],
+                                           "result": {"injected": True}, "target": "codex",
+                                           "type": "harness_dispatch"})
+
+    def _capture_children(self) -> list:
+        """Record every Popen the inbox watch starts; kill any still running at cleanup."""
+        children: list = []
+        real = subprocess.Popen
+
+        def spy(*args, **kwargs):
+            child = real(*args, **kwargs)
+            children.append(child)
+            return child
+
+        def reap() -> None:
+            for child in children:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait()
+                if child.stdin is not None and not child.stdin.closed:
+                    child.stdin.close()
+        self.addCleanup(reap)
+        patcher = mock.patch("src.agents.cli.inbox.subprocess.Popen", spy)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return children
+
+    def test_inbox_watch_ends_a_forwarder_that_ignores_eof(self) -> None:
+        """A forwarder still running after EOF is terminated, not left behind (Rust drops the pipe only)."""
+        script = self.root / "bin" / "stubborn-adapter"
+        script.parent.mkdir(exist_ok=True)
+        script.write_text("#!/bin/sh\nexec sleep 30\n")
+        script.chmod(script.stat().st_mode | stat.S_IEXEC)
+        children = self._capture_children()
+
+        def stop(_seconds: float) -> None:
+            raise KeyboardInterrupt
+        with mock.patch("src.agents.cli.inbox._sleep", stop), \
+                mock.patch("src.agents.cli.inbox.FORWARD_GRACE", 0.2):
+            code, _out, err = self.ca("inbox", "watch", "--agent", "codex", "--forward", str(script))
+        self.assertEqual(code, 130, err)
+        self.assertEqual(len(children), 1)
+        self.assertIsNotNone(children[0].returncode)
 
     def test_audit_watch_records_a_created_file(self) -> None:
         """command/mod.rs ``audit watch`` (polled here: the stdlib has no inotify)."""
@@ -466,26 +617,42 @@ class MainTests(CliSandbox):
 
 class TuiTests(CliSandbox):
     def test_tui_runs_the_rust_binary_with_the_same_flags(self) -> None:
-        """command/tui_command.rs: the options become ``ca-tui`` flags (exec is faked)."""
+        """command/tui_command.rs: the options become ``ca-tui`` flags (exec is faked).
+
+        command/mod.rs opens the hub (``HubStore::open(&home)?``) before the Tui arm, so hub.db exists
+        by the time the TUI starts, and CA_HOME is the caller's, not rewritten.
+        """
         bin_dir = self.root / "bin"
         bin_dir.mkdir()
         fake = bin_dir / "ca-tui"
         fake.write_text("#!/bin/sh\nexit 0\n")
         fake.chmod(0o755)
         env = {**self.env, "PATH": str(bin_dir)}
+        home = self.root / "h"
         calls = []
-        with mock.patch.object(tui_command.os, "execv", lambda path, argv: calls.append((path, argv))):
-            code, _, err = self.ca("--home", "/h", "tui", "--workspace", "/w", "--set-as-default-workspace-settings",
-                                   env=env)
+
+        def execv(path, argv):
+            calls.append((path, argv, (home / "hub.db").is_file(), os.environ.get("CA_HOME")))
+        with mock.patch.object(tui_command.os, "execv", execv):
+            code, _, err = self.ca("--home", str(home), "tui", "--workspace", "/w",
+                                   "--set-as-default-workspace-settings", env=env)
         self.assertEqual(code, 0, err)
-        self.assertEqual(calls, [(str(fake), [str(fake), "--home", "/h", "--workspace", "/w",
-                                              "--set-as-default-workspace-settings"])])
-        self.assertFalse(self.hub_home.exists())  # the TUI talks to control; ca does not open the hub
+        self.assertEqual(calls, [(str(fake), [str(fake), "--home", str(home), "--workspace", "/w",
+                                              "--set-as-default-workspace-settings"], True, str(self.hub_home))])
 
     def test_tui_without_a_binary_says_how_to_point_at_one(self) -> None:
         code, _, err = self.ca("tui", env={**self.env, "PATH": str(self.root)})
         self.assertEqual(code, 1)
         self.assertEqual(err, "Error: the Rust TUI binary was not found: set CA_TUI_BIN or put ca-tui on PATH\n")
+        self.assertTrue((self.hub_home / "hub.db").is_file())
+
+    def test_tui_fails_on_an_unopenable_home_before_looking_for_the_binary(self) -> None:
+        blocker = self.root / "a-file"
+        blocker.write_text("not a directory")
+        code, out, err = self.ca("--home", str(blocker / "hub"), "tui", env={**self.env, "PATH": str(self.root)})
+        self.assertEqual((code, out), (1, ""))
+        self.assertTrue(err.startswith("Error: "), err)
+        self.assertNotIn("TUI binary", err)
 
 
 class EntryPointTests(CliSandbox):

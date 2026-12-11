@@ -507,7 +507,7 @@ def _inbox_first_lines(sb: Sandbox, case: dict) -> dict:
     def stop(_seconds: float) -> None:
         raise KeyboardInterrupt
 
-    out = sb.exec(argv, patches=(mock.patch("src.agents.cli.inbox.time.sleep", stop),))
+    out = sb.exec(argv, patches=(mock.patch("src.agents.cli.inbox._sleep", stop),))
     lines = out.stdout.splitlines(keepends=True)[:2]
     return {"argv": [sb.rec.text(a) for a in argv], "exit_code": None,
             "note": "long-running; the first two stdout lines (ready + one message) are recorded, then the "
@@ -525,10 +525,22 @@ class Mismatch:
     produced: dict
 
 
-def replay(family: str, adjust: Callable[[dict], dict] | None = None) -> tuple[int, list[Mismatch]]:
+@dataclass
+class Adjust:
+    """A documented, narrow rewrite of a produced case before the compare.
+
+    ``before(sb)`` runs before each case and its result goes to ``after(produced, sb, state)``.
+    """
+
+    before: Callable[[Sandbox], object]
+    after: Callable[[dict, Sandbox, object], dict]
+    reason: str
+
+
+def replay(family: str, adjust: Adjust | None = None) -> tuple[int, list[Mismatch]]:
     """Run every recorded case of one family; returns (cases, mismatches).
 
-    ``adjust`` may rewrite a produced case before the compare (a documented, narrow difference).
+    ``adjust`` may rewrite a produced case before the compare.
 
     After a mismatch the normalizer is rewound and the recorded case absorbed, so one
     difference does not renumber every later case.
@@ -542,6 +554,7 @@ def replay(family: str, adjust: Callable[[dict], dict] | None = None) -> tuple[i
             if i in steps:
                 steps[i](sb)
             saved = copy.deepcopy((sb.rec.norm, sb.rec.hex, sb.rec.literals, sb.ts_literals, sb.uuid_literals))
+            state = adjust.before(sb) if adjust is not None else None
             if "argv" in case and "stdout" in case:
                 argv = [sb.raw(a) for a in case["argv"]]
                 stdin = sb.raw(case["stdin"]) if "stdin" in case else None
@@ -549,7 +562,7 @@ def replay(family: str, adjust: Callable[[dict], dict] | None = None) -> tuple[i
             else:
                 produced = special_case(sb, case)
             if adjust is not None:
-                produced = adjust(produced)
+                produced = adjust.after(produced, sb, state)
             if produced != case:
                 mismatches.append(Mismatch(i, case, produced))
                 sb.rec.norm, sb.rec.hex, sb.rec.literals, sb.ts_literals, sb.uuid_literals = saved

@@ -1,7 +1,7 @@
 """``command/mod.rs``: open the hub and run one subcommand.
 
-``preflight`` and ``tui`` never open the hub (preflight is read-only; the TUI talks to control);
-every other command opens ``<home>/hub.db`` first, creating it as ``HubStore::open`` does.
+``preflight`` never opens the hub (it is read-only). Every other command opens ``<home>/hub.db``
+first, creating it as ``HubStore::open`` does; ``tui`` then hands the terminal to the TUI binary.
 """
 
 from __future__ import annotations
@@ -9,13 +9,25 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from src.agents import paths
 from src.agents.cli import clap
 from src.agents.cli.main import Io
 from src.agents.cli.output import print_pretty, println
 from src.agents.store import open_hub
 
+_default_hub_home: Path | None = None
+
+
+def default_hub_home() -> Path:
+    """``hub::default_hub_home()``: the data root from ``CA_HOME`` as the process had it, never ``--home``.
+
+    ``run`` points ``CA_HOME`` at the resolved home while a command runs; this is the value from before.
+    """
+    return _default_hub_home if _default_hub_home is not None else paths.data_root()
+
 
 def run(matches: clap.Matches, home: Path, io: Io) -> None:
+    global _default_hub_home
     name, sub = matches.subcommand
     if name == "preflight":
         from src.agents.cli import preflight
@@ -25,16 +37,20 @@ def run(matches: clap.Matches, home: Path, io: Io) -> None:
     if name == "tui":
         from src.agents.cli.command import tui_command
 
+        with open_hub(home):  # HubStore::open(&home)? runs before the Tui arm in Rust
+            pass
         tui_command.run(matches.get("home"), sub, io)
         return
     # Workers, settings and the sync drive read the data root from CA_HOME, as Rust's do from
     # the store's own directory; point them at this hub.
     previous = os.environ.get("CA_HOME")
+    _default_hub_home = paths.data_root()
     os.environ["CA_HOME"] = str(home)
     try:
         with open_hub(home) as hub:
             _dispatch(name, sub, hub, home, io)
     finally:
+        _default_hub_home = None
         if previous is None:
             os.environ.pop("CA_HOME", None)
         else:

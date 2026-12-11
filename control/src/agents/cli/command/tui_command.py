@@ -1,8 +1,10 @@
 """``ca tui`` (``command/tui_command.rs``): run the Rust TUI, which stays Rust (plan Q4).
 
-Rust links ``crates/tui`` and calls ``tui::run`` in-process. Python runs the TUI binary instead:
+Rust links ``crates/tui`` and calls ``tui::run`` in-process. Python runs a TUI binary instead:
 ``$CA_TUI_BIN`` when set, else ``ca-tui`` on ``PATH``, with the same options as flags. The binary
-replaces this process (``exec``), so the terminal belongs to it.
+replaces this process (``exec``), so the terminal belongs to it. ``crates/tui`` is a library with
+no bin target yet, so until one is built (upstream note) this fails with "not found".
+The hub is opened first (``command.run``), as Rust does before the Tui arm.
 """
 
 from __future__ import annotations

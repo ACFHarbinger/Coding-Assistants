@@ -8,11 +8,14 @@ delivered becomes ``delivered``. Human-gated wakes (and their messages) wait unl
 from __future__ import annotations
 
 import subprocess
+import sys
 import time
 
 from src.agents.cli.errors import CliError
 from src.agents.cli.output import compact_sorted, println
 from src.agents.store import messages, sync_lock, wakes
+
+FORWARD_GRACE = 5.0  # seconds a forwarder gets to exit after EOF
 
 
 def run(hub, _home, action, io, rounds: int | None = None) -> None:
@@ -28,6 +31,43 @@ def run(hub, _home, action, io, rounds: int | None = None) -> None:
     elif forward_args:
         raise CliError("--forward-arg requires --forward")
 
+    try:
+        _watch(hub, agent, interval_ms, accept_gated, child, io, rounds)
+    finally:
+        if child is not None:
+            _close_forwarder(child)
+
+
+def _close_forwarder(child: subprocess.Popen) -> None:
+    """End of the watch: the forwarder sees EOF on stdin, as when Rust drops the pipe.
+
+    Rust leaves the child running; here it gets ``FORWARD_GRACE`` seconds to exit, then is
+    terminated, so no forwarder outlives the command.
+    """
+    try:
+        if child.stdin is not None:
+            child.stdin.close()
+    except OSError:
+        pass  # the forwarder already went away
+    try:
+        try:
+            child.wait(timeout=FORWARD_GRACE)
+        except subprocess.TimeoutExpired:
+            child.terminate()
+            child.wait(timeout=FORWARD_GRACE)
+    except BaseException:  # a timeout again, or a second Ctrl-C while waiting
+        child.kill()
+        child.wait()
+        if not isinstance(sys.exc_info()[1], subprocess.TimeoutExpired):
+            raise
+
+
+def _sleep(seconds: float) -> None:
+    """The poll pause (tests replace this one, not ``time.sleep``, which ``Popen.wait`` also uses)."""
+    time.sleep(seconds)
+
+
+def _watch(hub, agent, interval_ms, accept_gated, child, io, rounds) -> None:
     def emit(value: dict) -> None:
         line = compact_sorted(value)
         println(io.stdout, line)
@@ -54,4 +94,4 @@ def run(hub, _home, action, io, rounds: int | None = None) -> None:
             if wake["message_id"] is not None and wake["message_id"] not in delivered:
                 continue
             wakes.set_wake_status(hub, wake["id"], "delivered")
-        time.sleep(interval_ms / 1000)
+        _sleep(interval_ms / 1000)

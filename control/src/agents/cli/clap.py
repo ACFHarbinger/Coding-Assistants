@@ -762,6 +762,10 @@ class _Parser:
 
     def _match_arg_error(self, raw: str, trailing: bool) -> ClapError:
         cmd = self.cmd
+        if trailing and cmd.find_subcommand(raw) is not None:
+            # ``Error::unnecessary_double_dash``: a subcommand name after ``--``.
+            return _finish(f"unexpected argument '{raw}' found", usage=_usage(cmd),
+                           suggested=f"{TAB}tip: subcommand '{raw}' exists; to use it, remove the '--' before it")
         is_flag = raw.startswith("-") and raw != "-"
         suggested_trailing = not trailing and bool(cmd.positionals()) and is_flag
         if cmd.subcommands:
@@ -800,6 +804,10 @@ class _Parser:
     def _validate(self) -> None:
         cmd = self.cmd
         if self.m.subcommand is None and cmd.subcommands:
+            if not self.m.explicit:
+                # Derive sets ``arg_required_else_help`` with a required subcommand: nothing given
+                # (an env value counts as given) prints the short help to stderr, exit 2.
+                raise ClapError(help_text(cmd))
             names = ", ".join(s.name for s in cmd.subcommands)
             raise _finish(f"'{cmd.path}' requires a subcommand but one was not provided"
                           f"\n{TAB}[subcommands: {names}]", usage=_usage(cmd))
