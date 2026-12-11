@@ -395,7 +395,7 @@ did not are verbatim at the new pin.
 | `src/screens/dataset/dataset_screen.hpp` | verbatim | |
 | `src/screens/dataset/register.cpp` | verbatim | |
 | `src/screens/dataset/register.hpp` | verbatim | |
-| `src/screens/drafts/README.md` | verbatim | |
+| `src/screens/drafts/README.md` | adapted | Control port is 8878 (RP: 8877). |
 | `src/screens/drafts/drafts_model.cpp` | verbatim | |
 | `src/screens/drafts/drafts_model.hpp` | verbatim | |
 | `src/screens/drafts/drafts_screen.cpp` | verbatim | |
@@ -415,7 +415,7 @@ did not are verbatim at the new pin.
 | `src/screens/editor/register.cpp` | verbatim | |
 | `src/screens/editor/register.hpp` | verbatim | |
 | `src/screens/extract/CMakeLists.txt` | verbatim | |
-| `src/screens/extract/README.md` | verbatim | |
+| `src/screens/extract/README.md` | adapted | Control port is 8878 (RP: 8877). |
 | `src/screens/extract/export/export_model.cpp` | verbatim | |
 | `src/screens/extract/export/export_model.hpp` | verbatim | |
 | `src/screens/extract/export/export_panel.cpp` | verbatim | |
@@ -535,12 +535,12 @@ did not are verbatim at the new pin.
 | `src/screens/playtests/register.hpp` | verbatim | |
 | `src/screens/playtests/telemetry_panel.cpp` | verbatim | |
 | `src/screens/playtests/telemetry_panel.hpp` | verbatim | |
-| `src/screens/presets/README.md` | verbatim | |
+| `src/screens/presets/README.md` | adapted | Control port is 8878 (RP: 8877). |
 | `src/screens/presets/presets_model.cpp` | verbatim | |
 | `src/screens/presets/presets_model.hpp` | verbatim | |
 | `src/screens/presets/presets_screen.cpp` | verbatim | |
 | `src/screens/presets/presets_screen.hpp` | verbatim | |
-| `src/screens/provenance/README.md` | verbatim | |
+| `src/screens/provenance/README.md` | adapted | Control port is 8878 (RP: 8877). |
 | `src/screens/provenance/provenance_model.cpp` | verbatim | |
 | `src/screens/provenance/provenance_model.hpp` | verbatim | |
 | `src/screens/provenance/provenance_screen.cpp` | verbatim | |
@@ -595,7 +595,7 @@ did not are verbatim at the new pin.
 | `src/screens/research/research_runs_panel.hpp` | verbatim | |
 | `src/screens/research/research_screen.cpp` | verbatim | |
 | `src/screens/research/research_screen.hpp` | verbatim | |
-| `src/screens/review/README.md` | verbatim | |
+| `src/screens/review/README.md` | adapted | Control port is 8878 (RP: 8877). |
 | `src/screens/review/clip_player_widget.cpp` | verbatim | |
 | `src/screens/review/clip_player_widget.hpp` | verbatim | |
 | `src/screens/review/meta/meta_model.cpp` | verbatim | |
@@ -608,7 +608,7 @@ did not are verbatim at the new pin.
 | `src/screens/review/review_screen.hpp` | verbatim | |
 | `src/screens/review/review_thumb_provider.cpp` | verbatim | |
 | `src/screens/review/review_thumb_provider.hpp` | verbatim | |
-| `src/screens/search/README.md` | verbatim | |
+| `src/screens/search/README.md` | adapted | Control port is 8878 (RP: 8877). |
 | `src/screens/search/search_model.cpp` | verbatim | |
 | `src/screens/search/search_model.hpp` | verbatim | |
 | `src/screens/search/search_screen.cpp` | verbatim | |
@@ -658,7 +658,7 @@ did not are verbatim at the new pin.
 | `src/screens/telemetry/telemetry_theme.hpp` | verbatim | |
 | `src/screens/telemetry/telemetry_widgets.cpp` | verbatim | |
 | `src/screens/telemetry/telemetry_widgets.hpp` | verbatim | |
-| `src/screens/training/README.md` | verbatim | |
+| `src/screens/training/README.md` | adapted | Control port is 8878 (RP: 8877). |
 | `src/screens/training/training_model.cpp` | verbatim | |
 | `src/screens/training/training_model.hpp` | verbatim | |
 | `src/screens/training/training_screen.cpp` | verbatim | |
@@ -683,10 +683,10 @@ did not are verbatim at the new pin.
 | `src/ui/frame/screen_status_strip.hpp` | verbatim | |
 | `test/app/ca_gui_smoke_test.cpp` | ca-only | The Agents group in the union shell: nav, `ca-home`, Server defaults, control health against fake servers, palette, single instance, persistence. |
 | `test/app/gui_smoke_test.cpp` | verbatim | |
-| `test/app/run_sandbox_e2e.py` | adapted | Imports control through `test/support/control_gate.py` (skips with 77 while control/ does not import); the repo root joins `PYTHONPATH` for `common`. |
-| `test/app/run_screen_token_test.py` | adapted | Imports control through `test/support/control_gate.py`; both modes skipped gives 77. |
-| `test/app/sandbox_e2e_test.cpp` | verbatim | |
-| `test/app/screen_token_test.cpp` | verbatim | |
+| `test/app/run_sandbox_e2e.py` | adapted | Drops `CA_HOME`, `CA_DASHBOARD_TOKEN` and `CA_CONTROL_URL` from the children's environment; imports control through `test/support/control_gate.py` (skips with 77 while control/ does not import); the repo root joins `PYTHONPATH` for `common`. |
+| `test/app/run_screen_token_test.py` | adapted | Drops `CA_HOME`, `CA_DASHBOARD_TOKEN` and `CA_CONTROL_URL` so the CA data root is `$ROGUE_PLAY_DATA/ca` on both sides; imports control through `test/support/control_gate.py`; both modes skipped gives 77. |
+| `test/app/sandbox_e2e_test.cpp` | adapted | The client reads the token from the CA data root, as above. |
+| `test/app/screen_token_test.cpp` | adapted | The client reads the token from the CA data root (`CA_HOME`, else `$ROGUE_PLAY_DATA/ca`), where the control server keeps its accounts. |
 | `test/app/server_launcher_test.cpp` | adapted | Fake `src.main` is a `ca-control` server with free ports; checks the argv (`--cpu-job-cap`, `--session-kind` included), cwd, `PYTHONPATH=.`, `CA_HOME`; skips (77) without python3; a foreign `/health` service is port busy. |
 | `test/core/ca_control_test.cpp` | ca-only | Data root, `/health` recogniser, names. |
 | `test/core/core_json_test.cpp` | verbatim | |
@@ -850,8 +850,8 @@ did not are verbatim at the new pin.
 | `test/screens/overview/overview_live_test.cpp` | verbatim | |
 | `test/screens/playtests/playtests_core_test.cpp` | verbatim | |
 | `test/screens/playtests/playtests_gui_smoke_test.cpp` | verbatim | |
-| `test/screens/playtests/playtests_live_driver.cpp` | verbatim | |
-| `test/screens/playtests/run_playtests_live.py` | adapted | Imports control through `test/support/control_gate.py` (skips with 77 while control/ does not import). |
+| `test/screens/playtests/playtests_live_driver.cpp` | adapted | The client reads the token from the CA data root, as above. |
+| `test/screens/playtests/run_playtests_live.py` | adapted | Drops `CA_HOME`, `CA_DASHBOARD_TOKEN` and `CA_CONTROL_URL` (CA data root is `$ROGUE_PLAY_DATA/ca`); imports control through `test/support/control_gate.py` (skips with 77 while control/ does not import). |
 | `test/screens/presets/presets_core_test.cpp` | verbatim | |
 | `test/screens/presets/presets_gui_smoke_test.cpp` | verbatim | |
 | `test/screens/presets/presets_live_test.cpp` | verbatim | |

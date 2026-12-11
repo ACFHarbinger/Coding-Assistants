@@ -193,7 +193,8 @@ def main(argv: list[str] | None = None) -> int:
     assert port != 8877
     base_url = f"http://127.0.0.1:{port}"
 
-    srv_env = dict(os.environ)
+    srv_env = {k: v for k, v in os.environ.items()
+               if k not in ("CA_HOME", "CA_DASHBOARD_TOKEN", "CA_CONTROL_URL")}
     ctrl_pp = str(repo / "control")
     existing_pp = srv_env.get("PYTHONPATH", "")
     srv_env["PYTHONPATH"] = f"{ctrl_pp}:{repo}:{existing_pp}" if existing_pp else f"{ctrl_pp}:{repo}"
@@ -218,7 +219,8 @@ def main(argv: list[str] | None = None) -> int:
         stitch_out = (manifest.get("stitch_run") or {}).get("output_path") or ""
         ask_task_id = (manifest.get("tasks") or [""])[0]
 
-        gui_env = dict(os.environ)
+        gui_env = {k: v for k, v in os.environ.items()
+                   if k not in ("CA_HOME", "CA_DASHBOARD_TOKEN", "CA_CONTROL_URL")}
         gui_env["ROGUE_PLAY_DATA"] = str(sandbox_root)
         gui_env["ROGUE_PLAY_PACKS"] = str(packs_dir)
         gui_env["ROGUE_PLAY_CONTROL_URL"] = base_url

@@ -18,6 +18,7 @@
 #include "support/isolated_settings.hpp"
 #include "app/main_window.hpp"
 #include "net/api_client.hpp"
+#include "core/ca_control.hpp"
 #include "core/settings_store.hpp"
 #include "screens/blind/blind_screen.hpp"
 #include "screens/curate/curate_screen.hpp"
@@ -129,7 +130,8 @@ int main(int argc, char* argv[]) {
 
   const std::filesystem::path root_path(data_root);
   rp::dashboard::SettingsStore settings(root_path / "dashboard" / "sandbox_e2e_settings.json");
-  rp::dashboard::ApiClient api(root_path);
+  // Accounts live under the CA data root ($ROGUE_PLAY_DATA/ca here), as the control server has it.
+  rp::dashboard::ApiClient api(rp::dashboard::ca::resolve_data_root());
   api.set_base_url("http://127.0.0.1:" + std::to_string(port));
 
   rp::dashboard::MainWindow win(&api, &settings, nullptr, data_root, repo_root,

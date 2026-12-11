@@ -2,7 +2,7 @@
 
 Native C++/Qt 6 port of `dashboard/src/screens/Drafts.tsx` (frozen web dashboard,
 read as the spec). Talks to the existing Python control server on
-`127.0.0.1:8877` over the same JSON routes the web screen used.
+`127.0.0.1:8878` over the same JSON routes the web screen used.
 
 ## Layout
 

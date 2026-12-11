@@ -143,11 +143,18 @@ def run_mode(binary: str, screen: str, with_accounts: bool, player: bool) -> int
     (base / "repo").mkdir()  # the dashboard's repo root: no local art, so media goes over HTTP
     os.environ.pop("ROGUE_PLAY_DASHBOARD_TOKEN", None)
     os.environ.pop("ROGUE_PLAY_CONTROL_URL", None)
+    # The CA data root is then $ROGUE_PLAY_DATA/ca for the control server and the dashboard alike.
+    for key in ("CA_HOME", "CA_DASHBOARD_TOKEN", "CA_CONTROL_URL"):
+        os.environ.pop(key, None)
 
     sys.path.insert(0, str(REPO / "dashboard" / "test" / "support"))
     from control_gate import import_or_skip
-    serve = import_or_skip("src.server", REPO / "control").serve
-    bootstrap_overseer = import_or_skip("src.server.accounts", REPO / "control").bootstrap_overseer
+    try:  # imported after the environment above: control reads its paths at import time
+        serve = import_or_skip("src.server", REPO / "control").serve
+        bootstrap_overseer = import_or_skip("src.server.accounts", REPO / "control").bootstrap_overseer
+    except SystemExit:
+        shutil.rmtree(base, ignore_errors=True)  # a skip leaves no temp directory behind
+        raise
 
     server = serve("127.0.0.1", 0)
     host, port = server.server_address[:2]
