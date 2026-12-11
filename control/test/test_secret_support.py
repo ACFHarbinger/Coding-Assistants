@@ -27,7 +27,7 @@ Service, one key can hold several items; get returns the first and delete remove
 Modes (env): CA_FAKE_KEYRING_LOCKED=1 fails every call as a locked keychain does;
 CA_FAKE_KEYRING_APPEND=1 makes set add an item instead of replacing (Python over a Rust-written
 Secret Service item); CA_FAKE_KEYRING_LEAKY=get,set,delete (any of them) makes those calls
-raise RuntimeError quoting the password or the stored value. The real OS keychain is never touched."""
+raise RuntimeError quoting the password or the stored value ("set-once": only the first set). The real OS keychain is never touched."""
 
 from __future__ import annotations
 
@@ -54,8 +54,14 @@ class FakeKeyring(KeyringBackend):
     def _save(self, entries: dict) -> None:
         self._path().write_text(json.dumps(entries, sort_keys=True), encoding="utf-8")
 
+    failed_once = False
+
     def _leak(self, call: str, value: object) -> None:
-        if call in os.environ.get("CA_FAKE_KEYRING_LEAKY", "").split(","):
+        modes = os.environ.get("CA_FAKE_KEYRING_LEAKY", "").split(",")
+        if call == "set" and "set-once" in modes and not FakeKeyring.failed_once:
+            FakeKeyring.failed_once = True
+            raise RuntimeError(f"backend rejected {value}")
+        if call in modes:
             raise RuntimeError(f"backend rejected {value}")
 
     def get_password(self, service: str, username: str) -> str | None:

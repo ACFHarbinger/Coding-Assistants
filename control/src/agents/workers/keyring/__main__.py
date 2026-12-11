@@ -101,15 +101,25 @@ def _delete_every_match(service: str, account: str) -> None:
 
 def set_password(params: object) -> dict:
     """Replace the entry. Any earlier entry for the key goes first, so no stale duplicate is
-    left for a later read to find (see ``_delete_every_match``)."""
+    left for a later read to find (see ``_delete_every_match``). If the write then fails, the
+    value that was read back first is put back (best effort), as Rust's failed set keeps it."""
     params = _params(params)
     service, account, password = _text(params, "service"), _text(params, "account"), _text(params, "password")
     try:
+        previous = keyring.get_password(service, account)
         _delete_every_match(service, account)
-        keyring.set_password(service, account, password)
     except JobError:
         raise
     except Exception as exc:  # noqa: BLE001 — see _keychain_error
+        raise _keychain_error(exc) from None
+    try:
+        keyring.set_password(service, account, password)
+    except Exception as exc:  # noqa: BLE001 — see _keychain_error
+        if previous is not None:
+            try:
+                keyring.set_password(service, account, previous)
+            except Exception:  # noqa: BLE001, S110 — the first fault is the one to report
+                pass
         raise _keychain_error(exc) from None
     return {}
 

@@ -15,8 +15,9 @@ second item instead of replacing it. The worker's ``set`` and ``delete`` therefo
 item for the key first. Python finds items by service and account, so it reads Rust's; Rust
 searches by ``target`` first and, when nothing matches, by service and account in the default
 collection, so it reads the one item a Python ``set`` leaves. Between the removal and the write
-of a ``set`` the key is briefly unset. Only a fake backend has run this; the real Secret
-Service has not.
+of a ``set`` the key is briefly unset; a write that fails puts the old value back (best
+effort, as a Python-tagged item). Only a fake backend has run this; the real Secret Service
+has not.
 """
 
 from __future__ import annotations

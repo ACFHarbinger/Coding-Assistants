@@ -104,6 +104,13 @@ class SeamOwnerTest(SecretEnv):
             self.assertEqual((ctx.exception.status, str(ctx.exception)), (501, "not ported yet: workspace_server_name"))
             self.assertEqual(creative.running_app_basenames(), set())
 
+    def test_a_missing_owner_package_is_501(self) -> None:
+        err = ModuleNotFoundError("No module named 'src.agents.claude_channel'", name="src.agents.claude_channel")
+        with mock.patch.object(seams.importlib, "import_module", side_effect=err):
+            with self.assertRaises(JobError) as ctx:
+                seams.servers_dir(None)
+        self.assertEqual((ctx.exception.status, str(ctx.exception)), (501, "not ported yet: servers_dir"))
+
     def test_an_owner_with_a_broken_import_is_not_hidden_as_501(self) -> None:
         err = ModuleNotFoundError("No module named 'src.agents.harness.capture'", name="src.agents.harness.capture")
         with mock.patch.object(seams.importlib, "import_module", side_effect=err):

@@ -87,6 +87,17 @@ class KeychainSafetyTest(SecretEnv):
                 os.environ.pop("CA_FAKE_KEYRING_LEAKY")
                 self.keyring_file.unlink(missing_ok=True)
 
+    def test_a_failed_set_keeps_the_old_value(self) -> None:
+        # Rust's set writes in place, so a refused write leaves the old secret readable.
+        self.seed_fake_items(f"{KEYCHAIN_SERVICE}\nOPENAI_API_KEY", '{"secret":"synthetic-old","updated_at":1}')
+        os.environ["CA_FAKE_KEYRING_LEAKY"] = "set-once"
+        self.use_keychain()
+        with self.assertRaises(secret.SecretError) as ctx:
+            secret.set_secret("OPENAI_API_KEY", LEAKED)
+        self.assertFalse(LEAKED in str(ctx.exception), "the secret reached the reply")
+        self.assertEqual(secret.resolve("OPENAI_API_KEY").expose(), "synthetic-old")
+        self.assertFalse(self._files_hold(LEAKED), "the secret reached a file under CA_HOME")
+
     def test_a_fault_below_keyring_reads_as_unavailable(self) -> None:
         # keyring_backend.rs available(): only NoStorageAccess / PlatformFailure say "no".
         self.seed_fake_items(f"{KEYCHAIN_SERVICE}\n__ca_probe__", LEAKED)
