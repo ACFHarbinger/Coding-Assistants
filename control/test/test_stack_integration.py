@@ -7,7 +7,8 @@ and checks that an audit-writing route (a tagged send) leaves a verifiable chain
   and nothing here copies one in, so without it the semantic search must refuse (503), never
   find a model somewhere else (``CA_MEMORY_MODEL_DIR`` is removed for these tests).
 * the Rust CLI: only when ``CA_RUST_CA_BIN`` names an executable. ``ca --home <CA_HOME>`` must
-  list the rows Python wrote and verify the same audit chain.
+  list the rows Python wrote and verify the same audit chain. ``meta.embedding_model`` is set
+  first so Rust's open does not rebuild vectors (fastembed would fetch the model).
 """
 
 from __future__ import annotations
@@ -19,13 +20,15 @@ from pathlib import Path
 from unittest import mock
 
 from support import ServerCase
+from test_memory_support import worker_ready
 
 from src.agents import workers
 from src.agents.store import open_hub
 from src.agents.store.audit import verify_audit_chain
 from src.server import accounts
 
-_MODEL_UNAVAILABLE = ("local MiniLM embedding unavailable", "worker memory could not start")
+_MODEL_UNAVAILABLE = "local MiniLM embedding unavailable: model files not found"
+RUST_EMBEDDING_MODEL = "minilm-l6-v2"  # store/models/embeddings.rs LOCAL_EMBEDDING_MODEL
 
 
 class StackTest(ServerCase):
@@ -97,7 +100,8 @@ class StackTest(ServerCase):
             # semantic search (which degrades, as Rust's does) finds nothing.
             status, _, answer = self.call("POST", "/ca/memory/reindex", token=self.token)
             self.assertEqual(status, 503, answer)
-            self.assertTrue(answer["error"].startswith(_MODEL_UNAVAILABLE), answer)
+            if worker_ready() is None:  # a worker that runs says why: no model files in this home
+                self.assertTrue(answer["error"].startswith(_MODEL_UNAVAILABLE), answer)
             self.assertEqual(self.ok("GET", "/ca/memory/search/semantic?query=checkout"), [])
             self.skipTest("no <CA_HOME>/models/fastembed: vector assertions skipped")
         self.ok("POST", "/ca/memory/reindex")
@@ -109,10 +113,15 @@ class StackTest(ServerCase):
         if not binary or not os.access(binary, os.X_OK):
             self.skipTest("set CA_RUST_CA_BIN to the Rust `ca` binary to compare")
 
+        # A Python hub.db has no embedding_model marker, so Rust's open would rebuild vectors and
+        # fastembed would download the model. Mark the space Rust uses; this test reads rows only.
+        with open_hub() as hub:
+            hub.conn.execute("INSERT INTO meta(key, value) VALUES ('embedding_model', ?)"
+                             " ON CONFLICT(key) DO UPDATE SET value = excluded.value", (RUST_EMBEDDING_MODEL,))
         # HOME too, so nothing the binary resolves under ``~`` can reach the real data.
         sandbox = self.home / "rust-home"
         sandbox.mkdir()
-        env = {**os.environ, "CA_HOME": str(self.home), "HOME": str(sandbox)}
+        env = {**os.environ, "CA_HOME": str(self.home), "HOME": str(sandbox), "HF_HUB_OFFLINE": "1"}
 
         def ca(*args: str) -> str:
             done = subprocess.run([binary, "--home", str(self.home), *args], capture_output=True, text=True,
