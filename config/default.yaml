@@ -1,5 +1,9 @@
 # Dashboard settings. host defaults to loopback; another address is allowed when the
 # overseer chooses it, and the server warns at startup (bearer tokens over plain HTTP).
+# On any bind the Host header must still be a loopback name, the one LAN address the server
+# is bound to, or an allowed_hosts entry (below); list the LAN names and IPs other machines
+# use, for example "allowed_hosts: 192.168.1.20, studio-box.lan". A 0.0.0.0 bind with an
+# empty list answers only 127.0.0.1/localhost. session.kind then reads "network".
 host: 127.0.0.1
 port: 8877
 comfy_url: http://127.0.0.1:8188
@@ -7,7 +11,8 @@ llama_port: 9933
 # Request gate (control/README.md, "Request gate"). Both lists are comma-separated and empty by default.
 # allowed_origins: other web origins that may call write routes and read responses (CORS),
 #   for example a browser extension's origin. The server's own pages need no entry.
-# allowed_hosts: extra Host header values (name:port) to serve, for example behind a reverse proxy.
-#   Loopback names on the listening port need no entry.
+# allowed_hosts: extra Host header names to serve (DNS-rebinding defence). A bare name or IP
+#   (192.168.1.20, studio-box.lan, fe80::1) matches on the listening port; name:port matches
+#   exactly, for example behind a reverse proxy. Loopback names on the listening port need no entry.
 allowed_origins:
 allowed_hosts:

@@ -15,10 +15,11 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from src.dashboard.overseer import tasks
-from src.server import DashboardHTTPServer, _host_allowed, serve
+from src.server import _host_allowed, serve, session_kind_for
 from src.server.accounts import accounts_initialized, bootstrap_overseer
 
 EVIL = "https://evil.example"
@@ -323,21 +324,99 @@ class AllowListTests(GateBase):
         self.assertEqual(self.send("GET", "/health", host="evil.example:8443")[0], 403)
 
 
-class NonLoopbackBindTests(unittest.TestCase):
-    """serve() refuses a non-loopback bind; a server built directly on one skips the Host check."""
+class NetworkBindTests(GateBase):
+    """A server configured for 0.0.0.0 keeps the Host check (Cross, 2026-12-11).
 
-    def test_the_host_check_is_for_loopback_binds(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": tmp.name, "ROGUE_PLAY_HOT": tmp.name + "/hot"})
-        env.start()
-        self.addCleanup(env.stop)
-        server = DashboardHTTPServer(("127.0.0.1", 0))
-        self.addCleanup(server.server_close)
-        with patch.object(server, "server_address", ("0.0.0.0", server.server_port)):
-            self.assertTrue(_host_allowed(server, "desk.lan:8877"))
-            self.assertTrue(_host_allowed(server, "anything"))
+    The socket stays on loopback: only ``server_address`` says 0.0.0.0, so no test opens a
+    LAN-reachable port."""
+
+    config = "allowed_hosts: 192.168.1.20, Desk.Lan, fe80::1, studio.example:8443\n"
+
+    def setUp(self) -> None:
+        super().setUp()
+        bound = patch.object(self.server, "server_address", ("0.0.0.0", self.port))
+        bound.start()
+        self.addCleanup(bound.stop)
+        self.server.session_kind = session_kind_for("0.0.0.0")
+
+    def test_a_rebinding_host_is_refused(self):
+        for host in (f"evil.example:{self.port}", "evil.example", f"127.0.0.1.evil.example:{self.port}",
+                     f"192.168.1.21:{self.port}", f"desk.lan.evil.example:{self.port}"):
+            with self.subTest(host=host):
+                self.assertEqual(self.send("GET", "/health", host=host)[:2], (403, {"error": BAD_HOST}))
+                status, parsed, _ = self.send("POST", "/tasks", TASK, host=host)
+                self.assertEqual((status, parsed.get("error")), (403, BAD_HOST))
+        self.assertEqual(tasks.list_tasks()["tasks"], [])
+
+    def test_loopback_names_are_always_served(self):
+        for name in ("127.0.0.1", "localhost", "[::1]", "LOCALHOST"):
+            with self.subTest(name=name):
+                self.assertEqual(self.not_refused("GET", "/health", host=f"{name}:{self.port}")[0], 200)
+
+    def test_listed_lan_names_are_served_on_the_listening_port(self):
+        for name in ("192.168.1.20", "desk.lan", "DESK.LAN", "[fe80::1]", "[FE80:0:0::1]"):
+            with self.subTest(name=name):
+                host = f"{name}:{self.port}"
+                self.assertEqual(self.not_refused("GET", "/health", host=host)[0], 200)
+                self.assertEqual(self.not_refused("POST", "/tasks", TASK, host=host,
+                                                  Origin=f"http://{host.lower()}")[0], 201)
+        other = self.port + 1 if self.port < 65535 else self.port - 1
+        self.assertEqual(self.send("GET", "/health", host=f"192.168.1.20:{other}")[0], 403)
+        self.assertEqual(self.send("GET", "/health", host="192.168.1.20")[0], 403)  # port 80
+        # An entry with a port matches that port exactly (a reverse proxy in front).
+        self.assertEqual(self.not_refused("GET", "/health", host="studio.example:8443")[0], 200)
+        self.assertEqual(self.send("GET", "/health", host=f"studio.example:{self.port}")[0], 403)
+
+    def test_health_and_overview_report_a_network_session(self):
+        status, parsed, _ = self.not_refused("GET", "/health", host=f"127.0.0.1:{self.port}")
+        self.assertEqual((status, parsed["session"]["kind"]), (200, "network"))
+        status, parsed, _ = self.not_refused("GET", "/overview", host=f"127.0.0.1:{self.port}")
+        self.assertEqual((status, parsed["session"]["kind"]), (200, "network"))
+
+
+def _bound(host: str, port: int = 8877, allowed: tuple[str, ...] = (), kind: str = "network"):
+    return SimpleNamespace(server_address=(host, port), allowed_hosts=frozenset(allowed),
+                           session_kind=kind)
+
+
+class HostCheckOnEveryBindTests(unittest.TestCase):
+    """_host_allowed without a socket: the check holds on loopback, wildcard and LAN binds."""
+
+    def test_wildcard_binds_with_no_list_answer_only_loopback_names(self):
+        for bound in ("0.0.0.0", "::"):
+            server = _bound(bound)
+            with self.subTest(bound=bound):
+                for host in ("127.0.0.1:8877", "localhost:8877", "[::1]:8877"):
+                    self.assertTrue(_host_allowed(server, host), host)
+                for host in ("evil.example:8877", "desk.lan:8877", "192.168.1.20:8877",
+                             "localhost:8878", "0.0.0.0:8877", "[::]:8877", "anything", ""):
+                    self.assertFalse(_host_allowed(server, host), host)
+
+    def test_a_bind_to_one_lan_address_serves_that_address(self):
+        # Job workers are handed that address, and a rebinding page never sends the literal.
+        server = _bound("192.168.1.20")
+        self.assertTrue(_host_allowed(server, "192.168.1.20:8877"))
+        self.assertTrue(_host_allowed(server, "localhost:8877"))
+        self.assertFalse(_host_allowed(server, "192.168.1.20:8878"))
+        self.assertFalse(_host_allowed(server, "192.168.1.21:8877"))
+        self.assertFalse(_host_allowed(server, "evil.example:8877"))
+        server = _bound("fe80::1")
+        self.assertTrue(_host_allowed(server, "[fe80::1]:8877"))
+        self.assertFalse(_host_allowed(server, "[fe80::2]:8877"))
+
+    def test_loopback_bind_still_checks_names_and_port(self):
+        server = _bound("127.0.0.1", kind="loopback")
+        self.assertTrue(_host_allowed(server, "localhost:8877"))
+        self.assertFalse(_host_allowed(server, "localhost:8878"))
         self.assertFalse(_host_allowed(server, "desk.lan:8877"))
+        self.assertTrue(_host_allowed(_bound("127.0.0.1", allowed=("desk.lan",), kind="loopback"),
+                                      "desk.lan:8877"))
+
+    def test_malformed_hosts_are_refused(self):
+        server = _bound("0.0.0.0", allowed=("desk.lan",))
+        for host in ("desk.lan:8877:1", "[desk.lan]:8877", "[::1", "user@desk.lan:8877",
+                     "desk.lan:port", "desk.lan/x:8877", "[gg::1]:8877"):
+            self.assertFalse(_host_allowed(server, host), host)
 
 
 if __name__ == "__main__":

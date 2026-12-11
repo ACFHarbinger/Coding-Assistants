@@ -8,6 +8,7 @@ import json
 import os
 import socket
 import tempfile
+import threading
 import unittest
 import urllib.error
 import urllib.request
@@ -15,7 +16,16 @@ from contextlib import redirect_stderr
 from unittest.mock import patch
 
 from src.artlab.png_edit import encode_png
-from src.server import bind_host, bind_warnings, client_url_host, is_loopback, main, serve
+from src.server import (
+    bind_host,
+    bind_warnings,
+    client_url_host,
+    is_loopback,
+    main,
+    serve,
+    session_kind_for,
+    worker_control_url,
+)
 from src.server.accounts import bootstrap_overseer
 
 
@@ -133,9 +143,8 @@ class BindHostTests(unittest.TestCase):
         err = io.StringIO()
         with patch("src.server.serving.DashboardHTTPServer", side_effect=_NoBind) as fake, \
                 patch("src.server.serving.accounts_initialized", return_value=True), \
-                redirect_stderr(err):
-            with self.assertRaises(_NoBind):
-                main(["--host", "0.0.0.0", "--port", "0"])
+                redirect_stderr(err), self.assertRaises(_NoBind):
+            main(["--host", "0.0.0.0", "--port", "0"])
         self.assertEqual(fake.call_args.args[0], ("0.0.0.0", 0))
         self.assertIn("not loopback", err.getvalue())
 
@@ -143,19 +152,107 @@ class BindHostTests(unittest.TestCase):
         err = io.StringIO()
         with patch("src.server.serving.DashboardHTTPServer", side_effect=_NoBind) as fake, \
                 patch("src.server.serving.accounts_initialized", return_value=False), \
-                redirect_stderr(err):
-            with self.assertRaises(_NoBind):
-                serve("0.0.0.0", 0)
+                redirect_stderr(err), self.assertRaises(_NoBind):
+            serve("0.0.0.0", 0)
         self.assertEqual(fake.call_args.args[0], ("0.0.0.0", 0))
         self.assertIn("local overseer", err.getvalue())
 
     def test_loopback_main_prints_no_warning(self) -> None:
         err = io.StringIO()
         with patch("src.server.serving.DashboardHTTPServer", side_effect=_NoBind), \
-                redirect_stderr(err):
-            with self.assertRaises(_NoBind):
-                main(["--host", "127.0.0.1", "--port", "0"])
+                redirect_stderr(err), self.assertRaises(_NoBind):
+            main(["--host", "127.0.0.1", "--port", "0"])
         self.assertEqual(err.getvalue(), "")
+
+
+class _FakeServer:
+    """Stands in for DashboardHTTPServer: records the session kind, never opens a socket."""
+
+    def __init__(self, address, **_):
+        self.server_address = address
+
+    def serve_forever(self):
+        if threading.current_thread() is threading.main_thread():
+            raise KeyboardInterrupt  # main() stops; serve() runs this in its own thread
+
+    def server_close(self):
+        pass
+
+
+class SessionKindTests(unittest.TestCase):
+    """/health and /overview report the truthful kind: a non-loopback bind is 'network'."""
+
+    def test_kind_follows_the_bind(self) -> None:
+        for host in ("127.0.0.1", "localhost", "::1", "[::1]"):
+            self.assertEqual(session_kind_for(host), "loopback")
+            self.assertEqual(session_kind_for(host, "ssh-forwarded"), "ssh-forwarded")
+        for host in ("0.0.0.0", "::", "192.168.1.20", "studio-box.lan"):
+            self.assertEqual(session_kind_for(host), "network")
+            self.assertEqual(session_kind_for(host, "network"), "network")
+            self.assertEqual(session_kind_for(host, "ssh-forwarded"), "network")
+
+    def test_contradicting_kinds_are_refused(self) -> None:
+        with self.assertRaisesRegex(ValueError, "--session-kind loopback does not match --host 0.0.0.0"):
+            session_kind_for("0.0.0.0", "loopback")
+        with self.assertRaisesRegex(ValueError, "needs a non-loopback --host"):
+            session_kind_for("127.0.0.1", "network")
+        with self.assertRaisesRegex(ValueError, "invalid session kind"):
+            session_kind_for("127.0.0.1", "public")
+
+    def test_main_refuses_declared_loopback_on_an_open_bind_before_binding(self) -> None:
+        err = io.StringIO()
+        with patch("src.server.serving.DashboardHTTPServer", side_effect=_NoBind) as fake, \
+                redirect_stderr(err), self.assertRaises(SystemExit) as stop:
+            main(["--host", "0.0.0.0", "--port", "0", "--session-kind", "loopback"])
+        self.assertEqual(stop.exception.code, 2)
+        fake.assert_not_called()
+        self.assertIn("--session-kind loopback does not match --host 0.0.0.0", err.getvalue())
+        self.assertNotIn("Traceback", err.getvalue())
+
+    def test_serve_refuses_declared_loopback_on_an_open_bind_before_binding(self) -> None:
+        with patch("src.server.serving.DashboardHTTPServer", side_effect=_NoBind) as fake, \
+                self.assertRaises(ValueError):
+            serve("192.168.1.20", 0, session_kind="loopback")
+        fake.assert_not_called()
+
+    def test_main_and_serve_report_network_on_an_open_bind(self) -> None:
+        made = []
+
+        def build(address, **kwargs):
+            made.append(_FakeServer(address, **kwargs))
+            return made[-1]
+
+        with patch("src.server.serving.DashboardHTTPServer", side_effect=build), \
+                patch("src.server.serving.accounts_initialized", return_value=True), \
+                redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+            main(["--host", "0.0.0.0", "--port", "0"])
+            server = serve("0.0.0.0", 0)
+            main(["--host", "127.0.0.1", "--port", "0"])
+        self.assertEqual([m.session_kind for m in made], ["network", "network", "loopback"])
+        self.assertEqual(server.session_kind, "network")
+        self.assertFalse(server.ssh_forwarded)
+
+    def test_cli_leaves_the_kind_to_the_server_when_not_declared(self) -> None:
+        from src.main import main as cli_main
+
+        with patch("src.server.main") as serve_main:
+            self.assertEqual(cli_main(["serve", "--host", "0.0.0.0"]), 0)
+        self.assertNotIn("--session-kind", serve_main.call_args.args[0])
+
+
+class WorkerControlUrlTests(unittest.TestCase):
+    """Job workers get a loopback control URL unless the server is bound to one LAN address."""
+
+    def test_wildcard_binds_hand_workers_loopback(self) -> None:
+        # 0.0.0.0 and :: also listen on loopback, so the per-job token never crosses the LAN.
+        self.assertEqual(worker_control_url("0.0.0.0", 8877), "http://127.0.0.1:8877")
+        self.assertEqual(worker_control_url("::", 8877), "http://[::1]:8877")
+        self.assertEqual(worker_control_url("[::]", 8877), "http://[::1]:8877")
+        self.assertEqual(worker_control_url("127.0.0.1", 8877), "http://127.0.0.1:8877")
+
+    def test_one_lan_address_is_handed_out(self) -> None:
+        self.assertEqual(worker_control_url("192.168.1.20", 8877), "http://192.168.1.20:8877")
+        self.assertEqual(worker_control_url("fe80::1", 8877), "http://[fe80::1]:8877")
 
 
 def _ipv6_loopback_available() -> bool:

@@ -24,8 +24,9 @@ def build_studio_parser(prog: str = "python -m src.main") -> argparse.ArgumentPa
     serve.add_argument("--host", default=host())
     serve.add_argument("--port", type=int, default=port())
     serve.add_argument("--cpu-job-cap", type=int, default=2)
-    serve.add_argument("--session-kind", choices=("loopback", "ssh-forwarded"),
-                       default="loopback")
+    # Left out, the server reports loopback, or network for a non-loopback --host.
+    serve.add_argument("--session-kind", choices=("loopback", "ssh-forwarded", "network"),
+                       default=None)
     sub.add_parser("jobs", help="List persisted pipeline jobs")
     sub.add_parser("routes", help="Print the HTTP route table and who may call each route")
     sub.add_parser("stats", help="Print the current telemetry report")

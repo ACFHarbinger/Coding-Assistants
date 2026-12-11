@@ -175,11 +175,17 @@ shape is selected (architecture plan §13 item 11).
 The host is a setting that defaults to `127.0.0.1` (loopback). `--host 0.0.0.0`, a LAN
 address or a hostname is allowed when the overseer chooses it; the server then prints a
 warning at startup, because bearer tokens travel over plain HTTP (TLS is a later option)
-and, until an overseer is bootstrapped, every caller acts as the local overseer. For an
-SSH forwarding deployment use
+and, until an overseer is bootstrapped, every caller acts as the local overseer. The Host
+check still runs on such a bind (see "Request gate"): list the LAN names and IPs that other
+machines use in `allowed_hosts`, next to `host` in `control/config/default.yaml`. Job
+workers of a `0.0.0.0` or `::` server are handed a loopback `ROGUE_PLAY_CONTROL_URL`
+(`http://127.0.0.1:<port>`), so their per-job token never crosses the LAN; only a bind to
+one specific address hands out that address. For an SSH forwarding deployment use
 `python3 -m src.main serve --session-kind ssh-forwarded`. `/health` and `/overview`
-include `session.kind` and the authenticated account. The kind defaults to
-`loopback` and is operator-declared: the server cannot distinguish a forwarded
+include `session.kind` and the authenticated account. The kind is `loopback` on a
+loopback bind and `network` on any other bind; `--session-kind loopback` with a
+non-loopback `--host` (or `network` with a loopback one) stops the server at startup.
+`ssh-forwarded` is operator-declared: the server cannot distinguish a forwarded
 connection from a local one and does not trust forwarding headers. `session`
 also reports `accounts_initialized`. The dashboard API client is unchanged;
 token entry is a separate UI integration, so bootstrap the first overseer only
@@ -190,13 +196,16 @@ once the client can attach the header (or when a partner needs access).
 Every request passes two checks before any route runs (`_host_allowed` and
 `_same_origin_write` in `src/server/`):
 
-- **Host.** A request whose `Host` header is not `127.0.0.1`, `localhost` or `[::1]`
-  on the listening port gets `403 host not allowed`. This stops a web page that
-  rebinds its own name to loopback, and it covers reads too. With
-  `--session-kind ssh-forwarded` any port is accepted, because the forwarded local
-  port is not known to the server. A server bound to a non-loopback host skips this
-  check (it is meant to be reached by other names). A request with no `Host` header
-  (HTTP/1.0) is served: browsers always send one.
+- **Host.** On every bind, loopback or not, a request gets `403 host not allowed`
+  unless its `Host` header is `127.0.0.1`, `localhost` or `[::1]` on the listening port,
+  an `allowed_hosts` entry, or the one LAN address the server is bound to (on the
+  listening port). This stops a web page that rebinds its own name to this server, and
+  it covers reads too. `allowed_hosts` is empty by default, so a `0.0.0.0` bind answers
+  only loopback names until the overseer lists the LAN names and IPs other machines use;
+  a bare entry (`192.168.1.20`, `studio-box.lan`, `fe80::1`) matches on the listening
+  port and `name:port` matches exactly. With `--session-kind ssh-forwarded` a loopback
+  name on any port is accepted, because the forwarded local port is not known to the
+  server. A request with no `Host` header (HTTP/1.0) is served: browsers always send one.
 - **Writes from another origin.** A `POST`, `PUT`, `PATCH` or `DELETE` whose `Origin`
   (or, without one, `Referer`) is not the origin the request was sent to gets
   `403 cross-site request refused`. With neither header, `Sec-Fetch-Site` must be
@@ -209,7 +218,7 @@ default and read when the server starts:
 
 ```yaml
 allowed_origins: moz-extension://<id>, http://localhost:5177   # may write and read (CORS)
-allowed_hosts: desk.example:8443                              # extra Host values to serve
+allowed_hosts: 192.168.1.20, desk.example:8443                # extra Host names to serve
 ```
 
 ## Pipeline jobs
