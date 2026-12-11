@@ -63,11 +63,16 @@ def apply_grok_embedded_scroll_flags(args: list[str]) -> None:
 def latest_session_id(harness: str, workspace: str) -> str | None:
     """The newest on-disk session for ``harness`` in ``workspace`` (provider bridges)."""
     if harness == "claude":
-        session = bridges.active_claude_session(workspace)
+        session = bridges.fold("active_claude_session", None, workspace)  # list_active_claude_sessions().ok()?
         return None if session is None else session["session_id"]
     if harness in bridges.LATEST_SESSION:
         return bridges.call(bridges.LATEST_SESSION[harness], workspace)  # type: ignore[return-value]
     return None
+
+
+def discovery_bridge(harness: str) -> str | None:
+    """The bridge function ``latest_session_id`` calls for ``harness``, if any."""
+    return "active_claude_session" if harness == "claude" else bridges.LATEST_SESSION.get(harness)
 
 
 def discover_session_id_bounded(harness: str, workspace: str, timeout: float | None = None,
@@ -112,6 +117,8 @@ def resolve_interactive_relaunch(harness_id: str, workspace: str, existing_pid: 
         raise _fail(err) from None
     if not is_absolute(workspace):
         raise JobError("workspace must be an absolute path")
+    if (name := discovery_bridge(harness)) is not None:
+        bridges.require(name)  # an unported discovery refuses before the kill
     killed_pid = existing_pid if existing_pid is not None and processes.kill_pid(existing_pid) else None
     if killed_pid is not None:
         time.sleep(KILL_FLUSH)

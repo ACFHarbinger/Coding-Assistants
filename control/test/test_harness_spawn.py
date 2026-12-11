@@ -177,6 +177,25 @@ class OtherHarnessArgvTest(unittest.TestCase):
                          ["--resume", "ec48d856-c722-44b3-aa9a-99481f5334a4", "-p", "continue"])
         self.assertFalse({"--trust", "--yolo"} & set(cursor_spawn_args(ws, "do the thing", None, None)))
 
+    def test_muse_and_cursor_spawn_argv_are_real(self) -> None:  # spawn_tests.rs
+        self.assertEqual((ids.parse("muse"), ids.parse("muse-code")), ("muse", "muse"))
+        self.assertEqual((ids.parse("cursor"), ids.parse("cursor-agent")), ("cursor", "cursor"))
+        self.assertEqual(ids.executable("muse"), "muse")
+        self.assertEqual(ids.executable("cursor"), "agent")
+        args = cursor_spawn_args("/tmp/coding-assistants-c14", "do the thing", None, None)
+        self.assertEqual(args[:2], ["-p", "do the thing"])
+
+    def test_gemini_uses_the_installed_antigravity_executable(self) -> None:  # spawn_tests.rs
+        self.assertEqual(ids.executable("gemini"), "agy")
+
+    def test_cursor_spawn_never_passes_trust_or_yolo(self) -> None:  # cursor_spawn.rs
+        args = cursor_spawn_args("/tmp/coding-assistants-c14-cursor", "do the thing", None, None)
+        self.assertFalse({"--trust", "--yolo"} & set(args))
+
+    def test_kimi_spawn_never_passes_auto_or_yolo(self) -> None:  # kimi_spawn.rs
+        args = kimi_spawn_args("/tmp/coding-assistants-c14-kimi", "do not automate unsafely", None, None)
+        self.assertFalse({"--auto", "--yolo", "-y"} & set(args))
+
     def test_kimi_argv(self) -> None:  # kimi_spawn.rs: kimi_argv_is_explicit_..., kimi_managed_argv_..._session_flag
         ws = "/tmp/coding-assistants-c14-kimi"
         self.assertEqual(kimi_spawn_args(ws, "test task", None, None),
@@ -252,7 +271,8 @@ class HermesArgvTest(TempHome):
             with self.assertRaises(StoreError):
                 hermes_spawn_args(*bad, None, None)
 
-    def test_hermes_managed_argv_resumes_and_sets_model(self) -> None:  # hermes_spawn.rs
+    def test_hermes_managed_argv_resumes_and_sets_model(self) -> None:
+        # hermes_spawn.rs: hermes_managed_argv_* and, in the last line, hermes_spawn_never_passes_auto_approve
         ws = "/tmp/coding-assistants-c14-hermes"
         args = hermes_managed_spawn_args(ws, "resume work", "managed-20260912_232548_916eae", "upstage/solar-pro4", None)
         self.assertEqual(args[:4], ["--resume", "20260912_232548_916eae", "-m", "upstage/solar-pro4"])

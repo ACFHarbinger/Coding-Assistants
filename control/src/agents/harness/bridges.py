@@ -8,22 +8,27 @@ Claude Channel and the Grok leader. Until a lane ports one, it answers
 its port by assigning it here (``bridges.latest_kimi_session_id = capture.kimi.latest_session_id``)
 and tests patch them with ``mock.patch.object``.
 
-Shapes the core expects:
+Errors. An unported function raises ``NotPorted`` (a ``JobError`` 501), which the core always
+lets through, and it checks with ``require`` before it kills anything, so a 501 never follows a
+kill. A wired bridge raises its own errors and does not fold them: the core folds them where Rust
+does (``unwrap_or(false)``, ``.ok()?``, ``if let Ok``) through ``fold``, and lets them through
+where Rust uses ``?``. Functions marked "never fails" cannot fail in Rust (they return a value or
+an Option), so a port should not raise; if one does, the error is the answer.
 
-| Function | Returns |
-| --- | --- |
-| ``active_claude_session(ws)`` | ``{"session_id", "pid"}`` of the live interactive Claude in ``ws``, or None |
-| ``is_channel_session_live(ws)`` | bool |
-| ``channel_bridge_pids(ws)`` | list of pids |
-| ``launch_claude_channel_session(ws)`` | the terminal pid |
-| ``grok_leader_status(ws)`` | ``GrokConnectResult`` dict (``leader_live``, ``live_standalone``, ...) |
-| ``active_grok_session_for(ws)`` | ``{"session_id", "pid", "cwd", "opened_at"}`` or None |
-| ``default_leader_socket()`` | path string |
-| ``kill_managed_agy_process(pid)`` | bool |
-| ``latest_<harness>_session_id(ws)`` | id or None |
-| ``latest_vibe_session_id_from(root, ws, limit)``, ``vibe_logs_root()`` | id or None; a path |
-| ``deliver_<harness>_task(hub, request)`` | ``HarnessInjectResult`` dict |
-| ``start_<harness>_managed_harness(hub, ws, prompt)`` | ``(HarnessStartResult, registration)`` |
+| Function | Returns | An error is |
+| --- | --- | --- |
+| ``active_claude_session(ws)`` | ``{"session_id", "pid"}`` of the live interactive Claude in ``ws``, or None | folded to None |
+| ``is_channel_session_live(ws)`` | bool | folded to False |
+| ``channel_bridge_pids(ws)`` | list of pids | folded to no pids |
+| ``launch_claude_channel_session(ws)`` | the terminal pid | the answer (Rust ``?``) |
+| ``grok_leader_status(ws)`` | ``GrokConnectResult`` dict (``leader_live``, ``live_standalone``, ...) | never fails |
+| ``active_grok_session_for(ws)`` | ``{"session_id", "pid", "cwd", "opened_at"}`` or None | never fails |
+| ``default_leader_socket()`` | path string | never fails |
+| ``kill_managed_agy_process(pid)`` | bool | never fails |
+| ``latest_<harness>_session_id(ws)`` | id or None | never fails |
+| ``latest_vibe_session_id_from(root, ws, limit)``, ``vibe_logs_root()`` | id or None; a path | never fails |
+| ``deliver_<harness>_task(hub, request)`` | ``HarnessInjectResult`` dict | the answer |
+| ``start_<harness>_managed_harness(hub, ws, prompt)`` | ``(HarnessStartResult, registration)`` | the answer |
 """
 
 from __future__ import annotations
@@ -33,12 +38,23 @@ from collections.abc import Callable
 from src.shared.errors import JobError
 
 
+class NotPorted(JobError):
+    """A bridge function no lane has ported yet: 501 ``not ported yet: <rust name>``."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__(f"not ported yet: {name}", 501)
+
+
+_STUBS: dict[int, str] = {}
+
+
 def _not_ported(name: str) -> Callable[..., object]:
     def missing(*args: object, **kwargs: object) -> object:
-        raise JobError(f"not ported yet: {name}", 501)
+        raise NotPorted(name)
 
     missing.__name__ = name
     missing.__qualname__ = name
+    _STUBS[id(missing)] = name
     return missing
 
 
@@ -108,3 +124,23 @@ START_MANAGED = {
 def call(name: str, *args: object) -> object:
     """Call the bridge function ``name`` as currently wired."""
     return globals()[name](*args)
+
+
+def require(*names: str) -> None:
+    """Raise ``NotPorted`` if any of these functions is still unported. Callers run it before the
+    first kill, so an unported bridge refuses the request without side effects."""
+    for name in names:
+        rust_name = _STUBS.get(id(globals()[name]))
+        if rust_name is not None:
+            raise NotPorted(rust_name)
+
+
+def fold(name: str, default: object, *args: object) -> object:
+    """Rust's ``unwrap_or(default)`` / ``.ok()?`` / ``if let Ok``: any error becomes ``default``,
+    except ``NotPorted``, which still answers 501."""
+    try:
+        return globals()[name](*args)
+    except NotPorted:
+        raise
+    except Exception:  # noqa: BLE001  (Rust folds every error here)
+        return default

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import signal
+import sys
 import time
 from unittest import mock
 
@@ -56,6 +57,16 @@ class StartManagedTest(HarnessHome):
         self.assertTrue(registration["disk_session_id"].startswith("managed-"))
         argv = self.calls()[0]["argv"]
         self.assertEqual(argv[1:], ["--cwd", str(self.ws), "hi"])
+
+    def test_a_quick_failure_is_unavailable_even_while_a_grandchild_holds_stderr(self) -> None:  # managed.rs try_wait
+        script = self.bin / "grok"
+        script.write_text(f"#!/bin/sh\n'{sys.executable}' -c 'import time; time.sleep(3)' &\nexit 3\n")
+        script.chmod(0o755)
+        with open_hub() as hub:
+            started, registration = managed.start_managed_harness(hub, "grok", str(self.ws), "ignored", "hi")
+        self.assertEqual((started["status"], started["pid"]), ("unavailable", None))
+        self.assertIn("exit code 3", started["detail"])
+        self.assertEqual(registration["state"], "unavailable")
 
     def test_a_worker_that_completes_at_once_is_started_awaiting_a_task(self) -> None:
         self.fake("muse")

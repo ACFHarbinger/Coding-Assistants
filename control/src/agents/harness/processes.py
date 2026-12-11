@@ -2,9 +2,14 @@
 
 A headless spawn is ``spawn_explicit_owned`` (``harness/spawn.rs``): the program and its argv,
 cwd the workspace, stdin and stdout to ``/dev/null``, stderr piped. Every child control starts is
-kept in one registry with a reaper thread that drains its stderr and waits for it, so no child is
-left a zombie. ``stop_all`` (run at interpreter exit, as the workers do) stops every child still
-running: SIGTERM, then SIGKILL after a grace period.
+kept in one registry. A reaper thread waits for it, so no child is left a zombie and an early exit
+is seen at once (Rust's ``try_wait``), and a separate thread drains its stderr, keeping the last
+``STDERR_TAIL`` bytes: a grandchild that holds the pipe open does not hide the exit.
+
+``stop_all`` stops every child still running (SIGTERM, then SIGKILL after a grace period). It runs
+at interpreter exit, as the workers' does, and on SIGTERM: importing this module on the main
+thread, when SIGTERM still has its default action, makes SIGTERM raise ``SystemExit(143)`` so the
+exit handlers run instead of the process dying with its children left behind.
 
 ``kill_pid`` and ``is_pid_running`` are ``bridge/relaunch/process.rs``: they act on any pid, such
 as one stored in a registration by an earlier server.
@@ -27,6 +32,7 @@ from src.agents.providers.values import io_error_text
 KILL_GRACE = 0.2  # SIGTERM -> SIGKILL (kill_pid)
 KILL_SETTLE = 0.05  # after SIGKILL
 STOP_GRACE = 2.0  # stop_all: SIGTERM -> SIGKILL for children this process owns
+STDERR_TAIL = 65_536  # bytes of a child's stderr kept
 PROC_ROOT = Path("/proc")
 I32_MAX = 2**31 - 1
 
@@ -44,14 +50,26 @@ class Child:
         self._done = threading.Event()
         self._on_exit: Callable[[int], None] | None = None
         self._reaper = threading.Thread(target=self._reap, name=f"reap-{label}-{self.pid}", daemon=True)
+        self._drainer = threading.Thread(target=self._drain, name=f"stderr-{label}-{self.pid}", daemon=True)
 
-    def _reap(self) -> None:
+    def _drain(self) -> None:
+        """Read stderr to EOF, keeping the last ``STDERR_TAIL`` bytes. EOF may come long after
+        the exit when a grandchild inherited the pipe, so nothing waits for this thread."""
+        stream = self.popen.stderr
+        if stream is None:
+            return
         try:
-            if self.popen.stderr is not None:
-                self.stderr = self.popen.stderr.read()
-                self.popen.stderr.close()
+            while chunk := stream.read1(65_536):
+                self.stderr = (self.stderr + chunk)[-STDERR_TAIL:]
         except (OSError, ValueError):
             pass
+        finally:
+            try:
+                stream.close()
+            except OSError:
+                pass
+
+    def _reap(self) -> None:
         returncode = self.popen.wait()
         with self._lock:
             self.returncode = returncode
@@ -98,6 +116,7 @@ def track(popen: subprocess.Popen, label: str) -> Child:
     with _LOCK:
         _CHILDREN[child.pid] = child
     child._reaper.start()
+    child._drainer.start()
     return child
 
 
@@ -148,6 +167,28 @@ def stop_all(grace: float | None = None) -> None:
 
 
 atexit.register(stop_all)
+
+
+def _exit_on_sigterm(signum: int, frame: object) -> None:
+    """Turn SIGTERM into a normal exit, so ``stop_all`` runs from the exit handlers."""
+    raise SystemExit(128 + signum)
+
+
+def install_sigterm_exit() -> bool:
+    """Install ``_exit_on_sigterm`` when SIGTERM still has its default action and this is the
+    main thread (the only one that may set handlers). True when it is installed."""
+    if threading.current_thread() is not threading.main_thread():
+        return False
+    current = signal.getsignal(signal.SIGTERM)
+    if current is _exit_on_sigterm:
+        return True
+    if current != signal.SIG_DFL:
+        return False
+    signal.signal(signal.SIGTERM, _exit_on_sigterm)
+    return True
+
+
+install_sigterm_exit()
 
 
 def is_pid_running(pid: int) -> bool:

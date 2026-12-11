@@ -99,7 +99,7 @@ def _inject(hub: Hub | None, request: dict) -> dict:
 
     if request.get("is_task") and not request.get("is_wake"):
         if hub is not None and harness in bridges.DELIVER_TASK:
-            if harness == "claude" and bridges.is_channel_session_live(request["workspace"]):
+            if harness == "claude" and bridges.fold("is_channel_session_live", False, request["workspace"]):
                 return {"harness": harness, "pid": None, "status": "queued", "detail": CHANNEL_DETAIL}
             return bridges.call(bridges.DELIVER_TASK[harness], hub, request)  # type: ignore[return-value]
         return {"harness": harness, "pid": None, "status": "queued", "detail": QUEUED_DETAIL}

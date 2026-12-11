@@ -44,15 +44,17 @@ class HarnessServer(HarnessHome, ServerCase):
 
 class RoleTest(HarnessServer):
     def test_roles_follow_the_plan(self) -> None:
-        rows = [r for r in all_routes() if r.path.startswith("/ca/harness/")]
+        rows = harness_routes.ROUTES  # this lane's family only; P8 part 2 adds more /ca/harness/ rows
         self.assertEqual(len(rows), 10)  # one row per Tauri command of the lane
+        served = {(r.method, r.path) for r in all_routes()}
         for row in rows:
+            self.assertIn((row.method, row.path), served)
             self.assertEqual(row.role, ANY if (row.method, row.path) in ANY_ROWS else OVERSEER, row.path)
 
     def test_partner_gets_403_on_overseer_rows(self) -> None:
         partner = accounts.save_account("pat", "partner")["token"]
-        for row in all_routes():
-            if row.path.startswith("/ca/harness/") and row.role == OVERSEER:
+        for row in harness_routes.ROUTES:
+            if row.role == OVERSEER:
                 with self.subTest(path=row.path):
                     self.assertEqual(self.call(row.method, row.path, {}, token=partner)[0], 403)
         status, _, out = self.call("GET", "/ca/harness/sessions", token=partner)

@@ -71,11 +71,14 @@ class InjectTest(HarnessHome):
         self.assertEqual((result["status"], result["pid"]), ("queued", None))
         self.assertEqual(self.calls(), [])
 
-    def test_chat_task_without_a_persisted_thread_is_unavailable_not_spawned(self) -> None:  # inject_tests.rs
+    def test_a_chat_task_goes_to_the_codex_bridge_and_its_answer_is_returned(self) -> None:
+        # Routing only: inject hands a Chat task to deliver_codex_task and returns its answer unchanged.
+        # The Rust case (inject_tests.rs: chat_task_without_a_persisted_thread_is_unavailable_not_spawned)
+        # exercises the real Codex delivery, which belongs to the lane that ports that bridge.
         with open_hub() as hub, mock.patch.object(bridges, "deliver_codex_task", _unavailable):
             result = inject.inject_harness_with_store(hub, _req("chat", "/tmp/w", "review this", True, False))
-        self.assertEqual((result["status"], result["pid"]), ("unavailable", None))
-        self.assertNotIn("spawned", result["detail"])
+        self.assertEqual(result, {"harness": "chat", "pid": None, "status": "unavailable", "detail": "no live session"})
+        self.assertEqual(self.calls(), [])
 
     def test_an_unported_delivery_bridge_answers_501(self) -> None:
         with open_hub() as hub, self.assertRaises(JobError) as caught:

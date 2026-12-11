@@ -11,7 +11,6 @@ from src.agents.harness.stop import same_workspace
 from src.agents.store import harness_sessions as hs
 from src.agents.store.errors import StoreError
 from src.agents.store.hub import Hub
-from src.shared.errors import JobError
 
 PRESENCE_ALIASES = {
     "chat": ("chat", "codex"), "gemini": ("gemini", "agy"), "grok": ("grok",), "opencode": ("opencode",),
@@ -37,15 +36,6 @@ def any_managed_live(sessions: list[dict], workspace: str, aliases: tuple[str, .
                and registered_session_is_present(s) for s in sessions)
 
 
-def _channel_live(workspace: str) -> bool:
-    try:
-        return bool(bridges.is_channel_session_live(workspace))
-    except JobError:
-        raise
-    except Exception:  # noqa: BLE001  (Rust: unwrap_or(false))
-        return False
-
-
 def workspace_agent_presence(hub: Hub, workspace: str) -> dict:
     """``WorkspaceAgentPresence``: one boolean per harness, in Rust's field order."""
     try:
@@ -53,7 +43,7 @@ def workspace_agent_presence(hub: Hub, workspace: str) -> dict:
     except StoreError as err:
         raise _fail(err) from None
     leader = bridges.grok_leader_status(workspace)
-    out = {"claude": _channel_live(workspace)}
+    out = {"claude": bool(bridges.fold("is_channel_session_live", False, workspace))}  # unwrap_or(false)
     for field in FIELDS[1:]:
         out[field] = any_managed_live(sessions, workspace, PRESENCE_ALIASES[field])
     out["grok"] = out["grok"] or bool(leader.get("leader_live") and leader.get("live_standalone") is not None)

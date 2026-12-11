@@ -8,6 +8,7 @@ PATH holding only fake executables, and every child stopped when the test ends.
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import signal
@@ -176,6 +177,104 @@ class SpawnTest(HarnessHome):
         processes.stop_all(2.0)
         self.assertEqual(child.wait_exit(5), -signal.SIGTERM)
         self.assertEqual(processes.children(), [])
+
+
+class ReaperTest(HarnessHome):
+    def test_an_early_exit_is_seen_while_a_grandchild_holds_stderr(self) -> None:  # managed.rs: try_wait
+        script = self.bin / "forks"
+        script.write_text(f"#!/bin/sh\n'{sys.executable}' -c 'import time; time.sleep(3)' &\nexit 1\n")
+        script.chmod(0o755)
+        started = time.monotonic()
+        child = processes.spawn_explicit_owned(str(script), str(self.ws), [])
+        self.assertEqual(child.wait_exit(0.75), 1)
+        self.assertLess(time.monotonic() - started, 2.0)
+        self.assertFalse(processes.is_pid_running(child.pid), "the exited child must be reaped, not a zombie")
+
+    def test_stderr_keeps_only_a_bounded_tail(self) -> None:
+        script = self.bin / "noisy"
+        script.write_text(f"#!{sys.executable}\nimport sys\nsys.stderr.write('x' * 200000 + 'END')\n")
+        script.chmod(0o755)
+        child = processes.spawn_explicit_owned(str(script), str(self.ws), [])
+        self.assertEqual(child.wait_exit(5), 0)
+        child._drainer.join(5)
+        self.assertEqual(len(child.stderr), processes.STDERR_TAIL)
+        self.assertTrue(child.stderr.endswith(b"xEND"))
+
+
+SIGTERM_PARENT = """
+import sys, time
+from src.agents.harness import processes
+child = processes.spawn_explicit_owned(sys.executable, ".", ["-c", "import time; time.sleep(30)"])
+print(child.pid, flush=True)
+time.sleep(30)
+"""
+
+
+class ShutdownTest(HarnessHome):
+    """Children are stopped when the process that started them is told to stop."""
+
+    def _child_env(self) -> dict:
+        env = dict(os.environ)
+        env["PATH"] = f"{self.bin}{os.pathsep}/usr/bin{os.pathsep}/bin"
+        env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1])
+        return env
+
+    def _assert_gone(self, pid: int) -> None:
+        deadline = time.monotonic() + 5
+        while processes.is_pid_running(pid) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        if processes.is_pid_running(pid):
+            os.kill(pid, signal.SIGKILL)
+            self.fail(f"child {pid} outlived the process that started it")
+
+    def test_sigterm_and_a_normal_exit_both_stop_tracked_children(self) -> None:
+        for how in ("sigterm", "exit"):
+            with self.subTest(how=how):
+                code = SIGTERM_PARENT if how == "sigterm" else SIGTERM_PARENT.replace("time.sleep(30)\n", "")
+                parent = subprocess.Popen([sys.executable, "-c", code], cwd=self.ws, env=self._child_env(),
+                                          stdout=subprocess.PIPE, text=True)
+                self.addCleanup(lambda p=parent: (p.kill(), p.wait(), p.stdout.close()))
+                pid = int(parent.stdout.readline())
+                if how == "sigterm":
+                    self.assertTrue(processes.is_pid_running(pid))
+                    parent.send_signal(signal.SIGTERM)
+                    self.assertEqual(parent.wait(10), 128 + signal.SIGTERM)
+                else:
+                    self.assertEqual(parent.wait(10), 0)
+                self._assert_gone(pid)
+
+    def test_an_existing_sigterm_handler_is_left_alone(self) -> None:
+        previous = signal.getsignal(signal.SIGTERM)
+        self.addCleanup(signal.signal, signal.SIGTERM, previous)
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        self.assertFalse(processes.install_sigterm_exit())
+        self.assertEqual(signal.getsignal(signal.SIGTERM), signal.SIG_IGN)
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+        self.assertTrue(processes.install_sigterm_exit())
+        self.assertIs(signal.getsignal(signal.SIGTERM), processes._exit_on_sigterm)
+
+    def test_the_control_server_stops_a_started_harness_on_sigterm(self) -> None:
+        self.fake("opencode")
+        env = {**self._child_env(), "FAKE_SLEEP": "30"}
+        server = subprocess.Popen([sys.executable, "-m", "src.server", "--port", "0"], cwd=env["PYTHONPATH"],
+                                  env=env, stdout=subprocess.PIPE, text=True)
+        self.addCleanup(lambda: (server.kill(), server.wait(), server.stdout.close()))
+        banner = server.stdout.readline()
+        port = int(banner.rsplit(":", 1)[1].strip().rstrip("/"))
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        connection.request("POST", "/ca/harness/start", body=json.dumps(
+            {"harness": "opencode", "workspace": str(self.ws), "prompt": "hi"}).encode(),
+            headers={"Content-Type": "application/json"})
+        response = connection.getresponse()
+        started = json.loads(response.read())
+        connection.close()
+        self.assertEqual((response.status, started["status"]), (200, "started"), started)
+        pid = started["pid"]
+        self.wait_calls(1)
+        self.assertTrue(processes.is_pid_running(pid))
+        server.send_signal(signal.SIGTERM)
+        self.assertEqual(server.wait(10), 128 + signal.SIGTERM)
+        self._assert_gone(pid)
 
 
 class HoldOpenTest(unittest.TestCase):

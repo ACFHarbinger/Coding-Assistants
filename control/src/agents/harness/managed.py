@@ -146,8 +146,9 @@ def start_vibe_managed_harness(hub: Hub, workspace: str, prompt: str,
     if not is_absolute(workspace):
         raise JobError("workspace must be an absolute path")
     workspace = canonical(workspace)
+    bridges.require("latest_vibe_session_id_from")  # an unported bridge refuses before the kill
+    root = bridges.vibe_logs_root() if sessions_root is None else sessions_root  # Rust: before the kill
     kill_prior_managed_pid(hub, "vibe", workspace)
-    root = bridges.vibe_logs_root() if sessions_root is None else sessions_root
     pid = (runner or run_vibe_worker)(workspace, prompt)
     disk_id = bridges.latest_vibe_session_id_from(root, workspace, 200)
     if disk_id is None:
@@ -172,22 +173,18 @@ def canonical(path: str) -> str:
 
 
 def _channel_live(workspace: str) -> bool:
-    """``is_channel_session_live(ws).unwrap_or(false)``; an unported bridge still answers 501."""
-    try:
-        return bool(bridges.is_channel_session_live(workspace))
-    except JobError:
-        raise
-    except Exception:  # noqa: BLE001
-        return False
+    """``is_channel_session_live(ws).unwrap_or(false)``."""
+    return bool(bridges.fold("is_channel_session_live", False, workspace))
 
 
 def _claude_live_pid(workspace: str) -> int | None:
-    session = bridges.active_claude_session(workspace)
+    """``list_active_claude_sessions().ok()?`` then the session's pid."""
+    session = bridges.fold("active_claude_session", None, workspace)
     return None if session is None else session.get("pid")
 
 
 def _register_claude_channel(hub: Hub, workspace: str, live: bool, fallback_pid: int | None) -> dict:
-    session = bridges.active_claude_session(workspace)
+    session = bridges.fold("active_claude_session", None, workspace)
     disk_session_id = session["session_id"] if session is not None else f"channel:{int(time.time())}"
     pid = (session or {}).get("pid") or fallback_pid
     try:
@@ -201,10 +198,12 @@ def start_managed_claude_channel(hub: Hub, workspace: str) -> tuple[dict, dict]:
     """Kill any prior Claude, open a Channel-connected terminal, wait for the Channel to come up."""
     if not is_absolute(workspace):
         raise JobError("workspace must be an absolute path")
+    bridges.require("is_channel_session_live", "active_claude_session")
     if _channel_live(workspace):
         registration = _register_claude_channel(hub, workspace, True, None)
         return ({"harness": "claude", "pid": registration["managed_pid"], "status": "started",
                  "detail": "Channel-connected Claude Code session is already live for this workspace"}, registration)
+    bridges.require("launch_claude_channel_session")  # an unported bridge refuses before the kill
     kill_prior_managed_pid(hub, "claude", workspace, skip_self=True)
     if (pid := _claude_live_pid(workspace)) is not None and pid != os.getpid():
         processes.kill_pid(pid)

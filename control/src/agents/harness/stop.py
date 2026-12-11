@@ -8,6 +8,7 @@ and its Channel bridge processes instead (both through the Claude bridge).
 from __future__ import annotations
 
 import os
+from pathlib import PurePosixPath
 
 from src.agents.harness import bridges, ids, processes
 from src.agents.harness.managed import _fail, canonical
@@ -26,7 +27,9 @@ def aliases(harness: str) -> tuple[str, ...]:
 
 
 def same_workspace(registered: str, requested: str) -> bool:
-    return canonical(registered) == canonical(requested)
+    """Rust's ``PathBuf`` equality after ``canonicalize().unwrap_or(path)``: by components, so a
+    trailing slash or a ``.`` does not matter for a path that does not exist."""
+    return PurePosixPath(canonical(registered)) == PurePosixPath(canonical(requested))
 
 
 def matching_rows(sessions: list[dict], harness: str, workspace: str) -> list[dict]:
@@ -59,12 +62,14 @@ def _listed(hub: Hub) -> list[dict]:
 
 
 def stop_claude(hub: Hub, workspace: str) -> dict:
+    bridges.require("active_claude_session", "channel_bridge_pids")
     rows = matching_rows(_listed(hub), "claude", workspace)
     killed: list[int] = []
-    session = bridges.active_claude_session(workspace)
+    # Rust: ``if let Ok(...)`` on both lookups; a failed lookup is skipped, not an error.
+    session = bridges.fold("active_claude_session", None, workspace)
     if session is not None and session.get("pid") is not None and terminate("claude", session["pid"]):
         killed.append(session["pid"])
-    for pid in bridges.channel_bridge_pids(workspace):
+    for pid in bridges.fold("channel_bridge_pids", [], workspace):
         if terminate("claude", pid):
             killed.append(pid)
     if not killed:
@@ -76,6 +81,8 @@ def stop_claude(hub: Hub, workspace: str) -> dict:
 
 
 def stop_pid_backed(hub: Hub, harness: str, workspace: str) -> dict:
+    if harness == "grok":
+        bridges.require("active_grok_session_for")  # checked before the row pids are killed
     rows = matching_rows(_listed(hub), harness, workspace)
     killed: list[int] = []
     for row in rows:
