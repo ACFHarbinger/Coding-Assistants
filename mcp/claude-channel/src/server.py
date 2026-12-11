@@ -66,11 +66,14 @@ class Emitter:
         self._lock = threading.Lock()
         self._closed = False
 
-    def close(self) -> None:
-        """No more writes: a write already under way finishes first. Called at stdin EOF so the
-        poll thread never holds stdout while the interpreter shuts down."""
-        with self._lock:
-            self._closed = True
+    def close(self, wait: float = SHUTDOWN_WAIT) -> None:
+        """No more writes: a write already under way gets ``wait`` seconds to finish (a client
+        that stopped reading can block it on a full pipe). Called at stdin EOF so the poll
+        thread does not hold stdout while the interpreter shuts down."""
+        got = self._lock.acquire(timeout=wait)
+        self._closed = True
+        if got:
+            self._lock.release()
 
     def write_value(self, message: dict) -> None:
         line = (to_compact(message) + "\n").encode("utf-8")

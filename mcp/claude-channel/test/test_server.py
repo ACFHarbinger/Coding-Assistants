@@ -270,6 +270,13 @@ class DispatchTest(TempHub):
         self.server.emitter.notify("notifications/tick", {"n": 2})
         self.assertEqual(self.out.getvalue(), b'{"jsonrpc":"2.0","method":"notifications/tick","params":{"n":1}}\n')
 
+    def test_close_does_not_wait_forever_for_a_stuck_write(self) -> None:
+        """A write blocked on a pipe nobody reads must not hang EOF."""
+        self.server.emitter._lock.acquire()  # stands in for the stuck write
+        self.addCleanup(self.server.emitter._lock.release)
+        self.server.emitter.close(wait=0.05)
+        self.assertTrue(self.server.emitter._closed)
+
 
 class ShutdownTest(TempHub):
     """Not Rust (its process exit ends the poll thread): stdin EOF while a poll pass is pushing."""
