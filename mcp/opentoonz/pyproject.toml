@@ -1,7 +1,7 @@
 [project]
 name = "opentoonz"
 version = "0.1.0"
-description = "MCP bridge for OpenToonz: .tnz scene inspection and a best-effort CLI render passthrough."
+description = "MCP server for OpenToonz: .tnz scene inspection, a best-effort CLI render passthrough, and tcomposer, palette and level tools."
 requires-python = ">=3.11"
 dependencies = ["mcp>=1.2,<2"]
 

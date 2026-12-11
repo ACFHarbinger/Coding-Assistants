@@ -5,7 +5,7 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from typing import Any
 
-from utils import parse_floats, parse_ints, strip_quotes
+from project_utils import parse_floats, parse_ints, strip_quotes
 
 
 def parse_tnz_xml(xml_text: str, source_path: str = "<memory>") -> dict[str, Any]:

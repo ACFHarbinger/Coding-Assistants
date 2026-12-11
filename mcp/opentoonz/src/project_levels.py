@@ -11,8 +11,8 @@ from typing import Any
 
 from runtime import error_response, load_text_asset
 
-from constants import MAX_LIST_ITEMS, SERVER_NAME
-from utils import natural_sort_key, read_png_dimensions, resolve_path
+from project_constants import MAX_LIST_ITEMS, SERVER_NAME
+from project_utils import natural_sort_key, read_png_dimensions, resolve_path
 
 
 def _render_tnz_scene(

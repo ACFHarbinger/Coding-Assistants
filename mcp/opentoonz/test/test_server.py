@@ -23,8 +23,32 @@ from testing import (
 )
 from server import build
 
+# Rogue Play's tools, served in-process after the two live-link tools (see local_tools.py).
+LOCAL_TOOLS = [
+    "health",
+    "opentoonz_info",
+    "inspect_tnz",
+    "list_scenes_and_levels",
+    "render_scene",
+    "create_level_from_frames",
+    "inspect_palette",
+]
+
 SERVER_DIR = Path(__file__).resolve().parents[1]
 SERVER_PY = SERVER_DIR / "src" / "server.py"
+
+
+def without_local_tools(transcript: dict) -> dict:
+    """Drop the in-process tools from every tools/list reply.
+
+    The Rust list no longer equals ours by design (Rogue Play's tools were merged in), so
+    what is left must equal the recording: the Rust tools, unchanged and in order.
+    """
+    for step in transcript["steps"]:
+        result = (step["response"] or {}).get("result")
+        if isinstance(result, dict) and isinstance(result.get("tools"), list):
+            result["tools"] = [t for t in result["tools"] if t["name"] not in LOCAL_TOOLS]
+    return transcript
 
 
 def _fixture(name: str) -> dict:
@@ -34,7 +58,7 @@ def _fixture(name: str) -> dict:
 @pytest.mark.parametrize("scenario", scenarios.SCENARIOS, ids=lambda s: s.name)
 def test_transcript_matches_rust(scenario: Scenario) -> None:
     expected = comparable(load_fixture(SERVER_DIR, scenario))
-    actual = comparable(run_scenario(python_command(SERVER_PY), scenario))
+    actual = comparable(without_local_tools(run_scenario(python_command(SERVER_PY), scenario)))
     assert actual == expected
 
 
@@ -44,9 +68,14 @@ def test_every_fixture_has_a_scenario() -> None:
 
 
 # Rust test: tools_list_is_just_the_two (plus the two memory tools the bundle adds).
-def test_tool_names_match_the_rust_list() -> None:
+def test_tool_names_match_the_rust_list_then_the_local_tools() -> None:
     listed = _fixture("tools_list")["steps"][1]["response"]
-    assert [tool["name"] for tool in listed["result"]["tools"]] == [*TOOL_NAMES, *MEMORY_TOOLS]
+    rust = listed["result"]["tools"]
+    assert [tool["name"] for tool in rust] == [*TOOL_NAMES, *MEMORY_TOOLS]
+    ours = build([]).provider.tools()
+    assert ours[: len(TOOL_NAMES)] == rust[: len(TOOL_NAMES)]
+    assert [t["name"] for t in ours] == [*TOOL_NAMES, *LOCAL_TOOLS, *MEMORY_TOOLS]
+    assert ours[-len(MEMORY_TOOLS) :] == rust[-len(MEMORY_TOOLS) :]
 
 
 def test_render_is_listed_with_and_without_the_flag() -> None:

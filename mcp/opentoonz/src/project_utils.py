@@ -14,7 +14,7 @@ from typing import Any
 from runtime import safe_path
 from tool_discovery import find_system_binary
 
-from constants import DEFAULT_FLATPAK_ID, MAX_OUTPUT_CHARS, NATURAL_RE, SERVER_NAME
+from project_constants import DEFAULT_FLATPAK_ID, MAX_OUTPUT_CHARS, NATURAL_RE, SERVER_NAME
 
 
 def log(msg: str) -> None:

@@ -8,7 +8,7 @@ from typing import Any
 
 from runtime import error_response
 
-from constants import (
+from project_constants import (
     LEVEL_TOONZ_RASTER_EXTENSIONS,
     LEVEL_VECTOR_EXTENSIONS,
     MAX_LIST_ITEMS,
@@ -17,7 +17,7 @@ from constants import (
     SERVER_NAME,
     TOOLS,
 )
-from utils import (
+from project_utils import (
     find_flatpak_binary,
     flatpak_app_id,
     resolve_path,

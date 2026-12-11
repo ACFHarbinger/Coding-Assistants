@@ -7,8 +7,8 @@ from typing import Any
 
 from runtime import error_response
 
-from constants import MAX_LIST_ITEMS
-from utils import (
+from project_constants import MAX_LIST_ITEMS
+from project_utils import (
     find_flatpak_binary,
     flatpak_app_id,
     natural_sort_key,

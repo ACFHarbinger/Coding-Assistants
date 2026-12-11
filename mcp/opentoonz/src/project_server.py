@@ -1,6 +1,7 @@
-"""OpenToonz MCP server (stdio via FastMCP).
+"""Rogue Play's OpenToonz tools as a FastMCP instance, served in-process by server.py.
 
-Provides headless 2D frame-by-frame animation tooling backed by Flatpak
+``local_tools.py`` reads this instance's tool list and calls its tools; it is never run
+on its own. Provides headless 2D frame-by-frame animation tooling backed by Flatpak
 OpenToonz (`io.github.OpenToonz` / `tcomposer`) and pure-Python XML/level
 inspection for `.tnz` scenes and `.tpl` palettes.
 """
@@ -21,18 +22,18 @@ for _p in (_SRC_DIR, _BRIDGE_SRC):
 from mcp.server.fastmcp import FastMCP
 from runtime import error_response
 
-from constants import MAX_LIST_ITEMS, SERVER_NAME, TOOLS
-from discovery import (
+from project_constants import MAX_LIST_ITEMS, SERVER_NAME, TOOLS
+from project_discovery import (
     collect_opentoonz_info,
     scan_project_directory,
 )
-from levels import package_level_from_frames
-from parsers import parse_tnz_xml, parse_tpl_xml
-from tcomposer import (
+from project_levels import package_level_from_frames
+from project_parsers import parse_tnz_xml, parse_tpl_xml
+from project_tcomposer import (
     build_tcomposer_command,
     execute_render_scene,
 )
-from utils import resolve_path
+from project_utils import resolve_path
 
 mcp = FastMCP(SERVER_NAME)
 

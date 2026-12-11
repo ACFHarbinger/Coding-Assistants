@@ -1,4 +1,4 @@
-"""Unit and integration tests for the opentoonz MCP server."""
+"""Rogue Play's opentoonz tests (CLI and XML tools), run against project_server.py."""
 
 from __future__ import annotations
 
@@ -9,9 +9,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-import server, tcomposer, utils
+import project_server as server
+import project_tcomposer as tcomposer
+import project_utils as utils
 
-FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
+FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures" / "project"
 SAMPLE_TNZ = (FIXTURES_DIR / "sample.tnz").read_text(encoding="utf-8")
 SAMPLE_TPL = (FIXTURES_DIR / "sample.tpl").read_text(encoding="utf-8")
 
