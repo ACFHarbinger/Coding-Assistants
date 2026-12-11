@@ -133,12 +133,12 @@ def model_lines(output: str) -> list[str]:
     return out
 
 
-def query_cli_models(harness: str, runner: Runner = run_probe) -> list[str] | None:
+def query_cli_models(harness: str, runner: Runner | None = None) -> list[str] | None:
     """``query_cli_models``: the CLI's list, or ``None`` if it is absent, fails or lists nothing."""
     argv = _PROBES.get(harness)
     if argv is None:
         return None
-    stdout = runner(argv, PROBE_TIMEOUT_SECS)
+    stdout = (runner or run_probe)(argv, PROBE_TIMEOUT_SECS)
     if stdout is None:
         return None
     models = model_lines(stdout.decode("utf-8", "replace"))
@@ -147,7 +147,7 @@ def query_cli_models(harness: str, runner: Runner = run_probe) -> list[str] | No
     return models or None
 
 
-def catalog(harness: str, refresh: bool = False, runner: Runner = run_probe) -> dict:
+def catalog(harness: str, refresh: bool = False, runner: Runner | None = None) -> dict:
     """``get_catalog_for_harness``: ``{harness, models, effort_options}``."""
     if not refresh:
         with _cache_lock:
@@ -164,7 +164,7 @@ def catalog(harness: str, refresh: bool = False, runner: Runner = run_probe) -> 
     return _copy(found)
 
 
-def all_catalogs(refresh: bool = False, runner: Runner = run_probe) -> dict[str, dict]:
+def all_catalogs(refresh: bool = False, runner: Runner | None = None) -> dict[str, dict]:
     """``settings_get_all_harness_options``: the probes run together, so a missing CLI costs
     one timeout window, not one per harness."""
     with ThreadPoolExecutor(max_workers=len(ALL_HARNESSES)) as pool:

@@ -1,9 +1,9 @@
 """The settings write, standing-policy and harness-model routes, called through their rows.
 
-Behaviour follows ``src-tauri/src/commands/settings/{settings,standing_policy,harness_models}.rs``
-and the Tauri test ``settings_profile_and_harness_commands_are_redacted_and_durable``
-(``src-tauri/src/commands/tests/mod.rs``): each write saves ``settings.toml`` and adds settings
-audit rows; a refusal writes nothing. No settings command publishes an event.
+Behaviour follows ``src-tauri/src/commands/settings/{settings,standing_policy,harness_models}.rs``:
+each write saves ``settings.toml`` and adds settings audit rows; a refusal writes nothing. No
+settings command publishes an event. The two Tauri tests in ``src-tauri/src/commands/tests/mod.rs``
+that cover these commands are ported under their own names.
 """
 
 from __future__ import annotations
@@ -241,7 +241,49 @@ class OrchestrationTest(WriteRoutesCase):
 
 
 class ProfilesTest(WriteRoutesCase):
-    """``settings_profile_and_harness_commands_are_redacted_and_durable`` (commands/tests/mod.rs)."""
+    """Profile routes; behaviour follows ``settings.rs`` and ``store/workspace.rs``."""
+
+    def test_settings_profile_and_harness_commands_are_redacted_and_durable(self) -> None:
+        """``settings_profile_and_harness_commands_are_redacted_and_durable`` (commands/tests/mod.rs)."""
+        listed = call("POST", "/ca/settings/profiles", {"profile": {
+            "name": "work", "provider": "grok", "model": "grok-4", "base_url": "https://api.x.ai",
+            "secret": {"kind": "env_var", "name": "XAI_API_KEY"},
+        }})
+        self.assertEqual(len(listed), 1)
+        self.assertEqual(listed[0]["secret_badge"], "Env Var $XAI_API_KEY")
+        encoded = json.dumps(listed[0])
+        self.assertNotIn("sk-", encoded.lower())
+        self.assertNotIn("Bearer", encoded)
+
+        renamed = call("POST", "/ca/settings/profiles/rename", {"from": "work", "to": "office"})
+        self.assertEqual(renamed[0]["name"], "office")
+
+        effective = call("PUT", "/ca/settings/workspace-default-profile", {"workspace": "/abs/repo", "harness": "grok", "profile": "office"})
+        grok = next(entry for entry in effective["harnesses"] if entry["harness"] == "grok")
+        self.assertEqual(grok["default_profile"], "office")
+        self.assertEqual(grok["default_profile_badge"], "Env Var $XAI_API_KEY")
+
+        harness = call("PUT", "/ca/settings/harnesses", {"settings": {
+            "harness": "grok", "executable": "/usr/bin/grok", "workdir": "/abs/ws",
+            "capture_polling": False, "inject_permission": True, "default_model": None, "default_effort": None,
+        }})
+        self.assertEqual(harness["executable"], "/usr/bin/grok")
+        self.assertFalse(harness["capture_polling"])
+        listed_harnesses = family.harnesses(Request(args=(), query={"workspace": ["/abs/repo"]}))
+        self.assertTrue(any(entry["harness"] == "grok" for entry in listed_harnesses))
+
+        call("DELETE", "/ca/settings/workspace-default-profile", workspace="/abs/repo", harness="grok")
+        call("DELETE", "/ca/settings/profiles", name="office")
+        self.assertEqual(family.profiles(Request(args=(), query={})), [])
+
+        self.refused(400, "POST", "/ca/settings/profiles", {"profile": {
+            "name": "bad", "provider": "grok", "model": "sk-secret", "base_url": None,
+            "secret": {"kind": "provider_login"},
+        }})
+        self.refused(400, "PUT", "/ca/settings/harnesses", {"settings": {
+            "harness": "grok", "executable": "grok && rm -rf /", "workdir": None,
+            "capture_polling": True, "inject_permission": True, "default_model": None, "default_effort": None,
+        }})
 
     def profile(self, name: str, provider: str = "claude", secret: dict | None = None) -> dict:
         return {
@@ -255,7 +297,6 @@ class ProfilesTest(WriteRoutesCase):
     def test_upsert_rename_remove_and_workspace_default(self) -> None:
         listed = call("POST", "/ca/settings/profiles", {"profile": self.profile("work")})
         self.assertEqual([p["name"] for p in listed], ["work"])
-        self.assertNotIn("ca.profile.work\"", json.dumps(listed[0].get("secret_badge")))
         call("POST", "/ca/settings/profiles", {"profile": self.profile("env", "grok", {"kind": "env_var", "name": "XAI_API_KEY"})})
         out = call("PUT", "/ca/settings/workspace-default-profile", {"workspace": WS, "harness": "claude", "profile": "work"})
         self.assertEqual(self.store().workspaces[WS].default_profiles, {"claude": "work"})
@@ -381,7 +422,20 @@ class SaveRefusalTest(WriteRoutesCase):
 
 
 class StandingPolicyRoutesTest(WriteRoutesCase):
-    """``standing_policy_exposes_and_updates_both_wake_policy_fields`` (commands/tests/mod.rs)."""
+    def test_standing_policy_exposes_and_updates_both_wake_policy_fields(self) -> None:
+        """``standing_policy_exposes_and_updates_both_wake_policy_fields`` (commands/tests/mod.rs)."""
+        defaults = call("GET", "/ca/settings/standing-policy")
+        self.assertTrue(defaults["confirm_wakes"])
+        self.assertTrue(defaults["allow_auto_wake"])
+        after_gate = call("PUT", "/ca/settings/standing-policy/confirm-wakes", {"value": False})
+        self.assertFalse(after_gate["confirm_wakes"])
+        self.assertTrue(after_gate["allow_auto_wake"], "unrelated field must be untouched")
+        after_auto = call("PUT", "/ca/settings/standing-policy/allow-auto-wake", {"value": False})
+        self.assertFalse(after_auto["allow_auto_wake"])
+        self.assertFalse(after_auto["confirm_wakes"], "the previous confirm_wakes change must survive this call")
+        reread = call("GET", "/ca/settings/standing-policy")
+        self.assertFalse(reread["confirm_wakes"])
+        self.assertFalse(reread["allow_auto_wake"])
 
     def test_both_wake_fields_and_budgets(self) -> None:
         out = call("GET", "/ca/settings/standing-policy")

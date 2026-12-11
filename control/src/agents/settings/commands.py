@@ -39,27 +39,8 @@ _STATUS = {SettingsError.INVALID: 400, SettingsError.CONFLICT: 409, SettingsErro
 # -- arguments --------------------------------------------------------------------------
 
 
-def _object(data: dict, key: str, where: str = "") -> dict:
-    found = data.get(key)
-    if not isinstance(found, dict):
-        raise JobError(f"{where}{key} must be an object")
-    return found
-
-
-def _text(data: dict, key: str, where: str = "") -> str:
-    found = data.get(key)
-    if not isinstance(found, str):
-        raise JobError(f"{where}{key} must be a string")
-    return found
-
-
-def _opt_text(data: dict, key: str, where: str = "") -> str | None:
-    found = data.get(key)
-    if found is not None and not isinstance(found, str):
-        raise JobError(f"{where}{key} must be a string or null")
-    return found
-
-
+# ``_body`` has text, object and number checks with a ``where`` prefix but no such bool check;
+# these two give ``patch.<key>`` / ``settings.<key>`` refusals in the same wording.
 def _bool(data: dict, key: str, where: str = "") -> bool:
     found = data.get(key)
     if not isinstance(found, bool):
@@ -80,7 +61,7 @@ def _opt_uint(data: dict, key: str, high: int, where: str = "") -> int | None:
 
 
 def _opt_choice(data: dict, key: str, choices: tuple[str, ...], where: str = "") -> str | None:
-    found = _opt_text(data, key, where)
+    found = b.opt_text_arg(data, key, where)
     if found is not None and found not in choices:
         raise JobError(f"{where}{key} must be one of {', '.join(choices)}")
     return found
@@ -106,8 +87,8 @@ def _audit(field: str, scope: str, action: str) -> None:
 
 def settings_update(request: Request) -> dict:
     data = b.body(request)
-    workspace = _opt_text(data, "workspace")
-    retention = _opt_uint(_object(data, "patch"), "backup_retention", U32_MAX, "patch.")
+    workspace = b.opt_text_arg(data, "workspace")
+    retention = _opt_uint(b.object_arg(data, "patch"), "backup_retention", U32_MAX, "patch.")
 
     def work(store: SettingsStore) -> dict:
         if retention is not None:
@@ -124,8 +105,8 @@ def settings_update(request: Request) -> dict:
 
 def settings_reset_field(request: Request) -> dict:
     data = b.body(request)
-    workspace = _text(data, "workspace")
-    field = _text(data, "field")
+    workspace = b.text_arg(data, "workspace")
+    field = b.text_arg(data, "field")
     if field not in SETTINGS_FIELDS:
         raise JobError(f"field must be one of {', '.join(SETTINGS_FIELDS)}")
 
@@ -139,7 +120,7 @@ def settings_reset_field(request: Request) -> dict:
 
 
 def settings_set_default_workspace(request: Request) -> dict:
-    workspace = _opt_text(b.body(request), "workspace")
+    workspace = b.opt_text_arg(b.body(request), "workspace")
 
     def work(store: SettingsStore) -> dict:
         store.set_default_workspace(workspace)
@@ -152,8 +133,8 @@ def settings_set_default_workspace(request: Request) -> dict:
 
 def settings_set_default_session(request: Request) -> dict:
     data = b.body(request)
-    workspace = _opt_text(data, "workspace")
-    session = _opt_text(data, "session")
+    workspace = b.opt_text_arg(data, "workspace")
+    session = b.opt_text_arg(data, "session")
 
     def work(store: SettingsStore) -> dict:
         if workspace is None:
@@ -170,11 +151,11 @@ def settings_set_default_session(request: Request) -> dict:
 def _secret(data: dict) -> SecretReference:
     """serde's internally tagged ``SecretReference``: ``{kind, id}``, ``{kind, name}``, ``{kind}``."""
     where = "profile.secret."
-    kind = _text(data, "kind", where)
+    kind = b.text_arg(data, "kind", where)
     if kind == "keychain":
-        return SecretReference("keychain", _text(data, "id", where))
+        return SecretReference("keychain", b.text_arg(data, "id", where))
     if kind == "env_var":
-        return SecretReference("env_var", _text(data, "name", where))
+        return SecretReference("env_var", b.text_arg(data, "name", where))
     if kind == "provider_login":
         return SecretReference("provider_login")
     raise JobError(f"{where}kind must be one of keychain, env_var, provider_login")
@@ -183,16 +164,16 @@ def _secret(data: dict) -> SecretReference:
 def _profile(data: dict) -> ProviderProfile:
     where = "profile."
     return ProviderProfile(
-        name=_text(data, "name", where),
-        provider=_text(data, "provider", where),
-        model=_opt_text(data, "model", where),
-        base_url=_opt_text(data, "base_url", where),
-        secret=_secret(_object(data, "secret", where)),
+        name=b.text_arg(data, "name", where),
+        provider=b.text_arg(data, "provider", where),
+        model=b.opt_text_arg(data, "model", where),
+        base_url=b.opt_text_arg(data, "base_url", where),
+        secret=_secret(b.object_arg(data, "secret")),
     )
 
 
 def settings_upsert_profile(request: Request) -> list[dict]:
-    profile = _profile(_object(b.body(request), "profile"))
+    profile = _profile(b.object_arg(b.body(request), "profile"))
 
     def work(store: SettingsStore) -> list[dict]:
         store.upsert_profile(profile)
@@ -205,7 +186,7 @@ def settings_upsert_profile(request: Request) -> list[dict]:
 
 def settings_rename_profile(request: Request) -> list[dict]:
     data = b.body(request)
-    old, new = _text(data, "from"), _text(data, "to")
+    old, new = b.text_arg(data, "from"), b.text_arg(data, "to")
 
     def work(store: SettingsStore) -> list[dict]:
         store.rename_profile(old, new)
@@ -237,7 +218,7 @@ def settings_remove_profile(request: Request) -> list[dict]:
 
 def settings_set_workspace_default_profile(request: Request) -> dict:
     data = b.body(request)
-    workspace, harness, profile = _text(data, "workspace"), _text(data, "harness"), _text(data, "profile")
+    workspace, harness, profile = b.text_arg(data, "workspace"), b.text_arg(data, "harness"), b.text_arg(data, "profile")
 
     def work(store: SettingsStore) -> dict:
         store.set_workspace_default_profile(workspace, harness, profile)
@@ -263,18 +244,18 @@ def settings_reset_workspace_default_profile(request: Request) -> dict:
 def _harness_settings(data: dict) -> HarnessSettings:
     where = "settings."
     return HarnessSettings(
-        harness=_text(data, "harness", where),
-        executable=_text(data, "executable", where),
-        workdir=_opt_text(data, "workdir", where),
+        harness=b.text_arg(data, "harness", where),
+        executable=b.text_arg(data, "executable", where),
+        workdir=b.opt_text_arg(data, "workdir", where),
         capture_polling=_bool(data, "capture_polling", where),
         inject_permission=_bool(data, "inject_permission", where),
-        default_model=_opt_text(data, "default_model", where),
-        default_effort=_opt_text(data, "default_effort", where),
+        default_model=b.opt_text_arg(data, "default_model", where),
+        default_effort=b.opt_text_arg(data, "default_effort", where),
     )
 
 
 def settings_update_harness(request: Request) -> dict:
-    given = _harness_settings(_object(b.body(request), "settings"))
+    given = _harness_settings(b.object_arg(b.body(request), "settings"))
 
     def work(store: SettingsStore) -> dict:
         # The full-record endpoint keeps model and effort when the caller leaves them out.
@@ -333,8 +314,8 @@ def _orchestration_patch(data: dict) -> list[tuple[str, object, bool]]:
 
 def settings_update_orchestration(request: Request) -> dict:
     data = b.body(request)
-    workspace = _opt_text(data, "workspace")
-    changes = _orchestration_patch(_object(data, "patch"))
+    workspace = b.opt_text_arg(data, "workspace")
+    changes = _orchestration_patch(b.object_arg(data, "patch"))
 
     def work(store: SettingsStore) -> dict:
         for name, found, scoped in changes:
@@ -353,7 +334,7 @@ def settings_update_orchestration(request: Request) -> dict:
 
 def settings_set_retention_days(request: Request) -> dict:
     data = b.body(request)
-    workspace = _opt_text(data, "workspace")
+    workspace = b.opt_text_arg(data, "workspace")
     days = _opt_uint(data, "days", U32_MAX)
     if workspace is not None and days is None:
         raise JobError(
@@ -416,7 +397,7 @@ def settings_list_agent_budgets(_request: Request) -> list[dict]:
 
 def settings_set_agent_budget(request: Request) -> dict:
     data = b.body(request)
-    agent_id = _text(data, "agent_id")
+    agent_id = b.text_arg(data, "agent_id")
     limit = b.number_arg(data, "limit_units")
     status = b.with_hub(lambda hub: budgets.set_agent_budget(hub, agent_id, limit))
     _audit("orchestration.agent_budget", agent_id, "update")
@@ -437,8 +418,8 @@ def settings_get_all_harness_options(request: Request) -> dict:
 
 def _set_global_harness(request: Request, key: str) -> dict:
     data = b.body(request)
-    harness = _text(data, "harness")
-    chosen = _opt_text(data, key)
+    harness = b.text_arg(data, "harness")
+    chosen = b.opt_text_arg(data, key)
 
     def work(store: SettingsStore) -> dict:
         getattr(store, f"set_harness_default_{key}")(harness, chosen)
@@ -459,7 +440,7 @@ def settings_set_harness_effort(request: Request) -> dict:
 
 def _set_workspace_harness(request: Request, key: str) -> dict:
     data = b.body(request)
-    workspace, harness, chosen = _text(data, "workspace"), _text(data, "harness"), _text(data, key)
+    workspace, harness, chosen = b.text_arg(data, "workspace"), b.text_arg(data, "harness"), b.text_arg(data, key)
 
     def work(store: SettingsStore) -> dict:
         getattr(store, f"set_workspace_default_{key}")(workspace, harness, chosen)
