@@ -44,10 +44,13 @@ install-ca:
     #!/usr/bin/env bash
     set -euo pipefail
     mkdir -p "${HOME}/.local/bin"
-    printf '#!/bin/sh\nPYTHONPATH="%s/control${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m src.agents.cli "$@"\n' \
+    # Replace, never write through, an older symlink to the Rust target/debug/ca.
+    rm -f "${HOME}/.local/bin/ca"
+    # -P: the caller's working directory must not shadow control's `src` package.
+    printf '#!/bin/sh\nPYTHONPATH="%s/control${PYTHONPATH:+:$PYTHONPATH}" exec python3 -P -m src.agents.cli "$@"\n' \
         "$(pwd)" > "${HOME}/.local/bin/ca"
     chmod 755 "${HOME}/.local/bin/ca"
-    echo "Installed: ~/.local/bin/ca → $(pwd)/control (python3 -m src.agents.cli)"
+    echo "Installed: ~/.local/bin/ca → $(pwd)/control (python3 -P -m src.agents.cli)"
     echo "Ensure PATH includes ~/.local/bin, then: hash -r && ca --help"
 
 # Serve CA control on 127.0.0.1:8878 (control/README.md)

@@ -15,7 +15,7 @@ stages:
   stage: test
   script:
     - pip install uv
-    - uv sync
+    - uv sync --python 3.12
     - cd control
     - PYTHONPATH=. python -m unittest discover -s test -v
 

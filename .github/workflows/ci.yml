@@ -24,8 +24,8 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - uses: astral-sh/setup-uv@v7
-      # The worker processes (memory vectors, keyring, sync) run under the repo .venv.
-      - run: uv sync
+      # The worker processes (memory vectors, keyring, sync) run under the repo .venv, on 3.12.
+      - run: uv sync --python 3.12
       - name: Control suite (stdlib Python)
         working-directory: control
         run: PYTHONPATH=. python -m unittest discover -s test -v
