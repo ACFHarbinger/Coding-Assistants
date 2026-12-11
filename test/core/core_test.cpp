@@ -70,8 +70,21 @@ void test_url_policy() {
             ok2.url.origin == "https://localhost:9000",
         "accepts localhost with trailing slash");
 
-  check(!rp::dashboard::validate_control_url("http://example.com:8877").ok, "rejects remote host");
-  check(!rp::dashboard::validate_control_url("http://192.168.1.5:8877").ok, "rejects LAN IP");
+  // Any valid host is allowed; loopback is only the default.
+  auto lan = rp::dashboard::validate_control_url("http://192.168.1.5:8877");
+  check(lan.ok && lan.url.host == "192.168.1.5" && lan.url.origin == "http://192.168.1.5:8877",
+        "accepts a LAN IP");
+  auto named = rp::dashboard::validate_control_url("http://Studio-Box.lan:8877");
+  check(named.ok && named.url.host == "studio-box.lan", "accepts a hostname (lower-cased)");
+  auto v6 = rp::dashboard::validate_control_url("http://[::1]:8890");
+  check(v6.ok && v6.url.host == "::1" && v6.url.port == 8890 && v6.url.origin == "http://[::1]:8890",
+        "accepts a bracketed IPv6 host");
+  auto v6_noport = rp::dashboard::validate_control_url("http://[fe80::1]");
+  check(v6_noport.ok && v6_noport.url.port == 80, "IPv6 without a port defaults to 80");
+  check(!rp::dashboard::validate_control_url("http://[::1:8877").ok, "rejects unclosed IPv6 bracket");
+  check(!rp::dashboard::validate_control_url("http://::1:8877").ok, "rejects unbracketed IPv6");
+  check(!rp::dashboard::validate_control_url("http://bad_host:8877").ok, "rejects '_' in a hostname");
+  check(!rp::dashboard::validate_control_url("http://-x:8877").ok, "rejects a leading '-'");
   check(!rp::dashboard::validate_control_url("ftp://127.0.0.1:8877").ok, "rejects non-http scheme");
   check(!rp::dashboard::validate_control_url("http://user:pass@127.0.0.1:8877").ok,
         "rejects credentials");
@@ -292,22 +305,48 @@ void test_server_config_and_port_probe(const std::filesystem::path& tmp_root) {
 }
 
 void test_server_launch_options(const std::filesystem::path& tmp_root) {
-  // Lane 29: loopback-only launch options for the Server screen.
+  // Lane 29 / R1: any valid host; loopback is the default and drives the warning.
   check(rp::dashboard::is_loopback_host("127.0.0.1"), "127.0.0.1 is loopback");
   check(rp::dashboard::is_loopback_host("localhost"), "localhost is loopback");
+  check(rp::dashboard::is_loopback_host("::1") && rp::dashboard::is_loopback_host("[::1]"),
+        "::1 is loopback");
   check(!rp::dashboard::is_loopback_host("0.0.0.0"), "0.0.0.0 is not loopback");
   check(!rp::dashboard::is_loopback_host("192.168.1.20"), "LAN address is not loopback");
   check(!rp::dashboard::is_loopback_host(""), "empty host is not loopback");
 
   rp::dashboard::ServerLaunchOptions ok;
   check(rp::dashboard::validate_server_launch_options(ok).empty(), "default options valid");
+  check(ok.host == "127.0.0.1", "default host stays loopback");
 
+  for (const char* host : {"0.0.0.0", "10.0.0.5", "::", "::1", "fe80::1", "studio-box",
+                           "studio-box.lan", "localhost"}) {
+    auto any = ok;
+    any.host = host;
+    check(rp::dashboard::validate_server_launch_options(any).empty(),
+          std::string("valid bind host accepted: ") + host);
+  }
   auto bad = ok;
-  bad.host = "0.0.0.0";
-  check(!rp::dashboard::validate_server_launch_options(bad).empty(), "non-loopback host rejected");
-  bad = ok;
-  bad.host = "10.0.0.5";
-  check(!rp::dashboard::validate_server_launch_options(bad).empty(), "remote host rejected");
+  for (const char* host : {"", " ", "--port", "-x", "a b", "[::1]", "bad_host", "1.2.3",
+                           "999.1.1.1", "x..y", "http://h"}) {
+    bad.host = host;
+    check(!rp::dashboard::validate_server_launch_options(bad).empty(),
+          std::string("invalid bind host rejected: '") + host + "'");
+  }
+
+  check(rp::dashboard::connect_host_for_bind("0.0.0.0") == "127.0.0.1", "0.0.0.0 dials loopback");
+  check(rp::dashboard::connect_host_for_bind("::") == "::1", ":: dials ::1");
+  check(rp::dashboard::connect_host_for_bind("10.0.0.5") == "10.0.0.5", "LAN host dials itself");
+  check(rp::dashboard::url_host("::1") == "[::1]", "IPv6 gets brackets in a URL");
+  check(rp::dashboard::url_host("127.0.0.1") == "127.0.0.1", "IPv4 has no brackets");
+  check(rp::dashboard::non_loopback_warning("127.0.0.1").empty(), "no warning on loopback");
+  check(rp::dashboard::non_loopback_warning("localhost").empty(), "no warning on localhost");
+  const std::string warn = rp::dashboard::non_loopback_warning("0.0.0.0");
+  check(warn.find("every network interface") != std::string::npos &&
+            warn.find("plain HTTP") != std::string::npos,
+        "0.0.0.0 warns about every interface and plain HTTP tokens");
+  check(rp::dashboard::non_loopback_warning("10.0.0.5").find("10.0.0.5") != std::string::npos,
+        "LAN host warning names the host");
+
   bad = ok;
   bad.port = 0;
   check(!rp::dashboard::validate_server_launch_options(bad).empty(), "port 0 rejected");

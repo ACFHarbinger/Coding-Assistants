@@ -14,7 +14,7 @@
 
 namespace rp::dashboard {
 
-// Starts `python3 -m src.main serve` if the control loopback port is free,
+// Starts `python3 -m src.main serve` if the control port is free,
 // attaches to an already-running dashboard control server instead of launching a
 // second one, detects stale PID files, port conflicts with non-dashboard processes,
 // and server crashes, and stops the child on exit ONLY if this process launched it.
