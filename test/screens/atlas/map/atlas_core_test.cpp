@@ -1,4 +1,5 @@
 #include "screens/atlas/map/atlas_model.hpp"
+#include "world_map_test_support.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -61,8 +62,9 @@ void test_plate_hash_guard_real_and_tampered(const std::filesystem::path& repo_r
   const auto wm_path = repo_root / "game/data/world_map/world_map.json";
   AtlasMapModel model;
   std::string err;
-  assert(parse_world_map_json(read_text_file(wm_path.string()), model, &err));
-  assert(model.pins.size() == 10);
+  const auto source = read_text_file(wm_path.string());
+  assert(parse_world_map_json(source, model, &err));
+  test::assert_world_map_pins(source, model);
   assert(model.plate.width == 1672);
   assert(model.plate.height == 941);
   assert(model.plate.sha256 ==
@@ -369,7 +371,7 @@ void test_declutter_1x_2x_4x_with_medallions_and_pips(const std::filesystem::pat
       assert(it.pip_character_ids.size() <= 1);
     }
     assert(found_causeway);
-    assert(items.size() == 8);
+    test::assert_fit_zoom_members(pins, items);
   }
 
   // 2x zoom centered on Causeway Island: all 3 Causeway pins expand, up to 3 pips, zero overlaps!

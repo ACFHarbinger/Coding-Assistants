@@ -1,4 +1,5 @@
 #include "screens/atlas/map/atlas_map_widget.hpp"
+#include "world_map_test_support.hpp"
 
 #include <QApplication>
 #include <QBuffer>
@@ -61,10 +62,11 @@ int main(int argc, char** argv) {
   QApplication::processEvents();
 
   std::string err;
-  assert(map.set_atlas_json(read_text(wm_path), &err));
-  assert(map.model().pins.size() == 10);
+  const auto source = read_text(wm_path);
+  assert(map.set_atlas_json(source, &err));
+  test::assert_world_map_pins(source, map.model());
 
-  // Inject U1-shaped character portrait metadata alongside the 10 real world pins.
+  // Inject U1-shaped character portrait metadata alongside the world map pins.
   AtlasMapModel enriched = map.model();
   {
     MapCharacterInfo sab;
@@ -163,10 +165,11 @@ int main(int argc, char** argv) {
     assert(map.plate_valid());
   }
 
-  // Trigger paint: 8 items at fit zoom (Causeway clustered), 0 buildings at 1x, region art + pips!
+  // Trigger paint: world pins at fit zoom (Causeway clustered), 0 buildings at 1x, region art + pips!
   map.grab();
   QApplication::processEvents();
-  assert(map.drawn_pin_count() == 8);
+  test::assert_fit_zoom_members(map.model().pins, map.laid_out_items());
+  assert(map.drawn_pin_count() == static_cast<int>(map.laid_out_items().size()));
   assert(map.drawn_building_count() == 0);
   assert(map.laid_out_buildings().empty());
   assert(map.drawn_region_art_count() >= 2);
