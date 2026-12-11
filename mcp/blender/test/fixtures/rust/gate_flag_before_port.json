@@ -1,0 +1,248 @@
+{
+  "args": [
+    "--allow-run-python",
+    "--port",
+    "$PORT",
+    "--allow-run-python",
+    "--allow-run-lom"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{\"code\":\"result = 1 + 1\"},\"op\":\"run_python\"}\n"
+  ],
+  "scenario": "gate_flag_before_port",
+  "stderr": [
+    "ignoring unknown argument --allow-run-lom"
+  ],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-blender",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/list"
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "description": "Active scene overview: object count, active object, frame range, render engine, unit system.",
+              "inputSchema": {
+                "properties": {},
+                "type": "object"
+              },
+              "name": "get_scene_summary"
+            },
+            {
+              "description": "Every object in the active scene as { name, type, location }.",
+              "inputSchema": {
+                "properties": {},
+                "type": "object"
+              },
+              "name": "list_objects"
+            },
+            {
+              "description": "Add a mesh primitive to the active scene and return its object name.",
+              "inputSchema": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "cube",
+                      "uv_sphere",
+                      "cylinder",
+                      "cone",
+                      "plane",
+                      "torus",
+                      "ico_sphere"
+                    ],
+                    "type": "string"
+                  },
+                  "location": {
+                    "description": "World XYZ. Defaults to origin.",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "name": {
+                    "description": "Optional name for the new object.",
+                    "type": "string"
+                  },
+                  "size": {
+                    "description": "Primitive size / radius. Defaults to 2.0.",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "type": "object"
+              },
+              "name": "create_primitive"
+            },
+            {
+              "description": "Delete an object from the active scene by name.",
+              "inputSchema": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "name": "delete_object"
+            },
+            {
+              "description": "Export the active scene to a file. Format is inferred from the path extension (.glb/.gltf/.obj/.fbx/.stl).",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "description": "Absolute output path.",
+                    "type": "string"
+                  },
+                  "selection_only": {
+                    "description": "Export only selected objects. Default false.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "name": "export_scene"
+            },
+            {
+              "description": "Render the current frame to an image file at the given absolute path.",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "name": "render_still"
+            },
+            {
+              "description": "Execute a Python snippet inside Blender (full `bpy` access). Returns stdout plus the repr of a `result` variable if the snippet sets one.",
+              "inputSchema": {
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "type": "object"
+              },
+              "name": "run_python"
+            },
+            {
+              "description": "Save a short-term memory scoped to this creative tool and workspace.",
+              "inputSchema": {
+                "properties": {
+                  "body": {
+                    "description": "Memory text to retain.",
+                    "type": "string"
+                  },
+                  "tags": {
+                    "description": "Optional searchable tags.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "body"
+                ],
+                "type": "object"
+              },
+              "name": "remember"
+            },
+            {
+              "description": "Search memories previously saved by this creative-tool server.",
+              "inputSchema": {
+                "properties": {
+                  "limit": {
+                    "default": 5,
+                    "maximum": 20,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              },
+              "name": "recall"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "code": "result = 1 + 1"
+          },
+          "name": "run_python"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "ran",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
