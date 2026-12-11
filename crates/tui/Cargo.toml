@@ -7,7 +7,7 @@ license = "AGPL-3.0-only"
 
 [dependencies]
 ratatui = "0.29"
-crossterm = "0.28"
+crossterm = "0.29"
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
