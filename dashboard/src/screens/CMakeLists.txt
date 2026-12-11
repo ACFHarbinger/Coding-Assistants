@@ -213,21 +213,20 @@ find_package(PkgConfig QUIET)
 if(PkgConfig_FOUND)
   pkg_check_modules(VTERM QUIET IMPORTED_TARGET vterm)
 endif()
-set(CA_TERMINALS_VTERM_LIB "")
-if(TARGET PkgConfig::VTERM)
-  set(CA_TERMINALS_VTERM_LIB PkgConfig::VTERM)
-else()
+if(NOT TARGET PkgConfig::VTERM)
   message(STATUS "ca_terminals: libvterm not found (apt libvterm-dev); terminal panes will not render output")
 endif()
 add_screen(ca_terminals
   CORE pty_session.cpp pty_session.hpp terminal_screen.cpp terminal_screen.hpp
        grid_layout.cpp grid_layout.hpp browser_policy.cpp browser_policy.hpp
        terminal_grid_model.cpp terminal_grid_model.hpp
-  CORE_LINK ca_overview_core dashboard_core ${CA_TERMINALS_VTERM_LIB} util
+  CORE_LINK ca_overview_core dashboard_core util
   QT register.cpp register.hpp ca_terminals_screen.cpp ca_terminals_screen.hpp
      pty_hub.cpp pty_hub.hpp terminal_view.cpp terminal_view.hpp
      browser_pane.cpp browser_pane.hpp grid_panes.cpp grid_panes.hpp)
 if(TARGET ca_terminals_core AND TARGET PkgConfig::VTERM)
+  # PRIVATE: only terminal_screen.cpp includes <vterm.h>; dependents link it, never see it.
+  target_link_libraries(ca_terminals_core PRIVATE PkgConfig::VTERM)
   target_compile_definitions(ca_terminals_core PRIVATE CA_TERMINALS_HAS_VTERM=1)
 endif()
 add_screen_test(NAME ca_terminals_pty_tests DIR ca_terminals SOURCES pty_session_test.cpp

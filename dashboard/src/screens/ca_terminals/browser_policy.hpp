@@ -10,8 +10,9 @@
 // trailing dot, IPv4 in hex, octal or fewer than four parts), so "https://0x7f.1/" is still
 // loopback. Non-ASCII hosts are refused here; the url crate would convert them to punycode.
 //
-// dashboard/src/core/url_policy.hpp is the control-URL policy (loopback only); it has no
-// rule for web pages, so the rule lives in this screen.
+// dashboard/src/core/url_policy.hpp is the control-URL policy (loopback only) and has no rule
+// for web pages. It is pinned Rogue Play code (verbatim in dashboard/UPSTREAM.md, changed only
+// by re-pinning), so the browser pane's rule lives here, in this screen, and not there.
 
 #include <functional>
 #include <optional>

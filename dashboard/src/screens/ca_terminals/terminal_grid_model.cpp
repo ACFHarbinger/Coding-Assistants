@@ -144,10 +144,169 @@ bool registers_presence(const std::string& harness) {
   return kRowBacked.count(harness) > 0;
 }
 
+// ---- presence through control's embedded registration -----------------------------------
+
+namespace {
+constexpr const char* kEmbeddedSessions = "/ca/harness/sessions/embedded";
+}  // namespace
+
+std::string embedded_register_body(const EmbeddedPane& pane) {
+  return json_util::json_stringify(JsonValue(JsonObject{{"pane_id", JsonValue(pane.leaf_id)},
+                                                        {"pid", JsonValue(static_cast<int64_t>(pane.pid))},
+                                                        {"harness", JsonValue(pane.harness)},
+                                                        {"workspace", JsonValue(pane.workspace)}}));
+}
+
+std::string embedded_unregister_path(const std::string& id) {
+  return std::string(kEmbeddedSessions) + "?id=" + ov::query_value(id);
+}
+
+std::string embedded_unregister_body(const std::string& id) {
+  return json_util::json_stringify(JsonValue(JsonObject{{"id", JsonValue(id)}}));
+}
+
+std::string parse_embedded_registration(const std::string& body) {
+  JsonValue value;
+  if (!ov::parse_json(body, value) || !value.is_object()) return {};
+  if (std::string id = ov::str_at(value, "id"); !id.empty()) return id;
+  const int64_t n = ov::int_at(value, "id");
+  return n > 0 ? std::to_string(n) : std::string();
+}
+
+struct ControlPresenceRegistrar::State {
+  struct Registration {
+    std::string id;      // control's id, once the POST answered
+    bool ended = false;  // the pane ended before that
+  };
+  CaTransport* transport = nullptr;
+  NoteSink sink;
+  bool unavailable = false;
+  uint64_t next = 0;
+  std::map<std::string, uint64_t> live;          // leaf id -> registration
+  std::map<uint64_t, Registration> registrations;  // still to be taken back
+
+  void note(const std::string& text) {
+    if (sink && !text.empty()) sink(text);
+  }
+  // A refusal is noted; a 404 (control no longer has it, or no such route) is not.
+  static void unregister(const std::shared_ptr<State>& st, const std::string& id) {
+    st->transport->send("DELETE", embedded_unregister_path(id), embedded_unregister_body(id),
+                        [st](const CaReply& reply) {
+                          if (reply.ok() || reply.status == 404) return;
+                          st->note("Workspace presence: " + reply_failure(reply, "Unregistering the pane"));
+                        });
+  }
+};
+
+ControlPresenceRegistrar::ControlPresenceRegistrar(CaTransport* transport)
+    : state_(std::make_shared<State>()) {
+  state_->transport = transport;
+}
+
+void ControlPresenceRegistrar::set_note_sink(NoteSink sink) { state_->sink = std::move(sink); }
+
+std::string ControlPresenceRegistrar::pane_started(const EmbeddedPane& pane) {
+  if (state_->unavailable) return kPresenceNotPorted;
+  if (pane.pid <= 0) return {};
+  const uint64_t serial = ++state_->next;
+  state_->live[pane.leaf_id] = serial;
+  state_->registrations[serial] = {};
+  // Shared, not `this`: a reply may arrive after the registrar is gone.
+  std::shared_ptr<State> st = state_;
+  st->transport->send("POST", kEmbeddedSessions, embedded_register_body(pane), [st, serial](const CaReply& reply) {
+    auto it = st->registrations.find(serial);
+    if (it == st->registrations.end()) return;
+    const std::string id = reply.ok() ? parse_embedded_registration(reply.body) : std::string();
+    if (id.empty()) {
+      st->registrations.erase(it);
+      for (auto l = st->live.begin(); l != st->live.end(); ++l) {
+        if (l->second == serial) {
+          st->live.erase(l);
+          break;
+        }
+      }
+      if (ov::is_unknown_route(reply)) {
+        if (!st->unavailable) st->note(kPresenceNotPorted);
+        st->unavailable = true;
+      } else if (reply.ok()) {
+        st->note("Workspace presence registration did not return an id.");
+      } else {
+        st->note("Workspace presence: " + reply_failure(reply, "Registering the pane"));
+      }
+      return;
+    }
+    if (it->second.ended) {
+      st->registrations.erase(it);
+      State::unregister(st, id);
+      return;
+    }
+    it->second.id = id;
+  });
+  return {};
+}
+
+void ControlPresenceRegistrar::pane_ended(const std::string& leaf_id) {
+  auto l = state_->live.find(leaf_id);
+  if (l == state_->live.end()) return;
+  const uint64_t serial = l->second;
+  state_->live.erase(l);
+  auto it = state_->registrations.find(serial);
+  if (it == state_->registrations.end()) return;
+  if (it->second.id.empty()) {
+    it->second.ended = true;  // the POST's reply unregisters it
+    return;
+  }
+  const std::string id = it->second.id;
+  state_->registrations.erase(it);
+  State::unregister(state_, id);
+}
+
+std::map<std::string, std::string> ControlPresenceRegistrar::live_ids() const {
+  std::map<std::string, std::string> out;
+  for (const auto& [leaf, serial] : state_->live) {
+    auto it = state_->registrations.find(serial);
+    if (it != state_->registrations.end() && !it->second.id.empty()) out[leaf] = it->second.id;
+  }
+  return out;
+}
+
+std::size_t ControlPresenceRegistrar::pending() const {
+  std::size_t n = 0;
+  for (const auto& [serial, reg] : state_->registrations) n += reg.id.empty() ? 1 : 0;
+  return n;
+}
+
+bool ControlPresenceRegistrar::unavailable() const { return state_->unavailable; }
+
 // ---- the model --------------------------------------------------------------------------
 
 TerminalGridModel::TerminalGridModel(CaTransport* transport, PtyBackend* pty)
     : transport_(transport), pty_(pty) {}
+
+TerminalGridModel::~TerminalGridModel() {
+  std::set<PresenceRegistrar*> registrars{registrar_};
+  for (const auto& [leaf_id, registrar] : registered_) {
+    registrars.insert(registrar);
+    registrar->pane_ended(leaf_id);
+  }
+  registered_.clear();
+  for (PresenceRegistrar* registrar : registrars) registrar->set_note_sink({});
+}
+
+void TerminalGridModel::set_presence_registrar(PresenceRegistrar* registrar) {
+  registrar_->set_note_sink({});
+  registrar_ = registrar ? registrar : &no_registrar_;
+  registrar_->set_note_sink([this](const std::string& note) {
+    add_note(note);
+    changed();
+  });
+}
+
+void TerminalGridModel::add_note(const std::string& note) {
+  if (note.empty()) return;
+  if (!message_.empty() && message_.back() != '.') message_ += '.';  // control's detail has no stop
+  message_ += message_.empty() ? note : " " + note;
+}
 
 void TerminalGridModel::changed() {
   if (on_changed_) on_changed_();
@@ -233,8 +392,13 @@ void TerminalGridModel::launch_harness(const std::string& harness,
       });
 }
 
-void TerminalGridModel::end_presence(const std::string& leaf_id) {
-  if (registered_.erase(leaf_id)) registrar_->pane_ended(leaf_id);
+void TerminalGridModel::end_presence(const std::string& leaf_ref) {
+  auto it = registered_.find(leaf_ref);
+  if (it == registered_.end()) return;
+  const std::string leaf_id = it->first;  // a copy: `leaf_ref` may be the key erased below
+  PresenceRegistrar* registrar = it->second;
+  registered_.erase(it);
+  registrar->pane_ended(leaf_id);
 }
 
 void TerminalGridModel::spawn_and_attach(const std::string& harness, const std::string& leaf_id,
@@ -254,19 +418,15 @@ void TerminalGridModel::spawn_and_attach(const std::string& harness, const std::
   if (new_leaf || !find_leaf(layout_, leaf_id)) {
     layout_ = insert_leaf(layout_, harness, {}, {}, leaf_id).tree;
   }
-  std::string message = launch.detail;
+  set_message(launch.detail, Tone::kOk);
   if (registers_presence(harness)) {
     // Presence (plan §3): the registrar decides; the default registers nothing and says so.
-    registered_.insert(leaf_id);
-    const std::string note = registrar_->pane_started(
+    // A note that comes back during the call (a synchronous reply) lands through the sink.
+    registered_[leaf_id] = registrar_;
+    add_note(registrar_->pane_started(
         {leaf_id, harness, workspace, launch.session_id,
-         launch.resumed_session_id.value_or(launch.session_id), static_cast<long>(spawned.pid)});
-    if (!note.empty()) {
-      if (!message.empty() && message.back() != '.') message += '.';  // control's detail has no stop
-      message += " " + note;
-    }
+         launch.resumed_session_id.value_or(launch.session_id), static_cast<long>(spawned.pid)}));
   }
-  set_message(message, Tone::kOk);
   changed();
 }
 
@@ -372,7 +532,7 @@ void TerminalGridModel::reset_grid() {
   }
   terminals_.clear();
   spawn_serial_.clear();
-  for (const std::string& leaf_id : std::set<std::string>(registered_)) end_presence(leaf_id);
+  while (!registered_.empty()) end_presence(registered_.begin()->first);
   layout_.reset();
   maximized_.clear();
   set_message("All grid panes closed.", Tone::kOk);

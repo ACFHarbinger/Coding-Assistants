@@ -14,14 +14,16 @@
 //   POST   /ca/terminal-layouts/import              {path}                      (overseer)
 //   POST   /ca/harness/relaunch/embedded            {harness, workspace, instance_key, cwd?}
 //          -> the PTY launch (program, args, cwd, rows, cols); the dashboard spawns it
-//   Presence (plan §3) goes through PresenceRegistrar below. Control has no route yet that
-//   registers an interactive pane and takes it back when the pane ends, so by default the
-//   grid registers nothing (as Rust's embedded panes never did).
+//   POST   /ca/harness/sessions/embedded            {pane_id, pid, harness, workspace} -> {id}
+//   DELETE /ca/harness/sessions/embedded?id=        {id} -> {}
+//          Presence (plan §3), through ControlPresenceRegistrar below; the screen installs it.
+//          The model's own default registers nothing (as Rust's embedded panes never did).
 //   POST   /ca/llamacpp/launch                      Rust's launch_llamacpp_server parameters
 //          (lane P11 part 2; a 404 shows "not available from control yet")
 
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -110,18 +112,21 @@ struct EmbeddedPane {
   long pid = -1;
 };
 
-// Where embedded panes are registered for workspace presence. Neither control route fits:
-// POST /ca/harness/sessions/managed puts the pid in control's managed-worker slot, whose
-// managed start and stop kill it, and POST /ca/harness/sessions leaves an observed row that
-// counts as present for ever (there is no unregister). Until control has an embedded
-// register/unregister route, the default (NoPresenceRegistrar) registers nothing.
+// Where embedded panes are registered for workspace presence. POST /ca/harness/sessions/managed
+// does not fit (control's managed start and stop kill that pid), nor POST /ca/harness/sessions
+// (its observed row counts as present for ever). ControlPresenceRegistrar uses control's
+// embedded register/unregister routes; the default (NoPresenceRegistrar) registers nothing.
 class PresenceRegistrar {
  public:
+  using NoteSink = std::function<void(const std::string& note)>;
+
   virtual ~PresenceRegistrar() = default;
   // A pane of a registers_presence() harness started. Returns a note for the status line, or "".
   virtual std::string pane_started(const EmbeddedPane& pane) = 0;
   // That pane's process ended (exit, close, reset, a load without it, or a restart).
   virtual void pane_ended(const std::string& leaf_id) = 0;
+  // Where a note that arrives later (a reply) goes. The model sets it and clears it ({}).
+  virtual void set_note_sink(NoteSink) {}
 };
 
 inline constexpr const char* kPresenceNotPorted =
@@ -133,11 +138,49 @@ class NoPresenceRegistrar : public PresenceRegistrar {
   void pane_ended(const std::string&) override {}
 };
 
+std::string embedded_register_body(const EmbeddedPane& pane);
+std::string embedded_unregister_path(const std::string& id);  // ...?id=<percent-encoded>
+std::string embedded_unregister_body(const std::string& id);
+// The {id} of the register reply (a string, or a positive number), else "".
+std::string parse_embedded_registration(const std::string& body);
+
+// Registers each started pane with POST /ca/harness/sessions/embedded and takes it back with
+// DELETE when the pane ends. Keyed by registration, not leaf: a pane that ends (or restarts)
+// before its POST answers is unregistered as soon as the id arrives. A 404 from a control
+// without the route notes kPresenceNotPorted once and registers nothing more.
+//
+// The id goes in the query as well as the body: the dashboard's ApiClient sends DELETE through
+// QNetworkAccessManager::deleteResource, which carries no body.
+class ControlPresenceRegistrar : public PresenceRegistrar {
+ public:
+  // `transport` must outlive every reply it delivers (ApiTransport drops replies once its
+  // owner widget is gone).
+  explicit ControlPresenceRegistrar(CaTransport* transport);
+
+  std::string pane_started(const EmbeddedPane& pane) override;
+  void pane_ended(const std::string& leaf_id) override;
+  void set_note_sink(NoteSink sink) override;
+
+  // Registrations control has answered and that are still live (leaf id -> control's id).
+  std::map<std::string, std::string> live_ids() const;
+  // POSTs not answered yet.
+  std::size_t pending() const;
+  bool unavailable() const;
+
+ private:
+  struct State;
+  std::shared_ptr<State> state_;
+};
+
 enum class Tone { kNormal, kOk, kError, kMuted };
 
 class TerminalGridModel {
  public:
   TerminalGridModel(CaTransport* transport, PtyBackend* pty);
+  // Ends every live registration (the registrar must still be alive).
+  ~TerminalGridModel();
+  TerminalGridModel(const TerminalGridModel&) = delete;
+  TerminalGridModel& operator=(const TerminalGridModel&) = delete;
 
   // Called after every change; the widget re-renders from the getters.
   void set_on_changed(std::function<void()> fn) { on_changed_ = std::move(fn); }
@@ -145,9 +188,8 @@ class TerminalGridModel {
   void set_shell_program(std::string program) { shell_program_ = std::move(program); }
 
   // nullptr restores the default, which registers nothing. The registrar must outlive the model.
-  void set_presence_registrar(PresenceRegistrar* registrar) {
-    registrar_ = registrar ? registrar : &no_registrar_;
-  }
+  // Panes already registered stay with the registrar that registered them until they end.
+  void set_presence_registrar(PresenceRegistrar* registrar);
 
   void set_workspace(const std::string& workspace) { workspace_ = workspace; }
   const std::string& workspace() const { return workspace_; }
@@ -198,6 +240,7 @@ class TerminalGridModel {
   void spawn_and_attach(const std::string& harness, const std::string& leaf_id, bool new_leaf,
                         const EmbeddedLaunch& launch, const std::string& workspace);
   void end_presence(const std::string& leaf_id);
+  void add_note(const std::string& note);
 
   CaTransport* transport_;
   PtyBackend* pty_;
@@ -209,7 +252,7 @@ class TerminalGridModel {
   std::map<std::string, unsigned> spawn_serial_;  // leaf id -> PTY starts in it
   NoPresenceRegistrar no_registrar_;
   PresenceRegistrar* registrar_ = &no_registrar_;
-  std::set<std::string> registered_;  // leaf ids the registrar was told started
+  std::map<std::string, PresenceRegistrar*> registered_;  // leaf id -> the registrar told it started
   std::string maximized_;
   std::string busy_;
   std::string message_;

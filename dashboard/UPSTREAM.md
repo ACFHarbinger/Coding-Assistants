@@ -223,6 +223,7 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `test/screens/ca_terminals/ca_terminals_gui_smoke_test.cpp` | ca-only | |
 | `test/screens/ca_terminals/ca_terminals_screenshots.cpp` | ca-only | Screenshot program against a scratch CA control (not a test). |
 | `test/screens/ca_terminals/pty_session_test.cpp` | ca-only | |
+| `test/screens/ca_terminals/scratch_dir.hpp` | ca-only | RAII temp dir for the ca_terminals test programs. |
 
 ## Not copied
 

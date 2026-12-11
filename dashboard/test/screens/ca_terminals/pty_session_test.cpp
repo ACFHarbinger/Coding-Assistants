@@ -15,6 +15,7 @@
 #include <string>
 
 #include "screens/ca_terminals/pty_session.hpp"
+#include "screens/ca_terminals/scratch_dir.hpp"
 
 namespace {
 
@@ -62,9 +63,12 @@ bool alive(pid_t pid) { return pid > 0 && ::kill(pid, 0) == 0; }
 }  // namespace
 
 int main() {
-  const auto tmp = std::filesystem::temp_directory_path() /
-                   ("ca_terminals_pty_" + std::to_string(::getpid()));
-  std::filesystem::create_directories(tmp);
+  rp::dashboard::test::ScratchDir scratch("ca_terminals_pty_");  // first: removed last, on every path
+  if (!scratch.ok()) {
+    std::cerr << "pty_session_test: cannot make a temp dir\n";
+    return 1;
+  }
+  const std::filesystem::path& tmp = scratch.path();
   ::setenv("HOME", tmp.c_str(), 1);  // the cwd fallback; nothing reads the real HOME
 
   // pty.rs push_tail_keeps_only_the_most_recent_bytes.
@@ -231,7 +235,6 @@ int main() {
     check(!alive(scoped), "the destructor kills and reaps");
   }
 
-  std::filesystem::remove_all(tmp);
   if (g_failures == 0) {
     std::cout << "ca_terminals_pty_tests: all tests passed\n";
     return 0;

@@ -20,6 +20,7 @@
 
 #include "screens/ca_terminals/ca_terminals_screen.hpp"
 #include "support/isolated_settings.hpp"
+#include "screens/ca_terminals/scratch_dir.hpp"
 
 namespace {
 
@@ -64,9 +65,13 @@ void write_page(const std::filesystem::path& path, const char* body_colour, cons
 }  // namespace
 
 int main(int argc, char* argv[]) {
+  rp::dashboard::test::ScratchDir scratch("ca_terminals_browser_");  // first: removed last, on every path
   rp::dashboard::test::IsolatedSettings isolated_settings;
-  const auto tmp = std::filesystem::temp_directory_path() / ("ca_terminals_browser_" + std::to_string(::getpid()));
-  std::filesystem::create_directories(tmp);
+  if (!scratch.ok()) {
+    std::cerr << "ca_terminals_browser_test: cannot make a temp dir\n";
+    return 1;
+  }
+  const std::filesystem::path& tmp = scratch.path();
   const auto allowed_path = tmp / "page.html";
   const auto other_path = tmp / "other.html";
   write_page(allowed_path, "#2a7a3a", "local page");
@@ -146,7 +151,6 @@ int main(int argc, char* argv[]) {
   check(wait_for([&] { return w->canvas()->pane_count() == 0; }), "close removes the browser pane");
 
   delete w;
-  std::filesystem::remove_all(tmp);
   if (g_failures == 0) {
     std::cout << "ca_terminals_browser_test: all tests passed\n";
     return 0;
