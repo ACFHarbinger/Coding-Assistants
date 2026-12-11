@@ -213,6 +213,19 @@ def is_pid_running(pid: int) -> bool:
     return True
 
 
+def process_start_ticks(pid: int) -> str | None:
+    """The process's start time in clock ticks since boot (``/proc/<pid>/stat`` field 22), which
+    tells a live process from a later one that reused its pid; None when it cannot be read."""
+    if pid <= 0 or pid > I32_MAX:
+        return None
+    try:
+        stat = (PROC_ROOT / str(pid) / "stat").read_bytes().decode("utf-8", errors="replace")
+    except OSError:
+        return None
+    fields = stat.rpartition(")")[2].split()  # the command name may hold spaces and ")"
+    return fields[19] if len(fields) > 19 else None
+
+
 def _signal(pid: int, sig: int) -> None:
     try:
         os.kill(pid, sig)
