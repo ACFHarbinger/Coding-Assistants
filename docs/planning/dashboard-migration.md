@@ -340,3 +340,5 @@ Ten lanes are merged: P5 memory, P6 messages, P6 journal, P7 workflow, P7 roles,
 3. Lane F1 runs before wave B ("Yes").
 4. The network sampler goes to P8 ("Sure, why not").
 5. The 10 wave A worktrees and branches are removed ("Yes please").
+
+**Lane F1 (2026-12-11, merged `76391b6c`).** All 47 `_borrowed_*` helpers now call their owning modules; `roles_borrowed.py`, `tasks_borrowed.py` and `tasks_serde.py` are gone. One copy each of the guardrails (`store/guardrails.py`), the handoff filter (`store/handoff_filter.py`), `rust_lines` (`store/text.py`), `f64_display` (`store/jsontext.py`) and the route body checks (`routes/_body.py`). Three helpers with no owner yet are parked under their Rust names: `store/slice_stamp.py`, `store/harness_sessions.py` and `harness/{kimi,hermes}_spawn.py` (P8 takes the last two). The replay recorder is shared in `test/golden_rec.py`. `test/test_stack_integration.py` runs the HTTP round trip; with `CA_RUST_CA_BIN` set, it also checks the Rust `ca` reads it back, offline. 795 tests pass on 3.14 and 3.12 (3 skipped); `routes` output is byte-identical.
