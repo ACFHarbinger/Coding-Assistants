@@ -92,12 +92,8 @@ fn test_hub_read_model_reports_an_unreadable_home() {
     let err = HubReadModel::load(control.as_ref(), None, None).unwrap_err();
     assert!(err.to_string().contains("Not a directory"), "{err}");
 
-    // And with nothing listening at all.
-    let closed = {
-        let gone = FakeControl::start();
-        gone.url()
-    };
-    let unreachable = tui::HttpControl::new(tui::ControlConfig::new(closed, None));
+    // And with nothing listening at all (port 1 is privileged and unused here).
+    let unreachable = tui::HttpControl::new(tui::ControlConfig::new("http://127.0.0.1:1", None));
     let err = HubReadModel::load(&unreachable, None, None).unwrap_err();
     assert!(matches!(err, tui::ControlError::Unreachable(_)), "{err:?}");
 }

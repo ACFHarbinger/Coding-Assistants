@@ -119,6 +119,26 @@ fn live_control_round_trip() {
     assert!(model.inbox_messages.iter().any(|m| m.id == inbox_row.id));
     assert_eq!(model.effective_settings.tui.prefix_chord, "ctrl+b");
 
+    // The reads `load` tolerates failing are checked one by one here.
+    assert!(!control.data_dir().expect("data dir").is_empty());
+    control
+        .list_pending_gate_approvals(Some("pending"))
+        .expect("gates");
+    control.list_wakes(None, true).expect("wakes");
+    control.list_agent_metrics().expect("metrics");
+    control.list_profiles().expect("profiles");
+    control.list_audit_events(false).expect("audit");
+    control.list_messages(Some("human"), None).expect("inbox");
+    control.list_team_members().expect("team");
+    // No gate is pending, so resolving one is the route's own not-found (the body was accepted).
+    match control.resolve_gate_approval("no-such-gate", true) {
+        Err(ControlError::Refused {
+            status: 404,
+            message,
+        }) => assert!(message.starts_with("not found"), "{message}"),
+        other => panic!("expected a 404 refusal, got {other:?}"),
+    }
+
     let found = control.search_memories("500 lines").expect("search");
     assert_eq!(found.len(), 1);
     let listed = control
@@ -131,6 +151,14 @@ fn live_control_round_trip() {
     // A purge through the danger route, then its audit row.
     let purged = control.purge_workspace_transcript(ws).expect("purge");
     assert_eq!(purged, 1);
+    assert_eq!(
+        control
+            .purge_workspace_memories(ws)
+            .expect("purge memories"),
+        0
+    );
+    let both = control.purge_workspace_data(ws).expect("purge all");
+    assert_eq!((both.messages, both.memories), (0, 0));
     let audit = control
         .list_settings_audit_events()
         .expect("settings audit");
