@@ -93,6 +93,7 @@ class FakeGh:
         self.issues: dict[int, dict[str, Any]] = {}
         self.comments: dict[int, list[dict[str, Any]]] = {}
         self.calls: list[tuple[list[str], str | None]] = []
+        self.item_times: dict[str, str] = {}
         self.graphql_calls: list[dict[str, Any]] = []
         self.transient_failures_left = 0
         self._next_issue_num = 200
@@ -199,6 +200,10 @@ class FakeGh:
         if args[:2] == ["api", "graphql"]:
             payload = json.loads(input_text or "{}")
             self.graphql_calls.append(payload)
+            if "query BoardItemTimes" in payload["query"]:
+                nodes = [{"id": key, "updatedAt": self.item_times[key]}
+                         if key in self.item_times else None for key in payload["variables"]["ids"]]
+                return GhResult(0, json.dumps({"data": {"nodes": nodes}}))
             variables = payload.get("variables") or {}
             item_id = variables.get("itemId")
             target = next((it for it in self.items if it["id"] == item_id), None)
@@ -309,6 +314,14 @@ class BoardClientTests(unittest.TestCase):
 
         rows = BoardClient(self.cfg, runner=legacy_runner).list_items()
         self.assertEqual([row["issue_number"] for row in rows], list(range(401)))
+
+    def test_item_times_batch_requests_and_ignore_missing_nodes(self) -> None:
+        ids = [f"PVTI_{i}" for i in range(201)]
+        self.gh.item_times[ids[-1]] = "2026-12-10T02:03:04Z"
+        self.assertEqual(self.client.item_update_times([]), {})
+        self.assertEqual(self.client.item_update_times(ids), self.gh.item_times)
+        self.assertEqual([len(json.loads(body)["variables"]["ids"]) for _, body in self.gh.calls],
+                         [100, 100, 1])
 
     def test_normalize_agent_aliases(self) -> None:
         self.assertEqual(normalize_agent("gemini-1"), "Gemini 1")

@@ -69,7 +69,7 @@ def _gh_error(exc: Exception) -> str:
     return lines[0].strip() if lines else "unknown error"
 
 
-def _github_card(item: dict[str, Any]) -> dict[str, Any]:
+def _github_card(item: dict[str, Any], updated_at: str | None) -> dict[str, Any]:
     return {
         "id": item["item_id"],
         "kind": "github",
@@ -77,12 +77,12 @@ def _github_card(item: dict[str, Any]) -> dict[str, Any]:
         "status": item["status"].strip(),
         "issue_number": item["issue_number"],
         "url": item["issue_url"] or None,
-        "labels": [],
+        "labels": item["labels"],
         "agent": _agent(item["agent"]),
         "lane": item["lane"] or None,
         "priority": item["priority"] or None,
         "size": item["size"] or None,
-        "updated_at": None,
+        "updated_at": updated_at,
         "stale": False,
         "movable": True,
     }
@@ -176,7 +176,9 @@ class ProjectBoard:
         schema = self.client.load_schema(refresh=True)
         status = (schema.get("fields") or {}).get(FIELD_STATUS) or {}
         options = list((status.get("options") or {}).keys())
-        cards = [_github_card(item) for item in self.client.list_items()]
+        items = self.client.list_items()
+        times = self.client.item_update_times([item["item_id"] for item in items if item["item_id"]])
+        cards = [_github_card(item, times.get(item["item_id"])) for item in items]
         return {"project": self._project(), "options": options, "cards": cards,
                 "fetched_at": format_utc(utc_now(self._now_fn))}
 

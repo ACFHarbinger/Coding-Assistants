@@ -234,7 +234,9 @@ def _extract_issue_number(item: dict[str, Any]) -> int | None:
 def _normalize_item(raw: dict[str, Any]) -> dict[str, Any]:
     """Normalize a ``gh project item-list --format json`` row into flat keys."""
     content = raw.get("content") if isinstance(raw.get("content"), dict) else {}
+    labels = raw.get("labels")
     return {
+        "labels": [name for name in labels if isinstance(name, str) and name] if isinstance(labels, list) else [],
         "item_id": str(raw.get("id") or ""),
         "issue_number": _extract_issue_number(raw),
         "issue_url": str(content.get("url") or ""),

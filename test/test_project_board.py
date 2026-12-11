@@ -86,7 +86,8 @@ def bus(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def _gh() -> FakeGh:
     gh = FakeGh()
-    gh.add_item(101, title="First", status="Ready", agent="claude")
+    gh.add_item(101, title="First", status="Ready", agent="claude")["labels"] = ["ui", "needs review"]
+    gh.item_times["PVTI_101"] = "2026-12-10T02:03:04Z"
     gh.add_item(102, title="Second", status="review", agent="")
     gh.add_item(103, title="Parked one", status="Parked", agent="Gemini-2")
     gh.add_item(104, title="No status", status="", agent="grok")
@@ -131,9 +132,11 @@ def test_github_cards_shape_and_agent_normalization(tmp_path, bus) -> None:
         "id": "PVTI_101", "kind": "github", "title": "First", "status": "Ready",
         "issue_number": 101,
         "url": "https://github.com/ACFHarbinger/Project-Rogue-Play/issues/101",
-        "labels": [], "agent": "Claude", "lane": "L1 Tooling and judge", "priority": None,
-        "size": None, "updated_at": None, "stale": False, "movable": True,
+        "labels": ["ui", "needs review"], "agent": "Claude", "lane": "L1 Tooling and judge", "priority": None,
+        "size": None, "updated_at": "2026-12-10T02:03:04Z", "stale": False, "movable": True,
     }
+    assert _card(body, "PVTI_102")["labels"] == []
+    assert _card(body, "PVTI_102")["updated_at"] is None
     assert _card(body, "PVTI_102")["agent"] is None
     assert _card(body, "PVTI_103")["agent"] == "Gemini 2"
     assert _card(body, "PVTI_104")["agent"] == "Grok Bot"
@@ -229,7 +232,7 @@ def test_move_sets_status_and_drops_the_cache(tmp_path, bus) -> None:
     before = len(gh.calls)
     out = board.move({"id": "PVTI_101", "status": "Done"})
     assert out["ok"] is True
-    mutation = gh.graphql_calls[-1]
+    mutation, = [call for call in gh.graphql_calls if "mutation" in call["query"]]
     assert "updateProjectV2ItemFieldValue" in mutation["query"]
     assert mutation["variables"]["itemId"] == "PVTI_101"
     assert mutation["variables"]["f0"] == "PVTSSF_status"
@@ -251,7 +254,7 @@ def test_move_refusals(tmp_path, bus) -> None:
     with pytest.raises(JobError) as err:
         board.move({"id": "PVTI_101", "status": "Parked"})
     assert (err.value.status, str(err.value)) == (400, "unknown status: Parked")
-    assert gh.graphql_calls == []
+    assert not any("mutation" in call["query"] for call in gh.graphql_calls)
 
 
 def test_move_gh_failure_is_502(tmp_path, bus) -> None:
