@@ -76,7 +76,9 @@ The request gate, before any route of either family:
   are served. A request with no `Host` header (HTTP/1.0) is served: browsers always send one.
   With `ssh-forwarded`, a loopback name on any port is served. **The two products differ on a
   wildcard bind (`0.0.0.0`, `::`):** for `/ca/` paths any IP address is served too; for
-  every other path and `/health` only the names above are.
+  every other path and `/health` only the names above are. `/health` therefore no longer
+  answers a LAN IP literal that is not listed (CA's server alone did before the merge): a client
+  that reaches a wildcard-bound server by address names it with `--allow-host`.
 - **Same origin.** A `POST`, `PUT`, `PATCH` or `DELETE` whose `Origin` (or, without one,
   `Referer`) is not the origin the request was sent to is refused (`403 cross-site request
   refused`). With neither header, `Sec-Fetch-Site` must be `same-origin`, `none` or absent.
@@ -142,13 +144,6 @@ wrong or disabled token gets 401. RP's `dataset_export` grant is kept in the sam
 | `ANY` | any enabled account |
 | `OVERSEER` | an overseer (403 otherwise); every call is written to the access log |
 
-The store is `<data root>/control/accounts.json` (mode 0600). The access log
-is `<data root>/control/access.jsonl`. It gets one line before an overseer
-call runs (`attempt`) and one line with the status when it ends; a refused
-call gets only the status line. Each line holds `who`, `when`, `what` and
-`outcome`, never tokens or bodies. This is not the hub's `audit_events`
-chain.
-
 The store is `<data root>/control/accounts.json` (mode 0600), the CA data root. An RP install
 whose accounts are in `$ROGUE_PLAY_DATA/accounts/accounts.json` and that has no CA store yet
 keeps using that file (it is not consulted when `CA_HOME` is set). Two logs, by route family:
@@ -158,6 +153,18 @@ keeps using that file (it is not consulted when `CA_HOME` is set). Two logs, by 
 A successful `OVERSEER` GET on `/ca/` is logged at most once a minute per account and route.
 Each line holds `who`, `when`, `what` and `outcome`, never tokens or bodies. Neither is the
 hub's `audit_events` chain.
+
+Rogue Play's routes keep their own guards on top of the roles. `GET /accounts` (overseer
+only) lists names, roles, enabled flags and grants, never tokens; `POST /accounts` and
+`PUT /accounts` take `name`, `role` (`overseer` or `partner`), optional `enabled` (default
+true) and `grants`. Overseer checks run before dispatch for safety-list writes (`/filters/*`),
+source and `paid_tier` writes (`/sources/*`), cloud and storage settings writes
+(`/settings/*`), training and Comfy mutations and reviewed-confirm or promote. The pipeline
+filter and settings write handlers are integration hooks: an overseer gets 501 until those
+land, a partner 403, and reads fall through to 404. Partner search, curation, drafts and
+studio use their own tokens. The bundled `/studio` page and CORS preflight stay public.
+Image responses use `Cache-Control: no-store`. The audit log holds account, UTC time, route
+and status, never bodies or tokens.
 
 ## Events
 
@@ -202,11 +209,12 @@ RP's handlers read `game/`, `pipeline/` and `.agent/` of the host repository:
 `common.paths.repo_root()` is `ROGUE_PLAY_HOST_ROOT`, else the superproject when this
 repository is a git submodule, else this repository. That folder is also put on `sys.path`
 (`src/__init__.py`), which is how `pipeline.src.core.contracts` is found. When the host is not
-Rogue Play (no `pipeline/`), the server still starts: the RP handlers that need it answer
-`503` with the reason (`... is not available here ...; it needs the host repository to be
-Rogue Play's`), a handler module that cannot be imported at all does the same (its stand-in
-names the import error), and a file such as the model ledger that is missing from the host is a
-503 too. CA's `/ca/` routes are unaffected.
+Rogue Play (no `pipeline/`), the server still starts and RP's routes that need the host
+answer `503` with one reason (`this route needs files of the host repository, which is not
+Rogue Play's (it has no pipeline/)`): any RP route whose module fails with a 500 (the original
+text goes to stderr), a catalog bridge that cannot start, and a handler module that cannot be
+imported at all (its stand-in names the import error). CA's `/ca/` routes and `/health` are
+unaffected.
 The RP pipeline supervisor and catalog bridge are made on first use (`serve()` called from
 code, tests) or, for `python3 -m src.main serve`, at start when the host has a `pipeline/`.
 
@@ -242,6 +250,84 @@ can share the store. The dashboard server does not need to be running for an age
 to file a task. The store is shared across worktrees (`$ROGUE_PLAY_DATA`). If a
 worktree does not yet contain `control/src/dashboard/overseer/tasks.py`, run the CLI with
 `PYTHONPATH` pointed at the main checkout's `control/` directory.
+
+```bash
+# From the repository root (or any worktree). PYTHONPATH=control is required.
+PYTHONPATH=control python3 -m src.main task add \
+  --title "Review combat batch" \
+  --description "Five combat stills for identity, hands and props." \
+  --where "Review / concepts / mob-1" \
+  --by codex \
+  --item art-lab:game/art/concepts/mob-1/a.png \
+  --item art-lab:game/art/concepts/mob-1/b.png
+
+PYTHONPATH=control python3 -m src.main task list --status pending
+PYTHONPATH=control python3 -m src.main task update <id> --status in_progress --note "started"
+just task-add title="Review combat batch" --description "..." --where "Review / concepts / mob-1" --by codex --item art-lab:game/art/concepts/mob-1/a.png
+just tasks --status pending
+just task-update id="<id>" --status done --note "kept"
+```
+
+`--item` is `worktree:path` under `game/art/concepts`, `temp/renders/clips`, or
+`temp/renders/models` (short form: `art-lab:concepts:mob-1/a.png`). If `--link`
+is omitted, the CLI builds a Review deep link from the items. Links must be
+in-app hash routes (`#/review?...`); external URLs and `javascript:` are
+rejected. Title, description, where, and created_by are length-capped.
+
+`GET /tasks` lists tasks (optional `status`, `open=1`). `POST /tasks` creates
+one. `PATCH /tasks/<id>` updates `status` (`pending`, `in_progress`, `done`,
+`rejected`), an optional `note`, and `read`. `POST /tasks/read` marks open
+tasks read. Status moves: pending → in_progress / done / rejected; in_progress
+→ done / rejected / pending; done or rejected → pending (reopen).
+
+`GET /media/unreviewed` counts concept stills, clips and models that the overseer
+has not opened and has not given a verdict, across the selected read
+worktrees. `POST /media/seen` records that the overseer opened an item
+(`$ROGUE_PLAY_DATA/dashboard/seen.json`, locked and replaced atomically, keyed by
+worktree id and relative path). Listings set `reviewed` (has a verdict) and
+`seen` (opened) on each file. Pack stills are not counted and are not recorded
+as seen.
+
+### Outfit batches root and Review metadata
+
+`outfits` is an extra, read-only media root outside the repo: the outfit-mining
+full pass at `~/.rp-staging/outfit-mining/fullpass` (override with
+`ROGUE_PLAY_MEDIA_OUTFITS`). Only its `curated/` and `batches/` folders are
+reachable. It is the same for every worktree, so its listings, verdicts, seen
+records and metadata carry no worktree id.
+
+Overseer metadata per Review item lives in `$ROGUE_PLAY_DATA/media/meta.jsonl`
+(append-only, beside `verdicts.jsonl`, tagged with the worktree like verdicts;
+the newest row per item wins). Fields: `characters`, `series`, `concepts`,
+`tags`, `labels`, `tier` (T0/T1/T2) and `note`. A saved field is a manual
+override and always wins; leaving it out of the next save resets it to
+automatic. Automatic values come from the curated index
+(`curated/index.json`) and the batch manifests (`batches/*/batch.json`).
+
+- `GET /media/meta?root=&path=[&worktree=]`: `auto`, `manual`, `effective`, and
+  read-only `info` (caption, warnings, school flag, allowed target tiers).
+- `POST /media/meta` `{root, path, worktree?, overrides}`: saves the full
+  override set. When the image maps to a curated record, it also exports every
+  override to `curated/overrides.json` (keyed by curated id) and runs
+  `ROGUE_PLAY_OUTFIT_SCRIPTS/curated_sync.py` (default
+  `~/.rp-staging/outfit-mining/scripts`), so `curated_query.py --character …`
+  sees the overseer's values first.
+- `GET /media/meta/list?root=&dir=`: per-image tier (and whether it is manual),
+  school-uniform flag, warnings and manual fields, for grid badges.
+- `GET /media/meta/suggest`: autocomplete values. `POST /media/meta/sync`
+  re-exports and re-syncs.
+
+CLI (no server needed):
+
+```bash
+PYTHONPATH=control python3 -m src.main meta show --root outfits --path batches/batch-01/<file>.jpg
+PYTHONPATH=control python3 -m src.main meta sync
+PYTHONPATH=control python3 -m src.main meta batch-task --dir batches/batch-02 --by rogue-play
+```
+
+`meta batch-task` files an overseer task whose Go link is
+`#/review?library=outfits&dir=<folder>`, with the T2 and school-flag counts in
+the description. Task items also accept `<tree>:outfits:<path>`.
 
 ## Pipeline jobs
 

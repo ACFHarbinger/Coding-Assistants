@@ -12,6 +12,7 @@ import http.client
 import io
 import json
 import os
+import re
 import socket
 import tempfile
 import threading
@@ -259,7 +260,10 @@ class DefaultTableTest(ServerCase):
 class ServerTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
-        env = patch.dict(os.environ, {"ROGUE_PLAY_HOT": self._tmp.name + "/hot"})
+        # CA_HOME too: the accounts store is CA's (``<data root>/control``), and a CA_HOME in
+        # the developer's environment would otherwise be bootstrapped and rotated by the tests.
+        env = patch.dict(os.environ, {"ROGUE_PLAY_HOT": self._tmp.name + "/hot",
+                                      "CA_HOME": self._tmp.name + "/ca"})
         env.start()
         self.addCleanup(env.stop)
         self._old = os.environ.get("ROGUE_PLAY_DATA")
@@ -399,6 +403,20 @@ class BindHostTests(unittest.TestCase):
             self.assertIn("accounts bootstrap", str(refused.exception.code))
             fake.assert_not_called()
 
+    def test_a_busy_port_is_a_clear_startup_error(self) -> None:
+        with socket.socket() as holder:
+            holder.bind(("127.0.0.1", 0))
+            holder.listen(1)
+            busy = holder.getsockname()[1]
+            err = io.StringIO()
+            with redirect_stderr(err), self.assertRaises(SystemExit) as stopped:
+                main(["--host", "127.0.0.1", "--port", str(busy)])
+        self.assertEqual(stopped.exception.code, 1)
+        message = err.getvalue()
+        self.assertIn(f"cannot serve on 127.0.0.1:{busy}", message)
+        self.assertIn("--port", message)
+        self.assertNotIn("Traceback", message)
+
     def test_loopback_main_prints_no_warning(self) -> None:
         err = io.StringIO()
         with patch("src.server.serving.DashboardHTTPServer", side_effect=_NoBind), \
@@ -515,7 +533,8 @@ class LoopbackBindTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         env = patch.dict(os.environ, {"ROGUE_PLAY_HOT": self._tmp.name + "/hot",
-                                      "ROGUE_PLAY_DATA": self._tmp.name})
+                                      "ROGUE_PLAY_DATA": self._tmp.name,
+                                      "CA_HOME": self._tmp.name + "/ca"})
         env.start()
         self.addCleanup(env.stop)
 
@@ -552,3 +571,63 @@ class LoopbackBindTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NonRoguePlayHostTests(unittest.TestCase):
+    """A host repository without ``pipeline/``: Rogue Play's routes say so, they do not crash."""
+
+    REASON = "not Rogue Play's"
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        host = os.path.join(self._tmp.name, "host")
+        os.makedirs(host)
+        env = patch.dict(os.environ, {"ROGUE_PLAY_HOST_ROOT": host,
+                                      "ROGUE_PLAY_DATA": self._tmp.name + "/data",
+                                      "ROGUE_PLAY_HOT": self._tmp.name + "/hot",
+                                      "CA_HOME": self._tmp.name + "/ca"})
+        env.start()
+        self.addCleanup(env.stop)
+        self.server = serve("127.0.0.1", 0)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.port = self.server.server_address[1]
+
+    def _get(self, path: str) -> tuple[int, bytes]:
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
+        try:
+            connection.request("GET", path, headers={"Host": f"127.0.0.1:{self.port}"})
+            response = connection.getresponse()
+            return response.status, response.read()
+        finally:
+            connection.close()
+
+    def test_routes_that_read_host_files_answer_503_with_the_reason(self) -> None:
+        for path in ("/lore/index", "/lore/changes", "/lore/decisions", "/lore/concordance",
+                     "/lore/timeline", "/lore/portrait/x", "/cast/meta", "/cast/view", "/cast/health",
+                     "/cast/composition", "/research/gpu-usage", "/catalog/images", "/catalog/search",
+                     "/ingest/tag-vocab"):
+            with self.subTest(path=path):
+                status, raw = self._get(path)
+                self.assertEqual(status, 503, raw)
+                self.assertIn(self.REASON, json.loads(raw)["error"])
+
+    def test_no_route_of_rogue_play_answers_500(self) -> None:
+        from src.server import routes
+        failures = []
+        for row in routes.ROUTES:
+            if row.method not in ("GET", "*"):
+                continue
+            path = re.sub(r"\{(\w+)\}", lambda m: "a" * 32 if m.group(1) in ("id", "job", "pid") else "x",
+                          row.path)
+            if path.startswith("/research/comfy"):
+                continue  # these ask a ComfyUI on a fixed local port
+            status, raw = self._get(path)
+            if status == 500 or b"catalog bridge" in raw:
+                failures.append((path, status, raw[:100]))
+        self.assertEqual(failures, [])
+
+    def test_health_and_ca_routes_are_unaffected(self) -> None:
+        self.assertEqual(self._get("/health")[0], 200)
+        self.assertEqual(self._get("/ca/events")[0], 200)

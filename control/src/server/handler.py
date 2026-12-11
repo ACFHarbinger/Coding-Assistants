@@ -82,6 +82,10 @@ _CORS_HEADERS = {
 }
 
 
+_NOT_ROGUE_PLAY = ("this route needs files of the host repository, which is not Rogue Play's "
+                   "(it has no pipeline/)")
+
+
 def _family_of(path: str) -> str:
     """``"ca"`` for a path under ``/ca/``, ``"rp"`` (Rogue Play's, ``/health`` included) otherwise."""
     return "ca" if path.startswith("/ca/") else "rp"
@@ -208,13 +212,16 @@ class ControlHandler(RPHandlerMixin, BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             return  # the client went away (a held poll, a page reload, an aborted Range request)
         except JobError as exc:
-            self._send(exc.status, {"error": str(exc)})
+            message = str(exc)
+            if exc.status == 503 and message.startswith("catalog bridge communication failed") \
+                    and self._family == "rp" and not routes.host_is_rogue_play():
+                message = _NOT_ROGUE_PLAY  # the bridge starts in the host's pipeline/, which is not there
+            self._send(exc.status, {"error": message})
         except FileNotFoundError as exc:
             if self._family == "rp" and not routes.host_is_rogue_play() and _in_host(exc.filename):
                 # Rogue Play's handlers read game/, pipeline/ and .agent/ of the host repository.
                 print(f"rogue play route {self.path.split('?')[0]}: missing {exc.filename}", file=sys.stderr)
-                self._send(503, {"error": "this route needs files of the host repository, which "
-                                          "is not Rogue Play's (it has no pipeline/)"})
+                self._send(503, {"error": _NOT_ROGUE_PLAY})
             else:
                 self._internal_error()
         except Exception:  # noqa: BLE001 — never expose local paths or credentials
@@ -511,6 +518,12 @@ class ControlHandler(RPHandlerMixin, BaseHTTPRequestHandler):
                 audit(self.account["name"], action, str(status))
             else:
                 self._access_log_outcome(action, status)
+        if status == 500 and self._family == "rp" and self.path.split("?")[0] != "/health" \
+                and not routes.host_is_rogue_play():
+            # A Rogue Play module that failed on a host without Rogue Play's files: say so (a 500
+            # reads as a bug in this server). The original text goes to stderr.
+            print(f"rogue play route {self.path.split('?')[0]}: {body!r}", file=sys.stderr)
+            status, body = 503, {"error": _NOT_ROGUE_PLAY}
         data = body if isinstance(body, bytes) else json.dumps(_sanitize_json(body), allow_nan=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", content_type)

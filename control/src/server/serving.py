@@ -282,7 +282,14 @@ def run(args: argparse.Namespace, server_class=None) -> int:
     options = {"allowed_hosts": getattr(args, "allow_host", [])}
     if getattr(args, "cpu_job_cap", 2) != 2:
         options["cpu_job_cap"] = args.cpu_job_cap
-    server = (server_class or ControlHTTPServer)((host, args.port), **options)
+    try:
+        server = (server_class or ControlHTTPServer)((host, args.port), **options)
+    except OSError as exc:  # a busy port, an address this machine does not have
+        shown_host = f"[{host}]" if ":" in host else host
+        print(f"error: cannot serve on {shown_host}:{args.port}: {exc.strerror or exc}. "
+              "Another server may hold the port (use --port), or the address is not this "
+              "machine's (use --host).", file=sys.stderr)
+        raise SystemExit(1) from exc
     server.session_kind = kind
     server.ssh_forwarded = declared == "ssh-forwarded"
     _start(server)

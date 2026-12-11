@@ -100,7 +100,7 @@ class ServerRowTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         env = patch.dict(os.environ, {
-            "ROGUE_PLAY_DATA": f"{tmp.name}/data", "ROGUE_PLAY_HOT": f"{tmp.name}/hot",
+            "ROGUE_PLAY_DATA": f"{tmp.name}/data", "CA_HOME": f"{tmp.name}/data/ca", "ROGUE_PLAY_HOT": f"{tmp.name}/hot",
             "ROGUE_PLAY_PLAYTESTS_DIR": f"{tmp.name}/playtests"})
         env.start()
         self.addCleanup(env.stop)

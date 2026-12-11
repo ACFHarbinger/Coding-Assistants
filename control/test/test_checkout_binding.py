@@ -52,7 +52,8 @@ class CheckoutBindingTests(unittest.TestCase):
         (self.cwd / "common" / "__init__.py").write_text("", encoding="utf-8")
         (self.cwd / "common" / "paths.py").write_text(_DECOY_PATHS, encoding="utf-8")
         self.env = {**os.environ, "PYTHONPATH": str(REPO_ROOT / "control"),
-                    "ROGUE_PLAY_DATA": str(Path(tmp.name) / "data")}
+                    "ROGUE_PLAY_DATA": str(Path(tmp.name) / "data"),
+                    "CA_HOME": str(Path(tmp.name) / "ca")}
         self.env.pop("PYTHONSAFEPATH", None)
 
     def _run(self, *args: str) -> str:

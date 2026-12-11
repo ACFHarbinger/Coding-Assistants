@@ -41,6 +41,7 @@ class UninitializedStoreTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": self.tmp.name,
+                                      "CA_HOME": str(Path(self.tmp.name) / "ca"),
                                       "ROGUE_PLAY_HOT": str(Path(self.tmp.name) / "hot")})
         env.start()
         self.addCleanup(env.stop)
@@ -82,6 +83,7 @@ class AccountTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.env = patch.dict(os.environ, {
             "ROGUE_PLAY_DATA": self.tmp.name,
+            "CA_HOME": str(Path(self.tmp.name) / "ca"),
             "ROGUE_PLAY_HOT": str(Path(self.tmp.name) / "hot"),
         })
         self.env.start()

@@ -108,6 +108,7 @@ class GateBase(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.tmp = Path(self._tmp.name)
         env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": str(self.tmp / "data"),
+                                      "CA_HOME": str(self.tmp / "ca"),
                                       "ROGUE_PLAY_HOT": str(self.tmp / "hot"),
                                       "ROGUE_PLAY_RESEARCH_RUNS": str(self.tmp / "runs"),
                                       "ROGUE_PLAY_REF_FRAMES": str(self.tmp / "ref")})
@@ -158,6 +159,26 @@ class GateBase(unittest.TestCase):
         error = parsed.get("error") if isinstance(parsed, dict) else None
         self.assertNotIn(error, (REFUSED, BAD_HOST), f"{method} {path} {kw}")
         return status, parsed, headers
+
+
+class OuterCaHomeTests(GateBase):
+    """A CA_HOME already set in the developer's environment is never the test's account store."""
+
+    def setUp(self) -> None:
+        outer = tempfile.TemporaryDirectory()
+        self.addCleanup(outer.cleanup)
+        self.outer = Path(outer.name)
+        env = patch.dict(os.environ, {"CA_HOME": outer.name})
+        env.start()
+        self.addCleanup(env.stop)
+        super().setUp()
+
+    def test_accounts_stay_out_of_the_outer_ca_home(self) -> None:
+        self.assertFalse(accounts_initialized())
+        bootstrap_overseer("o")
+        self.assertTrue(accounts_initialized())
+        self.assertEqual(list(self.outer.iterdir()), [])
+        self.assertTrue((self.tmp / "ca" / "control" / "accounts.json").is_file())
 
 
 class CrossSiteWriteTests(GateBase):
