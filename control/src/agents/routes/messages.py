@@ -41,6 +41,7 @@ T = TypeVar("T")
 
 # A chat send carries pasted text; Rust set no size limit. This one is ours (1 MiB).
 SEND_BODY_LIMIT = 1024 * 1024
+USIZE_MAX = 2**64 - 1
 
 # ---------------------------------------------------------------------------- shared helpers
 
@@ -112,7 +113,7 @@ def query_count(request: Request, key: str) -> int | None:
     raw = request.q(key, None)
     if raw is None:
         return None
-    if not raw.isascii() or not raw.isdigit():
+    if not raw.isascii() or not raw.isdigit() or len(raw) > 20 or int(raw) > USIZE_MAX:
         raise JobError(f"{key} must be a whole number")
     return int(raw)
 
