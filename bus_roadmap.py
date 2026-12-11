@@ -1,13 +1,12 @@
 """Generate the ``## 13. Task board`` section of ``docs/moon/ROADMAP.md`` from ``events.jsonl``.
 
 Stdlib only. Prints the rendered section by default; ``--write`` updates only
-section 13 in place, and ``--check`` exits 1 when the file is out of sync.
+the marked snapshot in place, and ``--check`` exits 1 when the file is out of sync.
 """
 
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -15,7 +14,8 @@ from typing import Any
 from ci.agent import bus_log
 
 SECTION_HEADER = "## 13. Task board"
-_NEXT_H2 = re.compile(r"^##\s+", re.MULTILINE)
+SNAPSHOT_START = "<!-- bus-snapshot:start -->"
+SNAPSHOT_END = "<!-- bus-snapshot:end -->"
 
 
 def _cell(value: object) -> str:
@@ -34,7 +34,7 @@ def render_section(state: dict[str, Any]) -> str:
         "",
         "<!-- Generated from `.agent/bus/events.jsonl` by `just bus::roadmap`. -->",
         "",
-        "### In progress and open",
+        "#### In progress and open",
         "",
         "| Task / issue | Who | Status | Branch | Next step |",
         "|---|---|---|---|---|",
@@ -56,7 +56,7 @@ def render_section(state: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "### Done",
+            "#### Done",
             "",
             "| Date | Task / issue | Who | Branch / commit | Result |",
             "|---|---|---|---|---|",
@@ -81,17 +81,15 @@ def render_section(state: dict[str, Any]) -> str:
 
 
 def replace_section(roadmap_text: str, rendered: str) -> str:
-    """Replace ``## 13. Task board`` up to the next ``## `` heading (or EOF)."""
-    start = roadmap_text.find(SECTION_HEADER)
-    if start < 0:
-        sep = "\n\n" if roadmap_text and not roadmap_text.endswith("\n\n") else ""
-        return roadmap_text.rstrip("\n") + sep + rendered
-    after_header = start + len(SECTION_HEADER)
-    match = _NEXT_H2.search(roadmap_text, after_header)
-    if match is None:
-        return roadmap_text[:start] + rendered
-    tail = roadmap_text[match.start() :]
-    return roadmap_text[:start] + rendered + "\n" + tail
+    """Replace only the delimited snapshot, preserving handwritten roadmap entries."""
+    if roadmap_text.count(SNAPSHOT_START) != 1 or roadmap_text.count(SNAPSHOT_END) != 1:
+        raise ValueError("ROADMAP must contain exactly one bus snapshot marker pair")
+    before, _, rest = roadmap_text.partition(SNAPSHOT_START)
+    _, end, after = rest.partition(SNAPSHOT_END)
+    if not end:
+        raise ValueError("ROADMAP bus snapshot markers are out of order")
+    _, _, body = rendered.partition("\n")
+    return f"{before}{SNAPSHOT_START}\n{body.strip()}\n{SNAPSHOT_END}{after}"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -107,8 +105,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Target ROADMAP.md path (used with --write or --check)",
     )
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--write", action="store_true", help="Update §13 in place in --roadmap")
-    mode.add_argument("--check", action="store_true", help="Exit 1 if --roadmap §13 is stale")
+    mode.add_argument("--write", action="store_true", help="Update the marked bus snapshot in --roadmap")
+    mode.add_argument("--check", action="store_true", help="Exit 1 if the bus snapshot is stale")
     return parser
 
 
@@ -129,16 +127,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"bus-roadmap: roadmap not found: {args.roadmap}", file=sys.stderr)
         return 2
     current = args.roadmap.read_text(encoding="utf-8")
-    updated = replace_section(current, rendered)
+    try:
+        updated = replace_section(current, rendered)
+    except ValueError as exc:
+        print(f"bus-roadmap: {exc}", file=sys.stderr)
+        return 2
     if args.check:
         if current == updated:
-            print(f"bus-roadmap: {args.roadmap} §13 is up to date")
+            print(f"bus-roadmap: {args.roadmap} bus snapshot is up to date")
             return 0
-        print(f"bus-roadmap: {args.roadmap} §13 is out of date", file=sys.stderr)
+        print(f"bus-roadmap: {args.roadmap} bus snapshot is out of date", file=sys.stderr)
         return 1
 
     args.roadmap.write_text(updated, encoding="utf-8")
-    print(f"bus-roadmap: updated §13 in {args.roadmap}")
+    print(f"bus-roadmap: updated the bus snapshot in {args.roadmap}")
     return 0
 
 

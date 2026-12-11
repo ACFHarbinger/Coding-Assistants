@@ -103,13 +103,20 @@ class GpuLockBusBridgeTests(unittest.TestCase):
 
 
 class BusRoadmapGeneratorTests(unittest.TestCase):
+    def test_refuses_unmarked_roadmap(self) -> None:
+        text = "## 13. Task board\n\nHandwritten future work.\n"
+        with self.assertRaisesRegex(ValueError, "marker pair"):
+            bus_roadmap.replace_section(text, bus_roadmap.render_section({}))
+
     def test_render_replace_write_and_check(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             log = Path(td) / "events.jsonl"
             roadmap = Path(td) / "ROADMAP.md"
             roadmap.write_text(
                 "# Roadmap\n\n## 12. Earlier\n\nKeep me.\n\n"
-                "## 13. Task board\n\nOld stale table.\n\n## 14. Later\n\nAlso keep me.\n",
+                "## 13. Task board\n\nHandwritten future work.\n\n"
+                "<!-- bus-snapshot:start -->\nOld stale table.\n<!-- bus-snapshot:end -->\n\n"
+                "Handwritten task after snapshot.\n\n## 14. Later\n\nAlso keep me.\n",
                 encoding="utf-8",
             )
             bus_log.append_event(
@@ -149,6 +156,9 @@ class BusRoadmapGeneratorTests(unittest.TestCase):
                 0,
             )
             text = roadmap.read_text(encoding="utf-8")
+            self.assertIn("Handwritten future work.", text)
+            self.assertIn("Handwritten task after snapshot.", text)
+            self.assertNotIn("Old stale table.", text)
             self.assertIn("Keep me.", text)
             self.assertIn("Also keep me.", text)
             self.assertIn(r"T-0412: Bus Phase 4 \| bridge", text)
