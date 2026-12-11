@@ -66,6 +66,39 @@ class RouteRowsTest(unittest.TestCase):
         self.assertEqual(f32_shortest(0.0), 0.0)
 
 
+class CountArgumentTest(ServerCase):
+    """``usize`` counts: anything past ``usize::MAX`` or 20 digits is a 400, never a 500."""
+
+    def test_huge_counts_are_refused(self) -> None:
+        self.start()
+        nines = "9" * 4400  # int() itself refuses strings this long
+        usize_max = 2**64 - 1
+        bound = f"up to {usize_max}"
+        cases = [
+            ("GET", f"/ca/memory/search/semantic?query=x&limit={nines}", None, f"limit must be a whole number, 0 or more {bound}"),
+            ("GET", f"/ca/memory/search/hybrid?query=x&limit={usize_max + 1}", None, f"limit must be a whole number, 0 or more {bound}"),
+            ("GET", f"/ca/memory/nobody/related?depth={nines}", None, "depth must be a whole number, 0 or more up to 255"),
+            ("GET", f"/ca/memory/nobody/link-suggestions?limit={nines}", None, f"limit must be a whole number, 0 or more {bound}"),
+            ("GET", f"/ca/memory/nobody/link-suggestions?limit=0{usize_max}", None, f"limit must be a whole number, 0 or more {bound}"),
+            ("POST", "/ca/memory/compact", {"keep_newest": usize_max + 1}, f"keep_newest must be a whole number, 0 or more {bound}"),
+            ("POST", "/ca/memory/nobody/link-suggestions", {"mode": "suggest", "limit": 10**30},
+             f"limit must be a whole number, 0 or more {bound}"),
+        ]
+        for method, path, body, error in cases:
+            with self.subTest(method=method, path=path[:60]):
+                got, _, out = self.call(method, path, body)
+                self.assertEqual((got, out), (400, {"error": error}))
+
+    def test_largest_counts_are_taken(self) -> None:
+        self.start()
+        for value in (2**63, 2**64 - 1):
+            with self.subTest(value=value):
+                got, _, out = self.call("GET", f"/ca/memory/nobody/link-suggestions?limit={value}")
+                self.assertEqual((got, out), (404, {"error": "not found: nobody"}))
+                got, _, out = self.call("POST", "/ca/memory/compact", {"keep_newest": value})
+                self.assertEqual(got, 200, out)
+
+
 @needs_worker
 class MemoryHttpTest(ServerCase):
     def setUp(self) -> None:
@@ -105,7 +138,8 @@ class MemoryHttpTest(ServerCase):
             ("POST", "/ca/memory", {"tier": "short", "scope": "global", "body": "b", "tags": "x"}, 400,
              "tags must be a list of strings or null"),
             ("GET", "/ca/memory?include_stale=yes", None, 400, "include_stale must be true or false"),
-            ("GET", "/ca/memory/search/semantic?query=x&limit=-1", None, 400, "limit must be a whole number, 0 or more"),
+            ("GET", "/ca/memory/search/semantic?query=x&limit=-1", None, 400, 
+             "limit must be a whole number, 0 or more up to 18446744073709551615"),
             ("GET", "/ca/memory/nobody/related?depth=256", None, 400,
              "depth must be a whole number, 0 or more up to 255"),
             ("PATCH", "/ca/memory/nobody", {"body": "x"}, 404, "not found: nobody"),

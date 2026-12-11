@@ -43,6 +43,7 @@ from src.shared.errors import JobError
 from src.shared.request import Request
 
 U8_MAX = 255
+USIZE_MAX = 2**64 - 1  # Tauri's deserializer refused anything larger
 
 
 # ---------------------------------------------------------------------------- arguments
@@ -78,22 +79,22 @@ def _opt_tags(body: dict, key: str = "tags") -> list[str] | None:
     return value
 
 
-def _opt_count(value: object, key: str, default: int, most: int | None = None) -> int:
-    """A ``usize`` (or ``u8``) argument: a whole number, 0 or more; ``None`` takes the default."""
+def _opt_count(value: object, key: str, default: int, most: int = USIZE_MAX) -> int:
+    """A ``usize`` (or ``u8``) argument: a whole number from 0 to ``most``; ``None`` takes the default."""
     if value is None:
         return default
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0 or (most is not None and value > most):
-        bound = f" up to {most}" if most is not None else ""
-        raise JobError(f"{key} must be a whole number, 0 or more{bound}")
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= most:
+        raise JobError(f"{key} must be a whole number, 0 or more up to {most}")
     return value
 
 
-def _query_count(request: Request, key: str, default: int, most: int | None = None) -> int:
+def _query_count(request: Request, key: str, default: int, most: int = USIZE_MAX) -> int:
     raw = request.q(key, None)
     if raw is None:
         return default
-    if not raw.isascii() or not raw.isdigit():
-        raise JobError(f"{key} must be a whole number, 0 or more")
+    # Check the length first: int() refuses strings past 4300 digits with a ValueError.
+    if not raw.isascii() or not raw.isdigit() or len(raw) > len(str(USIZE_MAX)):
+        raise JobError(f"{key} must be a whole number, 0 or more up to {most}")
     return _opt_count(int(raw), key, default, most)
 
 
