@@ -153,9 +153,10 @@ class StopHookTest(HookCase):
         self.assertEqual(seen, ["stop"])
 
     def test_close_alone_runs_the_stop_hooks(self) -> None:
+        # As the serve command does: hooks started, no serve thread, then only close.
         seen = self.hook("stop")
-        server = serve("127.0.0.1", 0)
-        server.shutdown = lambda: None  # a caller that only closes
+        server = serving.ControlHTTPServer(("127.0.0.1", 0))
+        server.start_hooks()
         server.server_close()
         self.assertEqual(seen, ["stop"])
 
