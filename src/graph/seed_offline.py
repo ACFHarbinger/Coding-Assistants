@@ -1,0 +1,88 @@
+"""Cached arXiv metadata for the seed papers, so seeding works without network."""
+
+OFFLINE_METADATA: dict[str, dict[str, object]] = {
+    "2610.07907": {
+        "arxiv_id": "2610.07907",
+        "title": "Continuous Memory Machines",
+        "authors": [
+            "Ciaran Regan",
+            "Kai Arulkumaran",
+            "Luke Darlow",
+            "Stefania Druga",
+            "Sebastian Risi",
+            "Llion Jones",
+        ],
+        "abstract": (
+            "Recurrent neural networks typically compress information into a single vector-valued "
+            "recurrent state, forcing short-term computation and long-term retention to share the "
+            "same representation. Past extensions alleviate this bottleneck by increasing the memory "
+            "capacity or separating timescales, but lack the combination of rapid neuron-level "
+            "processing and longer-term retention found in biology. To that end, we introduce the "
+            "Continuous Memory Machine (CMM), a recurrent architecture with matrix-valued short- and "
+            "long-term memory states serving distinct functional roles. Building on the Continuous "
+            "Thought Machine (CTM), the CMM's short-term memory tracks recent neural activity, with "
+            "uniquely parameterized neuron-level models learning to use these activity patterns for "
+            "computation. A persistent long-term memory stores information for later use, with a "
+            "Transformer jointly updating both memory stores, providing an expressive bidirectional "
+            "read--write mechanism such that each store can reorganize its own contents and both read "
+            "from and write to the other. Across algorithmic, in-context learning, and recurrent "
+            "reasoning tasks, the CMM outperforms a broad suite of baselines, exhibiting stronger "
+            "generalization than prior memory-augmented networks while preserving the CTM's "
+            "interpretable attention patterns. Code is available at "
+            "https://github.com/SakanaAI/continuous-memory-machines."
+        ),
+        "published": "2026-10-06",
+    },
+    "2612.07395": {
+        "arxiv_id": "2612.07395",
+        "title": "MiniMax Sparse Attention 2: Hardware-Efficient Long-Context Modeling at Frontier Scale",
+        "authors": [
+            "Xunhao Lai",
+            "Vito Zhang",
+            "Yufeng Yang",
+            "Weiqi Xu",
+            "Xiaoyu He",
+            "Xiaolong Li",
+            "Yanxi Wu",
+            "Haichao Zhu",
+            "Qingliang Zhang",
+            "Da Chen",
+            "Zihang Ma",
+            "Xingyi Han",
+            "Yulong Ao",
+            "Songquan Zhu",
+            "Jinkai Hu",
+            "Zhaowu Pan",
+            "Zekun Li",
+            "Jiayao Li",
+            "Ziyao Ren",
+            "Simin Xiong",
+            "Jingkai Zhou",
+            "Haohai Sun",
+            "Pengyu Zhao",
+        ],
+        "abstract": (
+            "Sparse attention bounds the number of tokens each query attends to, yet reducing "
+            "theoretical FLOPs does not automatically translate into end-to-end speedups. On modern "
+            "GPUs, realized efficiency is governed by matrix-units arithmetic intensity, "
+            "special-function hardware throughput, and the orchestration of computation, "
+            "communication, and memory access. We present MiniMax Sparse Attention 2 (MSA2), which is "
+            "co-designed with these hardware constraints. The Main Branch introduces a shared-KV MQA "
+            "with expanded query heads and larger head dimensions, which elevates arithmetic "
+            "intensity, amortizes softmax exponential costs, and enables fine-grained block "
+            "selection. The Index Branch scores blocks by a simple maximum over multi-head logits "
+            "using only low-precision matrix multiplications and max reductions, and compresses its "
+            "keys with a learned softmax pooling. A 2-layer lookahead further feeds each indexer from "
+            "earlier hidden states, moving index scoring and KV loading off the critical path and "
+            "enabling full KV-cache offloading during decoding. On the systems side, we develop "
+            "highly efficient kernels for sparse attention, Top-k selection, and the KL loss that "
+            "achieve high hardware utilization. For training, our context-parallel system, "
+            "MagiSparse, balances causal workloads and overlaps mask-aware, hierarchical KV "
+            "communication with computation at low compute-unit cost. Deployed in every attention "
+            "layer of MiniMax-M4, MSA2 reduces the per-token, per-layer KV cache by 4 times over "
+            "MiniMax-M3 and achieves 4.48 times and 8.00 times the sparse attention TFLOP/s of MSA in "
+            "FP8 prefill and decoding."
+        ),
+        "published": "2026-12-04",
+    },
+}
