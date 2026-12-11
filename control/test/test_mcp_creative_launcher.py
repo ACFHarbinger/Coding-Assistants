@@ -99,20 +99,24 @@ class LauncherTest(McpEnv):
 
     def run_launcher(self, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run([sys.executable, str(creative.LAUNCHER), *args], capture_output=True, text=True,
-                              env={"PATH": str(self.bin)}, timeout=30, check=False)
+                              env={"PATH": str(self.bin)}, cwd=self.ws, timeout=30, check=False)
 
     def fake_uv(self) -> None:
+        # Prints its working directory, then one argument per line.
         uv = self.bin / "uv"
-        uv.write_text("#!/bin/sh\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done\n", encoding="utf-8")
+        uv.write_text("#!/bin/sh\npwd\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done\n", encoding="utf-8")
         uv.chmod(0o755)
 
     def test_ported_tool_runs_its_python_server_through_uv(self) -> None:
+        # The caller's working directory is kept (Rust ran in it), so relative sprite and config
+        # paths still resolve where the client meant them.
         self.fake_uv()
         done = self.run_launcher("ableton", "--port", "9770", "--workspace", self.ws)
         self.assertEqual(done.returncode, 0, done.stderr)
+        project = REPO / "mcp" / "ableton"
         self.assertEqual(done.stdout.splitlines(),
-                         ["run", "--directory", str(REPO / "mcp" / "ableton"), "python", "src/server.py",
-                          "--port", "9770", "--workspace", self.ws])
+                         [os.path.realpath(self.ws), "run", "--project", str(project), "python",
+                          str(project / "src" / "server.py"), "--port", "9770", "--workspace", self.ws])
 
     def test_held_tool_exits_1(self) -> None:
         self.fake_uv()

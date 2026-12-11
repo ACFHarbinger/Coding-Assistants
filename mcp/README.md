@@ -25,7 +25,8 @@ uv run --offline --directory mcp/ableton python src/server.py --port 9770
 ```
 
 `bin/coding-assistants-mcp <name> [flags]` keeps the Rust bundle's command
-line and runs `uv run --directory mcp/<name> python src/server.py [flags]`.
+line and runs `uv run --project mcp/<name> python mcp/<name>/src/server.py [flags]`
+in the caller's working directory.
 Settings > Creative Tools writes that launcher into workspace configs when no
 `coding-assistants-mcp` is on `PATH`, for example:
 

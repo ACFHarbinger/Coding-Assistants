@@ -3,9 +3,10 @@
 
 Takes the Rust bundle's command line, `coding-assistants-mcp <tool> [args...]`, so the
 entries Settings > Creative Tools writes keep their shape. A ported tool runs
-`uv run --directory mcp/<tool> python src/server.py [args...]`. The Rust servers with no
-Python port (blender, godot, krita, opentoonz) are held in crates/mcp and are not built
-here; asking for one exits 1. Standard library only.
+`uv run --project mcp/<tool> python mcp/<tool>/src/server.py [args...]` in the caller's
+working directory, as the Rust binary did, so relative paths keep their meaning. The Rust
+servers with no Python port (blender, godot, krita, opentoonz) are held in crates/mcp and
+are not built here; asking for one exits 1. Standard library only.
 """
 
 from __future__ import annotations
@@ -47,7 +48,8 @@ def main(argv: list[str]) -> int:
     if uv is None:
         sys.stderr.write("coding-assistants-mcp: uv not found on PATH\n")
         return 1
-    os.execv(uv, [uv, "run", "--directory", str(MCP_DIR / tool), "python", "src/server.py", *rest])
+    project = MCP_DIR / tool
+    os.execv(uv, [uv, "run", "--project", str(project), "python", str(project / "src" / "server.py"), *rest])
     return 1  # not reached
 
 
