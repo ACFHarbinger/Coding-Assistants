@@ -359,14 +359,12 @@ The Tauri app, the React UI and the replaced Rust crates are deleted (base `fd1d
 | Control suite, 3.12 worker venv | 2354 tests pass, 3 skipped |
 | `mcp/claude` | 65 tests pass on 3.14 and 3.12 |
 | MCP servers (`uv run --offline ... pytest`) | `bridge` 30, ableton 25, aseprite 15, clipstudio 94, unity 24, unreal 24: all pass |
-| `mcp/godot` (lane G) | Rogue Play's eight godot tools merged into it (in-process, `LocalTool` in `bridge`): godot 58 pass, 2 skipped (live Godot/GIMP, opt-in); bridge 45 pass, 1 skipped; the other eight servers unchanged |
+| `mcp/godot` (lane G) | Rogue Play's eight godot tools merged into it (in-process, `LocalTool` in `bridge`): godot 59 pass, 2 skipped (live Godot/GIMP, opt-in); bridge 57 pass, 1 skipped; the other eight servers unchanged |
 | Dashboard | `cmake --preset debug`, build, offscreen ctest 42/42; `check_upstream_drift.py` exits 0 |
 | `cargo test --offline --locked -p tui` | 75 pass, 1 ignored (needs a live control); `fmt --check`, `clippy -D warnings` and the source-length check clean |
 
-**Open (for Cross):**
-- **Held creative-tool servers.** blender, krita, godot and opentoonz have no Python port here; their Rust source is held in `crates/mcp`. Port them, take Rogue Play's Python servers of those names, or drop them.
-- **MCP memory.** `remember`/`recall` in the Python creative servers still answer "memory store unavailable" (`memory.MemoryBackend` is unwired), so in client configs those two tools fail where the Rust bundle's worked.
-- **`.agent/AGENTS.md`** still describes the Tauri/React stack and npm commands; R2 does not own `.agent/`.
+**Open (for Cross):** all but the last item were closed after R2 (section 15).
+- ~~Held creative-tool servers~~, ~~MCP memory~~ and ~~`.agent/AGENTS.md`~~: done.
 - `docs/website/src/data/docs.json` is a stale generated snapshot that nothing imports.
 
 ## 14. Seams still unported (lane WIRE-SEAMS)
@@ -378,3 +376,19 @@ A serving control installs the real function behind every seam it can (`src.agen
 | `bridges.deliver_codex_task` | crates/hub/src/bridge/channels/chat/mod.rs 98-250, turn.rs 1-175, reply.rs 1-63 (app-server JSON-RPC turn, reply routing) | 385 | POST /ca/harness/inject with a task for a live managed session (Codex) |
 | `tasks.remote_peer_dispatch` | crates/hub/src/peer.rs and store/tasks/mod.rs 263-318 (TCP delegation, pairing token) | 225 | workflow steps with a `peer`: creating and advancing a task refuse them with 501; they change the audit order the workflow goldens pin |
 | `episodic.seams.consolidate` | none (D8 design phase 4, not a Rust port; owned by the episodic lane) | 0 | T1 to T2 consolidation of episodic events |
+
+## 15. After R2 (2026-12-11)
+
+| Step | Result |
+| --- | --- |
+| X2 | All nine creative tools run from `mcp/` through `coding-assistants-mcp`: blender, krita, godot and opentoonz were ported from the Rust crates (`crates/mcp` deleted). `remember` and `recall` use the hub through `HubMemoryBackend`. `~/.local/bin/ca` is a launcher for the Python CLI; the Rust binary is kept as `ca.rust-2026-11-29`. `src-tauri/` leftovers deleted. |
+| L | Control serves the five settings routes the TUI waited for (`PATCH /ca/settings/tui`, `POST /ca/settings/danger/reset-workspace`, `GET /ca/settings/backups`, `POST /ca/settings/backups/restore`, `POST /ca/settings/quarantine`; all OVERSEER) and `pending.rs` is gone. `POST /ca/episodic/ingest` writes one `approved` audit row and publishes `episodic-changed` when it added events. |
+| W | A serving control wires every seam it can; only the three in section 14 remain. `ca` one-shot commands (`ca task ...`, `ca msg --task --dispatch`) run in-process and do not install the wiring yet: they still see the 501 stubs. |
+| Layout | `mcp/bridge/src/` is flat (no `mcp_bridge` folder); `mcp/godot` and `mcp/claude` replace `godot_editor` and `claude-channel` (the executable, routes and Python package keep their names). RP's `mcp/_common` became `mcp/bridge` the same way, and its `runtime` and `tool_discovery` modules are in CA's `bridge`, so the two trees merge by union. `mcp/godot` also serves Rogue Play's eight godot tools in-process; RP's `mcp/godot` is superseded by it at the merge. |
+
+| Check (CA `main`) | Result |
+| --- | --- |
+| Control, 3.14 inside `unshare -rn` / 3.12 | 2550 tests pass, 7 / 3 skipped |
+| MCP servers | bridge 57 (1 skipped), ableton 32, aseprite 16, blender 35, clipstudio 95, godot 59 (2 skipped), krita 36, opentoonz 63, unity 25, unreal 25, claude 65 |
+| Dashboard / TUI | ctest 42/42, drift 0; `cargo test --offline -p tui` passes |
+| Not run | CI workflows, Android, the docs website build, any lane server against a live app |
