@@ -8,9 +8,9 @@ import unittest
 
 from support import ServerCase, TempHome
 
+from src.agents.serde_json import loads as serde_loads, serde_number, serde_value
 from src.agents.store import open_hub, tasks
 from src.agents.store.errors import StoreError
-from src.agents.store.tasks_serde import SerdeError, serde_loads, serde_number, serde_value
 from src.agents.store.tasks_steps import parse_step
 from src.server import accounts
 
@@ -36,7 +36,7 @@ class SerdeNumberTest(unittest.TestCase):
 
     def test_out_of_range_is_refused(self) -> None:
         for text in ("1e400", "-1e400", "1" + "0" * 400, "1e99999999999", "17976931348623159e292"):
-            with self.subTest(text=text), self.assertRaises(SerdeError):
+            with self.subTest(text=text), self.assertRaises(ValueError):
                 serde_number(text)
 
     def test_values_and_text(self) -> None:
@@ -46,11 +46,11 @@ class SerdeNumberTest(unittest.TestCase):
             deep = [deep]
         serde_value({"d": deep})
         for bad in ({"n": float("nan")}, [float("-inf")], {"k\ud800": 1}, ["a\udfffb"], [10**400]):
-            with self.subTest(bad=repr(bad)[:30]), self.assertRaises(SerdeError):
+            with self.subTest(bad=repr(bad)[:30]), self.assertRaises(ValueError):
                 serde_value(bad)
         self.assertEqual(serde_loads('{"x":"\\ud83d\\ude00","n":1e2}'), {"x": "\U0001F600", "n": 100.0})
         for text in ('"\\ud800"', "[NaN]", "1e400"):
-            with self.subTest(text=text), self.assertRaises(SerdeError):
+            with self.subTest(text=text), self.assertRaises(ValueError):
                 serde_loads(text)
 
 

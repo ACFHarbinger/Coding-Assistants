@@ -1,8 +1,8 @@
 """Replays ``fixtures/golden/store_memory`` for the messaging lane (P6 part 1), byte for byte.
 
 The recorder for this area (``crates/hub/src/golden_rec/store_memory.rs``) has no script file:
-its script is the ``rec_*`` functions. ``Rec`` below ports the recorder (seed, ``$symbol``
-resolution, ``${p8:...}`` prefixes, normalisation order) and ``SCRIPTS`` transcribes the
+its script is the ``rec_*`` functions. ``Rec`` below is the shared ``golden_rec.StoreMemoryRec``
+(symbols, ``${p8:...}`` prefixes, cleaning order) plus the messaging seed, and ``SCRIPTS`` transcribes the
 ``rec_*`` bodies of the 22 commands this lane owns. Every call goes through the route
 functions, with the Tauri camelCase inputs mapped to the routes' snake_case bodies.
 
@@ -13,18 +13,17 @@ Seed and setup steps that belong to other lanes (memories, links, roles, the wak
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 import unittest
 import uuid
 from collections.abc import Callable
-from pathlib import Path
 from unittest import mock
 
 import golden_support as g
+from golden_rec import StoreMemoryRec
 from src.agents import routes
 from src.agents.store import channels, messages, open_hub, sessions, team, workspaces
 from src.agents.store.clock import now_rfc3339
+from src.agents.store.memories import get_memory
 from src.agents.store.jsontext import to_compact
 from src.shared.errors import JobError
 from src.shared.request import Request
@@ -97,60 +96,12 @@ DISPATCH: dict[str, Callable[[dict], object]] = {
 # ---------------------------------------------------------------------------- the recorder
 
 
-def _ts_end(s: str, i: int) -> int | None:
-    """``ts_end`` in store_memory.rs: the end of an RFC 3339 time that starts at ``i``."""
-    pattern = "dddd-dd-ddTdd:dd:dd"
-    if i + len(pattern) > len(s):
-        return None
-    for k, p in enumerate(pattern):
-        c = s[i + k]
-        if not (c in "0123456789" if p == "d" else c == p):
-            return None
-    j = i + len(pattern)
-    if j < len(s) and s[j] == ".":
-        j += 1
-        while j < len(s) and s[j] in "0123456789":
-            j += 1
-    if j < len(s) and s[j] == "Z":
-        return j + 1
-    digits = "0123456789"
-    if (
-        j + 6 <= len(s)
-        and s[j] in "+-"
-        and s[j + 1] in digits
-        and s[j + 2] in digits
-        and s[j + 3] == ":"
-        and s[j + 4] in digits
-        and s[j + 5] in digits
-    ):
-        return j + 6
-    return None
-
-
-class Rec:
-    """Port of ``golden_rec::store_memory::Rec`` over the Python routes."""
+class Rec(StoreMemoryRec):
+    """Port of ``golden_rec::store_memory::Rec`` over the Python routes: the messaging seed."""
 
     def __init__(self, command: str) -> None:
-        self.command = command
-        self._tmp = tempfile.TemporaryDirectory(prefix="ca-golden-")
-        self.root = Path(self._tmp.name)
-        self._env = mock.patch.dict(os.environ, {"CA_HOME": str(self.root)})
-        self._env.start()
-        self.norm = g.Normalizer.new()
-        self.norm.add_path(str(self.root), "<hub>")
-        canonical = self.root.resolve()
-        if canonical != self.root:
-            self.norm.add_path(str(canonical), "<hub>")
-        self.syms: dict[str, str] = {}
-        self.hashes: dict[str, str] = {}
-        self.prefixes: list[tuple[str, str]] = []
-        self.pending_setup: list[object] = []
-        self.cases: list[dict] = []
+        super().__init__(command)
         self.seed = self.clean(self._seed())
-
-    def close(self) -> None:
-        self._env.stop()
-        self._tmp.cleanup()
 
     # -- the seed ---------------------------------------------------------------------
 
@@ -202,7 +153,7 @@ class Rec:
             )
             channel = channels.create_channel(hub, "Design Review", "UI reviews")
             session = sessions.create_work_session(hub, "Release sync", ["claude", "grok"], None)
-            memory_records = [messages._borrowed_get_memory(hub, i) for i in ids]
+            memory_records = [get_memory(hub, i) for i in ids]
         self.syms.update({
             "ws.alpha": workspace["id"], "link.gd": link1["id"], "link.de": link2["id"], "msg.dm": dm["id"],
             "msg.post": post["id"], "msg.handoff": handoff["id"], "session": session["id"],
@@ -230,93 +181,6 @@ class Rec:
             tuple(link.values()),
         )
         return link
-
-    # -- symbols and normalisation ----------------------------------------------------
-
-    def sym(self, name: str) -> str:
-        return self.syms[name]
-
-    def bind(self, name: str, result: object) -> None:
-        if isinstance(result, str):
-            self.syms[name] = result
-        elif isinstance(result, list):
-            for i, item in enumerate(result):
-                self.bind(f"{name}.{i}", item)
-        elif isinstance(result, dict):
-            self.syms[name] = result["id"]
-        else:
-            raise ValueError(f"cannot bind {result!r}")
-
-    def resolve(self, value: object) -> object:
-        if isinstance(value, str):
-            if value.startswith("$") and not value.startswith("${"):
-                return self.sym(value[1:])
-            out, rest = [], value
-            while (start := rest.find("${")) != -1:
-                out.append(rest[:start])
-                end = rest.index("}", start)
-                out.append(self.interpolate(rest[start + 2:end]))
-                rest = rest[end + 1:]
-            out.append(rest)
-            return "".join(out)
-        if isinstance(value, list):
-            return [self.resolve(v) for v in value]
-        if isinstance(value, dict):
-            return {k: self.resolve(v) for k, v in value.items()}
-        return value
-
-    def interpolate(self, name: str) -> str:
-        if name.startswith("p8:"):
-            memory_id = self.sym(name[3:])
-            prefix = memory_id[:8]
-            label = self.norm.normalize_str(memory_id)
-            if not any(p == prefix for p, _ in self.prefixes):
-                self.prefixes.append((prefix, f"<prefix8:{label}>"))
-            return prefix
-        return self.sym(name)
-
-    def clean(self, value: object) -> object:
-        return self._post(self.norm.normalize(self._prep(value)))
-
-    def _prep(self, value: object) -> object:
-        if isinstance(value, str):
-            return self._mask_embedded_ts(value)
-        if isinstance(value, list):
-            return [self._prep(v) for v in value]
-        if isinstance(value, dict):
-            out = {}
-            for key in sorted(value):
-                item = value[key]
-                if key.endswith("_hash") and isinstance(item, str):
-                    out[key] = self.hashes.setdefault(item, f"<hash:{len(self.hashes) + 1}>")
-                else:
-                    out[key] = self._prep(item)
-            return out
-        return value
-
-    def _mask_embedded_ts(self, s: str) -> str:
-        out, i, last = [], 0, 0
-        while i < len(s):
-            end = _ts_end(s, i)
-            if end is not None and g.is_rfc3339(s[i:end]):
-                out.append(s[last:i])
-                out.append(self.norm.normalize_str(s[i:end]))
-                i = last = end
-                continue
-            i += 1
-        out.append(s[last:])
-        return "".join(out)
-
-    def _post(self, value: object) -> object:
-        if isinstance(value, str):
-            for prefix, label in self.prefixes:
-                value = value.replace(prefix, label)
-            return value
-        if isinstance(value, list):
-            return [self._post(v) for v in value]
-        if isinstance(value, dict):
-            return {k: self._post(v) for k, v in value.items()}
-        return value
 
     # -- cases ------------------------------------------------------------------------
 
@@ -369,11 +233,7 @@ class Rec:
             result = None
         else:
             raise ValueError(f"unknown setup op {kind}")
-        if "bind" in op:
-            self.bind(op["bind"], result)
-        recorded = dict(resolved)
-        recorded.pop("bind", None)
-        self.pending_setup.append(recorded)
+        self.add_setup(op, resolved, result)
 
     def case(self, input_: dict) -> None:
         resolved = self.resolve(input_)
@@ -381,19 +241,7 @@ class Rec:
             output = self.call(self.command, resolved)
         except g.CommandError as err:
             output = {"error": str(err)}
-        case: dict[str, object] = {}
-        if self.pending_setup:
-            case["setup"] = self.clean(self.pending_setup)
-            self.pending_setup = []
-        case["input"] = self.clean(resolved)
-        case["output"] = self.clean(output)
-        self.cases.append(case)
-
-    def effects(self, value: object) -> None:
-        self.cases[-1]["effects"] = self.clean(value)
-
-    def note(self, text: str) -> None:
-        self.cases[-1]["note"] = text
+        self.add_case(resolved, output)
 
     # -- effect readers -----------------------------------------------------------------
 

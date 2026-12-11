@@ -6,6 +6,7 @@ transcripts and CLI input. Python's ``json`` accepts more than serde_json does, 
   (an f64 that overflows is an error), no lone surrogates, at most 127 levels of nesting, and bytes
   must be UTF-8. Raises ``ValueError`` (never ``RecursionError``).
 * ``serde_number``: one number token as serde_json's ``Value`` (int for U64/I64, else float).
+* ``serde_value``: the same rules on a value that is already parsed (a direct route call).
 """
 
 from __future__ import annotations
@@ -169,3 +170,46 @@ def loads(text: str) -> object:
 def loads_bytes(raw: bytes) -> object:
     """``serde_json::from_slice::<Value>``; invalid UTF-8 is an error."""
     return loads(raw.decode("utf-8"))
+
+
+def serde_value(value: object) -> object:
+    """A copy of a parsed JSON value as serde_json would hold it; raises ``ValueError``.
+
+    Integers are re-read as ``serde_number`` reads them (past u64 / i64 they are f64); non-finite
+    floats, integers no f64 holds and strings with lone surrogates are refused. Iterative, so a
+    deeply nested value cannot exhaust the stack.
+    """
+    root = [value]
+    stack: list[tuple[list | dict, object]] = [(root, 0)]
+    while stack:
+        holder, key = stack.pop()
+        item = holder[key]  # type: ignore[index]
+        if item is None or isinstance(item, bool):
+            continue
+        if isinstance(item, int):
+            try:
+                digits = str(item)
+            except ValueError:  # past Python's int-to-str digit limit, far past f64
+                raise ValueError("number out of range") from None
+            holder[key] = serde_number(digits)  # type: ignore[index]
+        elif isinstance(item, float):
+            if not math.isfinite(item):
+                raise ValueError("number out of range")
+        elif isinstance(item, str):
+            if has_surrogate(item):
+                raise ValueError("lone surrogate in a string")
+        elif isinstance(item, list):
+            copy = list(item)
+            holder[key] = copy  # type: ignore[index]
+            stack.extend((copy, i) for i in range(len(copy)))
+        elif isinstance(item, dict):
+            copied: dict = {}
+            for name, inner in item.items():
+                if has_surrogate(name):
+                    raise ValueError("lone surrogate in a string")
+                copied[name] = inner
+            holder[key] = copied  # type: ignore[index]
+            stack.extend((copied, name) for name in copied)
+        else:
+            raise ValueError(f"not a JSON value: {type(item).__name__}")
+    return root[0]

@@ -19,7 +19,7 @@ from src.agents import routes, schedule_trigger
 from src.agents.routes import schedule as schedule_routes
 from src.agents.store import agents as store_agents
 from src.agents.store import open_hub
-from src.agents.store import schedule as store
+from src.agents.store import team
 from src.shared.errors import JobError
 from src.shared.request import Request
 
@@ -101,7 +101,7 @@ class ScheduleFamilyReplayTest(unittest.TestCase):
             return None
         if cmd == "setup.set_team_member":
             with open_hub() as hub:
-                return store._borrowed_set_team_member(hub, payload["id"], payload["enrolled"])
+                return team.set_team_member(hub, payload["id"], payload["enrolled"])
         if cmd == "setup.write_file":
             path = Path(payload["path"])
             self.assertTrue(path.is_relative_to(cx.root), path)

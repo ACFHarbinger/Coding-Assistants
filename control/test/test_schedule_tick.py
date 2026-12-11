@@ -18,6 +18,7 @@ from src.agents.store import agents as store_agents
 from src.agents.store import schedule as store
 from src.agents.store import schedule_gate as gate
 from src.agents.store import schedule_tick as tick
+from src.agents.store import team
 from src.agents.store.clock import now_rfc3339
 from test_schedule_store import AGENT, TEAM, StoreCase, make, record_metrics
 
@@ -119,7 +120,7 @@ class TickTest(TickCase):
     def test_team_target_requires_all_roster_members_to_respond(self) -> None:
         for agent_id, name in (("grok", "Grok"), ("cursor", "Cursor")):
             store_agents.upsert_agent(self.hub, agent_id, name)
-            store._borrowed_set_team_member(self.hub, agent_id, True)
+            team.set_team_member(self.hub, agent_id, True)
         task = self.task(target=TEAM, repeat=1, timeout=3600, max_attempts=5)
         self.tick("2020-01-01T00:00:01Z")
         self.assertEqual(sorted(to for to, _ in self.sent(task)), ["cursor", "grok"])

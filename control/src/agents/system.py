@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import math
 import os
-import sqlite3
 import struct
 import threading
 import time
@@ -235,24 +234,14 @@ _LOCK = threading.Lock()
 _PREVIOUS: dict[str, object] = {}
 
 
-def _borrowed_list_harness_sessions(conn: sqlite3.Connection) -> list[dict]:
-    """``HubStore::list_harness_sessions`` (lane P8's), read-only, newest first."""
-    rows = conn.execute(
-        "SELECT harness, workspace, disk_session_id, leader_socket, registered_at, mode, state,"
-        " managed_pid, writer_owner, writer_acquired_at FROM harness_session_registrations"
-        " ORDER BY registered_at DESC").fetchall()
-    keys = ("harness", "workspace", "disk_session_id", "leader_socket", "registered_at", "mode",
-            "state", "managed_pid", "writer_owner", "writer_acquired_at")
-    return [dict(zip(keys, row)) for row in rows]
-
-
 def managed_pids_from_store() -> list[tuple[int, str, str]]:
     """``(pid, harness, workspace)`` per managed session; an unreadable store gives ``[]``."""
     from src.agents.store import open_hub
+    from src.agents.store.harness_sessions import list_harness_sessions
 
     try:
         with open_hub() as hub:
-            sessions = _borrowed_list_harness_sessions(hub.conn)
+            sessions = list_harness_sessions(hub)
     except Exception:  # noqa: BLE001  (Rust: any store failure degrades to no rows)
         return []
     out = []

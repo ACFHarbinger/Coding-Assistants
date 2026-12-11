@@ -10,18 +10,16 @@ stop. ``tick_in_app`` is the Tauri command's path: live-quota pauses, then the t
 
 from __future__ import annotations
 
-import json
 import sqlite3
 import uuid
 from collections.abc import Callable
-from decimal import Decimal
 
 from src.agents.store import sync_lock
 from src.agents.store.agents import upsert_agent
-from src.agents.store.clock import Rfc3339Error, now_rfc3339, parse_rfc3339
-from src.agents.store.errors import StoreError, invalid, not_found
+from src.agents.store.clock import Rfc3339Error, parse_rfc3339
+from src.agents.store.errors import not_found
 from src.agents.store.hub import Hub
-from src.agents.store.jsontext import to_fixture_text
+from src.agents.store.messages import get_message
 from src.agents.store.schedule import (
     TERMINAL,
     add_seconds,
@@ -36,12 +34,9 @@ from src.agents.store.schedule import (
     try_audit,
 )
 from src.agents.store.schedule_gate import evaluate_gate_criteria
-from src.agents.store.schedule_guardrails import schedule_output_trip, screen_content, trip_message
+from src.agents.store.guardrails import schedule_output_trip, screen_content, trip_message
 from src.agents.store.schedule_handoff import audit_schedule_handoff, schedule_handoff_body
-
-_MESSAGE_KEYS = ("id", "from_agent", "to_agent", "workspace_path", "task_id", "kind", "status", "subject", "body",
-                 "created_at", "acked_at")
-
+from src.agents.store.wakes import request_wake
 
 def _outcome(task_id: str, action: str, detail: str) -> dict:
     return {"id": task_id, "action": action, "detail": detail}
@@ -59,82 +54,6 @@ class _Tx:
 
     def __exit__(self, exc_type, exc, tb) -> None:
         self.conn.execute("ROLLBACK" if exc_type else "COMMIT")
-
-
-# ---------------------------------------------------------------------------- borrowed queries
-
-
-def _rust_f64(value: float) -> str:
-    """``f64`` Display: no exponent, no trailing ``.0``."""
-    if value != value:
-        return "NaN"
-    if value in (float("inf"), float("-inf")):
-        return "inf" if value > 0 else "-inf"
-    text = format(Decimal(repr(float(value))), "f")
-    return text.rstrip("0").rstrip(".") if "." in text else text
-
-
-def _borrowed_get_message(hub: Hub, message_id: str) -> dict | None:
-    """``get_message`` (messaging store)."""
-    row = hub.conn.execute(f"SELECT {', '.join(_MESSAGE_KEYS)} FROM messages WHERE id = ?", (message_id,)).fetchone()
-    return None if row is None else dict(zip(_MESSAGE_KEYS, row))
-
-
-def _borrowed_get_wake_policy(hub: Hub) -> dict:
-    """``get_wake_policy`` (policy store): ``meta.wake_policy`` or the default."""
-    row = hub.conn.execute("SELECT value FROM meta WHERE key = 'wake_policy'").fetchone()
-    if row is None:
-        return {"default_requires_human_gate": True, "allow_auto_wake": True}
-    try:
-        policy = json.loads(row[0])
-        if not isinstance(policy, dict):
-            raise ValueError("expected an object")
-        for key in ("default_requires_human_gate", "allow_auto_wake"):
-            if not isinstance(policy.get(key), bool):
-                raise ValueError(f"missing or bad field `{key}`")
-    except (TypeError, ValueError) as error:
-        raise invalid(f"wake_policy JSON corrupt: {error}") from None
-    return policy
-
-
-def _borrowed_request_wake(hub: Hub, target: str, reason: str | None, message_id: str | None,
-                           requires_human_gate: bool) -> dict:
-    """``request_wake`` (messaging store): one pending wake row plus its side-channel file."""
-    sync_lock.ensure_mutable(hub.data_dir)
-    upsert_agent(hub, target, target)
-    budget = hub.conn.execute(
-        "SELECT limit_units, spent_units, paused FROM agent_budgets WHERE agent_id = ?", (target,)).fetchone()
-    if budget is not None and budget[2] != 0:
-        raise invalid(f"{target} is budget-paused ({_rust_f64(budget[1])}/{_rust_f64(budget[0])} units spent); "
-                      "resume_agent() required before new wakes are allowed")
-    policy = _borrowed_get_wake_policy(hub)
-    if policy["default_requires_human_gate"]:
-        requires_human_gate = True
-    if not requires_human_gate and not policy["allow_auto_wake"]:
-        raise invalid("wake policy forbids auto-wake without human gate")
-    keys = ("id", "target_agent", "message_id", "reason", "status", "requires_human_gate", "created_at")
-    row = hub.conn.execute(
-        f"SELECT {', '.join(keys)} FROM wake_requests WHERE target_agent = ? AND status = 'pending' "
-        "AND message_id IS ? AND reason IS ? ORDER BY created_at DESC LIMIT 1",
-        (target, message_id, reason),
-    ).fetchone()
-    if row is not None:
-        wake = dict(zip(keys, row))
-        wake["requires_human_gate"] = wake["requires_human_gate"] != 0
-        return wake
-    wake = {"id": str(uuid.uuid4()), "target_agent": target, "message_id": message_id, "reason": reason,
-            "status": "pending", "requires_human_gate": requires_human_gate, "created_at": now_rfc3339()}
-    hub.conn.execute(
-        "INSERT INTO wake_requests(id, target_agent, message_id, reason, status, requires_human_gate, created_at) "
-        "VALUES (?, ?, ?, ?, 'pending', ?, ?)",
-        (wake["id"], target, message_id, reason, 1 if requires_human_gate else 0, wake["created_at"]),
-    )
-    try:
-        with open(hub.data_dir / "wake" / f"{wake['id']}.json", "w", encoding="utf-8") as handle:
-            handle.write(to_fixture_text(wake)[:-1])  # serde_json::to_string_pretty
-    except OSError as error:
-        raise StoreError("io", f"{error.strerror} (os error {error.errno})") from None
-    return wake
 
 
 # ---------------------------------------------------------------------------- dispatch.rs
@@ -245,7 +164,7 @@ def _replay_schedule_wake(hub: Hub, message: dict, task_id: str) -> None:
             return
         if conn.execute("SELECT EXISTS(SELECT 1 FROM wake_requests WHERE message_id = ?)", (message["id"],)).fetchone()[0]:
             return
-        _borrowed_request_wake(hub, message["to_agent"], f"schedule {task_id}", message["id"], True)
+        request_wake(hub, message["to_agent"], f"schedule {task_id}", message["id"], True)
 
 
 def _claim_and_insert_recipient(hub: Hub, task: dict, row: dict, agent_id: str, subject: str,
@@ -284,9 +203,9 @@ def _claim_and_insert_recipient(hub: Hub, task: dict, row: dict, agent_id: str, 
     if not message_id:
         if existing is None:
             return None
-        message = _borrowed_get_message(hub, existing)
+        message = get_message(hub, existing)
         return None if message is None else (message, False)
-    message = _borrowed_get_message(hub, message_id)
+    message = get_message(hub, message_id)
     if message is None:
         raise not_found(message_id)
     return message, True

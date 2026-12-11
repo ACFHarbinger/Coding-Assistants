@@ -5,7 +5,7 @@
 | ``types.rs`` | ``target_from_json``, ``criterion_from_json``, ``budget_from_json``, ``task_dict`` |
 | ``time.rs`` | ``parse_utc``, ``to_rfc3339``, ``normalize_rfc3339``, ``seconds_between``, ... |
 | ``crud.rs`` | ``create_scheduled_task``, ``list_``/``get_``/``cancel_scheduled_task``, ``due_scheduled_tasks`` |
-| ``handoff.rs`` | ``schedule_handoff`` (filters) and ``create_scheduled_task`` here (one commit) |
+| ``handoff.rs`` | ``schedule_handoff`` (options, body, audit); the filter grammar is ``handoff_filter`` |
 
 The tick, dispatch and gates are ``schedule_tick`` and ``schedule_gate``. A task is a dict
 in ``ScheduledTask``'s serde shape: ``handoff_metadata`` and ``context_filter`` are left out
@@ -19,11 +19,12 @@ import math
 import uuid
 
 from src.agents.store import audit, sync_lock
-from src.agents.store.agents import list_agents
 from src.agents.store.clock import Rfc3339Error, now_ns, parse_rfc3339
 from src.agents.store.errors import StoreError, invalid, not_found
 from src.agents.store.hub import Hub
 from src.agents.store.jsontext import string_text, to_compact
+from src.agents.store.metrics import list_agent_metrics
+from src.agents.store.team import list_team_members
 from src.agents.store.text import is_absolute, trim
 
 DEFAULT_RESPONSE_TIMEOUT_SECS = 3600
@@ -231,37 +232,6 @@ def is_schedule_eligible_agent(agent_id: str) -> bool:
     return agent_id not in ("system", "human")
 
 
-# ---------------------------------------------------------------------------- borrowed queries
-
-
-def _borrowed_list_team_members(hub: Hub) -> list[dict]:
-    """``list_team_members`` (agents store): the standing roster, in id order."""
-    return [agent for agent in list_agents(hub) if agent["team_member"]]
-
-
-def _borrowed_set_team_member(hub: Hub, agent_id: str, enrolled: bool) -> dict:
-    """``set_team_member`` (agents store)."""
-    changed = hub.conn.execute(
-        "UPDATE agents SET team_member = ? WHERE id = ?", (1 if enrolled else 0, agent_id)
-    ).rowcount
-    if changed == 0:
-        raise not_found(agent_id)
-    found = next((a for a in list_agents(hub) if a["id"] == agent_id), None)
-    if found is None:
-        raise not_found(agent_id)
-    return found
-
-
-def _borrowed_list_agent_metrics(hub: Hub) -> list[dict]:
-    """``list_agent_metrics`` (workflow store)."""
-    rows = hub.conn.execute(
-        "SELECT agent_id, lines_written, tokens_used, tokens_cached, provider_calls, output_chars, "
-        "updated_at FROM agent_metrics ORDER BY agent_id"
-    ).fetchall()
-    keys = ("agent_id", "lines_written", "tokens_used", "tokens_cached", "provider_calls", "output_chars", "updated_at")
-    return [dict(zip(keys, row)) for row in rows]
-
-
 # ---------------------------------------------------------------------------- rows
 
 
@@ -386,12 +356,12 @@ def due_scheduled_tasks(hub: Hub, now: str) -> list[dict]:
 def schedule_target_agent_ids(hub: Hub, target: dict) -> list[str]:
     if target["kind"] == "agent":
         return [target["agent_id"]]
-    return [a["id"] for a in _borrowed_list_team_members(hub) if is_schedule_eligible_agent(a["id"])]
+    return [a["id"] for a in list_team_members(hub) if is_schedule_eligible_agent(a["id"])]
 
 
 def _token_baseline(hub: Hub, target: dict) -> dict[str, int]:
     """Measured ``tokens_used`` per eligible target; missing metrics are left out."""
-    metrics = _borrowed_list_agent_metrics(hub)
+    metrics = list_agent_metrics(hub)
     baseline: dict[str, int] = {}
     for agent_id in schedule_target_agent_ids(hub, target):
         found = next((m for m in metrics if m["agent_id"] == agent_id), None)

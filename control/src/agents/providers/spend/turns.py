@@ -95,18 +95,3 @@ def nonblank_str(value: object) -> str | None:
     if text is None:
         return None
     return trim(text) or None
-
-
-
-# ---------------------------------------------------------------------------- disk session ids
-
-
-def _borrowed_disk_session_id(session_id: str) -> str | None:
-    """``kimi_disk_session_id`` / ``hermes_disk_session_id`` (``crates/hub/src/harness/*_spawn.rs``,
-    lane P8's spawn code, borrowed here so the spend parsers do not wait on it): ``managed-``
-    stripped, blank and ``pending`` are ``None``."""
-    trimmed = trim(session_id)
-    if not trimmed or trimmed == "pending":
-        return None
-    ident = trimmed.removeprefix("managed-")
-    return ident or None

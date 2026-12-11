@@ -15,7 +15,7 @@ inside a work tree; otherwise ``committed`` is false and ``detail`` says why.
 from __future__ import annotations
 
 from src.agents.routes import ANY, OVERSEER, Route
-from src.agents.routes import _p6_body as b
+from src.agents.routes import _body as b
 from src.agents.store import exports
 from src.shared.errors import JobError
 from src.shared.request import Request

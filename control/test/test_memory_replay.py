@@ -12,14 +12,12 @@ Semantic and hybrid cases run on the worker's ``test-hash`` embedder, as they we
 
 from __future__ import annotations
 
-import os
 import sqlite3
-import tempfile
 import unittest
-from pathlib import Path
 from unittest import mock
 
 import golden_support as g
+from golden_rec import StoreMemoryRec
 from src.agents import events
 from src.agents.memory import consolidation
 from src.agents.memory.text import f32
@@ -155,50 +153,13 @@ def call(command: str, i: dict) -> object:
 # ---------------------------------------------------------------------------- the recorder
 
 
-def _ts_end(s: str, i: int) -> int | None:
-    """``ts_end`` in store_memory.rs (on str indexes: every matched char is ASCII)."""
-    pattern = "dddd-dd-ddTdd:dd:dd"
-    if i + len(pattern) > len(s):
-        return None
-    for k, p in enumerate(pattern):
-        c = s[i + k]
-        if not (("0" <= c <= "9") if p == "d" else c == p):
-            return None
-    j = i + len(pattern)
-    if j < len(s) and s[j] == ".":
-        j += 1
-        while j < len(s) and "0" <= s[j] <= "9":
-            j += 1
-    if j < len(s) and s[j] == "Z":
-        return j + 1
-    if (j + 6 <= len(s) and s[j] in "+-" and s[j + 1].isdigit() and s[j + 2].isdigit()
-            and s[j + 3] == ":" and s[j + 4].isdigit() and s[j + 5].isdigit()
-            and s[j + 1:j + 3].isascii() and s[j + 4:j + 6].isascii()):
-        return j + 6
-    return None
-
-
-class Rec:
-    """``Rec`` in store_memory.rs, over a fresh ``CA_HOME``."""
+class Rec(StoreMemoryRec):
+    """``Rec`` in store_memory.rs, over a fresh ``CA_HOME``: the shared recorder plus this seed."""
 
     def __init__(self, test: unittest.TestCase, command: str) -> None:
+        super().__init__(command, prefix="ca-golden-memory-", env={"CA_MEMORY_EMBEDDER": "test-hash"})
+        test.addCleanup(self.close)
         self.test = test
-        self.command = command
-        tmp = tempfile.TemporaryDirectory(prefix="ca-golden-memory-")
-        test.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
-        patcher = mock.patch.dict(os.environ, {"CA_HOME": str(self.root), "CA_MEMORY_EMBEDDER": "test-hash"})
-        patcher.start()
-        test.addCleanup(patcher.stop)
-        self.norm = g.Normalizer.new()
-        self.norm.add_path(str(self.root), "<hub>")
-        real = os.path.realpath(self.root)
-        if real != str(self.root):
-            self.norm.add_path(real, "<hub>")
-        self.syms: dict[str, str] = {}
-        self.hashes: dict[str, str] = {}
-        self.pending_setup: list[dict] = []
-        self.cases: list[dict] = []
         recorded = g.load_fixture(AREA, "_seed.json")["manifest"]
         seed = self.clean(self.seed())
         test.assertEqual(g.to_fixture_text(seed), g.to_fixture_text({k: recorded[k] for k in SEED_KEYS}),
@@ -223,63 +184,6 @@ class Rec:
         return {"channel": channel, "links": [link1, link2], "memories": records,
                 "memory_symbols": ["alpha", "beta", "gamma", "delta", "eps", "zeta (marked stale)"]}
 
-    # -- symbols and cleaning
-
-    def resolve(self, value: object) -> object:
-        if isinstance(value, str):
-            if value.startswith("$") and not value.startswith("${"):
-                return self.syms[value[1:]]
-            return value
-        if isinstance(value, list):
-            return [self.resolve(v) for v in value]
-        if isinstance(value, dict):
-            return {k: self.resolve(v) for k, v in value.items()}
-        return value
-
-    def bind(self, name: str, result: object) -> None:
-        if isinstance(result, str):
-            self.syms[name] = result
-        elif isinstance(result, list):
-            for index, item in enumerate(result):
-                self.bind(f"{name}.{index}", item)
-        elif isinstance(result, dict):
-            self.syms[name] = result["id"]
-        else:
-            raise AssertionError(f"cannot bind {result!r}")
-
-    def mask_embedded_ts(self, s: str) -> str:
-        out: list[str] = []
-        i = last = 0
-        while i < len(s):
-            end = _ts_end(s, i)
-            if end is not None and g.is_rfc3339(s[i:end]):
-                out.append(s[last:i])
-                out.append(self.norm.normalize_str(s[i:end]))
-                i = last = end
-                continue
-            i += 1
-        out.append(s[last:])
-        return "".join(out)
-
-    def prep(self, value: object) -> object:
-        if isinstance(value, str):
-            return self.mask_embedded_ts(value)
-        if isinstance(value, list):
-            return [self.prep(v) for v in value]
-        if isinstance(value, dict):
-            out = {}
-            for key in sorted(value):
-                item = value[key]
-                if isinstance(item, str) and key.endswith("_hash"):
-                    out[key] = self.hashes.setdefault(item, f"<hash:{len(self.hashes) + 1}>")
-                else:
-                    out[key] = self.prep(item)
-            return out
-        return value
-
-    def clean(self, value: object) -> object:
-        return self.norm.normalize(self.prep(value))
-
     # -- cases
 
     def setup(self, op: dict) -> None:
@@ -303,26 +207,11 @@ class Rec:
             result = None
         else:
             raise AssertionError(f"unknown setup op {resolved['op']}")
-        if "bind" in op:
-            self.bind(op["bind"], result)
-        self.pending_setup.append({k: v for k, v in resolved.items() if k != "bind"})
+        self.add_setup(op, resolved, result)
 
     def case(self, i: dict) -> None:
         resolved = self.resolve(i)
-        output = call(self.command, resolved)
-        case: dict = {}
-        if self.pending_setup:
-            case["setup"] = self.clean(self.pending_setup)
-            self.pending_setup = []
-        case["input"] = self.clean(resolved)
-        case["output"] = self.clean(output)
-        self.cases.append(case)
-
-    def effects(self, value: object) -> None:
-        self.cases[-1]["effects"] = self.clean(value)
-
-    def note(self, text: str) -> None:
-        self.cases[-1]["note"] = text
+        self.add_case(resolved, call(self.command, resolved))
 
     def test_hash(self) -> None:
         self.cases[-1]["embedder"] = "test-hash"

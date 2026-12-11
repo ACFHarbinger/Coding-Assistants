@@ -21,6 +21,10 @@ They are faithful ports of the Rust recorder code, so a byte compare means what 
 * ``TempCaHome``: a unittest mixin that points ``CA_HOME`` at a fresh temp dir per test, so
   a route under test never opens the real data root.
 
+The ``store_memory`` recorder (``golden_rec/store_memory.rs``: symbols, ``${p8:}`` prefixes,
+time and ``*_hash`` masking, cleaning order) is ``golden_rec.StoreMemoryRec``, kept in its own
+file so this one stays short; the messages, journal and memory replays subclass it.
+
 Import it as ``golden_support``: ``unittest discover -s test`` puts ``control/test`` on
 ``sys.path``.
 """

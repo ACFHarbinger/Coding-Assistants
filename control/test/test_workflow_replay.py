@@ -2,8 +2,8 @@
 
 Every case the family records for lane P7's twenty commands is produced by Python and compared
 with the fixture byte for byte; the whole fixture file is rebuilt with other families' cases
-taken from the fixture. Step 0 (``hub_set_wake_policy``, another family) runs through the
-borrowed store call, because every later wake depends on the policy it sets.
+taken from the fixture. Step 0 (``hub_set_wake_policy``, another family) runs through
+``store.wakes.set_wake_policy``, because every later wake depends on the policy it sets.
 
 ``hub_get_scorecard`` reads its visibility from ``settings.toml``; the fixture-only
 ``visibility`` input is written there before the call, as the recorder's input says.
@@ -18,7 +18,7 @@ from unittest import mock
 import golden_support as g
 from src.agents import routes
 from src.agents.store import open_hub
-from src.agents.store.tasks_borrowed import _borrowed_get_wake_policy, _borrowed_set_wake_policy
+from src.agents.store.wakes import get_wake_policy, set_wake_policy
 from src.shared.errors import JobError
 from src.shared.request import Request
 
@@ -73,8 +73,8 @@ def _write_visibility(cx: g.ReplayContext, visibility: str | None) -> None:
 def dispatch(cx: g.ReplayContext, cmd: str, payload: dict) -> object:
     if cmd == "hub_set_wake_policy":
         with open_hub() as hub:
-            _borrowed_set_wake_policy(hub, payload["policy"])
-            return _borrowed_get_wake_policy(hub)
+            set_wake_policy(hub, payload["policy"])
+            return get_wake_policy(hub)
     if cmd not in COMMANDS:
         raise g.NotPorted(cmd)
     method, path, shape = COMMANDS[cmd]

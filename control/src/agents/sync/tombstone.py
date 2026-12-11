@@ -18,7 +18,7 @@ from src.agents.store.clock import Rfc3339Error, now_ns, parse_rfc3339, rfc3339
 from src.agents.store.hub import Hub
 from src.agents.store.jsontext import to_compact
 from src.agents.store.text import trim
-from src.agents.sync.audit import _borrowed_record_audit_for_sync
+from src.agents.sync.audit import record_sync_audit
 from src.agents.sync.conflicts import (
     conflicts_root, hash_file, is_valid_slug, read_text, resolve_path, tombstones_root, validate_slug,
 )
@@ -95,7 +95,7 @@ def confirm_delete_locked(hub: Hub, slug: str) -> dict:
         "remote_hash": hash_file(directory / "remote"),
         "policy": POLICY_CONFIRM_ONLY,
     }
-    _borrowed_record_audit_for_sync(hub, relative, "sync-tombstone", to_compact(payload))
+    record_sync_audit(hub, relative, "sync-tombstone", to_compact(payload))
     return stone
 
 
@@ -238,5 +238,5 @@ def purge_expired(hub: Hub, slugs: list[str], confirm_all_expired: bool) -> dict
                 raise invalid("unknown cleanup kind")
             purged.append(f"{item['kind']}:{item['slug']}")
         payload = {"kind": "sync-purge-expired", "slugs": purged}
-        _borrowed_record_audit_for_sync(hub, "tombstones", "sync-purge-expired", to_compact(payload))
+        record_sync_audit(hub, "tombstones", "sync-purge-expired", to_compact(payload))
     return {"purged": purged}

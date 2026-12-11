@@ -5,25 +5,21 @@ Python through the routes and compared with the fixture byte for byte. The overs
 family's two ``hub_list_agents`` cases (steps 17 and 26), which P4's replay skipped, are
 replayed here through P4's route.
 
-The oversight family's ``hub_create_task`` (step 3) belongs to the workflow lane. It is run
-through ``_borrowed_create_task`` below, a minimal insert whose output carries the same
-id and timestamps, so the task id binds and the placeholder numbering matches. Its case
-is not compared.
+The oversight family's ``hub_create_task`` (step 3) belongs to the workflow lane. It runs
+through the workflow route, so the task id binds and the placeholder numbering matches.
+Its case is not compared here.
 """
 
 from __future__ import annotations
 
 import os
 import unittest
-import uuid
 from unittest import mock
 
 import golden_support as g
 from src.agents import routes
 from src.agents.store import agents as store_agents
-from src.agents.store import open_hub, roles, roles_borrowed
-from src.agents.store.clock import now_rfc3339
-from src.agents.store.jsontext import to_compact
+from src.agents.store import open_hub, roles, team
 from src.shared.errors import JobError
 from src.shared.request import Request
 
@@ -59,25 +55,6 @@ def route(method: str, path: str) -> routes.Route:
     return found[0]
 
 
-def _borrowed_create_task(payload: dict) -> dict:
-    """``create_task`` for the replay only (workflow lane): the row grant scopes check."""
-    args = payload["args"]
-    task_id, now = str(uuid.uuid4()), now_rfc3339()
-    with open_hub() as hub:
-        for step in args["steps"]:
-            store_agents.upsert_agent(hub, step["agent"], step["agent"])
-        hub.conn.execute(
-            "INSERT INTO tasks(id, title, workspace_path, status, step_index, steps_json, created_at,"
-            " updated_at, last_message_id, output_watermark_id, attempts_json, open_agents_json,"
-            " pending_agents_json, max_parallel, require_human_approval)"
-            " VALUES (?, ?, ?, 'pending', 0, ?, ?, ?, NULL, NULL, '{}', '[]', '[]', ?, ?)",
-            (task_id, args["title"], args["workspace"], to_compact(args["steps"]), now, now,
-             args["max_parallel"] or 4, int(args["require_human_approval"])),
-        )
-    # Sorted-key order puts created_at, id, then updated_at, as in the full TaskRecord.
-    return {"created_at": now, "id": task_id, "status": "pending", "title": args["title"], "updated_at": now}
-
-
 def dispatch(_cx: g.ReplayContext, cmd: str, payload: dict) -> object:
     if cmd == "setup.upsert_agent":
         with open_hub() as hub:
@@ -85,7 +62,7 @@ def dispatch(_cx: g.ReplayContext, cmd: str, payload: dict) -> object:
         return None
     if cmd == "setup.set_team_member":
         with open_hub() as hub:
-            roles_borrowed._borrowed_set_team_member(hub, payload["id"], payload["enrolled"])
+            team.set_team_member(hub, payload["id"], payload["enrolled"])
         return None
     if cmd == "setup.send_tagged_message_gated":
         with open_hub() as hub:
@@ -93,7 +70,7 @@ def dispatch(_cx: g.ReplayContext, cmd: str, payload: dict) -> object:
                 hub, payload["from"], payload["to"], payload["is_task"], payload["is_wake"], payload["body"]
             )
     if cmd == "hub_create_task":
-        return _borrowed_create_task(payload)
+        return route("POST", "/ca/tasks").call(Request(args=(), query={}, json=payload))
     if cmd not in COMMANDS:
         raise g.NotPorted(cmd)
     method, path = COMMANDS[cmd]

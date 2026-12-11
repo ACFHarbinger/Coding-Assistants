@@ -18,7 +18,7 @@ emitted a Tauri event.
 from __future__ import annotations
 
 from src.agents.routes import ANY, OVERSEER, Route
-from src.agents.routes import _p6_body as b
+from src.agents.routes import _body as b
 from src.agents.store import wakes
 from src.shared.errors import JobError
 from src.shared.request import Request

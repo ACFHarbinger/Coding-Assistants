@@ -4,15 +4,14 @@ Ported from ``crates/hub/src/store/policies/provider_usage.rs`` and ``quota_snap
 go through ``src.agents.store.audit``; keys go to ``harness_spend_keys`` (created by the store
 schema). Every function takes an open ``Hub`` (``with open_hub() as hub:``).
 
-The slice stamp (``policies/slice_stamp.rs``) is not ported by its owner yet, so the two parts
-used here are ``_borrowed_*`` functions below.
+Rows carry a slice stamp (``src.agents.store.slice_stamp``).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from src.agents.store import audit, sync_lock
+from src.agents.store import audit, slice_stamp, sync_lock
 from src.agents.store.clock import now_rfc3339
 from src.agents.store.errors import invalid
 from src.agents.store.hub import Hub
@@ -25,38 +24,11 @@ COMMITTED, STALE, DUPLICATE = "committed", "stale", "duplicate"
 # ---------------------------------------------------------------------------- slice stamp
 
 
-def _borrowed_slice_stamp_registered(task_id: str | None, work_session_id: str | None,
-                                     agent: str | None) -> dict:
-    """``SliceStamp::registered``: blank values dropped, attribution ``registered``."""
-
-    def clean(value: str | None) -> str | None:
-        return (trim(value) or None) if value is not None else None
-
-    return {"task_id": clean(task_id), "work_session_id": clean(work_session_id),
-            "agent": clean(agent), "attribution": "registered"}
-
-
-def _borrowed_slice_stamp_apply(stamp: dict, process: dict) -> None:
-    """``SliceStamp::apply``: ``task_id``, ``work_session_id`` + ``session_id``, ``agent``,
-    ``attribution``."""
-    if stamp.get("task_id"):
-        process["task_id"] = stamp["task_id"]
-    if stamp.get("work_session_id"):
-        process["work_session_id"] = stamp["work_session_id"]
-        process["session_id"] = stamp["work_session_id"]
-    if stamp.get("agent"):
-        process["agent"] = stamp["agent"]
-    process["attribution"] = stamp.get("attribution", "unknown")
-
-
 class SliceStamp:
     """Call-site spelling of the Rust type; returns the stamp dict."""
 
-    registered = staticmethod(_borrowed_slice_stamp_registered)
-
-    @staticmethod
-    def unknown() -> dict:
-        return {"task_id": None, "work_session_id": None, "agent": None, "attribution": "unknown"}
+    registered = staticmethod(slice_stamp.registered)
+    unknown = staticmethod(slice_stamp.unknown)
 
 
 # ---------------------------------------------------------------------------- provider.usage
@@ -102,8 +74,7 @@ class ProviderUsage:
             out["via_gateway"] = self.via_gateway
         if self.model is not None:
             out["model"] = self.model
-        _borrowed_slice_stamp_apply(self.stamp, out)
-        return out
+        return slice_stamp.apply(self.stamp, out)
 
 
 def _root(hub: Hub) -> str:

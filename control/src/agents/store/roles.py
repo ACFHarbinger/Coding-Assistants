@@ -18,11 +18,12 @@ import json
 import uuid
 from datetime import UTC, datetime
 
-from src.agents.store import roles_borrowed as borrowed
 from src.agents.store.clock import now_rfc3339
 from src.agents.store.errors import invalid, not_found
 from src.agents.store.hub import Hub
 from src.agents.store.jsontext import to_compact
+from src.agents.store.messages import send_message
+from src.agents.store.tagged import send_tagged_message
 from src.agents.store.text import trim
 
 CTO_ROLE_ID = "cto"
@@ -328,7 +329,7 @@ def send_tagged_message_gated(
     if reason is None:
         if effective_agent_permissions(hub, from_agent, workspace_path)["daily_ungated_quota"] is not None:
             _record_quota_usage(hub, from_agent)
-        return borrowed._borrowed_send_tagged_message(
+        return send_tagged_message(
             hub, from_agent, to, is_task, is_wake, body, subject, workspace_path, task_id, session_id
         )
     subject = subject if subject is not None else f"tagged:{uuid.uuid4()}"
@@ -453,7 +454,7 @@ def resolve_gate_approval(hub: Hub, approval_id: str, approve: bool) -> dict:
         (status, now_rfc3339(), approval_id),
     )
     if approve:
-        borrowed._borrowed_send_tagged_message(
+        send_tagged_message(
             hub,
             pending["from_agent"],
             pending["to_agents"],
@@ -476,7 +477,7 @@ def resolve_gate_approval(hub: Hub, approval_id: str, approve: bool) -> dict:
             f'Your {kind} send (subject "{pending["subject"]}") to {", ".join(pending["to_agents"])} '
             f"was rejected by the human approval gate: {pending['reason']}"
         )
-        borrowed._borrowed_send_message(
+        send_message(
             hub, "system", pending["from_agent"], "message", notice, None, pending["workspace_path"], None
         )
     found = get_pending_gate_approval(hub, approval_id)

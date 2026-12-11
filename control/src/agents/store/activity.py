@@ -15,27 +15,16 @@ from src.agents.store.audit import list_audit_events
 from src.agents.store.clock import Rfc3339Error, now_rfc3339, parse_rfc3339
 from src.agents.store.errors import not_found
 from src.agents.store.hub import Hub
+from src.agents.store.sessions import list_work_sessions
 from src.agents.store.tasks import get_task, list_tasks
-from src.agents.store.tasks_borrowed import _borrowed_list_work_sessions
 from src.agents.store.tasks_steps import TERMINAL, INTERRUPTED, try_status, workflow_stages
-from src.agents.store.text import eq_ignore_ascii_case, trim
+from src.agents.store.text import eq_ignore_ascii_case, rust_lines, trim
 
 ACTIVE = frozenset({"pending", "running", "input_required", "auth_required"})
 _META_TEXT = ("exe", "attribution", "agent", "task_id", "session_id", "work_session_id")
 
 
 # ---------------------------------------------------------------------------- helpers
-
-
-def rust_lines(text: str) -> list[str]:
-    """``str::lines``: split on ``\\n``, and drop a ``\\r`` that ends a line before it."""
-    if not text:
-        return []
-    parts = text.split("\n")
-    if text.endswith("\n"):
-        parts.pop()
-        return [p[:-1] if p.endswith("\r") else p for p in parts]
-    return [p[:-1] if p.endswith("\r") else p for p in parts[:-1]] + parts[-1:]
 
 
 # char::is_whitespace (Unicode White_Space). Python's str.split() also splits on \x1c-\x1f.
@@ -222,7 +211,7 @@ def _task_items(hub: Hub, flt: dict, audits: list[dict], matches, matched: set[s
 
 def _session_items(hub: Hub, flt: dict, audits: list[dict], matches, matched: set[str]) -> list[dict]:
     items = []
-    for session in _borrowed_list_work_sessions(hub):
+    for session in list_work_sessions(hub):
         since, until, ws = flt.get("since"), flt.get("until"), flt.get("workspace_path")
         if since is not None and session["created_at"] < since:
             continue

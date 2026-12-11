@@ -12,16 +12,14 @@ import math
 from pathlib import Path
 
 from src.agents.store.agents import upsert_agent
-from src.agents.store.audit import record_audit_event
+from src.agents.store import slice_stamp
 from src.agents.store.clock import now_rfc3339
 from src.agents.store.errors import StoreError, invalid, not_found
 from src.agents.store.hub import Hub
-from src.agents.store.jsontext import to_compact
-from src.agents.store.tasks_borrowed import _borrowed_send_message, rust_f64
-from src.agents.store.text import trim
+from src.agents.store.jsontext import f64_display
+from src.agents.store.messages import send_message
 
 DEFAULT_PROVIDER_CALL_UNITS = 1.0
-ATTRIBUTIONS = ("registered", "observed", "external", "inferred")
 
 _SELECT = "SELECT agent_id, limit_units, spent_units, paused, updated_at FROM agent_budgets"
 
@@ -98,7 +96,7 @@ def try_consume_budget(hub: Hub, agent_id: str, amount: float) -> dict:
             (now_rfc3339(), agent_id),
         )
         raise invalid(
-            f"budget exceeded for {agent_id}: {rust_f64(next_spent)}/{rust_f64(budget['limit_units'])} units"
+            f"budget exceeded for {agent_id}: {f64_display(next_spent)}/{f64_display(budget['limit_units'])} units"
         )
     hub.conn.execute(
         "UPDATE agent_budgets SET spent_units = ?, paused = ?, updated_at = ? WHERE agent_id = ?",
@@ -156,7 +154,7 @@ def pause_for_budget(
         f"Generated: {now}\n\n"
         f"- agent: `{agent_id}`\n"
         f"- task: `{task_id if task_id is not None else '-'}`\n"
-        f"- spent: {rust_f64(status['spent_units'])} / {rust_f64(status['limit_units'])} units\n\n"
+        f"- spent: {f64_display(status['spent_units'])} / {f64_display(status['limit_units'])} units\n\n"
         f"## Objective\n\n{objective}\n\n"
         f"## Completed\n\n{completed}\n\n"
         f"## Missing / next steps\n\n{missing}\n\n"
@@ -164,7 +162,7 @@ def pause_for_budget(
     )
     path = _handoff_path(hub, now, agent_id, "")
     _write(path, summary)
-    message = _borrowed_send_message(
+    message = send_message(
         hub, agent_id, delegate, "handoff", summary, "budget exhausted: handoff", None, task_id
     )
     return {"status": status, "summary_path": str(path), "handoff_message_id": message["id"]}
@@ -191,53 +189,10 @@ def record_shutdown(
     )
     path = _handoff_path(hub, now, agent_id, "-shutdown")
     _write(path, summary)
-    message = _borrowed_send_message(
+    message = send_message(
         hub, agent_id, delegate, "handoff", summary, "shutdown: handoff required", None, task_id
     )
     return {"summary_path": str(path), "handoff_message_id": message["id"]}
-
-
-# ---------------------------------------------------------------------------- slice stamps
-
-
-def _empty_to_none(value: str | None) -> str | None:
-    if value is None:
-        return None
-    return trim(value) or None
-
-
-def registered_stamp(task_id: str | None, work_session_id: str | None, agent: str | None) -> dict:
-    """``SliceStamp::registered``."""
-    return {
-        "task_id": _empty_to_none(task_id),
-        "work_session_id": _empty_to_none(work_session_id),
-        "agent": _empty_to_none(agent),
-        "attribution": "registered",
-    }
-
-
-def parse_attribution(raw: str | None) -> str:
-    """``Attribution::parse``: anything unknown or blank is ``unknown``."""
-    value = trim(raw) if raw is not None else ""
-    return value if value in ATTRIBUTIONS else "unknown"
-
-
-def apply_stamp(stamp: dict, process: dict) -> dict:
-    """``SliceStamp::apply``: ``session_id`` is written as an alias of ``work_session_id``."""
-    out = dict(process)
-    if stamp.get("task_id"):
-        out["task_id"] = stamp["task_id"]
-    if stamp.get("work_session_id"):
-        out["work_session_id"] = stamp["work_session_id"]
-        out["session_id"] = stamp["work_session_id"]
-    if stamp.get("agent"):
-        out["agent"] = stamp["agent"]
-    out["attribution"] = stamp["attribution"]
-    return out
-
-
-def record_stamped_audit(hub: Hub, root: Path | str, operation: str, process: dict, stamp: dict) -> dict:
-    return record_audit_event(hub, str(root), str(root), operation, to_compact(apply_stamp(stamp, process)))
 
 
 def _gate_audit(hub: Hub, operation: str, agent_id: str, amount: float, status: dict, stamp: dict) -> None:
@@ -254,7 +209,7 @@ def _gate_audit(hub: Hub, operation: str, agent_id: str, amount: float, status: 
         "paused": status["paused"],
     }
     try:
-        record_stamped_audit(hub, hub.data_dir, operation, process, stamp)
+        slice_stamp.record_stamped_audit(hub, hub.data_dir, operation, process, stamp)
     except StoreError:
         pass
 

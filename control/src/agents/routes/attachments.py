@@ -19,7 +19,7 @@ from __future__ import annotations
 import base64
 
 from src.agents.routes import ANY, OVERSEER, Route
-from src.agents.routes import _p6_body as b
+from src.agents.routes import _body as b
 from src.agents.store import attachments
 from src.agents.store.journal import io_error
 from src.shared.errors import JobError

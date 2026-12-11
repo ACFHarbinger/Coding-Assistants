@@ -22,7 +22,7 @@ from src.agents.store.audit import insert_audit_event
 from src.agents.store.clock import Rfc3339Error, now_ns, now_rfc3339, parse_rfc3339
 from src.agents.store.hub import Hub
 from src.agents.store.jsontext import to_compact
-from src.agents.store.tasks_borrowed import _borrowed_list_pending_gate_approvals
+from src.agents.store.roles import list_pending_gate_approvals
 from src.agents.store.text import trim
 
 OWNER_ONLY, AGENTS_OWN_CARD, ALL_AGENTS = "owner_only", "agents_own_card", "all_agents"
@@ -626,7 +626,7 @@ def get_owner_digest(hub: Hub, now: int, window_days: int = DIGEST_WINDOW_DAYS) 
             "age_seconds": _age_seconds(created_at, now), "task_id": task_id, "github_issue": issue,
         }
 
-    for approval in _borrowed_list_pending_gate_approvals(hub, "pending"):
+    for approval in list_pending_gate_approvals(hub, "pending"):
         if "human" in approval["to_agents"]:
             push(approval["session_id"], decision(
                 approval["id"], "gate_approval", approval["subject"], approval["from_agent"],
@@ -666,7 +666,7 @@ def get_owner_digest(hub: Hub, now: int, window_days: int = DIGEST_WINDOW_DAYS) 
         if is_security_class_op(operation) and is_open_security_event(status, operation):
             group(stamp["work_session_id"])["findings"] += 1
 
-    for approval in _borrowed_list_pending_gate_approvals(hub, None):
+    for approval in list_pending_gate_approvals(hub, None):
         if approval["status"] == "pending" or "human" not in approval["to_agents"]:
             continue
         if approval["resolved_at"] is not None and in_window(approval["resolved_at"]):

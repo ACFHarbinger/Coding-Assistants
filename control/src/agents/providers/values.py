@@ -7,9 +7,9 @@
   ``suffix`` differ from Rust and between Python 3.12 and 3.14).
 * ``rust_round``, ``f64_as_int``, ``clamp_f64``, ``sat_add``: ``f64::round`` (half away from
   zero), ``as i32/i64/u64`` (truncating, saturating, NaN to 0), ``f64::clamp``, saturating add.
-* ``rust_lines``: ``str::lines`` (split on ``\\n``, drop one trailing ``\\r``).
+* ``rust_lines``: ``str::lines``, re-exported from ``src.agents.store.text``.
 * ``parse_u32`` / ``parse_u64`` / ``parse_i32`` / ``parse_f64``: ``str::parse`` for those types.
-* ``f64_display``: ``f64``'s ``Display`` (shortest digits, never an exponent).
+* ``f64_display``: ``f64``'s ``Display``, re-exported from ``src.agents.store.jsontext``.
 * ``fnv1a64``, ``epoch_secs_to_iso``, ``rfc3339_secs``, ``io_error_text``, ``status_text``.
 """
 
@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import math
 import re
-from decimal import Decimal
 
 from src.agents.serde_json import (  # noqa: F401  (re-exported; the loader lives there)
     MAX_DEPTH,
@@ -28,8 +27,9 @@ from src.agents.serde_json import (  # noqa: F401  (re-exported; the loader live
     serde_number,
 )
 from src.agents.store.clock import Rfc3339Error, parse_rfc3339, rfc3339
+from src.agents.store.jsontext import f64_display  # noqa: F401  (re-exported)
 from src.agents.store.text import eq_ignore_ascii_case as eq_ascii  # noqa: F401  (re-exported)
-from src.agents.store.text import trim
+from src.agents.store.text import rust_lines, trim  # noqa: F401  (rust_lines re-exported)
 
 I32 = (-(2**31), 2**31 - 1)
 I64 = (-(2**63), 2**63 - 1)
@@ -255,34 +255,12 @@ def parse_f64(text: str) -> float | None:
     return float(text)
 
 
-def f64_display(x: float) -> str:
-    """``format!("{x}")`` for an ``f64``."""
-    if math.isnan(x):
-        return "NaN"
-    if math.isinf(x):
-        return "inf" if x > 0 else "-inf"
-    text = format(Decimal(repr(x)), "f")
-    if "." in text:
-        text = text.rstrip("0").rstrip(".")
-    return text
-
-
 def fmt_2(x: float) -> str:
     """``format!("{x:.2}")``."""
     return f"{x:.2f}"
 
 
 # ---------------------------------------------------------------------------- text
-
-
-def rust_lines(text: str) -> list[str]:
-    """``str::lines``."""
-    if not text:
-        return []
-    parts = text.split("\n")
-    if parts[-1] == "":
-        parts.pop()
-    return [part[:-1] if part.endswith("\r") else part for part in parts]
 
 
 def fnv1a64(data: bytes) -> int:

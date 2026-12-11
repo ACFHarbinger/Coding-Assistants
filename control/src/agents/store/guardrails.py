@@ -1,29 +1,33 @@
-"""Guardrail screening for workflow dispatch (``crates/hub/src/guardrails``, ``store/guardrails.rs``).
+"""Guardrail screening (``crates/hub/src/guardrails`` and ``store/guardrails.rs``).
 
-Input rules screen a handoff body before it is sent; output rules screen a stage's replies and
-the hand-back note before the workflow acts on them. A trip writes one ``guardrail.tripped``
-audit row (never the content) and refuses the request with ``invalid argument``.
+Input rules screen a body before it is sent; output rules screen replies and a hand-back note
+before the workflow or a schedule acts on them. A trip writes one ``guardrail.tripped`` audit
+row (never the content). Screening has no network, model or shell: the four built-in specs.
+Workflow tasks (``tasks``) and schedule ticks (``schedule_tick``) both read rules here.
 
-Rule CRUD (``add_guardrail`` and friends) is not a P7 command; this module only reads
-``guardrail_rules``. Screening has no network, model or shell: the four built-in predicates.
+Rule writes (``add_guardrail`` and friends) are not ported; this module only reads
+``guardrail_rules``.
 """
 
 from __future__ import annotations
 
-import json
-import unicodedata
-
+from src.agents.serde_json import loads as serde_loads
+from src.agents.settings.text import ascii_lower, rust_debug
 from src.agents.store.audit import record_audit_event
 from src.agents.store.clock import Rfc3339Error, parse_rfc3339
 from src.agents.store.errors import StoreError, invalid
 from src.agents.store.hub import Hub
 from src.agents.store.jsontext import to_compact
-from src.agents.store.text import trim
+from src.agents.store.messages import get_message
+from src.agents.store.text import _WHITE_SPACE, trim
 
 INPUT, OUTPUT = "input", "output"
 BLOCKING, PARALLEL = "blocking", "parallel"
-DETAIL_LIMIT = 240
+DETAIL_LIMIT = 240  # guardrails/mod.rs; gate.rs's 480 is a different constant
 _SELECT = "SELECT id, name, workspace_path, stage, mode, spec_json, enabled, created_at FROM guardrail_rules"
+_MESSAGE_KEYS = ("id", "from_agent", "to_agent", "workspace_path", "task_id", "kind", "status", "subject",
+                 "body", "created_at", "acked_at")
+_KINDS = ("deny_phrases", "require_phrases", "max_chars", "no_secrets")
 
 # (prefix, minimum total length) of credential-shaped tokens.
 SECRET_PREFIXES = (
@@ -32,7 +36,6 @@ SECRET_PREFIXES = (
     ("ASIA", 20), ("AIza", 35), ("glpat-", 20), ("npm_", 36),
 )
 # char::is_whitespace plus the punctuation secret_shape splits tokens on.
-_WHITE_SPACE = "\t\n\x0b\x0c\r \x85\xa0 " + "".join(chr(c) for c in range(0x2000, 0x200B)) + "    　"
 _TOKEN_BREAKS = frozenset(_WHITE_SPACE + "\"'`,;()[]{}<>=:")
 _ASCII_WORD = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
 
@@ -41,39 +44,8 @@ class SpecError(ValueError):
     """A ``spec_json`` serde would not read as a ``GuardrailSpec``."""
 
 
-# ---------------------------------------------------------------------------- text helpers
-
-
-def rust_debug_str(text: str) -> str:
-    """``format!("{:?}", s)`` for a ``&str`` (control and format characters as ``\\u{..}``)."""
-    out = ['"']
-    for ch in text:
-        if ch == "\t":
-            out.append("\\t")
-        elif ch == "\r":
-            out.append("\\r")
-        elif ch == "\n":
-            out.append("\\n")
-        elif ch == "\\":
-            out.append("\\\\")
-        elif ch == '"':
-            out.append('\\"')
-        elif ch == "\0":
-            out.append("\\0")
-        elif unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"):
-            out.append(f"\\u{{{ord(ch):x}}}")
-        else:
-            out.append(ch)
-    out.append('"')
-    return "".join(out)
-
-
 def bounded(text: str) -> str:
     return text if len(text) <= DETAIL_LIMIT else text[:DETAIL_LIMIT] + "…"
-
-
-def _ascii_lower(text: str) -> str:
-    return text.encode("utf-8").lower().decode("utf-8")
 
 
 def _normalized_workspace(workspace: str | None) -> str | None:
@@ -83,36 +55,50 @@ def _normalized_workspace(workspace: str | None) -> str | None:
 # ---------------------------------------------------------------------------- specs
 
 
-def _phrases(value: dict) -> tuple[list[str], bool]:
-    phrases = value.get("phrases")
-    if not isinstance(phrases, list) or not all(isinstance(p, str) for p in phrases):
-        raise SpecError("phrases must be a list of strings")
-    flag = value.get("case_insensitive", False)
-    if not isinstance(flag, bool):
-        raise SpecError("case_insensitive must be a bool")
-    return phrases, flag
+def _spec_error(spec: object) -> str | None:
+    """Why serde would refuse ``spec`` as a ``GuardrailSpec`` (internally tagged on ``kind``)."""
+    if not isinstance(spec, dict):
+        return "invalid type: expected internally tagged enum GuardrailSpec"
+    if "kind" not in spec:
+        return "missing field `kind`"
+    kind = spec["kind"]
+    if kind not in _KINDS:
+        return f"unknown variant `{kind}`, expected one of `deny_phrases`, `require_phrases`, `max_chars`, `no_secrets`"
+    if kind in ("deny_phrases", "require_phrases"):
+        if "phrases" not in spec:
+            return "missing field `phrases`"
+        phrases = spec["phrases"]
+        if not isinstance(phrases, list) or not all(isinstance(p, str) for p in phrases):
+            return "invalid type: expected a sequence of strings for `phrases`"
+        if "case_insensitive" in spec and not isinstance(spec["case_insensitive"], bool):
+            return "invalid type: expected a boolean for `case_insensitive`"
+    if kind == "max_chars":
+        if "max" not in spec:
+            return "missing field `max`"
+        limit = spec["max"]
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 0 <= limit < 2**64:
+            return "invalid type: expected usize for `max`"
+    return None
 
 
 def parse_spec(text: str) -> dict:
-    """``serde_json::from_str::<GuardrailSpec>`` (internally tagged by ``kind``)."""
+    """``serde_json::from_str::<GuardrailSpec>``, with every field present (serde defaults)."""
     try:
-        value = json.loads(text)
-    except ValueError as err:
+        value = serde_loads(text)
+    except (TypeError, ValueError) as err:
         raise SpecError(str(err)) from err
-    if not isinstance(value, dict) or not isinstance(value.get("kind"), str):
-        raise SpecError("missing field `kind`")
+    problem = _spec_error(value)
+    if problem is not None:
+        raise SpecError(problem)
     kind = value["kind"]
     if kind in ("deny_phrases", "require_phrases"):
-        phrases, flag = _phrases(value)
-        return {"kind": kind, "phrases": phrases, "case_insensitive": flag}
+        return {"kind": kind, "phrases": value["phrases"], "case_insensitive": value.get("case_insensitive", False)}
     if kind == "max_chars":
-        limit = value.get("max")
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit < 2**64:
-            raise SpecError("max must be an unsigned integer")
-        return {"kind": kind, "max": limit}
-    if kind == "no_secrets":
-        return {"kind": kind}
-    raise SpecError(f"unknown variant `{kind}`")
+        return {"kind": kind, "max": value["max"]}
+    return {"kind": kind}
+
+
+# ---------------------------------------------------------------------------- built-in checks
 
 
 def _phrases_present(content: str, phrases: list[str], case_insensitive: bool) -> tuple[list[str], list[str]]:
@@ -142,13 +128,10 @@ def secret_shape(content: str) -> str | None:
     if "-----BEGIN " in content and "PRIVATE KEY-----" in content:
         return "PEM private key block"
     for token in _tokens(content):
+        size = len(token.encode("utf-8"))
         for prefix, min_len in SECRET_PREFIXES:
-            if (
-                token.startswith(prefix)
-                and len(token.encode("utf-8")) >= min_len
-                and all(ch in _ASCII_WORD for ch in token[len(prefix):])
-            ):
-                return f"token with prefix {rust_debug_str(prefix)} ({len(token.encode('utf-8'))} chars)"
+            if token.startswith(prefix) and size >= min_len and all(ch in _ASCII_WORD for ch in token[len(prefix):]):
+                return f"token with prefix {rust_debug(prefix)} ({size} chars)"
     return None
 
 
@@ -159,16 +142,16 @@ def check(spec: dict, content: str) -> tuple[bool, str]:
         present, _ = _phrases_present(content, spec["phrases"], spec["case_insensitive"])
         if not present:
             return False, "no denied phrase present"
-        return True, bounded("denied phrase present: " + ", ".join(rust_debug_str(p) for p in present))
+        return True, bounded("denied phrase present: " + ", ".join(rust_debug(p) for p in present))
     if kind == "require_phrases":
         _, missing = _phrases_present(content, spec["phrases"], spec["case_insensitive"])
         if not missing:
             return False, "every required phrase present"
-        return True, bounded("required phrase missing: " + ", ".join(rust_debug_str(p) for p in missing))
+        return True, bounded("required phrase missing: " + ", ".join(rust_debug(p) for p in missing))
     if kind == "max_chars":
         length = len(content)
         if length <= spec["max"]:
-            return False, bounded(f"{length} chars <= {spec['max']}")
+            return False, f"{length} chars <= {spec['max']}"
         return True, bounded(f"{length} chars exceeds the {spec['max']}-char limit")
     shape = secret_shape(content)
     if shape is None:
@@ -180,13 +163,13 @@ def check(spec: dict, content: str) -> tuple[bool, str]:
 
 
 def _rule(row: tuple) -> dict:
-    """``map_rule``: unknown stage reads as input, unknown mode as blocking; bad spec is an error."""
+    """``map_rule``: unknown stage reads as input, unknown mode as blocking; a bad spec fails the read."""
     try:
         spec = parse_spec(row[5])
     except SpecError as err:
         raise StoreError("sqlite", f"Conversion error from type Text at index: 5, {err}") from err
-    stage = _ascii_lower(trim(row[3])) if isinstance(row[3], str) else ""
-    mode = _ascii_lower(trim(row[4])) if isinstance(row[4], str) else ""
+    stage = ascii_lower(trim(row[3])) if isinstance(row[3], str) else ""
+    mode = ascii_lower(trim(row[4])) if isinstance(row[4], str) else ""
     return {
         "id": row[0],
         "name": row[1],
@@ -222,7 +205,11 @@ def effective_guardrails(hub: Hub, stage: str, workspace: str | None) -> list[di
 
 
 def run_rules(rules: list[dict], content: str) -> dict:
-    """``run_rules``: blocking rules in order (first trip stops), then every parallel rule."""
+    """Blocking rules in order (first trip stops), then every parallel rule.
+
+    Rust runs the parallel rules on scoped threads and joins them in rule order; the checks are
+    pure, so running them in order here gives the same verdict.
+    """
     verdict = {"checked": 0, "trips": []}
     live = [r for r in rules if r["enabled"]]
     for rule in (r for r in live if r["mode"] == BLOCKING):
@@ -268,59 +255,69 @@ def screen_content(hub: Hub, stage: str, workspace: str | None, subject_kind: st
         }
         try:
             record_audit_event(hub, root, root, "guardrail.tripped", to_compact(body))
-        except Exception:  # Rust ignores this write's result (`let _ =`)
+        except Exception:  # noqa: BLE001 - Rust ignores this write's result (`let _ =`)
             pass
     return verdict
 
 
 def enforce_guardrails(hub: Hub, stage: str, workspace: str | None, subject_kind: str, subject_id: str, content: str) -> None:
+    """``screen_content`` as a hard stop: ``invalid argument`` on a trip."""
     verdict = screen_content(hub, stage, workspace, subject_kind, subject_id, content)
     if verdict["trips"]:
         raise invalid(trip_message(stage, verdict["trips"][0]))
 
 
-# ---------------------------------------------------------------------------- workflow stages
+# ---------------------------------------------------------------------------- replies
 
 
-def _instant(text: str | None) -> int | None:
-    if text is None:
-        return None
+def replies_since(hub: Hub, task_id: str, agents: list[str], since: str | None) -> list[dict]:
+    """Messages on ``task_id`` from ``agents`` created strictly after ``since`` (RFC 3339)."""
     try:
-        return parse_rfc3339(text)
+        since_ns = None if since is None else parse_rfc3339(since)
     except Rfc3339Error:
-        return None
-
-
-def replies_since(hub: Hub, task_id: str, agents: list[str], since: str | None) -> list[str]:
-    """Bodies of replies on ``task_id`` from ``agents``, created strictly after ``since``."""
-    cutoff = _instant(since)
+        since_ns = None
     rows = hub.conn.execute(
-        "SELECT from_agent, body, created_at FROM messages WHERE task_id = ? ORDER BY created_at ASC", (task_id,)
+        f"SELECT {', '.join(_MESSAGE_KEYS)} FROM messages WHERE task_id = ? ORDER BY created_at ASC", (task_id,)
     ).fetchall()
     out = []
-    for from_agent, body, created_at in rows:
-        if from_agent not in agents:
+    for row in rows:
+        message = dict(zip(_MESSAGE_KEYS, row))
+        if message["from_agent"] not in agents:
             continue
-        if cutoff is not None:
-            created = _instant(created_at)
-            if created is None or created <= cutoff:
+        if since_ns is not None:
+            try:
+                created = parse_rfc3339(message["created_at"])
+            except Rfc3339Error:
                 continue
-        out.append(body)
+            if created <= since_ns:
+                continue
+        out.append(message)
     return out
 
 
 def enforce_stage_output_guardrails(hub: Hub, task: dict, agents: list[str], note: str | None) -> None:
-    """The finishing agents' replies after the screening watermark, plus the hand-back note."""
+    """A workflow stage: the finishing agents' replies after the screening watermark, then the note."""
     workspace = task["workspace_path"]
     if not effective_guardrails(hub, OUTPUT, workspace):
         return
     since = None
     anchor = task["output_watermark_id"] if task["output_watermark_id"] is not None else task["last_message_id"]
     if anchor is not None:
-        row = hub.conn.execute("SELECT created_at FROM messages WHERE id = ?", (anchor,)).fetchone()
-        since = None if row is None else row[0]
-    contents = replies_since(hub, task["id"], agents, since)
+        message = get_message(hub, anchor)
+        since = None if message is None else message["created_at"]
+    contents = [m["body"] for m in replies_since(hub, task["id"], agents, since)]
     if note is not None and trim(note):
         contents.append(trim(note))
     for content in contents:
         enforce_guardrails(hub, OUTPUT, workspace, "task", task["id"], content)
+
+
+def schedule_output_trip(hub: Hub, task: dict, agents: list[str], since: str) -> str | None:
+    """A schedule attempt: the first output trip among its replies, as tick detail."""
+    if not effective_guardrails(hub, OUTPUT, task["workspace"]):
+        return None
+    for reply in replies_since(hub, task["id"], agents, since):
+        verdict = screen_content(hub, OUTPUT, task["workspace"], "schedule", task["id"], reply["body"])
+        if verdict["trips"]:
+            return trip_message(OUTPUT, verdict["trips"][0])
+    return None

@@ -104,6 +104,31 @@ def record_audit_event(
     return event
 
 
+def record_audit_for_sync(
+    hub: Hub,
+    root_path: str,
+    path: str,
+    operation: str,
+    process_json: str,
+    content_hash: str | None = None,
+) -> dict:
+    """``HubStore::record_audit_for_sync``: the one audit write that needs the sync lock held.
+
+    Sync writes its rows while it holds the lock, which ``record_audit_event`` refuses.
+    """
+    if not sync_lock.is_held(hub.data_dir):
+        raise invalid("sync lock is required to record sync audit")
+    conn = hub.conn
+    conn.execute("BEGIN IMMEDIATE")  # as record_audit_event: take the write lock before the tip
+    try:
+        event = insert_audit_event(conn, root_path, path, operation, process_json, content_hash)
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
+    conn.execute("COMMIT")
+    return event
+
+
 def set_audit_status(conn: sqlite3.Connection, event_id: str, status: str) -> None:
     if status not in STATUSES:
         raise invalid(f"unknown audit status: {status}")

@@ -14,17 +14,14 @@ from support import TempHome
 from src.agents.store import open_hub, tasks, tasks_branch
 from src.agents.store.audit import list_audit_events
 from src.agents.store.errors import StoreError
-from src.agents.store.tasks_borrowed import _borrowed_send_message, _borrowed_set_wake_policy
-from src.agents.store.tasks_guardrails import bounded, check, parse_spec, rust_debug_str, run_rules
-from src.agents.store.tasks_handoff import (
-    PriorLine,
-    filter_attributed_prior,
-    is_tool_noise,
-    original_handoff_body,
-    rust_lines,
-    validate_handoff_metadata,
-)
+from src.agents.store.messages import send_message
+from src.agents.store.text import rust_lines
+from src.agents.settings.text import rust_debug as rust_debug_str
+from src.agents.store.guardrails import bounded, check, parse_spec, run_rules
+from src.agents.store.handoff_filter import PriorLine, filter_attributed_prior, is_tool_noise, validate_handoff_metadata
+from src.agents.store.tasks_handoff import original_handoff_body
 from src.agents.store.tasks_steps import StepError, parse_step, steps_from_json, steps_json
+from src.agents.store.wakes import set_wake_policy
 from src.shared.errors import JobError
 
 
@@ -237,7 +234,7 @@ class ScreeningStoreTest(TempHome):
         (self.home / "ws").mkdir()
         self.serial = 0
         with open_hub() as hub:
-            _borrowed_set_wake_policy(hub, {"default_requires_human_gate": False, "allow_auto_wake": True})
+            set_wake_policy(hub, {"default_requires_human_gate": False, "allow_auto_wake": True})
 
     def add_rule(self, name: str, stage: str, spec: dict, workspace: str | None = None, mode: str = "blocking") -> str:
         self.serial += 1
@@ -264,7 +261,7 @@ class ScreeningStoreTest(TempHome):
 
     def say(self, sender: str, text: str, task_id: str) -> None:
         with open_hub() as hub:
-            _borrowed_send_message(hub, sender, "human", "message", text, None, self.ws, task_id)
+            send_message(hub, sender, "human", "message", text, None, self.ws, task_id)
 
     def refused(self, work, *args) -> str:
         with self.assertRaises(StoreError) as caught:
@@ -386,8 +383,8 @@ class ScreeningStoreTest(TempHome):
                      context_filter="strip_tools,cap:2")
         task = self.create([coded], "/tmp/p17")
         with open_hub() as hub:
-            _borrowed_send_message(hub, "system", "system", "system", "WATERMARK-NOISE", None, "/tmp/p17", task["id"])
-            _borrowed_send_message(hub, "grok", "claude", "message",
+            send_message(hub, "system", "system", "system", "WATERMARK-NOISE", None, "/tmp/p17", task["id"])
+            send_message(hub, "grok", "claude", "message",
                                    'keep-a\nTool: read src/lib.rs\n{"type":"tool_use","name":"bash"}\nkeep-b',
                                    None, "/tmp/p17", task["id"])
         self.advance(task["id"], "human", "note-tail")
@@ -409,7 +406,7 @@ class ScreeningStoreTest(TempHome):
         task = self.create([step("claude", "first"), step("gemini", "go", context_filter="cap:5")], "/tmp/p17")
         self.advance(task["id"])
         with open_hub() as hub:
-            _borrowed_send_message(hub, "claude", "gemini", "chat", "done\r", None, "/tmp/p17", task["id"])
+            send_message(hub, "claude", "gemini", "chat", "done\r", None, "/tmp/p17", task["id"])
         self.advance(task["id"], "claude")
         handoff = [m for m in self.messages("gemini") if m["kind"] == "handoff"][-1]
         prior = "human -> claude (handoff): first\nclaude -> gemini (chat): done\r"
@@ -455,7 +452,7 @@ class ScreeningStoreTest(TempHome):
             for previous in range(index):
                 self.assertEqual(text.count(f"reply-{previous:02d}"), 1)
             with open_hub() as hub:
-                _borrowed_send_message(hub, "grok", "human", "message", f"reply-{index:02d}", None, None, task["id"])
+                send_message(hub, "grok", "human", "message", f"reply-{index:02d}", None, None, task["id"])
 
     def test_parallel_filtered_dispatch_uses_the_preflight_snapshot(self) -> None:
         self.add_rule("short input", "input", {"kind": "max_chars", "max": 50})

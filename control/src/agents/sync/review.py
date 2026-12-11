@@ -17,7 +17,7 @@ from src.agents.store.hub import Hub
 from src.agents.store.jsontext import to_compact
 from src.agents.store.text import trim
 from src.agents.sync import tombstone
-from src.agents.sync.audit import _borrowed_record_audit_for_sync
+from src.agents.sync.audit import record_sync_audit
 from src.agents.sync.conflicts import (
     conflicts_root, is_valid_slug, read_text, resolve_path, side_hashes, validate_slug,
 )
@@ -159,5 +159,5 @@ def apply_choice(hub: Hub, slug: str, choice: str) -> dict:
         atomic_write(directory / "decision.json", struct_bytes(decision))
         payload = {"kind": "sync-conflict-decision", "choice": choice, "slug": slug,
                    "local_hash": local_hash, "remote_hash": remote_hash, "base_hash": base_hash}
-        _borrowed_record_audit_for_sync(hub, relative, "sync-conflict-decision", to_compact(payload))
+        record_sync_audit(hub, relative, "sync-conflict-decision", to_compact(payload))
     return decision

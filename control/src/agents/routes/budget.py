@@ -19,8 +19,8 @@ with no budget. ``amount`` defaults to 1 unit in the gate.
 from __future__ import annotations
 
 from src.agents.routes import ANY, OVERSEER, Route
-from src.agents.routes.tasks import body_of, number_arg, object_arg, opt_text_arg, text_arg, with_hub
-from src.agents.store import budgets
+from src.agents.routes._body import body_of, number_arg, object_arg, opt_text_arg, text_arg, with_hub
+from src.agents.store import budgets, slice_stamp
 from src.shared.errors import JobError
 from src.shared.request import Request
 
@@ -82,9 +82,9 @@ def hub_gate_provider_call(request: Request) -> dict:
     completed = text_arg(args, "completed", "args.")
     missing = text_arg(args, "missing", "args.")
     delegate_to = opt_text_arg(args, "delegate_to", "args.")
-    stamp = budgets.registered_stamp(task, session, agent)
+    stamp = slice_stamp.registered(task, session, agent)
     if attribution is not None:
-        stamp["attribution"] = budgets.parse_attribution(attribution)
+        stamp["attribution"] = slice_stamp.parse_attribution(attribution)
     units = budgets.DEFAULT_PROVIDER_CALL_UNITS if amount is None else amount
     return with_hub(lambda hub: budgets.gate_provider_call(
         hub, agent, units, stamp, objective, completed, missing, delegate_to

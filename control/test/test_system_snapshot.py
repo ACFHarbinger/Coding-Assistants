@@ -13,6 +13,7 @@ from unittest import mock
 from src.agents import system
 from src.agents.providers.deps import Ran
 from src.agents.store import open_hub
+from src.agents.store.harness_sessions import list_harness_sessions
 
 MIB = system.MIB
 
@@ -169,7 +170,7 @@ class HostShapeTest(unittest.TestCase):
                     "INSERT INTO harness_session_registrations (harness, workspace, disk_session_id,"
                     " registered_at, managed_pid) VALUES ('kimi', '/w', 'd', '2026-01-01T00:00:00Z', ?)",
                     (os.getpid(),))
-                self.assertEqual(system._borrowed_list_harness_sessions(hub.conn)[0]["managed_pid"], os.getpid())
+                self.assertEqual(list_harness_sessions(hub)[0]["managed_pid"], os.getpid())
             snap = system.system_snapshot(system.Sources(run=runner(Ran([], 1, "no driver", False))))
         self.assertEqual(set(snap), {"fetched_at", "cpu_total_percent", "cpus", "memory", "swap", "disks",
                                      "gpu", "processes"})
