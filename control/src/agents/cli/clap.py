@@ -690,8 +690,12 @@ class _Parser:
                                 pass
                             raise self._did_you_mean_error(name, raws[i:], trailing)
                 elif raw.startswith("-") and len(raw) > 1:
+                    # A hyphen-accepting positional takes the token only when some character is
+                    # not a known short flag (`parse_short_arg`); `echo -h` still asks for help.
                     pos_arg = self._positional_at(pos_counter)
-                    if not hyphen_state and not (pos_arg is not None and pos_arg.allow_hyphen):
+                    hyphen_pos = pos_arg is not None and pos_arg.allow_hyphen and any(
+                        all(a.short != c for a in cmd.args) for c in raw[1:])
+                    if not hyphen_state and not hyphen_pos:
                         flags = raw[1:]
                         handled = False
                         for n, c in enumerate(flags):

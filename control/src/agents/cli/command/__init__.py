@@ -90,7 +90,7 @@ def run(matches: clap.Matches, home: Path, io: Io) -> None:
 
 def _dispatch(name: str, sub: clap.Matches, hub, home: Path, io: Io) -> None:
     if name == "init":
-        println(io.stdout, f"initialized hub at {hub.data_dir}")
+        println(io.stdout, f"initialized hub at {home}")  # store.data_dir(): the home as given
     elif name == "agents":
         from src.agents.store.agents import list_agents
 

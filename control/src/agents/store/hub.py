@@ -60,7 +60,11 @@ def connect(db: Path) -> sqlite3.Connection:
     Busy timeout 5 s, foreign keys on, WAL journal. Autocommit (``isolation_level=None``),
     as rusqlite: callers that need a transaction issue ``BEGIN`` themselves.
     """
-    conn = sqlite3.connect(db, timeout=BUSY_TIMEOUT_MS / 1000, isolation_level=None)
+    try:
+        conn = sqlite3.connect(db, timeout=BUSY_TIMEOUT_MS / 1000, isolation_level=None)
+    except sqlite3.Error as exc:
+        exc.add_note(_OPEN_FAILED)  # sqlite3_open_v2 itself failed (see _open_error_text)
+        raise
     try:
         conn.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}")
         conn.execute("PRAGMA foreign_keys = ON")
@@ -69,6 +73,20 @@ def connect(db: Path) -> sqlite3.Connection:
         conn.close()
         raise
     return conn
+
+
+_OPEN_FAILED = "sqlite3_open_v2 failed"
+_SQLITE_CANTOPEN = 14
+
+
+def _open_error_text(exc: sqlite3.Error, data_dir: object, root: Path) -> str:
+    """rusqlite 0.41's ``open_with_flags``: a ``CANTOPEN`` from ``sqlite3_open_v2`` names the path
+    (``unable to open database file: <home>/hub.db``), the home joined as given."""
+    code = getattr(exc, "sqlite_errorcode", None)
+    if _OPEN_FAILED not in getattr(exc, "__notes__", ()) or code is None or code & 0xFF != _SQLITE_CANTOPEN:
+        return str(exc)
+    home = os.fspath(data_dir) if data_dir is not None else str(root)
+    return f"{exc}: {os.path.join(home, 'hub.db')}"
 
 
 def stored_schema_version(conn: sqlite3.Connection) -> str | None:
@@ -159,7 +177,7 @@ def open_hub(data_dir: Path | str | None = None) -> Hub:
     try:
         conn = connect(db)
     except sqlite3.Error as exc:
-        raise StoreError("sqlite", str(exc)) from exc
+        raise StoreError("sqlite", _open_error_text(exc, data_dir, root)) from exc
     hub = Hub(conn, root)
     try:
         check_schema_version(conn)

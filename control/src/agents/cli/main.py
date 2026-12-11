@@ -43,11 +43,30 @@ def tree() -> clap.Command:
     return _TREE
 
 
+class HomePath(type(Path())):  # type: ignore[misc]
+    """The ``--home`` ``PathBuf``: used as given, so it prints as typed (``./h/``, `` ``) where
+    ``Path`` would normalise it. Paths joined onto it are ordinary."""
+
+    _raw: str | None = None
+
+    @classmethod
+    def literal(cls, raw: str) -> HomePath:
+        home = cls(raw)
+        home._raw = raw
+        return home
+
+    def __str__(self) -> str:
+        return self._raw if self._raw is not None else super().__str__()
+
+    def __fspath__(self) -> str:
+        return str(self)
+
+
 def resolve_home(matches: clap.Matches) -> Path:
-    """``cli.home.unwrap_or_else(default_home)``; a blank ``CA_HOME`` falls through."""
+    """``cli.home.unwrap_or_else(default_home)``: ``--home`` / ``CA_HOME`` literally."""
     home = matches.get("home")
-    if home is not None and str(home).strip():
-        return Path(home)
+    if home is not None:
+        return HomePath.literal(str(home))
     return paths.data_root()
 
 
