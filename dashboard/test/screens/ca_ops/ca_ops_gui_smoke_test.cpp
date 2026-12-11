@@ -100,6 +100,7 @@ int main(int argc, char* argv[]) {
         "cores and disks");
   check(w->system_tab()->disks_table()->item(0, 5)->text() == "60%", "disk use");
   check(w->system_tab()->gpu_label()->text().contains("nvidia-smi"), "GPU detail when down");
+  check(w->system_tab()->gpus_card()->isHidden(), "no empty GPUs card without GPUs");
   check(w->system_tab()->processes_table()->item(0, 4)->text() == "claude", "harness process");
   check(w->system_tab()->poll_timer()->isActive(), "System polls while shown");
   w->system_tab()->refresh();

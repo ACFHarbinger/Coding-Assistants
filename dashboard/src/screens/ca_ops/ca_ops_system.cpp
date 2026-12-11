@@ -118,6 +118,7 @@ OpsSystemTab::OpsSystemTab(CaTransport* transport, QWidget* parent) : OpsTabBase
   gpus_table_->setMaximumHeight(140);
   gpu_layout->addWidget(gpus_table_);
   layout->addWidget(gpu_card);
+  gpus_card_ = gpu_card;
 
   QVBoxLayout* procs_layout = nullptr;
   auto* procs_card = make_card(page, QStringLiteral("Processes"), &procs_layout);
@@ -237,6 +238,7 @@ void OpsSystemTab::show_snapshot(const SystemSnapshot& s) {
   }
   fit_columns(gpus_table_);
   gpus_table_->setVisible(!s.gpus.empty());
+  gpus_card_->setVisible(!s.gpus.empty());
 
   procs_table_->setRowCount(static_cast<int>(s.processes.size()));
   for (int row = 0; row < static_cast<int>(s.processes.size()); ++row) {

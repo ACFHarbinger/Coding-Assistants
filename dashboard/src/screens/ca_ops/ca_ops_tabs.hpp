@@ -58,6 +58,7 @@ class OpsSystemTab : public OpsTabBase {
   QTableWidget* cores_table() const { return cores_table_; }
   QTableWidget* disks_table() const { return disks_table_; }
   QTableWidget* gpus_table() const { return gpus_table_; }
+  QWidget* gpus_card() const { return gpus_card_; }
   QLabel* gpu_label() const { return gpu_label_; }
   QTableWidget* processes_table() const { return procs_table_; }
   QTimer* poll_timer() const { return timer_; }
@@ -79,6 +80,7 @@ class OpsSystemTab : public OpsTabBase {
   QTableWidget* cores_table_ = nullptr;
   QTableWidget* disks_table_ = nullptr;
   QTableWidget* gpus_table_ = nullptr;
+  QWidget* gpus_card_ = nullptr;  // hidden without GPUs: the GPU card above says why
   QTableWidget* procs_table_ = nullptr;
 };
 
