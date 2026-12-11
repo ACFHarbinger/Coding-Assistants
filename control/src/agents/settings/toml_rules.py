@@ -456,24 +456,30 @@ def decode_key_part(raw: str) -> str:
 
 
 def skip_string(text: str, i: int) -> int:
-    """Index just past the string that starts at ``i`` (any of TOML's four kinds)."""
+    """Index just past the string that starts at ``i`` (any of TOML's four kinds).
+
+    Raises ``Unreadable`` if the string is not closed."""
     quote = text[i]
     escapes = quote == '"'
+    end = len(text)
     if text.startswith(quote * 3, i):
         j = i + 3
-        while True:
+        while j < end:
             if escapes and text[j] == "\\":
                 j += 2
             elif text.startswith(quote * 3, j):
                 j += 3
                 # Up to two more quotes still belong to the string: """a""""" is 'a""'.
                 for _ in range(2):
-                    if j < len(text) and text[j] == quote:
+                    if j < end and text[j] == quote:
                         j += 1
                 return j
             else:
                 j += 1
+        raise Unreadable("unclosed string")
     j = i + 1
-    while text[j] != quote:
+    while j < end and text[j] != quote:
         j += 2 if escapes and text[j] == "\\" else 1
+    if j >= end:
+        raise Unreadable("unclosed string")
     return j + 1

@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -299,6 +300,61 @@ class ScanReadsEverythingTest(unittest.TestCase):
             with self.subTest(text[:40]):
                 toml_rules._Scan(text).document(None)  # raises Unreadable if it cannot read
                 self.assertIsNone(toml_rules.check(text))
+
+
+def _finishes(call, seconds: float = 5.0) -> bool:
+    """Whether ``call()`` returns (or raises) within ``seconds``; a hang fails the test."""
+    done = threading.Event()
+
+    def run() -> None:
+        try:
+            call()
+        except Exception:
+            pass
+        finally:
+            done.set()
+
+    threading.Thread(target=run, daemon=True).start()
+    return done.wait(seconds)
+
+
+class UnclosedStringTest(TempHome):
+    """The scan used to loop for ever on an unclosed ``'''`` string (found by fuzzing)."""
+
+    CASES = (
+        "a = 1\n'''b = 2\n",
+        "a = '''1\n",
+        "'''\n",
+        "a = '''x''",
+        'a = """x\n',
+        "a = 'x",
+        'a = "x\\',
+        HEAD + "[general]\ndefault_session = '''s\n",
+    )
+
+    def test_scan_gives_up_on_an_unclosed_string(self) -> None:
+        for text in self.CASES:
+            with self.subTest(text=text):
+                self.assertTrue(_finishes(lambda: toml_rules.check(text)))
+                self.assertIsNone(toml_rules.check(text))
+                with self.assertRaises(toml_rules.Unreadable):
+                    toml_rules.skip_string(text, _quote(text))
+
+    def test_open_says_invalid(self) -> None:
+        for text in self.CASES:
+            with self.subTest(text=text):
+                result: list[str] = []
+                self.assertTrue(_finishes(lambda: result.append(self.invalid(text))))
+                self.assertEqual(len(result), 1)
+                self.assertIn("TOML parse error", result[0])
+
+
+def _quote(text: str) -> int:
+    """Offset of the quote that opens the unclosed string in ``text``."""
+    for i, char in enumerate(text):
+        if char in "\"'" and (i == 0 or text[i - 1] in " =\n"):
+            return i
+    raise AssertionError(text)
 
 
 if __name__ == "__main__":
