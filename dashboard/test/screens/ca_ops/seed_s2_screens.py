@@ -38,6 +38,9 @@ def main(argv: list[str]) -> int:
     if base.endswith(":8877"):
         raise SystemExit("port 8877 is Rogue Play's control server")
 
+    # Hand-offs open approval gates under the default policy; the Rust golden script turns the
+    # gate off first as well. The policy goes back to the default at the end.
+    call(base, "PUT", "/ca/wakes/policy", {"policy": {"default_requires_human_gate": False, "allow_auto_wake": True}})
     for agent in ("claude", "gemini"):
         call(base, "PATCH", "/ca/team", {"id": agent, "enrolled": True})
     call(base, "POST", "/ca/workspaces", {"name": "Demo workspace", "path": workspace})
@@ -71,10 +74,6 @@ def main(argv: list[str]) -> int:
         call(base, "POST", "/ca/metrics", {"agent": agent, "lines_written": lines, "tokens_used": tokens,
                                            "tokens_cached": cached, "output_chars": chars})
 
-    for agent, limit, used in (("claude", 100, 42), ("gemini", 50, 41), ("grok", 10, 10)):
-        call(base, "POST", "/ca/budget", {"agent": agent, "limit": limit})
-        call(base, "POST", "/ca/budget/usage", {"agent": agent, "amount": used})
-
     call(base, "POST", "/ca/messages/tagged", {"from": "human", "to": ["claude"], "is_task": True, "is_wake": False,
                                                "body": "/goal port the scorecard tab"})
     call(base, "POST", "/ca/messages/tagged", {"from": "human", "to": ["gemini"], "is_task": False, "is_wake": True,
@@ -85,6 +84,11 @@ def main(argv: list[str]) -> int:
     call(base, "POST", "/ca/wakes", {"target": "gemini", "reason": "Merge the screens", "human_gate": True})
     call(base, "POST", f"/ca/wakes/{first['id']}/resolve", {"status": "delivered"})
     call(base, "POST", "/ca/wakes", {"target": "claude", "reason": "Fix the 3.12 test", "human_gate": True})
+    # Budgets last: a spent budget pauses its agent and blocks new wakes.
+    for agent, limit, used in (("claude", 100, 42), ("gemini", 50, 41), ("grok", 10, 10)):
+        call(base, "POST", "/ca/budget", {"agent": agent, "limit": limit})
+        call(base, "POST", "/ca/budget/usage", {"agent": agent, "amount": used})
+    call(base, "PUT", "/ca/wakes/policy", {"policy": {"default_requires_human_gate": True, "allow_auto_wake": True}})
     return 0
 
 

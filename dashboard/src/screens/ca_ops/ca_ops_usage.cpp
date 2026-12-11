@@ -4,6 +4,7 @@
 #include <QFont>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QLocale>
 #include <QScrollArea>
 #include <QVBoxLayout>
 
@@ -80,6 +81,7 @@ OpsUsageTab::OpsUsageTab(CaTransport* transport, QWidget* parent) : OpsTabBase(t
   limit_spin_->setObjectName("caOpsBudgetLimit");
   limit_spin_->setRange(0, 1e12);
   limit_spin_->setDecimals(2);
+  limit_spin_->setLocale(QLocale::c());  // a decimal point, like the tables
   limit_spin_->setValue(100);
   form->addWidget(limit_spin_);
   auto* set_btn = new QPushButton(QStringLiteral("Set / reset budget"), budget_card);
@@ -92,6 +94,7 @@ OpsUsageTab::OpsUsageTab(CaTransport* transport, QWidget* parent) : OpsTabBase(t
   amount_spin_->setObjectName("caOpsBudgetAmount");
   amount_spin_->setRange(0, 1e12);
   amount_spin_->setDecimals(2);
+  amount_spin_->setLocale(QLocale::c());  // a decimal point, like the tables
   amount_spin_->setValue(1);
   form->addWidget(amount_spin_);
   auto* usage_btn = new QPushButton(QStringLiteral("Record usage"), budget_card);
