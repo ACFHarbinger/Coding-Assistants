@@ -57,9 +57,11 @@ The **Server** screen (nav: Command & Telemetry) owns the control-server lifecyc
   cleaned only for dead or recycled PIDs).
 - The **form** sets `--host` (default `127.0.0.1`; any IPv4/IPv6 address or hostname,
   and a non-loopback host shows a warning in the theme warning colour, since
-  bearer tokens then travel over plain HTTP),
+  bearer tokens then travel over plain HTTP and the server still serves only
+  loopback names, the bound address and its `allowed_hosts` entries),
   `--port`, `--cpu-job-cap` (1–64) and `--session-kind`
-  (`loopback` / `ssh-forwarded`); values persist under `server.*` in
+  (`loopback` / `ssh-forwarded`; `loopback` on a non-loopback host is launched as
+  `network`, the kind the server reports there); values persist under `server.*` in
   `native_settings.json` and are applied to the API client unless
   `ROGUE_PLAY_CONTROL_URL` pins the endpoint.
 - The status card shows the `/health`-derived state, PID, uptime (owned servers

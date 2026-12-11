@@ -355,6 +355,32 @@ void test_server_launch_options(const std::filesystem::path& tmp_root) {
         "0.0.0.0 warns about every interface and plain HTTP tokens");
   check(rp::dashboard::non_loopback_warning("10.0.0.5").find("10.0.0.5") != std::string::npos,
         "LAN host warning names the host");
+  check(warn.find("allowed_hosts") != std::string::npos,
+        "0.0.0.0 warning points at allowed_hosts (Host check kept, Cross 2026-12-11)");
+  check(rp::dashboard::non_loopback_warning("10.0.0.5").find("allowed_hosts") != std::string::npos,
+        "LAN host warning points at allowed_hosts");
+
+  // The server reports a non-loopback bind as "network" and refuses a declared loopback kind
+  // there, so the launcher turns the form's default into "network" off loopback.
+  auto kind = ok;
+  check(rp::dashboard::server_session_kind_arg(kind) == "loopback", "loopback host keeps loopback");
+  kind.host = "0.0.0.0";
+  check(rp::dashboard::server_session_kind_arg(kind) == "network", "0.0.0.0 launches as network");
+  kind.host = "192.168.1.20";
+  check(rp::dashboard::server_session_kind_arg(kind) == "network", "LAN host launches as network");
+  kind.session_kind = "ssh-forwarded";
+  check(rp::dashboard::server_session_kind_arg(kind) == "ssh-forwarded",
+        "a declared ssh-forwarded kind is passed through");
+  {
+    auto open = ok;
+    open.host = "0.0.0.0";
+    const auto open_spec = rp::dashboard::build_server_launch_spec(tmp_root, open, "python3");
+    std::string j;
+    for (const auto& a : open_spec.arguments) j += a + " ";
+    check(j.find("--session-kind network") != std::string::npos &&
+              j.find("--session-kind loopback") == std::string::npos,
+          "0.0.0.0 spec never declares a loopback session");
+  }
 
   bad = ok;
   bad.port = 0;

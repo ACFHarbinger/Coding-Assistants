@@ -406,7 +406,17 @@ std::string non_loopback_warning(const std::string& host) {
          (wildcard ? "the server listens on every network interface"
                    : "the server listens on " + host) +
          ", so other machines can reach it. Bearer tokens travel over plain HTTP "
-         "(no TLS yet); use this only on a network you trust.";
+         "(no TLS yet); use this only on a network you trust. Only loopback names" +
+         (wildcard ? std::string() : ", " + host) +
+         " and the names and IPs listed in allowed_hosts (control/config/default.yaml) are "
+         "served; list there the LAN names other machines use.";
+}
+
+std::string server_session_kind_arg(const ServerLaunchOptions& options) {
+  // The server reports a non-loopback bind as a network session and refuses a declared
+  // loopback kind there, so the form's default "loopback" becomes "network" off loopback.
+  if (options.session_kind == "loopback" && !is_loopback_host(options.host)) return "network";
+  return options.session_kind;
 }
 
 std::string validate_server_launch_options(const ServerLaunchOptions& options) {
@@ -441,7 +451,7 @@ ServerLaunchSpec build_server_launch_spec(const std::filesystem::path& repo_root
       "--cpu-job-cap",
       std::to_string(options.cpu_job_cap),
       "--session-kind",
-      options.session_kind,
+      server_session_kind_arg(options),
   };
   spec.working_directory = repo_root;
   spec.pythonpath = (repo_root / "control").string();

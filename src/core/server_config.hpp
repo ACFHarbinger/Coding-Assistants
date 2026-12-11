@@ -33,9 +33,15 @@ std::string connect_host_for_bind(const std::string& host);
 std::string url_host(const std::string& host);
 
 // Empty for a loopback host, else the warning the Server screen shows:
-// the server is reachable from other machines and bearer tokens travel over
-// plain HTTP.
+// the server is reachable from other machines, bearer tokens travel over
+// plain HTTP, and only loopback names, the bound address and the
+// allowed_hosts entries pass the server's Host check.
 std::string non_loopback_warning(const std::string& host);
+
+// The --session-kind the launcher passes: the form's kind, except that
+// "loopback" on a non-loopback host becomes "network" (the server refuses a
+// declared loopback kind there).
+std::string server_session_kind_arg(const ServerLaunchOptions& options);
 
 // Returns an empty string when the options are valid, else a human-readable error.
 std::string validate_server_launch_options(const ServerLaunchOptions& options);

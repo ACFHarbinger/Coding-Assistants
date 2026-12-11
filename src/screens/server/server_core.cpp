@@ -37,7 +37,8 @@ std::string host_warning_text(const std::string& form_host, const std::string& p
       !rp::dashboard::is_loopback_host(pinned_api_host)) {
     warning = "Not loopback: ROGUE_PLAY_CONTROL_URL points this dashboard at " + pinned_api_host +
               ". Bearer tokens travel over plain HTTP (no TLS yet); use this only on a "
-              "network you trust.";
+              "network you trust. That server must list " + pinned_api_host +
+              " in its allowed_hosts unless it is bound to that address.";
   }
   return warning;
 }

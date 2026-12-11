@@ -143,6 +143,8 @@ int main(int argc, char* argv[]) {
   check(widget.host_warning()->text().contains("every network interface") &&
             widget.host_warning()->text().contains("plain HTTP"),
         "warning names the exposure and plain-HTTP tokens");
+  check(widget.host_warning()->text().contains("allowed_hosts"),
+        "warning points at allowed_hosts (Host check kept on every bind)");
   maybe_grab(&widget, "lane29_server_01b_open_host_warning.png");
   widget.start_button()->click();
   app.processEvents();

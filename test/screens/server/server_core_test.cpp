@@ -146,6 +146,10 @@ void test_host_warning_text() {
             pinned.find("192.168.1.5") != std::string::npos &&
             pinned.find("plain HTTP") != std::string::npos,
         "non-loopback pinned control URL warns even with a loopback form host");
+  check(pinned.find("allowed_hosts") != std::string::npos,
+        "pinned control URL warning points at the server's allowed_hosts");
+  check(host_warning_text("0.0.0.0", "").find("allowed_hosts") != std::string::npos,
+        "open form host warning points at allowed_hosts");
 }
 
 void test_state_labels() {
