@@ -355,8 +355,8 @@ The Tauri app, the React UI and the replaced Rust crates are deleted (base `fd1d
 
 | Check | Result |
 | --- | --- |
-| Control suite, 3.14 inside `unshare -rn` | 2352 tests pass, 7 skipped (5 because `unshare -r` runs as root, plus the two opt-in Rust/DB-out checks); the base's 2335 plus 17 new, one renamed (`test_card_version_is_the_release_version`) |
-| Control suite, 3.12 worker venv | 2352 tests pass, 7 skipped (same reasons, also inside `unshare -rn`) |
+| Control suite, 3.14 inside `unshare -rn` | 2354 tests pass, 7 skipped (5 because `unshare -r` runs as root, plus the two opt-in Rust/DB-out checks), with `CA_WORKER_PYTHON` set (without it a fresh worktree skips the worker tests); the base's 2335 plus 19 new, one renamed (`test_card_version_is_the_release_version`) |
+| Control suite, 3.12 worker venv | 2354 tests pass, 3 skipped |
 | `mcp/claude-channel` | 65 tests pass on 3.14 and 3.12 |
 | MCP servers (`uv run --offline ... pytest`) | `_bridge` 30, ableton 25, aseprite 15, clipstudio 94, unity 24, unreal 24: all pass |
 | Dashboard | `cmake --preset debug`, build, offscreen ctest 42/42; `check_upstream_drift.py` exits 0 |

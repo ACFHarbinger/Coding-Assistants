@@ -245,8 +245,8 @@ class Http(TempHome):
 class VersionTest(unittest.TestCase):
     def test_card_version_is_the_release_version(self) -> None:
         # Rust's card reported src-tauri's CARGO_PKG_VERSION ("1.0.0" at fd1d01ee). src-tauri was
-        # deleted in lane R2; `just release::bump` now sets only the Android releaseVersionName, so
-        # tie the card's version to it (a bump fails here until a2a.VERSION follows).
+        # deleted in lane R2; `just release::bump` sets the Android releaseVersionName and a2a.VERSION
+        # together, so this test fails if only one of them is committed.
         import re
         from pathlib import Path
 
@@ -254,6 +254,17 @@ class VersionTest(unittest.TestCase):
         found = re.search(r'^val releaseVersionName = "([^"]+)"$', gradle.read_text(encoding="utf-8"), re.M)
         assert found is not None
         self.assertEqual(a2a.VERSION, found.group(1))
+
+    def test_release_recipe_tells_you_to_add_every_file_bump_rewrites(self) -> None:
+        # `just release::bump` rewrites the Android version and a2a.VERSION; the printed `git add`
+        # must name both, or the tagged commit fails test_card_version_is_the_release_version.
+        from pathlib import Path
+
+        text = (Path(__file__).resolve().parents[2] / "tools" / "release" / "justfile").read_text(encoding="utf-8")
+        adds = [line for line in text.splitlines() if "git add " in line]
+        self.assertEqual(len(adds), 1, adds)
+        for path in ("android/app/build.gradle.kts", "control/src/agents/a2a/server.py"):
+            self.assertIn(path, adds[0])
 
 
 if __name__ == "__main__":

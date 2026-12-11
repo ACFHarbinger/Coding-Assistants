@@ -19,13 +19,16 @@ TUI_NAME = "ca-tui"
 
 
 def tui_argv(home: str | None, m) -> list[str]:
+    """Flags for ``ca-tui``. Values go as ``--flag=value``: the binary refuses a separate value that
+    starts with ``-`` (clap's rule, kept in ``crates/tui/src/options.rs``), and ``--session=-abc`` is
+    accepted by both sides."""
     argv: list[str] = []
     if home is not None:
-        argv += ["--home", str(home)]
+        argv.append(f"--home={home}")
     if m.get("workspace") is not None:
-        argv += ["--workspace", str(m.get("workspace"))]
+        argv.append(f"--workspace={m.get('workspace')}")
     if m.get("session") is not None:
-        argv += ["--session", m.get("session")]
+        argv.append(f"--session={m.get('session')}")
     if m.get("set_as_default_workspace_settings"):
         argv.append("--set-as-default-workspace-settings")
     if m.get("set_as_default_session_settings"):

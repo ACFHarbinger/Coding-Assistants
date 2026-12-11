@@ -75,7 +75,7 @@ release semver:
     just release::artifacts
     echo
     echo "Review the version and artifact changes, then tag and push manually:"
-    echo "  git add android/app/build.gradle.kts"
+    echo "  git add android/app/build.gradle.kts control/src/agents/a2a/server.py"
     echo "  git commit -m 'release: v{{ semver }}'"
     echo "  git tag v{{ semver }}"
     echo "  git push origin HEAD --tags"

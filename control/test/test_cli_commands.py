@@ -637,8 +637,21 @@ class TuiTests(CliSandbox):
             code, _, err = self.ca("--home", str(home), "tui", "--workspace", "/w",
                                    "--set-as-default-workspace-settings", env=env)
         self.assertEqual(code, 0, err)
-        self.assertEqual(calls, [(str(fake), [str(fake), "--home", str(home), "--workspace", "/w",
+        self.assertEqual(calls, [(str(fake), [str(fake), f"--home={home}", "--workspace=/w",
                                               "--set-as-default-workspace-settings"], True, str(self.hub_home))])
+
+    def test_tui_passes_values_that_start_with_a_dash_in_the_form_the_binary_accepts(self) -> None:
+        """crates/tui/src/options.rs refuses ``--session -abc`` (a value that looks like a flag) but
+        takes ``--session=-abc``, as the old in-process clap parser did; Python must emit the latter."""
+        argv = tui_command.tui_argv("-h", {"workspace": "-w", "session": "-abc"})
+        self.assertEqual(argv, ["--home=-h", "--workspace=-w", "--session=-abc"])
+        calls = []
+        with mock.patch.object(tui_command.os, "execv", lambda path, argv: calls.append(argv)):
+            code, _, err = self.ca("tui", "--session=-abc", env={**self.env, "CA_TUI_BIN": "/x/ca-tui"})
+        self.assertEqual(code, 0, err)
+        self.assertEqual(calls[0][0], "/x/ca-tui")
+        self.assertIn("--session=-abc", calls[0])
+        self.assertNotIn("-abc", calls[0])
 
     def test_tui_without_a_binary_says_how_to_point_at_one(self) -> None:
         code, _, err = self.ca("tui", env={**self.env, "PATH": str(self.root)})

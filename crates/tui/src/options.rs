@@ -151,6 +151,17 @@ mod tests {
         assert_eq!(parse(&["--home"]).unwrap_err(), "--home needs a value");
         let opts = parse(&["--session=--odd"]).unwrap().unwrap();
         assert_eq!(opts.session.as_deref(), Some("--odd"));
+        // The shape Python `ca tui` emits: values that start with a dash ride inline.
+        let opts = parse(&["--home=-h", "--workspace=-w", "--session=-abc"])
+            .unwrap()
+            .unwrap();
+        assert_eq!(opts.home, Some(PathBuf::from("-h")));
+        assert_eq!(opts.workspace, Some(PathBuf::from("-w")));
+        assert_eq!(opts.session.as_deref(), Some("-abc"));
+        assert_eq!(
+            parse(&["--session", "-abc"]).unwrap_err(),
+            "--session needs a value"
+        );
     }
 
     #[test]

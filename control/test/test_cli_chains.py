@@ -148,7 +148,7 @@ class HomeTests(Sandbox):
             code, _, err = self.ca("tui", env=env)
         self.assertEqual(code, 0, err)
         home = self.root / "rp-data" / "ca"
-        self.assertEqual(calls, [[str(fake), "--home", str(home)]])
+        self.assertEqual(calls, [[str(fake), f"--home={home}"]])
         self.assertTrue((home / "hub.db").is_file())
 
     def test_bot_token_reads_secrets_under_the_callers_ca_home_not_home_flag(self) -> None:

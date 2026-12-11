@@ -10,7 +10,9 @@ a human decision or a real machine. The docs website has its own checklist in
 ## 1. Pre-release
 
 - [ ] **Version bump.** `just release::bump <semver>` writes
-      `android/app/build.gradle.kts` (`versionName` + derived `versionCode`). It does **not** commit — review
+      `android/app/build.gradle.kts` (`versionName` + derived `versionCode`) and
+      `control/src/agents/a2a/server.py` (`VERSION`, which the A2A card reports and
+      `test_a2a_server.py` ties to the Android version). It does **not** commit — review
       the diff before committing.
 - [ ] **Changelog freeze.** Move the `## [1.0.0]` marker from
       `- Unreleased` to a dated `[X.Y.Z] - YYYY-MM-DD` heading in
