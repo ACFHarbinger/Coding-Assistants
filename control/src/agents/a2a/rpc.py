@@ -108,8 +108,10 @@ def set_config(hub: Hub, params: object, id_: object) -> dict:
     task, failed = _task_or_error(hub, task_id, id_)
     if failed is not None:
         return failed
-    config = get(params, "pushNotificationConfig")
-    if config is None:
+    # ``params.get(a).or_else(|| params.get(b))``: a present JSON null is Some(Null) and wins.
+    if isinstance(params, dict) and "pushNotificationConfig" in params:
+        config = params["pushNotificationConfig"]
+    else:
         config = get(params, "config")
     url = get_str(config, "url") or ""
     try:

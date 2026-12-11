@@ -253,6 +253,21 @@ class Verbs(TempHome):
             listed = call(hub, "ListTaskPushNotificationConfigs", {"parent": f"tasks/{task['id']}"}, 3)
             self.assertEqual(len(listed["result"]), 1)
 
+    def test_a_null_push_notification_config_does_not_fall_back_to_config(self) -> None:
+        # rpc.rs set_config: params.get("pushNotificationConfig").or_else(|| params.get("config"))
+        # is Some(Null) for a present null, so "config" is never read.
+        with open_hub() as hub:
+            task = running_task(hub)
+            result = call(hub, "tasks/pushNotificationConfig/set",
+                          {"taskId": task["id"], "pushNotificationConfig": None,
+                           "config": {"id": "c1", "url": "http://127.0.0.1:9/h"}}, 2)
+            self.assertEqual(result, {"jsonrpc": "2.0", "id": 2,
+                                      "error": {"code": -32602, "message": "callback url must not be empty"}})
+            self.assertEqual(push.PushConfigStore.open(hub.data_dir).list_for_task(task["id"]), [])
+            fallback = call(hub, "tasks/pushNotificationConfig/set",
+                            {"taskId": task["id"], "config": {"id": "c1", "url": "http://127.0.0.1:9/h"}}, 3)
+            self.assertEqual(fallback["result"]["pushNotificationConfig"]["id"], "c1")
+
     def test_per_task_limit(self) -> None:
         with open_hub() as hub:
             task = running_task(hub)

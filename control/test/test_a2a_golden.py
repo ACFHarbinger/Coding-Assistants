@@ -109,6 +109,7 @@ class A2aGoldenReplay(SecretEnv):
 
     def test_exchanges_replay_byte_for_byte(self) -> None:
         self.assertEqual(self.fixture["pairing_token"], "golden-test-pairing-token")
+        self.assertEqual(self.fixture["card_path"], a2a_server.CARD_PATH)
         server = a2a_server.A2aServer.start("127.0.0.1", 0, notify_poll=None)
         self.addCleanup(server.stop)
         n = Normalizer.new()
@@ -135,6 +136,14 @@ class A2aGoldenReplay(SecretEnv):
                 self.assertEqual([k for k, _ in reply_headers], ["Content-Type", "Content-Length", "Connection"])
                 # The bytes themselves are serde_json's: sorted keys, compact.
                 self.assertEqual(body_text, to_compact(loads(body_text)))
+                # And they are the recorded body with this run's ids, times and address put back.
+                recorded = case["response"]["body"]
+                if isinstance(recorded, dict) and recorded.get("version") == "<pkg_version>":
+                    recorded = {**recorded, "version": loads(body_text)["version"]}
+                if set(recorded) == {"raw"}:
+                    self.assertEqual(body_text, recorded["raw"])
+                else:
+                    self.assertEqual(body_text, to_compact(denormalize(recorded, n)))
                 if request["path"] == a2a_server.CARD_PATH and request["method"] == "GET":
                     self.assertEqual(loads(body_text)["version"], "1.0.0")  # src-tauri/Cargo.toml
 

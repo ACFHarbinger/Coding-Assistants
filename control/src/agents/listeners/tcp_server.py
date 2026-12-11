@@ -15,7 +15,8 @@ Where this differs from Rust, on purpose:
   until the task ended). Those events, and ``android-task-request``, are still published.
   ``TaskComplete`` or ``Error`` comes when the task ends, so replies are no longer strictly in
   request order.
-* ``CancelTask`` cancels every task this listener started that is still running.
+* ``CancelTask`` cancels every task this listener started that is still running; one the
+  orchestrator has not registered yet is cancelled as soon as it is (``CANCEL_WAIT``).
   ``SubmitInput`` goes to the newest of them. Both keep Rust's reply line whatever the
   orchestrator says; with no task running the input is dropped, as Rust dropped every one.
 * A line longer than ``MAX_LINE`` bytes closes the connection (Rust had no limit).
@@ -29,6 +30,7 @@ import socket
 import struct
 import sys
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import replace
 
@@ -55,6 +57,8 @@ TOPIC_AGENT_EVENT = "agent-event"
 TOPIC_TASK_REQUEST = "android-task-request"
 TOPIC_CANCEL_REQUEST = "android-cancel-request"
 TOPIC_INPUT = "android-input"
+CANCEL_WAIT = 10.0  # how long a CancelTask waits for its task to reach the orchestrator
+CANCEL_POLL = 0.02
 LOCAL_IP_PROBE = ("8.8.8.8", 80)  # a UDP connect picks the outbound interface; nothing is sent
 
 AUTH_REQUIRED = "authentication required"
@@ -72,9 +76,26 @@ def run_agent_task(config: AgentConfig, task: str, task_id: str) -> dict:
 
 
 def cancel_task(task_id: str) -> None:
+    """Cancel ``task_id``. ``StartTask`` registers the task on its own thread, so a ``CancelTask``
+    that comes first would find nothing; it waits (off the reader thread, at most
+    ``CANCEL_WAIT``) for the task to register and cancels it then."""
     from src.agents.agent import commands
 
-    commands.cancel_task(task_id)
+    if commands.TASKS.get(task_id) is not None:
+        commands.cancel_task(task_id)
+        return
+    threading.Thread(target=_cancel_when_registered, args=(task_id, time.monotonic() + CANCEL_WAIT),
+                     name="ca-tcp-cancel", daemon=True).start()
+
+
+def _cancel_when_registered(task_id: str, deadline: float) -> None:
+    from src.agents.agent import commands
+
+    while time.monotonic() < deadline:
+        if commands.TASKS.get(task_id) is not None:
+            _quietly(commands.cancel_task, task_id)
+            return
+        time.sleep(CANCEL_POLL)
 
 
 def submit_user_input(task_id: str, text: str) -> None:

@@ -6,11 +6,16 @@ test names its source). Fake HTTP servers bind 127.0.0.1 port 0.
 
 from __future__ import annotations
 
+import os
 import queue
 import socket
+import subprocess
+import sys
+import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from src.agents import endpoint_link as link
@@ -18,7 +23,10 @@ from src.agents.listeners import sockets
 from src.agents.llm import llm
 from src.agents.secret.endpoint_url import ENDPOINT_URL_ERROR
 from src.shared.errors import JobError
+from test_llm_support import LlmEnv, chunk, json_response, sse_response
 from test_secret_support import SecretEnv, needs_worker
+
+CONTROL = Path(__file__).resolve().parents[1]
 
 
 def serve_replies(listener: socket.socket, replies: list[bytes], seen: queue.Queue) -> None:
@@ -118,6 +126,77 @@ class SeamTest(unittest.TestCase):
             self.assertEqual(str(caught.exception), text)
 
 
+class ClientThroughSeamTest(LlmEnv):
+    """``LLMClient.chat_completion`` with the real seam installed (P11's tests use a double)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        previous = link.install()
+        self.addCleanup(llm.set_attached_endpoint, previous)
+        self.client = llm.LLMClient.new()
+        self.work = self.root / "work"
+        self.work.mkdir()
+
+    def chat(self, provider: str, endpoint: str | None, state: str = "connected") -> str:
+        cfg = llm.ModelConfig(provider=provider, model="m", endpoint=endpoint, endpoint_state=state)
+        return self.client.chat_completion(cfg, "hello", str(self.work), self.publish, "Developer", None, None)
+
+    def test_disconnected_role_errors_before_any_provider_spawn(self) -> None:
+        # endpoint_link.rs disconnected_role_errors_before_any_provider_spawn
+        marker = self.root / "spawned"
+        self.fake_cli("ollama", f": > {marker}\n")
+        with self.assertRaises(JobError) as caught:
+            self.chat("ollama", "http://127.0.0.1:9/v1", "disconnected")
+        self.assertEqual(str(caught.exception), link.DISCONNECTED_ENDPOINT)
+        self.assertFalse(marker.exists())
+
+    def test_disconnected_openrouter_and_grok_bot_do_not_dispatch(self) -> None:
+        # endpoint_link.rs disconnected_openrouter_and_grok_bot_do_not_dispatch
+        os.environ.update({"OPENROUTER_API_KEY": "k", "GROK_BOT_API_KEY": "k"})
+        server = self.serve([json_response("200 OK", {})])
+        for provider in ("openrouter", "grok-bot", "grok_bot"):
+            with self.subTest(provider=provider):
+                with self.assertRaises(JobError) as caught:
+                    self.chat(provider, server.base, "disconnected")
+                self.assertEqual(str(caught.exception), link.DISCONNECTED_ENDPOINT)
+                with self.assertRaises(JobError) as caught:
+                    self.chat(provider, "file:///tmp/model")
+                self.assertEqual(str(caught.exception), ENDPOINT_URL_ERROR)
+        self.assertFalse(server.accepted.is_set())
+
+    def test_missing_state_stays_connected_for_saved_roles(self) -> None:
+        # endpoint_link.rs missing_state_stays_connected_for_saved_roles: a saved role with no
+        # endpoint_state sends its call to the endpoint.
+        server = self.serve([sse_response([chunk("o"), chunk("k"), "[DONE]"])])
+        cfg = llm.ModelConfig.from_json({"provider": "ollama", "model": "llama3", "endpoint": server.base})
+        self.assertEqual(cfg.endpoint_state, "connected")
+        text = self.client.chat_completion(cfg, "hello", str(self.work), self.publish, "Developer", None, None)
+        self.assertEqual(text, "ok")
+        self.assertTrue(server.accepted.is_set())
+
+
+class FreshControlTest(unittest.TestCase):
+    @unittest.expectedFailure
+    def test_a_fresh_serve_wires_the_attached_endpoint_seam(self) -> None:
+        # Known gap (upstream): nothing in src/server calls endpoint_link.install() at start, so
+        # until a link route or the TCP listener runs, a role with a saved endpoint gets 501
+        # from /ca/run. When serve start wires it this test passes unexpectedly and fails the
+        # suite: drop expectedFailure then (and retire P11's
+        # test_default_seam_refuses_an_endpoint_with_501_until_wired).
+        script = ("from src.server.serving import serve\n"
+                  "from src.agents.llm import llm\n"
+                  "server = serve('127.0.0.1', 0)\n"
+                  "print(llm._attached_endpoint.__name__)\n"
+                  "server.shutdown(); server.server_close()\n")
+        with tempfile.TemporaryDirectory(prefix="ca-p14-test-") as tmp:
+            env = {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(CONTROL), "CA_HOME": str(Path(tmp) / "ca"),
+                   "HOME": tmp, "XDG_CONFIG_HOME": str(Path(tmp) / "xdg"), "CA_SECRET_BACKEND": "file"}
+            done = subprocess.run([sys.executable, "-c", script], cwd=CONTROL, env=env, capture_output=True,
+                                  text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.strip(), "attached_endpoint")
+
+
 class HealthTest(SecretEnv):
     def test_models_url_appends_models_and_drops_query_secrets(self) -> None:
         # endpoint_health.rs models_url_appends_models_and_drops_query_secrets
@@ -213,6 +292,52 @@ class HealthTest(SecretEnv):
         self.assertEqual(health["kind"], link.REACHABLE)
         self.assertIn("authorization: bearer k-123", seen.get(timeout=2).lower())
         self.assertNotIn("authorization", other_seen.get(timeout=2).lower())
+
+    def test_hop_key_is_reqwests_scheme_host_and_known_default_port(self) -> None:
+        # reqwest 0.13 redirect.rs remove_sensitive_headers: host_str, port_or_known_default
+        # and scheme (test_remove_sensitive_headers_on_scheme_downgrade_same_host_port).
+        from urllib.parse import urlsplit
+
+        key = lambda url: link._hop_key(urlsplit(url))  # noqa: E731
+        self.assertEqual(key("http://h:80/v1"), key("http://H/models"))
+        self.assertEqual(key("https://h/v1"), key("https://h:443/x"))
+        self.assertNotEqual(key("https://h:8443/a"), key("http://h:8443/a"))
+        self.assertNotEqual(key("http://h/a"), key("http://h:8080/a"))
+        self.assertNotEqual(key("http://localhost/a"), key("http://127.0.0.1/a"))
+
+    def test_the_key_follows_a_same_host_hop_and_stays_dropped_after_a_cross_host_one(self) -> None:
+        # reqwest keeps Authorization across a hop to the same host and port (whatever the case
+        # of the host), and removes it from the request for good once a hop leaves.
+        home = sockets.listen("127.0.0.1", 0)
+        self.addCleanup(home.close)
+        port = home.getsockname()[1]
+        same = f"HTTP/1.1 302 Found\r\nLocation: http://LOCALHOST:{port}/v1/models\r\nContent-Length: 0\r\n\r\n"
+        home_seen: queue.Queue = queue.Queue()
+        serve_replies(home, [same.encode(), status_reply(200)], home_seen)
+        with mock.patch.object(link, "http_api_key", lambda _flag, _endpoint: _Secret("k-123")):
+            health = link.check_endpoint_health(f"http://localhost:{port}/v1", "connected")
+        self.assertEqual(health["kind"], link.REACHABLE)
+        for _ in range(2):
+            self.assertIn("authorization: bearer k-123", home_seen.get(timeout=2).lower())
+
+        back = sockets.listen("127.0.0.1", 0)
+        self.addCleanup(back.close)
+        back_port = back.getsockname()[1]
+        away = sockets.listen("127.0.0.1", 0)
+        self.addCleanup(away.close)
+        away_port = away.getsockname()[1]
+        to_away = f"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{away_port}/x\r\nContent-Length: 0\r\n\r\n"
+        to_home = f"HTTP/1.1 302 Found\r\nLocation: http://localhost:{back_port}/y\r\nContent-Length: 0\r\n\r\n"
+        back_seen: queue.Queue = queue.Queue()
+        away_seen: queue.Queue = queue.Queue()
+        serve_replies(back, [to_away.encode(), status_reply(200)], back_seen)
+        serve_replies(away, [to_home.encode()], away_seen)
+        with mock.patch.object(link, "http_api_key", lambda _flag, _endpoint: _Secret("k-123")):
+            health = link.check_endpoint_health(f"http://localhost:{back_port}/v1", "connected")
+        self.assertEqual(health["kind"], link.REACHABLE)
+        self.assertIn("authorization: bearer k-123", back_seen.get(timeout=2).lower())
+        self.assertNotIn("authorization", away_seen.get(timeout=2).lower())
+        self.assertNotIn("authorization", back_seen.get(timeout=2).lower())  # back home: still dropped
 
     def test_a_third_redirect_is_reported_as_a_redirect(self) -> None:
         listener = sockets.listen("127.0.0.1", 0)

@@ -10,8 +10,9 @@ process, so ``owns_process`` is always false. The link state lives in the role's
 puts it there. The endpoint routes and the port 5555 listener call ``install``.
 
 The health probe is ``GET {base}/models`` with a 3 s limit and at most two redirects. A key
-saved for the address goes as ``Authorization: Bearer``, and never to another host after a
-redirect. Its message never holds the address, a reply body or a credential.
+saved for the address goes as ``Authorization: Bearer``. As in reqwest 0.13, a redirect to
+another scheme, host or port (the scheme's default when none is written) drops it for that hop
+and every later one. Its message never holds the address, a reply body or a credential.
 """
 
 from __future__ import annotations
@@ -144,20 +145,34 @@ class _Timeout(Exception):
     pass
 
 
+def _hop_key(parts) -> tuple[str, str | None, int | None]:
+    """``(scheme, host_str, port_or_known_default)``, what reqwest compares across a redirect."""
+    scheme = parts.scheme.lower()
+    port = parts.port
+    if port is None:
+        port = {"http": 80, "https": 443}.get(scheme)
+    return scheme, parts.hostname, port
+
+
 def _get_status(url: str, bearer: str | None, deadline: float) -> int:
-    """GET ``url``, following up to two redirects; the bearer only goes to the first origin."""
-    origin = urlsplit(url)[:2]
+    """GET ``url``, following up to two redirects. reqwest's ``remove_sensitive_headers``: a hop
+    to another scheme, host or port drops the bearer, and it stays dropped."""
+    previous = None
     for hop in range(MAX_REDIRECTS + 1):
         parts = urlsplit(url)
         if parts.scheme not in ("http", "https") or not parts.hostname:
             raise _Redirect()
+        key = _hop_key(parts)
+        if previous is not None and key != previous:
+            bearer = None
+        previous = key
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise _Timeout()
         kind = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
         connection = kind(parts.hostname, parts.port, timeout=remaining)
         headers = {}
-        if bearer is not None and parts[:2] == origin:
+        if bearer is not None:
             headers["Authorization"] = f"Bearer {bearer}"
         target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
         try:

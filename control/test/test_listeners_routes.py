@@ -4,6 +4,11 @@ from __future__ import annotations
 
 import os
 import socket
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
 from unittest import mock
 
 from src.agents import listeners
@@ -143,3 +148,47 @@ class EndpointLinkHttpTest(ServerCase):
                          (400, {"error": "endpoint must be a string"}))
         self.assertEqual(self.call("POST", "/ca/endpoint/connect", {})[::2],
                          (400, {"error": "endpoint must be a string"}))
+
+
+# A fresh process starts both listeners on 127.0.0.1:0 and exits normally. A check registered
+# before ``src.agents.listeners`` is imported runs after its atexit ``stop_all`` (atexit is
+# last-in, first-out) and finds both ports closed.
+EXIT_SCRIPT = """
+import atexit, socket
+ports = []
+def check():
+    from src.agents import listeners
+    for port in ports:
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=2).close()
+            print("open", port)
+        except OSError:
+            print("closed")
+    print("cleared" if listeners._tcp is None and listeners._a2a is None else "kept")
+atexit.register(check)
+from src.agents import listeners
+from src.agents.listeners import tcp_server
+from src.agents.settings import SettingsStore
+listeners.bind_address = lambda: ("127.0.0.1", 0)
+tcp_server.LOCAL_IP_PROBE = ("127.0.0.1", 9)
+settings = SettingsStore.open()
+settings.set_a2a_enabled(True)
+settings.save()
+listeners.start_tcp_server()
+ports.append(listeners._tcp.bound[1])
+ports.append(int(listeners.start_a2a_server(port=0).rsplit(":", 1)[1]))
+print("started")
+"""
+
+
+class ExitTest(unittest.TestCase):
+    def test_a_normal_exit_stops_both_listeners(self) -> None:
+        control = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory(prefix="ca-p14-test-") as tmp:
+            env = {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(control), "CA_HOME": str(Path(tmp) / "ca"),
+                   "HOME": tmp, "XDG_CONFIG_HOME": str(Path(tmp) / "xdg"), "CA_SECRET_BACKEND": "file",
+                   "CA_TCP_AUTH_TOKEN": "exit-test-token"}
+            done = subprocess.run([sys.executable, "-c", EXIT_SCRIPT], cwd=control, env=env, capture_output=True,
+                                  text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.split(), ["started", "closed", "closed", "cleared"], done.stderr)

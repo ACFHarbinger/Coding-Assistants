@@ -17,7 +17,9 @@ import unittest
 from unittest import mock
 
 from src.agents import background, events, listeners
+from golden_support import load_fixture
 from src.agents.agent import commands, llm_seam, memory_recall, periodic_consolidation
+from src.agents.agent.task_state import TaskHandles
 from src.agents.listeners import sockets, tcp_server, wire
 from src.agents.settings import SettingsStore
 from src.shared.errors import JobError
@@ -79,6 +81,10 @@ class Client:
     def read(self) -> dict | None:
         raw = self.reader.readline()
         return json.loads(raw) if raw else None
+
+    def raw(self) -> bytes:
+        """The next reply line as sent, newline included."""
+        return self.reader.readline()
 
     def ask(self, request: dict | str) -> dict | None:
         self.send(request)
@@ -207,6 +213,116 @@ class OrchestratorIntegrationTest(ListenerCase):
         self.assertEqual(lines[-1], {"type": "TaskComplete", "result": "## Dev Output\nx\n\n"})
         self.assertTrue(any(line["type"] == "TaskEvent" for line in lines[:-1]), lines)
         self.assertEqual(self.client.calls[0]["work_dir"], str(self.ws))
+
+
+    def test_a_cancel_before_the_task_registers_still_cancels_it(self) -> None:
+        # StartTask hands the task to its own thread; a CancelTask that arrives before
+        # run_agent_task has registered it used to find nothing and cancel nothing.
+        gate = threading.Event()
+
+        def runner(config, task, task_id):
+            gate.wait(10)
+            return tcp_server.run_agent_task(config, task, task_id)
+
+        tokens: list[threading.Event] = []
+
+        def blocking(call: dict) -> str:
+            tokens.append(call["token"])
+            call["token"].wait(10)
+            return "late"
+
+        self.client.replies = [blocking, "s"]
+        server = self.serve(runner=runner)
+        client = self.connect(server)
+        client.send(start_task())
+        self.assertTrue(wait_for(lambda: server.running_tasks() != []))
+        task_id = server.running_tasks()[0]
+        self.assertIsNone(commands.TASKS.get(task_id))
+        self.assertEqual(client.ask({"type": "CancelTask"}),
+                         {"type": "Status", "running": False, "message": "Cancel request sent"})
+        gate.set()
+        while True:
+            line = client.read()
+            self.assertIsNotNone(line)
+            if line["type"] != "TaskEvent":
+                break
+        from test_orchestrator_support import published
+
+        statuses = [e.get("status") for e in published("task-lifecycle") if e.get("task_id") == task_id]
+        self.assertIn("cancelled", statuses)
+        self.assertTrue(all(token.is_set() for token in tokens))
+        self.assertTrue(wait_for(lambda: server.running_tasks() == []))
+
+
+class DefaultCancelTest(ListenerCase):
+    def test_a_cancel_waits_for_the_task_to_register(self) -> None:
+        task_id = "tcp-cancel-wait-1"
+        tcp_server.cancel_task(task_id)  # not registered yet: the cancel waits for it
+        handles = TaskHandles()
+        self.assertTrue(commands.TASKS.register(task_id, handles))
+        self.addCleanup(commands.TASKS.remove, task_id)
+        self.assertTrue(handles.cancellation.wait(5))
+
+    def test_a_registered_task_is_cancelled_at_once(self) -> None:
+        task_id = "tcp-cancel-now-1"
+        handles = TaskHandles()
+        self.assertTrue(commands.TASKS.register(task_id, handles))
+        self.addCleanup(commands.TASKS.remove, task_id)
+        tcp_server.cancel_task(task_id)
+        self.assertTrue(handles.cancellation.is_set())
+
+    def test_the_wait_gives_up_after_cancel_wait(self) -> None:
+        with mock.patch.object(tcp_server, "CANCEL_WAIT", 0.05):
+            tcp_server.cancel_task("tcp-cancel-never-1")
+        self.assertTrue(wait_for(lambda: not any(t.name == "ca-tcp-cancel" and t.is_alive()
+                                                 for t in threading.enumerate())))
+
+
+class RawReplyTest(ListenerCase):
+    """The reply lines tcp-session.json copies by hand (``not_driven_hand_transcribed``), byte
+    for byte off a live 127.0.0.1:0 socket."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.expected = load_fixture("wire", "tcp-session.json")["not_driven_hand_transcribed"]
+
+    def line(self, text: str) -> bytes:
+        return (text + "\n").encode("utf-8")
+
+    def test_cancel_input_and_status_lines(self) -> None:
+        client = self.connect(self.serve(cancel=lambda t: None, submit=lambda t, s: None))
+        client.send({"type": "CancelTask"})
+        self.assertEqual(client.raw(), self.line(self.expected["CancelTask"][1]))
+        client.send({"type": "SubmitInput", "input": "yes"})
+        self.assertEqual(client.raw(), self.line(self.expected["SubmitInput"][1]))
+        client.send({"type": "GetStatus"})
+        self.assertEqual(client.raw(), b'{"type":"Status","running":true,"message":"Connected"}\n')
+
+    def test_models_error_line(self) -> None:
+        def boom() -> list[str]:
+            raise RuntimeError("no providers")
+
+        client = self.connect(self.serve(models=boom))
+        client.send({"type": "GetModels"})
+        want = self.expected["GetModels"][1].replace("<error>", "no providers")
+        self.assertEqual(client.raw(), self.line(want))
+
+    def test_task_complete_and_task_error_lines(self) -> None:
+        results = iter([{"task_id": "t", "result": "all \"done\"\n"}, commands.RunError("No roles configured")])
+
+        def runner(config, task, task_id):
+            outcome = next(results)
+            if isinstance(outcome, BaseException):
+                raise outcome
+            return outcome
+
+        client = self.connect(self.serve(runner=runner))
+        client.send(start_task())
+        complete = self.expected["StartTask"][1].replace("<outcome.result>", 'all \\"done\\"\\n')
+        self.assertEqual(client.raw(), self.line(complete))
+        client.send(start_task())
+        failed = self.expected["StartTask"][2].replace("<run_agent_task error>", "No roles configured")
+        self.assertEqual(client.raw(), self.line(failed))
 
 
 class ForwardingTest(ListenerCase):
