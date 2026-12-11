@@ -48,6 +48,7 @@
 #include "screens/ca_schedule/register.hpp"
 #include "screens/ca_channels/register.hpp"
 #include "screens/ca_terminals/register.hpp"
+#include "screens/ca_orchestrate/register.hpp"
 #include "screens/server/register.hpp"
 
 namespace rp::dashboard {
@@ -305,6 +306,9 @@ void MainWindow::register_default_screens() {
   reg(desc_or("ca-terminals", "Terminals", "Agents",
               "Terminal grid: harness CLIs in PTYs, saved layouts, llama.cpp and the browser pane"),
       [this]() { return ca_terminals::create_ca_terminals_screen(stack_); });
+  reg(desc_or("ca-orchestrate", "Orchestrate", "Agents",
+              "Agent team and task runs, harnesses, llama.cpp, remote listeners and approvals"),
+      [this]() { return ca_orchestrate::create_ca_orchestrate_screen(stack_); });
   reg(desc_or("server", "Server", "Command & Telemetry",
               "Start, stop and attach the loopback CA control server: health, PID, uptime, live log"),
       [this]() { return server::create_server_screen(stack_, server_control_); });

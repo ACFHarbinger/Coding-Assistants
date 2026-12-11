@@ -255,3 +255,27 @@ if(TARGET ca_terminals_qt AND TARGET Qt6::WebEngineWidgets)
   add_screen_program(ca_terminals_screenshots DIR ca_terminals SOURCES ca_terminals_screenshots.cpp
     LINK ca_terminals_qt Qt6::WebEngineWidgets DEFINES CA_TERMINALS_HAS_WEBENGINE=1)
 endif()
+
+# ---- ca_orchestrate (CA, lane S3) --------------------------------------------
+# Orchestrate ("ca-orchestrate"): the agent team and task runs (/ca/run, /ca/events), harness
+# interfaces, llama.cpp jobs, the Remote tab (/ca/listeners, /ca/endpoint, /ca/remote) and the
+# TaskTab, ApprovalPanel and OsToolApprovalModal dialogs. The llama.cpp launch body is
+# ca_terminals_core's.
+add_screen(ca_orchestrate
+  CORE ca_orchestrate_core.cpp ca_orchestrate_core.hpp ca_orchestrate_remote.cpp ca_orchestrate_remote.hpp
+       ca_orchestrate_approvals.cpp ca_orchestrate_approvals.hpp
+  CORE_LINK ca_overview_core ca_tasks_core ca_terminals_core dashboard_core
+  QT register.cpp register.hpp ca_orchestrate_screen.cpp ca_orchestrate_screen.hpp
+     ca_orchestrate_dialogs.cpp ca_orchestrate_dialogs.hpp)
+add_screen_test(NAME ca_orchestrate_core_tests DIR ca_orchestrate SOURCES ca_orchestrate_core_test.cpp
+  LINK ca_orchestrate_core)
+add_screen_test(NAME ca_orchestrate_gui_smoke_test DIR ca_orchestrate SOURCES ca_orchestrate_gui_smoke_test.cpp
+  LINK ca_orchestrate_qt GUI)
+if(TARGET ca_orchestrate_qt)
+  # Screenshots against a running CA control (not a test; see the source).
+  add_screen_program(ca_orchestrate_screenshots DIR ca_orchestrate SOURCES ca_orchestrate_screenshots.cpp
+    LINK ca_orchestrate_qt)
+  if(TARGET agents_qt)
+    target_link_libraries(agents_qt PUBLIC ca_orchestrate_qt)
+  endif()
+endif()

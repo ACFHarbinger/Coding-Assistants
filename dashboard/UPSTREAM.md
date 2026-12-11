@@ -223,6 +223,21 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `test/screens/ca_terminals/ca_terminals_gui_smoke_test.cpp` | ca-only | |
 | `test/screens/ca_terminals/ca_terminals_screenshots.cpp` | ca-only | Screenshot program against a scratch CA control (not a test). |
 | `test/screens/ca_terminals/pty_session_test.cpp` | ca-only | |
+| `src/screens/ca_orchestrate/ca_orchestrate_approvals.cpp` | ca-only | OS tool proposals (port of `osToolProposal.ts`), gated tasks and wakes, oversight roles. |
+| `src/screens/ca_orchestrate/ca_orchestrate_approvals.hpp` | ca-only | |
+| `src/screens/ca_orchestrate/ca_orchestrate_core.cpp` | ca-only | Run form and body, `/ca/events` cursor, run session, harness and llama.cpp parsing. |
+| `src/screens/ca_orchestrate/ca_orchestrate_core.hpp` | ca-only | |
+| `src/screens/ca_orchestrate/ca_orchestrate_dialogs.cpp` | ca-only | TaskTab, ApprovalPanel and OsToolApprovalModal as non-modal dialogs. |
+| `src/screens/ca_orchestrate/ca_orchestrate_dialogs.hpp` | ca-only | |
+| `src/screens/ca_orchestrate/ca_orchestrate_remote.cpp` | ca-only | Listener, endpoint link/health and Telegram/Discord remote routes and parsing. |
+| `src/screens/ca_orchestrate/ca_orchestrate_remote.hpp` | ca-only | |
+| `src/screens/ca_orchestrate/ca_orchestrate_screen.cpp` | ca-only | The `ca-orchestrate` screen (lane S3): React Orchestrate -> Setup & Config and Remote. |
+| `src/screens/ca_orchestrate/ca_orchestrate_screen.hpp` | ca-only | |
+| `src/screens/ca_orchestrate/register.cpp` | ca-only | |
+| `src/screens/ca_orchestrate/register.hpp` | ca-only | |
+| `test/screens/ca_orchestrate/ca_orchestrate_core_test.cpp` | ca-only | |
+| `test/screens/ca_orchestrate/ca_orchestrate_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_orchestrate/ca_orchestrate_screenshots.cpp` | ca-only | Screenshot program against a scratch CA control (not a test). |
 
 ## Not copied
 
