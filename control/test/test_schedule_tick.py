@@ -8,6 +8,7 @@ inserted straight into ``messages`` (``send_message`` belongs to the messages la
 
 from __future__ import annotations
 
+import json
 import unittest
 import uuid
 from unittest import mock
@@ -285,6 +286,95 @@ def fake_wc(hub, request: dict, metadata: dict) -> dict:
     with open(path, "rb") as handle:
         count = handle.read().count(b"\n")
     return {"status": "ran", "exit_code": 0, "stdout": f"{count} {path}\n"}
+
+
+class FakeOsTool:
+    """Stands in for the unported ``os_tool``: every submit becomes an ``os_tool.proposed`` row
+    (pending), and ``approve`` records the ``os_tool.ran`` row the gate reads back."""
+
+    def __init__(self) -> None:
+        self.submits = 0
+
+    def __call__(self, hub, request: dict, metadata: dict) -> dict:
+        self.submits += 1
+        event = audit.record_audit_event(hub, request["workspace"], request["workspace"], "os_tool.proposed",
+                                         json.dumps({"program": request["program"], "args": request["args"],
+                                                     **metadata}))
+        return {"status": "needs_approval", "reason": "awaiting approval", "audit_id": event["id"]}
+
+    @staticmethod
+    def approve(hub, proposal_id: str, exit_code: int, stdout: str = "") -> None:
+        audit.set_audit_status(hub.conn, proposal_id, "approved")
+        audit.record_audit_event(hub, "/", "/", "os_tool.ran", json.dumps(
+            {"proposed_id": proposal_id, "exit_code": exit_code, "timed_out": False, "stdout_preview": stdout}))
+
+
+def proposals(hub) -> list[dict]:
+    return [e for e in audit.list_audit_events(hub.conn) if e["operation"] == "os_tool.proposed"]
+
+
+class GateApprovalTest(TickCase):
+    """Ports ``schedule_gate.rs`` (approval cases) and ``schedule_gate_resume.rs``."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.os_tool = FakeOsTool()
+        patch = mock.patch.object(gate, "OS_TOOL_SUBMIT", self.os_tool)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def command_task(self, **kw) -> dict:
+        kw.setdefault("target", TEAM)
+        kw.setdefault("fire_at", "2026-10-20T00:00:00Z")
+        return self.task(criteria=[{"kind": "command", "program": "cargo", "args": ["--version"],
+                                    "check": "exit_code_zero"}], **kw)
+
+    def test_pending_gate_proposal_is_reused_then_its_approved_run_is_consumed(self) -> None:
+        task = self.command_task()
+        first = gate.evaluate_gate_criteria(self.hub, task, [])
+        self.assertEqual((first["passed"], first["pending"]), (False, True))
+        audit_id = first["outcomes"][0]["audit_id"]
+        second = gate.evaluate_gate_criteria(self.hub, task, [])
+        self.assertEqual((second["pending"], second["outcomes"][0]["audit_id"]), (True, audit_id))
+        self.assertEqual((len(proposals(self.hub)), self.os_tool.submits), (1, 1))
+        FakeOsTool.approve(self.hub, audit_id, 0, "cargo 1.0")
+        third = gate.evaluate_gate_criteria(self.hub, task, [])
+        self.assertEqual((third["passed"], third["pending"]), (True, False))
+        self.assertIn("approved", third["outcomes"][0]["detail"])
+        self.assertEqual(len(proposals(self.hub)), 1)
+
+    def test_quarantined_gate_proposal_fails_closed_without_resubmitting(self) -> None:
+        task = self.command_task()
+        audit_id = gate.evaluate_gate_criteria(self.hub, task, [])["outcomes"][0]["audit_id"]
+        audit.set_audit_status(self.hub.conn, audit_id, "quarantined")
+        denied = gate.evaluate_gate_criteria(self.hub, task, [])
+        self.assertEqual((denied["passed"], denied["pending"]), (False, False))
+        self.assertIn("denied", denied["outcomes"][0]["detail"])
+        self.assertEqual(len(proposals(self.hub)), 1)
+
+    def test_approved_but_failed_run_is_reported_as_failure_not_pending(self) -> None:
+        task = self.command_task()
+        audit_id = gate.evaluate_gate_criteria(self.hub, task, [])["outcomes"][0]["audit_id"]
+        FakeOsTool.approve(self.hub, audit_id, 101)
+        failed = gate.evaluate_gate_criteria(self.hub, task, [])
+        self.assertEqual((failed["passed"], failed["pending"]), (False, False))
+        self.assertIn("approved exit=Some(101)", failed["outcomes"][0]["detail"])
+        self.assertEqual(len(proposals(self.hub)), 1)
+
+    def test_final_attempt_pending_gate_waits_without_consuming_attempts_or_resubmitting(self) -> None:
+        task = self.command_task(target=AGENT, fire_at=T0, repeat=1, timeout=3600, max_attempts=1)
+        self.tick("2020-01-01T00:00:01Z")
+        reply(self.hub, "cursor", task)
+        first = self.tick("2020-01-01T00:00:05Z")[0]
+        self.assertEqual(first["action"], "waiting")
+        self.assertIn("awaiting approval", first["detail"])
+        self.assertEqual(self.tick("2020-01-01T00:00:06Z")[0]["action"], "waiting")
+        self.assertEqual((self.get(task)["attempts"], self.get(task)["status"]), (1, "active"))
+        found = proposals(self.hub)
+        self.assertEqual(len(found), 1)
+        FakeOsTool.approve(self.hub, found[0]["id"], 0)
+        self.assertEqual(self.tick("2020-01-01T00:00:07Z")[0]["action"], "completed")
+        self.assertEqual((self.get(task)["status"], self.get(task)["attempts"]), ("completed", 1))
 
 
 class GateTest(TickCase):
