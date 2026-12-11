@@ -101,9 +101,9 @@ class ScheduleRoutesTest(ServerCase):
                     body = base.replace(old, f'"{key}": {literal}')
                     self.assertNotEqual(body, base)
                     status, _, error = self.call("POST", "/ca/schedule/tasks", body.encode(), token=self.partner)
+                    # serde_json refuses these literals while parsing, so the server does too.
                     self.assertEqual((status, error),
-                                     (400, {"error": f"invalid argument: args.budget.{key} must be a finite number"
-                                                     + (" or null" if key == "credit_allowance" else "")}))
+                                     (400, {"error": "request body is not valid JSON: number out of range"}))
         status, _, listed = self.call("GET", "/ca/schedule/tasks", token=self.partner)
         self.assertEqual(listed, [])
         with open_hub() as hub:

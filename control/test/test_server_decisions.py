@@ -59,5 +59,34 @@ class BodyLimitTest(ServerCase):
         self.assertEqual(table.body_limit(ROWS[0]), contract.DEFAULT_BODY_LIMIT)
 
 
+
+class StrictBodyTest(ServerCase):
+    """Bodies are read as serde_json reads them, so Python never accepts what Rust refused."""
+
+    def post_raw(self, raw: bytes) -> int:
+        import http.client
+        connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            connection.request("POST", "/ca/test/small", body=raw, headers={
+                "Host": f"127.0.0.1:{self.port}", "Content-Type": "application/json"})
+            return connection.getresponse().status
+        finally:
+            connection.close()
+
+    def test_rust_refusals_are_400(self) -> None:
+        self.start(rows=ROWS)
+        for raw in (b'{"p": NaN}', b'{"p": Infinity}', b'{"p": -Infinity}', b'{"p": 1e999}',
+                    b'{"p": "\\ud800"}', b'{"\\udc00": 1}',
+                    b'{"p": ' + b"[" * 127 + b"]" * 127 + b"}",  # 128 levels with the object
+                    b"\xff"):
+            self.assertEqual(self.post_raw(raw), 400, raw[:40])
+
+    def test_rust_acceptances_still_pass(self) -> None:
+        self.start(rows=ROWS)
+        for raw in (b'{"p": 1.5e300}', b'{"p": "\\ud83d\\ude00"}', b'{"p": "[[[{"}',
+                    b'{"p": ' + b"[" * 126 + b"]" * 126 + b"}"):  # 127 levels
+            self.assertEqual(self.post_raw(raw), 200, raw[:40])
+
+
 if __name__ == "__main__":
     unittest.main()

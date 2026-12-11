@@ -144,7 +144,9 @@ class ArgumentTest(ServerCase):
                 self.assertEqual(self.call(method, path, body)[0], 400)
         self.assertEqual(self.call("GET", "/ca/wakes?pending_only=maybe")[0], 400)
         raw = b'{"target": "a\\ud800"}'
-        self.assertEqual(self.call("POST", "/ca/wakes", raw)[2], {"error": "target must be valid Unicode"})
+        # The server refuses a lone surrogate before the route runs, as serde_json does.
+        self.assertEqual(self.call("POST", "/ca/wakes", raw)[2],
+                         {"error": "request body is not valid JSON: lone surrogate in a string"})
 
     def test_not_found_and_unknown_status(self) -> None:
         self.assertEqual(self.call("POST", "/ca/audit/nope/approve")[:3:2],

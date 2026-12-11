@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import uuid
 
+from src.agents.memory.lowercase import to_lowercase
 from src.agents.memory.text import split_words, utf8_len
 from src.agents.store import memories
 from src.agents.store.clock import now_rfc3339
@@ -132,7 +133,7 @@ def memories_for_topic(hub: Hub, query: str) -> dict[str, list[dict]]:
 
 
 def _tokenize(text: str) -> set[str]:
-    return {w for w in split_words(text.lower()) if utf8_len(w) >= 3 and w not in STOPWORDS}
+    return {w for w in split_words(to_lowercase(text)) if utf8_len(w) >= 3 and w not in STOPWORDS}
 
 
 def _jaccard(a: set[str], b: set[str]) -> float:
@@ -149,7 +150,7 @@ def _tags(tags_json: str) -> set[str]:
         return set()
     if not isinstance(value, list) or not all(isinstance(t, str) for t in value):
         return set()
-    return {t.lower() for t in value}
+    return {to_lowercase(t) for t in value}
 
 
 def _words(found: dict) -> set[str]:

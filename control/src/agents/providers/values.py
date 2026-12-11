@@ -225,8 +225,36 @@ def _check_no_surrogates(value: object) -> None:
             stack.extend(item)
 
 
+# serde_json's recursion limit: 127 nested arrays/objects parse, 128 fail (de.rs remaining_depth).
+MAX_DEPTH = 127
+
+
+def check_depth(text: str) -> None:
+    """Refuse nesting deeper than serde_json allows, before ``json.loads`` can recurse."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for char in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > MAX_DEPTH:
+                raise ValueError("recursion limit exceeded")
+        elif char in "]}":
+            depth -= 1
+
+
 def loads(text: str) -> object:
     """``serde_json::from_str::<Value>``; raises ``ValueError``."""
+    check_depth(text)
     value = json.loads(text, parse_constant=_reject_constant, parse_float=serde_number,
                        parse_int=_parse_int)
     if "\\u" in text or _SURROGATE.search(text):

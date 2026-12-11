@@ -26,6 +26,7 @@ from pathlib import Path
 
 from src.agents import paths
 from src.agents.providers import values
+from src.agents.store.text import trim
 
 
 class TransportError(Exception):
@@ -259,8 +260,8 @@ class Deps:
     def dir_var(self, name: str, default: Path) -> Path:
         """``$NAME`` (trimmed) when set and not blank, else ``default``."""
         raw = self.env.get(name)
-        if raw is not None and raw.strip():
-            return Path(raw.strip())
+        if raw is not None and trim(raw):
+            return Path(trim(raw))
         return default
 
     def xdg_config(self) -> Path:

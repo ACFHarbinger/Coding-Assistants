@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
 from src.agents import events
+from src.agents.providers.values import loads as serde_loads
 from src.agents.routes import OPEN, OVERSEER
 from src.server import routes
 from src.server.accounts import (
@@ -27,6 +28,20 @@ from src.shared.request import Request, query_map
 from .security import _JSON_LIMIT
 
 SERVICE = "ca-control"
+
+
+def _json_reason(exc: BaseException) -> str:
+    """The serde_json error category for a refused body (the wording P7's routes already used)."""
+    text = str(exc)
+    if isinstance(exc, UnicodeDecodeError):
+        return "invalid UTF-8"
+    if "number out of range" in text or text.endswith(" is not JSON"):  # NaN / Infinity literals
+        return "number out of range"
+    if "surrogate" in text:
+        return "lone surrogate in a string"
+    if "recursion limit" in text or isinstance(exc, RecursionError):
+        return "recursion limit exceeded"
+    return "syntax error"
 
 
 class ControlHandler(BaseHTTPRequestHandler):
@@ -144,10 +159,12 @@ class ControlHandler(BaseHTTPRequestHandler):
         if not raw:
             return {}
         try:
-            value = json.loads(raw.decode("utf-8"))
-        # ValueError also covers an integer past Python's digit limit.
+            # Read as serde_json reads a Tauri invoke payload: no NaN/Infinity, finite numbers,
+            # no lone surrogates, at most 127 levels of nesting.
+            value = serde_loads(raw.decode("utf-8"))
+        # ValueError also covers an integer past Python's digit limit and invalid UTF-8.
         except (ValueError, RecursionError) as exc:
-            raise JobError("body must be JSON") from exc
+            raise JobError(f"request body is not valid JSON: {_json_reason(exc)}") from exc
         if not isinstance(value, dict):
             raise JobError("body must be a JSON object")
         return value

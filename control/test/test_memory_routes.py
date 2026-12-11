@@ -84,7 +84,7 @@ class CountArgumentTest(ServerCase):
             ("POST", "/ca/memory/compact", {"keep_newest": usize_max + 1}, f"keep_newest {refused}"),
             ("POST", "/ca/memory/nobody/link-suggestions", {"mode": "suggest", "limit": 10**30}, f"limit {refused}"),
             # json.loads refuses this before the route runs: still a 400
-            ("POST", "/ca/memory/compact", b'{"keep_newest": ' + nines.encode() + b"}", "body must be JSON"),
+            ("POST", "/ca/memory/compact", b'{"keep_newest": ' + nines.encode() + b"}", "request body is not valid JSON: number out of range"),
         ]
         for method, path, body, error in cases:
             with self.subTest(method=method, path=path[:60]):

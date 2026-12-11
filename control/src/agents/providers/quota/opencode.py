@@ -10,7 +10,7 @@ from __future__ import annotations
 from src.agents.providers import values as v
 from src.agents.providers.deps import Deps
 from src.agents.providers.model import METERED_PROBE_DISABLED_DETAIL, quota, unavailable_quota, window
-from src.agents.store.text import trim
+from src.agents.store.text import split_whitespace, trim
 
 HARNESS_TITLE = "OpenCode Go"
 AGENT_ID = "opencode"
@@ -26,7 +26,7 @@ def _unavailable(detail: str, now: int) -> dict:
 def _reset_seconds(text: str) -> int | None:
     total = 0
     saw = False
-    for part in text.split():
+    for part in split_whitespace(text):
         raw = part.encode("utf-8")
         amount = v.parse_i64(raw[:-1].decode("utf-8", errors="replace"))
         if amount is None:
