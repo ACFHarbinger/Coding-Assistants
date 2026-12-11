@@ -246,6 +246,8 @@
   "/browse/promote": ["", "POST PUT PATCH DELETE", "- - ra ra ra ra"],
   "/browse/x": ["", "", "- - - - - -"],
   "/browsex": ["", "", "- - - - - -"],
+  "/board/project": ["GET", "GET HEAD POST PUT PATCH DELETE OPTIONS TRACE", "ra ra ra ra ra ra"],
+  "/board/project/move": ["POST", "GET HEAD POST PUT PATCH DELETE OPTIONS TRACE", "ra ra ra ra ra ra"],
   "/bus": ["", "", "- - - - - -"],
   "/bus-x": ["", "", "- - - - - -"],
   "/bus/": ["", "", "- - - - - -"],
