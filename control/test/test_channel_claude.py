@@ -28,9 +28,9 @@ from support import ServerCase, TempHome
 from test_capture_fakes import fake_seams, get_harness_session, temp_dir
 
 
-def make_channel(case, *, processes=None, run=None, spawn=None, path_dirs=()) -> Channel:  # noqa: ANN001
+def make_channel(case, *, processes=None, run=None, spawn=None, path_dirs=(), env=None) -> Channel:  # noqa: ANN001
     home = temp_dir(case)
-    env = {"PATH": os.pathsep.join(str(d) for d in path_dirs)}
+    env = {"PATH": os.pathsep.join(str(d) for d in path_dirs), **(env or {})}
     deps = Deps.offline(home, env=env, **({"run": run} if run is not None else {}))
     kwargs = {"spawn": spawn} if spawn is not None else {}
     return Channel(capture=Capture(deps=deps, seams=fake_seams(processes)), own_pid=lambda: 4242, **kwargs)
@@ -199,7 +199,7 @@ class TerminalTest(TempHome):
                 raise FileNotFoundError(2, "No such file or directory")
             return 99
 
-        ch = make_channel(self, spawn=spawn, path_dirs=[bin_dir])
+        ch = make_channel(self, spawn=spawn, path_dirs=[bin_dir], env={terminal.BRIDGE_CHOICE_ENV: "rust"})
         workspace = temp_dir(self) / "repo"
         workspace.mkdir()
         (workspace / ".mcp.json").write_text('{"mcpServers":{"mine":{"command":"keep"}}}', encoding="utf-8")
@@ -220,7 +220,8 @@ class TerminalTest(TempHome):
 
     def test_launch_without_a_bridge_binary_or_a_terminal_fails_with_rust_texts(self) -> None:
         workspace = temp_dir(self)
-        ch = make_channel(self, spawn=lambda *a: (_ for _ in ()).throw(PermissionError(13, "Permission denied")))
+        ch = make_channel(self, spawn=lambda *a: (_ for _ in ()).throw(PermissionError(13, "Permission denied")),
+                          env={terminal.BRIDGE_CHOICE_ENV: "rust"})
         with open_hub() as hub, self.assertRaises(JobError) as caught:
             terminal.launch_claude_channel_session(hub, ch, str(workspace))
         self.assertIn("coding-assistants-claude-channel not found on PATH", str(caught.exception))
