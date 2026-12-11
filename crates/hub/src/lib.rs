@@ -9,6 +9,10 @@ pub mod a2a;
 mod bridge;
 pub mod bus;
 pub mod github;
+#[cfg(any(test, feature = "golden"))]
+pub mod golden;
+#[cfg(test)]
+mod golden_rec;
 pub mod guardrails;
 mod harness;
 pub mod mcp;

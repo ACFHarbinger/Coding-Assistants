@@ -1,0 +1,170 @@
+{
+  "cases": [
+    {
+      "family": "roles",
+      "input": {},
+      "output": [
+        {
+          "can_allocate_tasks": true,
+          "can_archive_messages": true,
+          "can_update_agent_roles": true,
+          "created_at": "<ts:1>",
+          "daily_ungated_quota": null,
+          "display_name": "CTO",
+          "id": "cto",
+          "is_builtin": true,
+          "max_broadcast_recipients": null,
+          "responsibilities": [],
+          "updated_at": "<ts:1>"
+        },
+        {
+          "can_allocate_tasks": false,
+          "can_archive_messages": false,
+          "can_update_agent_roles": false,
+          "created_at": "<ts:2>",
+          "daily_ungated_quota": 10,
+          "display_name": "Co-Lead / Codex",
+          "id": "co-lead",
+          "is_builtin": false,
+          "max_broadcast_recipients": 5,
+          "responsibilities": [
+            "reviewer"
+          ],
+          "updated_at": "<ts:2>"
+        },
+        {
+          "can_allocate_tasks": false,
+          "can_archive_messages": false,
+          "can_update_agent_roles": false,
+          "created_at": "<ts:3>",
+          "daily_ungated_quota": 10,
+          "display_name": "Code Agent",
+          "id": "code-agent",
+          "is_builtin": false,
+          "max_broadcast_recipients": 5,
+          "responsibilities": [],
+          "updated_at": "<ts:3>"
+        },
+        {
+          "can_allocate_tasks": true,
+          "can_archive_messages": true,
+          "can_update_agent_roles": true,
+          "created_at": "<ts:4>",
+          "daily_ungated_quota": 20,
+          "display_name": "Lead Orchestrator",
+          "id": "lead-orchestrator",
+          "is_builtin": false,
+          "max_broadcast_recipients": 10,
+          "responsibilities": [
+            "task_allocator"
+          ],
+          "updated_at": "<ts:4>"
+        },
+        {
+          "can_allocate_tasks": false,
+          "can_archive_messages": false,
+          "can_update_agent_roles": false,
+          "created_at": "<ts:5>",
+          "daily_ungated_quota": 10,
+          "display_name": "Supporting",
+          "id": "supporting",
+          "is_builtin": false,
+          "max_broadcast_recipients": 5,
+          "responsibilities": [],
+          "updated_at": "<ts:5>"
+        }
+      ],
+      "step": 0
+    },
+    {
+      "family": "roles",
+      "input": {},
+      "output": [
+        {
+          "can_allocate_tasks": true,
+          "can_archive_messages": true,
+          "can_update_agent_roles": true,
+          "created_at": "<ts:1>",
+          "daily_ungated_quota": null,
+          "display_name": "CTO",
+          "id": "cto",
+          "is_builtin": true,
+          "max_broadcast_recipients": null,
+          "responsibilities": [],
+          "updated_at": "<ts:1>"
+        },
+        {
+          "can_allocate_tasks": false,
+          "can_archive_messages": false,
+          "can_update_agent_roles": false,
+          "created_at": "<ts:8>",
+          "daily_ungated_quota": 0,
+          "display_name": "Capped",
+          "id": "capped",
+          "is_builtin": false,
+          "max_broadcast_recipients": 10,
+          "responsibilities": [],
+          "updated_at": "<ts:8>"
+        },
+        {
+          "can_allocate_tasks": false,
+          "can_archive_messages": false,
+          "can_update_agent_roles": false,
+          "created_at": "<ts:2>",
+          "daily_ungated_quota": 10,
+          "display_name": "Co-Lead / Codex",
+          "id": "co-lead",
+          "is_builtin": false,
+          "max_broadcast_recipients": 5,
+          "responsibilities": [
+            "reviewer"
+          ],
+          "updated_at": "<ts:2>"
+        },
+        {
+          "can_allocate_tasks": false,
+          "can_archive_messages": false,
+          "can_update_agent_roles": false,
+          "created_at": "<ts:3>",
+          "daily_ungated_quota": 10,
+          "display_name": "Code Agent",
+          "id": "code-agent",
+          "is_builtin": false,
+          "max_broadcast_recipients": 5,
+          "responsibilities": [],
+          "updated_at": "<ts:3>"
+        },
+        {
+          "can_allocate_tasks": true,
+          "can_archive_messages": true,
+          "can_update_agent_roles": true,
+          "created_at": "<ts:4>",
+          "daily_ungated_quota": 20,
+          "display_name": "Lead Orchestrator",
+          "id": "lead-orchestrator",
+          "is_builtin": false,
+          "max_broadcast_recipients": 10,
+          "responsibilities": [
+            "task_allocator"
+          ],
+          "updated_at": "<ts:4>"
+        },
+        {
+          "can_allocate_tasks": false,
+          "can_archive_messages": false,
+          "can_update_agent_roles": false,
+          "created_at": "<ts:5>",
+          "daily_ungated_quota": 10,
+          "display_name": "Supporting",
+          "id": "supporting",
+          "is_builtin": false,
+          "max_broadcast_recipients": 5,
+          "responsibilities": [],
+          "updated_at": "<ts:5>"
+        }
+      ],
+      "step": 39
+    }
+  ],
+  "command": "hub_list_roles"
+}

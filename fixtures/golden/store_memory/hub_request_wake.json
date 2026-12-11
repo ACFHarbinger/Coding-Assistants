@@ -1,0 +1,148 @@
+[
+  {
+    "effects": {
+      "wake_file": {
+        "created_at": "<ts:19>",
+        "id": "<uuid:17>",
+        "message_id": "<uuid:9>",
+        "reason": "review",
+        "requires_human_gate": true,
+        "status": "pending",
+        "target_agent": "claude"
+      }
+    },
+    "input": {
+      "humanGate": null,
+      "messageId": "<uuid:9>",
+      "reason": "review",
+      "target": "claude"
+    },
+    "note": "default policy forces requires_human_gate; a side-channel file wake/<id>.json is written",
+    "output": {
+      "created_at": "<ts:19>",
+      "id": "<uuid:17>",
+      "message_id": "<uuid:9>",
+      "reason": "review",
+      "requires_human_gate": true,
+      "status": "pending",
+      "target_agent": "claude"
+    }
+  },
+  {
+    "input": {
+      "humanGate": null,
+      "messageId": "<uuid:9>",
+      "reason": "review",
+      "target": "claude"
+    },
+    "output": {
+      "created_at": "<ts:19>",
+      "id": "<uuid:17>",
+      "message_id": "<uuid:9>",
+      "reason": "review",
+      "requires_human_gate": true,
+      "status": "pending",
+      "target_agent": "claude"
+    }
+  },
+  {
+    "effects": {
+      "animated_avatar": false,
+      "avatar_attachment_id": null,
+      "card_json": null,
+      "created_at": "<ts:21>",
+      "custom_display_name": false,
+      "display_name": "newbie",
+      "effective_oversight_role": null,
+      "id": "newbie",
+      "oversight_role": null,
+      "role": null,
+      "team_member": false,
+      "vtuber_character": null
+    },
+    "input": {
+      "humanGate": true,
+      "messageId": null,
+      "reason": null,
+      "target": "newbie"
+    },
+    "output": {
+      "created_at": "<ts:20>",
+      "id": "<uuid:18>",
+      "message_id": null,
+      "reason": null,
+      "requires_human_gate": true,
+      "status": "pending",
+      "target_agent": "newbie"
+    }
+  },
+  {
+    "input": {
+      "humanGate": false,
+      "messageId": null,
+      "reason": "auto",
+      "target": "grok"
+    },
+    "output": {
+      "created_at": "<ts:22>",
+      "id": "<uuid:19>",
+      "message_id": null,
+      "reason": "auto",
+      "requires_human_gate": false,
+      "status": "pending",
+      "target_agent": "grok"
+    },
+    "setup": [
+      {
+        "command": "hub_set_wake_policy",
+        "input": {
+          "policy": {
+            "allow_auto_wake": true,
+            "default_requires_human_gate": false
+          }
+        },
+        "op": "command"
+      }
+    ]
+  },
+  {
+    "input": {
+      "humanGate": false,
+      "messageId": null,
+      "reason": "auto again",
+      "target": "grok"
+    },
+    "output": {
+      "error": "invalid argument: wake policy forbids auto-wake without human gate"
+    },
+    "setup": [
+      {
+        "command": "hub_set_wake_policy",
+        "input": {
+          "policy": {
+            "allow_auto_wake": false,
+            "default_requires_human_gate": false
+          }
+        },
+        "op": "command"
+      }
+    ]
+  },
+  {
+    "input": {
+      "humanGate": true,
+      "messageId": null,
+      "reason": "gated",
+      "target": "grok"
+    },
+    "output": {
+      "created_at": "<ts:23>",
+      "id": "<uuid:20>",
+      "message_id": null,
+      "reason": "gated",
+      "requires_human_gate": true,
+      "status": "pending",
+      "target_agent": "grok"
+    }
+  }
+]

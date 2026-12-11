@@ -128,7 +128,7 @@ pub fn capture_qwen_session_from(
     )
 }
 
-fn capture_with_usage(
+pub(crate) fn capture_with_usage(
     projects_dir: &Path,
     store: &HubStore,
     workspace: &Path,

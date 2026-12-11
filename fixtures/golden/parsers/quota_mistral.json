@@ -1,0 +1,454 @@
+{
+  "cases": [
+    {
+      "input": {
+        "limits": [
+          {
+            "name": "capped_20",
+            "value": "Capped(20.0)"
+          },
+          {
+            "name": "capped_10_overspent",
+            "value": "Capped(10.0)"
+          },
+          {
+            "name": "uncapped",
+            "value": "Uncapped"
+          },
+          {
+            "name": "failed",
+            "value": "Failed(\"Mistral Admin API /spend-limit returned 500\")"
+          }
+        ],
+        "usage_body": {
+          "currency": "USD",
+          "end_date": "2026-09-30",
+          "start_date": "2026-09-01",
+          "usage": {
+            "agents_usage": 0.75,
+            "api_usage": 3.0,
+            "vibe_usage": 12.5
+          }
+        }
+      },
+      "name": "map_form_usage",
+      "output": {
+        "budgets": [
+          {
+            "limit": "capped_20",
+            "quota": {
+              "agent_id": "mistral",
+              "balance": "Spent $16.25 USD this period (Vibe $12.50) · 2026-09-01 → 2026-09-30",
+              "balance_info": {
+                "currency": "USD",
+                "kind": "spend",
+                "spent": 16.25,
+                "total": 20.0
+              },
+              "detail": null,
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Mistral Vibe",
+              "provider": "mistral",
+              "status": "ok",
+              "windows": [
+                {
+                  "family": "Mistral Admin",
+                  "label": "Monthly spend",
+                  "remaining_percent": 19,
+                  "resets_at": null,
+                  "used_percent": 81,
+                  "window_minutes": null
+                }
+              ]
+            }
+          },
+          {
+            "limit": "capped_10_overspent",
+            "quota": {
+              "agent_id": "mistral",
+              "balance": "Spent $16.25 USD this period (Vibe $12.50) · 2026-09-01 → 2026-09-30",
+              "balance_info": {
+                "currency": "USD",
+                "kind": "spend",
+                "spent": 16.25,
+                "total": 10.0
+              },
+              "detail": null,
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Mistral Vibe",
+              "provider": "mistral",
+              "status": "ok",
+              "windows": [
+                {
+                  "family": "Mistral Admin",
+                  "label": "Monthly spend",
+                  "remaining_percent": 0,
+                  "resets_at": null,
+                  "used_percent": 100,
+                  "window_minutes": null
+                }
+              ]
+            }
+          },
+          {
+            "limit": "uncapped",
+            "quota": {
+              "agent_id": "mistral",
+              "balance": "Spent $16.25 USD this period (Vibe $12.50) · 2026-09-01 → 2026-09-30",
+              "balance_info": {
+                "currency": "USD",
+                "kind": "spend",
+                "spend_cap": "uncapped",
+                "spent": 16.25,
+                "total": 0.0
+              },
+              "detail": "No monthly spend cap is set on this Mistral workspace — reporting spend only.",
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Mistral Vibe",
+              "provider": "mistral",
+              "status": "ok",
+              "windows": []
+            }
+          },
+          {
+            "limit": "failed",
+            "quota": {
+              "agent_id": "mistral",
+              "balance": "Spent $16.25 USD this period (Vibe $12.50) · 2026-09-01 → 2026-09-30",
+              "balance_info": {
+                "currency": "USD",
+                "kind": "spend",
+                "spend_cap": "unknown",
+                "spent": 16.25,
+                "total": 0.0
+              },
+              "detail": "Monthly spend cap could not be read from Mistral Admin API (Mistral Admin API /spend-limit returned 500) — reporting spend only.",
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Mistral Vibe",
+              "provider": "mistral",
+              "status": "ok",
+              "windows": []
+            }
+          }
+        ],
+        "summary_present": true
+      }
+    },
+    {
+      "input": {
+        "limits": [
+          {
+            "name": "capped_20",
+            "value": "Capped(20.0)"
+          },
+          {
+            "name": "capped_10_overspent",
+            "value": "Capped(10.0)"
+          },
+          {
+            "name": "uncapped",
+            "value": "Uncapped"
+          },
+          {
+            "name": "failed",
+            "value": "Failed(\"Mistral Admin API /spend-limit returned 500\")"
+          }
+        ],
+        "usage_body": {
+          "currency": "EUR",
+          "usage": [
+            {
+              "category": "vibe_usage",
+              "spend": 7.25
+            },
+            {
+              "category": "api_usage",
+              "spend": "2.75"
+            },
+            {
+              "category": "broken",
+              "spend": "not-a-number"
+            },
+            {
+              "category": "negative",
+              "spend": -1.0
+            }
+          ]
+        }
+      },
+      "name": "list_form_usage_skips_bad_entries",
+      "output": {
+        "budgets": [
+          {
+            "limit": "capped_20",
+            "quota": {
+              "agent_id": "mistral",
+              "balance": "Spent $10.00 EUR this period (Vibe $7.25)",
+              "balance_info": {
+                "currency": "EUR",
+                "kind": "spend",
+                "spent": 10.0,
+                "total": 20.0
+              },
+              "detail": null,
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Mistral Vibe",
+              "provider": "mistral",
+              "status": "ok",
+              "windows": [
+                {
+                  "family": "Mistral Admin",
+                  "label": "Monthly spend",
+                  "remaining_percent": 50,
+                  "resets_at": null,
+                  "used_percent": 50,
+                  "window_minutes": null
+                }
+              ]
+            }
+          },
+          {
+            "limit": "capped_10_overspent",
+            "quota": {
+              "agent_id": "mistral",
+              "balance": "Spent $10.00 EUR this period (Vibe $7.25)",
+              "balance_info": {
+                "currency": "EUR",
+                "kind": "spend",
+                "spent": 10.0,
+                "total": 10.0
+              },
+              "detail": null,
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Mistral Vibe",
+              "provider": "mistral",
+              "status": "ok",
+              "windows": [
+                {
+                  "family": "Mistral Admin",
+                  "label": "Monthly spend",
+                  "remaining_percent": 0,
+                  "resets_at": null,
+                  "used_percent": 100,
+                  "window_minutes": null
+                }
+              ]
+            }
+          },
+          {
+            "limit": "uncapped",
+            "quota": {
+              "agent_id": "mistral",
+              "balance": "Spent $10.00 EUR this period (Vibe $7.25)",
+              "balance_info": {
+                "currency": "EUR",
+                "kind": "spend",
+                "spend_cap": "uncapped",
+                "spent": 10.0,
+                "total": 0.0
+              },
+              "detail": "No monthly spend cap is set on this Mistral workspace — reporting spend only.",
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Mistral Vibe",
+              "provider": "mistral",
+              "status": "ok",
+              "windows": []
+            }
+          },
+          {
+            "limit": "failed",
+            "quota": {
+              "agent_id": "mistral",
+              "balance": "Spent $10.00 EUR this period (Vibe $7.25)",
+              "balance_info": {
+                "currency": "EUR",
+                "kind": "spend",
+                "spend_cap": "unknown",
+                "spent": 10.0,
+                "total": 0.0
+              },
+              "detail": "Monthly spend cap could not be read from Mistral Admin API (Mistral Admin API /spend-limit returned 500) — reporting spend only.",
+              "fetched_at": "<fetched_at>",
+              "harness_title": "Mistral Vibe",
+              "provider": "mistral",
+              "status": "ok",
+              "windows": []
+            }
+          }
+        ],
+        "summary_present": true
+      }
+    },
+    {
+      "input": {
+        "limits": [
+          {
+            "name": "capped_20",
+            "value": "Capped(20.0)"
+          },
+          {
+            "name": "capped_10_overspent",
+            "value": "Capped(10.0)"
+          },
+          {
+            "name": "uncapped",
+            "value": "Uncapped"
+          },
+          {
+            "name": "failed",
+            "value": "Failed(\"Mistral Admin API /spend-limit returned 500\")"
+          }
+        ],
+        "usage_body": {}
+      },
+      "name": "no_usage_key",
+      "output": {
+        "budgets": [],
+        "summary_present": false
+      }
+    },
+    {
+      "input": {
+        "limits": [
+          {
+            "name": "capped_20",
+            "value": "Capped(20.0)"
+          },
+          {
+            "name": "capped_10_overspent",
+            "value": "Capped(10.0)"
+          },
+          {
+            "name": "uncapped",
+            "value": "Uncapped"
+          },
+          {
+            "name": "failed",
+            "value": "Failed(\"Mistral Admin API /spend-limit returned 500\")"
+          }
+        ],
+        "usage_body": {
+          "currency": "USD"
+        }
+      },
+      "name": "currency_only",
+      "output": {
+        "budgets": [],
+        "summary_present": false
+      }
+    },
+    {
+      "input": {
+        "limits": [
+          {
+            "name": "capped_20",
+            "value": "Capped(20.0)"
+          },
+          {
+            "name": "capped_10_overspent",
+            "value": "Capped(10.0)"
+          },
+          {
+            "name": "uncapped",
+            "value": "Uncapped"
+          },
+          {
+            "name": "failed",
+            "value": "Failed(\"Mistral Admin API /spend-limit returned 500\")"
+          }
+        ],
+        "usage_body": {
+          "usage": {}
+        }
+      },
+      "name": "empty_usage_map",
+      "output": {
+        "budgets": [],
+        "summary_present": false
+      }
+    },
+    {
+      "input": {
+        "limits": [
+          {
+            "name": "capped_20",
+            "value": "Capped(20.0)"
+          },
+          {
+            "name": "capped_10_overspent",
+            "value": "Capped(10.0)"
+          },
+          {
+            "name": "uncapped",
+            "value": "Uncapped"
+          },
+          {
+            "name": "failed",
+            "value": "Failed(\"Mistral Admin API /spend-limit returned 500\")"
+          }
+        ],
+        "usage_body": {
+          "usage": {
+            "vibe_usage": "n/a"
+          }
+        }
+      },
+      "name": "non_numeric_only",
+      "output": {
+        "budgets": [],
+        "summary_present": false
+      }
+    },
+    {
+      "input": {
+        "admin_err": "MISTRAL_ADMIN_API_KEY is not set",
+        "local_usage": {
+          "cached_tokens": 2048,
+          "completion_tokens": 40,
+          "prompt_tokens": 4967,
+          "sessions": 2,
+          "since": 1786000000,
+          "tool_calls_failed": 1,
+          "tool_calls_rejected": 0,
+          "tool_calls_succeeded": 3
+        }
+      },
+      "name": "admin_err_with_local_usage",
+      "output": {
+        "agent_id": "mistral",
+        "detail": "Locally recorded Vibe session usage. MISTRAL_ADMIN_API_KEY is not set",
+        "fetched_at": "<fetched_at>",
+        "harness_title": "Mistral Vibe",
+        "local_usage": {
+          "cached_tokens": 2048,
+          "completion_tokens": 40,
+          "prompt_tokens": 4967,
+          "sessions": 2,
+          "since": 1786000000,
+          "tool_calls_failed": 1,
+          "tool_calls_rejected": 0,
+          "tool_calls_succeeded": 3
+        },
+        "provider": "mistral",
+        "status": "ok",
+        "windows": []
+      }
+    },
+    {
+      "input": {
+        "admin_err": "MISTRAL_ADMIN_API_KEY is not set",
+        "local_usage": null
+      },
+      "name": "neither_half",
+      "output": {
+        "agent_id": "mistral",
+        "detail": "MISTRAL_ADMIN_API_KEY is not set No Mistral Vibe sessions recorded yet either; run `vibe` once (or `vibe --setup` if unauthenticated)",
+        "fetched_at": "<fetched_at>",
+        "harness_title": "Mistral Vibe",
+        "provider": "mistral",
+        "status": "unavailable",
+        "windows": []
+      }
+    }
+  ]
+}

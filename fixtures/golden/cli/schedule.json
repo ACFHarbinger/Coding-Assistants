@@ -1,0 +1,757 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "schedule",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Scheduled Goals: list/create/get/cancel plus the headless tick OS triggers invoke (S4 / #354). Thin wrapper over the shared Hub API — dispatch, gates, budget, and wake policy all live in `hub`\n\nUsage: ca schedule <COMMAND>\n\nCommands:\n  list    List scheduled tasks, newest first. --status filters by state\n  create  Create a scheduled task (one-shot by default; --repeat-interval-secs keeps it re-prompting until gates pass or a stop condition trips)\n  get     Show one scheduled task as JSON\n  cancel  Cancel a scheduled task (terminal; already-terminal tasks are a no-op)\n  tick    Run the dispatch/response/gate state machine for every due task and print a per-task outcome summary. This is the headless entry point OS triggers (cron/systemd) invoke. Enforces the in-hub credit allowance only — live provider quota is app-side and out of reach here (see roadmap S5c)\n  help    Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "list",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List scheduled tasks, newest first. --status filters by state\n\nUsage: ca schedule list [OPTIONS]\n\nOptions:\n      --status <STATUS>  scheduled | active | paused | completed | cancelled | failed\n  -h, --help             Print help\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Create a scheduled task (one-shot by default; --repeat-interval-secs keeps it re-prompting until gates pass or a stop condition trips)\n\nUsage: ca schedule create [OPTIONS] --name <NAME> --instruction <INSTRUCTION> --target <TARGET> --workspace <WORKSPACE> --fire-at <FIRE_AT>\n\nOptions:\n      --name <NAME>\n          \n      --instruction <INSTRUCTION>\n          \n      --target <TARGET>\n          Agent id to target, or \"team\" for the standing roster\n      --workspace <WORKSPACE>\n          Absolute workspace path the schedule runs against\n      --fire-at <FIRE_AT>\n          First-fire time, RFC3339\n      --repeat-interval-secs <REPEAT_INTERVAL_SECS>\n          Seconds between re-prompts while gates are unmet. Omit for a one-shot task (fires once, no gate loop)\n      --response-timeout-secs <RESPONSE_TIMEOUT_SECS>\n          Wait for a response this long before counting the attempt as failed (against max-attempts) and re-prompting [default: 3600]\n      --gate-criteria <GATE_CRITERIA>\n          JSON array of GateCriterion objects, same shape the hub stores, e.g. [{\"kind\":\"max_lines_per_file\",\"max_lines\":100,\"globs\":[\"**/*.rs\"]}] [default: []]\n      --gate-combinator <GATE_COMBINATOR>\n          How criteria combine: all (default) | any [default: all]\n      --credit-allowance <CREDIT_ALLOWANCE>\n          In-hub credit ceiling for this task. Enforced by headless tick\n      --stop-on-quota-exhausted\n          Also pause when a live provider-quota window is exhausted. Only the in-app poller (S6) can honor this; headless `ca schedule tick` never sees live quota (S5c bridges that gap)\n      --max-attempts <MAX_ATTEMPTS>\n          Mandatory stop condition: attempts cap, >= 1 [default: 1]\n      --deadline <DEADLINE>\n          Optional wall-clock cutoff, RFC3339\n      --created-by <CREATED_BY>\n          [default: human]\n      --handoff-metadata <HANDOFF_METADATA>\n          JSON object `{\"reason\":\"...\",\"priority\":...}` stored for audit only\n      --context-filter <CONTEXT_FILTER>\n          Opt-in prior-context filter: strip_tools, cap:<n>, summarize, or a comma-separated list. Omit to keep the full unfiltered prompt\n  -h, --help\n          Print help\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "get",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Show one scheduled task as JSON\n\nUsage: ca schedule get <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "cancel",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Cancel a scheduled task (terminal; already-terminal tasks are a no-op)\n\nUsage: ca schedule cancel <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "tick",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Run the dispatch/response/gate state machine for every due task and print a per-task outcome summary. This is the headless entry point OS triggers (cron/systemd) invoke. Enforces the in-hub credit allowance only — live provider quota is app-side and out of reach here (see roadmap S5c)\n\nUsage: ca schedule tick [OPTIONS]\n\nOptions:\n      --now <NOW>  Override the execution clock (RFC3339) for diagnostics. This still dispatches real work; it is NOT a dry run. Defaults to the real current time\n  -h, --help       Print help\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "list",
+        "--status",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: unknown --status \"bogus\" (expected one of: scheduled, active, paused, completed, cancelled, failed)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "get",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: scheduled task not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "cancel",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "tick",
+        "--now",
+        "not-a-time"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --now must be an RFC3339 timestamp, got \"not-a-time\"\n\nCaused by:\n    premature end of input\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "tick",
+        "--now",
+        "<ts:1>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"outcomes\": []\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "x"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --instruction <INSTRUCTION>\n  --target <TARGET>\n  --workspace <WORKSPACE>\n  --fire-at <FIRE_AT>\n\nUsage: ca schedule create --name <NAME> --instruction <INSTRUCTION> --target <TARGET> --workspace <WORKSPACE> --fire-at <FIRE_AT>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        " ",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --name must not be empty\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --instruction must not be empty\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        " ",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --target must not be empty (an agent id, or \"team\")\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "relative/ws",
+        "--fire-at",
+        "<ts:2>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --workspace must be an absolute path, got \"relative/ws\"\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "tomorrow"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --fire-at must be an RFC3339 timestamp, got \"tomorrow\"\n\nCaused by:\n    premature end of input\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>",
+        "--deadline",
+        "soon"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --deadline must be an RFC3339 timestamp, got \"soon\"\n\nCaused by:\n    premature end of input\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>",
+        "--repeat-interval-secs",
+        "0"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --repeat-interval-secs must be positive, got 0\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>",
+        "--response-timeout-secs",
+        "0"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --response-timeout-secs must be positive, got 0\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>",
+        "--credit-allowance",
+        "-1"
+      ],
+      "exit_code": 2,
+      "stderr": "error: unexpected argument '-1' found\n\nUsage: ca schedule create [OPTIONS] --name <NAME> --instruction <INSTRUCTION> --target <TARGET> --workspace <WORKSPACE> --fire-at <FIRE_AT>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>",
+        "--max-attempts",
+        "0"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --max-attempts must be at least 1 — it is a mandatory stop condition\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>",
+        "--created-by",
+        " "
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --created-by must not be empty\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>",
+        "--gate-criteria",
+        "{}"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --gate-criteria must be a JSON array of GateCriterion objects\n\nCaused by:\n    invalid type: map, expected a sequence at line 1 column 0\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>",
+        "--gate-criteria",
+        "[{\"kind\":\"bogus\"}]"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --gate-criteria must be a JSON array of GateCriterion objects\n\nCaused by:\n    unknown variant `bogus`, expected one of `command`, `max_lines_per_file`, `min_tokens_written` at line 1 column 16\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>",
+        "--gate-combinator",
+        "most"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --gate-combinator must be \"all\" or \"any\", got \"most\"\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>",
+        "--handoff-metadata",
+        "[1]"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: handoff_metadata must be a JSON object with reason and/or priority\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>",
+        "--context-filter",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: unknown context_filter step 'bogus' (expected strip_tools, cap:<n>, summarize)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"name\": \"Nightly check\",\n  \"instruction\": \"Run the room checks.\",\n  \"target\": {\n    \"kind\": \"agent\",\n    \"agent_id\": \"claude\"\n  },\n  \"workspace\": \"<home>/ws-schedule\",\n  \"fire_at\": \"<ts:3>\",\n  \"repeat_interval_secs\": null,\n  \"response_timeout_secs\": 3600,\n  \"gate_criteria\": [],\n  \"gate_combinator\": \"all\",\n  \"budget\": {\n    \"credit_allowance\": null,\n    \"credit_spent\": 0.0,\n    \"stop_on_quota_exhausted\": false\n  },\n  \"max_attempts\": 1,\n  \"deadline\": null,\n  \"status\": \"scheduled\",\n  \"created_by\": \"human\",\n  \"created_at\": \"<now>\",\n  \"updated_at\": \"<now>\",\n  \"last_fired_at\": null,\n  \"next_fire_at\": \"<ts:3>\",\n  \"attempts\": 0,\n  \"token_baseline\": {}\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Line cap",
+        "--instruction",
+        "Keep files short.",
+        "--target",
+        "team",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:2>",
+        "--repeat-interval-secs",
+        "3600",
+        "--response-timeout-secs",
+        "600",
+        "--gate-criteria",
+        "[{\"kind\":\"max_lines_per_file\",\"max_lines\":100,\"globs\":[\"**/*.rs\"]}]",
+        "--gate-combinator",
+        "any",
+        "--credit-allowance",
+        "5",
+        "--max-attempts",
+        "3",
+        "--deadline",
+        "<ts:4>",
+        "--created-by",
+        "claude",
+        "--handoff-metadata",
+        "{\"reason\":\"nightly\",\"priority\":2}",
+        "--context-filter",
+        "strip_tools,cap:5"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:3>\",\n  \"name\": \"Line cap\",\n  \"instruction\": \"Keep files short.\",\n  \"target\": {\n    \"kind\": \"team\"\n  },\n  \"workspace\": \"<home>/ws-schedule\",\n  \"fire_at\": \"<ts:3>\",\n  \"repeat_interval_secs\": 3600,\n  \"response_timeout_secs\": 600,\n  \"gate_criteria\": [\n    {\n      \"kind\": \"max_lines_per_file\",\n      \"max_lines\": 100,\n      \"globs\": [\n        \"**/*.rs\"\n      ]\n    }\n  ],\n  \"gate_combinator\": \"any\",\n  \"budget\": {\n    \"credit_allowance\": 5.0,\n    \"credit_spent\": 0.0,\n    \"stop_on_quota_exhausted\": false\n  },\n  \"max_attempts\": 3,\n  \"deadline\": \"<ts:5>\",\n  \"status\": \"scheduled\",\n  \"created_by\": \"claude\",\n  \"created_at\": \"<now>\",\n  \"updated_at\": \"<now>\",\n  \"last_fired_at\": null,\n  \"next_fire_at\": \"<ts:3>\",\n  \"attempts\": 0,\n  \"token_baseline\": {},\n  \"handoff_metadata\": {\n    \"priority\": 2,\n    \"reason\": \"nightly\"\n  },\n  \"context_filter\": \"strip_tools,cap:5\"\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Nightly check",
+        "--instruction",
+        "Run the room checks.",
+        "--target",
+        "claude",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:6>",
+        "--stop-on-quota-exhausted"
+      ],
+      "exit_code": 0,
+      "stderr": "note: --stop-on-quota-exhausted needs the in-app poller (S6); headless `ca schedule tick` only enforces the in-hub credit allowance, never live provider quota (S5c bridges that gap)\n",
+      "stdout": "{\n  \"id\": \"<uuid:4>\",\n  \"name\": \"Nightly check\",\n  \"instruction\": \"Run the room checks.\",\n  \"target\": {\n    \"kind\": \"agent\",\n    \"agent_id\": \"claude\"\n  },\n  \"workspace\": \"<home>/ws-schedule\",\n  \"fire_at\": \"<ts:7>\",\n  \"repeat_interval_secs\": null,\n  \"response_timeout_secs\": 3600,\n  \"gate_criteria\": [],\n  \"gate_combinator\": \"all\",\n  \"budget\": {\n    \"credit_allowance\": null,\n    \"credit_spent\": 0.0,\n    \"stop_on_quota_exhausted\": true\n  },\n  \"max_attempts\": 1,\n  \"deadline\": null,\n  \"status\": \"scheduled\",\n  \"created_by\": \"human\",\n  \"created_at\": \"<now>\",\n  \"updated_at\": \"<now>\",\n  \"last_fired_at\": null,\n  \"next_fire_at\": \"<ts:7>\",\n  \"attempts\": 0,\n  \"token_baseline\": {}\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "create",
+        "--name",
+        "Future",
+        "--instruction",
+        "Later.",
+        "--target",
+        "codex",
+        "--workspace",
+        "<home>/ws-schedule",
+        "--fire-at",
+        "<ts:8>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:5>\",\n  \"name\": \"Future\",\n  \"instruction\": \"Later.\",\n  \"target\": {\n    \"kind\": \"agent\",\n    \"agent_id\": \"codex\"\n  },\n  \"workspace\": \"<home>/ws-schedule\",\n  \"fire_at\": \"<ts:9>\",\n  \"repeat_interval_secs\": null,\n  \"response_timeout_secs\": 3600,\n  \"gate_criteria\": [],\n  \"gate_combinator\": \"all\",\n  \"budget\": {\n    \"credit_allowance\": null,\n    \"credit_spent\": 0.0,\n    \"stop_on_quota_exhausted\": false\n  },\n  \"max_attempts\": 1,\n  \"deadline\": null,\n  \"status\": \"scheduled\",\n  \"created_by\": \"human\",\n  \"created_at\": \"<now>\",\n  \"updated_at\": \"<now>\",\n  \"last_fired_at\": null,\n  \"next_fire_at\": \"<ts:9>\",\n  \"attempts\": 0,\n  \"token_baseline\": {}\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:5>\",\n    \"name\": \"Future\",\n    \"instruction\": \"Later.\",\n    \"target\": {\n      \"kind\": \"agent\",\n      \"agent_id\": \"codex\"\n    },\n    \"workspace\": \"<home>/ws-schedule\",\n    \"fire_at\": \"<ts:9>\",\n    \"repeat_interval_secs\": null,\n    \"response_timeout_secs\": 3600,\n    \"gate_criteria\": [],\n    \"gate_combinator\": \"all\",\n    \"budget\": {\n      \"credit_allowance\": null,\n      \"credit_spent\": 0.0,\n      \"stop_on_quota_exhausted\": false\n    },\n    \"max_attempts\": 1,\n    \"deadline\": null,\n    \"status\": \"scheduled\",\n    \"created_by\": \"human\",\n    \"created_at\": \"<now>\",\n    \"updated_at\": \"<now>\",\n    \"last_fired_at\": null,\n    \"next_fire_at\": \"<ts:9>\",\n    \"attempts\": 0,\n    \"token_baseline\": {}\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"name\": \"Nightly check\",\n    \"instruction\": \"Run the room checks.\",\n    \"target\": {\n      \"kind\": \"agent\",\n      \"agent_id\": \"claude\"\n    },\n    \"workspace\": \"<home>/ws-schedule\",\n    \"fire_at\": \"<ts:7>\",\n    \"repeat_interval_secs\": null,\n    \"response_timeout_secs\": 3600,\n    \"gate_criteria\": [],\n    \"gate_combinator\": \"all\",\n    \"budget\": {\n      \"credit_allowance\": null,\n      \"credit_spent\": 0.0,\n      \"stop_on_quota_exhausted\": true\n    },\n    \"max_attempts\": 1,\n    \"deadline\": null,\n    \"status\": \"scheduled\",\n    \"created_by\": \"human\",\n    \"created_at\": \"<now>\",\n    \"updated_at\": \"<now>\",\n    \"last_fired_at\": null,\n    \"next_fire_at\": \"<ts:7>\",\n    \"attempts\": 0,\n    \"token_baseline\": {}\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"name\": \"Line cap\",\n    \"instruction\": \"Keep files short.\",\n    \"target\": {\n      \"kind\": \"team\"\n    },\n    \"workspace\": \"<home>/ws-schedule\",\n    \"fire_at\": \"<ts:3>\",\n    \"repeat_interval_secs\": 3600,\n    \"response_timeout_secs\": 600,\n    \"gate_criteria\": [\n      {\n        \"kind\": \"max_lines_per_file\",\n        \"max_lines\": 100,\n        \"globs\": [\n          \"**/*.rs\"\n        ]\n      }\n    ],\n    \"gate_combinator\": \"any\",\n    \"budget\": {\n      \"credit_allowance\": 5.0,\n      \"credit_spent\": 0.0,\n      \"stop_on_quota_exhausted\": false\n    },\n    \"max_attempts\": 3,\n    \"deadline\": \"<ts:5>\",\n    \"status\": \"scheduled\",\n    \"created_by\": \"claude\",\n    \"created_at\": \"<now>\",\n    \"updated_at\": \"<now>\",\n    \"last_fired_at\": null,\n    \"next_fire_at\": \"<ts:3>\",\n    \"attempts\": 0,\n    \"token_baseline\": {},\n    \"handoff_metadata\": {\n      \"priority\": 2,\n      \"reason\": \"nightly\"\n    },\n    \"context_filter\": \"strip_tools,cap:5\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"name\": \"Nightly check\",\n    \"instruction\": \"Run the room checks.\",\n    \"target\": {\n      \"kind\": \"agent\",\n      \"agent_id\": \"claude\"\n    },\n    \"workspace\": \"<home>/ws-schedule\",\n    \"fire_at\": \"<ts:3>\",\n    \"repeat_interval_secs\": null,\n    \"response_timeout_secs\": 3600,\n    \"gate_criteria\": [],\n    \"gate_combinator\": \"all\",\n    \"budget\": {\n      \"credit_allowance\": null,\n      \"credit_spent\": 0.0,\n      \"stop_on_quota_exhausted\": false\n    },\n    \"max_attempts\": 1,\n    \"deadline\": null,\n    \"status\": \"scheduled\",\n    \"created_by\": \"human\",\n    \"created_at\": \"<now>\",\n    \"updated_at\": \"<now>\",\n    \"last_fired_at\": null,\n    \"next_fire_at\": \"<ts:3>\",\n    \"attempts\": 0,\n    \"token_baseline\": {}\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "list",
+        "--status",
+        "scheduled"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:5>\",\n    \"name\": \"Future\",\n    \"instruction\": \"Later.\",\n    \"target\": {\n      \"kind\": \"agent\",\n      \"agent_id\": \"codex\"\n    },\n    \"workspace\": \"<home>/ws-schedule\",\n    \"fire_at\": \"<ts:9>\",\n    \"repeat_interval_secs\": null,\n    \"response_timeout_secs\": 3600,\n    \"gate_criteria\": [],\n    \"gate_combinator\": \"all\",\n    \"budget\": {\n      \"credit_allowance\": null,\n      \"credit_spent\": 0.0,\n      \"stop_on_quota_exhausted\": false\n    },\n    \"max_attempts\": 1,\n    \"deadline\": null,\n    \"status\": \"scheduled\",\n    \"created_by\": \"human\",\n    \"created_at\": \"<now>\",\n    \"updated_at\": \"<now>\",\n    \"last_fired_at\": null,\n    \"next_fire_at\": \"<ts:9>\",\n    \"attempts\": 0,\n    \"token_baseline\": {}\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"name\": \"Nightly check\",\n    \"instruction\": \"Run the room checks.\",\n    \"target\": {\n      \"kind\": \"agent\",\n      \"agent_id\": \"claude\"\n    },\n    \"workspace\": \"<home>/ws-schedule\",\n    \"fire_at\": \"<ts:7>\",\n    \"repeat_interval_secs\": null,\n    \"response_timeout_secs\": 3600,\n    \"gate_criteria\": [],\n    \"gate_combinator\": \"all\",\n    \"budget\": {\n      \"credit_allowance\": null,\n      \"credit_spent\": 0.0,\n      \"stop_on_quota_exhausted\": true\n    },\n    \"max_attempts\": 1,\n    \"deadline\": null,\n    \"status\": \"scheduled\",\n    \"created_by\": \"human\",\n    \"created_at\": \"<now>\",\n    \"updated_at\": \"<now>\",\n    \"last_fired_at\": null,\n    \"next_fire_at\": \"<ts:7>\",\n    \"attempts\": 0,\n    \"token_baseline\": {}\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"name\": \"Line cap\",\n    \"instruction\": \"Keep files short.\",\n    \"target\": {\n      \"kind\": \"team\"\n    },\n    \"workspace\": \"<home>/ws-schedule\",\n    \"fire_at\": \"<ts:3>\",\n    \"repeat_interval_secs\": 3600,\n    \"response_timeout_secs\": 600,\n    \"gate_criteria\": [\n      {\n        \"kind\": \"max_lines_per_file\",\n        \"max_lines\": 100,\n        \"globs\": [\n          \"**/*.rs\"\n        ]\n      }\n    ],\n    \"gate_combinator\": \"any\",\n    \"budget\": {\n      \"credit_allowance\": 5.0,\n      \"credit_spent\": 0.0,\n      \"stop_on_quota_exhausted\": false\n    },\n    \"max_attempts\": 3,\n    \"deadline\": \"<ts:5>\",\n    \"status\": \"scheduled\",\n    \"created_by\": \"claude\",\n    \"created_at\": \"<now>\",\n    \"updated_at\": \"<now>\",\n    \"last_fired_at\": null,\n    \"next_fire_at\": \"<ts:3>\",\n    \"attempts\": 0,\n    \"token_baseline\": {},\n    \"handoff_metadata\": {\n      \"priority\": 2,\n      \"reason\": \"nightly\"\n    },\n    \"context_filter\": \"strip_tools,cap:5\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"name\": \"Nightly check\",\n    \"instruction\": \"Run the room checks.\",\n    \"target\": {\n      \"kind\": \"agent\",\n      \"agent_id\": \"claude\"\n    },\n    \"workspace\": \"<home>/ws-schedule\",\n    \"fire_at\": \"<ts:3>\",\n    \"repeat_interval_secs\": null,\n    \"response_timeout_secs\": 3600,\n    \"gate_criteria\": [],\n    \"gate_combinator\": \"all\",\n    \"budget\": {\n      \"credit_allowance\": null,\n      \"credit_spent\": 0.0,\n      \"stop_on_quota_exhausted\": false\n    },\n    \"max_attempts\": 1,\n    \"deadline\": null,\n    \"status\": \"scheduled\",\n    \"created_by\": \"human\",\n    \"created_at\": \"<now>\",\n    \"updated_at\": \"<now>\",\n    \"last_fired_at\": null,\n    \"next_fire_at\": \"<ts:3>\",\n    \"attempts\": 0,\n    \"token_baseline\": {}\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "get",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:3>\",\n  \"name\": \"Line cap\",\n  \"instruction\": \"Keep files short.\",\n  \"target\": {\n    \"kind\": \"team\"\n  },\n  \"workspace\": \"<home>/ws-schedule\",\n  \"fire_at\": \"<ts:3>\",\n  \"repeat_interval_secs\": 3600,\n  \"response_timeout_secs\": 600,\n  \"gate_criteria\": [\n    {\n      \"kind\": \"max_lines_per_file\",\n      \"max_lines\": 100,\n      \"globs\": [\n        \"**/*.rs\"\n      ]\n    }\n  ],\n  \"gate_combinator\": \"any\",\n  \"budget\": {\n    \"credit_allowance\": 5.0,\n    \"credit_spent\": 0.0,\n    \"stop_on_quota_exhausted\": false\n  },\n  \"max_attempts\": 3,\n  \"deadline\": \"<ts:5>\",\n  \"status\": \"scheduled\",\n  \"created_by\": \"claude\",\n  \"created_at\": \"<now>\",\n  \"updated_at\": \"<now>\",\n  \"last_fired_at\": null,\n  \"next_fire_at\": \"<ts:3>\",\n  \"attempts\": 0,\n  \"token_baseline\": {},\n  \"handoff_metadata\": {\n    \"priority\": 2,\n    \"reason\": \"nightly\"\n  },\n  \"context_filter\": \"strip_tools,cap:5\"\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "tick",
+        "--now",
+        "<ts:1>"
+      ],
+      "exit_code": 0,
+      "stderr": "note: live provider-quota windows are NOT checked by headless tick — only the in-hub credit allowance is enforced here (S5c bridges that gap); quota-based pauses require the in-app poller (S6)\n",
+      "stdout": "{\n  \"outcomes\": [\n    {\n      \"id\": \"<uuid:2>\",\n      \"action\": \"completed\",\n      \"detail\": \"one-shot dispatched\"\n    },\n    {\n      \"id\": \"<uuid:3>\",\n      \"action\": \"dispatched\",\n      \"detail\": \"first fire\"\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "list",
+        "--status",
+        "active"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:3>\",\n    \"name\": \"Line cap\",\n    \"instruction\": \"Keep files short.\",\n    \"target\": {\n      \"kind\": \"team\"\n    },\n    \"workspace\": \"<home>/ws-schedule\",\n    \"fire_at\": \"<ts:3>\",\n    \"repeat_interval_secs\": 3600,\n    \"response_timeout_secs\": 600,\n    \"gate_criteria\": [\n      {\n        \"kind\": \"max_lines_per_file\",\n        \"max_lines\": 100,\n        \"globs\": [\n          \"**/*.rs\"\n        ]\n      }\n    ],\n    \"gate_combinator\": \"any\",\n    \"budget\": {\n      \"credit_allowance\": 5.0,\n      \"credit_spent\": 0.0,\n      \"stop_on_quota_exhausted\": false\n    },\n    \"max_attempts\": 3,\n    \"deadline\": \"<ts:5>\",\n    \"status\": \"active\",\n    \"created_by\": \"claude\",\n    \"created_at\": \"<now>\",\n    \"updated_at\": \"<ts:10>\",\n    \"last_fired_at\": \"<ts:10>\",\n    \"next_fire_at\": \"<ts:10>\",\n    \"attempts\": 1,\n    \"token_baseline\": {},\n    \"handoff_metadata\": {\n      \"priority\": 2,\n      \"reason\": \"nightly\"\n    },\n    \"context_filter\": \"strip_tools,cap:5\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:6>\",\n    \"from_agent\": \"system\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": \"<home>/ws-schedule\",\n    \"task_id\": \"<uuid:2>\",\n    \"kind\": \"handoff\",\n    \"status\": \"pending\",\n    \"subject\": \"[schedule] Nightly check#1\",\n    \"body\": \"Run the room checks.\",\n    \"created_at\": \"<ts:10>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:7>\",\n    \"from_agent\": \"system\",\n    \"to_agent\": \"claude\",\n    \"workspace_path\": \"<home>/ws-schedule\",\n    \"task_id\": \"<uuid:3>\",\n    \"kind\": \"handoff\",\n    \"status\": \"pending\",\n    \"subject\": \"[schedule] Line cap#1\",\n    \"body\": \"Keep files short.\",\n    \"created_at\": \"<ts:10>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:8>\",\n    \"from_agent\": \"system\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": \"<home>/ws-schedule\",\n    \"task_id\": \"<uuid:3>\",\n    \"kind\": \"handoff\",\n    \"status\": \"pending\",\n    \"subject\": \"[schedule] Line cap#1\",\n    \"body\": \"Keep files short.\",\n    \"created_at\": \"<ts:10>\",\n    \"acked_at\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:9>\",\n    \"target_agent\": \"codex\",\n    \"message_id\": \"<uuid:8>\",\n    \"reason\": \"schedule <uuid:3>\",\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:11>\"\n  },\n  {\n    \"id\": \"<uuid:10>\",\n    \"target_agent\": \"claude\",\n    \"message_id\": \"<uuid:7>\",\n    \"reason\": \"schedule <uuid:3>\",\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:12>\"\n  },\n  {\n    \"id\": \"<uuid:11>\",\n    \"target_agent\": \"claude\",\n    \"message_id\": \"<uuid:6>\",\n    \"reason\": \"schedule <uuid:2>\",\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:13>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "tick",
+        "--now",
+        "<ts:14>"
+      ],
+      "exit_code": 0,
+      "stderr": "note: live provider-quota windows are NOT checked by headless tick — only the in-hub credit allowance is enforced here (S5c bridges that gap); quota-based pauses require the in-app poller (S6)\n",
+      "stdout": "{\n  \"outcomes\": [\n    {\n      \"id\": \"<uuid:3>\",\n      \"action\": \"waiting\",\n      \"detail\": \"waiting out repeat interval: No response received within 600s; re-prompting.\"\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "send",
+        "--from",
+        "claude",
+        "--to",
+        "human",
+        "--task",
+        "<uuid:2>",
+        "Checks done."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:12>\",\n  \"from_agent\": \"claude\",\n  \"to_agent\": \"human\",\n  \"workspace_path\": null,\n  \"task_id\": \"<uuid:2>\",\n  \"kind\": \"message\",\n  \"status\": \"pending\",\n  \"subject\": null,\n  \"body\": \"Checks done.\",\n  \"created_at\": \"<ts:15>\",\n  \"acked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "tick",
+        "--now",
+        "<ts:16>"
+      ],
+      "exit_code": 0,
+      "stderr": "note: live provider-quota windows are NOT checked by headless tick — only the in-hub credit allowance is enforced here (S5c bridges that gap); quota-based pauses require the in-app poller (S6)\n",
+      "stdout": "{\n  \"outcomes\": [\n    {\n      \"id\": \"<uuid:3>\",\n      \"action\": \"dispatched\",\n      \"detail\": \"No response received within 600s; re-prompting.\"\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "tick",
+        "--now",
+        "<ts:17>"
+      ],
+      "exit_code": 0,
+      "stderr": "note: live provider-quota windows are NOT checked by headless tick — only the in-hub credit allowance is enforced here (S5c bridges that gap); quota-based pauses require the in-app poller (S6)\n",
+      "stdout": "{\n  \"outcomes\": [\n    {\n      \"id\": \"<uuid:3>\",\n      \"action\": \"dispatched\",\n      \"detail\": \"No response received within 600s; re-prompting.\"\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "get",
+        "<uuid:2>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"name\": \"Nightly check\",\n  \"instruction\": \"Run the room checks.\",\n  \"target\": {\n    \"kind\": \"agent\",\n    \"agent_id\": \"claude\"\n  },\n  \"workspace\": \"<home>/ws-schedule\",\n  \"fire_at\": \"<ts:3>\",\n  \"repeat_interval_secs\": null,\n  \"response_timeout_secs\": 3600,\n  \"gate_criteria\": [],\n  \"gate_combinator\": \"all\",\n  \"budget\": {\n    \"credit_allowance\": null,\n    \"credit_spent\": 0.0,\n    \"stop_on_quota_exhausted\": false\n  },\n  \"max_attempts\": 1,\n  \"deadline\": null,\n  \"status\": \"completed\",\n  \"created_by\": \"human\",\n  \"created_at\": \"<now>\",\n  \"updated_at\": \"<now>\",\n  \"last_fired_at\": \"<ts:10>\",\n  \"next_fire_at\": null,\n  \"attempts\": 1,\n  \"token_baseline\": {}\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "get",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:3>\",\n  \"name\": \"Line cap\",\n  \"instruction\": \"Keep files short.\",\n  \"target\": {\n    \"kind\": \"team\"\n  },\n  \"workspace\": \"<home>/ws-schedule\",\n  \"fire_at\": \"<ts:3>\",\n  \"repeat_interval_secs\": 3600,\n  \"response_timeout_secs\": 600,\n  \"gate_criteria\": [\n    {\n      \"kind\": \"max_lines_per_file\",\n      \"max_lines\": 100,\n      \"globs\": [\n        \"**/*.rs\"\n      ]\n    }\n  ],\n  \"gate_combinator\": \"any\",\n  \"budget\": {\n    \"credit_allowance\": 5.0,\n    \"credit_spent\": 0.0,\n    \"stop_on_quota_exhausted\": false\n  },\n  \"max_attempts\": 3,\n  \"deadline\": \"<ts:5>\",\n  \"status\": \"active\",\n  \"created_by\": \"claude\",\n  \"created_at\": \"<now>\",\n  \"updated_at\": \"<ts:18>\",\n  \"last_fired_at\": \"<ts:18>\",\n  \"next_fire_at\": \"<ts:18>\",\n  \"attempts\": 3,\n  \"token_baseline\": {},\n  \"handoff_metadata\": {\n    \"priority\": 2,\n    \"reason\": \"nightly\"\n  },\n  \"context_filter\": \"strip_tools,cap:5\"\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "cancel",
+        "<uuid:5>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:5>\",\n  \"name\": \"Future\",\n  \"instruction\": \"Later.\",\n  \"target\": {\n    \"kind\": \"agent\",\n    \"agent_id\": \"codex\"\n  },\n  \"workspace\": \"<home>/ws-schedule\",\n  \"fire_at\": \"<ts:9>\",\n  \"repeat_interval_secs\": null,\n  \"response_timeout_secs\": 3600,\n  \"gate_criteria\": [],\n  \"gate_combinator\": \"all\",\n  \"budget\": {\n    \"credit_allowance\": null,\n    \"credit_spent\": 0.0,\n    \"stop_on_quota_exhausted\": false\n  },\n  \"max_attempts\": 1,\n  \"deadline\": null,\n  \"status\": \"cancelled\",\n  \"created_by\": \"human\",\n  \"created_at\": \"<now>\",\n  \"updated_at\": \"<now>\",\n  \"last_fired_at\": null,\n  \"next_fire_at\": null,\n  \"attempts\": 0,\n  \"token_baseline\": {}\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "cancel",
+        "<uuid:5>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:5>\",\n  \"name\": \"Future\",\n  \"instruction\": \"Later.\",\n  \"target\": {\n    \"kind\": \"agent\",\n    \"agent_id\": \"codex\"\n  },\n  \"workspace\": \"<home>/ws-schedule\",\n  \"fire_at\": \"<ts:9>\",\n  \"repeat_interval_secs\": null,\n  \"response_timeout_secs\": 3600,\n  \"gate_criteria\": [],\n  \"gate_combinator\": \"all\",\n  \"budget\": {\n    \"credit_allowance\": null,\n    \"credit_spent\": 0.0,\n    \"stop_on_quota_exhausted\": false\n  },\n  \"max_attempts\": 1,\n  \"deadline\": null,\n  \"status\": \"cancelled\",\n  \"created_by\": \"human\",\n  \"created_at\": \"<now>\",\n  \"updated_at\": \"<now>\",\n  \"last_fired_at\": null,\n  \"next_fire_at\": null,\n  \"attempts\": 0,\n  \"token_baseline\": {}\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "get",
+        "<uuid:4>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:4>\",\n  \"name\": \"Nightly check\",\n  \"instruction\": \"Run the room checks.\",\n  \"target\": {\n    \"kind\": \"agent\",\n    \"agent_id\": \"claude\"\n  },\n  \"workspace\": \"<home>/ws-schedule\",\n  \"fire_at\": \"<ts:7>\",\n  \"repeat_interval_secs\": null,\n  \"response_timeout_secs\": 3600,\n  \"gate_criteria\": [],\n  \"gate_combinator\": \"all\",\n  \"budget\": {\n    \"credit_allowance\": null,\n    \"credit_spent\": 0.0,\n    \"stop_on_quota_exhausted\": true\n  },\n  \"max_attempts\": 1,\n  \"deadline\": null,\n  \"status\": \"scheduled\",\n  \"created_by\": \"human\",\n  \"created_at\": \"<now>\",\n  \"updated_at\": \"<now>\",\n  \"last_fired_at\": null,\n  \"next_fire_at\": \"<ts:7>\",\n  \"attempts\": 0,\n  \"token_baseline\": {}\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "tick",
+        "--now",
+        "<ts:19>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"outcomes\": [\n    {\n      \"id\": \"<uuid:3>\",\n      \"action\": \"failed\",\n      \"detail\": \"deadline reached\"\n    },\n    {\n      \"id\": \"<uuid:4>\",\n      \"action\": \"completed\",\n      \"detail\": \"one-shot dispatched\"\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "schedule",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:5>\",\n    \"name\": \"Future\",\n    \"instruction\": \"Later.\",\n    \"target\": {\n      \"kind\": \"agent\",\n      \"agent_id\": \"codex\"\n    },\n    \"workspace\": \"<home>/ws-schedule\",\n    \"fire_at\": \"<ts:9>\",\n    \"repeat_interval_secs\": null,\n    \"response_timeout_secs\": 3600,\n    \"gate_criteria\": [],\n    \"gate_combinator\": \"all\",\n    \"budget\": {\n      \"credit_allowance\": null,\n      \"credit_spent\": 0.0,\n      \"stop_on_quota_exhausted\": false\n    },\n    \"max_attempts\": 1,\n    \"deadline\": null,\n    \"status\": \"cancelled\",\n    \"created_by\": \"human\",\n    \"created_at\": \"<now>\",\n    \"updated_at\": \"<now>\",\n    \"last_fired_at\": null,\n    \"next_fire_at\": null,\n    \"attempts\": 0,\n    \"token_baseline\": {}\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"name\": \"Nightly check\",\n    \"instruction\": \"Run the room checks.\",\n    \"target\": {\n      \"kind\": \"agent\",\n      \"agent_id\": \"claude\"\n    },\n    \"workspace\": \"<home>/ws-schedule\",\n    \"fire_at\": \"<ts:7>\",\n    \"repeat_interval_secs\": null,\n    \"response_timeout_secs\": 3600,\n    \"gate_criteria\": [],\n    \"gate_combinator\": \"all\",\n    \"budget\": {\n      \"credit_allowance\": null,\n      \"credit_spent\": 0.0,\n      \"stop_on_quota_exhausted\": true\n    },\n    \"max_attempts\": 1,\n    \"deadline\": null,\n    \"status\": \"completed\",\n    \"created_by\": \"human\",\n    \"created_at\": \"<now>\",\n    \"updated_at\": \"<now>\",\n    \"last_fired_at\": \"<ts:20>\",\n    \"next_fire_at\": null,\n    \"attempts\": 1,\n    \"token_baseline\": {}\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"name\": \"Line cap\",\n    \"instruction\": \"Keep files short.\",\n    \"target\": {\n      \"kind\": \"team\"\n    },\n    \"workspace\": \"<home>/ws-schedule\",\n    \"fire_at\": \"<ts:3>\",\n    \"repeat_interval_secs\": 3600,\n    \"response_timeout_secs\": 600,\n    \"gate_criteria\": [\n      {\n        \"kind\": \"max_lines_per_file\",\n        \"max_lines\": 100,\n        \"globs\": [\n          \"**/*.rs\"\n        ]\n      }\n    ],\n    \"gate_combinator\": \"any\",\n    \"budget\": {\n      \"credit_allowance\": 5.0,\n      \"credit_spent\": 0.0,\n      \"stop_on_quota_exhausted\": false\n    },\n    \"max_attempts\": 3,\n    \"deadline\": \"<ts:5>\",\n    \"status\": \"failed\",\n    \"created_by\": \"claude\",\n    \"created_at\": \"<now>\",\n    \"updated_at\": \"<now>\",\n    \"last_fired_at\": \"<ts:18>\",\n    \"next_fire_at\": null,\n    \"attempts\": 3,\n    \"token_baseline\": {},\n    \"handoff_metadata\": {\n      \"priority\": 2,\n      \"reason\": \"nightly\"\n    },\n    \"context_filter\": \"strip_tools,cap:5\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"name\": \"Nightly check\",\n    \"instruction\": \"Run the room checks.\",\n    \"target\": {\n      \"kind\": \"agent\",\n      \"agent_id\": \"claude\"\n    },\n    \"workspace\": \"<home>/ws-schedule\",\n    \"fire_at\": \"<ts:3>\",\n    \"repeat_interval_secs\": null,\n    \"response_timeout_secs\": 3600,\n    \"gate_criteria\": [],\n    \"gate_combinator\": \"all\",\n    \"budget\": {\n      \"credit_allowance\": null,\n      \"credit_spent\": 0.0,\n      \"stop_on_quota_exhausted\": false\n    },\n    \"max_attempts\": 1,\n    \"deadline\": null,\n    \"status\": \"completed\",\n    \"created_by\": \"human\",\n    \"created_at\": \"<now>\",\n    \"updated_at\": \"<now>\",\n    \"last_fired_at\": \"<ts:10>\",\n    \"next_fire_at\": null,\n    \"attempts\": 1,\n    \"token_baseline\": {}\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:13>\",\n    \"root_path\": \"settings\",\n    \"path\": \"agent.codex.register\",\n    \"operation\": \"register:Codex\",\n    \"observed_at\": \"<ts:21>\",\n    \"process_json\": \"{\\\"field\\\":\\\"agent.codex.register\\\",\\\"scope\\\":\\\"codex\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": null,\n    \"event_hash\": \"<hex64:1>\",\n    \"status\": \"approved\"\n  },\n  {\n    \"id\": \"<uuid:14>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"schedule.created\",\n    \"observed_at\": \"<ts:22>\",\n    \"process_json\": \"{\\\"max_attempts\\\":1,\\\"name\\\":\\\"Nightly check\\\",\\\"schedule_id\\\":\\\"<uuid:2>\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:1>\",\n    \"event_hash\": \"<hex64:2>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:15>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"schedule.created\",\n    \"observed_at\": \"<ts:23>\",\n    \"process_json\": \"{\\\"max_attempts\\\":3,\\\"name\\\":\\\"Line cap\\\",\\\"schedule_id\\\":\\\"<uuid:3>\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:2>\",\n    \"event_hash\": \"<hex64:3>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:16>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"schedule.created\",\n    \"observed_at\": \"<ts:24>\",\n    \"process_json\": \"{\\\"max_attempts\\\":1,\\\"name\\\":\\\"Nightly check\\\",\\\"schedule_id\\\":\\\"<uuid:4>\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:3>\",\n    \"event_hash\": \"<hex64:4>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:17>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"schedule.created\",\n    \"observed_at\": \"<ts:25>\",\n    \"process_json\": \"{\\\"max_attempts\\\":1,\\\"name\\\":\\\"Future\\\",\\\"schedule_id\\\":\\\"<uuid:5>\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:4>\",\n    \"event_hash\": \"<hex64:5>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:18>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"schedule.fired\",\n    \"observed_at\": \"<ts:26>\",\n    \"process_json\": \"{\\\"recipients\\\":[\\\"claude\\\"],\\\"schedule_id\\\":\\\"<uuid:2>\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:5>\",\n    \"event_hash\": \"<hex64:6>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:19>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"schedule.completed\",\n    \"observed_at\": \"<ts:27>\",\n    \"process_json\": \"{\\\"reason\\\":\\\"one-shot dispatched\\\",\\\"schedule_id\\\":\\\"<uuid:2>\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:6>\",\n    \"event_hash\": \"<hex64:7>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:20>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"handoff.metadata\",\n    \"observed_at\": \"<ts:28>\",\n    \"process_json\": \"{\\\"metadata\\\":{\\\"priority\\\":2,\\\"reason\\\":\\\"nightly\\\"},\\\"schedule_id\\\":\\\"<uuid:3>\\\",\\\"to_agent\\\":\\\"claude\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:7>\",\n    \"event_hash\": \"<hex64:8>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:21>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"handoff.context_filtered\",\n    \"observed_at\": \"<ts:29>\",\n    \"process_json\": \"{\\\"filter\\\":\\\"strip_tools,cap:5\\\",\\\"schedule_id\\\":\\\"<uuid:3>\\\",\\\"to_agent\\\":\\\"claude\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:8>\",\n    \"event_hash\": \"<hex64:9>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:22>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"handoff.metadata\",\n    \"observed_at\": \"<ts:30>\",\n    \"process_json\": \"{\\\"metadata\\\":{\\\"priority\\\":2,\\\"reason\\\":\\\"nightly\\\"},\\\"schedule_id\\\":\\\"<uuid:3>\\\",\\\"to_agent\\\":\\\"codex\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:9>\",\n    \"event_hash\": \"<hex64:10>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:23>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"handoff.context_filtered\",\n    \"observed_at\": \"<ts:31>\",\n    \"process_json\": \"{\\\"filter\\\":\\\"strip_tools,cap:5\\\",\\\"schedule_id\\\":\\\"<uuid:3>\\\",\\\"to_agent\\\":\\\"codex\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:10>\",\n    \"event_hash\": \"<hex64:11>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:24>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"schedule.fired\",\n    \"observed_at\": \"<ts:32>\",\n    \"process_json\": \"{\\\"recipients\\\":[\\\"claude\\\",\\\"codex\\\"],\\\"schedule_id\\\":\\\"<uuid:3>\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:11>\",\n    \"event_hash\": \"<hex64:12>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:25>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"handoff.metadata\",\n    \"observed_at\": \"<ts:33>\",\n    \"process_json\": \"{\\\"metadata\\\":{\\\"priority\\\":2,\\\"reason\\\":\\\"nightly\\\"},\\\"schedule_id\\\":\\\"<uuid:3>\\\",\\\"to_agent\\\":\\\"claude\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:12>\",\n    \"event_hash\": \"<hex64:13>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:26>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"handoff.context_filtered\",\n    \"observed_at\": \"<ts:34>\",\n    \"process_json\": \"{\\\"filter\\\":\\\"strip_tools,cap:5\\\",\\\"schedule_id\\\":\\\"<uuid:3>\\\",\\\"to_agent\\\":\\\"claude\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:13>\",\n    \"event_hash\": \"<hex64:14>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:27>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"handoff.metadata\",\n    \"observed_at\": \"<ts:35>\",\n    \"process_json\": \"{\\\"metadata\\\":{\\\"priority\\\":2,\\\"reason\\\":\\\"nightly\\\"},\\\"schedule_id\\\":\\\"<uuid:3>\\\",\\\"to_agent\\\":\\\"codex\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:14>\",\n    \"event_hash\": \"<hex64:15>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:28>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"handoff.context_filtered\",\n    \"observed_at\": \"<ts:36>\",\n    \"process_json\": \"{\\\"filter\\\":\\\"strip_tools,cap:5\\\",\\\"schedule_id\\\":\\\"<uuid:3>\\\",\\\"to_agent\\\":\\\"codex\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:15>\",\n    \"event_hash\": \"<hex64:16>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:29>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"schedule.fired\",\n    \"observed_at\": \"<ts:37>\",\n    \"process_json\": \"{\\\"recipients\\\":[\\\"claude\\\",\\\"codex\\\"],\\\"schedule_id\\\":\\\"<uuid:3>\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:16>\",\n    \"event_hash\": \"<hex64:17>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:30>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"handoff.metadata\",\n    \"observed_at\": \"<ts:38>\",\n    \"process_json\": \"{\\\"metadata\\\":{\\\"priority\\\":2,\\\"reason\\\":\\\"nightly\\\"},\\\"schedule_id\\\":\\\"<uuid:3>\\\",\\\"to_agent\\\":\\\"claude\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:17>\",\n    \"event_hash\": \"<hex64:18>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:31>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"handoff.context_filtered\",\n    \"observed_at\": \"<ts:39>\",\n    \"process_json\": \"{\\\"filter\\\":\\\"strip_tools,cap:5\\\",\\\"schedule_id\\\":\\\"<uuid:3>\\\",\\\"to_agent\\\":\\\"claude\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:18>\",\n    \"event_hash\": \"<hex64:19>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:32>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"handoff.metadata\",\n    \"observed_at\": \"<ts:40>\",\n    \"process_json\": \"{\\\"metadata\\\":{\\\"priority\\\":2,\\\"reason\\\":\\\"nightly\\\"},\\\"schedule_id\\\":\\\"<uuid:3>\\\",\\\"to_agent\\\":\\\"codex\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:19>\",\n    \"event_hash\": \"<hex64:20>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:33>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"handoff.context_filtered\",\n    \"observed_at\": \"<ts:41>\",\n    \"process_json\": \"{\\\"filter\\\":\\\"strip_tools,cap:5\\\",\\\"schedule_id\\\":\\\"<uuid:3>\\\",\\\"to_agent\\\":\\\"codex\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:20>\",\n    \"event_hash\": \"<hex64:21>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:34>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"schedule.fired\",\n    \"observed_at\": \"<ts:42>\",\n    \"process_json\": \"{\\\"recipients\\\":[\\\"claude\\\",\\\"codex\\\"],\\\"schedule_id\\\":\\\"<uuid:3>\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:21>\",\n    \"event_hash\": \"<hex64:22>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:35>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"schedule.cancelled\",\n    \"observed_at\": \"<ts:43>\",\n    \"process_json\": \"{\\\"schedule_id\\\":\\\"<uuid:5>\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:22>\",\n    \"event_hash\": \"<hex64:23>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:36>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"schedule.failed\",\n    \"observed_at\": \"<ts:44>\",\n    \"process_json\": \"{\\\"reason\\\":\\\"deadline reached\\\",\\\"schedule_id\\\":\\\"<uuid:3>\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:23>\",\n    \"event_hash\": \"<hex64:24>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:37>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"schedule.fired\",\n    \"observed_at\": \"<ts:45>\",\n    \"process_json\": \"{\\\"recipients\\\":[\\\"claude\\\"],\\\"schedule_id\\\":\\\"<uuid:4>\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:24>\",\n    \"event_hash\": \"<hex64:25>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:38>\",\n    \"root_path\": \"<home>/ws-schedule\",\n    \"path\": \"<home>/ws-schedule\",\n    \"operation\": \"schedule.completed\",\n    \"observed_at\": \"<ts:46>\",\n    \"process_json\": \"{\\\"reason\\\":\\\"one-shot dispatched\\\",\\\"schedule_id\\\":\\\"<uuid:4>\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:25>\",\n    \"event_hash\": \"<hex64:26>\",\n    \"status\": \"pending\"\n  }\n]\n"
+    }
+  ]
+}

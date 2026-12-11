@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "family": "policy",
+      "input": {},
+      "output": {
+        "allow_auto_wake": true,
+        "default_requires_human_gate": true
+      },
+      "step": 0
+    },
+    {
+      "family": "policy",
+      "input": {},
+      "output": {
+        "allow_auto_wake": true,
+        "default_requires_human_gate": false
+      },
+      "step": 2
+    }
+  ],
+  "command": "hub_get_wake_policy"
+}

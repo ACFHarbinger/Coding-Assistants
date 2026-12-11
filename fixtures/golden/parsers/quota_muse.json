@@ -1,0 +1,229 @@
+{
+  "cases": [
+    {
+      "input": null,
+      "name": "muse_api_creds_from",
+      "output": [
+        {
+          "input": "{ \"schema_version\": 1, \"providers\": { \"meta\": { \"api_key\": \"  LLM|123|abc  \", \"api_base_url\": \"https://api.meta.ai/v1/\", \"access_token\": \"dca:opaque\" } } }",
+          "output": [
+            "LLM|123|abc",
+            "https://api.meta.ai/v1"
+          ]
+        },
+        {
+          "input": "{ \"providers\": { \"meta\": { \"api_key\": \"LLM|k\" } } }",
+          "output": [
+            "LLM|k",
+            "https://api.meta.ai/v1"
+          ]
+        },
+        {
+          "input": "{ \"providers\": { \"meta\": { \"api_key\": \"LLM|k\", \"api_base_url\": \"http://evil\" } } }",
+          "output": [
+            "LLM|k",
+            "https://api.meta.ai/v1"
+          ]
+        },
+        {
+          "input": "{}",
+          "output": null
+        },
+        {
+          "input": "{ \"providers\": {} }",
+          "output": null
+        },
+        {
+          "input": "{ \"providers\": { \"meta\": {} } }",
+          "output": null
+        },
+        {
+          "input": "{ \"providers\": { \"meta\": { \"api_key\": \"   \" } } }",
+          "output": null
+        },
+        {
+          "input": "{ \"providers\": { \"meta\": { \"api_key\": 42 } } }",
+          "output": null
+        },
+        {
+          "input": "not json",
+          "output": null
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "subscription_from_stream",
+      "output": [
+        {
+          "input": "event: response.created\ndata: {\"response\":{\"id\":\"resp_x\",\"status\":\"in_progress\"},\"sequence_number\":0,\"type\":\"response.created\"}\n\nevent: response.incomplete\ndata: {\"response\":{\"id\":\"resp_x\",\"status\":\"incomplete\",\"usage\":{\"input_tokens\":8,\"output_tokens\":16,\"total_tokens\":24}},\"sequence_number\":3,\"type\":\"response.incomplete\"}\n\nevent: response.subscription_usage\ndata: {\"subscription\":{\"tier\":\"27681527378179523\",\"weekly\":{\"resets_at\":1789344000,\"used_percent\":35},\"window\":{\"resets_at\":1788962220,\"used_percent\":5,\"window_duration_mins\":300}},\"type\":\"response.subscription_usage\"}\n",
+          "name": "live_stream",
+          "output": {
+            "tier": "27681527378179523",
+            "weekly": {
+              "resets_at": 1789344000,
+              "used_percent": 35
+            },
+            "window": {
+              "resets_at": 1788962220,
+              "used_percent": 5,
+              "window_duration_mins": 300
+            }
+          }
+        },
+        {
+          "input": "event: response.created\ndata: {\"type\":\"response.created\"}\n",
+          "name": "only_lifecycle",
+          "output": null
+        },
+        {
+          "input": "{\"error\":\"unauthorized\"}",
+          "name": "not_sse",
+          "output": null
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "muse_quota_from_subscription",
+      "output": [
+        {
+          "input": {
+            "tier": "27681527378179523",
+            "weekly": {
+              "resets_at": 1789344000,
+              "used_percent": 35
+            },
+            "window": {
+              "resets_at": 1788962220,
+              "used_percent": 5,
+              "window_duration_mins": 300
+            }
+          },
+          "name": "live_subscription",
+          "output": {
+            "agent_id": "muse",
+            "detail": null,
+            "fetched_at": "<fetched_at>",
+            "harness_title": "Muse",
+            "provider": "muse",
+            "status": "ok",
+            "windows": [
+              {
+                "family": "Muse subscription",
+                "label": "Weekly limit",
+                "remaining_percent": 65,
+                "resets_at": 1789344000,
+                "used_percent": 35,
+                "window_minutes": 10080
+              },
+              {
+                "family": "Muse subscription",
+                "label": "5-hour rolling limit",
+                "remaining_percent": 95,
+                "resets_at": 1788962220,
+                "used_percent": 5,
+                "window_minutes": 300
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "tier": "x"
+          },
+          "name": "no_windows",
+          "output": {
+            "agent_id": "muse",
+            "detail": "Muse returned a subscription_usage frame with no weekly or rolling window",
+            "fetched_at": "<fetched_at>",
+            "harness_title": "Muse",
+            "provider": "muse",
+            "status": "unavailable",
+            "windows": []
+          }
+        },
+        {
+          "input": {
+            "weekly": {
+              "used_percent": 12.6
+            }
+          },
+          "name": "weekly_only_fractional",
+          "output": {
+            "agent_id": "muse",
+            "detail": null,
+            "fetched_at": "<fetched_at>",
+            "harness_title": "Muse",
+            "provider": "muse",
+            "status": "ok",
+            "windows": [
+              {
+                "family": "Muse subscription",
+                "label": "Weekly limit",
+                "remaining_percent": 87,
+                "resets_at": null,
+                "used_percent": 13,
+                "window_minutes": 10080
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "window": {
+              "resets_at": 0,
+              "used_percent": 150,
+              "window_duration_mins": 45
+            }
+          },
+          "name": "odd_rolling_duration",
+          "output": {
+            "agent_id": "muse",
+            "detail": null,
+            "fetched_at": "<fetched_at>",
+            "harness_title": "Muse",
+            "provider": "muse",
+            "status": "ok",
+            "windows": [
+              {
+                "family": "Muse subscription",
+                "label": "45-minute rolling limit",
+                "remaining_percent": 0,
+                "resets_at": null,
+                "used_percent": 100,
+                "window_minutes": 45
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "window": {
+              "used_percent": -3
+            }
+          },
+          "name": "missing_rolling_duration",
+          "output": {
+            "agent_id": "muse",
+            "detail": null,
+            "fetched_at": "<fetched_at>",
+            "harness_title": "Muse",
+            "provider": "muse",
+            "status": "ok",
+            "windows": [
+              {
+                "family": "Muse subscription",
+                "label": "Rolling limit",
+                "remaining_percent": 100,
+                "resets_at": null,
+                "used_percent": 0,
+                "window_minutes": null
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

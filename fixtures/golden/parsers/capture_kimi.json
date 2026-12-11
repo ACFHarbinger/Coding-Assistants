@@ -1,0 +1,766 @@
+{
+  "cases": [
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"session_abc-123\",\"cwd\":\"/test/workspace\"}",
+            "path": "wd_test_123/session_abc-123/state.json"
+          },
+          {
+            "content": "{\"type\":\"context.append_loop_event\",\"agentId\":\"main\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"text\",\"text\":\"main summary\"}},\"time\":1}\n{\"type\":\"context.append_loop_event\",\"agentId\":\"coder\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"text\",\"text\":\"coder multiplexed into main wire\"}},\"time\":2}\n{\"type\":\"swarm.unknown_future_event\",\"agentId\":\"plan\",\"payload\":{}}\n",
+            "path": "wd_test_123/session_abc-123/agents/main/wire.jsonl"
+          },
+          {
+            "content": "{\"type\":\"context.append_loop_event\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"text\",\"text\":\"coder own wire\"}},\"time\":3}\n",
+            "path": "wd_test_123/session_abc-123/agents/coder/wire.jsonl"
+          },
+          {
+            "content": "{\"type\":\"context.append_message\",\"message\":{\"role\":\"assistant\",\"content\":\"explore own wire\"},\"time\":4}\n",
+            "path": "wd_test_123/session_abc-123/agents/explore/wire.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "session_abc-123",
+            "hub_session_id": null
+          },
+          {
+            "disk_session_id": "session_abc-123",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/test/workspace"
+      },
+      "name": "capture_records_swarm_subagents_with_attribution_and_dedups",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "main summary",
+                  "created_at": "<created_at>",
+                  "from_agent": "kimi",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/test/workspace"
+                },
+                {
+                  "acked_at": null,
+                  "body": "coder multiplexed into main wire",
+                  "created_at": "<created_at>",
+                  "from_agent": "kimi-coder",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/test/workspace"
+                },
+                {
+                  "acked_at": null,
+                  "body": "coder own wire",
+                  "created_at": "<created_at>",
+                  "from_agent": "kimi-coder",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/test/workspace"
+                },
+                {
+                  "acked_at": null,
+                  "body": "explore own wire",
+                  "created_at": "<created_at>",
+                  "from_agent": "kimi-explore",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/test/workspace"
+                }
+              ],
+              "scanned": 4,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 4,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "session_abc-123",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"session_skip_rules\",\"cwd\":\"/test/workspace\"}",
+            "path": "wd_test_123/session_skip_rules/state.json"
+          },
+          {
+            "content": "{\"type\":\"permission.set_mode\",\"agentId\":\"main\",\"mode\":\"auto\",\"time\":100}\n{\"type\":\"turn.prompt\",\"agentId\":\"main\",\"input\":[{\"type\":\"text\",\"text\":\"user prompt\"}],\"origin\":{\"kind\":\"user\"},\"time\":101}\n{\"type\":\"context.append_message\",\"agentId\":\"main\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"user prompt\"}]},\"time\":102}\n{\"type\":\"context.append_message\",\"agentId\":\"main\",\"message\":{\"role\":\"assistant\",\"content\":\"system injection prompt\",\"origin\":{\"kind\":\"injected\"}},\"time\":103}\n{\"type\":\"context.append_loop_event\",\"agentId\":\"main\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"think\",\"think\":\"Internal reasoning to ignore\"}},\"time\":104}\n{\"type\":\"context.append_loop_event\",\"agentId\":\"main\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"text\",\"text\":\"First assistant response\"}},\"time\":105}\n{\"type\":\"swarm.dispatch\",\"agentId\":\"main\",\"workers\":[\"coder\",\"explore\"],\"time\":106}\n{\"type\":\"subagent.spawn\",\"agentId\":\"coder\",\"task\":\"scan\",\"time\":107}\nnot json at all\n{\"type\":\"context.append_loop_event\",\"agentId\":\"main\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"text\",\"text\":\"Second assistant turn\"}},\"time\":108}\n{\"type\":\"context.append_message\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"no agentId, falls back to wire agent\"},{\"type\":\"text\",\"text\":\"second block\"}]},\"time\":109}\n",
+            "path": "wd_test_123/session_skip_rules/agents/main/wire.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "session_skip_rules",
+            "hub_session_id": "hub-kimi"
+          }
+        ],
+        "register": [],
+        "workspace": "/test/workspace"
+      },
+      "name": "extracts_text_and_skips_think_injected_and_unknown_events",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "First assistant response",
+                  "created_at": "<created_at>",
+                  "from_agent": "kimi",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-kimi:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-kimi",
+                  "workspace_path": "/test/workspace"
+                },
+                {
+                  "acked_at": null,
+                  "body": "Second assistant turn",
+                  "created_at": "<created_at>",
+                  "from_agent": "kimi",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-kimi:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-kimi",
+                  "workspace_path": "/test/workspace"
+                },
+                {
+                  "acked_at": null,
+                  "body": "no agentId, falls back to wire agent\nsecond block",
+                  "created_at": "<created_at>",
+                  "from_agent": "kimi",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-kimi:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-kimi",
+                  "workspace_path": "/test/workspace"
+                }
+              ],
+              "scanned": 3,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "session_skip_rules",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"session_live\",\"cwd\":\"/tmp/ws\"}",
+            "path": "wd_test_123/session_live/state.json"
+          },
+          {
+            "content": "{\"type\":\"context.append_loop_event\",\"agentId\":\"main\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"text\",\"text\":\"Captured text from Kimi\"}},\"time\":200}\n{\"type\":\"usage.record\",\"agentId\":\"main\",\"model\":\"kimi-code/kimi-for-coding\",\"usage\":{\"inputOther\":1849,\"output\":21,\"inputCacheRead\":18944,\"inputCacheCreation\":0},\"usageScope\":\"turn\",\"time\":1789127115599}\n",
+            "path": "wd_test_123/session_live/agents/main/wire.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "session_live",
+            "hub_session_id": "hub-kimi"
+          },
+          {
+            "disk_session_id": "session_live",
+            "hub_session_id": "hub-kimi"
+          }
+        ],
+        "register": [],
+        "workspace": "/test/workspace"
+      },
+      "name": "turn_record_writes_tokens_and_model_and_repoll_does_not",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "Captured text from Kimi",
+                  "created_at": "<created_at>",
+                  "from_agent": "kimi",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-kimi:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-kimi",
+                  "workspace_path": "/test/workspace"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "session_live",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": [
+          {
+            "actor_agent": "kimi",
+            "agent": "kimi",
+            "attribution": "registered",
+            "cache_tokens": 18944,
+            "completion_tokens": 21,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "model": "kimi-code/kimi-for-coding",
+            "prompt_tokens": 1849,
+            "provider": "kimi",
+            "session_id": "hub-kimi",
+            "work_session_id": "hub-kimi"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"session_twice\",\"cwd\":\"/tmp/ws\"}",
+            "path": "wd_test_123/session_twice/state.json"
+          },
+          {
+            "content": "{\"type\":\"usage.record\",\"agentId\":\"main\",\"model\":\"kimi-code/kimi-for-coding\",\"usage\":{\"inputOther\":1849,\"output\":21,\"inputCacheRead\":18944,\"inputCacheCreation\":0},\"usageScope\":\"turn\",\"time\":1789127115599}\n",
+            "path": "wd_test_123/session_twice/agents/main/wire.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "session_twice",
+            "hub_session_id": null
+          },
+          {
+            "disk_session_id": "session_twice",
+            "hub_session_id": null,
+            "write": [
+              {
+                "content": "{\"type\":\"usage.record\",\"agentId\":\"main\",\"model\":\"kimi-code/kimi-for-coding\",\"usage\":{\"inputOther\":1849,\"output\":21,\"inputCacheRead\":18944,\"inputCacheCreation\":0},\"usageScope\":\"turn\",\"time\":1789127115599}\n{\"type\":\"usage.record\",\"usage\":{\"inputOther\":3,\"output\":4,\"inputCacheRead\":1,\"inputCacheCreation\":1},\"usageScope\":\"turn\",\"time\":1789127115600}\n",
+                "path": "wd_test_123/session_twice/agents/main/wire.jsonl"
+              }
+            ]
+          }
+        ],
+        "register": [],
+        "workspace": "/test/workspace"
+      },
+      "name": "a_later_time_adds_a_second_row",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "session_twice",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": [
+          {
+            "actor_agent": "kimi",
+            "agent": "kimi",
+            "attribution": "registered",
+            "cache_tokens": 18944,
+            "completion_tokens": 21,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "model": "kimi-code/kimi-for-coding",
+            "prompt_tokens": 1849,
+            "provider": "kimi"
+          },
+          {
+            "actor_agent": "kimi",
+            "agent": "kimi",
+            "attribution": "registered",
+            "cache_tokens": 2,
+            "completion_tokens": 4,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 3,
+            "provider": "kimi"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"session_same_time\",\"cwd\":\"/tmp/ws\"}",
+            "path": "wd_test_123/session_same_time/state.json"
+          },
+          {
+            "content": "{\"type\":\"usage.record\",\"usage\":{\"output\":1},\"usageScope\":\"turn\",\"time\":10}\n{\"type\":\"usage.record\",\"usage\":{\"output\":2},\"usageScope\":\"turn\",\"time\":10}\n",
+            "path": "wd_test_123/session_same_time/agents/main/wire.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "session_same_time",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/test/workspace"
+      },
+      "name": "same_time_with_different_bytes_records_twice",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "session_same_time",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": [
+          {
+            "actor_agent": "kimi",
+            "agent": "kimi",
+            "attribution": "registered",
+            "completion_tokens": 1,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "provider": "kimi"
+          },
+          {
+            "actor_agent": "kimi",
+            "agent": "kimi",
+            "attribution": "registered",
+            "completion_tokens": 2,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "provider": "kimi"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"session_skip\",\"cwd\":\"/tmp/ws\"}",
+            "path": "wd_test_123/session_skip/state.json"
+          },
+          {
+            "content": "{\"type\":\"usage.record\",\"usage\":{\"inputOther\":9,\"output\":8},\"usageScope\":\"session\",\"time\":1}\n{\"type\":\"context.append_loop_event\",\"agentId\":\"main\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"text\",\"text\":\"Captured text from Kimi\"}},\"time\":200}\n{\"type\":\"usage.record\",\"time\":2}\n{\"type\":\"usage.record\",\"usage\":{},\"usageScope\":\"turn\",\"time\":3}\n",
+            "path": "wd_test_123/session_skip/agents/main/wire.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "session_skip",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/test/workspace"
+      },
+      "name": "foreign_scope_non_usage_and_empty_usage_write_nothing",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "Captured text from Kimi",
+                  "created_at": "<created_at>",
+                  "from_agent": "kimi",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/test/workspace"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "session_skip",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"session_noscope\",\"cwd\":\"/tmp/ws\"}",
+            "path": "wd_test_123/session_noscope/state.json"
+          },
+          {
+            "content": "{\"type\":\"usage.record\",\"model\":\"kimi-code/kimi-for-coding\",\"usage\":{\"inputOther\":4,\"output\":5,\"inputCacheCreation\":6},\"time\":99}\n",
+            "path": "wd_test_123/session_noscope/agents/main/wire.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "session_noscope",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/test/workspace"
+      },
+      "name": "missing_scope_still_records",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "session_noscope",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": [
+          {
+            "actor_agent": "kimi",
+            "agent": "kimi",
+            "attribution": "registered",
+            "cache_tokens": 6,
+            "completion_tokens": 5,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "model": "kimi-code/kimi-for-coding",
+            "prompt_tokens": 4,
+            "provider": "kimi"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"session_partial\",\"cwd\":\"/tmp/ws\"}",
+            "path": "wd_test_123/session_partial/state.json"
+          },
+          {
+            "content": "{\"type\":\"tool.call\",\"name\":\"Read\"}\n{\"type\":\"usage.record\",\"usage\":{\"output\":7,\"inputCacheRead\":3},\"usageScope\":\"turn\",\"time\":5}\n{\"type\":\"usage.record\",\"usage\":{\"inputOther\":0},\"usageScope\":\"turn\",\"time\":6}\n",
+            "path": "wd_test_123/session_partial/agents/main/wire.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "session_partial",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/test/workspace"
+      },
+      "name": "missing_token_key_stays_absent_and_tool_only_still_records",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "session_partial",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": [
+          {
+            "actor_agent": "kimi",
+            "agent": "kimi",
+            "attribution": "registered",
+            "cache_tokens": 3,
+            "completion_tokens": 7,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "provider": "kimi"
+          },
+          {
+            "actor_agent": "kimi",
+            "agent": "kimi",
+            "attribution": "registered",
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 0,
+            "provider": "kimi"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"session_invalid\",\"cwd\":\"/tmp/ws\"}",
+            "path": "wd_test_123/session_invalid/state.json"
+          },
+          {
+            "content": "{\"type\":\"usage.record\",\"usage\":{\"inputOther\":-1,\"output\":1.5,\"inputCacheRead\":4294967296,\"inputCacheCreation\":2},\"usageScope\":\"turn\",\"time\":1}\n{\"type\":\"usage.record\",\"usage\":{\"inputCacheRead\":4294967295,\"inputCacheCreation\":1,\"output\":3},\"usageScope\":\"turn\",\"time\":2}\n",
+            "path": "wd_test_123/session_invalid/agents/main/wire.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "session_invalid",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/test/workspace"
+      },
+      "name": "invalid_counters_leave_that_field_absent",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "session_invalid",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": [
+          {
+            "actor_agent": "kimi",
+            "agent": "kimi",
+            "attribution": "registered",
+            "cache_tokens": 2,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "provider": "kimi"
+          },
+          {
+            "actor_agent": "kimi",
+            "agent": "kimi",
+            "attribution": "registered",
+            "completion_tokens": 3,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "provider": "kimi"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"session_alias\",\"cwd\":\"/tmp/ws\"}",
+            "path": "wd_test_123/session_alias/state.json"
+          },
+          {
+            "content": "{\"type\":\"usage.record\",\"agentId\":\"main\",\"model\":\"kimi-code/kimi-for-coding\",\"usage\":{\"inputOther\":1849,\"output\":21,\"inputCacheRead\":18944,\"inputCacheCreation\":0},\"usageScope\":\"turn\",\"time\":1789127115599}\n",
+            "path": "wd_test_123/session_alias/agents/main/wire.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "session_alias",
+            "hub_session_id": "hub-alias"
+          },
+          {
+            "disk_session_id": "managed-session_alias",
+            "hub_session_id": "hub-alias"
+          },
+          {
+            "disk_session_id": "alias",
+            "hub_session_id": "hub-alias"
+          }
+        ],
+        "register": [],
+        "workspace": "/test/workspace"
+      },
+      "name": "managed_and_disk_aliases_share_one_usage_identity",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "session_alias",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": [
+          {
+            "actor_agent": "kimi",
+            "agent": "kimi",
+            "attribution": "registered",
+            "cache_tokens": 18944,
+            "completion_tokens": 21,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "model": "kimi-code/kimi-for-coding",
+            "prompt_tokens": 1849,
+            "provider": "kimi",
+            "session_id": "hub-alias",
+            "work_session_id": "hub-alias"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"session_present\",\"cwd\":\"/test/workspace\"}",
+            "path": "wd_test_123/session_present/state.json"
+          },
+          {
+            "content": "{\"type\":\"context.append_loop_event\",\"agentId\":\"main\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"text\",\"text\":\"Captured text from Kimi\"}},\"time\":200}\n",
+            "path": "wd_test_123/session_present/agents/main/wire.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "session_absent",
+            "hub_session_id": null
+          },
+          {
+            "disk_session_id": "pending",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/test/workspace"
+      },
+      "name": "unknown_session_is_not_found",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    }
+  ]
+}

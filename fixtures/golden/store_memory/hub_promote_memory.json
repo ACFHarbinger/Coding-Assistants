@@ -1,0 +1,98 @@
+[
+  {
+    "effects": {
+      "source": {
+        "agent_id": "claude",
+        "body": "Retry the checkout payment call three times with exponential backoff before failing.",
+        "created_at": "<ts:4>",
+        "id": "<uuid:6>",
+        "scope": "global",
+        "source_event_id": null,
+        "stale": true,
+        "tags_json": "[\"checkout\",\"payments\"]",
+        "tier": "short_term",
+        "title": "Checkout retry policy",
+        "tool": null,
+        "updated_at": "<ts:20>",
+        "workspace_path": null
+      }
+    },
+    "input": {
+      "id": "<uuid:6>",
+      "toTier": "episodic"
+    },
+    "output": {
+      "agent_id": "claude",
+      "body": "Retry the checkout payment call three times with exponential backoff before failing.\n\n---\n_Promoted from `short_term` (`<uuid:6>`) at <ts:19>_\n",
+      "created_at": "<ts:19>",
+      "id": "<uuid:17>",
+      "scope": "global",
+      "source_event_id": "<uuid:6>",
+      "stale": false,
+      "tags_json": "[\"checkout\",\"payments\"]",
+      "tier": "episodic",
+      "title": "Checkout retry policy",
+      "tool": null,
+      "updated_at": "<ts:19>",
+      "workspace_path": null
+    }
+  },
+  {
+    "input": {
+      "id": "<uuid:1>",
+      "toTier": "episodic"
+    },
+    "note": "same tier returns the source record unchanged",
+    "output": {
+      "agent_id": "gemini",
+      "body": "Release notes are drafted from merged pull requests every Friday.",
+      "created_at": "<ts:6>",
+      "id": "<uuid:1>",
+      "scope": "workspace",
+      "source_event_id": null,
+      "stale": false,
+      "tags_json": "[\"release\"]",
+      "tier": "episodic",
+      "title": "Release notes cadence",
+      "tool": null,
+      "updated_at": "<ts:6>",
+      "workspace_path": "/work/alpha"
+    }
+  },
+  {
+    "input": {
+      "id": "<uuid:1>",
+      "toTier": "short_term"
+    },
+    "output": {
+      "error": "invalid argument: cannot promote episodic → short_term"
+    }
+  },
+  {
+    "input": {
+      "id": "<uuid:6>",
+      "toTier": "semantic"
+    },
+    "output": {
+      "error": "invalid argument: cannot promote a stale memory"
+    }
+  },
+  {
+    "input": {
+      "id": "<uuid:7>",
+      "toTier": "forever"
+    },
+    "output": {
+      "error": "invalid argument: unknown memory tier: forever (expected one of: short_term, episodic, semantic)"
+    }
+  },
+  {
+    "input": {
+      "id": "missing",
+      "toTier": "semantic"
+    },
+    "output": {
+      "error": "not found: missing"
+    }
+  }
+]

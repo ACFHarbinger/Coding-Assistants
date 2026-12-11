@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "input": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-08-17T13:45:22Z",
+      "name": "Gemini Models\tWeekly Limit Remaining\t0%\t2026-08-17T13:45:22Z",
+      "output": {
+        "family": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "remaining_percent": 0,
+        "resets_at": 1786974322,
+        "used_percent": 100,
+        "window_minutes": null
+      }
+    },
+    {
+      "input": "Claude and GPT models\tWeekly Limit Remaining\t76%\t2026-08-21T04:37:35Z",
+      "name": "Claude and GPT models\tWeekly Limit Remaining\t76%\t2026-08-21T04:37:35Z",
+      "output": {
+        "family": "Claude and GPT models",
+        "label": "Weekly Limit Remaining",
+        "remaining_percent": 76,
+        "resets_at": 1787287055,
+        "used_percent": 24,
+        "window_minutes": null
+      }
+    },
+    {
+      "input": "Gemini Models\tFive Hour Limit Remaining\tdisabled\t",
+      "name": "Gemini Models\tFive Hour Limit Remaining\tdisabled\t",
+      "output": {
+        "family": "Gemini Models",
+        "label": "Five Hour Limit Remaining",
+        "remaining_percent": 0,
+        "resets_at": null,
+        "used_percent": 100,
+        "window_minutes": null
+      }
+    },
+    {
+      "input": "Claude and GPT models\tFive Hour Limit Remaining\t29%\t2026-08-14T10:55:36Z",
+      "name": "Claude and GPT models\tFive Hour Limit Remaining\t29%\t2026-08-14T10:55:36Z",
+      "output": {
+        "family": "Claude and GPT models",
+        "label": "Five Hour Limit Remaining",
+        "remaining_percent": 29,
+        "resets_at": 1786704936,
+        "used_percent": 71,
+        "window_minutes": null
+      }
+    },
+    {
+      "input": "Gemini Models\tWeekly Limit Remaining\t120%\tnot-a-date",
+      "name": "Gemini Models\tWeekly Limit Remaining\t120%\tnot-a-date",
+      "output": {
+        "family": "Gemini Models",
+        "label": "Weekly Limit Remaining",
+        "remaining_percent": 120,
+        "resets_at": null,
+        "used_percent": 0,
+        "window_minutes": null
+      }
+    },
+    {
+      "input": "",
+      "name": "",
+      "output": null
+    },
+    {
+      "input": "only one field",
+      "name": "only one field",
+      "output": null
+    },
+    {
+      "input": "Family\tLabel\tnot-a-percent\t",
+      "name": "Family\tLabel\tnot-a-percent\t",
+      "output": null
+    },
+    {
+      "input": "\tLabel\t5%\t",
+      "name": "\tLabel\t5%\t",
+      "output": null
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+[
+  {
+    "input": {
+      "scope": "channel:general"
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "scope": "channel:general"
+    },
+    "output": [
+      {
+        "agent_id": "claude",
+        "last_read_at": "<ts:19>",
+        "scope": "channel:general"
+      },
+      {
+        "agent_id": "grok",
+        "last_read_at": "<ts:20>",
+        "scope": "channel:general"
+      }
+    ],
+    "setup": [
+      {
+        "command": "hub_mark_read",
+        "input": {
+          "agent": "grok",
+          "scope": "channel:general"
+        },
+        "op": "command"
+      },
+      {
+        "command": "hub_mark_read",
+        "input": {
+          "agent": "claude",
+          "scope": "channel:general"
+        },
+        "op": "command"
+      },
+      {
+        "command": "hub_mark_read",
+        "input": {
+          "agent": "claude",
+          "scope": "dm-grok"
+        },
+        "op": "command"
+      }
+    ]
+  },
+  {
+    "input": {
+      "scope": "dm-grok"
+    },
+    "output": [
+      {
+        "agent_id": "claude",
+        "last_read_at": "<ts:21>",
+        "scope": "dm-grok"
+      }
+    ]
+  }
+]

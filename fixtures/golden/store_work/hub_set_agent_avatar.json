@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "family": "agents",
+      "input": {
+        "args": {
+          "agentId": "gemini",
+          "dataBase64": "bm90LXJlYWxseS1hLXBuZw==",
+          "filename": "avatar.png",
+          "mime": "image/png"
+        }
+      },
+      "output": {
+        "animated_avatar": false,
+        "avatar_attachment_id": "<uuid:1>",
+        "card_json": "{\"name\":\"Gemini\",\"description\":\"Reviews pull requests\",\"specializations\":[\"review\",\"docs\"],\"input_schema\":{\"type\":\"object\"},\"output_format\":\"markdown\"}",
+        "created_at": "<ts:4>",
+        "custom_display_name": true,
+        "display_name": "Gemini Pro",
+        "effective_oversight_role": null,
+        "id": "gemini",
+        "oversight_role": null,
+        "role": null,
+        "team_member": false,
+        "vtuber_character": null
+      },
+      "step": 11
+    },
+    {
+      "error": "not found: nobody",
+      "family": "agents",
+      "input": {
+        "args": {
+          "agentId": "nobody",
+          "dataBase64": "eA==",
+          "filename": "avatar.png",
+          "mime": "image/png"
+        }
+      },
+      "step": 12
+    }
+  ],
+  "command": "hub_set_agent_avatar"
+}

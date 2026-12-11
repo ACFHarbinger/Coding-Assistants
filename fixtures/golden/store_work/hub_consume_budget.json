@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "agent": "claude",
+        "amount": 3.0
+      },
+      "output": {
+        "agent_id": "claude",
+        "limit_units": 10.0,
+        "paused": false,
+        "spent_units": 7.0,
+        "updated_at": "<ts:14>"
+      },
+      "step": 31
+    },
+    {
+      "error": "invalid argument: budget exceeded for claude: 12/10 units",
+      "family": "workflow",
+      "input": {
+        "agent": "claude",
+        "amount": 5.0
+      },
+      "step": 32
+    },
+    {
+      "error": "invalid argument: budget amount must be finite and > 0",
+      "family": "workflow",
+      "input": {
+        "agent": "claude",
+        "amount": -1.0
+      },
+      "step": 33
+    }
+  ],
+  "command": "hub_consume_budget"
+}

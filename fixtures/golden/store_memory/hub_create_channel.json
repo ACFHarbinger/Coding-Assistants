@@ -1,0 +1,105 @@
+[
+  {
+    "input": {
+      "name": "Ops Room",
+      "topic": "  Incidents  "
+    },
+    "output": {
+      "builtin": false,
+      "created_at": "<ts:19>",
+      "id": "ops-room",
+      "name": "#ops-room",
+      "topic": "Incidents"
+    }
+  },
+  {
+    "input": {
+      "name": "#release_train--v2",
+      "topic": null
+    },
+    "output": {
+      "builtin": false,
+      "created_at": "<ts:20>",
+      "id": "release-train-v2",
+      "name": "#release-train-v2",
+      "topic": null
+    }
+  },
+  {
+    "input": {
+      "name": "general",
+      "topic": null
+    },
+    "output": {
+      "error": "invalid argument: #general is a built-in channel and already exists"
+    }
+  },
+  {
+    "input": {
+      "name": "design review",
+      "topic": null
+    },
+    "output": {
+      "error": "invalid argument: #design-review already exists"
+    }
+  },
+  {
+    "input": {
+      "name": "dm-alerts",
+      "topic": null
+    },
+    "output": {
+      "error": "invalid argument: channel names cannot start with session or dm"
+    }
+  },
+  {
+    "input": {
+      "name": "session-x",
+      "topic": null
+    },
+    "output": {
+      "error": "invalid argument: channel names cannot start with session or dm"
+    }
+  },
+  {
+    "input": {
+      "name": "!!!",
+      "topic": null
+    },
+    "output": {
+      "error": "invalid argument: channel name must be 1–40 letters, numbers, or hyphens"
+    }
+  },
+  {
+    "input": {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "topic": null
+    },
+    "output": {
+      "error": "invalid argument: channel name must be 1–40 letters, numbers, or hyphens"
+    }
+  },
+  {
+    "input": {
+      "name": "Design-Review",
+      "topic": "   "
+    },
+    "note": "re-creating a deleted channel revives the row with a new created_at",
+    "output": {
+      "builtin": false,
+      "created_at": "<ts:21>",
+      "id": "design-review",
+      "name": "#design-review",
+      "topic": null
+    },
+    "setup": [
+      {
+        "command": "hub_delete_channel",
+        "input": {
+          "id": "design-review"
+        },
+        "op": "command"
+      }
+    ]
+  }
+]

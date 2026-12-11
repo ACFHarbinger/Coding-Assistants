@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {
+      "family": "agents",
+      "input": {},
+      "output": "<hub>",
+      "step": 0
+    }
+  ],
+  "command": "hub_init"
+}

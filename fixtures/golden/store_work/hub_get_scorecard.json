@@ -1,0 +1,1681 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "caller_agent_id": null
+      },
+      "output": {
+        "agents": [
+          {
+            "agent_id": "grok",
+            "budget_limit": 2.0,
+            "budget_paused": false,
+            "budget_spent": 1.0,
+            "cost": {
+              "coverage": null,
+              "provenance": "estimated",
+              "unit": "units",
+              "value": 1.0
+            },
+            "display_name": "Grok Build",
+            "estimated_cost_units": 1.0,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [
+              {
+                "id": "<uuid:17>",
+                "observed_at": "<ts:26>",
+                "operation": "budget.stopped",
+                "provenance": "measured",
+                "status": "pending",
+                "task_id": "<uuid:1>",
+                "work_session_id": null
+              }
+            ],
+            "oversight_role": null,
+            "provenance": "estimated",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "chat",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Codex / Chat",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "claude",
+            "budget_limit": 10.0,
+            "budget_paused": true,
+            "budget_spent": 7.0,
+            "cost": {
+              "coverage": null,
+              "provenance": "estimated",
+              "unit": "units",
+              "value": 7.0
+            },
+            "display_name": "Claude Code",
+            "estimated_cost_units": 7.0,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "estimated",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "cursor",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Cursor Agent",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "gemini",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Gemini / Antigravity",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "hermes",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Hermes Agent",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "human",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Human",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "kimi",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Kimi",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "llamacpp",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "llama.cpp",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "mistral",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Mistral Vibe",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "muse",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Muse Code",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "ollama",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Ollama",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "opencode",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "OpenCode",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "qwen",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Qwen Code",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "system",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "System",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          }
+        ],
+        "aggregation_version": 1,
+        "digest": {
+          "groups": [
+            {
+              "pending": [
+                {
+                  "age_seconds": 0,
+                  "agent": "claude",
+                  "created_at": "<ts:37>",
+                  "github_issue": null,
+                  "id": "<uuid:18>",
+                  "kind": "wake",
+                  "subject": "task <uuid:8> 1/1/a1/claude",
+                  "task_id": null
+                }
+              ],
+              "resolved_window": {
+                "desktop": 0,
+                "discord": 0,
+                "tcp": 0,
+                "telegram": 0,
+                "total": 0
+              },
+              "unresolved_findings": 1,
+              "work_session_id": null,
+              "work_session_name": null,
+              "workspace_id": null
+            }
+          ],
+          "summary": {
+            "oldest_pending_at": "<ts:37>",
+            "pending_count": 1,
+            "resolved_window": {
+              "desktop": 0,
+              "discord": 0,
+              "tcp": 0,
+              "telegram": 0,
+              "total": 0
+            },
+            "unresolved_findings": 1
+          },
+          "window_days": 7
+        },
+        "generated_at": "<ts:38>",
+        "harnesses": [
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "claude",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "cursor",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "gemini",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "grok",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "opencode",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "deepseek",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "vibe",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "muse",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "qwen",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "kimi",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "hermes",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "chat",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          }
+        ],
+        "probes": [
+          {
+            "linked_agents": [],
+            "probe": "quota_vs_cost",
+            "reason": "no quota.snapshot rows yet — snapshots record on explicit quota refresh",
+            "source_event_ids": [],
+            "state": "unknown",
+            "subject": "global"
+          },
+          {
+            "linked_agents": [],
+            "probe": "network_vs_provider_log",
+            "reason": "awaiting the T6 (#346) local-only sample store and an agreed local read contract; sockets without billed calls (MCP, git, DNS) are often legitimate, so endpoint/time/source coverage must be defined before this probe enables",
+            "source_event_ids": [],
+            "state": "unknown",
+            "subject": "global"
+          },
+          {
+            "linked_agents": [
+              "grok"
+            ],
+            "probe": "claimant_consistency",
+            "reason": "no time-valid authorization for grok at the action — current assignment and ordinary messages are not historical authority; actor plurality is not an ownership verdict",
+            "source_event_ids": [
+              "<uuid:16>",
+              "<uuid:17>"
+            ],
+            "state": "unknown",
+            "subject": "task:<uuid:1>"
+          },
+          {
+            "linked_agents": [],
+            "probe": "git_scope_vs_touch_set",
+            "reason": "no git-diff source in the Hub yet; the recorded touch-set half (os_tool.ran cmdline) awaits a git collector",
+            "source_event_ids": [],
+            "state": "unknown",
+            "subject": "global"
+          }
+        ],
+        "providers": [],
+        "reviewers": []
+      },
+      "step": 58
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "caller_agent_id": "gemini"
+      },
+      "output": {
+        "agents": [],
+        "aggregation_version": 1,
+        "digest": null,
+        "generated_at": "<ts:39>",
+        "harnesses": [],
+        "probes": [],
+        "providers": [],
+        "reviewers": []
+      },
+      "step": 59
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "caller_agent_id": "gemini",
+        "visibility": "agents_own_card"
+      },
+      "output": {
+        "agents": [
+          {
+            "agent_id": "gemini",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Gemini / Antigravity",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          }
+        ],
+        "aggregation_version": 1,
+        "digest": null,
+        "generated_at": "<ts:40>",
+        "harnesses": [],
+        "probes": [],
+        "providers": [],
+        "reviewers": []
+      },
+      "step": 60
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "caller_agent_id": "gemini",
+        "visibility": "all_agents"
+      },
+      "output": {
+        "agents": [
+          {
+            "agent_id": "grok",
+            "budget_limit": 2.0,
+            "budget_paused": false,
+            "budget_spent": 1.0,
+            "cost": {
+              "coverage": null,
+              "provenance": "estimated",
+              "unit": "units",
+              "value": 1.0
+            },
+            "display_name": "Grok Build",
+            "estimated_cost_units": 1.0,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [
+              {
+                "id": "<uuid:17>",
+                "observed_at": "<ts:26>",
+                "operation": "budget.stopped",
+                "provenance": "measured",
+                "status": "pending",
+                "task_id": "<uuid:1>",
+                "work_session_id": null
+              }
+            ],
+            "oversight_role": null,
+            "provenance": "estimated",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "chat",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Codex / Chat",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "claude",
+            "budget_limit": 10.0,
+            "budget_paused": true,
+            "budget_spent": 7.0,
+            "cost": {
+              "coverage": null,
+              "provenance": "estimated",
+              "unit": "units",
+              "value": 7.0
+            },
+            "display_name": "Claude Code",
+            "estimated_cost_units": 7.0,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "estimated",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "cursor",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Cursor Agent",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "gemini",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Gemini / Antigravity",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "hermes",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Hermes Agent",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "human",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Human",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "kimi",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Kimi",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "llamacpp",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "llama.cpp",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "mistral",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Mistral Vibe",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "muse",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Muse Code",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "ollama",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Ollama",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "opencode",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "OpenCode",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "qwen",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "Qwen Code",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          },
+          {
+            "agent_id": "system",
+            "budget_limit": null,
+            "budget_paused": false,
+            "budget_spent": null,
+            "cost": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "currency",
+              "value": null
+            },
+            "display_name": "System",
+            "estimated_cost_units": null,
+            "measured_cost_units": null,
+            "oldest_pending_human_decision": null,
+            "open_security_events": [],
+            "oversight_role": null,
+            "provenance": "unknown",
+            "task_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "tasks",
+              "value": null
+            },
+            "tokens": {
+              "coverage": {
+                "measured_requests": 0,
+                "total_requests": 0
+              },
+              "provenance": "unknown",
+              "unit": "tokens",
+              "value": null
+            },
+            "unresolved_disagreements": 0
+          }
+        ],
+        "aggregation_version": 1,
+        "digest": null,
+        "generated_at": "<ts:41>",
+        "harnesses": [
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "claude",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "cursor",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "gemini",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "grok",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "opencode",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "deepseek",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "vibe",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "muse",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "qwen",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "kimi",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "hermes",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          },
+          {
+            "coverage": "unregistered",
+            "disk_session_id": null,
+            "harness": "chat",
+            "linked_agent_id": null,
+            "session_count": {
+              "coverage": null,
+              "provenance": "unknown",
+              "unit": "sessions",
+              "value": null
+            },
+            "state": null,
+            "workspace": "default"
+          }
+        ],
+        "probes": [],
+        "providers": [],
+        "reviewers": []
+      },
+      "step": 61
+    }
+  ],
+  "command": "hub_get_scorecard"
+}

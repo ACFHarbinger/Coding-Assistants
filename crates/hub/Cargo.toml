@@ -21,5 +21,14 @@ keyring = { version = "3", default-features = false, features = ["apple-native",
 zeroize = "1"
 ring = "0.17"
 
+[features]
+# Golden-fixture helpers for the port's parity tests (src/golden.rs). Test builds only.
+golden = []
+
 [dev-dependencies]
 tempfile = "3"
+
+# Real (non-test) embedder path; run with `cargo test -p hub --features golden --test golden_vectors`.
+[[test]]
+name = "golden_vectors"
+required-features = ["golden"]

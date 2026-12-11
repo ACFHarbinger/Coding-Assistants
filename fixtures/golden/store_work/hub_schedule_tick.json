@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "family": "schedule",
+      "input": {
+        "now": "2029-12-31T23:00:00Z"
+      },
+      "output": {
+        "outcomes": []
+      },
+      "step": 12
+    },
+    {
+      "family": "schedule",
+      "input": {
+        "now": "2030-01-01T00:05:00Z"
+      },
+      "output": {
+        "outcomes": [
+          {
+            "action": "completed",
+            "detail": "one-shot dispatched",
+            "id": "<uuid:1>"
+          }
+        ]
+      },
+      "step": 13
+    },
+    {
+      "error": "invalid argument: now must be an RFC3339 timestamp",
+      "family": "schedule",
+      "input": {
+        "now": "not-a-time"
+      },
+      "step": 15
+    }
+  ],
+  "command": "hub_schedule_tick"
+}

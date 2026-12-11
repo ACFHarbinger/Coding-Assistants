@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "family": "roles",
+      "input": {
+        "provider": "grok",
+        "role_id": "reviewer",
+        "workspace": "<tmp>/repo"
+      },
+      "output": null,
+      "step": 14
+    },
+    {
+      "error": "not found: missing-role",
+      "family": "roles",
+      "input": {
+        "provider": "grok",
+        "role_id": "missing-role",
+        "workspace": null
+      },
+      "step": 15
+    }
+  ],
+  "command": "hub_set_role_provider_default"
+}

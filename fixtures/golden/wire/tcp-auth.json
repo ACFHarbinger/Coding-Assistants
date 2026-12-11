@@ -1,0 +1,157 @@
+{
+  "authorize_cases": [
+    {
+      "expected": null,
+      "presented": "anything",
+      "result": {
+        "rejected": "no_server_token"
+      }
+    },
+    {
+      "expected": "",
+      "presented": "anything",
+      "result": {
+        "rejected": "no_server_token"
+      }
+    },
+    {
+      "expected": null,
+      "presented": null,
+      "result": {
+        "rejected": "no_server_token"
+      }
+    },
+    {
+      "expected": "secret",
+      "presented": null,
+      "result": {
+        "rejected": "missing_presented"
+      }
+    },
+    {
+      "expected": "secret",
+      "presented": "",
+      "result": {
+        "rejected": "missing_presented"
+      }
+    },
+    {
+      "expected": "secret",
+      "presented": "wrong",
+      "result": {
+        "rejected": "mismatch"
+      }
+    },
+    {
+      "expected": "secret",
+      "presented": "secre",
+      "result": {
+        "rejected": "mismatch"
+      }
+    },
+    {
+      "expected": "secret",
+      "presented": "secret ",
+      "result": {
+        "rejected": "mismatch"
+      }
+    },
+    {
+      "expected": "secret",
+      "presented": "Secret",
+      "result": {
+        "rejected": "mismatch"
+      }
+    },
+    {
+      "expected": "secret",
+      "presented": "secret",
+      "result": "ok"
+    }
+  ],
+  "flow": [
+    "Client connects; the connection starts unauthenticated.",
+    "Client sends {\"type\":\"Authenticate\",\"token\":...}. The server resolves CA_TCP_AUTH_TOKEN (vault, then env) and compares in constant time.",
+    "Success: server replies Status{running:true,message:\"Authenticated\"} and keeps the connection; broadcast TaskEvents now reach it.",
+    "Any rejection: server writes an audit row (operation tcp.auth_rejected, path tcp/lan), replies Error{message:\"authentication required\"}, then closes the connection.",
+    "Before auth, any non-Authenticate request or an undecodable line is rejected with reason unauthenticated_command.",
+    "After auth, an undecodable line gets Error{message:\"Invalid request: <serde error>\"} and the connection stays open; Authenticate is re-checked each time it is sent."
+  ],
+  "reject_reasons": [
+    {
+      "as_str": "no_server_token",
+      "audit_process_json": "{\"peer\":\"203.0.113.7:40000\",\"reason\":\"no_server_token\"}",
+      "variant": "NoServerToken"
+    },
+    {
+      "as_str": "missing_presented",
+      "audit_process_json": "{\"peer\":\"203.0.113.7:40000\",\"reason\":\"missing_presented\"}",
+      "variant": "MissingPresented"
+    },
+    {
+      "as_str": "mismatch",
+      "audit_process_json": "{\"peer\":\"203.0.113.7:40000\",\"reason\":\"mismatch\"}",
+      "variant": "Mismatch"
+    },
+    {
+      "as_str": "unauthenticated_command",
+      "audit_process_json": "{\"peer\":\"203.0.113.7:40000\",\"reason\":\"unauthenticated_command\"}",
+      "variant": "UnauthenticatedCommand"
+    }
+  ],
+  "rejection": {
+    "audit_operation": "tcp.auth_rejected",
+    "audit_path": "tcp/lan",
+    "connection_closed_after": true,
+    "message_is_the_same_for_every_reason": true,
+    "response_line": "{\"type\":\"Error\",\"message\":\"authentication required\"}"
+  },
+  "success_response_line": "{\"type\":\"Status\",\"running\":true,\"message\":\"Authenticated\"}",
+  "token_resolution": [
+    {
+      "presented_env_token": {
+        "rejected": "no_server_token"
+      },
+      "presented_vault_token": {
+        "rejected": "no_server_token"
+      },
+      "source": "none",
+      "state": "nothing set"
+    },
+    {
+      "presented_env_token": {
+        "rejected": "no_server_token"
+      },
+      "presented_vault_token": {
+        "rejected": "no_server_token"
+      },
+      "source": "none",
+      "state": "env var set to empty string"
+    },
+    {
+      "presented_env_token": "ok",
+      "presented_vault_token": {
+        "rejected": "mismatch"
+      },
+      "source": "env_var",
+      "state": "env var only"
+    },
+    {
+      "presented_env_token": {
+        "rejected": "mismatch"
+      },
+      "presented_vault_token": "ok",
+      "source": "file",
+      "state": "vault entry and env var"
+    },
+    {
+      "presented_env_token": "ok",
+      "presented_vault_token": {
+        "rejected": "mismatch"
+      },
+      "source": "env_var",
+      "state": "vault entry cleared, env var remains"
+    }
+  ],
+  "token_vault_key": "CA_TCP_AUTH_TOKEN"
+}

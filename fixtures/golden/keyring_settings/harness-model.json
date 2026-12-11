@@ -1,0 +1,91 @@
+{
+  "errors": {
+    "emptyWorkspaceEffort": "invalid settings: effort must not be empty",
+    "emptyWorkspaceModel": "invalid settings: model must not be empty",
+    "unknownHarness": "invalid settings: invalid argument: unknown harness: notaharness (expected grok, chat, claude, gemini, opencode, deepseek, vibe, muse, cursor, qwen, kimi, or hermes)"
+  },
+  "global": {
+    "claude": {
+      "capture_polling": true,
+      "default_profile": null,
+      "default_profile_badge": null,
+      "default_profile_status": "inherited",
+      "executable": "claude",
+      "harness": "claude",
+      "inject_permission": true,
+      "selected_effort": "low",
+      "selected_effort_status": "inherited",
+      "selected_kimi_mode": null,
+      "selected_kimi_mode_status": "inherited",
+      "selected_model": "claude-synthetic-2",
+      "selected_model_status": "inherited",
+      "workdir": null
+    },
+    "gemini": {
+      "capture_polling": true,
+      "default_profile": null,
+      "default_profile_badge": null,
+      "default_profile_status": "inherited",
+      "executable": "agy",
+      "harness": "gemini",
+      "inject_permission": true,
+      "selected_effort": "medium",
+      "selected_effort_status": "inherited",
+      "selected_kimi_mode": null,
+      "selected_kimi_mode_status": "inherited",
+      "selected_model": null,
+      "selected_model_status": "inherited",
+      "workdir": null
+    },
+    "opencode": {
+      "capture_polling": true,
+      "default_profile": null,
+      "default_profile_badge": null,
+      "default_profile_status": "inherited",
+      "executable": "opencode",
+      "harness": "opencode",
+      "inject_permission": true,
+      "selected_effort": null,
+      "selected_effort_status": "inherited",
+      "selected_kimi_mode": null,
+      "selected_kimi_mode_status": "inherited",
+      "selected_model": "opencode-go/glm-5.3",
+      "selected_model_status": "inherited",
+      "workdir": null
+    }
+  },
+  "workspace": {
+    "claude": {
+      "capture_polling": true,
+      "default_profile": null,
+      "default_profile_badge": null,
+      "default_profile_status": "inherited",
+      "executable": "claude",
+      "harness": "claude",
+      "inject_permission": true,
+      "selected_effort": "low",
+      "selected_effort_status": "inherited",
+      "selected_kimi_mode": null,
+      "selected_kimi_mode_status": "inherited",
+      "selected_model": "claude-synthetic-2",
+      "selected_model_status": "inherited",
+      "workdir": null
+    },
+    "grok": {
+      "capture_polling": true,
+      "default_profile": null,
+      "default_profile_badge": null,
+      "default_profile_status": "inherited",
+      "executable": "grok",
+      "harness": "grok",
+      "inject_permission": true,
+      "selected_effort": "medium",
+      "selected_effort_status": "inherited",
+      "selected_kimi_mode": null,
+      "selected_kimi_mode_status": "inherited",
+      "selected_model": "grok-ws-model",
+      "selected_model_status": "override",
+      "workdir": null
+    }
+  }
+}

@@ -1,0 +1,552 @@
+{
+  "cases": [
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "",
+      "load": {
+        "reason": "invalid settings: missing or non-integer schema_version",
+        "status": "invalid"
+      },
+      "name": "empty_file",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: missing or non-integer schema_version",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n[storage\nbackup_retention = 3\n",
+      "load": {
+        "reason": "invalid settings: TOML parse error at line 2, column 9\n  |\n2 | [storage\n  |         ^\ninvalid table header\nexpected `.`, `]`\n",
+        "status": "invalid"
+      },
+      "name": "bad_toml_unclosed_table",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: TOML parse error at line 2, column 9\n  |\n2 | [storage\n  |         ^\ninvalid table header\nexpected `.`, `]`\n",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\nschema_version = 1\n[storage]\nbackup_retention = 3\n",
+      "load": {
+        "reason": "invalid settings: TOML parse error at line 2, column 1\n  |\n2 | schema_version = 1\n  | ^\nduplicate key `schema_version` in document root\n",
+        "status": "invalid"
+      },
+      "name": "bad_toml_duplicate_key",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: TOML parse error at line 2, column 1\n  |\n2 | schema_version = 1\n  | ^\nduplicate key `schema_version` in document root\n",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "[storage]\nbackup_retention = 3\n",
+      "load": {
+        "reason": "invalid settings: missing or non-integer schema_version",
+        "status": "invalid"
+      },
+      "name": "missing_schema_version",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: missing or non-integer schema_version",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = \"1\"\n[storage]\nbackup_retention = 3\n",
+      "load": {
+        "reason": "invalid settings: missing or non-integer schema_version",
+        "status": "invalid"
+      },
+      "name": "schema_version_wrong_type",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: missing or non-integer schema_version",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 2\n[storage]\nbackup_retention = 3\n",
+      "load": {
+        "reason": "invalid settings: unsupported schema_version 2 (expected 1)",
+        "status": "invalid"
+      },
+      "name": "schema_version_unsupported",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: unsupported schema_version 2 (expected 1)",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n",
+      "load": {
+        "reason": "invalid settings: missing [storage] table",
+        "status": "invalid"
+      },
+      "name": "missing_storage_table",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: missing [storage] table",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\nstorage = 3\n",
+      "load": {
+        "reason": "invalid settings: missing [storage] table",
+        "status": "invalid"
+      },
+      "name": "storage_not_a_table",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: missing [storage] table",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n[storage]\nbackup_retention = 0\n",
+      "load": {
+        "reason": "invalid settings: storage.backup_retention 0 is outside 1..=20",
+        "status": "invalid"
+      },
+      "name": "backup_retention_zero",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: storage.backup_retention 0 is outside 1..=20",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n[storage]\nbackup_retention = 21\n",
+      "load": {
+        "reason": "invalid settings: storage.backup_retention 21 is outside 1..=20",
+        "status": "invalid"
+      },
+      "name": "backup_retention_too_high",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: storage.backup_retention 21 is outside 1..=20",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n[storage]\nbackup_retention = -1\n",
+      "load": {
+        "reason": "invalid settings: storage.backup_retention -1 is out of range",
+        "status": "invalid"
+      },
+      "name": "backup_retention_negative",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: storage.backup_retention -1 is out of range",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n[storage]\nbackup_retention = 3.0\n",
+      "load": {
+        "reason": "invalid settings: missing or non-integer backup_retention",
+        "status": "invalid"
+      },
+      "name": "backup_retention_float",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: missing or non-integer backup_retention",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[orchestration]\nconfirm_broadcast = \"yes\"\n",
+      "load": {
+        "reason": "invalid settings: orchestration.confirm_broadcast must be a boolean",
+        "status": "invalid"
+      },
+      "name": "orchestration_bool_wrong_type",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: orchestration.confirm_broadcast must be a boolean",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[orchestration]\nmemory_recall_limit = 0\n",
+      "load": {
+        "reason": "invalid settings: orchestration.memory_recall_limit must be within 1..=20",
+        "status": "invalid"
+      },
+      "name": "memory_recall_limit_zero",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: orchestration.memory_recall_limit must be within 1..=20",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[orchestration]\nmemory_recall_limit = 300\n",
+      "load": {
+        "reason": "invalid settings: orchestration.memory_recall_limit is out of range",
+        "status": "invalid"
+      },
+      "name": "memory_recall_limit_over_u8",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: orchestration.memory_recall_limit is out of range",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[orchestration]\nquota_auto_refresh_interval_secs = 5\n",
+      "load": {
+        "reason": "invalid settings: orchestration.quota_auto_refresh_interval_secs must be within 30..=3600",
+        "status": "invalid"
+      },
+      "name": "quota_interval_too_low",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: orchestration.quota_auto_refresh_interval_secs must be within 30..=3600",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[orchestration]\nretention_days = 0\n",
+      "load": {
+        "reason": "invalid settings: orchestration.retention_days must be greater than 0 when set",
+        "status": "invalid"
+      },
+      "name": "retention_days_zero",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: orchestration.retention_days must be greater than 0 when set",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[orchestration]\nsandbox_strictness = \"paranoid\"\n",
+      "load": {
+        "reason": "invalid settings: orchestration.sandbox_strictness \"paranoid\" is unknown",
+        "status": "invalid"
+      },
+      "name": "sandbox_strictness_unknown",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: orchestration.sandbox_strictness \"paranoid\" is unknown",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[orchestration]\nlink_suggestion_mode = \"sometimes\"\n",
+      "load": {
+        "reason": "invalid settings: orchestration.link_suggestion_mode \"sometimes\" is unknown",
+        "status": "invalid"
+      },
+      "name": "link_suggestion_mode_unknown",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: orchestration.link_suggestion_mode \"sometimes\" is unknown",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[orchestration]\nscorecard_visibility = \"public\"\n",
+      "load": {
+        "reason": "invalid settings: orchestration.scorecard_visibility \"public\" is unknown",
+        "status": "invalid"
+      },
+      "name": "scorecard_visibility_unknown",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: orchestration.scorecard_visibility \"public\" is unknown",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[memory]\nembedding_provider = \"cohere\"\n",
+      "load": {
+        "reason": "invalid settings: memory.embedding_provider \"cohere\" is unknown",
+        "status": "invalid"
+      },
+      "name": "embedding_provider_unknown",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: memory.embedding_provider \"cohere\" is unknown",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[tui]\nhigh_contrast = 1\n",
+      "load": {
+        "reason": "invalid settings: orchestration.high_contrast must be a boolean",
+        "status": "invalid"
+      },
+      "name": "tui_bool_wrong_type",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: orchestration.high_contrast must be a boolean",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[[profile]]\nname = \"p\"\nprovider = \"claude\"\nsecret_source = \"plaintext\"\n",
+      "load": {
+        "reason": "invalid settings: profile p has unknown secret_source plaintext",
+        "status": "invalid"
+      },
+      "name": "profile_unknown_secret_source",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: profile p has unknown secret_source plaintext",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[[profile]]\nname = \"p\"\nprovider = \"claude\"\nsecret_source = \"keychain\"\n",
+      "load": {
+        "reason": "invalid settings: profile p missing secret_ref",
+        "status": "invalid"
+      },
+      "name": "profile_missing_secret_ref",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: profile p missing secret_ref",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[[profile]]\nname = \"has space\"\nprovider = \"claude\"\nsecret_source = \"provider_login\"\n",
+      "load": {
+        "reason": "invalid settings: profile name may contain only letters, digits, '.', '_' and '-'",
+        "status": "invalid"
+      },
+      "name": "profile_name_with_space",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: profile name may contain only letters, digits, '.', '_' and '-'",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[[profile]]\nname = \"p\"\nprovider = \"claude\"\nbase_url = \"ftp://example.invalid\"\nsecret_source = \"provider_login\"\n",
+      "load": {
+        "reason": "invalid settings: base_url must be an http(s) URL",
+        "status": "invalid"
+      },
+      "name": "profile_base_url_not_http",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: base_url must be an http(s) URL",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[[profile]]\nname = \"p\"\nprovider = \"claude\"\nsecret_source = \"provider_login\"\n\n[[profile]]\nname = \"p\"\nprovider = \"grok\"\nsecret_source = \"provider_login\"\n",
+      "load": {
+        "reason": "invalid settings: duplicate profile name p",
+        "status": "invalid"
+      },
+      "name": "profile_duplicate_name",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: duplicate profile name p",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[harness.notaharness]\nexecutable = \"x\"\n",
+      "load": {
+        "reason": "invalid settings: invalid argument: unknown harness: notaharness (expected grok, chat, claude, gemini, opencode, deepseek, vibe, muse, cursor, qwen, kimi, or hermes)",
+        "status": "invalid"
+      },
+      "name": "harness_unknown_id",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: invalid argument: unknown harness: notaharness (expected grok, chat, claude, gemini, opencode, deepseek, vibe, muse, cursor, qwen, kimi, or hermes)",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[harness.claude]\nexecutable = \"claude; rm -rf /\"\n",
+      "load": {
+        "reason": "invalid settings: executable must be a single program name or path, not a shell command",
+        "status": "invalid"
+      },
+      "name": "harness_shell_executable",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: executable must be a single program name or path, not a shell command",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[harness.claude]\nexecutable = \"claude\"\nworkdir = \"relative/dir\"\n",
+      "load": {
+        "reason": "invalid settings: workdir must be an absolute path",
+        "status": "invalid"
+      },
+      "name": "harness_relative_workdir",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: workdir must be an absolute path",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[harness.claude]\ncapture_polling = false\n",
+      "load": {
+        "reason": "invalid settings: harness.claude missing executable",
+        "status": "invalid"
+      },
+      "name": "harness_missing_executable",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: harness.claude missing executable",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[[workspace]]\nbackup_retention = 2\n",
+      "load": {
+        "reason": "invalid settings: workspace entry missing path",
+        "status": "invalid"
+      },
+      "name": "workspace_missing_path",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: workspace entry missing path",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[[workspace]]\npath = \"/work/alpha\"\n\n[[workspace]]\npath = \"/work/alpha\"\n",
+      "load": {
+        "reason": "invalid settings: duplicate workspace override for /work/alpha",
+        "status": "invalid"
+      },
+      "name": "workspace_duplicate_path",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: duplicate workspace override for /work/alpha",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[[workspace]]\npath = \"/work/alpha\"\nbackup_retention = 50\n",
+      "load": {
+        "reason": "invalid settings: workspace /work/alpha: invalid settings: storage.backup_retention 50 is outside 1..=20",
+        "status": "invalid"
+      },
+      "name": "workspace_backup_retention_out_of_range",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: workspace /work/alpha: invalid settings: storage.backup_retention 50 is outside 1..=20",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": null,
+      "fileUnchangedBySave": true,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[[workspace]]\npath = \"/work/alpha\"\nkimi_mode = \"turbo\"\n",
+      "load": {
+        "reason": "invalid settings: workspace /work/alpha: unknown kimi mode \"turbo\" (expected \"swarm\" or \"goal\")",
+        "status": "invalid"
+      },
+      "name": "workspace_kimi_mode_unknown",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: invalid settings: workspace /work/alpha: unknown kimi mode \"turbo\" (expected \"swarm\" or \"goal\")",
+        "ok": false
+      }
+    },
+    {
+      "afterSave": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\nfuture_top_level = \"kept\"\n\n[orchestration]\nfuture_flag = true\nconfirm_new_enrollment = true\nconfirm_broadcast = true\nauto_enrollment_allowed = true\nsandbox_strictness = \"standard\"\nexport_enabled = true\nlink_suggestion_mode = \"off\"\nmemory_recall_enabled = true\nmemory_recall_limit = 5\nallow_metered_quota_probes = true\na2a_enabled = false\nquota_auto_refresh_enabled = false\nquota_auto_refresh_interval_secs = 300\nscorecard_visibility = \"owner_only\"\n\n[future_table]\nanswer = 42\n\n[memory]\nembedding_provider = \"local\"\n\n[tui]\nprefix_chord = \"ctrl+b\"\nunicode_fallback = false\nbell_notification = true\nhigh_contrast = true\n",
+      "fileUnchangedBySave": false,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\nfuture_top_level = \"kept\"\n\n[orchestration]\nfuture_flag = true\n\n[future_table]\nanswer = 42\n",
+      "load": {
+        "status": "loaded"
+      },
+      "name": "unknown_keys_are_accepted",
+      "save": {
+        "ok": true
+      }
+    },
+    {
+      "afterSave": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[general]\n\n[memory]\nembedding_provider = \"local\"\n\n[orchestration]\nconfirm_new_enrollment = true\nconfirm_broadcast = true\nauto_enrollment_allowed = true\nsandbox_strictness = \"standard\"\nexport_enabled = true\nlink_suggestion_mode = \"off\"\nmemory_recall_enabled = true\nmemory_recall_limit = 5\nallow_metered_quota_probes = true\na2a_enabled = false\nquota_auto_refresh_enabled = false\nquota_auto_refresh_interval_secs = 300\nscorecard_visibility = \"owner_only\"\n\n[tui]\nprefix_chord = \"ctrl+b\"\nunicode_fallback = false\nbell_notification = true\nhigh_contrast = true\n",
+      "fileUnchangedBySave": false,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[general]\ndefault_session = 5\n",
+      "load": {
+        "status": "loaded"
+      },
+      "name": "wrong_type_ignored_default_session",
+      "save": {
+        "ok": true
+      }
+    },
+    {
+      "afterSave": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[harness.claude]\nexecutable = \"claude\"\ncapture_polling = true\ninject_permission = true\n\n[memory]\nembedding_provider = \"local\"\n\n[orchestration]\nconfirm_new_enrollment = true\nconfirm_broadcast = true\nauto_enrollment_allowed = true\nsandbox_strictness = \"standard\"\nexport_enabled = true\nlink_suggestion_mode = \"off\"\nmemory_recall_enabled = true\nmemory_recall_limit = 5\nallow_metered_quota_probes = true\na2a_enabled = false\nquota_auto_refresh_enabled = false\nquota_auto_refresh_interval_secs = 300\nscorecard_visibility = \"owner_only\"\n\n[tui]\nprefix_chord = \"ctrl+b\"\nunicode_fallback = false\nbell_notification = true\nhigh_contrast = true\n",
+      "fileUnchangedBySave": false,
+      "input": "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n[harness.claude]\nexecutable = \"claude\"\ncapture_polling = \"no\"\n",
+      "load": {
+        "status": "loaded"
+      },
+      "name": "wrong_type_ignored_capture_polling",
+      "save": {
+        "ok": true
+      }
+    },
+    {
+      "input": null,
+      "load": {
+        "reason": "Is a directory (os error 21)",
+        "status": "unreadable"
+      },
+      "name": "unreadable_is_a_directory",
+      "save": {
+        "error": "refusing to overwrite unusable settings at <data_dir>/settings.toml: Is a directory (os error 21)",
+        "ok": false
+      }
+    }
+  ],
+  "quarantine": {
+    "input": "schema_version = 1\n[storage\n",
+    "newFileEqualsFreshDefault": true,
+    "quarantineName": "settings.toml.invalid.<YYYYMMDDTHHMMSSZ>",
+    "quarantineOnLoadedFileError": "quarantine is only for unusable settings files",
+    "quarantinedBytesPreserved": true,
+    "statusAfter": {
+      "status": "loaded"
+    }
+  }
+}

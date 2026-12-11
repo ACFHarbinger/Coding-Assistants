@@ -76,7 +76,7 @@ fn muse_auth_path() -> PathBuf {
 /// `(api_key, base_url)` from a `muse` `auth.json` body. `None` unless a
 /// non-empty `providers.meta.api_key` is present; `base_url` falls back to
 /// the documented default and is only honoured when it is an `https` URL.
-fn muse_api_creds_from(raw: &str) -> Option<(String, String)> {
+pub(crate) fn muse_api_creds_from(raw: &str) -> Option<(String, String)> {
     let meta = serde_json::from_str::<Value>(raw)
         .ok()?
         .get("providers")?
@@ -101,7 +101,7 @@ fn muse_api_creds_from(raw: &str) -> Option<(String, String)> {
 
 /// Pull the `subscription` object out of a `response.subscription_usage`
 /// SSE frame. Scans every `data:` line so frame ordering does not matter.
-fn subscription_from_stream(body: &str) -> Option<Value> {
+pub(crate) fn subscription_from_stream(body: &str) -> Option<Value> {
     body.lines()
         .filter_map(|line| line.strip_prefix("data:").map(str::trim))
         .filter_map(|payload| serde_json::from_str::<Value>(payload).ok())
@@ -176,7 +176,7 @@ fn windows_from_subscription(subscription: &Value) -> Vec<ProviderQuotaWindow> {
     windows
 }
 
-fn muse_quota_from_subscription(subscription: &Value) -> ProviderQuota {
+pub(crate) fn muse_quota_from_subscription(subscription: &Value) -> ProviderQuota {
     let windows = windows_from_subscription(subscription);
     if windows.is_empty() {
         return unavailable(

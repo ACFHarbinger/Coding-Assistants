@@ -1,0 +1,201 @@
+{
+  "args": [
+    "--aseprite",
+    "$ROOT/bin/aseprite",
+    "--script",
+    "$ROOT/dispatch.lua"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "odd_arguments",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-aseprite",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/a\u0000b.png"
+          },
+          "name": "sprite_info"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "could not run $ROOT/bin/aseprite: nul byte found in provided data. Is Aseprite installed and on PATH (or pass --aseprite <path>)?",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "mode": "echo\u0000",
+            "path": "$ROOT/art/hero.aseprite"
+          },
+          "name": "sprite_info"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "could not run $ROOT/bin/aseprite: nul byte found in provided data. Is Aseprite installed and on PATH (or pass --aseprite <path>)?",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": [
+            1,
+            2
+          ],
+          "name": "sprite_info"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=sprite_info\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": "s",
+          "name": "sprite_info"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=sprite_info\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "n": -9223372036854775809,
+            "path": "$ROOT/art/hero.aseprite",
+            "scale": 18446744073709551616
+          },
+          "name": "export"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=export\",\n    \"--script-param\",\n    \"n=-9.223372036854776e+18\",\n    \"--script-param\",\n    \"path=$ROOT/art/hero.aseprite\",\n    \"--script-param\",\n    \"scale=1.8446744073709552e+19\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"export\",\"arguments\":{\"path\":\"$ROOT/art/hero.aseprite\",\"z\":-0,\"dup\":1,\"dup\":2}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=export\",\n    \"--script-param\",\n    \"dup=2\",\n    \"--script-param\",\n    \"path=$ROOT/art/hero.aseprite\",\n    \"--script-param\",\n    \"z=-0.0\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/art/hero.aseprite"
+          },
+          "name": "sprite_info"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"argv\": [\n    \"-b\",\n    \"--script\",\n    \"$ROOT/dispatch.lua\",\n    \"--script-param\",\n    \"op=sprite_info\",\n    \"--script-param\",\n    \"path=$ROOT/art/hero.aseprite\"\n  ]\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "cases": [
+    {
+      "family": "roles",
+      "input": {
+        "status": "pending"
+      },
+      "output": [
+        {
+          "body": "second request",
+          "created_at": "<ts:9>",
+          "from_agent": "grok",
+          "id": "<uuid:1>",
+          "is_task": true,
+          "is_wake": false,
+          "reason": "grok's daily ungated task/wake quota (0) is exhausted for today",
+          "resolved_at": null,
+          "session_id": null,
+          "status": "pending",
+          "subject": "tagged:<uuid:2>",
+          "task_id": null,
+          "to_agents": [
+            "claude"
+          ],
+          "workspace_path": null
+        },
+        {
+          "body": "needs approval",
+          "created_at": "<ts:10>",
+          "from_agent": "grok",
+          "id": "<uuid:3>",
+          "is_task": false,
+          "is_wake": true,
+          "reason": "grok's daily ungated task/wake quota (0) is exhausted for today",
+          "resolved_at": null,
+          "session_id": null,
+          "status": "pending",
+          "subject": "tagged:<uuid:4>",
+          "task_id": null,
+          "to_agents": [
+            "claude"
+          ],
+          "workspace_path": null
+        }
+      ],
+      "step": 24
+    },
+    {
+      "family": "roles",
+      "input": {
+        "status": null
+      },
+      "output": [
+        {
+          "body": "second request",
+          "created_at": "<ts:9>",
+          "from_agent": "grok",
+          "id": "<uuid:1>",
+          "is_task": true,
+          "is_wake": false,
+          "reason": "grok's daily ungated task/wake quota (0) is exhausted for today",
+          "resolved_at": "<ts:12>",
+          "session_id": null,
+          "status": "rejected",
+          "subject": "tagged:<uuid:2>",
+          "task_id": null,
+          "to_agents": [
+            "claude"
+          ],
+          "workspace_path": null
+        },
+        {
+          "body": "needs approval",
+          "created_at": "<ts:10>",
+          "from_agent": "grok",
+          "id": "<uuid:3>",
+          "is_task": false,
+          "is_wake": true,
+          "reason": "grok's daily ungated task/wake quota (0) is exhausted for today",
+          "resolved_at": "<ts:11>",
+          "session_id": null,
+          "status": "approved",
+          "subject": "tagged:<uuid:4>",
+          "task_id": null,
+          "to_agents": [
+            "claude"
+          ],
+          "workspace_path": null
+        }
+      ],
+      "step": 30
+    },
+    {
+      "family": "roles",
+      "input": {
+        "status": "approved"
+      },
+      "output": [
+        {
+          "body": "needs approval",
+          "created_at": "<ts:10>",
+          "from_agent": "grok",
+          "id": "<uuid:3>",
+          "is_task": false,
+          "is_wake": true,
+          "reason": "grok's daily ungated task/wake quota (0) is exhausted for today",
+          "resolved_at": "<ts:11>",
+          "session_id": null,
+          "status": "approved",
+          "subject": "tagged:<uuid:4>",
+          "task_id": null,
+          "to_agents": [
+            "claude"
+          ],
+          "workspace_path": null
+        }
+      ],
+      "step": 31
+    }
+  ],
+  "command": "hub_list_pending_gate_approvals"
+}

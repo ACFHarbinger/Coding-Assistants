@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "tui",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Launch the keyboard-driven Ratatui terminal client (U7)\n\nUsage: ca tui [OPTIONS]\n\nOptions:\n      --workspace <WORKSPACE>\n          Override the active workspace path for this invocation\n      --session <SESSION>\n          Override the active session ID for this invocation\n      --set-as-default-workspace-settings\n          Persist the specified invocation workspace as the default workspace setting\n      --set-as-default-session-settings\n          Persist the specified invocation session as the default session setting\n  -h, --help\n          Print help\n"
+    },
+    {
+      "argv": [
+        "tui",
+        "--set-as-default-workspace-settings"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --workspace <WORKSPACE>\n\nUsage: ca tui --workspace <WORKSPACE> --set-as-default-workspace-settings\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "tui",
+        "--set-as-default-session-settings"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --session <SESSION>\n\nUsage: ca tui --session <SESSION> --set-as-default-session-settings\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    }
+  ]
+}

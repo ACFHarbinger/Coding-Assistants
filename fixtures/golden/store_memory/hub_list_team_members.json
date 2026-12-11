@@ -1,0 +1,120 @@
+[
+  {
+    "input": {},
+    "output": [
+      {
+        "animated_avatar": false,
+        "avatar_attachment_id": null,
+        "card_json": null,
+        "created_at": "<ts:19>",
+        "custom_display_name": false,
+        "display_name": "Claude Code",
+        "effective_oversight_role": null,
+        "id": "claude",
+        "oversight_role": null,
+        "role": null,
+        "team_member": true,
+        "vtuber_character": null
+      },
+      {
+        "animated_avatar": false,
+        "avatar_attachment_id": null,
+        "card_json": null,
+        "created_at": "<ts:20>",
+        "custom_display_name": false,
+        "display_name": "Gemini / Antigravity",
+        "effective_oversight_role": null,
+        "id": "gemini",
+        "oversight_role": null,
+        "role": null,
+        "team_member": true,
+        "vtuber_character": null
+      },
+      {
+        "animated_avatar": false,
+        "avatar_attachment_id": null,
+        "card_json": null,
+        "created_at": "<ts:21>",
+        "custom_display_name": false,
+        "display_name": "Grok Build",
+        "effective_oversight_role": null,
+        "id": "grok",
+        "oversight_role": null,
+        "role": null,
+        "team_member": true,
+        "vtuber_character": null
+      },
+      {
+        "animated_avatar": false,
+        "avatar_attachment_id": null,
+        "card_json": null,
+        "created_at": "<ts:22>",
+        "custom_display_name": false,
+        "display_name": "Human",
+        "effective_oversight_role": null,
+        "id": "human",
+        "oversight_role": null,
+        "role": null,
+        "team_member": true,
+        "vtuber_character": null
+      }
+    ]
+  },
+  {
+    "input": {},
+    "output": [
+      {
+        "animated_avatar": false,
+        "avatar_attachment_id": null,
+        "card_json": null,
+        "created_at": "<ts:20>",
+        "custom_display_name": false,
+        "display_name": "Gemini / Antigravity",
+        "effective_oversight_role": null,
+        "id": "gemini",
+        "oversight_role": null,
+        "role": null,
+        "team_member": true,
+        "vtuber_character": null
+      },
+      {
+        "animated_avatar": false,
+        "avatar_attachment_id": null,
+        "card_json": null,
+        "created_at": "<ts:21>",
+        "custom_display_name": false,
+        "display_name": "Grok Build",
+        "effective_oversight_role": null,
+        "id": "grok",
+        "oversight_role": null,
+        "role": null,
+        "team_member": true,
+        "vtuber_character": null
+      },
+      {
+        "animated_avatar": false,
+        "avatar_attachment_id": null,
+        "card_json": null,
+        "created_at": "<ts:22>",
+        "custom_display_name": false,
+        "display_name": "Human",
+        "effective_oversight_role": null,
+        "id": "human",
+        "oversight_role": null,
+        "role": null,
+        "team_member": true,
+        "vtuber_character": null
+      }
+    ],
+    "setup": [
+      {
+        "command": "hub_set_team_member",
+        "input": {
+          "enrolled": false,
+          "id": "claude"
+        },
+        "op": "command"
+      }
+    ]
+  }
+]

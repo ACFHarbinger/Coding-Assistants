@@ -1,0 +1,509 @@
+{
+  "cases": [
+    {
+      "input": null,
+      "name": "parse_managed_usage_payload",
+      "output": [
+        {
+          "input": {
+            "limits": [
+              {
+                "detail": {
+                  "limit": "100",
+                  "resetTime": "2026-10-23T17:53:26.748457Z",
+                  "used": "100"
+                },
+                "window": {
+                  "duration": 300,
+                  "timeUnit": "TIME_UNIT_MINUTE"
+                }
+              }
+            ],
+            "usages": {
+              "limit_5h": {
+                "reset_time": "2026-10-23T17:53:26Z",
+                "used_ratio": 1
+              },
+              "limit_month_code": {
+                "reset_time": "2026-11-21T00:00:00Z",
+                "used_ratio": 0.196
+              },
+              "limit_month_total": {
+                "reset_time": "2026-11-21T00:00:00Z",
+                "used_ratio": 0.9109
+              }
+            }
+          },
+          "name": "live_usages_with_5h_and_monthly_breakdown",
+          "output": {
+            "ok": {
+              "balance": null,
+              "balance_info": null,
+              "detail": null,
+              "windows": [
+                {
+                  "family": "Kimi Code",
+                  "label": "5h limit",
+                  "remaining_percent": 0,
+                  "resets_at": 1792778006,
+                  "used_percent": 100,
+                  "window_minutes": 300
+                },
+                {
+                  "family": "Kimi Code",
+                  "label": "Monthly limit (kimi 71% · code 20%)",
+                  "remaining_percent": 9,
+                  "resets_at": 1795219200,
+                  "used_percent": 91,
+                  "window_minutes": 43200
+                },
+                {
+                  "family": "Kimi Code",
+                  "label": "Monthly code",
+                  "remaining_percent": 80,
+                  "resets_at": 1795219200,
+                  "used_percent": 20,
+                  "window_minutes": 43200
+                }
+              ]
+            }
+          }
+        },
+        {
+          "input": {
+            "boosterWallet": {
+              "balance": {
+                "amount": 5000000000,
+                "amountLeft": 3500000000,
+                "type": "BOOSTER"
+              },
+              "monthlyChargeLimit": {
+                "currency": "USD",
+                "priceInCents": 2000
+              },
+              "monthlyChargeLimitEnabled": true,
+              "monthlyUsed": {
+                "currency": "USD",
+                "priceInCents": 1500
+              }
+            },
+            "usages": {
+              "limit_5h": {
+                "reset_time": "2026-10-23T20:00:00Z",
+                "used_ratio": 0.25
+              },
+              "limit_7d": {
+                "reset_time": "2026-10-28T00:00:00Z",
+                "used_ratio": 0.6
+              },
+              "limit_month_total": {
+                "reset_time": "2026-11-01T00:00:00Z",
+                "used_ratio": 0.4
+              }
+            }
+          },
+          "name": "weekly_window_and_booster_wallet_with_monthly_limit",
+          "output": {
+            "ok": {
+              "balance": "Extra usage: $15.00 / $20.00 this month · Balance $35.00",
+              "balance_info": {
+                "currency": "USD",
+                "gift": 35.0,
+                "kind": "spend",
+                "spent": 15.0,
+                "total": 20.0
+              },
+              "detail": null,
+              "windows": [
+                {
+                  "family": "Kimi Code",
+                  "label": "5h limit",
+                  "remaining_percent": 75,
+                  "resets_at": 1792785600,
+                  "used_percent": 25,
+                  "window_minutes": 300
+                },
+                {
+                  "family": "Kimi Code",
+                  "label": "Weekly limit",
+                  "remaining_percent": 40,
+                  "resets_at": 1793145600,
+                  "used_percent": 60,
+                  "window_minutes": 10080
+                },
+                {
+                  "family": "Kimi Code",
+                  "label": "Monthly limit",
+                  "remaining_percent": 60,
+                  "resets_at": 1793491200,
+                  "used_percent": 40,
+                  "window_minutes": 43200
+                }
+              ]
+            }
+          }
+        },
+        {
+          "input": {
+            "limits": [
+              {
+                "detail": {
+                  "limit": "100",
+                  "resetTime": "2026-10-23T17:53:26Z",
+                  "used": "42"
+                },
+                "window": {
+                  "duration": 300,
+                  "timeUnit": "TIME_UNIT_MINUTE"
+                }
+              }
+            ]
+          },
+          "name": "falls_back_to_limits_array_when_usages_map_is_absent",
+          "output": {
+            "ok": {
+              "balance": null,
+              "balance_info": null,
+              "detail": null,
+              "windows": [
+                {
+                  "family": "Kimi Code",
+                  "label": "5h limit",
+                  "remaining_percent": 58,
+                  "resets_at": 1792778006,
+                  "used_percent": 42,
+                  "window_minutes": 300
+                }
+              ]
+            }
+          }
+        },
+        {
+          "input": {},
+          "name": "rejects_empty_object",
+          "output": {
+            "err": "Kimi /usages endpoint returned no recognizable quota windows"
+          }
+        },
+        {
+          "input": "not-an-object",
+          "name": "rejects_non_object",
+          "output": {
+            "err": "Kimi /usages response is not a JSON object"
+          }
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "parse_booster_wallet",
+      "output": [
+        {
+          "input": {
+            "balance": {
+              "amount": 5000000000,
+              "amountLeft": 3500000000,
+              "type": "BOOSTER"
+            }
+          },
+          "output": {
+            "balance": "Extra usage balance $35.00 · Used $0.00 this month",
+            "balance_info": {
+              "currency": "USD",
+              "kind": "balance",
+              "paid": 35.0,
+              "total": 35.0
+            }
+          }
+        },
+        {
+          "input": {
+            "balance": {
+              "amount": 1,
+              "type": "OTHER"
+            }
+          },
+          "output": null
+        },
+        {
+          "input": {
+            "balance": {
+              "amount": "2500000",
+              "amountLeft": 0,
+              "type": "BOOSTER"
+            },
+            "monthlyChargeLimitEnabled": false
+          },
+          "output": {
+            "balance": "Extra usage balance $0.00 · Used $0.00 this month",
+            "balance_info": {
+              "currency": "USD",
+              "kind": "balance",
+              "paid": 0.0,
+              "total": 0.0
+            }
+          }
+        },
+        {
+          "input": "not an object",
+          "output": null
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "parse_kimi_config_toml",
+      "output": [
+        {
+          "input": "\ndefault_model = \"kimi-code/kimi-for-coding\"\n\n[thinking]\nenabled = true\n\n[providers.\"managed:kimi-code\"]\ntype = \"kimi\"\napi_key = \"\"\nbase_url = \"https://api.kimi.ai/coding/v1\"\n\n[providers.\"managed:kimi-code\".oauth]\nstorage = \"file\"\nkey = \"oauth/kimi-code-env-0e4f99c69cc27850\"\noauth_host = \"https://auth.kimi.ai\"\n",
+          "output": {
+            "api_key": null,
+            "base_url": "https://api.kimi.ai/coding/v1",
+            "oauth_host": "https://auth.kimi.ai",
+            "oauth_key": "oauth/kimi-code-env-0e4f99c69cc27850"
+          }
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "resolve_token_storage_name",
+      "output": [
+        {
+          "input": "oauth/kimi-code-env-0e4f99c69cc27850",
+          "output": "kimi-code-env-0e4f99c69cc27850"
+        },
+        {
+          "input": "oauth/kimi-code",
+          "output": "kimi-code"
+        },
+        {
+          "input": null,
+          "output": "kimi-code"
+        },
+        {
+          "input": "oauth/../escape",
+          "output": null
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "compose_kimi_quota",
+      "output": [
+        {
+          "input": {
+            "local_usage": {
+              "cached_tokens": 2048,
+              "completion_tokens": 40,
+              "prompt_tokens": 4967,
+              "sessions": 2,
+              "since": 1786000000,
+              "tool_calls_failed": 1,
+              "tool_calls_rejected": 0,
+              "tool_calls_succeeded": 3
+            },
+            "managed_err": null,
+            "managed_payload": {
+              "limits": [
+                {
+                  "detail": {
+                    "limit": "100",
+                    "resetTime": "2026-10-23T17:53:26.748457Z",
+                    "used": "100"
+                  },
+                  "window": {
+                    "duration": 300,
+                    "timeUnit": "TIME_UNIT_MINUTE"
+                  }
+                }
+              ],
+              "usages": {
+                "limit_5h": {
+                  "reset_time": "2026-10-23T17:53:26Z",
+                  "used_ratio": 1
+                },
+                "limit_month_code": {
+                  "reset_time": "2026-11-21T00:00:00Z",
+                  "used_ratio": 0.196
+                },
+                "limit_month_total": {
+                  "reset_time": "2026-11-21T00:00:00Z",
+                  "used_ratio": 0.9109
+                }
+              }
+            }
+          },
+          "name": "managed_ok_with_local_usage",
+          "output": {
+            "agent_id": "kimi",
+            "detail": null,
+            "fetched_at": "<fetched_at>",
+            "harness_title": "Kimi",
+            "local_usage": {
+              "cached_tokens": 2048,
+              "completion_tokens": 40,
+              "prompt_tokens": 4967,
+              "sessions": 2,
+              "since": 1786000000,
+              "tool_calls_failed": 1,
+              "tool_calls_rejected": 0,
+              "tool_calls_succeeded": 3
+            },
+            "provider": "kimi",
+            "status": "ok",
+            "windows": [
+              {
+                "family": "Kimi Code",
+                "label": "5h limit",
+                "remaining_percent": 0,
+                "resets_at": 1792778006,
+                "used_percent": 100,
+                "window_minutes": 300
+              },
+              {
+                "family": "Kimi Code",
+                "label": "Monthly limit (kimi 71% · code 20%)",
+                "remaining_percent": 9,
+                "resets_at": 1795219200,
+                "used_percent": 91,
+                "window_minutes": 43200
+              },
+              {
+                "family": "Kimi Code",
+                "label": "Monthly code",
+                "remaining_percent": 80,
+                "resets_at": 1795219200,
+                "used_percent": 20,
+                "window_minutes": 43200
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "local_usage": null,
+            "managed_err": null,
+            "managed_payload": {
+              "limits": [
+                {
+                  "detail": {
+                    "limit": "100",
+                    "resetTime": "2026-10-23T17:53:26.748457Z",
+                    "used": "100"
+                  },
+                  "window": {
+                    "duration": 300,
+                    "timeUnit": "TIME_UNIT_MINUTE"
+                  }
+                }
+              ],
+              "usages": {
+                "limit_5h": {
+                  "reset_time": "2026-10-23T17:53:26Z",
+                  "used_ratio": 1
+                },
+                "limit_month_code": {
+                  "reset_time": "2026-11-21T00:00:00Z",
+                  "used_ratio": 0.196
+                },
+                "limit_month_total": {
+                  "reset_time": "2026-11-21T00:00:00Z",
+                  "used_ratio": 0.9109
+                }
+              }
+            }
+          },
+          "name": "managed_ok_without_local_usage",
+          "output": {
+            "agent_id": "kimi",
+            "detail": null,
+            "fetched_at": "<fetched_at>",
+            "harness_title": "Kimi",
+            "provider": "kimi",
+            "status": "ok",
+            "windows": [
+              {
+                "family": "Kimi Code",
+                "label": "5h limit",
+                "remaining_percent": 0,
+                "resets_at": 1792778006,
+                "used_percent": 100,
+                "window_minutes": 300
+              },
+              {
+                "family": "Kimi Code",
+                "label": "Monthly limit (kimi 71% · code 20%)",
+                "remaining_percent": 9,
+                "resets_at": 1795219200,
+                "used_percent": 91,
+                "window_minutes": 43200
+              },
+              {
+                "family": "Kimi Code",
+                "label": "Monthly code",
+                "remaining_percent": 80,
+                "resets_at": 1795219200,
+                "used_percent": 20,
+                "window_minutes": 43200
+              }
+            ]
+          }
+        },
+        {
+          "input": {
+            "local_usage": {
+              "cached_tokens": 2048,
+              "completion_tokens": 40,
+              "prompt_tokens": 4967,
+              "sessions": 2,
+              "since": 1786000000,
+              "tool_calls_failed": 1,
+              "tool_calls_rejected": 0,
+              "tool_calls_succeeded": 3
+            },
+            "managed_err": "Not logged in to Kimi Code",
+            "managed_payload": null
+          },
+          "name": "managed_err_with_local_usage",
+          "output": {
+            "agent_id": "kimi",
+            "detail": "Locally recorded Kimi session usage. Not logged in to Kimi Code",
+            "fetched_at": "<fetched_at>",
+            "harness_title": "Kimi",
+            "local_usage": {
+              "cached_tokens": 2048,
+              "completion_tokens": 40,
+              "prompt_tokens": 4967,
+              "sessions": 2,
+              "since": 1786000000,
+              "tool_calls_failed": 1,
+              "tool_calls_rejected": 0,
+              "tool_calls_succeeded": 3
+            },
+            "provider": "kimi",
+            "status": "ok",
+            "windows": []
+          }
+        },
+        {
+          "input": {
+            "local_usage": null,
+            "managed_err": "Not logged in to Kimi Code",
+            "managed_payload": null
+          },
+          "name": "neither_half",
+          "output": {
+            "agent_id": "kimi",
+            "detail": "Not logged in to Kimi Code No Kimi Code sessions recorded yet either; run `kimi` once (or `kimi login` if unauthenticated).",
+            "fetched_at": "<fetched_at>",
+            "harness_title": "Kimi",
+            "provider": "kimi",
+            "status": "unavailable",
+            "windows": []
+          }
+        }
+      ]
+    }
+  ]
+}

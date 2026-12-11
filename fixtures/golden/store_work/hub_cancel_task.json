@@ -1,0 +1,73 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "id": "<uuid:2>"
+      },
+      "output": {
+        "attempts": {
+          "0": 1
+        },
+        "created_at": "<ts:2>",
+        "id": "<uuid:2>",
+        "last_message_id": "<uuid:6>",
+        "max_parallel": 2,
+        "open_agents": [],
+        "output_watermark_id": "<uuid:7>",
+        "pending_agents": [],
+        "require_human_approval": false,
+        "status": "cancelled",
+        "step_index": 0,
+        "steps": [
+          {
+            "agent": "claude",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Part A",
+            "max_retries": 0,
+            "parallel_group": "g1",
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "grok",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Part B",
+            "max_retries": 0,
+            "parallel_group": "g1",
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          },
+          {
+            "agent": "gemini",
+            "context_filter": null,
+            "handoff_metadata": null,
+            "instruction": "Merge A and B",
+            "max_retries": 0,
+            "parallel_group": null,
+            "peer": null,
+            "role": null,
+            "sub_task_id": null
+          }
+        ],
+        "title": "Golden parallel task",
+        "updated_at": "<ts:9>",
+        "workspace_path": null
+      },
+      "step": 21
+    },
+    {
+      "error": "not found: missing-task",
+      "family": "workflow",
+      "input": {
+        "id": "missing-task"
+      },
+      "step": 22
+    }
+  ],
+  "command": "hub_cancel_task"
+}

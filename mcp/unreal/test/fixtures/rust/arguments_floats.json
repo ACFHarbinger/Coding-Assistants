@@ -1,0 +1,97 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{\"f\":56177372662379.44,\"g\":8.2030920993190385e+40,\"h\":4.4084803500158924e-14},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{\"big\":1.844674407370955e+20,\"dec\":1.8446744073709552e+19,\"tiny\":0.0},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{\"e\":0.0,\"neg\":-9.360946086567085e+20,\"z\":-0.0},\"op\":\"get_editor_summary\"}\n"
+  ],
+  "scenario": "arguments_floats",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-unreal",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"get_editor_summary\",\"arguments\":{\"f\":56177372662379443e-3,\"g\":82030920993190390e24,\"h\":4408480350015892e-29}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"get_editor_summary\",\"arguments\":{\"big\":184467440737095516161,\"dec\":1844674407370955161.5e1,\"tiny\":2.4703282292062328e-324}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"get_editor_summary\",\"arguments\":{\"neg\":-93609460865670842e4,\"z\":-0.0e5,\"e\":0e999999999999}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

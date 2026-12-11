@@ -1,0 +1,37 @@
+[
+  {
+    "input": {
+      "memoryId": "<uuid:3>"
+    },
+    "output": [
+      {
+        "created_at": "<ts:3>",
+        "created_by": "human",
+        "from_memory_id": "<uuid:3>",
+        "id": "<uuid:4>",
+        "relation": null,
+        "to_memory_id": "<uuid:5>"
+      },
+      {
+        "created_at": "<ts:2>",
+        "created_by": "gemini",
+        "from_memory_id": "<uuid:1>",
+        "id": "<uuid:2>",
+        "relation": "supports",
+        "to_memory_id": "<uuid:3>"
+      }
+    ]
+  },
+  {
+    "input": {
+      "memoryId": "<uuid:6>"
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "memoryId": "missing"
+    },
+    "output": []
+  }
+]

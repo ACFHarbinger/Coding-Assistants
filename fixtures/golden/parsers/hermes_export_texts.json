@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "input": {
+        "export": "{\"id\":\"20260912_232548_916eae\",\"cwd\":\"/tmp/ws\",\"messages\":[{\"id\":\"3\",\"role\":\"user\",\"content\":\"Reply with the single word: pong\",\"reasoning\":\"None\"},{\"id\":\"4\",\"role\":\"assistant\",\"content\":\"pong\",\"reasoning\":\"The user wants pong.\",\"finish_reason\":\"stop\"},{\"id\":\"5\",\"role\":\"assistant\",\"content\":\"   \",\"reasoning\":\"None\"},{\"id\":\"6\",\"role\":\"tool\",\"content\":\"tool output\",\"reasoning\":\"None\"}]}\n{\"id\":\"20260911_000000_aaaaaa\",\"cwd\":\"/other\",\"messages\":[{\"id\":\"7\",\"role\":\"assistant\",\"content\":\"other session text\",\"reasoning\":\"r\"}]}",
+        "tail_messages": 100
+      },
+      "name": "assistant_texts_skip_reasoning_tool_and_blank",
+      "output": [
+        "pong",
+        "other session text"
+      ]
+    },
+    {
+      "input": {
+        "export": "{\"id\":\"20260912_232548_916eae\",\"cwd\":\"/tmp/ws\",\"messages\":[{\"id\":\"3\",\"role\":\"user\",\"content\":\"Reply with the single word: pong\",\"reasoning\":\"None\"},{\"id\":\"4\",\"role\":\"assistant\",\"content\":\"pong\",\"reasoning\":\"The user wants pong.\",\"finish_reason\":\"stop\"},{\"id\":\"5\",\"role\":\"assistant\",\"content\":\"   \",\"reasoning\":\"None\"},{\"id\":\"6\",\"role\":\"tool\",\"content\":\"tool output\",\"reasoning\":\"None\"}]}\n{\"id\":\"20260911_000000_aaaaaa\",\"cwd\":\"/other\",\"messages\":[{\"id\":\"7\",\"role\":\"assistant\",\"content\":\"other session text\",\"reasoning\":\"r\"}]}",
+        "tail_messages": 1
+      },
+      "name": "assistant_texts_honor_the_tail_window",
+      "output": [
+        "other session text"
+      ]
+    },
+    {
+      "input": {
+        "export": "not json\n{\"id\":\"x\"}\n\n{\"messages\":[{\"role\":\"assistant\",\"content\":[\"not a string\"]},{\"role\":\"assistant\",\"content\":\"kept\"}]}",
+        "tail_messages": 200
+      },
+      "name": "malformed_lines_and_missing_messages_are_skipped",
+      "output": [
+        "kept"
+      ]
+    }
+  ]
+}

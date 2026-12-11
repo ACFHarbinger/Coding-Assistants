@@ -1,0 +1,84 @@
+[
+  {
+    "effects": [
+      {
+        "acked_at": null,
+        "body": "Standup moved to 10:00.",
+        "created_at": "<ts:16>",
+        "from_agent": "human",
+        "id": "<uuid:14>",
+        "kind": "message",
+        "status": "cancelled",
+        "subject": "channel:general:standup",
+        "task_id": null,
+        "to_agent": "grok",
+        "workspace_path": null
+      },
+      {
+        "acked_at": null,
+        "body": "Standup moved to 10:00.",
+        "created_at": "<ts:15>",
+        "from_agent": "human",
+        "id": "<uuid:13>",
+        "kind": "message",
+        "status": "cancelled",
+        "subject": "channel:general:standup",
+        "task_id": null,
+        "to_agent": "gemini",
+        "workspace_path": null
+      },
+      {
+        "acked_at": null,
+        "body": "Standup moved to 10:00.",
+        "created_at": "<ts:14>",
+        "from_agent": "human",
+        "id": "<uuid:12>",
+        "kind": "message",
+        "status": "cancelled",
+        "subject": "channel:general:standup",
+        "task_id": null,
+        "to_agent": "claude",
+        "workspace_path": null
+      }
+    ],
+    "input": {
+      "id": "<uuid:14>"
+    },
+    "output": 3
+  },
+  {
+    "effects": {
+      "acked_at": null,
+      "body": "Please review [Memory #<uuid:6>] before standup.",
+      "created_at": "<ts:11>",
+      "from_agent": "human",
+      "id": "<uuid:9>",
+      "kind": "message",
+      "status": "cancelled",
+      "subject": "channel:general",
+      "task_id": null,
+      "to_agent": "claude",
+      "workspace_path": null
+    },
+    "input": {
+      "id": "<uuid:9>"
+    },
+    "output": 1
+  },
+  {
+    "input": {
+      "id": "<uuid:11>"
+    },
+    "output": {
+      "error": "only Harbinger may edit or delete a chat message"
+    }
+  },
+  {
+    "input": {
+      "id": "missing"
+    },
+    "output": {
+      "error": "message not found: missing"
+    }
+  }
+]

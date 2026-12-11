@@ -1,0 +1,33 @@
+{
+  "cipher": "ChaCha20-Poly1305, AAD = 37-byte header",
+  "kdf": {
+    "algorithm": "PBKDF2-HMAC-SHA256",
+    "ikm": "seed bytes + b':' + kdfContext",
+    "iterations": 100000,
+    "kdfContext": "coding-assistants:file-vault:v1"
+  },
+  "layout": {
+    "headerLen": 37,
+    "magic": "CAVT",
+    "tagLen": 16,
+    "totalLen": 300,
+    "version": 1
+  },
+  "plaintextEntries": {
+    "DEEPSEEK_API_KEY": {
+      "secret": "synthetic-deepseek-value",
+      "updated_at": 1796940790
+    },
+    "TELEGRAM_BOT_TOKEN": {
+      "secret": "synthetic-telegram-value",
+      "updated_at": 1796940791
+    },
+    "a2a.push.task-1.cfg-1": {
+      "secret": "synthetic-push-value",
+      "updated_at": 1796940791
+    }
+  },
+  "seedFixture": "file-vault.seed",
+  "seedText": "synthetic-golden-seed-not-secret",
+  "vaultFixture": "file-vault.vault"
+}

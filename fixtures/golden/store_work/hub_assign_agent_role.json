@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "family": "roles",
+      "input": {
+        "agent_id": "gemini",
+        "role_id": "reviewer"
+      },
+      "output": null,
+      "step": 9
+    },
+    {
+      "error": "not found: missing-role",
+      "family": "roles",
+      "input": {
+        "agent_id": "gemini",
+        "role_id": "missing-role"
+      },
+      "step": 10
+    },
+    {
+      "family": "roles",
+      "input": {
+        "agent_id": "grok",
+        "role_id": "capped"
+      },
+      "output": null,
+      "step": 21
+    }
+  ],
+  "command": "hub_assign_agent_role"
+}

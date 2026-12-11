@@ -1,0 +1,148 @@
+{
+  "cases": [
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"user\",\"content\":\"hi\"}\n{\"type\":\"reasoning\",\"content\":\"thinking\"}\n{\"type\":\"assistant\",\"content\":\"working on C12\"}\n{\"type\":\"tool_result\",\"content\":\"ok\"}\n",
+            "path": "%2Ftmp%2Fc12-grok-capture/sess-1/chat_history.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": null,
+            "hub_session_id": "hub-1"
+          },
+          {
+            "disk_session_id": null,
+            "hub_session_id": "hub-1"
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c12-grok-capture"
+      },
+      "name": "captures_assistant_text_and_skips_reasoning",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "working on C12",
+                  "created_at": "<created_at>",
+                  "from_agent": "grok",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-1:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-1",
+                  "workspace_path": "/tmp/c12-grok-capture"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "sess-1",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [],
+        "polls": [
+          {
+            "disk_session_id": null,
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/does-not-exist-c12"
+      },
+      "name": "missing_transcript_is_a_noop",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"assistant\",\"content\":\"  old session reply  \"}\n{\"type\":\"assistant\",\"content\":\"   \"}\n",
+            "mtime": 1700000000,
+            "path": "%2Ftmp%2Fc12-grok-capture/sess-old/chat_history.jsonl"
+          },
+          {
+            "content": "{\"type\":\"assistant\",\"content\":\"new session reply\"}\n",
+            "mtime": 1700000100,
+            "path": "%2Ftmp%2Fc12-grok-capture/sess-new/chat_history.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "sess-old",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c12-grok-capture"
+      },
+      "name": "explicit_session_wins_and_untrimmed_text_is_kept",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "  old session reply  ",
+                  "created_at": "<created_at>",
+                  "from_agent": "grok",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/c12-grok-capture"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "sess-old",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    }
+  ]
+}

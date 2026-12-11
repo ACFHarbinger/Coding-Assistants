@@ -1,0 +1,62 @@
+{
+  "args": [
+    "--config",
+    "$ROOT/serde.json"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "config_serde_unknown_short_hex",
+  "stderr": [
+    "clipstudio config: config json: invalid escape at line 1 column 16"
+  ],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-clipstudio",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_health"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"csp_version\":\"5.1.2.0\",\"dpi\":120,\"input\":\"closed\",\"locale\":\"zh-CN\",\"profile\":\"Windows + CLIP STUDIO PAINT 5.1.2.0 production + zh-CN + DPI 120\",\"roots_configured\":false,\"session_attested\":false}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

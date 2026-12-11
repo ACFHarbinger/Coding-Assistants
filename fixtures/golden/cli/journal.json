@@ -1,0 +1,238 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "journal",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Append to a private, per-agent journal (never shared)\n\nUsage: ca journal <COMMAND>\n\nCommands:\n  append  \n  list    \n  help    Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "append",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca journal append [OPTIONS] --agent <AGENT> <ENTRY>\n\nArguments:\n  <ENTRY>  \n\nOptions:\n      --agent <AGENT>  \n      --shared         Write to the shared coordination log (`bus_entries`) instead of the private per-agent journal file. Private files stay legacy\n      --topic <TOPIC>  Topic for a shared entry (default `log`)\n      --issue <ISSUE>  Issue reference for a shared entry (e.g. `#330`)\n      --task <TASK>    Task id for a shared entry\n  -h, --help           Print help\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "list",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca journal list [OPTIONS]\n\nOptions:\n      --agent <AGENT>  \n      --topic <TOPIC>  \n      --since <SINCE>  RFC3339 lower bound on `created_at`\n      --issue <ISSUE>  \n      --task <TASK>    \n      --limit <LIMIT>  \n  -h, --help           Print help\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "append",
+        "--agent",
+        "claude"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  <ENTRY>\n\nUsage: ca journal append --agent <AGENT> <ENTRY>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "journal",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "append",
+        "--agent",
+        "claude",
+        "Private note one."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "appended to <ca_home>/journals/claude/journal.md\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "append",
+        "--agent",
+        "claude",
+        "Private note two."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "appended to <ca_home>/journals/claude/journal.md\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "append",
+        "--agent",
+        "../escape",
+        "Private note."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "appended to <ca_home>/journals/../escape/journal.md\n"
+    },
+    {
+      "journal_files": {
+        "escape/journal.md": "\n## <ts:1>\n\nPrivate note.\n",
+        "journals/claude/journal.md": "\n## <ts:2>\n\nPrivate note one.\n\n## <ts:3>\n\nPrivate note two.\n"
+      }
+    },
+    {
+      "argv": [
+        "journal",
+        "append",
+        "--agent",
+        "claude",
+        "--shared",
+        "Shared log line."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:1>\",\n  \"agent\": \"claude\",\n  \"topic\": \"log\",\n  \"body\": \"Shared log line.\",\n  \"created_at\": \"<ts:4>\",\n  \"issue_ref\": null,\n  \"task_id\": null\n}\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "append",
+        "--agent",
+        "codex",
+        "--shared",
+        "--topic",
+        "review",
+        "--issue",
+        "#330",
+        "--task",
+        "task-1",
+        "Reviewed the lantern room."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"agent\": \"codex\",\n  \"topic\": \"review\",\n  \"body\": \"Reviewed the lantern room.\",\n  \"created_at\": \"<ts:5>\",\n  \"issue_ref\": \"#330\",\n  \"task_id\": \"task-1\"\n}\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "append",
+        "--agent",
+        "codex",
+        "--topic",
+        "ignored-without-shared",
+        "Private again."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "appended to <ca_home>/journals/codex/journal.md\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:2>\",\n    \"agent\": \"codex\",\n    \"topic\": \"review\",\n    \"body\": \"Reviewed the lantern room.\",\n    \"created_at\": \"<ts:5>\",\n    \"issue_ref\": \"#330\",\n    \"task_id\": \"task-1\"\n  },\n  {\n    \"id\": \"<uuid:1>\",\n    \"agent\": \"claude\",\n    \"topic\": \"log\",\n    \"body\": \"Shared log line.\",\n    \"created_at\": \"<ts:4>\",\n    \"issue_ref\": null,\n    \"task_id\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "list",
+        "--agent",
+        "codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:2>\",\n    \"agent\": \"codex\",\n    \"topic\": \"review\",\n    \"body\": \"Reviewed the lantern room.\",\n    \"created_at\": \"<ts:5>\",\n    \"issue_ref\": \"#330\",\n    \"task_id\": \"task-1\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "list",
+        "--topic",
+        "log"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:1>\",\n    \"agent\": \"claude\",\n    \"topic\": \"log\",\n    \"body\": \"Shared log line.\",\n    \"created_at\": \"<ts:4>\",\n    \"issue_ref\": null,\n    \"task_id\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "list",
+        "--issue",
+        "#330"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:2>\",\n    \"agent\": \"codex\",\n    \"topic\": \"review\",\n    \"body\": \"Reviewed the lantern room.\",\n    \"created_at\": \"<ts:5>\",\n    \"issue_ref\": \"#330\",\n    \"task_id\": \"task-1\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "list",
+        "--task",
+        "task-1"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:2>\",\n    \"agent\": \"codex\",\n    \"topic\": \"review\",\n    \"body\": \"Reviewed the lantern room.\",\n    \"created_at\": \"<ts:5>\",\n    \"issue_ref\": \"#330\",\n    \"task_id\": \"task-1\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "list",
+        "--limit",
+        "1"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:2>\",\n    \"agent\": \"codex\",\n    \"topic\": \"review\",\n    \"body\": \"Reviewed the lantern room.\",\n    \"created_at\": \"<ts:5>\",\n    \"issue_ref\": \"#330\",\n    \"task_id\": \"task-1\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "list",
+        "--since",
+        "<ts:6>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:2>\",\n    \"agent\": \"codex\",\n    \"topic\": \"review\",\n    \"body\": \"Reviewed the lantern room.\",\n    \"created_at\": \"<ts:5>\",\n    \"issue_ref\": \"#330\",\n    \"task_id\": \"task-1\"\n  },\n  {\n    \"id\": \"<uuid:1>\",\n    \"agent\": \"claude\",\n    \"topic\": \"log\",\n    \"body\": \"Shared log line.\",\n    \"created_at\": \"<ts:4>\",\n    \"issue_ref\": null,\n    \"task_id\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "list",
+        "--since",
+        "<ts:7>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "journal",
+        "list",
+        "--limit",
+        "x"
+      ],
+      "exit_code": 2,
+      "stderr": "error: invalid value 'x' for '--limit <LIMIT>': invalid digit found in string\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    }
+  ]
+}

@@ -37,7 +37,7 @@ fn unavailable(detail: impl Into<String>) -> ProviderQuota {
 }
 
 /// One `/usage` table row: `<family>\t<label>\t<percent or "disabled">\t<resets_at ISO 8601 or empty>`.
-fn parse_usage_line(line: &str) -> Option<ProviderQuotaWindow> {
+pub(crate) fn parse_usage_line(line: &str) -> Option<ProviderQuotaWindow> {
     let mut fields = line.split('\t');
     let family = fields.next()?.trim();
     let label = fields.next()?.trim();

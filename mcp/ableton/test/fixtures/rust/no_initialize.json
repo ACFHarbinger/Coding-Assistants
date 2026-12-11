@@ -1,0 +1,251 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{},\"op\":\"get_song_summary\"}\n"
+  ],
+  "scenario": "no_initialize",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "tools/list"
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "description": "Live Set overview: name, tempo (BPM), time signature, playing state, track and scene counts.",
+              "inputSchema": {
+                "properties": {},
+                "type": "object"
+              },
+              "name": "get_song_summary"
+            },
+            {
+              "description": "Session tracks as [{ index, name, kind, mute, solo, arm }]. `kind` is midi / audio / group / other. Use `index` with the other track tools.",
+              "inputSchema": {
+                "properties": {},
+                "type": "object"
+              },
+              "name": "list_tracks"
+            },
+            {
+              "description": "Scenes as [{ index, name, clip_count }]. `index` is what `fire_scene` / `fire_clip` expect.",
+              "inputSchema": {
+                "properties": {},
+                "type": "object"
+              },
+              "name": "list_scenes"
+            },
+            {
+              "description": "Launch the clip slot at (track_index, scene_index). Empty armed slots start recording.",
+              "inputSchema": {
+                "properties": {
+                  "scene_index": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "track_index": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "track_index",
+                  "scene_index"
+                ],
+                "type": "object"
+              },
+              "name": "fire_clip"
+            },
+            {
+              "description": "Launch every clip in a scene by index (Session View scene launch).",
+              "inputSchema": {
+                "properties": {
+                  "scene_index": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "scene_index"
+                ],
+                "type": "object"
+              },
+              "name": "fire_scene"
+            },
+            {
+              "description": "Set the Live Set tempo in BPM (20–999).",
+              "inputSchema": {
+                "properties": {
+                  "bpm": {
+                    "maximum": 999,
+                    "minimum": 20,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "bpm"
+                ],
+                "type": "object"
+              },
+              "name": "set_tempo"
+            },
+            {
+              "description": "Create a MIDI track at the end of the session. Optional `name`. Returns { index, name }.",
+              "inputSchema": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "name": "create_midi_track"
+            },
+            {
+              "description": "Rename a session track by index.",
+              "inputSchema": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "track_index": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "track_index",
+                  "name"
+                ],
+                "type": "object"
+              },
+              "name": "set_track_name"
+            },
+            {
+              "description": "Save a short-term memory scoped to this creative tool and workspace.",
+              "inputSchema": {
+                "properties": {
+                  "body": {
+                    "description": "Memory text to retain.",
+                    "type": "string"
+                  },
+                  "tags": {
+                    "description": "Optional searchable tags.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "body"
+                ],
+                "type": "object"
+              },
+              "name": "remember"
+            },
+            {
+              "description": "Search memories previously saved by this creative-tool server.",
+              "inputSchema": {
+                "properties": {
+                  "limit": {
+                    "default": 5,
+                    "maximum": 20,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              },
+              "name": "recall"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_song_summary"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "before init",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-ableton",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "remember"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "remember requires a string body",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    }
+  ]
+}

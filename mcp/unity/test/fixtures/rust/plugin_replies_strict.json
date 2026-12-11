@@ -1,0 +1,400 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n"
+  ],
+  "scenario": "plugin_replies_strict",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-unity",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: unexpected end of hex escape at line 1 column 28",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: lone leading surrogate in hex escape at line 1 column 28",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: unexpected end of hex escape at line 1 column 29",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "😀",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "-0.0",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "[\n  -0.0,\n  1,\n  -0.0,\n  -1\n]",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: number out of range at line 1 column 25",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: number out of range at line 1 column 26",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: number out of range at line 1 column 421",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 11,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "0.0",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 12,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "[\n  [\n    [\n      [\n        [\n          [\n            [\n              [\n                [\n                  [\n                    [\n                      [\n                        [\n                          [\n                            [\n                              [\n                                [\n                                  [\n                                    [\n                                      [\n                                        [\n                                          [\n                                            [\n                                              [\n                                                [\n                                                  [\n                                                    [\n                                                      [\n                                                        [\n                                                          [\n                                                            [\n                                                              [\n                                                                [\n                                                                  [\n                                                                    [\n                                                                      [\n                                                                        [\n                                                                          [\n                                                                            [\n                                                                              [\n                                                                                [\n                                                                                  [\n                                                                                    [\n                                                                                      [\n                                                                                        [\n                                                                                          [\n                                                                                            [\n                                                                                              [\n                                                                                                [\n                                                                                                  [\n                                                                                                    [\n                                                                                                      [\n                                                                                                        [\n                                                                                                          [\n                                                                                                            [\n                                                                                                              [\n                                                                                                                [\n                                                                                                                  [\n                                                                                                                    [\n                                                                                                                      [\n                                                                                                                        [\n                                                                                                                          [\n                                                                                                                            [\n                                                                                                                              [\n                                                                                                                                [\n                                                                                                                                  [\n                                                                                                                                    [\n                                                                                                                                      [\n                                                                                                                                        [\n                                                                                                                                          [\n                                                                                                                                            [\n                                                                                                                                              [\n                                                                                                                                                [\n                                                                                                                                                  [\n                                                                                                                                                    [\n                                                                                                                                                      [\n                                                                                                                                                        [\n                                                                                                                                                          [\n                                                                                                                                                            [\n                                                                                                                                                              [\n                                                                                                                                                                [\n                                                                                                                                                                  [\n                                                                                                                                                                    [\n                                                                                                                                                                      [\n                                                                                                                                                                        [\n                                                                                                                                                                          [\n                                                                                                                                                                            [\n                                                                                                                                                                              [\n                                                                                                                                                                                [\n                                                                                                                                                                                  [\n                                                                                                                                                                                    [\n                                                                                                                                                                                      [\n                                                                                                                                                                                        [\n                                                                                                                                                                                          [\n                                                                                                                                                                                            [\n                                                                                                                                                                                              [\n                                                                                                                                                                                                [\n                                                                                                                                                                                                  [\n                                                                                                                                                                                                    [\n                                                                                                                                                                                                      [\n                                                                                                                                                                                                        [\n                                                                                                                                                                                                          [\n                                                                                                                                                                                                            [\n                                                                                                                                                                                                              [\n                                                                                                                                                                                                                [\n                                                                                                                                                                                                                  [\n                                                                                                                                                                                                                    [\n                                                                                                                                                                                                                      [\n                                                                                                                                                                                                                        [\n                                                                                                                                                                                                                          [\n                                                                                                                                                                                                                            [\n                                                                                                                                                                                                                              [\n                                                                                                                                                                                                                                [\n                                                                                                                                                                                                                                  [\n                                                                                                                                                                                                                                    [\n                                                                                                                                                                                                                                      [\n                                                                                                                                                                                                                                        [\n                                                                                                                                                                                                                                          [\n                                                                                                                                                                                                                                            [\n                                                                                                                                                                                                                                              [\n                                                                                                                                                                                                                                                [\n                                                                                                                                                                                                                                                  [\n                                                                                                                                                                                                                                                    [\n                                                                                                                                                                                                                                                      [\n                                                                                                                                                                                                                                                        [\n                                                                                                                                                                                                                                                          []\n                                                                                                                                                                                                                                                        ]\n                                                                                                                                                                                                                                                      ]\n                                                                                                                                                                                                                                                    ]\n                                                                                                                                                                                                                                                  ]\n                                                                                                                                                                                                                                                ]\n                                                                                                                                                                                                                                              ]\n                                                                                                                                                                                                                                            ]\n                                                                                                                                                                                                                                          ]\n                                                                                                                                                                                                                                        ]\n                                                                                                                                                                                                                                      ]\n                                                                                                                                                                                                                                    ]\n                                                                                                                                                                                                                                  ]\n                                                                                                                                                                                                                                ]\n                                                                                                                                                                                                                              ]\n                                                                                                                                                                                                                            ]\n                                                                                                                                                                                                                          ]\n                                                                                                                                                                                                                        ]\n                                                                                                                                                                                                                      ]\n                                                                                                                                                                                                                    ]\n                                                                                                                                                                                                                  ]\n                                                                                                                                                                                                                ]\n                                                                                                                                                                                                              ]\n                                                                                                                                                                                                            ]\n                                                                                                                                                                                                          ]\n                                                                                                                                                                                                        ]\n                                                                                                                                                                                                      ]\n                                                                                                                                                                                                    ]\n                                                                                                                                                                                                  ]\n                                                                                                                                                                                                ]\n                                                                                                                                                                                              ]\n                                                                                                                                                                                            ]\n                                                                                                                                                                                          ]\n                                                                                                                                                                                        ]\n                                                                                                                                                                                      ]\n                                                                                                                                                                                    ]\n                                                                                                                                                                                  ]\n                                                                                                                                                                                ]\n                                                                                                                                                                              ]\n                                                                                                                                                                            ]\n                                                                                                                                                                          ]\n                                                                                                                                                                        ]\n                                                                                                                                                                      ]\n                                                                                                                                                                    ]\n                                                                                                                                                                  ]\n                                                                                                                                                                ]\n                                                                                                                                                              ]\n                                                                                                                                                            ]\n                                                                                                                                                          ]\n                                                                                                                                                        ]\n                                                                                                                                                      ]\n                                                                                                                                                    ]\n                                                                                                                                                  ]\n                                                                                                                                                ]\n                                                                                                                                              ]\n                                                                                                                                            ]\n                                                                                                                                          ]\n                                                                                                                                        ]\n                                                                                                                                      ]\n                                                                                                                                    ]\n                                                                                                                                  ]\n                                                                                                                                ]\n                                                                                                                              ]\n                                                                                                                            ]\n                                                                                                                          ]\n                                                                                                                        ]\n                                                                                                                      ]\n                                                                                                                    ]\n                                                                                                                  ]\n                                                                                                                ]\n                                                                                                              ]\n                                                                                                            ]\n                                                                                                          ]\n                                                                                                        ]\n                                                                                                      ]\n                                                                                                    ]\n                                                                                                  ]\n                                                                                                ]\n                                                                                              ]\n                                                                                            ]\n                                                                                          ]\n                                                                                        ]\n                                                                                      ]\n                                                                                    ]\n                                                                                  ]\n                                                                                ]\n                                                                              ]\n                                                                            ]\n                                                                          ]\n                                                                        ]\n                                                                      ]\n                                                                    ]\n                                                                  ]\n                                                                ]\n                                                              ]\n                                                            ]\n                                                          ]\n                                                        ]\n                                                      ]\n                                                    ]\n                                                  ]\n                                                ]\n                                              ]\n                                            ]\n                                          ]\n                                        ]\n                                      ]\n                                    ]\n                                  ]\n                                ]\n                              ]\n                            ]\n                          ]\n                        ]\n                      ]\n                    ]\n                  ]\n                ]\n              ]\n            ]\n          ]\n        ]\n      ]\n    ]\n  ]\n]",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 13,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: recursion limit exceeded at line 1 column 147",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 14,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: recursion limit exceeded at line 1 column 147",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 15,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"a\": 2\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 16,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "last ok wins",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 17,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "after",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

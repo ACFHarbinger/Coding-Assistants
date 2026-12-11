@@ -1,0 +1,78 @@
+[
+  {
+    "input": {
+      "messageId": "<uuid:9>"
+    },
+    "output": [
+      {
+        "agent_id": "claude",
+        "body": "Retry the checkout payment call three times with exponential backoff before failing.",
+        "created_at": "<ts:4>",
+        "id": "<uuid:6>",
+        "scope": "global",
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"checkout\",\"payments\"]",
+        "tier": "short_term",
+        "title": "Checkout retry policy",
+        "tool": null,
+        "updated_at": "<ts:4>",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "messageId": "<uuid:17>"
+    },
+    "note": "8-char prefixes resolve when unique; unknown references are dropped; repeats count once",
+    "output": [
+      {
+        "agent_id": "grok",
+        "body": "Checkout payment retries need backoff and an idempotency key.",
+        "created_at": "<ts:5>",
+        "id": "<uuid:7>",
+        "scope": "global",
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"checkout\",\"retries\"]",
+        "tier": "short_term",
+        "title": "Checkout retry follow-up",
+        "tool": null,
+        "updated_at": "<ts:5>",
+        "workspace_path": null
+      }
+    ],
+    "setup": [
+      {
+        "command": "hub_send_message",
+        "input": {
+          "args": {
+            "body": "See [Memory #<prefix8:<uuid:7>>], [Memory #deadbeef] and [Memory #<prefix8:<uuid:7>>].",
+            "from": "human",
+            "kind": null,
+            "subject": null,
+            "task": null,
+            "to": "grok",
+            "workspace": null
+          }
+        },
+        "op": "command"
+      }
+    ]
+  },
+  {
+    "input": {
+      "messageId": "<uuid:11>"
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "messageId": "missing"
+    },
+    "output": {
+      "error": "not found: missing"
+    }
+  }
+]

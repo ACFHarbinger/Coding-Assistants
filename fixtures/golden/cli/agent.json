@@ -1,0 +1,418 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "agent",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Manage known agent identities and A2A Agent Cards\n\nUsage: ca agent <COMMAND>\n\nCommands:\n  list           List known agent identities\n  team           List agents with persisted Messager/Orchestrate team enrollment\n  enroll         Enroll an existing agent on the team roster\n  unenroll       Remove an agent from the team roster (still privately addressable)\n  register       Register a new agent identity. With --team, the stored id is `<team>/<id>` (an id that already starts with `<team>/` is kept)\n  register-card  Register an A2A Agent Card for discovery\n  set-avatar     Set an agent's profile image from a local file. Any identity may set any agent's avatar, including its own\n  clear-avatar   Clear an agent's profile-image pointer. The attachment file is kept\n  help           Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "list",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List known agent identities\n\nUsage: ca agent list\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "team",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List agents with persisted Messager/Orchestrate team enrollment\n\nUsage: ca agent team\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "enroll",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Enroll an existing agent on the team roster\n\nUsage: ca agent enroll --id <ID>\n\nOptions:\n      --id <ID>  \n  -h, --help     Print help\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "unenroll",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Remove an agent from the team roster (still privately addressable)\n\nUsage: ca agent unenroll --id <ID>\n\nOptions:\n      --id <ID>  \n  -h, --help     Print help\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "register",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Register a new agent identity. With --team, the stored id is `<team>/<id>` (an id that already starts with `<team>/` is kept)\n\nUsage: ca agent register [OPTIONS] --name <NAME> <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n      --name <NAME>  Display name, e.g. \"Claude Cross\"\n      --team <TEAM>  Team namespace, e.g. \"cross\"\n  -h, --help         Print help\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "register-card",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Register an A2A Agent Card for discovery\n\nUsage: ca agent register-card --agent <AGENT> --path <PATH>\n\nOptions:\n      --agent <AGENT>  \n      --path <PATH>    Path to the agent.json card file\n  -h, --help           Print help\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "set-avatar",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Set an agent's profile image from a local file. Any identity may set any agent's avatar, including its own\n\nUsage: ca agent set-avatar <AGENT_ID> <PATH>\n\nArguments:\n  <AGENT_ID>  \n  <PATH>      Path to a png/jpg/gif/webp (or any file; unknown types are stored as octet-stream)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "clear-avatar",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Clear an agent's profile-image pointer. The attachment file is kept\n\nUsage: ca agent clear-avatar <AGENT_ID>\n\nArguments:\n  <AGENT_ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"chat\",\n    \"display_name\": \"Codex / Chat\",\n    \"created_at\": \"<ts:1>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"claude\",\n    \"display_name\": \"Claude Code\",\n    \"created_at\": \"<ts:2>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"cursor\",\n    \"display_name\": \"Cursor Agent\",\n    \"created_at\": \"<ts:3>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"gemini\",\n    \"display_name\": \"Gemini / Antigravity\",\n    \"created_at\": \"<ts:4>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"grok\",\n    \"display_name\": \"Grok Build\",\n    \"created_at\": \"<ts:5>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"hermes\",\n    \"display_name\": \"Hermes Agent\",\n    \"created_at\": \"<ts:6>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"human\",\n    \"display_name\": \"Human\",\n    \"created_at\": \"<ts:7>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"kimi\",\n    \"display_name\": \"Kimi\",\n    \"created_at\": \"<ts:8>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"llamacpp\",\n    \"display_name\": \"llama.cpp\",\n    \"created_at\": \"<ts:9>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"mistral\",\n    \"display_name\": \"Mistral Vibe\",\n    \"created_at\": \"<ts:10>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"muse\",\n    \"display_name\": \"Muse Code\",\n    \"created_at\": \"<ts:11>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"ollama\",\n    \"display_name\": \"Ollama\",\n    \"created_at\": \"<ts:12>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"opencode\",\n    \"display_name\": \"OpenCode\",\n    \"created_at\": \"<ts:13>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"qwen\",\n    \"display_name\": \"Qwen Code\",\n    \"created_at\": \"<ts:14>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"system\",\n    \"display_name\": \"System\",\n    \"created_at\": \"<ts:15>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "team"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"human\",\n    \"display_name\": \"Human\",\n    \"created_at\": \"<ts:7>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "register",
+        "claude"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --name <NAME>\n\nUsage: ca agent register --name <NAME> <ID>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "agent",
+        "register",
+        "claude",
+        "--name",
+        "Claude"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: agent 'claude' is already registered as 'Claude Code'\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "agent",
+        "register",
+        "codex",
+        "--name",
+        "Codex",
+        "--team",
+        "cross"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"cross/codex\",\n  \"display_name\": \"Codex\",\n  \"created_at\": \"<ts:16>\",\n  \"card_json\": null,\n  \"team_member\": false,\n  \"avatar_attachment_id\": null,\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": true,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "register",
+        "cross/gemini",
+        "--name",
+        "Gemini",
+        "--team",
+        "cross"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"cross/gemini\",\n  \"display_name\": \"Gemini\",\n  \"created_at\": \"<ts:17>\",\n  \"card_json\": null,\n  \"team_member\": false,\n  \"avatar_attachment_id\": null,\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": true,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "register",
+        "other/kimi",
+        "--name",
+        "Kimi",
+        "--team",
+        "cross"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: id 'other/kimi' is already namespaced under 'other', not 'cross'\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "agent",
+        "register",
+        "kimi",
+        "--name",
+        "Kimi",
+        "--team",
+        "a/b"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --team must not contain '/'\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "agent",
+        "register",
+        "kimi",
+        "--name",
+        "Kimi",
+        "--team",
+        "  "
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"kimi\",\n  \"display_name\": \"Kimi\",\n  \"created_at\": \"<ts:8>\",\n  \"card_json\": null,\n  \"team_member\": false,\n  \"avatar_attachment_id\": null,\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": false,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "register",
+        "claude",
+        "--name",
+        "Claude Renamed"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid argument: agent 'claude' is already registered as 'Claude Code'\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "agent",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"chat\",\n    \"display_name\": \"Codex / Chat\",\n    \"created_at\": \"<ts:1>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"claude\",\n    \"display_name\": \"Claude Code\",\n    \"created_at\": \"<ts:2>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"cross/codex\",\n    \"display_name\": \"Codex\",\n    \"created_at\": \"<ts:16>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": true,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"cross/gemini\",\n    \"display_name\": \"Gemini\",\n    \"created_at\": \"<ts:17>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": true,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"cursor\",\n    \"display_name\": \"Cursor Agent\",\n    \"created_at\": \"<ts:3>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"gemini\",\n    \"display_name\": \"Gemini / Antigravity\",\n    \"created_at\": \"<ts:4>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"grok\",\n    \"display_name\": \"Grok Build\",\n    \"created_at\": \"<ts:5>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"hermes\",\n    \"display_name\": \"Hermes Agent\",\n    \"created_at\": \"<ts:6>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"human\",\n    \"display_name\": \"Human\",\n    \"created_at\": \"<ts:7>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"kimi\",\n    \"display_name\": \"Kimi\",\n    \"created_at\": \"<ts:8>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"llamacpp\",\n    \"display_name\": \"llama.cpp\",\n    \"created_at\": \"<ts:9>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"mistral\",\n    \"display_name\": \"Mistral Vibe\",\n    \"created_at\": \"<ts:10>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"muse\",\n    \"display_name\": \"Muse Code\",\n    \"created_at\": \"<ts:11>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"ollama\",\n    \"display_name\": \"Ollama\",\n    \"created_at\": \"<ts:12>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"opencode\",\n    \"display_name\": \"OpenCode\",\n    \"created_at\": \"<ts:13>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"qwen\",\n    \"display_name\": \"Qwen Code\",\n    \"created_at\": \"<ts:14>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"system\",\n    \"display_name\": \"System\",\n    \"created_at\": \"<ts:15>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "enroll",
+        "--id",
+        "claude"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"claude\",\n  \"display_name\": \"Claude Code\",\n  \"created_at\": \"<ts:2>\",\n  \"card_json\": null,\n  \"team_member\": true,\n  \"avatar_attachment_id\": null,\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": false,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "enroll",
+        "--id",
+        "cross/codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"cross/codex\",\n  \"display_name\": \"Codex\",\n  \"created_at\": \"<ts:16>\",\n  \"card_json\": null,\n  \"team_member\": true,\n  \"avatar_attachment_id\": null,\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": true,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "enroll",
+        "--id",
+        "never-registered"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: never-registered\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "agent",
+        "team"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"claude\",\n    \"display_name\": \"Claude Code\",\n    \"created_at\": \"<ts:2>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"cross/codex\",\n    \"display_name\": \"Codex\",\n    \"created_at\": \"<ts:16>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": true,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"human\",\n    \"display_name\": \"Human\",\n    \"created_at\": \"<ts:7>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "unenroll",
+        "--id",
+        "claude"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"claude\",\n  \"display_name\": \"Claude Code\",\n  \"created_at\": \"<ts:2>\",\n  \"card_json\": null,\n  \"team_member\": false,\n  \"avatar_attachment_id\": null,\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": false,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "team"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"cross/codex\",\n    \"display_name\": \"Codex\",\n    \"created_at\": \"<ts:16>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": true,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"human\",\n    \"display_name\": \"Human\",\n    \"created_at\": \"<ts:7>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "register-card",
+        "--agent",
+        "claude",
+        "--path",
+        "<home>/agent.json"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "registered card for claude\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "register-card",
+        "--agent",
+        "claude",
+        "--path",
+        "<home>/bad-card.json"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: missing field `description` at line 1 column 30\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "agent",
+        "register-card",
+        "--agent",
+        "claude",
+        "--path",
+        "/nonexistent/agent.json"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: No such file or directory (os error 2)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "agent",
+        "set-avatar",
+        "claude",
+        "<home>/avatar.png"
+      ],
+      "exit_code": 0,
+      "stderr": "set avatar for claude (67 bytes, image/png, avatar.png)\n",
+      "stdout": "{\n  \"id\": \"claude\",\n  \"display_name\": \"Claude\",\n  \"created_at\": \"<ts:2>\",\n  \"card_json\": \"{\\\"name\\\":\\\"Claude\\\",\\\"description\\\":\\\"Synthetic test card\\\",\\\"specializations\\\":[\\\"review\\\",\\\"rust\\\"],\\\"input_schema\\\":null,\\\"output_format\\\":\\\"markdown\\\"}\",\n  \"team_member\": false,\n  \"avatar_attachment_id\": \"<uuid:1>\",\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": false,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "set-avatar",
+        "cross/codex",
+        "<home>/avatar.bin"
+      ],
+      "exit_code": 0,
+      "stderr": "set avatar for cross/codex (12 bytes, application/octet-stream, avatar.bin)\n",
+      "stdout": "{\n  \"id\": \"cross/codex\",\n  \"display_name\": \"Codex\",\n  \"created_at\": \"<ts:16>\",\n  \"card_json\": null,\n  \"team_member\": true,\n  \"avatar_attachment_id\": \"<uuid:2>\",\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": true,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "set-avatar",
+        "claude",
+        "<home>/empty.png"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: <home>/empty.png is empty\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "agent",
+        "set-avatar",
+        "claude",
+        "/nonexistent/avatar.png"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: failed to read /nonexistent/avatar.png: No such file or directory (os error 2)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "agent",
+        "set-avatar",
+        "never-registered",
+        "<home>/avatar.png"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: never-registered\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "agent",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"chat\",\n    \"display_name\": \"Codex / Chat\",\n    \"created_at\": \"<ts:1>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"claude\",\n    \"display_name\": \"Claude\",\n    \"created_at\": \"<ts:2>\",\n    \"card_json\": \"{\\\"name\\\":\\\"Claude\\\",\\\"description\\\":\\\"Synthetic test card\\\",\\\"specializations\\\":[\\\"review\\\",\\\"rust\\\"],\\\"input_schema\\\":null,\\\"output_format\\\":\\\"markdown\\\"}\",\n    \"team_member\": false,\n    \"avatar_attachment_id\": \"<uuid:1>\",\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"cross/codex\",\n    \"display_name\": \"Codex\",\n    \"created_at\": \"<ts:16>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": \"<uuid:2>\",\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": true,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"cross/gemini\",\n    \"display_name\": \"Gemini\",\n    \"created_at\": \"<ts:17>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": true,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"cursor\",\n    \"display_name\": \"Cursor Agent\",\n    \"created_at\": \"<ts:3>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"gemini\",\n    \"display_name\": \"Gemini / Antigravity\",\n    \"created_at\": \"<ts:4>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"grok\",\n    \"display_name\": \"Grok Build\",\n    \"created_at\": \"<ts:5>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"hermes\",\n    \"display_name\": \"Hermes Agent\",\n    \"created_at\": \"<ts:6>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"human\",\n    \"display_name\": \"Human\",\n    \"created_at\": \"<ts:7>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"kimi\",\n    \"display_name\": \"Kimi\",\n    \"created_at\": \"<ts:8>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"llamacpp\",\n    \"display_name\": \"llama.cpp\",\n    \"created_at\": \"<ts:9>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"mistral\",\n    \"display_name\": \"Mistral Vibe\",\n    \"created_at\": \"<ts:10>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"muse\",\n    \"display_name\": \"Muse Code\",\n    \"created_at\": \"<ts:11>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"ollama\",\n    \"display_name\": \"Ollama\",\n    \"created_at\": \"<ts:12>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"opencode\",\n    \"display_name\": \"OpenCode\",\n    \"created_at\": \"<ts:13>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"qwen\",\n    \"display_name\": \"Qwen Code\",\n    \"created_at\": \"<ts:14>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"system\",\n    \"display_name\": \"System\",\n    \"created_at\": \"<ts:15>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "clear-avatar",
+        "claude"
+      ],
+      "exit_code": 0,
+      "stderr": "cleared avatar for claude\n",
+      "stdout": "{\n  \"id\": \"claude\",\n  \"display_name\": \"Claude\",\n  \"created_at\": \"<ts:2>\",\n  \"card_json\": \"{\\\"name\\\":\\\"Claude\\\",\\\"description\\\":\\\"Synthetic test card\\\",\\\"specializations\\\":[\\\"review\\\",\\\"rust\\\"],\\\"input_schema\\\":null,\\\"output_format\\\":\\\"markdown\\\"}\",\n  \"team_member\": false,\n  \"avatar_attachment_id\": null,\n  \"role\": null,\n  \"oversight_role\": null,\n  \"effective_oversight_role\": null,\n  \"custom_display_name\": false,\n  \"animated_avatar\": false,\n  \"vtuber_character\": null\n}\n"
+    },
+    {
+      "argv": [
+        "agent",
+        "clear-avatar",
+        "never-registered"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: never-registered\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "agent",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"chat\",\n    \"display_name\": \"Codex / Chat\",\n    \"created_at\": \"<ts:1>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"claude\",\n    \"display_name\": \"Claude\",\n    \"created_at\": \"<ts:2>\",\n    \"card_json\": \"{\\\"name\\\":\\\"Claude\\\",\\\"description\\\":\\\"Synthetic test card\\\",\\\"specializations\\\":[\\\"review\\\",\\\"rust\\\"],\\\"input_schema\\\":null,\\\"output_format\\\":\\\"markdown\\\"}\",\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"cross/codex\",\n    \"display_name\": \"Codex\",\n    \"created_at\": \"<ts:16>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": \"<uuid:2>\",\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": true,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"cross/gemini\",\n    \"display_name\": \"Gemini\",\n    \"created_at\": \"<ts:17>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": true,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"cursor\",\n    \"display_name\": \"Cursor Agent\",\n    \"created_at\": \"<ts:3>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"gemini\",\n    \"display_name\": \"Gemini / Antigravity\",\n    \"created_at\": \"<ts:4>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"grok\",\n    \"display_name\": \"Grok Build\",\n    \"created_at\": \"<ts:5>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"hermes\",\n    \"display_name\": \"Hermes Agent\",\n    \"created_at\": \"<ts:6>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"human\",\n    \"display_name\": \"Human\",\n    \"created_at\": \"<ts:7>\",\n    \"card_json\": null,\n    \"team_member\": true,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"kimi\",\n    \"display_name\": \"Kimi\",\n    \"created_at\": \"<ts:8>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"llamacpp\",\n    \"display_name\": \"llama.cpp\",\n    \"created_at\": \"<ts:9>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"mistral\",\n    \"display_name\": \"Mistral Vibe\",\n    \"created_at\": \"<ts:10>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"muse\",\n    \"display_name\": \"Muse Code\",\n    \"created_at\": \"<ts:11>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"ollama\",\n    \"display_name\": \"Ollama\",\n    \"created_at\": \"<ts:12>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"opencode\",\n    \"display_name\": \"OpenCode\",\n    \"created_at\": \"<ts:13>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"qwen\",\n    \"display_name\": \"Qwen Code\",\n    \"created_at\": \"<ts:14>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  },\n  {\n    \"id\": \"system\",\n    \"display_name\": \"System\",\n    \"created_at\": \"<ts:15>\",\n    \"card_json\": null,\n    \"team_member\": false,\n    \"avatar_attachment_id\": null,\n    \"role\": null,\n    \"oversight_role\": null,\n    \"effective_oversight_role\": null,\n    \"custom_display_name\": false,\n    \"animated_avatar\": false,\n    \"vtuber_character\": null\n  }\n]\n"
+    }
+  ]
+}

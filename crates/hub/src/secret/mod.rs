@@ -15,9 +15,9 @@
 //! entire non-secret surface — presence, source, and last-updated.
 
 pub mod catalog;
-mod file_backend;
-mod file_crypto;
-mod keyring_backend;
+pub(crate) mod file_backend;
+pub(crate) mod file_crypto;
+pub(crate) mod keyring_backend;
 mod string;
 
 pub use catalog::{field, fields_for, FieldSpec, OwnerKind, Scope, CATALOG};
@@ -33,10 +33,10 @@ use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// OS-keychain service name for every CA credential.
-const KEYCHAIN_SERVICE: &str = "coding-assistants";
+pub(crate) const KEYCHAIN_SERVICE: &str = "coding-assistants";
 
 /// Env var that pins the backend for tests / unusual hosts.
-const BACKEND_OVERRIDE_ENV: &str = "CA_SECRET_BACKEND";
+pub(crate) const BACKEND_OVERRIDE_ENV: &str = "CA_SECRET_BACKEND";
 
 fn now_unix() -> i64 {
     SystemTime::now()
@@ -140,7 +140,7 @@ pub fn resolve(key: &str) -> Option<SecretString> {
     resolve_with(active_backend().as_ref(), |k| std::env::var(k).ok(), key)
 }
 
-fn resolve_with(
+pub(crate) fn resolve_with(
     backend: &dyn SecretBackend,
     env: impl Fn(&str) -> Option<String>,
     key: &str,

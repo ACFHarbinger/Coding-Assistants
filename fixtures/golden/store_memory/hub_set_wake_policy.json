@@ -1,0 +1,30 @@
+[
+  {
+    "effects": {
+      "allow_auto_wake": false,
+      "default_requires_human_gate": false
+    },
+    "input": {
+      "policy": {
+        "allow_auto_wake": false,
+        "default_requires_human_gate": false
+      }
+    },
+    "output": {
+      "allow_auto_wake": false,
+      "default_requires_human_gate": false
+    }
+  },
+  {
+    "input": {
+      "policy": {
+        "allow_auto_wake": true,
+        "default_requires_human_gate": true
+      }
+    },
+    "output": {
+      "allow_auto_wake": true,
+      "default_requires_human_gate": true
+    }
+  }
+]

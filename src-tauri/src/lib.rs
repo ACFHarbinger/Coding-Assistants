@@ -4,6 +4,8 @@ mod bus;
 mod client;
 mod commands;
 mod core;
+#[cfg(test)]
+mod golden_rec;
 mod harness;
 mod invoke;
 mod llamacpp;

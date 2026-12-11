@@ -1,0 +1,267 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "wake",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Ephemeral wake requests (separate from durable memory/messages)\n\nUsage: ca wake <COMMAND>\n\nCommands:\n  request  \n  list     \n  resolve  Mark a wake delivered or cancelled\n  policy   Get or set standing wake/human-gate policy (C4)\n  help     Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "request",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca wake request [OPTIONS] --target <TARGET>\n\nOptions:\n      --target <TARGET>          \n      --reason <REASON>          \n      --message-id <MESSAGE_ID>  \n      --human-gate               \n  -h, --help                     Print help\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "list",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Usage: ca wake list [OPTIONS]\n\nOptions:\n      --target <TARGET>  \n      --pending-only     \n  -h, --help             Print help\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "resolve",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Mark a wake delivered or cancelled\n\nUsage: ca wake resolve [OPTIONS] <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n      --status <STATUS>  [default: delivered]\n  -h, --help             Print help\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "policy",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Get or set standing wake/human-gate policy (C4)\n\nUsage: ca wake policy [OPTIONS]\n\nOptions:\n      --set-default-gate <SET_DEFAULT_GATE>  [possible values: true, false]\n      --set-allow-auto <SET_ALLOW_AUTO>      [possible values: true, false]\n  -h, --help                                 Print help\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "request"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --target <TARGET>\n\nUsage: ca wake request --target <TARGET>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "wake",
+        "policy"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"default_requires_human_gate\": true,\n  \"allow_auto_wake\": true\n}\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "request",
+        "--target",
+        "claude",
+        "--reason",
+        "new message"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:1>\",\n  \"target_agent\": \"claude\",\n  \"message_id\": null,\n  \"reason\": \"new message\",\n  \"status\": \"pending\",\n  \"requires_human_gate\": true,\n  \"created_at\": \"<ts:1>\"\n}\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "request",
+        "--target",
+        "codex",
+        "--human-gate"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:2>\",\n  \"target_agent\": \"codex\",\n  \"message_id\": null,\n  \"reason\": null,\n  \"status\": \"pending\",\n  \"requires_human_gate\": true,\n  \"created_at\": \"<ts:2>\"\n}\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "request",
+        "--target",
+        "codex",
+        "--message-id",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:4>\",\n  \"target_agent\": \"codex\",\n  \"message_id\": \"<uuid:3>\",\n  \"reason\": null,\n  \"status\": \"pending\",\n  \"requires_human_gate\": true,\n  \"created_at\": \"<ts:3>\"\n}\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:4>\",\n    \"target_agent\": \"codex\",\n    \"message_id\": \"<uuid:3>\",\n    \"reason\": null,\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:3>\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"target_agent\": \"codex\",\n    \"message_id\": null,\n    \"reason\": null,\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:2>\"\n  },\n  {\n    \"id\": \"<uuid:1>\",\n    \"target_agent\": \"claude\",\n    \"message_id\": null,\n    \"reason\": \"new message\",\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:1>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "list",
+        "--target",
+        "codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:4>\",\n    \"target_agent\": \"codex\",\n    \"message_id\": \"<uuid:3>\",\n    \"reason\": null,\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:3>\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"target_agent\": \"codex\",\n    \"message_id\": null,\n    \"reason\": null,\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:2>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "list",
+        "--pending-only"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:4>\",\n    \"target_agent\": \"codex\",\n    \"message_id\": \"<uuid:3>\",\n    \"reason\": null,\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:3>\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"target_agent\": \"codex\",\n    \"message_id\": null,\n    \"reason\": null,\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:2>\"\n  },\n  {\n    \"id\": \"<uuid:1>\",\n    \"target_agent\": \"claude\",\n    \"message_id\": null,\n    \"reason\": \"new message\",\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:1>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "resolve",
+        "<uuid:1>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "resolve",
+        "<uuid:1>",
+        "--status",
+        "cancelled"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "resolve",
+        "<uuid:1>",
+        "--status",
+        "pending"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "resolve",
+        "<uuid:1>",
+        "--status",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: unknown wake status: bogus\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "wake",
+        "resolve",
+        "<uuid:3>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: <uuid:3>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "wake",
+        "list",
+        "--pending-only"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:4>\",\n    \"target_agent\": \"codex\",\n    \"message_id\": \"<uuid:3>\",\n    \"reason\": null,\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:3>\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"target_agent\": \"codex\",\n    \"message_id\": null,\n    \"reason\": null,\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:2>\"\n  },\n  {\n    \"id\": \"<uuid:1>\",\n    \"target_agent\": \"claude\",\n    \"message_id\": null,\n    \"reason\": \"new message\",\n    \"status\": \"pending\",\n    \"requires_human_gate\": true,\n    \"created_at\": \"<ts:1>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "policy",
+        "--set-default-gate",
+        "true"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"default_requires_human_gate\": true,\n  \"allow_auto_wake\": true\n}\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "policy",
+        "--set-allow-auto",
+        "false"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"default_requires_human_gate\": true,\n  \"allow_auto_wake\": false\n}\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "policy",
+        "--set-default-gate",
+        "maybe"
+      ],
+      "exit_code": 2,
+      "stderr": "error: invalid value 'maybe' for '--set-default-gate <SET_DEFAULT_GATE>'\n  [possible values: true, false]\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "wake",
+        "request",
+        "--target",
+        "gemini"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:5>\",\n  \"target_agent\": \"gemini\",\n  \"message_id\": null,\n  \"reason\": null,\n  \"status\": \"pending\",\n  \"requires_human_gate\": true,\n  \"created_at\": \"<ts:4>\"\n}\n"
+    },
+    {
+      "argv": [
+        "wake",
+        "policy"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"default_requires_human_gate\": true,\n  \"allow_auto_wake\": false\n}\n"
+    }
+  ]
+}

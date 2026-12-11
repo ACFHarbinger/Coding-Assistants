@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "family": "roles",
+      "input": {
+        "agent_id": "gemini",
+        "role_id": "reviewer"
+      },
+      "output": null,
+      "step": 33
+    },
+    {
+      "error": "invalid argument: the cto role cannot be unassigned from human",
+      "family": "roles",
+      "input": {
+        "agent_id": "human",
+        "role_id": "cto"
+      },
+      "step": 34
+    }
+  ],
+  "command": "hub_unassign_agent_role"
+}

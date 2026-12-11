@@ -1,0 +1,652 @@
+{
+  "audit_rows": [
+    {
+      "operation": "tcp.auth_rejected",
+      "path": "tcp/lan",
+      "process": {
+        "peer": "<peer>",
+        "reason": "unauthenticated_command"
+      },
+      "status": "pending"
+    },
+    {
+      "operation": "tcp.auth_rejected",
+      "path": "tcp/lan",
+      "process": {
+        "peer": "<peer>",
+        "reason": "unauthenticated_command"
+      },
+      "status": "pending"
+    },
+    {
+      "operation": "tcp.auth_rejected",
+      "path": "tcp/lan",
+      "process": {
+        "peer": "<peer>",
+        "reason": "mismatch"
+      },
+      "status": "pending"
+    },
+    {
+      "operation": "tcp.auth_rejected",
+      "path": "tcp/lan",
+      "process": {
+        "peer": "<peer>",
+        "reason": "missing_presented"
+      },
+      "status": "pending"
+    },
+    {
+      "operation": "wake.resolved",
+      "path": "<ca_home>",
+      "process": {
+        "actor_agent": "human",
+        "kind": "wake.resolved",
+        "status": "delivered",
+        "target_agent": "dev",
+        "via": "tcp",
+        "wake_id": "<uuid:2>"
+      },
+      "status": "pending"
+    },
+    {
+      "operation": "wake.resolved",
+      "path": "<ca_home>",
+      "process": {
+        "actor_agent": "human",
+        "kind": "wake.resolved",
+        "status": "cancelled",
+        "target_agent": "reviewer",
+        "via": "tcp",
+        "wake_id": "<uuid:1>"
+      },
+      "status": "pending"
+    },
+    {
+      "operation": "tcp.auth_rejected",
+      "path": "tcp/lan",
+      "process": {
+        "peer": "<peer>",
+        "reason": "no_server_token"
+      },
+      "status": "pending"
+    }
+  ],
+  "driver": "Loopback socket with a copy of dispatch_client_line (offline variants); the production handler needs a Wry AppHandle.",
+  "not_driven_hand_transcribed": {
+    "Authenticate_inside_handle_request": "{\"type\":\"Error\",\"message\":\"authentication required\"}",
+    "CancelTask": [
+      "emits Tauri event android-cancel-request",
+      "{\"type\":\"Status\",\"running\":false,\"message\":\"Cancel request sent\"}"
+    ],
+    "GetModels": [
+      "ModelsList{models}: each LLMClient::list_models line 'provider/model' -> models[lowercase(provider)] += model; a line without '/' goes under \"opencode\"",
+      "{\"type\":\"Error\",\"message\":\"Failed to get models: <error>\"}"
+    ],
+    "StartTask": [
+      "emits Tauri event android-task-request {config, task}; config.work_dir is replaced by resolve_desktop_workspace(); runs run_agent_task",
+      "{\"type\":\"TaskComplete\",\"result\":\"<outcome.result>\"}",
+      "{\"type\":\"Error\",\"message\":\"<run_agent_task error>\"}"
+    ],
+    "SubmitInput": [
+      "emits Tauri event android-input {input}",
+      "{\"type\":\"Status\",\"running\":true,\"message\":\"Input submitted\"}"
+    ],
+    "broadcast": "TaskEvent lines from the in-process bus are written to a connection only after it authenticated",
+    "note": "Copied by hand from tcp_server::handle_request; these arms need a Wry AppHandle and were NOT executed here."
+  },
+  "pairing_token": "golden-test-pairing-token",
+  "sessions": [
+    {
+      "closed_by_server": true,
+      "exchanges": [
+        {
+          "request": "{\"type\":\"GetStatus\"}",
+          "response_values": [
+            {
+              "message": "authentication required",
+              "type": "Error"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"Error\",\"message\":\"authentication required\"}"
+          ]
+        }
+      ],
+      "name": "command before Authenticate is rejected (unauthenticated_command)"
+    },
+    {
+      "closed_by_server": true,
+      "exchanges": [
+        {
+          "request": "{not json",
+          "response_values": [
+            {
+              "message": "authentication required",
+              "type": "Error"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"Error\",\"message\":\"authentication required\"}"
+          ]
+        }
+      ],
+      "name": "undecodable line before Authenticate is rejected (unauthenticated_command)"
+    },
+    {
+      "closed_by_server": true,
+      "exchanges": [
+        {
+          "request": "{\"type\":\"Authenticate\",\"token\":\"wrong-token\"}",
+          "response_values": [
+            {
+              "message": "authentication required",
+              "type": "Error"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"Error\",\"message\":\"authentication required\"}"
+          ]
+        }
+      ],
+      "name": "wrong token is rejected (mismatch)"
+    },
+    {
+      "closed_by_server": true,
+      "exchanges": [
+        {
+          "request": "{\"type\":\"Authenticate\",\"token\":\"\"}",
+          "response_values": [
+            {
+              "message": "authentication required",
+              "type": "Error"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"Error\",\"message\":\"authentication required\"}"
+          ]
+        }
+      ],
+      "name": "empty token is rejected (missing_presented)"
+    },
+    {
+      "closed_by_server": false,
+      "exchanges": [
+        {
+          "request": "{\"type\":\"Authenticate\",\"token\":\"golden-test-pairing-token\"}",
+          "response_values": [
+            {
+              "message": "Authenticated",
+              "running": true,
+              "type": "Status"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"Status\",\"running\":true,\"message\":\"Authenticated\"}"
+          ]
+        },
+        {
+          "request": "{\"type\":\"GetStatus\"}",
+          "response_values": [
+            {
+              "message": "Connected",
+              "running": true,
+              "type": "Status"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"Status\",\"running\":true,\"message\":\"Connected\"}"
+          ]
+        },
+        {
+          "request": "",
+          "responses": []
+        },
+        {
+          "request": "{\"type\":\"GetPendingWakes\"}",
+          "response_values": [
+            {
+              "type": "PendingWakesList",
+              "wakes": [
+                {
+                  "created_at": "<ts:1>",
+                  "id": "<uuid:1>",
+                  "message_id": null,
+                  "reason": "second opinion",
+                  "requires_human_gate": true,
+                  "status": "pending",
+                  "target_agent": "reviewer"
+                },
+                {
+                  "created_at": "<ts:2>",
+                  "id": "<uuid:2>",
+                  "message_id": null,
+                  "reason": "review requested",
+                  "requires_human_gate": true,
+                  "status": "pending",
+                  "target_agent": "dev"
+                }
+              ]
+            }
+          ],
+          "responses": [
+            "{\"type\":\"PendingWakesList\",\"wakes\":[{\"id\":\"<uuid:1>\",\"target_agent\":\"reviewer\",\"message_id\":null,\"reason\":\"second opinion\",\"status\":\"pending\",\"requires_human_gate\":true,\"created_at\":\"<ts:1>\"},{\"id\":\"<uuid:2>\",\"target_agent\":\"dev\",\"message_id\":null,\"reason\":\"review requested\",\"status\":\"pending\",\"requires_human_gate\":true,\"created_at\":\"<ts:2>\"}]}"
+          ]
+        },
+        {
+          "request": "{\"type\":\"ResolveWake\",\"wake_id\":\"<uuid:2>\",\"approve\":true}",
+          "response_values": [
+            {
+              "type": "WakeResolved",
+              "wake_id": "<uuid:2>"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"WakeResolved\",\"wake_id\":\"<uuid:2>\"}"
+          ]
+        },
+        {
+          "request": "{\"type\":\"ResolveWake\",\"wake_id\":\"<uuid:1>\",\"approve\":false}",
+          "response_values": [
+            {
+              "type": "WakeResolved",
+              "wake_id": "<uuid:1>"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"WakeResolved\",\"wake_id\":\"<uuid:1>\"}"
+          ]
+        },
+        {
+          "request": "{\"type\":\"ResolveWake\",\"wake_id\":\"<uuid:2>\",\"approve\":true}",
+          "response_values": [
+            {
+              "type": "WakeResolved",
+              "wake_id": "<uuid:2>"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"WakeResolved\",\"wake_id\":\"<uuid:2>\"}"
+          ]
+        },
+        {
+          "request": "{\"type\":\"ResolveWake\",\"wake_id\":\"<uuid:3>\",\"approve\":true}",
+          "response_values": [
+            {
+              "message": "not found: <uuid:3>",
+              "type": "Error"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"Error\",\"message\":\"not found: <uuid:3>\"}"
+          ]
+        },
+        {
+          "request": "{\"type\":\"GetPendingWakes\"}",
+          "response_values": [
+            {
+              "type": "PendingWakesList",
+              "wakes": []
+            }
+          ],
+          "responses": [
+            "{\"type\":\"PendingWakesList\",\"wakes\":[]}"
+          ]
+        },
+        {
+          "request": "{\"type\":\"GetAgentCards\"}",
+          "response_values": [
+            {
+              "cards": [
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:3>",
+                  "custom_display_name": false,
+                  "display_name": "Codex / Chat",
+                  "effective_oversight_role": null,
+                  "id": "chat",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:4>",
+                  "custom_display_name": false,
+                  "display_name": "Claude Code",
+                  "effective_oversight_role": null,
+                  "id": "claude",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:5>",
+                  "custom_display_name": false,
+                  "display_name": "Cursor Agent",
+                  "effective_oversight_role": null,
+                  "id": "cursor",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": "{\"name\":\"dev\",\"description\":\"Writes code\",\"specializations\":[\"rust\"],\"input_schema\":null,\"output_format\":null}",
+                  "created_at": "<ts:6>",
+                  "custom_display_name": false,
+                  "display_name": "dev",
+                  "effective_oversight_role": null,
+                  "id": "dev",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": true,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:7>",
+                  "custom_display_name": false,
+                  "display_name": "Gemini / Antigravity",
+                  "effective_oversight_role": null,
+                  "id": "gemini",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:8>",
+                  "custom_display_name": false,
+                  "display_name": "Grok Build",
+                  "effective_oversight_role": null,
+                  "id": "grok",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:9>",
+                  "custom_display_name": false,
+                  "display_name": "Hermes Agent",
+                  "effective_oversight_role": null,
+                  "id": "hermes",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:10>",
+                  "custom_display_name": false,
+                  "display_name": "Human",
+                  "effective_oversight_role": null,
+                  "id": "human",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": true,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:11>",
+                  "custom_display_name": false,
+                  "display_name": "Kimi",
+                  "effective_oversight_role": null,
+                  "id": "kimi",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:12>",
+                  "custom_display_name": false,
+                  "display_name": "llama.cpp",
+                  "effective_oversight_role": null,
+                  "id": "llamacpp",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:13>",
+                  "custom_display_name": false,
+                  "display_name": "Mistral Vibe",
+                  "effective_oversight_role": null,
+                  "id": "mistral",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:14>",
+                  "custom_display_name": false,
+                  "display_name": "Muse Code",
+                  "effective_oversight_role": null,
+                  "id": "muse",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:15>",
+                  "custom_display_name": false,
+                  "display_name": "Ollama",
+                  "effective_oversight_role": null,
+                  "id": "ollama",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:16>",
+                  "custom_display_name": false,
+                  "display_name": "OpenCode",
+                  "effective_oversight_role": null,
+                  "id": "opencode",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:17>",
+                  "custom_display_name": false,
+                  "display_name": "Qwen Code",
+                  "effective_oversight_role": null,
+                  "id": "qwen",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:18>",
+                  "custom_display_name": false,
+                  "display_name": "reviewer",
+                  "effective_oversight_role": null,
+                  "id": "reviewer",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                },
+                {
+                  "animated_avatar": false,
+                  "avatar_attachment_id": null,
+                  "card_json": null,
+                  "created_at": "<ts:19>",
+                  "custom_display_name": false,
+                  "display_name": "System",
+                  "effective_oversight_role": null,
+                  "id": "system",
+                  "oversight_role": null,
+                  "role": null,
+                  "team_member": false,
+                  "vtuber_character": null
+                }
+              ],
+              "type": "AgentCardsList"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"AgentCardsList\",\"cards\":[{\"id\":\"chat\",\"display_name\":\"Codex / Chat\",\"created_at\":\"<ts:3>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"claude\",\"display_name\":\"Claude Code\",\"created_at\":\"<ts:4>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"cursor\",\"display_name\":\"Cursor Agent\",\"created_at\":\"<ts:5>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"dev\",\"display_name\":\"dev\",\"created_at\":\"<ts:6>\",\"card_json\":\"{\\\"name\\\":\\\"dev\\\",\\\"description\\\":\\\"Writes code\\\",\\\"specializations\\\":[\\\"rust\\\"],\\\"input_schema\\\":null,\\\"output_format\\\":null}\",\"team_member\":true,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"gemini\",\"display_name\":\"Gemini / Antigravity\",\"created_at\":\"<ts:7>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"grok\",\"display_name\":\"Grok Build\",\"created_at\":\"<ts:8>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"hermes\",\"display_name\":\"Hermes Agent\",\"created_at\":\"<ts:9>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"human\",\"display_name\":\"Human\",\"created_at\":\"<ts:10>\",\"card_json\":null,\"team_member\":true,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"kimi\",\"display_name\":\"Kimi\",\"created_at\":\"<ts:11>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"llamacpp\",\"display_name\":\"llama.cpp\",\"created_at\":\"<ts:12>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"mistral\",\"display_name\":\"Mistral Vibe\",\"created_at\":\"<ts:13>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"muse\",\"display_name\":\"Muse Code\",\"created_at\":\"<ts:14>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"ollama\",\"display_name\":\"Ollama\",\"created_at\":\"<ts:15>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"opencode\",\"display_name\":\"OpenCode\",\"created_at\":\"<ts:16>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"qwen\",\"display_name\":\"Qwen Code\",\"created_at\":\"<ts:17>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"reviewer\",\"display_name\":\"reviewer\",\"created_at\":\"<ts:18>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null},{\"id\":\"system\",\"display_name\":\"System\",\"created_at\":\"<ts:19>\",\"card_json\":null,\"team_member\":false,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null}]}"
+          ]
+        },
+        {
+          "request": "{\"type\":\"GetAgentResources\"}",
+          "response_values": [
+            {
+              "prompts": [
+                ".agent/prompts/dev.md",
+                ".agent/prompts/planner.md"
+              ],
+              "rules": [
+                ".agent/rules/style.md"
+              ],
+              "skills": [
+                ".agent/skills/review.md"
+              ],
+              "type": "AgentResourcesList",
+              "work_dir": "<workspace>",
+              "workflows": []
+            }
+          ],
+          "responses": [
+            "{\"type\":\"AgentResourcesList\",\"work_dir\":\"<workspace>\",\"prompts\":[\".agent/prompts/dev.md\",\".agent/prompts/planner.md\"],\"rules\":[\".agent/rules/style.md\"],\"workflows\":[],\"skills\":[\".agent/skills/review.md\"]}"
+          ]
+        },
+        {
+          "request": "{not json",
+          "response_values": [
+            {
+              "message": "Invalid request: key must be a string at line 1 column 2",
+              "type": "Error"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"Error\",\"message\":\"Invalid request: key must be a string at line 1 column 2\"}"
+          ]
+        },
+        {
+          "request": "{\"type\":\"Bogus\"}",
+          "response_values": [
+            {
+              "message": "Invalid request: unknown variant `Bogus`, expected one of `Authenticate`, `GetModels`, `StartTask`, `CancelTask`, `SubmitInput`, `GetStatus`, `GetPendingWakes`, `ResolveWake`, `GetAgentCards`, `GetAgentResources` at line 1 column 15",
+              "type": "Error"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"Error\",\"message\":\"Invalid request: unknown variant `Bogus`, expected one of `Authenticate`, `GetModels`, `StartTask`, `CancelTask`, `SubmitInput`, `GetStatus`, `GetPendingWakes`, `ResolveWake`, `GetAgentCards`, `GetAgentResources` at line 1 column 15\"}"
+          ]
+        },
+        {
+          "request": "{\"type\":\"Authenticate\",\"token\":\"golden-test-pairing-token\"}",
+          "response_values": [
+            {
+              "message": "Authenticated",
+              "running": true,
+              "type": "Status"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"Status\",\"running\":true,\"message\":\"Authenticated\"}"
+          ]
+        },
+        {
+          "request": "  {\"type\":\"GetStatus\"}  ",
+          "response_values": [
+            {
+              "message": "Connected",
+              "running": true,
+              "type": "Status"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"Status\",\"running\":true,\"message\":\"Connected\"}"
+          ]
+        }
+      ],
+      "name": "authenticated session"
+    },
+    {
+      "closed_by_server": true,
+      "exchanges": [
+        {
+          "request": "{\"type\":\"Authenticate\",\"token\":\"golden-test-pairing-token\"}",
+          "response_values": [
+            {
+              "message": "authentication required",
+              "type": "Error"
+            }
+          ],
+          "responses": [
+            "{\"type\":\"Error\",\"message\":\"authentication required\"}"
+          ]
+        }
+      ],
+      "name": "no server token configured: even a correct-looking token is rejected (no_server_token)"
+    }
+  ],
+  "wake_statuses_after": [
+    {
+      "id": "<uuid:1>",
+      "status": "cancelled"
+    },
+    {
+      "id": "<uuid:2>",
+      "status": "delivered"
+    }
+  ]
+}

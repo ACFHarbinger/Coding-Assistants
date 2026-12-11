@@ -1,0 +1,336 @@
+{
+  "cases": [
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"20260912_232548_916eae\",\"cwd\":\"/tmp/ws\",\"messages\":[{\"id\":\"3\",\"role\":\"user\",\"content\":\"Reply with the single word: pong\",\"reasoning\":\"None\"},{\"id\":\"4\",\"role\":\"assistant\",\"content\":\"pong\",\"reasoning\":\"The user wants pong.\",\"finish_reason\":\"stop\"},{\"id\":\"5\",\"role\":\"assistant\",\"content\":\"   \",\"reasoning\":\"None\"},{\"id\":\"6\",\"role\":\"tool\",\"content\":\"tool output\",\"reasoning\":\"None\"}]}\n{\"id\":\"20260911_000000_aaaaaa\",\"cwd\":\"/other\",\"messages\":[{\"id\":\"7\",\"role\":\"assistant\",\"content\":\"other session text\",\"reasoning\":\"r\"}]}",
+            "path": "export.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "20260912_232548_916eae",
+            "hub_session_id": null
+          },
+          {
+            "disk_session_id": "20260912_232548_916eae",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/ws"
+      },
+      "name": "capture_records_and_deduplicates",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "pong",
+                  "created_at": "<created_at>",
+                  "from_agent": "hermes",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/ws"
+                },
+                {
+                  "acked_at": null,
+                  "body": "other session text",
+                  "created_at": "<created_at>",
+                  "from_agent": "hermes",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/ws"
+                }
+              ],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"input_tokens\":3,\"output_tokens\":4,\"provider\":\"nous\",\"session_id\":\"20260912_232548_916eae\",\"estimated_cost_usd\":1.5}",
+            "mtime": 1700000000,
+            "path": "usage/20260912_232548_916eae.json"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "20260912_232548_916eae",
+            "hub_session_id": "hub-hermes"
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/ws"
+      },
+      "name": "export_failure_still_records_usage_then_returns_the_error",
+      "output": {
+        "polls": [
+          {
+            "err": "hermes sessions export failed"
+          }
+        ],
+        "registration": null,
+        "usage_rows": [
+          {
+            "actor_agent": "hermes",
+            "agent": "hermes",
+            "attribution": "registered",
+            "completion_tokens": 4,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 3,
+            "provider": "hermes",
+            "session_id": "hub-hermes",
+            "via_gateway": "nous",
+            "work_session_id": "hub-hermes"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [],
+        "polls": [
+          {
+            "disk_session_id": "20260912_232548_916eae",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/ws"
+      },
+      "name": "export_failure_with_no_usage_directory_records_nothing",
+      "output": {
+        "polls": [
+          {
+            "err": "hermes sessions export failed"
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"20260912_232548_916eae\",\"cwd\":\"/tmp/ws\",\"messages\":[{\"id\":\"3\",\"role\":\"user\",\"content\":\"Reply with the single word: pong\",\"reasoning\":\"None\"},{\"id\":\"4\",\"role\":\"assistant\",\"content\":\"pong\",\"reasoning\":\"The user wants pong.\",\"finish_reason\":\"stop\"},{\"id\":\"5\",\"role\":\"assistant\",\"content\":\"   \",\"reasoning\":\"None\"},{\"id\":\"6\",\"role\":\"tool\",\"content\":\"tool output\",\"reasoning\":\"None\"}]}\n{\"id\":\"20260911_000000_aaaaaa\",\"cwd\":\"/other\",\"messages\":[{\"id\":\"7\",\"role\":\"assistant\",\"content\":\"other session text\",\"reasoning\":\"r\"}]}",
+            "path": "export.jsonl"
+          },
+          {
+            "content": "{\"input_tokens\":8,\"output_tokens\":1,\"provider\":\"nous\",\"session_id\":\"20260912_232548_916eae\"}",
+            "mtime": 1700000000,
+            "path": "usage/20260912_232548_916eae.json"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "20260912_232548_916eae",
+            "hub_session_id": null
+          },
+          {
+            "disk_session_id": "20260912_232548_916eae",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/ws"
+      },
+      "name": "export_success_records_usage_before_capture",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "pong",
+                  "created_at": "<created_at>",
+                  "from_agent": "hermes",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/ws"
+                },
+                {
+                  "acked_at": null,
+                  "body": "other session text",
+                  "created_at": "<created_at>",
+                  "from_agent": "hermes",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/ws"
+                }
+              ],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": [
+          {
+            "actor_agent": "hermes",
+            "agent": "hermes",
+            "attribution": "registered",
+            "completion_tokens": 1,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 8,
+            "provider": "hermes",
+            "via_gateway": "nous"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"id\":\"20260912_232548_916eae\",\"cwd\":\"/tmp/ws\",\"messages\":[{\"id\":\"3\",\"role\":\"user\",\"content\":\"Reply with the single word: pong\",\"reasoning\":\"None\"},{\"id\":\"4\",\"role\":\"assistant\",\"content\":\"pong\",\"reasoning\":\"The user wants pong.\",\"finish_reason\":\"stop\"},{\"id\":\"5\",\"role\":\"assistant\",\"content\":\"   \",\"reasoning\":\"None\"},{\"id\":\"6\",\"role\":\"tool\",\"content\":\"tool output\",\"reasoning\":\"None\"}]}\n{\"id\":\"20260911_000000_aaaaaa\",\"cwd\":\"/other\",\"messages\":[{\"id\":\"7\",\"role\":\"assistant\",\"content\":\"other session text\",\"reasoning\":\"r\"}]}",
+            "path": "export.jsonl"
+          },
+          {
+            "content": "{\"estimated_cost_usd\":0.0,\"cost_status\":\"estimated\",\"input_tokens\":12356,\"output_tokens\":17,\"cache_read_tokens\":0,\"cache_write_tokens\":0,\"reasoning_tokens\":13,\"total_tokens\":12373,\"api_calls\":1,\"model\":\"upstage/solar-pro4:free\",\"provider\":\"nous\",\"session_id\":\"20260912_232548_916eae\",\"completed\":true,\"failed\":false}",
+            "mtime": 1700000000,
+            "path": "usage/20260912_232548_916eae.json"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "20260912_232548_916eae",
+            "hub_session_id": null
+          },
+          {
+            "disk_session_id": "20260912_232548_916eae",
+            "hub_session_id": null,
+            "write": [
+              {
+                "content": "{\"input_tokens\":50,\"output_tokens\":2,\"reasoning_tokens\":3,\"cache_read_tokens\":1,\"cache_write_tokens\":1,\"model\":\"upstage/solar-pro4:free\",\"provider\":\"nous\",\"session_id\":\"20260912_232548_916eae\",\"completed\":true,\"failed\":false,\"estimated_cost_usd\":1.25}",
+                "mtime": 1700000001,
+                "path": "usage/20260912_232548_916eae.json"
+              }
+            ]
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/ws"
+      },
+      "name": "replacing_the_usage_file_adds_a_row_and_keeps_the_old_one",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "pong",
+                  "created_at": "<created_at>",
+                  "from_agent": "hermes",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/ws"
+                },
+                {
+                  "acked_at": null,
+                  "body": "other session text",
+                  "created_at": "<created_at>",
+                  "from_agent": "hermes",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/ws"
+                }
+              ],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": [
+          {
+            "actor_agent": "hermes",
+            "agent": "hermes",
+            "attribution": "registered",
+            "cache_tokens": 0,
+            "completion_tokens": 17,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "model": "upstage/solar-pro4:free",
+            "prompt_tokens": 12356,
+            "provider": "hermes",
+            "via_gateway": "nous"
+          },
+          {
+            "actor_agent": "hermes",
+            "agent": "hermes",
+            "attribution": "registered",
+            "cache_tokens": 2,
+            "completion_tokens": 2,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "model": "upstage/solar-pro4:free",
+            "prompt_tokens": 50,
+            "provider": "hermes",
+            "via_gateway": "nous"
+          }
+        ]
+      }
+    }
+  ]
+}

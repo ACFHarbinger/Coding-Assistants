@@ -1,0 +1,320 @@
+{
+  "args": [
+    "--config",
+    "$ROOT/config.json"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "scan_and_wait",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-clipstudio",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_scan_exports"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"files\":[{\"modified_unix\":1700000000,\"path\":\"$ROOT/roots/exports/out.png\",\"root\":\"exports\"}]}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "since_unix": 1700000001
+          },
+          "name": "csp_scan_exports"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"files\":[]}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "since_unix": -1
+          },
+          "name": "csp_scan_exports"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"files\":[{\"modified_unix\":1700000000,\"path\":\"$ROOT/roots/exports/out.png\",\"root\":\"exports\"}]}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "since_unix": "soon"
+          },
+          "name": "csp_scan_exports"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"files\":[{\"modified_unix\":1700000000,\"path\":\"$ROOT/roots/exports/out.png\",\"root\":\"exports\"}]}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/roots/exports/out.png",
+            "timeout_ms": 0
+          },
+          "name": "csp_wait_for_file"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"bytes\":8,\"modified_unix\":1700000000,\"path\":\"$ROOT/roots/exports/out.png\",\"root\":\"exports\",\"sha256\":\"427da8ba22c9532ad8030312c9c265f2e239456d024bc2c38b99cd9d5fabadab\",\"stable\":false}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/roots/exports/out.png"
+          },
+          "name": "csp_wait_for_file"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"bytes\":8,\"modified_unix\":1700000000,\"path\":\"$ROOT/roots/exports/out.png\",\"root\":\"exports\",\"sha256\":\"427da8ba22c9532ad8030312c9c265f2e239456d024bc2c38b99cd9d5fabadab\",\"stable\":true}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/roots/exports/out.png",
+            "timeout_ms": 999999
+          },
+          "name": "csp_wait_for_file"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"bytes\":8,\"modified_unix\":1700000000,\"path\":\"$ROOT/roots/exports/out.png\",\"root\":\"exports\",\"sha256\":\"427da8ba22c9532ad8030312c9c265f2e239456d024bc2c38b99cd9d5fabadab\",\"stable\":true}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/roots/exports/later.png",
+            "timeout_ms": 50
+          },
+          "name": "csp_wait_for_file"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "file was not a stable non-empty output before timeout",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/roots/working/empty.png",
+            "timeout_ms": 60
+          },
+          "name": "csp_wait_for_file"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "file was not a stable non-empty output before timeout",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/roots/input/page.png"
+          },
+          "name": "csp_wait_for_file"
+        }
+      },
+      "response": {
+        "id": 11,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "the input root is read-only",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/roots/working/hard.png"
+          },
+          "name": "csp_wait_for_file"
+        }
+      },
+      "response": {
+        "id": 12,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "hard links are rejected",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "csp_wait_for_file"
+        }
+      },
+      "response": {
+        "id": 13,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "path is required",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    }
+  ]
+}

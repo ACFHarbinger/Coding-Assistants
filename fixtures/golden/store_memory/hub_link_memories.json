@@ -1,0 +1,91 @@
+[
+  {
+    "input": {
+      "args": {
+        "created_by": "claude",
+        "from_memory_id": "<uuid:6>",
+        "relation": "extends",
+        "to_memory_id": "<uuid:7>"
+      }
+    },
+    "output": {
+      "created_at": "<ts:19>",
+      "created_by": "claude",
+      "from_memory_id": "<uuid:6>",
+      "id": "<uuid:17>",
+      "relation": "extends",
+      "to_memory_id": "<uuid:7>"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "created_by": "grok",
+        "from_memory_id": "<uuid:6>",
+        "relation": null,
+        "to_memory_id": "<uuid:7>"
+      }
+    },
+    "note": "duplicate edges between the same pair are allowed",
+    "output": {
+      "created_at": "<ts:20>",
+      "created_by": "grok",
+      "from_memory_id": "<uuid:6>",
+      "id": "<uuid:18>",
+      "relation": null,
+      "to_memory_id": "<uuid:7>"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "created_by": "claude",
+        "from_memory_id": "<uuid:6>",
+        "relation": null,
+        "to_memory_id": "<uuid:6>"
+      }
+    },
+    "output": {
+      "error": "invalid argument: a memory cannot be linked to itself"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "created_by": "claude",
+        "from_memory_id": "missing",
+        "relation": null,
+        "to_memory_id": "<uuid:7>"
+      }
+    },
+    "output": {
+      "error": "not found: missing"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "created_by": "claude",
+        "from_memory_id": "<uuid:6>",
+        "relation": null,
+        "to_memory_id": "missing"
+      }
+    },
+    "output": {
+      "error": "not found: missing"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "created_by": "  ",
+        "from_memory_id": "<uuid:6>",
+        "relation": null,
+        "to_memory_id": "<uuid:7>"
+      }
+    },
+    "output": {
+      "error": "invalid argument: created_by must not be empty"
+    }
+  }
+]

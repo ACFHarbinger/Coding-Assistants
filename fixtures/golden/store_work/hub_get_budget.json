@@ -1,0 +1,27 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "agent": "claude"
+      },
+      "output": null,
+      "step": 27
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "agent": "claude"
+      },
+      "output": {
+        "agent_id": "claude",
+        "limit_units": 10.0,
+        "paused": true,
+        "spent_units": 7.0,
+        "updated_at": "<ts:15>"
+      },
+      "step": 34
+    }
+  ],
+  "command": "hub_get_budget"
+}

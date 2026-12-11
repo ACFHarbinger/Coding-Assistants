@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "agent": "claude",
+        "limit": 10.0
+      },
+      "output": {
+        "agent_id": "claude",
+        "limit_units": 10.0,
+        "paused": false,
+        "spent_units": 0.0,
+        "updated_at": "<ts:12>"
+      },
+      "step": 28
+    },
+    {
+      "error": "invalid argument: limit_units must be > 0",
+      "family": "workflow",
+      "input": {
+        "agent": "claude",
+        "limit": 0.0
+      },
+      "step": 29
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "agent": "grok",
+        "limit": 2.0
+      },
+      "output": {
+        "agent_id": "grok",
+        "limit_units": 2.0,
+        "paused": false,
+        "spent_units": 0.0,
+        "updated_at": "<ts:17>"
+      },
+      "step": 39
+    }
+  ],
+  "command": "hub_set_agent_budget"
+}

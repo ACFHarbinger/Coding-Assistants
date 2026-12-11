@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "family": "roles",
+      "input": {
+        "id": "reviewer"
+      },
+      "output": null,
+      "step": 36
+    },
+    {
+      "error": "invalid argument: role cto is builtin and cannot be deleted",
+      "family": "roles",
+      "input": {
+        "id": "cto"
+      },
+      "step": 37
+    }
+  ],
+  "command": "hub_delete_role"
+}

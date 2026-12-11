@@ -1,0 +1,84 @@
+[
+  {
+    "input": {
+      "depth": null,
+      "memoryId": "<uuid:1>"
+    },
+    "output": [
+      {
+        "agent_id": null,
+        "body": "The hub database lives in the data directory as hub.db.",
+        "created_at": "<ts:7>",
+        "id": "<uuid:3>",
+        "scope": "global",
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"hub\"]",
+        "tier": "semantic",
+        "title": null,
+        "tool": null,
+        "updated_at": "<ts:7>",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "depth": 2,
+      "memoryId": "<uuid:1>"
+    },
+    "output": [
+      {
+        "agent_id": "claude",
+        "body": "The sync merge test is flaky under parallel load.",
+        "created_at": "<ts:8>",
+        "id": "<uuid:5>",
+        "scope": "workspace",
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"tests\"]",
+        "tier": "short_term",
+        "title": "Flaky sync test",
+        "tool": null,
+        "updated_at": "<ts:8>",
+        "workspace_path": "/work/beta"
+      },
+      {
+        "agent_id": null,
+        "body": "The hub database lives in the data directory as hub.db.",
+        "created_at": "<ts:7>",
+        "id": "<uuid:3>",
+        "scope": "global",
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"hub\"]",
+        "tier": "semantic",
+        "title": null,
+        "tool": null,
+        "updated_at": "<ts:7>",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "depth": 0,
+      "memoryId": "<uuid:1>"
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "depth": 3,
+      "memoryId": "<uuid:6>"
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "depth": 1,
+      "memoryId": "missing"
+    },
+    "output": []
+  }
+]

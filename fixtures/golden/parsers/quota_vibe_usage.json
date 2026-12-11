@@ -1,0 +1,386 @@
+{
+  "cases": [
+    {
+      "input": null,
+      "name": "accumulate",
+      "output": [
+        {
+          "input": {
+            "records": [
+              {
+                "end_time": "2026-09-09T17:04:48.577003+00:00",
+                "environment": {
+                  "working_directory": "/tmp/scratch"
+                },
+                "session_id": "6d2776e5-fd91-a416-68df-ea585bacb872",
+                "start_time": "2026-09-09T17:04:46.154077+00:00",
+                "stats": {
+                  "context_tokens": 5007,
+                  "last_turn_completion_tokens": 40,
+                  "last_turn_prompt_tokens": 4967,
+                  "session_cached_tokens": 2048,
+                  "session_completion_tokens": 40,
+                  "session_prompt_tokens": 4967,
+                  "steps": 2,
+                  "tool_calls_agreed": 0,
+                  "tool_calls_failed": 2,
+                  "tool_calls_hook_denied": 0,
+                  "tool_calls_rejected": 1,
+                  "tool_calls_succeeded": 3
+                },
+                "total_messages": 2
+              },
+              {
+                "end_time": "2026-09-09T17:04:48.577003+00:00",
+                "environment": {
+                  "working_directory": "/tmp/scratch"
+                },
+                "session_id": "6d2776e5-fd91-a416-68df-ea585bacb872",
+                "start_time": "2026-09-08T09:00:00.000000+00:00",
+                "stats": {
+                  "context_tokens": 5007,
+                  "last_turn_completion_tokens": 10,
+                  "last_turn_prompt_tokens": 1000,
+                  "session_cached_tokens": 512,
+                  "session_completion_tokens": 10,
+                  "session_prompt_tokens": 1000,
+                  "steps": 2,
+                  "tool_calls_agreed": 0,
+                  "tool_calls_failed": 2,
+                  "tool_calls_hook_denied": 0,
+                  "tool_calls_rejected": 1,
+                  "tool_calls_succeeded": 3
+                },
+                "total_messages": 2
+              }
+            ]
+          },
+          "name": "sums_session_counters_across_sessions",
+          "output": {
+            "cached_tokens": 2560,
+            "completion_tokens": 50,
+            "prompt_tokens": 5967,
+            "sessions": 2,
+            "since": 1788858000,
+            "tool_calls_failed": 4,
+            "tool_calls_rejected": 2,
+            "tool_calls_succeeded": 6
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "end_time": "2026-09-09T17:04:48.577003+00:00",
+                "environment": {
+                  "working_directory": "/tmp/scratch"
+                },
+                "session_id": "6d2776e5-fd91-a416-68df-ea585bacb872",
+                "start_time": "2026-09-09T17:04:46.154077+00:00",
+                "stats": {
+                  "context_tokens": 5007,
+                  "last_turn_completion_tokens": 1,
+                  "last_turn_prompt_tokens": 1,
+                  "session_cached_tokens": 0,
+                  "session_completion_tokens": 1,
+                  "session_prompt_tokens": 1,
+                  "steps": 2,
+                  "tool_calls_agreed": 0,
+                  "tool_calls_failed": 2,
+                  "tool_calls_hook_denied": 0,
+                  "tool_calls_rejected": 1,
+                  "tool_calls_succeeded": 3
+                },
+                "total_messages": 2
+              },
+              {
+                "end_time": "2026-09-09T17:04:48.577003+00:00",
+                "environment": {
+                  "working_directory": "/tmp/scratch"
+                },
+                "session_id": "6d2776e5-fd91-a416-68df-ea585bacb872",
+                "start_time": "2026-09-08T09:00:00.000000+00:00",
+                "stats": {
+                  "context_tokens": 5007,
+                  "last_turn_completion_tokens": 1,
+                  "last_turn_prompt_tokens": 1,
+                  "session_cached_tokens": 0,
+                  "session_completion_tokens": 1,
+                  "session_prompt_tokens": 1,
+                  "steps": 2,
+                  "tool_calls_agreed": 0,
+                  "tool_calls_failed": 2,
+                  "tool_calls_hook_denied": 0,
+                  "tool_calls_rejected": 1,
+                  "tool_calls_succeeded": 3
+                },
+                "total_messages": 2
+              }
+            ]
+          },
+          "name": "since_tracks_the_oldest_session_regardless_of_scan_order",
+          "output": {
+            "cached_tokens": 0,
+            "completion_tokens": 2,
+            "prompt_tokens": 2,
+            "sessions": 2,
+            "since": 1788858000,
+            "tool_calls_failed": 4,
+            "tool_calls_rejected": 2,
+            "tool_calls_succeeded": 6
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "end_time": "2026-09-09T17:04:48.577003+00:00",
+                "environment": {
+                  "working_directory": "/tmp/scratch"
+                },
+                "session_id": "6d2776e5-fd91-a416-68df-ea585bacb872",
+                "start_time": "2026-09-09T17:04:46.154077+00:00",
+                "stats": {
+                  "context_tokens": 5007,
+                  "last_turn_completion_tokens": 5,
+                  "last_turn_prompt_tokens": 100,
+                  "session_cached_tokens": 0,
+                  "session_completion_tokens": 5,
+                  "session_prompt_tokens": 100,
+                  "steps": 2,
+                  "tool_calls_agreed": 0,
+                  "tool_calls_failed": 2,
+                  "tool_calls_hook_denied": 0,
+                  "tool_calls_rejected": 1,
+                  "tool_calls_succeeded": 3
+                },
+                "total_messages": 2
+              },
+              {
+                "end_time": "2026-09-09T17:04:48.577003+00:00",
+                "environment": {
+                  "working_directory": "/tmp/scratch"
+                },
+                "session_id": "6d2776e5-fd91-a416-68df-ea585bacb872",
+                "start_time": "2026-09-09T18:04:46.154077+00:00",
+                "stats": {
+                  "context_tokens": 5007,
+                  "last_turn_completion_tokens": 5,
+                  "last_turn_prompt_tokens": 100,
+                  "session_cached_tokens": 0,
+                  "session_completion_tokens": 5,
+                  "session_prompt_tokens": 100,
+                  "steps": 2,
+                  "tool_calls_agreed": 0,
+                  "tool_calls_failed": 2,
+                  "tool_calls_hook_denied": 0,
+                  "tool_calls_rejected": 1,
+                  "tool_calls_succeeded": 3
+                },
+                "total_messages": 2
+              }
+            ]
+          },
+          "name": "point_in_time_gauges_are_never_summed",
+          "output": {
+            "cached_tokens": 0,
+            "completion_tokens": 10,
+            "prompt_tokens": 200,
+            "sessions": 2,
+            "since": 1788973486,
+            "tool_calls_failed": 4,
+            "tool_calls_rejected": 2,
+            "tool_calls_succeeded": 6
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "session_id": "x"
+              }
+            ]
+          },
+          "name": "a_crashed_session_counts_but_contributes_no_tokens",
+          "output": {
+            "cached_tokens": 0,
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "sessions": 1,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "stats": {
+                  "session_completion_tokens": "many",
+                  "session_prompt_tokens": -5
+                }
+              }
+            ]
+          },
+          "name": "negative_and_non_numeric_counters_are_ignored",
+          "output": {
+            "cached_tokens": 0,
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "sessions": 1,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "local_usage_from",
+      "output": [
+        {
+          "input": {
+            "files": [
+              {
+                "content": "{\"end_time\":\"2026-09-09T17:04:48.577003+00:00\",\"environment\":{\"working_directory\":\"/tmp/scratch\"},\"session_id\":\"6d2776e5-fd91-a416-68df-ea585bacb872\",\"start_time\":\"2026-09-09T17:04:46.154077+00:00\",\"stats\":{\"context_tokens\":5007,\"last_turn_completion_tokens\":40,\"last_turn_prompt_tokens\":4967,\"session_cached_tokens\":2048,\"session_completion_tokens\":40,\"session_prompt_tokens\":4967,\"steps\":2,\"tool_calls_agreed\":0,\"tool_calls_failed\":2,\"tool_calls_hook_denied\":0,\"tool_calls_rejected\":1,\"tool_calls_succeeded\":3},\"total_messages\":2}",
+                "path": "session_20260909_170446_6d2776e5/meta.json"
+              },
+              {
+                "content": "{\"stats\": {\"session_pro",
+                "path": "session_20260909_180000_deadbeef/meta.json"
+              },
+              {
+                "content": "",
+                "path": "active/.keep"
+              }
+            ],
+            "path": "."
+          },
+          "name": "reads_real_session_directories_and_skips_malformed_ones",
+          "output": {
+            "cached_tokens": 2048,
+            "completion_tokens": 40,
+            "prompt_tokens": 4967,
+            "sessions": 1,
+            "since": 1788973486,
+            "tool_calls_failed": 2,
+            "tool_calls_rejected": 1,
+            "tool_calls_succeeded": 3
+          }
+        },
+        {
+          "input": {
+            "files": [],
+            "path": "never-ran"
+          },
+          "name": "a_missing_root_reads_as_no_usage",
+          "output": null
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "vibe_whoami_facts_from_bytes",
+      "output": [
+        {
+          "input": "{\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\":{\"payload\":{\"api_base\":\"https://api.mistral.ai\",\"customer_id\":\"canary-customer-id-do-not-leak\",\"organization_kind\":\"S\",\"plan_name\":\"EDU\",\"plan_type\":\"chat\",\"prompt_switching_to_pro_plan\":false,\"vibe_base\":\"https://chat.mistral.ai\"},\"stored_at_timestamp\":1788973117}}",
+          "name": "reports_the_plan_and_drops_the_customer_id",
+          "output": {
+            "authenticated": true,
+            "cache_present": true,
+            "detail_installed": "Mistral Vibe is logged in (EDU plan)",
+            "detail_not_installed": "a Mistral Vibe login exists (EDU plan) but the `vibe` CLI is not on PATH",
+            "plan_name": "EDU",
+            "plan_type": "chat"
+          }
+        },
+        {
+          "input": "{\"deadbeef\":{\"payload\":{\"plan_name\":\"  \",\"plan_type\":\"pro\"}}}",
+          "name": "falls_back_to_plan_type_when_name_is_blank",
+          "output": {
+            "authenticated": true,
+            "cache_present": true,
+            "detail_installed": "Mistral Vibe is logged in (pro plan)",
+            "detail_not_installed": "a Mistral Vibe login exists (pro plan) but the `vibe` CLI is not on PATH",
+            "plan_name": null,
+            "plan_type": "pro"
+          }
+        },
+        {
+          "input": "{\"11111111111111111111111111111111\":{\"payload\":{\"plan_name\":\"Team\",\"plan_type\":\"chat\"}},\"22222222222222222222222222222222\":{\"payload\":{\"plan_name\":\"Other\",\"plan_type\":\"chat\"}}}",
+          "name": "takes_the_first_object_value_in_sorted_key_order",
+          "output": {
+            "authenticated": true,
+            "cache_present": true,
+            "detail_installed": "Mistral Vibe is logged in (Team plan)",
+            "detail_not_installed": "a Mistral Vibe login exists (Team plan) but the `vibe` CLI is not on PATH",
+            "plan_name": "Team",
+            "plan_type": "chat"
+          }
+        },
+        {
+          "input": null,
+          "name": "absent_file",
+          "output": {
+            "authenticated": false,
+            "cache_present": false,
+            "detail_installed": "vibe is installed but not logged in (no ~/.vibe/whoami_cache.json); run `vibe --setup`",
+            "detail_not_installed": "`vibe` was not found on PATH",
+            "plan_name": null,
+            "plan_type": null
+          }
+        },
+        {
+          "input": "{not json",
+          "name": "unparseable_bytes",
+          "output": {
+            "authenticated": false,
+            "cache_present": true,
+            "detail_installed": "vibe is installed but ~/.vibe/whoami_cache.json is unparseable; run `vibe --setup`",
+            "detail_not_installed": "`vibe` was not found on PATH",
+            "plan_name": null,
+            "plan_type": null
+          }
+        },
+        {
+          "input": "{}",
+          "name": "empty_object",
+          "output": {
+            "authenticated": false,
+            "cache_present": true,
+            "detail_installed": "vibe is installed but ~/.vibe/whoami_cache.json is unparseable; run `vibe --setup`",
+            "detail_not_installed": "`vibe` was not found on PATH",
+            "plan_name": null,
+            "plan_type": null
+          }
+        },
+        {
+          "input": "[1, 2, 3]",
+          "name": "array",
+          "output": {
+            "authenticated": false,
+            "cache_present": true,
+            "detail_installed": "vibe is installed but ~/.vibe/whoami_cache.json is unparseable; run `vibe --setup`",
+            "detail_not_installed": "`vibe` was not found on PATH",
+            "plan_name": null,
+            "plan_type": null
+          }
+        },
+        {
+          "input": "{\"k\":{\"stored_at_timestamp\":1}}",
+          "name": "entry_without_payload",
+          "output": {
+            "authenticated": false,
+            "cache_present": true,
+            "detail_installed": "vibe is installed but ~/.vibe/whoami_cache.json is unparseable; run `vibe --setup`",
+            "detail_not_installed": "`vibe` was not found on PATH",
+            "plan_name": null,
+            "plan_type": null
+          }
+        }
+      ]
+    }
+  ]
+}

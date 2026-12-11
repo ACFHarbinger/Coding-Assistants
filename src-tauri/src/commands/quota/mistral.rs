@@ -109,7 +109,7 @@ fn string_field(body: &Value, key: &str) -> Option<String> {
         .map(str::to_string)
 }
 
-struct UsageSummary {
+pub(crate) struct UsageSummary {
     currency: String,
     total_spend: f64,
     vibe_spend: Option<f64>,
@@ -119,7 +119,7 @@ struct UsageSummary {
 
 /// Pure parser for a `GET /usage` body. `None` when no numeric spend entry
 /// survives — the caller treats that as schema drift, not as zero spend.
-fn summarize_usage(body: &Value) -> Option<UsageSummary> {
+pub(crate) fn summarize_usage(body: &Value) -> Option<UsageSummary> {
     let entries = spend_entries(body);
     if entries.is_empty() {
         return None;
@@ -185,7 +185,10 @@ pub(crate) enum SpendLimitResult {
 }
 
 /// Pure composition of the two endpoint bodies into a budget.
-fn budget_from_summary(summary: &UsageSummary, limit: SpendLimitResult) -> MistralAdminBudget {
+pub(crate) fn budget_from_summary(
+    summary: &UsageSummary,
+    limit: SpendLimitResult,
+) -> MistralAdminBudget {
     // Spend-kind contract shared with Cursor (#303): `total` is the period
     // budget/cap, `spent` what was consumed against it. `total: 0` is not
     // enough — `spend_cap` says whether that is an explicit unlimited

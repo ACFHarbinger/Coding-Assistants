@@ -1,0 +1,217 @@
+{
+  "cases": [
+    {
+      "input": null,
+      "name": "accumulate_line",
+      "output": [
+        {
+          "input": {
+            "records": [
+              {
+                "agentId": "main",
+                "model": "kimi-code/kimi-for-coding",
+                "time": 1789127115599,
+                "type": "usage.record",
+                "usage": {
+                  "inputCacheCreation": 0,
+                  "inputCacheRead": 18944,
+                  "inputOther": 1849,
+                  "output": 21
+                },
+                "usageScope": "turn"
+              },
+              {
+                "agentId": "main",
+                "model": "kimi-code/kimi-for-coding",
+                "time": 1789127115599,
+                "type": "usage.record",
+                "usage": {
+                  "inputCacheCreation": 512,
+                  "inputCacheRead": 0,
+                  "inputOther": 100,
+                  "output": 5
+                },
+                "usageScope": "turn"
+              }
+            ]
+          },
+          "name": "sums_turn_records_into_prompt_completion_and_cached",
+          "output": {
+            "cached_tokens": 19456,
+            "completion_tokens": 26,
+            "prompt_tokens": 1949,
+            "sessions": 0,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "event": {
+                  "part": {
+                    "text": "Hello",
+                    "type": "text"
+                  },
+                  "type": "content.part"
+                },
+                "type": "context.append_loop_event"
+              },
+              {
+                "agentId": "main",
+                "model": "kimi-code/kimi-for-coding",
+                "time": 1789127115599,
+                "type": "usage.record",
+                "usage": {
+                  "inputCacheCreation": 1000,
+                  "inputCacheRead": 1000,
+                  "inputOther": 1000,
+                  "output": 1000
+                },
+                "usageScope": "session"
+              },
+              {
+                "type": "usage.record"
+              }
+            ]
+          },
+          "name": "non_record_lines_and_foreign_scopes_contribute_nothing",
+          "output": {
+            "cached_tokens": 0,
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "sessions": 0,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "type": "usage.record",
+                "usage": {
+                  "inputCacheCreation": null,
+                  "inputCacheRead": 10.7,
+                  "inputOther": -5,
+                  "output": "many"
+                }
+              }
+            ]
+          },
+          "name": "negative_and_non_numeric_counters_are_ignored",
+          "output": {
+            "cached_tokens": 11,
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "sessions": 0,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "agentId": "main",
+                "model": "kimi-code/kimi-for-coding",
+                "time": 1789127115599,
+                "type": "usage.record",
+                "usage": {
+                  "inputCacheCreation": 9223372036854775807,
+                  "inputCacheRead": 9223372036854775807,
+                  "inputOther": 9223372036854775807,
+                  "output": 9223372036854775807
+                },
+                "usageScope": "turn"
+              },
+              {
+                "agentId": "main",
+                "model": "kimi-code/kimi-for-coding",
+                "time": 1789127115599,
+                "type": "usage.record",
+                "usage": {
+                  "inputCacheCreation": 1,
+                  "inputCacheRead": 1,
+                  "inputOther": 9223372036854775807,
+                  "output": 1
+                },
+                "usageScope": "turn"
+              }
+            ]
+          },
+          "name": "near_max_counters_saturate",
+          "output": {
+            "cached_tokens": 18446744073709551615,
+            "completion_tokens": 9223372036854775809,
+            "prompt_tokens": 18446744073709551615,
+            "sessions": 0,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "local_usage_from",
+      "output": [
+        {
+          "input": {
+            "files": [
+              {
+                "content": "{\"createdAt\":1789127258325,\"id\":\"session_11111111-1111-1111-1111-111111111111\"}",
+                "path": "wd_proj_abc123/session_11111111-1111-1111-1111-111111111111/state.json"
+              },
+              {
+                "content": "{\"type\":\"permission.set_mode\",\"mode\":\"auto\"}\n{\"agentId\":\"main\",\"model\":\"kimi-code/kimi-for-coding\",\"time\":1789127115599,\"type\":\"usage.record\",\"usage\":{\"inputCacheCreation\":0,\"inputCacheRead\":18944,\"inputOther\":1849,\"output\":21},\"usageScope\":\"turn\"}\n{\"type\":\"turn.ended\"}\n",
+                "path": "wd_proj_abc123/session_11111111-1111-1111-1111-111111111111/agents/main/wire.jsonl"
+              },
+              {
+                "content": "{\"createdAt\":1789040000000,\"id\":\"session_22222222-2222-2222-2222-222222222222\"}",
+                "path": "wd_proj_abc123/session_22222222-2222-2222-2222-222222222222/state.json"
+              },
+              {
+                "content": "{\"agentId\":\"main\",\"model\":\"kimi-code/kimi-for-coding\",\"time\":1789127115599,\"type\":\"usage.record\",\"usage\":{\"inputCacheCreation\":512,\"inputCacheRead\":0,\"inputOther\":100,\"output\":5},\"usageScope\":\"turn\"}\n",
+                "path": "wd_proj_abc123/session_22222222-2222-2222-2222-222222222222/agents/main/wire.jsonl"
+              },
+              {
+                "content": "{\"type\": \"usage.rec",
+                "path": "wd_proj_abc123/session_33333333-3333-3333-3333-333333333333/agents/main/wire.jsonl"
+              },
+              {
+                "content": "",
+                "path": "wd_empty/.keep"
+              }
+            ],
+            "path": "."
+          },
+          "name": "reads_real_session_layout_and_floors_since_on_oldest_created",
+          "output": {
+            "cached_tokens": 19456,
+            "completion_tokens": 26,
+            "prompt_tokens": 1949,
+            "sessions": 3,
+            "since": 1789040000,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        },
+        {
+          "input": {
+            "files": [],
+            "path": "never-ran"
+          },
+          "name": "a_missing_root_reads_as_no_usage",
+          "output": null
+        }
+      ]
+    }
+  ]
+}

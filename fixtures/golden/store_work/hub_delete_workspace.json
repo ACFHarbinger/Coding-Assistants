@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "family": "agents",
+      "input": {
+        "id": "<uuid:2>"
+      },
+      "output": null,
+      "step": 25
+    },
+    {
+      "error": "not found: <uuid:2>",
+      "family": "agents",
+      "input": {
+        "id": "<uuid:2>"
+      },
+      "step": 26
+    },
+    {
+      "error": "invalid argument: workspace id is required",
+      "family": "agents",
+      "input": {
+        "id": " "
+      },
+      "step": 27
+    }
+  ],
+  "command": "hub_delete_workspace"
+}

@@ -1,0 +1,32 @@
+schema_version = 1
+
+[storage]
+backup_retention = 3
+
+[memory]
+embedding_provider = "local"
+
+[orchestration]
+confirm_new_enrollment = false
+confirm_broadcast = false
+auto_enrollment_allowed = false
+sandbox_strictness = "strict"
+export_enabled = false
+link_suggestion_mode = "off"
+memory_recall_enabled = false
+memory_recall_limit = 9
+allow_metered_quota_probes = false
+a2a_enabled = true
+quota_auto_refresh_enabled = true
+quota_auto_refresh_interval_secs = 600
+scorecard_visibility = "all_agents"
+
+[tui]
+prefix_chord = "ctrl+b"
+unicode_fallback = false
+bell_notification = true
+high_contrast = true
+
+[[workspace]]
+path = "/work/alpha"
+orchestration = { confirm_new_enrollment = true, confirm_broadcast = true, auto_enrollment_allowed = true, sandbox_strictness = "permissive", export_enabled = true, memory_recall_enabled = true, memory_recall_limit = 3 }

@@ -1,0 +1,102 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "preflight",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Read-only C13 owner-run inspector. Never writes Hub, settings, or `.agent/**`\n\nUsage: ca preflight [OPTIONS]\n\nOptions:\n      --workspace <WORKSPACE>  Repository to hash for Markdown-bus fallback files. Must be absolute\n      --session <SESSION>      Existing work-session id to describe (not created)\n      --json                   Emit JSON instead of the #113 markdown block\n  -h, --help                   Print help\n"
+    },
+    {
+      "argv": [
+        "preflight"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "## C13 preflight (ca preflight)\n\n- **Date (UTC):** <now>\n- **Hub home:** `<ca_home>`\n- **Hub present:** false\n- **Workspace root (absolute):** (not provided; hashed cwd)\n- **Named session id / title:** (not requested)\n- **Enrolled team:** (none / hub missing)\n\n### A. Preflight hashes\n\n**Before**\n\n    MISSING  ./.agent/cache/AGENT_BUS.md\n\n### Registered harness sessions\n\n(none)\n\n### Notes\n\n- hub not opened: not found: no hub.db under <ca_home>\n\nThis inspector does **not** pass C13. Paste into the #113 evidence template after the live run.\n"
+    },
+    {
+      "argv": [
+        "preflight",
+        "--json"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"generated_at\": \"<now>\",\n  \"hub_home\": \"<ca_home>\",\n  \"hub_present\": false,\n  \"workspace\": null,\n  \"session\": null,\n  \"team\": [],\n  \"harness_sessions\": [],\n  \"fallback_hashes\": [\n    {\n      \"path\": \"./.agent/cache/AGENT_BUS.md\",\n      \"sha256\": null\n    }\n  ],\n  \"notes\": [\n    \"hub not opened: not found: no hub.db under <ca_home>\"\n  ]\n}\n"
+    },
+    {
+      "ca_home_entries_after_preflight": 0
+    },
+    {
+      "argv": [
+        "preflight"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "## C13 preflight (ca preflight)\n\n- **Date (UTC):** <now>\n- **Hub home:** `<ca_home>`\n- **Hub present:** true\n- **Workspace root (absolute):** (not provided; hashed cwd)\n- **Named session id / title:** (not requested)\n- **Enrolled team:** human\n\n### A. Preflight hashes\n\n**Before**\n\n    MISSING  ./.agent/cache/AGENT_BUS.md\n\n### Registered harness sessions\n\n(none)\n\nThis inspector does **not** pass C13. Paste into the #113 evidence template after the live run.\n"
+    },
+    {
+      "argv": [
+        "preflight",
+        "--json"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"generated_at\": \"<now>\",\n  \"hub_home\": \"<ca_home>\",\n  \"hub_present\": true,\n  \"workspace\": null,\n  \"session\": null,\n  \"team\": [\n    \"human\"\n  ],\n  \"harness_sessions\": [],\n  \"fallback_hashes\": [\n    {\n      \"path\": \"./.agent/cache/AGENT_BUS.md\",\n      \"sha256\": null\n    }\n  ],\n  \"notes\": []\n}\n"
+    },
+    {
+      "argv": [
+        "preflight",
+        "--workspace",
+        "relative/ws"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: --workspace must be an absolute path\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "preflight",
+        "--workspace",
+        "<home>/ws-preflight"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "## C13 preflight (ca preflight)\n\n- **Date (UTC):** <now>\n- **Hub home:** `<ca_home>`\n- **Hub present:** true\n- **Workspace root (absolute):** <home>/ws-preflight\n- **Named session id / title:** (not requested)\n- **Enrolled team:** human\n\n### A. Preflight hashes\n\n**Before**\n\n    MISSING  <home>/ws-preflight/.agent/cache/AGENT_BUS.md\n\n### Registered harness sessions\n\n(none)\n\nThis inspector does **not** pass C13. Paste into the #113 evidence template after the live run.\n"
+    },
+    {
+      "argv": [
+        "preflight",
+        "--workspace",
+        "<home>/ws-preflight",
+        "--json"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"generated_at\": \"<now>\",\n  \"hub_home\": \"<ca_home>\",\n  \"hub_present\": true,\n  \"workspace\": \"<home>/ws-preflight\",\n  \"session\": null,\n  \"team\": [\n    \"human\"\n  ],\n  \"harness_sessions\": [],\n  \"fallback_hashes\": [\n    {\n      \"path\": \"<home>/ws-preflight/.agent/cache/AGENT_BUS.md\",\n      \"sha256\": \"1edd7d9689f231261110289ca994fdfcda46d812274eb79a00cba26209568543\"\n    }\n  ],\n  \"notes\": []\n}\n"
+    },
+    {
+      "argv": [
+        "preflight",
+        "--session",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: work session <uuid:1> was not found\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "preflight",
+        "--session",
+        "<uuid:1>",
+        "--json"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: work session <uuid:1> was not found\n",
+      "stdout": ""
+    }
+  ]
+}

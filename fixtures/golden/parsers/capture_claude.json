@@ -1,0 +1,419 @@
+{
+  "cases": [
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"system\",\"uuid\":\"a\"}\n{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hi\"}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"pondering\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Read\"}]}}\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Here is the review.\"}]}}\n",
+            "path": "-fake-workspace/session-1.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "session-1",
+            "hub_session_id": "hub-sess"
+          },
+          {
+            "disk_session_id": "session-1",
+            "hub_session_id": "hub-sess"
+          }
+        ],
+        "register": [],
+        "workspace": "/fake/workspace"
+      },
+      "name": "extracts_only_assistant_text_blocks_not_thinking_or_tool_use",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "Here is the review.",
+                  "created_at": "<created_at>",
+                  "from_agent": "claude",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-sess:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-sess",
+                  "workspace_path": "/fake/workspace"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"assistant\",\"message\":{\"id\":\"msg_a\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"same\"}],\"usage\":{\"input_tokens\":1,\"output_tokens\":1}}}\n{\"type\":\"assistant\",\"message\":{\"id\":\"msg_b\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"same\"}],\"usage\":{\"input_tokens\":2,\"output_tokens\":1}}}\n{\"type\":\"assistant\",\"message\":{\"id\":\"msg_c\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Read\"}],\"usage\":{\"input_tokens\":3,\"output_tokens\":4}}}\n",
+            "path": "-fake-workspace/disk-1.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "disk-1",
+            "hub_session_id": "hub-1"
+          },
+          {
+            "disk_session_id": "disk-1",
+            "hub_session_id": "hub-1"
+          }
+        ],
+        "register": [],
+        "workspace": "/fake/workspace"
+      },
+      "name": "capture_records_spend_for_duplicate_text_and_tool_only_responses",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "same",
+                  "created_at": "<created_at>",
+                  "from_agent": "claude",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-1:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-1",
+                  "workspace_path": "/fake/workspace"
+                }
+              ],
+              "scanned": 3,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 3,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": [
+          {
+            "actor_agent": "claude",
+            "agent": "claude",
+            "attribution": "registered",
+            "completion_tokens": 1,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 1,
+            "provider": "claude",
+            "session_id": "hub-1",
+            "work_session_id": "hub-1"
+          },
+          {
+            "actor_agent": "claude",
+            "agent": "claude",
+            "attribution": "registered",
+            "completion_tokens": 1,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 2,
+            "provider": "claude",
+            "session_id": "hub-1",
+            "work_session_id": "hub-1"
+          },
+          {
+            "actor_agent": "claude",
+            "agent": "claude",
+            "attribution": "registered",
+            "completion_tokens": 4,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 3,
+            "provider": "claude",
+            "session_id": "hub-1",
+            "work_session_id": "hub-1"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"model\":\"claude-sonnet-4\",\"content\":[{\"type\":\"text\",\"text\":\"costed reply\"}],\"usage\":{\"input_tokens\":10,\"output_tokens\":20,\"cache_read_input_tokens\":100}}}\n",
+            "path": "-fake-workspace/spend-1.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "spend-1",
+            "hub_session_id": "hub-sess"
+          },
+          {
+            "disk_session_id": "spend-1",
+            "hub_session_id": "hub-sess"
+          }
+        ],
+        "register": [],
+        "workspace": "/fake/workspace"
+      },
+      "name": "capture_records_provider_usage_once_per_newly_captured_turn",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "costed reply",
+                  "created_at": "<created_at>",
+                  "from_agent": "claude",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-sess:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-sess",
+                  "workspace_path": "/fake/workspace"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": [
+          {
+            "actor_agent": "claude",
+            "agent": "claude",
+            "attribution": "registered",
+            "cache_tokens": 100,
+            "completion_tokens": 20,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "model": "claude-sonnet-4",
+            "prompt_tokens": 10,
+            "provider": "claude",
+            "session_id": "hub-sess",
+            "work_session_id": "hub-sess"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"older reply\"}]}}\n",
+            "mtime": 1700000000,
+            "path": "-fake-workspace/older.jsonl"
+          },
+          {
+            "content": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"newer reply\"}]}}\n",
+            "mtime": 1700000100,
+            "path": "-fake-workspace/newer.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": null,
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/fake/workspace"
+      },
+      "name": "picks_the_most_recently_modified_transcript_when_no_session_given",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "newer reply",
+                  "created_at": "<created_at>",
+                  "from_agent": "claude",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/fake/workspace"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"older reply\"}]}}\n",
+            "mtime": 1700000000,
+            "path": "-fake-workspace/older.jsonl"
+          },
+          {
+            "content": "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"newer reply\"}]}}\n",
+            "mtime": 1700000100,
+            "path": "-fake-workspace/newer.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "older",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/fake/workspace"
+      },
+      "name": "honors_an_explicit_session_id_even_if_not_the_newest_file",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "older reply",
+                  "created_at": "<created_at>",
+                  "from_agent": "claude",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/fake/workspace"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [],
+        "polls": [
+          {
+            "disk_session_id": null,
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/no/such/workspace"
+      },
+      "name": "missing_transcript_directory_reports_not_found_without_erroring",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "not json\n\n{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":\"plain string content is not a block list\"}}\n{\"type\":\"assistant\",\"uuid\":\"entry-1\",\"sessionId\":\"sess-x\",\"message\":{\"role\":\"assistant\",\"model\":\"claude-opus-4\",\"content\":[{\"type\":\"text\",\"text\":\"part one\"},{\"type\":\"tool_use\",\"name\":\"Read\"},{\"type\":\"text\",\"text\":\"part two\"}],\"usage\":{\"input_tokens\":5,\"output_tokens\":6,\"cache_creation_input_tokens\":7}}}\n",
+            "path": "-fake-workspace/mixed.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "mixed",
+            "hub_session_id": "hub-2"
+          }
+        ],
+        "register": [],
+        "workspace": "/fake/workspace"
+      },
+      "name": "malformed_and_blank_lines_are_skipped_and_multiple_text_blocks_join",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "part one\n\npart two",
+                  "created_at": "<created_at>",
+                  "from_agent": "claude",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-2:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-2",
+                  "workspace_path": "/fake/workspace"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": [
+          {
+            "actor_agent": "claude",
+            "agent": "claude",
+            "attribution": "registered",
+            "cache_tokens": 7,
+            "completion_tokens": 6,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "model": "claude-opus-4",
+            "prompt_tokens": 5,
+            "provider": "claude",
+            "session_id": "hub-2",
+            "work_session_id": "hub-2"
+          }
+        ]
+      }
+    }
+  ]
+}
