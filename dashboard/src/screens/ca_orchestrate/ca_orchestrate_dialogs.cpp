@@ -3,6 +3,7 @@
 #include <QFontDatabase>
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QScrollArea>
 
 #include "screens/ca_overview/ca_tone.hpp"
@@ -294,12 +295,8 @@ ApprovalDialog::ApprovalDialog(QWidget* parent) : QDialog(parent) {
     if (busy_ || target.empty() || text.empty() || !on_answer) return;
     on_answer(target, text);
   });
-  connect(approve_, &QPushButton::clicked, this, [this] {
-    if (!busy_ && !selected_target().empty() && on_answer) on_answer(selected_target(), kApproved);
-  });
-  connect(deny_, &QPushButton::clicked, this, [this] {
-    if (!busy_ && !selected_target().empty() && on_answer) on_answer(selected_target(), kDenied);
-  });
+  connect(approve_, &QPushButton::clicked, this, [this] { answer_authorization(true); });
+  connect(deny_, &QPushButton::clicked, this, [this] { answer_authorization(false); });
   connect(gate_approve_, &QPushButton::clicked, this, [this] {
     if (!resolving_ && !selected_wake().empty() && on_resolve) on_resolve(selected_wake(), true);
   });
@@ -322,7 +319,11 @@ void ApprovalDialog::show_prompt(const Prompt& prompt, const std::string& task_i
                                  const std::vector<std::string>& others) {
   const bool changed = prompt.kind != kind_;
   kind_ = prompt.kind;
-  const QString keep = target_->currentData().toString();
+  // A run this screen just started wins over an earlier pick of another client's task: its
+  // question is the one this dialog shows.
+  const bool new_run = !task_id.empty() && task_id != own_task_;
+  own_task_ = task_id;
+  const QString keep = new_run ? qs(task_id) : target_->currentData().toString();
   target_->clear();
   if (!task_id.empty()) target_->addItem(QStringLiteral("%1 (this screen's run)").arg(qs(task_id)), qs(task_id));
   for (const std::string& id : others) {
@@ -358,6 +359,21 @@ void ApprovalDialog::show_prompt(const Prompt& prompt, const std::string& task_i
   answer_->setEnabled(any_target);
   update_prompt_buttons();
   if (changed) answer_->clear();
+}
+
+void ApprovalDialog::answer_authorization(bool approve) {
+  if (kind_ != Prompt::Kind::kAuthorization || busy_ || selected_target().empty() || !on_answer) return;
+  on_answer(selected_target(), approve ? kApproved : kDenied);
+}
+
+void ApprovalDialog::keyPressEvent(QKeyEvent* event) {
+  if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier &&
+      kind_ == Prompt::Kind::kAuthorization) {
+    answer_authorization(false);  // a no-op while an answer is out, like the Deny button
+    event->accept();
+    return;
+  }
+  QDialog::keyPressEvent(event);
 }
 
 void ApprovalDialog::set_busy(bool busy) {

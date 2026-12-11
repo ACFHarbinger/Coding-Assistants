@@ -13,14 +13,20 @@
 // proposals open their dialog, an unreadable one cannot be approved, approve
 // (on the long transport) and reject send their routes. The form is kept in LayoutStore's
 // file, never the user's config. Overseer refusals show in place, and every theme draws the
-// tabs and dialogs.
+// tabs and dialogs. A new run of this screen becomes the Approvals target over an earlier pick
+// of another client's task; only a gates list asked for after a decision gives its buttons
+// back (an older one landing late is dropped); Escape denies a pending authorization with the
+// Deny button's request.
 
 #include <QApplication>
 #include <QElapsedTimer>
+#include <QKeyEvent>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QStandardPaths>
 
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 #include <functional>
@@ -32,6 +38,7 @@
 #include "core/theme.hpp"
 #include "screens/ca_orchestrate/ca_orchestrate_dialogs.hpp"
 #include "screens/ca_orchestrate/ca_orchestrate_screen.hpp"
+#include "screens/ca_orchestrate/temp_home.hpp"
 #include "screens/ca_overview/ca_test_support.hpp"
 #include "support/isolated_settings.hpp"
 #include "ui/frame/layout_store.hpp"
@@ -155,6 +162,43 @@ class Recorder : public CaTransport {
   CaTransport& inner_;
 };
 
+// Holds every GET reply while `hold` is set (the reply is the inner transport's at send time),
+// so a test lands load_gates batches in the order it picks. Other requests pass through.
+class HoldGets : public CaTransport {
+ public:
+  explicit HoldGets(FakeTransport& inner) : inner_(inner) {}
+  void send(const std::string& verb, const std::string& path, const std::string& body, CaReplyFn done) override {
+    if (!hold || verb != "GET") {
+      inner_.send(verb, path, body, std::move(done));
+      return;
+    }
+    inner_.send(verb, path, body, [this, done](const CaReply& reply) {
+      held.push_back([done, reply] { done(reply); });
+    });
+  }
+  // Takes the first `n` held replies out, to land later with land().
+  std::vector<std::function<void()>> take(size_t n) {
+    std::vector<std::function<void()>> out(held.begin(), held.begin() + static_cast<long>(std::min(n, held.size())));
+    held.erase(held.begin(), held.begin() + static_cast<long>(out.size()));
+    return out;
+  }
+  static void land(std::vector<std::function<void()>>& replies) {
+    auto list = std::move(replies);
+    replies.clear();
+    for (auto& reply : list) reply();
+  }
+  bool hold = false;
+  std::vector<std::function<void()>> held;
+
+ private:
+  FakeTransport& inner_;
+};
+
+void press_escape(QWidget* target) {
+  QKeyEvent press(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+  QApplication::sendEvent(target, &press);
+}
+
 int files_under(const std::filesystem::path& dir) {
   std::error_code ec;
   int n = 0;
@@ -175,13 +219,14 @@ const char* kGit = R"({\"kind\":\"os_tool\",\"cmdline\":[\"git\",\"commit\",\"-m
 }  // namespace
 
 int main(int argc, char* argv[]) {
+  // A bare QSettings would write under $XDG_CONFIG_HOME; HOME and the XDG dirs point at a
+  // temp dir (removed on every exit path), and the end checks that nothing landed there.
+  rp::dashboard::ca_orchestrate::test::TempHome temp_home("ca_orch_gui_");
+  if (!temp_home.ok()) return EXIT_FAILURE;
+  const std::filesystem::path config_dir = temp_home.config_dir();
+  const std::filesystem::path home_dir = temp_home.home_dir();
   rp::dashboard::test::IsolatedSettings isolated_settings;
-  // A bare QSettings would write under $XDG_CONFIG_HOME; point it at an empty temp dir and
-  // check below that nothing lands there.
-  std::string config_template = (std::filesystem::temp_directory_path() / "ca_orch_cfg_XXXXXX").string();
-  const char* config_dir = mkdtemp(config_template.data());
-  if (!config_dir) return EXIT_FAILURE;
-  setenv("XDG_CONFIG_HOME", config_dir, 1);
+  QStandardPaths::setTestModeEnabled(true);
   QApplication app(argc, argv);
   using namespace rp::dashboard::ca_orchestrate;
 
@@ -790,8 +835,182 @@ int main(int argc, char* argv[]) {
     screen2.on_deactivated();
   }
 
-  check(files_under(config_dir) == 0, "nothing is written under the user's config dir");
-  std::filesystem::remove_all(config_dir);
+  // ---- a new run of this screen is the Approvals target, not an earlier pick of another
+  // client's task (the task box is rebuilt from live_tasks_ on every event)
+  {
+    FakeTransport fake4;
+    HoldRun run4(fake4);
+    fake4.reply("GET", "/ca/events", 200, R"({"boot":"b4","events":[],"next":5})");
+    fake4.reply("GET", "/ca/events?after=5&wait=20&boot=b4", 200, R"({"boot":"b4","next":6,"events":[
+        {"seq":6,"topic":"task-lifecycle","payload":{"task_id":"other-1","status":"started","detail":null},"at":"a"}]})");
+    fake4.reply("GET", "/ca/events?after=6&wait=20&boot=b4", 200, R"({"boot":"b4","events":[],"next":6})");
+    CaOrchestrateScreen screen4(nullptr, &run4, &run4);
+    CaOrchestrateWidget* w4 = screen4.orchestrate_widget();
+    w4->set_clock([] { return int64_t{4000}; });
+    screen4.on_activated({"ca-orchestrate", {}});
+    pump(20);
+    w4->poll_events_now();
+    pump(40);
+    QComboBox* target = w4->approval_dialog()->target_box();
+    check(target->count() == 1 && target->currentData().toString() == "other-1",
+          "another client's live task is the only target before this screen runs one");
+    // This screen's run starts; its question arrives after the other task's start.
+    fake4.reply("GET", "/ca/events", 200, R"({"boot":"b4","events":[],"next":6})");
+    fake4.reply("GET", "/ca/events?after=6&wait=20&boot=b4", 200, R"({"boot":"b4","next":8,"events":[
+        {"seq":7,"topic":"task-lifecycle","payload":{"task_id":"dash-4000-1","status":"started","detail":null},"at":"b"},
+        {"seq":8,"topic":"agent-event","payload":{"source":"Planner","event_type":"question","content":"Which DB?"},"at":"c"}]})");
+    fake4.reply("GET", "/ca/events?after=8&wait=20&boot=b4", 200, R"({"boot":"b4","events":[],"next":8})");
+    w4->work_dir_edit()->setText("/w");
+    w4->task_edit()->setPlainText("Mine");
+    w4->run_button()->click();
+    pump(80);
+    check(w4->run().prompt().kind == Prompt::Kind::kQuestion, "the run's question arrived");
+    check(target->count() == 2 && target->currentData().toString() == "dash-4000-1",
+          "the screen's new run is selected, not the earlier pick of another client's task (got " +
+              target->currentData().toString().toStdString() + ")");
+    target->setCurrentIndex(target->findData(QStringLiteral("other-1")));
+    w4->poll_events_now();
+    pump(40);
+    check(target->currentData().toString() == "other-1", "a pick made after the run started survives a rebuild");
+    run4.release(CaReply{200, R"("done")", {}});
+    screen4.on_deactivated();
+  }
+
+  // ---- only a gates list asked for after a decision gives its buttons back
+  {
+    FakeTransport fake3;
+    HoldGets hold3(fake3);
+    const char* tasks_none = "[]";
+    fake3.reply("GET", "/ca/tasks", 200, tasks_none);
+    fake3.reply("GET", "/ca/wakes?pending_only=true", 200, "[]");
+    fake3.reply("GET", "/ca/agents", 200, "[]");
+    auto sends = [&fake3](const std::vector<std::string>& ids) {
+      std::string rows;
+      for (const auto& id : ids) {
+        rows += std::string(rows.empty() ? "" : ",") + R"({"id":")" + id +
+                R"(","subject":"Deploy )" + id + R"(","from_agent":"grok","to_agents":["claude"],"is_task":true,
+                "is_wake":false,"body":"b","workspace_path":null,"task_id":null,"session_id":null,
+                "reason":"gate","status":"pending","created_at":"2026-12-11T09:00:00+00:00","resolved_at":null})";
+      }
+      fake3.reply("GET", "/ca/roles/gate-approvals?status=pending", 200, "[" + rows + "]");
+    };
+    fake3.reply("POST", "/ca/roles/gate-approvals/resolve", 200, R"({"id":"g1","status":"approved"})");
+    CaOrchestrateScreen screen3(nullptr, &hold3, &hold3);
+    CaOrchestrateWidget* w3 = screen3.orchestrate_widget();
+    ApprovalDialog* d3 = w3->approval_dialog();
+    auto first_send = [d3]() -> std::string {
+      auto* item = d3->gated_sends_table()->item(0, 0);
+      return item ? item->data(Qt::UserRole).toString().toStdString() : std::string();
+    };
+
+    // Older batch A is out when the decision lands; the reload B is asked for after it.
+    sends({"g1", "g2"});
+    w3->open_approval_dialog();  // lands at once
+    d3->gated_sends_table()->selectRow(0);
+    check(first_send() == "g1" && d3->send_approve_button()->isEnabled(), "g1 is picked");
+    hold3.hold = true;
+    d3->on_refresh();
+    auto batch_a = hold3.take(4);
+    check(batch_a.size() == 4, "load_gates asks four routes");
+    sends({"g2"});
+    d3->send_approve_button()->click();
+    auto batch_b = hold3.take(4);
+    check(batch_b.size() == 4 && fake3.count("POST", "/ca/roles/gate-approvals/resolve") == 1,
+          "the decision landed and its reload is out");
+    HoldGets::land(batch_a);
+    check(!d3->send_approve_button()->isEnabled() && !d3->send_reject_button()->isEnabled(),
+          "a list asked for before the decision does not give the buttons back");
+    check(first_send() == "g1", "nor does it replace the list on screen");
+    HoldGets::land(batch_b);
+    check(d3->gated_sends_table()->rowCount() == 1 && first_send() == "g2", "the reload lists what is left");
+    d3->gated_sends_table()->selectRow(0);
+    check(d3->send_approve_button()->isEnabled(), "the reload asked for after the decision gives the buttons back");
+
+    // The reload lands first, an older list after it: the older one is dropped.
+    sends({"g2"});
+    d3->on_refresh();
+    auto batch_c = hold3.take(4);
+    d3->gated_sends_table()->selectRow(0);
+    sends({"g3"});
+    fake3.reply("POST", "/ca/roles/gate-approvals/resolve", 200, R"({"id":"g2","status":"approved"})");
+    d3->send_approve_button()->click();
+    auto batch_d = hold3.take(4);
+    HoldGets::land(batch_d);
+    check(first_send() == "g3", "the reload after the decision is shown");
+    HoldGets::land(batch_c);
+    check(d3->gated_sends_table()->rowCount() == 1 && first_send() == "g3",
+          "an older list landing late does not bring the decided row back");
+    d3->gated_sends_table()->selectRow(0);
+    check(d3->send_approve_button()->isEnabled(), "the buttons are back after the reload");
+
+    // Refresh after the decision: the newest list still gives the buttons back.
+    sends({"g4"});
+    fake3.reply("POST", "/ca/roles/gate-approvals/resolve", 200, R"({"id":"g3","status":"approved"})");
+    d3->send_approve_button()->click();
+    auto batch_e = hold3.take(4);
+    d3->on_refresh();
+    auto batch_f = hold3.take(4);
+    HoldGets::land(batch_e);
+    HoldGets::land(batch_f);
+    hold3.hold = false;
+    d3->gated_sends_table()->selectRow(0);
+    check(first_send() == "g4" && d3->send_approve_button()->isEnabled(),
+          "a Refresh after the decision still gives the buttons back");
+  }
+
+  // ---- Escape in Approvals denies a pending ASK_AGENT authorization (React's ApprovalPanel)
+  {
+    FakeTransport fake5;
+    HoldRun run5(fake5);
+    fake5.reply("GET", "/ca/events", 200, R"({"boot":"b5","events":[],"next":5})");
+    fake5.reply("GET", "/ca/events?after=5&wait=20&boot=b5", 200, R"({"boot":"b5","next":7,"events":[
+        {"seq":6,"topic":"task-lifecycle","payload":{"task_id":"dash-5000-1","status":"started","detail":null},"at":"a"},
+        {"seq":7,"topic":"agent-event","payload":{"source":"Planner","event_type":"question","content":"Which DB?"},"at":"b"}]})");
+    fake5.reply("GET", "/ca/events?after=7&wait=20&boot=b5", 200, R"({"boot":"b5","events":[],"next":7})");
+    fake5.reply("POST", "/ca/run/input", 200, "null");
+    CaOrchestrateScreen screen5(nullptr, &run5, &run5);
+    CaOrchestrateWidget* w5 = screen5.orchestrate_widget();
+    w5->set_clock([] { return int64_t{5000}; });
+    screen5.on_activated({"ca-orchestrate", {}});
+    pump(40);
+    w5->work_dir_edit()->setText("/w");
+    w5->task_edit()->setPlainText("Escape");
+    w5->run_button()->click();
+    pump(80);
+    ApprovalDialog* d5 = w5->approval_dialog();
+    check(d5->isVisible() && w5->run().prompt().kind == Prompt::Kind::kQuestion, "a question opens Approvals");
+    d5->answer_edit()->setPlainText("draft");
+    press_escape(d5->answer_edit());
+    check(fake5.count("POST", "/ca/run/input") == 0, "Escape on a question sends nothing");
+    check(!d5->isVisible(), "Escape on a question closes the dialog as a Qt dialog does");
+
+    fake5.reply("GET", "/ca/events?after=7&wait=20&boot=b5", 200, R"({"boot":"b5","next":8,"events":[
+        {"seq":8,"topic":"agent-event","payload":{"source":"System","event_type":"authorization",
+         "content":"{\"question\":\"Is the schema right?\",\"role\":\"Reviewer\"}"},"at":"c"}]})");
+    fake5.reply("GET", "/ca/events?after=8&wait=20&boot=b5", 200, R"({"boot":"b5","events":[],"next":8})");
+    w5->poll_events_now();
+    pump(40);
+    check(d5->isVisible() && d5->heading()->text() == "Authorization required", "the authorization opens Approvals");
+    run5.hold_input = true;
+    press_escape(d5->approve_button());
+    press_escape(d5->approve_button());
+    const auto* denied = fake5.last("POST", "/ca/run/input");
+    check(fake5.count("POST", "/ca/run/input") == 1 && run5.held_inputs() == 1 && denied &&
+              field(denied->body, "input") == "DENIED" && field(denied->body, "task_id") == "dash-5000-1",
+          "Escape denies with the Deny button's request, once while it is out");
+    check(d5->isVisible(), "Escape on an authorization keeps the dialog open");
+    run5.hold_input = false;
+    run5.release_input(CaReply{200, "null", {}});
+    check(w5->run().prompt().kind == Prompt::Kind::kNone, "the denied authorization is cleared");
+    press_escape(d5->approve_button());
+    check(fake5.count("POST", "/ca/run/input") == 1 && !d5->isVisible(),
+          "with nothing pending Escape sends nothing and closes the dialog");
+    run5.release(CaReply{200, R"("done")", {}});
+    screen5.on_deactivated();
+  }
+
+  check(files_under(config_dir) == 0 && files_under(home_dir) == 0,
+        "nothing is written under the user's config dir or HOME (QSettings in test mode: ~/.qttest)");
 
   if (g_failures > 0) {
     std::cerr << g_failures << " failure(s)\n";

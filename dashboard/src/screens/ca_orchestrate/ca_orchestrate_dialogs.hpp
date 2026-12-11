@@ -70,7 +70,8 @@ class ApprovalDialog : public QDialog {
   explicit ApprovalDialog(QWidget* parent);
 
   // The prompt of the screen's run (`task_id`), or none; `others` are other live tasks the
-  // input may go to instead.
+  // input may go to instead. The pick in the task box is kept across calls, except that a
+  // new run of this screen (a `task_id` not shown before) selects that run.
   void show_prompt(const Prompt& prompt, const std::string& task_id, const std::vector<std::string>& others);
   void show_gates(const Gates& gates);
   void show_gated_sends(const std::vector<GateApproval>& rows);
@@ -103,7 +104,14 @@ class ApprovalDialog : public QDialog {
   QTableWidget* oversight_table() const { return oversight_; }
   QLabel* note_label() const { return note_; }
 
+ protected:
+  // Escape denies a pending ASK_AGENT authorization, as React's ApprovalPanel did, and keeps
+  // the dialog open; with no authorization pending it closes the dialog as usual.
+  void keyPressEvent(QKeyEvent* event) override;
+
  private:
+  // Approve or deny the pending authorization: the one request both buttons and Escape send.
+  void answer_authorization(bool approve);
   std::string selected_target() const;
   std::string selected_wake() const;
   std::string selected_send() const;
@@ -111,6 +119,7 @@ class ApprovalDialog : public QDialog {
   void update_gate_buttons();
 
   Prompt::Kind kind_ = Prompt::Kind::kNone;
+  std::string own_task_;  // the screen's run as last shown ("" when none was live)
   bool busy_ = false;
   bool resolving_ = false;
   QLabel* heading_ = nullptr;

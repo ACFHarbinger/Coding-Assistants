@@ -259,6 +259,7 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `test/screens/ca_orchestrate/ca_orchestrate_core_test.cpp` | ca-only | |
 | `test/screens/ca_orchestrate/ca_orchestrate_gui_smoke_test.cpp` | ca-only | |
 | `test/screens/ca_orchestrate/ca_orchestrate_screenshots.cpp` | ca-only | Screenshot program against a scratch CA control (not a test). |
+| `test/screens/ca_orchestrate/temp_home.hpp` | ca-only | RAII temp HOME and XDG dirs for the ca_orchestrate test and screenshot mains, removed on exit and on fatal signals. |
 
 ## Not copied
 

@@ -11,6 +11,7 @@
 #include "screens/ca_orchestrate/ca_orchestrate_approvals.hpp"
 #include "screens/ca_orchestrate/ca_orchestrate_core.hpp"
 #include "screens/ca_orchestrate/ca_orchestrate_remote.hpp"
+#include "screens/ca_orchestrate/temp_home.hpp"
 
 namespace {
 
@@ -480,6 +481,9 @@ void test_role_sync() {
 }
 
 int main() {
+  // Nothing here writes config; the guard keeps it that way if a helper ever does.
+  rp::dashboard::ca_orchestrate::test::TempHome temp_home("ca_orch_core_");
+  if (!temp_home.ok()) return 1;
   test_role_sync();
   test_run_form();
   test_events_cursor();
