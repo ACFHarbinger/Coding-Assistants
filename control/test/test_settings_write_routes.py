@@ -13,6 +13,7 @@ import os
 import shutil
 import sqlite3
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -78,6 +79,12 @@ class WriteRoutesCase(unittest.TestCase):
         publish.start()
         self.addCleanup(publish.stop)
         self.addCleanup(lambda: self.assertEqual(self.published, []))
+        # No route test may run a real harness CLI; the probes are faked where a test needs them.
+        spawn = mock.patch(
+            "subprocess.Popen", side_effect=AssertionError("a settings test tried to run a process")
+        )
+        spawn.start()
+        self.addCleanup(spawn.stop)
 
     @property
     def path(self) -> Path:
@@ -403,6 +410,93 @@ class HarnessTest(WriteRoutesCase):
             self.assertEqual(out["effort_options"], [])
             probe.assert_not_called()  # vibe has no CLI probe
         self.assertIn("harness is required", self.refused(400, "GET", "/ca/settings/harness-models/options"))
+
+
+    def test_all_options_route_and_refresh(self) -> None:
+        harness_models.clear_cache()
+        self.addCleanup(harness_models.clear_cache)
+        answers = {"grok": b"grok-a\n"}
+        with mock.patch.object(harness_models, "run_probe", side_effect=lambda argv, _timeout: answers.get(argv[0])) as probe:
+            out = call("GET", "/ca/settings/harness-models")
+            self.assertEqual(list(out), ["chat", "claude", "deepseek", "gemini", "grok", "opencode", "vibe"])
+            self.assertEqual(out["grok"]["models"][0], "grok-a")
+            self.assertEqual(out["vibe"]["models"], harness_models.fallback_models("vibe"))
+            probes = probe.call_count
+            self.assertGreater(probes, 0)
+            answers["grok"] = b"grok-b\n"
+            self.assertEqual(call("GET", "/ca/settings/harness-models")["grok"]["models"][0], "grok-a")
+            self.assertEqual(
+                call("GET", "/ca/settings/harness-models/options", harness="grok")["models"][0], "grok-a"
+            )
+            self.assertEqual(probe.call_count, probes)  # cached
+            out = call("GET", "/ca/settings/harness-models", refresh="true")
+            self.assertEqual(out["grok"]["models"][0], "grok-b")
+            self.assertEqual(probe.call_count, 2 * probes)
+            answers["grok"] = b"grok-c\n"
+            out = call("GET", "/ca/settings/harness-models/options", harness="grok", refresh="true")
+            self.assertEqual(out["models"][0], "grok-c")
+            self.assertEqual(call("GET", "/ca/settings/harness-models", refresh="false")["grok"]["models"][0], "grok-c")
+        for path, query in (("/ca/settings/harness-models", {}), ("/ca/settings/harness-models/options", {"harness": "grok"})):
+            self.assertEqual(self.refused(400, "GET", path, refresh="yes", **query), "refresh must be true or false")
+
+
+class ConcurrentWritesTest(WriteRoutesCase):
+    """The server runs requests on threads; Tauri ran these sync commands one at a time.
+
+    Before ``persist.SAVE_LOCK`` and per-save temp files, two writes at once lost one change,
+    or deleted or tore ``settings.toml``.
+    """
+
+    def together(self, *calls: tuple) -> None:
+        gate = threading.Barrier(len(calls))
+        failures: list[BaseException] = []
+
+        def run(method: str, path: str, body: dict) -> None:
+            gate.wait()
+            try:
+                call(method, path, body)
+            except BaseException as err:  # noqa: BLE001 - reported below
+                failures.append(err)
+
+        threads = [threading.Thread(target=run, args=c) for c in calls]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(failures, [])
+
+    def leftovers(self) -> list[str]:
+        return sorted(p.name for p in self.home.iterdir() if p.name.endswith(".tmp"))
+
+    def test_two_different_writes_at_once_keep_both_changes(self) -> None:
+        for round_ in range(25):
+            home = self.home / f"round-{round_}"
+            home.mkdir()
+            with mock.patch.dict(os.environ, {"CA_HOME": str(home)}):
+                self.together(
+                    ("PATCH", "/ca/settings/orchestration", {"patch": {"confirm_broadcast": False}}),
+                    ("PUT", "/ca/settings/default-session", {"session": "s1"}),
+                )
+                store = SettingsStore.open(home / "settings.toml")
+            self.assertEqual(store.load.status, "loaded", round_)
+            self.assertFalse(store.snapshot.orchestration.confirm_broadcast, round_)
+            self.assertEqual(store.snapshot.default_session, "s1", round_)
+            self.assertEqual(sorted(p.name for p in home.iterdir() if p.name.endswith(".tmp")), [])
+
+    def test_many_writers_lose_nothing(self) -> None:
+        harnesses = ("grok", "chat", "claude", "gemini", "opencode", "deepseek", "vibe", "qwen")
+        for turn in range(4):
+            self.together(
+                *(
+                    ("PUT", "/ca/settings/harness-models/workspace-model", {"workspace": WS, "harness": h, "model": f"{h}-{turn}"})
+                    for h in harnesses
+                )
+            )
+        store = self.store()
+        self.assertEqual(store.load.status, "loaded")
+        self.assertEqual(store.workspaces[WS].default_models, {h: f"{h}-3" for h in harnesses})
+        self.assertEqual(self.leftovers(), [])
+        self.assertEqual(len(self.audit()), 4 * len(harnesses))
 
 
 class SaveRefusalTest(WriteRoutesCase):

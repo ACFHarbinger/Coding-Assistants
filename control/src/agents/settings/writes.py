@@ -387,7 +387,8 @@ class SettingsWrites:
                 f"refusing to overwrite unusable settings at {self.path}: {load.reason}",  # type: ignore[attr-defined]
                 SettingsError.CONFLICT,
             )
-        self._write_atomically(backup=True)
+        with persist.SAVE_LOCK:
+            self._write_atomically(backup=True)
 
     def list_backups(self) -> list[Path]:
         try:

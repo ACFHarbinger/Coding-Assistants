@@ -11,13 +11,16 @@ from __future__ import annotations
 import os
 import stat
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from src.agents.settings import SettingsStore
+from src.agents.settings import SettingsStore, harness_ids, persist
 from src.agents.settings.model import (
     DEFAULT_BACKUP_RETENTION,
+    HarnessSettings,
     ProviderProfile,
     SecretReference,
     SettingsError,
@@ -41,6 +44,12 @@ class SaveCase(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
         self.path = self.home / "settings.toml"
+        # No settings test may run a real harness CLI (``kimi --version`` and the like).
+        spawn = mock.patch(
+            "subprocess.Popen", side_effect=AssertionError("a settings test tried to run a process")
+        )
+        spawn.start()
+        self.addCleanup(spawn.stop)
 
     def open(self) -> SettingsStore:
         return SettingsStore.open(self.path)
@@ -159,6 +168,93 @@ class StoreTest(SaveCase):
         self.assertEqual(self.open().snapshot.backup_retention, 7)
 
 
+class AtomicWriteTest(SaveCase):
+    """Port-only cases: the server saves from several threads, where Tauri ran one command at a time."""
+
+    def tmp_files(self) -> list[str]:
+        return sorted(p.name for p in self.home.iterdir() if p.name.endswith(".tmp"))
+
+    def test_each_save_uses_its_own_temp_file(self) -> None:
+        names = {persist.temp_path(self.home) for _ in range(3)}
+        self.assertEqual(len(names), 3)
+        self.assertNotIn(self.home / persist.TMP_FILE, names)
+        # Rust's shared temp name is left alone, and a save leaves no temp file of its own.
+        (self.home / persist.TMP_FILE).write_text("rust app mid-save")
+        store = self.open()
+        store.set_backup_retention(4)
+        store.save()
+        self.assertEqual(self.tmp_files(), [persist.TMP_FILE])
+        self.assertEqual((self.home / persist.TMP_FILE).read_text(), "rust app mid-save")
+        self.assertEqual(self.open().snapshot.backup_retention, 4)
+
+    def test_a_stale_temp_file_with_the_same_name_is_skipped(self) -> None:
+        stale = self.home / f"settings.toml.{os.getpid()}.{next(persist._TMP_SERIAL) + 1}.tmp"
+        stale.write_text("stale")
+        store = self.open()
+        store.set_backup_retention(4)
+        store.save()
+        self.assertEqual(stale.read_text(), "stale")
+        self.assertEqual(self.tmp_files(), [stale.name])
+        self.assertEqual(self.open().snapshot.backup_retention, 4)
+
+    @unittest.skipIf(os.name == "nt", "the remove-then-rename fallback is Windows only")
+    def test_a_failed_rename_keeps_the_file_and_drops_the_temp(self) -> None:
+        store = self.open()
+        store.set_backup_retention(4)
+        store.save()
+        original = self.path.read_bytes()
+        store.set_backup_retention(6)
+        with mock.patch("os.rename", side_effect=OSError(16, "Device or resource busy")):
+            with self.assertRaises(SettingsError) as caught:
+                store.save()
+        self.assertEqual(caught.exception.kind, SettingsError.IO)
+        self.assertEqual(self.path.read_bytes(), original)
+        self.assertEqual(self.tmp_files(), [])
+
+    def test_saves_from_many_threads_never_tear_or_delete_the_file(self) -> None:
+        store = self.open()
+        store.save()
+        gate = threading.Barrier(8)
+        failures: list[BaseException] = []
+
+        def saver(n: int) -> None:
+            gate.wait()
+            for turn in range(25):
+                try:
+                    mine = self.open()
+                    mine.set_backup_retention(1 + (n + turn) % 9)
+                    mine.save()
+                except BaseException as err:  # noqa: BLE001 - reported below
+                    failures.append(err)
+
+        threads = [threading.Thread(target=saver, args=(n,)) for n in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(failures, [])
+        self.assertEqual(self.open().load.status, "loaded")
+        self.assertEqual(self.tmp_files(), [])
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "needs symlinks")
+    def test_a_symlinked_settings_file_is_replaced_not_followed(self) -> None:
+        """As Rust's ``fs::rename``: the link becomes a plain file and its target is untouched."""
+        target = self.home / "elsewhere.toml"
+        target.write_text("schema_version = 1\n\n[storage]\nbackup_retention = 3\n", encoding="utf-8")
+        before = target.read_bytes()
+        try:
+            os.symlink(target, self.path)
+        except OSError as err:
+            self.skipTest(f"cannot create a symlink: {err}")
+        store = self.open()
+        self.assertEqual(store.snapshot.backup_retention, 3)
+        store.set_backup_retention(5)
+        store.save()
+        self.assertFalse(self.path.is_symlink())
+        self.assertEqual(target.read_bytes(), before)
+        self.assertEqual(self.open().snapshot.backup_retention, 5)
+
+
 class WorkspaceTest(SaveCase):
     WS = "/home/user/project"
 
@@ -247,10 +343,13 @@ class WorkspaceTest(SaveCase):
         store.set_workspace_kimi_mode("/repo/ws", "swarm")
         store.save()
         reloaded = self.open()
-        kimi = reloaded.effective_harness("/repo/ws", "kimi")
+        with mock.patch.object(harness_ids, "kimi_executable", return_value="/opt/kimi/bin/kimi"):
+            kimi = reloaded.effective_harness("/repo/ws", "kimi")
+            other = reloaded.effective_harness("/repo/other", "kimi")
+            claude = reloaded.effective_harness("/repo/ws", "claude")
         self.assertEqual((kimi.selected_kimi_mode, kimi.selected_kimi_mode_status), ("swarm", "override"))
-        self.assertIsNone(reloaded.effective_harness("/repo/ws", "claude").selected_kimi_mode)
-        self.assertIsNone(reloaded.effective_harness("/repo/other", "kimi").selected_kimi_mode)
+        self.assertIsNone(claude.selected_kimi_mode)
+        self.assertIsNone(other.selected_kimi_mode)
         self.assertIn('kimi_mode = "swarm"', self.path.read_text(encoding="utf-8"))
 
         store.set_workspace_kimi_mode("/repo/ws", None)
@@ -258,6 +357,96 @@ class WorkspaceTest(SaveCase):
         raw = self.path.read_text(encoding="utf-8")
         self.assertNotIn("kimi_mode", raw)
         self.assertNotIn("[[workspace]]", raw)
+
+
+class OrchestrationTest(SaveCase):
+    def test_orchestration_policy_defaults_are_safe(self) -> None:
+        """``orchestration_policy_defaults_are_safe`` (tests/orchestration.rs)."""
+        policy = self.open().effective(None).orchestration
+        self.assertEqual(
+            (
+                policy.confirm_new_enrollment,
+                policy.confirm_broadcast,
+                policy.auto_enrollment_allowed,
+                policy.sandbox_strictness,
+                policy.retention_days,
+                policy.export_enabled,
+                policy.memory_recall_enabled,
+                policy.memory_recall_limit,
+                policy.allow_metered_quota_probes,
+                policy.quota_auto_refresh_enabled,
+                policy.quota_auto_refresh_interval_secs,
+                policy.confirm_new_enrollment_status,
+            ),
+            (True, True, True, "standard", None, True, True, 5, True, False, 300, "inherited"),
+        )
+
+    def test_allow_metered_quota_probes_round_trips_off(self) -> None:
+        """``allow_metered_quota_probes_round_trips_off`` (tests/orchestration.rs)."""
+        store = self.open()
+        store.set_allow_metered_quota_probes(False)
+        store.save()
+        self.assertIn("allow_metered_quota_probes = false", self.path.read_text(encoding="utf-8"))
+        self.assertFalse(self.open().effective(None).orchestration.allow_metered_quota_probes)
+
+    def test_quota_auto_refresh_round_trips_and_range_checks_the_cadence(self) -> None:
+        """``quota_auto_refresh_round_trips_and_range_checks_the_cadence`` (tests/orchestration.rs)."""
+        store = self.open()
+        store.set_quota_auto_refresh_enabled(True)
+        store.set_quota_auto_refresh_interval_secs(120)
+        store.save()
+        self.assertRaises(SettingsError, store.set_quota_auto_refresh_interval_secs, 5)
+        self.assertRaises(SettingsError, store.set_quota_auto_refresh_interval_secs, 7200)
+        policy = self.open().effective(None).orchestration
+        self.assertTrue(policy.quota_auto_refresh_enabled)
+        self.assertEqual(policy.quota_auto_refresh_interval_secs, 120)
+
+    def test_global_orchestration_fields_round_trip_and_validate(self) -> None:
+        """``global_orchestration_fields_round_trip_and_validate`` (tests/orchestration.rs)."""
+        store = self.open()
+        store.set_confirm_new_enrollment(False)
+        store.set_confirm_broadcast(False)
+        store.set_auto_enrollment_allowed(False)
+        store.set_sandbox_strictness("strict")
+        store.set_retention_days(30)
+        store.set_export_enabled(False)
+        store.set_memory_recall_enabled(False)
+        store.set_memory_recall_limit(8)
+        store.save()
+        self.assertRaises(SettingsError, store.set_retention_days, 0)
+        policy = self.open().effective(None).orchestration
+        self.assertEqual(
+            (
+                policy.confirm_new_enrollment,
+                policy.confirm_broadcast,
+                policy.auto_enrollment_allowed,
+                policy.sandbox_strictness,
+                policy.retention_days,
+                policy.export_enabled,
+                policy.memory_recall_enabled,
+                policy.memory_recall_limit,
+            ),
+            (False, False, False, "strict", 30, False, False, 8),
+        )
+        self.assertRaises(SettingsError, store.set_memory_recall_limit, 0)
+        self.assertIn('sandbox_strictness = "strict"', self.path.read_text(encoding="utf-8"))
+
+    def test_orchestration_workspace_override_survives_hand_authored_comments(self) -> None:
+        """``orchestration_workspace_override_survives_hand_authored_comments`` (tests/orchestration.rs)."""
+        self.write(
+            "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n"
+            "[orchestration]\n# standing policy\nconfirm_new_enrollment = true\n"
+            "confirm_broadcast = true\nauto_enrollment_allowed = true\n"
+            'sandbox_strictness = "standard"\nexport_enabled = true\n\n'
+            '[[workspace]]\npath = "/home/user/project"\n'
+            "orchestration = { confirm_broadcast = false, retention_days = 7 }\n"
+        )
+        store = self.open()
+        self.assertEqual(store.load.status, "loaded")
+        policy = store.effective("/home/user/project").orchestration
+        self.assertFalse(policy.confirm_broadcast)
+        self.assertEqual(policy.retention_days, 7)
+        self.assertTrue(policy.auto_enrollment_allowed)
 
 
 class ProfileTest(SaveCase):
@@ -307,6 +496,62 @@ class ProfileTest(SaveCase):
         bad = ProviderProfile("bad", "grok", "sk-secret", None, SecretReference("provider_login"))
         self.assertRaises(SettingsError, store.upsert_profile, bad)
         self.assertNotIn("/abs/repo", store.workspaces)
+
+
+    def test_harness_settings_validate_executable_and_absolute_workdir(self) -> None:
+        """``harness_settings_validate_executable_and_absolute_workdir`` (tests/profiles.rs)."""
+        store = self.open()
+        evil = HarnessSettings("grok", "grok --evil", None, True, True, None, None)
+        self.assertRaises(SettingsError, store.set_harness_settings, evil)
+        relative = HarnessSettings("grok", "grok", "relative", True, False, None, None)
+        self.assertRaises(SettingsError, store.set_harness_settings, relative)
+        store.set_harness_settings(HarnessSettings("grok", "/usr/bin/grok", "/abs/ws", False, False, "grok-4.6", "high"))
+        store.save()
+        harness = self.open().harness_settings("grok")
+        self.assertEqual(
+            (harness.executable, harness.workdir, harness.capture_polling, harness.inject_permission),
+            ("/usr/bin/grok", "/abs/ws", False, False),
+        )
+        self.assertEqual((harness.default_model, harness.default_effort), ("grok-4.6", "high"))
+
+    def test_workspace_default_profile_is_a_name_reference_not_a_copy(self) -> None:
+        """``workspace_default_profile_is_a_name_reference_not_a_copy`` (tests/profiles.rs)."""
+        store = self.open()
+        store.upsert_profile(self.sample("work", "grok"))
+        store.set_workspace_default_profile("/abs/repo", "grok", "work")
+        store.save()
+        raw = self.path.read_text(encoding="utf-8")
+        self.assertTrue('work = "work"' in raw or 'grok = "work"' in raw, raw)
+        self.assertEqual(raw.count("https://api.x.ai"), 1)
+        store.upsert_profile(
+            ProviderProfile("work", "grok", "grok-4.1", "https://api.x.ai", SecretReference("env_var", "XAI_API_KEY"))
+        )
+        row = store.effective_harness("/abs/repo", "grok")
+        self.assertEqual(
+            (row.default_profile, row.default_profile_status, row.default_profile_badge),
+            ("work", "override", "Env Var $XAI_API_KEY"),
+        )
+        self.assertEqual(store.profile("work").model, "grok-4.1")
+
+    def test_workspace_default_model_and_effort_overrides_behave_properly(self) -> None:
+        """``workspace_default_model_and_effort_overrides_behave_properly`` (tests/profiles.rs)."""
+        ws = "/abs/myproject"
+        store = self.open()
+        before = store.effective_harness(None, "opencode")
+        self.assertEqual((before.selected_model, before.selected_model_status), ("opencode-go/glm-5.3", "inherited"))
+        store.set_workspace_default_model(ws, "opencode", "deepseek/deepseek-v4-flash")
+        store.set_workspace_default_effort(ws, "opencode", "high")
+        store.save()
+        row = store.effective_harness(ws, "opencode")
+        self.assertEqual(
+            (row.selected_model, row.selected_model_status, row.selected_effort, row.selected_effort_status),
+            ("deepseek/deepseek-v4-flash", "override", "high", "override"),
+        )
+        store.reset_workspace_default_model(ws, "opencode")
+        store.reset_workspace_default_effort(ws, "opencode")
+        store.save()
+        after = store.effective_harness(ws, "opencode")
+        self.assertEqual((after.selected_model, after.selected_model_status), ("opencode-go/glm-5.3", "inherited"))
 
 
 class HandWrittenLayoutTest(SaveCase):

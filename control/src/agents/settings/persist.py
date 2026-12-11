@@ -11,14 +11,22 @@ table lands and which comments survive:
 - ``[[workspace]]`` and ``[[profile]]`` are rebuilt from the model, and every
   ``[harness.<id>]`` is replaced, so comments and unknown keys inside them are dropped.
 
-Saving writes ``settings.toml.tmp`` beside the file, syncs it, renames it over the file and
-syncs the directory, after copying the last good file to ``settings-backups/``.
+Saving writes a temp file beside the file, syncs it, renames it over the file and syncs the
+directory, after copying the last good file to ``settings-backups/``.
+
+Two differences from Rust, both because the control server runs requests on threads where
+Tauri ran these sync commands one at a time: every open, change and save runs under
+``SAVE_LOCK``, and each save writes its own temp file (``settings.toml.<pid>.<n>.tmp``, not
+the shared ``settings.toml.tmp``), so two saves never write into one file. On POSIX a failed
+rename leaves ``settings.toml`` alone; Rust's remove-then-rename fallback runs on Windows only.
 """
 
 from __future__ import annotations
 
+import itertools
 import os
 import shutil
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -47,8 +55,14 @@ from src.agents.settings.toml_edit import (
     value,
 )
 
+# Rust's shared temp name. This port never writes it; a leftover one is ignored on load.
 TMP_FILE = "settings.toml.tmp"
 BACKUP_DIR = "settings-backups"
+
+# Held by every settings write (open, change, save, audit). Re-entrant, so ``save`` can take it
+# again inside a command that already holds it. Other writers of settings.toml take it too.
+SAVE_LOCK = threading.RLock()
+_TMP_SERIAL = itertools.count()
 
 _ORCHESTRATION_FIELDS = (
     "confirm_new_enrollment",
@@ -254,21 +268,42 @@ def fsync_dir(path: Path) -> None:
         os.close(fd)
 
 
+def temp_path(home: Path) -> Path:
+    """A temp name no other save (thread, process or the Rust app) is writing."""
+    return home / f"settings.toml.{os.getpid()}.{next(_TMP_SERIAL)}.tmp"
+
+
+def open_temp(home: Path) -> tuple[Path, int]:
+    """Create a new temp file in ``home``; a stale one left by a reused pid is skipped."""
+    while True:
+        tmp = temp_path(home)
+        try:
+            return tmp, os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+        except FileExistsError:
+            continue
+
+
 def write_file(home: Path, dest: Path, text: str) -> None:
-    """Write ``text`` to ``home/settings.toml.tmp``, sync, then rename it over ``dest``."""
-    tmp = home / TMP_FILE
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o666)
+    """Write ``text`` to a fresh temp file in ``home``, sync, then rename it over ``dest``."""
+    tmp, fd = open_temp(home)
     try:
-        data = text.encode("utf-8")
-        view = memoryview(data)
-        while view:
-            written = os.write(fd, view)
-            view = view[written:]
-        os.fsync(fd)
-    finally:
-        os.close(fd)
-    fsync_dir(home)
-    replace_file(tmp, dest)
+        try:
+            data = text.encode("utf-8")
+            view = memoryview(data)
+            while view:
+                written = os.write(fd, view)
+                view = view[written:]
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        fsync_dir(home)
+        replace_file(tmp, dest)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
     fsync_dir(home)
 
 
@@ -276,6 +311,8 @@ def replace_file(tmp: Path, dest: Path) -> None:
     try:
         os.rename(tmp, dest)
     except OSError:
+        if os.name != "nt":
+            raise
         try:
             os.remove(dest)
         except OSError:

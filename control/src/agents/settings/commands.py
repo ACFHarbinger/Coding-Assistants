@@ -15,7 +15,7 @@ from typing import TypeVar
 
 from src.agents.routes import OVERSEER, Route
 from src.agents.routes import _body as b
-from src.agents.settings import harness_models, standing
+from src.agents.settings import harness_models, persist, standing
 from src.agents.settings.model import (
     SANDBOX_STRICTNESS,
     SCORECARD_VISIBILITY,
@@ -68,9 +68,14 @@ def _opt_choice(data: dict, key: str, choices: tuple[str, ...], where: str = "")
 
 
 def _store(work: Callable[[SettingsStore], T]) -> T:
-    """Open ``settings.toml``, run ``work``; a store refusal becomes the request's error."""
+    """Open ``settings.toml``, run ``work``; a store refusal becomes the request's error.
+
+    The whole open, change, save and audit runs under ``persist.SAVE_LOCK``: the server runs
+    requests on threads, and Tauri ran these sync commands one at a time.
+    """
     try:
-        return work(SettingsStore.open())
+        with persist.SAVE_LOCK:
+            return work(SettingsStore.open())
     except SettingsError as err:
         raise JobError(str(err), _STATUS[err.kind]) from None
     except TomlEditPanic as err:
