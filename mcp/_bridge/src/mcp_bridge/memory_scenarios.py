@@ -111,9 +111,24 @@ RELATIVE_WORKSPACE = _scenario(
     args=["--workspace", "rel"],
 )
 
+
+
+def _block_home(root: Path) -> None:
+    """``CA_HOME`` names a file, so ``hub.db`` cannot be opened."""
+    (root / "blocked").write_text("not a directory", encoding="utf-8")
+
+
+UNOPENABLE = Scenario(
+    "memory_unopenable_store",
+    [remember("x"), recall("x")],
+    args=WORKSPACE_ARGS,
+    env={**ENV, "CA_HOME": "$ROOT/blocked"},
+    setup=_block_home,
+)
+
 # Every server runs the round trip; ableton runs the rest (the code is shared).
 SCENARIOS = {
-    "ableton": [ROUNDTRIP, LIMIT, EMPTY_AND_ERRORS, TEXT, GLOBAL, RELATIVE_WORKSPACE],
+    "ableton": [ROUNDTRIP, LIMIT, EMPTY_AND_ERRORS, TEXT, GLOBAL, RELATIVE_WORKSPACE, UNOPENABLE],
     "aseprite": [ROUNDTRIP],
     "clipstudio": [ROUNDTRIP],
     "unity": [ROUNDTRIP],

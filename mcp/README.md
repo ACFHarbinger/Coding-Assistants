@@ -130,8 +130,9 @@ non-UTF-8 file names.
   Vectors come from the memory worker (`CA_WORKER_PYTHON`, else the repo `.venv`)
   and the MiniLM model (`CA_MEMORY_MODEL_DIR`). Where either is missing, as in Rust
   without a model, a write keeps its row without a vector and recall is keyword-only
-  (scores `0.016`). Rust's OpenAI embedding override is not ported. The Python
-  needs 3.12 (control's floor): on 3.11 both tools answer `memory store unavailable`.
+  (scores `0.016`). Rust's OpenAI embedding override is not ported. Control needs
+  Python 3.12 and `HubMemoryBackend` answers `memory store unavailable` if it cannot
+  import it (not tried on 3.11).
 - Rust echoes any JSON `id` (`null`, a float, an object); the Python servers
   skip requests whose `id` is not an integer or a string.
 - A tool that raises an exception it was not written for answers

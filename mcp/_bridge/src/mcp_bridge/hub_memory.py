@@ -20,6 +20,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+from . import serde_text
 from .memory import Memory, MemoryStoreError
 
 # <repo>/mcp/_bridge/src/mcp_bridge/hub_memory.py
@@ -52,6 +53,14 @@ def load_store(control_dir: Path = CONTROL_DIR) -> SimpleNamespace:
     )
 
 
+def error_text(exc: BaseException) -> str:
+    """``HubError``'s Display; an io error reads as Rust's ``io::Error`` (``... (os error N)``)."""
+    cause = exc.__cause__
+    if getattr(exc, "kind", None) == "io" and isinstance(cause, OSError):
+        return f"io: {serde_text.io_error(cause)}"
+    return str(exc)
+
+
 class HubMemoryBackend:
     """``MemoryBackend`` over ``hub.db``. One hub connection per call, as control does."""
 
@@ -69,7 +78,7 @@ class HubMemoryBackend:
         try:
             return store.open_hub()
         except store.failures as exc:
-            raise MemoryStoreError(f"memory store unavailable: {exc}") from exc
+            raise MemoryStoreError(f"memory store unavailable: {error_text(exc)}") from exc
 
     def remember(
         self, tool: str, scope: str, workspace: str | None, body: str, tags: list[str]
@@ -95,7 +104,7 @@ class HubMemoryBackend:
                     )
                 return written["id"]
         except store.failures as exc:
-            raise MemoryStoreError(str(exc)) from exc
+            raise MemoryStoreError(error_text(exc)) from exc
 
     def recall(
         self, tool: str, workspace: str | None, query: str, limit: int
@@ -109,5 +118,5 @@ class HubMemoryBackend:
                     hub, query, limit, None, None, workspace, tool
                 )
         except store.failures as exc:
-            raise MemoryStoreError(str(exc)) from exc
+            raise MemoryStoreError(error_text(exc)) from exc
         return [Memory(found["id"], found["title"], found["body"], score) for found, score in hits]

@@ -11,6 +11,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -126,9 +127,15 @@ def test_unopenable_store_is_reported_as_unavailable(
     blocker.write_text("not a directory")
     monkeypatch.setenv("CA_HOME", str(blocker))
     text, is_error = tools("unity", None).call("remember", {"body": "x"})
-    assert is_error and text.startswith("could not remember: memory store unavailable: io: ")
-    text, is_error = tools("unity", None).call("recall", {"query": "x"})
-    assert is_error and text.startswith("could not recall: memory store unavailable: io: ")
+    # The text recorded from Rust (``memory_unopenable_store``).
+    assert (text, is_error) == (
+        "could not remember: memory store unavailable: io: File exists (os error 17)",
+        True,
+    )
+    assert tools("unity", None).call("recall", {"query": "x"}) == (
+        "could not recall: memory store unavailable: io: File exists (os error 17)",
+        True,
+    )
 
 
 def test_missing_control_is_reported_as_unavailable(tmp_path: Path) -> None:
@@ -141,6 +148,8 @@ def test_missing_control_is_reported_as_unavailable(tmp_path: Path) -> None:
 def test_a_worker_that_cannot_run_leaves_a_keyword_only_store(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    HubMemoryBackend()._modules()  # loads control; a worker started by an earlier test must go
+    sys.modules["src.agents.workers"].stop_all()
     monkeypatch.setenv("CA_WORKER_PYTHON", "/nonexistent/python")
     memory = tools("clipstudio", "/project")
     assert memory.call("remember", {"body": "Keep the grid"})[1] is False
@@ -172,6 +181,14 @@ def test_vectors_add_a_semantic_leg_when_the_worker_can_embed(
     memory = tools("ableton", "/project")
     memory.call("remember", {"body": "kick drum pattern"})
     memory.call("remember", {"body": "snare roll fill"})
+    # Rust ``remember_and_recall_are_isolated_by_tool_and_workspace``: its query shares only
+    # the word "previews" with the memory, so it can only hit through the vector leg.
+    blender = tools("blender", "/project")
+    krita = tools("krita", "/project")
+    blender.call("remember", {"body": "Use Eevee for previews", "tags": ["render"]})
+    text, is_error = blender.call("recall", {"query": "preview rendering"})
+    assert not is_error and "Eevee" in text
+    assert krita.call("recall", {"query": "preview rendering"}) == ("No matching memories.", False)
     # Both legs hit: 1/61 + 1/61.
     text, _ = memory.call("recall", {"query": "kick"})
     assert text.endswith("| (untitled) | 0.033\nkick drum pattern")
