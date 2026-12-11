@@ -9,10 +9,13 @@ pub mod panel_keys;
 
 use super::approvals::ChatViewMode;
 use super::state::{AppState, TabIndex};
+use crate::control::Control;
 use crossterm::event::{self, KeyCode, KeyModifiers};
-use hub::HubStore;
 
-pub fn handle_key(app: &mut AppState, store: &HubStore, key: event::KeyEvent) {
+/// Handle one key press. Hub and settings calls go to `app.control`.
+pub fn handle_key(app: &mut AppState, key: event::KeyEvent) {
+    let control = app.control.clone();
+    let store: &dyn Control = control.as_ref();
     // 0. Active conflict banner dismissal or refresh (T7)
     if app.conflict.is_conflict_active {
         if key.code == KeyCode::Char('r') {
@@ -30,7 +33,7 @@ pub fn handle_key(app: &mut AppState, store: &HubStore, key: event::KeyEvent) {
     }
 
     // 2. Recovery modal (malformed settings restore/quarantine)
-    if modals::handle_recovery_modal_key(app, key) {
+    if modals::handle_recovery_modal_key(app, store, key) {
         return;
     }
 
@@ -172,7 +175,7 @@ pub fn handle_key(app: &mut AppState, store: &HubStore, key: event::KeyEvent) {
     handle_navigation_key(app, store, key);
 }
 
-fn handle_navigation_key(app: &mut AppState, store: &HubStore, key: event::KeyEvent) {
+fn handle_navigation_key(app: &mut AppState, store: &dyn Control, key: event::KeyEvent) {
     if app.active_tab == TabIndex::HarnessPanes {
         harness_keys::handle_harness_workspace_key(app, store, key);
         return;

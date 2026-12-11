@@ -6423,7 +6423,6 @@ dependencies = [
  "anyhow",
  "chrono",
  "crossterm",
- "hub",
  "portable-pty",
  "ratatui",
  "serde",

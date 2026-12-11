@@ -1,0 +1,151 @@
+//! Manual check against a real CA control (Python, `ca control serve`).
+//! Ignored by default; run it with a control started on a temp `CA_HOME`:
+//!
+//! ```sh
+//! CA_TUI_LIVE_URL=http://127.0.0.1:<port> [CA_TUI_LIVE_TOKEN=<token>] \
+//!   cargo test -p tui --offline --test live_control_test -- --ignored --nocapture
+//! ```
+//!
+//! It writes through the TUI's own calls (session, sends, purge) plus a few
+//! seed rows the TUI never writes (team, memory), then loads the read model.
+
+use serde_json::json;
+use std::path::Path;
+use tui::control::http::ControlClient;
+use tui::control::*;
+use tui::HubReadModel;
+
+#[test]
+#[ignore = "needs a running CA control: set CA_TUI_LIVE_URL"]
+fn live_control_round_trip() {
+    let Ok(url) = std::env::var("CA_TUI_LIVE_URL") else {
+        eprintln!("CA_TUI_LIVE_URL is not set; skipped");
+        return;
+    };
+    let config = ControlConfig::new(url, std::env::var("CA_TUI_LIVE_TOKEN").ok());
+    let control = HttpControl::new(config.clone());
+    let raw = ControlClient::new(config);
+    let ws = "/tmp/tui-live-workspace";
+
+    // Seed rows the TUI does not write itself.
+    for id in ["claude", "grok"] {
+        let _: serde_json::Value = raw
+            .send(
+                "hub_set_team_member",
+                "PATCH",
+                "/ca/team",
+                &[],
+                Some(&json!({"id": id, "enrolled": true})),
+            )
+            .expect("enroll");
+    }
+    let _: serde_json::Value = raw
+        .send(
+            "hub_write_memory",
+            "POST",
+            "/ca/memory",
+            &[],
+            Some(&json!({"tier": "semantic", "scope": "global", "agent": "claude",
+                         "title": "Live convention", "body": "Keep files under 500 lines.", "tags": ["live"]})),
+        )
+        .expect("write memory");
+
+    // The TUI's own writes.
+    let session = control
+        .create_work_session(
+            "live-session",
+            Some(&["claude".to_string(), "grok".to_string()]),
+            None,
+        )
+        .expect("create session");
+    let sent = control
+        .send_message(
+            "human",
+            "claude",
+            "message",
+            "hello from the TUI",
+            None,
+            Some(ws),
+            None,
+        )
+        .expect("send message");
+    assert_eq!(sent.workspace_path.as_deref(), Some(ws));
+    let posted = control
+        .send_session_message(
+            "human",
+            &session.id,
+            &["claude".into()],
+            "session hello",
+            None,
+            None,
+            None,
+        )
+        .expect("session message");
+    assert_eq!(posted.len(), 1);
+    let tagged = control
+        .send_tagged_message(&TaggedSend {
+            from: "human",
+            to: &["claude".to_string()],
+            is_task: true,
+            body: "a goal",
+            ..TaggedSend::default()
+        })
+        .expect("tagged send");
+    assert_eq!(tagged[0].policy_decision, "accepted");
+    let inbox_row = control
+        .send_message("grok", "human", "message", "need input", None, None, None)
+        .expect("message to human");
+    let acked = control
+        .set_message_status(&inbox_row.id, message_status::ACKED)
+        .expect("ack");
+    assert_eq!(acked.status, "acked");
+    control
+        .mark_read("human", "channel:dm-grok")
+        .expect("mark read");
+
+    // The list paths, as `ca tui` loads them.
+    let model = HubReadModel::load(&control, Some(Path::new(ws)), Some(&session.id)).expect("load");
+    eprintln!(
+        "sessions={} agents={} team={} channel={} inbox={} tasks={} gates={} wakes={} settings_audit={} audit={} metrics={} profiles={} budgets={} backups={} load={:?}",
+        model.work_sessions.len(), model.all_agents.len(), model.team_members.len(),
+        model.channel_messages.len(), model.inbox_messages.len(), model.tasks.len(),
+        model.pending_gates.len(), model.pending_wakes.len(), model.audit_events.len(),
+        model.all_audit_events.len(), model.agent_metrics.len(), model.profiles.len(),
+        model.agent_budgets.len(), model.backups.len(), model.settings_load.status,
+    );
+    assert!(model.work_sessions.iter().any(|s| s.id == session.id));
+    assert!(model.team_members.iter().any(|a| a.id == "claude"));
+    assert_eq!(model.channel_messages.len(), 1, "the session post");
+    assert!(model.inbox_messages.iter().any(|m| m.id == inbox_row.id));
+    assert_eq!(model.effective_settings.tui.prefix_chord, "ctrl+b");
+
+    let found = control.search_memories("500 lines").expect("search");
+    assert_eq!(found.len(), 1);
+    let listed = control
+        .list_memories(Some("global"), None, None, true)
+        .expect("list memories");
+    assert!(listed
+        .iter()
+        .any(|m| m.title.as_deref() == Some("Live convention")));
+
+    // A purge through the danger route, then its audit row.
+    let purged = control.purge_workspace_transcript(ws).expect("purge");
+    assert_eq!(purged, 1);
+    let audit = control
+        .list_settings_audit_events()
+        .expect("settings audit");
+    assert!(!audit.is_empty());
+
+    // Calls control has no route for yet say so.
+    for err in [
+        control.list_agent_budgets().map(|_| ()).unwrap_err(),
+        control
+            .update_tui_settings(&TuiPatch::default())
+            .map(|_| ())
+            .unwrap_err(),
+        control.list_settings_backups().map(|_| ()).unwrap_err(),
+    ] {
+        eprintln!("{err}");
+        assert!(matches!(err, ControlError::NotAvailable(_)), "{err:?}");
+    }
+}

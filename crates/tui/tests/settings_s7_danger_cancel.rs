@@ -1,22 +1,20 @@
 //! S7 (#133): a wrong or empty typed confirmation must not purge transcripts,
 //! memories, or settings. The gate is `DangerModalState::execute`. This is
-//! not a UI harness.
+//! not a UI harness. With the TUI on CA control, "nothing deleted" means no
+//! request reached control at all.
 
-use hub::{HubStore, MemoryScope, MemoryTier, MessageKind, SettingsStore};
+mod support;
+
 use std::path::Path;
+use support::FakeControl;
 use tempfile::tempdir;
 use tui::app::danger_ops::{DangerAction, DangerModalState};
+use tui::control::Control;
 
-fn reject(
-    danger: &mut DangerModalState,
-    store: &HubStore,
-    home: &Path,
-    workspace: &Path,
-    typed: &str,
-) {
+fn reject(danger: &mut DangerModalState, store: &dyn Control, workspace: &Path, typed: &str) {
     danger.input_text = typed.to_string();
     let err = danger
-        .execute(store, home, Some(workspace))
+        .execute(store, Some(workspace))
         .expect_err("mismatched confirmation must not run the action");
     assert!(err.to_string().contains("exactly to confirm"), "{err}");
     assert!(
@@ -28,51 +26,29 @@ fn reject(
 #[test]
 fn wrong_or_empty_confirmation_does_not_delete_data() {
     let dir = tempdir().unwrap();
-    let home = dir.path().join("home");
-    std::fs::create_dir(&home).unwrap();
     let workspace = dir.path().join("my-workspace");
     std::fs::create_dir(&workspace).unwrap();
-    let ws = workspace.display().to_string();
 
-    let hub = HubStore::open(&home).unwrap();
-    hub.send_message(
-        "grok",
-        "claude",
-        MessageKind::Message,
-        "keep this transcript",
-        None,
-        Some(&ws),
-        None,
-    )
-    .unwrap();
-    hub.write_memory(
-        MemoryTier::ShortTerm,
-        MemoryScope::Workspace,
-        Some("grok"),
-        Some(&ws),
-        Some("keep"),
-        "keep this memory",
-        &[],
-    )
-    .unwrap();
-
-    let mut settings = SettingsStore::open(&home);
-    settings
-        .set_workspace_default_session(&ws, Some("kept-session"))
-        .unwrap();
-    settings
-        .upsert_profile(hub::ProviderProfile {
-            name: "kept-profile".into(),
-            provider: "grok".into(),
-            model: None,
-            base_url: None,
-            secret: hub::SecretReference::EnvVar {
-                name: "XAI_API_KEY".into(),
-            },
-        })
-        .unwrap();
-    settings.save().unwrap();
-    let settings_bytes = std::fs::read(settings.path()).unwrap();
+    // Every destructive route answers success, so only the gate can stop a call.
+    let fake = FakeControl::with_empty_hub();
+    for path in [
+        "/ca/settings/danger/purge-transcript",
+        "/ca/settings/danger/purge-memories",
+    ] {
+        fake.on("POST", path, serde_json::json!(1));
+    }
+    fake.on(
+        "POST",
+        "/ca/settings/danger/purge-workspace",
+        serde_json::json!({"messages": 1, "memories": 1}),
+    );
+    fake.on(
+        "POST",
+        "/ca/settings/danger/reset-workspace",
+        support::effective_missing_file(),
+    );
+    fake.on("DELETE", "/ca/settings/profiles", serde_json::json!([]));
+    let control = fake.control();
 
     let mut danger = DangerModalState::default();
     let actions = [
@@ -88,23 +64,14 @@ fn wrong_or_empty_confirmation_does_not_delete_data() {
             _ => "my-workspace".into(),
         };
         danger.open(action, target);
-        reject(&mut danger, &hub, &home, &workspace, "");
-        reject(&mut danger, &hub, &home, &workspace, "   ");
-        reject(&mut danger, &hub, &home, &workspace, "nope");
+        reject(&mut danger, control.as_ref(), &workspace, "");
+        reject(&mut danger, control.as_ref(), &workspace, "   ");
+        reject(&mut danger, control.as_ref(), &workspace, "nope");
     }
 
-    assert_eq!(hub.list_messages(None, None).unwrap().len(), 1);
-    assert_eq!(
-        hub.list_memories(Some(MemoryScope::Workspace), None, Some(&ws), true)
-            .unwrap()
-            .len(),
-        1
+    assert!(
+        fake.requests().is_empty(),
+        "a rejected confirmation must not call control: {:?}",
+        fake.requests()
     );
-    let reloaded = SettingsStore::open(&home);
-    assert_eq!(
-        reloaded.effective(Some(&ws)).default_session.as_deref(),
-        Some("kept-session")
-    );
-    assert!(reloaded.profile("kept-profile").is_some());
-    assert_eq!(std::fs::read(reloaded.path()).unwrap(), settings_bytes);
 }

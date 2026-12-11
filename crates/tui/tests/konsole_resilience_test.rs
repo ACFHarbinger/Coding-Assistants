@@ -1,43 +1,40 @@
 //! Integration tests for T8: Kubuntu/Konsole resilience and safety validation (#142).
 
-use hub::{HarnessId, HubStore, SettingsStore};
+mod support;
+
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
+use serde_json::json;
 use std::fs;
 use std::path::PathBuf;
+use support::{agent, golden_output, FakeControl};
 use tempfile::tempdir;
 use tui::app::composer::RecipientMode;
 use tui::app::draw_ui;
 use tui::app::pane_ops::{HarnessWorkspaceState, PaneKind};
 use tui::app::state::{AppState, TabIndex};
-use tui::{HubReadModel, TuiOptions};
+use tui::HarnessId;
 
-fn setup_resilience_app() -> (tempfile::TempDir, PathBuf, HubStore, AppState) {
+fn setup_resilience_app() -> (tempfile::TempDir, PathBuf, FakeControl, AppState) {
     let dir = tempdir().unwrap();
     let home_path = dir.path().to_path_buf();
-    let store = HubStore::open(&home_path).unwrap();
+    let fake = FakeControl::with_empty_hub();
 
     // Register standard team members
-    store.upsert_agent("claude", "Claude").unwrap();
-    store.set_team_member("claude", true).unwrap();
-    store.upsert_agent("gemini", "Gemini").unwrap();
-    store.set_team_member("gemini", true).unwrap();
+    let team = json!([
+        agent("claude", "Claude", true),
+        agent("gemini", "Gemini", true)
+    ]);
+    fake.on("GET", "/ca/agents", team.clone());
+    fake.on("GET", "/ca/team", team);
 
-    let settings_store = SettingsStore::open(&home_path);
-    let effective = settings_store.effective(None);
-    let read_model = HubReadModel::load(&home_path, None, None).unwrap();
-    let app = AppState::new(
-        &TuiOptions::default(),
-        home_path.clone(),
-        &effective,
-        read_model,
-    );
-    (dir, home_path, store, app)
+    let app = support::new_app(&fake, home_path.clone());
+    (dir, home_path, fake, app)
 }
 
 #[test]
 fn test_narrow_and_wide_responsive_layout_rendering() {
-    let (_dir, _home_path, _store, mut app) = setup_resilience_app();
+    let (_dir, _home_path, _fake, mut app) = setup_resilience_app();
 
     // Set up 2 harness panes in split view
     app.harnesses
@@ -82,7 +79,7 @@ fn test_narrow_and_wide_responsive_layout_rendering() {
 
 #[test]
 fn test_ascii_and_unicode_fallback_rendering() {
-    let (_dir, _home_path, _store, mut app) = setup_resilience_app();
+    let (_dir, _home_path, _fake, mut app) = setup_resilience_app();
     app.active_tab = TabIndex::HarnessPanes;
     app.harnesses
         .add_observed(HarnessId::Gemini, PathBuf::from("/tmp"), "Line 1\n");
@@ -134,9 +131,13 @@ fn test_safety_boundary_no_unsafe_attach_to_foreign_pids() {
 
 #[test]
 fn test_desktop_parity_c10_to_c13_without_markdown_bus_writes() {
-    let (dir, _home_path, store, mut app) = setup_resilience_app();
+    let (dir, _home_path, fake, mut app) = setup_resilience_app();
+    let control = app.control.clone();
+    let mut session_row = golden_output("store_memory/hub_create_work_session.json", 0);
+    session_row["name"] = json!("parity-session");
+    fake.on("POST", "/ca/sessions", session_row);
 
-    // C10: Create work session in HubStore
+    // C10: Create work session through control
     app.open_create_session();
     app.create_session.name_input = String::from("parity-session");
     app.create_session
@@ -145,11 +146,14 @@ fn test_desktop_parity_c10_to_c13_without_markdown_bus_writes() {
     app.create_session
         .selected_members
         .insert("claude".into(), true);
-    let session = app.create_session.create_session(&store, None).unwrap();
+    let session = app
+        .create_session
+        .create_session(control.as_ref(), None)
+        .unwrap();
     assert_eq!(session.name, "parity-session");
 
     // C11: Validate multi-agent orchestration task targets
-    let registered_members: Vec<String> = store
+    let registered_members: Vec<String> = control
         .list_team_members()
         .unwrap()
         .into_iter()
@@ -158,46 +162,30 @@ fn test_desktop_parity_c10_to_c13_without_markdown_bus_writes() {
     assert!(registered_members.contains(&"claude".to_string()));
     assert!(registered_members.contains(&"gemini".to_string()));
 
-    // C12: Request and approve wake gate directly via HubStore
-    store
-        .upsert_role(
-            "capped",
-            "capped",
-            Some(0),
-            Some(10),
-            false,
-            false,
-            false,
-            &[],
-        )
-        .unwrap();
-    store.assign_agent_role("gemini", "capped").unwrap();
-
-    let outcomes = store
-        .send_tagged_message_gated(
-            "gemini",
-            &["claude".to_string()],
-            false,
-            true,
-            "Sprint review request",
-            Some("urgent"),
-            None,
-            None,
-            None,
-        )
-        .unwrap();
-    assert_eq!(outcomes[0].policy_decision, "gate_pending_role_limit");
+    // C12: A wake held by a role quota (scripted), approved from the TUI
+    let gate = golden_output("store_work/hub_list_pending_gate_approvals.json", 0)[1].clone();
+    fake.on("GET", "/ca/roles/gate-approvals", json!([gate]));
+    fake.on(
+        "POST",
+        "/ca/roles/gate-approvals/resolve",
+        golden_output("store_work/hub_resolve_gate_approval.json", 0),
+    );
 
     app.refresh();
     assert!(!app.read_model.pending_gates.is_empty());
     app.approvals.selected_approval_index = 0;
     let approved = app
         .approvals
-        .resolve_selected(&store, &app.read_model.pending_gates, true)
+        .resolve_selected(control.as_ref(), &app.read_model.pending_gates, true)
         .unwrap();
     assert_eq!(approved.status, "approved");
 
-    // C13: Send message and inspect delivery outcomes via HubStore
+    // C13: Send message and inspect delivery outcomes
+    fake.on(
+        "POST",
+        "/ca/messages",
+        golden_output("store_memory/hub_send_message.json", 0),
+    );
     app.open_composer();
     app.composer.body = String::from("Parity delivery message");
     app.composer.recipient_mode = RecipientMode::Single;
@@ -205,7 +193,13 @@ fn test_desktop_parity_c10_to_c13_without_markdown_bus_writes() {
 
     let send_outcomes = app
         .composer
-        .execute_send(&store, None, None, &app.read_model.team_members, None)
+        .execute_send(
+            control.as_ref(),
+            None,
+            None,
+            &app.read_model.team_members,
+            None,
+        )
         .unwrap();
 
     assert_eq!(send_outcomes.len(), 1);

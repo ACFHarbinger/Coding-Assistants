@@ -1,5 +1,4 @@
-use hub::{FieldStatus, HubStore, SettingsStore};
-use std::path::Path;
+use crate::control::{Control, FieldStatus, TuiPatch};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SettingsSection {
@@ -111,86 +110,63 @@ impl SettingsState {
         }
     }
 
-    /// Mutate TUI bell notification setting with audit event.
-    pub fn toggle_bell(&mut self, home: &Path, store: &HubStore) -> Result<bool, anyhow::Error> {
-        let mut settings_store = SettingsStore::open(home);
-        let current = settings_store.effective(None).tui.bell_notification;
-        let new_val = !current;
-        settings_store.set_tui_bell_notification(new_val)?;
-        settings_store.save()?;
-        store.record_settings_audit_event(
-            "tui.bell_notification",
-            "global",
-            &new_val.to_string(),
-        )?;
+    /// Flip the TUI bell notification setting. Control writes the audit row.
+    pub fn toggle_bell(&mut self, store: &dyn Control) -> Result<bool, anyhow::Error> {
+        let new_val = !store.effective_settings(None)?.tui.bell_notification;
+        store.update_tui_settings(&TuiPatch {
+            bell_notification: Some(new_val),
+            ..TuiPatch::default()
+        })?;
         self.status_message = Some(format!("TUI bell notification set to {new_val}."));
         Ok(new_val)
     }
 
-    /// Mutate TUI unicode fallback setting with audit event.
-    pub fn toggle_unicode(&mut self, home: &Path, store: &HubStore) -> Result<bool, anyhow::Error> {
-        let mut settings_store = SettingsStore::open(home);
-        let current = settings_store.effective(None).tui.unicode_fallback;
-        let new_val = !current;
-        settings_store.set_tui_unicode_fallback(new_val)?;
-        settings_store.save()?;
-        store.record_settings_audit_event(
-            "tui.unicode_fallback",
-            "global",
-            &new_val.to_string(),
-        )?;
+    /// Flip the TUI unicode fallback setting. Control writes the audit row.
+    pub fn toggle_unicode(&mut self, store: &dyn Control) -> Result<bool, anyhow::Error> {
+        let new_val = !store.effective_settings(None)?.tui.unicode_fallback;
+        store.update_tui_settings(&TuiPatch {
+            unicode_fallback: Some(new_val),
+            ..TuiPatch::default()
+        })?;
         self.status_message = Some(format!("TUI unicode fallback set to {new_val}."));
         Ok(new_val)
     }
 
-    /// Mutate TUI high contrast setting with audit event.
-    pub fn toggle_high_contrast(
-        &mut self,
-        home: &Path,
-        store: &HubStore,
-    ) -> Result<bool, anyhow::Error> {
-        let mut settings_store = SettingsStore::open(home);
-        let current = settings_store.effective(None).tui.high_contrast;
-        let new_val = !current;
-        settings_store.set_tui_high_contrast(new_val)?;
-        settings_store.save()?;
-        store.record_settings_audit_event("tui.high_contrast", "global", &new_val.to_string())?;
+    /// Flip the TUI high contrast setting. Control writes the audit row.
+    pub fn toggle_high_contrast(&mut self, store: &dyn Control) -> Result<bool, anyhow::Error> {
+        let new_val = !store.effective_settings(None)?.tui.high_contrast;
+        store.update_tui_settings(&TuiPatch {
+            high_contrast: Some(new_val),
+            ..TuiPatch::default()
+        })?;
         self.status_message = Some(format!("TUI high contrast set to {new_val}."));
         Ok(new_val)
     }
 
-    /// Cycle TUI prefix chord setting with audit event.
-    pub fn cycle_prefix(&mut self, home: &Path, store: &HubStore) -> Result<String, anyhow::Error> {
-        let mut settings_store = SettingsStore::open(home);
-        let current = settings_store.effective(None).tui.prefix_chord;
+    /// Cycle the TUI prefix chord. Control writes the audit row.
+    pub fn cycle_prefix(&mut self, store: &dyn Control) -> Result<String, anyhow::Error> {
+        let current = store.effective_settings(None)?.tui.prefix_chord;
         let next_chord = match current.to_lowercase().as_str() {
             "ctrl+b" => "ctrl+a",
             "ctrl+a" => "ctrl+x",
             "ctrl+x" => "ctrl+g",
             _ => "ctrl+b",
         };
-        settings_store.set_tui_prefix_chord(next_chord)?;
-        settings_store.save()?;
-        store.record_settings_audit_event("tui.prefix_chord", "global", next_chord)?;
+        store.update_tui_settings(&TuiPatch {
+            prefix_chord: Some(next_chord.to_string()),
+            ..TuiPatch::default()
+        })?;
         self.status_message = Some(format!("TUI prefix chord set to {next_chord}."));
         Ok(next_chord.to_string())
     }
 
-    /// Mutate backup retention with audit event.
+    /// Set the global backup retention. Control writes the audit row.
     pub fn set_backup_retention(
         &mut self,
-        home: &Path,
-        store: &HubStore,
+        store: &dyn Control,
         count: u32,
     ) -> Result<(), anyhow::Error> {
-        let mut settings_store = SettingsStore::open(home);
-        settings_store.set_backup_retention(count)?;
-        settings_store.save()?;
-        store.record_settings_audit_event(
-            "storage.backup_retention",
-            "global",
-            &count.to_string(),
-        )?;
+        store.update_backup_retention(None, count)?;
         self.status_message = Some(format!("Backup retention set to {count}."));
         Ok(())
     }
@@ -198,20 +174,12 @@ impl SettingsState {
     /// Select an existing profile as default for workspace and harness (select-only).
     pub fn select_workspace_profile(
         &mut self,
-        home: &Path,
-        store: &HubStore,
+        store: &dyn Control,
         workspace: &str,
         harness: &str,
         profile: &str,
     ) -> Result<(), anyhow::Error> {
-        let mut settings_store = SettingsStore::open(home);
-        settings_store.set_workspace_default_profile(workspace, harness, profile)?;
-        settings_store.save()?;
-        store.record_settings_audit_event(
-            &format!("workspace.profile.{harness}"),
-            workspace,
-            profile,
-        )?;
+        store.set_workspace_default_profile(workspace, harness, profile)?;
         self.status_message = Some(format!(
             "Set {harness} default profile to '{profile}' for {workspace}."
         ));

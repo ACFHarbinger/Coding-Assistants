@@ -1,4 +1,4 @@
-use hub::{HubStore, MemoryRecord, MemoryScope};
+use crate::control::{Control, MemoryRecord};
 use std::path::Path;
 
 #[derive(Debug, Default)]
@@ -30,17 +30,18 @@ impl MemorySearchState {
 
     pub fn execute_search(
         &mut self,
-        store: &HubStore,
+        store: &dyn Control,
         workspace: Option<&Path>,
     ) -> Result<usize, anyhow::Error> {
         let trimmed = self.query.trim();
         let ws_str = workspace.map(|p| p.display().to_string());
 
         let items = if trimmed.is_empty() {
+            // Only the scopes the hub knows are sent (`MemoryScope::parse`).
             let scope = self
                 .scope_filter
                 .as_deref()
-                .and_then(|s| MemoryScope::parse(s).ok());
+                .filter(|s| matches!(*s, "global" | "workspace"));
             store.list_memories(scope, None, ws_str.as_deref(), true)?
         } else {
             let mut list = store.search_memories(trimmed)?;

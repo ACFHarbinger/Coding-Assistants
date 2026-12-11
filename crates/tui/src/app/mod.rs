@@ -17,6 +17,6 @@ pub mod ui;
 pub mod views;
 pub mod vt_parser;
 
-pub use runner::{persist_requested_defaults, run};
+pub use runner::{persist_requested_defaults, prepare_app, run, run_with_control};
 pub use state::{AppState, TabIndex};
 pub use ui::draw_ui;
