@@ -44,13 +44,10 @@ DELIVER = "POST /ca/harness/inject with a task for a live managed session"
 START = "POST /ca/harness/start and /ca/harness/managed/start"
 ALLOWED_UNPORTED: dict[str, tuple[str, int, str]] = {
     "bridges.deliver_grok_task": ("crates/hub/src/bridge/grok.rs 149-376 (ACP client over the leader socket)", 228, DELIVER + " (Grok)"),
-    "bridges.deliver_muse_task": ("crates/hub/src/bridge/muse.rs 237-376", 149, DELIVER + " (Muse)"),
     "bridges.deliver_gemini_task": ("crates/hub/src/bridge/gemini.rs 81-170, 252-420 (agy worker and stream parser)", 190, DELIVER + " (Gemini)"),
     "bridges.deliver_claude_task": ("crates/hub/src/bridge/claude.rs 106-176 (control socket)", 73, DELIVER + " (Claude)"),
     "bridges.deliver_codex_task": ("crates/hub/src/bridge/channels/chat/{mod,turn,reply}.rs (app-server JSON-RPC)", 477, DELIVER + " (Codex)"),
     "bridges.deliver_cursor_task": ("crates/hub/src/bridge/cursor.rs 240-430", 167, DELIVER + " (Cursor)"),
-    "bridges.deliver_vibe_task": ("crates/hub/src/bridge/vibe.rs 189-322", 139, DELIVER + " (Vibe)"),
-    "bridges.deliver_qwen_task": ("crates/hub/src/bridge/qwen.rs 84-234", 148, DELIVER + " (Qwen)"),
     "bridges.deliver_kimi_task": ("crates/hub/src/bridge/kimi.rs 169-190, 298-410", 133, DELIVER + " (Kimi)"),
     "bridges.deliver_hermes_task": ("crates/hub/src/bridge/hermes.rs 202-222, 310-414", 120, DELIVER + " (Hermes)"),
     "bridges.start_cursor_managed_harness": ("crates/hub/src/bridge/cursor.rs 24-127", 102, START + " for Cursor"),
@@ -139,6 +136,13 @@ class AuditTest(unittest.TestCase):
         with mock.patch.object(schedule_gate, "OS_TOOL_SUBMIT", fake), seam_audit.running_control():
             self.assertIs(schedule_gate.OS_TOOL_SUBMIT, fake)
         self.assertIs(schedule_gate.OS_TOOL_SUBMIT, None)
+
+    def test_two_servers_keep_the_seams_until_the_last_one_stops(self) -> None:
+        with seam_audit.running_control():
+            with seam_audit.running_control():
+                self.assertIsNot(memory_recall.RECALL, memory_recall.unported_recall)
+            self.assertIsNot(memory_recall.RECALL, memory_recall.unported_recall)  # the first is still up
+        self.assertIs(memory_recall.RECALL, memory_recall.unported_recall)
 
     def test_the_hooks_are_registered_once_the_routes_are_built(self) -> None:
         from src.server import routes
@@ -376,8 +380,8 @@ class BridgeTest(Serving):
 
     def test_delivery_is_still_a_501_and_names_the_function(self) -> None:
         with self.assertRaises(bridges.NotPorted) as caught:
-            bridges.require("deliver_vibe_task")
-        self.assertEqual((str(caught.exception), caught.exception.status), ("not ported yet: deliver_vibe_task", 501))
+            bridges.require("deliver_cursor_task")
+        self.assertEqual((str(caught.exception), caught.exception.status), ("not ported yet: deliver_cursor_task", 501))
 
 
 class McpSeamsTest(Serving):

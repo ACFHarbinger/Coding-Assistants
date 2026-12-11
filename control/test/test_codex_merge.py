@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import tomllib
 import unittest
+from unittest import mock
 
 from src.agents import mcp_config
 from src.agents.mcp_config import CODEX, McpServerEntry, codex_merge, codex_toml
@@ -94,6 +95,17 @@ class MergeTest(unittest.TestCase):
         with self.assertRaises(JobError) as caught:
             mcp_config.render_merged(CODEX, sample(), "mcp_servers = 5\n")
         self.assertEqual(caught.exception.status, 400)
+
+    def test_valid_toml_the_layout_cannot_hold_is_refused_not_replaced(self) -> None:
+        from src.agents.settings import toml_layout
+
+        existing = 'model = "o3"\n'
+        with mock.patch.object(toml_layout, "parse", side_effect=toml_layout.LayoutError("boom")):
+            with self.assertRaises(JobError) as caught:
+                mcp_config.render_merged(CODEX, sample(), existing)
+            self.assertEqual(caught.exception.status, 400)
+            with self.assertRaises(JobError):
+                codex_merge.prune(existing, [BLENDER])
 
     def test_quoting_follows_toml_write(self) -> None:
         entries = [McpServerEntry("odd key", "C:\\tools\\mcp.exe", ('say "hi"',))]

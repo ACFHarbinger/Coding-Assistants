@@ -17,6 +17,7 @@ What is wired here, by seam home:
 | Seam | Real function |
 | --- | --- |
 | ``harness/bridges.py`` ``latest_*_session_id``, ``vibe_logs_root``, ``kill_managed_agy_process`` | ``harness/session_discovery.py`` |
+| ``harness/bridges.py`` ``deliver_{vibe,qwen,muse}_task`` | ``harness/deliver_managed.py`` |
 | ``harness/capture/seams.py`` registrations, disk-id helpers, process list | ``store/harness_sessions.py``, ``harness/{spawn,qwen_spawn,vibe_spawn}.py``, ``workspace/processes.py`` |
 | ``agent/memory_recall.RECALL`` | ``memory_recall.search_memories_for_workspace_recall`` |
 | ``store/schedule_gate.OS_TOOL_SUBMIT`` | ``schedule_gate.os_tool_submit`` (``os_tool.submit``) |
@@ -40,6 +41,7 @@ _lock = threading.Lock()
 # (owner, attribute, installed, replaced stub); (dict, key, installed, None) for the capture table.
 _attrs: list[tuple[object, str, object, object]] = []
 _items: list[tuple[dict, str, object]] = []
+_depth = 0  # servers up: the hooks are process-wide, so the last one to stop restores the stubs
 
 
 def _install_attr(owner: object, attr: str, ours: object, is_stub: Callable[[object], bool]) -> None:
@@ -70,10 +72,12 @@ def live_quota_probe(agent_id: str) -> dict:
 
 
 def _bridges() -> None:
-    from src.agents.harness import bridges, session_discovery
+    from src.agents.harness import bridges, deliver_managed, session_discovery
 
     for name in session_discovery.NAMES:
         _install_attr(bridges, name, getattr(session_discovery, name), lambda cur: cur in bridges._STUBS)  # noqa: SLF001
+    for name in deliver_managed.NAMES:
+        _install_attr(bridges, name, getattr(deliver_managed, name), lambda cur: cur in bridges._STUBS)  # noqa: SLF001
 
 
 def _capture() -> None:
@@ -108,16 +112,23 @@ def _agents() -> None:
 
 
 def install() -> None:
-    """Wire every seam still on its stub. Safe to call twice."""
+    """Wire every seam still on its stub. Safe to call twice; each call pairs with one ``uninstall``."""
+    global _depth
     with _lock:
+        _depth += 1
         _bridges()
         _capture()
         _agents()
 
 
 def uninstall() -> None:
-    """Put each stub back, unless something else has replaced what ``install`` put there."""
+    """Put each stub back, unless something else has replaced what ``install`` put there. With
+    two servers in one process the stubs come back when the last one stops."""
+    global _depth
     with _lock:
+        _depth = max(_depth - 1, 0)
+        if _depth:
+            return
         while _attrs:
             owner, attr, ours, stub = _attrs.pop()
             if getattr(owner, attr) is ours:

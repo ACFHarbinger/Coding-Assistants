@@ -37,6 +37,10 @@ class Tmp(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(prefix="ca-discovery-")
         self.addCleanup(tmp.cleanup)
         self.root = Path(os.path.realpath(tmp.name))
+        # No test reads the real home: every finder takes explicit roots or finds them under HOME.
+        patcher = mock.patch.dict(os.environ, {"HOME": str(self.root / "home"), "CA_HOME": str(self.root / "ca")})
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
 
 class EnvTest(Tmp):

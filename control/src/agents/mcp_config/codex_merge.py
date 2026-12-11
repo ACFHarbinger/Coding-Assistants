@@ -23,11 +23,18 @@ from src.shared.errors import JobError
 
 
 def _parse(text: str) -> te.DocumentMut | None:
+    """The document, or ``None`` for text that is not TOML. Text that is TOML but that the layout
+    port cannot hold is a ``JobError``, never a reason to start empty: the caller would overwrite
+    the user's file."""
     try:
         toml_read.loads(text)
-        return toml_layout.parse(text)
-    except (toml_read.TomlSyntaxError, toml_layout.LayoutError):
+    except toml_read.TomlSyntaxError:
         return None
+    try:
+        return toml_layout.parse(text)
+    except toml_layout.LayoutError as err:
+        raise JobError(f"the Codex config.toml is valid TOML that this editor cannot keep byte for byte "
+                       f"({err}); edit its `mcp_servers` by hand", 400) from None
 
 
 def prune(existing_config: str, keys: list[str]) -> str:
