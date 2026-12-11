@@ -36,6 +36,12 @@ void save_server_form(rp::dashboard::SettingsStore* settings, const ServerFormSt
 // one only earns a warning (non_loopback_warning in core/server_config).
 std::string validate_server_form(const ServerFormState& form);
 
+// Text of the Server screen's host warning, empty when none is due. The form
+// host wins; otherwise a ROGUE_PLAY_CONTROL_URL pinned to a non-loopback host
+// (`pinned_api_host`, empty when not pinned) also warns, because the dashboard
+// then sends its bearer token there over plain HTTP.
+std::string host_warning_text(const std::string& form_host, const std::string& pinned_api_host);
+
 // "-1 -> '—'"; otherwise "42s", "4m 05s", "3h 04m 05s", "2d 3h 04m".
 std::string format_uptime(long long seconds);
 

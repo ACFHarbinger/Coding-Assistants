@@ -135,6 +135,19 @@ void test_load_defaults_and_garbage(const std::filesystem::path& tmp_root) {
         "persisted 0.0.0.0 host survives a reload");
 }
 
+void test_host_warning_text() {
+  using rp::dashboard::server::host_warning_text;
+  check(host_warning_text("127.0.0.1", "").empty(), "loopback form, nothing pinned: no warning");
+  check(host_warning_text("127.0.0.1", "localhost").empty(), "loopback pinned URL: no warning");
+  check(host_warning_text("0.0.0.0", "").find("every network interface") != std::string::npos,
+        "open form host warns");
+  const std::string pinned = host_warning_text("127.0.0.1", "192.168.1.5");
+  check(pinned.find("ROGUE_PLAY_CONTROL_URL") != std::string::npos &&
+            pinned.find("192.168.1.5") != std::string::npos &&
+            pinned.find("plain HTTP") != std::string::npos,
+        "non-loopback pinned control URL warns even with a loopback form host");
+}
+
 void test_state_labels() {
   using rp::dashboard::server::RunState;
   using rp::dashboard::server::run_state_label;
@@ -158,6 +171,7 @@ int main() {
   test_validate_form();
   test_form_round_trip(base);
   test_load_defaults_and_garbage(base);
+  test_host_warning_text();
   test_state_labels();
 
   std::filesystem::remove_all(base);

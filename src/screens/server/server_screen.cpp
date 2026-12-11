@@ -215,7 +215,11 @@ void ServerWidget::set_form_state(const ServerFormState& form) {
 
 void ServerWidget::update_host_warning() {
   const std::string host = host_edit_->text().trimmed().toStdString();
-  const std::string warning = non_loopback_warning(host);
+  std::string pinned;
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
+  if (api_ && qEnvironmentVariableIsSet("ROGUE_PLAY_CONTROL_URL")) pinned = api_->base_url().host;
+#endif
+  const std::string warning = host_warning_text(host, pinned);
   host_warning_->setText(QString::fromStdString(warning));
   host_warning_->setVisible(!warning.empty());
 }
