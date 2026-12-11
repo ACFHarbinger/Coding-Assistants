@@ -191,18 +191,26 @@ QRectF MemoryGraphView::device_rect(const QGraphicsItem* item) const {
 void MemoryGraphView::place_edge_labels() {
   std::vector<QRectF> taken;
   for (const QGraphicsItem* item : obstacles_) taken.push_back(device_rect(item).adjusted(-2, -2, 2, 2));
+  const double zoom = std::max(0.05, transform().m11());
   for (const EdgeLabel& label : edge_labels_) {
+    const QPointF along = label.b - label.a;
+    const double length = std::hypot(along.x(), along.y());
+    // One step of 14 device pixels square to the edge, for labels that do not fit on the line.
+    const QPointF side = length > 0 ? QPointF(-along.y(), along.x()) * (14.0 / (length * zoom)) : QPointF();
     bool placed = false;
-    for (double t : {0.5, 0.62, 0.38, 0.72, 0.28, 0.8}) {
-      label.item->setPos(label.a + (label.b - label.a) * t);
-      const QRectF rect = device_rect(label.item);
-      const bool clear = std::none_of(taken.begin(), taken.end(),
-                                      [&rect](const QRectF& other) { return other.intersects(rect); });
-      if (clear) {
-        taken.push_back(rect);
-        placed = true;
-        break;
+    for (double shift : {0.0, 1.0, -1.0}) {
+      for (double t : {0.5, 0.62, 0.38, 0.72, 0.28, 0.8}) {
+        label.item->setPos(label.a + along * t + side * shift);
+        const QRectF rect = device_rect(label.item);
+        const bool clear = std::none_of(taken.begin(), taken.end(),
+                                        [&rect](const QRectF& other) { return other.intersects(rect); });
+        if (clear) {
+          taken.push_back(rect);
+          placed = true;
+          break;
+        }
       }
+      if (placed) break;
     }
     label.item->setVisible(placed);
   }
