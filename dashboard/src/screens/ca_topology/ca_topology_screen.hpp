@@ -36,6 +36,7 @@ class CaTopologyWidget : public QWidget, public CanvasDelegate {
   explicit CaTopologyWidget(QWidget* parent = nullptr, CanvasBackend backend = CanvasBackend::kAuto);
   ~CaTopologyWidget() override;
 
+  // A new client drops the replies still due from the old one.
   void set_api(rp::dashboard::ApiClient* api);
   // Reads /ca/agents, then /ca/metrics, /ca/messages, /ca/wakes and one
   // /ca/budget?agent= per agent, as the React DashboardPanel does.
@@ -80,6 +81,8 @@ class CaTopologyWidget : public QWidget, public CanvasDelegate {
   QPushButton* filter_chip() const { return filter_chip_; }
   QPushButton* orbit_button() const { return orbit_btn_; }
   QPushButton* refresh_button() const { return refresh_btn_; }
+  rp::dashboard::common::ScreenStatusStrip* status_strip() const { return status_strip_; }
+  bool reading() const { return in_flight_; }
 
   // CanvasDelegate
   void paint_canvas(QPainter& painter, const QSize& size) override;

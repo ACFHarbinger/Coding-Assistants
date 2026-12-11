@@ -198,7 +198,17 @@ void CaTopologyWidget::build_ui(CanvasBackend backend) {
   rebuild();
 }
 
-void CaTopologyWidget::set_api(rp::dashboard::ApiClient* api) { api_ = api; }
+void CaTopologyWidget::set_api(rp::dashboard::ApiClient* api) {
+  if (api_ == api) return;
+  api_ = api;
+  // Replies still due from the old client belong to an older read: drop them.
+  ++generation_;
+  if (in_flight_) {
+    in_flight_ = false;
+    refresh_btn_->setEnabled(true);
+    status_strip_->clear();
+  }
+}
 
 void CaTopologyWidget::fail(const QString& message) {
   in_flight_ = false;

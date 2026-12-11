@@ -275,6 +275,8 @@ inline constexpr double kOrbitRadiansPerFrame = 0.008;
 inline constexpr double kLinePickThreshold = 0.18;  // world units, as the raycaster's
 inline constexpr double kMinDistance = 3.0;
 inline constexpr double kMaxDistance = 20.0;
+// The fit may go past the zoom limit (a tall, narrow canvas needs it), short of the far plane.
+inline constexpr double kMaxFitDistance = 90.0;
 inline constexpr double kMinPitch = -1.4;  // radians, about 80 degrees
 inline constexpr double kMaxPitch = 1.4;
 inline constexpr double kDragRadiansPerPixel = 0.01;
@@ -291,12 +293,15 @@ Camera default_camera();  // (0, 3.4, 6.8): pitch atan2(3.4, 6.8), distance |(3.
 Vec3 camera_position(const Camera& camera);
 Camera orbit_step(Camera camera, double radians = kOrbitRadiansPerFrame);
 Camera drag_camera(Camera camera, double dx_px, double dy_px);
-Camera zoom_camera(Camera camera, double wheel_steps);  // one step = 1/0.9 closer
+// One step = 1/0.9 closer, inside [kMinDistance, kMaxDistance]; a fitted camera that is
+// already farther than kMaxDistance may zoom in but not farther out.
+Camera zoom_camera(Camera camera, double wheel_steps);
 
 // The camera fitted to a width x height viewport: the distance at which the whole ring
 // (and the Hub) fills `fill` of it, and the vertical shift that centres the ring (it
-// sits below the centre at React's camera). Pitch and yaw are kept, the distance is
-// clamped to the zoom limits. The result does not depend on the yaw, so the cinematic
+// sits below the centre at React's camera). Pitch and yaw are kept; the distance is at
+// least kMinDistance and, for very narrow canvases, may pass kMaxDistance up to
+// kMaxFitDistance. The result does not depend on the yaw, so the cinematic
 // orbit does not breathe. The Qt canvas is larger than React's fixed 420 px one, so the
 // screen starts fitted.
 Camera fit_camera(const Camera& camera, double width, double height, double fill = 0.84);

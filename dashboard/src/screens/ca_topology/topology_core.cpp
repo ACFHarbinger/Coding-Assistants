@@ -713,7 +713,8 @@ Camera drag_camera(Camera camera, double dx_px, double dy_px) {
 }
 
 Camera zoom_camera(Camera camera, double wheel_steps) {
-  camera.distance = std::clamp(camera.distance * std::pow(0.9, wheel_steps), kMinDistance, kMaxDistance);
+  const double far_limit = std::max(kMaxDistance, std::min(camera.distance, kMaxFitDistance));
+  camera.distance = std::clamp(camera.distance * std::pow(0.9, wheel_steps), kMinDistance, far_limit);
   return camera;
 }
 
@@ -754,6 +755,8 @@ Camera fit_camera(const Camera& camera, double width, double height, double fill
   };
   double lo = kMinDistance;
   double hi = kMaxDistance;
+  // A tall, narrow canvas needs more than the zoom limit: widen the search to the far one.
+  if (!measure(hi, nullptr)) hi = kMaxFitDistance;
   if (measure(lo, nullptr)) {
     hi = lo;
   } else if (measure(hi, nullptr)) {

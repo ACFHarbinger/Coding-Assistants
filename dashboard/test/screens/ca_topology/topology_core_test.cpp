@@ -8,6 +8,7 @@
 #include <ctime>
 #include <iostream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "screens/ca_topology/topology_core.hpp"
@@ -407,6 +408,27 @@ void test_camera() {
   check(near(fit_camera(spun, w, h).distance, fitted.distance), "the fit does not depend on the yaw");
   check(near(fit_camera(cam, 1600, 1200).distance, fitted.distance, 1e-6), "only the aspect ratio counts");
   check(fit_camera(cam, 300, 600).distance > fitted.distance, "a narrow viewport is farther");
+
+  // A canvas narrower than about 0.4:1 needs more than the zoom limit; the fit goes past
+  // it (to kMaxFitDistance at most) rather than clip the ring.
+  for (const auto& [nw, nh] : {std::pair{200.0, 2000.0}, std::pair{320.0, 1200.0}, std::pair{120.0, 1200.0}}) {
+    const Camera thin = fit_camera(cam, nw, nh);
+    bool in_view = thin.distance <= kMaxFitDistance;
+    for (double yaw : {0.0, 0.9, 2.4}) {
+      Camera spin = thin;
+      spin.yaw = yaw;
+      for (int s = 0; s < 36; ++s) {
+        const double t = 2 * 3.14159265358979323846 * s / 36;
+        const Projected p = project(spin, Vec3{std::cos(t) * kRingRadius, 0, std::sin(t) * kRingRadius}, nw, nh);
+        in_view = in_view && p.visible && p.x > 0 && p.x < nw && p.y > 0 && p.y < nh;
+      }
+    }
+    check(in_view, "a " + std::to_string(int(nw)) + "x" + std::to_string(int(nh)) + " canvas keeps the ring in view");
+  }
+  const Camera thin = fit_camera(cam, 200, 2000);
+  check(thin.distance > kMaxDistance, "a 1:10 canvas fits past the zoom limit");
+  check(zoom_camera(thin, 1).distance < thin.distance, "a far fitted camera still zooms in");
+  check(near(zoom_camera(thin, -5).distance, thin.distance), "and does not zoom farther out");
 }
 
 void test_frame_and_pick() {
@@ -426,7 +448,17 @@ void test_frame_and_pick() {
   for (std::size_t i = 1; i < f.draw_order.size(); ++i)
     far_to_near = far_to_near && f.draw_order[i - 1].depth >= f.draw_order[i].depth;
   check(far_to_near, "draw order runs far to near");
-  check(f.nodes[0].radius_px > f.nodes[1].radius_px * 0.0 && f.nodes[0].radius_px > 0, "the Hub has a size");
+  // Each sphere's on-screen radius is its world radius at its depth; the Hub is larger.
+  bool sized = true;
+  double hub_world = 0, agent_world = 0;
+  for (const FrameNode& n : f.nodes) {
+    const ScenePoint& p = v.scene.nodes[n.index];
+    sized = sized && n.radius_px > 0 && near(n.radius_px, p.radius * n.center.scale, 1e-9);
+    (p.hub ? hub_world : agent_world) = n.radius_px / n.center.scale;
+  }
+  check(sized, "every sphere's radius is its world radius times its depth scale");
+  check(near(hub_world, kHubRadius) && near(agent_world, kAgentRadius) && hub_world > agent_world,
+        "the Hub is drawn larger than an agent");
 
   auto center_of = [&](const std::string& id) {
     for (const FrameNode& n : f.nodes)

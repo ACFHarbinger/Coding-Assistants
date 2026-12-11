@@ -1,20 +1,32 @@
 // Offscreen smoke test for the ca-topology screen: a seeded graph renders (not blank,
 // node colours where the core projects the nodes) in all three themes, and clicks,
 // right clicks, the wheel, the window box and the orbit toggle do what the React
-// view does. No server and no API client: data is fed straight to set_data().
+// view does. Sections 1-6 feed data straight to set_data(); section 7 reads it from a
+// fake CA control on 127.0.0.1 port 0 through the dashboard's ApiClient.
 
 #include <QApplication>
 #include <QComboBox>
 #include <QDateTime>
 #include <QElapsedTimer>
+#include <QHostAddress>
 #include <QImage>
 #include <QMouseEvent>
+#include <QPointer>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QWheelEvent>
 
+#include <algorithm>
 #include <cmath>
+#include <functional>
 #include <iostream>
+#include <map>
 #include <set>
 #include <string>
+#include <utility>
+#include <vector>
+
+#include "net/api_client.hpp"
 
 #include "screens/ca_topology/ca_topology_screen.hpp"
 #include "support/isolated_settings.hpp"
@@ -24,6 +36,14 @@ namespace {
 using namespace rp::dashboard::ca_topology;
 
 int g_failures = 0;
+int g_qt_warnings = 0;
+QtMessageHandler g_previous_handler = nullptr;
+
+// Counts Qt warnings (and worse) so teardown can assert none were logged.
+void count_warnings(QtMsgType type, const QMessageLogContext& context, const QString& message) {
+  if (type != QtDebugMsg && type != QtInfoMsg) ++g_qt_warnings;
+  if (g_previous_handler) g_previous_handler(type, context, message);
+}
 
 void check(bool cond, const std::string& msg) {
   if (!cond) {
@@ -82,11 +102,176 @@ void click(QWidget* w, const QPointF& at, Qt::MouseButton button) {
   QApplication::sendEvent(w, &release);
 }
 
+
+// A fake CA control: answers GET <path> (query included) from a table, records every
+// path it was asked for, and can hold replies back until release().
+class FakeControl : public QObject {
+ public:
+  FakeControl() {
+    server_.listen(QHostAddress::LocalHost, 0);
+    QObject::connect(&server_, &QTcpServer::newConnection, this, [this] {
+      while (QTcpSocket* sock = server_.nextPendingConnection()) {
+        QObject::connect(sock, &QTcpSocket::readyRead, sock, [this, sock] { on_read(sock); });
+        QObject::connect(sock, &QTcpSocket::disconnected, sock, &QObject::deleteLater);
+      }
+    });
+  }
+  void route(const std::string& path, int status, const std::string& body) { routes_[path] = {status, body}; }
+  void set_hold(bool hold) { hold_ = hold; }
+  void release() {
+    hold_ = false;
+    for (auto& [sock, path] : held_)
+      if (sock) answer(sock, path);
+    held_.clear();
+  }
+  const std::vector<std::string>& seen() const { return seen_; }
+  rp::dashboard::ApiTarget target() const {
+    const int port = server_.serverPort();
+    rp::dashboard::ParsedControlUrl url{"http", "127.0.0.1", port, "http://127.0.0.1:" + std::to_string(port)};
+    return {url, {}};
+  }
+
+ private:
+  void on_read(QTcpSocket* sock) {
+    QByteArray& buf = buffers_[sock];
+    buf += sock->readAll();
+    const int end = buf.indexOf("\r\n\r\n");
+    if (end < 0) return;
+    const QList<QByteArray> line = buf.left(buf.indexOf("\r\n")).split(' ');
+    const std::string path = line.size() > 1 ? line[1].toStdString() : std::string();
+    buffers_.erase(sock);
+    seen_.push_back(path);
+    if (hold_) {
+      held_.push_back({QPointer<QTcpSocket>(sock), path});
+      return;
+    }
+    answer(sock, path);
+  }
+  void answer(QTcpSocket* sock, const std::string& path) {
+    auto it = routes_.find(path);
+    const int status = it == routes_.end() ? 404 : it->second.first;
+    const QByteArray body =
+        QByteArray::fromStdString(it == routes_.end() ? R"({"error":"no such route"})" : it->second.second);
+    sock->write("HTTP/1.1 " + QByteArray::number(status) + (status == 200 ? " OK" : " Error") +
+                "\r\nContent-Type: application/json\r\nContent-Length: " + QByteArray::number(body.size()) +
+                "\r\nConnection: close\r\n\r\n" + body);
+    sock->disconnectFromHost();
+  }
+
+  QTcpServer server_;
+  std::map<std::string, std::pair<int, std::string>> routes_;
+  std::map<QTcpSocket*, QByteArray> buffers_;
+  std::vector<std::pair<QPointer<QTcpSocket>, std::string>> held_;
+  std::vector<std::string> seen_;
+  bool hold_ = false;
+};
+
+// Runs the event loop until `done` or `ms` pass; returns `done()`.
+bool wait_for(QApplication& app, const std::function<bool()>& done, int ms = 5000) {
+  QElapsedTimer timer;
+  timer.start();
+  while (!done() && timer.elapsed() < ms) app.processEvents(QEventLoop::AllEvents, 20);
+  return done();
+}
+
+void seed_routes(FakeControl& control) {
+  control.route("/ca/agents", 200,
+                R"([{"id":"claude","display_name":"Claude"},{"id":"cross/cursor","display_name":"Cursor"},)"
+                R"({"id":"grok","display_name":"Grok"}])");
+  control.route("/ca/metrics", 200,
+                R"([{"agent_id":"claude","lines_written":40,"tokens_used":1200,"tokens_cached":300,"provider_calls":12}])");
+  control.route("/ca/messages", 200,
+                R"([{"id":"m1","from_agent":"claude","to_agent":"grok","kind":"message","status":"pending",)"
+                R"("created_at":"2026-12-02T12:00:00+00:00","body":"hi","task_id":null}])");
+  control.route("/ca/wakes", 200, R"([{"id":"w1","target_agent":"claude","status":"pending","created_at":null}])");
+  control.route("/ca/budget?agent=claude", 200, "null");
+  control.route("/ca/budget?agent=cross%2Fcursor", 200, "null");
+  control.route("/ca/budget?agent=grok", 200,
+                R"({"agent_id":"grok","limit_units":10,"spent_units":10,"paused":true})");
+}
+
+// 7. The read chain against a fake CA control.
+void test_refresh_chain(QApplication& app) {
+  using rp::dashboard::common::ScreenStatusStrip;
+  FakeControl control;
+  seed_routes(control);
+  rp::dashboard::ApiClient api(control.target());
+  CaTopologyScreen screen(nullptr, CanvasBackend::kPainter);
+  rp::dashboard::ScreenContext ctx;
+  ctx.api = &api;
+  screen.attach(ctx);
+  CaTopologyWidget* w = screen.topology_widget();
+  w->resize(900, 600);
+
+  // Happy path: agents, then metrics, messages, wakes and one budget per agent.
+  screen.on_activated({"ca-topology", {}});
+  check(w->reading() && !w->refresh_button()->isEnabled(), "a read is in flight and Refresh waits");
+  check(wait_for(app, [w] { return !w->reading(); }), "the read finishes");
+  const TopologyData& d = w->data();
+  check(d.agents.size() == 3 && d.metrics.size() == 1 && d.messages.size() == 1 && d.wakes.size() == 1,
+        "agents, metrics, messages and wakes are read");
+  check(d.budgets.size() == 1 && d.budgets[0].agent_id == "grok" && d.budgets[0].paused,
+        "only the non-null budget is kept");
+  const auto& seen = control.seen();
+  check(std::find(seen.begin(), seen.end(), "/ca/budget?agent=cross%2Fcursor") != seen.end(),
+        "a slash in an agent id is URL-encoded in the budget query");
+  check(seen.size() == 7 && seen[0] == "/ca/agents", "agents first, then 3 lists and 3 budgets");
+  check(w->status_strip()->state() == ScreenStatusStrip::State::Hidden && w->refresh_button()->isEnabled(),
+        "a good read clears the strip and re-enables Refresh");
+  check(w->view().graph.nodes.size() == 4, "the Hub and three agents are drawn");
+
+  // One failing list: the strip shows the first error, the old data stays, Refresh comes back.
+  control.route("/ca/wakes", 500, R"({"error":"store is locked"})");
+  w->refresh();
+  check(wait_for(app, [w] { return !w->reading(); }), "the failing read finishes");
+  const QString text = w->status_strip()->text();
+  check(text.contains("GET /ca/wakes"), "the strip names the failing route (" + text.toStdString() + ")");
+  check(w->refresh_button()->isEnabled() && w->data().agents.size() == 3, "Refresh is back; the old data stays");
+
+  // The agent list failing stops the read before the other lists are asked for.
+  control.route("/ca/agents", 503, R"({"error":"starting"})");
+  const std::size_t before = control.seen().size();
+  w->refresh();
+  check(wait_for(app, [w] { return !w->reading(); }), "the failing agent read finishes");
+  check(control.seen().size() == before + 1 && w->status_strip()->text().contains("GET /ca/agents"),
+        "an agent-list failure reads nothing else and says so");
+
+  // Control is back: the shell re-activates the active screen, which reads again.
+  seed_routes(control);
+  screen.on_activated({"ca-topology", {}});
+  check(wait_for(app, [w] { return !w->reading(); }) &&
+            w->status_strip()->state() == ScreenStatusStrip::State::Hidden && w->data().wakes.size() == 1,
+        "re-activating after a failure reads the data again");
+
+  // A new client drops the replies still due from the old one.
+  FakeControl other;
+  seed_routes(other);
+  other.route("/ca/agents", 200, R"([{"id":"kimi","display_name":"Kimi"}])");
+  other.route("/ca/budget?agent=kimi", 200, "null");
+  rp::dashboard::ApiClient other_api(other.target());
+  control.set_hold(true);
+  w->refresh();
+  check(wait_for(app, [&control] { return !control.seen().empty() && control.seen().back() == "/ca/agents"; }) &&
+            w->reading(),
+        "the old client's agent read is held");
+  w->set_api(&other_api);
+  check(!w->reading() && w->refresh_button()->isEnabled(), "switching clients ends the old read");
+  w->refresh();
+  check(wait_for(app, [w] { return !w->reading(); }), "the new client's read finishes");
+  control.release();
+  QElapsedTimer settle;
+  settle.start();
+  while (settle.elapsed() < 300) app.processEvents(QEventLoop::AllEvents, 20);
+  check(w->data().agents.size() == 1 && w->data().agents[0].id == "kimi" && !w->reading(),
+        "a late reply from the old client is ignored");
+}
+
 }  // namespace
 
 int main(int argc, char* argv[]) {
   rp::dashboard::test::IsolatedSettings isolated_settings;
   QApplication app(argc, argv);
+  g_previous_handler = qInstallMessageHandler(count_warnings);
 
   CaTopologyScreen screen(nullptr);
   check(screen.descriptor().id == "ca-topology", "screen id is ca-topology");
@@ -226,10 +411,19 @@ int main(int argc, char* argv[]) {
                       Qt::NoModifier);
     QApplication::sendEvent(doomed->canvas(), &hover);
     check(doomed->readout_label()->text().startsWith("Agents"), "hovering the Hub shows its readout");
+    QPointer<CaTopologyWidget> widget_alive(doomed);
+    QPointer<QWidget> canvas_alive(doomed->canvas());
+    const int warnings_before = g_qt_warnings;
     delete doomed;
-    app.processEvents();
-    check(true, "a visible, orbiting widget deletes cleanly");
+    // Spin past several orbit ticks and the deferred deletes.
+    QElapsedTimer after;
+    after.start();
+    while (after.elapsed() < 100) app.processEvents(QEventLoop::AllEvents, 10);
+    check(widget_alive.isNull() && canvas_alive.isNull(), "the widget and its canvas are gone");
+    check(g_qt_warnings == warnings_before, "deleting a visible, orbiting widget logs no Qt warning");
   }
+
+  test_refresh_chain(app);
 
   const auto cmds = screen.commands();
   check(cmds.size() == 4 && cmds[0].id == "ca-topology.refresh", "four palette commands, refresh first");
