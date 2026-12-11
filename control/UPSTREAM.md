@@ -23,3 +23,9 @@ test is skipped.
 | `src/server/accounts.py` | `control/src/server/accounts.py` | Store at `<data root>/control/accounts.json` (`src.agents.paths`). `audit` is `access_log`, writing `<data root>/control/access.jsonl` (not `ROGUE_PLAY_HOT`), so it is not confused with the hub audit chain. Grants dropped (CA has none). `set_enabled` and `role_of` added. `main` dropped: the CLI is `src/main.py accounts`. |
 | `src/server/routes.py` | `control/src/server/routes.py` | Holds no rows: `RouteTable` compiles the rows of `src.agents.routes` when the server is built, and refuses duplicates, unknown roles and unknown `{kind}`s. `_compile`, `find`, `FROM_CALL` handling, `_served_by` and `format_table` kept; prefix defaults and RP's row groups dropped. |
 | `src/main.py` | `control/src/main.py` | RP's file is a shim to `controllers/`. CA's holds its own small parser: `serve`, `routes`, `accounts`. |
+
+## The Rust sources
+
+Docstrings that cite Rust files (`port of crates/hub/src/...`, `src-tauri/src/...`)
+are history: lane R2 deleted `crates/{hub,cli,claude,mcp}` and `src-tauri/`. They
+are at commit `fd1d01ee`.

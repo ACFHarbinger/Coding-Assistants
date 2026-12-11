@@ -1,6 +1,6 @@
 # Changelog
 
-[![Version](https://img.shields.io/badge/Version-0.1.0-orange)](../package.json)
+[![Version](https://img.shields.io/badge/Version-0.1.0-orange)](https://github.com/ACFHarbinger/Coding-Assistants/blob/fd1d01ee/package.json)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](../LICENSE)
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/).

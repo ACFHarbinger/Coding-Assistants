@@ -342,3 +342,27 @@ Ten lanes are merged: P5 memory, P6 messages, P6 journal, P7 workflow, P7 roles,
 5. The 10 wave A worktrees and branches are removed ("Yes please").
 
 **Lane F1 (2026-12-11, merged `76391b6c`).** All 47 `_borrowed_*` helpers now call their owning modules; `roles_borrowed.py`, `tasks_borrowed.py` and `tasks_serde.py` are gone. One copy each of the guardrails (`store/guardrails.py`), the handoff filter (`store/handoff_filter.py`), `rust_lines` (`store/text.py`), `f64_display` (`store/jsontext.py`) and the route body checks (`routes/_body.py`). Three helpers with no owner yet are parked under their Rust names: `store/slice_stamp.py`, `store/harness_sessions.py` and `harness/{kimi,hermes}_spawn.py` (P8 takes the last two). The replay recorder is shared in `test/golden_rec.py`. `test/test_stack_integration.py` runs the HTTP round trip; with `CA_RUST_CA_BIN` set, it also checks the Rust `ca` reads it back, offline. 795 tests pass on 3.14 and 3.12 (3 skipped); `routes` output is byte-identical.
+
+## 13. Lane R2 results (2026-12-11)
+
+The Tauri app, the React UI and the replaced Rust crates are deleted (base `fd1d01ee`, where every fixture test was green). 859 files went: `src-tauri/` (176), `src/` (275), `crates/hub` (309), `crates/cli` (35), `crates/claude` (6), `crates/mcp` (30), the Vite, TypeScript and npm root files, `public/`, `tests/e2e/`, the sidecar staging action and scripts, `tools/bench`, and the Tauri-only verify checks (`ipc.py`, `schema.py`, `units.sh`). The Rust sources stay readable at `fd1d01ee`.
+
+- **Cargo.** The workspace is `crates/tui` alone. `Cargo.lock` was pruned offline to 124 packages, all at their old versions. `crates/tui` gained a `ca-tui` binary, because the Rust `ca` that linked it is gone; Python `ca tui` runs it (`$CA_TUI_BIN`, else `ca-tui` on `PATH`).
+- **Consumers fixed first.** The A2A card-version test pinned the deleted `src-tauri/Cargo.toml` version (`1.0.0`). The Claude Channel's Rust-bridge hint and docstrings were corrected. `.codex/config.toml` now launches `mcp/claude-channel/bin/coding-assistants-claude-channel`. `mcp/_bridge/record_rust.py` is gone; the MCP transcripts are fixed inputs now.
+- **CI and tooling.** GitHub, Forgejo, Gitea and GitLab now run the control suite on 3.12 and 3.14, the Claude Channel and MCP server tests, the dashboard build with offscreen ctest and the drift check, `cargo fmt`, `clippy` and `test` for `tui`, and Android. The npm, Tauri, desktop-release and benchmark jobs were dropped. `release.yml` keeps the Android job. pre-commit, the just recipes, the dev container and the issue templates were updated to match.
+- **Docs.** README, DEVELOPMENT, TESTING, TROUBLESHOOTING, RELEASE_CHECKLIST, CONTRIBUTING and `verification_suite.md` were rewritten. ARCHITECTURE, SECURITY, DEPENDENCIES, TUTORIAL and two acceptance lists got a "historical" banner. Roadmaps, ADRs and the changelogs stay as history.
+
+| Check | Result |
+| --- | --- |
+| Control suite, 3.14 inside `unshare -rn` | 2335 tests pass, 7 skipped (5 because `unshare -r` runs as root, plus the two opt-in Rust/DB-out checks); the test-id set is identical to the base |
+| Control suite, 3.12 worker venv | 2335 tests pass, 7 skipped (same reasons, also inside `unshare -rn`) |
+| `mcp/claude-channel` | 65 tests pass on 3.14 and 3.12 |
+| MCP servers (`uv run --offline ... pytest`) | `_bridge` 30, ableton 25, aseprite 15, clipstudio 94, unity 24, unreal 24: all pass |
+| Dashboard | `cmake --preset debug`, build, offscreen ctest 42/42; `check_upstream_drift.py` exits 0 |
+| `cargo test --offline --locked -p tui` | All pass (1 ignored: needs a live control); `fmt --check` and `clippy -D warnings` clean |
+
+**Open (for Cross):**
+- **Creative-tool bridges.** `control/src/agents/mcp_config/creative.py` still writes `coding-assistants-mcp <tool>` (the deleted `crates/mcp/bundle`) into workspace configs when that binary is on `PATH`. Five tools have Python ports in `mcp/`; blender, krita, godot and opentoonz have none here. Either point the catalog at the Python servers and Rogue Play's servers of those names, or rebuild the bundle from `fd1d01ee`.
+- **`.agent/AGENTS.md`** still describes the Tauri/React stack and npm commands; R2 does not own `.agent/`.
+- `docs/website/src/data/docs.json` is a stale generated snapshot that nothing imports.
+- `crates/tui/src/control/mod.rs` is 564 lines, over the source-length cap; the check runs as its own CI job.

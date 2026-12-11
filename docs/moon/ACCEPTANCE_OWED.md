@@ -1,5 +1,10 @@
 # Owner Live-Verification Checklist (`ACCEPTANCE_OWED.md`)
 
+> **Lane R2.** The Tauri app and the Rust `hub`, `cli`, `claude` and `mcp` crates named
+> below were deleted in lane R2 (last at commit `fd1d01ee`); their behaviour is in
+> `control/` and `dashboard/`. Commands such as `npm run tauri dev` or `cargo test -p hub`
+> no longer run here; see [DEVELOPMENT.md](../DEVELOPMENT.md).
+
 > **Authoritative Consolidated Checklist** for all features landed in `main` that require owner live verification before closing their respective GitHub issues.  
 > **Reference:** Issue [#337](https://github.com/ACFHarbinger/Coding-Assistants/issues/337).  
 > **Updated:** 2026-10-26.

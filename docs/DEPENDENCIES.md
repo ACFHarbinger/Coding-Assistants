@@ -1,5 +1,10 @@
 # Dependencies
 
+> **Historical.** This page describes the Tauri 2 / React / Rust app, which was
+> deleted in lane R2 (last at commit `fd1d01ee`). The current stack is a Qt 6
+> dashboard over a Python control service: see [ADR 0004](adr/0004-cpp-python-port.md)
+> and [DEVELOPMENT.md](DEVELOPMENT.md).
+
 [![npm](https://img.shields.io/badge/npm-packages-CB3837?logo=npm&logoColor=white)](https://www.npmjs.com)
 [![Cargo](https://img.shields.io/badge/Cargo-crates-DEA584?logo=rust&logoColor=black)](https://crates.io)
 

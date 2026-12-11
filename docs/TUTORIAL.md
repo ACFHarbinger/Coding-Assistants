@@ -1,5 +1,10 @@
 # Tutorial
 
+> **Historical.** This page describes the Tauri 2 / React / Rust app, which was
+> deleted in lane R2 (last at commit `fd1d01ee`). The current stack is a Qt 6
+> dashboard over a Python control service: see [ADR 0004](adr/0004-cpp-python-port.md)
+> and [DEVELOPMENT.md](DEVELOPMENT.md).
+
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)](https://v2.tauri.app)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 
@@ -26,7 +31,7 @@ Step-by-step guide to using Coding Assistants, from first launch to advanced mul
 
 ```bash
 cd Coding-Assistants
-npm run tauri dev
+just start
 ```
 
 The application window opens with a dark glass-morphism interface. You'll see:

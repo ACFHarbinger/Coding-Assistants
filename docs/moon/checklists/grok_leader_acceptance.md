@@ -1,5 +1,10 @@
 # Grok Leader-Mode Live-Session Delivery Acceptance Checklist (C14.6 / #154)
 
+> **Lane R2.** The Tauri app and the Rust `hub`, `cli`, `claude` and `mcp` crates named
+> below were deleted in lane R2 (last at commit `fd1d01ee`); their behaviour is in
+> `control/` and `dashboard/`. Commands such as `npm run tauri dev` or `cargo test -p hub`
+> no longer run here; see [DEVELOPMENT.md](../../DEVELOPMENT.md).
+
 > **Reference:** Roadmap C14.6 ([`docs/moon/roadmaps/communication.md`](../roadmaps/communication.md)), GitHub Issue [#154](https://github.com/ACFHarbinger/Coding-Assistants/issues/154).  
 > **Target Environment:** Linux Kubuntu / Desktop GUI + Grok CLI.
 

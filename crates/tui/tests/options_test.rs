@@ -174,9 +174,15 @@ fn test_from_args_reads_every_flag_python_ca_tui_passes() {
     assert!(opts.set_as_default_workspace_settings);
     assert!(opts.set_as_default_session_settings);
 
-    let inline = TuiOptions::from_args(["--workspace=/tmp/a=b"]).unwrap().unwrap();
+    let inline = TuiOptions::from_args(["--workspace=/tmp/a=b"])
+        .unwrap()
+        .unwrap();
     assert_eq!(inline.workspace, Some(PathBuf::from("/tmp/a=b")));
-    assert!(TuiOptions::from_args(Vec::<String>::new()).unwrap().unwrap().home.is_none());
+    assert!(TuiOptions::from_args(Vec::<String>::new())
+        .unwrap()
+        .unwrap()
+        .home
+        .is_none());
 }
 
 #[test]
