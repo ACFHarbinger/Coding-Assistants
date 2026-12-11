@@ -21,6 +21,9 @@ dev = ["pytest>=8.0.0", "ruff>=0.5.0"]
 where = ["."]
 include = ["src*", "controllers*"]
 
+[tool.setuptools.package-data]
+"src.board.client" = ["agent_aliases.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["test", "benchmark"]
 pythonpath = ["."]

@@ -5,11 +5,13 @@ Part of :mod:`src.board.client` (split from one module; the package re-exports e
 from __future__ import annotations
 
 import dataclasses
+import json
 import os
 import re
 import subprocess
 from collections.abc import Callable
 from datetime import UTC, datetime
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
@@ -39,33 +41,9 @@ FIELD_NEXT_ACTION = "Next action"
 FIELD_HEARTBEAT = "Heartbeat"
 FIELD_DASHBOARD_TASK = "Dashboard task"
 
-_AGENT_ALIASES: dict[str, str] = {
-    "claude": "Claude",
-    "gemini 1": "Gemini 1",
-    "gemini-1": "Gemini 1",
-    "gemini1": "Gemini 1",
-    "gemini-a": "Gemini 1",
-    "gemini a": "Gemini 1",
-    "gemini 2": "Gemini 2",
-    "gemini-2": "Gemini 2",
-    "gemini2": "Gemini 2",
-    "gemini-b": "Gemini 2",
-    "gemini b": "Gemini 2",
-    "gemini 3": "Gemini 3",
-    "gemini-3": "Gemini 3",
-    "gemini3": "Gemini 3",
-    "gemini-c": "Gemini 3",
-    "gemini c": "Gemini 3",
-    "kimi": "Kimi",
-    "mistral": "Mistral",
-    "codex": "Codex",
-    "grok": "Grok Bot",
-    "grok bot": "Grok Bot",
-    "grok-bot": "Grok Bot",
-    "acfharbinger": "ACFHarbinger",
-    "afonso": "ACFHarbinger",
-    "owner": "ACFHarbinger",
-}
+_AGENT_ALIASES: dict[str, str] = json.loads(
+    files(__package__).joinpath("agent_aliases.json").read_text(encoding="utf-8")
+)
 
 _OWNER_BLOCK_TARGETS = {"afonso", "owner", "acfharbinger", "needs acfharbinger"}
 
