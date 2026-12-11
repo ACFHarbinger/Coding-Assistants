@@ -3,7 +3,8 @@
 Rust's ``Path::components`` drops repeated ``/`` and every ``.`` except a leading one, and
 keeps ``..``. ``starts_with``, ``==``, ``file_name``, ``parent`` and ``extension`` all work on
 those components, not on the text, so ``/etc//x`` starts with ``/etc`` and ``/etcetera`` does
-not. Python's ``os.path`` and ``PurePosixPath`` differ in corners (``//etc`` keeps its double
+not. ``parent`` and ``with_extension`` answer a slice of the original text, as Rust's do, so
+messages that print them keep the caller's spelling. Python's ``os.path`` and ``PurePosixPath`` differ in corners (``//etc`` keeps its double
 root, ``basename("/a/b/")`` is empty), hence this module.
 """
 
@@ -57,12 +58,49 @@ def file_name(path: str) -> str | None:
     return None if last in (".", "..") else last
 
 
+def _floor(path: str) -> int:
+    """``len_before_body``: the root ``/`` or a leading ``.`` that the body never trims."""
+    return 1 if path.startswith("/") or path == "." or path.startswith("./") else 0
+
+
+def _back(path: str, floor: int) -> tuple[int, str | None]:
+    """``parse_next_component_back``: (bytes taken, name), name None for ``""`` and ``.``."""
+    body = path[floor:]
+    cut = body.rfind("/")
+    name = body[cut + 1:]
+    return len(name) + (1 if cut >= 0 else 0), (None if name in ("", ".") else name)
+
+
+def _last(path: str) -> tuple[str, str | None, int]:
+    """``Components::next_back`` over the body: (text left before it, last name, where it ends)."""
+    floor = _floor(path)
+    rest = path
+    while len(rest) > floor:
+        end = len(rest)
+        size, name = _back(rest, floor)
+        rest = rest[: end - size]
+        if name is not None:
+            return rest, name, end
+    return rest, None, len(rest)
+
+
 def parent(path: str) -> str | None:
-    """``Path::parent``: None for a bare root or an empty path."""
-    parts = components(path)
-    if not parts.names:
-        return None
-    return text(Parts(parts.root, parts.names[:-1]))
+    """``Path::parent``: None for a bare root or an empty path.
+
+    Like Rust, the answer is a slice of the original text (``/tmp//a/b`` gives ``/tmp//a``);
+    only trailing ``/`` and ``.`` are trimmed from it.
+    """
+    floor = _floor(path)
+    rest, name, _end = _last(path)
+    if name is None:
+        # The body is empty: a root has no parent, a leading "." (CurDir) has "".
+        return "" if floor and not path.startswith("/") else None
+    while len(rest) > floor:  # Components::as_path trims the back
+        size, trailing = _back(rest, floor)
+        if trailing is not None:
+            break
+        rest = rest[: len(rest) - size]
+    return rest
 
 
 def ancestors(path: str) -> list[str]:
@@ -97,12 +135,12 @@ def extension(path: str) -> str | None:
 def with_extension(path: str, ext: str) -> str:
     """``PathBuf::set_extension``: replace (or add) the extension; no file name, no change.
 
-    The result is spelled from the components, so repeated ``/`` and inner ``.`` are dropped.
+    As in Rust, the text is cut after the file stem, so anything after the name (a trailing
+    ``/``) goes and anything before it (repeated ``/``) stays.
     """
-    parts = components(path)
-    name = file_name(path)
-    if name is None:
+    _rest, name, end = _last(path)
+    if name is None or name == "..":
         return path
     stem = _split_dot(name)[0]
-    new_name = f"{stem}.{ext}" if ext else stem
-    return text(Parts(parts.root, parts.names[:-1] + (new_name,)))
+    head = path[: end - len(name) + len(stem)]
+    return f"{head}.{ext}" if ext else head

@@ -67,6 +67,32 @@ class NamedLayoutTest(LayoutCase):
         self.assertIn("not found", self.error(layouts.load_layout, "my-pair"))
         self.assertEqual(self.error(layouts.delete_layout, " my-pair "), "Layout 'my-pair' not found")
 
+    def test_answers_hold_layout_keys_sorted_as_serde_value(self) -> None:
+        # The layout is a serde_json::Value (BTreeMap): save, export, load and import all answer
+        # with sorted keys, whatever order the caller or a hand-written file used.
+        unsorted = {"type": "split", "second": PAIR["second"], "ratio": 0.5, "id": "s", "first": PAIR["first"],
+                    "direction": "row", "zeta": {"b": 1, "a": 2}}
+
+        def keys_sorted(value: object) -> bool:
+            if isinstance(value, dict):
+                return list(value) == sorted(value) and all(keys_sorted(v) for v in value.values())
+            return not isinstance(value, list) or all(keys_sorted(v) for v in value)
+
+        saved = layouts.save_layout("order", unsorted, None)
+        self.assertTrue(keys_sorted(saved["layout"]))
+        self.assertEqual(saved["layout"], unsorted)
+        self.assertEqual(list(saved), ["version", "name", "savedAt", "canvas", "layout"])
+        self.assertTrue(keys_sorted(layouts.load_layout("order")["layout"]))
+        user = self.tmp / "user"
+        user.mkdir()
+        self.assertTrue(keys_sorted(layouts.export_layout(str(user / "e.json"), unsorted, None)["layout"]))
+        hand = user / "hand.json"
+        hand.write_text(json.dumps({"version": 1, "name": "hand", "savedAt": "x", "layout": unsorted}))
+        self.assertTrue(keys_sorted(layouts.import_layout(str(hand))["layout"]))
+        ubuntu = user / "ubuntu.json"
+        ubuntu.write_text(json.dumps({"Orientation": "Horizontal", "Widgets": [ubuntu_leaf("/a"), ubuntu_leaf("/b")]}))
+        self.assertTrue(keys_sorted(layouts.import_layout(str(ubuntu))["layout"]))
+
     def test_atomic_write_leaves_no_temp_files(self) -> None:
         # terminal_grid.rs: test_atomic_write_leaves_no_temp_files
         layouts.save_layout("atomic-test", {"type": "leaf", "id": "1", "harness": "muse"}, None)
@@ -177,6 +203,9 @@ class ExportImportTest(LayoutCase):
         self.assertEqual(saved["name"], "alignment")
         self.assertTrue((self.dir / "alignment.json").is_file())
         self.assertIn("does not exist", self.error(layouts.export_layout, str(self.dir / "nope" / "x.json"), layout, None))
+        # Rust prints Path::parent().display(): the caller's "//" stays in the message.
+        self.assertEqual(self.error(layouts.export_layout, f"{self.dir}//nope/x.layout", layout, None),
+                         f"Directory '{self.dir}//nope' does not exist")
         # set_extension replaces another extension; JSON in any ASCII case is kept.
         self.assertEqual(layouts.export_layout(str(self.dir / "two.layout"), layout, None)["name"], "two")
         self.assertTrue((self.dir / "two.json").is_file())

@@ -119,6 +119,12 @@ class BootstrapTest(TempDir):
                          f"Workspace path '{self.root / 'file'}' is not a directory")
         self.assertEqual(self.bootstrap_error("/etc/x", True), "Cannot bootstrap workspace in system directory '/etc/x'")
 
+    def test_bootstrap_missing_parent_keeps_the_callers_spelling(self) -> None:
+        # Rust prints Path::parent().display(), a slice of the text: "//" stays.
+        work_dir = f"{self.root}//gone/new"
+        self.assertEqual(self.bootstrap_error(work_dir, True),
+                         f"Cannot create workspace: parent directory '{self.root}//gone' does not exist")
+
     def test_expand_tilde(self) -> None:
         # workspace.rs: test_expand_tilde (the helper the routes share)
         with mock.patch.dict(os.environ, {"HOME": str(self.root)}):
@@ -149,6 +155,23 @@ class RustPathTest(unittest.TestCase):
         self.assertEqual(rustpath.with_extension("/x/a.", "json"), "/x/a.json")
         self.assertEqual(rustpath.with_extension("/x/dir/", "json"), "/x/dir.json")
         self.assertEqual(rustpath.with_extension("/", "json"), "/")
+
+    def test_parent_and_with_extension_slice_the_text(self) -> None:
+        # Path::parent / PathBuf::set_extension keep the original bytes before the last name
+        # and trim only trailing "/" and "." (Components::as_path).
+        self.assertEqual(rustpath.parent("/tmp//a/new"), "/tmp//a")
+        self.assertEqual(rustpath.parent("/a/./b/."), "/a")
+        self.assertEqual(rustpath.parent("/a/.//b"), "/a")
+        self.assertEqual(rustpath.parent("//a"), "/")
+        self.assertEqual(rustpath.parent("/x/.."), "/x")
+        self.assertEqual(rustpath.parent("./a"), ".")
+        self.assertEqual(rustpath.parent("x"), "")
+        self.assertIsNone(rustpath.parent(""))
+        self.assertEqual(rustpath.ancestors("/t//a/b"), ["/t//a/b", "/t//a", "/t", "/"])
+        self.assertEqual(rustpath.with_extension("/x//my.layout", "json"), "/x//my.json")
+        self.assertEqual(rustpath.with_extension("/x//a/.", "json"), "/x//a.json")
+        self.assertEqual(rustpath.with_extension("/x/a.b", ""), "/x/a")
+        self.assertEqual(rustpath.with_extension("/x/..", "json"), "/x/..")
 
 
 if __name__ == "__main__":

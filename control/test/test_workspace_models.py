@@ -92,7 +92,8 @@ class ListModelsTest(FakeCliCase):
         self.assertEqual(models.list_models(secret=blank.get), ["openai/gpt-4o", "openai/gpt-4o-mini"])
 
     def test_default_secret_reads_the_environment(self) -> None:
-        with mock.patch.dict(os.environ, {"OPENAI_API_KEY": "sk-test"}):
+        # clear=True: a key exported in the caller's shell must not leak in (or the rows change).
+        with mock.patch.dict(os.environ, {"PATH": os.environ["PATH"], "OPENAI_API_KEY": "sk-test"}, clear=True):
             self.assertEqual(models.list_models(), ["openai/gpt-4o", "openai/gpt-4o-mini"])
 
     def test_grouping_matches_get_available_models(self) -> None:

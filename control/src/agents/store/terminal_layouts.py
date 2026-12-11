@@ -114,8 +114,15 @@ def validate_layout(layout: object, canvas: dict | None) -> None:
 # ---------------------------------------------------------------------------- the file format
 
 
+def as_value(layout: object) -> object:
+    """``layout`` as a ``serde_json::Value`` holds it: every object's keys sorted bytewise (Rust's
+    serde_json is built without ``preserve_order``), so answers match what the file stores."""
+    return loads(to_compact(layout))
+
+
 def layout_file(name: str, canvas: dict | None, layout: object, saved_at: str | None = None) -> dict:
-    return {"version": 1, "name": name, "savedAt": saved_at or now_rfc3339(), "canvas": canvas, "layout": layout}
+    return {"version": 1, "name": name, "savedAt": saved_at or now_rfc3339(), "canvas": canvas,
+            "layout": as_value(layout)}
 
 
 def _indent(text: str) -> str:
@@ -165,7 +172,7 @@ def layout_file_from_value(value: object) -> dict:
             raise LayoutFileError(f"{key} must be a string")
     canvas = canvas_arg(value.get("canvas"))
     return {"version": version, "name": value["name"], "savedAt": value["savedAt"], "canvas": canvas,
-            "layout": value["layout"]}
+            "layout": as_value(value["layout"])}
 
 
 def write_layout_file_atomic(target: Path, serialized: str, private: bool) -> None:

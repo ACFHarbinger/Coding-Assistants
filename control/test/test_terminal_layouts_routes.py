@@ -37,6 +37,7 @@ class LayoutsOverHttpTest(ServerCase):
         self.assertEqual((status, saved["name"], saved["canvas"], saved["layout"]),
                          (200, "my layout", {"width": 800.0, "height": 600.0}, LEAF))
         self.assertEqual(list(saved), ["version", "name", "savedAt", "canvas", "layout"])
+        self.assertEqual(list(saved["layout"]), ["harness", "id", "type"])  # serde Value: keys sorted
         name = quote("my layout")
         self.assertEqual(self.call("GET", f"/ca/terminal-layouts/layout?name={name}", token=partner)[::2], (200, saved))
         self.assertEqual(self.call("GET", "/ca/terminal-layouts", token=partner)[::2],
