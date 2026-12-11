@@ -233,6 +233,26 @@ class BusLogTests(unittest.TestCase):
         self.assertEqual(second["added"], 0)
         self.assertEqual(second["skipped"], 2)
 
+    def test_reviewed_import_selects_only_known_candidate_ids(self) -> None:
+        md = self.tmp / "AGENT_BUS.md"
+        md.write_text(
+            "### 2026-12-09 10:00 · codex · CLAIM GPU slot 0\nExample claim\n\n"
+            "### 2026-12-09 10:10 · gemini-1 · QUESTION: Pick mode\nExample question\n",
+            encoding="utf-8",
+        )
+        preview = bus_import.import_markdown_bus(md, self.log, dry_run=True)
+        claim, question = preview["review"]
+        self.assertEqual((claim["type"], question["type"]), ("claim", "question"))
+        with self.assertRaisesRegex(bus_log.BusLogError, "unknown import candidate"):
+            bus_import.import_markdown_bus(md, self.log, only_ids={question["id"], "unknown"})
+        self.assertFalse(self.log.exists())
+        self.assertEqual(
+            bus_cli.main(["import-md", "--md", str(md), "--log", str(self.log),
+                          "--only-id", question["id"]]),
+            0,
+        )
+        self.assertEqual([ev["id"] for ev in bus_log.read_events(self.log)], [question["id"]])
+
     def test_cli_claim_conflict_exit_3_and_open_view(self) -> None:
         rc1 = bus_cli.main(
             [

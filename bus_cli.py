@@ -175,7 +175,10 @@ def cmd_archive(args: argparse.Namespace) -> int:
 def cmd_import_md(args: argparse.Namespace) -> int:
     md_path = bus_parse.resolve_bus_path(args.md)
     log_path = bus_log.resolve_bus_log_path(args.log)
-    summary = bus_import.import_markdown_bus(md_path, log_path, dry_run=args.dry_run)
+    summary = bus_import.import_markdown_bus(
+        md_path, log_path, dry_run=args.dry_run,
+        only_ids=set(args.only_id) if args.only_id else None,
+    )
     print(json.dumps(summary, indent=2))
     return 0
 
@@ -220,6 +223,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_imp.add_argument("--md", type=Path, default=None)
     p_imp.add_argument("--log", type=Path, default=None)
     p_imp.add_argument("--dry-run", action="store_true")
+    p_imp.add_argument("--only-id", action="append", help="Import only this reviewed ID (repeatable)")
 
     return parser
 

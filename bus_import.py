@@ -65,9 +65,15 @@ def import_markdown_bus(
     log_path: Path,
     *,
     dry_run: bool = False,
+    only_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     """Import open claims and questions from ``md_path`` into ``log_path`` (skips already-imported ids)."""
     candidates = extract_open_items(md_path)
+    if only_ids is not None:
+        unknown = only_ids - {ev["id"] for ev in candidates}
+        if unknown:
+            raise bus_log.BusLogError("unknown import candidate IDs: " + ", ".join(sorted(unknown)))
+        candidates = [ev for ev in candidates if ev["id"] in only_ids]
     existing_ids: set[str] = set()
     if Path(log_path).is_file():
         existing_ids = {str(ev["id"]) for ev in bus_log.read_events(log_path)}
@@ -93,4 +99,8 @@ def import_markdown_bus(
         "skipped": skipped,
         "conflicts": conflicts,
         "dry_run": dry_run,
+        **({"review": [
+            {"id": ev["id"], "type": ev["type"], "from": ev["from"], "title": ev["title"]}
+            for ev in candidates
+        ]} if dry_run else {}),
     }
