@@ -294,10 +294,71 @@ class ReaderTest(unittest.TestCase):
                                   "on_fail": {"kind": "next"}})
         self.assertEqual(serde_errors.check_guardrail_spec('["max_chars",5]'), {"kind": "max_chars", "max": 5})
 
+    def test_raw_surrogates_are_refused_as_from_slice_does(self) -> None:
+        """Text decoded with surrogateescape: serde_json's from_slice refuses the bytes at the closing quote."""
+        self.assertEqual(str(self._error('"\udcff"')), "invalid unicode code point at line 1 column 5")
+        self.assertEqual(str(self._error('{"\ud800":1}')), "invalid unicode code point at line 1 column 6")
+
+
     def _error(self, text: str) -> SerdeError:
         with self.assertRaises(SerdeError) as caught:
             from_str(text)
         return caught.exception
+
+
+def _canon(value: object) -> str:
+    """The value with its JSON types (int vs float, -0.0) so the two readers compare exactly."""
+    if value is None or isinstance(value, bool):
+        return repr(value)
+    if isinstance(value, (int, float)):
+        return f"{type(value).__name__}{value!r}"
+    if isinstance(value, str):
+        return "s" + repr(value)
+    if isinstance(value, list):
+        return "[" + ",".join(map(_canon, value)) + "]"
+    return "{" + ",".join(f"{k!r}:{_canon(v)}" for k, v in sorted(value.items())) + "}"
+
+
+def _outcome(read, text: str) -> tuple:
+    try:
+        return ("ok", _canon(read(text)))
+    except ValueError:  # SerdeError is a ValueError
+        return ("refused",)
+
+
+class TwoReadersAgreeTest(unittest.TestCase):
+    """``loads`` (json-based) and ``from_str`` (the byte reader) must accept, refuse and read alike."""
+
+    HOSTILE = [
+        '"\\ud800"', '"\\ud83d\\ude00"', '"\\udc00"', '"\\ud800\\u0041"', '"\\ud800\\ud800"', '"\\ud83d"',
+        '"\udcff"', '"\ud800"', '{"\\ud800":1}', '{"\\ud83d\\ude00":1}',
+        '{"a":1,"a":2}', '-0', '-0.0', '0e0', '-0e5', '[-0]', '1e999', '-1e999', '1e-999', '1e-400', '[1e309]',
+        '01', '-01', '1.', '.5', '+1', '1e', '1e+', '0.1e1', '1E2', '1e+2', 'NaN', 'Infinity', '-Infinity',
+        '18446744073709551615', '18446744073709551616', '-9223372036854775808', '-9223372036854775809',
+        '1.7976931348623157e308', '1.7976931348623159e308', '2.2250738585072014e-308', '4.9e-324',
+        '1' * 400, '0.' + '0' * 400 + '1', '1' + '0' * 400 + 'e-400',
+        '\ufeff1', '1 2', '1x', '[1] ', ' \t\n\r1', '\x0c1', '\x0b1', '"\x01"', '"\x7f"', '"\x1f"',
+        '"\\x"', '"\\u12"', '"\\u12G4"', '"\\u0000"', '"\u2028"', '"\\/"',
+        '[,]', '[1,]', '{,}', '{"a":1,}', '{"a" 1}', '{1:1}', 'tru', 'nul', 'true false', '"', '"abc', '[', '{',
+        '{"a"', '', '   ',
+        '[' * 127 + ']' * 127, '[' * 128 + ']' * 128, '[' * 129 + ']' * 129, '{"a":' * 128 + '1' + '}' * 128,
+    ]
+
+    def assertAgree(self, text: str) -> None:
+        self.assertEqual(_outcome(serde_json.from_str, text), _outcome(serde_json.loads, text), text[:60])
+
+    def test_hostile_corpus(self) -> None:
+        for text in self.HOSTILE:
+            with self.subTest(text=text[:40]):
+                self.assertAgree(text)
+
+    def test_random_fragments(self) -> None:
+        import random
+        rnd = random.Random(7)
+        alphabet = [*'[]{}",:01-+.eE\\u dtrfalsenmunNI \n', '\\ud83d', '\\ude00', '\\ud800', 'true', 'null',
+                    '1e400', '"a"', '\udcff']
+        for _ in range(20000):
+            self.assertAgree("".join(rnd.choice(alphabet) for _ in range(rnd.randint(1, 12))))
 
 
 if __name__ == "__main__":

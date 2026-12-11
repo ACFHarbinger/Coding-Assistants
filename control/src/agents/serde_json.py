@@ -539,7 +539,12 @@ class _Reader:
             scratch += data[start:self.i]
             self.i += 1
             if byte == 0x22:
-                return bytes(scratch).decode("utf-8", "surrogatepass")
+                try:
+                    return bytes(scratch).decode("utf-8")
+                except UnicodeDecodeError:
+                    # A raw surrogate (text decoded with surrogateescape): no Rust &str holds one;
+                    # serde_json's from_slice refuses the bytes after the closing quote.
+                    raise self.error("invalid unicode code point") from None
             if byte != 0x5C:
                 raise self.error(_CONTROL)
             self._escape(scratch)
