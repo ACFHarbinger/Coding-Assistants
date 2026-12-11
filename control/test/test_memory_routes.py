@@ -73,16 +73,18 @@ class CountArgumentTest(ServerCase):
         self.start()
         nines = "9" * 4400  # int() itself refuses strings this long
         usize_max = 2**64 - 1
-        bound = f"up to {usize_max}"
+        refused = f"must be a whole number, 0 or more up to {usize_max}"
         cases = [
-            ("GET", f"/ca/memory/search/semantic?query=x&limit={nines}", None, f"limit must be a whole number, 0 or more {bound}"),
-            ("GET", f"/ca/memory/search/hybrid?query=x&limit={usize_max + 1}", None, f"limit must be a whole number, 0 or more {bound}"),
-            ("GET", f"/ca/memory/nobody/related?depth={nines}", None, "depth must be a whole number, 0 or more up to 255"),
-            ("GET", f"/ca/memory/nobody/link-suggestions?limit={nines}", None, f"limit must be a whole number, 0 or more {bound}"),
-            ("GET", f"/ca/memory/nobody/link-suggestions?limit=0{usize_max}", None, f"limit must be a whole number, 0 or more {bound}"),
-            ("POST", "/ca/memory/compact", {"keep_newest": usize_max + 1}, f"keep_newest must be a whole number, 0 or more {bound}"),
-            ("POST", "/ca/memory/nobody/link-suggestions", {"mode": "suggest", "limit": 10**30},
-             f"limit must be a whole number, 0 or more {bound}"),
+            ("GET", f"/ca/memory/search/semantic?query=x&limit={nines}", None, f"limit {refused}"),
+            ("GET", f"/ca/memory/search/hybrid?query=x&limit={usize_max + 1}", None, f"limit {refused}"),
+            ("GET", f"/ca/memory/nobody/related?depth={nines}", None,
+             "depth must be a whole number, 0 or more up to 255"),
+            ("GET", f"/ca/memory/nobody/link-suggestions?limit={nines}", None, f"limit {refused}"),
+            ("GET", f"/ca/memory/nobody/link-suggestions?limit=0{usize_max}", None, f"limit {refused}"),
+            ("POST", "/ca/memory/compact", {"keep_newest": usize_max + 1}, f"keep_newest {refused}"),
+            ("POST", "/ca/memory/nobody/link-suggestions", {"mode": "suggest", "limit": 10**30}, f"limit {refused}"),
+            # json.loads refuses this before the route runs: still a 400
+            ("POST", "/ca/memory/compact", b'{"keep_newest": ' + nines.encode() + b"}", "body must be JSON"),
         ]
         for method, path, body, error in cases:
             with self.subTest(method=method, path=path[:60]):
