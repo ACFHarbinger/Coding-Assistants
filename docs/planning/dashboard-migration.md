@@ -187,7 +187,7 @@ Each lane is one branch. The Python, C++ and Rust test suites all stay green thr
 | --- | --- | --- |
 | P0 | ADR 0004 (C++/Python boundary; supersedes ADR 0003); confirm the 59 uncalled commands | doc-link check |
 | P1 | Golden fixture recorder (test-only Rust) for every §7 invariant | fixtures regenerate byte-identically twice |
-| P2 | `control/` skeleton per Q1: route table, accounts and audit, `/health`, `/ca/events` ring buffer | route table, cursor order, 410 on overrun, held poll doesn't block `/health` |
+| P2 | `control/` skeleton per Q1: route table, accounts and access log (not the `audit_events` chain, which is P6), `/health`, `/ca/events` ring buffer | route table, cursor order, 410 on overrun, held poll doesn't block `/health` |
 | P3 | `dashboard/` shell per Q1: copied from RP at a pinned commit, drift check, Agents group, Server screen | Qt-free core ctest; offscreen smoke |
 | P4 | Python store core: open `hub.db`, schema gate, agents, workspaces, settings read | schema and settings fixtures |
 | P5 | Memory: memories, links, vectors, search; `memory/` worker; `/ca/memory` | vector and command fixtures; FTS and hybrid ranking cases |
@@ -260,3 +260,52 @@ Golden fixtures for every §7 invariant are in `fixtures/golden/<area>/`, about 
   - **Private bridge stream parsers** (cursor, gemini, grok, hermes, kimi): hub does not export the `bridge` module.
   - **Audit payloads:** some writers' payload shapes were not recorded.
   - **Interactive and networked `ca` commands:** `tui`, `telegram run` and `discord run`.
+
+## 11. Lanes P2 to P4 results (2026-12-11)
+
+All four parts are merged: P2 control, P3 dashboard shell, P4 store core, and P4 settings read. Each part was checked by two independent agents, one for fidelity to Rust and one for the contract and safety rules.
+
+| Check | Result |
+| --- | --- |
+| Control suite (`control/`) | 213 tests pass on Python 3.14 and 3.12 (1 skipped) |
+| Dashboard (`cmake --preset debug`, offscreen ctest) | 12/12 pass. The drift check exits 1 when a verbatim file is edited |
+| Full stack over HTTP, on a free port | The no-account mode makes every caller the overseer. With accounts, no token or a bad token gives 401, and a partner gets 403 on `/ca/settings/*` and 200 on `/ca/agents`. An agent rename emits `hub:agents-changed` on `/ca/events`, and a stale cursor gets 410 |
+| Rust opening a Python-written `hub.db` | `ca agents` lists the agent Python wrote, and `ca audit verify` passes on 4 events. Rust adds `memory_vectors` on open and leaves `schema_version` at 3 |
+| P1 re-record | Two `CA_GOLDEN_RECORD=1` runs left every fixture byte-identical |
+
+**How things work now:**
+- **The contract** is `control/src/agents/routes/__init__.py`. A family is one module that exports `ROUTES`, and modules are found by file name.
+- **Bodies** use the Rust parameter names in snake_case (`agent_id`), not Tauri's camelCase invoke arguments.
+- **Agent ids** go in the body or the query, not the path, because ids can contain `/` (for example `cross/claude`).
+- **Events.** `GET /ca/events?after=<seq>&wait=<s>&boot=<id>`:
+  - It returns `{boot, events, next}`.
+  - The server keeps 1024 events and holds a poll for at most 25 s.
+  - It returns 410 when the cursor's events were dropped, when the cursor is ahead of the server, or when `boot` does not match.
+  - `control/README.md` has the full rules.
+- **Accounts.** The server writes an access log at `<data root>/control/access.jsonl`. The dashboard reads its token from `<data root>/control/accounts.json`, or from the `CA_DASHBOARD_TOKEN` variable.
+- **Host and port.** Control refuses a non-loopback `--host` until an account exists. On a wildcard bind it accepts IP-literal Host headers; hostnames need `--allow-host`. The dashboard defaults to port 8878, and only attaches to a server whose `/health` says `"service": "ca-control"`.
+- **Pins.** Both `control/UPSTREAM.md` and `dashboard/UPSTREAM.md` pin RP at `bc8fe2c1`. After lane R1 lands in RP, re-pin both.
+
+**Where Python differs from Rust on purpose:**
+- Python refuses a `schema_version` newer than 3; Rust opens it.
+- Python creates `harness_spend_keys` on open; Rust creates it lazily.
+- Python runs migrations once per file per process; Rust runs them on every open.
+- Python's audit writes use `BEGIN IMMEDIATE`, to avoid a deadlock between two writers in WAL mode.
+- **Settings read uses `tomllib`.** A few TOML values that `toml_edit` accepts are rejected by `tomllib`, so the file reads as invalid and the defaults are served:
+  - a time with second 60 (a leap second);
+  - the year 0000.
+
+  Only a hand-added key could hold such a value, so we accept this. Error text matches only for the recorded cases.
+
+**What later lanes inherit:**
+- **P5.** It adds `memory_vectors` and `meta.embedding_model` through `store.schema.add_memory_vectors`.
+- **P6 and P8.** They need a per-row body limit, or a raw-body kind, in the contract; JSON bodies are capped at 64 KiB today.
+- **P7.** It covers the replay of `hub_list_agents` with oversight.
+- **P8.** It takes over `settings/harness_ids.py`. That module's `--version` probes run on the request thread with a 10 s timeout.
+- **P10.** It builds on `SettingsStore.document` and keeps inline tables inline. These settings commands are not ported yet:
+  - standing policy and danger;
+  - `settings_list_audit_events`;
+  - the credential and catalog commands;
+  - `settings_schedule_trigger_status`.
+- **The S lanes.** `ca-home` is a placeholder; the lanes replace it with the screens in §5.
+
