@@ -244,6 +244,25 @@ class SeamTest(TempHome):
         self.assertTrue({"config", "prompt"} <= set(params))
 
 
+    @unittest.skipUnless(importlib.util.find_spec("src.agents.llm") is not None,
+                         "src.agents.llm (lane P11 part 1) is not merged yet")
+    def test_real_part_one_call_through_the_seam(self) -> None:
+        """A disconnected endpoint is refused before any spawn or request (``client/llm.rs``), so
+        this call is offline: it must fail as a provider error, not as an interface mismatch."""
+        config = {"provider": "openai", "model": "m", "endpoint": "http://127.0.0.1:9",
+                  "endpoint_state": "disconnected", "prompt_file": None, "rule_file": None,
+                  "workflow_file": None, "skill_file": None}
+        with self.assertRaises(Exception) as caught:
+            llm_seam.PortedClient().chat_completion(config, "hi", None, "Dev", None, threading.Event())
+        self.assertNotIsInstance(caught.exception, (TypeError, AttributeError))
+        self.assertNotEqual(getattr(caught.exception, "status", None), 501)
+
+
+class BodyLimitTest(unittest.TestCase):
+    def test_run_body_may_carry_a_large_mcp_config(self) -> None:
+        self.assertEqual(family.BODY_LIMITS, {("POST", "/ca/run"): 4 * 1024 * 1024})
+
+
 class CommandsDirectTest(TempHome):
     def test_run_agent_task_is_callable_without_http(self) -> None:
         """Lane P14 (TCP StartTask) calls ``commands.run_agent_task`` directly."""

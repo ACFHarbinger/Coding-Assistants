@@ -231,7 +231,8 @@ class RouteTest(ServerCase, JobCase):
 
     def test_bad_bodies(self) -> None:
         self.start()
-        for over, text in (({"port": "8080"}, "port must be an integer"), ({"port": 8080.0}, "port must be an integer"),
+        port_text = "port must be an integer from -9223372036854775808 to 9223372036854775807"
+        for over, text in (({"port": "8080"}, port_text), ({"port": 8080.0}, port_text),
                            ({"args": "x"}, "args must be an array of strings"),
                            ({"model_path": None}, "model_path must be a string"),
                            ({"port": 99999}, "Port must be an integer from 1 to 65535.")):

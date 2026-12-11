@@ -18,18 +18,11 @@ from __future__ import annotations
 
 from src.agents import llamacpp
 from src.agents.routes import OVERSEER, Route
-from src.agents.routes._body import body_of, text_arg
+from src.agents.routes._body import body_of, int_arg, text_arg
 from src.shared.errors import JobError
 from src.shared.request import Request
 
-I64 = (-(2**63), 2**63 - 1)
-
-
-def _port(body: dict) -> int:
-    value = body.get("port")
-    if isinstance(value, bool) or not isinstance(value, int) or not I64[0] <= value <= I64[1]:
-        raise JobError("port must be an integer")
-    return value
+I64 = (-(2**63), 2**63 - 1)  # Tauri read ``port`` as an i64; the range check is Rust's own
 
 
 def _args(body: dict) -> list[str]:
@@ -43,7 +36,7 @@ def launch_llamacpp_server(request: Request) -> dict:
     body = body_of(request)
     session_id = text_arg(body, "session_id")
     model_path = text_arg(body, "model_path")
-    port = _port(body)
+    port = int_arg(body, "port", *I64)
     workspace = text_arg(body, "workspace")
     program = text_arg(body, "program")
     args = _args(body)

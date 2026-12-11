@@ -1,9 +1,9 @@
 """The Scheduled Goals poller (``src/agents/background.py``), after
 ``src-tauri/src/commands/tests/schedule_poller.rs``.
 
-The tick itself (``tick_in_app``: quota pauses, the shared tick, concurrent ticks) is ported and
-tested in ``test_schedule_tick.py``; here are the loop, its clock, the in-flight guard, the
-fixed data root, and the lazy start from the run routes.
+The tick's quota cases (``tick_in_app``) are ported in ``test_schedule_tick.py``; here are the two
+cases that mix the poller's tick with a headless tick, the loop, its clock, the in-flight guard,
+the fixed data root, and the lazy start from the run routes.
 """
 
 from __future__ import annotations
@@ -17,6 +17,8 @@ from src.agents.routes import run as run_routes
 from src.agents.routes import schedule as schedule_routes
 from src.agents.store import open_hub
 from src.agents.store import schedule as schedule_store
+from src.agents.store import schedule_tick
+from src.agents.store.messages import list_messages
 from support import ServerCase, TempHome
 
 
@@ -101,6 +103,49 @@ class PollerTickTest(TempHome):
         self.assertIn("paused", [o["action"] for o in summary["outcomes"]])
         with open_hub() as hub:
             self.assertEqual(schedule_store.get_scheduled_task(hub, task["id"])["status"], "paused")
+
+    def test_concurrent_headless_tick_shares_one_attempt(self) -> None:
+        # schedule_poller.rs: concurrent_headless_tick_shares_one_attempt
+        task = self.create_due()
+        probe = lambda agent: {"agent_id": agent, "status": "ok", "detail": None,  # noqa: E731
+                               "windows": [{"label": "5h", "remaining_percent": 50}]}
+        errors: list[BaseException] = []
+
+        def poller() -> None:
+            try:
+                background.poller_tick_live(self.home, lambda: "2020-01-01T00:00:01Z", probe)
+            except BaseException as err:  # noqa: BLE001
+                errors.append(err)
+
+        def headless() -> None:
+            try:
+                with open_hub(self.home) as hub:
+                    schedule_tick.tick_scheduled_tasks(hub, "2020-01-01T00:00:01Z")
+            except BaseException as err:  # noqa: BLE001
+                errors.append(err)
+
+        threads = [threading.Thread(target=poller), threading.Thread(target=headless)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(30)
+        self.assertEqual(errors, [])
+        with open_hub() as hub:
+            self.assertEqual(schedule_store.get_scheduled_task(hub, task["id"])["attempts"], 1)
+            sent = [m for m in list_messages(hub) if m["task_id"] == task["id"]]
+        self.assertEqual(len(sent), 1)
+
+    def test_exhausted_bridge_then_headless_tick_does_not_dispatch(self) -> None:
+        # schedule_poller.rs: exhausted_bridge_then_headless_tick_does_not_dispatch
+        task = self.create_due()
+        probe = lambda agent: {"agent_id": agent, "status": "ok", "detail": None,  # noqa: E731
+                               "windows": [{"label": "5h", "remaining_percent": 0}]}
+        background.poller_tick_live(self.home, lambda: "2020-01-01T00:00:01Z", probe)
+        with open_hub() as hub:
+            summary = schedule_tick.tick_scheduled_tasks(hub, "2020-01-01T00:00:02Z")
+            fetched = schedule_store.get_scheduled_task(hub, task["id"])
+        self.assertTrue(all(o["action"] == "noop" for o in summary["outcomes"]))
+        self.assertEqual((fetched["status"], fetched["attempts"]), ("paused", 0))
 
     def test_default_probe_is_the_schedule_routes_probe(self) -> None:
         self.create_due()

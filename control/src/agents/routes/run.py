@@ -13,7 +13,12 @@ is on ``/ca/events``: ``task-lifecycle`` (``started``, ``finished``, ``failed``,
 ``agent-event`` and ``agent-memory-recall``.
 
 A refused start (bad id, sync lock) is 400 or 409; a task that fails is 400 with the task's
-error, after its ``failed`` event.
+error, after its ``failed`` event. As in Rust, a cancel does not wake a task that waits for
+input (ASK_USER, or the ASK_AGENT authorization): it ends at the next input, so the request
+and its task id stay held until then.
+
+The body of ``POST /ca/run`` may be up to 4 MiB: it carries the whole MCP config and the task
+text, which Tauri did not limit.
 
 Control has no startup hook for families yet, so the first call to any of these routes starts
 the background loops (``src.agents.background``). They stop at exit.
@@ -72,6 +77,8 @@ def submit_user_input(request: Request) -> None:
     except commands.RunError as err:
         raise JobError(str(err), 404 if commands.TASKS.get(task_id) is None else 409) from err
 
+
+BODY_LIMITS = {("POST", "/ca/run"): 4 * 1024 * 1024}
 
 ROUTES = (
     Route("POST", "/ca/run", OVERSEER, run_agent_task),
