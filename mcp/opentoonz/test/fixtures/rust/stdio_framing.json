@@ -1,0 +1,174 @@
+{
+  "args": [
+    "--opentoonz",
+    "$ROOT/bin/opentoonz",
+    "--allow-render"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "stdio_framing",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-opentoonz",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"scene_info\",\"arguments\":{\"path\":\"$ROOT/scenes/sample.tnz\"}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"1080\",\n  \"camera_width\": \"1920\",\n  \"frame_count\": 48,\n  \"level_count\": 2,\n  \"levels\": [\n    {\n      \"name\": \"bg\",\n      \"path\": \"+drawings/bg.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"char\",\n      \"path\": \"+drawings/char.pli\",\n      \"type\": \"vector\"\n    }\n  ],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/sample.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{not json",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "   ",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "[1,2]",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"name\":\"scene_info\"}}",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":5}}"
+      },
+      "response": {
+        "error": {
+          "code": -32602,
+          "message": "tools/call requires a params.name"
+        },
+        "id": 7,
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\"}"
+      },
+      "response": {
+        "error": {
+          "code": -32602,
+          "message": "tools/call requires a params.name"
+        },
+        "id": 8,
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"scene_info\",\"arguments\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "method": "ping",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "method": "resources/list",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"render\",\"arguments\":{\"args\":[\"echo\"]}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 12,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [\\\"echo\\\"], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/sample.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 13,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"1080\",\n  \"camera_width\": \"1920\",\n  \"frame_count\": 48,\n  \"level_count\": 2,\n  \"levels\": [\n    {\n      \"name\": \"bg\",\n      \"path\": \"+drawings/bg.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"char\",\n      \"path\": \"+drawings/char.pli\",\n      \"type\": \"vector\"\n    }\n  ],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/sample.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
