@@ -152,6 +152,25 @@ class RetargetTest(TempHome):
         self.launch(self.channel(**{terminal.BRIDGE_CHOICE_ENV: "rust"}))
         self.assertEqual(self.read(canonical)["mcpServers"][CHANNEL_SERVER_KEY]["command"], str(self.rust))
 
+    def test_rust_pinned_without_the_rust_binary_keeps_a_working_python_entry(self) -> None:
+        """Fix round 2: retargeting to a Rust binary not on PATH must not break a workspace that
+        launched before; Rust's ensure_claude_channel_setup never looked for the binary then."""
+        canonical = self.write_setup(str(terminal.PYTHON_BRIDGE))
+        before = (self.workspace / ".mcp.json").read_bytes(), canonical.read_bytes()
+        self.rust.unlink()
+        self.launch(self.channel(**{terminal.BRIDGE_CHOICE_ENV: "rust"}))
+        self.assertEqual(((self.workspace / ".mcp.json").read_bytes(), canonical.read_bytes()), before)
+        self.assertEqual(len(self.spawned), 1)
+
+    def test_a_dead_entry_with_no_bridge_to_move_to_is_refused(self) -> None:
+        gone = str(temp_dir(self) / "old" / terminal.CHANNEL_BRIDGE_EXECUTABLE)
+        self.write_setup(gone)
+        self.rust.unlink()
+        with self.assertRaises(JobError) as caught:
+            self.launch(self.channel(**{terminal.BRIDGE_CHOICE_ENV: "rust"}))
+        self.assertEqual(caught.exception.status, 400)
+        self.assertEqual(self.spawned, [])
+
     def test_hand_written_and_empty_entries_are_left_alone(self) -> None:
         for entry in ({}, {"command": "/opt/my-wrapper", "args": []}, {"command": 7}):
             with self.subTest(entry=entry):

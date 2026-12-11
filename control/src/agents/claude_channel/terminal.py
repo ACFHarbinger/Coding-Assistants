@@ -120,16 +120,23 @@ def retarget_channel_bridge(hub: Hub, ch: Channel, workspace: str) -> None:
     canonical config, and only when it names the bridge executable and either its file is gone
     or it is the other kind (Rust binary vs Python launcher). Args, other servers and the
     display name stay. A hand-written command, or a working bridge of the chosen kind (from
-    another checkout, say), is left alone.
+    another checkout, say), is left alone, and so is a working entry of the other kind when
+    the chosen bridge cannot be found (the launch then runs as it did before this lane).
     """
     mcp_path = os.path.join(workspace, ".mcp.json")
     current = _bridge_command(read_mcp_config(mcp_path))
     if current is None:
         return
     wants_python = bridge_choice(ch) == "python"
-    if os.path.isfile(current) and _is_python_bridge(current) == wants_python:
+    working = os.path.isfile(current)
+    if working and _is_python_bridge(current) == wants_python:
         return
-    bridge = bridge_binary(ch)
+    try:
+        bridge = bridge_binary(ch)
+    except JobError:
+        if working:  # the chosen bridge is not there: a working entry of the other kind stays
+            return
+        raise
     canonical = workspace_servers_path(hub, files.canonicalize(workspace))
     for path in (mcp_path, canonical):
         config = read_mcp_config(path)

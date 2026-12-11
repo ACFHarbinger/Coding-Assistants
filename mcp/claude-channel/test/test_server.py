@@ -5,13 +5,16 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
+import subprocess
 import sys
 import threading
+import time
 from types import SimpleNamespace
 from unittest import mock
 
-from channel_support import Bridge, TempHub, run_transcript
+from channel_support import LAUNCHER, Bridge, TempHub, run_transcript
 from scenarios import SCENARIOS
 
 import server
@@ -277,6 +280,41 @@ class DispatchTest(TempHub):
         self.server.emitter.close(wait=0.05)
         self.assertTrue(self.server.emitter._closed)
 
+    def test_fd_writer_writes_a_line_larger_than_the_pipe_whole(self) -> None:
+        """Not Rust: the server writes stdout with os.write, so a short write must continue."""
+        read_fd, write_fd = os.pipe()
+        self.addCleanup(os.close, read_fd)
+        data = b"x" * 300_000 + b"\n"
+
+        def push() -> None:
+            server.FdWriter(write_fd).write(data)
+            os.close(write_fd)
+
+        pusher = threading.Thread(target=push)
+        pusher.start()
+        got = b""
+        while chunk := os.read(read_fd, 65536):
+            got += chunk
+        pusher.join(10)
+        self.assertEqual(got, data)
+
+    def test_write_errors_are_ignored_and_later_writes_still_tried(self) -> None:
+        """mcp_core Emitter: `let _ = writeln!(...)`, so one failed write does not stop the next."""
+        class FailsOnce(io.BytesIO):
+            failed = False
+
+            def write(self, data) -> int:  # noqa: ANN001
+                if not self.failed:
+                    self.failed = True
+                    raise BrokenPipeError(32, "Broken pipe")
+                return super().write(data)
+
+        out = FailsOnce()
+        emitter = server.Emitter(out)
+        emitter.notify("notifications/tick", {"n": 1})
+        emitter.notify("notifications/tick", {"n": 2})
+        self.assertEqual(out.getvalue(), b'{"jsonrpc":"2.0","method":"notifications/tick","params":{"n":2}}\n')
+
 
 class ShutdownTest(TempHub):
     """Not Rust (its process exit ends the poll thread): stdin EOF while a poll pass is pushing."""
@@ -299,10 +337,8 @@ class ShutdownTest(TempHub):
         stdout = io.BytesIO()
         stdin = EofOnceTheFirstPollRuns()
         with mock.patch.object(server, "poll_once", slow_poll), \
-                mock.patch.dict("os.environ", {server.POLL_INTERVAL_ENV: "0.01"}), \
-                mock.patch.object(sys, "stdin", SimpleNamespace(buffer=stdin)), \
-                mock.patch.object(sys, "stdout", SimpleNamespace(buffer=stdout)):
-            self.assertEqual(server.run_server([]), 0)
+                mock.patch.dict("os.environ", {server.POLL_INTERVAL_ENV: "0.01"}):
+            self.assertEqual(server.run_server([], stdin, stdout), 0)
         self.assertFalse([t for t in threading.enumerate() if t.name == "channel-poll" and t.is_alive()])
         self.assertEqual(stdout.getvalue(), b"")
 
@@ -317,6 +353,51 @@ class ShutdownTest(TempHub):
         bridge.lines.get(timeout=10)  # the first push is out
         code, _rest, err = bridge.close()
         self.assertEqual((code, err), (0, b""))
+
+    def launcher(self, poll_seconds: str) -> subprocess.Popen:
+        env = {k: v for k, v in os.environ.items() if k not in ("CA_HOME", "HOME")}
+        env.update({"CA_HOME": str(self.ca_home), "HOME": str(self.home), server.POLL_INTERVAL_ENV: poll_seconds})
+        proc = subprocess.Popen([sys.executable, str(LAUNCHER)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, env=env, cwd=str(self.home))
+        self.addCleanup(lambda: proc.poll() is None and proc.kill())
+        self.addCleanup(proc.stderr.close)
+        return proc
+
+    def test_a_client_that_closed_stdout_gets_a_clean_exit(self) -> None:
+        """Fix round 2 verifier repro: a broken stdout pipe left bytes in sys.stdout's buffer,
+        so the interpreter printed BrokenPipeError at shutdown and exited 120. Rust exits 0
+        silently (it ignores write errors)."""
+        proc = self.launcher("3600")
+        proc.stdout.close()  # the client stops reading
+        for n in range(50):
+            proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": n, "method": "tools/list"}).encode() + b"\n")
+        proc.stdin.close()
+        self.assertEqual(proc.wait(timeout=30), 0)
+        self.assertEqual(proc.stderr.read(), b"")
+
+    def test_eof_exits_while_a_push_is_stuck_on_a_full_pipe(self) -> None:
+        """Fix round 2 verifier repro: the poll thread blocked in a write held sys.stdout's
+        buffer lock, so the interpreter hung at shutdown. Rust's process exit ends the thread."""
+        with self.hub() as hub:
+            enroll(hub, "grok")
+            for n in range(1500):
+                send_message(hub, "grok", CLAUDE_AGENT_ID, "wake", f"wake {n} " + "x" * 200)
+        proc = self.launcher("0.05")  # stdout is never read: the pushes fill the pipe
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:  # wait until the first pass has acked them all
+            with self.hub() as hub:
+                unread = hub.conn.execute("SELECT COUNT(*) FROM messages WHERE to_agent = ? AND acked_at IS NULL",
+                                          (CLAUDE_AGENT_ID,)).fetchone()[0]
+            if unread == 0:
+                break
+            time.sleep(0.05)
+        time.sleep(0.5)  # the push loop is now blocked on the full pipe
+        proc.stdin.close()
+        started = time.monotonic()
+        self.assertEqual(proc.wait(timeout=server.SHUTDOWN_WAIT + 15), 0)
+        self.assertLess(time.monotonic() - started, server.SHUTDOWN_WAIT + 5)
+        self.assertEqual(proc.stderr.read(), b"")
+        proc.stdout.close()
 
 
 class ProviderTest(TempHub):

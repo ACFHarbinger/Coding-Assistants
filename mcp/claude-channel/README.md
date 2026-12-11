@@ -90,7 +90,10 @@ source. No Rust transcript was recorded: the expected lines are what
 - **`--setup`.** It goes through control's seams, so it fails with
   `not ported yet: register_managed_harness_session` until lane P8 part 1 ports
   that function.
-- **Shutdown.** At stdin EOF the poll thread is stopped and joined (up to 5 s),
-  and pushes after EOF are dropped. Rust's process exit just ends its thread.
+- **Shutdown.** At stdin EOF a poll pass under way gets up to 2 s to finish, and
+  pushes after EOF are dropped. Rust's process exit just ends its thread. Stdout
+  is written with `os.write` on fd 1, not `sys.stdout`, so a push stuck on a full
+  pipe cannot hang the exit, and a client that closed stdout gets exit 0 with
+  nothing on stderr, as with Rust.
 - **Relay order.** Permission verdicts are relayed in the order the requests
   arrived. Rust walks a `HashSet`, so its order is arbitrary.

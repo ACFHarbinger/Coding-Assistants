@@ -24,6 +24,7 @@ from __future__ import annotations
 import os
 import sys
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import BinaryIO
@@ -50,7 +51,7 @@ SERVER_VERSION = "0.1.0"  # crates/claude CARGO_PKG_VERSION
 MCP_PROTOCOL_VERSION = "2024-11-05"
 POLL_INTERVAL = 2.0
 POLL_INTERVAL_ENV = "CA_CLAUDE_CHANNEL_POLL_SECONDS"  # not in Rust: tests poll faster
-SHUTDOWN_WAIT = 5.0  # seconds to let a poll pass that is under way finish at EOF
+SHUTDOWN_WAIT = 2.0  # seconds a poll pass under way gets to finish at stdin EOF
 CLI_COMMANDS = ("--setup", "--list", "--rename", "--delete")
 
 CHANNEL_NOTIFICATION = "notifications/claude/channel"
@@ -58,19 +59,38 @@ PERMISSION_NOTIFICATION = "notifications/claude/channel/permission"
 PERMISSION_REQUEST = "notifications/claude/channel/permission_request"
 
 
+class FdWriter:
+    """Unbuffered writes to a file descriptor (stdout, fd 1, in the server).
+
+    ``sys.stdout.buffer`` is not used: a write blocked on a full pipe would hold its lock, and
+    bytes left in its buffer after a failed write would be flushed (and fail) again at
+    interpreter shutdown. Rust's process exit has neither problem.
+    """
+
+    def __init__(self, fd: int) -> None:
+        self.fd = fd
+
+    def write(self, data: bytes) -> None:
+        view = memoryview(data)
+        while view:
+            view = view[os.write(self.fd, view):]
+
+    def flush(self) -> None:
+        pass
+
+
 class Emitter:
     """Writes JSON-RPC lines to the client; shared by the request loop and the poll thread."""
 
-    def __init__(self, out: BinaryIO) -> None:
+    def __init__(self, out: BinaryIO | FdWriter) -> None:
         self._out = out
         self._lock = threading.Lock()
         self._closed = False
 
     def close(self, wait: float = SHUTDOWN_WAIT) -> None:
         """No more writes: a write already under way gets ``wait`` seconds to finish (a client
-        that stopped reading can block it on a full pipe). Called at stdin EOF so the poll
-        thread does not hold stdout while the interpreter shuts down."""
-        got = self._lock.acquire(timeout=wait)
+        that stopped reading can block it on a full pipe). Called at stdin EOF."""
+        got = self._lock.acquire(timeout=max(wait, 0.0))
         self._closed = True
         if got:
             self._lock.release()
@@ -80,10 +100,10 @@ class Emitter:
         with self._lock:
             if self._closed:
                 return
-            try:  # Rust ignores write errors (`let _ = writeln!`)
+            try:
                 self._out.write(line)
                 self._out.flush()
-            except (OSError, ValueError):
+            except (OSError, ValueError):  # Rust ignores write errors (`let _ = writeln!`)
                 pass
 
     def notify(self, method: str, params: object) -> None:
@@ -297,7 +317,7 @@ def poll_interval(env: dict[str, str]) -> float:
     return value if 0 < value < float("inf") else POLL_INTERVAL
 
 
-def run_server(_args: list[str]) -> int:
+def run_server(_args: list[str], stdin: BinaryIO | None = None, out: BinaryIO | FdWriter | None = None) -> int:
     # `--workspace` is accepted for parity; the running server does not need it.
     data_dir = paths.data_root()
     try:
@@ -306,19 +326,21 @@ def run_server(_args: list[str]) -> int:
         sys.stderr.write(f"open Hub store: {hub_error_text(err)}\n")
         return 101
     provider = ChannelProvider(lambda: open_hub(data_dir))
-    server = McpServer(provider, sys.stdout.buffer)
+    server = McpServer(provider, out if out is not None else FdWriter(sys.stdout.fileno()))
     stop = threading.Event()
     poller = threading.Thread(target=poll_loop, name="channel-poll", daemon=True,
                               args=(provider, server.emitter, poll_interval(dict(os.environ)), stop))
     poller.start()
     try:
-        server.run(sys.stdin.buffer)
+        server.run(stdin if stdin is not None else sys.stdin.buffer)
     finally:
-        # Rust's process exit ends its poll thread. Here the thread is stopped and stdout is
-        # closed to it first, so a push racing EOF cannot abort interpreter shutdown.
+        # Rust's process exit ends its poll thread. Here a poll pass under way gets one shared
+        # SHUTDOWN_WAIT to finish, then later pushes are dropped. A push stuck on a full pipe
+        # is left in its os.write (a daemon thread holding no interpreter lock), so exit goes on.
+        deadline = time.monotonic() + SHUTDOWN_WAIT
         stop.set()
-        server.emitter.close()
-        poller.join(SHUTDOWN_WAIT)
+        server.emitter.close(deadline - time.monotonic())
+        poller.join(max(deadline - time.monotonic(), 0.0))
     return 0
 
 
