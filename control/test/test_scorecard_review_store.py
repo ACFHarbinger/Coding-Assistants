@@ -7,10 +7,12 @@ Rust ``HubStore::reviewer_signature`` is ``scorecard.reviewer_signature`` here.
 from __future__ import annotations
 
 import json
+import os
 import unittest
 
 import golden_support as g
-from src.agents.store import StoreError, audit, open_hub, scorecard
+from src.agents.store import StoreError, audit, open_hub, scorecard, sync_lock
+from src.agents.store.clock import now_rfc3339
 from src.agents.store.agents import upsert_agent
 from src.agents.store.oversight import set_oversight_role
 from src.agents.store.scorecard_review import (
@@ -164,6 +166,28 @@ class ReviewStoreTest(g.TempCaHome, unittest.TestCase):
         for figure in ("findings_recorded", "findings_per_task", "owner_override_reversal_rate",
                        "zero_evidence_approvals"):
             self.assertEqual(codex[figure]["provenance"], "unknown", figure)
+
+    def test_sync_lock_refuses_new_rows_but_not_a_deduped_finding(self) -> None:
+        """Rust's record_review_finding has no ensure_mutable of its own: the lock is met in
+        record_audit_event, after the checks and the dedupe lookup."""
+        first = record_review_finding(self.hub, finding("chat", "t", "minor", "clarification"))
+        lock = self.hub.data_dir / "sync" / "lock"
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        lock.write_text(json.dumps({"pid": os.getpid(), "started_at": now_rfc3339(), "action": "push"}))
+        self.assertEqual(record_review_finding(self.hub, finding("chat", "t", "minor", "clarification"))["id"],
+                         first["id"])
+        with self.assertRaises(StoreError) as caught:
+            record_review_finding(self.hub, finding("chat", "t", "major", "clarification"))
+        self.assertEqual(caught.exception.message, sync_lock.LOCKED_MESSAGE)
+        with self.assertRaises(StoreError) as caught:  # input checks still come first
+            record_review_finding(self.hub, finding("chat", "t", "fatal", "clarification"))
+        self.assertIn("unknown severity", caught.exception.message)
+        with self.assertRaises(StoreError) as caught:
+            record_review_finding_corrected(self.hub, "human", first["id"], "human", "reason")
+        self.assertEqual(caught.exception.message, sync_lock.LOCKED_MESSAGE)
+        ops = [e["operation"] for e in audit.list_audit_events(self.hub.conn)]
+        self.assertEqual(ops.count(REVIEW_FINDING_OP), 1)
+        self.assertNotIn(REVIEW_FINDING_CORRECTED_OP, ops)
 
 
 if __name__ == "__main__":

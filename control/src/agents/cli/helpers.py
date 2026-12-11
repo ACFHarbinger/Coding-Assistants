@@ -12,6 +12,20 @@ from src.agents.cli.errors import CliError
 from src.agents.store.messages import get_message
 
 
+def path_join(base: os.PathLike | str, *parts: str) -> str:
+    """``Path::join`` on the text as given: ``./h/`` + ``x`` is ``./h/x``, ``h//`` + ``x`` is
+    ``h//x``; an absolute part replaces the path. ``pathlib`` would normalise both."""
+    out = os.fspath(base)
+    for part in parts:
+        if part.startswith("/") or not out:
+            out = part
+        elif out.endswith("/"):
+            out += part
+        else:
+            out += "/" + part
+    return out
+
+
 def tagged_dispatch_workspace(dispatch: bool, workspace: str | None) -> str | None:
     """``--dispatch`` needs an absolute ``--workspace``; without ``--dispatch`` nothing is dispatched."""
     if not dispatch:

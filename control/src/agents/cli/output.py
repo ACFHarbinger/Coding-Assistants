@@ -61,8 +61,25 @@ def compact_sorted(value: object) -> str:
     return to_compact(value)
 
 
+def lossy(text: str) -> str:
+    """``to_string_lossy``: undecodable argv bytes (``surrogateescape``) print as U+FFFD.
+
+    Rust only prints such bytes through a path's ``display()``; a Rust ``String`` cannot hold
+    them. Python's ``replace`` follows the same maximal-subpart rule as ``from_utf8_lossy``.
+    """
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        try:
+            raw = text.encode("utf-8", "surrogateescape")
+        except UnicodeEncodeError:  # a surrogate that is not an escaped byte
+            raw = text.encode("utf-8", "surrogatepass")
+        return raw.decode("utf-8", "replace")
+    return text
+
+
 def println(stream: TextIO, text: str = "") -> None:
-    stream.write(text + "\n")
+    stream.write(lossy(text) + "\n")
     stream.flush()
 
 

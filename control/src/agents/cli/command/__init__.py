@@ -81,6 +81,9 @@ def run(matches: clap.Matches, home: Path, io: Io) -> None:
     os.environ["CA_HOME"] = str(home)
     try:
         with open_hub(home) as hub:
+            # HubStore keeps the PathBuf it was opened with; open_hub normalises (./h/ -> h),
+            # and Rust stores and prints data_dir as given (audit root_path, journal paths).
+            hub.data_dir = home
             _dispatch(name, sub, hub, home, io)
     finally:
         _default_hub_home = None

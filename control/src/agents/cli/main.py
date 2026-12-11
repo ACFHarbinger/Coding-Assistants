@@ -11,12 +11,13 @@ import contextlib
 import os
 import sys
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Mapping, Sequence, TextIO
 
 from src.agents import paths
 from src.agents.cli import clap, spec
 from src.agents.cli.errors import CliError, os_error_text, report
+from src.agents.cli.output import lossy
 from src.agents.store.errors import StoreError
 from src.agents.sync.errors import SyncError
 from src.shared.errors import JobError
@@ -45,7 +46,10 @@ def tree() -> clap.Command:
 
 class HomePath(type(Path())):  # type: ignore[misc]
     """The ``--home`` ``PathBuf``: used as given, so it prints as typed (``./h/``, `` ``) where
-    ``Path`` would normalise it. Paths joined onto it are ordinary."""
+    ``Path`` would normalise it. Paths joined onto it are ordinary.
+
+    It compares and hashes as the normalised ``Path`` (``HomePath.literal('./h/') == Path('h')``).
+    """
 
     _raw: str | None = None
 
@@ -60,6 +64,30 @@ class HomePath(type(Path())):  # type: ignore[misc]
 
     def __fspath__(self) -> str:
         return str(self)
+
+    def plain(self) -> Path:
+        """The same path as an ordinary, normalised ``Path``."""
+        return Path(super().__str__())
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, HomePath):
+            other = other.plain()
+        return self.plain() == other if isinstance(other, PurePath) else NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(self.plain())
+
+    def __lt__(self, other: object) -> bool:
+        return self.plain() < (other.plain() if isinstance(other, HomePath) else other)
+
+    def __le__(self, other: object) -> bool:
+        return self.plain() <= (other.plain() if isinstance(other, HomePath) else other)
+
+    def __gt__(self, other: object) -> bool:
+        return self.plain() > (other.plain() if isinstance(other, HomePath) else other)
+
+    def __ge__(self, other: object) -> bool:
+        return self.plain() >= (other.plain() if isinstance(other, HomePath) else other)
 
 
 def resolve_home(matches: clap.Matches) -> Path:
@@ -91,12 +119,12 @@ def main(argv: Sequence[str] | None = None, *, stdin: TextIO | None = None, stdo
             command.run(matches, resolve_home(matches), io)
     except (CliError, StoreError, SyncError, JobError) as err:
         io.stdout.flush()
-        io.stderr.write(report(err))
+        io.stderr.write(lossy(report(err)))
         io.stderr.flush()
         return 1
     except OSError as err:
         io.stdout.flush()
-        io.stderr.write(report(CliError(os_error_text(err))))
+        io.stderr.write(lossy(report(CliError(os_error_text(err)))))
         io.stderr.flush()
         return 1
     except KeyboardInterrupt:
