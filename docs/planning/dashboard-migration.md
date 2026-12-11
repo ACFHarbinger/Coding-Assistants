@@ -193,11 +193,12 @@ Each lane is one branch. The Python, C++ and Rust test suites all stay green thr
 | P5 | Memory: memories, links, vectors, search; `memory/` worker; `/ca/memory` | vector and command fixtures; FTS and hybrid ranking cases |
 | P6 | Messaging, channels, wakes, journal, audit chain | audit chain bytes; messaging fixtures |
 | P7 | Workflow tasks, budgets, roles, oversight, schedule, trigger | fixtures; 403 on `ANY` for overseer routes |
-| P8 | Harness adapters: spawn, stop, relaunch, the 10 capture parsers, presence, Claude Channel | parsers against recorded transcripts; spawns against fake CLIs |
+| P8 | Harness adapters: spawn, stop, relaunch, the 10 capture parsers, presence, Claude Channel; the network sampler (`network.rs`, `net_samples.rs`) | parsers against recorded transcripts; spawns against fake CLIs |
 | P9 | Spend, quota, health, system snapshot | recorded HTTP responses; no live provider calls |
 | P10 | Credentials and keyring, settings write, creative tools and external MCP config writers, MCP client | keyring and `settings.toml` fixtures |
 | P11 | Orchestrator and LLM clients (`run_agent_task`, markers, write bridge) | marker and write-bridge cases ported from the Rust tests |
 | P12 | Sync | snapshot and merge fixtures; scripted cloud transports |
+| F1 | Fold the 47 `_borrowed_*` helpers into their owners; keep one port each of handoff, guardrails and `rust_lines`; move the replay recorder into `golden_support` (after wave A) | the whole control suite and the golden replays, unchanged |
 | P13 | `ca` CLI in Python | golden stdout per subcommand |
 | P14 | Port 5555 (`0.0.0.0` per D5) and A2A | wire transcripts; Android smoke |
 | P15 | Telegram/Discord remote clients, VTuber bridge (Q2) | scripted transports; binding store fixtures |
@@ -334,8 +335,9 @@ Ten lanes are merged: P5 memory, P6 messages, P6 journal, P7 workflow, P7 roles,
 - **47 `_borrowed_*` helpers in 13 files.** Lanes ported another lane's query privately rather than wait for it. There are also two pairs of duplicate ports: `schedule_handoff.py` / `tasks_handoff.py` and `schedule_guardrails.py` / `tasks_guardrails.py`. Proposed lane **F1** folds each helper into its owning module and keeps one port of each pair. It also moves the replay recorder from `test_messages_replay.py` into `golden_support.py`.
 - **X1's Python MCP servers** need a P5 `MemoryBackend`, and a pydantic-core wheel for Python 3.14, before they replace the Rust ones.
 
-**Questions for Cross:**
-1. **Bad-body error text.** Every route's bad-body 400 now reads `request body is not valid JSON: <reason>`. This is an API change already committed (`daa8f24d`). Keep it?
-2. **GraphQL.** G1 recommends keeping the JSON routes and adding no GraphQL. Accept?
-3. **Lane F1.** Fold the 47 borrowed helpers and the duplicate ports before wave B? This moves code between modules inside `control/`.
-4. **Network sampler.** Assign it to P8?
+**Cross's answers (2026-12-11):**
+1. The bad-body error text stays ("sure").
+2. GraphQL: Cross asked "why not add GQL?". The reply cites the spike's costs (graphql-spike.md §6) and the additive read-only option. Decision open.
+3. Lane F1 runs before wave B ("Yes").
+4. The network sampler goes to P8 ("Sure, why not").
+5. The 10 wave A worktrees and branches are removed ("Yes please").
