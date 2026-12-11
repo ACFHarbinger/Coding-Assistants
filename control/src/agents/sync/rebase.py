@@ -12,7 +12,7 @@ import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.agents.store import open_hub, sync_lock
+from src.agents.store import audit, open_hub, sync_lock
 from src.agents.store.errors import StoreError
 from src.agents.store.hub import BUSY_TIMEOUT_MS, Hub
 from src.agents.sync.audit import _borrowed_record_audit_for_sync
@@ -63,10 +63,9 @@ def shared_head(local: list[AuditObservation], remote: list[AuditObservation]) -
 
 
 def _observations(conn: sqlite3.Connection) -> list[AuditObservation]:
-    rows = conn.execute(
-        "SELECT event_hash, previous_hash, path, content_hash, operation FROM audit_events ORDER BY rowid"
-    ).fetchall()
-    return [AuditObservation(*row) for row in rows]
+    """``observations_from_store``: every audit row, in ``list_audit_events`` order."""
+    return [AuditObservation(row["event_hash"], row["previous_hash"], row["path"], row["content_hash"],
+                             row["operation"]) for row in audit.list_audit_events(conn)]
 
 
 def rebase_onto_local(hub: Hub, remote_after: list[AuditObservation], local_head: str, remote_head: str) -> dict:

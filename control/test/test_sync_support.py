@@ -77,16 +77,19 @@ class SyncCase(unittest.TestCase):
         self.root = Path(tmp.name)
         self.data = self.root / "ca-home"
         self.data.mkdir()
-        env = {name: "" for name in _ENV_CLEARED}
-        env["CA_HOME"] = str(self.data)
-        patcher = mock.patch.dict(os.environ, env)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        for name in _ENV_CLEARED:
-            os.environ.pop(name, None)
-        previous = credentials.set_backend(None)
-        self.addCleanup(credentials.set_backend, previous)
+        clean_sync_env(self, self.data)
         events.reset()
+
+
+def clean_sync_env(test: unittest.TestCase, ca_home: Path) -> None:
+    """Point ``CA_HOME`` at ``ca_home``; unset the fake root and every provider credential."""
+    patcher = mock.patch.dict(os.environ, {"CA_HOME": str(ca_home)})
+    patcher.start()
+    test.addCleanup(patcher.stop)
+    for name in _ENV_CLEARED:
+        os.environ.pop(name, None)
+    previous = credentials.set_backend(None)
+    test.addCleanup(credentials.set_backend, previous)
 
 
 def sha256_hex(data: bytes) -> str:
