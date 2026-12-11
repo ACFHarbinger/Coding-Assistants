@@ -374,16 +374,6 @@ A serving control installs the real function behind every seam it can (`src.agen
 
 | Seam | Rust path | Lines | What depends on it |
 | --- | --- | --- | --- |
-| `bridges.deliver_grok_task` | crates/hub/src/bridge/grok.rs 149-376 (ACP client over the leader socket) | 228 | POST /ca/harness/inject with a task for a live managed session (Grok) |
-| `bridges.deliver_gemini_task` | crates/hub/src/bridge/gemini.rs 81-170, 252-420 (agy worker and stream parser) | 190 | POST /ca/harness/inject with a task for a live managed session (Gemini) |
-| `bridges.deliver_claude_task` | crates/hub/src/bridge/claude.rs 106-176 (control socket) | 73 | POST /ca/harness/inject with a task for a live managed session (Claude) |
-| `bridges.deliver_codex_task` | crates/hub/src/bridge/channels/chat/{mod,turn,reply}.rs (app-server JSON-RPC) | 477 | POST /ca/harness/inject with a task for a live managed session (Codex) |
-| `bridges.deliver_cursor_task` | crates/hub/src/bridge/cursor.rs 240-430 | 167 | POST /ca/harness/inject with a task for a live managed session (Cursor) |
-| `bridges.deliver_kimi_task` | crates/hub/src/bridge/kimi.rs 169-190, 298-410 | 133 | POST /ca/harness/inject with a task for a live managed session (Kimi) |
-| `bridges.deliver_hermes_task` | crates/hub/src/bridge/hermes.rs 202-222, 310-414 | 120 | POST /ca/harness/inject with a task for a live managed session (Hermes) |
-| `bridges.start_cursor_managed_harness` | crates/hub/src/bridge/cursor.rs 24-127 | 102 | POST /ca/harness/start and /ca/harness/managed/start for Cursor |
-| `bridges.start_gemini_managed_harness` | crates/hub/src/bridge/gemini.rs 173-250 | 84 | POST /ca/harness/start and /ca/harness/managed/start for Gemini |
-| `bridges.start_kimi_managed_harness` | crates/hub/src/bridge/kimi.rs 191-278 | 85 | POST /ca/harness/start and /ca/harness/managed/start for Kimi |
-| `bridges.start_hermes_managed_harness` | crates/hub/src/bridge/hermes.rs 223-309 | 84 | POST /ca/harness/start and /ca/harness/managed/start for Hermes |
+| `bridges.deliver_codex_task` | crates/hub/src/bridge/channels/chat/mod.rs 98-250, turn.rs 1-175, reply.rs 1-63 (app-server JSON-RPC turn, reply routing) | 385 | POST /ca/harness/inject with a task for a live managed session (Codex) |
 | `tasks.remote_peer_dispatch` | crates/hub/src/peer.rs and store/tasks/mod.rs 263-318 (TCP delegation, pairing token) | 225 | workflow steps with a `peer`: creating and advancing a task refuse them with 501; they change the audit order the workflow goldens pin |
 | `episodic.seams.consolidate` | none (D8 design phase 4, not a Rust port; owned by the episodic lane) | 0 | T1 to T2 consolidation of episodic events |

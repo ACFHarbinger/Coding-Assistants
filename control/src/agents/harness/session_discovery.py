@@ -35,6 +35,7 @@ MAX_VISITED_DIRS = 2000
 HEAD_BYTES = 64 * 1024
 KILL_GRACE = 0.15
 KILL_SETTLE = 0.05
+I32_MAX = 2**31 - 1
 
 
 def _home() -> str:
@@ -488,7 +489,7 @@ def latest_hermes_session_id(workspace: str) -> str | None:
 def is_pid_running(pid: int) -> bool:
     """``kill -0 <pid>`` succeeds. A pid that is not positive never counts (Rust's ``u32`` zero would
     make ``kill`` signal the whole process group)."""
-    if pid <= 0:
+    if pid <= 0 or pid > I32_MAX:  # a number no pid can be (`kill` fails on it in Rust)
         return False
     try:
         os.kill(pid, 0)
@@ -512,7 +513,7 @@ def kill_managed_agy_process(pid: int) -> bool:
 def _signal(pid: int, number: int) -> None:
     try:
         os.kill(pid, number)
-    except OSError:
+    except (OSError, OverflowError):
         pass  # Rust ignores the `kill` result too
 
 

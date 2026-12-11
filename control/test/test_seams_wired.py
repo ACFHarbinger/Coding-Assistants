@@ -41,19 +41,10 @@ ABOUT = "No Rust original"
 # Seams a running control still answers with a stub. name -> (Rust path at fd1d01ee, Rust lines, what needs it).
 # Lines are the functions the port would need, with the helpers only they use; tests are not counted.
 DELIVER = "POST /ca/harness/inject with a task for a live managed session"
-START = "POST /ca/harness/start and /ca/harness/managed/start"
 ALLOWED_UNPORTED: dict[str, tuple[str, int, str]] = {
-    "bridges.deliver_grok_task": ("crates/hub/src/bridge/grok.rs 149-376 (ACP client over the leader socket)", 228, DELIVER + " (Grok)"),
-    "bridges.deliver_gemini_task": ("crates/hub/src/bridge/gemini.rs 81-170, 252-420 (agy worker and stream parser)", 190, DELIVER + " (Gemini)"),
-    "bridges.deliver_claude_task": ("crates/hub/src/bridge/claude.rs 106-176 (control socket)", 73, DELIVER + " (Claude)"),
-    "bridges.deliver_codex_task": ("crates/hub/src/bridge/channels/chat/{mod,turn,reply}.rs (app-server JSON-RPC)", 477, DELIVER + " (Codex)"),
-    "bridges.deliver_cursor_task": ("crates/hub/src/bridge/cursor.rs 240-430", 167, DELIVER + " (Cursor)"),
-    "bridges.deliver_kimi_task": ("crates/hub/src/bridge/kimi.rs 169-190, 298-410", 133, DELIVER + " (Kimi)"),
-    "bridges.deliver_hermes_task": ("crates/hub/src/bridge/hermes.rs 202-222, 310-414", 120, DELIVER + " (Hermes)"),
-    "bridges.start_cursor_managed_harness": ("crates/hub/src/bridge/cursor.rs 24-127", 102, START + " for Cursor"),
-    "bridges.start_gemini_managed_harness": ("crates/hub/src/bridge/gemini.rs 173-250", 84, START + " for Gemini"),
-    "bridges.start_kimi_managed_harness": ("crates/hub/src/bridge/kimi.rs 191-278", 85, START + " for Kimi"),
-    "bridges.start_hermes_managed_harness": ("crates/hub/src/bridge/hermes.rs 223-309", 84, START + " for Hermes"),
+    "bridges.deliver_codex_task": (
+        "crates/hub/src/bridge/channels/chat/mod.rs 98-250, turn.rs 1-175, reply.rs 1-63 (app-server JSON-RPC "
+        "turn, reply routing)", 385, DELIVER + " (Codex)"),
     "tasks.remote_peer_dispatch": (
         "crates/hub/src/peer.rs and store/tasks/mod.rs 263-318 (TCP delegation, pairing token)", 225,
         "workflow steps with a `peer`: creating and advancing a task refuse them with 501; they change the audit "
@@ -378,10 +369,35 @@ class BridgeTest(Serving):
         (directory / "11111111-1111-4111-8111-111111111111.jsonl").write_text("{}\n")
         self.assertEqual(relaunch.latest_session_id("qwen", "/w/proj"), "11111111-1111-4111-8111-111111111111")
 
-    def test_delivery_is_still_a_501_and_names_the_function(self) -> None:
+    def test_the_unported_delivery_is_still_a_501_and_names_the_function(self) -> None:
         with self.assertRaises(bridges.NotPorted) as caught:
-            bridges.require("deliver_cursor_task")
-        self.assertEqual((str(caught.exception), caught.exception.status), ("not ported yet: deliver_cursor_task", 501))
+            bridges.require("deliver_codex_task")
+        self.assertEqual((str(caught.exception), caught.exception.status), ("not ported yet: deliver_codex_task", 501))
+
+    def test_inject_answers_for_every_harness_but_codex_while_control_serves(self) -> None:
+        # Rust answered 200 `unavailable` for Claude, and for an unregistered session of every other
+        # harness; only Codex is still a 501 here.
+        workspace = self.root / "inject-ws"
+        workspace.mkdir()
+        for harness in ("claude", "grok", "gemini", "cursor", "vibe", "qwen", "muse", "kimi", "hermes"):
+            with self.subTest(harness):
+                status, body = self.call("POST", "/ca/harness/inject", {
+                    "harness": harness, "workspace": str(workspace), "body": "go", "is_task": True, "is_wake": False})
+                self.assertEqual((status, body["harness"], body["status"], body["pid"]), (200, harness, "unavailable", None))
+        status, body = self.call("POST", "/ca/harness/inject", {
+            "harness": "chat", "workspace": str(workspace), "body": "go", "is_task": True, "is_wake": False})
+        self.assertEqual((status, body["error"] if isinstance(body, dict) else body), (501, "not ported yet: deliver_codex_task"))
+
+    def test_start_managed_answers_for_cursor_gemini_kimi_and_hermes(self) -> None:
+        # no CLI is installed on the temp PATH, so each start refuses with its own spawn error, never a 501
+        workspace = self.root / "start-ws"
+        workspace.mkdir()
+        for harness in ("cursor", "gemini", "kimi", "hermes"):
+            with self.subTest(harness):
+                status, body = self.call("POST", "/ca/harness/managed/start", {
+                    "harness": harness, "workspace": str(workspace), "disk_session_id": "x", "prompt": "hi"})
+                self.assertNotEqual(status, 501, body)
+                self.assertIn("failed to spawn", str(body))
 
 
 class McpSeamsTest(Serving):

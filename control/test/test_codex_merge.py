@@ -114,6 +114,18 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(parsed["mcp_servers"]["odd key"], {"command": "C:\\tools\\mcp.exe", "args": ['say "hi"']})
         self.assertIn('[mcp_servers."odd key"]', out)
 
+    def test_a_crlf_file_keeps_its_content_and_loses_the_line_ending_after_a_key_line(self) -> None:
+        # toml_edit 0.22.27 `line_trailing` (parser/trivia.rs) does not keep the newline that ends a
+        # key/value or header line and its printer writes "\n", so Rust turns CRLF into LF there too;
+        # a comment or blank line keeps its own bytes.
+        existing = 'model = "o3"\r\n# note\r\n\r\n[mcp_servers.u]\r\ncommand = "f"\r\n'
+        out = mcp_config.render_merged(CODEX, sample(), existing)
+        self.assertEqual(tomllib.loads(out)["model"], "o3")
+        self.assertEqual(tomllib.loads(out)["mcp_servers"]["u"], {"command": "f"})
+        self.assertIn("# note", out)
+        self.assertNotIn('model = "o3"\r', out)
+        self.assertEqual(mcp_config.render_merged(CODEX, sample(), out), out)
+
 
 if __name__ == "__main__":
     unittest.main()
