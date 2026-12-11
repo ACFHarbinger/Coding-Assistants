@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 import unittest
 
-from src.agents.routes import _p6_body
+from src.agents.routes import _body
 from src.agents.store.errors import StoreError
 from src.agents.store.schedule import budget_from_json
 from src.shared.errors import JobError
@@ -25,9 +25,9 @@ class DirectChecksTest(unittest.TestCase):
 
     def test_lone_surrogates_are_refused(self) -> None:
         with self.assertRaises(JobError) as caught:
-            _p6_body.text({"target": "a\ud800"}, "target")
+            _body.text({"target": "a\ud800"}, "target")
         self.assertEqual(str(caught.exception), "target must be valid Unicode")
-        self.assertEqual(_p6_body.text({"target": "a\U0001F600"}, "target"), "a\U0001F600")
+        self.assertEqual(_body.text({"target": "a\U0001F600"}, "target"), "a\U0001F600")
 
 
 if __name__ == "__main__":

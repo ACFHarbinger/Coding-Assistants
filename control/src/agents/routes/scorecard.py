@@ -15,7 +15,7 @@ too, unless visibility is ``owner_only``), as Rust's read did.
 from __future__ import annotations
 
 from src.agents.routes import ANY, OVERSEER, Route
-from src.agents.routes.tasks import with_hub
+from src.agents.routes._body import with_hub
 from src.agents.settings.store import SettingsStore
 from src.agents.store import scorecard
 from src.shared.errors import JobError

@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 from src.agents.routes import ANY, Route
-from src.agents.routes.tasks import I64, body_of, int_arg, text_arg, with_hub
+from src.agents.routes._body import I64, body_of, int_arg, text_arg, with_hub
 from src.agents.store import metrics
 from src.shared.request import Request
 

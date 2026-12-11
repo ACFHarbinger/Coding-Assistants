@@ -18,7 +18,7 @@ path. ``hours`` defaults to 72; memories it marks stale stay until a purge.
 from __future__ import annotations
 
 from src.agents.routes import OVERSEER, Route
-from src.agents.routes import _p6_body as b
+from src.agents.routes import _body as b
 from src.agents.store import purge
 from src.shared.errors import JobError
 from src.shared.request import Request

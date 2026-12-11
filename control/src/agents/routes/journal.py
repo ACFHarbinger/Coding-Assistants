@@ -12,7 +12,7 @@ journals folder (``..``, an absolute path) is refused; Rust did not check.
 from __future__ import annotations
 
 from src.agents.routes import ANY, Route
-from src.agents.routes import _p6_body as b
+from src.agents.routes import _body as b
 from src.agents.store import journal
 from src.shared.request import Request
 

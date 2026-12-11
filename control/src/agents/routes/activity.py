@@ -12,7 +12,7 @@ routes only read the hub.
 from __future__ import annotations
 
 from src.agents.routes import ANY, Route
-from src.agents.routes.tasks import with_hub
+from src.agents.routes._body import with_hub
 from src.agents.store import activity
 from src.shared.errors import JobError
 from src.shared.request import Request

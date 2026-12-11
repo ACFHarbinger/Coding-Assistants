@@ -18,92 +18,15 @@ Bodies are the commands' Rust argument names. ``max_parallel`` defaults to 4 and
 
 from __future__ import annotations
 
-import math
-from collections.abc import Callable
-from typing import TypeVar
-
 from src.agents import events
 from src.agents.routes import ANY, Route
-from src.agents.serde_json import serde_value
-from src.agents.store import StoreError, open_hub
+from src.agents.routes._body import body_of, int_arg, object_arg, opt_text_arg, text_arg, with_hub
 from src.agents.store import tasks
 from src.agents.store.tasks_steps import U32_MAX, parse_steps_arg
 from src.shared.errors import JobError
 from src.shared.request import Request
 
 TASK_LIFECYCLE = "task-lifecycle"
-I64 = (-(2**63), 2**63 - 1)
-
-T = TypeVar("T")
-
-
-# ---------------------------------------------------------------------------- body helpers (shared by the workflow routes)
-
-
-def body_of(request: Request) -> dict:
-    """The JSON body as serde_json would read it: NaN, 1e400 and lone surrogates are a 400."""
-    body = request.body
-    if not isinstance(body, dict):
-        raise JobError("request body must be a JSON object")
-    try:
-        return serde_value(body)  # type: ignore[return-value]
-    except ValueError as err:
-        raise JobError(f"request body is not valid JSON: {err}") from err
-
-
-def object_arg(body: dict, key: str) -> dict:
-    value = body.get(key)
-    if not isinstance(value, dict):
-        raise JobError(f"{key} must be an object")
-    return value
-
-
-def text_arg(body: dict, key: str, where: str = "") -> str:
-    value = body.get(key)
-    if not isinstance(value, str):
-        raise JobError(f"{where}{key} must be a string")
-    return value
-
-
-def opt_text_arg(body: dict, key: str, where: str = "") -> str | None:
-    value = body.get(key)
-    if value is not None and not isinstance(value, str):
-        raise JobError(f"{where}{key} must be a string or null")
-    return value
-
-
-def number_arg(body: dict, key: str, where: str = "", optional: bool = False) -> float | None:
-    value = body.get(key)
-    if value is None and optional:
-        return None
-    refusal = JobError(f"{where}{key} must be a number" + (" or null" if optional else ""))
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise refusal
-    try:
-        number = float(value)  # an int past f64's range is out of range for serde too
-    except OverflowError:
-        raise refusal from None
-    if not math.isfinite(number):
-        raise refusal
-    return number
-
-
-def int_arg(body: dict, key: str, low: int, high: int, where: str = "", optional: bool = False) -> int | None:
-    value = body.get(key)
-    if value is None and optional:
-        return None
-    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
-        raise JobError(f"{where}{key} must be an integer from {low} to {high}" + (" or null" if optional else ""))
-    return value
-
-
-def with_hub(work: Callable[..., T]) -> T:
-    """Run ``work(hub)`` on a fresh hub; a store error becomes the refusal Rust would give."""
-    try:
-        with open_hub() as hub:
-            return work(hub)
-    except StoreError as err:
-        raise err.job_error() from err
 
 
 def lifecycle_event(task_id: str, status: str, detail: str | None = None) -> int:

@@ -15,7 +15,7 @@ succeeds. The settings list is the rows whose ``root_path`` is ``settings``.
 from __future__ import annotations
 
 from src.agents.routes import OVERSEER, Route
-from src.agents.routes import _p6_body as b
+from src.agents.routes import _body as b
 from src.agents.store import audit
 from src.shared.request import Request
 

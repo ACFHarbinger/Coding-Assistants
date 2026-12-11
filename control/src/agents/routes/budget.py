@@ -19,7 +19,7 @@ with no budget. ``amount`` defaults to 1 unit in the gate.
 from __future__ import annotations
 
 from src.agents.routes import ANY, OVERSEER, Route
-from src.agents.routes.tasks import body_of, number_arg, object_arg, opt_text_arg, text_arg, with_hub
+from src.agents.routes._body import body_of, number_arg, object_arg, opt_text_arg, text_arg, with_hub
 from src.agents.store import budgets, slice_stamp
 from src.shared.errors import JobError
 from src.shared.request import Request
