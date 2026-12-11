@@ -64,7 +64,10 @@ class ScriptedRun : public CaTransport {
   explicit ScriptedRun(CaTransport& live) : live_(live) {}
 
   void send(const std::string& verb, const std::string& path, const std::string& body, CaReplyFn done) override {
-    if (verb == "POST" && path == "/ca/run") return;  // held: the scripted run never ends
+    if (verb == "POST" && path == "/ca/run") {  // held: the scripted run never ends
+      started_ = true;
+      return;
+    }
     if (verb == "POST" && (path == "/ca/run/input" || path == "/ca/run/cancel")) {
       done(CaReply{200, "null", {}});
       return;
@@ -84,6 +87,9 @@ class ScriptedRun : public CaTransport {
 
   bool authorize = false;
   bool remote_preview = false;
+
+ private:
+  bool started_ = false;
 
  private:
   // P14's listeners status() and get_server_ip(), P15's remote status (see the file comment).
@@ -110,7 +116,8 @@ class ScriptedRun : public CaTransport {
 
   std::string events(const std::string& path) const {
     if (path == "/ca/events") return R"({"boot":"shot","events":[],"next":0})";
-    if (path.find("after=0&") != std::string::npos) {
+    // Control publishes the run's events only once POST /ca/run has reached it.
+    if (started_ && path.find("after=0&") != std::string::npos) {
       return R"({"boot":"shot","next":4,"events":[
         {"seq":1,"topic":"task-lifecycle","payload":{"task_id":"dash-1000-1","status":"started","detail":null},"at":"t"},
         {"seq":2,"topic":"agent-event","payload":{"source":"Planner","event_type":"thought","content":"Reading the release checklist and the open issues."},"at":"t"},

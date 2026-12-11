@@ -1263,8 +1263,7 @@ void CaOrchestrateWidget::endpoint_link(bool connect_it) {
            return;
          }
          endpoint_edit_->setText(qs(link.endpoint));
-         endpoint_state_ = link.state == "disconnected" ? "disconnected" : "connected";
-         const bool connected = endpoint_state_ == "connected";
+         const bool connected = link.state != "disconnected";
          ca_work::set_pill(endpoint_pill_, connected ? QStringLiteral("Connected") : QStringLiteral("Disconnected"),
                            connected ? QStringLiteral("ok") : QStringLiteral("muted"));
          set_note(endpoint_note_, {}, Tone::kMuted);
@@ -1278,7 +1277,9 @@ void CaOrchestrateWidget::check_endpoint() {
     return;
   }
   endpoint_check_->setEnabled(false);
-  send("GET", health_path(endpoint, endpoint_state_), "", [this](const CaReply& reply) {
+  // EndpointLinkField's Check always asks as "connected": it probes the address whatever the
+  // link state (a "disconnected" ask is answered not_probed without a request).
+  send("GET", health_path(endpoint, "connected"), "", [this](const CaReply& reply) {
     endpoint_check_->setEnabled(endpoint_link_available_);
     if (!reply.ok()) {
       if (ov::is_not_available(reply)) set_endpoint_link_available(false);

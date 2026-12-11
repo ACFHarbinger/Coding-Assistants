@@ -237,7 +237,6 @@ class CaOrchestrateWidget : public QWidget {
   ListenersView listeners_;
   bool listeners_known_ = false;
   bool endpoint_link_available_ = false;
-  std::string endpoint_state_ = "disconnected";  // EndpointLinkField's endpointState
   std::vector<OsToolProposal> proposals_;
   std::set<std::string> seen_proposals_;
   Gates gates_;

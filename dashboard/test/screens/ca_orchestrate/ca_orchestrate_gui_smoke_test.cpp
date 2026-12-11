@@ -501,20 +501,28 @@ int main(int argc, char* argv[]) {
   w->a2a_button()->click();
   check(w->listeners_note()->text().contains("A2A is disabled"), "a disabled A2A says why");
 
+  fake.reply("GET", "/ca/endpoint/health?endpoint=http%3A%2F%2F127.0.0.1%3A8080%2Fv1&endpoint_state=connected", 200,
+             R"({"kind":"unreachable","status":null,"message":"connection refused"})");
+  w->endpoint_check_button()->click();
+  check(fake.last("GET", "/ca/endpoint/health?") &&
+            fake.last("GET", "/ca/endpoint/health?")->path.find("endpoint_state=connected") != std::string::npos &&
+            w->endpoint_note()->text() == "connection refused",
+        "Check before Connect still probes the address (EndpointLinkField asks as connected)");
   w->endpoint_connect_button()->click();
   const auto* connect = fake.last("POST", "/ca/endpoint/connect");
   check(connect && field(connect->body, "endpoint") == "http://127.0.0.1:8080/v1", "connect sends {endpoint}");
   fake.reply("GET", "/ca/endpoint/health?endpoint=http%3A%2F%2F127.0.0.1%3A8080%2Fv1&endpoint_state=connected", 200,
              R"({"kind":"reachable","status":200,"message":"ok"})");
   w->endpoint_check_button()->click();
-  check(w->endpoint_note()->text() == "ok", "a connected endpoint is checked as connected");
+  check(w->endpoint_note()->text() == "ok", "a connected endpoint is checked");
   w->endpoint_disconnect_button()->click();
-  check(fake.count("POST", "/ca/endpoint/disconnect") == 1, "disconnect goes to /ca/endpoint/disconnect");
-  fake.reply("GET", "/ca/endpoint/health?endpoint=http%3A%2F%2F127.0.0.1%3A8080%2Fv1&endpoint_state=disconnected", 200,
-             R"({"kind":"not_probed","status":null,"message":"Disconnected. Reachability was not checked."})");
+  check(fake.count("POST", "/ca/endpoint/disconnect") == 1 &&
+            field(fake.last("POST", "/ca/endpoint/disconnect")->body, "endpoint") == "http://127.0.0.1:8080/v1",
+        "disconnect sends {endpoint} to /ca/endpoint/disconnect");
+  const size_t checks = fake.count("GET", "/ca/endpoint/health?");
   w->endpoint_check_button()->click();
-  check(w->endpoint_note()->text() == "Disconnected. Reachability was not checked.",
-        "a disconnected endpoint is checked as disconnected");
+  check(fake.count("GET", "/ca/endpoint/health?") == checks + 1 && w->endpoint_note()->text() == "ok",
+        "after Disconnect, Check still probes as connected");
 
   w->remote_pair("telegram")->click();
   check(fake.last("POST", "/ca/remote/telegram/pair")->body == "{}" &&
