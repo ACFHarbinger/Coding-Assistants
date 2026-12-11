@@ -383,15 +383,17 @@ class ShutdownTest(TempHub):
             for n in range(1500):
                 send_message(hub, "grok", CLAUDE_AGENT_ID, "wake", f"wake {n} " + "x" * 200)
         proc = self.launcher("0.05")  # stdout is never read: the pushes fill the pipe
-        deadline = time.monotonic() + 20
-        while time.monotonic() < deadline:  # wait until the first pass has acked them all
+        deadline, last = time.monotonic() + 20, -1
+        while time.monotonic() < deadline:  # blocked: some wakes acked, and no progress for 0.3 s
             with self.hub() as hub:
-                unread = hub.conn.execute("SELECT COUNT(*) FROM messages WHERE to_agent = ? AND acked_at IS NULL",
-                                          (CLAUDE_AGENT_ID,)).fetchone()[0]
-            if unread == 0:
+                acked = hub.conn.execute("SELECT COUNT(*) FROM messages WHERE to_agent = ? AND status = 'acked'",
+                                         (CLAUDE_AGENT_ID,)).fetchone()[0]
+            if acked > 0 and acked == last:
                 break
-            time.sleep(0.05)
-        time.sleep(0.5)  # the push loop is now blocked on the full pipe
+            last = acked
+            time.sleep(0.3)
+        else:
+            self.fail("the poll pass never started")
         proc.stdin.close()
         started = time.monotonic()
         self.assertEqual(proc.wait(timeout=server.SHUTDOWN_WAIT + 15), 0)

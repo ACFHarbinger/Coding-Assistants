@@ -10,7 +10,7 @@ The bridge written into ``.mcp.json`` is the Python port, ``mcp/claude-channel``
 has the Rust binary's name). ``CA_CLAUDE_CHANNEL_BRIDGE=rust`` picks the Rust binary on
 ``PATH`` instead, until ``crates/claude`` is removed. A workspace already set up keeps its
 entry, except that a bridge entry of the other kind, or one whose file is gone, is pointed at
-the chosen bridge (``retarget_channel_bridge``).
+the chosen bridge when it can be found (``retarget_channel_bridge``).
 """
 
 from __future__ import annotations

@@ -60,7 +60,8 @@ entry names the bridge executable, and that file is gone or is the other kind
 (Rust binary or Python launcher), control rewrites only `command`. It does this
 in `.mcp.json` and in the workspace's canonical config. Args, other servers and
 the display name stay. A hand-written command is left alone. So is a working
-launcher of the chosen kind from another checkout. A workspace that is never
+launcher of the chosen kind from another checkout, and a working entry of the
+other kind when the chosen bridge cannot be found. A workspace that is never
 connected again through control keeps the old path.
 
 ## Tests
