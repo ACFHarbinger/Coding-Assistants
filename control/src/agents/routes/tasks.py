@@ -71,9 +71,16 @@ def number_arg(body: dict, key: str, where: str = "", optional: bool = False) ->
     value = body.get(key)
     if value is None and optional:
         return None
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise JobError(f"{where}{key} must be a number" + (" or null" if optional else ""))
-    return float(value)
+    refusal = JobError(f"{where}{key} must be a number" + (" or null" if optional else ""))
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise refusal
+    try:
+        number = float(value)  # an int past f64's range is out of range for serde too
+    except OverflowError:
+        raise refusal from None
+    if not math.isfinite(number):
+        raise refusal
+    return number
 
 
 def int_arg(body: dict, key: str, low: int, high: int, where: str = "", optional: bool = False) -> int | None:
